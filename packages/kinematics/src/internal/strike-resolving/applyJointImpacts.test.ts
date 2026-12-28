@@ -115,6 +115,38 @@ describe("The rates that an impact gives to joints", (): void => {
     for (const [second, value, rate] of [[HIT, 15, 0], [2, 18.75, 12.5], [2.5, 23.75, 5], [3, 25, 0]] as const)
       reads(low, second, value, rate, "low");
   });
+
+  test("behind the last key of a moving eased base, slows monotonically from the outgoing rate within the acceleration limit", (): void => {
+    // Eased base passes its last key at 0.9 s (share 0.6) and settles around 1.033 s inside a 2.5 s life.
+    // An impact slows the joint from its incoming ~375 deg/s down to 60 deg/s.
+    const eased: IAutoMovieStaging = {
+      ...TRIAL_SETTING, id: "struck-eased", end: atMoment("end"),
+      bodies: [placeBody("row", createRowRig("row", ["low", "high"], { acceleration: 7200 }), {}, true)],
+      statements: [
+        momentAt("begin", 0), momentAt("turn", 0.7), momentAt("hit", 0.9), momentAt("finish", 1.3), momentAt("end", 2.5),
+        {
+          type: "base", id: "swing", body: "row", during: spanOf(atMoment("begin"), atMoment("finish")),
+          pace: { type: "eased", passes: 0.6 },
+          ramp: atMoment("turn"),
+          keys: [
+            { at: atMoment("turn"), values: [{ of: "low", axis: "turn", value: -130 }] },
+            { at: atMoment("hit"), values: [{ of: "low", axis: "turn", value: -70 }] },
+          ],
+        },
+      ],
+    };
+    const [low] = strike(0.9, new Map([[0, 60]]), eased);
+    assert.ok(low);
+    reads(low, 0.9, -70, 60, "low at impact");
+    for (let i = 1; i <= 40; ++i) {
+      const t = 0.9 + (i / 40) * 0.4;
+      const rate = evaluateStagedCurve(low, t, 1)[0]!;
+      const acc = evaluateStagedCurve(low, t, 2)[0]!;
+      assert.ok(rate >= -1e-9 && rate <= 60 + 1e-9, `rate ${rate} at ${t} s must decay monotonically in [0, 60]`);
+      assert.ok(Math.abs(acc) <= 7200 + 1e-6, `acceleration ${acc} at ${t} s must stay within 7200`);
+    }
+    near(evaluateStagedCurve(low, 2.5, 1)[0]!, 0, 1e-9, "low rests at end");
+  });
 });
 
 /** The curves of both hinges behind an impact that gives them some rates. */

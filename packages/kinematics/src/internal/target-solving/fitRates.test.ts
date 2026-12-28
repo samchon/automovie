@@ -570,4 +570,41 @@ describe("Fitting joint rates at a target without bending its pose", (): void =>
       },
     );
   });
+
+  test("caps a stated speed wish at a coordinate's declared speed limit even when range and acceleration allow more", (): void => {
+    const capped: IAutoMovieRig = {
+      ...rail("cart", 100),
+      joints: [{
+        id: "slide", parent: "rail", child: "cart", frame: TRIAL_ORIGIN,
+        motion: { type: "axes", axes: [{ id: "along", motion: "slide", direction: { x: 1, y: 0, z: 0 }, range: { least: -3, most: 3 }, rest: 0, speed: 2, acceleration: 100 }] },
+      }],
+    };
+    withTimed({
+      ...TRIAL_SETTING, id: "speed-cap", end: atMoment("end"),
+      bodies: [placeBody("cart", capped, {}, true)],
+      statements: [momentAt("begin", 0), momentAt("end", 1), {
+        type: "goal", id: "fast", when: { type: "moment", at: atMoment("end") },
+        aim: { type: "frame", in: TRIAL_WORLD, frame: onBody("cart", "tip"), hold: { x: { type: "held", value: 1 } }, velocity: { linear: { x: 2.3, y: 0, z: 0 } }, speedTolerance: 0.01 },
+      }],
+    }, (timed) => {
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0, interval: LIFE, holder: -1,
+        place: standCurve("place", [0, 0, 0], LIFE), attitude: standCurve("attitude", [0, 0, 0, 1], LIFE),
+        coordinates: [lineCurve("scalar", 0, 1, [0], [1])], still: Float64Array.of(0),
+      }];
+      const pose = { bodies: [{ body: 0, root: TRIAL_ORIGIN, values: Float64Array.of(1), velocity: null, rates: null }] };
+      const own = [{ body: 0, root: false, coordinates: Int32Array.of(0) }];
+      const target: IPosedTarget = {
+        second: 1, statements: [2], open: own, roots: [], laid: own, near: pose, starts: () => "rest",
+        knot: { second: 1, pose, asked: [], parts: [] },
+      };
+      const plan: IApproachPlan = {
+        body: 0, freedom: 0, start: 0, until: 1, stands: false, paced: null,
+        meets: [{ target: 0, statement: 2, time: { begin: 0, peak: 0.5, share: null, stop: null }, isBeginStated: true, beside: [] }],
+      };
+      const fitted = valueOf(fitRates(timed, { pieces, added: layAdded(timed, pieces, null) }, [target], [plan], 0));
+      const rate: number = fitted.target.knot.pose.bodies[0]!.rates![0]!;
+      assert.ok(rate <= 2 + 1e-9, `expected rate <= 2 (declared speed limit), got ${rate}`);
+    });
+  });
 });

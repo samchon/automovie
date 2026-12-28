@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryRigRoomOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
@@ -7,6 +10,7 @@ import type {
 
 import type { AutoMovieKinematicsStretchOrder } from "../../services/AutoMovieKinematicsStretchOrder";
 import type { ITouch } from "../contact-resting/ITouch";
+import { cutCurve } from "../curve-writing/cutCurve";
 import { fadeCurve } from "../curve-writing/fadeCurve";
 import { fadeSecond } from "../curve-writing/fadeSecond";
 import { lineCurve } from "../curve-writing/lineCurve";
@@ -18,7 +22,6 @@ import { statedBy } from "../joint-keeping/statedBy";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { playMovement } from "../leg-solving/playMovement";
-import { curveState } from "../motion-measuring/curveState";
 import { findPieces } from "../pose-joining/findPieces";
 import { basesAt } from "../root-carrying/basesAt";
 import { countsOnSide } from "../schedule-setting/countsOnSide";
@@ -110,31 +113,34 @@ export function applyJointImpacts(
           joins = true;
         }
       if (isLed && !joins) {
-        // After a base's last key, decay the rate difference smoothly to rest
-        // instead of accelerating back toward an un-impacted coasting end.
-        let coastEnd: number = end > second ? end : until;
-        if (limit !== undefined && coastEnd > second) {
-          const baseAcc: number =
-            curve === null ? 0 : curveState(curve, second, "right")[2][0]!;
-          const allowed: number = Math.max(limit, Math.abs(baseAcc));
-          const h0: number = coastEnd - second;
-          if (Math.abs(baseAcc - (2 * delta) / h0) > allowed) {
-            const room: number =
-              baseAcc * -delta >= 0
-                ? allowed - Math.abs(baseAcc)
-                : allowed + Math.abs(baseAcc);
-            coastEnd =
-              room > 0
-                ? Math.min(until, second + (2 * Math.abs(delta)) / room)
-                : until;
-          }
-        }
+        // After a base's last key, decay the total outgoing rate monotonically to rest
+        // instead of adding a decaying offset onto a still-moving base that would re-accelerate
+        // into the struck body or reverse once the base settles.
+        const baseCut: IAutoMovieStagedCurve | null =
+          curve === null ? null : cutCurve(curve, second, until);
+        const movingEnd: number | null =
+          baseCut === null ? null : lastMovingKnot(baseCut);
+        let coastEnd: number =
+          movingEnd === null
+            ? end > second
+              ? end
+              : until
+            : Math.min(until, Math.max(keptUntil(body) ?? movingEnd, movingEnd));
+        if (limit !== undefined && limit > 0 && rate !== 0)
+          coastEnd = Math.min(
+            until,
+            Math.max(coastEnd, second + (2 * Math.abs(rate)) / limit),
+          );
         let curves: (IAutoMovieStagedCurve | null)[] | undefined = byEnd.get(until);
         if (curves === undefined) {
           curves = piece.coordinates.map((): null => null);
           byEnd.set(until, curves);
         }
-        curves[coordinate] = coastCurve(second, coastEnd, until, delta);
+        const target: IAutoMovieStagedCurve = coastCurve(second, coastEnd, until, rate);
+        curves[coordinate] =
+          movingEnd === null || baseCut === null
+            ? target
+            : subtractBaseDisplacement(target, baseCut);
         continue;
       }
       let curves: (IAutoMovieStagedCurve | null)[] | undefined = byEnd.get(end);
@@ -218,18 +224,18 @@ export function applyJointImpacts(
   }
 }
 
-/** Decay a rate offset quadratically to rest over `[start, coastEnd]` and hold the offset through `until`. */
+/** Decay a rate quadratically to rest over `[start, coastEnd]` and hold the offset through `until`. */
 function coastCurve(
   start: number,
   coastEnd: number,
   until: number,
-  delta: number,
+  rate: number,
 ): IAutoMovieStagedCurve {
   const h: number = coastEnd - start;
   // A rate that ends within one representable second moves nothing.
-  if (h <= 0) return lineCurve("scalar", start, until, [0], [0]);
-  const c2: number = -delta / h;
-  const c3: number = delta / (3 * h * h);
+  if (h <= 0 || rate === 0) return lineCurve("scalar", start, until, [0], [0]);
+  const c2: number = -rate / h;
+  const c3: number = rate / (3 * h * h);
   if (coastEnd < until)
     return {
       kind: "scalar",
@@ -237,10 +243,10 @@ function coastCurve(
       times: Float64Array.of(start, coastEnd, until),
       coefficients: Float64Array.of(
         0,
-        delta,
+        rate,
         c2,
         c3,
-        (delta * h) / 3,
+        (rate * h) / 3,
         0,
         0,
         0,
@@ -250,6 +256,108 @@ function coastCurve(
     kind: "scalar",
     width: 1,
     times: Float64Array.of(start, coastEnd),
-    coefficients: Float64Array.of(0, delta, c2, c3),
+    coefficients: Float64Array.of(0, rate, c2, c3),
+  };
+}
+
+/** Last knot of a cut scalar curve where the preceding piece still moves, or `null` when constant. */
+function lastMovingKnot({ times, coefficients }: IAutoMovieStagedCurve): number | null {
+  for (let piece: number = times.length - 2; piece >= 0; --piece) {
+    const at: number = 4 * piece;
+    if (
+      coefficients[at + 1] !== 0 ||
+      coefficients[at + 2] !== 0 ||
+      coefficients[at + 3] !== 0
+    )
+      return times[piece + 1]!;
+  }
+  return null;
+}
+
+/**
+ * Exact piecewise-cubic difference `target(t) - (base(t) - base(t0))` on the common interval
+ * `[t0, tEnd]` shared by two scalar curves.
+ */
+function subtractBaseDisplacement(
+  target: IAutoMovieStagedCurve,
+  base: IAutoMovieStagedCurve,
+): IAutoMovieStagedCurve {
+  const merged: number[] = [];
+  let ti: number = 0;
+  let bi: number = 0;
+  while (ti < target.times.length || bi < base.times.length) {
+    const next: number =
+      ti >= target.times.length
+        ? base.times[bi++]!
+        : bi >= base.times.length
+          ? target.times[ti++]!
+          : target.times[ti]! < base.times[bi]!
+            ? target.times[ti++]!
+            : base.times[bi]! < target.times[ti]!
+              ? base.times[bi++]!
+              : ((bi += 1), target.times[ti++]!);
+    if (merged.length === 0 || next > merged[merged.length - 1]!)
+      merged.push(next);
+  }
+  const baseFirstTime: number = base.times[0]!;
+  const baseLastTime: number = base.times[base.times.length - 1]!;
+  const targetLastTime: number = target.times[target.times.length - 1]!;
+  const baseAtStart: number = base.coefficients[0]!;
+  const baseEnd: Float64Array = new Float64Array(1);
+  Cubic.readStagedCurve(base, baseLastTime, "left", baseEnd);
+  const targetEnd: Float64Array = new Float64Array(1);
+  Cubic.readStagedCurve(target, targetLastTime, "left", targetEnd);
+  const pieces: number = merged.length - 1;
+  const coefficients: Float64Array = new Float64Array(4 * pieces);
+  const tc: Float64Array = new Float64Array(4);
+  const bc: Float64Array = new Float64Array(4);
+  for (let i: number = 0; i < pieces; ++i) {
+    const start: number = merged[i]!;
+    if (start >= targetLastTime) {
+      tc[0] = targetEnd[0]!;
+      tc[1] = 0;
+      tc[2] = 0;
+      tc[3] = 0;
+    } else {
+      const tp: number = Cubic.locateCurvePiece(target.times, start, "right").piece;
+      Cubic.restartCubicPiece(
+        tc,
+        0,
+        target.coefficients,
+        4 * tp,
+        start - target.times[tp]!,
+      );
+    }
+    if (start < baseFirstTime) {
+      bc[0] = baseAtStart;
+      bc[1] = 0;
+      bc[2] = 0;
+      bc[3] = 0;
+    } else if (start >= baseLastTime) {
+      bc[0] = baseEnd[0]!;
+      bc[1] = 0;
+      bc[2] = 0;
+      bc[3] = 0;
+    } else {
+      const bp: number = Cubic.locateCurvePiece(base.times, start, "right").piece;
+      Cubic.restartCubicPiece(
+        bc,
+        0,
+        base.coefficients,
+        4 * bp,
+        start - base.times[bp]!,
+      );
+    }
+    const out: number = 4 * i;
+    coefficients[out] = tc[0]! - (bc[0]! - baseAtStart);
+    coefficients[out + 1] = tc[1]! - bc[1]!;
+    coefficients[out + 2] = tc[2]! - bc[2]!;
+    coefficients[out + 3] = tc[3]! - bc[3]!;
+  }
+  return {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.from(merged),
+    coefficients,
   };
 }
