@@ -166,10 +166,11 @@ export function weighTargets(
   );
   if (!moved.success) return moved;
   const { movement: preview } = moved.value;
-  // Every group gets a movement, also where its contacts do not bear it. A body that falls there would take each
-  // pose along, although those poses are what brings its contacts under it.
-  const fallen: ReadonlySet<number> = new Set(
-    Array.from(changed).flatMap(([second, bodies]) =>
+  // Every group gets a movement, also where its contacts do not bear it. At a second where a body
+  // would fall in the preview, its pose hears no place of it because that pose is what brings the
+  // contacts under it; other seconds of the same body that are borne keep their previewed places.
+  for (const [second, bodies] of changed) {
+    const fallen: ReadonlySet<number> = new Set(
       supportsAt(silent, preview, second).flatMap(({ record, support }) =>
         support.reserve >= -staging.staging.tolerance.distance
           ? []
@@ -178,9 +179,7 @@ export function weighTargets(
                 ? [body]
                 : [],
             )),
-    ),
-  );
-  for (const [second, bodies] of changed) {
+    );
     // A stated start is given. It hears its load as it really moves, because no pose can bring contacts under it then.
     const borne: readonly number[] = bodies.filter((body) => {
       const { from, start } = staging.bodies[body]!;

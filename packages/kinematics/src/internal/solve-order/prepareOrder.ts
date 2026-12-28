@@ -98,6 +98,7 @@ export function prepareOrder(
         const relation: number = led.leaders[body]!;
         if (
           relation < 0 ||
+          kept.includes(relation) ||
           based.has(body) ||
           openSet.has(roots[body]!) === false
         )
