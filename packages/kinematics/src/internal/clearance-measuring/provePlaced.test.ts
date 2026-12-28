@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMotionSampling } from "@automovie/geometry";
 import type { IAutoMovieRigSolid } from "@automovie/interface";
-import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -60,6 +60,48 @@ function place(
 }
 
 describe("provePlaced", (): void => {
+  test.each([8, 16])("prepares the two solids once for %i successive deepest knots", (count) => {
+    const turns = Array.from({ length: count }, (_, i) => i + 0.41);
+    const { placed, seconds } = place(
+      [ball("a"), ball("b")],
+      (t, _, side) => {
+        const start = side === "left" && Number.isInteger(t) ? t - 1 : Math.floor(t);
+        return 2 * RADIUS + 0.005 + 0.04 * Math.abs(t - start - 0.41);
+      },
+      0.04,
+      {
+        knots: Float64Array.of(0, ...turns, count),
+        breaks: Float64Array.from({ length: count - 1 }, (_, i) => i + 1),
+      },
+    );
+    let reads = 0;
+    const bodies = {
+      ...placed.bodies,
+      // Reading the number of solids validates a pair at each pose.
+      // Gathering their geometric cores should happen only once.
+      cores: placed.bodies.cores.map((cores) => new Proxy(cores, {
+        get(target, key) {
+          if (key === "0") ++reads;
+          return Reflect.get(target, key);
+        },
+      })),
+    };
+    const [result] = provePlaced({ ...placed, bodies }, [pairOf()], { start: 0, end: count }, 0.001);
+    assert.deepEqual(result!.open, []);
+    assert.deepEqual(result!.breaches.map(({ worst }) => worst), turns);
+    assert.ok(result!.breaches.every(({ least }) => Math.abs(least - 0.005) < 1e-12));
+    for (const turn of turns) assert.equal(seconds.filter((second) => second === turn).length, 1);
+    assert.ok(reads <= 2, `${reads} solid cores for ${count} turns`);
+    const positions = new Float64Array(14);
+    for (const breach of result!.breaches) {
+      placed.place(breach.worst, "right", positions);
+      const direct = AutoMoviePhysicsClearanceReading.read({
+        bodies, places: positions, pairs: [{ a: 0, b: 1, type: "apart", gap: 0.02 }],
+      });
+      assert.equal(direct.value[0]!.distance, breach.least);
+    }
+  });
+
   test("the deepest knot is placed once across slack groups and never for a clear pair", () => {
     const turn = 0.41;
     for (const clear of [false, true]) {

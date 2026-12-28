@@ -1,6 +1,6 @@
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import {
-  AutoMoviePhysicsClearanceReading,
+  AutoMoviePhysicsClearance,
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
@@ -152,13 +152,16 @@ export function provePlaced(
   // All pairs and slack groups at one knot share a single placement.
   if (pending.size > 0) {
     const places = new Float64Array(7 * bodies.links.length);
+    // Each proof pair keeps its identity across intervals. Gather the
+    // geometry just once, then request only the slots needed at each knot.
+    const numbers = new Map<AutoMoviePhysicsClearanceProof.IPair, number>();
+    for (const group of pending.values())
+      for (const { pair } of group)
+        if (!numbers.has(pair)) numbers.set(pair, numbers.size);
+    const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs: [...numbers.keys()] });
     for (const [second, group] of pending) {
       place(second, "right", places);
-      const readings = AutoMoviePhysicsClearanceReading.read({
-        bodies,
-        places,
-        pairs: group.map(({ pair }) => pair),
-      }).value;
+      const readings = read(places, undefined, group.map(({ pair }) => numbers.get(pair)!)).value;
       for (const [i, { breaches, index }] of group.entries()) {
         const reading = readings[i];
         const before = breaches[index]!;
