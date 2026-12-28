@@ -1406,10 +1406,10 @@ test("evaluates declared sights through installEnvironment with state filtering 
     let curSights = props.sights;
     const kept: Map<string, unknown> = new Map();
     const extraDecls = new Map<string, IAutoMovieEnvironmentDeclaration>();
-    const captured: { state: IEnvironmentState | null; layoutCalls: number; sightCollisionReads: number } = {
+    const captured: { state: IEnvironmentState | null; layoutCalls: number; sightGeometryReads: number } = {
       state: null,
       layoutCalls: 0,
-      sightCollisionReads: 0,
+      sightGeometryReads: 0,
     };
     const ctx = {
       digest: digestTestContent,
@@ -1455,15 +1455,19 @@ test("evaluates declared sights through installEnvironment with state filtering 
         const answer = definition.execute(ctx, asked);
         if (definition.name === "environment.elements" && answer.value !== null) {
           const snap = answer.value as environmentElementResults.ISnapshot;
-          const collisions = snap.state.collisions;
-          const watchedState: IEnvironmentState = { ...snap.state };
-          Object.defineProperty(watchedState, "collisions", {
-            enumerable: true,
-            get() {
-              ++captured.sightCollisionReads;
-              return collisions;
-            },
+          const watchedCollisions = snap.state.collisions.map((collision) => {
+            const geometry = collision.geometry;
+            const watched = { ...collision };
+            Object.defineProperty(watched, "geometry", {
+              enumerable: true,
+              get() {
+                ++captured.sightGeometryReads;
+                return geometry;
+              },
+            });
+            return watched;
           });
+          const watchedState: IEnvironmentState = { ...snap.state, collisions: watchedCollisions };
           const wrapped = { ...answer, value: { ...snap, state: watchedState } };
           if (key !== undefined) kept.set(key, wrapped);
           return wrapped;
@@ -1523,9 +1527,9 @@ test("evaluates declared sights through installEnvironment with state filtering 
     };
   };
 
-  // 1. Zero sight work when no sights are declared: instrument `state.collisions` on the
-  //    `environment.elements` snapshot handed to `environment.layout` (before `evaluateDeclaredSights`),
-  //    proving 0 collision scans without sights vs >0 scans on the positive demanded control.
+  // 1. Zero sight work when no sights are declared: instrument individual `collision.geometry`
+  //    element getters on `state.collisions` after `environment.elements` (shallow `{ ...state }`
+  //    never iterates elements or reads `collision.geometry`; only `evaluateDeclaredSights` does).
   const zeroWorkModel = makeBoxModel("zero-work-box", 1, false);
   const noSights = makeHarness({
     withScreen: false,
@@ -1539,9 +1543,9 @@ test("evaluates declared sights through installEnvironment with state filtering 
   const cleanRes = noSights.env.compile("hall");
   assert.ok(cleanRes.success);
   assert.equal(noSights.captured.state?.sights, undefined);
-  assert.equal(noSights.captured.sightCollisionReads, 0, "No-sights compile must read zero sight collision lists");
+  assert.equal(noSights.captured.sightGeometryReads, 0, "No-sights compile must read zero sight collision geometries");
 
-  // Positive control on the same model proves the counter fires when a sight is demanded.
+  // Positive control on the same model proves actual sight traversal reads collision geometries and evaluates `probeSight`.
   const positiveControl = makeHarness({
     withScreen: false,
     extraEntries: [{
@@ -1552,8 +1556,12 @@ test("evaluates declared sights through installEnvironment with state filtering 
     models: new Map([["zero-work-box", zeroWorkModel]]),
     sights: [{ id: "probeSight", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.5 }],
   });
-  positiveControl.env.compile("hall");
-  assert.ok(positiveControl.captured.sightCollisionReads > 0, "Positive demanded sight must exercise the collision counter");
+  const posRes = positiveControl.env.compile("hall");
+  assert.equal(posRes.success, false);
+  assert.equal(positiveControl.captured.state?.sights?.length, 1);
+  assert.equal(positiveControl.captured.state?.sights?.[0]?.id, "probeSight");
+  assert.equal(positiveControl.captured.state?.sights?.[0]?.verdict, "broken");
+  assert.ok(positiveControl.captured.sightGeometryReads > 0, "Positive demanded sight must traverse collision geometries");
 
   // 2. Missing choices (`choices: undefined`) skips a state-only sight demand rather than evaluating it.
   const stateOnly = makeHarness({
@@ -2028,9 +2036,9 @@ test("reuses untouched environment elements through installEnvironment on move, 
     assert.deepEqual(env.value, fresh.drawings);
   };
 
-  // Run at N = 8 and N = 16: cold -> warm -> repaint -> move -> 1-step undo (beside hit)
+  // Run at N = 20 and N = 40: cold -> warm -> repaint -> move -> 1-step undo (beside hit)
   // -> return to older released input (incremental recompute from before) all match fresh oracle.
-  for (const n of [8, 16] as const) {
+  for (const n of [20, 40] as const) {
     const baseEntries = makeBlocks(n);
     const h = makeHarness(baseEntries);
 
