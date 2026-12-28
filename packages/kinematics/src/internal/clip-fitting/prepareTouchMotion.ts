@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryOutwardIntervalOperations as O,
@@ -124,6 +125,20 @@ function polynomial(coefficients: Polynomial, t: Range): Jet {
     value = sum(product(value, t), coefficients[i]!);
   }
   if (last < 2 || t[0] === t[1]) return [value, rate];
+  if (last === 3 && rate[0] < 0 && rate[1] > 0) {
+    // The quadratic derivative stays in the hull of its three Bernstein
+    // coefficients on this interval. Opposing cubic terms in Horner form
+    // can otherwise hide a certified speed even on a whole short key.
+    const a = point(t[0]);
+    const b = point(t[1]);
+    const third = product(point(3), coefficients[3]!);
+    const control = (x: Range, y: Range) => sum(coefficients[1]!,
+      sum(product(coefficients[2]!, sum(x, y)), product(third, product(x, y))));
+    const p = control(a, a);
+    const q = control(a, b);
+    const r = control(b, b);
+    rate = [Math.max(rate[0], Math.min(p[0], q[0], r[0])), Math.min(rate[1], Math.max(p[1], q[1], r[1]))];
+  }
   const at = (x: number): Range => {
     let y: Range = coefficients[last]!;
     for (let i: number = last - 1; i >= 0; --i)
@@ -376,9 +391,10 @@ export function* prepareTouchMotion(
     // Only constant linear maps preserve translation degree. Combine each
     // coefficient once, then all subdivisions use the same three cubics.
     const clock = local.find(({ position }) => !position.fixed)?.position;
+    const origin = clock?.origin ?? start;
     const duration = clock?.duration ?? ONE;
     const simple = !invalid && local.every(({ rotation, scale, position }) =>
-      rotation.fixed && scale.fixed && (position.fixed || (position.origin === start &&
+      rotation.fixed && scale.fixed && (position.fixed || (position.origin === origin &&
         position.duration[0] === duration[0] && position.duration[1] === duration[1])));
     const coefficients: Range[][] = [[], [], []];
     if (simple) {
@@ -399,7 +415,7 @@ export function* prepareTouchMotion(
       if (failed) return null;
       const time: Range = [first, last];
       const row: Row | null = simple && coefficients[0]!.length
-        ? enclose(() => evaluateCurve(coefficients, sum(time, point(-start)), duration))
+        ? enclose(() => evaluateCurve(coefficients, sum(time, point(-origin)), duration))
         : evaluate(time, null);
       return row && [row[1]![0], row[0]![1], row[1]![1], row[2]![1]];
     };
@@ -423,11 +439,18 @@ export function* prepareTouchMotion(
           rotation: after(link.rotation, row.rotation), scale: after(link.scale, row.scale),
         };
       });
+      // The two branches start in the same axes. Cancel exactly equal
+      // translation steps there before adding either site's local offset.
+      const tipBase = up.at(-1);
+      const supportBase = down[0];
+      const common = tipBase !== undefined && supportBase !== undefined &&
+        equalShift(local[tipBase]!, next[tipBase]!, local[supportBase]!, next[supportBase]!);
       const pose = (rows: ILink[]) => {
         const frame = sweepClipLinks(links, (link) => {
-          const row = rows[indices.get(link)!]!;
+          const i = indices.get(link)!;
+          const row = rows[i]!;
           const values = (channel: ICurve) => channel.read(point(end)).map(([v]) => v[0] / 2 + v[1] / 2);
-          const [x, y, z] = values(row.position);
+          const [x, y, z] = values(common && (i === tipBase || i === supportBase) ? local[i]!.position : row.position);
           const [a, b, c, w] = values(row.rotation);
           const [sx, sy, sz] = values(row.scale);
           return {
@@ -463,7 +486,7 @@ export function* prepareTouchMotion(
       ? { duration: duration[0], delta: coefficients.map((row) => row[1]![0]), height: coefficients[1]![0]![0] }
       : undefined;
     yield {
-      start, end, cut, cutAfter, ...(affine && { affine }),
+      start, end, cut, cutAfter, origin, ...(affine && { affine }),
       ...(!failed && simple && duration[0] === duration[1] && coefficients[1]!.every(([a, b]) => a === b)
         ? { height: coefficients[1]!.map(([a]) => a), duration: duration[0] } : {}),
       fixed: failed || (simple && coefficients[0]!.length === 1), read,
@@ -471,4 +494,15 @@ export function* prepareTouchMotion(
     };
     cut = cutAfter;
   }
+}
+
+/** Compare displacements before subtraction can round away their difference. */
+function equalShift(a: ILink, b: ILink, c: ILink, d: ILink): boolean {
+  const rows = [a, b, c, d].map(({ position }) => position);
+  if (!rows.every((row) => row.fixed)) return false;
+  for (let i = 0; i < 3; ++i) {
+    const terms = rows.map((row, j) => [(j === 0 || j === 3 ? 1 : -1) * row.coefficients![i]![0]![0]]);
+    if (Binary.binary64SumProductsSign(terms) !== 0) return false;
+  }
+  return true;
 }

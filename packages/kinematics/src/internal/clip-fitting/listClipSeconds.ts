@@ -10,8 +10,8 @@ import type { IClipSecond } from "./IClipSecond";
  * read, both its ends, and the stated edges of touches.
  *
  * A track without interpolation jumps. Its value just before the jump is read one
- * tolerance of time earlier. Of two other seconds that are nearer than half of that
- * tolerance one is enough.
+ * tolerance of time earlier. Preserve the source partitions even when
+ * their width is smaller than the time tolerance.
  */
 export function listClipSeconds(
   { clip, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
@@ -27,6 +27,12 @@ export function listClipSeconds(
     { time: clip.duration, firm: true },
   ];
   const arrivals: Set<number> = new Set();
+  const mapped = new Map<IAutoMovieTrack, Set<number>>();
+  for (const { track, component } of numbers) {
+    const components = mapped.get(track) ?? new Set<number>();
+    components.add(component);
+    mapped.set(track, components);
+  }
   const parents = new Set(links.filter((link) => link.used).map((link) => link.parent));
   const terminal = new Set(links.flatMap((link, i) => !parents.has(i) && link.scale ? [link.scale] : []));
   for (const track of tracks) {
@@ -40,10 +46,10 @@ export function listClipSeconds(
         const prevBase: number = curBase - width;
         const antipodal = channel.kind === "node" && channel.path === "rotation" &&
           values.slice(curBase, curBase + width).every((x, c) => x === -values[prevBase + c]!);
-        const rigid = terminal.has(track) && !numbers.some((number) => number.track === track) &&
+        const rigid = terminal.has(track) &&
           values.slice(curBase, curBase + width).every((x, c) => (x < 0) === (values[prevBase + c]! < 0));
         for (let c: number = 0; c < width; ++c) {
-          if (!antipodal && !rigid && values[curBase + c] !== values[prevBase + c]) {
+          if (((!antipodal && !rigid) || mapped.get(track)?.has(c)) && values[curBase + c] !== values[prevBase + c]) {
             jumps = true;
             break;
           }
@@ -53,7 +59,7 @@ export function listClipSeconds(
         found.push({ time: Math.max(time - tolerance.time, times[key - 1]!, 0), firm: true });
         arrivals.add(time);
       }
-      found.push({ time, firm: jumps });
+      found.push({ time, firm: true });
     });
   }
   for (const { when } of map.contacts)

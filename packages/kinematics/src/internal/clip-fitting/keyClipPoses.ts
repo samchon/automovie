@@ -44,17 +44,20 @@ export function keyClipPoses(
   firm: readonly number[],
   contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 0 | 1>>,
   keyTimes?: ReadonlySet<number>,
+  travel?: readonly Float64Array[],
 ): IClipKeys {
-  const rates: readonly IClipPoseRate[] = frames.map((_, index) =>
-    measurePoseRate(
+  const rates: readonly IClipPoseRate[] = frames.map((_, index) => {
+    const rate = measurePoseRate(
       frames,
       poses,
       index,
       clip.loop === "repeat",
       contactSides?.get(index),
       keyTimes,
-    ),
-  );
+    );
+    if (!travel || (clip.loop === "repeat" && (index === 0 || index === frames.length - 1))) return rate;
+    return { ...rate, travel: travel[index]! };
+  });
   const channels = map.channels.map(({ to, error }) => ({
     coordinate: findRigCoordinates(rig, { of: to })!.coordinates[0]!,
     error,

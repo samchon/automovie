@@ -2,6 +2,7 @@ import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
 import type {
   IAutoMovieClip,
   IAutoMovieQuaternion,
+  IAutoMovieSampledChannel,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -24,6 +25,7 @@ export function prepareClipFrames(
   clip: IAutoMovieClip,
   links: readonly IClipLink[],
   numbers: readonly IClipNumber[],
+  readers?: Map<IAutoMovieTrack, (time: number) => IAutoMovieSampledChannel>,
 ): ClipFrameReader {
   const tracks: readonly IAutoMovieTrack[] = [
     ...new Set([
@@ -42,7 +44,18 @@ export function prepareClipFrames(
     (most, { times }) => Math.max(most, times.at(-1)!),
     clip.duration,
   );
-  const { sample } = AutoMovieGeometryKeyframesOperations.prepareSampleClip({
+  const shared = readers && begin === 0 ? tracks.map((track) => {
+    const known = readers.get(track);
+    if (known) return known;
+    const prepared = AutoMovieGeometryKeyframesOperations.prepareSampleClip({
+      ...clip, loop: "none", duration: Math.max(clip.duration, track.times.at(-1)!), tracks: [track],
+    });
+    const read = (time: number) => prepared.sample(time)[0]!;
+    readers.set(track, read);
+    return read;
+  }) : undefined;
+  const sample = shared ? (time: number) => shared.map((read) => read(time))
+    : AutoMovieGeometryKeyframesOperations.prepareSampleClip({
     ...clip,
     loop: "none",
     duration: end - begin,
@@ -52,7 +65,7 @@ export function prepareClipFrames(
           ...track,
           times: track.times.map((time) => time - begin),
         })),
-  });
+  }).sample;
   const linkTrackIndices: readonly {
     readonly translation: number;
     readonly rotation: number;
@@ -70,8 +83,15 @@ export function prepareClipFrames(
       track: places.get(track)!,
       component,
     }));
-  return (time, jumps) => {
+  return (time, jumps, stepTime) => {
     const found = sample(time - begin);
+    // A STEP's incoming value belongs to the preceding interval. Read
+    // every continuing channel at the cut itself, without backing up time.
+    if (stepTime !== undefined) {
+      const before = sample(stepTime - begin);
+      for (let i = 0; i < tracks.length; ++i)
+        if (tracks[i]!.interpolation === "step") found[i] = before[i]!;
+    }
     const vector = (
       trackIdx: number,
       rest: IAutoMovieVector3,

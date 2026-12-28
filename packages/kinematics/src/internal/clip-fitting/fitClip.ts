@@ -51,6 +51,7 @@ import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
 import { prepareHoldSamples } from "./prepareHoldSamples";
 import { prepareTouchMotion } from "./prepareTouchMotion";
+import { readCarrierTravel } from "./readCarrierTravel";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
 import { seeRigTouch } from "./seeRigTouch";
@@ -226,9 +227,12 @@ export function fitClip(
             fix: "State the contact span explicitly if the edge must lie at a particular second.",
           }));
         },
-      ).map(({ start, end, arrives, cutAfter }): IClipSpan => ({
-        contact, during: { start, end }, arrives, cutAfter,
-      }));
+      ).map(({ start, end, arrives, cutAfter, begin, finish }): IClipSpan => {
+        const width = finish[0] - begin[1];
+        const uncertainty = (finish[1] - finish[0]) + (begin[1] - begin[0]);
+        const seconds = width + uncertainty / 2;
+        return { contact, during: { start, end }, arrives, cutAfter, seconds };
+      });
   });
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
@@ -299,8 +303,10 @@ export function fitClip(
   const edges: ReadonlySet<number> = new Set(
     spans.flatMap(({ during }) => [during.start, during.end]),
   );
+  const travel = readCarrierTravel(map, links, frames, scale);
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
-    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps
+    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps ||
+    (travel && Math.min(time - frames[index - 1]!.time, frames[index + 1]!.time - time) < tolerance.time)
       ? [index]
       : [],
   );
@@ -355,13 +361,24 @@ export function fitClip(
     firm,
     contactSides,
     keyTimes,
+    travel,
   );
+  const estimated = new Set<number>();
   const holds: readonly IClipHold[] = fitContactPlaces(
     touches, spans, frames,
     (contact, index) => seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
     holding,
-    prepareHoldSamples(props, links, touches, frames, keys, scale),
+    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact)),
   );
+  for (const contact of estimated) {
+    const { id } = touches[contact]!.entry;
+    tell([clipFinding("warning", {
+      kind: "undecided", segments: ["map", "contacts", contact, "when"],
+      value: id, expected: `A hold determined within ${tolerance.distance} m`,
+      reason: `The mean, slide and lift of ${id} are sampled estimates. The motion between samples could not be bounded.`,
+      fix: "Review the contact or state the hold and its limits directly.",
+    })]);
+  }
   const ways: readonly IClipWay[] = carryClipEnds(
     props,
     links,

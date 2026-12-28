@@ -65,7 +65,7 @@ function crossing(
   piece: IContactPiece, lo: number, hi: number, entering: boolean, distance: number,
   speed: number, at: (second: number) => Bounds,
 ): Range {
-  const { start, affine, height, duration } = piece;
+  const { origin: start = piece.start, affine, height, duration } = piece;
   if (affine && affine.delta[1] !== 0) {
     const dy = affine.delta[1]!;
     const level = (dy > 0) === entering ? -distance : distance;
@@ -91,9 +91,9 @@ function crossing(
       const dt = t - start;
       if (Binary.binary64SumProductsSign([[dt], [start], [-t]]) !== 0) continue;
       const degree = height.length - 1;
-      const terms = height.map((v, i) => [v, ...Array<number>(i).fill(dt), ...Array<number>(degree - i).fill(duration)]);
+      const terms = height.map((v, i) => [v, ...new Array<number>(i).fill(dt), ...new Array<number>(degree - i).fill(duration)]);
       for (const level of [-distance, distance]) {
-        if (Binary.binary64SumProductsSign([...terms, [-level, ...Array<number>(degree).fill(duration)]]) !== 0)
+        if (Binary.binary64SumProductsSign([...terms, [-level, ...new Array<number>(degree).fill(duration)]]) !== 0)
           continue;
         const sample = at(t);
         if (!sample) continue;
@@ -101,6 +101,35 @@ function crossing(
         if ((level < 0) === entering ? rate[0] <= 0 : rate[1] >= 0) continue;
         if (decide([[level, level], sample[1], rate, sample[3]], distance, speed) === "inside")
           return [t, t];
+      }
+    }
+    // A monotone crossing with speed certified on the whole bracket has
+    // one height root. Narrow it independently of the displayed clock.
+    if (height.length > 2) {
+      const bounds = piece.read(lo, hi);
+      if (bounds && (bounds[2][0] > 0 || bounds[2][1] < 0) &&
+          decide(bounds, Infinity, speed) === "inside") {
+        const level = (bounds[2][0] > 0) === entering ? -distance : distance;
+        const sign = (t: number): number | undefined => {
+          const dt = t - start;
+          if (Binary.binary64SumProductsSign([[dt], [start], [-t]]) !== 0) return undefined;
+          const degree = height.length - 1;
+          const terms = height.map((v, i) =>
+            [v, ...new Array<number>(i).fill(dt), ...new Array<number>(degree - i).fill(duration)]);
+          return Binary.binary64SumProductsSign([...terms, [-level, ...new Array<number>(degree).fill(duration)]]);
+        };
+        const left = sign(lo);
+        if (left && sign(hi) === -left) {
+          for (;;) {
+            const mid = lo + (hi - lo) / 2;
+            if (mid === lo || mid === hi) break;
+            const side = sign(mid);
+            if (side === undefined) break;
+            if (side === 0) return [mid, mid];
+            if (side === left) lo = mid;
+            else hi = mid;
+          }
+        }
       }
     }
   }
@@ -127,6 +156,7 @@ export function findContactSpans(
   const spans: ISpan[] = [];
   let previous: ((second: number) => Bounds) | undefined;
   let barrier: number = 0;
+  let enteringSlope: number | undefined;
   for (const piece of pieces) {
     const { start, end, read, cut } = piece;
     if (cut) barrier = spans.length;
@@ -156,6 +186,18 @@ export function findContactSpans(
       const last = spans.at(-1);
       if (last && spans.length > barrier) {
         if (compare(begin[1], last.finish[0], gap) <= 0) {
+          // A key inside one short monotone crossing splits the two
+          // witnesses across pieces. Keep the same pair of roots as
+          // when the entire crossing was in one open clock interval.
+          if (line && enteringSlope && Math.sign(line.delta[1]!) === enteringSlope &&
+              begin[0] === last.finish[1] && to < end && finish[1] - last.begin[0] <= time) {
+            spans[spans.length - 1] = {
+              ...last, start: last.begin[0] + (last.begin[1] - last.begin[0]) / 2,
+              end: finish[0] + (finish[1] - finish[0]) / 2, finish, cutAfter,
+            };
+            return;
+          }
+          if (!line || Math.sign(line.delta[1]!) !== enteringSlope) enteringSlope = undefined;
           last.end = to;
           last.finish = finish;
           last.cutAfter = cutAfter;
@@ -169,6 +211,7 @@ export function findContactSpans(
         : at(from);
       const normal: Range | undefined = incoming?.[2];
       const arrives: number = normal ? Math.max(0, -(normal[0] / 2 + normal[1] / 2)) : 0;
+      enteringSlope = line && from > start ? Math.sign(line.delta[1]!) : undefined;
       spans.push({ start: from, end: to, begin, finish, arrives, cutAfter });
     };
     let open: number | undefined;

@@ -55,10 +55,12 @@ export function fitContactPlaces(
       while (last < frameCount && frames[last]!.time <= end) ++last;
       // The incoming side owns the final duration of a STEP. The sample
       // on the cut belongs to the next hold and cannot enter this mean.
-      if (spans[span]!.cutAfter) --last;
       const ownList: ISample[] = [];
       const contact = spans[span]!.contact;
       const integrate = interior && touches[contact]!.entry.when.type === "found";
+      const cut = spans[span]!.cutAfter;
+      if (cut && !integrate) --last;
+      const ratio = (spans[span]!.seconds ?? (end - start)) / (end - start);
       for (let frame: number = first; frame < last; ++frame) {
         const prevFrame: number = frame > first ? frame - 1 : frame;
         const nextFrame: number = frame + 1 < last ? frame + 1 : frame;
@@ -73,11 +75,12 @@ export function fitContactPlaces(
         if (integrate && frame > first) {
           const previous = ownList.at(-1)!;
           interior!(contact, prevFrame, previous, sample, (pose, weight) => {
-            const item: ISample = { span, position: pose.position, rotation: pose.rotation, weight };
+            const item: ISample = { span, position: pose.position, rotation: pose.rotation, weight: weight * ratio };
             ownList.push(item);
             samples.push(item);
           });
         }
+        if (cut && integrate && frame + 1 === last) continue;
         ownList.push(sample);
         samples.push(sample);
       }

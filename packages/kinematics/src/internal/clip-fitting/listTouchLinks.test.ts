@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
+import { findContactSpans } from "./findContactSpans";
 import { listTouchLinks } from "./listTouchLinks";
 import { placeClipSpot } from "./placeClipSpot";
 import { prepareClipFrames } from "./prepareClipFrames";
@@ -86,6 +87,28 @@ describe("The links of a recording that a touch needs", (): void => {
       }
       assert.equal(reads, setup);
     }
+  });
+
+  test("a relative probe retains the native speed certificate across a sign key", () => {
+    const source: IClipLink = {
+      ...links[0]!,
+      translation: { channel: { kind: "node", node: "0", path: "translation" }, times: [0, 2],
+        values: [0, 0, 0, 1, 0, 0], interpolation: "linear" },
+      rotation: { channel: { kind: "node", node: "0", path: "rotation" }, times: [0, 1, 2],
+        values: [0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, -1], interpolation: "step" },
+    };
+    const touch = { point: on(0), support: on(-1) };
+    const pieces = [...prepareTouchMotion(listTouchLinks([source], touch), touch, 2)];
+    const boxes = [0, 0];
+    const spans = findContactSpans({ type: "found", speed: 0.5, distance: 0, gap: 0, least: 1.5 },
+      pieces.map((piece, i) => ({
+        ...piece, read: (a, b) => {
+          if (a !== b) ++boxes[i]!;
+          return piece.read(a, b);
+        },
+      })), 1 / 1024, () => assert.fail("a constant speed tie"));
+    assert.deepEqual(boxes, [1, 1]);
+    assert.deepEqual(spans.map(({ start, end }) => [start, end]), [[0, 2]]);
   });
 
   test("a repeated pair reads each source channel once for different site offsets", () => {

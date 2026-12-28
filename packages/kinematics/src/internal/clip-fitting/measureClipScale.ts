@@ -16,9 +16,9 @@ export function measureClipScale(
 ): number | null {
   let time: number = 0;
   let sum: number = 0;
-  for (const { contact, during } of spans) {
-    time += during.end - during.start;
-    sum += (during.end - during.start) * touches[contact]!.ratio;
+  for (const { contact, during, seconds = during.end - during.start } of spans) {
+    time += seconds;
+    sum += seconds * touches[contact]!.ratio;
   }
   return time > 0 ? sum / time : null;
 }

@@ -67,6 +67,19 @@ describe("Contact edges in a recorded clip", (): void => {
     assert.deepEqual(frames.map(({ jumps }) => jumps), [true, true, false]);
   });
 
+  test("topology separates two gap allowances straddling an irrational cubic crossing", () => {
+    const pieces = [...contactPieces([0, 1], [0, 1, 0, 0, 0, 0, 0, 1, 0,
+      0, -1, 0, 0, 0, 0, 0, -1, 0], "cubicspline")];
+    // y = t(1-t), so the gap above 1/5 lasts sqrt(1/5) seconds.
+    for (const gap of [0.44721, 0.44722]) {
+      const spans = findContactSpans(
+        { type: "found", speed: 2, distance: 0.2, least: 0.9, gap },
+        pieces, 1 / 1024, () => assert.fail("the monotone sides resolve the gap"),
+      );
+      assert.equal(spans.length, gap < Math.sqrt(0.2) ? 0 : 1);
+    }
+  });
+
   test("topology uses proved cubic threshold times for least and gap", () => {
     const pieces = [...contactPieces([0, 1], [0, -1, 0, 0, 0.25, 0, 0, -1, 0,
       0, 1, 0, 0, 0.25, 0, 0, 1, 0], "cubicspline")];
@@ -85,7 +98,7 @@ describe("Contact edges in a recorded clip", (): void => {
         const values = times.flatMap((second) => [
           0, 0, 0, 0, 1, 0, 0, edited && second === 3 ? -8 : 0, 0,
         ]);
-        const visits: number[] = Array(count).fill(0);
+        const visits: number[] = new Array<number>(count).fill(0);
         const pieces = [...contactPieces(times, values, "cubicspline")].map((piece): IContactPiece => ({
           ...piece,
           read: (a, b) => {

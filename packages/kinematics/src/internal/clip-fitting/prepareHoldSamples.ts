@@ -8,15 +8,13 @@ import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/int
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { vectorAt } from "../frame-reading/vectorAt";
-import type { ClipFrameReader } from "./ClipFrameReader";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import { joinClipPoses } from "./joinClipPoses";
-import { listTouchLinks } from "./listTouchLinks";
 import { orderClipLeaders } from "./orderClipLeaders";
-import { prepareClipFrames } from "./prepareClipFrames";
+import { prepareMovingHold } from "./prepareMovingHold";
 import { seeRigTouch } from "./seeRigTouch";
 import { sweepClipPose } from "./sweepClipPose";
 
@@ -25,9 +23,8 @@ type Emit = (pose: Pose, seconds: number) => void;
 
 /**
  * Integrate a found hold between adjacent samples. A translated rigid site
- * follows the root Hermite cubic exactly. For other sites refine the quadrature
- * where the observed path bends, down to the declared clock precision.
- * The residuals of a general articulated path remain sampled observations.
+ * follows the root Hermite cubic exactly. A moving support also supplies
+ * derivative bounds. Report a sampled estimate when neither is available.
  *
  * @reference [Simpson's rule](https://dlmf.nist.gov/3.5.ii) for integration through degree three.
  */
@@ -38,15 +35,17 @@ export function prepareHoldSamples(
   frames: readonly IClipFrame[],
   { poses, rates }: IClipKeys,
   scale: number,
+  uncertain?: (contact: number) => void,
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
-  let moving: { contact: number; read: ClipFrameReader; touch: IClipTouch } | undefined;
+  const moving = prepareMovingHold(clip, links, scale);
   let leaders: ReturnType<typeof orderClipLeaders> | undefined;
   return (contact, index, a, b, emit) => {
     const touch = touches[contact]!;
     const { stands } = touch.entry;
     const start = frames[index]!.time;
     const duration = frames[index + 1]!.time - start;
-    if (frames[index]!.jumps) {
+    const jump = frames[index]!.jumps;
+    if (jump && stands) {
       emit(a, duration);
       return;
     }
@@ -59,41 +58,58 @@ export function prepareHoldSamples(
         left.values.every((v, i) => v === right.values[i] && l.values[i] === 0 && r.values[i] === 0)) {
       const back = Q.inverse(stands.rotation);
       const velocity = (v: Float64Array) => V.scale(Q.rotateVector(back, vectorAt(v, 0)), duration);
-      translated(a, b, velocity(l.travel), velocity(r.travel), duration, emit);
+      translated(a, b, velocity(l.travel), velocity(r.travel), duration, emit, tolerance.distance, () => uncertain?.(contact));
       return;
     }
+    const support = stands ? undefined : moving(touch, start);
+    const end = frames[index + 1]!.time;
+    const second = (u: number) => u === 1 ? end : start + u * duration;
+    if (support && jump) b = support.at(end, true);
+    if (!support) uncertain?.(contact);
     const read = (u: number): Pose => {
       if (stands) {
         leaders ??= orderClipLeaders(rig);
         const pose = joinClipPoses(rig, leaders, left, l, right, r, duration, duration * u);
         return seeRigTouch(touch, frames[index]!, sweepClipPose(rig, pose), scale);
       }
-      if (moving?.contact !== contact) {
-        const plan = listTouchLinks(links, touch, false);
-        moving = {
-          contact, read: prepareClipFrames(clip, plan.links, []),
-          touch: { ...touch, point: { ...touch.point, link: plan.point },
-            support: { ...touch.support, link: plan.support } },
-        };
-      }
-      return seeRigTouch(moving.touch, moving.read(start + u * duration, false), new Float64Array(), scale);
+      return support!.at(second(u), false);
     };
     const bent = (p: Pose, middle: Pose, q: Pose) =>
       V.distance(V.scale(V.add(p.position, q.position), 0.5), middle.position) > tolerance.distance / 2 ||
       M.degrees(Q.angle(Q.prepareSlerp(p.rotation, q.rotation)(0.5), middle.rotation)) > tolerance.angle / 2;
+    // At fraction u the chord error is u(1-u) times the width times
+    // the difference between the average velocities on the two sides.
+    // One quarter of the tolerance leaves room for both Simpson's mean
+    // and the omitted radial maximum, since distance is convex on a chord.
+    const bounded = (lo: number, hi: number, width: number): boolean => {
+      if (!support) return false;
+      const { piece, factor } = support;
+      if (!piece || piece.end < end) return false;
+      const bounds = piece.read(second(lo), second(hi));
+      if (!bounds) return false;
+      const spread = (axis: number) => bounds[axis]![1] - bounds[axis]![0];
+      return width * factor * M.hypot(spread(1), spread(2), spread(3)) <= tolerance.distance;
+    };
+    // Limit the work of a single ill-conditioned interval. Exhaustion is
+    // reported, never interpreted as evidence that a path is flat.
+    let remaining = 1024;
     const integrate = (lo: number, hi: number, p: Pose, mid: Pose, q: Pose): void => {
       const width = (hi - lo) * duration;
       const centre = (lo + hi) / 2;
-      if (width > 2 * tolerance.time && centre > lo && centre < hi) {
-        const first = read((lo + centre) / 2);
-        const last = read((centre + hi) / 2);
-        if (bent(p, mid, q) || bent(p, first, mid) || bent(mid, last, q)) {
-          integrate(lo, centre, p, first, mid);
-          integrate(centre, hi, mid, last, q);
-          return;
-        }
-        emit(first, 0);
-        emit(last, 0);
+      const proved = bounded(lo, hi, width);
+      if ((support && !proved) || bent(p, mid, q) || !support) {
+        if (remaining > 0 && second(centre) > second(lo) && second(centre) < second(hi)) {
+          const first = read((lo + centre) / 2);
+          const last = read((centre + hi) / 2);
+          if ((support && !proved) || bent(p, mid, q) || bent(p, first, mid) || bent(mid, last, q)) {
+            --remaining;
+            integrate(lo, centre, p, first, mid);
+            integrate(centre, hi, mid, last, q);
+            return;
+          }
+          emit(first, 0);
+          emit(last, 0);
+        } else uncertain?.(contact);
       }
       emit(p, width / 6);
       emit(mid, width * (2 / 3));
@@ -106,6 +122,7 @@ export function prepareHoldSamples(
 /** Integrate the normalized cubic and include all its coordinate extrema in the residual. */
 function translated(
   a: Pose, b: Pose, left: IAutoMovieVector3, right: IAutoMovieVector3, duration: number, emit: Emit,
+  distance: number, uncertain: () => void,
 ): void {
   const rows = new Float64Array(12);
   const extrema = new Set<number>();
@@ -122,4 +139,18 @@ function translated(
   emit(site(0.5), duration * (2 / 3));
   emit(b, duration / 6);
   for (const t of extrema) if (t !== 0.5) emit(site(t), 0);
+  // Between extrema of x and z their radial distance can still turn.
+  // A cubic's second derivative is affine, so its norm is greatest at
+  // one of the ends. Linear interpolation misses by at most M h² / 8.
+  const acceleration = (axis: "x" | "z") => {
+    const delta = b.position[axis] - a.position[axis];
+    return Math.max(
+      Math.abs(6 * delta - 4 * left[axis] - 2 * right[axis]),
+      Math.abs(4 * right[axis] + 2 * left[axis] - 6 * delta),
+    );
+  };
+  const count = Math.ceil(Math.sqrt(M.hypot(acceleration("x"), acceleration("z")) / (8 * distance)));
+  if (count > 1024) uncertain();
+  const n = Math.min(1024, count);
+  for (let i = 1; i < n; ++i) if (2 * i !== n) emit(site(i / n), 0);
 }

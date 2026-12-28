@@ -2,12 +2,17 @@ import type { IAutoMovieDirections, IAutoMovieRigidTransform } from "@automovie/
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { acceptStaged } from "../test/acceptStaged";
+import { createChain } from "../test/clip-fitting/createChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import type { IClipFrame } from "./IClipFrame";
+import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import { fitContactPlaces } from "./fitContactPlaces";
 import { groupClipSpans } from "./groupClipSpans";
 import { measureClipArrival } from "./measureClipArrival";
+import { prepareHoldSamples } from "./prepareHoldSamples";
 
 const during = { start: 0, end: 1 };
 const touch: IClipTouch = {
@@ -19,6 +24,55 @@ const touch: IClipTouch = {
   point: { link: 0, at: TRIAL_ORIGIN }, support: { link: -1, at: TRIAL_ORIGIN },
   site: "sole", link: 0, frame: TRIAL_ORIGIN, ratio: 1,
 };
+
+test.each([16, 32])("moving hold readers share a packed track across %i contacts", (count) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  let reads = 0;
+  let visits = 0;
+  const values = new Proxy(times.flatMap((t) => [t, 0, 0]), {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const root: IClipLink = {
+    id: "head", parent: -1, used: true, compare: TRIAL_ORIGIN.rotation,
+    rest: { translation: TRIAL_ORIGIN.position, rotation: TRIAL_ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
+    rotation: null, scale: null, translation: null,
+  };
+  const links = new Proxy<IClipLink[]>([root, { ...root, id: "deck", translation: {
+    channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear", times, values,
+  } }], {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const touches: IClipTouch[] = Array.from({ length: count }, () => ({
+    ...touch, support: { ...touch.support, link: 1 },
+    entry: { ...touch.entry, stands: null, when: { type: "found", speed: 2, distance: 0, least: 0, gap: 0 } },
+  }));
+  const frames = times.map((time) => ({
+    time, jumps: false, places: new Float64Array(), numbers: new Float64Array(),
+    turns: new Float64Array(), mirrors: new Float64Array(),
+  }));
+  const interior = prepareHoldSamples({
+    clip: { id: "clip", name: null, duration: 1, loop: "none", tracks: [] },
+    rig, links: [], body: "foot", from: { type: "instant", id: "start" },
+    map: { place: { in: { type: "world" }, turn: TRIAL_ORIGIN.rotation, root: TRIAL_ORIGIN },
+      pairs: [], contacts: [], slides: [], chains: [], channels: [], ends: [], scale: 1, pace: 1 },
+    tolerance: { distance: 0.002, angle: 0.2, time: 0.001 },
+  }, links, touches, frames, { poses: [], rates: [], kept: [], distance: 0, angle: 0 }, 1);
+  const answers = fitContactPlaces(touches, touches.map((_, contact) => ({ contact, during })), frames,
+    (_, i) => ({ ...TRIAL_ORIGIN, position: { x: -times[i]!, y: 0, z: 0 } }), touches.map(() => ({})), interior);
+  for (const { place, slide } of answers) {
+    assert.ok(Math.abs(place.x + 0.5) < 1e-12);
+    assert.ok(Math.abs(slide - 0.5) < 1e-12);
+  }
+  assert.ok(reads > 0 && reads <= values.length, `${reads} reads, ${visits} links`);
+  assert.equal(visits, 2);
+});
 
 function fit(count: number, hold: IAutoMovieDirections) {
   const places = Float64Array.of(0, 0, 0);

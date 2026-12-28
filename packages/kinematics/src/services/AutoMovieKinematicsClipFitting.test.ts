@@ -788,6 +788,151 @@ describe("A recorded chain on a chain", (): void => {
     const linear = (heights: number[]): IAutoMovieClip["tracks"][number] => ({
       ...source.clip.tracks[0]!, values: heights.flatMap((h) => [0, h + 1, 0]),
     });
+    test.each([1e-6, 1 / 8192, 1 / 2048])("short cubic clocks preserve both sides of a hold at %s", (width) => {
+      for (const tail of [false, true]) {
+        const edge = tail ? 2 - width : width;
+        const result = fit(curve((t) => [t === (tail ? 2 : 0) ? 0 : 1, 0, 0, 0], [0, edge, 2]));
+        assert.ok(result.success);
+        for (const at of [width / 4, width / 2, width, 0.001, 0.0015, 0.5, 1.25]) {
+          const time = tail ? 2 - at : at;
+          const u = Math.min(1, at / width);
+          const x = playClipFit(result.value, rig, time)("base").position.x;
+          assert.ok(Math.abs(x - u * u * (3 - 2 * u)) <= TOLERANCE.distance, `at ${time} got ${x}`);
+        }
+      }
+    });
+    test("a sign partition keeps the native affine speed", () => {
+      const track = { ...step, times: [0, 2], interpolation: "linear" as const, values: [0, 1, 0, 1, 1, 0] };
+      check(fit([track, sign], { ...ground, when: {
+        type: "found", speed: 0.5, distance: 0, least: 1.5, gap: 0,
+      } }), [[0, 2]]);
+    });
+    test("a mapped antipodal component has a cut while its contact stays continuous", () => {
+      const answer = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks: [linear([0, 0, 0]), sign] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts: [ground], channels: [
+          { node: "link-0", path: "rotation", component: 3, to: "glow", factor: 1, offset: 1, error: 0.01 },
+        ] }),
+      });
+      assert.ok(answer.success);
+      assert.deepEqual(answer.value.report.contacts[0]!.spans, [{ start: 0, end: 2 }]);
+      const keys = baseOf(answer.value).keys.map(({ at, values }) => {
+        const glow = values.find(({ of }) => of === "glow");
+        assert.ok(glow && at.type === "instant" && typeof at.offset !== "object");
+        return [at.offset ?? 0, Number(glow.value), Number(glow.rate)];
+      });
+      assert.deepEqual(keys, [[0, 2, 0], [1 - TOLERANCE.time, 2, 0], [1, 0, 0], [2, 0, 0]]);
+      const curve = new Float64Array(4);
+      for (const i of [0, 2]) {
+        const [a, x, v] = keys[i]!;
+        const [b, y, w] = keys[i + 1]!;
+        Cubic.writeCubicPiece(curve, 0, b! - a!, x!, v!, y!, w!);
+        assert.equal(Cubic.cubicValue(curve, 0, (b! - a!) / 3), i === 0 ? 2 : 0);
+      }
+    });
+    test("a short affine hold keeps its width across a redundant key", () => {
+      for (const times of [[0, 2], [0, 1, 2]]) {
+        const answer = check(fit([{ ...linear([]), times, values: times.flatMap((t) => [0, t, 0]) }], {
+          ...ground, when: { type: "found", speed: 2, distance: 0.00001, gap: 0, least: 0.000019 },
+        }), [[0.99999, 1.00001]]);
+        const { start, end } = answer.report.contacts[0]!.spans[0]!;
+        assert.ok(Math.abs(end - start - 0.00002) < 1e-12, JSON.stringify([start, end]));
+      }
+    });
+    test("a common step cancels before the non-dyadic point offset", () => {
+      check(fit([step, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
+        values: [0, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround,
+        point: { ...ground.point, at: { ...ground.point.at, position: V.create(0.1, -1, 0) } },
+        when: { type: "found", speed: 1, distance: 0, gap: 0, least: 1.5 },
+      }, deck), [[0, 2]], ["conflict"]);
+    });
+    test("a moving support continues to the left limit of a point step", () => {
+      const result = fit([step, {
+        channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear",
+        times: [0, 1, 2], values: [0, -1, 0, 20, 0, 0, 40, 0, 0],
+      }], { ...movingGround, hold: { x: { type: "rested" } },
+        when: { type: "found", speed: 21, distance: 0.0004, gap: 0, least: 0 },
+      }, deck);
+      const answer = check(result, [[0.9996, 1], [1, 2]], ["conflict"]);
+      const { start } = answer.report.contacts[0]!.spans[0]!;
+      const mean = heldAt(relationsOf(answer)[0]!.hold, "x");
+      assert.ok(Math.abs(mean + 10 * (start + 1)) < 1e-12, String(mean));
+    });
+    test.each(["translation", "rotation"] as const)("sub-clock support %s keeps the moment and extremes", (path) => {
+      const duration = 1 / 1024;
+      const tracks: IAutoMovieClip["tracks"] = [{
+        ...step, times: [0], values: [path === "rotation" ? 1 : 0, 1, 0],
+      }, {
+        channel: { kind: "node", node: "deck", path }, interpolation: "cubicspline", times: [0, duration],
+        values: [0, 1].flatMap((u) => path === "translation"
+          ? [1024, 1024, 0, 0, 0, 0, 1024, 1024, 0]
+          : [0, 1024, 0, 0, 0, u, 0, 1, 0, 1024, 0, 0]),
+      }];
+      const answer = check(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration, tracks }, links: deck, rig, body: "chain",
+        from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts: [{
+          ...movingGround, hold: { x: { type: "rested" }, z: { type: "rested" } },
+          when: { type: "found", speed: 1e5, distance: 10, gap: 0, least: 0 },
+        }] }),
+      }), [[0, duration]]);
+      const { hold } = relationsOf(answer)[0]!;
+      const { slide, lift } = answer.report.contacts[0]!;
+      if (path === "translation") {
+        for (const value of [slide, lift]) assert.ok(Math.abs(value - Math.sqrt(3) / 18) <= TOLERANCE.distance, String(value));
+      } else {
+        assert.ok(Math.abs(heldAt(hold, "x") - (Math.PI / 2 - 1)) <= TOLERANCE.distance);
+        assert.ok(Math.abs(heldAt(hold, "z") - Math.LN2) <= TOLERANCE.distance);
+      }
+    });
+    test("a radial slide can peak between the extrema of its components", () => {
+      const duration = 1 / 1024;
+      const answer = check(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration, tracks: [{
+          ...source.clip.tracks[0]!, times: [0, duration], interpolation: "cubicspline",
+          values: [0, 1].flatMap((u) => [
+            20 / duration, 0, 4 / duration, 0, 1, 4 * u, 20 / duration, 0, 4 / duration,
+          ]),
+        }] },
+        links: source.links, rig, body: "chain", from: { type: "instant", id: "start" },
+        tolerance: TOLERANCE, map: mapOf([1], { carrier: "root", contacts: [{
+          ...ground, hold: { x: { type: "rested" }, z: { type: "rested" } },
+          when: { type: "found", speed: 1e5, distance: 0, gap: 0, least: 0 },
+        }] }),
+      }), [[0, duration]]);
+      // With s = (1 - 2u)^2, the squared slide is 25s(1-s)^2 + 4s.
+      const s = (2 - Math.sqrt(0.52)) / 3;
+      const radius = Math.sqrt(25 * s * (1 - s) * (1 - s) + 4 * s);
+      assert.ok(radius > 2);
+      assert.ok(Math.abs(answer.report.contacts[0]!.slide - radius) <= TOLERANCE.distance);
+    });
+    test("repeated moving holds share source rows through the last moment calculation", () => {
+      for (const count of [16, 32]) {
+        let reads = 0;
+        const times = Array.from({ length: count + 1 }, (_, i) => 2 * i / count);
+        const values = new Proxy(times.flatMap((t) => [t, 0, 0]), {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        const answer = AutoMovieKinematicsClipFitting.fit({
+          clip: { ...source.clip, tracks: [linear([0, 0, 0]), {
+            channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear", times, values,
+          }] }, links: deck, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+          map: mapOf([1], { carrier: "root", contacts: Array.from({ length: count }, (_, i) => ({
+            ...movingGround, id: `hold-${i}`, hold: { x: { type: "rested" } },
+            when: { type: "found", speed: 2, distance: 0, least: 1, gap: 0 },
+          })) }),
+        });
+        assert.ok(answer.success);
+        assert.equal(relationsOf(answer.value).length, count);
+        for (const relation of relationsOf(answer.value)) assert.ok(Math.abs(heldAt(relation.hold, "x") + 1) < 1e-12);
+        assert.ok(reads > 0 && reads <= 12 * values.length, `${reads} reads for ${values.length} numbers`);
+      }
+    });
     test("an inferred edge in the jump bracket keeps the true cut and both one-sided rates", () => {
       const result = fit([step, {
         channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear",

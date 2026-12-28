@@ -9,6 +9,7 @@ export interface IContactPiece {
   readonly fixed: boolean;
   /** Exact power coefficients when both translation and its clock are representable. */
   readonly height?: readonly number[];
+  readonly origin?: number;
   readonly duration?: number;
   /** Exact relative affine displacement and its clock, before dividing by time. */
   readonly affine?: {
