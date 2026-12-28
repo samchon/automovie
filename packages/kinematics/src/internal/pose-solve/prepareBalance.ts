@@ -14,9 +14,14 @@ export function prepareBalance(
 ): IBalance {
   const count: number = rows.length;
   const width: number = weights.length;
+  if (!count)
+    return {
+      groups: new Int32Array(0),
+      repeats: new Uint8Array(0),
+      load: () => new Float64Array(0),
+      pull: () => new Float64Array(width),
+    };
   const invWeights: Float64Array = new Float64Array(width);
-  for (let u: number = 0; u < width; ++u)
-    invWeights[u] = free[u] === 1 ? 1 / weights[u]! : 0;
 
   // Compact sparse representation of each row over free non-zero unknowns + union-find coupling.
   const sparseIndices: Int32Array[] = new Array(count);
@@ -51,15 +56,17 @@ export function prepareBalance(
       if (free[u] === 1 && val !== 0) {
         indices[at] = u;
         values[at] = val;
-        scaled[at] = val * invWeights[u]!;
-        ++at;
         const prev: number = colOwner[u]!;
-        if (prev < 0) colOwner[u] = row;
-        else {
+        if (prev < 0) {
+          colOwner[u] = row;
+          invWeights[u] = 1 / weights[u]!;
+        } else {
           const ra: number = find(prev);
           const rb: number = find(row);
           if (ra !== rb) parent[rb] = ra;
         }
+        scaled[at] = val * invWeights[u]!;
+        ++at;
       }
     }
     sparseIndices[row] = indices;
@@ -82,7 +89,7 @@ export function prepareBalance(
   const groups: Int32Array = new Int32Array(count);
   for (const [root, own] of compMap) for (const row of own) groups[row] = root;
   const repeats: Uint8Array = new Uint8Array(count);
-  const work: Float64Array = new Float64Array(width);
+  let work: Float64Array | undefined;
   const blocks: IComponentBalance[] = [];
 
   for (const comp of compMap.values()) {
@@ -101,6 +108,7 @@ export function prepareBalance(
       }
       continue;
     }
+    work ??= new Float64Array(width);
     const blockMatrix: Float64Array = new Float64Array(m * m);
     for (let i: number = 0; i < m; ++i) {
       const row: number = comp[i]!;

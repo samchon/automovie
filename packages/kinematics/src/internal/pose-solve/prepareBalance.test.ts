@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { factorRows } from "./factorRows";
+import { listYields } from "./listYields";
 import { prepareBalance } from "./prepareBalance";
 
 /** Reference dense Cholesky factorization (unsplit) for bit-exact parity verification. */
@@ -48,6 +49,36 @@ function referenceDenseFactor(
 }
 
 describe("prepareBalance and factorRows block-diagonal splitting guards", (): void => {
+  for (const width of [32, 64]) {
+    test(`only active columns of ${width} freedoms need weights, including when all rates yield`, () => {
+      let visits = 0;
+      const weights = new Proxy(new Float64Array(width).fill(4), {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key);
+        },
+      });
+      const free = new Uint8Array(width).fill(1);
+      const zero = prepareBalance([], weights, free);
+      assert.deepEqual(zero.groups, new Int32Array(0));
+      assert.deepEqual(zero.repeats, new Uint8Array(0));
+      const loads = zero.load(new Float64Array(0));
+      assert.equal(loads.length, 0);
+      const first = zero.pull(loads);
+      first[0] = 1;
+      assert.deepEqual(zero.pull(loads), new Float64Array(width));
+      const empty = visits;
+      const row = new Float64Array(width);
+      row[width - 1] = 2;
+      assert.deepEqual(listYields([{ gives: true, change: row, rank: 1, statement: 7 }], weights, free), [7]);
+      const yielding = visits - empty;
+      const balance = prepareBalance([row], weights, free);
+      const pull = balance.pull(balance.load(Float64Array.of(6)));
+      assert.equal(pull[width - 1], 3);
+      assert.deepEqual([empty, yielding, visits - empty - yielding], [0, 0, 1]);
+    });
+  }
+
   test("16 and 32 independent blocks with 32 and 64 rows match dense Cholesky bit-for-bit including rank deficiency", (): void => {
     for (const blocks of [16, 32]) {
       const blockSize: number = 2;
