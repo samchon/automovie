@@ -8,8 +8,17 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * `sinc^3(pi * f * dt)` (a 35% amplitude loss at 7 Hz / 24 fps). Long trajectories are partitioned
  * into fixed-duration windows (capped at `maxWindowSeconds`, default 4 s) so the number of in-band
  * DFT bins `K` stays bounded and Goertzel evaluation remains strictly `O(N)` in sample count rather
- * than `O(N^2)`. Short segments with zero in-band bins return `undecided: true` rather than
- * certifying zero chatter. Callers must split across cuts before passing samples here.
+ * than `O(N^2)`.
+ *
+ * For multi-block Hann analysis, the block length `L` is enforced to be even (`L = 2H`) so midpoint
+ * Hann weights satisfy exact 50% constant overlap-add (`w[n] + w[n + H] === 1`). Each sample is fed
+ * into Goertzel once per non-overlapping half-block of length `H`, adjacent half-blocks combine via
+ * `X_rect[k] = S_m[k] + (-1)^k S_{m+1}[k]`, and exact midpoint Hann windowing is applied in the
+ * frequency domain (`0.5 X[k] - 0.25 e^{+i pi/L} X[k-1] - 0.25 e^{-i pi/L} X[k+1]`), covering every
+ * internal Hann boundary at full weight without duplicating Goertzel sample work. Heavily overlapping
+ * tail blocks are weighted by Voronoi start spacing so tail samples are never double-counted.
+ * Short segments with zero in-band bins return `undecided: true` rather than certifying zero chatter.
+ * Callers must split across cuts before passing samples here.
  */
 export function auditBandpassJerk(
   props: auditBandpassJerk.IProps,
@@ -26,17 +35,7 @@ export function auditBandpassJerk(
   const sampleCount: number = samples.length;
   const jerkCount: number = sampleCount - 3;
   if (jerkCount <= 0 || sampleRate <= 0 || maxHz < minHz || maxWindowSeconds <= 0) {
-    return {
-      correctedBandRms: 0,
-      uncorrectedBandRms: 0,
-      correctedPeakAmplitude: 0,
-      uncorrectedPeakAmplitude: 0,
-      peakHz: 0,
-      totalRms: 0,
-      binCount: 0,
-      goertzelOperations: 0,
-      undecided: true,
-    };
+    return emptyResult(0);
   }
 
   // Compute 3rd finite difference j[n] = (x[n+3] - 3*x[n+2] + 3*x[n+1] - x[n]) * fs^3.
@@ -51,7 +50,14 @@ export function auditBandpassJerk(
   const totalRms: number = Math.sqrt(totalSq / jerkCount);
 
   // Cap window length so bin count K stays O(1) for a fixed Hz band and total work stays O(N).
-  const maxBlock: number = Math.max(1, Math.round(maxWindowSeconds * sampleRate));
+  // For multi-block Hann overlap, enforce an even blockLength L = 2H so midpoint Hann satisfies
+  // exact 50% constant overlap-add and half-block Goertzel sums combine via (-1)^k without
+  // duplicating sample recurrences.
+  let maxBlock: number = Math.max(1, Math.round(maxWindowSeconds * sampleRate));
+  const useHalfBlockReuse: boolean = window === "hann" && jerkCount > maxBlock && maxBlock >= 2;
+  if (useHalfBlockReuse && (maxBlock & 1) !== 0) {
+    maxBlock = maxBlock > 2 ? maxBlock - 1 : 2;
+  }
   const blockLength: number = jerkCount <= maxBlock ? jerkCount : maxBlock;
   const nyquist: number = 0.5 * sampleRate;
   const clampedMaxHz: number = maxHz < nyquist ? maxHz : nyquist - 1e-6;
@@ -62,10 +68,32 @@ export function auditBandpassJerk(
     Math.floor(clampedMaxHz / binWidth),
   );
 
-  // Precompute window weights and per-bin Goertzel constants once across all blocks.
-  // Use midpoint-shifted Hann so endpoint samples remain strictly nonzero while preserving
-  // exact 50% constant overlap-add coverage across internal block boundaries.
   const twoPi: number = 2 * Math.PI;
+  const bins: IBin[] = [];
+  for (let k: number = kStart; k <= kEnd; ++k) {
+    const freqHz: number = k * binWidth;
+    if (freqHz < minHz - 1e-12 || freqHz > maxHz + 1e-12) continue;
+    const omega: number = (twoPi * k) / blockLength;
+    const cosW: number = AutoMovieGeometryMath.cos(omega);
+    const sinW: number = AutoMovieGeometryMath.sin(omega);
+    const halfArg: number = (Math.PI * freqHz) / sampleRate;
+    const sinHalf: number = AutoMovieGeometryMath.sin(halfArg);
+    const invSinc: number = sinHalf > 0 ? halfArg / sinHalf : 1;
+    bins.push({
+      k,
+      freqHz,
+      cosW,
+      sinW,
+      coeff: 2 * cosW,
+      gainCorrection: invSinc * invSinc * invSinc,
+    });
+  }
+
+  const binCount: number = bins.length;
+  if (binCount === 0) return emptyResult(totalRms);
+
+  // Midpoint-shifted Hann keeps endpoint samples strictly nonzero and satisfies exact 50% COLA
+  // for even blockLength with exact sum(w) = L / 2 and sum(w^2) = 3L / 8.
   const weights: Float64Array = new Float64Array(blockLength);
   let windowSum: number = 0;
   let windowSqSum: number = 0;
@@ -83,61 +111,16 @@ export function auditBandpassJerk(
     windowSqSum = blockLength;
   }
 
-  const bins: {
-    readonly freqHz: number;
-    readonly cosW: number;
-    readonly sinW: number;
-    readonly coeff: number;
-    readonly gainCorrection: number;
-  }[] = [];
-  for (let k: number = kStart; k <= kEnd; ++k) {
-    const freqHz: number = k * binWidth;
-    if (freqHz < minHz - 1e-12 || freqHz > maxHz + 1e-12) continue;
-    const omega: number = (twoPi * k) / blockLength;
-    const cosW: number = AutoMovieGeometryMath.cos(omega);
-    const sinW: number = AutoMovieGeometryMath.sin(omega);
-    const halfArg: number = (Math.PI * freqHz) / sampleRate;
-    const sinHalf: number = AutoMovieGeometryMath.sin(halfArg);
-    const invSinc: number = sinHalf > 0 ? halfArg / sinHalf : 1;
-    bins.push({
-      freqHz,
-      cosW,
-      sinW,
-      coeff: 2 * cosW,
-      gainCorrection: invSinc * invSinc * invSinc,
-    });
-  }
-
-  const binCount: number = bins.length;
-  if (binCount === 0) {
-    return {
-      correctedBandRms: 0,
-      uncorrectedBandRms: 0,
-      correctedPeakAmplitude: 0,
-      uncorrectedPeakAmplitude: 0,
-      peakHz: 0,
-      totalRms,
-      binCount: 0,
-      goertzelOperations: 0,
-      undecided: true,
-    };
-  }
-
   const ampScale: number = windowSum > 0 ? 2 / windowSum : 0;
   const powerScale: number = windowSqSum > 0 ? 2 / (blockLength * windowSqSum) : 0;
-  const windowed: Float64Array = new Float64Array(blockLength);
+  const halfBlock: number = useHalfBlockReuse ? blockLength >> 1 : blockLength;
+  const hop: number = useHalfBlockReuse ? halfBlock : blockLength;
 
-  // Partition into blocks with 50% overlap for Hann windows so internal Hann endpoints are
-  // covered at full window weight, plus a final aligned tail block when jerkCount is not a
-  // multiple of hop.
-  const hop: number = window === "hann" && blockLength > 1
-    ? Math.max(1, Math.floor(blockLength / 2))
-    : blockLength;
   const starts: number[] = [];
   for (let start: number = 0; start + blockLength <= jerkCount; start += hop)
     starts.push(start);
-  if (starts.at(-1)! + blockLength < jerkCount)
-    starts.push(jerkCount - blockLength);
+  const hasTail: boolean = starts.at(-1)! + blockLength < jerkCount;
+  if (hasTail) starts.push(jerkCount - blockLength);
 
   // Weight each block by its Voronoi spacing along start offsets on [-hop/2, lastStart + hop/2]
   // so regular blocks receive equal weight `hop`, heavily overlapping tail blocks split weight
@@ -170,44 +153,162 @@ export function auditBandpassJerk(
   let peakHz: number = 0;
   let goertzelOperations: number = 0;
 
-  for (let b: number = 0; b < starts.length; ++b) {
-    const offset: number = starts[b]!;
-    const blockWeight: number = blockWeights[b]!;
-    for (let n: number = 0; n < blockLength; ++n)
-      windowed[n] = jerk[offset + n]! * weights[n]!;
-
-    let blockCorrPower: number = 0;
-    let blockRawPower: number = 0;
-    for (let i: number = 0; i < binCount; ++i) {
-      const { freqHz, cosW, sinW, coeff, gainCorrection } = bins[i]!;
-      let sPrev: number = 0;
-      let sPrev2: number = 0;
-      for (let n: number = 0; n < blockLength; ++n) {
-        const s: number = windowed[n]! + coeff * sPrev - sPrev2;
-        sPrev2 = sPrev;
-        sPrev = s;
-        ++goertzelOperations;
-      }
-      const real: number = sPrev - sPrev2 * cosW;
-      const imag: number = sPrev2 * sinW;
-      const magSq: number = real * real + imag * imag;
-      const mag: number = Math.sqrt(magSq);
-
-      const rawAmp: number = mag * ampScale;
-      const corrAmp: number = rawAmp * gainCorrection;
-      const rawBinPower: number = magSq * powerScale;
-      const corrBinPower: number = rawBinPower * gainCorrection * gainCorrection;
-
-      blockRawPower += rawBinPower;
-      blockCorrPower += corrBinPower;
-      if (corrAmp > correctedPeakAmplitude) {
-        correctedPeakAmplitude = corrAmp;
-        uncorrectedPeakAmplitude = rawAmp;
-        peakHz = freqHz;
-      }
+  const recordBin = (
+    bin: IBin,
+    magSq: number,
+    acc: { rawPower: number; corrPower: number },
+  ): void => {
+    const mag: number = Math.sqrt(magSq);
+    const rawAmp: number = mag * ampScale;
+    const corrAmp: number = rawAmp * bin.gainCorrection;
+    const rawBinPower: number = magSq * powerScale;
+    const corrBinPower: number = rawBinPower * bin.gainCorrection * bin.gainCorrection;
+    acc.rawPower += rawBinPower;
+    acc.corrPower += corrBinPower;
+    if (corrAmp > correctedPeakAmplitude) {
+      correctedPeakAmplitude = corrAmp;
+      uncorrectedPeakAmplitude = rawAmp;
+      peakHz = bin.freqHz;
     }
-    uncorrectedBandPowerSum += blockWeight * blockRawPower;
-    correctedBandPowerSum += blockWeight * blockCorrPower;
+  };
+
+  if (useHalfBlockReuse) {
+    // Evaluate non-overlapping half-blocks once across [firstK - 1 .. lastK + 1], then assemble
+    // every 50%-overlapped midpoint-Hann block in O(1) via 3-bin frequency-domain convolution.
+    const regularBlocks: number = hasTail ? blockCount - 1 : blockCount;
+    const halfCount: number = regularBlocks + 1;
+    const minK: number = bins[0]!.k - 1;
+    const maxK: number = bins[binCount - 1]!.k + 1;
+    const extCount: number = maxK - minK + 1;
+
+    const extCos: Float64Array = new Float64Array(extCount);
+    const extSin: Float64Array = new Float64Array(extCount);
+    const extCoeff: Float64Array = new Float64Array(extCount);
+    const extSign: Float64Array = new Float64Array(extCount);
+    for (let i: number = 0; i < extCount; ++i) {
+      const k: number = minK + i;
+      const omega: number = (twoPi * k) / blockLength;
+      const cosW: number = AutoMovieGeometryMath.cos(omega);
+      const sinW: number = AutoMovieGeometryMath.sin(omega);
+      extCos[i] = cosW;
+      extSin[i] = sinW;
+      extCoeff[i] = 2 * cosW;
+      extSign[i] = (k & 1) === 0 ? 1 : -1;
+    }
+
+    const phi: number = Math.PI / blockLength;
+    const cosPhi: number = AutoMovieGeometryMath.cos(phi);
+    const sinPhi: number = AutoMovieGeometryMath.sin(phi);
+
+    let prevReal: Float64Array = new Float64Array(extCount);
+    let prevImag: Float64Array = new Float64Array(extCount);
+    let currReal: Float64Array = new Float64Array(extCount);
+    let currImag: Float64Array = new Float64Array(extCount);
+    const rectReal: Float64Array = new Float64Array(extCount);
+    const rectImag: Float64Array = new Float64Array(extCount);
+
+    const runHalfBlock = (
+      offset: number,
+      outReal: Float64Array,
+      outImag: Float64Array,
+    ): void => {
+      for (let i: number = 0; i < extCount; ++i) {
+        const cosW: number = extCos[i]!;
+        const sinW: number = extSin[i]!;
+        const coeff: number = extCoeff[i]!;
+        const sign: number = extSign[i]!;
+        let sPrev: number = 0;
+        let sPrev2: number = 0;
+        for (let n: number = 0; n < halfBlock; ++n) {
+          const s: number = jerk[offset + n]! + coeff * sPrev - sPrev2;
+          sPrev2 = sPrev;
+          sPrev = s;
+          ++goertzelOperations;
+        }
+        // G_H(w) = e^{+i w (H - 1)} * S(w) = (-1)^k * e^{-i w} * S(w),
+        // so S(w) = (-1)^k * e^{+i w} * G_H(w).
+        const gReal: number = sPrev - sPrev2 * cosW;
+        const gImag: number = sPrev2 * sinW;
+        outReal[i] = sign * (gReal * cosW - gImag * sinW);
+        outImag[i] = sign * (gReal * sinW + gImag * cosW);
+      }
+    };
+
+    runHalfBlock(0, prevReal, prevImag);
+    for (let h: number = 1; h < halfCount; ++h) {
+      runHalfBlock(h * halfBlock, currReal, currImag);
+      for (let i: number = 0; i < extCount; ++i) {
+        const sign: number = extSign[i]!;
+        rectReal[i] = prevReal[i]! + sign * currReal[i]!;
+        rectImag[i] = prevImag[i]! + sign * currImag[i]!;
+      }
+
+      const acc = { rawPower: 0, corrPower: 0 };
+      for (let j: number = 0; j < binCount; ++j) {
+        const bin: IBin = bins[j]!;
+        const idx: number = bin.k - minK;
+        const xmR: number = rectReal[idx - 1]!;
+        const xmI: number = rectImag[idx - 1]!;
+        const x0R: number = rectReal[idx]!;
+        const x0I: number = rectImag[idx]!;
+        const xpR: number = rectReal[idx + 1]!;
+        const xpI: number = rectImag[idx + 1]!;
+        // Midpoint Hann DFT: 0.5 X[k] - 0.25 e^{+i pi/L} X[k-1] - 0.25 e^{-i pi/L} X[k+1].
+        const hReal: number =
+          0.5 * x0R -
+          0.25 * (cosPhi * xmR - sinPhi * xmI) -
+          0.25 * (cosPhi * xpR + sinPhi * xpI);
+        const hImag: number =
+          0.5 * x0I -
+          0.25 * (sinPhi * xmR + cosPhi * xmI) -
+          0.25 * (-sinPhi * xpR + cosPhi * xpI);
+        recordBin(bin, hReal * hReal + hImag * hImag, acc);
+      }
+      const bw: number = blockWeights[h - 1]!;
+      uncorrectedBandPowerSum += bw * acc.rawPower;
+      correctedBandPowerSum += bw * acc.corrPower;
+
+      const tmpR: Float64Array = prevReal;
+      const tmpI: Float64Array = prevImag;
+      prevReal = currReal;
+      prevImag = currImag;
+      currReal = tmpR;
+      currImag = tmpI;
+    }
+
+    if (hasTail) {
+      const windowed: Float64Array = new Float64Array(blockLength);
+      const offset: number = starts[blockCount - 1]!;
+      for (let n: number = 0; n < blockLength; ++n)
+        windowed[n] = jerk[offset + n]! * weights[n]!;
+      const acc = { rawPower: 0, corrPower: 0 };
+      for (let i: number = 0; i < binCount; ++i) {
+        const bin: IBin = bins[i]!;
+        const magSq: number = runGoertzel(windowed, blockLength, bin);
+        goertzelOperations += blockLength;
+        recordBin(bin, magSq, acc);
+      }
+      const bw: number = blockWeights[blockCount - 1]!;
+      uncorrectedBandPowerSum += bw * acc.rawPower;
+      correctedBandPowerSum += bw * acc.corrPower;
+    }
+  } else {
+    const windowed: Float64Array = new Float64Array(blockLength);
+    for (let b: number = 0; b < blockCount; ++b) {
+      const offset: number = starts[b]!;
+      const bw: number = blockWeights[b]!;
+      for (let n: number = 0; n < blockLength; ++n)
+        windowed[n] = jerk[offset + n]! * weights[n]!;
+      const acc = { rawPower: 0, corrPower: 0 };
+      for (let i: number = 0; i < binCount; ++i) {
+        const bin: IBin = bins[i]!;
+        const magSq: number = runGoertzel(windowed, blockLength, bin);
+        goertzelOperations += blockLength;
+        recordBin(bin, magSq, acc);
+      }
+      uncorrectedBandPowerSum += bw * acc.rawPower;
+      correctedBandPowerSum += bw * acc.corrPower;
+    }
   }
 
   return {
@@ -274,4 +375,45 @@ export namespace auditBandpassJerk {
     /** `true` when the segment has zero resolvable in-band bins and cannot certify absence of chatter. */
     readonly undecided: boolean;
   }
+}
+
+interface IBin {
+  readonly k: number;
+  readonly freqHz: number;
+  readonly cosW: number;
+  readonly sinW: number;
+  readonly coeff: number;
+  readonly gainCorrection: number;
+}
+
+function emptyResult(totalRms: number): auditBandpassJerk.IResult {
+  return {
+    correctedBandRms: 0,
+    uncorrectedBandRms: 0,
+    correctedPeakAmplitude: 0,
+    uncorrectedPeakAmplitude: 0,
+    peakHz: 0,
+    totalRms,
+    binCount: 0,
+    goertzelOperations: 0,
+    undecided: true,
+  };
+}
+
+function runGoertzel(
+  windowed: Float64Array,
+  length: number,
+  bin: IBin,
+): number {
+  let sPrev: number = 0;
+  let sPrev2: number = 0;
+  const coeff: number = bin.coeff;
+  for (let n: number = 0; n < length; ++n) {
+    const s: number = windowed[n]! + coeff * sPrev - sPrev2;
+    sPrev2 = sPrev;
+    sPrev = s;
+  }
+  const real: number = sPrev - sPrev2 * bin.cosW;
+  const imag: number = sPrev2 * bin.sinW;
+  return real * real + imag * imag;
 }

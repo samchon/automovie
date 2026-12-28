@@ -65,18 +65,70 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(longRun.undecided, false);
     assert.ok(shortRun.correctedBandRms < 1e-2, `expected negligible 6-8 Hz power for 1 Hz wave, got ${shortRun.correctedBandRms}`);
     // Windowed Goertzel keeps binCount O(1) across duration so total operations scale linearly O(N) (not O(N^2)).
+    // Non-overlapping rectangular preserves exact N * binCount across N and 2N; multi-block Hann reuses
+    // non-overlapping half-blocks with 3-bin frequency-domain Hann convolution, touching each sample once
+    // (N * (binCount + 2) instead of 2 * N * binCount duplicated sample passes).
     const veryLongRun = auditBandpassJerk({ samples: makeSmooth(768), sampleRate, minHz: 6, maxHz: 8 });
     assert.equal(shortRun.binCount, longRun.binCount);
     assert.equal(longRun.binCount, veryLongRun.binCount);
     assert.ok(shortRun.binCount <= 10);
     assert.equal(shortRun.goertzelOperations, shortRun.binCount * 96);
-    assert.equal(longRun.goertzelOperations, shortRun.binCount * 96 * 7);
-    assert.equal(veryLongRun.goertzelOperations, shortRun.binCount * 96 * 15);
+    assert.equal(longRun.goertzelOperations, 384 * (longRun.binCount + 2));
+    assert.equal(veryLongRun.goertzelOperations, 768 * (veryLongRun.binCount + 2));
+    assert.equal(veryLongRun.goertzelOperations, longRun.goertzelOperations * 2);
+
+    const shortRect = auditBandpassJerk({ samples: makeSmooth(96), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
+    const longRect = auditBandpassJerk({ samples: makeSmooth(384), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
+    const veryLongRect = auditBandpassJerk({ samples: makeSmooth(768), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
+    assert.equal(shortRect.goertzelOperations, shortRect.binCount * 96);
+    assert.equal(longRect.goertzelOperations, longRect.binCount * 384);
+    assert.equal(veryLongRect.goertzelOperations, longRect.goertzelOperations * 2);
 
     // A short segment whose DFT bins miss [6, 8] Hz must report undecided rather than zero chatter.
     const tooShort = auditBandpassJerk({ samples: makeSmooth(5), sampleRate, minHz: 6, maxHz: 8 });
     assert.equal(tooShort.binCount, 0);
     assert.equal(tooShort.undecided, true);
+  });
+
+  test("reuses half-blocks identically to direct Hann and guards odd maxWindowSeconds*sampleRate", (): void => {
+    // 25 fps * 3 s = 75 (odd) -> guarded down to even 74 so halfBlock = 37 satisfies exact 50% COLA.
+    const sampleRate: number = 25;
+    const blockLength: number = 74;
+    const freqHz: number = 7;
+    const twoPiF: number = 2 * Math.PI * freqHz;
+    const samples: Float64Array = new Float64Array(blockLength * 2 + 3);
+    for (let n: number = 0; n < samples.length; ++n) {
+      const dist: number = Math.abs(n - blockLength);
+      if (dist >= 10) continue;
+      const env: number = 0.5 * (1 + AutoMovieGeometryMath.cos((Math.PI * dist) / 10));
+      samples[n] = 0.01 * env * AutoMovieGeometryMath.sin(twoPiF * (n / sampleRate));
+    }
+
+    const multi = auditBandpassJerk({
+      samples,
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 3,
+    });
+    // Direct single-block Hann centered on the exact same half-block window [37 .. 110].
+    const directCenter = auditBandpassJerk({
+      samples: samples.subarray(blockLength / 2, blockLength / 2 + blockLength + 3),
+      sampleRate,
+      minHz: 6,
+      maxHz: 8,
+      window: "hann",
+      maxWindowSeconds: 3,
+    });
+    assert.equal(multi.undecided, false);
+    assert.equal(multi.binCount, directCenter.binCount);
+    assert.equal(multi.goertzelOperations, blockLength * 2 * (multi.binCount + 2));
+    assert.ok(
+      Math.abs(multi.correctedPeakAmplitude - directCenter.correctedPeakAmplitude) /
+        directCenter.correctedPeakAmplitude < 1e-11,
+      `half-block reuse must match direct midpoint Hann to machine precision: ${multi.correctedPeakAmplitude} vs ${directCenter.correctedPeakAmplitude}`,
+    );
   });
 
   test("captures boundary chatter at exact Hann block endpoints and avoids overlapping tail double-counts", (): void => {
