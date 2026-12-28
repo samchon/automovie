@@ -1,4 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
 
 import { createBoatArchetype } from "../../../internal/watercraft-geometry/createBoatArchetype";
 import type { AutoMovieArchetypeBoat } from "./AutoMovieArchetypeBoat";
@@ -57,4 +59,12 @@ export namespace AutoMovieArchetypePullingBoat {
     | "bowSeatAhead"
     | "sternSeatAstern"
   >;
+
+  /** The sizes of a pulling boat's part, its count of thwarts and whether it has its oars. */
+  export interface IPartParams extends Omit<AutoMovieArchetypeBoat.ILaunchPartParams, "kind"> {}
+
+  /** Declare a pulling boat that floats at its waterline, with its bow toward local `+Z`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBoatPart({ ...params, kind: "launch" });
+  }
 }

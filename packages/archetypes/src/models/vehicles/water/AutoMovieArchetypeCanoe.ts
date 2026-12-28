@@ -1,4 +1,6 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieModelDeclaration, IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { declareBoatPart } from "../../../internal/part-templates/water/declareBoatPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOAT_MODELS } from "../../../internal/watercraft-geometry/BOAT_MODELS";
@@ -101,4 +103,13 @@ export namespace AutoMovieArchetypeCanoe {
   export const CHOICES = {
     model: kindsOf<Model>(BOAT_MODELS.canoe),
   } as const;
+
+  /** The read hull and layup of a canoe's part, and its sizes. */
+  export interface IPartParams
+    extends Omit<AutoMovieArchetypeBoat.ICanoePartParams, "kind" | "oars" | "thwarts"> {}
+
+  /** Declare a tandem canoe that floats at its waterline, with its bow toward local `+Z`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBoatPart({ ...params, kind: "canoe" });
+  }
 }

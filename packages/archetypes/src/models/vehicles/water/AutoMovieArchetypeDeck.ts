@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLimit,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareDeckPart } from "../../../internal/part-templates/water/declareDeckPart";
 import { DECK_DRESS } from "../../../internal/vehicle-detail/DECK_DRESS";
 import { DECK_COLORS } from "../../../internal/vehicle-structures/DECK_COLORS";
 import { DECK_GUARD } from "../../../internal/vehicle-structures/DECK_GUARD";
@@ -124,4 +127,29 @@ export namespace AutoMovieArchetypeDeck {
   export const RULES: Readonly<
     Record<DrawnDimension, IAutoMovieModelLimit<Dimension>>
   > = DECK_RULES;
+
+  /**
+   * The sizes that differ from {@link REFERENCE} and {@link GUARD}, metres. The numbers of
+   * stanchions and of rails follow from the length and from the guardrail's sizes, so those are
+   * plain numbers.
+   */
+  export interface IPartParams extends Readonly<Partial<Record<DrawnDimension, number>>> {
+    readonly length?: number;
+    readonly beam?: IAutoMovieModelDeclaration.IBind<number, string>;
+    readonly plate?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /**
+     * What the guardrails answer to: ISO 5480, outside whose {@link RULES} a stated size is an
+     * error, or nothing. Absent, the standard.
+     */
+    readonly guard?: "iso5480" | "specimen";
+
+    /** High-detail forms in the frames of their solids, by `body-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** The deck of {@link create} as a part, whose port `base` is the middle of its walking surface. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDeckPart(params);
+  }
 }

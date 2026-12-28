@@ -3,8 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareCanoePaddlePart } from "../../../internal/part-templates/water/declareCanoePaddlePart";
 import { CANOE_PADDLE_BANDS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BANDS";
 import { CANOE_PADDLE_BUILD } from "../../../internal/watercraft-geometry/CANOE_PADDLE_BUILD";
 import { CANOE_PADDLE_COLORS } from "../../../internal/watercraft-geometry/CANOE_PADDLE_COLORS";
@@ -114,4 +117,19 @@ export namespace AutoMovieArchetypeCanoePaddle {
   /** The read 56-inch paddle's length, blade and mass. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelValue>>> =
     CANOE_PADDLE_BANDS;
+
+  /** The sizes that differ from {@link BANDS} and {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>> {
+    /** How it is made, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `body-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** The paddle of {@link create} as a part, whose port `base` is the middle of its length. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCanoePaddlePart(params);
+  }
 }
