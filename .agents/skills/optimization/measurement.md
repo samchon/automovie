@@ -4,7 +4,9 @@
 
 Prove every optimization with deterministic [work-count guards](../development/testing/unit.md#work-count-guards) and exact parity unit tests. Always count operations before adding a store or table or lowering precision; otherwise you may omit pre-change counting when removing work, moving it earlier or using an exact closed form. Run no local benchmark, profile or wall-clock timing on the development host unless the user explicitly orders one. Mark any performance claim without a work-count unit test as not proven. [Judge every change](#judge-the-change).
 
+- Trace even fast or rarely used paths through their helpers. Include startup, a single lookup, early returns, failures and undo. Record any gaps.
 - Count calls, visits, allocations and distinct inputs at existing boundaries, including inside solvers. Trace results to their readers and count used and unused results separately.
+- For each access pattern, compare saved work with added setup, maintenance, fallback and release in like units. Count discarded work and peak live entries, including obsolete entries still awaiting removal.
 - Where memory access limits throughput, compare indirect or strided reads with contiguous reads at equal work. Include the cost of rearranging the data and the bytes moved.
 
 ## Instancing and GPU acceleration

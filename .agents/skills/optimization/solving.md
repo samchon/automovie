@@ -25,6 +25,7 @@
 
 - Use linear programming for a linear objective under linear constraints. Within one preparation, start the next program from the previous basis only if it remains valid and preserves the choice among ties.
 - Split independent or block-diagonal systems by connected component. Solve each block at its own size without assembling a coupled matrix.
+- Within a coupled block, look for narrow bands or a few shared variables. Eliminate local variables first only if the pivots are stable and the reduced system costs less. Recover the requested variables and check the original equations.
 - Share the matrix across right-hand sides and solve them together. Reuse the symbolic factorization while the sparsity pattern holds and the numeric factorization while the matrix stays the same.
 
 ## Tolerance

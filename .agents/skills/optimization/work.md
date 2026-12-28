@@ -28,6 +28,7 @@ For the work that remains, compare [simpler arithmetic](solving.md#simplify) and
 
 ## Demand
 
+- Before preparing inputs, identify the outputs each reader needs, including witnesses and findings. Distinguish an unrequested value from a requested value that is missing.
 - Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
 - Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
 - Answer each distinct question once per request, even in recursion. Send the answer and findings directly to every reachable consumer.
@@ -41,12 +42,15 @@ For the work that remains, compare [simpler arithmetic](solving.md#simplify) and
 
 ## Representation
 
+- Keep only the order a reader needs. Count directly, select a rank or keep the best candidate when that suffices. Use a membership set only where losing multiplicity and order changes no answer.
+- Before packing values, prove the range of every index, count and sentinel. Test both sides of each boundary. A wrapping count can turn a match into a miss.
 - Build a symmetric part once and transform it for each occurrence. Express repetition by a count and preserve each occurrence's identity.
 - Share one topology across a family of shapes with the same connectivity. Add detail only where a view resolves it or a contact or query requires it.
 
 ## Data and traversal
 
 - Reject misses with the cheapest exact witness or bound before a costly query. For example, try a geometric witness before computing a winding number or narrowphase distance.
+- Exclude a candidate only from the decisions the proof covers. A surface that cannot touch can still contribute to a field maximum.
 - Traverse only the active frontier via compact adjacency such as compressed sparse row indices. Avoid full mesh, rig or scene scans per step.
 - Keep symbolic and intermediate expressions flat, for example as linear combinations or indexed arrays, to prevent recursive expansion under repeated composition.
 

@@ -12,6 +12,7 @@
 
 ## Key
 
+- Reuse a validation only while every fact it checked still holds. Recheck after a callback that can change those facts. Keep distinct histories if they can change a later decision.
 - Include the code version, lookups that find nothing and every input affecting the result or findings. Exclude unread inputs.
 - Compare inputs exactly, including the sign of zero. Never round them.
 
