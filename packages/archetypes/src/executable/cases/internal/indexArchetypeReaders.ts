@@ -83,34 +83,29 @@ function indexModule(
   rootNames: ReadonlySet<string>,
   add: (key: string, path: string) => void,
 ): void {
-  /** Maps local identifier -> canonical export name (e.g. `Cart -> AutoMovieArchetypeCart`). */
-  const localAliases: Map<string, string> = new Map();
-  /** Local identifiers imported as namespaces (`import * as Archetypes from ...`). */
-  const namespaceLocals: Set<string> = new Set();
-  /** Local identifiers explicitly bound to a non-matching imported name. */
-  const shadowedLocals: Set<string> = new Set();
+  // An empty path denotes a namespace. A null binding hides any outer name.
+  type Chain = readonly string[] | null;
+  const scopes: Map<string, Chain>[] = [new Map()];
+  const resolve = (name: string): Chain => {
+    for (let i = scopes.length - 1; i >= 0; i--) {
+      const binding = scopes[i]!.get(name);
+      if (binding !== undefined) return binding;
+    }
+    return rootNames.has(name) ? [name] : null;
+  };
 
   // Pass 1: collect top-level imports and re-exports.
   for (const statement of body) {
     if (statement.type === "ImportDeclaration") {
       for (const spec of (statement["specifiers"] ?? []) as ISourceNode[]) {
-        if (spec.type === "ImportNamespaceSpecifier") {
-          const local: string | null = wordOf(spec["local"]);
-          if (local !== null) namespaceLocals.add(local);
-          continue;
-        }
-        if (spec.type === "ImportSpecifier") {
-          const imported: string | null = wordOf(spec["imported"]);
-          const local: string | null = wordOf(spec["local"]);
-          if (imported !== null && local !== null) {
-            if (rootNames.has(imported)) {
-              add(imported, path);
-              localAliases.set(local, imported);
-            } else if (local !== imported && rootNames.has(local)) {
-              shadowedLocals.add(local);
-            }
-          }
-        }
+        const local = wordOf(spec["local"]);
+        if (local === null) continue;
+        const imported = wordOf(spec["imported"]);
+        if (spec.type === "ImportNamespaceSpecifier") scopes[0]!.set(local, []);
+        else if (imported !== null && rootNames.has(imported)) {
+          add(imported, path);
+          scopes[0]!.set(local, [imported]);
+        } else scopes[0]!.set(local, null);
       }
       continue;
     }
@@ -125,13 +120,8 @@ function indexModule(
           if (local !== null && rootNames.has(local)) add(local, path);
           if (exported !== null && rootNames.has(exported)) add(exported, path);
         } else if (local !== null) {
-          const resolved: string | null = resolveRootName(
-            local,
-            localAliases,
-            shadowedLocals,
-            rootNames,
-          );
-          if (resolved !== null) add(resolved, path);
+          const root = resolve(local)?.[0];
+          if (root !== undefined) add(root, path);
           if (exported !== null && rootNames.has(exported)) add(exported, path);
         }
       }
@@ -162,7 +152,7 @@ function indexModule(
     }
   };
 
-  const resolveExprChain = (node: unknown): string[] | null => {
+  const resolveExprChain = (node: unknown): Chain => {
     if (typeof node !== "object" || node === null) return null;
     const expr = node as ISourceNode;
     switch (expr.type) {
@@ -175,14 +165,7 @@ function indexModule(
       case "Identifier": {
         const name: string | null = wordOf(expr);
         if (name === null) return null;
-        if (namespaceLocals.has(name)) return [name];
-        const resolved: string | null = resolveRootName(
-          name,
-          localAliases,
-          shadowedLocals,
-          rootNames,
-        );
-        return resolved === null ? null : [resolved];
+        return resolve(name);
       }
       case "TSQualifiedName":
       case "MemberExpression": {
@@ -191,7 +174,7 @@ function indexModule(
           ? wordOf(expr["right"])
           : memberPropertyName(expr);
         if (prop === null) return null;
-        const base: string[] | null = resolveExprChain(expr[qualified ? "left" : "object"]);
+        const base: Chain = resolveExprChain(expr[qualified ? "left" : "object"]);
         if (base === null) return null;
         return [...base, prop];
       }
@@ -200,36 +183,57 @@ function indexModule(
     }
   };
 
-  const bindPattern = (pattern: ISourceNode, targetChain: readonly string[]): void => {
-    if (pattern.type === "Identifier") {
-      const local: string | null = wordOf(pattern);
-      if (local === null) return;
-      const effective: readonly string[] =
-        targetChain.length > 0 && namespaceLocals.has(targetChain[0]!)
-          ? targetChain.slice(1)
-          : targetChain;
-      if (effective.length === 1 && rootNames.has(effective[0]!)) {
-        localAliases.set(local, effective[0]!);
-        add(effective[0]!, path);
-      } else if (effective.length > 1) {
-        recordChain(effective);
+  // Declare all names before reading a scope. Visit expression children of
+  // patterns only at their declaration site, never during this first pass.
+  const bind = (value: unknown, chain: Chain, read: boolean): void => {
+    if (value == null) return;
+    const node = value as ISourceNode;
+    if (read) walk(node["typeAnnotation"], node, "typeAnnotation");
+    switch (node.type) {
+      case "Identifier": {
+        const local = wordOf(node);
+        if (local !== null) scopes[scopes.length - 1]!.set(local, chain);
+        break;
       }
-      return;
+      case "AssignmentPattern":
+        if (read) walk(node["right"], node, "right");
+        bind(node["left"], chain, read);
+        break;
+      case "ObjectPattern":
+        for (const prop of node["properties"] as ISourceNode[]) {
+          if (prop.type === "RestElement") {
+            bind(prop, null, read);
+            continue;
+          }
+          if (read && prop["computed"] === true) walk(prop["key"], prop, "key");
+          const key = chain === null ? null : propertyKeyName(prop);
+          const next: Chain = chain === null || key === null ? null : [...chain, key];
+          if (next !== null) recordChain(next);
+          bind(prop["value"], next, read);
+        }
+        break;
+      case "ArrayPattern":
+        for (const element of node["elements"] as ISourceNode[])
+          bind(element, null, read);
+        break;
+      case "RestElement":
+        bind(node["argument"], null, read);
+        break;
+      case "TSParameterProperty":
+        bind(node["parameter"], null, read);
+        break;
     }
-    if (pattern.type === "ObjectPattern") {
-      for (const prop of (pattern["properties"] ?? []) as ISourceNode[]) {
-        if (prop.type !== "Property") continue;
-        const key: string | null = propertyKeyName(prop);
-        if (key === null) continue;
-        const nextChain: readonly string[] = [...targetChain, key];
-        const effective: readonly string[] =
-          nextChain.length > 0 && namespaceLocals.has(nextChain[0]!)
-            ? nextChain.slice(1)
-            : nextChain;
-        recordChain(effective);
-        if (prop["value"] !== undefined && prop["value"] !== null)
-          bindPattern(prop["value"] as ISourceNode, nextChain);
-      }
+  };
+
+  const declare = (statement: ISourceNode): void => {
+    if (statement.type === "VariableDeclaration") {
+      for (const item of statement["declarations"] as ISourceNode[])
+        bind(item["id"], null, false);
+    } else if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration")
+      bind(statement["id"], null, false);
+    else if (statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration") {
+      const declaration = statement["declaration"] as ISourceNode | null;
+      if (declaration != null) declare(declaration);
     }
   };
 
@@ -246,17 +250,7 @@ function indexModule(
     if (node.type === "ImportDeclaration") return;
 
     if (node.type === "VariableDeclarator") {
-      const binding = node["id"] as ISourceNode;
-      walk(binding["typeAnnotation"], binding, "typeAnnotation");
-      const initChain: string[] | null = resolveExprChain(node["init"]);
-      if (initChain !== null) {
-        const effective: readonly string[] =
-          initChain.length > 0 && namespaceLocals.has(initChain[0]!)
-            ? initChain.slice(1)
-            : initChain;
-        recordChain(effective);
-        bindPattern(binding, initChain);
-      }
+      bind(node["id"], resolveExprChain(node["init"]), true);
       walk(node["init"], node, "init");
       return;
     }
@@ -264,14 +258,8 @@ function indexModule(
     if (node.type === "MemberExpression" || node.type === "TSQualifiedName") {
       if (node.type === "MemberExpression" && memberPropertyName(node) === "create")
         accessesDynamicCreate = true;
-      const chain: string[] | null = resolveExprChain(node);
-      if (chain !== null) {
-        const effective: readonly string[] =
-          chain.length > 0 && namespaceLocals.has(chain[0]!)
-            ? chain.slice(1)
-            : chain;
-        recordChain(effective);
-      }
+      const chain = resolveExprChain(node);
+      if (chain !== null) recordChain(chain);
       if (node.type === "TSQualifiedName") return;
       // Still walk object and computed property expressions for nested calls.
       walk(node["object"], node, "object");
@@ -284,23 +272,40 @@ function indexModule(
       if (isNonReferenceIdentifier(parent, field)) return;
       const name: string | null = wordOf(node);
       if (name === null) return;
-      if (name === "AutoMovieArchetypeFamilies") referencesRegistry = true;
-      const resolved: string | null = resolveRootName(
-        name,
-        localAliases,
-        shadowedLocals,
-        rootNames,
-      );
-      if (resolved !== null) add(resolved, path);
+      const chain = resolve(name);
+      if (chain !== null) recordChain(chain);
       return;
     }
 
+    const fn = node.type === "FunctionDeclaration" ||
+      node.type === "ArrowFunctionExpression" || node.type === "FunctionExpression";
+    const block = node.type === "BlockStatement" || node.type === "TSModuleBlock";
+    const loop = node.type === "ForStatement" || node.type === "ForOfStatement" ||
+      node.type === "ForInStatement";
+    const caught = node.type === "CatchClause";
+    const scoped = fn || block || loop || caught;
+    if (scoped) scopes.push(new Map());
+    if (fn) {
+      bind(node["id"], null, false);
+      const params = node["params"] as ISourceNode[];
+      for (const param of params) bind(param, null, false);
+      for (const param of params) bind(param, null, true);
+    } else if (block) {
+      for (const statement of node["body"] as ISourceNode[]) declare(statement);
+    } else if (loop) {
+      const init = (node["init"] ?? node["left"]) as ISourceNode | undefined;
+      if (init !== undefined) declare(init);
+    } else if (caught) bind(node["param"], null, true);
+
     for (const [key, child] of Object.entries(node)) {
       if (key === "type" || key === "start" || key === "end") continue;
+      if ((fn && (key === "params" || key === "id")) || (caught && key === "param")) continue;
       walk(child, node, key);
     }
+    if (scoped) scopes.pop();
   };
 
+  for (const statement of body) declare(statement);
   walk(body, null, null);
 
   if (
@@ -310,18 +315,6 @@ function indexModule(
   ) {
     add("AutoMovieArchetypeFamilies.create", path);
   }
-}
-
-function resolveRootName(
-  local: string,
-  localAliases: ReadonlyMap<string, string>,
-  shadowedLocals: ReadonlySet<string>,
-  rootNames: ReadonlySet<string>,
-): string | null {
-  const mapped: string | undefined = localAliases.get(local);
-  if (mapped !== undefined) return mapped;
-  if (shadowedLocals.has(local)) return null;
-  return rootNames.has(local) ? local : null;
 }
 
 function isNonReferenceIdentifier(

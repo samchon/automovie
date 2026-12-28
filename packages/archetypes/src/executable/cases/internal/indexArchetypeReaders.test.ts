@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
 import { indexArchetypeReaders } from "./indexArchetypeReaders";
 
 test("finds whole names and called members in one reading of each text", (): void => {
@@ -84,4 +85,48 @@ test("finds whole names and called members in one reading of each text", (): voi
   ]);
   assert.deepEqual(paths("Vase", null), []);
   assert.equal(read, texts.size);
+});
+
+test("indexes grouped calls inside binding expressions without counting shadowed names", () => {
+  const paths = indexArchetypeReaders(
+    new Map([
+      ["default.ts", 'import { Lamp } from "./lamp"; const { make = Lamp.create } = opts; make();'],
+      ["array.ts", "const [{ run: make = Lamp.create }] = options;"],
+      ["key.ts", "const { [Lamp.create()]: picked } = options;"],
+      ["local.ts", "function f(Lamp: Other) { Lamp.create(); }"],
+      ["nested.ts", "const f = ({ source: Lamp }: Options) => Lamp.create();"],
+      ["block.ts", "if (useLocal) { const Lamp = local; Lamp.create(); } Lamp.part();"],
+      ["alias.ts", 'import { Lamp as L } from "./lamp"; function f(L: Other) { L.create(); } L.part();'],
+      ["sibling.ts", "function f() { const alias = Lamp; alias.part(); } function g() { alias.create(); }"],
+    ]),
+    new Set(["Lamp"]),
+  );
+  assert.deepEqual(paths("Lamp", "create"), ["default.ts", "array.ts", "key.ts"]);
+  assert.deepEqual(paths("Lamp", "part"), ["block.ts", "alias.ts", "sibling.ts"]);
+  assert.deepEqual(paths("Lamp", null), [
+    "default.ts", "array.ts", "key.ts", "block.ts", "alias.ts", "sibling.ts",
+  ]);
+});
+
+test("groups defaulted readers and excludes a shadowed namespace from published uses", () => {
+  const files = new Map([
+    ["package.json", JSON.stringify({
+      publishConfig: { exports: { ".": { types: "./lib/index.d.ts" } } },
+    })],
+    ["src/index.ts", 'export { Lamp } from "./models/Lamp";'],
+    ["src/models/Lamp.ts", "export namespace Lamp { export function create() { return {}; } export function part() { return {}; } }"],
+  ]);
+  const graph = discoverPublishedArchetypes({
+    read: (path) => files.get(path),
+    readers: new Map([
+      ["packages/motions/src/choose.ts", 'import { Lamp } from "./lamp"; const { make = Lamp.create } = choices;'],
+      ["website/src/demo.ts", 'import * as A from "./all"; function use(A: Other) { A.Lamp.create(); } A.Lamp.part();'],
+    ]),
+  });
+  assert.deepEqual(graph.entries.find((call) => call.method === "create")?.uses, {
+    motions: ["packages/motions/src/choose.ts"],
+  });
+  assert.deepEqual(graph.entries.find((call) => call.method === "part")?.uses, {
+    website: ["website/src/demo.ts"],
+  });
 });
