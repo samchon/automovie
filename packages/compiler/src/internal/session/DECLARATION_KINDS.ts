@@ -85,6 +85,8 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     rows: {
       space: SPACE,
       entries: { type: ["place", "connect"], choice: OPTION },
+      controlLimits: null,
+      sights: null,
       lightSets: { type: "light-set" },
     },
   },
@@ -109,7 +111,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
     },
   },
   staging: { durability: 0, rows: { bodies: null, statements: null } },
-  scene: { durability: 0, rows: {} },
+  scene: { durability: 0, rows: { media: null } },
   shot: {
     durability: 0,
     rows: {
