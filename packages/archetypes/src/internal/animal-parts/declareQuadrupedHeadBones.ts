@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -18,6 +19,27 @@ import { declareQuadrupedAxes } from "./declareQuadrupedAxes";
 import { pointAgainst } from "./pointAgainst";
 
 type Measure = IStandingBodies.Measure;
+
+/** Smoothly tapered neck profile for high-detail quadrupeds. */
+const NECK_DRESS = turnedForm([
+  [0.92, 0],
+  [1, 0.12],
+  [0.97, 0.5],
+  [0.9, 0.84],
+  [0.72, 0.95],
+  [0.2, 1],
+]);
+
+/** Tapered skull-to-muzzle profile for high-detail quadruped heads. */
+const HEAD_DRESS = turnedForm([
+  [0.78, 0],
+  [1, 0.18],
+  [0.95, 0.44],
+  [0.82, 0.74],
+  [0.7, 0.92],
+  [0.42, 0.98],
+  [0.15, 1],
+]);
 
 /**
  * The neck, the head with its jaw, upper lip, nostrils and ears, and the three bars of the
@@ -94,7 +116,7 @@ export function declareQuadrupedHeadBones(
       at: [0, figure.neckRoot, M.times(0.5, barrel.trunk)],
       turn: turnedFrame("x", neck.lean),
       axes: axes("neck", "neck", neck.lean, 0),
-      solids: { bar: { shape: domedRod(neck.length, neck.radius), ...flesh } },
+      solids: { bar: { shape: domedRod(neck.length, neck.radius), ...flesh, drawing: NECK_DRESS } },
       ports: { leadMount: { at: [0, M.times(0.5, neck.length), 0] } },
       sites: {
         aimNeck: {
@@ -109,7 +131,7 @@ export function declareQuadrupedHeadBones(
       turn: turnedFrame("x", M.less(head.lean, neck.lean)),
       axes: axes("head", "head", head.lean, neck.lean),
       solids: {
-        bar: { shape: domedRod(head.length, head.radius), ...flesh },
+        bar: { shape: domedRod(head.length, head.radius), ...flesh, drawing: HEAD_DRESS },
         ...(nostrils === undefined
           ? {}
           : Object.fromEntries(

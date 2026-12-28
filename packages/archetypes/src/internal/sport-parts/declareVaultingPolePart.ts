@@ -2,6 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVaultingPole } from "../../models/sport/equipment/AutoMovieArchetypeVaultingPole";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -51,6 +53,7 @@ export function declareVaultingPolePart(
       material: "composite",
       color: input.colors?.pole ?? SPORT_COLORS.vaultingPole.pole,
       weight: { type: "allocated" },
+      drawing: ROUND_DRESSES.bar,
     },
   });
   const upper: number = top - handLength / 2;
@@ -72,7 +75,10 @@ export function declareVaultingPolePart(
   return declareStandingBodies({
     base: "pole",
     bodies: Object.fromEntries(
-      Object.entries({ pole: { solids: { rod: pole.held } }, ...pole.bodies }).map(
+      Object.entries({
+        pole: { solids: { rod: { ...pole.held, drawing: APPARATUS_DRESSES.grip } } },
+        ...pole.bodies,
+      }).map(
         ([name, body]) => [name, { ...body, sites: sites[name] ?? {} }],
       ),
     ),

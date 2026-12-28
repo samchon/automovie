@@ -1,5 +1,6 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -137,6 +138,7 @@ export function declareQuadrupedLimbBones(
               : domedRod(bar.length, bar.radius),
             ...(foot && footMaterial !== undefined ? { material: footMaterial } : coat),
             weight: { type: "density", kgPerM3: ANIMAL_FLESH_DENSITY },
+            ...(foot ? { drawing: ROUND_DRESSES.bar } : {}),
           },
         },
         ...(own !== undefined ? { sites: own } : {}),

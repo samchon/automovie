@@ -58,7 +58,7 @@ export function declareBasketballHoopPart(
   const foot: Measure = M.less(height, drop);
   const middle: Measure = M.plus(foot, M.times(0.5, board));
   const under: Measure = M.less(height, bar);
-  const rodLen: Measure = M.times(2 * Math.sin(Math.PI / RING_RODS), around);
+  const rodLen: Measure = M.times(2, M.times(M.sine(180 / RING_RODS), around));
 
   const solids: Record<string, IStandingBodies.Solid> = {
     backboard: {

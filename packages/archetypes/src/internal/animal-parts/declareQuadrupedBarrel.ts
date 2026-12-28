@@ -1,4 +1,5 @@
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IBoneTree } from "../part-templates/IBoneTree";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -15,6 +16,20 @@ type Measure = IStandingBodies.Measure;
 
 /** Half an ellipsoid holds this share of the cylinder round it. */
 const DOME: number = 2 / 3;
+
+/** Smoothly tapered barrel profile for high-detail quadruped trunks when no bespoke drawing is supplied. */
+const BARREL_DRESS = turnedForm([
+  [0, 0],
+  [0.55, 0.03],
+  [0.86, 0.1],
+  [0.97, 0.22],
+  [1, 0.42],
+  [0.98, 0.65],
+  [0.92, 0.85],
+  [0.76, 0.94],
+  [0.45, 0.985],
+  [0, 1],
+]);
 
 /**
  * The trunk, in the coordinates of the model, and the hindquarters behind the hip joints.
@@ -72,7 +87,7 @@ export function declareQuadrupedBarrel(
     trunk: {
       solids: {
         ...bars,
-        bar0: { ...bars["bar0"]!, ...(drawing !== undefined ? { drawing } : {}) },
+        bar0: { ...bars["bar0"]!, drawing: drawing ?? BARREL_DRESS },
         withers: {
           // Its top is the height at the withers, just behind the neck's root.
           shape: { type: "sphere", radius: hump },
