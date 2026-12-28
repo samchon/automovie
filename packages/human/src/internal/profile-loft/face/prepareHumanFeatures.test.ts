@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { isDeepStrictEqual } from "node:util";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
@@ -79,7 +80,7 @@ test.each([0, 1, 2])("replaced lips and lids reject a missing common strip at %i
   assert.deepEqual(mouth.contact(0.5), baseline.mouth.contact(0.5));
 });
 
-test("shared and independently drawn lids report only their own impossible pupil positions", () => {
+function openingFixture() {
   // A fitted carrier is sufficient here. Only the lips need its sagittal
   // landmarks. There is no dependence on trunk fitting or the ear plates.
   const fitted = {
@@ -96,6 +97,93 @@ test("shared and independently drawn lids report only their own impossible pupil
     },
   } as IAutoMovieHumanHeadIdentity;
   const body = { sex: "female" } as Parameters<typeof layHumanOpenings>[2];
+  return { fitted, eye, head, body };
+}
+
+test.each([16, 32])("inherited lid support follows %i crease edits without rebuilding the margins", (count) => {
+  const { fitted, eye, head, body } = openingFixture();
+  const joints: Parameters<typeof layHumanOpenings>[1] = {
+    leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let calls = 0;
+  let depth = eye.creaseDepth;
+  let height = eye.creaseHeight;
+  const features = prepareHumanFeatures([choose("lids", "right")], { features: {
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+        ++calls;
+        const own = anatomical();
+        assert.equal(own, anatomical());
+        return { ...own, crease: { height, depth } };
+      },
+    },
+  } }, joints, body, head, 0.25, notes);
+  const sample = (lid: Factories.IFeatureParts["lids"]) => [
+    lid.crease, lid.creaseSupport, lid.breadth(0, 1), lid.breadth(-1, 1),
+    lid.beside(0, 11), lid.beside(-6, 14), lid.margin(0.25, "upper"), lid.inner(0.75, "lower"),
+  ];
+  const variants = [0, 1e-6, 0.015, 1, 1].map((creaseDepth, i) => {
+    const creaseHeight = i === 3 ? 11 : eye.creaseHeight;
+    const right = { ...eye, creaseDepth, creaseHeight };
+    const face = { ...head.face, eyePair: { left: eye, right } };
+    const expected = layHumanOpenings(fitted, joints, body, { ...head, face }).lids;
+    return { creaseDepth, creaseHeight, right: sample(expected[1] ?? expected[0]) };
+  });
+  let measurements = 0;
+  const right = {
+    ...eye,
+    get palpebralFissureLength() {
+      ++measurements;
+      return eye.palpebralFissureLength;
+    },
+  };
+  const identity = { ...head, face: { ...head.face, eyePair: { left: eye, right } } };
+  const left = sample(layHumanOpenings(fitted, joints, body, head).lids[0]);
+  const wrong = new Set<number>();
+  for (let i = 0; i < count; ++i) {
+    const variant = variants[i % variants.length]!;
+    depth = variant.creaseDepth;
+    height = variant.creaseHeight;
+    const { lids } = layHumanOpenings(fitted, joints, body, identity, features, notes);
+    assert.deepEqual(sample(lids[0]), left);
+    if (!isDeepStrictEqual(sample(lids[1]!), variant.right)) wrong.add(i % variants.length);
+  }
+  assert.deepEqual(notes, []);
+  assert.equal(calls, count);
+  assert.deepEqual({ wrong: [...wrong], measurements }, { wrong: [], measurements: count });
+});
+
+test("a custom breadth still normalizes the inherited head recess after a fold edit", () => {
+  const { fitted, head, body } = openingFixture();
+  const joints: Parameters<typeof layHumanOpenings>[1] = {
+    leftEye: [31, 1600, 80], rightEye: [-31, 1600, 80],
+  };
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const plain = layHumanOpenings(fitted, joints, body, head).lids[0];
+  const width = (x: number, y: number) => 2 * plain.breadth(x, y);
+  let depth = plain.crease.depth;
+  const features = prepareHumanFeatures([choose("lids", "right")], { features: {
+    lids: {
+      region: "lids", revision: "one", prepare({ anatomical }: Factories.IFeatureInput<"lids">) {
+        return { ...anatomical(), breadth: width, crease: { height: 11, depth } };
+      },
+    },
+  } }, joints, body, head, 0.25, notes);
+  const probes = [[0, 11], [0, -10], [-6, 14]] as const;
+  const expected = probes.map(([x, y]) => plain.beside(x, y));
+  assert.ok(expected.every((distance) => distance > 0));
+  for (depth of [1, 1e-6, 0, 1]) {
+    const [left, right] = layHumanOpenings(fitted, joints, body, head, features, notes).lids;
+    assert.equal(right!.breadth, width);
+    assert.deepEqual(probes.map(([x, y]) => left.beside(x, y)), expected);
+    assert.deepEqual(probes.map(([x, y]) => right!.beside(x, y)), expected.map((value) => value / 2));
+  }
+  assert.deepEqual(notes, []);
+});
+
+test("shared and independently drawn lids report only their own impossible pupil positions", () => {
+  const { fitted, head, body } = openingFixture();
   for (const [left, right, custom, expected] of [
     [16, -16, false, ["lids"]], [31, -16, false, ["lids.right"]],
     [16, -16, true, ["lids", "lids.right"]], [31, -31, true, []],

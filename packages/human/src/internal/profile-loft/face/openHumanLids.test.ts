@@ -11,6 +11,7 @@ import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { drawHumanEyePocket } from "./drawHumanEyePocket";
 import { drawHumanLids } from "./drawHumanLids";
 import { openHumanLids } from "./openHumanLids";
+import { prepareHumanLidCurves } from "./prepareHumanLidCurves";
 
 const LENGTH: number = 30;
 const FLAT: Pick<IHumanHead, "front" | "steep"> = { front: () => 92, steep: () => 1 };
@@ -53,6 +54,84 @@ function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
 }
 
 describe("openHumanLids", () => {
+  test("an axial change at fixed fissure length belongs to the stated eye alone", () => {
+    const own = { palpebralFissureLength: LENGTH, palpebralFissureHeight: 11, canthalTilt: 0 };
+    const pair = (left: number, right: number) => {
+      const face = {
+        intercanthalWidth: 32, eyePair: { left: own, right: own },
+        eyeGlobe: { left: { diameter: 24, axialLength: left }, right: { diameter: 24, axialLength: right } },
+      };
+      return (["left", "right"] as const).map((side) => {
+        const lid = openHumanLids([31, 1600, 80], "female", { face }, side);
+        const a = lid.margin(0, "upper");
+        const b = lid.margin(1, "upper");
+        assert.ok(Math.abs(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) - LENGTH) < 1e-3);
+        assert.equal(lid.radius, 12);
+        return { a, b, lids: drawHumanLids(FLAT, lid), pocket: drawHumanEyePocket(lid) };
+      });
+    };
+    const original = pair(24, 24);
+    const changed = pair(24, 26);
+    assert.deepEqual(changed[0], original[0]);
+    assert.notEqual(changed[1]!.a[2], original[1]!.a[2]);
+    assert.notEqual(changed[1]!.b[0], original[1]!.b[0]);
+    assert.notDeepEqual(changed[1]!.lids, original[1]!.lids);
+    assert.notDeepEqual(changed[1]!.pocket, original[1]!.pocket);
+    assert.deepEqual(pair(26, 24), [changed[1], changed[0]]);
+    assert.deepEqual(pair(24, 24), original);
+  });
+
+  test.each([16, 32])("draws %i lid pairs without evaluating a fold on the lower lid or an uncreased eye", (count) => {
+    const plain = open({ creaseDepth: 0, canthalTilt: -8 });
+    const folded = open({ creaseDepth: 1.5, creaseHeight: 5, canthalTilt: 11 });
+    const expected = [drawHumanLids(FLAT, plain), drawHumanLids(FLAT, folded)];
+    // Drawing the same pair in isolation is the control. Only the
+    // angular grid is independent of each eye's measured opening.
+    const half = expected[0]!.rows.length / 2;
+    function draw(paired: boolean) {
+      const work = { plain: 0, lower: 0, upper: 0, angles: 0 };
+      let calls = 0;
+      const math = {
+        cos(angle: number) {
+          ++work.angles;
+          return AutoMovieGeometryMath.cos(angle);
+        },
+        exp(power: number) {
+          ++calls;
+          return AutoMovieGeometryMath.exp(power);
+        },
+      };
+      for (let i = 0; i < count; ++i) {
+        const shared = paired ? prepareHumanLidCurves(true, math) : undefined;
+        for (const own of i % 2 ? [plain, folded] : [folded, plain]) {
+          let lower: number | undefined;
+          calls = 0;
+          const result = drawHumanLids(FLAT, {
+            ...own,
+            margin: (at, lid) => {
+              if (lid === "upper" && at > 0 && at < 1 && lower === undefined) lower = calls;
+              return own.margin(at, lid);
+            },
+          }, shared ?? prepareHumanLidCurves(false, math));
+          assert.deepEqual(result, expected[Number(own === folded)]);
+          if (own === plain) work.plain += calls;
+          else {
+            assert.ok(lower !== undefined);
+            work.lower += lower;
+            work.upper += calls - lower;
+          }
+        }
+      }
+      assert.ok(work.plain === 0 && work.lower === 0 &&
+        work.upper > 0 && work.upper <= 11 * half * count, JSON.stringify(work));
+      return work.angles;
+    }
+    const independent = draw(false);
+    const shared = draw(true);
+    assert.ok(independent <= count * 2 * half && shared <= count * half);
+    assert.ok(independent > count * half && shared > 0);
+  });
+
   test("one horizontal fissure changes its own projected span without moving the opposite eye", () => {
     const eye = (length: number) => ({ palpebralFissureLength: length, palpebralFissureHeight: 11, canthalTilt: 0 });
     const pair = (left: number, right: number) => {

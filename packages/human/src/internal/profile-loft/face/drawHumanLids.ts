@@ -14,6 +14,7 @@ import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { faceHumanEyeball } from "./faceHumanEyeball";
+import { prepareHumanLidCurves } from "./prepareHumanLidCurves";
 
 /** Sketches along one lid from corner to corner. */
 const ALONG: number = HUMAN_LID_RING.stations / 2;
@@ -100,6 +101,7 @@ const CARUNCLE = {
 export function drawHumanLids(
   head: Pick<IHumanHead, "front" | "steep">,
   opening: IHumanLidOpening,
+  curves: ReturnType<typeof prepareHumanLidCurves> = prepareHumanLidCurves(false),
 ): AutoMovieGeometryLoftAssembly.ISketch {
   const ends = (lid: "upper" | "lower") => [
     opening.margin(0, lid),
@@ -121,11 +123,11 @@ export function drawHumanLids(
     Math.min(DETAIL_BOUNDS[1], DETAIL_SHARE * length),
   );
   const pupil: number = -inner[0] / (outer[0] - inner[0]);
-  const station = (i: number): number =>
-    (1 - AutoMovieGeometryMath.cos(Math.PI * (i + 0.5) / ALONG)) / 2;
-  const anchor: number = station(Math.floor(ALONG / 2));
+  const { station, relief } = curves;
+  const middle: number = Math.floor(ALONG / 2);
+  const anchor: number = station(middle);
   const shares: readonly number[] = Array.from({ length: ALONG }, (_, i) => {
-    const at: number = station(i);
+    const at: number = i === middle ? anchor : station(i);
     if (pupil <= 0 || pupil >= 1) return at;
     if (at === anchor) return pupil;
     const medial: number = at * (1 - anchor) * pupil;
@@ -133,18 +135,15 @@ export function drawHumanLids(
     return medial / (medial + lateral);
   });
   // From the outer corner under the eye to the inner one and back over it.
-  const stations: (readonly [share: number, lid: "upper" | "lower"])[] = Array.from(
-    { length: 2 * ALONG },
-    (_, i) => i < ALONG
-      ? [shares[ALONG - 1 - i]!, "lower"]
-      : [shares[i - ALONG]!, "upper"],
-  );
-  // The back edge of a margin is round, as the skin there is. A sharp one is finer than the cells and breaks into teeth in the inner corner.
+  const depth: number = opening.crease.depth;
+  const foldStrength: number = depth === 0 ? 0 : U.smoothstepBetween(0, HUMAN_LID_CREASE * length, depth);
   return {
     detail,
-    rows: stations.map(([share, lid]) =>
-      sketch(head, opening, share, lid, corners[lid], outside, length, corner),
-    ),
+    rows: Array.from({ length: 2 * ALONG }, (_, i) => {
+      const lid = i < ALONG ? "lower" : "upper";
+      const share = shares[i < ALONG ? ALONG - 1 - i : i - ALONG]!;
+      return sketch(head, opening, share, lid, corners[lid], outside, length, foldStrength, corner, relief);
+    }),
   };
 }
 /**
@@ -222,10 +221,11 @@ function prepareCaruncle(
 /** One sketch from the back edge of the margin over the skin to the body of the lid. */
 function sketch(
   head: Pick<IHumanHead, "front" | "steep">,
-  { eye, radius, axial, margin, inner, shell, cornea, breadth, beside, under, lap, crease, middle, half }: IHumanLidOpening,
+  { eye, radius, axial, margin, inner, shell, cornea, breadth, beside, under, lap, crease, creaseSupport = 1, middle, half }: IHumanLidOpening,
   share: number, lid: "upper" | "lower",
   [from, to]: readonly [AutoMovieVector3Tuple, AutoMovieVector3Tuple], outside: number, length: number,
-  corner: Corner,
+  foldStrength: number, corner: Corner,
+  falloff: (distance: number) => number,
 ): AutoMovieVector3Tuple[] {
   const edge: AutoMovieVector3Tuple = margin(share, lid);
   const back: AutoMovieVector3Tuple = inner(share, lid);
@@ -255,7 +255,7 @@ function sketch(
   const blend: number = Math.max(under - height / wide, groove);
   /** Share at which the points lie closest: over the eye the crease, as far as it shows before the shared strip, and never the margin itself. */
   const close: number = crease.depth === 0 ? CLOSE : CLOSE +
-    U.smoothstepBetween(0, RISEN, over) *
+    creaseSupport * U.smoothstepBetween(0, RISEN, over) *
     (Math.max(CLOSE / 2, Math.min(height / wide, under - groove)) - CLOSE);
   /** Keep the first skin station near the lash margin so a high crease never stretches the rounded margin upward. */
   const first: number = Math.min(OUTWARD[0]!, close / 2);
@@ -325,16 +325,19 @@ function sketch(
   // ESTIMATE: restore its full depth by the pupil. Keep the measured
   // height and the stations on either wall in place.
   const foldShare: number = over * (1 - medialShare);
-  const plate: number = foldShare * U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth);
+  const wall: number = HUMAN_LID_CREASE * length;
+  const plate: number = foldShare * foldStrength;
   let fall: number = crease.depth;
   let foot: number = 0;
   if (plate > 0) {
     const at: [number, number] = [edge[0] + height * left, edge[1] + height * up];
     const above: number = plain(at[0], at[1], beside(at[0], at[1]));
-    fall += U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth) *
+    fall += foldStrength *
       Math.max(0, above - (edge[2] - LEAN * height) - crease.depth);
     foot = above - foldShare * fall;
   }
+  // The upper wall is steeper. Keep its slope for deeper falls.
+  const upperWall: number = wall * (FOLD_WALL * (fall > crease.depth ? fall / crease.depth : 1));
   const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
     const part: number = place <= OUTWARD[0]!
       ? place * first / OUTWARD[0]!
@@ -343,26 +346,24 @@ function sketch(
         : 1 - (1 - place) * (1 - close) / (1 - CLOSE);
     const off: number = part * wide;
     const at: [number, number] = [edge[0] + off * left, edge[1] + off * up];
-    // A sharper upper wall right above the crease forms the overhanging preseptal fold while preserving slope for deeper falls.
-    const wall: number = HUMAN_LID_CREASE * length * (off > height ? FOLD_WALL * (fall > crease.depth ? fall / crease.depth : 1) : 1);
-    const creaseRatio: number = (off - height) / wall;
-    // The upper wall of the crease is the fold of the skin over it. A ridge of its own above
-    // would have to end before the shared strip, and its far foot reads as a second crease.
-    const fold: number = -foldShare * fall *
-      AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio));
     // The sketch ray need not be normal to a tilted or asymmetric margin.
     // Use the same distance as the head, including at the canthi.
     const distance: number = beside(at[0], at[1]);
     const base: number = plain(at[0], at[1], distance);
-    const way: number = plate > 0 ? off / height : 1;
-    // Up to the crease the skin lies taut on the pretarsal plate before tucking cleanly into the sulcus.
-    const lying: number = way < 1
-      ? plate * (edge[2] + (foot - edge[2]) * way * way - base - fold)
-      : 0;
-    // The fold keeps its depth up to the crease and returns to the
-    // support with zero slope before the common strip.
-    const relief: number = U.smoothstepBetween(0, 1, (under - distance) / blend);
-    const rawZ: number = base + relief * (fold + lying);
+    let rawZ: number = base;
+    // Only the exposed fold departs from the plain section. The lid
+    // still needs the pocket floor and the return under the head.
+    if (foldShare !== 0 && fall !== 0 && distance < under) {
+      const creaseRatio: number = (off - height) / (off > height ? upperWall : wall);
+      const fold: number = -foldShare * fall * falloff(creaseRatio);
+      const way: number = plate > 0 ? off / height : 1;
+      // The skin follows the pretarsal plate up to the crease.
+      const lying: number = way < 1
+        ? plate * (edge[2] + (foot - edge[2]) * way * way - base - fold)
+        : 0;
+      const relief: number = U.smoothstepBetween(0, 1, (under - distance) / blend);
+      rawZ += relief * (fold + lying);
+    }
     const [floorZ, floorWeight]: readonly [number, number] = coverAt(at[0], at[1]);
     // Let the smoothing width vanish on the shared skin. The physical
     // floor still applies if a deep-set socket reaches that far out.

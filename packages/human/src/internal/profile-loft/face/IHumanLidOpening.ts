@@ -27,6 +27,8 @@ export interface IHumanLidOpening {
   readonly under: number;
   /** Way over the eye from the margin of the upper lid to its crease, and how far the skin goes back there. */
   readonly crease: { readonly height: number; readonly depth: number };
+  /** Share of the crease's support in the measured breadth and sampling stations. Custom sections supply their own support by default. */
+  readonly creaseSupport?: number;
   /** Middle of the opening from the eye, and half its length and its height. */
   readonly middle: readonly [left: number, up: number];
   readonly half: readonly [length: number, height: number];

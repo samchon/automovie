@@ -76,13 +76,88 @@ function adultFace(name: "averageWoman" | "averageMan") {
   const lid = lids[0];
   const sketch = drawHumanLids(head, lid);
   return {
-    head, lid, sketch, ring: Loft.prepareDistance(sketch),
+    head, lid, mouth, sketch, ring: Loft.prepareDistance(sketch),
     cheek: Loft.prepareDistance(drawHumanHead(head, lids, mouth)),
   };
 }
 
 /** All checks read the same unmodified lid stations and recessed head. */
 const faces: Partial<Record<"averageWoman" | "averageMan", ReturnType<typeof adultFace>>> = {};
+
+test.each(["averageWoman", "averageMan"] as const)("a vanishing crease leaves the lid and recessed head of %s continuous", (name) => {
+  const { head, lid, mouth } = faces[name] ??= adultFace(name);
+  const faults = [];
+  for (const [creaseHeight, canthalTilt] of [[11, 0], [15, -8], [3.2, 11]] as const) {
+    const measured = (creaseDepth: number) => {
+      const own = { palpebralFissureLength: 30, palpebralFissureHeight: 11, creaseDepth, creaseHeight, canthalTilt };
+      const face = { intercanthalWidth: 2 * (lid.eye[0] - 15), eyePair: { left: own, right: own } };
+      return openHumanLids(lid.eye, name === "averageWoman" ? "female" : "male", { face });
+    };
+    const absent = measured(0);
+    const faint = measured(1e-6);
+    const change = (a: Loft.ISketch, b: Loft.ISketch): number => {
+      assert.equal(a.rows.length, b.rows.length);
+      let peak = 0;
+      for (const [i, row] of a.rows.entries()) {
+        assert.equal(row.length, b.rows[i]!.length);
+        for (const [j, [x, y, z]] of row.entries()) {
+          const [u, v, w] = b.rows[i]![j]!;
+          peak = Math.max(peak, Math.hypot(x - u, y - v, z - w));
+        }
+      }
+      return peak;
+    };
+    const breadth = Math.abs(absent.breadth(0, 1) - faint.breadth(0, 1));
+    const ring = change(drawHumanLids(head, absent), drawHumanLids(head, faint));
+    const carrier = change(drawHumanHead(head, [absent], mouth), drawHumanHead(head, [faint], mouth));
+    // A millionth of a millimetre must not move even one knot by a micron.
+    if (!(Math.max(breadth, ring, carrier) < 1e-3))
+      faults.push({ creaseHeight, canthalTilt, breadth, ring, carrier });
+  }
+  assert.deepEqual(faults, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the pocket floor of %s cannot lift the head through the shared eyelid strip", (name) => {
+  const { head, lid, sketch, mouth, cheek } = faces[name] ??= adultFace(name);
+  // Keep the shallow lap and remove only the deeper descent towards
+  // the eyeball. Raising its floor above the whole face makes that
+  // displacement zero at every station without moving the edge.
+  let calls = 0;
+  const high: IHumanLidOpening = {
+    ...lid, shell: (_, left, up) => {
+      ++calls;
+      assert.ok(lid.beside(left, up) < lid.under);
+      return Infinity;
+    },
+  };
+  const shallow = Loft.prepareDistance(drawHumanHead(head, [high], mouth));
+  assert.ok(calls > 0);
+  let checked = 0;
+  let inside = 0;
+  const faults = [];
+  for (const [row, ring] of sketch.rows.entries()) {
+    for (let i = 3; i < 14; ++i) {
+      const point = ring[i]!;
+      const way = lid.beside(point[0] - lid.eye[0], point[1] - lid.eye[1]);
+      if (way > lid.lap) continue;
+      const full = -cheek(point);
+      // The upper crease needs the full recession inside the strip.
+      if (way < lid.under) {
+        ++inside;
+        if (!(full <= 0.028)) faults.push({ row, i, point, way, full });
+        continue;
+      }
+      ++checked;
+      const lap = -shallow(point);
+      // At these exact places the analytic floor term is zero.
+      // A deep neighbouring knot can still swing the loft outwards.
+      if (!(Math.max(lap, full) <= 0.028))
+        faults.push({ row, i, point, way, lap, full, lift: full - lap });
+    }
+  }
+  assert.ok(checked > 0 && inside > 0);
+  assert.deepEqual(faults, []);
+});
 
 test.each(["averageWoman", "averageMan"] as const)("the lid and cheek of %s cover the skin under the inner corner without the nose", (name) => {
   const { head, lid, sketch, cheek, ring } = faces[name] ??= adultFace(name);

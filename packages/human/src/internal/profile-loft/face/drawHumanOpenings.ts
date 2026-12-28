@@ -25,6 +25,7 @@ import { fitsHumanOpening } from "./fitsHumanOpening";
 import { humanEarFactory } from "./humanEarFactory";
 import type { layHumanFace } from "./layHumanFace";
 import type { prepareHumanFeatures } from "./prepareHumanFeatures";
+import { prepareHumanLidCurves } from "./prepareHumanLidCurves";
 import { shapeHumanEar } from "./shapeHumanEar";
 
 /** Complete the head sketch with its paired parts, nose, lips and cuts in drawing order. */
@@ -93,14 +94,15 @@ export function drawHumanOpenings(
     return { ...cut, half: head.nose.half };
   };
   const [left, right] = lids;
+  const curves = prepareHumanLidCurves(right !== undefined);
   return {
     head: drawn,
     ...drawEar("left"),
     ...(sameContour(ears?.left, ears?.right) && matchHumanSides(earPair.left, earPair.right, "authored")
       ? {} : nameHumanRightParts(drawEar("right"))),
-    lids: { ...drawHumanLids(head, left), half: left.half[0] },
+    lids: { ...drawHumanLids(head, left, curves), half: left.half[0] },
     globe: pocket(left, "left"),
-    ...(right && { "lids.right": { ...drawHumanLids(head, right), half: right.half[0] } }),
+    ...(right && { "lids.right": { ...drawHumanLids(head, right, curves), half: right.half[0] } }),
     ...((right || features?.has("socket")) && { "globe.right": pocket(right ?? left, "right") }),
     ...drawHumanNose(head.nose),
     nostril: nostril("left"),

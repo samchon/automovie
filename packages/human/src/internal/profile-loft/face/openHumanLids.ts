@@ -17,6 +17,7 @@ import { HUMAN_LID_FILM as FILM } from "./HUMAN_LID_FILM";
 import type { IHumanLidChord } from "./IHumanLidChord";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
 import { nearHumanLidMargin } from "./nearHumanLidMargin";
+import type { prepareHumanFeatures } from "./prepareHumanFeatures";
 
 /**
  * Height of the intercanthal axis against the pupil centre, as a share of the
@@ -78,10 +79,60 @@ const BREADTH = {
 export function openHumanLids(
   eye: AutoMovieVector3Tuple,
   sex: IAutoMovieHumanBodyMeasures["sex"],
-  { face }: { readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth"> },
+  identity: ILidIdentity,
   side: "left" | "right" = "left",
   notes?: IAutoMovieConstructionDiagnostic[],
+  features?: ReturnType<typeof prepareHumanFeatures>,
 ): IHumanLidOpening {
+  if (!features) return measure(eye, sex, identity, side, notes).opening;
+  let measured: IMeasuredLids | undefined;
+  const anatomical = (): IHumanLidOpening => {
+    measured ??= measure(eye, sex, identity, side, notes);
+    return measured.opening;
+  };
+  const drawn = features.draw("lids", side, eye, anatomical, (part) =>
+    part.eye.every((value, i) => value === eye[i]) && part.radius > 0 && part.axial > 0 &&
+    part.half[0] > 0 && part.half[1] > 0 &&
+    part.under > 0 && part.under < part.lap && part.lap < 1);
+  if (!measured || drawn === measured.opening) return drawn;
+  const original = measured.opening;
+  const inheritBreadth: boolean = drawn.breadth === original.breadth;
+  const inheritBeside: boolean = drawn.beside === original.beside;
+  if (!inheritBreadth && !inheritBeside) return drawn;
+  if (inheritBreadth && drawn.crease === original.crease) return drawn;
+  const depth: number = drawn.crease.depth;
+  const height: number = depth === 0 ? 0 : drawn.crease.height;
+  if (inheritBreadth && depth !== 0 && depth === original.crease.depth &&
+    height === original.crease.height) return drawn;
+  const crease = { height, depth };
+  const fitted = measured.support(crease, inheritBreadth ? undefined : drawn.breadth);
+  return {
+    ...drawn,
+    crease,
+    creaseSupport: fitted.creaseSupport,
+    breadth: fitted.breadth,
+    beside: inheritBeside ? fitted.beside : drawn.beside,
+  };
+}
+
+interface ILidIdentity {
+  readonly face: Pick<IAutoMovieHumanFace, "eyePair" | "eyeGlobe" | "intercanthalWidth">;
+}
+
+type Support = Required<Pick<IHumanLidOpening, "breadth" | "beside" | "creaseSupport">>;
+
+interface IMeasuredLids {
+  readonly opening: IHumanLidOpening;
+  readonly support: (crease: IHumanLidOpening["crease"], breadth?: IHumanLidOpening["breadth"]) => Support;
+}
+
+function measure(
+  eye: AutoMovieVector3Tuple,
+  sex: IAutoMovieHumanBodyMeasures["sex"],
+  { face }: ILidIdentity,
+  side: "left" | "right",
+  notes?: IAutoMovieConstructionDiagnostic[],
+): IMeasuredLids {
   const own = face.eyePair[side];
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
@@ -94,13 +145,7 @@ export function openHumanLids(
   const foldHeight: number = creaseDepth === 0
     ? 0
     : own.creaseHeight ?? shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") * length;
-  const upward: number = Math.max(
-    BREADTH.up * length,
-    (foldHeight + OVER * length) / LAP,
-    // Leave the crease itself clear of the shared strip, even on a
-    // high fold. Both the head and the lid read this same breadth.
-    (foldHeight + HUMAN_LID_CREASE * length) / UNDER,
-  );
+
   const inside: number = face.intercanthalWidth / 2 - eye[0];
   const globe = resolveHumanEyeGlobe(face.eyeGlobe?.[side]);
   const { radial } = globe;
@@ -198,14 +243,7 @@ export function openHumanLids(
       : length * (corner + (LASHES[lid] - corner) * course);
     return [left, up, shell(radial + off, left, up)];
   };
-  const breadth: IHumanLidOpening["breadth"] = (left, up) => {
-    const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
-    const ratio: number = left / size;
-    const aside: number = ratio * ratio;
-    return aside * length * (left < 0 ? BREADTH.inside : BREADTH.outside) +
-      (1 -
-      aside) * (up > 0 ? upward : BREADTH.down * length);
-  };
+
   // Share the two canthi. Walk the lower margin backwards to close the
   // perimeter, keeping the upper margin first for ties.
   const rim: [number, number][] = new Array(2 * POINTS);
@@ -234,21 +272,18 @@ export function openHumanLids(
     }
     return [segment(x, y, end, high)];
   });
-  return {
-    eye,
-    radius: radial,
-    axial: derived.axial,
-    shell,
-    middle,
-    breadth,
-    lap: LAP,
-    under: UNDER,
-    crease: { height: foldHeight, depth: creaseDepth },
-    cornea: (radius, left, up) =>
-      dome(radius, AutoMovieGeometryMath.hypot(left, up)),
-    limbus: (radius) => globe.cornealRadius + (radius - radial),
-    margin: (share, lid) => edge(share, lid, false),
-    beside: (left, up) => {
+  // A calibrated crease changes the return to the brow and the head
+  // recess together. Both read the original chords and pupil position.
+  function support(
+    { depth, height }: IHumanLidOpening["crease"],
+    supplied?: IHumanLidOpening["breadth"],
+  ): Support {
+    // Let the support and its stations return together to the uncreased
+    // section. ESTIMATE: one part in a thousand of the fissure (about a
+    // tenth of a lid cell) resolves the fold enough to place its stations.
+    const creaseSupport: number = U.smoothstepBetween(0, length / 1000, depth);
+    const breadth: IHumanLidOpening["breadth"] = supplied ?? lidBreadth(length, height, creaseSupport);
+    const beside: IHumanLidOpening["beside"] = (left, up) => {
       const share: number = (left - inside) / across;
       let vertical: number = Infinity;
       if (share >= 0 && share <= 1) {
@@ -268,11 +303,48 @@ export function openHumanLids(
       // Keep the direction of the closest margin throughout: switching
       // the breadth to vertical at equal distances makes a step.
       return Math.min(vertical, Math.sqrt(x * x + y * y)) / breadth(x, y);
-    },
+    };
+    return { breadth, beside, creaseSupport };
+  }
+  const crease = { height: foldHeight, depth: creaseDepth };
+  const opening: IHumanLidOpening = {
+    eye,
+    radius: radial,
+    axial: derived.axial,
+    shell,
+    middle,
+    ...support(crease),
+    lap: LAP,
+    under: UNDER,
+    crease,
+    cornea: (radius, left, up) =>
+      dome(radius, AutoMovieGeometryMath.hypot(left, up)),
+    limbus: (radius) => globe.cornealRadius + (radius - radial),
+    margin: (share, lid) => edge(share, lid, false),
     half: [across / 2, height / 2],
     inner: (share, lid) => edge(share, lid, true),
   };
+  return { opening, support };
 }
+
+/** The brow must clear the visible fold before the shared strip starts. */
+function lidBreadth(length: number, height: number, creaseSupport: number): IHumanLidOpening["breadth"] {
+  const plain: number = BREADTH.up * length;
+  const raised: number = creaseSupport === 0 ? plain : Math.max(
+    plain,
+    (height + OVER * length) / LAP,
+    (height + HUMAN_LID_CREASE * length) / UNDER,
+  );
+  const upward: number = creaseSupport === 1 ? raised : plain + creaseSupport * (raised - plain);
+  return (left, up) => {
+    const size: number = AutoMovieGeometryMath.hypot(left, up) || 1;
+    const ratio: number = left / size;
+    const aside: number = ratio * ratio;
+    return aside * length * (left < 0 ? BREADTH.inside : BREADTH.outside) +
+      (1 - aside) * (up > 0 ? upward : BREADTH.down * length);
+  };
+}
+
 /**
  * From this share of their breadth on the lids go under the skin of the head, which itself goes under them inside the smaller share.
  * Between both they lie in one skin over 2.0 to 4.0 mm on a fissure of 30 mm. The rows of the head lie 2.4 mm apart, and a narrower
