@@ -94,7 +94,7 @@ describe("Clip-fitting optimization guards (C88-C94)", (): void => {
         0.84375 * from[i]! + 0.28125 * fromRate[i]! + 0.15625 * to[i]! - 0.09375 * toRate[i]!;
       assert.ok(Math.abs(out[i]! - expected) < 1e-12, `coord ${i}: ${out[i]} vs ${expected}`);
     }
-    assert.equal(mapCalls, 0, `expected direct Hermite basis loop (0 .map calls), got ${mapCalls}`);
+    assert.equal(mapCalls, 0, `the input array was mapped ${mapCalls} times`);
   });
 
   test.each([64, 128])("C90: wantClipAttitudes reads one compared inverse across %i frames", (frameCount) => {

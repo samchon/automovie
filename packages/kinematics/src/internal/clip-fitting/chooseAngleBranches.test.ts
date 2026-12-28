@@ -11,10 +11,11 @@ test("an open axis keeps both windings until the following sample decides", () =
     solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? -10 : 0], open: [i === 1] }],
   });
   assert.deepEqual(chosen, [[360], [360], [350]]);
-  for (const first of [0, 360]) {
-    const jumps = Math.abs(first - 350) > 90 ? 1 : 0;
-    assert.ok(Number(Math.abs(chosen[1]![0]! - chosen[2]![0]!) > 90) <= jumps);
-  }
+  const reverse = chooseAngleBranches({
+    count: 3, start: [360], ranges, winds: [true],
+    solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? 10 : 0], open: [i === 1] }],
+  });
+  assert.deepEqual(reverse, [[0], [0], [10]]);
 });
 
 test("a short sequence visits only nearby windings in a wide range", () => {

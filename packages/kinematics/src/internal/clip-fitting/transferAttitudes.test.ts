@@ -102,8 +102,9 @@ test("the fitted base and start obey the measured swing and twist at the clipped
     });
     const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
     const wanted = turnAbout(around, M.radians(limit));
+    const play = playClipFit(fit, props.rig);
     for (const second of [0, 0.5, 1])
-      assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig, second)("part-0").rotation, wanted)) < 0.001);
+      assert.ok(M.degrees(Q.angle(play(second)("part-0").rotation, wanted)) < 0.001);
     assert.ok(fit.start.values?.some(({ value }) => Math.abs(Number(value) - limit) < 1e-9));
     assert.ok(fit.report.clipped.some(({ most }) => Math.abs(most - (30 - limit)) < 1e-9));
     assert.ok(fit.report.residual.some(({ most }) => Math.abs(most - (30 - limit)) < 0.001));
@@ -119,7 +120,7 @@ test("a measured border can admit a diagonal swing outside the original ellipse"
   });
   const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
   assert.deepEqual(fit.report.residual, []);
-  assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig, 0.5)("part-0").rotation, q)) < 0.001);
+  assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig)(0.5)("part-0").rotation, q)) < 0.001);
 });
 
 test("a spherical linear turn agrees at quarters even if its midpoint was exact", () => {
@@ -134,8 +135,9 @@ test("a spherical linear turn agrees at quarters even if its midpoint was exact"
       [{ time: 0, jumps: false }, { time: 1, jumps: false }]);
     const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
     assert.ok(fit.report.keys > 2);
+    const play = playClipFit(fit, props.rig);
     for (const second of [0.25, 0.75]) {
-      const played = playClipFit(fit, props.rig, second)("base").rotation;
+      const played = play(second)("base").rotation;
       assert.ok(M.degrees(Q.angle(played, turnAbout(x, M.radians(second * 160)))) <= props.tolerance.angle);
     }
   }
@@ -152,7 +154,7 @@ test("a mapped slide reports only the component its axes cannot reproduce", () =
     interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0.25],
   });
   const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
-  const tip = playClipFit(fit, props.rig, 1)("tip");
+  const tip = playClipFit(fit, props.rig)(1)("tip");
   assert.ok(Math.abs(tip.position.x - 1) < 1e-12);
   assert.equal(tip.position.z, 0);
   assert.deepEqual(fit.report.omitted, [{ node: "hand", path: "translation", reason: "slide", most: 0.25 }]);

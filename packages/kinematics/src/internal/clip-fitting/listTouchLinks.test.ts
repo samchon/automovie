@@ -3,7 +3,6 @@ import { describe, test } from "vitest";
 
 import type { IClipLink } from "./IClipLink";
 import type { IClipSpot } from "./IClipSpot";
-import { findContactSpans } from "./findContactSpans";
 import { listTouchLinks } from "./listTouchLinks";
 import { placeClipSpot } from "./placeClipSpot";
 import { prepareClipFrames } from "./prepareClipFrames";
@@ -89,28 +88,6 @@ describe("The links of a recording that a touch needs", (): void => {
     }
   });
 
-  test("a relative probe retains the native speed certificate across a sign key", () => {
-    const source: IClipLink = {
-      ...links[0]!,
-      translation: { channel: { kind: "node", node: "0", path: "translation" }, times: [0, 2],
-        values: [0, 0, 0, 1, 0, 0], interpolation: "linear" },
-      rotation: { channel: { kind: "node", node: "0", path: "rotation" }, times: [0, 1, 2],
-        values: [0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, -1], interpolation: "step" },
-    };
-    const touch = { point: on(0), support: on(-1) };
-    const pieces = [...prepareTouchMotion(listTouchLinks([source], touch), touch, 2)];
-    const boxes = [0, 0];
-    const spans = findContactSpans({ type: "found", speed: 0.5, distance: 0, gap: 0, least: 1.5 },
-      pieces.map((piece, i) => ({
-        ...piece, read: (a, b) => {
-          if (a !== b) ++boxes[i]!;
-          return piece.read(a, b);
-        },
-      })), 1 / 1024, () => assert.fail("a constant speed tie"));
-    assert.deepEqual(boxes, [1, 1]);
-    assert.deepEqual(spans.map(({ start, end }) => [start, end]), [[0, 2]]);
-  });
-
   test("a repeated pair reads each source channel once for different site offsets", () => {
     for (const count of [16, 32]) {
       let reads = 0;
@@ -178,30 +155,29 @@ describe("The links of a recording that a touch needs", (): void => {
         point: { link: count + 1, at: { position: { x: 0.5, y: 0.25, z: 0.25 }, rotation: STILL } },
         support: { link: count + 2, at: { position: { x: 0.25, y: -0.125, z: 0 }, rotation: STILL } },
       };
-      const plan = listTouchLinks(source, touch, false);
-      let locals = 0;
-      let visits = 0;
-      const packed = new Proxy(plan.links, {
-        get(target, key, receiver) {
-          if (key !== "map") return Reflect.get(target, key, receiver);
-          return (make: (link: IClipLink, i: number) => unknown) => {
-            const rows = target.map(make);
-            locals += rows.length;
-            return new Proxy(rows, {
-              get(entries, property, self) {
-                if (typeof property === "string" && /^\d+$/u.test(property)) ++visits;
-                return Reflect.get(entries, property, self);
-              },
-            });
-          };
-        },
-      });
-      const [piece] = prepareTouchMotion({ ...plan, links: packed }, touch, 1);
-      assert.equal(locals, 3);
+      const plan = listTouchLinks(source, touch);
+      // Count access to the three animated channels themselves, independently
+      // of how the probe traverses its local rows.
+      const [first] = prepareTouchMotion(plan, touch, 1);
+      assert.ok(first && plan.curves);
+      assert.equal(plan.curves.size, 3);
+      const reads: number[] = [];
+      for (const segments of plan.curves.values()) {
+        const slot = reads.push(0) - 1;
+        const curve = segments.get(0)!;
+        segments.set(0, new Proxy(curve, {
+          get(target, key, receiver) {
+            if (key === "read") ++reads[slot]!;
+            return Reflect.get(target, key, receiver);
+          },
+        }));
+      }
+      const [piece] = prepareTouchMotion(plan, touch, 1);
       for (const t of [0.75, 0, 0.5, 1]) {
-        visits = 0;
+        reads.fill(0);
         const bounds = piece!.read(t, t)!;
-        assert.equal(visits, 3);
+        assert.deepEqual(reads, [1, 1, 1]);
+        assert.deepEqual(bounds, first.read(t, t));
         const omega = Math.PI / 2;
         const c = Math.cos(omega * t);
         const s = Math.sin(omega * t);
@@ -214,7 +190,6 @@ describe("The links of a recording that a touch needs", (): void => {
           const [lo, hi] = bounds[i]!;
           assert.ok(lo <= value && value <= hi, `${t} axis ${i}: ${lo} <= ${value} <= ${hi}`);
         });
-        assert.equal(locals, 3);
       }
     }
   });

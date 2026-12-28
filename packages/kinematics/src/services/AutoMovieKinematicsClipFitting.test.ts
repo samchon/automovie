@@ -164,8 +164,9 @@ describe("A walk by formulas on rigs with legs", (): void => {
   /** Greatest distance of joints and ends from the formula, over the seconds of the recording. */
   const farthest = (walk: IWalk, [fit, rig]: ReturnType<typeof fitWalk>, names: (leg: string) => readonly string[], scale: number = 1): number => {
     let most: number = 0;
+    const play = playClipFit(fit, rig);
     for (let frame: number = 0; frame <= 60 * walk.seconds; ++frame) {
-      const at = playClipFit(fit, rig, (frame / 60) * fit.report.pace);
+      const at = play((frame / 60) * fit.report.pace);
       for (const leg of walk.legs) {
         const { places } = placeWalk(walk, leg, frame / 60);
         const sole: IAutoMovieVector3 = V.add(places[2], leg.sole ?? { x: 0, y: 0, z: 0 });
@@ -304,9 +305,14 @@ describe("A walk by formulas on rigs with legs", (): void => {
 
   test("two bodies of one scale meet at the common thing, and others miss it by the difference", (): void => {
     const walk: IWalk = walker(2);
+    const plays = new Map<number, ReturnType<typeof playClipFit>>();
     const place = (scale: number, second: number): IAutoMovieVector3 => {
+      const known = plays.get(scale);
+      if (known) return known(second)("carrier").position;
       const [fit, rig] = fitWalk(walk, createWalker(walk.legs), { ...mapWalk(walk, "carrier", 1, named), scale, pace: 1 });
-      return playClipFit(fit, rig, second)("carrier").position;
+      const play = playClipFit(fit, rig);
+      plays.set(scale, play);
+      return play(second)("carrier").position;
     };
     const begin: IAutoMovieVector3 = place(1, 0);
     // What a body carries lies at the same distance of its carrier's way times its factor.
@@ -390,8 +396,9 @@ describe("A recorded chain on a chain", (): void => {
         chains: [{ from: ["link-0", `link-${lengths.length - 1}`], to: ["part-0", `part-${own.length - 1}`], align: "attitude" }],
       })));
       assert.deepEqual([fit.report.residual, fit.report.omitted, fit.report.clipped], [[], [], []]);
+      const play = playClipFit(fit, rig);
       for (let frame: number = 0; frame <= 120; frame += 3) {
-        const at = playClipFit(fit, rig, frame / 60);
+        const at = play(frame / 60);
         assert.ok(apart(at(`part-${own.length - 1}`).rotation, attitude(turn, lengths.length - 1, frame / 60)) < TOLERANCE.angle);
         // A link of another share of its chain ends where a part of the next turn is done already.
         if (own.length === lengths.length && own.every((length, link) => Math.abs(length * hanging(lengths) - lengths[link]! * hanging(own)) < 1e-9))
@@ -415,9 +422,12 @@ describe("A recorded chain on a chain", (): void => {
       links: links.map((link, index) => (index ? link : { ...link, rest: { ...link.rest, scale: { x: -1, y: 1, z: 1 } } })),
       map: mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] }),
     }));
-    for (let frame: number = 0; frame <= 120; frame += 3)
+    const play = playClipFit(fit, rig);
+    for (let frame: number = 0; frame <= 120; frame += 3) {
+      const at = play(frame / 60);
       for (const link of [0, 1])
-        assert.ok(apart(playClipFit(fit, rig, frame / 60)(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle);
+        assert.ok(apart(at(`part-${link}`).rotation, attitude(turn, link, frame / 60)) < TOLERANCE.angle);
+    }
   });
 
   test("a joint without a partner leaves the attitudes below it as they were", (): void => {
@@ -428,8 +438,9 @@ describe("A recorded chain on a chain", (): void => {
       mapOf([0.4, 0.4], { pairs: [["root", "base"], ["link-0", "part-0"], ["link-2", "part-1"]].map(([from, to]) => ({ from: from!, to: to!, align: "attitude" })) }),
     ));
     assert.deepEqual(fit.report.omitted, []);
+    const play = playClipFit(fit, rig);
     for (let frame: number = 0; frame <= 120; frame += 3)
-      assert.ok(apart(playClipFit(fit, rig, frame / 60)("part-1").rotation, attitude(turn, 2, frame / 60)) < TOLERANCE.angle);
+      assert.ok(apart(play(frame / 60)("part-1").rotation, attitude(turn, 2, frame / 60)) < TOLERANCE.angle);
   });
 
   test("what a range cuts from one joint is taken by the next one below", (): void => {
@@ -439,7 +450,7 @@ describe("A recorded chain on a chain", (): void => {
       { lengths: [0.5, 0.5], turn: (link, second) => about(X, link ? 0 : 60 - 60 * M.cos(Math.PI * second)), place: () => V.create(0, 1, 0), seconds: 2, rate: 60, interpolation: "linear" }, rig,
       mapOf([0.5, 0.5], { pairs: [["root", "base"], ["link-0", "part-0"], ["link-1", "part-1"]].map(([from, to]) => ({ from: from!, to: to!, align: "attitude" })) }),
     ));
-    const at = playClipFit(fit, rig, 1);
+    const at = playClipFit(fit, rig)(1);
     assert.ok(apart(at("part-0").rotation, about(X, 100)) < TOLERANCE.angle && apart(at("part-1").rotation, about(X, 120)) < TOLERANCE.angle);
     const { clipped, residual } = fit.report;
     assert.deepEqual(clipped.map(({ coordinate }) => coordinate.of), ["part-0"]);
@@ -496,8 +507,9 @@ describe("A recorded chain on a chain", (): void => {
       }] },
       links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE, map: mapOf([1], {}),
     }));
+    const play = playClipFit(answer, rig);
     for (const second of [0.25, 0.5, 0.75]) {
-      const base = playClipFit(answer, rig, second)("base");
+      const base = play(second)("base");
       const value = second * (1 - second) * (1 - 2 * second);
       if (path === "translation") assert.ok(Math.abs(base.position.x - value) <= TOLERANCE.distance);
       else assert.ok(apart(base.rotation, Q.normalize({ ...STILL, z: value })) <= TOLERANCE.angle);
@@ -533,9 +545,10 @@ describe("A recorded chain on a chain", (): void => {
         channels: [{ node: "root", path: "weights", component: 0, to: "glow", factor: 10, offset: 2, error: 0.01 }],
       }),
     }));
+    const play = playClipFit(fit, rig);
     for (let frame: number = 0; frame <= 120; ++frame) {
       const second: number = frame / 60;
-      const { position } = playClipFit(fit, rig, second)("part-0");
+      const { position } = play(second)("part-0");
       assert.ok(V.distance(position, V.create(0.1 * second + Math.min(1.5, 0.8 * out(second)), 1, 0)) < 1.5 * TOLERANCE.distance);
     }
     const { clipped, omitted, residual } = fit.report;
@@ -612,7 +625,7 @@ describe("A recorded chain on a chain", (): void => {
     const turn = (_: number, second: number): IAutoMovieQuaternion =>
       Q.multiply(about(X, 40 * M.sin(second)), about({ x: 0, y: 0, z: 1 }, 25 * M.sin(2 * second)));
     const { clip, links } = recordChain(straight(() => V.create(0, 1, 0), 2, { rate: 60, turn }));
-    const points = (align: "attitude" | "direction", second: number): number => {
+    const points = (align: "attitude" | "direction") => {
       const fit: IAutoMovieClipFit = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
         // The recorded body is compared with its link raised by 30 degrees, and the rig hangs straight.
@@ -623,12 +636,17 @@ describe("A recorded chain on a chain", (): void => {
         }),
       }));
       const down: IAutoMovieVector3 = V.create(0, -1, 0);
-      const [own, recorded] = [playClipFit(fit, rig, second)("part-0").rotation, turn(0, second)].map((one) => Q.rotateVector(one, down));
-      return (M.acos(Math.min(1, V.dot(own!, recorded!))) * 180) / Math.PI;
+      const play = playClipFit(fit, rig);
+      return (second: number): number => {
+        const own = Q.rotateVector(play(second)("part-0").rotation, down);
+        const recorded = Q.rotateVector(turn(0, second), down);
+        return (M.acos(Math.min(1, V.dot(own, recorded))) * 180) / Math.PI;
+      };
     };
-    for (const second of [0, 0.5, 1, 1.5, 2]) assert.ok(points("direction", second) < TOLERANCE.angle);
+    const direction = points("direction");
+    for (const second of [0, 0.5, 1, 1.5, 2]) assert.ok(direction(second) < TOLERANCE.angle);
     // An attitude is counted from the compared poses, so the difference between both postures stays.
-    assert.ok(Math.abs(points("attitude", 0) - 30) < TOLERANCE.angle);
+    assert.ok(Math.abs(points("attitude")(0) - 30) < TOLERANCE.angle);
   });
 
   test("a recording that jumps is told, and nothing moves before the jump", (): void => {
@@ -642,8 +660,9 @@ describe("A recorded chain on a chain", (): void => {
     assert.deepEqual(result.warnings?.map(({ kind, segments }) => [kind, segments]), [["conflict", ["clip"]]]);
     const [distance, angle] = result.warnings![0]!.value as readonly number[];
     assert.ok(Math.abs(distance! - 0.1) < 1e-9 && Math.abs(angle!) < 1e-4);
+    const play = playClipFit(result.value, rig);
     for (const [second, along] of [[0.5, 0], [0.95, 0], [1 - TOLERANCE.time, 0], [1, 0.1], [1.05, 0.1], [2, 0.1]] as const)
-      assert.ok(Math.abs(playClipFit(result.value, rig, second)("base").position.z - along) < 1e-9);
+      assert.ok(Math.abs(play(second)("base").position.z - along) < 1e-9);
   });
 
   test("a stated touch that slides is told with its distance from the middle, and found or open it is not", (): void => {
@@ -766,11 +785,21 @@ describe("A recorded chain on a chain", (): void => {
       reads = 0;
       assert.deepEqual(value.report.omitted, []);
       assert.ok(Math.abs(value.report.contacts[0]!.arrives - 0.25) <= 2 * TOLERANCE.time);
+      let visits = 0;
+      const statements = new Proxy(value.statements, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const watchedFit = { ...value, statements };
+      const play = playClipFit(watchedFit, rig);
       for (const at of [0.6251, 0.3749, 0.5, 0.3751, 0.6249]) {
-        const tip = playClipFit(value, rig, at)("tip");
+        const tip = play(at)("tip");
         assert.ok(Math.abs(tip.position.y - (at - 0.5) * (at - 0.5)) <= TOLERANCE.distance);
       }
       assert.equal(reads, 0);
+      assert.ok(visits > 0 && visits <= 2 * statements.length, `${visits} visits for ${statements.length} statements`);
     });
     const deck = [...source.links, { ...source.links[0]!, id: "deck", rest: {
       ...source.links[0]!.rest, translation: ORIGIN.position,
@@ -793,10 +822,11 @@ describe("A recorded chain on a chain", (): void => {
         const edge = tail ? 2 - width : width;
         const result = fit(curve((t) => [t === (tail ? 2 : 0) ? 0 : 1, 0, 0, 0], [0, edge, 2]));
         assert.ok(result.success);
+        const play = playClipFit(result.value, rig);
         for (const at of [width / 4, width / 2, width, 0.001, 0.0015, 0.5, 1.25]) {
           const time = tail ? 2 - at : at;
           const u = Math.min(1, at / width);
-          const x = playClipFit(result.value, rig, time)("base").position.x;
+          const x = play(time)("base").position.x;
           assert.ok(Math.abs(x - u * u * (3 - 2 * u)) <= TOLERANCE.distance, `at ${time} got ${x}`);
         }
       }
@@ -939,7 +969,8 @@ describe("A recorded chain on a chain", (): void => {
         times: [0, 1, 2], values: [0, -1, 0, 0, 0, 0, 0, 0, 0],
       }], { ...movingGround, when: { type: "found", speed: 2, distance: 0.0004, gap: 0, least: 0 } }, deck);
       const answer = check(result, [[0.9996, 1], [1, 2]], ["conflict"]);
-      const at = (t: number) => playClipFit(answer, rig, t)("base").position.x;
+      const play = playClipFit(answer, rig);
+      const at = (t: number) => play(t)("base").position.x;
       assert.equal(at(1.5), 1);
       assert.deepEqual([at(0.5), at(0.999), at(1), at(1.25), at(2)], [0, 0, 1, 1, 1]);
       assert.ok(result.success);
@@ -965,8 +996,9 @@ describe("A recorded chain on a chain", (): void => {
       assert.deepEqual(result.value.report.contacts[0]!.spans, [{ start: 1e-110, end: 2 }]);
       assert.deepEqual(result.warnings?.map(({ kind, segments }) => [kind, segments]),
         [["undecided", ["map", "contacts", 0, "when"]]]);
+      const play = playClipFit(result.value, rig);
       for (const t of [0.001, 0.0015, 0.5, 1.5]) {
-        const x = playClipFit(result.value, rig, t)("base").position.x;
+        const x = play(t)("base").position.x;
         assert.ok(Math.abs(x - 1) <= TOLERANCE.distance, `root x at ${t} was ${x}`);
       }
     });
@@ -1095,8 +1127,9 @@ describe("A recorded chain on a chain", (): void => {
       });
       const aligned = check(target, [[0, 2]]);
       const held = relationsOf(aligned)[0]!.hold;
+      const play = playClipFit(aligned, short);
       for (const t of [1.375, 0.375, 1.875, 0.375]) {
-        const tip = playClipFit(aligned, short, t)("tip");
+        const tip = play(t)("tip");
         const local = Q.rotateVector(about(V.create(0, 1, 0), -90 * t), tip.position);
         assert.ok(V.distance(local, V.create(heldAt(held, "x"), 0, heldAt(held, "z"))) <= TOLERANCE.distance);
       }
@@ -1150,8 +1183,9 @@ describe("A recorded chain on a chain", (): void => {
         ],
       }),
     }));
+    const outward = playClipFit(first, target);
     const samples = times.map((t) => {
-      const pose = playClipFit(first, target, t);
+      const pose = outward(t);
       const base = pose("base");
       return { base, local: Q.multiply(Q.inverse(base.rotation), pose("part-0").rotation) };
     });
@@ -1179,10 +1213,11 @@ describe("A recorded chain on a chain", (): void => {
     }));
     for (const fit of [first, returned])
       assert.deepEqual([fit.report.omitted, fit.report.clipped, fit.report.residual], [[], [], []]);
+    const back = playClipFit(returned, source);
     for (const t of [0.981, 0.017, 0.523, 0.123, 0.523]) {
-      const pose = playClipFit(returned, source, t);
+      const pose = back(t);
       const world = Q.multiply(root(t), local(t));
-      const forward = playClipFit(first, target, t);
+      const forward = outward(t);
       const expectedPosition = V.add(origin.position, V.create(t / 2, t / 4, 0));
       const inTarget = (q: IAutoMovieQuaternion) => Q.multiply(Q.multiply(axes, q), Q.inverse(axes));
       const expectedBase = Q.multiply(inTarget(root(t)), origin.rotation);
@@ -1350,7 +1385,8 @@ describe("A recorded chain on a chain", (): void => {
       const fit: IAutoMovieClipFit = acceptStaged(ask(thrown, rig, mapOf([0.5], { scale: 0.5, pace })));
       assert.ok(Math.abs(fit.report.gravity - gravity) < 1e-12);
       const step: number = 0.1;
-      const height = (second: number): number => playClipFit(fit, rig, second)("base").position.y;
+      const play = playClipFit(fit, rig);
+      const height = (second: number): number => play(second)("base").position.y;
       for (const second of [0.1, 0.3, 0.5])
         assert.ok(Math.abs((height(second + step) - 2 * height(second) + height(second - step)) / (step * step) - -9.81 * gravity) < 1e-3);
     }
@@ -1364,8 +1400,9 @@ describe("A recorded chain on a chain", (): void => {
         { lengths: [0.5, 0.5], turn, place: (second) => V.create(0, 1, 0.5 * M.sin(second)), seconds: 2, rate, interpolation }, rig,
         mapOf([0.5, 0.5], { chains: [{ from: ["link-0", "link-1"], to: ["part-0", "part-1"], align: "attitude" }] }),
       ));
+      const play = playClipFit(fit, rig);
       for (let second: number = 0; second <= 2; second += 0.0625) {
-        const at = playClipFit(fit, rig, second);
+        const at = play(second);
         // An even turn between two keys is off by an eighth of the acceleration times their distance squared.
         const chord: number = interpolation === "linear" ? (2 * 60 * 4) / (8 * rate * rate) : 0.01;
         // Between its samples a fit may be off by half of a tolerance more than at them.
@@ -1430,6 +1467,18 @@ describe("A recorded chain on a chain", (): void => {
     const doubled = fit({ links, clip: { ...clip, tracks: clip.tracks.map((track) => (track.channel.kind === "node" && track.channel.path === "rotation" ? { ...track, values: track.values.map((value) => 2 * value) } : track)) } });
     assert.ok(doubled.success && (doubled.warnings?.length ?? 0) > 0);
     assert.equal(doubled.value.statements.length, ordered.value.statements.length);
+    const expected = playClipFit(ordered.value, rig);
+    const actual = playClipFit(doubled.value, rig);
+    for (const t of [1, 0.125, 0, 0.51, 0.75]) {
+      const reference = expected(t);
+      const played = actual(t);
+      for (const id of ["base", "part-0", "part-1", "tip"]) {
+        const one = reference(id);
+        const other = played(id);
+        assert.ok(V.distance(one.position, other.position) <= TOLERANCE.distance);
+        assert.ok(apart(one.rotation, other.rotation) <= TOLERANCE.angle);
+      }
+    }
   });
 
   test("the compared pose divides a share as a staging does and reads a number that follows from the rig", (): void => {
@@ -1512,15 +1561,23 @@ describe("The nearest of several recordings", (): void => {
       },
     }));
   };
-  const endOf = (fit: IAutoMovieClipFit): IAutoMovieVector3 => playClipFit(fit, admit(rig), 1)("tip").position;
+  const endOf = (fit: IAutoMovieClipFit): IAutoMovieVector3 => playClipFit(fit, admit(rig))(1)("tip").position;
   /** Which end is nearest to the target. This is the author's choice and no part of the fit. */
   const nearest = (ends: readonly IAutoMovieVector3[], target: IAutoMovieVector3): number =>
     ends.reduce((best, end, index) => (V.distance(end, target) < V.distance(ends[best]!, target) ? index : best), 0);
   const targets: readonly number[] = [0.65, 0.8, 0.84, 0.86, 1, 1.14, 1.16, 1.3];
 
-  test("each base ends at its own height, and a target takes the nearest on both sides of a border", (): void => {
-    const ends: readonly IAutoMovieVector3[] = HEIGHTS.map((height) => endOf(reach(height)));
+  test("each base ends at its own height and the recorded midpoint lies on the analytic arc", (): void => {
+    const read = HEIGHTS.map((height) => playClipFit(reach(height), admit(rig)));
+    const ends = read.map((play) => play(1)("tip").position);
     ends.forEach((end, index) => assert.ok(V.distance(end, V.create(0, HEIGHTS[index]!, REACH)) < TOLERANCE.distance));
+    for (const [i, height] of HEIGHTS.entries()) {
+      const length = M.hypot(REACH, height - 1);
+      const half = M.atan2(REACH, 1 - height) / 2;
+      const radius = Math.sqrt((1 + length) / 2);
+      const middle = read[i]!(0.5)("tip").position;
+      assert.ok(V.distance(middle, V.create(0, 1 - radius * M.cos(half), radius * M.sin(half))) < TOLERANCE.distance);
+    }
     // A border lies in the middle of two heights. There the base changes and the way to the target does not grow.
     for (const height of targets) {
       const target: IAutoMovieVector3 = V.create(0, height, REACH);
@@ -1530,7 +1587,7 @@ describe("The nearest of several recordings", (): void => {
     }
   });
 
-  test("waiting for the pose solve: the correction brings each base to its target, on both sides of a border", (): void => {
+  test("the pose correction brings each base to its target, on both sides of a border", (): void => {
     const fits: readonly IAutoMovieClipFit[] = HEIGHTS.map(reach);
     const ends: readonly IAutoMovieVector3[] = fits.map(endOf);
     for (const height of targets) {

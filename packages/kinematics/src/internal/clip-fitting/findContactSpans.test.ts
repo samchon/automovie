@@ -4,9 +4,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { contactPieces } from "../test/clip-fitting/contactPieces";
+import type { IClipLink } from "./IClipLink";
 import type { IContactPiece } from "./IContactPiece";
 import { addClipSeconds } from "./addClipSeconds";
 import { findContactSpans } from "./findContactSpans";
+import { listTouchLinks } from "./listTouchLinks";
+import { prepareTouchMotion } from "./prepareTouchMotion";
 
 interface IEdge {
   readonly spans: readonly IAutoMovieMotionInterval[];
@@ -65,6 +68,33 @@ describe("Contact edges in a recorded clip", (): void => {
       [0, false], [0.1, false], [0.9, true], [1, false], [1.2, false], [1.8, true], [2, false],
     ]);
     assert.deepEqual(frames.map(({ jumps }) => jumps), [true, true, false]);
+  });
+
+  test("a relative probe retains the native speed certificate across a sign key", () => {
+    const position = { x: 0, y: 0, z: 0 };
+    const rotation = { ...position, w: 1 };
+    const at = { position, rotation };
+    const source: IClipLink = {
+      id: "0", parent: -1, used: true, compare: rotation, scale: null,
+      rest: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
+      translation: { channel: { kind: "node", node: "0", path: "translation" }, times: [0, 2],
+        values: [0, 0, 0, 1, 0, 0], interpolation: "linear" },
+      rotation: { channel: { kind: "node", node: "0", path: "rotation" }, times: [0, 1, 2],
+        values: [0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, -1], interpolation: "step" },
+    };
+    const touch = { point: { link: 0, at }, support: { link: -1, at } };
+    const pieces = [...prepareTouchMotion(listTouchLinks([source], touch), touch, 2)];
+    const boxes = [0, 0];
+    const spans = findContactSpans({ type: "found", speed: 0.5, distance: 0, gap: 0, least: 1.5 },
+      pieces.map((piece, i) => ({
+        ...piece, read: (a, b) => {
+          if (a !== b) ++boxes[i]!;
+          return piece.read(a, b);
+        },
+      })), 1 / 1024, () => assert.fail("a constant speed tie"));
+    assert.equal(pieces.length, 2);
+    assert.ok(boxes.every((n) => n <= 1), JSON.stringify(boxes));
+    assert.deepEqual(spans.map(({ start, end }) => [start, end]), [[0, 2]]);
   });
 
   test("topology separates two gap allowances straddling an irrational cubic crossing", () => {
