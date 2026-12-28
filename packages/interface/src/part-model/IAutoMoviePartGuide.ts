@@ -17,4 +17,7 @@ export interface IAutoMoviePartGuide {
 
   /** Greatest distance in metres, 0 or more, between the origins of the two ports. */
   readonly gap: IAutoMovieModelDeclaration.IExpression<string>;
+
+  /** Draw choice conditions gating whether this guide applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

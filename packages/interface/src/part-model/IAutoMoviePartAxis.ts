@@ -36,4 +36,7 @@ export interface IAutoMoviePartAxis {
 
   /** Drive ownership mode for this axis; defaults to `"independent"` when absent. */
   readonly drive?: "independent" | "follower" | "passive";
+
+  /** Draw choice conditions gating whether this join applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieAreaLight } from "../scene/IAutoMovieAreaLight";
 import type { IAutoMoviePointLight } from "../scene/IAutoMoviePointLight";
 import type { IAutoMovieSpotLight } from "../scene/IAutoMovieSpotLight";
@@ -15,4 +16,7 @@ export type IAutoMoviePartLight = (
 ) & {
   /** Child occurrence port whose origin places the light and whose `+Y` aims it. */
   readonly at: IAutoMoviePartRef;
+
+  /** Draw choice conditions gating whether this light applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 };

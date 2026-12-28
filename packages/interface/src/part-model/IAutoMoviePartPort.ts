@@ -18,6 +18,9 @@ export interface IAutoMoviePartPort {
 
   /** Optional radial mating specification and clearance interval in metres. Absent omits radial fit checks. */
   readonly fit?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartPort.IFit, string>;
+
+  /** Draw choice conditions gating whether this port is declared. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }
 
 export namespace IAutoMoviePartPort {

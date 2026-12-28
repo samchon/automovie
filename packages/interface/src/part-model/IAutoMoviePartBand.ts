@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMoviePartAssembly } from "./IAutoMoviePartAssembly";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 
@@ -40,4 +41,7 @@ export interface IAutoMoviePartBand {
 
   /** Material of the surface, which may differ from that of the part that turns it. */
   readonly material: string;
+
+  /** Draw choice conditions gating whether this band applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 
@@ -49,6 +50,9 @@ export interface IAutoMoviePartWeb {
    * @maximum 1
    */
   readonly roughness?: IAutoMovieModelElement["roughness"];
+
+  /** Draw choice conditions gating whether this web applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }
 
 export namespace IAutoMoviePartWeb {

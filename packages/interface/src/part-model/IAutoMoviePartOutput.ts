@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelOutput } from "../model/IAutoMovieModelOutput";
 import type { IAutoMoviePartOutputLook } from "./IAutoMoviePartOutputLook";
 
@@ -12,4 +13,7 @@ export interface IAutoMoviePartOutput
   extends Omit<IAutoMovieModelOutput.IDeclared, "to"> {
   /** Target modulated by this channel. */
   readonly to: IAutoMovieModelOutput.IDeclared["to"] | IAutoMoviePartOutputLook;
+
+  /** Draw choice conditions gating whether this output applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }

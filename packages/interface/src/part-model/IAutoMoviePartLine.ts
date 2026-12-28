@@ -1,3 +1,4 @@
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelLine } from "../model/declaration/IAutoMovieModelLine";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 
@@ -33,6 +34,9 @@ export interface IAutoMoviePartLine
 
   /** Named material supplying colour and roughness when omitted on the line. */
   readonly material?: string;
+
+  /** Draw choice conditions gating whether this line applies. */
+  readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
 }
 
 export namespace IAutoMoviePartLine {

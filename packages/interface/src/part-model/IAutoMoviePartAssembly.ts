@@ -29,7 +29,7 @@ export interface IAutoMoviePartAssembly {
   readonly joins: Readonly<Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis>>;
 
   /** Public ports forwarded from child occurrences or expanded per course copy. Absent exposes no ports. */
-  readonly ports?: Readonly<Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef>>;
+  readonly ports?: Readonly<Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>>;
 
   /**
    * Public controls published by this assembly: a forwarded child control reference,
@@ -38,10 +38,10 @@ export interface IAutoMoviePartAssembly {
   readonly controls?: Readonly<Record<string, IAutoMoviePartAssembly.Control>>;
 
   /** Public usable sites forwarded from child occurrences or expanded per course copy. Absent exposes no sites. */
-  readonly sites?: Readonly<Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef>>;
+  readonly sites?: Readonly<Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>>;
 
   /** Public visual boundaries forwarded from child occurrences. Absent exposes no boundaries. */
-  readonly boundaries?: Readonly<Record<string, IAutoMoviePartRef>>;
+  readonly boundaries?: Readonly<Record<string, IAutoMoviePartAssembly.IRef>>;
 
   /** Visual surface-join requests between child occurrence boundaries. Absent keeps surfaces separate. */
   readonly seams?: readonly IAutoMoviePartSeam[];
@@ -77,7 +77,7 @@ export interface IAutoMoviePartAssembly {
   readonly bands?: Readonly<
     Record<
       string,
-      IAutoMoviePartRef | IAutoMovieModelDeclaration.IBind<IAutoMoviePartBand, string>
+      IAutoMoviePartAssembly.IRef | IAutoMovieModelDeclaration.IBind<IAutoMoviePartBand, string>
     >
   >;
 
@@ -128,9 +128,25 @@ export interface IAutoMoviePartAssembly {
    * Absent, nothing breaks into fragments.
    */
   readonly fragments?: readonly IAutoMoviePartAssembly.IFragment[];
+
+  /**
+   * Choice-gated assembly clauses merged when their `when` condition holds during binding.
+   *
+   * Allows mutually exclusive draw choices to supply alternative `base`, joins, exported
+   * ports, sites, boundaries, controls, bands, webs, lines, lights, seams, guides, outputs,
+   * fragments or rig entries under the same public names without duplicating unchanged uses.
+   * Active clauses that state the same key or `base` produce a conflict.
+   */
+  readonly variants?: readonly IAutoMoviePartAssembly.IVariant[];
 }
 
 export namespace IAutoMoviePartAssembly {
+  /** Forwarded child reference optionally gated by draw choices. */
+  export interface IRef extends IAutoMoviePartRef {
+    /** Draw choice conditions gating whether this entry applies. */
+    readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
+  }
+
   /**
    * Reference expanding every copy of a course-repeated child use (or nested course
    * sub-assembly) into public ports or sites named `${entryKey}${copyKey}` without a separator.
@@ -150,6 +166,9 @@ export namespace IAutoMoviePartAssembly {
 
     /** Mutually exclusive with `each: "copy"`. */
     readonly key?: never;
+
+    /** Draw choice conditions gating whether this entry applies. */
+    readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
   }
 
   /**
@@ -175,6 +194,9 @@ export namespace IAutoMoviePartAssembly {
 
     /** Public sites that leave with this fragment. */
     readonly sites?: readonly string[];
+
+    /** Draw choice conditions gating whether this fragment applies. */
+    readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
   }
 
   /** One copy of a repeated child use named by a fragment. */
@@ -208,13 +230,46 @@ export namespace IAutoMoviePartAssembly {
   /** Local joint exported as a public control. */
   export interface IJointControl {
     readonly joint: string;
+
+    /** Draw choice conditions gating whether this control applies. */
+    readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
   }
 
   /** Local channel exported as a public control. */
   export interface IChannelControl {
     readonly channel: string;
+
+    /** Draw choice conditions gating whether this control applies. */
+    readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];
   }
 
   /** Target of one public assembly control entry. */
-  export type Control = IAutoMoviePartRef | IJointControl | IChannelControl;
+  export type Control = IRef | IJointControl | IChannelControl;
+
+  /** Choice-gated assembly clauses merged into the enclosing assembly when `when` holds. */
+  export interface IVariant
+    extends Partial<
+      Pick<
+        IAutoMoviePartAssembly,
+        | "base"
+        | "balance"
+        | "joins"
+        | "ports"
+        | "controls"
+        | "sites"
+        | "boundaries"
+        | "seams"
+        | "webs"
+        | "lines"
+        | "lights"
+        | "bands"
+        | "guides"
+        | "rig"
+        | "outputs"
+        | "fragments"
+      >
+    > {
+    /** Draw choice conditions gating whether this variant's clauses apply. */
+    readonly when: NonNullable<IAutoMovieModelDeclaration.IOccurrence["when"]>;
+  }
 }

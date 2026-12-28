@@ -747,4 +747,702 @@ describe("bindPartTree, the draw of a part", () => {
     });
     assert.deepEqual(wrong.refused, ["range.root.draw.bands.width"]);
   });
+
+  test("prunes choice-gated joins, sites, variants and rig clauses while preserving invalid names", () => {
+    const unitBox = (sites?: IAutoMoviePartLeaf["sites"]): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        weight: { type: "measured", kg: 1 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: {
+        base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        left: { frame: { xyz: [-0.2, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        right: { frame: { xyz: [0.2, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        tip: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      ...(sites && { sites }),
+    });
+
+    // 1. Choice-switched articulated vs fixed joins prune controls, symmetries and couplings cleanly
+    //    without hiding undeclared typos or unconditional fixed-join controls.
+    const slidingAssembly = (
+      mode: "sliding" | "fixed",
+      extraSym?: readonly { readonly from: string; readonly to: string }[],
+      badFixedControl?: boolean,
+    ): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "pair",
+      root: {
+        draw: { family: "pair", units: {}, choices: { travel: { value: mode, options: { sliding: {}, fixed: {} } } } },
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: unitBox() },
+            leftCarriage: { part: unitBox() },
+            rightCarriage: { part: unitBox() },
+            leftSwivel: { part: unitBox() },
+            rightSwivel: { part: unitBox() },
+          },
+          joins: {
+            leftCarriage: {
+              type: "slide",
+              from: { use: "frame", name: "left" },
+              to: { use: "leftCarriage", name: "base" },
+              range: [0, 0.5],
+              when: { axis: "travel", option: "sliding" },
+            },
+            rightCarriage: {
+              type: "slide",
+              from: { use: "frame", name: "right" },
+              to: { use: "rightCarriage", name: "base" },
+              range: [0, 0.5],
+              when: { axis: "travel", option: "sliding" },
+            },
+            leftCarriageFixed: {
+              type: "fixed",
+              from: { use: "frame", name: "left" },
+              to: { use: "leftCarriage", name: "base" },
+              when: { axis: "travel", option: "fixed" },
+            },
+            rightCarriageFixed: {
+              type: "fixed",
+              from: { use: "frame", name: "right" },
+              to: { use: "rightCarriage", name: "base" },
+              when: { axis: "travel", option: "fixed" },
+            },
+            leftSwing: {
+              type: "hinge",
+              from: { use: "leftCarriage", name: "tip" },
+              to: { use: "leftSwivel", name: "base" },
+              range: [-90, 90],
+            },
+            rightSwing: {
+              type: "hinge",
+              from: { use: "rightCarriage", name: "tip" },
+              to: { use: "rightSwivel", name: "base" },
+              range: [-90, 90],
+            },
+          },
+          controls: {
+            leftCarriage: { joint: "leftCarriage" },
+            rightCarriage: { joint: "rightCarriage" },
+            leftSwing: { joint: "leftSwing" },
+            rightSwing: { joint: "rightSwing" },
+            ...(badFixedControl ? { wrongFixed: { joint: "leftCarriageFixed" } } : {}),
+          },
+          rig: {
+            symmetries: [{
+              id: "lr",
+              map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+              parts: [
+                { from: "leftSwing", to: "rightSwing" },
+                { from: "leftCarriage", to: "rightCarriage" },
+                ...(extraSym ?? []),
+              ],
+              values: [
+                { coordinate: { of: "leftSwing" }, factor: -1, offset: 0 },
+                { coordinate: { of: "rightSwing" }, factor: -1, offset: 0 },
+              ],
+            }],
+          },
+        },
+      },
+    });
+
+    const literalFixed: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "literal-fixed",
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: unitBox() },
+            leftCarriage: { part: unitBox() },
+            rightCarriage: { part: unitBox() },
+            leftSwivel: { part: unitBox() },
+            rightSwivel: { part: unitBox() },
+          },
+          joins: {
+            leftCarriageFixed: { type: "fixed", from: { use: "frame", name: "left" }, to: { use: "leftCarriage", name: "base" } },
+            rightCarriageFixed: { type: "fixed", from: { use: "frame", name: "right" }, to: { use: "rightCarriage", name: "base" } },
+            leftSwing: { type: "hinge", from: { use: "leftCarriage", name: "tip" }, to: { use: "leftSwivel", name: "base" }, range: [-90, 90] },
+            rightSwing: { type: "hinge", from: { use: "rightCarriage", name: "tip" }, to: { use: "rightSwivel", name: "base" }, range: [-90, 90] },
+          },
+          controls: {
+            leftSwing: { joint: "leftSwing" },
+            rightSwing: { joint: "rightSwing" },
+          },
+          rig: {
+            symmetries: [{
+              id: "lr",
+              map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
+              parts: [{ from: "leftSwing", to: "rightSwing" }],
+              values: [
+                { coordinate: { of: "leftSwing" }, factor: -1, offset: 0 },
+                { coordinate: { of: "rightSwing" }, factor: -1, offset: 0 },
+              ],
+            }],
+          },
+        },
+      },
+    };
+
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([slidingAssembly("fixed"), literalFixed]).success);
+    const fixedJoints = compiler.model.product({ target: "part-model", id: "pair" }, { type: "joints" });
+    const literalJoints = compiler.model.product({ target: "part-model", id: "literal-fixed" }, { type: "joints" });
+    const fixedRig = compiler.model.product({ target: "part-model", id: "pair" }, { type: "statedRig" });
+    const literalRig = compiler.model.product({ target: "part-model", id: "literal-fixed" }, { type: "statedRig" });
+    assert.ok(
+      fixedJoints.success && literalJoints.success && fixedRig.success && literalRig.success,
+      JSON.stringify({
+        fixed: fixedJoints.success ? [] : fixedJoints.errors,
+        literal: literalJoints.success ? [] : literalJoints.errors,
+        fixedRig: fixedRig.success ? [] : fixedRig.errors,
+        literalRig: literalRig.success ? [] : literalRig.errors,
+      }),
+    );
+    assert.deepEqual(fixedJoints.value.map(({ id }) => id), literalJoints.value.map(({ id }) => id));
+    assert.deepEqual(fixedRig.value?.symmetries, literalRig.value?.symmetries);
+    // Warm repeat performs zero extra compiles.
+    runs.length = 0;
+    assert.deepEqual(compiler.model.product({ target: "part-model", id: "pair" }, { type: "joints" }), fixedJoints);
+    assert.equal(runs.filter((n) => n === "partModel.compile").length, 0);
+
+    // Edit to sliding restores all 4 joints and both symmetry pairs, then undo returns to exact fixed state.
+    assert.ok(compiler.parts.update(slidingAssembly("sliding")).success);
+    const slidingJoints = compiler.model.product({ target: "part-model", id: "pair" }, { type: "joints" });
+    const slidingRig = compiler.model.product({ target: "part-model", id: "pair" }, { type: "statedRig" });
+    assert.ok(slidingJoints.success && slidingRig.success);
+    assert.equal(slidingJoints.value.length, 4);
+    assert.equal(slidingRig.value?.symmetries?.[0]?.parts.length, 2);
+    assert.ok(compiler.parts.update(slidingAssembly("fixed")).success);
+    assert.deepEqual(compiler.model.product({ target: "part-model", id: "pair" }, { type: "joints" }), fixedJoints);
+
+    // Negative controls: undeclared symmetry typo and unconditional fixed-join control MUST still fail.
+    assert.ok(compiler.parts.update(slidingAssembly("fixed", [{ from: "leftTypo", to: "rightTypo" }])).success);
+    const typoResult = compiler.model.product({ target: "part-model", id: "pair" }, { type: "statedRig" });
+    assert.equal(typoResult.success, false);
+    assert.ok(typoResult.errors.some((e) => e.kind === "reference"));
+
+    assert.ok(compiler.parts.update(slidingAssembly("fixed", undefined, true)).success);
+    const badCtrl = compiler.parts.prepare("pair", { ports: [], controls: ["wrongFixed"] });
+    assert.equal(badCtrl.success, false);
+    assert.ok(badCtrl.errors.some((e) => e.kind === "reference"));
+
+    // 2. Choice-gated leaf site omitted before Geometry validates positive radius, and forwarded assembly site pruned.
+    const gatedSiteModel = (opening: number): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "band",
+      root: {
+        draw: {
+          family: "band",
+          units: { opening: "m" },
+          fixed: { opening },
+          unseeded: "midpoint",
+          choices: {
+            openingState: {
+              options: {
+                closed: { limits: { opening: { unit: "m", minimum: 0, maximum: 0, required: true, source: "test" } } },
+                open: { limits: { opening: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "test" } } },
+              },
+            },
+          },
+        },
+        part: {
+          type: "assembly",
+          base: "body",
+          uses: {
+            body: {
+              part: unitBox({
+                outer: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+                innerLoop: {
+                  frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+                  surface: { type: "round", radius: { operator: "*", left: 0.5, right: { dimension: "opening" } } },
+                  when: { axis: "openingState", option: "open" },
+                },
+              }),
+            },
+          },
+          joins: {},
+          sites: {
+            outer: { use: "body", name: "outer" },
+            innerLoop: { use: "body", name: "innerLoop" },
+          },
+        },
+      },
+    });
+    assert.ok(compiler.parts.replace([gatedSiteModel(0)]).success);
+    const closedSites = compiler.model.product({ target: "part-model", id: "band" }, { type: "sites" });
+    assert.ok(closedSites.success, JSON.stringify(closedSites.success ? [] : closedSites.errors));
+    assert.deepEqual(closedSites.value.map(({ id }) => id), ["outer"]);
+    assert.ok(compiler.parts.update(gatedSiteModel(0.1)).success);
+    const openSites = compiler.model.product({ target: "part-model", id: "band" }, { type: "sites" });
+    assert.ok(openSites.success);
+    assert.deepEqual(openSites.value.map(({ id }) => id), ["innerLoop", "outer"]);
+
+    // 3. Mutually exclusive assembly variants publish identical public site names and alternate bases,
+    //    and conflicting active variants produce a deterministic conflict error.
+    let inactiveReads = 0;
+    const variantModel = (mode: "hanging" | "lying", duplicateActive = false): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "line",
+      root: {
+        draw: { family: "line", units: {}, choices: { mode: { value: mode, options: { hanging: {}, lying: {} } } } },
+        part: {
+          type: "assembly",
+          base: "anchor",
+          uses: {
+            anchor: {
+              part: unitBox({ anchor: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } }),
+              when: { axis: "mode", option: "hanging" },
+            },
+            hangingBody: {
+              part: unitBox({ line: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } }),
+              when: { axis: "mode", option: "hanging" },
+            },
+            lyingBody: {
+              part: unitBox({
+                anchor: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+                line: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+              }),
+              when: { axis: "mode", option: "lying" },
+            },
+          },
+          joins: {},
+          variants: [
+            {
+              when: { axis: "mode", option: "hanging" },
+              base: "anchor",
+              joins: {
+                swing: {
+                  type: "hinge",
+                  from: { use: "anchor", name: "tip" },
+                  to: { use: "hangingBody", name: "base" },
+                  range: [-90, 90],
+                },
+              },
+              sites: {
+                anchor: { use: "anchor", name: "anchor" },
+                line: { use: "hangingBody", name: "line" },
+              },
+              controls: { swing: { joint: "swing" } },
+            },
+            {
+              when: { axis: "mode", option: duplicateActive ? "hanging" : "lying" },
+              base: "lyingBody",
+              sites: {
+                anchor: { use: "lyingBody", name: "anchor" },
+                line: { use: "lyingBody", name: "line" },
+              },
+              get guides() {
+                if (mode === "hanging" && !duplicateActive) ++inactiveReads;
+                return [];
+              },
+            },
+          ],
+        },
+      },
+    });
+    const models: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    inactiveReads = 0;
+    const directBound = bindPartTree("line", variantModel("hanging").root, models);
+    assert.deepEqual(directBound.errors, []);
+    // Direct bindPartTree never evaluates an inactive variant's `guides` payload.
+    assert.equal(inactiveReads, 0);
+
+    assert.ok(compiler.parts.replace([variantModel("hanging")]).success);
+    const hangingSites = compiler.model.product({ target: "part-model", id: "line" }, { type: "sites" });
+    const hangingJoints = compiler.model.product({ target: "part-model", id: "line" }, { type: "joints" });
+    assert.ok(hangingSites.success && hangingJoints.success);
+    assert.deepEqual(hangingSites.value.map(({ id }) => id), ["anchor", "line"]);
+    assert.deepEqual(hangingJoints.value.map(({ id }) => id), ["swing"]);
+
+    assert.ok(compiler.parts.update(variantModel("lying")).success);
+    const lyingSites = compiler.model.product({ target: "part-model", id: "line" }, { type: "sites" });
+    const lyingJoints = compiler.model.product({ target: "part-model", id: "line" }, { type: "joints" });
+    assert.ok(lyingSites.success && lyingJoints.success);
+    assert.deepEqual(lyingSites.value.map(({ id }) => id), ["anchor", "line"]);
+    assert.deepEqual(lyingJoints.value, []);
+
+    // Overlapping active variants report exact conflict findings rather than silently overwriting.
+    assert.ok(compiler.parts.update(variantModel("hanging", true)).success);
+    const conflicted = compiler.model.product({ target: "part-model", id: "line" }, { type: "sites" });
+    assert.equal(conflicted.success, false);
+    assert.ok(conflicted.errors.some((e) => e.kind === "conflict"));
+  });
+
+  test("propagates choice-dropped names across copies, courses, registered references, balance and dual joint/site namespaces", (): void => {
+    const unitBox = (
+      sites?: IAutoMoviePartLeaf["sites"],
+      extraPorts?: IAutoMoviePartLeaf["ports"],
+    ): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+        color: "#888888",
+        roughness: 0.5,
+        material: "steel",
+        weight: { type: "measured", kg: 1 },
+      },
+      ports: {
+        base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        tip: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        ...extraPorts,
+      },
+      ...(sites && { sites }),
+    });
+
+    // Sub-assembly whose joint & control "swing" and site "grip" exist only when mode === "open".
+    const hingedSub = (): IAutoMoviePartUse => ({
+      part: {
+        type: "assembly",
+        base: "hub",
+        uses: {
+          hub: { part: unitBox() },
+          arm: {
+            part: unitBox({
+              grip: {
+                frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] },
+                surface: { type: "point" },
+                when: { axis: "mode", option: "open" },
+              },
+            }),
+          },
+        },
+        joins: {
+          swing: {
+            type: "hinge",
+            from: { use: "hub", name: "tip" },
+            to: { use: "arm", name: "base" },
+            range: [-45, 45],
+            when: { axis: "mode", option: "open" },
+          },
+          weld: {
+            type: "fixed",
+            from: { use: "hub", name: "tip" },
+            to: { use: "arm", name: "base" },
+            when: { axis: "mode", option: "closed" },
+          },
+        },
+        ports: { base: { use: "hub", name: "base" } },
+        sites: { grip: { use: "arm", name: "grip" } },
+        controls: { swing: { joint: "swing" } },
+      },
+    });
+
+    const travelDraw: IAutoMovieModelDraw = {
+      family: "hinged",
+      units: { travel: "m" },
+      choices: {
+        mode: {
+          options: {
+            open: { bands: { travel: band(0.01, 1) } },
+            closed: { figures: { travel: 0 } },
+          },
+        },
+      },
+    };
+
+    using compiler = new AutoMovieCompiler();
+
+    // Z4-1: Keyed copies where copy "a" keeps "swing"/"grip" and copy "b" drops them via choice.
+    const copyModel = (includeTypo: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "paired-copies",
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: { part: unitBox() },
+            legs: {
+              draw: travelDraw,
+              part: hingedSub().part,
+              copies: [
+                {
+                  key: "a",
+                  frame: { xyz: [-0.4, 0, 0], xyzw: [0, 0, 0, 1] },
+                  values: { travel: 0.2 },
+                },
+                {
+                  key: "b",
+                  frame: { xyz: [0.4, 0, 0], xyzw: [0, 0, 0, 1] },
+                  values: { travel: 0 },
+                },
+              ],
+            },
+          },
+          joins: {},
+          controls: {
+            swingA: { use: "legs", key: "a", name: "swing" },
+            swingB: { use: "legs", key: "b", name: "swing" },
+            ...(includeTypo && { ghostB: { use: "legs", key: "b", name: "nonexistent" } }),
+          },
+          sites: {
+            gripA: { use: "legs", key: "a", name: "grip" },
+            gripB: { use: "legs", key: "b", name: "grip" },
+          },
+        },
+      },
+    });
+    assert.ok(compiler.parts.replace([copyModel(false)]).success);
+    const copyFreedoms = compiler.model.product({ target: "part-model", id: "paired-copies" }, { type: "freedoms" });
+    const copySites = compiler.model.product({ target: "part-model", id: "paired-copies" }, { type: "sites" });
+    assert.ok(copyFreedoms.success && copySites.success, JSON.stringify(copyFreedoms.success ? [] : copyFreedoms.errors));
+    assert.deepEqual(Object.keys(copyFreedoms.value), ["legs[a]:swing"]);
+    assert.deepEqual(copySites.value.map(({ id }) => id), ["gripA"]);
+    // Invalid name on copy "b" is NOT pruned and still produces a reference error.
+    assert.ok(compiler.parts.update(copyModel(true)).success);
+    const copyTypo = compiler.model.product({ target: "part-model", id: "paired-copies" }, { type: "freedoms" });
+    assert.equal(copyTypo.success, false);
+    assert.ok(copyTypo.errors.some((e) => e.kind === "reference" && e.value === "nonexistent"));
+
+    // Z4-2: Course-repeated child with `each: "copy"` site forwarding when site is choice-dropped vs undeclared typo.
+    const courseModel = (mode: "open" | "closed", includeTypo: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "course-host",
+      root: {
+        draw: { family: "course", units: {}, choices: { mode: { value: mode, options: { open: {}, closed: {} } } } },
+        part: {
+          type: "assembly",
+          base: "rail",
+          uses: {
+            rail: { part: unitBox() },
+            rungs: {
+              part: unitBox({
+                grip: {
+                  frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] },
+                  surface: { type: "point" },
+                  when: { axis: "mode", option: "open" },
+                },
+              }),
+              course: {
+                shape: { type: "line", along: "y", align: "min", length: 0.6 },
+                count: 3,
+              },
+            },
+          },
+          joins: {},
+          sites: {
+            rungGrip: { use: "rungs", name: "grip", each: "copy" },
+            ...(includeTypo && { rungTypo: { use: "rungs", name: "noSuchSite", each: "copy" } }),
+          },
+        },
+      },
+    });
+    assert.ok(compiler.parts.replace([courseModel("open", false)]).success);
+    const openCourse = compiler.model.product({ target: "part-model", id: "course-host" }, { type: "sites" });
+    assert.ok(openCourse.success, JSON.stringify(openCourse.success ? [] : openCourse.errors));
+    assert.equal(openCourse.value.length, 3);
+    assert.ok(compiler.parts.update(courseModel("closed", false)).success);
+    const closedCourse = compiler.model.product({ target: "part-model", id: "course-host" }, { type: "sites" });
+    assert.ok(closedCourse.success, JSON.stringify(closedCourse.success ? [] : closedCourse.errors));
+    assert.deepEqual(closedCourse.value, []);
+    assert.ok(compiler.parts.update(courseModel("closed", true)).success);
+    const typoCourse = compiler.model.product({ target: "part-model", id: "course-host" }, { type: "sites" });
+    assert.equal(typoCourse.success, false);
+    assert.ok(typoCourse.errors.some((e) => e.kind === "reference"));
+
+    // Z4-3: Registered part-model whose choice drops control/site under caller-supplied values.
+    const registeredChild: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "registered-hinge",
+      root: {
+        draw: travelDraw,
+        part: hingedSub().part,
+      },
+    };
+    const refHost = (travel: number, includeTypo: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "ref-host",
+      root: {
+        part: {
+          type: "assembly",
+          base: "stand",
+          uses: {
+            stand: { part: unitBox() },
+            unit: {
+              part: { type: "reference", target: "part-model", id: "registered-hinge" },
+              values: { travel },
+            },
+          },
+          joins: {
+            mount: { type: "fixed", from: { use: "stand", name: "tip" }, to: { use: "unit", name: "base" } },
+          },
+          controls: {
+            swing: { use: "unit", name: "swing" },
+            ...(includeTypo && { ghost: { use: "unit", name: "missingControl" } }),
+          },
+          sites: {
+            grip: { use: "unit", name: "grip" },
+          },
+        },
+      },
+    });
+    assert.ok(compiler.parts.replace([registeredChild, refHost(0.2, false)]).success);
+    const refOpen = compiler.model.product({ target: "part-model", id: "ref-host" }, { type: "freedoms" });
+    const refOpenSites = compiler.model.product({ target: "part-model", id: "ref-host" }, { type: "sites" });
+    assert.ok(refOpen.success && refOpenSites.success);
+    assert.deepEqual(Object.keys(refOpen.value), ["unit:swing"]);
+    assert.deepEqual(refOpenSites.value.map(({ id }) => id), ["grip"]);
+
+    assert.ok(compiler.parts.update(refHost(0, false)).success);
+    const refClosed = compiler.model.product({ target: "part-model", id: "ref-host" }, { type: "freedoms" });
+    const refClosedSites = compiler.model.product({ target: "part-model", id: "ref-host" }, { type: "sites" });
+    assert.ok(refClosed.success && refClosedSites.success, JSON.stringify(refClosed.success ? [] : refClosed.errors));
+    assert.deepEqual(refClosed.value, {});
+    assert.deepEqual(refClosedSites.value, []);
+
+    assert.ok(compiler.parts.update(refHost(0, true)).success);
+    const refTypo = compiler.model.product({ target: "part-model", id: "ref-host" }, { type: "freedoms" });
+    assert.equal(refTypo.success, false);
+    assert.ok(refTypo.errors.some((e) => e.kind === "reference" && e.value === "missingControl"));
+
+    // Z4-5: `balance.at` and `balance.against` pruning for absent uses while retaining undeclared typos.
+    const balanceModel = (includeWeight: boolean, badAgainst: boolean): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: "balanced-bar",
+      root: {
+        draw: {
+          family: "bal",
+          units: {},
+          choices: { weighted: { value: includeWeight ? "yes" : "no", options: { yes: {}, no: {} } } },
+        },
+        part: {
+          type: "assembly",
+          base: "stem",
+          totalKg: 4,
+          uses: {
+            stem: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.1, height: 0.4, depth: 0.1 },
+                  color: "#777777",
+                  roughness: 0.5,
+                  material: "wood",
+                  weight: { type: "allocated", share: 1 },
+                },
+                ports: {
+                  base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                  tip: { frame: { xyz: [0, 0.4, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+              },
+            },
+            cap: {
+              when: { axis: "weighted", option: "yes" },
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+                  color: "#444444",
+                  roughness: 0.5,
+                  material: "wood",
+                  weight: { type: "allocated", share: 1 },
+                },
+                ports: {
+                  base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                  mid: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                },
+              },
+            },
+          },
+          joins: {
+            top: { type: "fixed", from: { use: "stem", name: "tip" }, to: { use: "cap", name: "base" } },
+          },
+          balance: {
+            at: { use: "cap", name: "mid" },
+            against: badAgainst ? ["ghostUse"] : ["cap"],
+          },
+        },
+      },
+    });
+    assert.ok(compiler.parts.replace([balanceModel(false, false)]).success);
+    const prunedBalance = compiler.model.product({ target: "part-model", id: "balanced-bar" }, { type: "properties" });
+    assert.ok(prunedBalance.success, JSON.stringify(prunedBalance.success ? [] : prunedBalance.errors));
+    // Undeclared typo in balance.against with surviving balance.at still reports reference error.
+    assert.ok(compiler.parts.update(balanceModel(true, true)).success);
+    const badBalance = compiler.model.product({ target: "part-model", id: "balanced-bar" }, { type: "properties" });
+    assert.equal(badBalance.success, false);
+    assert.ok(badBalance.errors.some((e) => e.kind === "reference"));
+
+    // A14 dual-namespace guard: when joint "latch" is choice-dropped while site "latch" still stands,
+    // landmark referencing "latch" is NOT wrongly pruned; when both drop, it IS pruned.
+    const dualNamespace = (dropJoint: boolean, dropSite: boolean): IAutoMoviePartUse => ({
+      draw: {
+        family: "dual",
+        units: {},
+        choices: {
+          j: { value: dropJoint ? "off" : "on", options: { on: {}, off: {} } },
+          s: { value: dropSite ? "off" : "on", options: { on: {}, off: {} } },
+        },
+      },
+      part: {
+        type: "assembly",
+        base: "body",
+        uses: {
+          body: {
+            part: unitBox({
+              latch: {
+                frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] },
+                surface: { type: "point" },
+                when: { axis: "s", option: "on" },
+              },
+            }),
+          },
+          pin: { part: unitBox() },
+        },
+        joins: {
+          latch: {
+            type: "hinge",
+            from: { use: "body", name: "tip" },
+            to: { use: "pin", name: "base" },
+            range: [-30, 30],
+            when: { axis: "j", option: "on" },
+          },
+          weld: {
+            type: "fixed",
+            from: { use: "body", name: "tip" },
+            to: { use: "pin", name: "base" },
+            when: { axis: "j", option: "off" },
+          },
+        },
+        sites: { latch: { use: "body", name: "latch" } },
+        rig: {
+          landmarks: [{
+            id: "set",
+            label: "Set",
+            layers: [],
+            points: [{
+              id: "p0",
+              source: [{ type: "joint", joint: "latch", offset: { x: 0, y: 0, z: 0 }, weight: 1 }],
+            }],
+          }],
+        },
+      },
+    });
+    const emptyModels: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const siteSurvives = bindPartTree("dual", dualNamespace(true, false), emptyModels);
+    assert.deepEqual(siteSurvives.errors, []);
+    assert.ok(siteSurvives.root.part.type === "assembly");
+    // Joint "latch" dropped, site "latch" alive -> landmark point MUST survive!
+    assert.equal(siteSurvives.root.part.rig?.landmarks?.[0]?.points.length, 1);
+
+    const bothDropped = bindPartTree("dual", dualNamespace(true, true), emptyModels);
+    assert.deepEqual(bothDropped.errors, []);
+    assert.ok(bothDropped.root.part.type === "assembly");
+    // Both joint and site "latch" choice-dropped -> landmark pruned cleanly.
+    assert.deepEqual(bothDropped.root.part.rig?.landmarks, []);
+  });
 });
