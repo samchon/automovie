@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [human, archetypes, motions, engine, rest]
+        suite: [human, archetypes, motions, compiler, engine, rest]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
@@ -142,8 +142,7 @@ jobs:
         run: |
           # One package at a time, since each already takes a worker for all cores but one.
           if ('${{ matrix.suite }}' -eq 'engine') {
-            pnpm --filter=@automovie/geometry --filter=@automovie/kinematics `
-              --filter=@automovie/physics --filter=@automovie/compiler `
+            pnpm --filter=@automovie/geometry --filter=@automovie/kinematics --filter=@automovie/physics `
               -r --workspace-concurrency=1 --no-bail --no-sort --fail-if-no-match test
           } elseif ('${{ matrix.suite }}' -eq 'rest') {
             pnpm --filter=./config --filter=./packages/** --filter=./test `
@@ -191,13 +190,25 @@ jobs:
             $members = @(Get-ChildItem -LiteralPath $env:UNIT_LEDGER -Directory -Name)
           }
           # Show an interrupted member even if its reporter never started.
-          if ('${{ matrix.suite }}' -eq 'engine') {
-            $members += 'geometry', 'kinematics', 'physics', 'compiler'
-          } elseif ('${{ matrix.suite }}' -ne 'rest') {
-            $members += '${{ matrix.suite }}'
+          $suite = '${{ matrix.suite }}'
+          $expected = @()
+          if ($suite -eq 'engine') {
+            $expected = 'geometry', 'kinematics', 'physics'
+          } elseif ($suite -ne 'rest') {
+            $expected = @($suite)
           }
-          foreach ($member in ($members | Sort-Object -Unique)) {
+          # A combined pnpm filter can match even if one engine package is missing.
+          $counts = '\([1-9][0-9]* passed, 0 failed, 0 not finished, [0-9]+ skipped, 0 not run\)'
+          $complete = "^passed \| [1-9][0-9]* files $counts \| [1-9][0-9]* tests $counts \| 0 suite errors \| 0 unhandled errors$"
+          $invalid = @()
+          foreach ($member in (($members + $expected) | Sort-Object -Unique)) {
             $recap = $recaps."unit_$member"
             if (!$recap) { $recap = 'incomplete (no final ledger summary)' }
             Write-Output "Unit $member | $recap"
+            if ($suite -in 'compiler', 'engine' -and (
+              $member -notin $expected -or $member -notin $members -or $recap -cnotmatch $complete
+            )) {
+              $invalid += $member
+            }
           }
+          if ($invalid.Count) { throw "Unexpected, empty or unsuccessful unit results for $($invalid -join ', ')" }
