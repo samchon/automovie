@@ -16,8 +16,10 @@ import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import { HUMAN_GARMENT_PAIRS } from "./HUMAN_GARMENT_PAIRS";
 import { HUMAN_SKIN_PLANE } from "./HUMAN_SKIN_PLANE";
 import { garmentWearerOwners } from "./garmentWearerOwners";
+import { garmentWearerRows } from "./garmentWearerRows";
 import { garmentWearerSection } from "./garmentWearerSection";
 import { measureGarmentWearer } from "./measureGarmentWearer";
+import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
 import { refuseGarmentWearer } from "./refuseGarmentWearer";
 import { stateGarmentRings } from "./stateGarmentRings";
 
@@ -106,15 +108,27 @@ export function garmentWearer(
     obstacles =
       figureBranchObstacles(physical, (part) => pieces.get(part)!.mesh.positions);
   }
+  // A pose has its own coordinates. Only a neutral tape or ring needs
+  // the resting triangle ranges. Validate declared seams at admission.
+  const rows: Uint32Array | null = garmentWearerRows(bare) ?? null;
+  let cut: ReturnType<typeof prepareHumanSkinContours> | undefined;
+  let rings: IAutoMovieGarmentWearer["rings"];
   const neutral: IAutoMovieGarmentWearer = {
     ...bare,
     ...obstacles,
-    rings: stateGarmentRings(bare, () => FRONT, owner),
+    get rings(): NonNullable<IAutoMovieGarmentWearer["rings"]> {
+      cut ??= prepareHumanSkinContours(bare, rows);
+      rings ??= stateGarmentRings(bare, () => FRONT, owner, cut);
+      return rings;
+    },
   };
   return {success: true,value: {
     neutral,
     section: garmentWearerSection(neutral),
-    measure: () => measureGarmentWearer(neutral),
+    measure() {
+      cut ??= prepareHumanSkinContours(bare, rows);
+      return measureGarmentWearer(neutral, cut);
+    },
     pose(
       instance: IAutoMovieHumanSkinInstance,
       revision: number,

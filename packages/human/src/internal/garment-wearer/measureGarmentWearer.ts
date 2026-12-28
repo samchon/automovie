@@ -64,17 +64,20 @@ class Missing extends Error {
  */
 export function measureGarmentWearer(
   wearer: IAutoMovieGarmentWearer,
+  cut: ReturnType<typeof prepareHumanSkinContours> = prepareHumanSkinContours(wearer),
 ): Wearer.Result<Wearer.IMeasurement> {
   try {
-    return { success: true, value: measure(wearer) };
+    return { success: true, value: measure(wearer, cut) };
   } catch (error) {
     if (!(error instanceof Missing)) throw error;
     return refuseGarmentWearer(error.path, null, error.message);
   }
 }
 
-function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
-  const cut = prepareHumanSkinContours(wearer);
+function measure(
+  wearer: IAutoMovieGarmentWearer,
+  cut: ReturnType<typeof prepareHumanSkinContours>,
+): Wearer.IMeasurement {
   const joint = (name: string): IAutoMovieVector3 => {
     const found: IAutoMovieVector3 | undefined = wearer.joints[name];
     if (!found)

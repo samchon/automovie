@@ -1,5 +1,5 @@
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieGarmentWearer, IAutoMovieHumanBodyMeasures, IAutoMovieHumanPreparedSkin, IAutoMovieHumanSkinInstance } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { beforeAll, describe, it, onTestFinished } from "vitest";
@@ -260,3 +260,60 @@ it("requires the native skin hip landmarks and their anatomical handedness", () 
   }));
   assert.ok(!Wearer.prepare({ ...skin, restBones: reflected }).success);
 });
+
+for (const sides of [16, 32])
+  it(`shares one rest index for the rings and measures of a ${sides}-sided trunk`, () => {
+    const { skin } = bindHumanTube(false);
+    const positions: number[] = [];
+    const rows: number[] = [];
+    for (const y of [0, 1.5])
+      for (let i: number = 0; i < sides; ++i) {
+        const angle: number = (2 * Math.PI * i) / sides;
+        positions.push(0.2 * AutoMovieGeometryMath.cos(angle), y, 0.2 * AutoMovieGeometryMath.sin(angle));
+      }
+    for (let i: number = 0; i < sides; ++i) {
+      const next: number = (i + 1) % sides;
+      rows.push(i, i + sides, next, next, i + sides, next + sides);
+    }
+    let reads: number = 0;
+    const indices = new Proxy(rows, {
+      get(target, key): unknown {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const prepared: IAutoMovieHumanPreparedSkin = {
+      ...skin, bodyMesh: { positions, indices, normals: null, uvs: null, skin: null },
+      coordinates: new Float64Array(positions.length), owners: ["trunk"],
+    };
+    const binding = Wearer.prepare(prepared);
+    assert.ok(binding.success);
+    const atBind: number = reads;
+    // Validate a declared physical row before the first tape, even if
+    // the first use of the binding is on a pose.
+    const seam = Wearer.prepare({
+      ...prepared, bodyMesh: {
+        ...prepared.bodyMesh, physicalVertices: {
+          sources: [{ domain: "trunk", id: 0 }],
+          vertices: Array.from({ length: positions.length / 3 }, (_, i) => i === 0 ? 0 : null),
+        },
+      },
+    });
+    assert.ok(seam.success);
+    assert.equal(reads, 0);
+    assert.throws(() => Wearer.prepare({
+      ...prepared, bodyMesh: {
+        ...prepared.bodyMesh, physicalVertices: { sources: [], vertices: [] },
+      },
+    }), /one seam reference per wearer vertex/u);
+    const { neutral, measure } = binding.value;
+    const rings = neutral.rings;
+    assert.ok(rings?.trunk);
+    const afterRings: number = reads;
+    assert.equal(neutral.rings, rings);
+    // The trunk has no arms or legs, so even failed tapes reuse the same index.
+    const first = measure();
+    assert.ok(!first.success);
+    assert.deepEqual(measure(), first);
+    assert.deepEqual([atBind, afterRings, reads], [0, rows.length, rows.length]);
+  });

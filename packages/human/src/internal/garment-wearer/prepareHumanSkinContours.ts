@@ -14,15 +14,16 @@ import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
  * edge, and a union-find over the triangles that share them. The plane here has any normal,
  * as where it cuts a limb, and the copies of a physical seam point count as one.
  *
+ * @param rows Admitted seam representatives, or null when every row is distinct.
  * @returns Contours of at least three points through a point and across a
  *   normal, in the order of the skin's triangles.
  */
 export function prepareHumanSkinContours(
   wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
+  rows: Uint32Array | null = garmentWearerRows(wearer) ?? null,
 ): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
-  const rows: Uint32Array | undefined = garmentWearerRows(wearer);
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
   const near: ReturnType<typeof prepareGarmentSectionRanges> = prepareGarmentSectionRanges(
     positions,

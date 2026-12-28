@@ -22,17 +22,18 @@ import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
  * @param front Way that a joint's segment looks now. In the neutral stance all look
  *   forward.
  * @param owner Material chart of a vertex in this wearer's row order.
+ * @param cut A prepared reader for the same positions and physical seams.
  */
 export function stateGarmentRings(
   wearer: IAutoMovieGarmentWearer,
   front: (joint: string) => IAutoMovieVector3,
   owner: (vertex: number) => string,
+  cut: ReturnType<typeof prepareHumanSkinContours> = prepareHumanSkinContours(wearer),
 ): NonNullable<IAutoMovieGarmentWearer["rings"]> {
   const { joints, positions } = wearer;
   const scalp = (vertex: number): boolean => HUMAN_SURFACE_PARTS.head!.owners.includes(
     owner(vertex),
   );
-  const cut = prepareHumanSkinContours(wearer);
   const found: Record<string, NonNullable<IAutoMovieGarmentWearer["rings"]>[string]> = {};
   function state(
     name: string,
