@@ -1,5 +1,6 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerParts,
   IAutoMovieCompilerReference,
@@ -1364,6 +1365,154 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
     compiler.close();
   }
 });
+
+test("resolves each keyed room placement after rotating, editing, replacing and restoring a gym", () => {
+  const piece = A.leaf({
+    ...block(0.25, 0.5, 0.125, { base: port(0, 0, 0, "base") }),
+    sites: { grip: { frame: frame(0, 0.25, 0), surface: { type: "round", radius: 0.05 } } },
+  });
+  const build = (stations: number, reversed: boolean, replace: boolean) => {
+    const room = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+      id: "gym", stations, aisle: 1, pitch: 3, benchWidth: 0.5, reach: 0.5,
+      bench: piece, dumbbell: piece,
+    });
+    const places = reversed ? room.places.map(({ use, ...place }) => ({
+      ...place, use: A.repeat(use, [...use.copies!].reverse()),
+    })) : room.places;
+    const space = AutoMovieArchetypeSpace.compose({
+      id: "club", places: [], children: [{
+        name: "weights", frame: { xyz: [7, 2, 3], xyzw: [0, 1, 0, 0] },
+        space: { ...room, places },
+      }],
+    });
+    let visits = 0;
+    const taken = ["weights", "dumbbell-left", "station-2"];
+    const made = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({
+      space, replacedPaths: replace ? [taken] : [],
+      assembleUse: () => { ++visits; return undefined; },
+    }));
+    assert.equal(visits, stations * 3);
+    assert.equal(made.occurrences.length, stations * 3);
+    assert.deepEqual(made.replacedPaths, replace ? [taken] : []);
+    const obstacles = new Map(made.staticParts.map((part) => [part.id, part]));
+    assert.equal(obstacles.size, stations * 3 - Number(replace));
+    const paths = new Map(made.occurrences.map((one) => [JSON.stringify(one.path), one]));
+    for (let i = 1; i <= stations; ++i) {
+      for (const [group, offset] of [["bench", 0], ["dumbbell-left", 0.75], ["dumbbell-right", -0.75]] as const) {
+        const key = JSON.stringify(["weights", group, `station-${i}`]);
+        const item = paths.get(key)!;
+        const x = 7 - 3 * (i - (stations + 1) / 2) - offset;
+        assert.deepEqual(item.partFrame.xyz, [x, 2, 3]);
+        assert.ok(item.compiled.sites.grip);
+        const active = !replace || group !== "dumbbell-left" || i !== 2;
+        assert.equal(item.activeStatic, active);
+        const obstacle = obstacles.get(`${key}:${item.compiled.scene.parts[0]!.id}`);
+        assert.equal(obstacle !== undefined, active);
+        if (active) assert.deepEqual(obstacle!.transform!.translation, { x, y: 2, z: 3 });
+      }
+    }
+    return made.staticParts;
+  };
+  for (const count of [2, 8, 16]) {
+    const cold = build(count, false, false);
+    build(count, true, true);
+    assert.deepEqual(build(count, false, false), cold);
+  }
+});
+
+test("rejects fractional and empty keyed furnishing groups before materializing a plan", () => {
+  const f = AutoMovieArchetypeEnvironmentFurnishing;
+  const plan = { id: "room", width: 8, depth: 8, aisle: 1 };
+  for (const count of [1.5, 0, -1, NaN, Infinity, 2 ** 32]) {
+    assert.throws(() => f.gymSpace({ ...plan, stations: count }), /stations/);
+    assert.throws(() => f.cafeSpace({ ...plan, tables: count }), /tables/);
+    assert.throws(() => f.officeSpace({ ...plan, desks: count }), /desks/);
+  }
+});
+
+for (const count of [8, 16])
+  test(`reads each keyed furnishing plan once for ${count} groups`, () => {
+    const reads = { gym: 0, cafe: 0, office: 0, sides: 0 };
+    const gym = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+      id: "gym", aisle: 1,
+      get stations() { ++reads.gym; return count; },
+    });
+    const sides = new Proxy(["front", "back", "left", "right"] as const, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^[0-3]$/.test(key)) ++reads.sides;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const cafe = AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+      id: "cafe", width: 16, depth: 10, aisle: 2, seats: sides,
+      get tables() { ++reads.cafe; return count; },
+    });
+    const office = AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
+      id: "office", width: 8, depth: 16, aisle: 1,
+      get desks() { ++reads.office; return count; },
+    });
+    for (const [room, groups] of [[gym, 3], [cafe, 5], [office, 2]] as const) {
+      const repeated = room.places.filter(({ use }) => use.copies !== undefined);
+      assert.equal(repeated.length, groups);
+      for (const place of repeated) assert.equal(place.use.copies!.length, count);
+    }
+    assert.deepEqual(reads, { gym: 1, cafe: 1, office: 1, sides: 4 });
+  });
+
+for (const count of [2, 4]) {
+  test(`resolves each keyed room placement and replaces one keyed furnishing in three nested rooms with ${count} groups`, () => {
+    const compiler = new AutoMovieCompiler();
+    try {
+      const rig = { type: "reference", target: "part-model", id: "piece" } as const;
+      const piece = block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") });
+      requireArchetypeFixture(compiler.parts.replace([A.model(rig.id, A.use(piece))]));
+      const gym = AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+        id: "gym", stations: count, pitch: 2, aisle: 1, bench: rig, dumbbell: rig,
+      });
+      const cafe = AutoMovieArchetypeEnvironmentFurnishing.cafeSpace({
+        id: "cafe", width: 16, depth: 10, aisle: 2, tables: count, pitch: 4,
+        tableDepth: 1, chairOffset: 0.75, counterDepth: 1,
+        seats: ["front", "back"], table: rig, counter: rig, chair: rig,
+      });
+      const office = AutoMovieArchetypeEnvironmentFurnishing.officeSpace({
+        id: "office", width: 8, depth: 16, aisle: 1, desks: count, pitch: 3,
+        desk: rig, chair: rig, filing: rig, bookcase: rig,
+      });
+      const space = AutoMovieArchetypeSpace.compose({
+        id: "building", places: [],
+        children: [
+          { name: "gym", frame: { xyz: [-20, 0, 0], xyzw: [0, 1, 0, 0] }, space: gym },
+          { name: "cafe", frame: frame(0, 2, 0), space: cafe },
+          { name: "office", frame: frame(20, 4, 0), space: office },
+        ],
+      });
+      for (const index of [1, count]) {
+        const row = index - (count + 1) / 2;
+        const play = requireArchetypeFixture(compiler.parts.scene({
+          space, body: "bench", seconds: 1,
+          bodies: ([
+            { id: "bench", path: ["gym", "bench", `station-${index}`] },
+            { id: "chair", path: ["cafe", "chairs-near", `table-${index}`] },
+            { id: "desk", path: ["office", "desks", `desk-${index}`] },
+          ] as const).map(({ id, path }) => ({ id, rig, fixed: true, replaces: { path, iterations: [] } })),
+          statements: [], bindings: [], attachments: [], request: { ports: ["base"], controls: [] },
+        }));
+        try {
+          const world = (id: string) => requireArchetypeFixture(play.world(id, 0)).frame;
+          assert.deepEqual(world("bench").xyz, [-20 - 2 * row, 0, 0]);
+          const chair = world("chair");
+          assert.deepEqual(chair.xyz, [4 * row, 2, -0.25]);
+          assert.equal(Math.abs(chair.xyzw[1]), 1);
+          assert.deepEqual(world("desk").xyz, [20, 4, 3 * row]);
+        } finally {
+          play.close();
+        }
+      }
+    } finally {
+      compiler.close();
+    }
+  });
+}
 
 test("composes all room-kit spaces, keyed repetitions, lift and passage spaces", () => {
   const compiler = new AutoMovieCompiler();

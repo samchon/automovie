@@ -11,6 +11,7 @@ import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetyp
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
+import { roomGroupCount } from "./roomGroupCount";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -23,6 +24,7 @@ import { spaceFrame } from "./spaceFrame";
 export function declareCafeSpace(
   input: AutoMovieArchetypeEnvironmentFurnishing.ICafeSpaceProps,
 ): IAutoMoviePartSpace {
+  const count = roomGroupCount("tables", input.tables);
   const halfDepth: number = input.depth / 2;
   const counterDepth: number = input.counterDepth ?? 0.75;
   const approach: number = input.approach ?? input.aisle;
@@ -32,6 +34,16 @@ export function declareCafeSpace(
   const pitch: number = input.pitch ?? tableWidth + input.aisle;
   const seats: readonly ("front" | "back" | "left" | "right")[] =
     input.seats ?? ["front", "back"];
+  let front = false;
+  let back = false;
+  let left = false;
+  let right = false;
+  for (const side of seats) {
+    if (side === "front") front = true;
+    else if (side === "back") back = true;
+    else if (side === "left") left = true;
+    else if (side === "right") right = true;
+  }
 
   const counterUse: IAutoMoviePartUse =
     input.counter !== undefined
@@ -59,7 +71,9 @@ export function declareCafeSpace(
       : asPartUse(AutoMovieArchetypeSeat.part({ kind: "dining" }));
 
   const rowZ: number = -halfDepth + counterDepth + approach + tableDepth / 2;
-  const startX: number = -((input.tables - 1) * pitch) / 2;
+  const startX: number = -((count - 1) * pitch) / 2;
+  const nearZ = rowZ + tableDepth / 2 + chairOffset;
+  const farZ = rowZ - tableDepth / 2 - chairOffset;
 
   const tableCopies: IAutoMoviePartCopy[] = [];
   const nearCopies: IAutoMoviePartCopy[] = [];
@@ -67,26 +81,26 @@ export function declareCafeSpace(
   const leftCopies: IAutoMoviePartCopy[] = [];
   const rightCopies: IAutoMoviePartCopy[] = [];
 
-  for (let i: number = 0; i < input.tables; i++) {
+  for (let i: number = 0; i < count; i++) {
     const key: string = `table-${i + 1}`;
     const x: number = startX + i * pitch;
     tableCopies.push({ key, frame: spaceFrame(x, 0, rowZ) });
-    if (seats.includes("front"))
+    if (front)
       nearCopies.push({
         key,
         frame: spaceFrame(
           x,
           0,
-          rowZ + tableDepth / 2 + chairOffset,
+          nearZ,
           SPACE_QUATERNIONS.Y_180,
         ),
       });
-    if (seats.includes("back"))
+    if (back)
       farCopies.push({
         key,
-        frame: spaceFrame(x, 0, rowZ - tableDepth / 2 - chairOffset),
+        frame: spaceFrame(x, 0, farZ),
       });
-    if (seats.includes("left"))
+    if (left)
       leftCopies.push({
         key,
         frame: spaceFrame(
@@ -96,7 +110,7 @@ export function declareCafeSpace(
           SPACE_QUATERNIONS.Y_NEG_90,
         ),
       });
-    if (seats.includes("right"))
+    if (right)
       rightCopies.push({
         key,
         frame: spaceFrame(

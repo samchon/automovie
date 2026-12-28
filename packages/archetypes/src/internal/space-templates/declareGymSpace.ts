@@ -10,6 +10,7 @@ import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart
 import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
 import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { asPartUse } from "./asPartUse";
+import { roomGroupCount } from "./roomGroupCount";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -22,6 +23,7 @@ import { spaceFrame } from "./spaceFrame";
 export function declareGymSpace(
   input: AutoMovieArchetypeEnvironmentFurnishing.IGymSpaceProps,
 ): IAutoMoviePartSpace {
+  const count = roomGroupCount("stations", input.stations);
   const benchWidth: number = input.benchWidth ?? 0.35;
   const benchLength: number = input.benchLength ?? 1.25;
   const reach: number = input.reach ?? 0.35;
@@ -41,13 +43,13 @@ export function declareGymSpace(
       ? asPartUse(input.dumbbell)
       : asPartUse(AutoMovieArchetypeDumbbell.part());
 
-  const startX: number = -((input.stations - 1) * pitch) / 2;
+  const startX: number = -((count - 1) * pitch) / 2;
   const sideOffset: number = benchWidth / 2 + reach;
   const benchCopies: IAutoMoviePartCopy[] = [];
   const leftCopies: IAutoMoviePartCopy[] = [];
   const rightCopies: IAutoMoviePartCopy[] = [];
 
-  for (let i: number = 0; i < input.stations; i++) {
+  for (let i: number = 0; i < count; i++) {
     const key: string = `station-${i + 1}`;
     const x: number = startX + i * pitch;
     benchCopies.push({ key, frame: spaceFrame(x, 0, 0) });

@@ -13,6 +13,7 @@ import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetyp
 import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
+import { roomGroupCount } from "./roomGroupCount";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -25,6 +26,7 @@ import { spaceFrame } from "./spaceFrame";
 export function declareOfficeSpace(
   input: AutoMovieArchetypeEnvironmentFurnishing.IOfficeSpaceProps,
 ): IAutoMoviePartSpace {
+  const count = roomGroupCount("desks", input.desks);
   const halfWidth: number = input.width / 2;
   const deskWidth: number = input.deskWidth ?? 1.4;
   const deskDepth: number = input.deskDepth ?? 0.75;
@@ -61,11 +63,11 @@ export function declareOfficeSpace(
       ? asPartUse(input.bookcase)
       : asPartUse(AutoMovieArchetypeBookcase.part({ depth: bookcaseDepth }));
 
-  const startZ: number = -((input.desks - 1) * pitch) / 2;
+  const startZ: number = -((count - 1) * pitch) / 2;
   const deskCopies: IAutoMoviePartCopy[] = [];
   const chairCopies: IAutoMoviePartCopy[] = [];
 
-  for (let i: number = 0; i < input.desks; i++) {
+  for (let i: number = 0; i < count; i++) {
     const key: string = `desk-${i + 1}`;
     const z: number = startZ + i * pitch;
     deskCopies.push({ key, frame: spaceFrame(0, 0, z) });
