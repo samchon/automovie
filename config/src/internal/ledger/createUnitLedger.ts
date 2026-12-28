@@ -12,7 +12,6 @@ import type { IUnitRow } from "./IUnitRow";
 import { appendJsonLine } from "./appendJsonLine.ts";
 import { createModuleRow } from "./createModuleRow.ts";
 import { createTestRow } from "./createTestRow.ts";
-import { describeFatalReport } from "./describeFatalReport.ts";
 import { describeMachine } from "./describeMachine.ts";
 import { describeUnits } from "./describeUnits.ts";
 import { readFatalReports } from "./readFatalReports.ts";
@@ -74,13 +73,12 @@ export function createUnitLedger(folder: string, output?: string): Reporter {
       }
       const { lines, recap } = describeUnits(rows);
       for (const line of lines) log(line);
-      for (const report of readFatalReports(folder).values())
-        for (const line of describeFatalReport(report)) log(line);
       if (output) {
         const member = path.basename(folder);
         if (!/^[a-z0-9_-]+$/iu.test(member)) throw new Error("Invalid unit ledger package name.");
         fs.appendFileSync(output, `unit_${member}=${reason} | ${recap} | ${unhandled.length} unhandled errors\n`);
       }
+      readFatalReports(folder, log);
     },
   };
 }

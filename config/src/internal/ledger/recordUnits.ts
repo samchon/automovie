@@ -45,9 +45,10 @@ export function recordUnits(
             name: string,
             step: IUnitStep | undefined,
             replayed: boolean,
+            limit,
           ): void {
             const file: string = relativeFile(options.project.config.root, name);
-            const reason: string = `Stopped at its limit${step === undefined ? "" : ` in "${step.name}"`}${replayed ? ", and the file is played again without it" : ""}.`;
+            const reason: string = `Stopped at the ${limit.kind} limit of ${limit.limitMs} ms after ${limit.elapsedMs} ms${step === undefined ? "" : ` in "${step.name}"`}${replayed ? ", and the file is played again without it" : ""}.`;
             options.project.vitest.logger.error(
               `not finished: ${file}\n${reason}`,
             );

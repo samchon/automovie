@@ -76,7 +76,11 @@ export function createLimitedWorker(
       const stepLeft: number = (step?.at ?? began) + effectiveStepLimit(step) - now;
       if (fileLeft > 0 && stepLeft > 0)
         watch(file, began, Math.min(fileLeft, stepLeft));
-      else replacement = replace(file, step, fileLeft <= 0);
+      else {
+        const spent = fileLeft <= 0;
+        const elapsedMs = now - (spent ? began : step?.at ?? began);
+        replacement = replace(file, step, spent, elapsedMs);
+      }
     }, ms);
   }
 
@@ -85,6 +89,7 @@ export function createLimitedWorker(
     file: ITestFile,
     step: IUnitStep | undefined,
     spent: boolean,
+    elapsedMs: number,
   ): Promise<void> {
     detach();
     const prior = stopped.get(file.filepath);
@@ -100,7 +105,11 @@ export function createLimitedWorker(
         ),
       );
     try {
-      onStop(file.filepath, step, replayed);
+      onStop(file.filepath, step, replayed, {
+        kind: spent ? "file" : "step",
+        limitMs: spent ? limitMs : effectiveStepLimit(step),
+        elapsedMs,
+      });
       await worker.stop();
       worker = create(options);
       await worker.start();

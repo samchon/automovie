@@ -1,0 +1,84 @@
+import assert from "node:assert/strict";
+import * as path from "node:path";
+import { test, vi } from "vitest";
+
+import { createUnitLedger } from "./createUnitLedger.ts";
+import { readFatalReports } from "./readFatalReports.ts";
+
+const { files, reads, written } = vi.hoisted(() => ({
+  files: new Map<string, string>(),
+  reads: [] as string[],
+  written: [] as string[],
+}));
+
+// Only the run folder and the Actions output are external to the reporter.
+vi.mock("node:fs", () => ({
+  existsSync: (name: string) => files.has(path.basename(name)),
+  readdirSync: () => [...files.keys()],
+  readFileSync(name: string): string {
+    const file = path.basename(name);
+    reads.push(file);
+    return files.get(file)!;
+  },
+  appendFileSync(name: string, text: string): void {
+    assert.equal(name, "output");
+    written.push(text);
+  },
+}));
+
+test("fatal reports print every readable worker even after an incomplete file", () => {
+  files.clear();
+  files.set("report.3.json", JSON.stringify({
+    header: { event: "exhausted" },
+    javascriptHeap: { usedMemory: 1048576, heapSpaces: { old: { used: 1048576 } } },
+    javascriptStack: { stack: ["  at solve"] },
+  }));
+  files.set("report.2.json", "{");
+  const lines: string[] = [];
+  assert.throws(() => readFatalReports("/ledger/config", (line) => lines.push(line)), {
+    name: "AggregateError", message: "Incomplete worker reports",
+  });
+  assert.deepEqual(lines, ["Worker died: exhausted", "  heap 1 MiB: old 1 MiB", "  at solve"]);
+});
+
+test("a torn fatal report cannot hide later workers or the unfinished package recap", async () => {
+  const report = JSON.stringify({
+    header: { event: "exhausted" },
+    javascriptHeap: { usedMemory: 1024, heapSpaces: {} },
+  });
+  for (const size of [8, 16]) {
+    files.clear();
+    reads.length = written.length = 0;
+    const names = Array.from({ length: size }, (_, i) => `report.${i}.json`).sort();
+    for (const name of [...names].reverse()) files.set(name, report);
+    files.set(names[0]!, "{");
+    files.set(names[1]!, "{}");
+    files.set("report.bad.json.old", "ignored");
+    files.set("units.jsonl", [
+      { file: "one", state: "failed", reason: "collection" },
+      { file: "two", state: "failed", reason: "hooks" },
+      { file: "two", id: "t", test: "broken", state: "failed" },
+      { file: "two", id: "u", test: "pending", state: "not run" },
+      { file: "three", state: "not finished" },
+      { file: "three", id: "t", test: "timed out", state: "not finished" },
+    ].map((row) => JSON.stringify(row)).join("\n") + "\n");
+
+    const ledger = createUnitLedger("/ledger/config", "output");
+    const error = await (async () => {
+      try {
+        await ledger.onTestRunEnd?.([], [], "failed");
+      } catch (cause) {
+        return cause;
+      }
+    })();
+    assert.deepEqual(reads, ["units.jsonl", ...names]);
+    assert.deepEqual(written, [
+      "unit_config=failed | 3 files (0 passed, 2 failed, 1 not finished, 0 skipped, 0 not run) | " +
+      "3 tests (0 passed, 1 failed, 1 not finished, 0 skipped, 1 not run) | 2 suite errors | 0 unhandled errors\n",
+    ]);
+    assert.ok(error instanceof AggregateError);
+    assert.deepEqual(error.errors.map((e: Error) => e.message), [
+      `Cannot read ${names[0]}`, `Cannot read ${names[1]}`,
+    ]);
+  }
+});
