@@ -798,7 +798,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     const trackedPose = {
       ...basePose,
       site: basePose.site,
-      get affordances(): readonly IAutoMovieModelPlace[] {
+      get affordances(): IAutoMovieModelPlace[] {
         ++fullAffordancesRead;
         return basePose.affordances;
       },

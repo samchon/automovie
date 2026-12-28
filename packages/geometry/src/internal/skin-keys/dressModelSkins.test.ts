@@ -194,7 +194,7 @@ test("prepareModelSkins indexes rig readings and coordinates once across many co
       weight: {
         factors: [{
           coordinate: { of: readingId, axis: "a" },
-          curve: [{ at: 0, value: 0 }, { at: 90, value: 1 }],
+          curve: { points: [{ source: 0, output: 0 }, { source: 90, output: 1 }] },
         }],
       },
     });
