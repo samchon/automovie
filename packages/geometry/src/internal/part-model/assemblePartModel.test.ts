@@ -192,7 +192,9 @@ test("middle hinges reflect their angle while joined ports determine the whole p
     const foot = made.value.ports["foot"]!.restFrame.translation;
     assert.ok(Math.abs(foot.x - (matching ? 0 : -0.1)) < 1e-12);
     assert.ok(Math.abs(foot.y - (matching ? 0 : 0.1)) < 1e-12);
-    const { z, w } = made.value.scene.parts[0]!.transform.rotation;
+    const placement = made.value.scene.parts[0]?.transform;
+    assert.ok(placement);
+    const { z, w } = placement.rotation;
     assert.ok(Math.abs(2 * z * w - (matching ? 0 : -1)) < 1e-12);
 
     // The same unpaired +X hinge is tangent to the plane normal to Z.
