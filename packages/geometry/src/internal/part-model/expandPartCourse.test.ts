@@ -9,7 +9,7 @@ import { expandPartCourse } from "./expandPartCourse";
 type Stations = Parameters<typeof buildPartTravelChain>[3];
 
 test("invalid course counts are reported before generating or naming copies", () => {
-  for (const count of [0, -1, 1.5, NaN, Infinity, 2 ** 32]) {
+  for (const count of [0, -1, 1.5, NaN, Infinity, 0x1_0000_0000]) {
     const issues = new ModelIssues();
     // Empty keys guard against materializing an oversized array if admission regresses.
     assert.equal(expandPartCourse({

@@ -103,7 +103,7 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   if (
     count === undefined ||
     !Number.isSafeInteger(count) ||
-    count < 1 || count >= 2 ** 32
+    count < 1 || count > 0xffff_ffff
   )
     throw new RangeError("A repeat needs a whole number of copies, one at least and at most 4294967295");
   const size = count;
