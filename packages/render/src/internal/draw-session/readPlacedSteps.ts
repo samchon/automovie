@@ -33,14 +33,13 @@ export function readPlacedSteps<TRenderer>(
       disturbedBy: AutoMovieRenderInspectionEffect.APPEARANCE,
       run: subject.beforeDraw.bind(subject),
     });
-  steps.forEach(
-    (
-      { id }: IAutoMovieRenderDrawScene.IPlacedStep<TRenderer>,
-      index: number,
-    ): void => {
-      if (steps.findIndex((step): boolean => step.id === id) !== index)
+  if (steps.length > 1) {
+    const seen: Set<string> = new Set();
+    for (const { id } of steps) {
+      if (seen.has(id))
         throw new Error(`Two placed steps have the id "${id}"`);
-    },
-  );
+      seen.add(id);
+    }
+  }
   return steps;
 }

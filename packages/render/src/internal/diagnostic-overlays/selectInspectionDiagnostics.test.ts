@@ -43,6 +43,40 @@ function audit(): Diagnostics.IAudit {
   ]);
 }
 
+void test("skips unrelated and unsuccessful ranges before reading episode intervals", () => {
+  const counts = [8, 16].map((size) => {
+    const record = reduceInspectionEpisodes(Array.from({ length: size }, (_, i) => ({
+      scope: "film", time: { filmTime: i, outputFrame: 2 * i },
+      coverage: [{ ...obligation, success: true as const }],
+      findings: [present],
+    })));
+    let visits = 0;
+    const episodes = record.episodes.map((episode) => ({
+      ...episode,
+      get firstSample() { ++visits; return episode.firstSample ?? episode.first.time; },
+    }));
+    const coverage = record.coverage.flatMap((range) => [
+      { ...range, coverage: { ...obligation, success: false as const, type: "deferred" as const, reason: "budget" } },
+      { ...range, coverage: { ...obligation, success: true as const, paths: ["other"] } },
+    ]);
+    const selected = selectInspectionDiagnostics({
+      observations: { ...record, episodes, coverage }, paths: ["dancer"],
+    });
+    assert.equal(selected.episodes.length, size);
+    assert.equal(selected.coverage.length, size);
+    assert.ok(selected.coverage.every(({ status }) => status === "deferred"));
+    const skipped = visits;
+    const included = selectInspectionDiagnostics({
+      observations: { ...record, episodes }, paths: ["dancer"],
+    });
+    assert.equal(included.coverage.length, size);
+    assert.ok(included.coverage.every(({ status }) => status === "checked-with-findings"));
+    return [skipped, visits - skipped];
+  });
+  assert.deepEqual(counts.map(([skipped]) => skipped), [0, 0]);
+  assert.ok(counts[0]![1]! <= 16 && counts[1]![1]! <= 32);
+});
+
 void test("selects complete path segments and original proof without filling skipped frames", () => {
   const recorded = audit();
   const selected = selectInspectionDiagnostics({ observations: recorded, paths: ["dancer"] });

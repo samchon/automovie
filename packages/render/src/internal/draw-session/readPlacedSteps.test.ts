@@ -14,6 +14,23 @@ describe("readPlacedSteps", (): void => {
     run: (): undefined => undefined,
   };
 
+  test("reads each placed id once including the first duplicate", (): void => {
+    const counts = [8, 16].map((size) => {
+      let reads = 0;
+      const placedSteps = Array.from({ length: size }, (_, at) => ({
+        ...gap, get id(): string { ++reads; return String(at); },
+      }));
+      const result = readPlacedSteps({ placedSteps });
+      const first = reads;
+      for (const [at, entry] of placedSteps.entries()) assert.equal(result[at], entry);
+      reads = 0;
+      assert.throws(() => readPlacedSteps({ placedSteps: [...placedSteps, placedSteps[0]!, gap] }),
+        /Two placed steps have the id "0"/u);
+      return [first, reads];
+    });
+    assert.deepEqual(counts, [[8, 9], [16, 17]]);
+  });
+
   test("lists the observation, the subject's own steps and the drawing work in order", (): void => {
     assert.deepEqual(readPlacedSteps({}), []);
     assert.deepEqual(

@@ -33,6 +33,22 @@ describe("listRenderPasses", (): void => {
     };
   }
 
+  test("Index placed steps and render passes before matching diagnostic ranges", (): void => {
+    const counts = [8, 16].map((size) => {
+      let reads = 0;
+      const own = Array.from({ length: size }, (_, at) => ({
+        ...speed("base"),
+        get id(): string { ++reads; return `custom.${at}`; },
+      }));
+      const result = listRenderPasses(own);
+      const count = reads;
+      for (const [i, pass] of own.entries()) assert.equal(result[RENDER_PASSES.length + i], pass);
+      assert.throws(() => listRenderPasses([...own, own[0]!]), /id of another pass/u);
+      return count;
+    });
+    assert.deepEqual(counts, [8, 16]);
+  });
+
   test("adds the subject's passes after the built-in ones and describes them as data", (): void => {
     const own: IAutoMovieRenderPass = speed("speed");
     assert.deepEqual(listRenderPasses([own]), [...RENDER_PASSES, own]);
