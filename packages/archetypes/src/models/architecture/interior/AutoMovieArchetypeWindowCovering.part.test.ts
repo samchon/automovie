@@ -30,7 +30,8 @@ test("gathers the rings of a curtain evenly as its leading hems draw apart", ():
     }
     rod.stands("wand", [0.02, 1.7125, 0.006], [0, 0, 1]);
     rod.shifts("wand", { track: 0.62 }, [0.62, 0, 0]);
-    rod.refuses({ track: 0.621 }, { track: -0.001 }, { trackRight: 0.1 });
+    rod.refuses({ track: 0.621 }, { track: -0.001 });
+    rod.rejectsDrive({ trackRight: 0.1 });
   }));
 
 test("hangs a curtain on as many rings as its spacings ask for", (): void =>
@@ -71,7 +72,8 @@ test("picks up the slats of a blind one after another, the lowest first", (): vo
         );
     blind.shifts("bottomBar", { lift: 1.01 }, [0, 1.01, 0]);
     blind.shifts("liftCord", { lift: 1.01 }, [0, -1.01, 0]);
-    blind.refuses({ lift: 1.0101 }, { lift: -0.001 }, { cordPull: 0.1 });
+    blind.refuses({ lift: 1.0101 }, { lift: -0.001 });
+    blind.rejectsDrive({ cordPull: 0.1 });
   }));
 
 test("tilts every slat of a blind with its wand", (): void =>

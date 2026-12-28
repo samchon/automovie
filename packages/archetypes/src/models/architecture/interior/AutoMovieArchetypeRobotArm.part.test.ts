@@ -38,7 +38,8 @@ test("closes both fingers of a robot arm together", (): void =>
   readPart(RobotArm.part(), (arm) => {
     for (const way of [0, 0.02, 0.045])
       assert.ok(Math.abs(arm.follows("rightFinger", "leftFinger", way) - way) <= 1e-12);
-    arm.refuses({ leftFinger: 0.0451 }, { leftFinger: -0.001 }, { rightFinger: 0.01 });
+    arm.refuses({ leftFinger: 0.0451 }, { leftFinger: -0.001 });
+    arm.rejectsDrive({ rightFinger: 0.01 });
   }));
 
 test("refuses a robot arm with fingers of no length", (): void =>

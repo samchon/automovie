@@ -25,7 +25,7 @@ describe("AutoMovieArchetypeCar seat geometry", (): void => {
   test("builds seats whose backs do not recline without a reclining hinge", (): void => {
     readPart(Car.part({ kind: "sedan", model: "corolla", recline: 0 }), (car) => {
       assert.ok(car.sites().includes("driverSeat"));
-      car.refuses({ driverSeatBack: 10 });
+      car.omits("driverSeatBack");
     });
   });
 

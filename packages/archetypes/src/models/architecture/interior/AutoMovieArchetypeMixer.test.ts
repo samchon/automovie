@@ -94,7 +94,8 @@ test("turns and lifts the lever of a mixer over a still mouth", (): void =>
       0.0825 * cosine - 0.016 * 0.5 - 0.0825,
     ]);
     mixer.shifts("mouth", { tap: 45, lift: 30 }, [0, 0, 0]);
-    mixer.refuses({ tap: 45.1 }, { lift: 30.1 }, { pouring: 0 });
+    mixer.refuses({ tap: 45.1 }, { lift: 30.1 });
+    mixer.omits("pouring");
   }));
 
 test("changes one deck without its sibling", (): void => {

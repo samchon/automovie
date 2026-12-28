@@ -23,7 +23,8 @@ test("puts the valve and the head of a shower across from its seat", (): void =>
       "valve at 150 degrees",
     );
     shower.shifts("controlFace", { control: 150 }, [0, 0, 0]);
-    shower.refuses({ control: 150.1 }, { control: -0.1 }, { pouring: 0 });
+    shower.refuses({ control: 150.1 }, { control: -0.1 });
+    shower.omits("pouring");
   }));
 
 test("keeps the seat and the valve of a shower within the ranges of the standard", (): void => {

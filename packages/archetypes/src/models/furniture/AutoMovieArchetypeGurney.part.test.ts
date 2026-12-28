@@ -24,7 +24,8 @@ test("raises and lowers the litter of a stretcher over its published range", ():
     gurney.shifts("leftSide", { lift: -WAY }, [0, -WAY, 0]);
     for (const lift of [-WAY, 0, WAY])
       assert.ok(Math.abs(gurney.follows("liftStage", "lift", lift) - 0.5 * lift) <= 1e-9);
-    gurney.refuses({ lift: 0.17 }, { lift: -0.17 }, { liftStage: 0.05 });
+    gurney.refuses({ lift: 0.17 }, { lift: -0.17 });
+    gurney.rejectsDrive({ liftStage: 0.05 });
   }));
 
 test("turns and rolls each caster of a stretcher until the brake holds it", (): void =>

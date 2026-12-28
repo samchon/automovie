@@ -12,14 +12,14 @@ describe("AutoMovieArchetypeTurnstile", (): void => {
       AutoMovieArchetypeTurnstile.part({ kind: "tripod", ...REFERENCE.tripod }),
       (tripod) => {
         tripod.port("base", { barrierArm: 45 });
-        tripod.refuses({ leftPaddleLeaf: 10 }, { rightPaddleLeaf: 10 });
+        tripod.omits("leftPaddleLeaf", "rightPaddleLeaf");
       },
     );
     readPart(
       AutoMovieArchetypeTurnstile.part({ kind: "flap", ...REFERENCE.flap }),
       (flap) => {
         flap.port("base", { leftPaddleLeaf: 45, rightPaddleLeaf: 45 });
-        flap.refuses({ barrierArm: 10 });
+        flap.omits("barrierArm");
       },
     );
   });

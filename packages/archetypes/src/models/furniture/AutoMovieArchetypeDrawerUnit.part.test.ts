@@ -32,7 +32,8 @@ test("pulls each drawer of a chest by itself, its slides half as far", (): void 
         }
       }
       chest.shifts("pull2", { drawer1: travel }, [0, 0, 0]);
-      chest.refuses({ drawer1: travel + 0.001 }, { drawer3: -0.001 }, { slide1: 0.01 });
+      chest.refuses({ drawer1: travel + 0.001 }, { drawer3: -0.001 });
+      chest.rejectsDrive({ slide1: 0.01 });
     });
 });
 

@@ -63,7 +63,7 @@ test.todo("holds a shut car door until its handle is released");
 
 test("omits reclining seat-back hinges when recline is zero and preserves low/high detail", (): void => {
   readPart(Car.part({ kind: "sedan", recline: 0 }), (car) => {
-    car.refuses({ driverSeatBack: 10 });
+    car.omits("driverSeatBack");
   });
   const part = Car.part({
     kind: "sedan",

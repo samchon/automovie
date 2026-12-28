@@ -31,7 +31,7 @@ test("tilts a cheval mirror on its pins only where a tilt is stated", (): void =
     mirror.spans([-0.26, 0, -0.26], [0.26, 1.67, 0.26]);
     mirror.stands("face", [0, 0.855, 0.015], [0, 0, 1]);
     assert.ok(Math.abs(mirror.weigh().mass - 10) <= 1e-9);
-    mirror.refuses({ tilt: 0 });
+    mirror.omits("tilt");
   });
   readPart(Mirror.part({ kind: "cheval", tilt: 20 }), (mirror) => {
     for (const tilt of [-20, 20])

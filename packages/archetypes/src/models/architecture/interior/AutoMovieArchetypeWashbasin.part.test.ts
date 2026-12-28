@@ -23,7 +23,8 @@ test("turns the lever of a washbasin over a mouth that stays above its bowl", ()
         0.0475 * (Math.cos(tap * RADIAN) - 1),
       ]);
     basin.shifts("mouth", { tap: 50, lift: 39 }, [0, 0, 0]);
-    basin.refuses({ tap: 50.1 }, { tap: -50.1 }, { lift: 39.1 }, { lift: -0.1 }, { pouring: 0 });
+    basin.refuses({ tap: 50.1 }, { tap: -50.1 }, { lift: 39.1 }, { lift: -0.1 });
+    basin.omits("pouring");
   }));
 
 test("lets water run into a washbasin where a stream is stated", (): void =>

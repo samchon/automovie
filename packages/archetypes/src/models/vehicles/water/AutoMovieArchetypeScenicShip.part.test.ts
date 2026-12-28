@@ -153,7 +153,8 @@ test("steers a rowed ship by its tiller to both sides", (): void =>
         1.15 * Math.sin(radians(turn)),
       ]);
     }
-    ship.refuses({ rudder: 21 }, { rudder: -21 }, { helmWheel: 0 });
+    ship.refuses({ rudder: 21 }, { rudder: -21 });
+    ship.omits("helmWheel");
   }));
 
 test("counts a rowed ship's benches", (): void =>

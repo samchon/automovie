@@ -25,7 +25,7 @@ test("turns the lever of a tap and lifts it in its turned plane over a still spo
   }));
 
 test("lets water run from a tap only where a stream is stated", (): void => {
-  readPart(Tap.part(), (dry) => dry.refuses({ pouring: 0 }));
+  readPart(Tap.part(), (dry) => dry.omits("pouring"));
   readPart(Tap.part({ stream: { flow: 1e-4, speed: 1, falls: 0.2 } }), (wet) => {
     wet.shifts("mouth", { pouring: 1 }, [0, 0, 0]);
     wet.refuses({ pouring: 1.1 });

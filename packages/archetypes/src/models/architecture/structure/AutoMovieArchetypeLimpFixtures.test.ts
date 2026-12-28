@@ -10,7 +10,7 @@ describe("fixtures that hang or give", (): void => {
   test("a sandbag sags by its control only where its author states how far", (): void => {
     const bag = { length: 0.55, height: 0.14, width: 0.33, edge: 0.04, mass: 22 };
     readPart(AutoMovieArchetypeSandbag.part(bag), (rigid) => {
-      rigid.refuses({ sandbagSag: 0.05 });
+      rigid.omits("sandbagSag");
     });
     readPart(AutoMovieArchetypeSandbag.part({ ...bag, sag: 0.1 }), (limp) => {
       assert.ok(Math.abs(limp.port("top").at[1] - 0.14) < 1e-6, "straight at rest");

@@ -116,7 +116,7 @@ test("lifts a dinghy's daggerboard until its foot is level with the bottom", ():
 test("leaves out a dinghy's jib with its control", (): void =>
   readPart(Dinghy.part({ jib: "none" }), (dinghy) => {
     assert.deepEqual(dinghy.sites(), SITES);
-    dinghy.refuses({ jib: 0 });
+    dinghy.omits("jib");
     assert.ok(Math.abs(dinghy.weigh().mass - 82) <= 1e-6);
   }));
 

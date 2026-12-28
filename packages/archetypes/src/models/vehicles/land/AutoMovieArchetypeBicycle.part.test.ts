@@ -105,7 +105,7 @@ test("offers a bicycle's gears as places of one control", (): void => {
     for (const gear of [0, 1]) bicycle.shifts("seat", { gear }, [0, 0, 0]);
     bicycle.refuses({ gear: 2 }, { gear: -1 });
   });
-  readPart(Bicycle.part(), (bicycle) => bicycle.refuses({ gear: 0 }));
+  readPart(Bicycle.part(), (bicycle) => bicycle.omits("gear"));
 });
 
 test("fits a bicycle to its rider by drawn and stated sizes", (): void =>

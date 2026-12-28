@@ -51,7 +51,7 @@ describe("AutoMovieArchetypeCart castors", (): void => {
       AutoMovieArchetypeCart.part({ kind: "trolley", ...CART_INPUTS.trolley, rearCastors: "fixed" }),
       (trolley) => {
         trolley.port("base", { frontLeftSwivel: 30, frontRightSwivel: -30 });
-        trolley.refuses({ rearLeftSwivel: 0 }, { rearRightSwivel: 0 });
+      trolley.omits("rearLeftSwivel", "rearRightSwivel");
       },
     );
   });

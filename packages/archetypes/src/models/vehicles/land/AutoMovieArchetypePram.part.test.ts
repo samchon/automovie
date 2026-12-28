@@ -50,7 +50,7 @@ test("rolls each wheel of a pram and trails the front ones behind their pins", (
 test("stands an old pram's front wheels on one axle", (): void =>
   readPart(Pram.part({ frontWheels: "fixed" }), (pram) => {
     pram.stands("frontLeftSpinMark", [TRACK, FRONT, HALF + FRONT]);
-    pram.refuses({ frontLeftSwivel: 0 }, { frontRightSwivel: 0 });
+    pram.omits("frontLeftSwivel", "frontRightSwivel");
   }));
 
 test("folds a pram's hood forward to the end of its bed", (): void =>

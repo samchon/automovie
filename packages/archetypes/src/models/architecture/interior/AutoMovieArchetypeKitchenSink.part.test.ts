@@ -15,7 +15,8 @@ test("carries the mixer of a kitchen sink behind the bowl in its worktop", (): v
     sink.stands("mouth", [0, 0.9895, -0.15125], [0, -1, 0]);
     sink.stands("leverGrip", [0, 1.0835, -0.21125], [0, 1, 0]);
     sink.shifts("mouth", { tap: -50, lift: 39 }, [0, 0, 0]);
-    sink.refuses({ tap: 50.1 }, { tap: -50.1 }, { lift: 39.1 }, { pouring: 0 });
+    sink.refuses({ tap: 50.1 }, { tap: -50.1 }, { lift: 39.1 });
+    sink.omits("pouring");
   }));
 
 test("lets water run into a kitchen sink where a stream is stated", (): void =>

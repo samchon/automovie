@@ -55,7 +55,7 @@ test("omits rear swivel joints on a shopping trolley when rearCastors is fixed",
   });
   readPart(Cart.part({ kind: "trolley", rearCastors: "fixed" }), (trolley) => {
     trolley.port("base", { frontLeftSwivel: 45, frontRightSwivel: -45 });
-    trolley.refuses({ rearLeftSwivel: 0 }, { rearRightSwivel: 0 });
+    trolley.omits("rearLeftSwivel", "rearRightSwivel");
   });
 });
 
