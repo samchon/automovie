@@ -1,11 +1,11 @@
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
+import type { IDeliveryAudioMeasurement } from "./IDeliveryAudioMeasurement";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { createDeliveryAudioLog } from "./createDeliveryAudioLog";
 
-const PCM: IDeliveryAudioScan.IMeasurement = {
+const PCM: IDeliveryAudioMeasurement = {
   sampleFrames: 8,
   valid: true,
   silent: [{ start: 3, end: null }],

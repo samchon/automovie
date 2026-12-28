@@ -1,5 +1,6 @@
 import type { IMp4Edit } from "./IMp4Edit";
 import type { IMp4Presentation } from "./IMp4Presentation";
+import type { IMp4PresentationSegment } from "./IMp4PresentationSegment";
 import type { IMp4Track } from "./IMp4Track";
 
 /**
@@ -28,7 +29,7 @@ export function presentMp4Track(
   const movieScale: bigint = BigInt(movieTimescale);
   const mediaScale: bigint = BigInt(track.timescale);
   const mediaEnd: bigint = BigInt(track.samples.duration) * movieScale;
-  const segments: IMp4Presentation.ISegment[] = [];
+  const segments: IMp4PresentationSegment[] = [];
   let start: bigint = 0n;
   function place(
     duration: bigint,
@@ -58,14 +59,14 @@ export function presentMp4Track(
       rate,
     );
   }
-  const shown: IMp4Presentation.ISegment[] = segments.filter(
-    (segment: IMp4Presentation.ISegment): boolean => segment.mediaTime !== null,
+  const shown: IMp4PresentationSegment[] = segments.filter(
+    (segment: IMp4PresentationSegment): boolean => segment.mediaTime !== null,
   );
   return {
     scale: movieScale * mediaScale,
     duration: start,
     media: shown.reduce(
-      (sum: bigint, segment: IMp4Presentation.ISegment): bigint =>
+      (sum: bigint, segment: IMp4PresentationSegment): bigint =>
         sum + segment.duration,
       0n,
     ),

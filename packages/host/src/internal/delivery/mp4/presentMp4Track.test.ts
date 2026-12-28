@@ -3,6 +3,7 @@ import { describe, test } from "vitest";
 
 import type { IMp4Edit } from "./IMp4Edit";
 import type { IMp4Presentation } from "./IMp4Presentation";
+import type { IMp4PresentationSegment } from "./IMp4PresentationSegment";
 import { presentMp4Track } from "./presentMp4Track";
 
 describe("presentMp4Track", () => {
@@ -20,7 +21,7 @@ describe("presentMp4Track", () => {
     assert.equal(seconds(presentation, presentation.media), 1.25);
     assert.equal(presentation.priming, 1024n * 1000n);
     assert.deepEqual(
-      presentation.segments.map((segment: IMp4Presentation.ISegment) => [
+      presentation.segments.map((segment: IMp4PresentationSegment) => [
         seconds(presentation, segment.start),
         segment.mediaTime,
       ]),
@@ -56,7 +57,7 @@ describe("presentMp4Track", () => {
       [2000, 0, 0, 0x8000],
     ]);
     assert.deepEqual(
-      presentation.segments.map(({ rate }: IMp4Presentation.ISegment): number => rate),
+      presentation.segments.map(({ rate }: IMp4PresentationSegment): number => rate),
       [0, 0.5],
     );
     assert.equal(seconds(presentation, presentation.duration), 5);

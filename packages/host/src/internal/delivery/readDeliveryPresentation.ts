@@ -4,6 +4,7 @@ import { runFfmpeg } from "../ffmpeg/runFfmpeg";
 import type { IMp4File } from "./mp4/IMp4File";
 import type { IMp4Movie } from "./mp4/IMp4Movie";
 import type { IMp4Presentation } from "./mp4/IMp4Presentation";
+import type { IMp4PresentationSegment } from "./mp4/IMp4PresentationSegment";
 import type { IMp4Track } from "./mp4/IMp4Track";
 import { presentMp4Track } from "./mp4/presentMp4Track";
 import { readMp4File } from "./mp4/readMp4File";
@@ -71,8 +72,8 @@ function readTimes(
   );
   const clock: bigint = BigInt(movie.timescale);
   const video: boolean = track.handler === "vide";
-  const shown: IMp4Presentation.ISegment | undefined = segments.find(
-    ({ mediaTime }: IMp4Presentation.ISegment): boolean => mediaTime !== null,
+  const shown: IMp4PresentationSegment | undefined = segments.find(
+    ({ mediaTime }: IMp4PresentationSegment): boolean => mediaTime !== null,
   );
   // A picture reordered without an edit appears later than the track starts.
   let late: bigint = 0n;

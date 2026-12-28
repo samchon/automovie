@@ -5,7 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
-import type { IDeliveryAudioLog } from "./IDeliveryAudioLog";
+import type { IDeliveryAudioFormat } from "./IDeliveryAudioFormat";
+import type { IDeliveryAudioMeasurement } from "./IDeliveryAudioMeasurement";
 import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import { readDeliverySpeakers } from "./readDeliverySpeakers";
 
@@ -31,7 +32,7 @@ import { readDeliverySpeakers } from "./readDeliverySpeakers";
  *   loudness evidence.
  */
 export function createDeliveryAudioScan(
-  format: IDeliveryAudioLog.IFormat,
+  format: IDeliveryAudioFormat,
   settings: IAutoMovieDeliveryContentAudit.IThresholdsSilence,
   presented: number,
   meter?: DeliveryLoudnessMeter,
@@ -88,7 +89,7 @@ export function createDeliveryAudioScan(
     quietStart = undefined;
   }
   function takeFrames(samples: Float32Array): void {
-    const { channels }: IDeliveryAudioLog.IFormat = format;
+    const { channels }: IDeliveryAudioFormat = format;
     const frames: number = samples.length / channels;
     const shown: number = Math.min(
       frames,
@@ -134,7 +135,7 @@ export function createDeliveryAudioScan(
       if (end > offset) take(viewFloats(chunk.subarray(offset, end)));
       if (carryLength > 0) chunk.copy(carry, 0, end);
     },
-    finish(): IDeliveryAudioScan.IMeasurement {
+    finish(): IDeliveryAudioMeasurement {
       flush(null);
       let measured: IAutoMovieLoudnessMeter.IMeasurement | undefined;
       if (loudness !== undefined) measured = loudness.measure();

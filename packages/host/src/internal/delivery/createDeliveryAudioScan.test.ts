@@ -1,5 +1,6 @@
-import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type { DeliveryLoudnessMeter } from "./DeliveryLoudnessMeter";
+import type { IDeliveryAudioMeasurement } from "./IDeliveryAudioMeasurement";
+import type { IDeliveryAudioScan } from "./IDeliveryAudioScan";
 import type {
   IAutoMovieDeliveryContentAudit,
   IAutoMovieLoudnessMeter,
@@ -51,7 +52,7 @@ describe("createDeliveryAudioScan", () => {
         measure: (): IAutoMovieLoudnessMeter.IMeasurement => ({ integratedLufs: -20, truePeakDbtp: -3, sampleFrames: 1 }),
       };
     };
-    function finish(layout: string, channels: number): IDeliveryAudioScan.IMeasurement {
+    function finish(layout: string, channels: number): IDeliveryAudioMeasurement {
       const scan: IDeliveryAudioScan = createDeliveryAudioScan({ channels, sampleRate: 44_100, layout }, SILENCE, 1, meter);
       const bytes: Buffer = Buffer.alloc(channels * 8);
       for (let index: number = 0; index < channels * 2; ++index) bytes.writeFloatLE(index / 32, index * 4);
@@ -73,7 +74,7 @@ describe("createDeliveryAudioScan", () => {
       ],
       [2, 44_100],
     ]);
-    const unknown: IDeliveryAudioScan.IMeasurement = finish("6 channels", 6);
+    const unknown: IDeliveryAudioMeasurement = finish("6 channels", 6);
     assert.equal(unknown.loudness, undefined);
     assert.match(unknown.unmeasured!, /"6 channels"/u);
     assert.equal(asked.length, 2);
