@@ -13,11 +13,13 @@ export async function renderAudioLoop(
   props: IRenderAudioLoopProps,
 ): Promise<AudioBuffer> {
   const { decoded, cues, rate, loop }: IRenderAudioLoopProps = props;
-  const context: OfflineAudioContext = new OfflineAudioContext(
-    2,
-    Math.max(1, Math.ceil(((loop.end - loop.start) / rate) * props.sampleRate)),
-    props.sampleRate,
+  const frameCount: number = Math.max(
+    1,
+    Math.ceil(((loop.end - loop.start) / rate) * props.sampleRate),
   );
+  const context: OfflineAudioContext = props.createOfflineContext
+    ? props.createOfflineContext(2, frameCount, props.sampleRate)
+    : new OfflineAudioContext(2, frameCount, props.sampleRate);
   if (cues.length !== 0) {
     const playing: ReturnType<typeof playAudioCues> = playAudioCues({
       ...{ context, decoded, cues },
@@ -52,4 +54,11 @@ interface IRenderAudioLoopProps extends Pick<
 
   /** Samples per second of the playing context. */
   readonly sampleRate: number;
+
+  /** Local offline context factory (defaults to global `OfflineAudioContext`). */
+  readonly createOfflineContext?: (
+    channels: number,
+    length: number,
+    sampleRate: number,
+  ) => OfflineAudioContext;
 }

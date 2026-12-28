@@ -27,6 +27,13 @@ const OPEN_ONCE_END: number = Number.MAX_VALUE / 2;
  */
 export function createAudioSource(
   request: AutoMovieViewerAudio.ISourceRequest,
+  options?: {
+    readonly createOfflineContext?: (
+      channels: number,
+      length: number,
+      sampleRate: number,
+    ) => OfflineAudioContext;
+  },
 ): Required<AutoMovieViewerTransport.IAudio> {
   const { context, decoded, cues } = request;
   let generation: number = 0;
@@ -161,6 +168,7 @@ export function createAudioSource(
             buffer: renderAudioLoop({
               ...{ decoded, cues, rate, loop, clock: request.clock },
               sampleRate: context.sampleRate,
+              createOfflineContext: options?.createOfflineContext,
               report: (
                 items: readonly AutoMovieViewerAudio.IFinding[],
               ): void => {
