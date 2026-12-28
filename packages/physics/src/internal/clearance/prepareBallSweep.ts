@@ -102,43 +102,98 @@ export function prepareBallSweep(
       length === 0 ? 0 : metres / length;
 
     let free: number = 0;
+    // 1-Lipschitz per-obstacle distance lower bounds along the straight sweep:
+    // at parameter `m`, obstacle `i` cannot reach `< 0` before `safeUntil[i]`.
+    // Obstacles with `safeUntil[i] > length` are permanently cleared (`Infinity`).
+    const solidSafeUntil: Float64Array = new Float64Array(met.length);
+    const looseSafeUntil: Float64Array = new Float64Array(soft.length);
+    const dueSolids: number[] = [];
+    const dueSolidIndices: number[] = [];
     for (let metres: number = 0; ;) {
-      let distance: number = Infinity;
-      let obstacle: string = "";
+      let stepBound: number = Infinity;
       const at: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
         from,
         way,
         share(metres),
       );
+      const queryCutoff: number = metres + slack;
       if (met.length > 0) {
-        const readings: readonly number[] = readDistances(at, met);
-        for (let i: number = 0; i < readings.length; ++i) {
-          const one: number = readings[i]!;
-          if (one < distance) {
-            distance = one;
-            obstacle = solids[met[i]! - pairOffset]!.id;
+        dueSolids.length = 0;
+        dueSolidIndices.length = 0;
+        for (let i: number = 0; i < met.length; ++i) {
+          const until: number = solidSafeUntil[i]!;
+          if (until === Infinity) continue;
+          if (until <= queryCutoff) {
+            dueSolids.push(met[i]!);
+            dueSolidIndices.push(i);
+          } else {
+            const margin: number = until - metres;
+            if (margin < stepBound) stepBound = margin;
           }
         }
-      }
-      for (let i: number = 0; i < soft.length; ++i) {
-        const part = soft[i]!;
-        const one: number = part.distance(at);
-        if (one < distance) {
-          distance = one;
-          obstacle = part.id;
+        if (dueSolids.length > 0) {
+          const readings: readonly number[] = readDistances(at, dueSolids);
+          let hitDistance: number = Infinity;
+          let hitObstacle: string = "";
+          for (let k: number = 0; k < readings.length; ++k) {
+            const one: number = readings[k]!;
+            const idx: number = dueSolidIndices[k]!;
+            if (one < hitDistance) {
+              hitDistance = one;
+              hitObstacle = solids[met[idx]! - pairOffset]!.id;
+            }
+            if (one >= 0) {
+              const until: number = metres + one;
+              solidSafeUntil[idx] = until > length ? Infinity : until;
+              if (one < stepBound) stepBound = one;
+            }
+          }
+          if (hitDistance < 0)
+            return metres === 0
+              ? { type: "initial-overlap", obstacle: hitObstacle }
+              : {
+                  type: "hit",
+                  obstacle: hitObstacle,
+                  safeFraction: share(free),
+                  unsafeFraction: share(metres),
+                };
         }
       }
-      if (distance < 0)
-        return metres === 0
-          ? { type: "initial-overlap", obstacle }
-          : {
-              type: "hit",
-              obstacle,
-              safeFraction: share(free),
-              unsafeFraction: share(metres),
-            };
+      if (soft.length > 0) {
+        let hitDistance: number = Infinity;
+        let hitObstacle: string = "";
+        for (let i: number = 0; i < soft.length; ++i) {
+          const until: number = looseSafeUntil[i]!;
+          if (until === Infinity) continue;
+          if (until > queryCutoff) {
+            const margin: number = until - metres;
+            if (margin < stepBound) stepBound = margin;
+            continue;
+          }
+          const part = soft[i]!;
+          const one: number = part.distance(at);
+          if (one < hitDistance) {
+            hitDistance = one;
+            hitObstacle = part.id;
+          }
+          if (one >= 0) {
+            const nextUntil: number = metres + one;
+            looseSafeUntil[i] = nextUntil > length ? Infinity : nextUntil;
+            if (one < stepBound) stepBound = one;
+          }
+        }
+        if (hitDistance < 0)
+          return metres === 0
+            ? { type: "initial-overlap", obstacle: hitObstacle }
+            : {
+                type: "hit",
+                obstacle: hitObstacle,
+                safeFraction: share(free),
+                unsafeFraction: share(metres),
+              };
+      }
       if (metres >= length) return { type: "clear" };
-      const next: number = Math.min(length, metres + Math.max(distance, slack));
+      const next: number = Math.min(length, metres + Math.max(stepBound, slack));
       // Keep the last `slack` free of the certified prefix claim in case endpoint
       // rounding moves the step end into an obstacle.
       free = Math.max(metres, next - slack);

@@ -136,4 +136,55 @@ describe("Loose things that belong to one request", (): void => {
     for (const joins of [[on(0), on(1)], [on(1), on(0)]])
       assert.deepEqual(ask({ members, leaders, joins: [hangs(0, 0, 0), hangs(1, 1, 1.5), hangs(3, 2, -1.4), ...joins], contacts }).map(([own]) => own), [[0, 1, 2], [3]]);
   });
+
+  test("rejects spatially disjoint members and leaders via union envelopes before scanning knot boxes (W52)", (): void => {
+    const count: number = 12;
+    const knotCount: number = 20;
+    let timeReads: number = 0;
+    const makeCountedBoxes = (x: number): AutoMoviePhysicsLooseGrouping.IBoxes => {
+      const rawTimes = Float64Array.from({ length: knotCount + 1 }, (_, k) => (4 * k) / knotCount);
+      const times = new Proxy(rawTimes, {
+        get: (target, prop) => {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++timeReads;
+          const val: unknown = Reflect.get(target, prop, target);
+          return typeof val === "function" ? val.bind(target) : val;
+        },
+      });
+      const rawBoxes = Float64Array.from(
+        Array.from({ length: knotCount }, () => [x - 0.5, -0.5, -0.5, x + 0.5, 0.5, 0.5]).flat(),
+      );
+      return { times, boxes: rawBoxes };
+    };
+    const members = Array.from({ length: count }, (_, i) => cord(i, 1));
+    const leaders = Array.from({ length: count }, (_, i): AutoMoviePhysicsLooseGrouping.ILeader => ({
+      part: { body: i, link: 0, loose: null },
+      boxes: makeCountedBoxes(20 * i),
+    }));
+    const joins = Array.from({ length: count }, (_, i): AutoMoviePhysicsLooseGrouping.IJoin => ({
+      member: i,
+      to: { type: "leader", leader: i, place: makeCountedBoxes(20 * i) },
+      during,
+    }));
+    const grouped = ask({ members, leaders, joins });
+    assert.equal(grouped.length, count);
+    // Without union-envelope pruning, O(M^2) pairs scan all 21 knots each (> 4,000 reads).
+    // With union envelopes, disjoint pairs never enter canMeet; only envelope endpoints are read.
+    assert.ok(timeReads < count * 80, `expected timeReads < ${count * 80}, got ${timeReads}`);
+
+    // Positive control: bringing members 0 and 1 within reach merges them into one group.
+    const nearJoins = [...joins];
+    nearJoins[1] = {
+      member: 1,
+      to: { type: "leader", leader: 1, place: makeCountedBoxes(1.5) },
+      during,
+    };
+    const nearLeaders = [...leaders];
+    nearLeaders[1] = {
+      part: { body: 1, link: 0, loose: null },
+      boxes: makeCountedBoxes(1.5),
+    };
+    const merged = ask({ members, leaders: nearLeaders, joins: nearJoins });
+    assert.equal(merged.length, count - 1);
+    assert.deepEqual(merged[0], [[0, 1], [0, 1]]);
+  });
 });

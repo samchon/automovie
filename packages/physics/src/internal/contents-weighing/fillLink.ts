@@ -70,15 +70,26 @@ function addRoom(
   share: number,
   factor: number,
 ): void {
-  const next: number = rows.findIndex((row) => row.share > share);
-  if (next <= 0) {
-    const end: IAutoMovieRigContents.IRow | undefined = next < 0
-      ? rows[rows.length - 1]
-      : rows[0];
-    if (end) addMass(load, end.mass, factor);
+  const count: number = rows.length;
+  if (count === 0) return;
+  if (share < rows[0]!.share) {
+    addMass(load, rows[0]!.mass, factor);
     return;
   }
-  const [below, above] = [rows[next - 1], rows[next]];
+  if (share >= rows[count - 1]!.share) {
+    addMass(load, rows[count - 1]!.mass, factor);
+    return;
+  }
+  // Binary search for the first row with `row.share > share`.
+  let lo: number = 0;
+  let hi: number = count - 1;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (rows[mid]!.share > share) hi = mid;
+    else lo = mid + 1;
+  }
+  const below = rows[lo - 1]!;
+  const above = rows[lo]!;
   const way: number = (share - below.share) / (above.share - below.share);
   addMass(load, below.mass, factor * (1 - way));
   addMass(load, above.mass, factor * way);
@@ -90,20 +101,17 @@ function addMass(
   { mass, centre: { x, y, z }, moments, products }: IAutoMovieRigMass,
   factor: number,
 ): void {
-  [
-    mass,
-    mass * x,
-    mass * y,
-    mass * z,
-    moments.x + mass * (y * y + z * z),
-    moments.y + mass * (z * z + x * x),
-    moments.z + mass * (x * x + y * y),
-    products.x - mass * y * z,
-    products.y - mass * z * x,
-    products.z - mass * x * y,
-  ].forEach((value, index) => {
-    load[index] += factor * value;
-  });
+  const fm: number = factor * mass;
+  load[0] += fm;
+  load[1] += fm * x;
+  load[2] += fm * y;
+  load[3] += fm * z;
+  load[4] += factor * moments.x + fm * (y * y + z * z);
+  load[5] += factor * moments.y + fm * (z * z + x * x);
+  load[6] += factor * moments.z + fm * (x * x + y * y);
+  load[7] += factor * products.x - fm * y * z;
+  load[8] += factor * products.y - fm * z * x;
+  load[9] += factor * products.z - fm * x * y;
 }
 
 /** Read a mass back about its own centre. */

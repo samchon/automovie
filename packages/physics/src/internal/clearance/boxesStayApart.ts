@@ -31,6 +31,7 @@ export function boxesStayApart(
   const b = axes(pair.b);
   if (!b) return false;
   const widths = new Float64Array(2);
+  const reverseWidths = new Float64Array(2);
   let low: number = 0, high: number = 1;
   for (const own of [a, b])
     for (const axis of own) if (clip(axis[0]!, axis[1]!, axis[2]!)) return true;
@@ -66,13 +67,13 @@ export function boxesStayApart(
   function clip(x: number, y: number, z: number): boolean {
     const length = AutoMovieGeometryMath.hypot(x, y, z);
     if (length > 0) {
-      for (const sign of [1, -1]) {
-        direction[0] = sign * x / length;
-        direction[1] = sign * y / length;
-        direction[2] = sign * z / length;
-        boundPairWidth(pair, direction, from, to, scratch, widths);
-        const start = widths[0]! - need;
-        const end = widths[1]! - need;
+      direction[0] = x / length;
+      direction[1] = y / length;
+      direction[2] = z / length;
+      boundPairWidth(pair, direction, from, to, scratch, widths, reverseWidths);
+      for (const pairWidths of [widths, reverseWidths]) {
+        const start = pairWidths[0]! - need;
+        const end = pairWidths[1]! - need;
         // Width minus need can overflow to ±Infinity on unbounded grounds; skip axis before subtracting.
         if (
           AutoMovieGeometryMath.overflowsBinary64(start) ||

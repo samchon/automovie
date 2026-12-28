@@ -53,6 +53,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     new Float64Array(3 * links.length),
     new Float64Array(3 * links.length),
   ];
+  const lowScratch: Float64Array = new Float64Array(count);
+  const highScratch: Float64Array = new Float64Array(count);
   const scratch: Float64Array = new Float64Array(3);
   /** The places at the centre of the box that is looked at. */
   let middle: Float64Array = new Float64Array(0);
@@ -349,17 +351,18 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   function measure({ from, to }: IBox, centre: Float64Array): void {
     const [all, ...parts] = moves as readonly [Float64Array, ...Float64Array[]];
     all.fill(0);
+    lowScratch.set(centre);
+    highScratch.set(centre);
     for (const [k, part] of parts.entries()) {
-      const [low, high]: readonly [Float64Array, Float64Array] = [
-        centre.slice(),
-        centre.slice(),
-      ];
-      low[k] = from[k]!;
-      high[k] = to[k]!;
-      if (high[k]! > low[k]!) {
-        props.vary(low, centre, halves[0]);
-        props.vary(centre, high, halves[1]);
+      const ck: number = centre[k]!;
+      lowScratch[k] = from[k]!;
+      highScratch[k] = to[k]!;
+      if (highScratch[k]! > lowScratch[k]!) {
+        props.vary(lowScratch, centre, halves[0]);
+        props.vary(centre, highScratch, halves[1]);
       } else for (const half of halves) half.fill(0);
+      lowScratch[k] = ck;
+      highScratch[k] = ck;
       for (const [at, value] of halves[0].entries()) {
         const other: number = halves[1][at]!;
         const combined: number =

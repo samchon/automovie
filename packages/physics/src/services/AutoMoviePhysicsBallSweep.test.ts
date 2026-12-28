@@ -304,3 +304,106 @@ test("swept ball detects cord, sheet, and volume loose parts, ignores endpoint s
     assert.ok(Math.abs(fractions[i]![1] - fractions[0]![1]) <= 1e-6);
   }
 });
+
+test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bounds (C2)", (): void => {
+  const slack: number = 0.01;
+  const ballRadius: number = 0.1;
+  const probeRadius: number = ballRadius + slack;
+  const farCount: number = 8;
+  // Link 0: probe; Link 1: long grazing wall along X at y = 0.25 + probeRadius + 0.004; Links 2..9: dynamic boxes at y = 2.5.
+  const wall: IAutoMovieRigSolid = {
+    id: "wall",
+    kind: "box",
+    material: "stone",
+    halfExtents: { x: 4, y: 0.25, z: 0.5 },
+    transform: {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+  };
+  const links = [
+    { parent: -1, line: null, solids: [sphereSolid("probe", probeRadius)] },
+    { parent: -1, line: null, solids: [wall] },
+    ...Array.from({ length: farCount }, (_, i) => ({
+      parent: -1,
+      line: null,
+      solids: [boxSolid(`dyn${i}`, 0.25)],
+    })),
+  ];
+  const prepared = AutoMoviePhysicsClearancePreparing.prepare({ links });
+  assert.equal(prepared.success, true);
+  const pairs = Array.from({ length: farCount + 1 }, (_, i) => ({
+    type: "apart" as const,
+    a: 0,
+    b: i + 1,
+    gap: 0,
+  }));
+  const rawReader = AutoMoviePhysicsClearance.prepare({
+    bodies: prepared.value,
+    pairs,
+  });
+  const queryCounts: number[] = new Array<number>(farCount + 1).fill(0);
+  const countedReader: AutoMoviePhysicsClearance.Reader = (places, near, selection) => {
+    const active = selection ?? pairs.map((_, i) => i);
+    for (const pairIdx of active) queryCounts[pairIdx] = (queryCounts[pairIdx] ?? 0) + 1;
+    return rawReader(places, near, selection);
+  };
+  const places: Float64Array = new Float64Array(7 * (farCount + 2));
+  places[6] = 1;
+  // Wall at y = 0.25 + probeRadius + 0.004 -> gap = 0.004 < slack along entire sweep [0, 3].
+  places[7 + 0] = 1.5;
+  places[7 + 1] = 0.25 + probeRadius + 0.004;
+  places[7 + 6] = 1;
+  for (let i: number = 0; i < farCount; ++i) {
+    const base: number = 7 * (i + 2);
+    places[base] = 0.3 * i;
+    places[base + 1] = 2.5;
+    places[base + 6] = 1;
+  }
+  const solids: AutoMoviePhysicsBallSweep.ISolidObstacle[] = [
+    { id: "wall", body: 0, active: true },
+    ...Array.from({ length: farCount }, (_, i) => ({
+      id: `dyn${i}`,
+      body: i + 1,
+      active: true,
+    })),
+  ];
+  const sweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: countedReader,
+    places,
+    solids,
+    loose: [],
+  });
+  const probe: AutoMoviePhysicsBallSweep.IProbe = {
+    link: 0,
+    pairOffset: 0,
+    radius: probeRadius,
+  };
+  const res = sweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
+  assert.deepEqual(res, { type: "clear" });
+  // Grazing wall takes ~300 conservative steps; non-grazing dynamic solids at y=2.5 (dist >= 2.14 m)
+  // are queried at most 2 times each instead of 300 times.
+  assert.ok(queryCounts[0]! > 200, `expected grazing wall queries > 200, got ${queryCounts[0]}`);
+  for (let i: number = 1; i <= farCount; ++i) {
+    assert.ok(
+      queryCounts[i]! <= 3,
+      `expected far dynamic solid ${i} queries <= 3, got ${queryCounts[i]}`,
+    );
+  }
+
+  // Positive control: placing dynamic solid 3 on the sweep axis at (1.5, 0, 0) must still detect the hit.
+  const hitPlaces: Float64Array = places.slice();
+  hitPlaces[7 * (3 + 2) + 0] = 1.5;
+  hitPlaces[7 * (3 + 2) + 1] = 0;
+  const hitSweep = AutoMoviePhysicsBallSweep.prepare({
+    slack,
+    distances: rawReader,
+    places: hitPlaces,
+    solids,
+    loose: [],
+  });
+  const hitRes = hitSweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
+  assert.equal(hitRes.type, "hit");
+  assert.equal(hitRes.obstacle, "dyn3");
+});

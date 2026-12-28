@@ -6,39 +6,26 @@ import {
 import type {
   IAutoMovieRigLink,
   IAutoMovieRigidTransform,
-  IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsFluidDrag } from "../../services/AutoMoviePhysicsFluidDrag";
-import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { answerWith } from "../findings/answerWith";
 import { createFindingReport } from "../findings/createFindingReport";
 import { DRAG } from "../influence/DRAG";
-import { prepareInfluence } from "../influence/prepareInfluence";
-
-const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-
-const WORLD: AutoMoviePhysicsInfluencePreparing.IFrameMoving = {
-  type: "moves",
-  move: {
-    place: stand("place", [0, 0, 0]),
-    attitude: stand("attitude", [0, 0, 0, 1]),
-  },
-};
+import { prepareFlowSolid } from "../influence/prepareFlowSolid";
 
 /**
  * Measure the effective drag area `C_D · A` (m²) of links at rest under an
- * inviscid stream approaching from direction `out`, using the same fluid
- * influence law that simulations read.
+ * inviscid stream approaching from direction `out`, using the same solid-area
+ * projection as the fluid influence law (`prepareFlowSolid` / `prepareFluidLaw`).
  *
  * Follows the standard quadratic drag law `F_D = ½ ρ v² C_D A` (Munson,
  * Okiishi, Huebsch and Rothmayer, *Fundamentals of Fluid Mechanics*, 7th ed.,
- * ch. 9, eq. 9.21): evaluating each link under a unit-speed inviscid stream of
- * density `2 kg/m³` gives unit dynamic pressure (`½ ρ v² = 1 Pa`), so the
- * resulting drag force along the stream equals `C_D · A` in square metres.
+ * ch. 9, eq. 9.21): at unit dynamic pressure (`½ ρ v² = 1 Pa`), the projected
+ * drag force along the stream equals `C_D · A` in square metres.
  *
  * What cannot be measured counts as 0 and is told, and so is a drag that is assumed.
  */
@@ -76,6 +63,7 @@ export function measureLinksDragArea(
       "State the `drag` of the links.",
     );
 
+  const drag: number = flow?.drag ?? DRAG;
   const area: number = solid.reduce(
     (
       sum: number,
@@ -96,53 +84,23 @@ export function measureLinksDragArea(
         AutoMovieGeometryQuaternion.inverse(frame.rotation),
         unitOut,
       );
-      const value: AutoMoviePhysicsInfluencePreparing.IReader = report.take(prepareInfluence({
-        body: {
-          body: 0,
-          links: [{ mass: 1, centre: ZERO, solids, flow: { drag: DRAG, ...flow }, moves: null }],
-        },
-        laws: [
-          {
-            // Half of density 2 times unit speed squared equals 1.
-            type: "fluid",
-            statement: 0,
-            during: { start: 0, end: 1 },
-            size: null,
-            on: [0],
-            surface: WORLD,
-            bounded: false,
-            density: 2,
-            viscosity: 0,
-            flow: AutoMovieGeometryVector3.scale(from, -1),
-          },
-        ],
-        gravity: ZERO,
-        interval: { start: 0, end: 1 },
-        tolerance: 1e-9,
-      }));
-      const force: Float64Array = new Float64Array(6);
-      value.read(
-        0,
-        Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
-        force,
-      );
-      return sum - (force[0]! * from.x + force[1]! * from.y + force[2]! * from.z);
+      const fx: number = from.x;
+      const fy: number = from.y;
+      const fz: number = from.z;
+      let linkArea: number = 0;
+      for (let i: number = 0; i < solids.length; ++i) {
+        const prepared = prepareFlowSolid(solids[i]!, 0);
+        if (prepared === null) continue;
+        const [a0, a1, a2] = prepared.axes;
+        const [s0, s1, s2] = prepared.shown;
+        const p0: number = s0 * (a0.x * fx + a0.y * fy + a0.z * fz);
+        const p1: number = s1 * (a1.x * fx + a1.y * fy + a1.z * fz);
+        const p2: number = s2 * (a2.x * fx + a2.y * fy + a2.z * fz);
+        linkArea += drag * Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2);
+      }
+      return sum + linkArea;
     },
     0,
   );
   return answerWith(area, report.findings);
-}
-
-function stand(
-  kind: "place" | "attitude",
-  values: readonly number[],
-): IAutoMovieStagedCurve {
-  return {
-    kind,
-    width: values.length as 3 | 4,
-    times: Float64Array.of(0, 1),
-    coefficients: Float64Array.from(
-      values.flatMap((value: number): readonly number[] => [value, 0, 0, 0]),
-    ),
-  };
 }

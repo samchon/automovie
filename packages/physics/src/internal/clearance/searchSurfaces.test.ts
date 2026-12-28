@@ -409,4 +409,47 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     assert.ok(Math.abs(dist - 0.05) < 1e-12, `expected exact distance 0.05, got ${dist}`);
     assert.equal(work.surfaceTriangles.get(tree)?.filledCount, 1, "triangles behind z = 0 are rejected before they are filled");
   });
+
+  test("searchSurfaces rejects distant leaf triangle pairs via relative AABB before filling cores (C4)", (): void => {
+    // Leaf A has 4 triangles (tri 0 at z = 0; tris 1..3 far behind at z = -0.3..-0.4).
+    // Leaf B has 4 triangles (tri 0 at z = 0.05; tris 1..3 far behind at z = 0.35..0.45).
+    const cornersA = Float64Array.of(
+      -0.2, -0.2, 0, 0.2, -0.2, 0, 0, 0.2, 0,
+      -0.2, -0.2, -0.3, 0.2, -0.2, -0.3, 0, 0.2, -0.3,
+      -0.2, -0.2, -0.35, 0.2, -0.2, -0.35, 0, 0.2, -0.35,
+      -0.2, -0.2, -0.4, 0.2, -0.2, -0.4, 0, 0.2, -0.4,
+    );
+    const cornersB = Float64Array.of(
+      -0.2, -0.2, 0.05, 0.2, -0.2, 0.05, 0, 0.2, 0.05,
+      -0.2, -0.2, 0.35, 0.2, -0.2, 0.35, 0, 0.2, 0.35,
+      -0.2, -0.2, 0.4, 0.2, -0.2, 0.4, 0, 0.2, 0.4,
+      -0.2, -0.2, 0.45, 0.2, -0.2, 0.45, 0, 0.2, 0.45,
+    );
+    const treeA = buildSurfaceTree(cornersA);
+    const treeB = buildSurfaceTree(cornersB);
+    const places = Float64Array.of(
+      0, 0, 0, QUARTER_Z.x, QUARTER_Z.y, QUARTER_Z.z, QUARTER_Z.w,
+      0, 0, 0, 0, 0, 0, 1,
+    );
+    const work = createClearanceWorkspace([]);
+    const dist = searchSurfaces(treeA, 0, treeB, 7, places, 0.5, -Infinity, work);
+    assert.ok(Math.abs(dist - 0.05) < 1e-12, `expected 0.05, got ${dist}`);
+    // Once pair (0, 0) sets least = 0.05, all 3 distant triangles in A and B are rejected by certified AABB bounds.
+    assert.equal(work.surfaceTriangles.get(treeA)?.filledCount, 1);
+    assert.equal(work.surfaceTriangles.get(treeB)?.filledCount, 1);
+
+    // Positive control: when all 4 triangles in B sit within 0.05 of A (at z = 0.05..0.06), all must be checked.
+    const closeB = buildSurfaceTree(
+      Float64Array.of(
+        -0.2, -0.2, 0.06, 0.2, -0.2, 0.06, 0, 0.2, 0.06,
+        -0.2, -0.2, 0.058, 0.2, -0.2, 0.058, 0, 0.2, 0.058,
+        -0.2, -0.2, 0.055, 0.2, -0.2, 0.055, 0, 0.2, 0.055,
+        -0.2, -0.2, 0.05, 0.2, -0.2, 0.05, 0, 0.2, 0.05,
+      ),
+    );
+    const closeWork = createClearanceWorkspace([]);
+    const closeDist = searchSurfaces(treeA, 0, closeB, 7, places, 0.5, -Infinity, closeWork);
+    assert.ok(Math.abs(closeDist - 0.05) < 1e-12);
+    assert.equal(closeWork.surfaceTriangles.get(closeB)?.filledCount, 4);
+  });
 });

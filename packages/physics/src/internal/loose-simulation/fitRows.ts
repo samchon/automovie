@@ -22,18 +22,27 @@ export function fitRows(
   const width: number = rows[0].length / 2;
   const times: number[] = [seconds[0]];
   const pieces: Float64Array[] = [];
+  const found: Float64Array = new Float64Array(width);
   function lay(from: number, to: number): Float64Array {
     const out: Float64Array = new Float64Array(4 * width);
     for (let k: number = 0; k < width; ++k)
       Cubic.writeCubicPiece(out, 4 * k, seconds[to] - seconds[from], rows[from][k], rows[from][width + k], rows[to][k], rows[to][width + k]);
     return out;
   }
+  function checkAt(piece: Float64Array, from: number, at: number): boolean {
+    const dt: number = seconds[at]! - seconds[from]!;
+    for (let k: number = 0; k < width; ++k)
+      found[k] = Cubic.cubicValue(piece, 4 * k, dt);
+    return near(found, rows[at]!);
+  }
   function holds(piece: Float64Array, from: number, to: number): boolean {
+    if (to - from <= 1) return true;
+    // Probe the midpoint first so coarse pieces fail in O(1) before sweeping all interior rows.
+    const middle: number = (from + to) >> 1;
+    if (!checkAt(piece, from, middle)) return false;
     for (let at: number = from + 1; at < to; ++at) {
-      const found: Float64Array = new Float64Array(width);
-      for (let k: number = 0; k < width; ++k)
-        found[k] = Cubic.cubicValue(piece, 4 * k, seconds[at] - seconds[from]);
-      if (!near(found, rows[at])) return false;
+      if (at === middle) continue;
+      if (!checkAt(piece, from, at)) return false;
     }
     return true;
   }
