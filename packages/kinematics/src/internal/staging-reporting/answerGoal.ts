@@ -10,8 +10,10 @@ import type {
 
 import { freeSince } from "../least-work/freeSince";
 import { measureTurns } from "../least-work/measureTurns";
+import type { ITrack } from "../motion-measuring/ITrack";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { frameParts } from "../motion-measuring/frameParts";
+import { prepareTrack } from "../motion-measuring/prepareTrack";
 import { resolveMeasures } from "../motion-measuring/resolveMeasures";
 import type { IReportBasis } from "./IReportBasis";
 import { askMeasures } from "./askMeasures";
@@ -50,11 +52,18 @@ export function answerGoal(
     );
   }
 
+  let shared: ITrack | undefined;
   const answers: IAutoMovieStagingAnswer[] = walkDirections(context, resolved, aim.hold, aim.tolerance, interval.start).flatMap(
-    ({ direction, asked }) =>
-      typeof asked === "string"
-        ? [untestedAnswer(interval, direction, asked)]
-        : askMeasures(context, direction, [asked], interval, side),
+    ({ direction, asked }) => {
+      if (typeof asked === "string") return [untestedAnswer(interval, direction, asked)];
+      const { reader } = asked;
+      if (reader.type !== "direction" || reader.surfaces >= 0)
+        return askMeasures(context, direction, [asked], interval, side);
+      // Each direction keeps its own bounds and continuation through turns.
+      // Only the frame pair on this interval is common to all six.
+      shared ??= shareTrack(prepareTrack(context, reader.from, reader.to, interval));
+      return askMeasures(context, direction, [{ ...asked, reader: { ...reader, track: shared } }], interval, side);
+    },
   );
   const { linear, angular } = aim.velocity ?? {};
   if (linear !== undefined)
@@ -138,4 +147,21 @@ export function answerGoal(
       seen,
     );
   }
+}
+
+/** Reuse a pose only at the same time and on the same side of a cut. */
+function shareTrack(track: ITrack): ITrack {
+  const left = new Map<number, ReturnType<ITrack["read"]>>();
+  const right = new Map<number, ReturnType<ITrack["read"]>>();
+  return {
+    cuts: track.cuts,
+    read(second, side) {
+      const samples = side === "left" ? left : right;
+      const known = samples.get(second);
+      if (known) return known;
+      const sample = track.read(second, side);
+      samples.set(second, sample);
+      return sample;
+    },
+  };
 }
