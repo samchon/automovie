@@ -9,6 +9,7 @@ import { auditContactSamples } from "../leg-solving/auditContactSamples";
 import { auditMotionSamples } from "../leg-solving/auditMotionSamples";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { readSeams } from "../staged-motion/readSeams";
+import { framePlacers } from "../staging-reading/framePlacers";
 
 /** Read only requested quantities from the finished motion, keeping both sides of every cut. */
 export function reportSamples(
@@ -52,8 +53,12 @@ export function reportSamples(
     const start = seconds[0] ?? motion.interval.start;
     const end = seconds.at(-1) ?? start;
     const missing = (reason: string): void => {
-      rows.push({ request, start: Number.isFinite(start) ? start : motion.interval.start,
-        end: Number.isFinite(end) ? end : motion.interval.end, reason });
+      rows.push({
+        request,
+        start: start > -Infinity && start < Infinity ? start : motion.interval.start,
+        end: end > -Infinity && end < Infinity ? end : motion.interval.end,
+        reason,
+      });
     };
     if (seconds.length < 2 || !(start >= motion.interval.start && end <= motion.interval.end && end > start)) {
       missing("Give at least two increasing times within the finished motion.");
@@ -62,11 +67,36 @@ export function reportSamples(
     const breaks: number[] = [];
     if (part.type === "contact-sampling") {
       const statement = staging.statements[part.statement];
-      if (statement?.statement.type !== "relation" || !Number.isFinite(part.maxDistance) || part.maxDistance < 0) {
+      if (
+        statement?.statement.type !== "relation" ||
+        !(part.maxDistance >= 0 && part.maxDistance < Infinity)
+      ) {
         missing("Contact sampling needs a relation and a nonnegative finite slip distance.");
         continue;
       }
-      for (const body of statement.bodies) collect(breaks, body);
+      const contactBodies: Set<number> = new Set(statement.bodies);
+      for (const frame of statement.frames) {
+        const placed = framePlacers(frame);
+        for (const body of placed.bodies) contactBodies.add(body);
+        for (const body of placed.bases) contactBodies.add(body);
+      }
+      const queue: number[] = [...contactBodies];
+      for (let head: number = 0; head < queue.length; ++head) {
+        const body = motion.bodies[queue[head]!];
+        if (!body) continue;
+        for (const placement of body.placements) {
+          if (
+            placement.type === "held" &&
+            placement.interval.start < end &&
+            placement.interval.end > start &&
+            !contactBodies.has(placement.body)
+          ) {
+            contactBodies.add(placement.body);
+            queue.push(placement.body);
+          }
+        }
+      }
+      for (const body of contactBodies) collect(breaks, body);
       for (const row of auditContactSamples({ context, statement: part.statement, seconds, breaks }))
         rows.push({ request, ...row });
       continue;

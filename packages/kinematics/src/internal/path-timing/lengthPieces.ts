@@ -80,17 +80,22 @@ export function lengthPieces(
   const pullAllowance: number = LENGTH_CLOSENESS * pull;
   const jerkLimit: number = limits.jerk * (1 - JERK_CLOSENESS);
   const cellSpan: number = minSpan < Infinity ? minSpan : totalDuration;
+  const pieceSpan: number = Math.min(
+    cellSpan,
+    totalDuration / Math.max(table.places.length - 1, 1),
+  );
+  const jerkSpan: number = pieceSpan / 8;
   const placeTolerance: number | undefined = (() => {
     if (!(tolerance > 0)) return undefined;
     let cap: number = 0.01 * tolerance * (top > 0 ? top : 1);
-    if (speedAllowance > 0 && cellSpan > 0)
-      cap = Math.min(cap, 1e-4 * speedAllowance * cellSpan);
-    if (pullAllowance > 0 && cellSpan > 0)
-      cap = Math.min(cap, 1e-4 * pullAllowance * cellSpan * cellSpan);
-    if (limits.jerk < Infinity && limits.jerk > 0 && cellSpan > 0)
+    if (speedAllowance > 0 && pieceSpan > 0)
+      cap = Math.min(cap, 1e-4 * speedAllowance * pieceSpan);
+    if (pullAllowance > 0 && pieceSpan > 0)
+      cap = Math.min(cap, 1e-4 * pullAllowance * pieceSpan * pieceSpan);
+    if (limits.jerk < Infinity && limits.jerk > 0 && jerkSpan > 0)
       cap = Math.min(
         cap,
-        1e-5 * JERK_CLOSENESS * limits.jerk * cellSpan * cellSpan * cellSpan,
+        1e-5 * JERK_CLOSENESS * limits.jerk * jerkSpan * jerkSpan * jerkSpan,
       );
     return cap > 0 && cap < Infinity ? cap : undefined;
   })();
