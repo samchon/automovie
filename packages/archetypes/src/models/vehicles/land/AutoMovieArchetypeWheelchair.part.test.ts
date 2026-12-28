@@ -56,6 +56,15 @@ test("slides removable armrests out of their sockets and refuses impossible foot
     assert.ok(Math.abs(lifted[1] - rest[1] - 0.08) <= 1e-6);
     chair.refuses({ leftArmRelease: -0.01 });
   });
+  readPart(Wheelchair.part({ swingAwayFootplates: true }), (chair) => {
+    const leftRest = chair.port("leftFootplate").at;
+    const rightRest = chair.port("rightFootplate").at;
+    const leftOut = chair.port("leftFootplate", { footplateHingeLeft: 90 }).at;
+    const rightOut = chair.port("rightFootplate", { footplateHingeRight: 90 }).at;
+    assert.ok(leftOut[0] > leftRest[0] + 0.1, "left footplate swings outward toward +X");
+    assert.ok(rightOut[0] < rightRest[0] - 0.1, "right footplate swings outward toward -X");
+    chair.refuses({ footplateHingeLeft: -1 }, { footplateHingeRight: 91 });
+  });
   refusePart(Wheelchair.part({ footDrop: 1.5 }), /clear of the ground|positive/i);
 });
 

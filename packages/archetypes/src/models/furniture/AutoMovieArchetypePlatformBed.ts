@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
@@ -157,6 +158,9 @@ export namespace AutoMovieArchetypePlatformBed {
     readonly build?: Readonly<
       Partial<Omit<IBuild, "leastBase" | "handRoom" | "baseDensity" | "mattressDensity">>
     >;
+
+    /** How the mattress gives under a weight; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

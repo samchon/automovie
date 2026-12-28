@@ -20,7 +20,7 @@ import { bedContacts } from "./bedContacts";
 export function declarePlatformBedPart(
   params: PlatformBed.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { kind = "single", build: own, footHeight, mass, drawings, ...stated } = params;
+  const { kind = "single", build: own, footHeight, mass, squeeze, drawings, ...stated } = params;
   const build = { ...PlatformBed.BUILD, ...own };
   const { mass: usual, thickness } = PlatformBed.REFERENCE[kind];
   const { width, length, height } = BED_BANDS[kind];
@@ -44,12 +44,15 @@ export function declarePlatformBedPart(
     members: {
       body: {
         solids: {
-          mattress: blockSolid(
-            "polyurethaneFoam",
-            [times(-1, x), support, rear],
-            [x, size.height, z],
-            heft(10),
-          ),
+          mattress: {
+            ...blockSolid(
+              "polyurethaneFoam",
+              [times(-1, x), support, rear],
+              [x, size.height, z],
+              heft(10),
+            ),
+            ...(squeeze === undefined ? {} : { yields: squeeze }),
+          },
           base: blockSolid("pine", [times(-1, x), underside, rear], [x, support, z], heft(24)),
           headboard: blockSolid(
             "pine",

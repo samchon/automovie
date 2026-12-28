@@ -391,6 +391,7 @@ export namespace AutoMovieArchetypeWheelchair {
     readonly model?: Model | "specimen";
     readonly handrims?: boolean;
     readonly wheelLocks?: boolean;
+    readonly swingAwayFootplates?: boolean;
     readonly removableArmrests?: boolean;
     readonly wheelSpokes?: number;
     readonly rimStays?: number;
@@ -403,8 +404,9 @@ export namespace AutoMovieArchetypeWheelchair {
    *
    * Rear wheels roll on `leftSpin` and `rightSpin`, front casters trail on `leftCasterSwivel`,
    * `leftCasterSpin`, `rightCasterSwivel` and `rightCasterSpin`, optional wheel locks brake their
-   * rear wheels without losing either spin coordinate, and optional removable armrests slide out
-   * on `leftArmRelease` and `rightArmRelease`.
+   * rear wheels without losing either spin coordinate, optional swing-away footplates hinge out on
+   * `footplateHingeLeft` and `footplateHingeRight`, and optional removable armrests slide out on
+   * `leftArmRelease` and `rightArmRelease`.
    */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
     return declareWheelchairPart(params);

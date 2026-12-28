@@ -74,6 +74,11 @@ function constraintsOf(
       reason: "The seat's rails run over the lower ones, which lie on the casters.",
     },
     {
+      terms: { footDrop: 1 },
+      minimum: 1e-6,
+      reason: "The footDrop must be positive so the footplates hang below the seat.",
+    },
+    {
       terms: { seatHeight: 1, footDrop: -1, plateThickness: -0.5 },
       minimum: 0.01,
       reason: "The footplates hang clear of the ground.",
@@ -136,6 +141,7 @@ export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAut
     model,
     handrims,
     wheelLocks = false,
+    swingAwayFootplates = false,
     removableArmrests = false,
     wheelSpokes = 24,
     rimStays = 6,
@@ -170,7 +176,14 @@ export function declareWheelchairPart(params: Wheelchair.IPartParams = {}): IAut
     (size) =>
       wheelchair(
         size,
-        { rims, locks: wheelLocks, mounted: removableArmrests, wheelSpokes, rimStays },
+        {
+          rims,
+          locks: wheelLocks,
+          swingAway: swingAwayFootplates,
+          mounted: removableArmrests,
+          wheelSpokes,
+          rimStays,
+        },
         paint,
         drawings,
       ),
@@ -182,6 +195,7 @@ function wheelchair(
   options: Readonly<{
     rims: boolean;
     locks: boolean;
+    swingAway: boolean;
     mounted: boolean;
     wheelSpokes: number;
     rimStays: number;
@@ -189,7 +203,7 @@ function wheelchair(
   paint: Paint,
   drawings: Wheelchair.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
-  const { rims, locks, mounted, wheelSpokes, rimStays } = options;
+  const { rims, locks, swingAway, mounted, wheelSpokes, rimStays } = options;
   const wheel: PartMeasure = times(0.5, S.wheelDiameter);
   const halfSeat: PartMeasure = times(0.5, S.seatWidth);
   const tube: PartMeasure = times(0.5, S.frameTube);
@@ -269,17 +283,45 @@ function wheelchair(
     const footMinX: PartMeasure = sign > 0 ? 0 : times(-1, halfSeat);
     const footMaxX: PartMeasure = sign > 0 ? halfSeat : 0;
 
-    solids[`footplate${side}`] = blockSolid(
+    const footplateSolid: IPartSolid = blockSolid(
       "polypropylene",
       [footMinX, minus(footY, times(0.5, S.plateThickness)), footBack],
       [footMaxX, plus(footY, times(0.5, S.plateThickness)), footFront],
       plasticFinish,
     );
-    sites[`${side}Footplate`] = padContact(
+    const hangerSolid: IPartSolid = barSolid(
+      "steel",
+      [cross, 0],
+      [xFrame, railFrontY, S.seatDepth],
+      [xSeat, footY, times(0.5, plus(footBack, footFront))],
+      frameFinish,
+    );
+    const footplateSite: IPartContact = padContact(
       [halfSeat, S.plateDepth],
       [times(0.5 * sign, halfSeat), plus(footY, times(0.5, S.plateThickness)), times(0.5, plus(footBack, footFront))],
       facing("+y"),
     );
+    if (swingAway) {
+      const hingeName = side === "left" ? "footplateHingeLeft" : "footplateHingeRight";
+      members[hingeName] = {
+        joint: {
+          type: "hinge",
+          at: [xFrame, S.seatHeight, S.seatDepth],
+          turn: facing(sign > 0 ? "+y" : "-y", "+z"),
+          range: [0, 90],
+          home: 0,
+        },
+        solids: {
+          footplate: footplateSolid,
+          hanger: hangerSolid,
+        },
+        sites: { [`${side}Footplate`]: footplateSite },
+      };
+    } else {
+      solids[`footplate${side}`] = footplateSolid;
+      solids[`hanger${side}`] = hangerSolid;
+      sites[`${side}Footplate`] = footplateSite;
+    }
 
     const postBottom: PartMeasure = least(minus(lower, tube), minus(wheel, tube));
     solids[`postRear${side}`] = barSolid(
@@ -343,13 +385,6 @@ function wheelchair(
       [cross, 0],
       [xFrame, lower, braceZ],
       [times(-1, xFrame), railYAt(braceZ), braceZ],
-      frameFinish,
-    );
-    solids[`hanger${side}`] = barSolid(
-      "steel",
-      [cross, 0],
-      [xFrame, railFrontY, S.seatDepth],
-      [xSeat, footY, times(0.5, plus(footBack, footFront))],
       frameFinish,
     );
 
@@ -577,6 +612,7 @@ function wheelchair(
 
   if (rims) pairs.push(...sidePairs("RimGrip"));
   if (locks) pairs.push(...sidePairs("WheelLock", "WheelLockGrip"));
+  if (swingAway) pairs.push(["footplateHingeLeft", "footplateHingeRight"]);
   if (mounted) pairs.push(...sidePairs("ArmRelease"));
 
   return declareMechanismPart({

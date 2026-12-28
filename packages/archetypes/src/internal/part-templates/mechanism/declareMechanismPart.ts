@@ -79,10 +79,12 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     for (const [key, solid] of Object.entries(member.solids ?? {})) {
       const id: string = `${name}-${key}`;
       const drawing =
-        thing.drawings?.[id] ??
-        solid.drawing ??
-        dressed(thing.dress, id, key, solid) ??
-        defaultPartDrawing(solid);
+        solid.yields !== undefined
+          ? undefined
+          : (thing.drawings?.[id] ??
+            solid.drawing ??
+            dressed(thing.dress, id, key, solid) ??
+            defaultPartDrawing(solid));
       const leaf = A.use(
         A.leaf({
           element: {
@@ -100,6 +102,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
           },
           ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
           ...(drawing === undefined ? {} : { drawing }),
+          ...(solid.yields === undefined ? {} : { yields: solid.yields }),
         }),
       );
       // A solid may share its name with a contact, which has a place of its own.

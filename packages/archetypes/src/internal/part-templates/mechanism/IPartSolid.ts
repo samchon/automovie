@@ -40,4 +40,7 @@ export interface IPartSolid {
 
   /** High-detail form of this solid in its own frame. Absent, the mechanism's dress or default finish. */
   readonly drawing?: IAutoMoviePartLeaf["drawing"];
+
+  /** How this solid yields under load (e.g. a compressible mattress). Absent, rigid. */
+  readonly yields?: IAutoMoviePartLeaf["yields"];
 }

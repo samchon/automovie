@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypePlatformBed as PlatformBed } from "./AutoMovieArchetypePlatformBed";
@@ -39,3 +40,24 @@ test("lifts a platform bed on feet by the boards along its sides", (): void =>
 
 test("refuses a platform bed no higher than its mattress", (): void =>
   refusePart(PlatformBed.part({ height: 0.2 }), /positive/));
+
+test("accepts mattress squeeze yields on a platform bed and preserves low/high detail", (): void => {
+  const part = PlatformBed.part({
+    kind: "double",
+    squeeze: {
+      type: "squeeze",
+      area: 0.0323,
+      readings: [
+        { load: 130, depth: 0.05 },
+        { load: 260, depth: 0.1 },
+      ],
+      greatest: 0.14,
+      source: "ISO 2439 medium-firm polyurethane foam mattress indentation reading.",
+    },
+  });
+  readPart(part, (bed) => {
+    assert.ok(Math.abs(bed.weigh().mass - 60) <= 1e-9);
+    assert.deepEqual(bed.sites(), SIDES);
+  });
+  assertPartDetail(part, { label: "platform-bed-squeezed" });
+});
