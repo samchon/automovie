@@ -426,12 +426,13 @@ export namespace walkHelpers {
         ],
       };
     };
+    const travelling = treaded.filter(({ bears }) => bears !== "still");
     const foot = (
       side: AutoMovieBodySide,
       phase: number,
       ahead: IAutoMovieNumberSum,
     ): AutoMovieMotionPassage.ISteps.IEnd => {
-      const [heel, ...others] = treaded.filter(({ bears }) => bears !== "still").map((
+      const contacts = travelling.map((
         tread,
       ): AutoMovieMotionPassage.ISteps.IStand => {
         const [late, early] = [tread.bears === "last", tread.bears === "first"];
@@ -441,7 +442,7 @@ export namespace walkHelpers {
       return {
         id: side,
         phase,
-        contacts: [heel!, ...others],
+        contacts,
         hangs: false,
         limb: kneeBase(side),
       };

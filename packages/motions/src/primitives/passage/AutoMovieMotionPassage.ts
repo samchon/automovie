@@ -124,11 +124,10 @@ export namespace AutoMovieMotionPassage {
       readonly id: string;
 
       /**
-       * What it stands on, in order, such as first the heel and then the toes.
-       *
-       * @minItems 1
+       * What it stands on during a pass, in order, such as first the heel and then the toes.
+       * Empty when it bears only beside the passes or another statement provides the contacts.
        */
-      readonly contacts: readonly [ISteps.IStand, ...ISteps.IStand[]];
+      readonly contacts: readonly ISteps.IStand[];
 
       /**
        * Whether nothing holds the end when the act begins. Its first swing then sets out with
