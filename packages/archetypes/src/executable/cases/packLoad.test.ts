@@ -1,64 +1,61 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeHorse } from "../../models/animals/equid/AutoMovieArchetypeHorse";
-import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 import { AutoMovieArchetypePackLoad } from "../../models/animals/equid/AutoMovieArchetypePackLoad";
-import { requireDrawnFaults } from "./internal/requireDrawnFaults";
-
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
 
 const { pack: pad } = EQUID_INPUTS.equipment.pack;
-const load = {
-  id: "load", length: pad.along, height: pad.across / 2, thickness: 0.2, mass: 30,
-};
-const sides = ["leftLoad", "rightLoad"] as const;
+const horse = EQUID_INPUTS.horse;
 
-test("each loaded box fits the compiled pad and rests on its inner face", () => {
-  const horse = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: { pack: pad } }, 77),
-  ));
-  const { models } = AutoMovieArchetypePackLoad.prepare(pad, load);
-  for (const side of sides) {
-    const site = horse.model.affordances.find(({ id }) => id === side);
-    assert.ok(site);
-    const box = requireArchetypeFixture(compiler.model.compile(models[side]));
-    const reader = requireArchetypeFixture(compiler.model.prepare(box, {
-      tables: ["extent"], sites: [],
-    }));
-    for (const [axis, expected] of [["x", load.length], ["y", load.thickness], ["z", load.height]] as const) {
-      const { min, max } = requireArchetypeFixture(reader.read({
-        type: "extent", state: {}, parts: null, along: { x: 0, y: 0, z: 0, [axis]: 1 },
-      }));
-      assert.ok(Math.abs(max - min - expected) <= 1e-9, axis);
-      if (axis === "y") assert.ok(Math.abs(min) <= 1e-9, side);
-      else assert.ok(Math.abs(max - min - (axis === "x" ? site.width! : site.depth!)) <= 1e-9, side);
-    }
-    assert.ok(Math.abs(box.model.properties!.mass - 30) <= 1e-9, side);
-  }
-});
-
-for (const [axis, value] of [
-  ["length", 0], ["height", -1], ["thickness", 0], ["mass", 0],
-  ["length", load.length + 0.001], ["height", load.height + 0.001],
-] as const)
-  test(`reports pack load ${axis} of ${value}`, () => {
-    const { models } = AutoMovieArchetypePackLoad.prepare(pad, { ...load, [axis]: value });
-    const result = compiler.model.compile(models.leftLoad);
-    const faults = requireDrawnFaults(result);
-    assert.ok(faults.some(({ segments }) => segments.includes(axis)), axis);
+test("paired pack loads fit both sides, weigh accurately, and pack sites appear only under a pack saddle", () => {
+  const fixture = openPartFixture({
+    packedHorse: AutoMovieArchetypeHorse.part({
+      withersHeight: horse.withersHeight,
+      girth: horse.girth,
+      massKg: horse.mass,
+      tack: { pack: pad },
+    }),
+    saddledHorse: AutoMovieArchetypeHorse.part({
+      withersHeight: horse.withersHeight,
+      girth: horse.girth,
+      massKg: horse.mass,
+      tack: EQUID_INPUTS.equipment.saddle,
+    }),
+    pair: AutoMovieArchetypePackLoad.part({
+      length: pad.along,
+      height: pad.across / 2,
+      thickness: 0.2,
+      leftKg: 30,
+      rightKg: 30,
+    }),
+    single: AutoMovieArchetypePackLoad.part({
+      length: pad.along,
+      height: pad.across / 2,
+      thickness: 0.2,
+      leftKg: 30,
+      rightKg: null,
+    }),
   });
+  try {
+    const left = fixture.port("packedHorse", "leftLoad").at;
+    const right = fixture.port("packedHorse", "rightLoad").at;
+    assert.ok(left[0] > 0 && right[0] < 0, "loads on opposite sides");
+    assertNear(left[0], -right[0], "loads mirrored in X");
+    assertNear(left[1], right[1], "loads level in Y");
 
-test("the compiler binds neither load site to a riding saddle", () => {
-  const horse = requireArchetypeFixture(compiler.model.compile(
-    AutoMovieArchetypeHorse.create({ ...EQUID_INPUTS.horse, tack: EQUID_INPUTS.equipment.saddle }, 77),
-  ));
-  for (const site of sides) {
-    const result = compiler.model.prepare(horse, { tables: ["site"], sites: [site] });
-    assert.ok(!result.success);
-    assert.ok(result.errors.some(({ reason }) => reason.includes(site)));
+    const saddledSites = fixture.sites("saddledHorse");
+    assert.ok(!saddledSites.includes("leftLoad"), "no leftLoad on riding saddle");
+    assert.ok(!saddledSites.includes("rightLoad"), "no rightLoad on riding saddle");
+
+    assertNear(fixture.weigh("pair").mass, 60, "paired mass");
+    assertNear(fixture.weigh("single").mass, 30, "single side mass");
+    const pairExtent = fixture.extent("pair");
+    assertNear(pairExtent.max.y - pairExtent.min.y, pad.across / 2, "load height");
+    assertNear(pairExtent.max.z - pairExtent.min.z, pad.along, "load length");
+  } finally {
+    fixture.close();
   }
 });

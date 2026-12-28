@@ -1,4 +1,4 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type { IAutoMovieCompilerReference, IAutoMoviePart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -22,38 +22,87 @@ const OWN = "#010203";
 const all = <Name extends string>(colors: Readonly<Record<Name, string>>): Record<Name, string> =>
   Object.fromEntries(Object.keys(colors).map((name) => [name, OWN])) as Record<Name, string>;
 
-const painted = ({ parts, lines = [] }: IAutoMovieModelDeclaration<string, string>): Set<string | undefined> =>
-  new Set([...parts, ...lines].map(({ color }) => color));
+function collectColors(
+  part: IAutoMoviePart | IAutoMovieCompilerReference<"part-model">,
+  out: [string, string | undefined][] = [],
+  prefix = "",
+): [string, string | undefined][] {
+  if (!("type" in part)) return out;
+  if (part.type === "leaf") {
+    out.push([prefix, part.element.color]);
+    return out;
+  }
+  if (part.type !== "assembly") return out;
+  for (const [key, use] of Object.entries(part.uses)) {
+    collectColors(use.part, out, prefix ? `${prefix}/${key}` : key);
+  }
+  if (part.webs !== undefined) {
+    for (const [key, web] of Object.entries(part.webs)) {
+      out.push([prefix ? `${prefix}/${key}` : key, web.color]);
+    }
+  }
+  return out;
+}
+
+const painted = (part: IAutoMoviePart): Set<string | undefined> =>
+  new Set(collectColors(part).map(([, color]) => color));
 
 describe("colors of sport and gym apparatus", () => {
-  // One for each way in which a creator hands the colors on to what draws its parts.
-  const made: Readonly<Record<string, IAutoMovieModelDeclaration<string, string>>> = {
-    balanceBeam: AutoMovieArchetypeBalanceBeam.create({ ...GYM_INPUTS.balanceBeam, colors: all(AutoMovieArchetypeBalanceBeam.COLORS) }),
-    bowlingPin: AutoMovieArchetypeBowlingPin.create({ colors: all(AutoMovieArchetypeBowlingPin.COLORS) }, 1),
-    cableMachine: AutoMovieArchetypeCableMachine.create({ ...GYM_INPUTS.cableMachine.crossover, colors: all(AutoMovieArchetypeCableMachine.COLORS) }),
-    footballGoal: AutoMovieArchetypeFieldGoal.create({ ...SPORT_INPUTS.footballGoal, kind: "footballGoal", colors: { frame: OWN, stay: OWN, net: OWN } }, 1),
-    golfClub: AutoMovieArchetypeGolfClub.create({ ...SPORT_INPUTS.iron, kind: "driver", colors: all(AutoMovieArchetypeGolfClub.COLORS) }, 1),
-    kendoMen: AutoMovieArchetypeKendoMen.create({ ...SPORT_INPUTS.men, colors: all(AutoMovieArchetypeKendoMen.COLORS) }),
-    snowboard: AutoMovieArchetypeSnowboard.create({ ...SPORT_INPUTS.snowboard, colors: all(AutoMovieArchetypeSnowboard.COLORS) }),
-    springboard: AutoMovieArchetypeSpringboard.create({ ...GYM_INPUTS.springboard, colors: all(AutoMovieArchetypeSpringboard.COLORS) }),
-    throwingCircle: AutoMovieArchetypeThrowingCircle.create({ ...SPORT_INPUTS.throwingCircle, event: "shot", colors: all(AutoMovieArchetypeThrowingCircle.COLORS) }, 1),
+  const made: Readonly<Record<string, IAutoMoviePart>> = {
+    balanceBeam: AutoMovieArchetypeBalanceBeam.part({
+      massKg: GYM_INPUTS.balanceBeam.mass,
+      colors: all(AutoMovieArchetypeBalanceBeam.COLORS),
+    }),
+    bowlingPin: AutoMovieArchetypeBowlingPin.part({
+      colors: all(AutoMovieArchetypeBowlingPin.COLORS),
+    }),
+    cableMachine: AutoMovieArchetypeCableMachine.part({
+      colors: all(AutoMovieArchetypeCableMachine.COLORS),
+    }),
+    footballGoal: AutoMovieArchetypeFieldGoal.part({
+      kind: "footballGoal",
+      massKg: SPORT_INPUTS.footballGoal.mass,
+      colors: { frame: OWN, stay: OWN, net: OWN },
+    }),
+    golfClub: AutoMovieArchetypeGolfClub.part({
+      kind: "driver",
+      colors: all(AutoMovieArchetypeGolfClub.COLORS),
+    }),
+    kendoMen: AutoMovieArchetypeKendoMen.part({
+      colors: all(AutoMovieArchetypeKendoMen.COLORS),
+    }),
+    snowboard: AutoMovieArchetypeSnowboard.part({
+      colors: all(AutoMovieArchetypeSnowboard.COLORS),
+    }),
+    springboard: AutoMovieArchetypeSpringboard.part({
+      massKg: GYM_INPUTS.springboard.mass,
+      colors: all(AutoMovieArchetypeSpringboard.COLORS),
+    }),
+    throwingCircle: AutoMovieArchetypeThrowingCircle.part({
+      event: "shot",
+      massKg: SPORT_INPUTS.throwingCircle.mass,
+      lineHeight: SPORT_INPUTS.throwingCircle.lineHeight,
+      colors: all(AutoMovieArchetypeThrowingCircle.COLORS),
+    }),
   };
-  for (const [name, declaration] of Object.entries(made))
+  for (const [name, part] of Object.entries(made))
     test(`${name} leaves no part in a color that its author replaced`, () => {
-      assert.deepEqual([...painted(declaration)], [OWN]);
+      assert.deepEqual([...painted(part)], [OWN]);
     });
 
   test("what an author leaves out keeps its authored color", () => {
     const { COLORS } = AutoMovieArchetypeTrapBar;
-    const bar = painted(AutoMovieArchetypeTrapBar.create({ ...GYM_INPUTS.trapBar, colors: { frame: OWN } }));
+    const bar = painted(AutoMovieArchetypeTrapBar.part({ colors: { frame: OWN } }));
     assert.ok(bar.has(OWN) && bar.has(COLORS.sleeves) && !bar.has(COLORS.frame));
-    const press = painted(AutoMovieArchetypeLegPress.create({ ...GYM_INPUTS.legPress, colors: { pads: OWN } }));
+    const press = painted(AutoMovieArchetypeLegPress.part({ colors: { pads: OWN } }));
     assert.ok(press.has(OWN) && press.has(AutoMovieArchetypeLegPress.COLORS.frame));
   });
 
   test("the kind of a golf club colors its head until its author does", () => {
     const head = (colors?: { head: string }): string | undefined =>
-      AutoMovieArchetypeGolfClub.create({ ...SPORT_INPUTS.iron, kind: "driver", colors }, 1).parts.find(({ id }) => id === "head")!.color;
+      collectColors(AutoMovieArchetypeGolfClub.part({ kind: "driver", colors })).find(([id]) =>
+        id.endsWith("head"),
+      )?.[1];
     assert.equal(head(), "#2c2f33");
     assert.equal(head({ head: OWN }), OWN);
   });

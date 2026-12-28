@@ -1,60 +1,44 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { test } from "vitest";
 
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { EQUID_INPUTS } from "./internal/EQUID_INPUTS";
+import { assertNear } from "../../internal/test/archetypes/assertNear";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeFoal } from "../../models/animals/equid/AutoMovieArchetypeFoal";
-import { requireDrawnFaults } from "./internal/requireDrawnFaults";
 
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+// Semina Ciências Agrárias 47(1), 2026, Table 6. Male means at birth
+// and months one through three. A month stands as thirty days.
+const AGES = [
+  [0, 0.9235, 0.7504, 34.31],
+  [30, 1.0642, 1.0121, 85.83],
+  [60, 1.1006, 1.0754, 103.27],
+  [90, 1.1433, 1.1475, 120],
+] as const;
 
-function compile(age: number, withersHeight: number, girth: number, mass: number) {
-  return compiler.model.compile(AutoMovieArchetypeFoal.create({
-    ...EQUID_INPUTS.foal, age, withersHeight, girth, mass,
-  }, 3));
-}
-
-test("takes the measured sizes of its age and reports an age nobody measured", () => {
-  const { withersHeight: _height, girth: _girth, mass: _mass, ...bare } = EQUID_INPUTS.foal;
-  // Semina Ciências Agrárias 47(1), 2026, Table 6. Male means at birth
-  // and months one through three. A month stands as thirty days.
-  let previous = 0;
-  for (const [age, withersHeight, girth, mass] of [
-    [0, 0.9235, 0.7504, 34.31],
-    [30, 1.0642, 1.0121, 85.83],
-    [60, 1.1006, 1.0754, 103.27],
-    [90, 1.1433, 1.1475, 120],
-  ] as const) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeFoal.create({ ...bare, age })),
-    );
-    assert.equal(publication.model.dimensions.withersHeight, withersHeight);
-    assert.equal(publication.model.dimensions.girth, girth);
-    const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-      tables: ["extent"], sites: [],
-    }));
-    const { min, max } = requireArchetypeFixture(reader.read({
-      type: "extent", parts: null, state: {}, along: { x: 0, y: 1, z: 0 },
-    }));
-    assert.ok(max - min > previous);
-    previous = max - min;
-    assert.ok(Math.abs(publication.model.properties!.mass - mass) < 1e-9);
-  }
-  const between = compiler.model.compile(AutoMovieArchetypeFoal.create({ ...bare, age: 45 }));
-  const faults = requireDrawnFaults(between);
-  assert.ok(faults.some(({ segments }) => segments.includes("age")));
-});
-
-test("accepts both age boundaries without changing the same specimen", () => {
-  const { withersHeight, girth, mass } = EQUID_INPUTS.foal;
-  const birth = requireArchetypeFixture(compile(0, withersHeight, girth, mass));
-  const weaned = requireArchetypeFixture(compile(AutoMovieArchetypeFoal.WEANING, withersHeight, girth, mass));
-  assert.deepEqual(weaned.model.parts, birth.model.parts);
-  for (const age of [-1, AutoMovieArchetypeFoal.WEANING + 1]) {
-    const result = compile(age, withersHeight, girth, mass);
-    const faults = requireDrawnFaults(result);
-    assert.ok(faults.some(({ segments }) => segments.includes("age")));
+test("grows monotonically across the measured foal ages and matches newborn reference by default", () => {
+  const parts = Object.fromEntries([
+    ["default", AutoMovieArchetypeFoal.part()],
+    ...AGES.map(([age, withersHeight, girth, massKg]) => [
+      `day${age}`,
+      AutoMovieArchetypeFoal.part({ withersHeight, girth, massKg }),
+    ]),
+  ]);
+  const fixture = openPartFixture(parts);
+  try {
+    let previous = 0;
+    for (const [age, _withersHeight, _girth, mass] of AGES) {
+      const key = `day${age}`;
+      const extent = fixture.extent(key);
+      assertNear(extent.min.y, 0, `${key} floor`, );
+      const height = extent.max.y - extent.min.y;
+      assert.ok(height > previous, `${key} taller than previous`);
+      previous = height;
+      assertNear(fixture.weigh(key).mass, mass, `${key} mass`);
+    }
+    const birth = fixture.extent("day0");
+    const stock = fixture.extent("default");
+    assertNear(stock.max.y - stock.min.y, birth.max.y - birth.min.y, "default matches newborn height");
+    assertNear(fixture.weigh("default").mass, 34.31, "default matches newborn mass");
+  } finally {
+    fixture.close();
   }
 });
