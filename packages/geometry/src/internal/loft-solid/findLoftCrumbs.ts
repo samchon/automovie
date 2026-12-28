@@ -33,30 +33,54 @@ export function findLoftCrumbs({ positions, indices, cells }: {
     parent[find(indices[i + 2]!)] = find(indices[i]!);
   }
   const pieces: Map<number, IPiece> = new Map();
-  for (const id of new Set(indices)) {
+  const seen: Uint8Array = new Uint8Array(cells.length);
+  for (let i: number = 0; i < indices.length; ++i) {
+    const id: number = indices[i]!;
+    if (seen[id] !== 0) continue;
+    seen[id] = 1;
     const root: number = find(id);
     let piece: IPiece | undefined = pieces.get(root);
     if (!piece)
       pieces.set(root, (piece = { ids: [], cell: 0, low: [Infinity, Infinity, Infinity], high: [-Infinity, -Infinity, -Infinity], area: 0, volume: 0 }));
     piece.ids.push(id);
-    piece.cell = Math.max(piece.cell, cells[id]!);
-    for (let a: number = 0; a < 3; ++a) {
-      piece.low[a] = Math.min(piece.low[a]!, positions[3 * id + a]!);
-      piece.high[a] = Math.max(piece.high[a]!, positions[3 * id + a]!);
-    }
+    const cellSize: number = cells[id]!;
+    if (cellSize > piece.cell) piece.cell = cellSize;
+    const o: number = 3 * id;
+    const x: number = positions[o]!;
+    const y: number = positions[o + 1]!;
+    const z: number = positions[o + 2]!;
+    if (x < piece.low[0]!) piece.low[0] = x;
+    if (y < piece.low[1]!) piece.low[1] = y;
+    if (z < piece.low[2]!) piece.low[2] = z;
+    if (x > piece.high[0]!) piece.high[0] = x;
+    if (y > piece.high[1]!) piece.high[1] = y;
+    if (z > piece.high[2]!) piece.high[2] = z;
   }
   if (pieces.size < 2) return [...pieces.values()].filter(isSmall).map(({ ids }) => ids);
   for (let i: number = 0; i < indices.length; i += 3) {
     const piece: IPiece = pieces.get(find(indices[i]!))!;
+    if (isSmall(piece)) continue;
     // Seen from a corner of the piece, which keeps the digits.
-    const [a, b, c] = [0, 1, 2].map((k) =>
-      piece.low.map((v, axis) => positions[3 * indices[i + k]! + axis]! - v)) as [number[], number[], number[]];
-    const [u, v]: [number[], number[]] = [b.map((n, k) => n - a[k]!), c.map((n, k) => n - a[k]!)];
-    const [x, y, z]: [number, number, number] = [
-      u[1]! * v[2]! - u[2]! * v[1]!, u[2]! * v[0]! - u[0]! * v[2]!, u[0]! * v[1]! - u[1]! * v[0]!,
-    ];
-    piece.area += hypotBinary64(x, y, z) / 2;
-    piece.volume += (a[0]! * x + a[1]! * y + a[2]! * z) / 6;
+    const lx: number = piece.low[0]!;
+    const ly: number = piece.low[1]!;
+    const lz: number = piece.low[2]!;
+    const o0: number = 3 * indices[i]!;
+    const o1: number = 3 * indices[i + 1]!;
+    const o2: number = 3 * indices[i + 2]!;
+    const ax: number = positions[o0]! - lx;
+    const ay: number = positions[o0 + 1]! - ly;
+    const az: number = positions[o0 + 2]! - lz;
+    const ux: number = positions[o1]! - lx - ax;
+    const uy: number = positions[o1 + 1]! - ly - ay;
+    const uz: number = positions[o1 + 2]! - lz - az;
+    const vx: number = positions[o2]! - lx - ax;
+    const vy: number = positions[o2 + 1]! - ly - ay;
+    const vz: number = positions[o2 + 2]! - lz - az;
+    const cx: number = uy * vz - uz * vy;
+    const cy: number = uz * vx - ux * vz;
+    const cz: number = ux * vy - uy * vx;
+    piece.area += hypotBinary64(cx, cy, cz) / 2;
+    piece.volume += (ax * cx + ay * cy + az * cz) / 6;
   }
   return [...pieces.values()]
     .filter((piece) => isSmall(piece)

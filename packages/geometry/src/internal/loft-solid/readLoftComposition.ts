@@ -109,7 +109,7 @@ function readNode(
   const room: number = measureLoftRoom(tree);
   if (tree.type === "union") {
     let result: ILoftComposition.IReading | null = null;
-    const joined: ILoftGapSkin[] = [];
+    let joined: ILoftGapSkin[] | null = null;
     /** What the children make together so far. */
     let whole: ILoftGapSkin | null = null;
     let nearest: number = Infinity;
@@ -141,13 +141,13 @@ function readNode(
       }
       if (!whole) {
         whole = prepareLoftGapSkin(result);
-        joined.push(whole);
+        joined = [whole];
       }
       const skin: ILoftGapSkin = prepareLoftGapSkin(other);
-      result = blendLoftReadings(result, other, radius, true, whole, skin, measureLoftGap(joined, skin, true, nearest));
+      result = blendLoftReadings(result, other, radius, true, whole, skin, measureLoftGap(joined!, skin, true, nearest));
       if (result !== whole.reading)
         whole = result === other ? skin : { reading: result, cell: Math.min(whole.cell, skin.cell), slope: null };
-      joined.push(skin);
+      joined!.push(skin);
     }
     return result;
   }

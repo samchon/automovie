@@ -64,3 +64,62 @@ test("a period closes the curve", () => {
     [[-3, 0, 3, 0], [0.6875, 0.6875, 1], [-1.125, 1.125, 0]],
   );
 });
+
+test("tridiagonal and cyclic solves satisfy M*X=R in O(n^2) operations across open, periodic, corner and turn splines", () => {
+  const verifySystem = (
+    knots: readonly number[],
+    period: number | undefined,
+    corners: readonly number[],
+    turns: readonly number[],
+  ): number => {
+    const n: number = knots.length;
+    let ops: number = 0;
+    const { starts } = prepareCubicKnots(knots, period, corners, turns, (count) => {
+      ops = count;
+    });
+    const at = (i: number): number =>
+      period === undefined
+        ? knots[i]!
+        : knots[((i % n) + n) % n]! + period * Math.floor(i / n);
+    const wrap = (i: number): number => ((i % n) + n) % n;
+    for (let i: number = 0; i < n; ++i) {
+      if (turns.includes(i)) continue;
+      if (corners.includes(i) || (period === undefined && (i === 0 || i === n - 1))) {
+        for (let col: number = 0; col < n; ++col) assert.equal(starts[i]![col], 0);
+        continue;
+      }
+      const before: number = at(i) - at(i - 1);
+      const after: number = at(i + 1) - at(i);
+      const prev: number = wrap(i - 1);
+      const next: number = wrap(i + 1);
+      const prevTurn: boolean = turns.includes(prev);
+      const nextTurn: boolean = turns.includes(next);
+      for (let col: number = 0; col < n; ++col) {
+        const lhs: number =
+          (prevTurn ? before * starts[i]![col]! : before * starts[prev]![col]!) +
+          2 * (before + after) * starts[i]![col]! +
+          (nextTurn ? after * starts[i]![col]! : after * starts[next]![col]!);
+        let rhs: number = 0;
+        if (prev === col) rhs += 6 / before;
+        if (i === col) rhs -= 6 / before + 6 / after;
+        if (next === col) rhs += 6 / after;
+        assert.ok(
+          Math.abs(lhs - rhs) < 1e-11 * (1 + Math.abs(rhs)),
+          `residual ${Math.abs(lhs - rhs)} at row ${i}, col ${col}`,
+        );
+      }
+    }
+    return ops;
+  };
+  const n: number = 48;
+  const uneven: number[] = Array.from({ length: n }, (_, i) => i * 1.1 + 0.15 * ((i * 7) % 5));
+  const openOps: number = verifySystem(uneven, undefined, [], []);
+  const periodicOps: number = verifySystem(uneven, uneven[n - 1]! + 1.3, [], []);
+  const brokenOps: number = verifySystem(uneven, uneven[n - 1]! + 1.3, [5, 29], [14, 38]);
+  const periodic2Ops: number = verifySystem([0, 1.4], 3.1, [], []);
+  // O(n^2) elimination stays well under 4*n^2 (dense Gauss-Jordan needs > n^3 / 2 = 55,296).
+  assert.ok(openOps > 0 && openOps <= 4 * n * n, `openOps=${openOps}`);
+  assert.ok(periodicOps > 0 && periodicOps <= 4 * n * n, `periodicOps=${periodicOps}`);
+  assert.ok(brokenOps > 0 && brokenOps <= 4 * n * n, `brokenOps=${brokenOps}`);
+  assert.ok(periodic2Ops > 0);
+});

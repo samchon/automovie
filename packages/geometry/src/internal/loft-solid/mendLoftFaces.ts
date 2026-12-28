@@ -45,14 +45,18 @@ export function mendLoftFaces({ positions, normals, indices, creased, cells, hal
 }): { readonly indices: readonly number[]; readonly dropped: ReadonlySet<number> } {
   const dropped: Set<number> = new Set();
   const isTurned = (face: Triangle): boolean => loftFaceMargin(positions, normals, face) <= 0;
-  const faces: (Triangle | null)[] = [];
-  for (let i: number = 0; i < indices.length; i += 3)
-    faces.push([indices[i]!, indices[i + 1]!, indices[i + 2]!]);
+  const probe: [number, number, number] = [0, 0, 0];
   const open: number[] = [];
-  faces.forEach((face, f) => {
-    if (isTurned(face!)) open.push(f);
-  });
+  for (let i: number = 0; i < indices.length; i += 3) {
+    probe[0] = indices[i]!;
+    probe[1] = indices[i + 1]!;
+    probe[2] = indices[i + 2]!;
+    if (isTurned(probe)) open.push(i / 3);
+  }
   if (!open.length) return { indices, dropped };
+  const faces: (Triangle | null)[] = new Array<Triangle | null>(indices.length / 3);
+  for (let i: number = 0, f: number = 0; i < indices.length; i += 3, ++f)
+    faces[f] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
 
   const sharp: boolean[] = [...creased];
   const rings: Set<number>[] = Array.from({ length: positions.length / 3 }, () => new Set());
@@ -155,11 +159,17 @@ export function mendLoftFaces({ positions, normals, indices, creased, cells, hal
   };
   /** How far a vertex lies from another one, in its cells. */
   const measureApart = (from: number, into: number): number => {
-    const [x, y, z] = [0, 1, 2].map((a) => positions[3 * from + a]! - positions[3 * into + a]!) as [number, number, number];
-    return hypotBinary64(x, y, z) / cells[own(from)]!;
+    const a: number = 3 * from;
+    const b: number = 3 * into;
+    return hypotBinary64(
+      positions[a]! - positions[b]!,
+      positions[a + 1]! - positions[b + 1]!,
+      positions[a + 2]! - positions[b + 2]!,
+    ) / cells[own(from)]!;
   };
 
-  for (let f: number | undefined = open.shift(); f !== undefined; f = open.shift()) {
+  for (let head: number = 0; head < open.length; ++head) {
+    const f: number = open[head]!;
     const face: Triangle | null = faces[f]!;
     if (!face || !isTurned(face)) continue;
     let best: { readonly change: IChange; readonly gain: number; readonly least: number } | null = null;

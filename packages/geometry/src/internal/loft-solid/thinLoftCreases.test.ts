@@ -116,3 +116,62 @@ test("a crease along a mirror plane stays, though its reflection lies beside it"
   thinLoftCreases({ faces, creased, corners: new Set(), skinsOf: () => [] });
   assert.deepEqual(creased, Array.from({ length: count }, (_, id) => id < 5));
 });
+
+test("reuses each creased vertex's skin list and skips untouched creases on later passes", () => {
+  const wide: number = 16;
+  const gridFaces: number[][] = [];
+  for (let r: number = 0; r < wide; ++r) {
+    for (let c: number = 0; c < wide; ++c) {
+      const nr: number = (r + 1) % wide;
+      const nc: number = (c + 1) % wide;
+      gridFaces.push([
+        r * wide + c,
+        r * wide + nc,
+        nr * wide + nc,
+        nr * wide + c,
+      ]);
+    }
+  }
+  const creased: boolean[] = new Array<boolean>(wide * wide).fill(false);
+  // Rows 1..4 form a 4-row-wide crease that takes multiple passes to thin.
+  for (let r: number = 1; r <= 4; ++r)
+    for (let c: number = 2; c <= 13; ++c) creased[r * wide + c] = true;
+  // Row 10..11 forms a separate crease whose vertices have 3 distinct skins on a face so it stays intact.
+  for (let c: number = 2; c <= 13; ++c) {
+    creased[10 * wide + c] = true;
+    creased[11 * wide + c] = true;
+  }
+  const initialCreasedCount: number = creased.filter(Boolean).length;
+  let skinCalls: number = 0;
+  const skinsOf = (id: number): readonly (readonly number[])[] => {
+    ++skinCalls;
+    const r: number = Math.floor(id / wide);
+    const c: number = id % wide;
+    if (r >= 10) {
+      // Three distinct skins meet at every quad in rows 10..11 so none lies on a single 2-skin crease.
+      return (r + c) % 2 === 0 ? [[0], [1], [2]] : [[0], [3], [4]];
+    }
+    return [[0], [1]];
+  };
+  thinLoftCreases({ faces: gridFaces, creased, corners: new Set(), skinsOf });
+  // Every vertex's skin list should be queried at most once (cached per vertex, not per face per pass).
+  assert.ok(
+    skinCalls <= initialCreasedCount,
+    `expected <= ${initialCreasedCount} skinsOf calls, got ${skinCalls}`,
+  );
+  // Rows 1..4 thinned so no quad remains all-creased there; rows 10..11 stayed intact.
+  for (let r: number = 1; r <= 3; ++r)
+    for (let c: number = 2; c <= 12; ++c) {
+      const quad: readonly number[] = [
+        r * wide + c,
+        r * wide + c + 1,
+        (r + 1) * wide + c + 1,
+        (r + 1) * wide + c,
+      ];
+      assert.ok(quad.some((v) => !creased[v]));
+    }
+  for (let c: number = 2; c <= 13; ++c) {
+    assert.equal(creased[10 * wide + c], true);
+    assert.equal(creased[11 * wide + c], true);
+  }
+});

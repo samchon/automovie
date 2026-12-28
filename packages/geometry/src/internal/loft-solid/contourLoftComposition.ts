@@ -394,7 +394,7 @@ export function contourLoftComposition(
       }
     const parting: number = shaping > 1 ? COARSE.turning : COARSE.parting;
     if (near.type !== "part" && size * unit <= COARSE.flat * finest)
-      finest = findFinest(near, [cx, cy, cz], size * unit, Math.sqrt(3) / 2 * size * unit, finest);
+      finest = findFinest(near, cx, cy, cz, size * unit, Math.sqrt(3) / 2 * size * unit, finest);
     slopeInto(centre, slopeScratch);
     const fx: number = slopeScratch[0]!;
     const fy: number = slopeScratch[1]!;
@@ -508,6 +508,7 @@ export function contourLoftComposition(
   const creased: boolean[] = [];
   /** Skins that cross in the cell of a vertex on a crease, and the widest round between them. */
   const skinsOf: Map<number, ReturnType<typeof listLoftCellSkins>> = new Map();
+  const maxLookLimit: number = span * unit;
   /** Read the composition at a vertex. */
   const look = (id: number): ILoftComposition.IReading => {
     const o: number = 3 * id;
@@ -515,12 +516,39 @@ export function contourLoftComposition(
     const ay: number = positions[o + 1]!;
     const az: number = positions[o + 2]!;
     const home = homes[id]!;
-    const beside: boolean = hypotBinary64(ax - home[0], ay - home[1], az - home[2]) <
-      BESIDE / 2 * reaches[id]!;
+    const reach: number = reaches[id]!;
+    const maxDist: number = BESIDE / 2 * reach;
+    const dx: number = ax - home[0];
+    const dy: number = ay - home[1];
+    const dz: number = az - home[2];
+    const d2: number = dx * dx + dy * dy + dz * dz;
+    const maxD2: number = maxDist * maxDist;
+    const beside: boolean = d2 < Infinity && maxD2 > 0 && maxD2 < Infinity
+      ? d2 < maxD2
+      : hypotBinary64(dx, dy, dz) < maxDist;
     // Evening out may carry a vertex on a crease farther than its cell reaches.
-    return readLoftComposition(beside ? home[3] : rooted, ax, ay, az, reaches[id]!)
-      // Without a limit nothing is too far for an answer.
-      ?? readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
+    const local: ILoftComposition.IReading | null = readLoftComposition(
+      beside ? home[3] : rooted,
+      ax,
+      ay,
+      az,
+      reach,
+    );
+    if (local !== null) return local;
+    // Widen the search limit progressively on `rooted` so distant parts stay AABB-culled.
+    // A returned reading with `distance < limit` is mathematically identical to `limit = Infinity`.
+    for (let limit: number = 2 * reach; limit < maxLookLimit; limit *= 4) {
+      const widened: ILoftComposition.IReading | null = readLoftComposition(
+        rooted,
+        ax,
+        ay,
+        az,
+        limit,
+      );
+      if (widened !== null && widened.distance < limit) return widened;
+    }
+    // Without a limit nothing is too far for an answer.
+    return readLoftComposition(rooted, ax, ay, az) as ILoftComposition.IReading;
   };
   /**
    * Bring a vertex onto the surface along its gradient. A vertex that evens out
@@ -536,26 +564,42 @@ export function contourLoftComposition(
     for (let step = 1;; ++step) {
       let reading: ILoftComposition.IReading = look(id);
       slopeInto(reading, slopeScratch);
-      let [nx, ny, nz] = slopeScratch as unknown as readonly [number, number, number];
+      let nx: number = slopeScratch[0]!;
+      let ny: number = slopeScratch[1]!;
+      let nz: number = slopeScratch[2]!;
       // On a fold the closest sheet can switch between two rounds.
       // Return towards the crossing of this cell that has the strongest
       // support from the old normal, and project from the same side.
       if (step === 1 && !creased[id]) {
-        const [ox0, oy0, oz0] = [normals[o]!, normals[o + 1]!, normals[o + 2]!];
+        const ox0: number = normals[o]!;
+        const oy0: number = normals[o + 1]!;
+        const oz0: number = normals[o + 2]!;
         if (nx * ox0 + ny * oy0 + nz * oz0 < 0) {
-          const start = positions.slice(o, o + 3);
+          const sx: number = positions[o]!;
+          const sy: number = positions[o + 1]!;
+          const sz: number = positions[o + 2]!;
+          const dseedx: number = seeds[o]! - sx;
+          const dseedy: number = seeds[o + 1]! - sy;
+          const dseedz: number = seeds[o + 2]! - sz;
           for (const shift of [0.5, 1]) {
-            for (let a = 0; a < 3; ++a)
-              positions[o + a] = start[a]! + shift * (seeds[o + a]! - start[a]!);
+            positions[o] = sx + shift * dseedx;
+            positions[o + 1] = sy + shift * dseedy;
+            positions[o + 2] = sz + shift * dseedz;
             const trial = look(id);
             slopeInto(trial, slopeScratch);
-            const [tx, ty, tz] = slopeScratch as unknown as readonly [number, number, number];
+            const tx: number = slopeScratch[0]!;
+            const ty: number = slopeScratch[1]!;
+            const tz: number = slopeScratch[2]!;
             if (tx * ox0 + ty * oy0 + tz * oz0 > 0) {
               reading = trial;
-              [nx, ny, nz] = [tx, ty, tz];
+              nx = tx;
+              ny = ty;
+              nz = tz;
               break;
             }
-            for (let a = 0; a < 3; ++a) positions[o + a] = start[a]!;
+            positions[o] = sx;
+            positions[o + 1] = sy;
+            positions[o + 2] = sz;
           }
         }
       }
@@ -1363,16 +1407,35 @@ const CROSSED: number = 0.05;
  * @param reach Half of the cell's diagonal.
  */
 function findFinest(
-  node: ILoftComposition, at: readonly [number, number, number], side: number, reach: number, finest: number,
+  node: ILoftComposition,
+  cx: number,
+  cy: number,
+  cz: number,
+  side: number,
+  reach: number,
+  finest: number,
 ): number {
   if (node.type !== "part") {
     let least: number = finest;
-    for (const child of node.children) least = findFinest(child, at, side, reach, least);
+    for (let i: number = 0; i < node.children.length; ++i)
+      least = findFinest(node.children[i]!, cx, cy, cz, side, reach, least);
     return least;
   }
+  if (node.root === null) return finest;
   const { detail } = node.solid;
   if (detail >= finest || side <= COARSE.turning * detail) return finest;
-  return Math.abs(readLoftComposition(node, ...at, reach)?.distance ?? Infinity) <= reach ? detail : finest;
+  // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
+  // even deep inside, skipping the unbounded root-0 retry.
+  const reading: ILoftComposition.IReading | null = readLoftComposition(
+    node,
+    cx,
+    cy,
+    cz,
+    reach * (1 + 1e-12),
+    undefined,
+    true,
+  );
+  return reading !== null && Math.abs(reading.distance) <= reach ? detail : finest;
 }
 
 /** Weight of the spring that holds a vertex, for each plane that pulls it. One twentieth leaves the planes to decide wherever they do. */

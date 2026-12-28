@@ -20,3 +20,35 @@ test("both sides of a sharp rim support the normal even when the larger side dom
     assert.deepEqual(positions, before);
   }
 });
+
+test("skips computing face areas for creased faces that touch none of the requested vertices", () => {
+  const extraFaces: number = 80;
+  const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 1, 1];
+  const normals: number[] = [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 1, 0];
+  const creased: boolean[] = [true, true, false, false];
+  const faces: number[][] = [[0, 1, 2], [1, 0, 3]];
+  for (let i: number = 0; i < extraFaces; ++i) {
+    const base: number = positions.length / 3;
+    positions.push(10 + i, 0, 0, 11 + i, 0, 0, 10 + i, 1, 0);
+    normals.push(0, 0, 1, 0, 0, 1, 0, 0, 1);
+    creased.push(true, false, false);
+    faces.push([base, base + 1, base + 2]);
+  }
+  let reads: number = 0;
+  const countedPositions = new Proxy(positions, {
+    get(target, key, receiver): unknown {
+      if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  faceLoftCreases({
+    positions: countedPositions,
+    normals,
+    faces,
+    creased,
+    vertices: new Set([0]),
+  });
+  // Only the 2 faces containing vertex 0 should read positions (< 80 reads vs > 1000 across all 82 faces).
+  assert.ok(reads < 80, `expected < 80 position reads for 2 incident faces, got ${reads}`);
+  assert.ok(normals[2]! > 0 && normals[1]! > 0);
+});

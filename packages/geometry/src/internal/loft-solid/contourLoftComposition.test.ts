@@ -801,6 +801,40 @@ test("rejects non-representable infinite grid extents immediately instead of loo
   assert.ok(finiteMesh.positions.length > 0);
 });
 
+test("findFinest skips unbounded root-0 retry when a coarse cell center lies deep inside a finer part", () => {
+  // Fine outer ball (radius 10, detail 0.6) with a coarse cutter ball (radius 10, detail 2.5) at x = 6.
+  // Cells along the coarse cut wall inside the fine ball sit deeper than half-diagonal inside the fine ball
+  // yet within its pruned spread; findFinest must skip the unbounded root-0 retry on the fine ball.
+  const fineBase: ILoftSolid = ball(0, 0.6);
+  const coarseCut: ILoftSolid = ball(6, 2.5);
+  let fineNodeReads: number = 0;
+  const countedFine: ILoftSolid = {
+    ...fineBase,
+    nodes: new Proxy(fineBase.nodes, {
+      get(target, key, receiver): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++fineNodeReads;
+        return Reflect.get(target, key, receiver);
+      },
+    }),
+  };
+  const tree = (fine: ILoftSolid): ILoftComposition => ({
+    type: "difference",
+    radius: 0,
+    children: [part("fine", fine), part("coarse", coarseCut)],
+  });
+  const mesh: ILoftMesh = contourLoftComposition(tree(countedFine));
+  assert.ok(mesh.positions.length > 0);
+  // Count BVH node reads on the fine solid; also verify exact equality with unproxied solid.
+  const plain: ILoftMesh = contourLoftComposition(tree(fineBase));
+  assert.deepEqual(mesh, plain);
+  // Pre-fix baseline with unbounded root-0 retry in findFinest was 995,894 node reads;
+  // skipping deep-inside root-0 retries drops it to 980,558 (-15,336 node reads).
+  assert.ok(
+    fineNodeReads < 988_000,
+    `expected < 988,000 fine node reads without root-0 retries in findFinest, got ${fineNodeReads}`,
+  );
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.
