@@ -38,7 +38,7 @@ export function findMeeting(
   const state: Float64Array = new Float64Array(STATE);
   const { root, pace } = sweep.begin(state);
   const sample = (second: number, side: "left" | "right" = "right"): IFlightTouch => {
-    way.read(second, state);
+    way.read(second, state, side);
     return readGap(given, writeRoot(body, second, state, 1), solid, second, side);
   };
   const side: 1 | -1 = leaves ? -1 : 1;
@@ -61,19 +61,40 @@ export function findMeeting(
     return side * (u * x + v * y + w * z) < 0;
   };
 
-  const stands: boolean = standsWithin(other, from, to);
+  const stands: boolean = standsWithin(other, from, to, "right");
   let last = readGap(given, root, solid, from);
   const pending: IFlightTouch[] = [];
   if (leaves && last.gap >= 0) return last;
+  if (
+    !leaves && stands && given.ball !== null && sweep.centred &&
+    other.solid.kind === "box" && way.pull && last.gap > 0
+  ) {
+    // The nearest plane supports the entire convex box. The minimum
+    // normal displacement of a parabola is at an endpoint or its vertex.
+    const [x, y, z] = last.normal;
+    const v = x * state[7]! + y * state[8]! + z * state[9]!;
+    const a = x * way.pull[0] + y * way.pull[1] + z * way.pull[2];
+    const t = a > 0 ? Math.max(0, Math.min(to - from, -v / a)) : to - from;
+    if (last.gap + Math.min(0, t * (v + 0.5 * a * t)) > distance) return null;
+  }
+  const balls = links!.balls;
+  const at = 4 * (solid + 1);
+  const radius = stands ? 0 : balls[at + 3]! + Math.sqrt(
+    balls[at]! * balls[at]! + balls[at + 1]! * balls[at + 1]! + balls[at + 2]! * balls[at + 2]!,
+  );
   for (;;) {
     if (!parted && last.gap > near) [parted, floor] = [true, 0];
     if (last.second >= to) return null;
+    const ride = way.carry?.(last.second, to, sweep.reach);
+    const bodySpeed = pace + (ride?.speed ?? 0);
+    const until = ride?.end ?? to;
     const motion = stands ? null : boundSolidStep(
-      other, links!.balls, 4 * (solid + 1), last.second, Math.min(to, last.second + PICTURE),
+      other, last.second, Math.min(until, last.second + PICTURE), radius,
+      { point: last.point, diameter: 2 * sweep.reach, speed: bodySpeed },
     );
-    const speed = pace + (motion?.speed ?? 0);
+    const speed = bodySpeed + (motion?.speed ?? 0);
     const step = speed === 0 ? Infinity : Math.max(room(last), thick) / speed;
-    const end = Math.min(motion?.end ?? to, last.second + step);
+    const end = Math.min(motion?.end ?? until, last.second + step);
     if (!(end > last.second) || !Number.isFinite(speed)) {
       given.report.tell(
         "undecided", last.second, "a finite travel bound",
@@ -82,7 +103,7 @@ export function findMeeting(
       );
       return null;
     }
-    const knot = motion?.knot && end === motion.end;
+    const knot = (motion?.knot && end === motion.end) || (ride?.knot && end === ride.end);
     let next = sample(end, knot || end === to ? "left" : "right");
     // A missed overlap and return before an inside endpoint also costs two
     // extra depths of travel. Visit the earlier half first and keep each

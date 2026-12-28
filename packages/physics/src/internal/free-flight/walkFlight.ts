@@ -150,7 +150,7 @@ export function walkFlight(
     staticSpheres.fill(-1);
     const solidPose: Float64Array = new Float64Array(7);
     for (const solid of meets) {
-      if (!standsWithin(solids[solid]!, start, end)) continue;
+      if (!standsWithin(solids[solid]!, start, end, "right")) continue;
       const base: number = 4 * (solid + 1);
       const sr: number = given.links.balls[base + 3]!;
       if (sr < Infinity) {
@@ -288,6 +288,7 @@ export function walkFlight(
     }
     if (last > now) {
       for (const solid of passed) {
+        if (solid === ride) continue;
         // Just behind the touch it is inside, unless it only grazes.
         const [x, y, z] = readPassing(solids[solid], now, state);
         const pace: number = Math.sqrt(x * x + y * y + z * z);
@@ -303,7 +304,7 @@ export function walkFlight(
         if (out && out.second < last)
           [last, left, gives] = [out.second, solid, null];
       }
-      if (ride < 0 && meets.length > 0) {
+      if (meets.length > (ride >= 0 ? 1 : 0)) {
         const sweep = prepareFlightSweep(current, way, now, last);
         let wayBox: Float64Array | null = null;
         if (way.bound) {
@@ -314,7 +315,7 @@ export function walkFlight(
           }
         }
         for (const solid of meets) {
-          if (passed.has(solid) || solid === support) continue;
+          if (solid === ride || passed.has(solid) || solid === support) continue;
           if (wayBox !== null && staticSpheres !== null) {
             const outBase: number = 4 * solid;
             const sr: number = staticSpheres[outBase + 3]!;
@@ -393,7 +394,8 @@ export function walkFlight(
     ++count;
     const { solid } = touch;
     const { response, keeps } = solids[solid];
-    if (!keeps) return finish(tell(touch, null));
+    // A rigid attachment cannot answer another impact independently.
+    if (!keeps || ride >= 0) return finish(tell(touch, null));
     need("mass");
     if (response === null) {
       touches.push(tell(touch, { x: 0, y: 0, z: 0 }));
@@ -412,7 +414,7 @@ export function walkFlight(
           z: mass * (own[9] - state[9]),
         }),
       );
-      [state, ride] = [own, solid];
+      [state, ride, support] = [own, solid, -1];
       continue;
     }
     if (ball === null) return finish(tell(touch, null));

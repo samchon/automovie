@@ -1,15 +1,19 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
-import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 
 /** Bound one solid's speed up to the next knot, never through a jump. */
 export function boundSolidStep(
-  { place, attitude }: AutoMoviePhysicsFlight.ISolid,
-  balls: Float64Array,
-  at: number,
+  { place, attitude }: AutoMoviePhysicsInfluencePreparing.IMove,
   from: number,
   to: number,
+  reach: number,
+  local?: {
+    readonly point: readonly [number, number, number];
+    readonly diameter: number;
+    readonly speed: number;
+  },
 ): { readonly end: number; readonly speed: number; readonly knot: boolean } {
   let limit = Infinity;
   let square = 0;
@@ -50,10 +54,18 @@ export function boundSolidStep(
   // length so that the angular rate 2 |q'| / |q| stays bounded.
   const size = Math.sqrt(square);
   end = Math.min(end, from + size / (2 * turn));
-  const x = balls[at];
-  const y = balls[at + 1];
-  const z = balls[at + 2];
-  const lever = balls[at + 3] + Math.sqrt(x * x + y * y + z * z);
+  let lever = reach;
+  if (local) {
+    // In the solid's frame it suffices to bound the motion of the other
+    // body. Every point starts within one diameter of its contact witness.
+    const origin = new Float64Array(3);
+    Cubic.readStagedCurve(place, from, "right", origin, undefined, 0);
+    const dx = local.point[0] - origin[0]!;
+    const dy = local.point[1] - origin[1]!;
+    const dz = local.point[2] - origin[2]!;
+    const distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+    lever = Math.min(lever, distance + local.diameter + (local.speed + slide) * (end - from));
+  }
   const speed = slide + 2 * lever * turn / (size - (end - from) * turn);
   return { end, speed, knot: end === limit };
 }

@@ -61,21 +61,39 @@ export function prepareFlightBody(
   const times: Float64Array = Float64Array.from(shape, ({ second }) => second);
   const firm: boolean = last === 0 &&
     rows[0].subarray(9).every((value) => value === 0);
+  function pieceAt(second: number): number {
+    let lo: number = 1;
+    let hi: number = last;
+    while (lo < hi) {
+      const mid: number = (lo + hi) >>> 1;
+      if (times[mid]! > second) hi = mid;
+      else lo = mid + 1;
+    }
+    return lo - 1;
+  }
   return {
     firm,
     stands: () => firm,
+    centreSpeed: (from, to): number => {
+      if (!last || to <= times[0]! || from >= times[last]!) return 0;
+      let fastest: number = 0;
+      for (let i = pieceAt(from); i < last && times[i]! < to; ++i) {
+        // The Bernstein hull bounds the whole piece, including any interior
+        // extremum of its quadratic velocity. Outside the table it is still.
+        const seconds = times[i + 1]! - times[i]!;
+        let square: number = 0;
+        for (let axis = 0; axis < 3; ++axis) {
+          const rate = Cubic.cubicHullBounds(pieces[i]!, 4 * axis, seconds).maxAbsRate;
+          square += rate * rate;
+        }
+        fastest = Math.max(fastest, square);
+      }
+      return Math.sqrt(fastest);
+    },
     read: (second, out): void => {
       if (last === 0 || second <= times[0]!) return still(rows[0]!, out);
       if (second >= times[last]!) return still(rows[last]!, out);
-      // Binary search for the first entry with times[hi] > second.
-      let lo: number = 1;
-      let hi: number = last;
-      while (lo < hi) {
-        const mid: number = (lo + hi) >>> 1;
-        if (times[mid]! > second) hi = mid;
-        else lo = mid + 1;
-      }
-      const piece: number = lo - 1;
+      const piece = pieceAt(second);
       const seconds: number = second - times[piece]!;
       const coeffs: Float64Array = pieces[piece]!;
       for (let k: number = 0; k < 12; ++k) {

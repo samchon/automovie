@@ -388,6 +388,29 @@ describe("A free body", (): void => {
     assert.equal(inner.exits.length, 1);
   });
 
+  test.each([1, 2])("Keep secondary collision checks active during rides and bound interior speed at scale %i", (scale) => {
+    const place = line("place", [0, 0, 0], []);
+    const coefficients = new Float64Array(36);
+    coefficients.set([0, 0, 12 / (scale * scale), -16 / (scale * scale * scale)], 12);
+    coefficients.set([1, 0, -12 / (scale * scale), 16 / (scale * scale * scale)], 24);
+    const carrier = floor({
+      response: "sticks",
+      place: { ...place, times: Float64Array.of(0, 0.25 * scale, 0.75 * scale, 1.25 * scale), coefficients },
+    });
+    const props = {
+      body: ball(0.1, 1, 0.4), gravity: zero, interval: { start: 0, end: 1.25 * scale },
+      start: closed(vector(0, 0.35), vector(0, -1 / scale)),
+    };
+    const alone = fly({ ...props, solids: [carrier] });
+    near(read(alone, 0.75 * scale).place.x, 1, 1e-7);
+    near(read(alone, 1.25 * scale).place.x, 0, 1e-7);
+    const wall = floor({ body: 2, keeps: false, solid: block(vector(0.01, 1, 1), vector(0.61)) });
+    const flown = fly({ ...props, solids: [carrier, wall] });
+    assert.deepEqual(flown.touches.map(({ solid }) => solid), [0]);
+    assert.equal(flown.stopped?.solid, 1);
+    near(flown.stopped!.second, 0.5 * scale, 1e-7);
+  });
+
   test("the same dart sticks, passes, goes in or bounces as the pair states", (): void => {
     const board = (change: Partial<AutoMoviePhysicsFlight.ISolid>): AutoMoviePhysicsFlight.ISolid =>
       floor({ solid: block(vector(0.02, 1, 1), vector(0.02)), place: line("place", [2, 0, 0], [0, 0, 0.5]), ...change }, 0.3);

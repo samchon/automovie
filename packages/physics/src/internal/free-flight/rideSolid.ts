@@ -14,6 +14,7 @@ import { readMoveFrame } from "../influence/readMoveFrame";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
+import { boundSolidStep } from "./boundSolidStep";
 import { placeMove } from "./placeMove";
 
 /**
@@ -33,11 +34,12 @@ export function rideSolid(
   const read = (
     second: number,
     initial: boolean = false,
+    side?: "left" | "right",
   ): { readonly place: IAutoMovieVector3; readonly attitude: IAutoMovieQuaternion } => {
     const own = values;
     if (initial) placeMove(solid, second, own, 0);
     else {
-      readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left", own, rates);
+      readMoveFrame(solid, second, frame, 0, side ?? (second < end ? "right" : "left"), own, rates);
       const x = own[3];
       const y = own[4];
       const z = own[5];
@@ -67,13 +69,15 @@ export function rideSolid(
   // cutWay separately limits any changing centre of mass to a picture.
   const fixed = standsWithin(solid.attitude, start, end);
   const marks = listFrameSeconds(fixed ? solid.place : solid, start, end);
+  const offset = Math.sqrt(lever.x * lever.x + lever.y * lever.y + lever.z * lever.z);
   return {
     start,
     end,
     knots: [...new Set(marks)].filter((second) => second > start && second < end).sort((a, b) => a - b),
     step: fixed ? Infinity : PICTURE,
-    read: (second, out): void => {
-      const { place, attitude } = read(second);
+    carry: (from, to, reach) => boundSolidStep(solid, from, to, reach + offset),
+    read: (second, out, side): void => {
+      const { place, attitude } = read(second, false, side);
       const far: IAutoMovieVector3 = Quaternion.rotateVector(attitude, lever);
       const now: IAutoMovieQuaternion = Quaternion.multiply(attitude, held);
       const [a, b, c]: [number, number, number] = [

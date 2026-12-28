@@ -13,7 +13,17 @@ export interface IFlightWay {
   readonly step: number;
 
   /** Write its state of thirteen numbers. */
-  readonly read: (second: number, out: Float64Array) => void;
+  readonly read: (second: number, out: Float64Array, side?: "left" | "right") => void;
+
+  /** Constant acceleration of a parabolic centre, absent for other paths. */
+  readonly pull?: readonly [number, number, number] | undefined;
+
+  /** Bound a ride up to the next carrier knot or quaternion subdivision. */
+  readonly carry?: (from: number, to: number, reach: number) => {
+    readonly end: number;
+    readonly speed: number;
+    readonly knot: boolean;
+  };
 
   /** Extra metres per second beyond the endpoint bound for eased or precessing arcs. */
   readonly extraSpeed?: ((reach: number) => number) | undefined;

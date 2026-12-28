@@ -16,7 +16,8 @@ export function prepareFlightSweep(
   const dx = x - shape[0];
   const dy = y - shape[1];
   const dz = z - shape[2];
-  const reach = radius + Math.sqrt(dx * dx + dy * dy + dz * dz);
+  const drift = body.firm ? 0 : body.centreSpeed?.(from, to) ?? 0;
+  const reach = radius + Math.sqrt(dx * dx + dy * dy + dz * dz) + drift * (to - from);
   const speed = (state: Float64Array): number =>
     Math.sqrt(state[7] * state[7] + state[8] * state[8] + state[9] * state[9]) +
     reach * Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]);
@@ -25,6 +26,7 @@ export function prepareFlightSweep(
   let pace: number;
   return {
     reach,
+    centred: body.firm && dx === 0 && dy === 0 && dz === 0,
     begin: (state: Float64Array): { readonly root: Float64Array; readonly pace: number } => {
       if (!first) {
         way.read(to, state);
@@ -33,7 +35,7 @@ export function prepareFlightSweep(
         root = writeRootInto(body, from, first, 1, shape, new Float64Array(9), new Float64Array(STATE), false);
         // The norm of an affine velocity is convex. Shifted and precessing arcs
         // supply an extra bound for motion not visible in the endpoint speeds.
-        pace = Math.max(speed(first), speed(state)) + (way.extraSpeed?.(reach) ?? 0);
+        pace = drift + Math.max(speed(first), speed(state)) + (way.extraSpeed?.(reach) ?? 0);
       }
       state.set(first);
       return { root, pace };

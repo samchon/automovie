@@ -19,6 +19,7 @@ import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
 import { prepareFlightBody } from "./prepareFlightBody";
 import { prepareFlightCase } from "./prepareFlightCase";
+import { prepareFlightSweep } from "./prepareFlightSweep";
 import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
 import { readPull } from "./readPull";
@@ -152,6 +153,114 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.ok(Number.isFinite(rideSolid({ place, attitude: turn }, state, 0, end).step));
   });
 
+  test.each([8, 16])("Bound moving shape centers and changing reach throughout a flight sweep with %i solids", (count) => {
+    const ball = makeBall(0.1, 1);
+    const shape = [0, 0.2, 0].map((x, i) => ({ ...ball.shape[0]!, second: i / 2, centre: { ...ZERO, x } }));
+    const given = prepareFlightCase(createFindingReport("moving-centre"), {
+      body: { ...ball, shape }, gravity: ZERO,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      outside: null,
+      solids: Array.from({ length: count }, () =>
+        makePlate({ ...ZERO, x: -0.235 }, { x: 0.01, y: 0.01, z: 0.01 })),
+    }, 0, 1);
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const way = prepareArc({ state, start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0] });
+    const sweep = prepareFlightSweep(given, way, 0, 1);
+    // The first Hermite piece is 0.2 (u + u² - u³), u = 2t. At u = 1/2
+    // the root has travelled 0.125 m towards the plate.
+    let reads = 0;
+    const reader = given.gapReader!;
+    const run = {
+      ...given,
+      gapReader: {
+        ...reader,
+        readPair: (...args: Parameters<typeof reader.readPair>) => {
+          ++reads;
+          return reader.readPair(...args);
+        },
+      },
+    };
+    const hits = given.meets.map((solid) => findMeeting(run, way, solid, 0, 1, null, false, sweep));
+    assert.equal(hits.length, count);
+    assert.ok(hits.every((hit) => hit && Math.abs(hit.second - 0.25) < 1e-7), JSON.stringify(hits));
+    assert.ok(reads > count && reads <= 160 * count);
+    assert.ok(sweep.reach >= 0.3);
+    const flown = walkFlight(given, state, 0, 1);
+    assert.ok(flown.stopped && Math.abs(flown.stopped.second - 0.25) < 1e-7);
+  });
+
+  test("Bound turning terrain locally and certify separation from held walls", () => {
+    const costs: number[] = [];
+    const times: number[] = [];
+    for (const width of [8, 16, Infinity]) {
+      const attitude = makeLine("attitude", [0, 0, 0, 1]);
+      attitude.coefficients[5] = 0.009;
+      const floor = makePlate({ ...ZERO, y: -0.5 }, { x: Math.min(width, 16), y: 0.5, z: Math.min(width, 16) });
+      const given = prepareFlightCase(createFindingReport("turning"), {
+        body: makeBall(0.1, 1), gravity: ZERO, outside: null, solids: [{ ...floor, attitude }],
+        tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      }, 0, 1);
+      // A tree-free terrain uses the same unbounded enclosing sphere.
+      if (width === Infinity) given.links!.balls[7] = Infinity;
+      const state = Float64Array.of(0, 0.6, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0);
+      const way = prepareArc({ state, start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0] });
+      let reads = 0;
+      const hit = findMeeting(given, { ...way, read: (t, out) => { ++reads; way.read(t, out); } }, 0, 0, 1, null, false);
+      costs.push(reads);
+      times.push(hit?.second ?? -1);
+    }
+    assert.ok(times.every((second) => Math.abs(second - 0.5) < 1e-7), JSON.stringify({ costs, times }));
+    assert.equal(new Set(costs).size, 1);
+  });
+
+  test.each([8, 16])("Bound turning terrain locally over a %i metre field", (width) => {
+    const attitude = makeLine("attitude", [0, 0, 0, 1]);
+    attitude.coefficients[5] = 0.009;
+    const plate = makePlate(ZERO, { x: width, y: 0.5, z: width });
+    const terrain: IAutoMovieRigSolid = {
+      kind: "terrain", id: "ground", material: "earth",
+      ground: {
+        kind: "ground", spaceId: "field", surfaceId: "field", key: "field", holes: [],
+        boundary: [{ x: -width, z: -width }, { x: width, z: -width }, { x: width, z: width }, { x: -width, z: width }],
+        rule: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+      },
+    };
+    const given = prepareFlightCase(createFindingReport("turning-ground"), {
+      body: makeBall(0.1, 1), gravity: ZERO, outside: null, solids: [{ ...plate, solid: terrain, attitude }],
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+    }, 0, 1);
+    const state = Float64Array.of(0, 0.6, 0, 0, 0, 0, 1, 0, -1, 0, 0, 0, 0);
+    const way = prepareArc({ state, start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0] });
+    const hit = findMeeting(given, way, 0, 0, 1, null, false);
+    assert.ok(hit && Math.abs(hit.second - 0.5) < 1e-7, JSON.stringify({ hit, findings: given.report.findings }));
+    assert.deepEqual(given.report.findings, []);
+  });
+
+  test.each([1, 2])("A sphere travelling parallel to a static box needs one gap over %i seconds", (end) => {
+    const floor = makePlate({ ...ZERO, y: -0.5 }, { x: 8, y: 0.5, z: 8 });
+    const given = prepareFlightCase(createFindingReport("parallel"), {
+      body: makeBall(0.1, 1), gravity: ZERO, outside: null, solids: [floor],
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+    }, 0, end);
+    const state = Float64Array.of(0, 0.101, 0, 0, 0, 0, 1, 2, 0, 0, 0, 0, 0);
+    let reads = 0;
+    const reader = given.gapReader!;
+    const run = { ...given, gapReader: {
+      ...reader,
+      readPair: (...args: Parameters<typeof reader.readPair>) => {
+        ++reads;
+        return reader.readPair(...args);
+      },
+    } };
+    const way = prepareArc({ state, start: 0, end, pull: [0, 0, 0], twist: [0, 0, 0] });
+    assert.equal(findMeeting(run, way, 0, 0, end, null, false), null);
+    const parallel = reads;
+    const fall = prepareArc({ state, start: 0, end, pull: [0, -0.008, 0], twist: [0, 0, 0] });
+    const hit = findMeeting(run, fall, 0, 0, end, null, false);
+    assert.ok(hit && Math.abs(hit.second - 0.5) < 1e-7);
+    assert.equal(parallel, 1);
+  });
+
   test.each(["accelerates", "crosses twice"])("an obstacle that %s inside one step meets at the first root", (kind): void => {
     const end = 0.01;
     const place = makeLine("place", [0, 0, 0]);
@@ -272,6 +381,17 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     });
     for (const end of [0.005, 1])
       assert.equal(findMeeting(given, way, 0, 0, end, null, false)?.second, 0.005);
+  });
+
+  test.each([8, 16])("a moving plate jumps from %i metres at the right endpoint of the flight", (offset) => {
+    const place = { ...makeLine("place", [-offset, 0, 0]), times: Float64Array.of(0, 1), terminal: Float64Array.of(0, 0, 0) };
+    const given = prepareFlightCase(createFindingReport("endpoint"), {
+      body: makeBall(0.1, 1), gravity: ZERO, outside: null,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      solids: [{ ...makePlate(ZERO, { x: 0.001, y: 1, z: 1 }, place), keeps: false }],
+    }, 0, 1);
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    assert.equal(walkFlight(given, state, 0, 1).stopped?.second, 1);
   });
 
   test("a grazing ball meets a thin edge at the first root for each sampling phase", (): void => {

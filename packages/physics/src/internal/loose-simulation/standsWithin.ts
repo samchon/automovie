@@ -8,20 +8,22 @@ import { checkCurvePieces } from "./checkCurvePieces";
  * Whether a curve or a movement keeps one value between two seconds.
  *
  * A jump may hide the start of the next piece. Check its coefficients directly.
+ * @param endSide Include the next value at the end when testing a closed interval.
  */
 export function standsWithin(
   source: IAutoMovieStagedCurve | AutoMoviePhysicsInfluencePreparing.IMove | null,
   start: number,
   end: number,
+  endSide: "left" | "right" = "left",
 ): boolean {
   if (!source) return true;
   if ("place" in source)
-    return standsWithin(source.place, start, end) &&
-    standsWithin(source.attitude, start, end);
+    return standsWithin(source.place, start, end, endSide) &&
+    standsWithin(source.attitude, start, end, endSide);
   const first: Float64Array = new Float64Array(source.width);
   const next: Float64Array = new Float64Array(source.width);
   Cubic.readStagedCurve(source, start, "right", first);
-  Cubic.readStagedCurve(source, end, "left", next);
+  Cubic.readStagedCurve(source, end, endSide, next);
   if (!next.every((value, k) => value === first[k])) return false;
   const { coefficients, width, repeats } = source;
   return checkCurvePieces(source, start, end, (piece, _from, _to, low, high) => {
