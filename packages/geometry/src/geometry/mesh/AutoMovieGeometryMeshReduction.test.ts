@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
+import { QUADRIC } from "../../internal/mesh-reduction/QUADRIC";
 import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
 import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
@@ -199,7 +199,7 @@ test("a closed part smaller than the error keeps four faces that enclose a volum
   });
 });
 
-test("distributes each hole-fill quadric quotient once per removed vertex across d = 3, 6 and 12", () => {
+test("hole-fill reduction removes the center vertex across d = 3, 6 and 12 and allocates share scratch only on demand", () => {
   const buildHoleFillFan = (degree: number): { positions: number[]; indices: number[] } => {
     const positions: number[] = [0, 0, 0];
     if (degree === 3) {
@@ -225,16 +225,51 @@ test("distributes each hole-fill quadric quotient once per removed vertex across
     return { positions, indices };
   };
 
+  const countShareBufAllocs = (run: () => void): number => {
+    const OrigF64 = globalThis.Float64Array;
+    let shareAllocs: number = 0;
+    globalThis.Float64Array = new Proxy(OrigF64, {
+      construct(target, args) {
+        if (args.length === 1 && args[0] === QUADRIC) ++shareAllocs;
+        return Reflect.construct(target, args);
+      },
+    });
+    try {
+      run();
+    } finally {
+      globalThis.Float64Array = OrigF64;
+    }
+    return shareAllocs;
+  };
+
+  // Positive control: a collapse-only mesh performs zero hole fills and allocates zero share buffers.
+  const collapseOnly = ball(0.1, 6, 8);
+  const collapseShareAllocs: number = countShareBufAllocs(() => {
+    const reduced = AutoMovieGeometryMeshReduction.reduce(collapseOnly.positions, collapseOnly.indices, 1);
+    assert.equal(reduced.vertices.length, 4);
+    assert.equal(reduced.indices.length, 12);
+  });
+  assert.equal(
+    collapseShareAllocs,
+    0,
+    `expected 0 Float64Array(${QUADRIC}) allocations on collapse-only mesh, got ${collapseShareAllocs}`,
+  );
+
   for (const degree of [3, 6, 12] as const) {
     const { positions, indices } = buildHoleFillFan(degree);
-    let divisions: number = 0;
-    const reduced: number[] = reduceMesh(positions, indices, 0.5, (count) => {
-      divisions += count;
+    let reduced: AutoMovieGeometryMeshReduction.IReduced | undefined;
+    const holeShareAllocs: number = countShareBufAllocs(() => {
+      reduced = AutoMovieGeometryMeshReduction.reduce(positions, indices, 0.5);
     });
-    // Center vertex 0 is removed via fillHole, leaving degree - 2 triangles spanning only boundary vertices 1..degree.
-    assert.equal(reduced.length, (degree - 2) * 3, `d=${degree}: unexpected triangle count`);
-    assert.ok(!reduced.includes(0), `d=${degree}: center vertex 0 should be removed`);
-    // Each of the 11 quadric components is divided once per hole-fill removal (11 vs 11 * d).
-    assert.equal(divisions, 11, `d=${degree}: expected 11 divisions (vs ${11 * degree} per-recipient), got ${divisions}`);
+    assert.ok(reduced !== undefined);
+    // Center vertex 0 is removed via fillHole, leaving degree - 2 triangles spanning boundary vertices 1..degree.
+    assert.equal(reduced.vertices.length, degree, `d=${degree}: unexpected kept vertex count`);
+    assert.ok(!reduced.vertices.includes(0), `d=${degree}: center vertex 0 should be removed`);
+    assert.equal(reduced.indices.length, (degree - 2) * 3, `d=${degree}: unexpected triangle count`);
+    // Lazily allocates at most one reusable Float64Array(11) scratch buffer per reduction.
+    assert.ok(
+      holeShareAllocs <= 1,
+      `d=${degree}: expected <= 1 shareBuf allocation, got ${holeShareAllocs}`,
+    );
   }
 });

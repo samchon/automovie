@@ -287,7 +287,7 @@ export function modelSolve(
       MAX_ROOT_ITERATIONS,
     );
     const primaryAt: number = primary.success ? primary.value : primary.value.at;
-    let found: IStation | undefined =
+    const found: IStation | undefined =
       primaryAt === a.at
         ? a
         : primaryAt === b.at

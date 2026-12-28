@@ -100,17 +100,43 @@ const driven = (turn: number): number => {
   return -CRANK * sinBinary64(t) + Math.sqrt(ROD * ROD - across * across) - 0.4;
 };
 
+/** Straight rod distance between the crank pin at `turn` and the piston at displacement `slide`. */
+const rodLength = (turn: number, slide: number): number => {
+  const t: number = turn * (Math.PI / 180);
+  return Math.hypot(slide + 0.4 + CRANK * sinBinary64(t), CRANK * cosBinary64(t));
+};
+
 test("a linkage of a part keeps its rod, from whatever value both joints rest at", (): void => {
   const turns: readonly number[] = [-60, -37, 0, 23.5, 60];
-  for (const [crank, piston] of [[0, 0], [30, 0.2]] as const)
-    for (const [index, value] of follow(engine({ crank, piston }), "crank", "piston", turns.map((turn) => crank + turn)).entries())
-      // The rod may miss a micrometre, which the slant of the rod makes 5/4 of at most.
-      assert.ok(nclose(value, piston + driven(turns[index]!), 1.3e-6), `${turns[index]}: ${value}`);
+  for (const [within, pistonBound, explicit] of [
+    [1e-5, 1.3e-5, false],
+    [1e-6, 1.3e-6, true],
+  ] as const) {
+    const coupling: IAutoMovieModelCoupling | undefined = explicit
+      ? {
+          type: "linkage", id: "rod", leader: { of: "crank" }, follower: { of: "piston" },
+          point: { part: "piston" }, against: { part: "crank", contact: "tip" }, within,
+        }
+      : undefined;
+    for (const [crank, piston] of [[0, 0], [30, 0.2]] as const)
+      for (const [index, value] of follow(engine({ crank, piston, ...(coupling !== undefined ? { coupling } : {}) }), "crank", "piston", turns.map((turn) => crank + turn)).entries()) {
+        const turn: number = turns[index]!;
+        const slide: number = value - piston;
+        // Default linkage within is 1e-5 m (explicit within: 1e-6 m), which the slant of the rod
+        // (0.5 / sqrt(0.5^2 - 0.3^2) = 5/4) amplifies to 1.25 * within <= 1.3 * within at most.
+        assert.ok(nclose(value, piston + driven(turn), pistonBound), `within=${within} ${turn}: ${value}`);
+        // Independently check actual rod-length error against the declared/explicit within contract.
+        assert.ok(
+          Math.abs(rodLength(turn, slide) - ROD) <= within + 1e-12,
+          `within=${within} ${turn}: rod ${rodLength(turn, slide)} vs ${ROD}`,
+        );
+      }
+  }
 });
 
 test("a linkage of a part reaches a joint inside a use by what that use publishes", (): void => {
   const inner: IAutoMoviePartAssembly = { ...engine({}), rig: {}, controls: { turn: { joint: "crank" } }, ports: { rail: { use: "bed", name: "rail" } } };
-  const outer: IAutoMoviePartAssembly = {
+  const outer = (within?: number): IAutoMoviePartAssembly => ({
     type: "assembly",
     base: "bed",
     uses: { bed: { part: { ...inner, uses: { ...inner.uses } } }, piston: { part: block({ seat: at(0, 0, 0) }) } },
@@ -118,10 +144,15 @@ test("a linkage of a part reaches a joint inside a use by what that use publishe
     controls: { turn: { use: "bed", name: "turn" }, slide: { joint: "slide" } },
     rig: { couplings: [{
       type: "linkage", id: "rod", leader: { of: "turn" }, follower: { of: "slide" }, point: { part: "piston" }, against: { part: "bed", contact: "pin" },
+      ...(within !== undefined ? { within } : {}),
     }] },
-  };
-  const [value] = follow(outer, "turn", "slide", [-37]);
-  assert.ok(nclose(value!, driven(-37), 1.3e-6), `${value}`);
+  });
+  const [value] = follow(outer(), "turn", "slide", [-37]);
+  assert.ok(nclose(value!, driven(-37), 1.3e-5), `${value}`);
+  assert.ok(Math.abs(rodLength(-37, value!) - ROD) <= 1e-5 + 1e-12, `default rod ${rodLength(-37, value!)}`);
+  const [tightValue] = follow(outer(1e-6), "turn", "slide", [-37]);
+  assert.ok(nclose(tightValue!, driven(-37), 1.3e-6), `tight ${tightValue}`);
+  assert.ok(Math.abs(rodLength(-37, tightValue!) - ROD) <= 1e-6 + 1e-12, `tight rod ${rodLength(-37, tightValue!)}`);
 });
 
 test("a pickup of a part waits for the other copy and then goes along with it", (): void => {

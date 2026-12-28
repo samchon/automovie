@@ -214,6 +214,51 @@ test("modelSolve solves x^3 = 2 over [0, 3] within 1e-9 with bounded evaluations
   assert.ok(cubic.success);
   assert.ok(Math.abs(cubic.value.dimensions.x! - Math.cbrt(2)) <= 1e-9);
   assert.ok(evalReads <= 72, `expected <= 72 x-reads on cubic root, got ${evalReads}`);
+
+  // Discriminating per-station cubic control: outline evaluation reads countedOutlineX on every
+  // station and Brent closing trial (unlike folded expressions), proving closing stops at 1e-9.
+  // Perimeter of 2-vertex outline (0,0)->(x^3,0)->(0,0) is 2*x^3 = 4 -> x = cbrt(2).
+  let outlineCubicReads: number = 0;
+  const countedOutlineX = {
+    get dimension(): string {
+      ++outlineCubicReads;
+      return "x";
+    },
+  };
+  const ratioX = { operator: "/", left: countedOutlineX, right: { dimension: "unit" } } as const;
+  const cubicOutline = drawModel({
+    family: "cubic-outline",
+    units: { x: "m", unit: "m", target: "m" },
+    fixed: { unit: 1, target: 4 },
+    laws: {
+      x: {
+        type: "solve",
+        measure: {
+          outline: [
+            { x: 0, y: 0 },
+            {
+              x: {
+                operator: "*",
+                left: { operator: "*", left: countedOutlineX, right: ratioX },
+                right: ratioX,
+              },
+              y: 0,
+            },
+          ],
+        },
+        value: { dimension: "target" },
+        minimum: 0,
+        maximum: 3,
+      },
+    },
+  });
+  assert.ok(cubicOutline.success, JSON.stringify(cubicOutline));
+  assert.ok(Math.abs(cubicOutline.value.dimensions.x! - Math.cbrt(2)) <= 1e-9);
+  // 1 mention-scan (1 read) + 17 stations (51 reads) + <= 6 Brent closing trials (18 reads) <= 72 reads.
+  assert.ok(
+    outlineCubicReads > 51 && outlineCubicReads <= 72,
+    `expected per-station cubic outline reads in (51, 72], got ${outlineCubicReads}`,
+  );
 });
 
 test("modelSolve bounds the inverse variable to 1e-9 on flat slopes, refines steep residuals, and stops well-conditioned roots at 1e-9", (): void => {

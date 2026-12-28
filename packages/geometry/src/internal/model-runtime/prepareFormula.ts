@@ -12,6 +12,7 @@ import {
   sinBinary64,
   tanBinary64,
 } from "../binary64/binary64Operations";
+import { powerOfTwo } from "../binary64/binary64Operations/powerOfTwo";
 import { modelFunction } from "../model-draw/modelFunction";
 import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
@@ -110,7 +111,7 @@ interface IQuadratic {
   readonly c: number;
 }
 
-const SAFE_NORMAL: number = 2 ** -900;
+const SAFE_NORMAL: number = powerOfTwo(-900);
 
 function isRealFinite(x: number): boolean {
   return Math.abs(x) < Infinity;

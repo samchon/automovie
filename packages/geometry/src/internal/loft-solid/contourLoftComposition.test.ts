@@ -906,6 +906,63 @@ test("findFinest skips unbounded root-0 retry when a coarse cell center lies dee
   );
 });
 
+test("translated and small-scale boolean cuts stay manifold with valid winding after shared ring smoothing", () => {
+  // Translated sharp difference cut at (+500, -250, +125) and small-scale rounded union cut.
+  const baseA: ILoftSolid = bulb(0.8, 10, 6, 6);
+  const baseB: ILoftSolid = bulb(0.8, 6, 4, 4);
+  const tx: number = 500;
+  const ty: number = -250;
+  const tz: number = 125;
+  const translatedCut: ILoftMesh = contourLoftComposition({
+    type: "difference",
+    radius: 0,
+    children: [
+      part("body", baseA, standAt(tx, ty, tz)),
+      part("cutter", baseB, standAt(tx + 4, ty, tz + 2)),
+    ],
+  });
+  assert.deepEqual(translatedCut.turned, { count: 0, at: null });
+  assert.equal(countDoubled(translatedCut), 0);
+  const translatedQuery = createSignedMeshQuery(
+    {
+      positions: [...translatedCut.positions],
+      normals: null,
+      uvs: null,
+      indices: [...translatedCut.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(translatedQuery([tx - 3, ty, tz]).signedDistance < -0.5);
+  assert.ok(translatedQuery([tx + 5, ty, tz + 2]).signedDistance > 0.2);
+
+  // Small-scale rounded cut (cell = 0.05) exercises non-unit scale across all 3 smoothing passes and landing.
+  const smallA: ILoftSolid = bulb(0.05, 0.5, 0.35, 0.35);
+  const smallB: ILoftSolid = bulb(0.05, 0.3, 0.25, 0.25);
+  const smallCut: ILoftMesh = contourLoftComposition({
+    type: "difference",
+    radius: 0.1,
+    children: [
+      part("outer", smallA, standAt(0, 0, 0)),
+      part("notch", smallB, standAt(0.25, 0, 0.1)),
+    ],
+  });
+  assert.deepEqual(smallCut.turned, { count: 0, at: null });
+  assert.equal(countDoubled(smallCut), 0);
+  const smallQuery = createSignedMeshQuery(
+    {
+      positions: [...smallCut.positions],
+      normals: null,
+      uvs: null,
+      indices: [...smallCut.indices],
+      skin: null,
+    },
+    { boundary: "closed" },
+  );
+  assert.ok(smallQuery([-0.15, 0, 0]).signedDistance < -0.05);
+  assert.ok(smallQuery([0.35, 0, 0.1]).signedDistance > 0.02);
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.

@@ -10,6 +10,7 @@ import { chainStar } from "./chainStar";
 import { fillQuadrics } from "./fillQuadrics";
 import { findOpenVertices } from "./findOpenVertices";
 import { readQuadric } from "./readQuadric";
+import { shareQuadric } from "./shareQuadric";
 
 /**
  * Take vertices away from a triangle mesh while each of them stays within an error
@@ -43,7 +44,6 @@ export function reduceMesh(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   error: number,
-  observe?: (holeDivisions: number) => void,
 ): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
@@ -71,7 +71,7 @@ export function reduceMesh(
   let reading: number = 0;
   let ringId: number = 0;
   const weights: Float64Array = new Float64Array(3);
-  const shareBuf: Float64Array = new Float64Array(QUADRIC);
+  let shareBuf: Float64Array | null = null;
   const pointsBuf: number[] = [];
   const ringBuf: number[] = [];
 
@@ -450,23 +450,12 @@ export function reduceMesh(
     // `from` is absent from `ringBuf` (fv !== from) and `ringBuf` has unique IDs (ringMark),
     // so `quadrics[fromOff + k]` stays constant across all recipients and each quotient is exact once.
     if (to < 0) {
-      const divisor: number = ringBuf.length;
-      const fromOff: number = QUADRIC * from;
-      if (divisor > 0) {
-        for (let k: number = 0; k < QUADRIC; ++k)
-          shareBuf[k] = quadrics[fromOff + k]! / divisor;
-        for (let r: number = 0; r < divisor; ++r) {
-          const toOff: number = QUADRIC * ringBuf[r]!;
-          for (let k: number = 0; k < QUADRIC; ++k)
-            quadrics[toOff + k]! += shareBuf[k]!;
-        }
-        observe?.(QUADRIC);
+      if (ringBuf.length > 0) {
+        shareBuf ??= new Float64Array(QUADRIC);
+        shareQuadric(quadrics, from, -1, ringBuf, ringBuf.length, shareBuf);
       }
     } else {
-      const fromOff: number = QUADRIC * from;
-      const toOff: number = QUADRIC * to;
-      for (let k: number = 0; k < QUADRIC; ++k)
-        quadrics[toOff + k]! += quadrics[fromOff + k]!;
+      shareQuadric(quadrics, from, to, ringBuf, 0, null);
     }
     for (let r: number = 0; r < ringBuf.length; ++r) {
       const v: number = ringBuf[r]!;
