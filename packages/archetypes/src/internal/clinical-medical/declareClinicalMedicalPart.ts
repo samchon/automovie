@@ -600,7 +600,8 @@ function declareBandageRollPart(
   const radius: Measure = times(0.5, diameter);
   const core: Measure = times(0.5, coreDiameter);
   const rollY: Measure = plus(tailThickness, radius);
-  const settleMost: Measure = less(radius, plus(core, times(0.05, less(radius, core))));
+  const unwoundRadius: Measure = plus(core, times(0.05, less(radius, core)));
+  const settleMost: Measure = less(radius, unwoundRadius);
   const tailStartZ: Measure = times(-build.under, diameter);
 
   return declareObjectPart({
@@ -622,8 +623,8 @@ function declareBandageRollPart(
               shape: {
                 type: "tube",
                 stations: [
-                  { y: times(-0.5, width), outer: plus(core, times(0.05, less(radius, core))), inner: core },
-                  { y: times(0.5, width), outer: plus(core, times(0.05, less(radius, core))), inner: core },
+                  { y: times(-0.5, width), outer: unwoundRadius, inner: core },
+                  { y: times(0.5, width), outer: unwoundRadius, inner: core },
                 ],
               },
             },
@@ -645,7 +646,17 @@ function declareBandageRollPart(
         at: [0, 0, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Y,
         range: [0, settleMost],
+        drive: "follower",
       },
+    },
+    rig: {
+      couplings: [{
+        type: "table",
+        id: "settling",
+        leader: { of: "unwound" },
+        follower: { of: "settle" },
+        rows: [{ leader: 0, follower: 0 }, { leader: 1, follower: settleMost }],
+      }],
     },
     sites: {
       rollCore: {
@@ -713,9 +724,19 @@ function declareStretcherPart(
             volume: product<string>(width, thickness, length),
             color: colors.canvas,
             at: [0, canvasLow, 0],
+            sites: {
+              top: {
+                at: [0, thickness, 0],
+                surface: { type: "rectangle", width, depth: length },
+                matter: "fabric",
+              },
+            },
             form: {
               control: "load",
-              rows: [{ at: 0 }, { at: 1, shape: slung(1) }],
+              rows: [
+                { at: 0 },
+                { at: 1, shape: slung(1), sites: { top: [0, less(thickness, sag), 0] } },
+              ],
             },
           },
   };
@@ -746,13 +767,13 @@ function declareStretcherPart(
     });
   }
 
-  const sites: Record<string, IObjectPart.ISite> = {
-    top: {
+  const sites: Record<string, IObjectPart.ISite> = {};
+  if (sag === undefined)
+    sites.top = {
       at: [0, plus(canvasLow, thickness), 0],
       surface: { type: "rectangle", width, depth: length },
       matter: "fabric",
-    },
-  };
+    };
 
   for (const { side, sign } of POLES) {
     const x: Measure = times(0.5 * sign, width);
