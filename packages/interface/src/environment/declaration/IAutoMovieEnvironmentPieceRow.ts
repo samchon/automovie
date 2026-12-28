@@ -30,14 +30,15 @@ export interface IAutoMovieEnvironmentPieceRow {
    * @type uint32
    * @minimum 1
    */
-  count: number;
+  count?: number;
 
   /**
-   * Free width between groups and along the walls, metres.
+   * Free width between groups and along the walls, metres. Defaults to 0 when
+   * placed along a {@link wall}.
    *
    * @exclusiveMinimum 0
    */
-  aisle: number;
+  aisle?: number;
 
   /** Optional room wall id along which keyed or counted groups stand in sequence. */
   wall?: string;
