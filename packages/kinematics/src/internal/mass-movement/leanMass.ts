@@ -1231,9 +1231,13 @@ export function leanMass(
     return placed;
 
     function endOf(index: number, second: number): Vector {
-      if (second === to) {
-        const stated = end || wantedAt(second);
-        const target = !stated && lines.length > 1 && standingPlace(index);
+      const trailingFree: boolean =
+        index === final &&
+        second < to &&
+        stretches.slice(index + 1).every(({ law }) => law === "free");
+      if (second === to || trailingFree) {
+        const stated = (second === to ? end : stopOf(final + 1)) || wantedAt(second);
+        const target = !stated && index > 0 && standingPlace(index, second);
         return place(index, second, "left", target || lineAt(second), stated ? "wished" : "kept");
       }
       const rule = wantedAt(second) ? "wished" : "inner";
@@ -1259,7 +1263,7 @@ export function leanMass(
   /** Once another chain plants after the last aim, balance about the
    * middle of the final pressure region. Its outline already accounts
    * for loads, friction and any preferred parts of the contacts. */
-  function standingPlace(index: number): Vector | null {
+  function standingPlace(index: number, second: number): Vector | null {
     const { begin, source: { reaches } } = stretches[index]!;
     if (!reaches || reaches.length < 2 || lines.at(-1)![0] >= begin ||
       reaches.length <= (stretches[index - 1]?.source.reaches?.length ?? 0) ||
@@ -1271,7 +1275,7 @@ export function leanMass(
       const planted = new Set(previous.filter(({ fixed }) => fixed).map(({ branch }) => branch));
       if (reaches.every(({ branch }) => planted.has(branch))) return null;
     }
-    const region = regionOf(index, to, "left");
+    const region = regionOf(index, second, "left");
     const corners = (region?.habit ?? region?.whole)?.corners;
     if (!corners?.length) return null;
     // Corner intersections are unordered. A bevel may add many of them

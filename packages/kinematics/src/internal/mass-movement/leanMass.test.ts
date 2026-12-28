@@ -664,4 +664,127 @@ describe("leanMass analytical load parabola", (): void => {
     const fixedAtEnd: IMassPoint = fixedEnd.read(1.1, "left");
     assert.ok(Math.abs(fixedAtEnd.place.z + fixedAtEnd.rate.z / omega) <= 1e-12, "explicit end must keep terminal DCM at 0");
   });
+
+  test("a landing before a trailing uncommanded free stretch re-centres over its planted supports", (): void => {
+    const world = {
+      frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+      gravity: { x: 0, y: -9.81, z: 0 },
+      fall: 9.81,
+      tolerance: 0.001,
+      near: 1e-9,
+      fine: 1e-6,
+      close: 1e-6,
+    };
+    const height = 0.52;
+    const corners = [
+      { x: 0.1, y: 0, z: 0.25 },
+      { x: -0.1, y: 0, z: 0.25 },
+      { x: 0.1, y: 0, z: -0.25 },
+      { x: -0.1, y: 0, z: -0.25 },
+    ];
+    const contacts = corners.map((corner, relation) => ({
+      moves: null,
+      at: {
+        relation,
+        corners: [corner],
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 1,
+        most: null,
+        share: null,
+        force: null,
+        habit: null,
+        pull: 0,
+      },
+    }));
+    const reaches = corners.map((corner, branch) => ({
+      middle: {
+        kind: "place" as const,
+        width: 3 as const,
+        times: Float64Array.of(0, 1.8),
+        coefficients: Float64Array.of(
+          corner.x, 0, 0, 0,
+          0, 0, 0, 0,
+          corner.z, 0, 0, 0,
+        ),
+      },
+      span: 0.6,
+      fixed: true,
+      branch,
+    }));
+    const buildCourse = (holdOffCentreAtEnd: boolean): IMassCourse => ({
+      base: null,
+      start: { place: { x: 0, y: height, z: 0 }, rate: ZERO },
+      end: null,
+      wants: [
+        { second: 0.4, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0 }] },
+        { second: 0.85, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.05 }] },
+        ...(holdOffCentreAtEnd
+          ? [{ second: 1.55, rank: 1, weight: 1, along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.05 }] }]
+          : []),
+      ],
+      stretches: [
+        {
+          begin: 0, end: 0.65, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 0, interval: { start: 0, end: 0.65 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 0.65, end: 1.05, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 1, interval: { start: 0.65, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+        {
+          begin: 1.05, end: 1.55, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 2, interval: { start: 1.05, end: 1.55 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 1.55, end: 1.8, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 3, interval: { start: 1.55, end: 1.8 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+      ],
+    });
+    const omega = Math.sqrt(world.fall / height);
+
+    // Without a wish at 1.55 s, landing before trailing free [1.55, 1.8] re-centres terminal DCM at x = 0
+    // and pulls the root inward from the 0.05 m flight offset along the linear load ramp [1.05, 1.55].
+    const centred = leanMass(buildCourse(false), world, () => []);
+    assert.ok(centred[2]);
+    const atRelease = centred[2]!.read(1.55, "left");
+    const dcm = atRelease.place.x + atRelease.rate.x / omega;
+    assert.ok(Math.abs(dcm) <= world.close, `expected terminal DCM near 0, got ${dcm}`);
+    assert.ok(atRelease.place.x < 0.03 && atRelease.rate.x < -0.05, `expected body moving back toward x=0 at 1.55 s, got ${JSON.stringify(atRelease)}`);
+
+    // Negative control: an explicit wish at 1.55 s preserves x = 0.05 instead of re-centring.
+    const held = leanMass(buildCourse(true), world, () => []);
+    assert.ok(held[2]);
+    const heldRelease = held[2]!.read(1.55, "left");
+    assert.ok(Math.abs(heldRelease.place.x - 0.05) <= world.tolerance, `expected wished x=0.05, got ${heldRelease.place.x}`);
+    assert.ok(heldRelease.place.x - atRelease.place.x > 0.02, "re-centred release must sit > 20 mm inward of held control");
+
+    // Post-split flight group (starts in air at 0.90 s with no wishes -> lines.length === 1):
+    // landing onto 4 planted feet [1.05, 1.55] before trailing free [1.55, 1.8] still re-centres terminal DCM at x = 0.
+    const postSplit: IMassCourse = {
+      base: null,
+      start: { place: { x: 0.05, y: height, z: 0 }, rate: ZERO },
+      end: null,
+      wants: [],
+      stretches: [
+        {
+          begin: 0.9, end: 1.05, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 0, interval: { start: 0.9, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+        {
+          begin: 1.05, end: 1.55, law: "borne", joins: [], pushes: [], holders: [],
+          source: { phase: 1, interval: { start: 1.05, end: 1.55 }, mass: 20, contacts, reaches, applied: [], inner: null },
+        },
+        {
+          begin: 1.55, end: 1.8, law: "free", joins: [], pushes: [], holders: [],
+          source: { phase: 2, interval: { start: 1.55, end: 1.8 }, mass: 20, contacts: [], applied: [], inner: null },
+        },
+      ],
+    };
+    const splitLean = leanMass(postSplit, world, () => []);
+    assert.ok(splitLean[1]);
+    const splitEnd = splitLean[1]!.read(1.55, "left");
+    assert.ok(Math.abs(splitEnd.place.x + splitEnd.rate.x / omega) <= world.close, "post-split flight landing must re-centre terminal DCM to 0");
+    assert.ok(splitEnd.place.x < 0.03, `post-split landing must move inward from 0.05, got ${splitEnd.place.x}`);
+  });
 });

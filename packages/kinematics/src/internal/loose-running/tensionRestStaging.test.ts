@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryEnvironment,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Quat,
   AutoMovieGeometryTolerance as Tolerance,
@@ -10,6 +11,7 @@ import type {
   IAutoMovieRig,
   IAutoMovieRigLooseCord,
   IAutoMovieRigSite,
+  IAutoMovieRoutePlan,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingStatement,
@@ -552,6 +554,83 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
       "two-walker loaded deck must diverge from unloaded deck",
     );
     assert.ok(walked.spine[6]!.y < uniform.spine[6]!.y, "walker at 6 m must pull deck downward");
+
+    // 3. Feed neutral settled spine points into Geometry's public loaded-deck ground + route consumer
+    //    and confirm ground + route track the exact loaded deck at nodes 6 and 13, strictly below unloaded control.
+    const uniformDeck = AutoMovieGeometryEnvironment.prepareLoadedDeck({
+      entryId: "bridge",
+      spaceId: "bridge/deck",
+      width: 1.6,
+      nodes: uniform.spine,
+    });
+    const walkedDeck = AutoMovieGeometryEnvironment.prepareLoadedDeck({
+      entryId: "bridge",
+      spaceId: "bridge/deck",
+      width: 1.6,
+      nodes: walked.spine,
+    });
+    assert.equal(uniformDeck.success, true, "uniform deck must prepare cleanly");
+    assert.equal(walkedDeck.success, true, "walked deck must prepare cleanly");
+    for (const nodeIdx of [6, 13] as const) {
+      const x = walked.spine[nodeIdx]!.x;
+      const walkedGround = walkedDeck.value.ground({ spaceId: "bridge/deck", x, z: 0 });
+      const uniformGround = uniformDeck.value.ground({ spaceId: "bridge/deck", x, z: 0 });
+      assert.ok(walkedGround !== null && uniformGround !== null, `deck ground hit expected at node ${nodeIdx}`);
+      assert.ok(
+        Math.abs(walkedGround.height - walked.spine[nodeIdx]!.y) <= 1e-6,
+        `loaded deck ground at node ${nodeIdx} must match settled spine height`,
+      );
+      assert.ok(
+        walkedGround.height < uniformGround.height - 0.01,
+        `loaded deck ground at node ${nodeIdx} (${walkedGround.height}) must sit strictly below unloaded control (${uniformGround.height})`,
+      );
+    }
+    const walkerBody: IAutoMovieRoutePlan.IBody = {
+      shapes: [{
+        id: "walker",
+        kind: "capsule",
+        material: "body",
+        radius: 0.22,
+        halfLength: 0.63,
+        transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+      contacts: [{ x: 0, z: 0 }],
+      turning: { radius: 0, courses: [0] },
+      slope: 0.6,
+      step: 0.25,
+      gap: 0.15,
+    };
+    const routeTo = (
+      deck: AutoMovieGeometryEnvironment.ILoadedDeckReader,
+      fromNode: IAutoMovieVector3,
+      toNode: IAutoMovieVector3,
+    ) => {
+      const route = deck.route({
+        body: walkerBody,
+        from: { position: fromNode, heading: 90 },
+        to: { position: toNode, heading: 90 },
+        spacing: 0.5,
+        most: 256,
+      });
+      assert.equal(route.success, true, route.success ? "" : JSON.stringify(route.errors));
+      return route.value;
+    };
+    // Full-span route across the loaded bridge completes cleanly, and routes targeting
+    // nodes 6 and 13 land on the exact loaded deck elevations strictly below the unloaded control.
+    const fullWalked = routeTo(walkedDeck.value, walked.spine[1]!, walked.spine[19]!);
+    assert.ok(fullWalked.pieces.length >= 1);
+    for (const nodeIdx of [6, 13] as const) {
+      const walkedEnd = routeTo(walkedDeck.value, walked.spine[1]!, walked.spine[nodeIdx]!).pieces.at(-1)!.to.position;
+      const uniformEnd = routeTo(uniformDeck.value, uniform.spine[1]!, uniform.spine[nodeIdx]!).pieces.at(-1)!.to.position;
+      assert.ok(
+        Math.abs(walkedEnd.y - walked.spine[nodeIdx]!.y) <= 1e-6,
+        `walked route end at node ${nodeIdx} (y=${walkedEnd.y}) must match settled loaded spine (${walked.spine[nodeIdx]!.y})`,
+      );
+      assert.ok(
+        walkedEnd.y < uniformEnd.y - 0.01,
+        `walked route end at node ${nodeIdx} (${walkedEnd.y}) must sit strictly below unloaded route control (${uniformEnd.y})`,
+      );
+    }
   });
 
   test("settles three free rigid cylinder rods on nine elastic ties from authored initial poses via ISettledStart", (): void => {
