@@ -85,10 +85,21 @@ export function reportStaging(
     instants: prepareInstants(context, props.missedEvents),
     ...(props.missedEvents && { missedEvents: props.missedEvents }),
   };
+  const correctionReuse =
+    props.previousCorrections === undefined && props.onCorrections === undefined
+      ? undefined
+      : {
+          ...(props.previousCorrections === undefined
+            ? {}
+            : { from: props.previousCorrections }),
+          ...(props.onCorrections === undefined
+            ? {}
+            : { into: props.onCorrections }),
+        };
   const corrections: readonly IAutoMovieStagingReportCorrection[] | null = isAsked(
     "corrections",
   )
-    ? reportCorrections(basis, reads)
+    ? reportCorrections(basis, reads, undefined, correctionReuse)
     : null;
   const declaredAt = findDeclared(staging.staging.statements);
   const decisions: IAutoMovieStagingAssumed[][] = [];

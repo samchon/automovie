@@ -37,6 +37,35 @@ describe("AutoMovieKinematicsStepPlaying", (): void => {
     assert.equal(events[0]!.staging, "stage-1");
     assert.equal(events[0]!.part, "demo-part");
 
+    // 1b. Omitting host never reads ambient globalThis.__automovieMotionProgress.
+    const previous = Object.getOwnPropertyDescriptor(
+      globalThis,
+      "__automovieMotionProgress",
+    );
+    let ambientReads: number = 0;
+    Object.defineProperty(globalThis, "__automovieMotionProgress", {
+      configurable: true,
+      get() {
+        ambientReads += 1;
+        return () => undefined;
+      },
+    });
+    try {
+      const plain = AutoMovieKinematicsStepPlaying.tell(
+        "stage-1",
+        "demo-part",
+        null,
+        () => 99,
+      );
+      assert.equal(plain, 99);
+      assert.equal(ambientReads, 0);
+    } finally {
+      if (previous === undefined)
+        delete (globalThis as Record<string, unknown>).__automovieMotionProgress;
+      else
+        Object.defineProperty(globalThis, "__automovieMotionProgress", previous);
+    }
+
     // 2. play, move, finish, and untested across unrelated rigs (person, excavator, custom scaled rig).
     const customRig: IAutoMovieRig = {
       type: "rig",

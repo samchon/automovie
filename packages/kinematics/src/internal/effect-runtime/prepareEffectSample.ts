@@ -12,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
+import { effectLandingTime } from "./effectLandingTime";
 import { effectValueFromDomain } from "./effectValueFromDomain";
 import { prepareEffectDomain } from "./prepareEffectDomain";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
@@ -43,6 +44,33 @@ export function prepareEffectSample(
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
   const retainsStains: boolean = ballistic?.retainStains === true;
+  // Landing time is monotonically non-decreasing in initial height and vertical velocity for gravity >= 0.
+  const windY: number = recipe.motion.wind.y + recipe.motion.rise;
+  const spreadY: number = Math.abs(ballistic?.velocitySpread?.y ?? 0);
+  const canBoundLanding: boolean =
+    ballistic !== undefined && ballistic.gravity >= 0;
+  const minLanding: number = canBoundLanding
+    ? effectLandingTime(
+        effect.bounds.min.y,
+        windY - spreadY,
+        ballistic!.floor,
+        ballistic!.gravity,
+      )
+    : 0;
+  const maxLanding: number = canBoundLanding
+    ? effectLandingTime(
+        effect.bounds.max.y,
+        windY + spreadY,
+        ballistic!.floor,
+        ballistic!.gravity,
+      )
+    : Infinity;
+  // Every particle lands strictly before its shortest lifetime, so every spawned particle lives forever.
+  const alwaysPersists: boolean =
+    retainsStains && minimumLifetime > 0 && maxLanding < minimumLifetime;
+  // No particle can land strictly before its longest lifetime, so no retained stain can ever form.
+  const effectivelyRetainsStains: boolean =
+    retainsStains && !(canBoundLanding && minLanding >= maximumLifetime);
   const stateAt: ReturnType<typeof prepareEffectParticleState> =
     prepareEffectParticleState(effect);
   const minSize: number = recipe.particle.size.min;
@@ -118,7 +146,7 @@ export function prepareEffectSample(
       1) / rate <= sampledTime
     )
       ++regularSpawned;
-    const expired: number = retainsStains
+    const expired: number = effectivelyRetainsStains
       ? 0
       : Math.min(
           regularSpawned,
@@ -151,24 +179,27 @@ export function prepareEffectSample(
     // Birth times never decrease. If the oldest remaining particle is younger
     // than every lifetime, only a non-retaining floor could remove any of them.
     const canCount: boolean = ballistic === undefined || retainsStains;
-    const skipBurst: boolean = !retainsStains && elapsed >= maximumLifetime;
+    const skipBurst: boolean =
+      !effectivelyRetainsStains && elapsed >= maximumLifetime;
     let hasFade: boolean = false;
     let lastAgeRatio: number = 0;
     let lastFade: number = 0;
     for (let index = skipBurst ? first : 0; index < stop; ++index) {
       if (index >= safeBurst && index < first) index = first;
       if (index >= stop) break;
-      if (
-        canCount &&
-        particles.length >= recipe.budget.maxParticles &&
-        minimumLifetime > 0
-      ) {
-        const age: number = index < safeBurst
-          ? elapsed
-          : regularAge(index - safeBurst + 1);
-        if (age < minimumLifetime) {
+      if (particles.length >= recipe.budget.maxParticles) {
+        if (alwaysPersists) {
           omitted += stop - index;
           break;
+        }
+        if (canCount && minimumLifetime > 0) {
+          const age: number = index < safeBurst
+            ? elapsed
+            : regularAge(index - safeBurst + 1);
+          if (age < minimumLifetime) {
+            omitted += stop - index;
+            break;
+          }
         }
       }
       const state: IEffectParticleState | null = stateAt(index, sampledTime);

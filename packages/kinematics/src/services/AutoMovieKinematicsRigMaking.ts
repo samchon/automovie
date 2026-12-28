@@ -65,8 +65,9 @@ export namespace AutoMovieKinematicsRigMaking {
    */
   export function partModel(
     compiled: IAutoMovieGeometryPartCompiled,
+    extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
   ): IAutoMovieStagingResult<IMade, IMade> {
-    return partModelRig(compiled);
+    return partModelRig(compiled, extra);
   }
 
   /**

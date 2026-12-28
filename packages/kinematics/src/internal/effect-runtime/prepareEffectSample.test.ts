@@ -659,4 +659,110 @@ describe("Effect compiled particle retention", (): void => {
     // Positive control: varied lifetimes produce distinct ageRatio values and evaluate each.
     checkFades(prepareEffectSample(makeBurst(16, true, 0)), 16, 16);
   });
+
+  test("retainsStains bounds guaranteed persistence to <= B state reads on N and 2N shuffled seeks, skips expired prefix on guaranteed no-stain, and respects equality and mixed expiry", (): void => {
+    const build = (props: {
+      readonly rate: number;
+      readonly maxParticles: number;
+      readonly yMin: number;
+      readonly yMax: number;
+      readonly lifetime: { readonly min: number; readonly max: number };
+      readonly rise: number;
+      readonly gravity: number;
+      readonly turbulence: number;
+      readonly retainStains: boolean;
+    }): IAutoMovieCompiledEffect => {
+      const recipe: IAutoMovieEffectRecipe = filmEffectRecipe();
+      recipe.emission = { rate: props.rate, burst: 0, duration: 5 };
+      recipe.particle.lifetime = props.lifetime;
+      recipe.particle.size = { min: 0.05, max: 0.05 };
+      recipe.particle.opacity = { min: 1, max: 1, fade: { points: [{ source: 0, output: 1 }] } };
+      recipe.motion = {
+        wind: { x: 0, y: 0, z: 0 },
+        rise: props.rise,
+        turbulence: props.turbulence,
+        ballistic: { gravity: props.gravity, floor: 0, retainStains: props.retainStains },
+      };
+      recipe.budget = { maxParticles: props.maxParticles };
+      return materializeCompiledEffects({
+        type: "film",
+        world: {
+          effectRecipes: [recipe],
+          effectZones: [{
+            id: "zone",
+            recipe: recipe.id,
+            seed: 29,
+            bounds: { min: { x: 0, y: props.yMin, z: 0 }, max: { x: 0, y: props.yMax, z: 0 } },
+          }],
+        },
+        seedOwner: { production: "stains", film: "fast" },
+        fixedStepSeconds: 0.05,
+        cues: [{ id: "cue", zone: "zone", start: 0, end: 6, intensity: { from: 1, to: 1 } }],
+      }).value[0]!;
+    };
+
+    // 1. Uniform guaranteed persistence (landing = 0.2 s < minLifetime = 0.5 s), B = 2, N vs 2N late-first shuffled seeks.
+    const countWords = (rate: number): { readonly words: number; readonly omitted: number; readonly indices: readonly number[] } => {
+      const sample = prepareEffectSample(build({
+        rate, maxParticles: 2, yMin: 0.2, yMax: 0.2,
+        lifetime: { min: 0.5, max: 0.5 }, rise: -1, gravity: 0, turbulence: 0.4, retainStains: true,
+      }));
+      const seeks: readonly number[] = [4.5, 2.0, 4.9, 3.0];
+      const measured = readWords(() => seeks.map((t) => sample(t)));
+      const late = measured.value[0]!;
+      return {
+        words: measured.words.length,
+        omitted: late.omitted,
+        indices: late.particles.map((p) => p.index),
+      };
+    };
+    const small = countWords(20);
+    const large = countWords(40);
+    // Each particle with turbulence > 0 reads trig words once; O(B) keeps word count identical for N and 2N!
+    assert.equal(small.words, large.words, `expected identical O(B) work across N and 2N: ${small.words} vs ${large.words}`);
+    assert.ok(small.words > 0 && small.words <= 24, `expected bounded O(B) trig word reads for B=2, got ${small.words}`);
+    assert.deepEqual(small.indices, [0, 1]);
+    assert.deepEqual(large.indices, [0, 1]);
+    assert.equal(small.omitted, 20 * 4.5 - 2);
+    assert.equal(large.omitted, 40 * 4.5 - 2);
+
+    // 2. Dual branch: guaranteed no-stain (landing = 5 s >= maxLifetime = 0.5 s) skips expired prefix cleanly.
+    const noStain = prepareEffectSample(build({
+      rate: 20, maxParticles: 2, yMin: 5, yMax: 5,
+      lifetime: { min: 0.5, max: 0.5 }, rise: -1, gravity: 0, turbulence: 0.4, retainStains: true,
+    }));
+    const noStainLate = readWords(() => noStain(4.5));
+    assert.equal(noStainLate.value.particles.length, 2);
+    assert.equal(noStainLate.value.particles[0]!.index, 80);
+    assert.equal(noStainLate.value.omitted, 8);
+    // Only the 2 retained tail particles call cos/sin (expired prefix 0..79 skipped completely).
+    assert.ok(noStainLate.words.length > 0 && noStainLate.words.length <= 24, `expected bounded O(B) trig word reads after skipping expired prefix, got ${noStainLate.words.length}`);
+
+    // 3. Exact equality landing === lifetime (0.5 === 0.5): expires without forming a retained stain.
+    const equalSample = prepareEffectSample(build({
+      rate: 10, maxParticles: 4, yMin: 0.5, yMax: 0.5,
+      lifetime: { min: 0.5, max: 0.5 }, rise: -1, gravity: 0, turbulence: 0, retainStains: true,
+    }));
+    const atBoundary = equalSample(2.0);
+    // Only particles born in (1.5, 2.0] (ages < 0.5) survive; older ones expired at landing === lifetime.
+    assert.deepEqual(atBoundary.particles.map((p) => p.index), [15, 16, 17, 18]);
+    assert.equal(atBoundary.omitted, 1);
+
+    // 4. Mixed heights (some land before lifetime and persist as stains, others expire airborne):
+    // preserves exact index order and omitted count vs high-budget reference on the same compiled seed.
+    const mixedBase = build({
+      rate: 10, maxParticles: 100, yMin: 0.1, yMax: 0.9,
+      lifetime: { min: 0.5, max: 0.5 }, rise: -1, gravity: 0, turbulence: 0, retainStains: true,
+    });
+    const mixedLimited = prepareEffectSample({
+      ...mixedBase,
+      recipe: { ...mixedBase.recipe, budget: { ...mixedBase.recipe.budget, maxParticles: 2 } },
+    })(2.0);
+    const mixedFull = prepareEffectSample(mixedBase)(2.0);
+    assert.deepEqual(
+      mixedLimited.particles.map((p) => p.index),
+      mixedFull.particles.slice(0, 2).map((p) => p.index),
+    );
+    assert.equal(mixedLimited.omitted, mixedFull.particles.length - 2);
+  });
 });

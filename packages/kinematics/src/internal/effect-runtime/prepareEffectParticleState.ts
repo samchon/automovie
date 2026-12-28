@@ -9,6 +9,7 @@ import type {
 
 import type { IEffectParticleBlock } from "./IEffectParticleBlock";
 import type { IEffectParticleState } from "./IEffectParticleState";
+import { effectLandingTime } from "./effectLandingTime";
 import { effectParticleBlock } from "./effectParticleBlock";
 import { effectValueFromDomain } from "./effectValueFromDomain";
 import { prepareEffectDomain } from "./prepareEffectDomain";
@@ -134,7 +135,7 @@ export function prepareEffectParticleState(
       }
       landing = ballistic === undefined
         ? Infinity
-        : landingTime(iy, vy, ballistic.floor, ballistic.gravity);
+        : effectLandingTime(iy, vy, ballistic.floor, ballistic.gravity);
       if (block !== undefined) {
         block.posX[slot] = ix;
         block.posY[slot] = iy;
@@ -160,37 +161,4 @@ export function prepareEffectParticleState(
       settled,
     };
   };
-}
-
-/** Descending root of h + vt - gt²/2, using the conjugate for downward motion. */
-function landingTime(
-  y: number,
-  speed: number,
-  floor: number,
-  gravity: number,
-): number {
-  if (y < floor) return 0;
-  let height: number = y - floor;
-  // Scale the coefficients together if the height difference overflows.
-  if (height === Infinity) {
-    height = y / 2 - floor / 2;
-    speed /= 2;
-    gravity /= 2;
-  }
-  if (gravity === 0) return speed < 0 ? height / -speed : Infinity;
-  if (height === 0 && speed <= 0) return 0;
-  const square: number = speed * speed + 2 * (gravity * height);
-  // Scale by a speed when the squared speed overflows or underflows.
-  if (square === Infinity || square === 0) {
-    const fall: number = Math.sqrt(gravity) * Math.sqrt(height);
-    const scale: number = Math.max(Math.abs(speed), fall);
-    const vertical: number = speed / scale;
-    const drop: number = fall / scale;
-    const root: number = Math.sqrt(vertical * vertical + 2 * drop * drop);
-    return speed < 0
-      ? (height / scale) / ((root - vertical) / 2)
-      : (scale / gravity) * (vertical + root);
-  }
-  const root: number = Math.sqrt(square);
-  return speed < 0 ? height / ((root - speed) / 2) : (speed + root) / gravity;
 }

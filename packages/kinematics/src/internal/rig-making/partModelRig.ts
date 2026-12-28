@@ -1,11 +1,18 @@
-import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModel,
+  type IAutoMovieGeometryPartCompiled,
+} from "@automovie/geometry";
 import type {
+  AutoMovieStagingFindingKind,
   IAutoMovieModelProducts,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
+import type { IRigFinding } from "./IRigFinding";
 import { modelRig } from "./modelRig";
+import { rigAnswer } from "./rigAnswer";
+import { rigFinding } from "./rigFinding";
 
 /**
  * Make the rig of a compiled part model from the same products as that of any other model, with
@@ -14,6 +21,7 @@ import { modelRig } from "./modelRig";
  */
 export function partModelRig(
   compiled: IAutoMovieGeometryPartCompiled,
+  extra?: { readonly fills?: IAutoMovieModelProducts["fills"] },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const joints: readonly IAutoMovieModelProducts.IJoint[] = compiled.joints.map(
     (joint): IAutoMovieModelProducts.IJoint => {
@@ -31,7 +39,24 @@ export function partModelRig(
       };
     },
   );
-  return modelRig({
+  let fills: IAutoMovieModelProducts["fills"];
+  const fillErrors: IRigFinding[] = [];
+  const fillWarnings: IRigFinding[] = [];
+  if (extra?.fills !== undefined) {
+    fills = extra.fills;
+  } else if ((compiled.scene.outputs ?? []).some(({ to }) => to.type === "fill")) {
+    const measured = AutoMovieGeometryModel.measurePartFills(compiled);
+    fills = measured.value ?? [];
+    if (!measured.success) {
+      for (const finding of measured.errors)
+        fillErrors.push(convertFillFinding(finding));
+    }
+    for (const finding of measured.warnings ?? [])
+      fillWarnings.push(convertFillFinding(finding));
+  } else {
+    fills = [];
+  }
+  const made = modelRig({
     id: compiled.id,
     joints,
     solids: compiled.solids,
@@ -40,11 +65,11 @@ export function partModelRig(
     masses: compiled.masses,
     moments: compiled.moments,
     unweighed: compiled.unweighed,
-    fills: [],
+    fills,
     fixedParts: compiled.fixedParts,
     features: compiled.features,
-    lines: [],
-    beams: {},
+    lines: compiled.model.spans,
+    beams: compiled.model.stems,
     yields: compiled.model.yields,
     substances: compiled.substances,
     frictions: compiled.model.frictions,
@@ -56,4 +81,48 @@ export function partModelRig(
     homes: compiled.jointHomes,
     bands: compiled.bands,
   });
+  if (fillErrors.length === 0 && fillWarnings.length === 0) return made;
+  return rigAnswer(
+    made.value,
+    [...fillErrors, ...(made.success ? [] : made.errors)],
+    [...fillWarnings, ...(made.warnings ?? [])],
+  );
+}
+
+function convertFillFinding(
+  finding: {
+    readonly kind: string;
+    readonly segments: IRigFinding["segments"];
+    readonly value: IRigFinding["value"];
+    readonly expected: string;
+    readonly reason: string;
+    readonly fix: string;
+    readonly severity: IRigFinding["severity"];
+  },
+): IRigFinding {
+  return rigFinding({
+    kind: toStagingKind(finding.kind),
+    segments: finding.segments,
+    value: finding.value,
+    expected: finding.expected,
+    reason: finding.reason,
+    fix: finding.fix,
+    severity: finding.severity,
+  });
+}
+
+function toStagingKind(kind: string): AutoMovieStagingFindingKind {
+  switch (kind) {
+    case "missing":
+    case "reference":
+    case "range":
+    case "unsupported":
+    case "conflict":
+    case "cycle":
+    case "missed":
+    case "undecided":
+      return kind;
+    default:
+      return "range";
+  }
 }

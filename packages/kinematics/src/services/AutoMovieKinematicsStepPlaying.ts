@@ -240,20 +240,19 @@ export namespace AutoMovieKinematicsStepPlaying {
   }
 
   /**
-   * Do a part of the work on a staging, and tell the host that prepares it when the part begins and when
-   * it has ended. Without a host that listens nothing is told, and the work is the same.
+   * Do a part of the work on a staging, and tell an injected host listener when the part begins and when
+   * it has ended. Without an injected listener nothing is told, no ambient global is read, and the work is the same.
    *
    * @param part Name of the part.
    * @param address The statement that it is for, or `null` when it serves several.
-   * @param host The realm of the work, or a test's.
+   * @param host Explicit progress host injected by the caller. Defaults to an empty host.
    */
   export function tell<Value>(
     staging: string,
     part: string,
     address: IAutoMovieStagingAddress | null,
     work: () => Value,
-    host: Pick<IAutoMoviePreparationHost, "__automovieMotionProgress"> =
-      globalThis as Partial<IAutoMoviePreparationHost>,
+    host: Pick<IAutoMoviePreparationHost, "__automovieMotionProgress"> = {},
   ): Value {
     return tellWork(staging, part, address, work, host);
   }

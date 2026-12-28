@@ -154,12 +154,12 @@ test("independent wanted edit prepares just the changed path and reselects span 
     },
   };
   let last: Checking.ILast | null = null;
-  const look = (wanted: Checking.IProps["wanted"], changed: "all" | "left" | "none", now = pieces) => {
+  const look = (wanted: Checking.IProps["wanted"], changed: "all" | "left" | "right" | "none", now = pieces) => {
     const current = { ...input, wanted, pieces: now };
     const checked = acceptStaged(Checking.check({ ...current, last, prepared }));
     assert.deepEqual(checked, acceptStaged(Checking.check({ ...current, last: null })));
-    assert.deepEqual(bodies.splice(0), changed === "all" ? [0, 1] : changed === "left" ? [0] : []);
-    assert.deepEqual(statements.splice(0), changed === "all" ? [0, 1, 2, 3] : changed === "left" ? [2] : []);
+    assert.deepEqual(bodies.splice(0), changed === "all" ? [0, 1] : changed === "left" ? [0] : changed === "right" ? [1] : []);
+    assert.deepEqual(statements.splice(0), changed === "all" ? [0, 1, 2, 3] : changed === "left" ? [2] : changed === "right" ? [3] : []);
     last = { ...current, checked };
     return checked;
   };
@@ -212,8 +212,9 @@ test("independent wanted edit prepares just the changed path and reselects span 
     return parts;
   };
   for (const target of [moved, left]) {
-    const divided = look([target, right], "all", split);
-    const restored = look([moved, right], "all");
+    const sameLeft: boolean = target === moved;
+    const divided = look([target, right], sameLeft ? "right" : "all", split);
+    const restored = look([moved, right], sameLeft ? "right" : "all");
     // Only body 1 (statement 3) is split at 0.4; independent body 0 (statement 2) keeps its uncut parts.
     const cutRight = pathParts(divided, 3);
     const uncutRight = pathParts(restored, 3);
@@ -222,8 +223,13 @@ test("independent wanted edit prepares just the changed path and reselects span 
     assert.ok(uncutRight.some(({ start, end }) => start < 0.4 && end > 0.4));
     assert.ok(uncutRight.every((part) => !cutRight.includes(part)));
     const cutLeft = pathParts(divided, 2);
-    assert.ok(cutLeft.every(({ start, end }) => start !== 0.4 && end !== 0.4));
-    assert.ok(cutLeft.some(({ start, end }) => start < 0.4 && end > 0.4));
+    const uncutLeft = pathParts(restored, 2);
+    for (const parts of [cutLeft, uncutLeft]) {
+      assert.ok(parts.every(({ start, end }) => start !== 0.4 && end !== 0.4));
+      assert.ok(parts.some(({ start, end }) => start < 0.4 && end > 0.4));
+    }
+    if (sameLeft) assert.equal(uncutLeft, cutLeft);
+    else assert.ok(uncutLeft.every((part) => !cutLeft.includes(part)));
   }
 
   const rising = lineCurve("place", 0, 0.5, [0, 0, 1], [0, 0, 2]);

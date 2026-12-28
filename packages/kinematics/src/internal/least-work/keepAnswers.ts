@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { prepareTrackComparison } from "../frame-reading/prepareTrackComparison";
 import { sameContent } from "../frame-reading/sameContent";
+import { groupPieces } from "../piece-joining/groupPieces";
 import type { IBodyChanges } from "./IBodyChanges";
 import type { IFindings } from "./IFindings";
 import type { ILookLikeness } from "./ILookLikeness";
@@ -18,7 +19,9 @@ import { compareLooks } from "./compareLooks";
 import { curveChanges } from "./curveChanges";
 import { cutAnswer } from "./cutAnswer";
 import { findChanges } from "./findChanges";
+import { looseCuts } from "./looseCuts";
 import { prepareWantedPlaces } from "./prepareWantedPlaces";
+import { readsMass } from "./readsMass";
 
 /**
  * Prepare to give the answers of earlier looks that still stand.
@@ -133,6 +136,19 @@ function keepFrom(
   let simulated: boolean | undefined;
   let wantedOf: readonly ReturnType<typeof prepareWantedPlaces>[] | undefined;
   let byBody: IAutoMovieMotionInterval[][] | undefined;
+  let cutsByBody: Map<number, readonly number[]> | undefined;
+  const bodyCuts = (body: number): readonly number[] => {
+    if (cutsByBody === undefined) {
+      cutsByBody = new Map();
+      if (likeness.cuts.length > 0) {
+        const prev = groupPieces(last.pieces);
+        const curr = groupPieces(pieces);
+        for (const id of new Set([...prev.keys(), ...curr.keys()]))
+          cutsByBody.set(id, looseCuts(prev.get(id) ?? [], curr.get(id) ?? []));
+      }
+    }
+    return cutsByBody.get(body) ?? [];
+  };
   const byName: Map<string, ReadonlyMap<string, IFindings>> = new Map();
   const answerOf = (
     list: "requirements" | "supports",
@@ -283,10 +299,15 @@ function keepFrom(
       list !== "supports" && window.start < window.end &&
       (read.struck === undefined ||
         !parts.some((part) => part.start < window.end && window.end < part.end)));
+    const usesGlobalCuts: boolean = list === "supports" ||
+      (statement >= 0 && staging.statements[statement]!.frames.some(readsMass));
+    const hasPieceCut: boolean = likeness.cuts.length > 0 && (usesGlobalCuts
+      ? likeness.cuts.some((second): boolean => window.start < second && second < window.end)
+      : reads.some(({ body }) => bodyCuts(body).some((second): boolean => window.start < second && second < window.end)));
     const stands: boolean = canKeepEnd &&
       wished.length === 0 && window.end <= until &&
       Object.is(looked.start, window.start) &&
-      !likeness.cuts.some((second): boolean => window.start < second && second < window.end) &&
+      !hasPieceCut &&
       (inside ? standsWithin(interval) : !strays(interval));
     // A rig limit can keep every part in the played window even when its
     // full lifetime changes. The next look must see the current request.

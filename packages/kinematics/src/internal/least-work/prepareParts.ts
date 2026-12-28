@@ -6,6 +6,7 @@ import { isSameList } from "../piece-joining/isSameList";
 import type { IFindings } from "./IFindings";
 import { looseCuts } from "./looseCuts";
 import type { prepareWantedPlaces } from "./prepareWantedPlaces";
+import { readsMass } from "./readsMass";
 
 /**
  * Reuse a whole group's answers only for the immediately preceding look on the same clock.
@@ -54,9 +55,10 @@ export function prepareParts(
     let groups = last?.groups;
     let nextGrouped: ReturnType<typeof groupPieces> | undefined;
     const identical: boolean = old !== undefined && (next.pieces === old.ordered || isSameList(next.pieces, old.ordered));
+    const hasLooseCut: boolean = old !== undefined && !identical &&
+      looseCuts(old.ordered, next.pieces).length > 0;
     if (old !== undefined && (identical ||
-      ((wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted)) &&
-        looseCuts(old.ordered, next.pieces).length === 0))) {
+      wanted === old.inputs.wanted || isSameList(wanted, old.inputs.wanted))) {
       // Only a compatible earlier answer can supply a group. A fresh
       // preparation may instead reuse individual curve checks alone.
       groups ??= partStaging(next);
@@ -77,7 +79,9 @@ export function prepareParts(
         return true;
       };
       for (const group of groups) {
+        // Non-mass statements cut only on pieces of bodies in their own group (collectRelevantPieces).
         if (
+          (hasLooseCut && group.statements.some((n) => staging.statements[n]!.frames.some(readsMass))) ||
           (pieces && previous && !group.bodies.every((body) =>
             isSameList(pieces.get(body) ?? [], previous.get(body) ?? []))) ||
           !group.statements.every(unchanged)

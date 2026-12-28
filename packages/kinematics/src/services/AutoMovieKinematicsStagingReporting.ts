@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
+import type { ICorrectionFacts as IInternalCorrectionFacts } from "../internal/staging-reporting/ICorrectionFacts";
 import { reportStaging } from "../internal/staging-reporting/reportStaging";
 import type { AutoMovieKinematicsBaseChecking } from "./AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsClearanceMeasuring } from "./AutoMovieKinematicsClearanceMeasuring";
@@ -90,6 +91,12 @@ export namespace AutoMovieKinematicsStagingReporting {
     /** Optional precomputed statement reads for `staging`, avoiding redundant `StatementReads.find`. */
     readonly reads?: IAutoMovieResolvedReads;
 
+    /** Raw per-cell correction excursion facts from a prior report for exact cell reuse. */
+    readonly previousCorrections?: ICorrectionFacts;
+
+    /** Receives raw per-cell correction excursion facts computed by this report for reuse on a later edit. */
+    readonly onCorrections?: (facts: ICorrectionFacts) => void;
+
     /**
      * What was decided for the author while times, ways and poses were found. They are
      * decisions and no successes, so they are taken over as they come. `costs`,
@@ -98,6 +105,9 @@ export namespace AutoMovieKinematicsStagingReporting {
      */
     readonly assumed: readonly IAssumed[];
   }
+
+  /** Raw correction excursion facts carried across incremental reports. */
+  export type ICorrectionFacts = IInternalCorrectionFacts;
 
   /** One decision for one statement. */
   export interface IAssumed {

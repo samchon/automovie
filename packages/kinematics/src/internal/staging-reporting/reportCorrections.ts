@@ -1,13 +1,19 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedReads,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagingHeld,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingReportCorrection,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
+import type { ICubicExcursion } from "../least-work/ICubicExcursion";
 import { coordinateTolerance } from "../least-work/coordinateTolerance";
+import type { ICorrectionFacts } from "./ICorrectionFacts";
+import type { IDifference } from "./IDifference";
 import type { IReportBasis } from "./IReportBasis";
 import { addOpponents } from "./addOpponents";
 import { clipTimes } from "./clipTimes";
@@ -26,15 +32,32 @@ import { rigCoordinate } from "./rigCoordinate";
  *
  * @param reads What each statement reads.
  * @param only Bodies with a base whose growth time the report has to explain.
+ * @param reuse Optional prior raw cell/root facts and callback to receive this run's facts.
  */
 export function reportCorrections(
   { context, held }: IReportBasis,
   reads: IAutoMovieResolvedReads,
   only?: ReadonlySet<number>,
+  reuse?: {
+    readonly from?: ICorrectionFacts;
+    readonly into?: (facts: ICorrectionFacts) => void;
+  },
 ): readonly IAutoMovieStagingReportCorrection[] {
   const { laid, motion, staging } = context;
   if (laid === null) return [];
   const { tolerance } = staging.staging;
+  const nextCells: Map<string, readonly ICubicExcursion[]> | undefined =
+    reuse?.into === undefined ? undefined : new Map();
+  const nextRoots:
+    | Map<string, readonly (IDifference & { readonly turn: number })[]>
+    | undefined = reuse?.into === undefined ? undefined : new Map();
+  const coordReuse =
+    reuse === undefined
+      ? undefined
+      : {
+          ...(reuse.from === undefined ? {} : { from: reuse.from.cells }),
+          ...(nextCells === undefined ? {} : { into: nextCells }),
+        };
   const heldByBody: Map<number, IAutoMovieStagingHeld[]> | null = !only && held.length > 0
     ? new Map()
     : null;
@@ -50,7 +73,7 @@ export function reportCorrections(
       }
     }
   }
-  return motion.bodies.flatMap((body, number) => {
+  const result: readonly IAutoMovieStagingReportCorrection[] = motion.bodies.flatMap((body, number) => {
     if (only && !only.has(number)) return [];
     const { rig } = body;
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval).flatMap((
@@ -63,7 +86,9 @@ export function reportCorrections(
       if (isSameNumber(motion, laid, number, coordinate)) return [];
       const near: number = coordinateTolerance(rig, coordinate, tolerance);
       return times
-        .flatMap((interval) => compareCoordinate(motion, laid, number, coordinate, near, interval))
+        .flatMap((interval) =>
+          compareCoordinate(motion, laid, number, coordinate, near, interval, coordReuse),
+        )
         .map(({ interval, most, worst, local }): IAutoMovieStagingReportCorrection => ({
           ...(local ? { local } : {}),
           body: body.id, coordinate: rigCoordinate(rig, coordinate), interval,
@@ -72,7 +97,18 @@ export function reportCorrections(
         }));
     });
     const roots: readonly IAutoMovieStagingReportCorrection[] = times
-      .flatMap((interval) => compareRoot(context, laid, number, interval))
+      .flatMap((interval) => {
+        const key: string | null =
+          reuse === undefined
+            ? null
+            : freeRootKey(motion, laid, number, interval, tolerance);
+        const cached = key === null ? undefined : reuse?.from?.roots.get(key);
+        const found = cached !== undefined
+          ? cached
+          : compareRoot(context, laid, number, interval);
+        if (key !== null && nextRoots !== undefined) nextRoots.set(key, found);
+        return found;
+      })
       .map((
         { interval, most, turn, worst },
       ): IAutoMovieStagingReportCorrection => ({
@@ -80,6 +116,9 @@ export function reportCorrections(
       }));
     return [...roots, ...coordinates];
   });
+  if (reuse?.into !== undefined && nextCells !== undefined && nextRoots !== undefined)
+    reuse.into({ cells: nextCells, roots: nextRoots });
+  return result;
 
   function causes(
     number: number,
@@ -98,6 +137,45 @@ export function reportCorrections(
     }
     return found;
   }
+}
+
+/**
+ * Key a root comparison only when both motions place the root freely without repeating curves.
+ * Held roots depend on their carrier chain, so they are never assumed independent from local data.
+ */
+function freeRootKey(
+  played: IAutoMovieStagedMotion,
+  laid: IAutoMovieStagedMotion,
+  number: number,
+  interval: IAutoMovieMotionInterval,
+  tolerance: IAutoMovieTolerance,
+): string | null {
+  const a: string | null = freePlacementsKey(played, played.bodies[number]!);
+  if (a === null) return null;
+  const b: string | null = freePlacementsKey(laid, laid.bodies[number]!);
+  if (b === null) return null;
+  return `${interval.start}|${interval.end}|${tolerance.distance}|${tolerance.angle}|${tolerance.time}|${a}|${b}`;
+}
+
+function freePlacementsKey(
+  motion: IAutoMovieStagedMotion,
+  body: IAutoMovieStagedBody,
+): string | null {
+  const parts: string[] = [];
+  for (const one of body.placements) {
+    if (one.type !== "free") return null;
+    const place: string | null = curveKey(motion.curves[one.place]!);
+    if (place === null) return null;
+    const attitude: string | null = curveKey(motion.curves[one.attitude]!);
+    if (attitude === null) return null;
+    parts.push(`${one.interval.start}:${one.interval.end}:${place}:${attitude}`);
+  }
+  return parts.join(";");
+}
+
+function curveKey(curve: IAutoMovieStagedCurve): string | null {
+  if (curve.repeats) return null;
+  return `${curve.kind}:${curve.width}:${curve.times.join(",")}:${curve.coefficients.join(",")}`;
 }
 
 /** Whether both motions write a coordinate by the same numbers, which most of them do. */
