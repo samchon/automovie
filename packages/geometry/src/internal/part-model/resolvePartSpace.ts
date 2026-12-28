@@ -27,6 +27,7 @@ import type { ILaidPartSpace } from "./ILaidPartSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
+import { resolvePartWays } from "./resolvePartWays";
 import { scopePartAssembly } from "./scopePartAssembly";
 import { transformToPartFrame } from "./transformToPartFrame";
 
@@ -72,6 +73,8 @@ function resolve(
   const layouts: IAutoMovieGeometryPartSpaceCompiled.ILayout[] = [];
   const staticParts: IAutoMovieModelPart[] = [];
   const occupied = new Set<string>();
+  const ways: IAutoMovieGeometryPartSpaceCompiled.IWay[] = [];
+  const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
   const assemblies = new Map<IAutoMoviePartUse, {
     readonly value: IAutoMovieGeometryPartCompiled;
@@ -85,6 +88,7 @@ function resolve(
     openings,
     openingsByPath,
     layouts,
+    ...(ways.length > 0 && { ways }),
     staticParts,
     replacedPaths,
   };
@@ -120,13 +124,21 @@ function resolve(
     world: IAutoMovieTransform,
   ): void {
     const names: Set<string> = new Set();
-    for (const [i, { name, frame, use }] of space.places.entries()) {
+    const cached = routes.get(space);
+    const frames = !cached && space.ways?.length
+      ? new Map<string, IAutoMovieTransform>() : undefined;
+    for (const [i, { name, frame, use, along }] of space.places.entries()) {
       const at: Path = [...source, "places", i];
       if (!named(names, name, at)) continue;
       const local = framed(frame, at, name);
       if (!local) continue;
       const base = compose(world, local);
+      if (along && !space.ways?.length)
+        tell("reference", [...at, "along", "way"], "No such way in this space.", along.way);
+      if (along && use.copies)
+        tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
+        frames?.set(name, local);
         put(use, [...spacePath, name], at, base);
         continue;
       }
@@ -158,6 +170,24 @@ function resolve(
               ...(copy.values && { values: { ...common.values, ...copy.values } }),
             });
         put(root, path, field, compose(base, offset), "key");
+      }
+    }
+
+    const own = cached ?? (frames && resolvePartWays(space, frames));
+    if (own) {
+      if (!cached) routes.set(space, own);
+      for (const { kind, segments, reason, value } of own.faults)
+        tell(kind, [...source, ...segments], reason, value);
+      for (const { track, sections } of own.ways) {
+        const path: IAutoMovieGeometryPartSpaceCompiled.IWay["path"] = spacePath.length
+          ? [spacePath[0]!, ...spacePath.slice(1), track.id] : [track.id];
+        ways.push({ path, track: { ...track, frame: { position: world.translation, rotation: world.rotation } }, sections });
+        for (const { source: section, scene } of sections) {
+          const key = JSON.stringify([...path, section.id]);
+          for (const part of scene.parts)
+            staticParts.push({ ...part, id: key + ":" + part.id,
+              transform: part.transform ? compose(world, part.transform) : world });
+        }
       }
     }
 

@@ -10,6 +10,7 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
 
@@ -25,6 +26,7 @@ export interface IEnvironmentInput {
   /** Resolved part placements and cut layouts, relative to the environment frame. */
   readonly parts?: readonly IEnvironmentInput.IPart[];
   readonly layouts?: readonly IEnvironmentInput.ILayout[];
+  readonly ways?: IAutoMovieGeometryPartSpaceCompiled["ways"];
 }
 
 export namespace IEnvironmentInput {

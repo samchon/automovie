@@ -1,7 +1,12 @@
 import type {
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentCarrierSection,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentTrack,
+  IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePartFrame,
+  IAutoMoviePhysicalShape,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -30,6 +35,9 @@ export interface IAutoMovieGeometryPartSpaceCompiled {
   /** The environment of each space that declares one, ready for the environment compiler. */
   readonly layouts: readonly IAutoMovieGeometryPartSpaceCompiled.ILayout[];
 
+  /** Scoped routes and their fixed sections. Cars and waiting platforms remain occurrences. */
+  readonly ways?: readonly IAutoMovieGeometryPartSpaceCompiled.IWay[];
+
   /**
    * World-placed static display/obstacle parts for all non-replaced occurrences and
    * openings. Replaced occurrences are omitted so staging never duplicates obstacles or lights.
@@ -44,6 +52,17 @@ export interface IAutoMovieGeometryPartSpaceCompiled {
 }
 
 export namespace IAutoMovieGeometryPartSpaceCompiled {
+  /** One placed track. Drawings and solids remain in its local frame. */
+  export interface IWay {
+    readonly path: IAutoMovieEnvironmentAnchor["path"];
+    readonly track: IAutoMovieEnvironmentTrack;
+    readonly sections: readonly {
+      readonly source: IAutoMovieEnvironmentCarrierSection;
+      readonly scene: IAutoMovieModel;
+      readonly shapes: readonly IAutoMoviePhysicalShape[];
+    }[];
+  }
+
   /** The environment of one copy of a space. */
   export interface ILayout {
     /** Path of the space that declares it (empty for root). */

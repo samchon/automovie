@@ -34,7 +34,7 @@ export function readEnvironmentSpace(
   >,
   errors: readEnvironmentSpace.Finding[],
   warnings: readEnvironmentSpace.Finding[],
-): Pick<IEnvironmentInput, "parts" | "layouts"> {
+): Pick<IEnvironmentInput, "parts" | "layouts" | "ways"> {
   const parts: IEnvironmentInput.IPart[] = [];
   const layouts: IEnvironmentInput.ILayout[] = [];
   if (!resolve) {
@@ -46,8 +46,20 @@ export function readEnvironmentSpace(
     if (!result.success) errors.push(...result.errors);
     return {};
   }
-  const placed = request.run({ selection, segments: ["space"] }, (context) =>
-    resolve(context, { space, replaced: [] }));
+  // A site prefix is outside the selected declaration. Walk into its space
+  // instead, so the reporter sees the locations on each nested placement.
+  type Relative = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+  const inside = (finding: Relative): Relative => ({
+    ...finding, via: [{ segments: ["space"] }, ...(finding.via ?? [])],
+  });
+  const placed = request.run({ selection }, (context) => {
+    const result = resolve(context, { space, replaced: [] });
+    if (result.success && !result.warnings) return result;
+    const heard = result.warnings && { warnings: result.warnings.map(inside) };
+    return result.success
+      ? { ...result, ...heard }
+      : { ...result, errors: result.errors.map(inside), ...heard };
+  });
   if (!placed.success) for (const cause of placed.errors)
     errors.push({ ...cause, kind: "dependency", causes: [cause] });
   for (const cause of placed.warnings ?? [])
@@ -66,7 +78,7 @@ export function readEnvironmentSpace(
     if (result.warnings) warnings.push(...result.warnings);
     if (result.value) layouts.push({ path, frame, input: result.value });
   }
-  return { parts, layouts };
+  return { parts, layouts, ...(placed.value.ways && { ways: placed.value.ways }) };
 
   function add(
     path: readonly string[], frame: IAutoMovieTransform, compiled: IAutoMovieGeometryPartCompiled, opening: boolean,

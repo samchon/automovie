@@ -59,7 +59,7 @@ import { prepareModelBoxes } from "./prepareModelBoxes";
  * frames before their poses
  */
 export function environmentLayout(
-  { source, scope, models, unavailable, layouts, parts }: IEnvironmentInput, digest: (
+  { source, scope, models, unavailable, layouts, parts, ways }: IEnvironmentInput, digest: (
     value: unknown,
   ) => string,
   tell: (fault: EnvironmentFault) => void,
@@ -150,7 +150,7 @@ export function environmentLayout(
   // for its model. Only exact path collisions are ambiguous.
   const children: IEnvironmentState[] = [];
   const anchors: IAutoMovieEnvironmentAnchor[] = [];
-  if (layouts?.length || parts?.length) {
+  if (layouts?.length || parts?.length || ways?.length) {
     const world = prepareCompose(root);
     const located = new Set<string>();
     const duplicate = (path: Path): void =>
@@ -190,6 +190,29 @@ export function environmentLayout(
       for (const [name, own] of modelSites(model)) expose([...path, name], compose(own));
       located.add(qualify(path));
       place(path, placed, model, undefined, [], false, true);
+    }
+    const measured = ways && new Map<IAutoMovieModel, ReturnType<typeof restExtent>>();
+    for (const { path, track, sections } of ways ?? []) {
+      if (pathValue(frames, path) || (path.length === 1 && entries.has(path[0]))) {
+        duplicate(path);
+        continue;
+      }
+      const frame = world(track.frame);
+      expose(path, frame);
+      if (framesOnly) continue;
+      pathNode(state.tracks, path).value = { ...track, frame, id: qualify(path) };
+      for (const { source: section, scene, shapes } of sections) {
+        const key: Path = [...path, section.id];
+        const id = qualify(key);
+        if (located.has(id) || pathValue(frames, key)) {
+          duplicate(key);
+          continue;
+        }
+        located.add(id);
+        let extent = measured!.get(scene);
+        if (!extent) measured!.set(scene, extent = restExtent(scene.parts));
+        built(key, frame, scene, shapes, section.finish.material, extent);
+      }
     }
   }
   for (const id of entries.keys()) resolve(id);
@@ -552,10 +575,11 @@ export function environmentLayout(
   function built(
     path: Path, frame: Frame, scene: IAutoMovieModel, shapes: readonly IAutoMoviePhysicalShape[],
     material?: AutoMovieModelMaterial,
+    extent = restExtent(scene.parts),
   ): void {
     const id: string = qualify(path);
     const bounds: IAutoMovieWorldBounds = placedExtent(
-      restExtent(scene.parts),
+      extent,
       of(frame.position, frame.rotation),
     );
     placements.push({
