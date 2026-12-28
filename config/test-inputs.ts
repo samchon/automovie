@@ -1,0 +1,12 @@
+export { addOver } from "./src/test-inputs/addOver.ts";
+export { baseOf } from "./src/test-inputs/baseOf.ts";
+export { createBlockRig } from "./src/test-inputs/createBlockRig.ts";
+export { goalOnPlace } from "./src/test-inputs/goalOnPlace.ts";
+export { goalOnValue } from "./src/test-inputs/goalOnValue.ts";
+export { momentAt } from "./src/test-inputs/momentAt.ts";
+export { offsetFrom } from "./src/test-inputs/offsetFrom.ts";
+export { onBody } from "./src/test-inputs/onBody.ts";
+export { placeBody } from "./src/test-inputs/placeBody.ts";
+export { placeGround } from "./src/test-inputs/placeGround.ts";
+export { placeStand } from "./src/test-inputs/placeStand.ts";
+export { spanOf } from "./src/test-inputs/spanOf.ts";
