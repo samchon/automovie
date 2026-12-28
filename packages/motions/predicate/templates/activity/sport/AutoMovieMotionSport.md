@@ -16,6 +16,6 @@ The blow and the way the thing leaves are inputs; the speed of the end is left t
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSport.test.ts` plays `leaves` of type `place` and `speed`, bare and held implements (`grips`/`holds`), a `goes` course of the body, and `raises` ends through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `implementHit` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks.
+`AutoMovieMotionSport.test.ts` plays `leaves` of type `place` and `speed`, bare and held implements (`grips`/`holds`), a `goes` course of the body, and `raises` ends through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `implementHit` under a manner with two seeds, two skill table values, outside-id preservation, and arrival/return checks. Both files state empty `bearings`, `balanced`, `named` and `free` and `root: null`, and no case states `hold` or `approach`, so these inputs inherited from the blow have no observed effect.
 
-- satisfied: true
+- satisfied: false

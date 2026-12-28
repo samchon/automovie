@@ -16,9 +16,9 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks. Every blow states empty `bearings`, `balanced`, `named` and `free` and `root: null`, and none states `hold` or `approach`, so these inputs of a blow have no observed effect.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.guard
 
@@ -38,9 +38,9 @@ Places, times, sways and stance are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks.
+`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks. No assertion reads the watching body, so the effect of `looks` is not observed.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.defend
 
