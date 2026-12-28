@@ -7,7 +7,6 @@ import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
-import { holdRoot } from "./holdRoot";
 import { placeMove } from "./placeMove";
 import { prepareArc } from "./prepareArc";
 import { readGap } from "./readGap";
@@ -96,7 +95,7 @@ export function rollOnLevel(
     if (!onFace(last)) return null;
     const touch = readGap(
       given,
-      holdRoot(writeRoot(body, to, last, 1), to),
+      writeRoot(body, to, last, 1),
       solid,
       to,
     );
@@ -299,7 +298,7 @@ export function rollOnLevel(
   if (!onTiltedFace(last)) return null;
   const touch = readGap(
     given,
-    holdRoot(writeRoot(body, to, last, 1), to),
+    writeRoot(body, to, last, 1),
     solid,
     to,
   );

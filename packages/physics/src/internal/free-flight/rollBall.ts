@@ -15,7 +15,6 @@ import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
-import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
 import { preparePatch } from "./preparePatch";
 import { readGap } from "./readGap";
@@ -115,7 +114,7 @@ export function rollBall(
     prepareArc({ state, start, end: to, pull, twist }).read(to, free);
     const touch: IFlightTouch = readGap(
       given,
-      holdRoot(writeRoot(body, to, free, 1), to),
+      writeRoot(body, to, free, 1),
       solid,
       to,
     );

@@ -69,16 +69,19 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
     end,
     knots: [],
     step: Infinity,
+    extraSpeed: hasShift || hasSway
+      ? (reach: number): number =>
+        1.5 * invDuration * Math.sqrt(fx * fx + fy * fy + fz * fz) +
+        2 * reach * Math.sqrt(sx * sx + sy * sy + sz * sz)
+      : undefined,
     bound: (from, to, reach, out): void => {
       const t0: number = from - start;
       const t1: number = to - start;
-      const axes: readonly (readonly [number, number, number, number])[] = [
-        [ox, vx, px, fx],
-        [oy, vy, py, fy],
-        [oz, vz, pz, fz],
-      ];
       for (let axis: number = 0; axis < 3; ++axis) {
-        const [o, v, p, f] = axes[axis]!;
+        const o = axis === 0 ? ox : axis === 1 ? oy : oz;
+        const v = axis === 0 ? vx : axis === 1 ? vy : vz;
+        const p = axis === 0 ? px : axis === 1 ? py : pz;
+        const f = axis === 0 ? fx : axis === 1 ? fy : fz;
         const p0: number = o + t0 * (v + 0.5 * t0 * p);
         const p1: number = o + t1 * (v + 0.5 * t1 * p);
         let lo: number = Math.min(p0, p1);

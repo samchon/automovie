@@ -17,9 +17,9 @@ export function readMoveFrame(
   out: Float64Array,
   at: number,
   side: "left" | "right" = "right",
+  values: Float64Array = new Float64Array(7),
+  rates: Float64Array = new Float64Array(7),
 ): void {
-  const values: Float64Array = new Float64Array(7);
-  const rates: Float64Array = new Float64Array(7);
   Cubic.readStagedCurve(place, second, side, values, rates, 0);
   Cubic.readStagedCurve(attitude, second, side, values, rates, 3);
   const [px, py, pz, x, y, z, w] = values;

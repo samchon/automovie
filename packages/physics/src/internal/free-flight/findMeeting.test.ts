@@ -19,9 +19,13 @@ import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
 import { prepareFlightBody } from "./prepareFlightBody";
 import { prepareFlightCase } from "./prepareFlightCase";
+import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
 import { readPull } from "./readPull";
+import { rideSolid } from "./rideSolid";
 import { solveDense } from "./solveDense";
+import { walkFlight } from "./walkFlight";
+import { writeFlightPieces } from "./writeFlightPieces";
 import { writeRoot } from "./writeRoot";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -92,6 +96,182 @@ function makePlate(
 }
 
 describe("free-flight optimization guards (R11, W29, W48)", (): void => {
+  test.each([8, 16])("flight output shares a firm shape and visits %i knots in order", (count): void => {
+    const given = prepareFlightBody(makeBall(0.1, 1));
+    let reads = 0;
+    const body = {
+      ...given,
+      read: (at: number, out: Float64Array): void => {
+        ++reads;
+        given.read(at, out);
+      },
+    };
+    let visits = 0;
+    const knots = new Proxy(Array.from({ length: count }, (_, i) => i + 1), {
+      get: (target, key, receiver) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const way = prepareArc({
+      state: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0),
+      start: 0, end: count + 1, pull: [0, 0, 0], twist: [0, 0, 0],
+    });
+    const move = writeFlightPieces(body, [{ ...way, knots }], 0.0001, 0.001);
+    assert.equal(move.place.times.length, count + 2);
+    for (let piece = 0; piece <= count; ++piece) {
+      const base = 12 * piece;
+      assert.ok(Math.abs(move.place.coefficients[base] - piece) < 1e-12);
+      assert.ok(Math.abs(move.place.coefficients[base + 1] - 1) < 1e-12);
+    }
+    assert.ok(reads === 1 && visits <= 2 * count, JSON.stringify({ reads, visits }));
+  });
+
+  test.each([8, 16])("a rigid ride reproduces the entire %i second translating cubic in one piece", (end): void => {
+    const base = makeLine("place", [0, 0, 0]);
+    const place = { ...base, times: Float64Array.of(0, end) };
+    place.coefficients.set([1, 2, -0.25, 0.015625]);
+    const solid = { place, attitude: makeLine("attitude", [0, 0, 0, 1]) };
+    const state = Float64Array.of(2, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const ride = rideSolid(solid, state, 0, end);
+    let reads = 0;
+    const move = writeFlightPieces(prepareFlightBody(makeBall(0.1, 1)), [{
+      ...ride,
+      read: (at, out): void => {
+        ++reads;
+        ride.read(at, out);
+      },
+    }], 0.0001, 0.001);
+    assert.deepEqual([reads, move.place.times.length], [4, 2]);
+    // Equal coefficients on the same domain prove equality everywhere.
+    assert.deepEqual(Array.from(move.place.coefficients.slice(0, 4)), [2, 2, -0.25, 0.015625]);
+    const turn = makeLine("attitude", [0, 0, 0, 1]);
+    turn.coefficients[1] = 0.001;
+    assert.ok(Number.isFinite(rideSolid({ place, attitude: turn }, state, 0, end).step));
+  });
+
+  test.each(["accelerates", "crosses twice"])("an obstacle that %s inside one step meets at the first root", (kind): void => {
+    const end = 0.01;
+    const place = makeLine("place", [0, 0, 0]);
+    // In units of u = t / end, either x = -0.3 + 1.2 u² or
+    // the gap is 0.04 (0.15-u)(0.3-u)(0.9-u) on the near face.
+    const coefficients = kind === "accelerates"
+      ? [-0.3, 0, 1.2, 0]
+      : [-0.101 - 0.04 * 0.0405, 0.04 * 0.45, -0.04 * 1.35, 0.04];
+    place.coefficients.set(coefficients.map((value, i) => value / end ** i));
+    const given = prepareFlightCase(createFindingReport("moving"), {
+      body: makeBall(0.1, 1), gravity: ZERO,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      outside: null, solids: [makePlate(ZERO, { x: 0.001, y: 1, z: 1 }, place)],
+    }, 0, end);
+    const way = prepareArc({
+      state: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
+      start: 0, end, pull: [0, 0, 0], twist: [0, 0, 0],
+    });
+    let reads = 0;
+    const hit = findMeeting(given, {
+      ...way,
+      read: (at, out): void => {
+        ++reads;
+        way.read(at, out);
+      },
+    }, 0, 0, end, null, false);
+    const expected = end * (kind === "accelerates" ? Math.sqrt(0.199 / 1.2) : 0.15);
+    assert.ok(hit && Math.abs(hit.second - expected) < 1e-7, JSON.stringify({ hit, reads }));
+    assert.ok(reads <= 160, String(reads));
+  });
+
+  test.each([8, 16])("a flight shares the starting shape across %i overlapping bounds", (count): void => {
+    const given = prepareFlightCase(createFindingReport("shared"), {
+      body: makeBall(0.1, 1), gravity: ZERO,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      outside: null,
+      solids: Array.from({ length: count }, () =>
+        makePlate({ x: 0, y: -1, z: 0 }, { x: 10, y: 0.5, z: 10 })),
+    }, 0, 1);
+    let reads = 0;
+    const body = {
+      ...given.body,
+      read: (at: number, out: Float64Array): void => {
+        if (at === 0) ++reads;
+        given.body.read(at, out);
+      },
+    };
+    const flown = walkFlight({ ...given, body }, Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0), 0, 1);
+    assert.equal(flown.end, 1);
+    assert.deepEqual(flown.touches, []);
+    assert.ok(reads <= 3, String(reads));
+  });
+
+  test.each([8, 16])("pull and push share shape and orientation for %i readings", (count): void => {
+    const given = prepareFlightBody(makeBall(0.1, 1));
+    let reads = 0;
+    const body = {
+      ...given,
+      read: (at: number, out: Float64Array): void => {
+        ++reads;
+        given.read(at, out);
+      },
+    };
+    const apply = (_state: Float64Array, force: Float64Array): void => {
+      force.set([1, 0, 0, 0, 0, 0]);
+    };
+    const outside: NonNullable<IFlightCase["outside"]> = {
+      jumps: [], limits: [], even: false, release: () => outside,
+      read: (_at, state, force): void => apply(state, force),
+      pushes: [{ second: 0, statement: 0, read: apply }],
+    };
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const props = { body, mass: 1, gravity: ZERO, outside };
+    for (let i = 0; i < count; ++i) {
+      assert.equal(pushBody(props, state, 0)[7], 1);
+      assert.equal(readPull(props, state, 0, 0.01).pull[0], 1);
+    }
+    assert.equal(reads, 3 * count);
+  });
+
+  test.each([8, 16])("a ride reads one coherent side for %i samples ending on a step", (count): void => {
+    const base = makeLine("place", [0, 0, 0]);
+    const coefficients = new Float64Array(24);
+    coefficients.set([0, 1, 0, 0]);
+    coefficients.set([5, 2, 0, 0], 12);
+    const place = { ...base, times: Float64Array.of(0, 1, 2), coefficients };
+    let reads = 0;
+    const solid = {
+      get place() {
+        ++reads;
+        return place;
+      },
+      attitude: makeLine("attitude", [0, 0, 0, 1]),
+    };
+    const state = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const way = rideSolid(solid, state, 0, 1);
+    reads = 0;
+    for (let i = 1; i <= count; ++i) {
+      way.read(i / count, state);
+      assert.equal(state[7], 1);
+    }
+    assert.deepEqual([state[0], reads], [1, count]);
+  });
+
+  test("a moving plate touches on the jump itself without interpolating between sides", (): void => {
+    const curve = makeLine("place", [-0.2, 0, 0]);
+    const coefficients = new Float64Array(24);
+    coefficients.set(curve.coefficients);
+    const place = { ...curve, times: Float64Array.of(0, 0.005, 1), coefficients };
+    const given = prepareFlightCase(createFindingReport("jump"), {
+      body: makeBall(0.1, 1), gravity: ZERO,
+      tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
+      outside: null, solids: [makePlate(ZERO, { x: 0.001, y: 1, z: 1 }, place)],
+    }, 0, 1);
+    const way = prepareArc({
+      state: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0),
+      start: 0, end: 1, pull: [0, 0, 0], twist: [0, 0, 0],
+    });
+    for (const end of [0.005, 1])
+      assert.equal(findMeeting(given, way, 0, 0, end, null, false)?.second, 0.005);
+  });
+
   test("a grazing ball meets a thin edge at the first root for each sampling phase", (): void => {
     for (const radius of [0.1, 0.2])
       for (const phase of [0.4, 0.5, 0.6]) {
@@ -107,7 +287,15 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
           state: Float64Array.of(start.x, start.y, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0),
           start: 0, end, pull: [0, 0, 0], twist: [0, 0, 0],
         });
-        const hit = findMeeting(given, way, 0, 0, end, null, false);
+        let reads = 0;
+        const hit = findMeeting(given, {
+          ...way,
+          read: (at, out): void => {
+            ++reads;
+            way.read(at, out);
+          },
+        }, 0, 0, end, null, false);
+        assert.ok(reads <= 96, String(reads));
         const expected = radius * (phase - Math.sqrt(1 - 0.95 * 0.95));
         assert.ok(hit && Math.abs(hit.second - expected) < 1e-6, JSON.stringify({ radius, phase, hit }));
       }
@@ -311,6 +499,14 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
       const touch = readGap(flightCase, move, 0, 0.25);
       // Ball of radius 0.1 at y=1 above top of box at y=0 => gap = 0.9.
       assert.ok(Math.abs(touch.gap - 0.9) < 1e-6, `expected 0.9, got ${touch.gap}`);
+    }
+    for (let i = 1; i <= 16; ++i) {
+      state.set([i, -2, 3, 4], 3);
+      const root = writeRoot(flightCase.body, 0.25, state, 1);
+      assert.deepEqual(
+        readGap(flightCase, root, 0, 0.25),
+        readGap(flightCase, holdRoot(root, 0.25), 0, 0.25),
+      );
     }
     assert.equal(farReads, 0, "readGap must not touch unqueried solids");
   });

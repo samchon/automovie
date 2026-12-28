@@ -1,13 +1,12 @@
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
-import { FRAME } from "../influence/FRAME";
-import { readMoveFrame } from "../influence/readMoveFrame";
 import { standsWithin } from "../loose-simulation/standsWithin";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlightWay } from "./IFlightWay";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
-import { holdRoot } from "./holdRoot";
+import { boundSolidStep } from "./boundSolidStep";
+import { prepareFlightSweep } from "./prepareFlightSweep";
 import { readGap } from "./readGap";
 import { readPassing } from "./readPassing";
 import { writeRoot } from "./writeRoot";
@@ -32,19 +31,15 @@ export function findMeeting(
   to: number,
   held: number | null,
   leaves: boolean,
+  sweep = prepareFlightSweep(given, way, from, to),
 ): IFlightTouch | null {
   const { body, links, solids, near, distance, thick } = given;
   const other: AutoMoviePhysicsFlight.ISolid = solids[solid];
   const state: Float64Array = new Float64Array(STATE);
-  const frame: Float64Array = new Float64Array(FRAME);
-  const sample = (second: number): IFlightTouch => {
+  const { root, pace } = sweep.begin(state);
+  const sample = (second: number, side: "left" | "right" = "right"): IFlightTouch => {
     way.read(second, state);
-    return readGap(
-      given,
-      holdRoot(writeRoot(body, second, state, 1), second),
-      solid,
-      second,
-    );
+    return readGap(given, writeRoot(body, second, state, 1), solid, second, side);
   };
   const side: 1 | -1 = leaves ? -1 : 1;
   let parted: boolean = held === null;
@@ -66,54 +61,52 @@ export function findMeeting(
     return side * (u * x + v * y + w * z) < 0;
   };
 
-  const shape: Float64Array = new Float64Array(15);
-  body.read(from, shape);
-  const [x, y, z, radius] = links!.balls;
-  const dxReach: number = x - shape[0];
-  const dyReach: number = y - shape[1];
-  const dzReach: number = z - shape[2];
-  const reach: number = radius +
-    Math.sqrt(dxReach * dxReach + dyReach * dyReach + dzReach * dzReach);
-  // Both speeds change evenly, so each is greatest at an end.
-  const pace: number = Math.max(
-    ...[from, to].map((second) => {
-      way.read(second, state);
-      return Math.sqrt(state[7] * state[7] + state[8] * state[8] + state[9] * state[9])
-        + reach * Math.sqrt(state[10] * state[10] + state[11] * state[11] + state[12] * state[12]);
-    }),
-  );
   const stands: boolean = standsWithin(other, from, to);
-  const passes = ({ second, point }: IFlightTouch): number => {
-    if (stands) return pace;
-    readMoveFrame(other, second, frame, 0);
-    const lever: number = Math.sqrt(
-      point.reduce((sum, one, axis) => {
-        const diff: number = one - frame[axis];
-        return sum + diff * diff;
-      }, 0),
-    );
-    return pace + Math.sqrt(frame[12] * frame[12] + frame[13] * frame[13] + frame[14] * frame[14])
-      + lever * Math.sqrt(frame[15] * frame[15] + frame[16] * frame[16] + frame[17] * frame[17]);
-  };
-
-  let last: IFlightTouch = sample(from);
+  let last = readGap(given, root, solid, from);
+  const pending: IFlightTouch[] = [];
   if (leaves && last.gap >= 0) return last;
   for (;;) {
     if (!parted && last.gap > near) [parted, floor] = [true, 0];
     if (last.second >= to) return null;
-    const speed = passes(last);
-    const step = Math.max(room(last), thick) / speed;
-    let next = sample(Math.min(to, last.second + (stands ? step : Math.min(step, PICTURE))));
-    // The distance is Lipschitz in the relative travel. A missed negative
-    // minimum between two positive samples is no deeper than (travel-a-b)/2.
-    while (room(next) > 0 && (next.second - last.second) * speed >
-      room(last) + room(next) + 2 * distance) {
-      const middle = last.second + (next.second - last.second) / 2;
-      if (middle <= last.second || middle >= next.second) break;
-      next = sample(middle);
+    const motion = stands ? null : boundSolidStep(
+      other, links!.balls, 4 * (solid + 1), last.second, Math.min(to, last.second + PICTURE),
+    );
+    const speed = pace + (motion?.speed ?? 0);
+    const step = speed === 0 ? Infinity : Math.max(room(last), thick) / speed;
+    const end = Math.min(motion?.end ?? to, last.second + step);
+    if (!(end > last.second) || !Number.isFinite(speed)) {
+      given.report.tell(
+        "undecided", last.second, "a finite travel bound",
+        "The contact search could not bound the next movement of the solid.",
+        "Split the movement at a regular pose with a nonzero quaternion.",
+      );
+      return null;
+    }
+    const knot = motion?.knot && end === motion.end;
+    let next = sample(end, knot || end === to ? "left" : "right");
+    // A missed overlap and return before an inside endpoint also costs two
+    // extra depths of travel. Visit the earlier half first and keep each
+    // sampled upper endpoint until the preceding interval is proved clear.
+    for (;;) {
+      while ((next.second - last.second) * speed >
+        room(last) + Math.abs(room(next)) + 2 * distance) {
+        const middle = last.second + (next.second - last.second) / 2;
+        if (middle <= last.second || middle >= next.second) break;
+        pending.push(next);
+        next = sample(middle);
+      }
+      if (room(next) <= 0) break;
+      last = next;
+      if (!parted && last.gap > near) [parted, floor] = [true, 0];
+      const later = pending.pop();
+      if (!later) break;
+      next = later;
     }
     if (room(next) > 0) {
-      last = next;
+      if (knot || end === to) {
+        last = sample(end);
+        if (room(last) <= 0) return last;
+      }
       continue;
     }
     let inside: number = next.second;

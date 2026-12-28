@@ -13,7 +13,6 @@ import type { IFlightTouch } from "./IFlightTouch";
 import type { IFlown } from "./IFlown";
 import { STATE } from "./STATE";
 import { fallFreely } from "./fallFreely";
-import { holdRoot } from "./holdRoot";
 import { prepareAiming } from "./prepareAiming";
 import { readGap } from "./readGap";
 import { readWays } from "./readWays";
@@ -105,7 +104,7 @@ export function aimBounce(
     middle[axis] = (root[axis] + place[axis]) / 2;
   const { point, gap, normal: [x, y, z] }: IFlightTouch = readGap(
     given,
-    holdRoot(middle, begins + time / 2),
+    middle,
     solid,
     begins + time / 2,
   );

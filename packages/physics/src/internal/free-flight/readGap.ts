@@ -14,9 +14,10 @@ import { placeMove } from "./placeMove";
  */
 export function readGap(
   { report, links, solids, gapReader, gapPlaces }: IFlightCase,
-  move: AutoMoviePhysicsInfluencePreparing.IMove,
+  move: AutoMoviePhysicsInfluencePreparing.IMove | Float64Array,
   solid: number,
   second: number,
+  side: "left" | "right" = "right",
 ): IFlightTouch {
   if (gapReader && gapPlaces && links) {
     const first = links.links[solid + 1];
@@ -29,7 +30,7 @@ export function readGap(
       clearanceFault("apart", first.solids, secondLink.solids) === null
     ) {
       placeMove(move, second, gapPlaces, 0);
-      placeMove(solids[solid]!, second, gapPlaces, 7 * (solid + 1));
+      placeMove(solids[solid]!, second, gapPlaces, 7 * (solid + 1), side);
       const { distance, pointB, normal } = gapReader.readPair(
         "apart",
         solid + 1,
@@ -60,7 +61,7 @@ export function readGap(
   for (let link: number = 0; link <= solids.length; ++link)
     places[7 * link + 6] = 1;
   placeMove(move, second, places, 0);
-  placeMove(solids[solid]!, second, places, 7 * (solid + 1));
+  placeMove(solids[solid]!, second, places, 7 * (solid + 1), side);
   const [read] = report.take(
     AutoMoviePhysicsClearanceReading.read({
       bodies: links!,

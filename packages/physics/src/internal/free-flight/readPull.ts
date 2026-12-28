@@ -1,13 +1,12 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
-import { writeAttitude } from "../influence/writeAttitude";
 import type { IFlightCase } from "./IFlightCase";
 import { PICTURE } from "./PICTURE";
 import { STATE } from "./STATE";
 import { prepareArc } from "./prepareArc";
 import { solveInertia } from "./solveInertia";
 import { turnInertia } from "./turnInertia";
-import { writeRoot } from "./writeRoot";
+import { writeRootInto } from "./writeRootInto";
 
 /**
  * Dimensionless step-floor share (`2^-4 = 1/16`, 4 binary halvings below
@@ -53,8 +52,9 @@ export function readPull(
   const force: Float64Array = new Float64Array(6);
   const shape: Float64Array = new Float64Array(15);
   const turn: Float64Array = new Float64Array(9);
+  const root = new Float64Array(STATE);
   function read(second: number, own: Float64Array): readonly [Triple, Triple] {
-    const root: Float64Array = writeRoot(body, second, own, 1);
+    writeRootInto(body, second, own, 1, shape, turn, root);
     outside!.read(second, root, force);
     const [x, y, z]: Triple = [
       root[0] - own[0],
@@ -62,8 +62,6 @@ export function readPull(
       root[2] - own[2],
     ];
     const [fx, fy, fz, mx, my, mz] = force;
-    body.read(second, shape);
-    writeAttitude(own[3], own[4], own[5], own[6], turn, 0);
     return [
       [gravity.x + fx / mass, gravity.y + fy / mass, gravity.z + fz / mass],
       solveInertia(turnInertia(shape, 6, turn), [

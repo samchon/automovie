@@ -27,12 +27,13 @@ export function writeFlightPieces(
   angle: number,
 ): AutoMoviePhysicsInfluencePreparing.IMove {
   const shape: Float64Array = new Float64Array(15);
+  if (body.firm) body.read(ways[0].start, shape);
   const turn: Float64Array = new Float64Array(9);
   /** Place, attitude and both rates of the root, 14 numbers. */
   const take = ({ read }: IFlightWay, second: number): Float64Array => {
     const state: Float64Array = new Float64Array(STATE);
     read(second, state);
-    body.read(second, shape);
+    if (!body.firm) body.read(second, shape);
     const [, , , x, y, z, w, , , , a, b, c] = state;
     writeAttitude(x, y, z, w, turn, 0);
     const [o, d]: readonly number[][] = [0, 3].map((at) =>
@@ -69,14 +70,18 @@ export function writeFlightPieces(
   const pieces: Float64Array[] = [];
   let side: Float64Array | null = null;
   for (const way of ways) {
-    const cuts: readonly number[] = cutWay(body, way, distance, angle);
+    const cuts = cutWay(body, way, distance, angle, body.firm ? shape : undefined);
+    let knot = 0;
+    let at = way.knots.length ? way.knots[0] : Infinity;
     let next: Float64Array | null = null;
     for (const [index, to] of cuts.entries()) {
       if (index === 0) continue;
       const from: number = cuts[index - 1];
       const first: Float64Array = next ?? take(way, from);
       // At a knot the rates of the piece before it count, and the piece behind it reads its own.
-      const jumps: boolean = way.knots.includes(to);
+      while (at < to)
+        at = ++knot < way.knots.length ? way.knots[knot] : Infinity;
+      const jumps = at === to;
       const last: Float64Array = take(
         way,
         jumps ? Math3.adjacentFloat64(to, false) : to,

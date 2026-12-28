@@ -15,6 +15,9 @@ export interface IFlightWay {
   /** Write its state of thirteen numbers. */
   readonly read: (second: number, out: Float64Array) => void;
 
+  /** Extra metres per second beyond the endpoint bound for eased or precessing arcs. */
+  readonly extraSpeed?: ((reach: number) => number) | undefined;
+
   /**
    * Optional certified world-space AABB (`[minX, minY, minZ, maxX, maxY, maxZ]`) of a sphere of
    * radius `reach` centred on the moving body over `[from, to]`.

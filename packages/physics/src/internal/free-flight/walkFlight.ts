@@ -15,6 +15,7 @@ import { bounceBall } from "./bounceBall";
 import { findMeeting } from "./findMeeting";
 import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
+import { prepareFlightSweep } from "./prepareFlightSweep";
 import { prepareFlightEvents } from "./prepareFlightEvents";
 import { pushBody } from "./pushBody";
 import { readGap } from "./readGap";
@@ -104,12 +105,15 @@ export function walkFlight(
       };
     else stretches.push({ kind, solid, interval: { start: now, end: to } });
   };
-  const readNow = (solid: number): IFlightTouch => readGap(
-    given,
-    holdRoot(writeRoot(body, now, state, 1), now),
-    solid,
-    now,
-  );
+  let placed: Float64Array | undefined;
+  let at: Float64Array | undefined;
+  const readNow = (solid: number): IFlightTouch => {
+    if (!placed || at !== state) {
+      placed = writeRoot(body, now, state, 1);
+      at = state;
+    }
+    return readGap(given, placed, solid, now);
+  };
   /** Whether a ball that leaves a touch so slowly comes back before it is away by more than the error. */
   const settles = (
     { solid, second, normal: [nx, ny, nz] }: IFlightTouch,
@@ -299,16 +303,11 @@ export function walkFlight(
         if (out && out.second < last)
           [last, left, gives] = [out.second, solid, null];
       }
-      if (ride < 0) {
+      if (ride < 0 && meets.length > 0) {
+        const sweep = prepareFlightSweep(current, way, now, last);
         let wayBox: Float64Array | null = null;
-        if (way.bound && given.links) {
-          const shape: Float64Array = new Float64Array(15);
-          body.read(now, shape);
-          const [bx, by, bz, br] = given.links.balls;
-          const dxR: number = bx! - shape[0]!;
-          const dyR: number = by! - shape[1]!;
-          const dzR: number = bz! - shape[2]!;
-          const reach: number = br! + Math.sqrt(dxR * dxR + dyR * dyR + dzR * dzR) + near;
+        if (way.bound) {
+          const reach = sweep.reach + near;
           if (reach < Infinity) {
             wayBox = new Float64Array(6);
             way.bound(now, last, reach, wayBox);
@@ -339,18 +338,12 @@ export function walkFlight(
             last,
             held.get(solid) ?? null,
             false,
+            sweep,
           );
           if (met && (met.second < last || !touch)) {
             [last, touch, left, gives] = [met.second, met, -1, null];
-            if (wayBox !== null && way.bound && given.links) {
-              const shape: Float64Array = new Float64Array(15);
-              body.read(now, shape);
-              const [bx, by, bz, br] = given.links.balls;
-              const dxR: number = bx! - shape[0]!;
-              const dyR: number = by! - shape[1]!;
-              const dzR: number = bz! - shape[2]!;
-              way.bound(now, last, br! + Math.sqrt(dxR * dxR + dyR * dyR + dzR * dzR) + near, wayBox);
-            }
+            if (wayBox !== null && way.bound)
+              way.bound(now, last, sweep.reach + near, wayBox);
           }
         }
       }

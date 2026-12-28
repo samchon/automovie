@@ -24,9 +24,10 @@ export function cutWay(
   { start, end, knots, step, read }: IFlightWay,
   distance: number,
   angle: number,
+  fixed?: Float64Array,
 ): readonly number[] {
   const state: Float64Array = new Float64Array(STATE);
-  const shape: Float64Array = new Float64Array(15);
+  const shape = fixed ?? new Float64Array(15);
   const marks: readonly number[] = [
     start,
     ...knots.filter((knot) => knot > start && knot < end),
@@ -39,7 +40,7 @@ export function cutWay(
     const [speed, lever]: readonly number[] = [from, to].reduce<readonly number[]>(
       ([fast, far], second) => {
         read(second, state);
-        body.read(second, shape);
+        if (!fixed) body.read(second, shape);
         return [
           Math.max(
             fast,

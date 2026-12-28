@@ -27,17 +27,26 @@ export function rideSolid(
   start: number,
   end: number,
 ): IFlightWay {
+  const values = new Float64Array(7);
+  const rates = new Float64Array(7);
+  const frame: Float64Array = new Float64Array(FRAME);
   const read = (
     second: number,
+    initial: boolean = false,
   ): { readonly place: IAutoMovieVector3; readonly attitude: IAutoMovieQuaternion } => {
-    const own: Float64Array = new Float64Array(7);
-    placeMove(solid, second, own, 0);
+    const own = values;
+    if (initial) placeMove(solid, second, own, 0);
+    else {
+      readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left", own, rates);
+      const size = Math.sqrt(own[3] ** 2 + own[4] ** 2 + own[5] ** 2 + own[6] ** 2);
+      for (let k = 3; k < 7; ++k) own[k] /= size;
+    }
     return {
       place: { x: own[0], y: own[1], z: own[2] },
       attitude: { x: own[3], y: own[4], z: own[5], w: own[6] },
     };
   };
-  const first = read(start);
+  const first = read(start, true);
   const back: IAutoMovieQuaternion = Quaternion.inverse(first.attitude);
   const lever: IAutoMovieVector3 = Quaternion.rotateVector(
     back,
@@ -49,19 +58,20 @@ export function rideSolid(
     z: state[5],
     w: state[6],
   });
-  const frame: Float64Array = new Float64Array(FRAME);
+  // A constant attitude makes the carried offset constant. Between place
+  // knots the result is exactly cubic, including its two endpoint rates.
+  // cutWay separately limits any changing centre of mass to a picture.
+  const fixed = standsWithin(solid.attitude, start, end);
+  const marks = listFrameSeconds(fixed ? solid.place : solid, start, end);
   return {
     start,
     end,
-    knots: [...new Set(listFrameSeconds(solid, start, end))].filter((second) => second > start && second < end).sort(
-      (a, b) => a - b,
-    ),
-    step: standsWithin(solid, start, end) ? Infinity : PICTURE,
+    knots: [...new Set(marks)].filter((second) => second > start && second < end).sort((a, b) => a - b),
+    step: fixed ? Infinity : PICTURE,
     read: (second, out): void => {
       const { place, attitude } = read(second);
       const far: IAutoMovieVector3 = Quaternion.rotateVector(attitude, lever);
       const now: IAutoMovieQuaternion = Quaternion.multiply(attitude, held);
-      readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left");
       const [a, b, c]: [number, number, number] = [
         frame[15],
         frame[16],
