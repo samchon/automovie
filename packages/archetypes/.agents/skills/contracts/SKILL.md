@@ -9,7 +9,7 @@ Read [Models](models.md) for every public function in `src/models/` and [Environ
 
 ## Write a test case
 
-Test the promised use through the public SDK. Derive the expected fit, motion or passage independently from the requirement. Never copy declaration values or an old implementation's output. Exercise each option alone and in the combinations that change the use. Check nominal sizes, both ends, omitted inputs and explicit values including zero where meaningful. Repeat a seed, vary it, then fix one input and verify unrelated draws stay unchanged. For an impossible request check the nearest available result beside a finding that identifies the input. Explain any absence of a result.
+Test the promised use through the public SDK. Derive the expected fit, motion or passage independently from the requirement. Never copy declaration values or an old implementation's output. Compare numbers within a stated tolerance and findings in their order, and include a wrong declaration that the test must reject. Exercise each option alone and in the combinations that change the use. Check nominal sizes, both ends, omitted inputs and explicit values including zero where meaningful. Repeat a seed, vary it, then fix one input and verify unrelated draws stay unchanged. For an impossible request check the nearest available result beside a finding that identifies the input. Explain any absence of a result.
 
 ## State the verdict
 

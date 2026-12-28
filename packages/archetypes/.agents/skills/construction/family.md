@@ -2,7 +2,7 @@
 
 Define a family by what every variant must fit, bear or let turn. Compose an unlisted object or covering from public primitives in the production that needs it. Add a family or variant to the package only for a requirement that no existing composition expresses.
 
-Share a primitive across families when it describes the same part or relation. Keep unrelated objects and coverings in separate families even when they use the same profiles, panels or fasteners. Expose each primitive independently of the families that use it.
+Keep unrelated objects and coverings in separate families even when they use the same profiles, panels or fasteners.
 
 Declare [dimensions](#dimensions), parts, connections, joints with limits and couplings, and [contact sites](#contact-sites).
 
@@ -10,7 +10,10 @@ Declare [dimensions](#dimensions), parts, connections, joints with limits and co
 - State friction, restitution, damping and stiffness with sources only for materials that slide, bounce or bend in use. Leave unsourced values unknown.
 - Compose a thing with `AutoMovieArchetypePart` from solids, frames, supplied models and other parts. Publish on each assembly the ports, controls and sites its users need. Name only what a child publishes, never what it holds inside.
 - Declare each connection once, between two named ports in the frames of their own parts. A hinge turns about the port's `+Y`, and a slide runs along it. A turn in the model's frame becomes wrong when the part turns.
+- To aim the axis of a joint, turn both of its ports alike. Turning only one also turns the piece on it.
+- Let an option for the state at rest change only the `home` of a joint. Its axis, range and coordinate must keep their meaning, so that one motion plays from either state.
 - For a repeated part, declare one use. For individual placements, declare `copies` with `AutoMovieArchetypePart.repeat`. Specify the count, spacing or positions. Give each copy a key and name the copy by it in connections and couplings. For repetition along a path, declare a `course` instead. Without either field the use stands once without a key. Empty `copies` places nothing.
+- When a drawn or symbolic size determines a count, state the spacing on a `course` and leave the count to the compiler. Never count from the size's default.
 - When a variant lacks an optional part, remove or redeclare its mass, constraints and usable sites together.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
@@ -63,6 +66,7 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 - For other sites, place the origin in the middle of the bearing surface. Give an edge its own site instead of offsetting the surface's origin.
 - Place `left` on the model's own left when looking along `+Z` (`+X`). On a model without a front, put the axis before the side.
 - Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. On an assembly, name them by control or public site, never by port. Never infer the opposite side from a site or joint name.
+- List in `values` each coordinate whose sign the mirror changes, including joints on the mirror plane. Across `X = 0`, a turn about the same axis on both sides keeps its sign for `+X` and changes it for `+Y` or `+Z`. A slide does the opposite.
 
 ## Spaces
 
