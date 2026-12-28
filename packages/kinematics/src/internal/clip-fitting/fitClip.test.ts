@@ -34,8 +34,21 @@ function makeRig(): IAutoMovieRig {
   }));
 }
 
+/** Distinct backing ArrayBuffer bytes held by frame.places excluding `compared.places.buffer`. */
+function backingPlaceBytes(
+  frames: readonly { readonly places: Float64Array }[],
+  sharedBuffer: ArrayBufferLike,
+): number {
+  const owned = new Set<ArrayBufferLike>();
+  for (const { places } of frames)
+    if (places.buffer !== sharedBuffer) owned.add(places.buffer);
+  let bytes = 0;
+  for (const buf of owned) bytes += buf.byteLength;
+  return bytes;
+}
+
 describe("Direct carrier translation compact frame storage (#8530)", (): void => {
-  test.each([16, 32])("allocates O(T) carrier places independent of %i source links and preserves bit parity", (linkCount): void => {
+  test.each([16, 32])("allocates 24-byte backing buffers per key independent of %i source links and preserves bit parity", (linkCount): void => {
     const frameCount = linkCount;
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
     const links = Array.from({ length: linkCount }, (_, i) => ({
@@ -81,17 +94,16 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
         numbers: new Float64Array(),
         ...sweepClipLinks(preparedLinks, ({ rest, compare }) => ({ ...rest, rotation: compare })),
       };
-      // Direct carrier travel must store only 3 doubles per frame (total 3*T, independent of linkCount L).
+      // Each tracked frame owns an exact 24-byte backing ArrayBuffer (not a 3-element subarray of a 3*L*8 buffer).
       const direct = declaredTravel(props, preparedLinks, compared, 1);
       assert.ok(direct !== undefined);
       assert.equal(direct.length, frameCount);
-      let totalDoubles = 0;
       for (const frame of direct) {
         assert.equal(frame.carrierOnly, true);
         assert.equal(frame.places.length, 3);
-        totalDoubles += frame.places.length;
+        assert.equal(frame.places.buffer.byteLength, 24);
       }
-      assert.equal(totalDoubles, 3 * frameCount);
+      assert.equal(backingPlaceBytes(direct, compared.places.buffer), 24 * frameCount);
 
       const fullFrames = times.map((time, k) => {
         const places = new Float64Array(3 * linkCount);
@@ -106,8 +118,10 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       assert.deepEqual(compactTransfer.poses, fullTransfer.poses);
 
       // End-to-end fitClip parity and playback verification.
-      const fitted = acceptStaged(fitClip(props));
-      const read = playClipFit(fitted, rig);
+      const fitted = fitClip(props);
+      assert.equal(fitted.success, true);
+      assert.deepEqual(fitted.warnings ?? [], []);
+      const read = playClipFit(acceptStaged(fitted), rig);
       for (const t of [0, 0.25, 0.5, 0.75, 1]) {
         const pos = read(t)(rig.links[0]!.id).position;
         assert.ok(Math.abs(pos.x - t) <= 0.001);
@@ -117,7 +131,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     }
   });
 
-  test("reuses compact 3-double buffers for static and step carriers and rejects rotated carriers", (): void => {
+  test("covers static, step, cubicspline and same-carrier rotation fallback with full pose and finding parity", (): void => {
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
     const links = Array.from({ length: 16 }, (_, i) => ({
       id: i === 0 ? "root" : `extra-${i}`,
@@ -144,7 +158,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
     };
 
-    // Static carrier: shares a single 3-double subarray view across endpoints.
+    // Static carrier: 0 new backing bytes (shares read-only 24-byte subarray view into compared.places).
     const staticProps = { ...baseProps, clip: { id: "still", name: null, duration: 1, loop: "none" as const, tracks: [] } };
     const staticLinks = prepareClipLinks(staticProps, () => undefined);
     const compared = {
@@ -156,10 +170,11 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     const stillFrames = declaredTravel(staticProps, staticLinks, compared, 1);
     assert.ok(stillFrames !== undefined);
     assert.equal(stillFrames.length, 2);
-    assert.equal(stillFrames[0]!.places.length, 3);
+    assert.equal(backingPlaceBytes(stillFrames, compared.places.buffer), 0);
+    assert.equal(stillFrames[0]!.places.byteLength, 24);
     assert.equal(stillFrames[0]!.places, stillFrames[1]!.places);
 
-    // Step carrier: pre-cut and post-cut frames sharing a step key share the same 3-double array.
+    // Step carrier: 24 bytes per distinct key (3 * 24 = 72 bytes), preserving pre-cut and post-cut playback.
     const stepTrack: IAutoMovieTrack = {
       channel: { kind: "node", node: "extra-7", path: "translation" },
       interpolation: "step",
@@ -172,23 +187,56 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     const stepFrames = declaredTravel(stepProps, stepLinks, compared, 1);
     assert.ok(stepFrames !== undefined);
     assert.ok(stepFrames.length > 3);
-    const distinctBuffers = new Set(stepFrames.map((f) => f.places));
-    assert.equal(distinctBuffers.size, 3);
-    for (const frame of stepFrames) {
-      assert.equal(frame.carrierOnly, true);
-      assert.equal(frame.places.length, 3);
-    }
+    assert.equal(backingPlaceBytes(stepFrames, compared.places.buffer), 3 * 24);
+    const stepFit = acceptStaged(fitClip(stepProps));
+    const readStep = playClipFit(stepFit, rig);
+    assert.ok(Math.abs(readStep(0.25)(rig.links[0]!.id).position.x - 0) <= 0.001);
+    assert.ok(Math.abs(readStep(0.75)(rig.links[0]!.id).position.x - 1) <= 0.001);
 
-    // Positive control: adding a rotation track disables declaredTravel.
+    // Cubicspline carrier: exact 24-byte backing per key and full Hermite curve parity.
+    const cubicTrack: IAutoMovieTrack = {
+      channel: { kind: "node", node: "extra-7", path: "translation" },
+      interpolation: "cubicspline",
+      times: [0, 1],
+      values: [0, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0],
+    };
+    const cubicProps = { ...baseProps, clip: { id: "cubic", name: null, duration: 1, loop: "none" as const, tracks: [cubicTrack] } };
+    const cubicLinks = prepareClipLinks(cubicProps, (node, path) =>
+      node === "extra-7" && path === "translation" ? cubicTrack : undefined);
+    const cubicFrames = declaredTravel(cubicProps, cubicLinks, compared, 1);
+    assert.ok(cubicFrames !== undefined);
+    assert.equal(backingPlaceBytes(cubicFrames, compared.places.buffer), 2 * 24);
+    const cubicFit = acceptStaged(fitClip(cubicProps));
+    const readCubic = playClipFit(cubicFit, rig);
+    assert.ok(Math.abs(readCubic(0.5)(rig.links[0]!.id).position.x - 0.5) <= 0.001);
+
+    // Positive control: adding an identity rotation track on the same carrier disables declaredTravel
+    // and falls back to full sampling with identical root pose and zero findings.
+    const linearTrack: IAutoMovieTrack = {
+      channel: { kind: "node", node: "extra-7", path: "translation" },
+      interpolation: "linear",
+      times: [0, 1],
+      values: [0, 0, 0, 1, 2, -0.5],
+    };
     const rotTrack: IAutoMovieTrack = {
       channel: { kind: "node", node: "extra-7", path: "rotation" },
       interpolation: "linear",
       times: [0, 1],
       values: [0, 0, 0, 1, 0, 0, 0, 1],
     };
-    const rotProps = { ...baseProps, clip: { id: "rot", name: null, duration: 1, loop: "none" as const, tracks: [rotTrack] } };
-    const rotLinks = prepareClipLinks(rotProps, (node, path) =>
-      node === "extra-7" && path === "rotation" ? rotTrack : undefined);
-    assert.equal(declaredTravel(rotProps, rotLinks, compared, 1), undefined);
+    const directProps = { ...baseProps, clip: { id: "direct", name: null, duration: 1, loop: "none" as const, tracks: [linearTrack] } };
+    const fallbackProps = { ...baseProps, clip: { id: "fallback", name: null, duration: 1, loop: "none" as const, tracks: [linearTrack, rotTrack] } };
+    const rotLinks = prepareClipLinks(fallbackProps, (node, path) =>
+      node === "extra-7" ? (path === "translation" ? linearTrack : path === "rotation" ? rotTrack : undefined) : undefined);
+    assert.equal(declaredTravel(fallbackProps, rotLinks, compared, 1), undefined);
+    const directRes = fitClip(directProps);
+    const fallbackRes = fitClip(fallbackProps);
+    assert.equal(directRes.success, true);
+    assert.equal(fallbackRes.success, true);
+    assert.deepEqual(directRes.warnings ?? [], fallbackRes.warnings ?? []);
+    const readDirect = playClipFit(acceptStaged(directRes), rig);
+    const readFallback = playClipFit(acceptStaged(fallbackRes), rig);
+    for (const t of [0, 0.25, 0.5, 0.75, 1])
+      assert.deepEqual(readDirect(t)(rig.links[0]!.id), readFallback(t)(rig.links[0]!.id));
   });
 });

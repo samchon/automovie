@@ -12,6 +12,9 @@ import { sweepClipLinks } from "./sweepClipLinks";
  *
  * Each returned frame stores only the 3 carrier coordinates (`carrierOnly: true`),
  * keeping frame storage O(T) independent of the source rig's link count L.
+ * Returned `places` views (static subarray into `compared.places`, shared per-key
+ * step buffers, and per-key 24-byte buffers) have read-only lifetime within `fitClip`;
+ * any consumer that mutates frame places must copy first.
  */
 export function declaredTravel(
   props: AutoMovieKinematicsClipFitting.IProps,
