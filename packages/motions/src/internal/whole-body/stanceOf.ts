@@ -16,8 +16,9 @@ export function stanceOf(
     ? hips
     : null, feet = [], bends = {} }: stanceOf.IPose,
   carries?: readonly string[],
+  standing = standsOn(who),
 ): stanceOf.IStance {
-  const { hipsAt, massOver, chestAt, trunkAt } = standsOn(who);
+  const { hipsAt, massOver, chestAt, trunkAt } = standing;
   // The centre of mass over what bears it carries an upright trunk, unless the position says another one.
   const lean: number | null = leans !== undefined
     ? leans

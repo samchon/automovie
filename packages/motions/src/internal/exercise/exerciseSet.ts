@@ -9,7 +9,7 @@ import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMoti
 import { PASSAGE } from "../statement/PASSAGE";
 import { approached } from "../statement/approached";
 import { stanceOf } from "../whole-body/stanceOf";
-import type { standsOn } from "../whole-body/standsOn";
+import { standsOn } from "../whole-body/standsOn";
 import { timed } from "../whole-body/timed";
 import { EXERCISE } from "./EXERCISE";
 import type { IExerciseCourse } from "./IExerciseCourse";
@@ -27,6 +27,7 @@ export function exerciseSet(
   { who, bodies, set: { count, turns }, rests, begins, seconds, arms }: exerciseSet.IProps,
 ): exerciseSet.ICycle {
   const [body, ...weights] = bodies;
+  const standing = standsOn(who);
   const all: readonly IStep[] = turns.flatMap(({ positions }, turn) => {
     // The plain name times a beat in every repetition. A numbered one times a single beat, which only
     // a pass that comes once has.
@@ -105,7 +106,7 @@ export function exerciseSet(
   return {
     count, period: { least: period, most: period },
     positions: all.map(({ position, id, seconds: delay }, index) => {
-      const stance = stanceOf(who, position, weights);
+      const stance = stanceOf(who, position, weights, standing);
       const { ends, bends } = arms[index]!;
       // End exactly at the cycle edge. All other positions have one declared delay.
       const share: IAutoMovieInstantReference = index === last ? PASSAGE.edge("pass", "end")

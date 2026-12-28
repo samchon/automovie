@@ -3,7 +3,7 @@ import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieM
 import { beat } from "./beat";
 import type { floorWays } from "./floorWays";
 import { stanceOf } from "./stanceOf";
-import type { standsOn } from "./standsOn";
+import { standsOn } from "./standsOn";
 
 /**
  * The beats of a course through positions of a body.
@@ -16,9 +16,10 @@ export function beatsOf(
   first: string = "still",
   carries?: readonly string[],
 ): readonly AutoMovieMotionPassage.ICourse.IBeat[] {
+  const standing = standsOn(who);
   return positions.map(({ name, arrives, sets = null, ...pose }, index) =>
     beat(name, arrives, {
-      ...stanceOf(who, pose, carries),
+      ...stanceOf(who, pose, carries, standing),
       sets: index === 0 ? first : sets,
     }),
   );
