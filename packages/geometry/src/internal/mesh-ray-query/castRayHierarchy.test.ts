@@ -171,4 +171,23 @@ describe("castRayHierarchy", (): void => {
     // One triangle reads 9 corner coordinates (3 z + 3 x + 3 y).
     assert.equal(cornerProbes, 9);
   });
+
+  test("scales non-unit ray directions without BigInt.prototype.toString allocations", (): void => {
+    const ray: IAutoMovieMeshRayCaster = castRayHierarchy(TWIN);
+    const origToString = BigInt.prototype.toString;
+    let toStringCalls: number = 0;
+    BigInt.prototype.toString = function (radix?: number): string {
+      ++toStringCalls;
+      return origToString.call(this, radix);
+    };
+    try {
+      assert.equal(ray.nearest([0.25, 0.25, 2], [0, 0, -4], Infinity), 2);
+      assert.equal(ray.nearest([0.25, 0.25, 2], [0, 0, -0.05], Infinity), 2);
+      assert.equal(ray.nearest([0.25, 0.25, 2], [0, 0, -1e-310], Infinity), 2);
+      assert.equal(ray.nearest([0.25, 0.25, 2], [0, 0, -1e200], Infinity), 2);
+    } finally {
+      BigInt.prototype.toString = origToString;
+    }
+    assert.equal(toStringCalls, 0);
+  });
 });

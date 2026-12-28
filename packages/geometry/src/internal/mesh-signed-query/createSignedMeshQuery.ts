@@ -111,11 +111,9 @@ export function createSignedMeshQuery(
   const triAB: Float64Array = new Float64Array(3 * triCount);
   const triAC: Float64Array = new Float64Array(3 * triCount);
   const triRawN: Float64Array = new Float64Array(3 * triCount);
-  const triUnitN: Float64Array = new Float64Array(3 * triCount);
   const triU: Float64Array = new Float64Array(3 * triCount);
   const triW: Float64Array = new Float64Array(3 * triCount);
   const triSegLen2: Float64Array = new Float64Array(3 * triCount);
-  const triBox: Float64Array = new Float64Array(6 * triCount);
 
   let edgeCap: number = Math.min(
     3 * triCount,
@@ -267,8 +265,6 @@ export function createSignedMeshQuery(
     const rny: number = cny * invNLen;
     const rnz: number = cnz * invNLen;
 
-    const uLen: number = fastHypot3(rnx, rny, rnz);
-    const invULen: number = solid ? 1 / uLen : 0;
     triAB[at] = abx;
     triAB[at + 1] = aby;
     triAB[at + 2] = abz;
@@ -278,9 +274,6 @@ export function createSignedMeshQuery(
     triRawN[at] = rnx;
     triRawN[at + 1] = rny;
     triRawN[at + 2] = rnz;
-    triUnitN[at] = rnx * invULen;
-    triUnitN[at + 1] = rny * invULen;
-    triUnitN[at + 2] = rnz * invULen;
     // Shares along ab and ac of a point of the plane: each is its product with
     // the other edge turned in the plane, over twice the triangle's area.
     triU[at] = (acy * rnz - acz * rny) * invNLen;
@@ -290,64 +283,37 @@ export function createSignedMeshQuery(
     triW[at + 1] = (rnz * abx - rnx * abz) * invNLen;
     triW[at + 2] = (rnx * aby - rny * abx) * invNLen;
 
-    const bAt: number = 6 * t;
-    triBox[bAt] = ax < bx ? (ax < cx ? ax : cx) : bx < cx ? bx : cx;
-    triBox[bAt + 1] = ay < by ? (ay < cy ? ay : cy) : by < cy ? by : cy;
-    triBox[bAt + 2] = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz;
-    triBox[bAt + 3] = ax > bx ? (ax > cx ? ax : cx) : bx > cx ? bx : cx;
-    triBox[bAt + 4] = ay > by ? (ay > cy ? ay : cy) : by > cy ? by : cy;
-    triBox[bAt + 5] = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
-
-    // Corner 0 (i0): edges i0->i1 (ab) and i0->i2 (ac)
-    const invAb: number = 1 / abLen;
-    const invAc: number = 1 / acLen;
-    const invBc: number = 1 / bcLen;
-    const u0x: number = abx * invAb;
-    const u0y: number = aby * invAb;
-    const u0z: number = abz * invAb;
-    const v0x: number = acx * invAc;
-    const v0y: number = acy * invAc;
-    const v0z: number = acz * invAc;
-    const u1x: number = bcx * invBc;
-    const u1y: number = bcy * invBc;
-    const u1z: number = bcz * invBc;
-
-    const ang0: number = atan2Binary64(
-      fastHypot3(
-        u0y * v0z - u0z * v0y,
-        u0z * v0x - u0x * v0z,
-        u0x * v0y - u0y * v0x,
-      ),
-      u0x * v0x + u0y * v0y + u0z * v0z,
-    );
-    const ang1: number = atan2Binary64(
-      fastHypot3(
-        u1y * -u0z - u1z * -u0y,
-        u1z * -u0x - u1x * -u0z,
-        u1x * -u0y - u1y * -u0x,
-      ),
-      u1x * -u0x + u1y * -u0y + u1z * -u0z,
-    );
-    const ang2: number = atan2Binary64(
-      fastHypot3(
-        -v0y * -u1z - -v0z * -u1y,
-        -v0z * -u1x - -v0x * -u1z,
-        -v0x * -u1y - -v0y * -u1x,
-      ),
-      -v0x * -u1x + -v0y * -u1y + -v0z * -u1z,
-    );
-
-    vertRawN[p0] = vertRawN[p0]! + rnx * ang0;
-    vertRawN[p0 + 1] = vertRawN[p0 + 1]! + rny * ang0;
-    vertRawN[p0 + 2] = vertRawN[p0 + 2]! + rnz * ang0;
-    vertRawN[p1] = vertRawN[p1]! + rnx * ang1;
-    vertRawN[p1 + 1] = vertRawN[p1 + 1]! + rny * ang1;
-    vertRawN[p1 + 2] = vertRawN[p1 + 2]! + rnz * ang1;
-    vertRawN[p2] = vertRawN[p2]! + rnx * ang2;
-    vertRawN[p2 + 1] = vertRawN[p2 + 1]! + rny * ang2;
-    vertRawN[p2 + 2] = vertRawN[p2 + 2]! + rnz * ang2;
-
+    // For a solid triangle, |ab x ac| = |bc x (-ab)| = |(-ac) x (-bc)| = nLen.
+    // Evaluate only the two angles opposite the shorter edges via atan2Binary64
+    // and derive the largest angle (>= pi/3) as pi - smallA - smallB.
     if (solid) {
+      let ang0: number;
+      let ang1: number;
+      let ang2: number;
+      if (cc >= aa && cc >= bb) {
+        ang1 = atan2Binary64(nLen, -(abx * bcx + aby * bcy + abz * bcz));
+        ang2 = atan2Binary64(nLen, acx * bcx + acy * bcy + acz * bcz);
+        ang0 = Math.PI - ang1 - ang2;
+      } else if (bb >= aa) {
+        ang0 = atan2Binary64(nLen, abx * acx + aby * acy + abz * acz);
+        ang2 = atan2Binary64(nLen, acx * bcx + acy * bcy + acz * bcz);
+        ang1 = Math.PI - ang0 - ang2;
+      } else {
+        ang0 = atan2Binary64(nLen, abx * acx + aby * acy + abz * acz);
+        ang1 = atan2Binary64(nLen, -(abx * bcx + aby * bcy + abz * bcz));
+        ang2 = Math.PI - ang0 - ang1;
+      }
+
+      vertRawN[p0] = vertRawN[p0]! + rnx * ang0;
+      vertRawN[p0 + 1] = vertRawN[p0 + 1]! + rny * ang0;
+      vertRawN[p0 + 2] = vertRawN[p0 + 2]! + rnz * ang0;
+      vertRawN[p1] = vertRawN[p1]! + rnx * ang1;
+      vertRawN[p1 + 1] = vertRawN[p1 + 1]! + rny * ang1;
+      vertRawN[p1 + 2] = vertRawN[p1 + 2]! + rnz * ang1;
+      vertRawN[p2] = vertRawN[p2]! + rnx * ang2;
+      vertRawN[p2 + 1] = vertRawN[p2 + 1]! + rny * ang2;
+      vertRawN[p2 + 2] = vertRawN[p2 + 2]! + rnz * ang2;
+
       vertSolid[i0] = 1;
       vertSolid[i1] = 1;
       vertSolid[i2] = 1;
@@ -509,32 +475,41 @@ export function createSignedMeshQuery(
   }
 
   // Triangles without area stay out of the search; its order names the rest.
-  const solids: number[] = [];
+  let bvhIndices: Int32Array = triV;
+  let solids: Int32Array | null = null;
   if (flat.length > 0) {
-    const skipped: Set<number> = new Set(flat);
-    for (let t: number = 0; t < triCount; ++t)
-      if (!skipped.has(t)) solids.push(t);
+    const isFlat: Uint8Array = new Uint8Array(triCount);
+    for (let k: number = 0; k < flat.length; ++k) isFlat[flat[k]!] = 1;
+    const solidCount: number = triCount - flat.length;
+    solids = new Int32Array(solidCount);
+    bvhIndices = new Int32Array(3 * solidCount);
+    let dst: number = 0;
+    for (let t: number = 0; t < triCount; ++t) {
+      if (isFlat[t] === 1) continue;
+      solids[dst] = t;
+      const src: number = 3 * t;
+      const out: number = 3 * dst;
+      bvhIndices[out] = triV[src]!;
+      bvhIndices[out + 1] = triV[src + 1]!;
+      bvhIndices[out + 2] = triV[src + 2]!;
+      ++dst;
+    }
   }
   const bvh: IRayHierarchy = buildRayHierarchy(
     corners.subarray(0, 3 * uniqueVerts),
-    flat.length === 0
-      ? triV
-      : Int32Array.from({ length: 3 * solids.length }, (
-        _: unknown,
-        k: number,
-      ): number =>
-          triV[3 * solids[Math.floor(k / 3)]! + (k % 3)]!,
-        ),
+    bvhIndices,
   );
   const bvhBox: Float64Array = bvh.box;
+  const bvhCorner: Float64Array = bvh.corner;
   const leftChild: Int32Array = bvh.leftChild;
   const rightChild: Int32Array = bvh.rightChild;
   const first: Int32Array = bvh.first;
   const span: Int32Array = bvh.span;
-  const order: Int32Array =
-    flat.length === 0
-      ? bvh.order
-      : bvh.order.map((t: number): number => solids[t]!);
+  const order: Int32Array = bvh.order;
+  if (solids !== null) {
+    for (let k: number = 0; k < order.length; ++k)
+      order[k] = solids[order[k]!]!;
+  }
   const rootLowX: number = bvhBox[0]!;
   const rootLowY: number = bvhBox[1]!;
   const rootLowZ: number = bvhBox[2]!;
@@ -817,11 +792,31 @@ export function createSignedMeshQuery(
           const end: number = first[node]! + span[node]!;
           for (let k: number = first[node]!; k < end; ++k) {
             const tri: number = order[k]!;
-            if (
-              tri !== seed &&
-              boxDistance2(triBox, 6 * tri, px, py, pz, bestDist2) <= bestDist2
-            )
-              considerTri(tri);
+            if (tri === seed) continue;
+            const cOff: number = 9 * k;
+            const x0: number = bvhCorner[cOff]!;
+            const x1: number = bvhCorner[cOff + 3]!;
+            const x2: number = bvhCorner[cOff + 6]!;
+            const minX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+            const maxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
+            const dx: number = px < minX ? minX - px : px > maxX ? px - maxX : 0;
+            const xx: number = dx * dx;
+            if (xx > bestDist2) continue;
+            const y0: number = bvhCorner[cOff + 1]!;
+            const y1: number = bvhCorner[cOff + 4]!;
+            const y2: number = bvhCorner[cOff + 7]!;
+            const minY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+            const maxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
+            const dy: number = py < minY ? minY - py : py > maxY ? py - maxY : 0;
+            const xy: number = xx + dy * dy;
+            if (xy > bestDist2) continue;
+            const z0: number = bvhCorner[cOff + 2]!;
+            const z1: number = bvhCorner[cOff + 5]!;
+            const z2: number = bvhCorner[cOff + 8]!;
+            const minZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+            const maxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
+            const dz: number = pz < minZ ? minZ - pz : pz > maxZ ? pz - maxZ : 0;
+            if (xy + dz * dz <= bestDist2) considerTri(tri);
           }
           continue;
         }
@@ -897,7 +892,7 @@ export function createSignedMeshQuery(
           : vertRawN;
     let unitArr: ArrayLike<number> =
       bestNormalKind === 0
-        ? triUnitN
+        ? triRawN
         : bestNormalKind === 1
           ? edgeUnitN
           : vertUnitN;

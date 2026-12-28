@@ -117,6 +117,31 @@ test("proves a full box at one bound, finds a closed hollow and leaves what it c
   assert.ok(open.boxes.at(-1)!.interval[1] > 1, "undecided, not empty");
 });
 
+test("bounds total sub-box evaluations on an adversarial depth-12 cell instead of expanding 8191 nodes", () => {
+  const leaf: Node = {
+    type: "leaf",
+    low: [0, 0, 0],
+    high: [1, 1, 1],
+    triangles: [ball(0.5, 0.5, 0.5, 2, 1)],
+  };
+  let calls: number = 0;
+  // Every ancestor stays undecided [0.99, 1.01]; only depth-12 leaves (volume 1/4096)
+  // report [1, 1]. Without a per-cell evaluation cap this expands 2^13 - 1 = 8191 boxes.
+  const proven: boolean = certifyMetaballCell(
+    leaf,
+    [0, 0, 0],
+    [1, 1, 1],
+    "inside",
+    (_node, a, b) => {
+      ++calls;
+      const volume: number = (b[0] - a[0]) * (b[1] - a[1]) * (b[2] - a[2]);
+      return volume <= 1 / 4096 + 1e-12 ? [1, 1] : [0.99, 1.01];
+    },
+  );
+  assert.ok(calls <= 256, `expected <= 256 sub-box evaluations, got ${calls}`);
+  assert.equal(proven, false);
+});
+
 test("asks within a tile only the nodes that the tile meets", () => {
   // Clusters of 32 balls: one in the tile, one beside it and three far away.
   const cluster = (x: number, y: number): IMetaballSupport[] =>
@@ -131,7 +156,13 @@ test("asks within a tile only the nodes that the tile meets", () => {
   const looked = (node: Node, to: AutoMovieVector3Tuple): number =>
     node.type === "leaf" || !meets(node, to) ? 1 : 1 + looked(node.left, to) + looked(node.right, to);
   const ballsOf = (to: AutoMovieVector3Tuple): number => {
-    const tile: Node = narrowMetaball(tree, from, to)!;
+    // One walk gives the tile and the bounds that a second walk over the tile would give.
+    let nodes: number = 0;
+    const interval: [number, number] = [0, 0];
+    const tile: Node = narrowMetaball(tree, from, to, interval)!;
+    assert.deepEqual(interval, boundMetaball(tree, from, to, false));
+    narrowMetaball(counted(tree, () => void ++nodes), from, to, [0, 0]);
+    assert.ok(nodes <= looked(tree, to), `${nodes} nodes`);
     assert.ok(looked(tile, to) < looked(tree, to), "fewer nodes than from the root");
     // Every node that is left meets the tile, so none is looked at in vain.
     assert.equal(looked(tile, to), looked(tile, [99, 99, 99]));
@@ -144,7 +175,9 @@ test("asks within a tile only the nodes that the tile meets", () => {
   assert.ok(alone >= 32 && alone <= 32 + 12, `${alone} balls`);
   // A tile that meets both clusters keeps both.
   assert.ok(ballsOf([3, 0.3, 0.3]) > alone);
-  assert.equal(narrowMetaball(tree, [9, 9, 9], [10, 10, 10]), null);
+  const none: [number, number] = [0, 0];
+  assert.equal(narrowMetaball(tree, [9, 9, 9], [10, 10, 10], none), null);
+  assert.deepEqual(none, [0, 0]);
 });
 
 test("extracts the same surface and findings from a tree and from one flat list of its balls", () => {

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { countArrayElements } from "../test/countArrayElements";
 import { createMeshWindingQuery } from "./createMeshWindingQuery";
 import { createWindingVertexTable } from "./createWindingVertexTable";
 
@@ -425,4 +426,62 @@ test("boundary classification keeps the answers of open and closed shells on eit
     assert.equal(classify([1, 0.4, 0.7]).surface, true);
     assert.equal(classify([0.5, 0.5, 0.5]).inside, true);
   }
+});
+
+test("skips eager FWN multipole construction on closed shells while preserving surface and interior winding", () => {
+  // 128-triangle closed subdivided octahedron (> EXACT_TRIANGLE_LIMIT = 32).
+  const verts: number[] = [
+    1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 1, 0, 0, -1,
+  ];
+  let tris: number[] = [
+    0, 2, 4, 2, 1, 4, 1, 3, 4, 3, 0, 4,
+    2, 0, 5, 1, 2, 5, 3, 1, 5, 0, 3, 5,
+  ];
+  for (let level: number = 0; level < 2; ++level) {
+    const midCache: Map<string, number> = new Map();
+    const midpoint = (a: number, b: number): number => {
+      const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
+      const hit: number | undefined = midCache.get(key);
+      if (hit !== undefined) return hit;
+      const mx: number = 0.5 * (verts[3 * a]! + verts[3 * b]!);
+      const my: number = 0.5 * (verts[3 * a + 1]! + verts[3 * b + 1]!);
+      const mz: number = 0.5 * (verts[3 * a + 2]! + verts[3 * b + 2]!);
+      const len: number = Math.sqrt(mx * mx + my * my + mz * mz);
+      const id: number = verts.length / 3;
+      verts.push(mx / len, my / len, mz / len);
+      midCache.set(key, id);
+      return id;
+    };
+    const next: number[] = [];
+    for (let t: number = 0; t < tris.length; t += 3) {
+      const a: number = tris[t]!;
+      const b: number = tris[t + 1]!;
+      const c: number = tris[t + 2]!;
+      const ab: number = midpoint(a, b);
+      const bc: number = midpoint(b, c);
+      const ca: number = midpoint(c, a);
+      next.push(a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca);
+    }
+    tris = next;
+  }
+  const sphere = mesh(verts, tris);
+  let query!: ReturnType<typeof createMeshWindingQuery>;
+  const closedElements: number = countArrayElements(() => {
+    query = createMeshWindingQuery(sphere);
+  });
+  const classifyElements: number = countArrayElements(() => {
+    createMeshWindingQuery(sphere, true);
+  });
+  // Full closed query should not eagerly allocate FWN multipole/local-position buffers.
+  assert.ok(
+    closedElements <= classifyElements + 256,
+    `expected closed query allocation <= ${classifyElements + 256}, got ${closedElements} (classify=${classifyElements})`,
+  );
+  // Non-surface interior/exterior queries stay exact without building FWN.
+  assert.equal(query([0.1, -0.2, 0.15]).winding, 1);
+  assert.equal(query([0.9, 0.9, 0.9]).winding, 0);
+  // Surface query lazily builds FWN and reports accurate surface winding.
+  const onVert = query([1, 0, 0]);
+  assert.deepEqual([onVert.surface, onVert.inside], [true, false]);
+  assert.ok(Number.isFinite(onVert.winding) && onVert.winding > 0.1 && onVert.winding < 0.9);
 });

@@ -4,6 +4,7 @@ import type { IAutoMovieMesh, IAutoMovieSignedMeshQueryHit } from "@automovie/in
 
 import { closestTriangleDistanceSquaredOracle } from "../test/engine/closestTriangleDistanceSquaredOracle";
 import { createSignedVoxelUnion } from "../test/engine/createSignedVoxelUnion";
+import { countArrayElements } from "../test/countArrayElements";
 import { createSignedMeshQuery } from "./createSignedMeshQuery";
 
 const CUBE_INDICES: number[] = [
@@ -417,6 +418,45 @@ describe("createSignedMeshQuery admission", () => {
       const analytic: number = Math.hypot(Math.hypot(x, z) - major, y) - minor;
       assert.ok(Math.abs(hit.signedDistance - analytic) <= facets, `${hit.signedDistance} instead of ${analytic}`);
     }
+  });
+
+  test("avoids redundant triUnitN/triBox buffers and redundant per-corner cross-product/normal sqrts", () => {
+    const cells: number[][] = [];
+    for (let x: number = 0; x < 3; ++x)
+      for (let y: number = 0; y < 3; ++y)
+        for (let z: number = 0; z < 2; ++z) cells.push([x, y, z]);
+    const union: IAutoMovieMesh = createSignedVoxelUnion(cells);
+    const triCount: number = union.indices!.length / 3;
+    const origSqrt = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = ((x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    }) as typeof Math.sqrt;
+    let elements: number = 0;
+    let read!: ReturnType<typeof createSignedMeshQuery>;
+    try {
+      elements = countArrayElements(() => {
+        read = createSignedMeshQuery(union);
+      });
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    // 4 sqrts/tri (nLen + 3 edges) + edge/vertex normalizations; unrepaired code does 8 sqrts/tri (+3 corner cross-products + 1 redundant uLen).
+    const maxSqrts: number = 6 * triCount + 64;
+    assert.ok(
+      sqrtCalls <= maxSqrts,
+      `expected <= ${maxSqrts} Math.sqrt calls for ${triCount} triangles, got ${sqrtCalls}`,
+    );
+    // Without duplicate triUnitN (3F) and triBox (6F), total typed-array elements drop by 9*triCount (11072 -> <= 10400).
+    assert.ok(
+      elements <= 10400,
+      `expected <= 10400 allocated elements for ${triCount} triangles, got ${elements}`,
+    );
+    // Witness accuracy check on face, edge, and vertex hits.
+    close(read([-0.5, 1.5, 1.0]).signedDistance, 0.5);
+    close(read([1.5, 1.5, 1.0]).signedDistance, -1.0);
+    close(read([-1, -1, -1]).signedDistance, Math.sqrt(3));
   });
 });
 
