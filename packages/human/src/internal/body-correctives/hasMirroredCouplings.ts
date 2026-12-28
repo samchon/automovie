@@ -30,14 +30,16 @@ export function hasMirroredCouplings(
   };
   const touches = (entry: unknown, id: string): boolean =>
     JSON.stringify(entry).includes(`"${id}"`);
+  // Keep the code-unit order of the serialized definitions on both sides.
+  const compare = (a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0;
   const leftKeys: string[] = couplings
     .filter((entry) => touches(entry, leftId))
     .map((entry) => JSON.stringify(canonical(entry, true)))
-    .sort();
+    .sort(compare);
   const rightKeys: string[] = couplings
     .filter((entry) => touches(entry, rightId))
     .map((entry) => JSON.stringify(canonical(entry, false)))
-    .sort();
+    .sort(compare);
   if (leftKeys.length !== rightKeys.length) return false;
   for (let i: number = 0; i < leftKeys.length; ++i)
     if (leftKeys[i] !== rightKeys[i]) return false;
