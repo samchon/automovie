@@ -34,14 +34,22 @@ export function composeImpactSystem(
       const readA: Float64Array = a.share.read;
       const movedA: Float64Array | null = a.share.moved;
       const halfA: Float64Array | null = a.share.half ?? null;
+      const diagA: Float64Array | null = a.share.diag ?? null;
       const answersA: boolean = a.share.answers ?? movedA !== null;
       const len: number = readA.length;
       if (answersA) {
         let diag: number = 0;
         if (halfA) {
-          for (let at: number = 0; at < len; ++at) {
-            const h: number = halfA[at]!;
-            diag += h * h;
+          if (diagA) {
+            for (let at: number = 0; at < len; ++at) {
+              const h: number = halfA[at]!;
+              if (h !== 0) diag += (h * h) / diagA[at]!;
+            }
+          } else {
+            for (let at: number = 0; at < len; ++at) {
+              const h: number = halfA[at]!;
+              diag += h * h;
+            }
           }
         } else if (movedA) {
           for (let at: number = 0; at < len; ++at) diag += readA[at]! * movedA[at]!;
@@ -56,7 +64,15 @@ export function composeImpactSystem(
         if (!answersA && !answersB) continue;
         if (halfA && halfB) {
           let dot: number = 0;
-          for (let at: number = 0; at < len; ++at) dot += halfA[at]! * halfB[at]!;
+          if (diagA) {
+            for (let at: number = 0; at < len; ++at) {
+              const ha: number = halfA[at]!;
+              const hb: number = halfB[at]!;
+              if (ha !== 0 && hb !== 0) dot += (ha * hb) / diagA[at]!;
+            }
+          } else {
+            for (let at: number = 0; at < len; ++at) dot += halfA[at]! * halfB[at]!;
+          }
           if (answersA && answersB) {
             inverse[a.row * size + b.row] += dot;
             inverse[b.row * size + a.row] += dot;

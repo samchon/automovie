@@ -20,7 +20,7 @@ export function findLoosenedJoin(
   const free: number = rows.length - goals.length;
   return goals.findIndex((goal, held) => {
     const row: number = free + held;
-    if (rows[row].every(({ moved }) => !moved)) return false;
+    if (rows[row]!.every(({ answers, moved }) => !(answers ?? moved !== null))) return false;
     let speed: number = speeds[row] - goal;
     let scale: number = Math.max(scales[row], Math.abs(goal));
     for (const [other, amount] of amounts.entries()) {

@@ -27,7 +27,11 @@ export function pushTogether(
   const size: number = begin.length;
 
   /** Sweep once over all touches in place, and return the greatest share that changed. */
-  function sweep({ pushes, speeds }: IImpactPush): number {
+  function sweep(
+    { pushes, speeds }: IImpactPush,
+    activeScales: Float64Array,
+    activeResidual?: { max: number },
+  ): number {
     let greatest: number = 0;
     for (const { contact, aim, fixed } of aims) {
       const { row, wide } = contact;
@@ -43,7 +47,7 @@ export function pushTogether(
         own,
         aim,
         fixed,
-        residual,
+        activeResidual,
       );
       for (let k: number = 0; k < count; ++k) {
         const more: number = next[k]! - pushes[row + k]!;
@@ -53,8 +57,8 @@ export function pushTogether(
           const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
           speeds[l] += gain * more;
-          scales[l] = Math.max(scales[l]!, Math.abs(gain * next[k]!));
-          greatest = Math.max(greatest, Math.abs(gain * more) / scales[l]!);
+          activeScales[l] = Math.max(activeScales[l]!, Math.abs(gain * next[k]!));
+          greatest = Math.max(greatest, Math.abs(gain * more) / activeScales[l]!);
         }
       }
     }
@@ -73,15 +77,24 @@ export function pushTogether(
   let state: IImpactPush = initial
     ? { pushes: initial.pushes.slice(), speeds: initial.speeds.slice() }
     : { pushes: new Float64Array(size), speeds: begin.slice() };
-  let change: number = sweep(state);
+  let change: number = sweep(state, scales, residual);
   if (aims.length === 1) return state;
+  const trialScales: Float64Array = new Float64Array(size);
   for (let step: number = 0; step < STEPS && change > STILL; ++step) {
     const trial: IImpactPush = move(
       stepTogether(inverse, aims, state.pushes, state.speeds),
     );
-    const after: number = sweep(trial);
-    if (after < change) [state, change] = [trial, after];
-    else change = sweep(state);
+    trialScales.set(scales);
+    const trialResidual: { max: number } = { max: 0 };
+    const after: number = sweep(trial, trialScales, trialResidual);
+    if (after < change) {
+      scales.set(trialScales);
+      if (residual && trialResidual.max > residual.max)
+        residual.max = trialResidual.max;
+      [state, change] = [trial, after];
+    } else {
+      change = sweep(state, scales, residual);
+    }
   }
   if (change > STILL && residual && change > residual.max)
     residual.max = change;

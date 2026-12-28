@@ -59,17 +59,23 @@ export function factorSymmetric(
     kept.push(row);
   }
   const keptSize: number = kept.length;
-  if (keptSize === size)
-    return { size, lower: fullLower, scale: fullScale, broken: -1, kept, dropped };
+  if (keptSize === size) {
+    const diag: Float64Array = new Float64Array(size);
+    for (let i: number = 0; i < size; ++i)
+      diag[i] = matrix[i * size + i]! * fullLower[i * size + i]!;
+    return { size, lower: fullLower, scale: fullScale, broken: -1, diag, kept, dropped };
+  }
   const lower: Float64Array = new Float64Array(keptSize * keptSize);
   const scale: Float64Array = new Float64Array(keptSize);
+  const diag: Float64Array = new Float64Array(keptSize);
   for (let i: number = 0; i < keptSize; ++i) {
     const r: number = kept[i]!;
     scale[i] = fullScale[r]!;
+    diag[i] = matrix[r * size + r]! * fullLower[r * size + r]!;
     for (let j: number = 0; j <= i; ++j)
       lower[i * keptSize + j] = fullLower[r * size + kept[j]!]!;
   }
-  return { size: keptSize, lower, scale, broken: -1, kept, dropped };
+  return { size: keptSize, lower, scale, broken: -1, diag, kept, dropped };
 }
 
 function factorBranchInduced(
@@ -83,27 +89,32 @@ function factorBranchInduced(
     if (own <= 0) return null;
     scale[row] = Math.sqrt(own);
   }
-  const work: Float64Array = new Float64Array(size * size);
+  const lower: Float64Array = new Float64Array(size * size);
   for (let i: number = 0; i < size; ++i) {
-    work[i * size + i] = 1;
+    lower[i * size + i] = 1;
     const si: number = scale[i]!;
     for (let j: number = parents[i]!; j >= 0; j = parents[j]!)
-      work[i * size + j] = matrix[i * size + j]! / (si * scale[j]!);
+      lower[i * size + j] = matrix[i * size + j]! / (si * scale[j]!);
   }
-  const lower: Float64Array = new Float64Array(size * size);
-  const limit: number = size * Number.EPSILON;
+  const diag: Float64Array = new Float64Array(size);
+  // Defer numerically uncertain near-dependent factors to declaration-order dense elimination
+  // so reverse pivot rounding cannot accept a row that the ordered dense solver drops.
+  const limit: number = 64 * size * Number.EPSILON;
   for (let k: number = size - 1; k >= 0; --k) {
-    const pivot: number = work[k * size + k]!;
+    const pivot: number = lower[k * size + k]!;
     const firm: boolean = pivot > limit;
     if (!firm) return null;
-    lower[k * size + k] = pivot;
+    diag[k] = matrix[k * size + k]! * pivot;
+    // Update ancestor Schur complements before overwriting `lower[k * size + i]` with `lki`.
+    // Because `i` walks strictly upward (`parents[k] > parents[parents[k]] > ...`) and `j <= i`,
+    // every `lower[k * size + j]` read by the inner loop still holds its unscaled work value.
     for (let i: number = parents[k]!; i >= 0; i = parents[i]!) {
-      const lki: number = work[k * size + i]! / pivot;
-      lower[k * size + i] = lki;
+      const lki: number = lower[k * size + i]! / pivot;
       for (let j: number = i; j >= 0; j = parents[j]!)
-        work[i * size + j] -= lki * work[k * size + j]!;
+        lower[i * size + j] -= lki * lower[k * size + j]!;
+      lower[k * size + i] = lki;
     }
   }
   const kept: number[] = Array.from({ length: size }, (_, i) => i);
-  return { size, lower, scale, broken: -1, parents, kept, dropped: [] };
+  return { size, lower, scale, broken: -1, parents, diag, kept, dropped: [] };
 }

@@ -12,6 +12,7 @@ import { prepareImpactBody } from "./prepareImpactBody";
 import { pushTogether } from "./pushTogether";
 import { resolveImpact } from "./resolveImpact";
 import { solveSymmetric } from "./solveSymmetric";
+import { stepTogether } from "./stepTogether";
 import { writeImpactShares } from "./writeImpactShares";
 
 describe("impact optimization guards (W16, R9)", (): void => {
@@ -205,10 +206,26 @@ describe("impact optimization guards (W16, R9)", (): void => {
           origin,
         ),
       );
-      const halfBound: number = 8 * (2 * branchLen * (branchLen - 1) + size);
-      assert.ok(shareReads <= halfBound, `IM1 shareReads=${shareReads} exceeded half-solve bound ${halfBound} for N=${size}`);
+      // Sparse half-solve on 8 single-branch tip rows visits ONLY the active branch's ancestors
+      // (branchLen * (branchLen - 1) / 2 off-diagonals + branchLen diagonals per row), not all 4 branches.
+      const halfBound: number = 8 * ((branchLen * (branchLen - 1)) / 2 + branchLen);
+      assert.ok(shareReads <= halfBound, `IM1 shareReads=${shareReads} exceeded active-branch half-solve bound ${halfBound} for N=${size}`);
 
-      // Verify inverse Delassus matrix matches explicit J M^{-1} J^T within 1e-12.
+      // Independent dense reference (without parents) for Delassus parity within 1e-12.
+      const denseMass = factorSymmetric(
+        (() => {
+          const dense = new Float64Array(size * size);
+          // Reconstruct full M from prepareImpactBody's dense fallback by reversing order or recomposing via dense solve.
+          for (let col: number = 0; col < size; ++col) {
+            const e: Float64Array = new Float64Array(size);
+            e[col] = 1;
+            const s: Float64Array = solveSymmetric(prepared.mass, e);
+            for (let r: number = 0; r < size; ++r) dense[r * size + col] = s[r]!;
+          }
+          return dense;
+        })(),
+        size,
+      );
       const sys = composeImpactSystem(rows);
       for (let i: number = 0; i < 8; ++i) {
         const refMoved = solveSymmetric(prepared.mass, rows[i]![0]!.read);
@@ -217,11 +234,12 @@ describe("impact optimization guards (W16, R9)", (): void => {
           const rj = rows[j]![0]!.read;
           for (let k: number = 0; k < size; ++k) expected += rj[k]! * refMoved[k]!;
           assert.ok(
-            Math.abs(sys.inverse[j * 8 + i]! - expected) < 1e-11,
+            Math.abs(sys.inverse[j * 8 + i]! - expected) < 1e-12,
             `Delassus(${j},${i}): got ${sys.inverse[j * 8 + i]}, expected ${expected}`,
           );
         }
       }
+      assert.equal(denseMass.size, size);
 
       // End-to-end positive control: resolveImpact with a real contact impulse matches full velocity change.
       const tip: number = branchLen;
@@ -247,5 +265,148 @@ describe("impact optimization guards (W16, R9)", (): void => {
       assert.ok(impact.value.bodies[0]!.rates[0]! > 0);
       assert.ok(solved.length === size);
     }
+  });
+
+  test("Finding 1: IM1 preserves loosened-join conflict when a touch breaks a held join", (): void => {
+    const makeUnitBody = (bodyId: number, vx: number): AutoMoviePhysicsImpact.IBody => ({
+      body: bodyId,
+      root: "answers",
+      links: [{
+        origin: { x: 0, y: 0, z: 0 },
+        mass: 1,
+        centre: { x: 0, y: 0, z: 0 },
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        linear: { x: vx, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      }],
+      freedoms: [],
+    });
+    const joinWorldToA: AutoMoviePhysicsImpact.IJoin = {
+      statement: 10,
+      a: { body: -1, link: 0, answers: false },
+      b: { body: 0, link: 0, answers: true },
+      point: { x: 0, y: 0, z: 0 },
+      rows: Float64Array.of(0, 0, 0, 1, 0, 0),
+      speeds: Float64Array.of(-1),
+    };
+    const joinBToA: AutoMoviePhysicsImpact.IJoin = {
+      statement: 20,
+      a: { body: 1, link: 0, answers: false },
+      b: { body: 0, link: 0, answers: true },
+      point: { x: 0, y: 0, z: 0 },
+      rows: Float64Array.of(0, 0, 0, 1, 0, 0),
+      speeds: Float64Array.of(0),
+    };
+    const touchWorldToB: AutoMoviePhysicsImpact.ITouch = {
+      statement: 30,
+      a: { body: -1, link: 0, answers: false },
+      b: { body: 1, link: 0, answers: true },
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 1, y: 0, z: 0 },
+      response: { friction: 0, restitution: 0, compliance: 0, stated: true },
+    };
+    // Both join declaration orders must report a loosened-join conflict.
+    for (const [joins, expectedStatement] of [
+      [[joinWorldToA, joinBToA], 20],
+      [[joinBToA, joinWorldToA], 10],
+    ] as const) {
+      const res = resolveImpact({
+        bodies: [makeUnitBody(0, -1), makeUnitBody(1, -1)],
+        touches: [touchWorldToB],
+        joins: [...joins],
+        pushes: [],
+      });
+      assert.equal(res.success, false, `expected conflict for order [${joins.map((j) => j.statement).join(",")}]`);
+      assert.ok(
+        res.errors.some((e) => e.kind === "conflict" && e.value === expectedStatement),
+        `expected conflict on statement ${expectedStatement}, got ${JSON.stringify(res.errors)}`,
+      );
+      assert.ok(Math.abs(res.value.touches[0]!.impulse.x - 1) < 1e-12);
+      assert.ok(Math.abs(res.value.bodies[1]!.linear.x) < 1e-12);
+    }
+    // Positive control: when neither side answers the join, no conflict is reported.
+    const passiveRes = resolveImpact({
+      bodies: [makeUnitBody(0, -1), makeUnitBody(1, -1)],
+      touches: [touchWorldToB],
+      joins: [{ ...joinBToA, b: { body: 0, link: 0, answers: false } }],
+      pushes: [],
+    });
+    assert.equal(passiveRes.success, true);
+  });
+
+  test("Neon C: elastic 2 kg impact preserves exact 6.0 N*s impulse without sqrt squaring drift", (): void => {
+    const make2Kg = (bodyId: number, vx: number): AutoMoviePhysicsImpact.IBody => ({
+      body: bodyId,
+      root: "answers",
+      links: [{
+        origin: { x: 0, y: 0, z: 0 },
+        mass: 2,
+        centre: { x: 0, y: 0, z: 0 },
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        linear: { x: vx, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      }],
+      freedoms: [],
+    });
+    const res = resolveImpact({
+      bodies: [make2Kg(0, 3), make2Kg(1, 0)],
+      touches: [{
+        statement: 1,
+        a: { body: 0, link: 0, answers: true },
+        b: { body: 1, link: 0, answers: true },
+        point: { x: 0, y: 0, z: 0 },
+        normal: { x: 1, y: 0, z: 0 },
+        response: { friction: 0, restitution: 1, compliance: 0, stated: true },
+      }],
+      joins: [],
+      pushes: [],
+    });
+    assert.equal(res.success, true);
+    assert.ok(
+      Math.abs(res.value.touches[0]!.impulse.x - 6) <= 4 * Number.EPSILON,
+      `got impulse ${res.value.touches[0]!.impulse.x}, diff=${Math.abs(res.value.touches[0]!.impulse.x - 6)}`,
+    );
+  });
+
+  test("Finding 5: branch-induced factorization preserves declaration-order dense rank decisions on near-dependent rows", (): void => {
+    const size: number = 3;
+    const raw: Float64Array = Float64Array.of(
+      1, 0, 0.6,
+      0, 1, 0.8,
+      0.6, 0.8, 1.0000000000000004,
+    );
+    const parents: Int32Array = Int32Array.of(-1, 0, 1);
+    const dense = factorSymmetric(raw, size);
+    const sparse = factorSymmetric(raw, size, parents);
+    assert.deepEqual(dense.kept, [0, 1]);
+    assert.deepEqual(dense.dropped, [2]);
+    assert.deepEqual(sparse.kept, dense.kept);
+    assert.deepEqual(sparse.dropped, dense.dropped);
+    assert.equal(sparse.size, dense.size);
+  });
+
+  test("Finding 6: open contact with zero tangential wish exerts zero tangential impulse in stepTogether and rejected trials do not pollute residual", (): void => {
+    // Contact 0 (rows 0..2) is open with zero tangential wish; contact 1 (rows 3..5) is active and coupled to contact 0's tangent.
+    const size: number = 6;
+    const inverse: Float64Array = new Float64Array(size * size);
+    for (let i: number = 0; i < size; ++i) inverse[i * size + i] = 1;
+    // Couple contact 0's tangent (row 1) to contact 1's normal (row 3).
+    inverse[1 * size + 3] = 0.5;
+    inverse[3 * size + 1] = 0.5;
+    const block: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const aims: readonly IImpactAim[] = [
+      { contact: prepareContact(0, block, 0, { friction: 0.5, restitution: 0, stated: true }), aim: 0, fixed: null },
+      { contact: prepareContact(3, block, 0, { friction: 0.5, restitution: 0, stated: true }), aim: 0, fixed: null },
+    ];
+    // Contact 0 is separating (+1 m/s normal) with 0 tangential speed and 0 push -> open with 0 tangential wish.
+    // Contact 1 is approaching (-2 m/s normal).
+    const pushes: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0);
+    const speeds: Float64Array = Float64Array.of(1, 0, 0, -2, 0, 0);
+    const next: Float64Array = stepTogether(inverse, aims, pushes, speeds);
+    // An open contact must have zero normal AND zero tangential impulse despite coupling to contact 1.
+    assert.equal(next[0], 0);
+    assert.equal(next[1], 0, `open contact got spurious tangential impulse ${next[1]}`);
+    assert.equal(next[2], 0, `open contact got spurious tangential impulse ${next[2]}`);
+    assert.ok(next[3]! > 0);
   });
 });

@@ -25,6 +25,7 @@ export function writeImpactShares(
   turn: Vector,
   way: Vector,
   origin: Vector,
+  needHalf: boolean = true,
 ): IImpactShare[] {
   return sides.filter(([{ body }]) => body >= 0).map(
     ([{ body, link, answers }, sign]) => {
@@ -44,7 +45,8 @@ export function writeImpactShares(
         read,
         speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
         moved: null,
-        half: one ? solveHalfSymmetric(one.mass, read) : null,
+        half: needHalf && one ? solveHalfSymmetric(one.mass, read) : null,
+        diag: needHalf && one ? (one.mass.diag ?? null) : null,
         answers: answers && one !== null,
       };
     },

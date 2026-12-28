@@ -12,8 +12,11 @@ export interface IImpactShare {
   /** Change of each unknown speed by a unit push, or `null` when deferred or ignored. */
   readonly moved: Float64Array | null;
 
-  /** Half-factor solve `D^{-1/2} L^{-1} S^{-1} read` (or `L^{-T}` for branch factors) for Delassus dot products. */
+  /** Half-factor solve `z` for Delassus dot products `Σ z_a[k] z_b[k] / diag[k]`. */
   readonly half?: Float64Array | null;
+
+  /** Unscaled pivot diagonal `M_kk D_k` paired with `half`. */
+  readonly diag?: Float64Array | null;
 
   /** Whether a push along this row moves this body. Defaults to `moved !== null` when omitted. */
   readonly answers?: boolean;

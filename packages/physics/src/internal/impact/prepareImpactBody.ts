@@ -103,8 +103,9 @@ export function prepareImpactBody(
 const UNKNOWN: number = 1;
 
 /**
- * Build the branch-induced ancestor parent array when `movements` form nested
- * top-down link subtrees; returns `undefined` if any overlapping pair is not nested.
+ * Build the branch-induced ancestor parent array in O(N) via an active-ancestor stack
+ * when `movements` form nested top-down link subtrees; returns `undefined` if any pair
+ * is non-nested or out of DFS preorder.
  */
 function buildMovementParents(
   movements: readonly IImpactMovement[],
@@ -112,21 +113,26 @@ function buildMovementParents(
   const count: number = movements.length;
   if (count === 0) return undefined;
   const parents: Int32Array = new Int32Array(count).fill(-1);
+  const stack: number[] = [];
+  let closedLast: number = -1;
   for (let i: number = 0; i < count; ++i) {
     const mi: IImpactMovement = movements[i]!;
     if (mi.link > mi.last) return undefined;
-    for (let p: number = i - 1; p >= 0; --p) {
+    while (stack.length > 0 && movements[stack[stack.length - 1]!]!.last < mi.link) {
+      const done: number = stack.pop()!;
+      const doneLast: number = movements[done]!.last;
+      if (doneLast > closedLast) closedLast = doneLast;
+    }
+    if (stack.length > 0) {
+      const p: number = stack[stack.length - 1]!;
       const mp: IImpactMovement = movements[p]!;
-      if (mp.link <= mi.link && mi.last <= mp.last) {
-        parents[i] = p;
-        break;
-      }
+      if (mp.link > mi.link || mi.last > mp.last) return undefined;
+      if (mi.link <= closedLast) return undefined;
+      parents[i] = p;
+    } else if (mi.link <= closedLast) {
+      return undefined;
     }
-    for (let j: number = i - 1; j >= 0; --j) {
-      const mj: IImpactMovement = movements[j]!;
-      if (mj.last < mi.link || mi.last < mj.link) continue;
-      if (mj.link > mi.link || mj.last < mi.last) return undefined;
-    }
+    stack.push(i);
   }
   return parents;
 }

@@ -62,6 +62,7 @@ export function writeImpactRows(
           read,
           moved: null,
           half: solveHalfSymmetric(one.mass, read),
+          diag: one.mass.diag ?? null,
           answers: true,
         },
       ]);

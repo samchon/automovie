@@ -70,6 +70,11 @@ export function stepTogether(
     for (const side of [0, 1]) {
       const line: number = at + 1 + side;
       const present: number = pushes[row + 1 + side];
+      if (open) {
+        matrix[line * count + line] += weight;
+        right[line] = -weight * present;
+        continue;
+      }
       if (length <= radius) {
         ask(line, row + 1 + side, 1);
         right[line] = -speeds[row + 1 + side];
@@ -77,7 +82,6 @@ export function stepTogether(
       }
       matrix[line * count + line] += weight;
       right[line] = -weight * present;
-      if (open) continue;
       const along: number = wish[side] / length;
       const push: number = Math.max(pushes[row], 0);
       right[line] += weight * friction * push * along;

@@ -44,16 +44,18 @@ export function pushBodies(
       turn,
       impulse,
       origin,
+      false,
     );
     work += pushImpactRow(prepared, sides, 1);
     for (const { body, read: pushRead, moved, answers } of sides) {
       const one: IImpactBody | null = prepared[body];
       if (!one || !(answers ?? moved !== null)) continue;
+      const readings: readonly IReading[] | undefined = affected.get(body);
+      if (!readings || readings.length === 0) continue;
       const delta: Float64Array = moved ?? solveSymmetric(one.mass, pushRead);
       for (
         const { system: { speeds, scales }, row, read } of
-        affected.get(body) ??
-        []
+        readings
       )
         for (let at: number = 0; at < read.length; ++at) {
           const term: number = read[at]! * delta[at]!;

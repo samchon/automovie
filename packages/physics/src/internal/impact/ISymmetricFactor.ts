@@ -17,4 +17,7 @@ export interface ISymmetricFactor {
    * (`-1` at a tree root), or omitted for dense `S L D Lᵀ S`.
    */
   readonly parents?: Int32Array;
+
+  /** Unscaled pivot diagonal `M_kk * D_k` for exact `zᵀ diag⁻¹ z` Delassus dot products without squaring `1 / sqrt(M_kk)`. */
+  readonly diag?: Float64Array;
 }
