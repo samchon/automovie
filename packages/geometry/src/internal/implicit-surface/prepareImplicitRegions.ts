@@ -520,9 +520,10 @@ export function prepareImplicitRegions(
     // Per posed neighbourhood of the region in turn: its box, whether each
     // partner may move it, and how many partners may.
     let boxes: Float64Array = new Float64Array(0);
-    let meets: Uint8Array = new Uint8Array(0);
-    let meeting: Uint8Array = new Uint8Array(0);
-    const meetRow: Int32Array = new Int32Array(regionCount);
+    // Keep field order even if a surface certificate later rules out
+    // contact. Such a field still participates in the crease maximum.
+    const fields: number[][] = [];
+    const remaining: (Set<number> | undefined)[] = [];
     const certified: Uint8Array = new Uint8Array(regionCount);
     const nodes: number[] = [];
 
@@ -535,24 +536,19 @@ export function prepareImplicitRegions(
       const list: Int32Array = lists[self]!;
       const count: number = left.length;
       const against: readonly number[] = candidates[self]!;
-      if (meeting.length < count) {
-        boxes = new Float64Array(6 * count);
-        meeting = new Uint8Array(count);
-      }
-      if (meets.length < count * against.length)
-        meets = new Uint8Array(count * against.length);
       // One leaf holds too few vertices to repay a box or a certificate.
       if (count === 1) {
-        meeting[0] = against.length;
-        against.forEach((r: number, row: number): void => {
-          meetRow[r] = row;
-          meets[row] = 1;
-          certified[r] = 1;
-        });
+        remaining[0] = undefined;
+        for (const r of against) certified[r] = 1;
         return;
       }
-      meeting.fill(0);
-      meets.fill(0);
+      if (boxes.length < 6 * count) boxes = new Float64Array(6 * count);
+      for (let c = 0; c < count; ++c) {
+        if (left[c] !== -1) continue;
+        const list = fields[c] ??= [];
+        list.length = 0;
+        remaining[c] = undefined;
+      }
       for (let o: number = 0; o < 6 * count; o += 6) {
         boxes.fill(Infinity, o, o + 3);
         boxes.fill(-Infinity, o + 3, o + 6);
@@ -580,8 +576,7 @@ export function prepareImplicitRegions(
           boxes[o + 3 + k] = Math.max(boxes[a + 3 + k]!, boxes[b + 3 + k]!);
         }
       }
-      against.forEach((r: number, row: number): void => {
-        meetRow[r] = count * row;
+      against.forEach((r: number): void => {
         certified[r] = 0;
         const p: number = 6 * r;
         nodes.push(0);
@@ -595,8 +590,7 @@ export function prepareImplicitRegions(
           )
             continue;
           if (left[c] === -1) {
-            meets[count * row + c] = 1;
-            meeting[c] = meeting[c]! + 1;
+            fields[c]!.push(r);
           } else nodes.push(right[c]!, left[c]!);
         }
       });
@@ -616,7 +610,6 @@ export function prepareImplicitRegions(
       positions: ArrayLike<number>,
     ): void {
       certified[r] = 1;
-      const row: number = meetRow[r]!;
       nodes.push(0);
       while (nodes.length !== 0) {
         const c: number = nodes.pop()!;
@@ -624,7 +617,7 @@ export function prepareImplicitRegions(
         const x: number = boxes[o + 3]! - boxes[o]!;
         const y: number = boxes[o + 4]! - boxes[o + 1]!;
         const z: number = boxes[o + 5]! - boxes[o + 2]!;
-        if (left[c] === -1 && meets[row + c] === 0) continue;
+        if (left[c] === -1 && !pending(c).has(r)) continue;
         if (!surface.clears(
           boxes[o]! + 0.5 * x,
           boxes[o + 1]! + 0.5 * y,
@@ -640,10 +633,13 @@ export function prepareImplicitRegions(
         let last: number = c;
         while (left[last] !== -1) last = right[last]!;
         for (let leaf: number = c; leaf <= last; ++leaf) {
-          if (meets[row + leaf] === 0) continue;
-          meets[row + leaf] = 0;
-          meeting[leaf] = meeting[leaf]! - 1;
+          if (left[leaf] === -1) pending(leaf).delete(r);
         }
+      }
+
+      function pending(leaf: number): Set<number> {
+        remaining[leaf] ??= new Set(fields[leaf]!);
+        return remaining[leaf];
       }
     }
 
@@ -813,7 +809,7 @@ export function prepareImplicitRegions(
           candidates[b]!.push(a);
         }
       for (const self of needed) {
-        if (candidates[self]!.length === 0) continue;
+        if (candidates[self]!.length === 0 || lists[self]!.length === 0) continue;
         // Pass 1: evaluate geometric signed distance and rest-relative PBD
         // depth on vertices passing the implicit crease pre-check, keeping
         // candidate entries in strictly increasing vertex order.
@@ -844,10 +840,11 @@ export function prepareImplicitRegions(
             clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
         meetFields(self, tree, positions);
         const { leafOf } = tree;
-        const against: readonly number[] = candidates[self]!;
+        const singleLeaf = tree.left.length === 1;
         for (let place: number = 0; place < list.length; ++place) {
           const leaf: number = leafOf[place]!;
-          if (meeting[leaf] === 0) continue;
+          const against = singleLeaf ? candidates[self]! : fields[leaf]!;
+          if (against.length === 0 || remaining[leaf]?.size === 0) continue;
           const v: number = list[place]!;
           const x0: number = positions[3 * v]!;
           const y0: number = positions[3 * v + 1]!;
@@ -879,7 +876,7 @@ export function prepareImplicitRegions(
           let hasRim: boolean = false;
           for (let i: number = 0; i < count; ++i) {
             const r: number = by[i]!;
-            if (meets[meetRow[r]! + leaf] === 0) continue;
+            if (remaining[leaf]?.has(r) === false) continue;
             const surface: IRegionSurfaceQuery | null = surfaceOf(r);
             if (surface === null) {
               invaders.push(r);
@@ -931,7 +928,7 @@ export function prepareImplicitRegions(
               // A rim still needs its vertices, however far the partner is.
               if (!rim && certified[r] === 0) {
                 dropClear(r, surface, tree, positions);
-                if (meets[meetRow[r]! + leaf] === 0) continue;
+                if (remaining[leaf]?.has(r) === false) continue;
               }
               callbackRegion = r;
               signed = surface.signedDistance(
