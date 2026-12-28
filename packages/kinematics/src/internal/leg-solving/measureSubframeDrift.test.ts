@@ -172,6 +172,86 @@ test("rig motion audit measures an off-grid cubic and leaves absent bands unreso
   assert.ok(auditMotionSamples({ ...request, seconds: [0, 1.1, 2] })[0]?.reason);
 });
 
+test("auditMotionSamples validates drift and jerk independently and preserves the valid measurement", () => {
+  const { sin } = AutoMovieGeometryMath;
+  const uniform = Array.from({ length: 65 }, (_, i) => i / 32);
+  const jerkBand = { minHz: 2, maxHz: 8, maxWindowSeconds: 1, window: "rectangular" as const };
+  const signal = (second: number): number => sin(8 * Math.PI * second) + 0.1 * second * second;
+
+  // 1. Bad drift substeps (0) with valid jerk clock: keep jerk identical to jerk-only, zero extra reads.
+  let jerkOnlyReads = 0;
+  const [jerkOnly] = auditMotionSamples({
+    seconds: uniform,
+    sampleRate: 32,
+    breaks: [],
+    jerk: jerkBand,
+    evaluate: (t) => {
+      ++jerkOnlyReads;
+      return signal(t);
+    },
+  });
+  let badDriftReads = 0;
+  const [badDrift] = auditMotionSamples({
+    seconds: uniform,
+    sampleRate: 32,
+    breaks: [],
+    drift: { substeps: 0 },
+    jerk: jerkBand,
+    evaluate: (t) => {
+      ++badDriftReads;
+      return signal(t);
+    },
+  });
+  assert.ok(jerkOnly?.jerk && !jerkOnly.jerk.undecided);
+  assert.deepEqual(badDrift?.jerk, jerkOnly.jerk);
+  assert.equal(badDrift?.drift, undefined);
+  assert.equal(badDriftReads, jerkOnlyReads);
+  assert.match(badDrift?.reason ?? "", /interior samples/i);
+
+  // 2. Nonuniform strictly increasing seconds with valid drift and jerk: keep drift identical to drift-only.
+  const perturbed = uniform.slice();
+  perturbed[17] = perturbed[17]! + 1 / 128;
+  const [driftOnly] = auditMotionSamples({
+    seconds: perturbed,
+    sampleRate: 32,
+    breaks: [],
+    drift: { substeps: 3 },
+    evaluate: (t) => signal(t),
+  });
+  const [badJerkClock] = auditMotionSamples({
+    seconds: perturbed,
+    sampleRate: 32,
+    breaks: [],
+    drift: { substeps: 3 },
+    jerk: jerkBand,
+    evaluate: (t) => signal(t),
+  });
+  assert.ok(driftOnly?.drift);
+  assert.deepEqual(badJerkClock?.drift, driftOnly.drift);
+  assert.equal(badJerkClock?.jerk, undefined);
+  assert.match(badJerkClock?.reason ?? "", /frame clock/i);
+
+  // 3. Both drift and jerk invalid: single unavailable row naming both invalid settings, zero evaluations.
+  let bothBadReads = 0;
+  const bothBad = auditMotionSamples({
+    seconds: perturbed,
+    sampleRate: 32,
+    breaks: [],
+    drift: { substeps: 0 },
+    jerk: jerkBand,
+    evaluate: (t) => {
+      ++bothBadReads;
+      return signal(t);
+    },
+  });
+  assert.equal(bothBad.length, 1);
+  assert.equal(bothBadReads, 0);
+  assert.equal(bothBad[0]!.drift, undefined);
+  assert.equal(bothBad[0]!.jerk, undefined);
+  assert.match(bothBad[0]!.reason ?? "", /interior samples/i);
+  assert.match(bothBad[0]!.reason ?? "", /frame clock/i);
+});
+
 test("Check spectral normalization and operation bounds across shifted windows", () => {
   const { sin, cos } = AutoMovieGeometryMath;
   for (const length of [75, 96])

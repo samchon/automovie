@@ -239,3 +239,71 @@ test("each handed decision is read once and stays with its own instant", () => {
       assert.deepEqual(entry.assumed, number % 2 ? [{ type: "duration" }] : []);
   }
 });
+
+test("rig motion audit retains measurable coordinate stretches around a middle unread or existence gap without bridging", () => {
+  const played = playStated({
+    end: 2,
+    statements: [],
+    bodies: [{ id: "arm", rig: drawChain("arm", [{ length: 1 }]), fixed: true, values: { "joint-1": [0, 1] } }],
+  });
+  const number = played.motion.bodies[0]!.coordinates[0]!;
+  // Piece [0, 0.75]: x(t) = t (linear, 0 drift); piece [0.75, 1.25]: jump to 10; piece [1.25, 2]: x(t) = 20 - t (linear, 0 drift).
+  const curves = played.motion.curves.slice();
+  curves[number] = {
+    ...curves[number]!,
+    times: Float64Array.of(0, 0.75, 1.25, 2),
+    coefficients: Float64Array.of(
+      0, 1, 0, 0,
+      10, 0, 0, 0,
+      18.75, -1, 0, 0,
+    ),
+  };
+  const seconds = Array.from({ length: 65 }, (_, i) => i / 32);
+  const request = {
+    type: "coordinate-sampling" as const,
+    coordinate: { body: "arm", of: "joint-1" },
+    seconds,
+    sampleRate: 32,
+    drift: { substeps: 1 },
+    jerk: { minHz: 2, maxHz: 8, maxWindowSeconds: 1, window: "rectangular" as const },
+  };
+
+  // 1. Middle unread gap [0.75, 1.25]: retain [0, 0.75] and [1.25, 2] with zero drift/jerk and one unavailable gap row.
+  const unreadMotion = {
+    ...played.motion,
+    curves,
+    unread: [{ body: 0, interval: { start: 0.75, end: 1.25 }, root: false, coordinates: Int32Array.of(0) }],
+  };
+  const unreadRun = sampled({ ...played, motion: unreadMotion }, [request]);
+  assert.deepEqual(
+    unreadRun.result.samples?.map((s) => [s.start, s.end, s.drift?.maxDrift, s.reason !== undefined]),
+    [[0, 0.75, 0, false], [0.75, 1.25, undefined, true], [1.25, 2, 0, false]],
+  );
+  assert.equal(unreadRun.findings.length, 1);
+  assert.match(unreadRun.findings[0]!.reason, /0\.75 s to 1\.25 s/);
+
+  // 2. Middle existence gap ([0, 0.75] and [1.25, 2]): same split with inward sides, never bridged.
+  const splitExists = {
+    ...played.motion,
+    curves,
+    bodies: played.motion.bodies.map((body, idx) =>
+      idx === 0 ? { ...body, exists: [{ start: 0, end: 0.75 }, { start: 1.25, end: 2 }] } : body),
+  };
+  const existsRun = sampled({ ...played, motion: splitExists }, [request]);
+  assert.deepEqual(
+    existsRun.result.samples?.map((s) => [s.start, s.end, s.drift?.maxDrift, s.reason !== undefined]),
+    [[0, 0.75, 0, false], [0.75, 1.25, undefined, true], [1.25, 2, 0, false]],
+  );
+
+  // 3. Completely absent coordinate returns a single unavailable row with no measurements.
+  const absentMotion = {
+    ...played.motion,
+    curves,
+    bodies: played.motion.bodies.map((body, idx) => (idx === 0 ? { ...body, exists: [] } : body)),
+  };
+  const absentRun = sampled({ ...played, motion: absentMotion }, [request]);
+  assert.deepEqual(
+    absentRun.result.samples?.map((s) => [s.start, s.end, s.drift, s.jerk, s.reason !== undefined]),
+    [[0, 2, undefined, undefined, true]],
+  );
+});

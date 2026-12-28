@@ -9,6 +9,7 @@ import { pairSearch } from "../clearance-measuring/pairSearch";
 import { preparePairTable } from "../clearance-measuring/preparePairTable";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { sameInput } from "../span-recalling/sameInput";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
@@ -39,6 +40,7 @@ export function collectPairFindings(
   context: IMeasureContext,
   near: boolean,
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+  clearanceFindings?: StagedFinding[],
 ): ICollectedPairs {
   const { motion, staging } = context;
   const { clearance } = staging.staging;
@@ -532,6 +534,7 @@ export function collectPairFindings(
       interval,
       near,
       staging.staging.tolerance.time,
+      clearanceFindings,
     );
     for (let i: number = 0; i < read.length; ++i) {
       const { pair, ...found } = read[i]!;
@@ -551,7 +554,7 @@ export function collectPairFindings(
 
   return {
     findings,
-    passages: findPassages(context, meetings),
+    passages: findPassages(context, meetings, clearanceFindings),
     lawProbes,
   };
 }

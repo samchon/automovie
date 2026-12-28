@@ -2,6 +2,7 @@ import type { IAutoMovieStagingReportPair } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { collectPairFindings } from "./collectPairFindings";
 import { joinPairs } from "./joinPairs";
 
@@ -20,15 +21,17 @@ import { joinPairs } from "./joinPairs";
  * @param near Whether pairs are told that came near and kept their distance all the same.
  *   Then every pair is read here, up to that distance.
  * @param measured What the last check read of the same movement.
+ * @param clearanceFindings Optional collector receiving typed clearance proof/read findings.
  */
 export function reportPairs(
   context: IMeasureContext,
   near: boolean,
   measured: readonly AutoMovieKinematicsClearanceMeasuring.IMeasured[],
+  clearanceFindings?: StagedFinding[],
 ): readonly IAutoMovieStagingReportPair[] {
   const { staging } = context;
   const { time } = staging.staging.tolerance;
-  const { findings, passages } = collectPairFindings(context, near, measured);
+  const { findings, passages } = collectPairFindings(context, near, measured, clearanceFindings);
   return joinPairs([...findings, ...passages], time).map(
     ({ a, b, interval, least, outcome, part, statement, worst }) => ({
       a: staging.bodies[a]!.id,

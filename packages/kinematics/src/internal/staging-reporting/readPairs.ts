@@ -2,6 +2,7 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { IProvenPair } from "../clearance-measuring/IProvenPair";
 import { provePlaced } from "../clearance-measuring/provePlaced";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IAskedPair } from "./IAskedPair";
 import type { IPlacedUnits } from "./IPlacedUnits";
 import type { IReadPair } from "./IReadPair";
@@ -20,6 +21,7 @@ export function readPairs(
   interval: IAutoMovieMotionInterval,
   near: boolean,
   time: number,
+  findings?: StagedFinding[],
 ): readonly IReadPair[] {
   const { missing: lacks } = placed;
   const untested = (
@@ -52,6 +54,7 @@ export function readPairs(
     ],
     interval,
     time,
+    findings,
   );
   const listedOf: ReadonlyMap<IAskedPair, IProvenPair> = new Map(
     wider.map((pair, index) => [pair, proven[known.length + index]!]),

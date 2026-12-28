@@ -143,16 +143,26 @@ describe("Loose things over a time", (): void => {
           simulateLoose: (unit, props) => {
             const result = timed.passes.simulateLoose(unit, props);
             assert.ok(result.success);
+            const located = {
+              ...error,
+              producer: "AutoMoviePhysicsLooseSimulation.simulate",
+              segments: ["bodies", 0, "loose", 0] as const,
+            };
             if (outcome === "warning")
-              return { ...result, warnings: [{ ...error, severity: "warning", kind: "missing" }] };
+              return { ...result, warnings: [{ ...located, severity: "warning", kind: "missing" }] };
             const value = outcome === "partial" ? result.value : { ...result.value, end: [], loose: [] };
-            return { success: false, value, errors: [error] };
+            return { success: false, value, errors: [located] };
           },
         } };
         const answer = simulateLoose(counted, { pieces }, request, interval.end, null);
         assert.equal(answer.success, outcome === "warning");
         assert.deepEqual(answer.value.simulated, outcome === "empty" ? undefined : [{ body: 0, part: "line", interval }]);
-        assert.deepEqual(findingsOf(answer).map(({ severity }) => severity), [outcome === "warning" ? "warning" : "error"]);
+        const found = findingsOf(answer);
+        assert.deepEqual(found.map(({ severity }) => severity), [outcome === "warning" ? "warning" : "error"]);
+        assert.deepEqual(found[0]!.segments, ["bodies", 0]);
+        assert.equal(found[0]!.causes?.length, 1);
+        assert.deepEqual(found[0]!.causes![0]!.segments, ["bodies", 0, "loose", 0]);
+        assert.equal(found[0]!.causes![0]!.producer, "AutoMoviePhysicsLooseSimulation.simulate");
       }
     });
   });

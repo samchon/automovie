@@ -355,7 +355,7 @@ export function simulateLoose(
             if (goesOn || !knownSet.has(state)) return state;
             const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
             for (const finding of findingsOf(handed))
-              tell({ ...finding, segments: ["bodies", state.part.body] });
+              tell(rebaseLooseFinding(finding, ["bodies", state.part.body]));
             return handed.value;
           }),
     };
@@ -398,7 +398,7 @@ export function simulateLoose(
           most: OPERATIONS * Math.max(1, stage.end - stage.start),
         });
     for (const finding of findingsOf(answer))
-      tell({ ...finding, segments: own.length === 1 ? ["bodies", own[0]!] : ["bodies"] });
+      tell(rebaseLooseFinding(finding, own.length === 1 ? ["bodies", own[0]!] : ["bodies"]));
 
     const { value } = answer;
     if (!lags)
@@ -487,6 +487,18 @@ export function simulateLoose(
 
 /** Operations for each second of film after which a run stops, which is told. A guess of what nobody waits longer for. */
 const OPERATIONS: number = 1_099_511_627_776;
+
+/** Rebase a physics loose finding onto staging body paths while keeping its original path and producer as a cause. */
+function rebaseLooseFinding(
+  finding: IPasses.IFinding,
+  segments: readonly (string | number)[],
+): IPasses.IFinding {
+  return {
+    ...finding,
+    segments,
+    causes: [finding],
+  };
+}
 
 /** What the memory of a state belongs to. */
 interface IFits {

@@ -1,3 +1,4 @@
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IEnclosed } from "./IEnclosed";
 
 /** The values of a measure over one span. */
@@ -19,4 +20,7 @@ export interface IMeasureRange extends IEnclosed {
    * `null` where `last` tells it.
    */
   readonly state: Float64Array | null;
+
+  /** Non-fatal warnings (e.g. undecided surface refinement) carried beside a measured range. */
+  readonly findings?: readonly StagedFinding[];
 }

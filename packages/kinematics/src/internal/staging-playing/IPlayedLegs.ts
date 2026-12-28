@@ -35,3 +35,10 @@ export interface IPlayedLegs {
   /** What was told of it, at its places in the declaration. */
   readonly findings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
 }
+export namespace IPlayedLegs {
+  /** Failure payload carrying the failing leg reading and any completed earlier-leg prefix. */
+  export interface IFailed {
+    readonly reading: AutoMovieKinematicsStepPlaying.ILegRead | null;
+    readonly prefix?: IPlayedLegs;
+  }
+}

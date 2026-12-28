@@ -7,6 +7,8 @@ import type {
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { sameInput } from "../span-recalling/sameInput";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
+import { answerWith } from "../staged-answers/answerWith";
 import type { IAskedPair } from "../staging-reporting/IAskedPair";
 import type { IPairLaw } from "../staging-reporting/IPairLaw";
 import type { IPlacedUnits } from "../staging-reporting/IPlacedUnits";
@@ -53,6 +55,7 @@ export function measureClearances(
   let retained: ReturnType<typeof prepareEarlier> | undefined;
 
   const measured: AutoMovieKinematicsClearanceMeasuring.IMeasured[] = [];
+  const findings: StagedFinding[] = [];
   const searches = new Map<AutoMovieKinematicsClearanceMeasuring.IPairProof, AutoMovieKinematicsClearanceMeasuring.ISearchEntry>();
   const add = (
     { a, b, law }: IPair,
@@ -135,7 +138,8 @@ export function measureClearances(
   const joined = joinMeasured(measured);
   // Each link's answer describes that link alone. Search order and sibling
   // placements can only authorize reuse of this entire collection.
-  return { success: true, value: searches.size ? Object.assign(joined, { searches }) : joined };
+  const value = searches.size ? Object.assign(joined, { searches }) : joined;
+  return answerWith(value, findings);
 
   function measurePairs(
     all: readonly IPair[],
@@ -248,7 +252,7 @@ export function measureClearances(
     }
     for (
       const [index, proven] of
-      provePlaced(placed, whole, time, staging.staging.tolerance.time).entries()
+      provePlaced(placed, whole, time, staging.staging.tolerance.time, findings).entries()
     ) {
       const pair: IPair = known[index]!;
       if (proven.breaches.length === 0 && proven.open.length === 0)

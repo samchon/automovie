@@ -11,6 +11,7 @@ import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
 import { boundNumber } from "../motion-measuring/boundNumber";
 import { carryingTimes } from "../motion-measuring/carryingTimes";
 import { sourceSolids } from "../motion-measuring/sourceSolids";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IPairFinding } from "./IPairFinding";
 import type { IPairMeeting } from "./IPairMeeting";
 import { groupBodies } from "./groupBodies";
@@ -26,6 +27,7 @@ import { leastValue } from "./leastValue";
 export function findPassages(
   context: IMeasureContext,
   meetings: readonly IPairMeeting[],
+  findings?: StagedFinding[],
 ): readonly IPairFinding[] {
   const { distance, time } = context.staging.staging.tolerance;
   return meetings.filter(({ law }) => law.type === "pass").flatMap((
@@ -87,9 +89,14 @@ export function findPassages(
           within[within.length - 1] = { start: last.start, end: part.interval.end };
         else within.push(part.interval);
       }
-      if (within.length > 0)
-        return within.map((during) => ({ ...pair, ...least(during) }));
-      return one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
+      if (within.length > 0) {
+        const result = within.map((during) => ({ ...pair, ...least(during) }));
+        if (findings && source.findings) findings.push(...source.findings());
+        return result;
+      }
+      const result = one.isNamed && other.isNamed ? [{ ...pair, ...least(interval) }] : [];
+      if (findings && source.findings) findings.push(...source.findings());
+      return result;
     });
   });
 }

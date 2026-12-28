@@ -116,17 +116,58 @@ export function compileStagingMotion(
       withHandoff({ ...played.value, asked }),
     );
   }
-  const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
-  const standing: IPlayedStaging = standMotion(passes, last);
+  if (played.value.prefix !== undefined) {
+    const { prefix } = played.value;
+    const prefixStaging = prefix.timed?.staging ?? whole;
+    const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
+      inspect === undefined
+        ? []
+        : declare(
+            prefixStaging,
+            inspect({
+              bodies: stagingInput.bodies,
+              motion: prefix.motion,
+              timed: prefix.timed,
+            }),
+          );
+    const failedFindings = played.value.reading === null
+      ? AutoMovieKinematicsFindingPlacing.read(played)
+      : declare(played.value.reading.staging, AutoMovieKinematicsFindingPlacing.read(played));
+    return answer(
+      [
+        ...AutoMovieKinematicsFindingPlacing.read(declared),
+        ...prefix.findings,
+        ...failedFindings,
+        ...extra,
+      ],
+      withHandoff({ ...prefix, asked }),
+      false,
+    );
+  }
+  const last: IAutoMovieResolvedStaging = played.value.reading?.staging ?? whole;
+  const standing = standMotion(passes, last);
+  const extra: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
+    inspect === undefined || standing.played === null
+      ? []
+      : declare(
+          standing.staging,
+          inspect({
+            bodies: stagingInput.bodies,
+            motion: standing.played.motion,
+            timed: undefined,
+          }),
+        );
   return answer(
     [
       ...AutoMovieKinematicsFindingPlacing.read(declared),
-      ...(played.value === null
+      ...(played.value.reading === null
         ? AutoMovieKinematicsFindingPlacing.read(played)
         : declare(last, AutoMovieKinematicsFindingPlacing.read(played))),
-      ...declare(last, standing.findings),
+      ...declare(standing.staging, standing.findings),
+      ...extra,
     ],
-    withHandoff(standing),
+    standing.played === null ? null : withHandoff(standing.played),
+    false,
   );
 
   // Only the opening takes a state from outside. Decisions within the movement
@@ -195,7 +236,11 @@ export function compileStagingMotion(
 function standMotion(
   passes: AutoMovieKinematicsStepPlaying.IPasses,
   staging: IAutoMovieResolvedStaging,
-): IPlayedStaging {
+): {
+  readonly played: IPlayedStaging | null;
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly findings: readonly AutoMovieKinematicsStepPlaying.IFinding[];
+} {
   const { id, tolerance } = staging.staging;
   const findings: AutoMovieKinematicsStepPlaying.IFinding[] = [
     AutoMovieKinematicsFindingPlacing.write({
@@ -207,12 +252,14 @@ function standMotion(
       fix: "Mend what the other findings name.",
     }),
   ];
-  const { seconds, missed } = passes.solveTimes(`${id}/standing`, {
+  const solvedTimes = passes.solveTimes(`${id}/standing`, {
     ...AutoMovieKinematicsTimeSetting.open(staging),
     durations: staging.durations,
     tolerance: tolerance.time,
     wanted: [],
-  }).value;
+  });
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(solvedTimes));
+  const { seconds, missed } = solvedTimes.value;
   const settled: IAutoMovieResolvedStaging = AutoMovieKinematicsTimeSetting.settle(
     staging,
     seconds,
@@ -224,7 +271,7 @@ function standMotion(
       missed,
     });
   const schedule: IAutoMovieResolvedSchedule = cut.value;
-  if (!cut.success) findings.push(...cut.errors);
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(cut));
   const pieces: readonly IAutoMovieResolvedPieces[] =
     AutoMovieKinematicsMovementWriting.stand(
       { ...passes, tell: (finding) => findings.push(finding) },
@@ -233,7 +280,7 @@ function standMotion(
     );
   const written: IAutoMovieStagingResult<
     IAutoMovieStagedMotion,
-    IAutoMovieStagedMotion
+    IAutoMovieStagedMotion | null
   > = AutoMovieKinematicsFindingPlacing.locate(
     settled,
     settled.statements,
@@ -245,15 +292,20 @@ function standMotion(
       events: [],
     }),
   );
-  const motion: IAutoMovieStagedMotion = written.value;
-  if (!written.success) findings.push(...written.errors);
+  findings.push(...AutoMovieKinematicsFindingPlacing.read(written));
+  const motion: IAutoMovieStagedMotion | null = written.value;
+  if (motion === null) return { played: null, staging: settled, findings };
   return {
-    motion,
+    staging: settled,
     findings,
-    reportBasis: {
-      type: "standing",
-      staging: settled,
-      schedule,
+    played: {
+      motion,
+      findings,
+      reportBasis: {
+        type: "standing",
+        staging: settled,
+        schedule,
+      },
     },
   };
 }
@@ -276,6 +328,7 @@ function declare(
 function answer(
   all: readonly AutoMovieKinematicsStepPlaying.IFinding[],
   value: IPlayedStaging | null,
+  maySucceed: boolean = true,
 ): IAutoMovieStagingResult<IPlayedStaging, IPlayedStaging | null> {
   const findings: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
     AutoMovieKinematicsFindingPlacing.distinct(all);
@@ -284,7 +337,7 @@ function answer(
   const warnings: readonly AutoMovieKinematicsStepPlaying.IFinding[] =
     findings.filter(({ severity }) => severity !== "error");
   const beside = warnings.length === 0 ? {} : { warnings };
-  return errors.length === 0 && value !== null
+  return maySucceed && errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
     : { success: false, value, errors, ...beside };
 }

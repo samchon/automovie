@@ -1,7 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   AutoMovieStagingReportPart,
+  IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
   IAutoMovieStagingSample,
 } from "@automovie/interface";
 
@@ -109,10 +111,10 @@ export function reportSamples(
       missing("Choose one rig coordinate and request drift or jerk.");
       continue;
     }
-    if (!body.exists.some((span) => span.start <= start && span.end >= end) ||
-        motion.unread?.some((gap) => gap.body === index && gap.coordinates.includes(axis) &&
-          gap.interval.start < end && gap.interval.end > start)) {
-      missing("The requested coordinate is unavailable for part of this interval.");
+    const unavailableReason = "The requested coordinate is unavailable for part of this interval.";
+    const unavailable = unavailableCoordinateGaps(body.exists, motion.unread, index, axis, start, end);
+    if (unavailable.length === 1 && unavailable[0]!.start <= start && unavailable[0]!.end >= end) {
+      missing(unavailableReason);
       continue;
     }
     collect(breaks, index);
@@ -121,7 +123,14 @@ export function reportSamples(
       readSeams(curve).walk({ start, end }, coordinate.of, ({ second }) => breaks.push(second));
     const value = new Float64Array(1);
     const samples = auditMotionSamples({
-      seconds, breaks, sampleRate, ...(drift && { drift }), ...(jerk && { jerk }),
+      seconds,
+      breaks,
+      ...(unavailable.length > 0 && {
+        unavailable: unavailable.map((gap) => ({ ...gap, reason: unavailableReason })),
+      }),
+      sampleRate,
+      ...(drift && { drift }),
+      ...(jerk && { jerk }),
       evaluate: (second, side) => {
         if (!curve) return body.still[axis]!;
         Cubic.readStagedCurve(curve, second, side, value);
@@ -151,4 +160,53 @@ function findAxis(body: IAutoMovieStagedBody, of: string, axis?: string): number
       found = index;
     }
   return found;
+}
+
+/** Merged intervals inside [start, end] where the coordinate does not exist or was left unread. */
+function unavailableCoordinateGaps(
+  exists: readonly IAutoMovieMotionInterval[],
+  unread: readonly IAutoMovieStagedMotion.IUnread[] | undefined,
+  bodyIndex: number,
+  axis: number,
+  start: number,
+  end: number,
+): readonly IAutoMovieMotionInterval[] {
+  const present: { start: number; end: number }[] = [];
+  for (const span of exists) {
+    const s = Math.max(start, span.start);
+    const e = Math.min(end, span.end);
+    if (e > s) present.push({ start: s, end: e });
+  }
+  present.sort((a, b) => a.start - b.start || a.end - b.end);
+  const mergedPresent: { start: number; end: number }[] = [];
+  for (const span of present) {
+    const last = mergedPresent.at(-1);
+    if (last && span.start <= last.end) last.end = Math.max(last.end, span.end);
+    else mergedPresent.push({ ...span });
+  }
+  const gaps: { start: number; end: number }[] = [];
+  let cursor = start;
+  for (const span of mergedPresent) {
+    if (span.start > cursor) gaps.push({ start: cursor, end: span.start });
+    cursor = span.end;
+  }
+  if (cursor < end) gaps.push({ start: cursor, end });
+  if (unread) {
+    for (const gap of unread) {
+      if (gap.body !== bodyIndex || !gap.coordinates.includes(axis)) continue;
+      const s = Math.max(start, gap.interval.start);
+      const e = Math.min(end, gap.interval.end);
+      if (e > s) gaps.push({ start: s, end: e });
+    }
+  }
+  if (gaps.length <= 1) return gaps;
+  gaps.sort((a, b) => a.start - b.start || a.end - b.end);
+  const merged: { start: number; end: number }[] = [{ ...gaps[0]! }];
+  for (let i = 1; i < gaps.length; ++i) {
+    const current = gaps[i]!;
+    const last = merged[merged.length - 1]!;
+    if (current.start <= last.end) last.end = Math.max(last.end, current.end);
+    else merged.push({ ...current });
+  }
+  return merged;
 }

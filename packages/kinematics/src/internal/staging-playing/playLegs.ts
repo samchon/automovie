@@ -98,7 +98,7 @@ export function playLegs(props: {
     end?: number,
   ) => Written;
   readonly horizon?: number;
-}): IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> {
+}): IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> {
   const { passes, write, horizon = Infinity } = props;
   const draft = keepDraft(props.draft);
   // What a decision tells is never decided again, so no later leg takes it back.
@@ -118,7 +118,7 @@ export function playLegs(props: {
   const remembered = new Map<string, IAutoMovieStagedBody.ITieChange[]>();
   const unread: unreadParts.IPart[] = [];
   for (;;) {
-    const answer: INext | IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> = playOne(
+    const answer: INext | IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> = playOne(
       next,
       before,
     );
@@ -130,13 +130,84 @@ export function playLegs(props: {
   function playOne(
     begun: AutoMovieKinematicsStepPlaying.ILeg,
     last: IBefore | null,
-  ): INext | IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> {
+  ): INext | IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed> {
     const got: IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead, AutoMovieKinematicsStepPlaying.ILegRead | null> = props.read(
       begun.decided,
     );
     const reading: AutoMovieKinematicsStepPlaying.ILegRead | null = got.value;
-    if (reading === null)
-      return { success: false, value: null, errors: [...AutoMovieKinematicsFindingPlacing.read(got)] };
+    const fail = (
+      atReading: AutoMovieKinematicsStepPlaying.ILegRead | null,
+      extra: readonly AutoMovieKinematicsStepPlaying.IFinding[],
+    ): Extract<IAutoMovieStagingResult<IPlayedLegs, IPlayedLegs.IFailed>, { readonly success: false }> => {
+      const accumulated: AutoMovieKinematicsStepPlaying.IFinding[] = [
+        ...AutoMovieKinematicsFindingPlacing.read(got),
+        ...settled,
+        ...extra,
+      ];
+      let prefix: IPlayedLegs | undefined;
+      if (last !== null) {
+        const prefixTimed = last.declared.timed;
+        const prefixFinished = last.declared.finished;
+        const prefixRuns = prefixFinished.loose.flatMap((course) => course.stopped);
+        const prefixWritten: Written = write(
+          prefixTimed,
+          prefixFinished.movement,
+          prefixRuns,
+          begun.second,
+          remembered.size
+            ? last.staging.bodies.map(({ id }) => remembered.get(id) ?? [])
+            : undefined,
+        );
+        const prefixWriteFindings = placeTold(
+          last.staging,
+          prefixTimed,
+          AutoMovieKinematicsFindingPlacing.read(prefixWritten).map((finding) => ({
+            finding,
+            second: null,
+          })),
+        ).map(({ finding }) => finding);
+        accumulated.push(
+          ...prefixFinished.told.map(({ finding }) => finding),
+          ...prefixRuns.flatMap((run) => run.findings ?? []),
+          ...prefixWriteFindings,
+        );
+        if (prefixWritten.value !== null) {
+          const prefixFindings = AutoMovieKinematicsFindingPlacing.distinct(accumulated);
+          prefix = {
+            timed: prefixTimed,
+            played: {
+              type: "played",
+              movement: prefixFinished.movement,
+              tracks: prefixTimed.tracks,
+              checked: {
+                untested: prefixFinished.untested,
+                violations: prefixFinished.violations,
+                spans: [],
+                answers: { requirements: [], supports: [], clearances: [] },
+              },
+              held: prefixFinished.held,
+              rounds: prefixFinished.rounds,
+              assumed: prefixFinished.assumed,
+            },
+            measured: [],
+            legs,
+            loose: prefixRuns,
+            motion: markUnread(prefixWritten.value, unread),
+            findings: prefixFindings,
+          };
+        }
+      }
+      const distinct = AutoMovieKinematicsFindingPlacing.distinct(accumulated);
+      const errors = distinct.filter(({ severity }) => severity === "error");
+      const warnings = distinct.filter(({ severity }) => severity !== "error");
+      return {
+        success: false,
+        value: { reading: atReading, ...(prefix !== undefined && { prefix }) },
+        errors,
+        ...(warnings.length > 0 && { warnings }),
+      };
+    };
+    if (reading === null) return fail(null, []);
     const ties: AutoMovieKinematicsStepPlaying.ILegTies | null = begun.ties ??
       firstTies(reading.staging);
     const { staging, leg } = markLocks(
@@ -307,7 +378,7 @@ export function playLegs(props: {
         return Math.min(planned.second, answer.value?.second ?? Infinity);
       },
     }, earlierLooks(known, staging));
-    if (!answer.success) return { ...answer, value: reading };
+    if (!answer.success) return fail(reading, AutoMovieKinematicsFindingPlacing.read(answer));
     const { played, loose, done, told, met } = answer.value;
     const plain: IBegunLeg = opened!;
     const taken: IKeptLeg | null = kept as IKeptLeg | null;
@@ -512,7 +583,12 @@ export function playLegs(props: {
         remembered.size ? staging.bodies.map(({ id }) => remembered.get(id) ?? []) : undefined,
       );
       if (written.value === null)
-        return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(written)] };
+        return fail(
+          reading,
+          place(AutoMovieKinematicsFindingPlacing.read(written).map((finding) => ({ finding, second: null }))).map(
+            ({ finding }) => finding,
+          ),
+        );
       const faults: readonly AutoMovieKinematicsStepPlaying.IFinding[] = place(AutoMovieKinematicsFindingPlacing.read(written).map((
         finding,
       ) => ({ finding, second: null }))).map(
@@ -609,7 +685,12 @@ export function playLegs(props: {
       second,
     );
     if (reached.value === null)
-      return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(reached)] };
+      return fail(
+        reading,
+        place(AutoMovieKinematicsFindingPlacing.read(reached).map((finding) => ({ finding, second }))).map(
+          ({ finding }) => finding,
+        ),
+      );
     const there: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> = AutoMovieKinematicsMotionPlaying.state(
       {
         motion: reached.value,
@@ -618,7 +699,13 @@ export function playLegs(props: {
       },
     );
     if (there.value === null)
-      return { success: false, value: reading, errors: [...AutoMovieKinematicsFindingPlacing.read(there)] };
+      return fail(
+        reading,
+        place([
+          ...AutoMovieKinematicsFindingPlacing.read(reached),
+          ...AutoMovieKinematicsFindingPlacing.read(there),
+        ].map((finding) => ({ finding, second }))).map(({ finding }) => finding),
+      );
     const decided: ReturnType<typeof decideAt> = decideAt({
       staging,
       timed,
@@ -626,9 +713,13 @@ export function playLegs(props: {
       decision,
     });
     settled.push(
-      ...place(AutoMovieKinematicsFindingPlacing.read(decided).map((finding) => ({ finding, second }))).map((
-        { finding },
-      ) => finding),
+      ...place([
+        ...AutoMovieKinematicsFindingPlacing.read(reached),
+        ...AutoMovieKinematicsFindingPlacing.read(there),
+        ...AutoMovieKinematicsFindingPlacing.read(decided),
+      ].map((finding) => ({ finding, second }))).map(
+        ({ finding }) => finding,
+      ),
     );
     return {
       leg: {

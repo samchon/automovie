@@ -252,4 +252,84 @@ describe("auditContactSamples material slip path", (): void => {
     assert.equal(countSpeedReads(8, [0.5]).length, 10, "8 intervals + 1 grid break -> 10 reads (N+2)");
     assert.equal(countSpeedReads(8, [0.3]).length, 11, "8 intervals + 1 off-grid break -> 11 reads (N+3)");
   });
+
+  test("retains measurable contact stretches around a middle unread gap with inward cut sides and zero gap reads", (): void => {
+    const played = playStated({
+      end: 2,
+      bodies: [
+        { id: "deck", rig: GROUND_RIG, place: [0, 0, 0] },
+        { id: "cart", rig: drawWheel({ kind: "box", radius: 0.5 }), place: [[0, 1], 0.5, 0] },
+      ],
+      statements: [{
+        type: "relation",
+        id: "slide",
+        meet: "surfaces",
+        during: spanOf(atMoment("start")),
+        a: onBody("deck", "top"),
+        b: onBody("cart", "tread"),
+      }],
+    });
+    // Piecewise speed: v=1 on [0, 0.5], v=10 inside unread gap [0.5, 1.5], v=2 on [1.5, 2].
+    const motion = {
+      ...played.motion,
+      curves: played.motion.curves.map((curve) => {
+        if (curve.kind !== "place" || curve.times.length !== 2 || curve.coefficients[1] !== 1)
+          return curve;
+        return {
+          ...curve,
+          times: Float64Array.of(0, 0.5, 1.5, 2),
+          coefficients: Float64Array.of(
+            0, 1, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0,
+            0.5, 10, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0,
+            10.5, 2, 0, 0, 0.5, 0, 0, 0, 0, 0, 0, 0,
+          ),
+        };
+      }),
+      unread: [{
+        body: 1,
+        interval: { start: 0.5, end: 1.5 },
+        root: true,
+        coordinates: new Int32Array(0),
+      }],
+    };
+    const readAt: [number, string][] = [];
+    const baseContext = createContext({ ...played, motion }, null);
+    const baseSelect = baseContext.selectBodies ?? prepareFrameReaders(motion, null);
+    const ctx = {
+      ...baseContext,
+      selectBodies: (
+        m: Parameters<typeof baseSelect>[0],
+        named: Parameters<typeof baseSelect>[1],
+        roots: Parameters<typeof baseSelect>[2],
+      ) => {
+        const read = baseSelect(m, named, roots);
+        return (second: number, side: "left" | "right") => {
+          readAt.push([second, side]);
+          return read(second, side);
+        };
+      },
+    };
+    const seconds = Array.from({ length: 17 }, (_, i) => i / 8);
+    const rows = auditContactSamples({
+      context: ctx,
+      statement: played.numberOf("slide"),
+      seconds,
+      breaks: [],
+    });
+    assert.equal(rows.length, 3);
+    assert.deepEqual(rows.map(({ start, end }) => [start, end]), [[0, 0.5], [0.5, 1.5], [1.5, 2]]);
+    assert.equal(rows[0]!.reason, undefined);
+    assert.ok(Math.abs(rows[0]!.distance! - 0.5) < 1e-12);
+    assert.ok(Math.abs(rows[0]!.peakSpeed! - 1) < 1e-12);
+    assert.ok(rows[1]!.reason && rows[1]!.distance === undefined);
+    assert.equal(rows[2]!.reason, undefined);
+    assert.ok(Math.abs(rows[2]!.distance! - 1) < 1e-12);
+    assert.ok(Math.abs(rows[2]!.peakSpeed! - 2) < 1e-12);
+    // Inward cut sides at gap borders and zero evaluations strictly inside (0.5, 1.5).
+    assert.ok(readAt.every(([t]) => t <= 0.5 || t >= 1.5), `sampled inside unread gap: ${JSON.stringify(readAt)}`);
+    assert.ok(readAt.some(([t, s]) => t === 0.5 && s === "left"));
+    assert.ok(!readAt.some(([t, s]) => t === 0.5 && s === "right"));
+    assert.ok(readAt.some(([t, s]) => t === 1.5 && s === "right"));
+    assert.ok(!readAt.some(([t, s]) => t === 1.5 && s === "left"));
+  });
 });

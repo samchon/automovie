@@ -531,4 +531,66 @@ describe("A staging that is played from one decision to the next", (): void => {
       else assert.ok(endsDrafts > 0 && endsDrafts <= extraEndsCalls, `${endsDrafts} drafts of ${extraEndsCalls} states`);
     }
   });
+
+  test("retains failed draft error and distinct warning once on the selected decision leg", (): void => {
+    const passes: AutoMovieKinematicsStepPlaying.IPasses = bindPasses();
+    const currentStage = stage([...half, goes("reaches", "box", atMoment("half way", 1), 3)]);
+    const declared = AutoMovieKinematicsStagingOpening.read({
+      passes,
+      staging: currentStage,
+      rig: () => { throw new Error("inline rigs only"); },
+    });
+    assert.ok(declared.success);
+    const rigs = Object.fromEntries(declared.value.staging.bodies.map(({ id, rig }) => [id, rig]));
+    const readLeg = (
+      decided: readonly IAutoMovieResolvedDecision[],
+    ): IAutoMovieStagingResult<AutoMovieKinematicsStepPlaying.ILegRead> => {
+      if (decided.length === 0) return { success: true, value: declared.value };
+      const again = passes.readStaging(`draft-findings/${decided.length}`, { staging: currentStage, rigs, decided });
+      assert.ok(again.success);
+      const foundReads = passes.findReads(`draft-findings/${decided.length}`, { staging: again.value });
+      assert.ok(foundReads.success);
+      return { success: true, value: { staging: again.value, reads: foundReads.value } };
+    };
+    const draftError = AutoMovieKinematicsFindingPlacing.write({
+      kind: "undecided",
+      segments: [],
+      value: 2,
+      expected: "Clean handoff draft",
+      reason: "Handoff draft hit a recoverable issue.",
+      fix: "Check draft writer.",
+    });
+    const draftWarning = AutoMovieKinematicsFindingPlacing.write({
+      kind: "range",
+      severity: "warning",
+      segments: [],
+      value: 2,
+      expected: "Bounded handoff draft",
+      reason: "Handoff draft carried an advisory warning.",
+      fix: "Review handoff tolerance.",
+    });
+    const result = playLegs({
+      passes,
+      read: readLeg,
+      edition: [],
+      play: (asked) => playLeg(asked),
+      write: (t, m, l, end) =>
+        AutoMovieKinematicsMovementWriting.write(t, m, { name: currentStage.id, loose: l, ...(end === undefined ? {} : { end }) }),
+      draft: (t, m, l, end) => {
+        const real = AutoMovieKinematicsMovementWriting.write(t, m, { name: null, loose: l, ...(end === undefined ? {} : { end }) });
+        assert.ok(real.success);
+        return {
+          success: false,
+          value: real.value,
+          errors: [draftError],
+          warnings: [draftWarning],
+        };
+      },
+    });
+    assert.ok(result.success);
+    const matchingErrors = result.value.findings.filter((f) => f.reason === draftError.reason);
+    const matchingWarnings = result.value.findings.filter((f) => f.reason === draftWarning.reason);
+    assert.equal(matchingErrors.length, 1);
+    assert.equal(matchingWarnings.length, 1);
+  });
 });

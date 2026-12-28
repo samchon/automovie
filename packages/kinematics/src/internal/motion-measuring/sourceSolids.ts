@@ -11,6 +11,9 @@ import {
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
+import { distinctFindings } from "../finding-placing/distinctFindings";
+import { findingsOf } from "../finding-placing/findingsOf";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFramePlayer } from "./IFramePlayer";
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -45,6 +48,7 @@ export function sourceSolids(
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
   const { motion, staging } = context;
+  const collected: StagedFinding[] = [];
   const known: Map<string, IPairing | IMeasureOpen> = new Map();
   const links = (
     set: IAutoMovieResolvedSet,
@@ -84,6 +88,7 @@ export function sourceSolids(
       other,
       inside,
       interval.start < interval.end,
+      collected,
     );
     known.set(key, made);
     return made;
@@ -98,7 +103,10 @@ export function sourceSolids(
     if ("type" in pairing) return pairing;
     const { frames, player, groups, reader, choose } = pairing;
     const placed = player.place(frames, second, side);
-    if ("type" in placed) return placed;
+    if ("type" in placed) {
+      if (placed.findings) collected.push(...placed.findings);
+      return placed;
+    }
     const places = new Float64Array(7 * placed.length);
     for (
       const [index, { at: { position: p, rotation: q } }] of
@@ -107,13 +115,29 @@ export function sourceSolids(
       places.set([p.x, p.y, p.z, q.x, q.y, q.z, q.w], 7 * index);
     }
     // At a single instant the proof depends on the exactness of every pair.
-    const selected = sampled && choose
+    let selected = sampled && choose
       ? choose(placed.map(({ at }) => at))
       : undefined;
     let read = reader(places, undefined, selected);
     // Errors refer to positions in the request. Preserve those of the full list.
-    if (!read.success && selected) read = reader(places);
-    if (!read.success) return openMeasure(read);
+    if (!read.success && selected) {
+      selected = undefined;
+      read = reader(places);
+    }
+    const readFindings: readonly StagedFinding[] = remapSelectionFindings(
+      findingsOf(read),
+      selected,
+    );
+    if (readFindings.length > 0) collected.push(...readFindings);
+    if (!read.success) {
+      const witness = bestAvailableWitness(read.value, groups);
+      const opened = openMeasure(read);
+      return {
+        ...opened,
+        ...(readFindings.length > 0 && { findings: readFindings }),
+        ...(witness && { witness }),
+      };
+    }
     let value = Infinity;
     if (groups === null) {
       for (const { distance } of read.value) value = Math.min(value, distance);
@@ -126,10 +150,11 @@ export function sourceSolids(
         value = Math.min(value, best);
       }
     }
-    return rangeOf(
+    const range = rangeOf(
       { least: value, most: value, first: value, last: value },
       !sampled && read.value.every(({ exact }) => exact) ? "proof" : "samples",
     );
+    return readFindings.length > 0 ? { ...range, findings: readFindings } : range;
   };
   const { enclose } = sampleSeen((second, side) => measure(second, side, true));
   const knots = new Set<number>();
@@ -168,6 +193,7 @@ export function sourceSolids(
     ],
     read: (second, side) => measure(second, side, false),
     enclose,
+    findings: () => distinctFindings(collected),
   };
 }
 
@@ -189,6 +215,7 @@ function pairLinks(
   b: readonly ISetLink[],
   inside: boolean,
   multiple: boolean,
+  collected: StagedFinding[],
 ): IPairing | IMeasureOpen {
   if (a.length === 0 || b.length === 0)
     return { type: "open", missing: "solids of a group", halve: false };
@@ -199,6 +226,8 @@ function pairLinks(
       links: all.map(({ solids }) => ({ parent: -1, line: null, solids })),
     },
   );
+  const prepFindings = findingsOf(prepared);
+  if (prepFindings.length > 0) collected.push(...prepFindings);
   if (!prepared.success) return openMeasure(prepared);
   const pairs: AutoMoviePhysicsClearanceProof.IPair[] = [];
   const groups: number[][] | null = inside ? [] : null;
@@ -244,4 +273,56 @@ function pairLinks(
     player: prepareFramePlayer(context, frames),
     groups,
   };
+}
+
+function remapSelectionFindings(
+  findings: readonly StagedFinding[],
+  selected: readonly number[] | undefined,
+): readonly StagedFinding[] {
+  if (!selected || findings.length === 0) return findings;
+  return findings.map((finding) => {
+    if (finding.segments[0] !== "pairs" || typeof finding.segments[1] !== "number")
+      return finding;
+    const from = finding.segments[1];
+    const to = selected[from];
+    if (to === undefined || to === from) return finding;
+    const segments = finding.segments.slice();
+    segments[1] = to;
+    const reason = finding.reason
+      .replace(`Pair ${from} `, `Pair ${to} `)
+      .replace(`of pair ${from} `, `of pair ${to} `);
+    return { ...finding, segments, reason };
+  });
+}
+
+function bestAvailableWitness(
+  readings: readonly (AutoMoviePhysicsClearanceReading.IReading | null)[],
+  groups: readonly (readonly number[])[] | null,
+): IMeasureOpen["witness"] | undefined {
+  let witness: IMeasureOpen["witness"] | undefined;
+  if (groups === null) {
+    for (let pair = 0; pair < readings.length; ++pair) {
+      const one = readings[pair];
+      if (!one) continue;
+      if (!witness || one.distance < witness.distance)
+        witness = { distance: one.distance, pair, exact: one.exact };
+    }
+    return witness;
+  }
+  for (const group of groups) {
+    let best: IMeasureOpen["witness"] | undefined;
+    let complete = true;
+    for (const pair of group) {
+      const one = readings[pair];
+      if (!one) {
+        complete = false;
+        continue;
+      }
+      if (!best || one.distance > best.distance)
+        best = { distance: one.distance, pair, exact: one.exact };
+    }
+    if (complete && best && (!witness || best.distance < witness.distance))
+      witness = best;
+  }
+  return witness;
 }

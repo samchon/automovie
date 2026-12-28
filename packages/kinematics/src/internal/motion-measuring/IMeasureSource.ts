@@ -3,6 +3,7 @@ import type {
   AutoMovieStagingUnit,
 } from "@automovie/interface";
 
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ICubicPassages } from "./ICubicPassages";
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -31,6 +32,9 @@ export interface IMeasureSource {
     second: number,
     side: AutoMovieCompilerSide,
   ) => IMeasureRange | IMeasureOpen;
+
+  /** Typed findings observed while preparing or reading this source. */
+  readonly findings?: () => readonly StagedFinding[];
 
   /** Evaluate the same piece in local seconds, even between adjacent motion times. */
   readonly localValue?: (start: number, offset: number) => number | null;

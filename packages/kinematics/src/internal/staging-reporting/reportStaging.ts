@@ -14,8 +14,10 @@ import type {
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { findDeclared } from "../condition-judging/findDeclared";
+import { distinctFindings } from "../finding-placing/distinctFindings";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { createContext } from "../motion-measuring/createContext";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IReportBasis } from "./IReportBasis";
@@ -172,6 +174,12 @@ export function reportStaging(
       };
     },
   );
+  const pairFindings: StagedFinding[] = [];
+  const pairs = reportPairs(context, isAsked("near"), measured, pairFindings);
+  const warnings = pairFindings.length === 0
+    ? undefined
+    : distinctFindings(pairFindings.map((finding) =>
+        finding.severity === "error" ? { ...finding, severity: "warning" as const } : finding));
   return {
     success: true,
     value: {
@@ -183,9 +191,10 @@ export function reportStaging(
       statements,
       corrections,
       limits: reportLimits(basis, { untested, violations }, isAsked("effort")),
-      pairs: reportPairs(context, isAsked("near"), measured),
+      pairs,
       comfort: isAsked("comfort") ? reportComfort(context) : null,
       rounds: [...rounds].sort((a, b) => a.interval.start - b.interval.start),
     },
+    ...(warnings !== undefined && { warnings }),
   };
 }
