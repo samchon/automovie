@@ -12,20 +12,24 @@ import { FRAME } from "../influence/FRAME";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { createFindingReport } from "../findings/createFindingReport";
 import { STATE } from "../free-flight/STATE";
+import { solveByOffsets } from "../test/solveByOffsets";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCoupling } from "./ILooseCoupling";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
+import type { ILooseSystem } from "./ILooseSystem";
 import { MOMENTA } from "./MOMENTA";
 import { dampPoints } from "./dampPoints";
+import { eliminateBlocks } from "./eliminateBlocks";
 import { fitRows } from "./fitRows";
 import { isKnownSecond } from "./isKnownSecond";
 import { measureInert } from "./measureInert";
 import { packMarks } from "./packMarks";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
+import { prepareSystem } from "./prepareSystem";
 import { readJoint } from "./readJoint";
 import { readLooseRule } from "./readLooseRule";
 import { standStill } from "./standStill";
@@ -345,14 +349,61 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
     const sysA = span.arrange(cA);
     const sysB = span.arrange(cB);
     assert.notEqual(sysA, sysB);
+    assert.notEqual(sysA.elimination, sysB.elimination);
+    // Only the layout survives a transition. Retaining a reference to a
+    // previous numeric solve must never expose the current solve to writes.
+    const seen = new Set<ArrayBufferLike>();
+    function retire(system: ILooseSystem): void {
+      for (const array of [system.values, system.right, system.forces, system.scratch!]) {
+        seen.add(array.buffer);
+        array.fill(NaN);
+      }
+    }
+    function fill(system: ILooseSystem, coupling: ILooseCoupling): void {
+      const { elimination: { sizes, offsets }, values, right, rigids } = system;
+      const a = rigids[coupling.rigids[0]!]!;
+      const b = rigids[coupling.rigids[1]!]!;
+      for (let i = 0; i < sizes.length; ++i)
+        for (let axis = 0; axis < 6; ++axis) {
+          values[offsets.get(i * sizes.length + i)! + 7 * axis] = 2;
+          right[6 * i + axis] = 1 + axis + 6 * i;
+        }
+      for (const [i, j] of [[a, b], [b, a]] as const) {
+        const start = offsets.get(i * sizes.length + j);
+        assert.notEqual(start, undefined);
+        for (let axis = 0; axis < 6; ++axis) values[start! + 7 * axis] = -1;
+      }
+    }
+    const cases = [[cA, sysA], [cB, sysB]] as const;
+    const cold = cases.map(([couplings, system]) => {
+      retire(system);
+      const direct = prepareSystem(one, [], couplings);
+      fill(direct, couplings[0]!);
+      assert.equal(solveByOffsets(direct.elimination, direct.values, direct.right), true);
+      return direct.right;
+    });
     for (let k: number = 0; k < 10; ++k) {
-      assert.equal(span.arrange(cA), sysA, "alternating coupling A must hit span cache");
-      assert.equal(span.arrange(cB), sysB, "alternating coupling B must hit span cache");
+      for (const [index, [couplings, original]] of cases.entries()) {
+        const system = span.arrange(couplings);
+        assert.equal(system.elimination, original.elimination, "alternating coupling must hit the layout cache");
+        assert.equal(span.arrange(couplings), system, "an active repeat must retain the entire system");
+        assert.notEqual(system, original);
+        for (const array of [system.values, system.right, system.forces, system.scratch!]) {
+          assert.equal(seen.has(array.buffer), false);
+          assert.ok(array.every((value) => value === 0));
+        }
+        fill(system, couplings[0]!);
+        assert.equal(eliminateBlocks(system.elimination, system.values, system.right, system.scratch), true);
+        assert.deepEqual(system.right, cold[index]);
+        retire(system);
+      }
     }
     // Positive control: a new third coupling builds a distinct system.
     const sysC = span.arrange(cC);
     assert.notEqual(sysC, sysA);
     assert.notEqual(sysC, sysB);
+    assert.notEqual(sysC.elimination, sysA.elimination);
+    assert.notEqual(sysC.elimination, sysB.elimination);
   });
 
   test("strikeRigids skips unrelated movers and joints outside the struck component (W21)", (): void => {
