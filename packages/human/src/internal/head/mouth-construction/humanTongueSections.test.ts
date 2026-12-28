@@ -3,12 +3,15 @@ import { describe, test } from "vitest";
 
 import type { IAutoMovieHumanTongueRest } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
+import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
 import { HUMAN_MOUTH_PRIOR_MUCOSA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_MUCOSA";
 import { HUMAN_MOUTH_PRIOR_TONGUE } from "../mouth-prior/HUMAN_MOUTH_PRIOR_TONGUE";
 import type { IHumanTongueSection } from "./IHumanTongueSection";
 import { humanTongueSections } from "./humanTongueSections";
 import { readHumanTongueSection } from "./readHumanTongueSection";
+import { sketchHumanTongue } from "./sketchHumanTongue";
 
 /** The same tongue of another size. */
 function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHumanTongueRest {
@@ -79,6 +82,24 @@ test.each([0.8, 1, 1.2])("keeps a non-increasing anterior width scale when a mid
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("the tongue of a %s face", (_name, face): void => {
   const tongue: IAutoMovieHumanTongueRest = face.mouth.tongue;
+
+  test("the median sulcus lies between two equal rises without changing the section's span", (): void => {
+    const sections = humanTongueSections(tongue).slice(1, -1);
+    const accuracy = humanMouthAccuracy(HUMAN_SKIN_ACCURACY);
+    const { rows } = sketchHumanTongue(tongue, accuracy);
+    assert.equal(rows.length, sections.length);
+    for (const [i, section] of sections.entries()) {
+      const row = rows[i]!;
+      const top: number = section.centre + section.up;
+      const peaks = row.filter(([, y]) => Math.abs(y - top) <= accuracy);
+      const middle = row.find(([, y, z]) => Math.abs(z) <= accuracy && y > section.centre);
+      assert.ok(middle && middle[1] < top - accuracy, JSON.stringify({ section, middle, peaks }));
+      assert.equal(peaks.length, 2);
+      assert.ok(peaks[0]![2] > 0 && Math.abs(peaks[0]![2] + peaks[1]![2]) <= accuracy);
+      assert.ok(Math.abs(Math.max(...row.map(([, , z]) => Math.abs(z))) - section.half) <= accuracy);
+      assert.ok(Math.abs(Math.min(...row.map(([, y]) => y)) - (section.centre - section.down)) <= accuracy);
+    }
+  });
 
   test("the free blade leaves the floor without a vertical step", (): void => {
     const { shares, bottom: bottoms, tip } = HUMAN_MOUTH_PRIOR_TONGUE;
