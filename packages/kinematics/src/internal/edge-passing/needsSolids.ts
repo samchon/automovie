@@ -11,18 +11,15 @@ export function needsSolids(
   staging: IAutoMovieResolvedStaging,
   purpose: "prepare" | "measure" = "prepare",
 ): boolean {
-  let hasSolid: boolean = false;
-  for (let i: number = 0; i < staging.bodies.length; ++i) {
-    const { rig } = staging.bodies[i]!.rig;
-    for (let l: number = 0; l < rig.links.length; ++l) {
-      if (rig.links[l]!.solids.length > 0) {
-        hasSolid = true;
-        break;
-      }
-    }
-    if (hasSolid) break;
-  }
-  if (!hasSolid) return false;
+  if (!asksForShapes(staging, purpose)) return false;
+  for (const { rig } of staging.bodies)
+    for (const link of rig.rig.links)
+      if (link.solids.length > 0) return true;
+  return false;
+}
+
+/** No geometry, including its presence, matters without a consumer. */
+function asksForShapes(staging: IAutoMovieResolvedStaging, purpose: "prepare" | "measure"): boolean {
   if (staging.staging.clearance !== null) return true;
   for (let i: number = 0; i < staging.bodies.length; ++i)
     if ((staging.bodies[i]!.rig.rig.relations?.length ?? 0) > 0) return true;
