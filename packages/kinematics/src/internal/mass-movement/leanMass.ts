@@ -535,6 +535,10 @@ export function leanMass(
       stretches[first]!.begin,
       stretches[final]!.end,
     ];
+    // Without a stated destination the final centre of pressure can move
+    // inside its support to catch the incoming velocity. It sets both the
+    // last load and the terminal divergent component of the pendulum.
+    const closes = final + 1 === stretches.length && !stop && lines.at(-1)![0] <= since;
     // The load moves only as long as something later may be wrong by it.
     let until: number = known ? since + AHEAD / pace : -Infinity;
     /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
@@ -645,7 +649,7 @@ export function leanMass(
         // The end of a run is read from its last node, and a begin of which nothing is known from its first.
         const fixed: boolean = second > until ||
           (index === final &&
-          second === over) ||
+          second === over && !closes) ||
           (index === first &&
           !known &&
           second === begin);
@@ -746,7 +750,8 @@ export function leanMass(
           };
         },
       );
-      const { written } = followPieces(pieces, lifts, NONE, NONE);
+      const terminal = closes && ends >= over - near ? unit(last.span.nodes[1]) : NONE;
+      const { written } = followPieces(pieces, lifts, NONE, terminal);
       const led: Parameters<typeof readWay>[0] = written.map((read, index) => ({
         stretch: felt[index]!.span.stretch,
         begin: felt[index]!.begin,

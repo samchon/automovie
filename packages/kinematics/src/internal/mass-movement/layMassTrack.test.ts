@@ -144,6 +144,35 @@ function lead(
 /** Newtons up to which a force on these masses is only the rounding of its own reading, and presses nowhere. */
 const UNLOADED: number = 1e-9;
 
+test.each([-1, 1])("a free final support can catch an incoming velocity of either sign %i", (sign) => {
+  const height = 1;
+  const rate = sign * 0.3;
+  // A constant pressure at v / sqrt(g / h) can catch this movement.
+  // Fixing the last pressure to zero forces a different initial velocity.
+  const interval = { start: 0, end: 0.05 };
+  const { masses } = Movement.move({
+    gravity: { x: 0, y: -9.81, z: 0 }, tolerance: 1e-4, holds: [],
+    groups: [{
+      bodies: Int32Array.of(0), end: null, wishes: [],
+      start: { centre: { x: 0, y: height, z: 0 }, velocity: { x: 0, y: 0, z: rate } },
+      phases: [{ phase: 0, interval, contacts: [SOLE], mass: 60, applied: [], inner: null }],
+    }],
+  }).value.groups[0]!;
+  const { centre, load } = masses[0]!;
+  const initial = evaluateStagedCurve(centre, 0, 1)[2]!;
+  assert.ok(Math.abs(initial - rate) < 1e-4, `incoming speed ${initial}`);
+  for (const second of [0, 0.025, 0.05]) {
+    const [, y, z] = evaluateStagedCurve(centre, second);
+    const force = evaluateStagedCurve(load!.force, second);
+    const press = z! - y! * force[2]! / force[1]!;
+    assert.ok(press >= -0.125 && press <= 0.2, `pressure at ${second} is ${press}`);
+    if (second === interval.end) {
+      const speed = evaluateStagedCurve(centre, second, 1)[2]!;
+      assert.ok(Math.abs(z! + speed / Math.sqrt(9.81 / y!) - press) < 1e-4);
+    }
+  }
+});
+
 test("a mass that goes aside on its way is never higher than its legs reach", (): void => {
   const [span, hip]: readonly [number, number] = [0.875, 0.125];
   const at = lead([1, -0.25], [0, 0], [{
