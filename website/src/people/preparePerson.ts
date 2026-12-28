@@ -33,6 +33,8 @@ const JERSEY: Pick<IAutoMovieDressing.ILayer, "fabric" | "clearance" | "stretch"
   fabric: {
     id: "jersey", density: 0.2, thickness: 0.001,
     warp: 80, weft: 40, shear: 5, bending: 0.002, damping: 0,
+    // ESTIMATE: retain the dimensionless contact coefficient of the capture knit.
+    friction: 0.5,
   },
   clearance: 0.0008,
   stretch: 0.5,
