@@ -85,6 +85,18 @@ export namespace AutoMovieViewer {
      */
     onRefused?: (reason: string | null) => void;
 
+    /**
+     * Return false to keep a completed static picture on an automatic frame.
+     * The mount still follows the viewport and keeps time. It skips the
+     * producer, drawing and publication until this returns true. The first
+     * picture, a retry after a refusal, a changed viewport, context restoration
+     * and explicit redraws do not depend on this decision.
+     *
+     * Omit this to run the producer on every visible frame. A caller that
+     * opts in must invalidate its own scene, camera and display edits.
+     */
+    shouldDraw?: () => boolean;
+
     /** What the mount plays; from 0 in real time and without an end by default. */
     clock?: IMountClock;
 

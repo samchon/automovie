@@ -96,6 +96,91 @@ describe("runViewerMount", (): void => {
     };
   }
 
+  test("keeps completed static pixels until an edit, redraw, resize or context restoration", (): void => {
+    const totals: number[] = [];
+    const times: number[] = [];
+    for (const size of [8, 16]) {
+      const observed = Object.assign(new EventTarget(), {
+        getAttribute: (): string => "on",
+      }) as unknown as HTMLCanvasElement;
+      const completed: AutoMovieViewerDisplay.ICompletedFrame[] = [];
+      observed.addEventListener("automovie:completed-frame", (event) => completed.push(event.detail));
+      let dirty: boolean = false;
+      let allowed: boolean = true;
+      const { log, handle, frame, lay } = bench({
+        shouldDraw: () => dirty,
+        onDrawn: () => { dirty = false; },
+      }, () => undefined, () => allowed, { canvas: observed });
+      try {
+        frame(0);
+        for (let i = 1; i <= size; i++) frame(i * 1000);
+        totals.push(completed.length);
+        assert.equal(completed[0]!.elapsedSeconds, 0);
+        const control = completed[0]!.control!;
+        const release = control.freeze!();
+        control.redraw!();
+        assert.equal(completed.at(-1)!.changed, true);
+        lay(200);
+        frame(17000);
+        times.push(completed.at(-1)!.elapsedSeconds!);
+        lay(0);
+        observed.dispatchEvent(new Event("webglcontextrestored"));
+        frame(18000);
+        lay(200);
+        frame(19000);
+        observed.dispatchEvent(new Event("webglcontextrestored"));
+        frame(20000);
+        release();
+        frame(21000);
+        dirty = true;
+        allowed = false;
+        frame(22000);
+        dirty = false;
+        allowed = true;
+        frame(23000);
+        assert.equal(log.filter((line) => line === "refused").length, 1);
+        times.push(completed.at(-1)!.elapsedSeconds!);
+        totals.push(completed.length);
+      } finally {
+        handle.stop();
+      }
+    }
+    assert.deepEqual(totals, [1, 6, 1, 6]);
+    assert.deepEqual(times, [0, 2, 0, 2]);
+  });
+
+  test("keeps time through idle draws and releases the restore listener after an invalidation error", (): void => {
+    const canvas = new EventTarget();
+    let removed = 0;
+    const remove = canvas.removeEventListener.bind(canvas);
+    canvas.removeEventListener = (name, listener, options) => {
+      if (name === "webglcontextrestored") removed++;
+      remove(name, listener, options);
+    };
+    let requests = 0;
+    const failure = new Error("changed input");
+    const errors: unknown[] = [];
+    const { frame, log, waiting } = bench({
+      shouldDraw: () => {
+        requests++;
+        if (requests === 3) throw failure;
+        return requests === 2;
+      },
+      onError: (error) => { errors.push(error); },
+    }, undefined, undefined, { canvas: canvas as HTMLCanvasElement });
+    frame(0);
+    frame(500);
+    frame(1500);
+    frame(2000);
+    assert.deepEqual(log, [
+      "frame 0", "render", "drawn 0 at 0",
+      "frame 1.5", "render", "drawn 1 at 1.5", "release",
+    ]);
+    assert.deepEqual(errors, [failure]);
+    assert.equal(removed, 1);
+    assert.equal(waiting(), false);
+  });
+
   test("asks for the seconds since the first frame, draws them and tells each drawing", (): void => {
     const { log, frame }: IBench = bench();
     frame(5000);

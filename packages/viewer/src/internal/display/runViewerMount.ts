@@ -36,6 +36,11 @@ export function runViewerMount(
   const pass: string = AutoMovieRenderPass.list()[0]!.id;
   let running: boolean = true;
   let scheduled: number | undefined;
+  const shouldDraw: AutoMovieViewer.IMountOptions["shouldDraw"] = options?.shouldDraw;
+  let invalidated: boolean = false;
+  function restored(): void {
+    invalidated = true;
+  }
   let frameControl: AutoMovieViewerDisplay.IFrameControl | undefined;
   function stopLoop(): void {
     running = false;
@@ -44,6 +49,9 @@ export function runViewerMount(
     AutoMovieRenderSceneRenderMode.restoreState([
       (): void => {
         if (pending !== undefined) frames.cancel(pending);
+      },
+      (): void => {
+        if (shouldDraw) canvas.removeEventListener("webglcontextrestored", restored);
       },
       (): void => frameControl?.dispose(),
     ]);
@@ -58,6 +66,7 @@ export function runViewerMount(
       }
       return followed;
     }
+    if (shouldDraw) canvas.addEventListener("webglcontextrestored", restored);
     synchronizeViewport();
 
     // Seconds come from the film clock, counted from the instant it was held.
@@ -203,15 +212,24 @@ export function runViewerMount(
       try {
         const { size, changed }: ReturnType<IViewerMount["follow"]> =
           synchronizeViewport();
-        if (size !== null) {
-          if (changed && completions > 0 && !refused) redraw(clock.current());
-          else if (changed && drawings > 0) draw(lastDrawn);
-          ownedControl.frame((): void =>
+        if (size === null) {
+          if (shouldDraw) invalidated = true;
+        } else {
+          // A lost drawing buffer needs the completed picture even while
+          // frozen. Coalesce restoration and resize in the same frame.
+          if (changed || invalidated) {
+            invalidated = false;
+            if (completions > 0 && !refused) redraw(clock.current());
+            else if (drawings > 0) draw(lastDrawn);
+          }
+          ownedControl.frame((): void => {
+            if (completions > 0 && !refused && shouldDraw?.() === false) return;
+            if (!running) return;
             draw(
               readViewerClock(played, (nowMs - (anchorMs ??= nowMs)) / 1000)
                 .second,
-            ),
-          );
+            );
+          });
         }
         if (running) scheduled = frames.request(loop);
       } catch (error) {
