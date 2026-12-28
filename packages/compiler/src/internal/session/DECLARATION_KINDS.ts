@@ -16,6 +16,17 @@ const PRESENCE: IRowChoice = {
   admits: "positive",
 };
 
+/** Each occurrence owns its inline layout, even when many children reuse the same plan. */
+const SPACE: IDeclarationRows = {
+  rows: {
+    children: {
+      type: "space",
+      nameField: "name",
+      rows: { get space(): IDeclarationRows { return SPACE; } },
+    },
+  },
+};
+
 const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Type> } = {
   model: {
     durability: 2,
@@ -72,6 +83,7 @@ const KINDS: { readonly [Type in IAutoMovieDeclaration["type"]]: IStatedKind<Typ
   environment: {
     durability: 1,
     rows: {
+      space: SPACE,
       entries: { type: ["place", "connect"], choice: OPTION },
       lightSets: { type: "light-set" },
     },

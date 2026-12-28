@@ -234,9 +234,9 @@ export function snapshotRoot(
         ++left;
         continue;
       }
-      if (rows && copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
-          && scopes.has(copy) && !("type" in copy &&
-            kinds.has(copy.type as string))) {
+      const owners = rows && copy !== null && typeof copy === "object" ? scopes.get(copy) : undefined;
+      const owner = owners?.[owners.length - 1];
+      if (rows && owner && !kinds.has(owner.type) && copy !== null && typeof copy === "object") {
         const own: ISibling = {
           place: placeOf(copy),
           choice: choiceOf(
@@ -248,14 +248,14 @@ export function snapshotRoot(
           told.push(finding("range", [...segments, ...path, rows.choice!.field], own.place, null,
             "Tests that hold together", "No choice meets this condition, so the row never stands.",
             "State tests that one choice can meet."));
-        const known: ISibling[] | undefined = ids.get(copy.id);
+        const known: ISibling[] | undefined = ids.get(owner.id);
         const first: ISibling | undefined = known?.find(({ choice }) =>
           !excludes(choice, own.choice));
         if (first !== undefined)
-          told.push(finding("duplicate", [...segments, ...path, "id"], [...first.place, ...own.place], copy.id,
+          told.push(finding("duplicate", [...segments, ...path, rows.nameField ?? "id"], [...first.place, ...own.place], owner.id,
             "Distinct sibling ids", "Another sibling has this id.", "Rename one sibling."));
         else if (known) known.push(own);
-        else ids.set(copy.id, [own]);
+        else ids.set(owner.id, [own]);
       }
       path.pop();
       result[index - left] = copy;

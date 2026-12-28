@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMoviePartSpace,
   IAutoMovieScene,
   IAutoMovieSequence,
   IAutoMovieSuppliedModel,
@@ -71,6 +72,31 @@ test.each([8, 16])("collection roots are refused before naming %i edits or overl
       db.close();
     }
   }
+});
+
+test("child names scope a layout through each space and duplicates point to the literal name", () => {
+  const base = emptyForest(DECLARATION_KINDS, 1);
+  const plan: IAutoMoviePartSpace = {
+    type: "space", id: "room", places: [],
+    layout: { type: "environment", id: "floor", entries: [] },
+  };
+  const child = (name: string, space: IAutoMoviePartSpace) =>
+    ({ name, space, frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] } }) as const;
+  const wing: IAutoMoviePartSpace = { type: "space", id: "wing", places: [], children: [child("b", plan)] };
+  const yard: IAutoMovieEnvironmentDeclaration = {
+    type: "environment", id: "yard", entries: [],
+    space: { ...wing, children: [child("a/b", plan), child("a", wing)] },
+  };
+  const built = stage(base, [yard], 2);
+  assert.ok(built.success);
+  const root = [...built.value.roots.values()][0]!;
+  assert.deepEqual(root.children.map(({ scope, id }) => [...scope.map((owner) => owner.id), id]),
+    [["yard", "a/b", "floor"], ["yard", "a", "b", "floor"]]);
+  const empty: IAutoMoviePartSpace = { type: "space", id: "bare", places: [] };
+  const duplicate = stage(base, [{ ...yard, space: { ...wing, children: [child("a/b", empty), child("a/b", empty)] } }], 3);
+  assert.ok(!duplicate.success);
+  assert.deepEqual(duplicate.errors.map(({ kind, segments, value }) => [kind, segments, value]),
+    [["duplicate", [0, "space", "children", 1, "name"], "a/b"]]);
 });
 
 test("a declared and a supplied model cannot share an id, and a function is refused at its place", (): void => {

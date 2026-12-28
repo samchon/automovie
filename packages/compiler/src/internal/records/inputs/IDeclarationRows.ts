@@ -2,6 +2,9 @@ import type { IRowChoice } from "./IRowChoice";
 
 /** Named rows in a field of a declaration, or of a row. */
 export interface IDeclarationRows {
+  /** Field that names each owner in this list. Omitted, the field is `id`. */
+  readonly nameField?: string;
+
   /**
    * The type under which a row stands in a scope. A list names the tags of which each row
    * states one. Omitted, each row states its own.
