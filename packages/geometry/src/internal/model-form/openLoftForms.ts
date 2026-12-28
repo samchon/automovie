@@ -33,14 +33,30 @@ export function openLoftForms(
   holes: readonly (readonly (readonly IAutoMovieVector3[])[])[],
   tell: (field: string, reason: string) => void,
 ): IModelForm[] | null {
-  const flat: readonly (((point: IAutoMovieVector3) => IAutoMovieVector2) | null)[] = outer.map(
-    sectionPlane,
-  );
+  const flat = outer.map(sectionPlane);
   if (
     !holes.length &&
-    outer.every((row, i) => !flat[i] || convexRing(row.map(flat[i]!), roundingOf(row)))
-  )
+    outer.every((row, i) => !flat[i] || convexRing(row.map(flat[i]!.project), flat[i]!.within))
+  ) {
+    // Two convex hulls on one side of their common face overlap in a
+    // volume. Test in that face's frame, independent of winding or axis.
+    for (let i = 1; i + 1 < outer.length; ++i) {
+      const plane = flat[i];
+      if (!plane) continue;
+      const { normal, within } = plane;
+      const origin = outer[i]![0]!;
+      const height = (p: IAutoMovieVector3): number => dot(normal, subtract(p, origin));
+      const before = outer[i - 1]!;
+      const after = outer[i + 1]!;
+      const side = Math.sign(height(before[0]!));
+      if (side * height(after[0]!) <= within) continue;
+      const beyond = (p: IAutoMovieVector3): boolean => side * height(p) > within;
+      if (before.every(beyond) && after.every(beyond) &&
+        outer[i]!.every((point) => Math.abs(height(point)) <= within))
+        tell("outer", `The loft turns back at section ${i}. The two neighbouring stretches overlap.`);
+    }
     return null;
+  }
   const sections: readonly (readonly IAutoMovieVector3[])[] = outer.map((
     row,
     i,
@@ -52,8 +68,9 @@ export function openLoftForms(
     readonly defect?: { readonly field: string; readonly reason: string };
   } | undefined;
   let failure: FormFailure | undefined;
-  for (const [i, plane] of flat.entries()) {
-    if (!plane) continue;
+  for (const [i, section] of flat.entries()) {
+    if (!section) continue;
+    const plane = section.project;
     const region = triangulateRegion(
       outer[i]!.map(plane),
       holes.map((rows) => rows[i]!.map(plane)),
@@ -83,8 +100,9 @@ export function openLoftForms(
     if (!crossed.length) break;
   }
   if (!best) {
-    for (const [i, plane] of flat.entries()) {
-      if (!plane) continue;
+    for (const [i, section] of flat.entries()) {
+      if (!section) continue;
+      const plane = section.project;
       const flatOuter: IAutoMovieVector2[] = outer[i]!.map(plane);
       const flatHoles: IAutoMovieVector2[][] = holes.map((rows) =>
         rows[i]!.map(plane),
@@ -206,24 +224,20 @@ function locateOnEdges(
   return bestRef;
 }
 
-/**
- * How far a corner may be off in the plane of its section. The normal, the axes and the two
- * products take some thirty roundings of the greatest coordinate.
- */
-function roundingOf(row: readonly IAutoMovieVector3[]): number {
-  return 32 *
-    Number.EPSILON *
-    Math.max(...row.flatMap(({ x, y, z }) => [Math.abs(x), Math.abs(y), Math.abs(z)]));
-}
-
 /** Read points in the plane of a section, or `null` where it encloses no area. */
 function sectionPlane(
   row: readonly IAutoMovieVector3[],
-): ((point: IAutoMovieVector3) => IAutoMovieVector2) | null {
+): {
+  normal: IAutoMovieVector3;
+  within: number;
+  project: (point: IAutoMovieVector3) => IAutoMovieVector2;
+} | null {
   const origin: IAutoMovieVector3 = row[0]!;
   let area: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   let wide: IAutoMovieVector3 = area;
+  let greatest = 0;
   for (const [i, point] of row.entries()) {
+    greatest = Math.max(greatest, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
     const arm: IAutoMovieVector3 = subtract(point, origin);
     area = add(area, cross(arm, subtract(row[(i + 1) % row.length]!, origin)));
     if (length(arm) > length(wide)) wide = arm;
@@ -238,8 +252,13 @@ function sectionPlane(
   if (length(normal) <= 0) return null;
   const x: IAutoMovieVector3 = normalize(wide);
   const y: IAutoMovieVector3 = cross(normal, x);
-  return (point) => {
-    const arm: IAutoMovieVector3 = subtract(point, origin);
-    return { x: dot(arm, x), y: dot(arm, y) };
+  return {
+    normal,
+    // The normal, axes and products take some thirty roundings of the greatest coordinate.
+    within: 32 * Number.EPSILON * greatest,
+    project: (point) => {
+      const arm: IAutoMovieVector3 = subtract(point, origin);
+      return { x: dot(arm, x), y: dot(arm, y) };
+    },
   };
 }
