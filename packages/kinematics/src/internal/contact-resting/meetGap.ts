@@ -154,16 +154,26 @@ export function meetGap(
   if (questions.length > 1 && findings.length === 0) {
     const together = commonArrival(questions, last.second, seconds);
     if (!together.success) return together;
-    if (together.value === null)
+    if (together.value.type === "met")
+      last = { ...last, second: together.value.second };
+    else if (together.value.type === "missed")
       findings.push(placeFinding(staging, statement, stagingFinding({
         kind: "missed",
         segments: [],
         value: last.second,
         expected: "A single arrival satisfying both position and angle",
-        reason: "The separate arrivals do not coincide and no common reading was verified.",
+        reason: "The separate arrivals do not coincide and both gaps cannot close together within this span.",
         fix: "Allow more time for the two gaps to close together.",
       })));
-    else last = { ...last, second: together.value };
+    else
+      findings.push(placeFinding(staging, statement, stagingFinding({
+        kind: "undecided",
+        segments: [],
+        value: last.second,
+        expected: "A single arrival satisfying both position and angle",
+        reason: "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings.",
+        fix: "Allow more time or add a key where both gaps close together.",
+      })));
   }
   return answerWith<IAskedDuration | null>(
     {

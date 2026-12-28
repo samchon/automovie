@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieStaging,
   IAutoMovieStagingStatement,
@@ -37,10 +38,55 @@ test.each([8, 16])("A free second checks both gaps after separate first hits acr
   const ask = (again: number) => commonArrival([
     gap((at) => at <= 0.25 || at >= again), angle,
   ], 0.5, [0.25, 0.5, 0.625, 0.75]);
-  assert.deepEqual(ask(1), { success: true, value: null });
-  assert.deepEqual(ask(0.75), { success: true, value: 0.75 });
-  assert.deepEqual(ask(0.625), { success: true, value: 0.625 });
+  // Opaque moving gaps cannot certify absence between samples: report undecided, not missed.
+  assert.deepEqual(ask(1), { success: true, value: { type: "undecided" } });
+  assert.deepEqual(ask(0.75), { success: true, value: { type: "met", second: 0.75 } });
+  assert.deepEqual(ask(0.625), { success: true, value: { type: "met", second: 0.625 } });
   assert.ok(reads <= 2 * count + 100, String(reads));
+});
+
+test("commonArrival distinguishes narrow moving overlap, certified standing exclusion and boundary ties", () => {
+  const origin = { x: 0, y: 0, z: 0 };
+  const step = 1 / 30;
+  const goer = { leaves: 0, at: origin, start: 0, speed: 1, acceleration: null, braking: null, detour: 1, wants: null };
+  // Narrow feasible window (0.4h, 0.6h) between adjacent probe samples on moving opaque targets:
+  // without a cut, neither sample hits, so commonArrival must report undecided rather than missed.
+  const narrow = (at: number): boolean => at > 0.4 * step && at < 0.6 * step;
+  const moving = (holds: (at: number) => boolean): Meeting.IProps => ({
+    interval: { start: 0, end: step }, step, tolerance: 1e-6, goers: [goer],
+    target: (second) => ({ success: true, value: { at: { ...origin, x: holds(second) ? 0 : 2 }, recedes: 0 } }),
+  });
+  const withoutCut = commonArrival([moving(() => true), moving(narrow)], 0, []);
+  assert.deepEqual(withoutCut, { success: true, value: { type: "undecided" } });
+  const withCut = commonArrival([moving(() => true), moving(narrow)], 0, [0.5 * step]);
+  assert.ok(withCut.success && withCut.value.type === "met");
+  assert.ok(withCut.value.second > 0.4 * step && withCut.value.second <= 0.5 * step);
+
+  // Certified standing separation: stationary targets with recedes === 0 certify exclusion in O(1) reads.
+  for (const duration of [8, 16]) {
+    let standingReads = 0;
+    const steady = (x: number): Meeting.IProps => ({
+      interval: { start: 0, end: duration }, standing: true, step: 1 / 30, tolerance: 1e-6, goers: [goer],
+      target: () => {
+        ++standingReads;
+        return { success: true, value: { at: { ...origin, x }, recedes: 0 } };
+      },
+    });
+    const missed = commonArrival([steady(duration + 1), steady(0.5)], 0.5, []);
+    assert.deepEqual(missed, { success: true, value: { type: "missed" } });
+    assert.ok(standingReads <= 4, `expected O(1) <= 4 standing reads for duration ${duration}, got ${standingReads}`);
+
+    // Positive control: feasible standing targets bisect directly without stepping every 1/30 s.
+    standingReads = 0;
+    const hit = commonArrival([steady(duration - 0.5), steady(0.5)], 0.5, []);
+    assert.ok(hit.success && hit.value.type === "met");
+    assert.ok(Math.abs(hit.value.second - (duration - 0.5)) <= 1e-6);
+    assert.ok(standingReads <= 60, `expected direct bisection reads <= 60, got ${standingReads}`);
+  }
+
+  // Singleton interval [end, end]: no open interior exists, so failure at end certifies missed.
+  const singleton = commonArrival([moving(() => false), moving(() => true)], step, []);
+  assert.deepEqual(singleton, { success: true, value: { type: "missed" } });
 });
 
 /** What the last statement asks for in the step of a body, with the movement before it. */
@@ -58,7 +104,7 @@ const ask = <Value>(
       const placed = frameMotion(timed, laid.value.pieces, timed.staging.statements[number]!.frames.slice(0, 2), second, "left");
       assert.ok(placed.success);
       const [a, b] = placed.value.map(({ at }) => at.position);
-      return Math.hypot(a!.x - b!.x, a!.y - b!.y, a!.z - b!.z);
+      return AutoMovieGeometryMath.hypot(a!.x - b!.x, a!.y - b!.y, a!.z - b!.z);
     };
     return work(meetGap(timed, laid.value, step, openContact(timed, number), []), apart, timed);
   });
