@@ -3,9 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareFoamRollerPart } from "../../internal/gym-parts/declareFoamRollerPart";
 import { FOAM_ROLLER_COLOR } from "../../internal/strength-equipment/FOAM_ROLLER_COLOR";
 import { FOAM_ROLLER_UNITS } from "../../internal/strength-equipment/FOAM_ROLLER_UNITS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
@@ -96,4 +100,32 @@ export namespace AutoMovieArchetypeFoamRoller {
     diameter: 0.1524,
     mass: 0.374,
   } as const;
+
+  /** A roller that is one part, each size as {@link IParams} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole roller, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** How deep it sinks under a measured load; rigid when absent. */
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+
+    /** Its matter; `foam` when absent. */
+    readonly material?: string;
+
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a roller as one part that lies along `X` on the floor over `base`.
+   *
+   * It has the sites `top`, `leftGrip` and `rightGrip`.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFoamRollerPart(params);
+  }
 }

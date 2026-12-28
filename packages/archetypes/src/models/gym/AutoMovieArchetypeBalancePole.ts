@@ -2,13 +2,16 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { BALANCE_POLE_UNITS } from "../../internal/balance-apparatus/BALANCE_POLE_UNITS";
 import { createBalancePole } from "../../internal/balance-apparatus/createBalancePole";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareBalancePolePart } from "../../internal/gym-parts/declareBalancePolePart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The long pole a tightrope walker balances with. */
@@ -98,4 +101,31 @@ export namespace AutoMovieArchetypeBalancePole {
     diameter: 0.03,
     mass: 8,
   } as const;
+
+  /** A pole that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole pole, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Its matter; `wood` when absent. */
+    readonly material?: string;
+
+    /** `#rrggbb`. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a balancing pole as one part whose `base` is its middle between the hands, the
+   * pole along `X`.
+   *
+   * It has the sites `leftGrip` and `rightGrip`. One with a `drop` keeps its bowed shape
+   * however it is moved.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBalancePolePart(params);
+  }
 }

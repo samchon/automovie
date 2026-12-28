@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareSpringboardPart } from "../../internal/gym-parts/declareSpringboardPart";
 import { SPRINGBOARD_BANDS } from "../../internal/training-apparatus/SPRINGBOARD_BANDS";
 import { SPRINGBOARD_UNITS } from "../../internal/training-apparatus/SPRINGBOARD_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -123,4 +126,44 @@ export namespace AutoMovieArchetypeSpringboard {
 
   /** Reference springboard mass in kilograms. */
   export const REFERENCE = { mass: 20 } as const;
+
+  /** A springboard that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * Springs in each row across the board; three when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly springs?: number;
+
+    /** Where each row of springs stands, as {@link IParams} says. */
+    readonly rows?: readonly number[];
+
+    /** How far the deck turns down on its springs, degrees; an estimated 5 when absent. */
+    readonly press?: PartMeasure;
+
+    /** The whole board, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the deck and the base; `composite` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a springboard as one part that lies on the floor over `base`, the run-up along
+   * `+Z`.
+   *
+   * The control `press` turns the deck down about its run-up edge, and the site `top` with it.
+   *
+   * @param params Any figure in place of the middle of the norm's.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSpringboardPart(params);
+  }
 }

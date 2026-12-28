@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareWristRollerPart } from "../../internal/gym-parts/declareWristRollerPart";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
 import { WRIST_ROLLER_UNITS } from "../../internal/strength-equipment/WRIST_ROLLER_UNITS";
@@ -125,4 +128,32 @@ export namespace AutoMovieArchetypeWristRoller {
     clip: 0.06,
     mass: 3.18,
   } as const;
+
+  /** A wrist roller that is one part, each size as {@link IParams} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<Record<Exclude<Dimension, "mass" | "middle" | "rise">, PartMeasure>>
+      > {
+    /** The whole roller without a load, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the bar and the clip; `steel` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a wrist roller as one part, `base` at the middle of the bar, which runs along `X`.
+   *
+   * The sites are `leftGrip`, `rightGrip` and `load`, the end of the clip that a load hangs
+   * from. The control `turn` winds the strap up, degrees, and `raise` follows it, metres.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareWristRollerPart(params);
+  }
 }

@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareStillRingsPart } from "../../internal/gym-parts/declareStillRingsPart";
 import { STILL_RINGS_BANDS } from "../../internal/suspended-apparatus/STILL_RINGS_BANDS";
 import { STILL_RINGS_UNITS } from "../../internal/suspended-apparatus/STILL_RINGS_UNITS";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
@@ -168,4 +171,46 @@ export namespace AutoMovieArchetypeStillRings {
     strapMass: 0.15,
     cableMass: 0.3,
   } as const;
+
+  /**
+   * Still rings that are one part, each size and travel as {@link Dimension} describes it.
+   *
+   * The straps are straight, as the weight of a gymnast holds them.
+   */
+  export interface IPartParams
+    extends
+      Readonly<
+        Partial<
+          Record<Exclude<Dimension, "mass" | "ringMass" | "strapMass" | "cableMass">, PartMeasure>
+        >
+      > {
+    /** The whole apparatus with both hanging sets, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** One bare ring, kilograms. */
+    readonly ringKg?: PartMeasure;
+
+    /** One strap, kilograms. */
+    readonly strapKg?: PartMeasure;
+
+    /** One cable, kilograms. */
+    readonly cableKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare still rings as one part that stands on the floor over `base`, the rings side by side
+   * along `X` with the sites `leftGrip` at `+X` and `rightGrip` at `-X` at their bottoms.
+   *
+   * For each side the control `<side>Pivot` swings the ring about `+X`, `<side>Sway` takes it
+   * sideways, positive toward `+X`, and `<side>Twist` turns it about its cable, all degrees.
+   *
+   * @param params Any size in place of the middle of its norm, and the weights; those of
+   *   {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareStillRingsPart(params);
+  }
 }

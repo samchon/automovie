@@ -3,14 +3,17 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { BALANCE_BEAM_BANDS } from "../../internal/balance-apparatus/BALANCE_BEAM_BANDS";
 import { BALANCE_BEAM_UNITS } from "../../internal/balance-apparatus/BALANCE_BEAM_UNITS";
 import { BALANCE_COLORS } from "../../internal/balance-apparatus/BALANCE_COLORS";
 import { BALANCE_DRESSES } from "../../internal/balance-apparatus/BALANCE_DRESSES";
 import { createBalanceBeamArchetype } from "../../internal/balance-apparatus/createBalanceBeamArchetype";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareBalanceBeamPart } from "../../internal/gym-parts/declareBalanceBeamPart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** The balance beam of women's gymnastics: a narrow padded beam on two legs. */
@@ -106,4 +109,28 @@ export namespace AutoMovieArchetypeBalanceBeam {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 85 } as const;
+
+  /** A beam that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole apparatus, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of all but the foam pads; `composite` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a balance beam as one part that stands on the floor over `base`, the beam along
+   * `Z` and its upper face at the site `top`.
+   *
+   * @param params Any size in place of the middle of the norm's.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareBalanceBeamPart(params);
+  }
 }

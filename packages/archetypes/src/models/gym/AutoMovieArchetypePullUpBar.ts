@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declarePullUpBarPart } from "../../internal/gym-parts/declarePullUpBarPart";
 import { PULL_UP_BAR_BANDS } from "../../internal/training-apparatus/PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "../../internal/training-apparatus/PULL_UP_BAR_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -146,4 +149,40 @@ export namespace AutoMovieArchetypePullUpBar {
     },
     horizontalBar: { upright: 0.04, mass: 60 },
   } as const;
+
+  /**
+   * A bar that is one part, each size as {@link Dimension} describes it.
+   *
+   * The `height` of the axis counts before the upper edge at `top`. Four guys hold a bar whose
+   * `guySpan`, `guyDepth` and `guyDiameter` are known, and one with a `sag` gives.
+   */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Which bar; `gym` when absent. */
+    readonly kind?: Kind;
+
+    /** The whole apparatus, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of all of it; `steel` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a bar to hang from as one part that stands on the floor at `base`, the bar along
+   * `X`.
+   *
+   * The control `barSag` of one that gives says how many metres the site `bar` lies under its
+   * place at rest.
+   *
+   * @param params The kind and any size in place of the middle of its norm or of
+   *   {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePullUpBarPart(params);
+  }
 }

@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareLandminePart } from "../../internal/gym-parts/declareLandminePart";
 import { LANDMINE_UNITS } from "../../internal/strength-equipment/LANDMINE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../../internal/strength-equipment/STRENGTH_DRESSES";
@@ -141,4 +144,30 @@ export namespace AutoMovieArchetypeLandmine {
     lower: 5,
     mass: 4.08,
   } as const;
+
+  /** A landmine that is one part, each size and travel as {@link IParams} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The whole landmine, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of all of it; `steel` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a landmine as one part that stands on the floor over `base`.
+   *
+   * The end of a bar goes into the site `sleeve`, and the bar runs from there toward `-Z`. The
+   * controls `swing`, `lift` and `spin` move it as {@link Affordance} says.
+   *
+   * @param params The sizes and the weight; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLandminePart(params);
+  }
 }

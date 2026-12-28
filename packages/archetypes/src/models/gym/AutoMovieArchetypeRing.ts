@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareRingPart } from "../../internal/gym-parts/declareRingPart";
 import { RING_UNITS } from "../../internal/suspended-apparatus/RING_UNITS";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
@@ -138,4 +141,41 @@ export namespace AutoMovieArchetypeRing {
 
   /** Reference post diameter and mass in metres and kilograms. */
   export const REFERENCE = { postDiameter: 0.1, mass: 1100 } as const;
+
+  /** A ring that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /**
+     * Each rope's height above the canvas, metres; the guide's four when absent. With a
+     * `topRope` they are spread as shares of it.
+     *
+     * @minItems 1
+     */
+    readonly levels?: readonly number[];
+
+    /** The whole ring, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of all of it; `composite` when absent. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a ring as one part that stands on the floor over `base`, its square along `X` and
+   * `Z`.
+   *
+   * It has the sites of {@link Affordance}. With a `give` the control `<side>Rope<n>Sag`, `n`
+   * counted as `levels` are, says how many metres the middle of a rope lies outward from its
+   * place at rest, and the site of a top rope goes along.
+   *
+   * @param params The sizes and the weight; those of the guide and of {@link REFERENCE} when
+   *   absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRingPart(params);
+  }
 }

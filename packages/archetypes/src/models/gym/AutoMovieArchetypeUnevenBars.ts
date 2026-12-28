@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareUnevenBarsPart } from "../../internal/gym-parts/declareUnevenBarsPart";
 import { SUSPENDED_COLORS } from "../../internal/suspended-apparatus/SUSPENDED_COLORS";
 import { SUSPENDED_DRESSES } from "../../internal/suspended-apparatus/SUSPENDED_DRESSES";
 import { UNEVEN_BARS_BANDS } from "../../internal/suspended-apparatus/UNEVEN_BARS_BANDS";
@@ -120,4 +123,35 @@ export namespace AutoMovieArchetypeUnevenBars {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 110 } as const;
+
+  /** Uneven bars that are one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<Exclude<Dimension, "mass" | "sag">, PartMeasure>>> {
+    /** How far the middle of a rail goes down at most, metres; `false` for rigid rails. */
+    readonly sag?: PartMeasure | false;
+
+    /** The whole apparatus, kilograms. */
+    readonly massKg?: PartMeasure;
+
+    /** Matter of the rails; `composite` when absent. The rest is steel. */
+    readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare uneven bars as one part that stands on the floor, `base` midway between the rails,
+   * which run along `X`, and the high one at `+Z`.
+   *
+   * The controls `lowBarSag` and `highBarSag` say how many metres the middle of each rail lies
+   * under its place at rest, and the sites `lowBar` and `highBar` go along.
+   *
+   * @param params Any size in place of the middle of its norm, and the weight; that of
+   *   {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareUnevenBarsPart(params);
+  }
 }
