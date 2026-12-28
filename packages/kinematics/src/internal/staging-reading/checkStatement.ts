@@ -30,14 +30,13 @@ export function checkStatement(
 ): void {
   const { report } = reading;
   const { frames, coordinates } = parts;
-  mapStatement(statement, segments, (
+  mapStatement.walk(statement, segments, (
     { field: { type }, value, segments: place, owners },
-  ): unknown => {
+  ): void => {
     if (type === "directions")
       checkHold(report, place, value as AutoMovieResolvedNumbers<IAutoMovieDirections>, statement.type === "relation");
     if (type === "bounds")
       checkBounds(reading, place, value as object, owners[owners.length - 1]!);
-    return value;
   });
   switch (statement.type) {
     case "instant":

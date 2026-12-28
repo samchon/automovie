@@ -53,9 +53,9 @@ export function nameParts(
   const moments: number[] = [];
   const coordinates: IAutoMovieResolvedCoordinateUse[] = [];
   let whole: boolean = true;
-  mapStatement(statement, entry.segments, (
+  mapStatement.walk(statement, entry.segments, (
     { field, value, segments, owners },
-  ): unknown => {
+  ): void => {
     const holder = owners[owners.length - 1]!;
     switch (field.type) {
       case "frame":
@@ -96,7 +96,6 @@ export function nameParts(
       case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
         break;
     }
-    return value;
   });
   return whole
     ? {

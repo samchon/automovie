@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
+import { mapStatement } from "./mapStatement";
 import { prepareSources } from "./prepareSources";
+import { statementBodyIds } from "./statementBodyIds";
 
 const addressOf = (id: string): IAutoMovieStagingAddress => ({ path: [id], passes: [] });
 
@@ -56,4 +59,64 @@ test("the bounds are looked through once for all moments, and a moment is listed
   for (let moment: number = 0; moment < count; ++moment) assert.equal(sourcesOf(moment).size, moment + 1);
   assert.equal(looked, once);
   assert.equal(sourcesOf(7), sourcesOf(7));
+});
+
+test("RD4: mapStatement and statementBodyIds avoid cloning and ownKeys scans on read-only walks", (): void => {
+  let ownKeysCalls: number = 0;
+  const watch = <T extends object>(obj: T): T =>
+    new Proxy(obj, {
+      ownKeys(target) {
+        ++ownKeysCalls;
+        return Reflect.ownKeys(target);
+      },
+    });
+  const frameA = watch({ type: "body" as const, body: "floor" });
+  const frameB = watch({ type: "body" as const, body: "foot" });
+  const hold = watch({
+    x: watch({ type: "held" as const, value: 0 }),
+    y: watch({ type: "held" as const, value: 0 }),
+    z: watch({ type: "open" as const }),
+  });
+  const relation = watch({
+    type: "relation" as const,
+    id: "stand",
+    during: watch({ type: "interval" as const, from: watch({ type: "instant" as const, id: "start" }), to: null }),
+    meet: "frames" as const,
+    a: frameA,
+    b: frameB,
+    hold,
+  });
+
+  // Unchanged mapStatement call must not clone records or trigger ownKeys scans when no refuse callback is passed.
+  const visited: string[] = [];
+  const same = mapStatement(relation, [], ({ field, segments, value }) => {
+    visited.push(`${field.type}:${segments.join(".")}`);
+    return value;
+  });
+  assert.equal(same, relation);
+  assert.equal(ownKeysCalls, 0);
+  assert.ok(visited.includes("frame:a"));
+  assert.ok(visited.includes("frame:b"));
+  assert.ok(visited.includes("directions:hold"));
+
+  // Copy-on-write: changing one leaf copies only its path and preserves the original.
+  const replaced = mapStatement(relation, [], ({ field, segments, value }) =>
+    field.type === "frame" && segments[0] === "b"
+      ? { type: "body" as const, body: "hand" }
+      : value,
+  );
+  assert.notEqual(replaced, relation);
+  assert.equal(replaced.a, frameA);
+  assert.equal(replaced.hold, hold);
+  assert.equal((replaced.b as { readonly body: string }).body, "hand");
+  assert.equal(frameB.body, "foot");
+
+  // statementBodyIds walks without cloning or ownKeys scans.
+  ownKeysCalls = 0;
+  const ids = statementBodyIds({
+    node: relation as unknown as IReadingEntry["node"],
+    inside: [],
+  } as unknown as IReadingEntry);
+  assert.deepEqual([...ids].sort(), ["floor", "foot"]);
+  assert.equal(ownKeysCalls, 0);
 });

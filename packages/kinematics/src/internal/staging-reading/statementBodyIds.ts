@@ -10,31 +10,30 @@ import { mapStatement } from "./mapStatement";
 
 /** The ids of all bodies that take part in a declared statement, or in any that it holds. */
 export function statementBodyIds(
-  { node, inside }: IReadingEntry,
+  entry: IReadingEntry,
 ): ReadonlySet<string> {
   const ids: Set<string> = new Set<string>();
-  for (const { entries } of inside)
-    for (const held of entries.values())
-      for (
-      const id of
-      statementBodyIds(held)
-    )
-      ids.add(id);
-  if (node.type === "group" || node.type === "cycle" || node.type === "choice")
-    return ids;
-  mapStatement(node, [], ({ field: { type }, value }): unknown => {
-    if (type === "body") ids.add(value as string);
-    if (type === "coordinate" || type === "part")
-      ids.add((value as IAutoMovieCoordinateReference).body);
-    if (type === "set")
-      for (const id of (value as IAutoMovieBodySet).bodies) ids.add(id);
-    if (type === "frame")
-      for (
-      const id of
-      frameBodyIds(value as IAutoMovieFrameReference)
-    )
-      ids.add(id);
-    return value;
-  });
+  collectBodyIds(entry, ids);
   return ids;
+}
+
+function collectBodyIds(entry: IReadingEntry, ids: Set<string>): void {
+  const { node, inside } = entry;
+  for (let i: number = 0; i < inside.length; ++i)
+    for (const held of inside[i]!.entries.values())
+      collectBodyIds(held, ids);
+  if (node.type === "group" || node.type === "cycle" || node.type === "choice")
+    return;
+  mapStatement.walk(node, null, ({ field: { type }, value }): void => {
+    if (type === "body") ids.add(value as string);
+    else if (type === "coordinate" || type === "part")
+      ids.add((value as IAutoMovieCoordinateReference).body);
+    else if (type === "set") {
+      const bodies: readonly string[] = (value as IAutoMovieBodySet).bodies;
+      for (let i: number = 0; i < bodies.length; ++i) ids.add(bodies[i]!);
+    } else if (type === "frame") {
+      const found: readonly string[] = frameBodyIds(value as IAutoMovieFrameReference);
+      for (let i: number = 0; i < found.length; ++i) ids.add(found[i]!);
+    }
+  });
 }

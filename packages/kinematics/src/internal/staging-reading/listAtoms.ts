@@ -25,9 +25,9 @@ export function listAtoms(
     statement: 0,
     moment: 0,
   };
-  mapStatement(statement, [], (
+  mapStatement.walk(statement, [], (
     { field: { type }, value, segments: path, owners },
-  ): unknown => {
+  ): void => {
     const at = { path, owner: owners[owners.length - 1]! };
     const addCoordinate = (): number => atoms.push({ ...at, type: "coordinate", use: coordinates[next.coordinate++]! });
     const addMoment = (field: string): number => atoms.push({ ...at, path: [...path, field], type: "moment", moment: moments[next.moment++]! });
@@ -66,7 +66,6 @@ export function listAtoms(
       case "record": case "rotation": case "scalar": case "transform": case "union": case "until": case "value": case "vector":
         break;
     }
-    return value;
   });
   return atoms;
 }
