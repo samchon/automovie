@@ -29,6 +29,64 @@ const leaf = (name: string): ILoftComposition.IPart => ({
   root: 0,
 });
 
+test("prepareLoftTreeIndex bounds preparation and ordered pair reads on skewed and balanced cuts", () => {
+  const part = leaf("same");
+  assert.deepEqual(prepareLoftTreeIndex(part).parts, [part]);
+  const costs = [256, 512].map((n) => {
+    const out: number[] = [];
+    for (const shape of ["skewed", "balanced", "flat"]) {
+      const build = (start: number, end: number): ILoftComposition => {
+        if (end - start === 1) return part;
+        const split = shape === "skewed" ? end - 1 : (start + end) / 2;
+        return {
+          type: "difference",
+          radius: end - start,
+          children: shape === "flat" ? Array<ILoftComposition>(n).fill(part)
+            : [build(start, split), build(split, end)],
+        };
+      };
+      const tree = build(0, n);
+      const from = Int32Array.from;
+      let entries = 0;
+      let reads = 0;
+      try {
+        Int32Array.from = new Proxy(from, {
+          apply(target, receiver, args) {
+            const table: Int32Array = Reflect.apply(target, receiver, args);
+            entries += table.length;
+            return new Proxy(table, {
+              get(row, key) {
+                ++reads;
+                return Reflect.get(row, key);
+              },
+            });
+          },
+        });
+        const index = prepareLoftTreeIndex(tree);
+        assert.ok(entries <= 8 * n);
+        assert.equal(index.parts.length, n);
+        for (let i = 1; i < n; ++i) {
+          const width = shape === "skewed" ? i + 1
+            : shape === "balanced" ? 2 ** (1 + Math.floor(Math.log2(i))) : n;
+          assert.equal(index.joinWidth(0, i), width);
+          assert.equal(index.joinWidth(i, 0), width);
+          assert.equal(index.side(0, i), 1);
+          assert.equal(index.side(i, 0), -1);
+        }
+        out.push(entries + reads);
+      } finally {
+        Int32Array.from = from;
+      }
+    }
+    return out;
+  });
+  for (const [i, n] of [256, 512].entries()) {
+    const [skewed, balanced, flat] = costs[i]!;
+    const limit = n * (16 + 24 * Math.log2(n));
+    assert.ok(skewed! <= limit && balanced! <= limit && flat! <= 24 * n, JSON.stringify(costs));
+  }
+});
+
 test("prepareLoftTreeIndex matches tellLoftSides and measureLoftJoins across nested unions, differences, and repeated solids", () => {
   const tree: ILoftComposition = {
     type: "union",
