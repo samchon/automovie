@@ -214,6 +214,69 @@ test("an unknown option gives way to the first that fits the other choices", ():
   assert.equal(result.value.dimensions.width, 5);
   assert.deepEqual(result.errors.map(({ segments }) => segments), [["choices", "model", "value"]]);
   assert.deepEqual(result.errors[0]!.feasible, { kind: "alternatives", values: ["big", "small", "vast"] });
+
+  // A size supplied only by an unknown later sibling must not make a sound earlier axis inactive.
+  const carBase: IAutoMovieModelDraw = {
+    family: "van",
+    unseeded: "midpoint",
+    units: { recline: "degrees", wheel: "m" },
+    fixed: { recline: 35, wheel: 0.6898 },
+    choices: {
+      back: {
+        options: {
+          fixed: { limits: { recline: { unit: "degrees", minimum: 0, maximum: 0, source: "seat" } } },
+          moving: { limits: { recline: { unit: "degrees", minimum: 0, open: "minimum", maximum: null, source: "seat" } } },
+        },
+      },
+      tyre: {
+        value: "r18",
+        options: {
+          r16: { figures: { wheel: 0.6859 } },
+          r17: { figures: { wheel: 0.6898 } },
+        },
+      },
+    },
+  };
+  const unknownTyre = drawModel(carBase);
+  assert.ok(!unknownTyre.success);
+  assert.equal(unknownTyre.value?.provenance.models.back, "moving");
+  assert.equal(unknownTyre.value?.provenance.models.tyre, "r17");
+  assert.deepEqual(unknownTyre.errors.map(({ segments }) => segments), [["choices", "tyre", "value"]]);
+
+  const knownTyre = drawModel({
+    ...carBase,
+    choices: {
+      ...carBase.choices,
+      tyre: { ...carBase.choices!.tyre!, value: "r17" },
+    },
+  });
+  assert.ok(knownTyre.success);
+  assert.deepEqual(unknownTyre.value?.dimensions, knownTyre.value.dimensions);
+
+  // Control: a genuinely inactive size on an option of `back` (not supplied by `tyre`) still disqualifies `fixed`.
+  const withSpoiler = drawModel({
+    ...carBase,
+    units: { recline: "degrees", wheel: "m", headrest: "m" },
+    fixed: { recline: 0, wheel: 0.6898, headrest: 0.25 },
+    choices: {
+      back: {
+        options: {
+          fixed: { limits: { recline: { unit: "degrees", minimum: 0, maximum: 0, source: "seat" } } },
+          moving: {
+            limits: {
+              recline: { unit: "degrees", minimum: 0, maximum: 45, source: "seat" },
+              headrest: { unit: "m", minimum: 0.1, maximum: 0.4, source: "seat" },
+            },
+          },
+        },
+      },
+      tyre: carBase.choices!.tyre!,
+    },
+  });
+  assert.ok(!withSpoiler.success);
+  assert.equal(withSpoiler.value?.provenance.models.back, "moving");
+  assert.equal(withSpoiler.value?.provenance.models.tyre, "r17");
+  assert.deepEqual(withSpoiler.errors.map(({ segments }) => segments), [["choices", "tyre", "value"]]);
 });
 
 test("rounding alone breaks neither a row nor a dependent limit, and a real miss does", (): void => {

@@ -87,6 +87,9 @@ export function chooseModelOptions(
   const keyLocal: boolean[] = keys.map((key) => local.has(key));
   const preparedOptions: Map<Option, IPreparedOption> = new Map();
   const keyOps: IKeyDelta[][] = keys.map(() => []);
+  const emptyDeferred: ReadonlySet<number> = new Set();
+  /** Keys that an omitted unknown sibling may supply on its own turn. */
+  let deferredKeys: ReadonlySet<number> = emptyDeferred;
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
     const names: readonly string[] = optionNamesOf(choice);
@@ -127,28 +130,40 @@ export function chooseModelOptions(
       const reasons: string[] = [];
       const eligible: string[] = [];
       // An invalid sibling has its own finding. It cannot disqualify every
-      // option of this axis merely because it follows in sorted order.
-      const rest = pending.filter(([, sibling]) =>
-        sibling.value === undefined
-          ? optionNamesOf(sibling).length > 0
-          : Object.hasOwn(sibling.options, sibling.value),
-      );
-      for (loose of [false, true]) {
-        if (eligible.length) break;
-        reasons.length = 0;
-        conflicts.clear();
-        for (const candidate of names) {
-          const reason = check(
-            axis,
-            choice.options[candidate]!,
-            rest,
-          );
-          if (reason) reasons.push(`${candidate}: ${reason}`);
-          else {
-            eligible.push(candidate);
-            if (!seeded) break;
+      // option of this axis merely because it follows in sorted order, nor
+      // treat a size that only that sibling can supply as inactive here.
+      const rest: Axis[] = [];
+      const deferred: Set<number> = new Set();
+      for (const entry of pending) {
+        const [, sibling] = entry;
+        const valid: boolean =
+          sibling.value === undefined
+            ? optionNamesOf(sibling).length > 0
+            : Object.hasOwn(sibling.options, sibling.value);
+        if (valid) rest.push(entry);
+        else collectDeferredKeys(sibling, deferred);
+      }
+      deferredKeys = deferred;
+      try {
+        for (loose of [false, true]) {
+          if (eligible.length) break;
+          reasons.length = 0;
+          conflicts.clear();
+          for (const candidate of names) {
+            const reason = check(
+              axis,
+              choice.options[candidate]!,
+              rest,
+            );
+            if (reason) reasons.push(`${candidate}: ${reason}`);
+            else {
+              eligible.push(candidate);
+              if (!seeded) break;
+            }
           }
         }
+      } finally {
+        deferredKeys = emptyDeferred;
       }
       fits = eligible.length > 0;
       if (!fits) {
@@ -246,6 +261,21 @@ export function chooseModelOptions(
     const prepared: IPreparedOption = { childAxes, deltas };
     preparedOptions.set(option, prepared);
     return prepared;
+  }
+
+  function collectDeferredKeys(choice: Choice, out: Set<number>): void {
+    for (const option of Object.values(choice.options)) {
+      for (
+        const group of
+        [option.limits, option.figures, option.bands, option.laws, option.fixed]
+      ) {
+        for (const key of Object.keys(group ?? {})) {
+          const idx: number | undefined = keyIndexByName.get(key);
+          if (idx !== undefined) out.add(idx);
+        }
+      }
+      for (const [, child] of childAxesOf(option)) collectDeferredKeys(child, out);
+    }
   }
 
   function block(choice: Choice): void {
@@ -432,7 +462,9 @@ export function chooseModelOptions(
         !law &&
         !limit &&
         figure === undefined &&
-        keyLocal[k]
+        keyLocal[k] &&
+        !deferredKeys.has(k) &&
+        !unavailable.has(key)
       )
         return reject(`inactive ${key}`);
     }
