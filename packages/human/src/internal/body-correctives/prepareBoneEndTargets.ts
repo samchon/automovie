@@ -15,7 +15,14 @@ import type { IHumanRestAngles } from "../humanoid-rom/IHumanRestAngles";
 import { rampBetween } from "../muscle-bellies/rampBetween";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import type { IBoneEnd } from "./IBoneEnd";
+import {
+  isFullMirror,
+  isSagittalMirrorDir,
+  isSagittalMirrorVec,
+  mirrorBoneName,
+} from "./mirrorBodyTarget";
 
 /**
  * Show the blunt end of a bone where a hinge bends far enough to bare it.
@@ -54,10 +61,22 @@ export function prepareBoneEndTargets(
   shape: ReturnType<typeof prepareHumanTargetShape> = prepareHumanTargetShape(
     skin,
   ),
+  partners?: Int32Array,
+  observe?: (bone: string) => void,
 ): IAutoMovieMeshMorphTarget[] {
   const { positions, normals }: typeof skin = skin;
   const least: number = leastHumanShift(skin.accuracy);
   const shift: Float64Array = new Float64Array(positions.length);
+  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const solved: Map<string, {
+    readonly end: IBoneEnd;
+    readonly joint: IAutoMovieVector3;
+    readonly above: IAutoMovieVector3;
+    readonly down: IAutoMovieVector3;
+    readonly across: IAutoMovieVector3;
+    readonly open: IAutoMovieVector3;
+    readonly target: IAutoMovieMeshMorphTarget | null;
+  }> = new Map();
   return ends.flatMap((end: IBoneEnd): IAutoMovieMeshMorphTarget[] => {
     const bone: IAutoMovieResolvedBone | undefined = rest.find((one) => one.bone === end.bone);
     const above: IAutoMovieResolvedBone | undefined = rest.find((one) => one.bone === bone?.parent);
@@ -73,6 +92,40 @@ export function prepareBoneEndTargets(
       V.cross(across, down),
       -(joints.rests[end.bone]?.flexion?.sign ?? 1),
     );
+    if (fullPartners !== undefined) {
+      const mirror: string | undefined = mirrorBoneName(end.bone);
+      const other = mirror === undefined ? undefined : solved.get(mirror);
+      if (
+        other !== undefined &&
+        other.end.breadth === end.breadth &&
+        other.end.square === end.square &&
+        other.end.reach[0] === end.reach[0] &&
+        other.end.reach[1] === end.reach[1] &&
+        other.end.bared[0] === end.bared[0] &&
+        other.end.bared[1] === end.bared[1] &&
+        isSagittalMirrorVec(other.joint, joint) &&
+        isSagittalMirrorVec(other.above, above.worldPosition) &&
+        isSagittalMirrorVec(other.down, down) &&
+        isSagittalMirrorVec(other.open, open) &&
+        isSagittalMirrorDir(other.across, across)
+      ) {
+        if (other.target === null) return [];
+        const reflected = reflectHumanShape(other.target, fullPartners);
+        if (reflected !== undefined) {
+          return [{
+            name: `${end.bone}_boneEnd`,
+            ...reflected,
+            weight: {
+              factors: [{
+                coordinate: { of: end.bone, axis: "flexion" },
+                curve: other.target.weight!.factors[0]!.curve,
+              }],
+            },
+          }];
+        }
+      }
+    }
+    observe?.(end.bone);
     const length: number = V.distance(joint, above.worldPosition);
 
     // The skin around the joint: along the limb, across it and towards the open side. The skin of
@@ -93,7 +146,10 @@ export function prepareBoneEndTargets(
         near.push({ v, along: along!, x: x!, z: z! });
     }
     const level: ISample[] = near.filter(({ along }) => Math.abs(along) < LEVEL * length);
-    if (level.length === 0) return [];
+    if (level.length === 0) {
+      if (fullPartners !== undefined) solved.set(end.bone, { end, joint, above: above.worldPosition, down, across, open, target: null });
+      return [];
+    }
     const xs: number[] = level.map(({ x }) => x);
     const [low, high]: number[] = [Math.min(...xs), Math.max(...xs)];
     const middle: number = (low! + high!) / 2;
@@ -142,10 +198,13 @@ export function prepareBoneEndTargets(
       shift[3 * v + 1] = out.y;
       shift[3 * v + 2] = out.z;
     }
-    if (moved.length === 0) return [];
+    if (moved.length === 0) {
+      if (fullPartners !== undefined) solved.set(end.bone, { end, joint, above: above.worldPosition, down, across, open, target: null });
+      return [];
+    }
     const stored: ReturnType<typeof shape> = shape(shift, moved);
     for (const v of moved) shift.fill(0, 3 * v, 3 * v + 3);
-    return [{
+    const target: IAutoMovieMeshMorphTarget = {
       name: `${end.bone}_boneEnd`,
       ...stored,
       weight: {
@@ -159,7 +218,9 @@ export function prepareBoneEndTargets(
           },
         }],
       },
-    }];
+    };
+    if (fullPartners !== undefined) solved.set(end.bone, { end, joint, above: above.worldPosition, down, across, open, target });
+    return [target];
   });
 }
 

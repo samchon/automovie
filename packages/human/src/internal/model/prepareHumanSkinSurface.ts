@@ -28,6 +28,7 @@ import { registerHumanSurface } from "../skin-rig/registerHumanSurface";
 import { humanSkinHolds } from "../skin-weights/humanSkinHolds";
 import { humanBindFindings } from "./humanBindFindings";
 import { humanFinding } from "./humanFinding";
+import type { IHumanHeadLayout } from "./installHumanHeadLayout";
 import { readHumanSkinJoints } from "./readHumanSkinJoints";
 
 /**
@@ -40,6 +41,7 @@ export function prepareHumanSkinSurface(
   input: IAutoMovieModelProducts.ISkinPreparation,
   factories?: IAutoMovieHumanPartFactories,
   readArms?: drawHumanArms.Read,
+  readLayout?: IHumanHeadLayout.Read,
 ): IAutoMovieResult<IRegisteredHumanConstruction.IPacked, ReturnType<typeof humanFinding>, null> {
   const { bind, skeleton, identity, construction } = input;
   if (!bind?.length) return {
@@ -78,6 +80,7 @@ export function prepareHumanSkinSurface(
       factories,
       construction.accuracy,
       readArms,
+      readLayout,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];

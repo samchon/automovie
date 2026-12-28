@@ -69,6 +69,7 @@ import { deriveHumanSkinSkeleton } from "./deriveHumanSkinSkeleton";
 import { holdHumanSkinRows } from "./holdHumanSkinRows";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { leastHumanShift } from "./leastHumanShift";
+import { pairHumanSides } from "./pairHumanSides";
 import { placeHumanBones } from "./placeHumanBones";
 import { prepareHumanFaceSkin } from "./prepareHumanFaceSkin";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
@@ -400,6 +401,8 @@ export function prepareHumanSkin(
 
   const shape: ReturnType<typeof prepareHumanTargetShape> =
     prepareHumanTargetShape({ positions, normals, indices }, emitSubStage);
+  // Compute sagittal vertex partners once and share them across face and body correctives.
+  const partners: Int32Array = pairHumanSides(positions, indices);
   // The jaw and mixtures compare the drawn skin with the unrounded input.
   // This preparation alone owns the rounded rows, even on a face cache hit.
   const restPositions: Float32Array = Float32Array.from(positions);
@@ -409,7 +412,7 @@ export function prepareHumanSkin(
   }: IHumanFaceSkin = keep(
     "face",
     (input: IHumanFaceSkinInput): IHumanFaceSkin =>
-      prepareHumanFaceSkin(input, observer, shape, restPositions),
+      prepareHumanFaceSkin(input, observer, shape, restPositions, partners),
     {
       accuracy,
       mesh: {
@@ -516,10 +519,11 @@ export function prepareHumanSkin(
       { axes: rig.jointAxes, rests: rig.restFrames },
       options.boneEnds ?? [],
       shape,
+      partners,
     ),
-    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser),
-    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser),
-    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape, bodyPoser),
+    ...prepareSwingTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners),
+    ...prepareOpeningTargets(boundMesh, skinRig, lines, accuracy, shape, bodyPoser, partners),
+    ...prepareClosingTargets(boundMesh, skinRig, accuracy, shape, bodyPoser, partners),
   ];
   lap("faceUnits");
 

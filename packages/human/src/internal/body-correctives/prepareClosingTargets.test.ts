@@ -3,6 +3,7 @@ import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieRigJoint, IAu
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareClosingTargets } from "./prepareClosingTargets";
@@ -134,4 +135,60 @@ test("chooses the closing sign from the rest axis without a throwaway rig pose",
   assert.equal(targets.length, 3);
   // Three sample turns (0.5, 1, 2) only; probing both +lean and -lean took 4 poses.
   assert.equal(poseCalls, 3);
+});
+
+test("mirrors symmetric left and right closing targets in half the poses", (): void => {
+  const left: IAutoMovieMesh = thigh();
+  const offset: number = left.positions.length / 3;
+  const positions: number[] = [...left.positions];
+  const normals: number[] = [...left.normals!];
+  const indices: number[] = [...left.indices!];
+  const boneIndices: number[] = [...left.skin!.boneIndices];
+  const weights: number[] = [...left.skin!.weights];
+  for (let v: number = 0; v < offset; ++v) {
+    positions.push(left.positions[3 * v]!, left.positions[3 * v + 1]!, -left.positions[3 * v + 2]!);
+    normals.push(left.normals![3 * v]!, left.normals![3 * v + 1]!, -left.normals![3 * v + 2]!);
+    boneIndices.push(0, 2);
+    weights.push(left.skin!.weights[2 * v]!, left.skin!.weights[2 * v + 1]!);
+  }
+  for (let i: number = 0; i < left.indices!.length; i += 3)
+    indices.push(offset + left.indices![i]!, offset + left.indices![i + 2]!, offset + left.indices![i + 1]!);
+  const bothMesh: IAutoMovieMesh = {
+    positions, normals, uvs: null, indices,
+    skin: {
+      joints: ["trunk", "leftUpper", "rightUpper"],
+      method: "dual-quaternion",
+      influences: 2,
+      boneIndices,
+      weights,
+    },
+  };
+  const partners: Int32Array = pairHumanSides(positions, indices);
+  const runCounted = (p?: Int32Array) => {
+    const prepared = prepareBodyTargetPoser(bothMesh, RIG);
+    let poses: number = 0;
+    const targets = prepareClosingTargets(bothMesh, RIG, 1e-4, undefined, {
+      ...prepared,
+      place(values) {
+        ++poses;
+        return prepared.place(values);
+      },
+    }, p);
+    return { poses, targets };
+  };
+  const unmirrored = runCounted(undefined);
+  const mirrored = runCounted(partners);
+  // Positive control: 6 poses without partners, 3 poses with partners.
+  assert.equal(unmirrored.poses, 6);
+  assert.equal(mirrored.poses, 3);
+  assert.equal(mirrored.targets.length, unmirrored.targets.length);
+  for (let k: number = 0; k < unmirrored.targets.length; ++k) {
+    assert.equal(mirrored.targets[k]!.name, unmirrored.targets[k]!.name);
+    assert.deepEqual(mirrored.targets[k]!.indices, unmirrored.targets[k]!.indices);
+    assert.deepEqual(mirrored.targets[k]!.weight, unmirrored.targets[k]!.weight);
+    for (let i: number = 0; i < unmirrored.targets[k]!.positions.length; ++i)
+      assert.ok(Math.abs(mirrored.targets[k]!.positions[i]! - unmirrored.targets[k]!.positions[i]!) < 1e-7);
+    for (let i: number = 0; i < unmirrored.targets[k]!.normals!.length; ++i)
+      assert.ok(Math.abs(mirrored.targets[k]!.normals![i]! - unmirrored.targets[k]!.normals![i]!) < 1e-5);
+  }
 });

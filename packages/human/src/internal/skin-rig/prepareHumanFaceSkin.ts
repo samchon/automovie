@@ -70,6 +70,7 @@ export function prepareHumanFaceSkin(
   { lap, onSubStage: emitSubStage }: IHumanSkinStageObserver,
   shape: ReturnType<typeof prepareHumanTargetShape>,
   restPositions: Float32Array = Float32Array.from(input.mesh.positions),
+  sharedPartners?: Int32Array,
 ): IHumanFaceSkin {
   const {
     accuracy, mesh, normals, rig, helpers, correctives, eyeMeshes,
@@ -329,7 +330,7 @@ export function prepareHumanFaceSkin(
   });
   // The weights of two sides that are reflections differ by the last steps of their solve. The motions
   // of these sides are made reflections to the last digit, so that what follows is solved for one.
-  const partners: Int32Array = pairHumanSides(positions, indices);
+  const partners: Int32Array = sharedPartners ?? pairHumanSides(positions, indices);
   carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
     const right: IAutoMovieMeshMorphTarget | undefined = target.name.endsWith("Left")
       ? carried.find(({ name }): boolean => name === target.name.replace(/Left$/u, "Right"))

@@ -3,6 +3,7 @@ import type { IAutoMovieMeshMorphTarget, IAutoMovieResolvedBone } from "@automov
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { pairHumanSides } from "../skin-rig/pairHumanSides";
 import type { IBoneEnd } from "./IBoneEnd";
 import { prepareBoneEndTargets } from "./prepareBoneEndTargets";
 
@@ -71,4 +72,56 @@ test("the open side of a bent hinge fills the corners of its drum and keeps brea
 test("a hinge that no skin surrounds, and one that the rig lacks, have no target", (): void => {
   assert.deepEqual(prepareBoneEndTargets(tube(0.4), REST, JOINTS, [END]), []);
   assert.deepEqual(prepareBoneEndTargets(tube(), REST, JOINTS, [{ ...END, bone: "fetlock" }]), []);
+});
+
+test("mirrors symmetric left and right bone-end targets with one solve", (): void => {
+  const left = tube(-0.15);
+  const offset: number = left.positions.length / 3;
+  // Build the exact sagittal reflection (z -> -z, reversed triangle winding) for the right limb.
+  const positions: number[] = [...left.positions];
+  const normals: number[] = [...left.normals];
+  const indices: number[] = [...left.indices];
+  for (let v: number = 0; v < offset; ++v) {
+    positions.push(left.positions[3 * v]!, left.positions[3 * v + 1]!, -left.positions[3 * v + 2]!);
+    normals.push(left.normals[3 * v]!, left.normals[3 * v + 1]!, -left.normals[3 * v + 2]!);
+  }
+  for (let i: number = 0; i < left.indices.length; i += 3)
+    indices.push(offset + left.indices[i]!, offset + left.indices[i + 2]!, offset + left.indices[i + 1]!);
+  const skin = { positions, normals, indices, accuracy: 1e-4 };
+  const rest: readonly IAutoMovieResolvedBone[] = [
+    { bone: "leftHip", localRotation: still, worldPosition: { x: 0, y: 1, z: -0.15 }, worldRotation: still },
+    { bone: "leftHock", parent: "leftHip", localRotation: still, worldPosition: { x: 0, y: 0.5, z: -0.15 }, worldRotation: still },
+    { bone: "rightHip", localRotation: still, worldPosition: { x: 0, y: 1, z: 0.15 }, worldRotation: still },
+    { bone: "rightHock", parent: "rightHip", localRotation: still, worldPosition: { x: 0, y: 0.5, z: 0.15 }, worldRotation: still },
+  ];
+  const joints = {
+    axes: {
+      leftHock: JOINTS.axes.hock,
+      rightHock: JOINTS.axes.hock,
+    },
+    rests: {},
+  };
+  const ends: readonly IBoneEnd[] = [
+    { ...END, bone: "leftHock" },
+    { ...END, bone: "rightHock" },
+  ];
+  const partners: Int32Array = pairHumanSides(positions, indices);
+  const solvedWithout: string[] = [];
+  const full = prepareBoneEndTargets(skin, rest, joints, ends, undefined, undefined, (bone) => solvedWithout.push(bone));
+  const solvedWith: string[] = [];
+  const mirrored = prepareBoneEndTargets(skin, rest, joints, ends, undefined, partners, (bone) => solvedWith.push(bone));
+  // Positive control: without partners both sides solve; with partners only leftHock solves.
+  assert.deepEqual(solvedWithout, ["leftHock", "rightHock"]);
+  assert.deepEqual(solvedWith, ["leftHock"]);
+  assert.equal(mirrored.length, 2);
+  assert.equal(full.length, 2);
+  for (let k: number = 0; k < 2; ++k) {
+    assert.equal(mirrored[k]!.name, full[k]!.name);
+    assert.deepEqual(mirrored[k]!.indices, full[k]!.indices);
+    assert.deepEqual(mirrored[k]!.weight, full[k]!.weight);
+    for (let i: number = 0; i < full[k]!.positions.length; ++i)
+      assert.ok(Math.abs(mirrored[k]!.positions[i]! - full[k]!.positions[i]!) < 1e-9);
+    for (let i: number = 0; i < full[k]!.normals!.length; ++i)
+      assert.ok(Math.abs(mirrored[k]!.normals![i]! - full[k]!.normals![i]!) < 1e-6);
+  }
 });

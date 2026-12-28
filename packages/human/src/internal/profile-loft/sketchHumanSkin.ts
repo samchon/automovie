@@ -9,13 +9,18 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieHumanPartFactories } from "../../model";
+import type { IHumanHeadLayout } from "../model/installHumanHeadLayout";
 import { HUMAN_SKIN_ACCURACY } from "../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanSkinForms } from "./IHumanSkinForms";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import type { IHumanFace } from "./face/IHumanFace";
 import { drawHumanFace } from "./face/drawHumanFace";
+import { drawHumanHead } from "./face/drawHumanHead";
+import { drawHumanOpenings } from "./face/drawHumanOpenings";
 import { floorHumanChin } from "./face/floorHumanChin";
+import { layHumanOpenings } from "./face/layHumanOpenings";
 import { prepareHumanFeatures } from "./face/prepareHumanFeatures";
+import { HUMAN_SECTION_PARTS } from "./limb/HUMAN_SECTION_PARTS";
 import type { IHumanTrunk } from "./limb/IHumanTrunk";
 import { drawHumanArms } from "./limb/drawHumanArms";
 import { layHumanTrunk } from "./limb/layHumanTrunk";
@@ -39,6 +44,7 @@ export function sketchHumanSkin(
   factories?: IAutoMovieHumanPartFactories,
   accuracy?: number,
   readArms: drawHumanArms.Read = drawHumanArms,
+  readLayout?: IHumanHeadLayout.Read,
 ): {
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly face: IHumanFace;
@@ -47,6 +53,67 @@ export function sketchHumanSkin(
 } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const accuracyMm: number = 1000 * (accuracy ?? HUMAN_SKIN_ACCURACY);
+  if (readLayout !== undefined && forms === undefined) {
+    const trunkSections: readonly IAutoMovieHumanParts.ISection[] = parts?.sections?.filter(
+      ({ region }) => HUMAN_SECTION_PARTS[region] === "trunk",
+    ) ?? [];
+    const shared: IHumanHeadLayout = readLayout({
+      joints,
+      measures,
+      head,
+      accuracyMm,
+      ...(parts?.features?.length ? { features: parts.features } : {}),
+      ...(trunkSections.length ? { trunkSections } : {}),
+    });
+    const features: ReturnType<typeof prepareHumanFeatures> = shared.features;
+    notes.push(...shared.featureNotes);
+    const body = parts?.sections?.length
+      ? prepareHumanSections(
+          joints,
+          measures,
+          forms,
+          parts.sections,
+          factories,
+          accuracyMm,
+          notes,
+        )
+      : undefined;
+    const trunk: IHumanTrunk = shared.trunk;
+    notes.push(...shared.trunkNotes, ...shared.headNotes);
+    const laid = layHumanOpenings(
+      shared.head,
+      joints,
+      measures,
+      head,
+      features,
+      notes,
+    );
+    const { head: laidHead, lids, ...restFace } = laid;
+    const drawn = drawHumanHead(laidHead, lids, restFace.mouth);
+    const face: IHumanFace = {
+      ...restFace,
+      sketches: drawHumanOpenings(
+        drawn,
+        laid,
+        head,
+        notes,
+        forms,
+        parts?.ears,
+        factories,
+        accuracy ?? HUMAN_SKIN_ACCURACY,
+        features,
+      ),
+    };
+    return {
+      ...(features && { features }),
+      face,
+      notes,
+      sketches: {
+        ...face.sketches,
+        ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms),
+      },
+    };
+  }
   const features: ReturnType<typeof prepareHumanFeatures> = prepareHumanFeatures(
     parts?.features,
     factories,

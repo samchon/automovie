@@ -27,9 +27,11 @@ test("a nail on a round digit uses one back point for both sides of its span", (
       return [radius * AutoMovieGeometryMath.cos(turn), 20 * place, radius * AutoMovieGeometryMath.sin(turn)];
     },
   });
-  // A chord half as wide as the circle spans sixty degrees.
-  assert.ok(Math.abs(nail.span - 30) < 1e-7);
+  // A chord half as wide as the circle spans sixty degrees. The drawn chord meets it to a hundredth of a millimetre, a tenth of what a skin
+  // is drawn to.
+  assert.ok(Math.abs(radius * AutoMovieGeometryMath.sin(nail.span * Math.PI / 180) - radius / 2) < 0.01);
   assert.ok(Math.abs(nail.wide - radius / 2) < 1e-9);
-  assert.ok(sides > 2);
+  // Two points tell the breadth and two each trial. To a billionth of a millimetre it took 20 and more.
+  assert.ok(sides > 2 && sides <= 14, `${sides}`);
   assert.equal(backs, 1);
 });

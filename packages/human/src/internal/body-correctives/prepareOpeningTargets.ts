@@ -17,7 +17,15 @@ import type {
 import type { IHumanPlacedRig } from "../skin-rig/IHumanPlacedRig";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
+import { reflectHumanShape } from "../skin-rig/reflectHumanShape";
 import { listHungVertices } from "./listHungVertices";
+import {
+  hasMirroredCouplings,
+  isFullMirror,
+  isMirroredSkinWeights,
+  isSagittalMirrorVec,
+  mirrorBoneName,
+} from "./mirrorBodyTarget";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { rampSkinSamples } from "./rampSkinSamples";
 import { restoreSkinShift } from "./restoreSkinShift";
@@ -46,6 +54,7 @@ export function prepareOpeningTargets(
   accuracy: number,
   reader?: ReturnType<typeof prepareHumanTargetShape>,
   prepared?: ReturnType<typeof prepareBodyTargetPoser>,
+  partners?: Int32Array,
 ): IAutoMovieMeshMorphTarget[] {
   const { skin, positions, normals, indices } = mesh;
   if (!skin || !normals || !indices) return [];
@@ -86,6 +95,24 @@ export function prepareOpeningTargets(
   );
   /** The reader wants the shift of every vertex. It is laid for one shape at a time and taken out again. */
   const whole: Float64Array = new Float64Array(positions.length);
+  const fullPartners: Int32Array | undefined = isFullMirror(partners) ? partners : undefined;
+  const solved: Map<string, {
+    readonly start: number;
+    readonly range: { readonly least: number; readonly most: number };
+    readonly childPos: IAutoMovieVector3;
+    readonly from: IAutoMovieVector3;
+    readonly direction: IAutoMovieVector3;
+    readonly opensLeast: boolean;
+    readonly opensMost: boolean;
+    readonly above: readonly IPiece[];
+    readonly below: readonly IPiece[];
+    readonly vertices: Int32Array;
+    readonly targets: readonly IAutoMovieMeshMorphTarget[];
+  }> = new Map();
+  const mirroredPieces = (a: readonly IPiece[], b: readonly IPiece[]): boolean =>
+    a.length === b.length && a.every((p, i) =>
+      isSagittalMirrorVec(p.from, b[i]!.from) && isSagittalMirrorVec(p.to, b[i]!.to),
+    );
 
   return hinges.flatMap((
     { id, child, range, axis, above, below },
@@ -112,10 +139,54 @@ export function prepareOpeningTargets(
       const turned: IAutoMovieVector3 = turnBy(Q.prepareAxisAngle(worldAxis)(probe), direction);
       return angleBetween(from, V.normalize(turned)) < bent;
     };
+    const opensLeast: boolean = opensToward(range.least);
+    const opensMost: boolean = opensToward(range.most);
+
+    if (fullPartners !== undefined) {
+      const mirror: string | undefined = mirrorBoneName(id);
+      const prior = mirror === undefined ? undefined : solved.get(mirror);
+      if (
+        prior !== undefined &&
+        Math.abs(start - prior.start) <= 1e-6 &&
+        Math.abs(range.least - prior.range.least) <= 1e-6 &&
+        Math.abs(range.most - prior.range.most) <= 1e-6 &&
+        opensLeast === prior.opensLeast &&
+        opensMost === prior.opensMost &&
+        isSagittalMirrorVec(childRest.worldPosition, prior.childPos) &&
+        isSagittalMirrorVec(from, prior.from) &&
+        isSagittalMirrorVec(direction, prior.direction) &&
+        mirroredPieces(above, prior.above) &&
+        mirroredPieces(below, prior.below) &&
+        hasMirroredCouplings(rig, mirror!, id) &&
+        isMirroredSkinWeights(skin, fullPartners, prior.vertices)
+      ) {
+        if (prior.targets.length === 0) return [];
+        const reflected: (IAutoMovieMeshMorphTarget | undefined)[] = prior.targets.map(
+          (target, i): IAutoMovieMeshMorphTarget | undefined => {
+            const shapeMirrored = reflectHumanShape(target, fullPartners);
+            if (shapeMirrored === undefined) return undefined;
+            return {
+              name: `${id}_opening${i + 1}`,
+              ...shapeMirrored,
+              weight: {
+                factors: [{
+                  coordinate,
+                  curve: target.weight!.factors[0]!.curve,
+                }],
+              },
+            };
+          },
+        );
+        if (reflected.every((t): t is IAutoMovieMeshMorphTarget => t !== undefined))
+          return reflected;
+      }
+    }
+
+    const vertices: Int32Array = Int32Array.from(hung[hinge]!.shared);
     let endpoint: IHumanPlacedRig | undefined;
     let end: number = start;
-    for (const value of [range.least, range.most]) {
-      if (!opensToward(value)) continue;
+    for (const [value, opens] of [[range.least, opensLeast], [range.most, opensMost]] as const) {
+      if (!opens) continue;
       const trial: IHumanPlacedRig = place([{ coordinate, value }]);
       if (bendAt(trial.bones) < bent - STRAIGHT) {
         endpoint = trial;
@@ -123,9 +194,11 @@ export function prepareOpeningTargets(
         break;
       }
     }
-    if (!endpoint) return [];
+    if (!endpoint) {
+      if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
+      return [];
+    }
     // Skin that the joint moves by a part.
-    const vertices: Int32Array = Int32Array.from(hung[hinge]!.shared);
     const straight: readonly IPiece[] = [...above, ...below];
     const kept: Float64Array = Float64Array.from(vertices, (v) => nearestOn(straight, pointOf(positions, v)).way);
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
@@ -147,7 +220,10 @@ export function prepareOpeningTargets(
       });
       return { value: valueOf(taken), shift, most };
     });
-    if (samples.every(({ most }) => most < SEEN)) return [];
+    if (samples.every(({ most }) => most < SEEN)) {
+      if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets: [] });
+      return [];
+    }
     const curves: ReturnType<typeof rampSkinSamples> = rampSkinSamples(start, samples.map((
       { value },
     ) => value));
@@ -159,6 +235,7 @@ export function prepareOpeningTargets(
       weight: { factors: [{ coordinate, curve: { points: curves[i]! } }] },
     }));
     for (const v of vertices) whole.fill(0, 3 * v, 3 * v + 3);
+    if (fullPartners !== undefined) solved.set(id, { start, range, childPos: childRest.worldPosition, from, direction, opensLeast, opensMost, above, below, vertices, targets });
     return targets;
   });
 }

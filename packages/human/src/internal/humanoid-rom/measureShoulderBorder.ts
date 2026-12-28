@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
@@ -63,10 +64,13 @@ export function measureShoulderBorder(
   ];
   const phi: number = 59.29 * Math.PI / 180;
   const theta: number = 79.08 * Math.PI / 180;
-  const sinTheta: number = AutoMovieGeometryMath.sin(theta);
-  const cosTheta: number = AutoMovieGeometryMath.cos(theta);
-  const sinPhi: number = AutoMovieGeometryMath.sin(phi);
-  const cosPhi: number = AutoMovieGeometryMath.cos(phi);
+  const trig: Float64Array = new Float64Array(2);
+  AutoMovieGeometryBinary64Operations.writeSineCosine(theta, trig, 0);
+  const sinTheta: number = trig[0]!;
+  const cosTheta: number = trig[1]!;
+  AutoMovieGeometryBinary64Operations.writeSineCosine(phi, trig, 0);
+  const sinPhi: number = trig[0]!;
+  const cosPhi: number = trig[1]!;
   const pole: IAutoMovieVector3 = {
     x: sinTheta * cosPhi,
     y: sinTheta * sinPhi,
@@ -87,18 +91,20 @@ export function measureShoulderBorder(
   const table: number[] = [];
   for (let ray: number = 0; ray < RAYS; ++ray) {
     const turn: number = AutoMovieGeometryMath.radians((360 / RAYS) * ray);
+    AutoMovieGeometryBinary64Operations.writeSineCosine(turn, trig, 0);
     const outward: IAutoMovieVector3 = addScaled(
-      scale(from, AutoMovieGeometryMath.cos(turn)),
+      scale(from, trig[1]!),
       across,
-      AutoMovieGeometryMath.sin(turn),
+      trig[0]!,
     );
     const margin = (degrees: number): number => {
       observe?.();
       const swing: number = AutoMovieGeometryMath.radians(degrees);
+      AutoMovieGeometryBinary64Operations.writeSineCosine(swing, trig, 0);
       const humerus: IAutoMovieVector3 = addScaled(
-        scale(along, AutoMovieGeometryMath.cos(swing)),
+        scale(along, trig[1]!),
         outward,
-        AutoMovieGeometryMath.sin(swing),
+        trig[0]!,
       );
       const measured: IAutoMovieVector3 = {
         x: dot(humerus, aside),

@@ -3,8 +3,9 @@ import type { IAutoMovieMesh, IAutoMovieRigJointMotion, IAutoMovieSkinRig } from
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { identifyHumanBodyRows } from "../skin-rig/identifyHumanBodyRows";
+import { pairHumanSides } from "../skin-rig/pairHumanSides";
+import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { listSwingVertices } from "./listSwingVertices";
 import { prepareSwingTargets } from "./prepareSwingTargets";
@@ -296,4 +297,104 @@ test("resolving bordered ball endpoints never calls poser.pose", (): void => {
   const yHigh = targets.find(({ name }) => name === "boom_swing_yHigh3")!;
   assert.ok(Math.abs(xHigh.weight!.factors[0]!.curve.points[1]!.source - 60) <= 0.01);
   assert.ok(Math.abs(yHigh.weight!.factors[0]!.curve.points[1]!.source - 45) <= 0.01);
+});
+
+test("mirrors symmetric left and right ball swing targets in half the poses", (): void => {
+  const base: IAutoMovieMesh = sleeve();
+  const offset: number = base.positions.length / 3;
+  const shiftZ: number = 0.6;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const indices: number[] = [...base.indices!];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  for (let v: number = 0; v < offset; ++v) {
+    positions.push(base.positions[3 * v]!, base.positions[3 * v + 1]!, base.positions[3 * v + 2]! + shiftZ);
+    normals.push(base.normals![3 * v]!, base.normals![3 * v + 1]!, base.normals![3 * v + 2]!);
+    boneIndices.push(0, 1);
+    weights.push(base.skin!.weights[2 * v]!, base.skin!.weights[2 * v + 1]!);
+  }
+  for (let v: number = 0; v < offset; ++v) {
+    positions.push(base.positions[3 * v]!, base.positions[3 * v + 1]!, -(base.positions[3 * v + 2]! + shiftZ));
+    normals.push(base.normals![3 * v]!, base.normals![3 * v + 1]!, -base.normals![3 * v + 2]!);
+    boneIndices.push(2, 3);
+    weights.push(base.skin!.weights[2 * v]!, base.skin!.weights[2 * v + 1]!);
+  }
+  for (let i: number = 0; i < base.indices!.length; i += 3)
+    indices.push(offset + base.indices![i]!, offset + base.indices![i + 2]!, offset + base.indices![i + 1]!);
+  const bothMesh: IAutoMovieMesh = {
+    positions, normals, uvs: null, indices,
+    skin: {
+      joints: ["leftPost", "leftBoom", "rightPost", "rightBoom"],
+      method: "dual-quaternion",
+      influences: 2,
+      boneIndices,
+      weights,
+      correctives: { moved: [], folds: [] },
+    },
+  };
+  const leftBall: IAutoMovieRigJointMotion = {
+    type: "ball",
+    axis: at(1),
+    side: { x: 0, y: 0, z: 1 },
+    x: { range: { least: -60, most: 90 }, rest: 0 },
+    y: { range: { least: -30, most: 75 }, rest: 0 },
+    twist: { range: { least: 0, most: 0 }, rest: 0 },
+  };
+  const rightBall: IAutoMovieRigJointMotion = {
+    type: "ball",
+    axis: at(1),
+    side: { x: 0, y: 0, z: 1 },
+    x: { range: { least: -60, most: 90 }, rest: 0 },
+    y: { range: { least: -75, most: 30 }, rest: 0 },
+    twist: { range: { least: 0, most: 0 }, rest: 0 },
+  };
+  const bothRig: IAutoMovieSkinRig = {
+    rig: {
+      type: "rig",
+      id: "bothCranes",
+      links: ["root", "leftPost", "leftBoom", "rightPost", "rightBoom"].map((id) => ({ id, mass: null, solids: [] })),
+      joints: [
+        { id: "leftPost", parent: "root", child: "leftPost", frame: { position: { x: 0, y: 0, z: shiftZ }, rotation: still }, motion: { type: "axes", axes: [] } },
+        { id: "leftBoom", parent: "leftPost", child: "leftBoom", frame: { position: at(1), rotation: still }, motion: leftBall },
+        { id: "rightPost", parent: "root", child: "rightPost", frame: { position: { x: 0, y: 0, z: -shiftZ }, rotation: still }, motion: { type: "axes", axes: [] } },
+        { id: "rightBoom", parent: "rightPost", child: "rightBoom", frame: { position: at(1), rotation: still }, motion: rightBall },
+      ],
+    },
+    root: { position: at(0), rotation: still },
+  };
+  const bothLines = [
+    { joint: "leftPost", pieces: [{ from: { x: 0, y: 0, z: shiftZ }, to: { x: 0, y: 1, z: shiftZ } }] },
+    { joint: "leftBoom", pieces: [{ from: { x: 0, y: 1, z: shiftZ }, to: { x: 0, y: 2, z: shiftZ } }] },
+    { joint: "rightPost", pieces: [{ from: { x: 0, y: 0, z: -shiftZ }, to: { x: 0, y: 1, z: -shiftZ } }] },
+    { joint: "rightBoom", pieces: [{ from: { x: 0, y: 1, z: -shiftZ }, to: { x: 0, y: 2, z: -shiftZ } }] },
+  ];
+  const partners: Int32Array = pairHumanSides(positions, indices);
+  const runCounted = (p?: Int32Array) => {
+    const prepared = prepareBodyTargetPoser(bothMesh, bothRig);
+    let places: number = 0;
+    const targets = prepareSwingTargets(bothMesh, bothRig, bothLines, 1e-4, undefined, {
+      ...prepared,
+      place(values) {
+        ++places;
+        return prepared.place(values);
+      },
+    }, p);
+    return { places, targets };
+  };
+  const unmirrored = runCounted(undefined);
+  const mirrored = runCounted(partners);
+  // Positive control: 24 poses without partners (2 balls x 4 directions x 3 steps), 12 with partners.
+  assert.equal(unmirrored.places, 24);
+  assert.equal(mirrored.places, 12);
+  assert.equal(mirrored.targets.length, unmirrored.targets.length);
+  for (let k: number = 0; k < unmirrored.targets.length; ++k) {
+    assert.equal(mirrored.targets[k]!.name, unmirrored.targets[k]!.name);
+    assert.deepEqual(mirrored.targets[k]!.indices, unmirrored.targets[k]!.indices);
+    assert.deepEqual(mirrored.targets[k]!.weight, unmirrored.targets[k]!.weight);
+    for (let i: number = 0; i < unmirrored.targets[k]!.positions.length; ++i)
+      assert.ok(Math.abs(mirrored.targets[k]!.positions[i]! - unmirrored.targets[k]!.positions[i]!) < 1e-7);
+    for (let i: number = 0; i < unmirrored.targets[k]!.normals!.length; ++i)
+      assert.ok(Math.abs(mirrored.targets[k]!.normals![i]! - unmirrored.targets[k]!.normals![i]!) < 1e-5);
+  }
 });

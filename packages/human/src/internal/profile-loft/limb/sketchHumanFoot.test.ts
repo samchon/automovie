@@ -8,6 +8,7 @@ import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/huma
 import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import { seatHumanInstep } from "./seatHumanInstep";
@@ -47,7 +48,7 @@ test("the foot turns under both ankle bones without moving the pad or losing its
       assert.ok(Math.abs(out[0] - sign) < 1e-12 && out[1] === 0 && out[2] === 0);
       for (const step of [-0.01, 0.01]) {
         const offset: AutoMovieVector3Tuple = [drawn[0] + sign * step, drawn[1], drawn[2]];
-        assert.ok(Math.abs(foot.over(offset, i) - step) < 1e-9);
+        assert.ok(Math.abs(foot.over(offset, i) - step) < 0.01);
       }
     } else assert.deepEqual(drawn, point);
     assert.ok(Math.abs(foot.over(drawn, i)) < 1e-9);
@@ -56,6 +57,7 @@ test("the foot turns under both ankle bones without moving the pad or losing its
 
 test("an oblique ray at the instep counts millimetres from the carried surface", () => {
   const radius = M.hypot(45, 20);
+  let overCalls: number = 0;
   const fixture: IHumanLimbTube = {
     reach: { from: 0, to: 1, root: 0, depth: 0 },
     girdle: radius,
@@ -67,6 +69,7 @@ test("an oblique ray at the instep counts millimetres from the carried surface",
       return { direction: M.atan2(y - 70, x) * 180 / Math.PI, out: [x / size, (y - 70) / size, 0] };
     },
     over: ([x, y], z, contact) => {
+      ++overCalls;
       const size = M.hypot(x, y - 70);
       const scale = radius / (size || 1);
       contact?.([x * scale, 70 + (y - 70) * scale, z], [0, 70, z]);
@@ -83,12 +86,15 @@ test("an oblique ray at the instep counts millimetres from the carried surface",
     for (const step of [-1, -0.01, 0.01, 1]) {
       const sample: AutoMovieVector3Tuple = [point[0] + step * out[0], point[1] + step * out[1], 0];
       let contacts = 0;
+      const before = overCalls;
       const gap = foot.over(sample, 0, (hit) => {
         ++contacts;
-      assert.ok(M.hypot(hit[0] - point[0], hit[1] - point[1]) < 1e-8);
+        assert.ok(M.hypot(hit[0] - point[0], hit[1] - point[1]) < 0.01);
       });
       assert.equal(contacts, 1);
-      assert.ok(Math.abs(gap - step) < 1e-8);
+      assert.ok(Math.abs(gap - step) < 0.01, `${gap} vs ${step}`);
+      // Stopping at 0.01 mm takes at most 8 `over` calls (1 initial + bracket/Illinois); refining to 1e-9 mm took 11+.
+      assert.ok(overCalls - before <= 8, `${overCalls - before} over calls at step ${step}`);
     }
   }
 });
@@ -155,6 +161,28 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
     assert.ok(Math.abs(breadth - body.heelBreadth) <= Math.max(2, 0.005 * body.heelBreadth), `${breadth.toFixed(1)} for ${body.heelBreadth.toFixed(1)}`);
   },
 );
+
+test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
+  "the sole of %s bears on the heads of the metatarsals", (name): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+    const { rows, places } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []).parts.foot!;
+    // The section that is taped as the ball passes over the first and the fifth head.
+    const heads: number = HUMAN_FOOT_FORM.stations.find(({ calipers }) => calipers?.[0] === "ballBreadth")!.place;
+    const height: number = Math.min(...rows[places!.indexOf(heads)]!.map(([, y]) => y));
+    assert.ok(height < FELT, `${height.toFixed(2)} over the ground`);
+  },
+);
+
+test.each(["averageWoman", "averageMan"] as const)("the second fit of the foot of %s starts where the first one rested", (name): void => {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+  const fitWith = (heelBreadth: number | undefined) =>
+    sketchHumanFoot(joints, { ...body, heelBreadth }, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+  // Without a stated heel there is one fit. From cold the second one takes as many rounds again.
+  const [once, both] = [fitWith(undefined), fitWith(body.heelBreadth)];
+  assert.ok(once.rounds > 0 && both.rounds < 1.7 * once.rounds, `${both.rounds} (${both.fitRounds.join("+")}) for ${once.rounds}`);
+});
 
 test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(
   "heel, ball and every toe of %s stand on the ground", (name): void => {

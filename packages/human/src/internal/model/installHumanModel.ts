@@ -91,6 +91,7 @@ import { humanSiteBone } from "./humanSiteBone";
 import { humanStandingPositions } from "./humanStandingPositions";
 import { humanTailorMeasurements } from "./humanTailorMeasurements";
 import { installGarmentWear } from "./installGarmentWear";
+import { installHumanHeadLayout } from "./installHumanHeadLayout";
 import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { materialSiteInput } from "./materialSiteInput";
@@ -115,9 +116,11 @@ export function installHumanModel(
   const cut: ReturnType<typeof AutoMovieGeometryGarment.install> = AutoMovieGeometryGarment.install(
     registry,
   );
+  const headLayout = installHumanHeadLayout(registry, factories);
   const registered: ReturnType<typeof installModelSkin> = installModelSkin(
     registry,
     factories,
+    headLayout,
   );
   const body: IQuery<IBody, "anthropometry"> = registry.register<IBody, IAutoMovieModelProducts.IAnthropometry, IAutoMovieModelReader.Finding>(
     {
@@ -297,10 +300,10 @@ export function installHumanModel(
   >({
     name: "human.jaw",
     execute: (
-      _context: IAutoMovieCompilerQueryContext,
+      context: IAutoMovieCompilerQueryContext,
       key: IAutoMovieCompilerContentKey<Parameters<typeof humanJawJoint>[0]>,
     ): ReturnType<typeof humanJawJoint> =>
-      humanJawJoint(key.input, "human.rig", factories),
+      humanJawJoint(key.input, "human.rig", factories, headLayout(context)),
   });
   const figure: IQuery<IFigure, "rig"> = registry.register<
     IFigure, IAutoMovieModelProducts["rig"], IAutoMovieModelReader.Finding

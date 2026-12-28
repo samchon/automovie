@@ -14,11 +14,12 @@ import type { IHumanNail } from "./IHumanNail";
 
 /** From this share of its length on the plate leaves the banks, which are gone after the second share. */
 const FREE = { from: 0.62, over: 0.22 } as const;
-/** The chord of the plate meets its breadth to this many millimetres. The search closes in ever faster, so its last digits cost a step or two. */
-const CHORD: number = 1e-9;
-const SEARCHES: number = 40;
-/** Halvings that bring the end of the plate to a few micrometres. */
-const ROUNDS: number = 12;
+/** The chord of the plate meets its breadth to this many millimetres, a tenth of what the skin is drawn to. */
+const CHORD: number = 0.01;
+/** The end of the plate meets the cosine of its angle to this much, which is a tenth of a millimetre on a tip that turns by 45 degrees over 7. */
+const END: number = 0.01;
+/** Most steps of either search. Both take some four. */
+const SEARCHES: number = 12;
 /**
  * The plate ends at the latest where the skin of the tip has turned away from it
  * by this angle, 45 degrees: there the pulp begins. ESTIMATE.
@@ -98,12 +99,15 @@ function endHumanNail(
   out: (place: number) => AutoMovieVector3Tuple,
 ): number {
   const plate: AutoMovieVector3Tuple = out((first + stated) / 2);
-  if (V.dot(out(stated), plate) >= TURN) return stated;
-  let [low, high]: [number, number] = [(first + stated) / 2, stated];
-  for (let round: number = 0; round < ROUNDS; ++round) {
-    const middle: number = (low + high) / 2;
-    if (V.dot(out(middle), plate) >= TURN) low = middle;
-    else high = middle;
-  }
-  return low;
+  const last: number = V.dot(out(stated), plate) - TURN;
+  if (last >= 0) return stated;
+  // The middle faces its own way, and the skin at the stated end is known.
+  return AutoMovieGeometryIllinois.root(
+    (share) =>
+      share === 0 ? 1 - TURN : share === 1 ? last : V.dot(out((first + stated) / 2 + share * (stated - first) / 2), plate) - TURN,
+    0,
+    1,
+    END,
+    SEARCHES,
+  )! * (stated - first) / 2 + (first + stated) / 2;
 }
