@@ -102,16 +102,70 @@ const BASE_FALLBACK: Readonly<Partial<Record<Dimension, number>>> = {
   mass: 1380,
 };
 
+type Tyres = Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>;
+
+/** The tyres of each class that is offered on more than one. */
+const CLASS_TYRES: Readonly<Partial<Record<Car.Kind | "own", Tyres>>> = {
+  van: CAR_TRANSIT.tyres,
+  pickup: CAR_RANGER_TYRES,
+};
+
+/** What any other car is offered on, which has the sizes of the car itself. */
+const SINGLE_TYRE: Tyres = { single: {} };
+
 /**
  * Declare a four-wheeled road car (sedan, hatchback, van, pickup or authored body) as a composable
  * part standing at `Y = 0` under the middle of its wheelbase, facing `+Z`.
+ *
+ * The compiler reports a tyre that the car is not offered on, with those that it is. The car then
+ * stands on the first of them that fits its stated sizes.
  */
 export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAssembly {
+  const { tyre, ...rest } = params;
+  const car: IAutoMoviePartAssembly = drawnCar(rest);
+  if (tyre === undefined) return car;
+  const { kind = "sedan", model } = rest;
+  const modelTyres: Readonly<Record<string, Tyres | undefined>> = CAR_MODELS.tyres;
+  const offered: Tyres =
+    (model === undefined ? undefined : modelTyres[model]) ?? CLASS_TYRES[kind] ?? SINGLE_TYRE;
+  // The chosen tyre gives its sizes, so only what the author states stays beside them.
+  const given: ReadonlySet<string> = new Set(Object.values(offered).flatMap(Object.keys));
+  const stated: ReadonlySet<string> = new Set(
+    Object.entries(rest).flatMap(([name, value]) => (value === undefined ? [] : [name])),
+  );
+  const drawn = car.uses["drawn"]!;
+  const draw = drawn.draw!;
+  return {
+    ...car,
+    uses: {
+      ...car.uses,
+      drawn: {
+        ...drawn,
+        draw: {
+          ...draw,
+          fixed: Object.fromEntries(
+            Object.entries(draw.fixed ?? {}).filter(([name]) => !given.has(name) || stated.has(name)),
+          ),
+          choices: {
+            tyre: {
+              value: tyre,
+              options: Object.fromEntries(
+                Object.entries(offered).map(([name, figures]) => [name, { figures }]),
+              ),
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
+/** The car with every size that its author, its model or its class gives. */
+function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly {
   const {
     kind = "sedan",
     drive = "left",
     model,
-    tyre,
     engine = true,
     body: ownBody,
     cockpit,
@@ -142,29 +196,6 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
   >;
   const modelRanges = chosenModel === undefined ? undefined : rangesMap[chosenModel];
   const ranged = modelRanges === undefined ? {} : middled<Dimension>(modelRanges);
-  const tyresMap: Readonly<
-    Record<string, Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>>
-  > = CAR_MODELS.tyres;
-  const modelTyres:
-    | Readonly<Record<string, Readonly<Partial<Record<Dimension, number>>>>>
-    | undefined =
-    chosenModel !== undefined
-      ? tyresMap[chosenModel]
-      : kind === "van"
-        ? CAR_TRANSIT.tyres
-        : kind === "pickup"
-          ? CAR_RANGER_TYRES
-          : undefined;
-  let tyreSizes: Readonly<Partial<Record<Dimension, number>>> = {};
-  if (tyre !== undefined) {
-    const matched = modelTyres?.[tyre];
-    if (matched === undefined) {
-      throw new RangeError(
-        `Tyre "${tyre}" is not offered for ${chosenModel ?? kind}.`,
-      );
-    }
-    tyreSizes = matched;
-  }
 
   const defaults = {
     ...BASE_FALLBACK,
@@ -173,7 +204,6 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
     ...classSizes,
     ...ranged,
     ...listed,
-    ...tyreSizes,
   };
   const hasRecline: boolean = stated.recline !== 0;
 

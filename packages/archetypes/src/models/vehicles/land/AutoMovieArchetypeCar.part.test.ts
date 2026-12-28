@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { CAR_TRANSIT } from "../../../internal/road-vehicle-geometry/CAR_TRANSIT";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
@@ -105,7 +106,7 @@ test("mounts dual headlamp spot lights and look/light outputs on a car", (): voi
   }
 });
 
-test("applies published van and pickup tyre presets and rejects mismatched tyres", (): void => {
+test("applies published van and pickup tyre presets", (): void => {
   const inch = 0.0254;
   for (const [kind, model, tyre, expectedDiameter] of [
     ["van", "transitL1", "r16c", 16 * inch + 2 * 0.215 * 0.65],
@@ -121,6 +122,61 @@ test("applies published van and pickup tyre presets and rejects mismatched tyres
       );
     });
   }
-  assert.throws(() => Car.part({ kind: "sedan", tyre: "r16c" }), /not offered/i);
-  assert.throws(() => Car.part({ kind: "van", tyre: "r18" }), /not offered/i);
+});
+
+test("stands a car on a tyre that it is offered on beside the report of another", (): void => {
+  const { wheelDiameter } = CAR_TRANSIT.tyres.r17c;
+  const cases: readonly (readonly [
+    Car.IPartParams, Car.Tyre, readonly string[], Car.IPartParams,
+  ])[] = [
+    // A car with a single tyre keeps its own sizes.
+    [{ kind: "sedan" }, "r16c", ["single"], {}],
+    [{ kind: "sedan", wheelDiameter: 0.7 }, "r18", ["single"], {}],
+    [{ kind: "hatchback", model: "jazzElegance" }, "r17", ["single"], {}],
+    [{ kind: "own" }, "r17c", ["single"], {}],
+    // A car with several takes the first, unless only another has the stated size.
+    [{ kind: "van" }, "r18", ["r16c", "r17c"], { tyre: "r16c" }],
+    [{ kind: "van", model: "specimen" }, "r17", ["r16c", "r17c"], { tyre: "r16c" }],
+    [{ kind: "van", wheelDiameter }, "r18", ["r16c", "r17c"], { tyre: "r17c" }],
+    [{ kind: "pickup", model: "ranger4x4" }, "r16c", ["r17", "r18"], { tyre: "r17" }],
+  ];
+  const fixture: IPartFixture = openPartFixture({});
+  try {
+    const { compiler } = fixture;
+    const car = { type: "reference", target: "part-model", id: "car" } as const;
+    const read = (params: Car.IPartParams) => {
+      requireArchetypeFixture(compiler.parts.replace([A.model(car.id, A.use(Car.part(params)))]));
+      return compiler.model.product(car, { type: "scene" });
+    };
+    for (const [params, tyre, offered, fallback] of cases) {
+      const label = `${JSON.stringify(params)} on ${tyre}`;
+      const expected = requireArchetypeFixture(read({ ...params, ...fallback }));
+      const result = read({ ...params, tyre });
+      if (result.success) assert.fail(`${label} is not reported`);
+      assert.deepEqual(result.value, expected, label);
+      assert.deepEqual(
+        result.errors.map((error) => ({
+          path: error.path,
+          value: error.value,
+          feasible: "feasible" in error ? error.feasible : undefined,
+        })),
+        [{
+          path: "$.root.part.uses.drawn.draw.choices.tyre.value",
+          value: tyre,
+          feasible: { kind: "alternatives", values: offered },
+        }],
+        label,
+      );
+      // The repaired selection clears the report.
+      assert.deepEqual(requireArchetypeFixture(read({ ...params, ...fallback })), expected, label);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("keeps a stated wheel over the one of the chosen tyre", (): void => {
+  readPart(Car.part({ kind: "van", tyre: "r17c", wheelDiameter: 0.7 }), (car) => {
+    assert.ok(Math.abs(car.port("frontLeftSpinMark").at[1] - 0.35) <= 1e-6);
+  });
 });
