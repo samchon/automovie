@@ -9,6 +9,7 @@ import { cubicLevels } from "../least-work/cubicLevels";
 import { cutJoints } from "../least-work/cutJoints";
 import { sumCubics } from "../least-work/sumCubics";
 import type { IStatedTie } from "./IStatedTie";
+import { catchTurns } from "./catchTurns";
 
 /**
  * Isolate changes of a coordinate condition on the sum of its joint cubics. A reversal
@@ -19,11 +20,16 @@ import type { IStatedTie } from "./IStatedTie";
  */
 export function tieCuts(
   pieces: readonly IAutoMovieResolvedPieces[],
-  { members }: IStatedTie,
+  tie: IStatedTie,
   conditions: readonly IAutoMovieResolvedRig.ICondition[],
   interval: IAutoMovieMotionInterval,
   until?: number,
-): { readonly cuts: readonly number[]; readonly knots: ReadonlySet<number> } {
+): {
+  readonly cuts: readonly number[];
+  readonly knots: ReadonlySet<number>;
+  readonly pawl: IAutoMovieResolvedRig.ISum | null;
+} {
+  const { members, rig } = tie;
   const cuts: Set<number> = new Set();
   const knots: Set<number> = new Set();
   for (const { coordinate, least, most } of conditions) {
@@ -54,8 +60,15 @@ export function tieCuts(
             cuts.add(start + offset);
     }
   }
+  const law = rig.couplings[0]!;
+  const pawl = law.type === "sum" && law.oneWay !== undefined &&
+    law.tables === undefined && law.times === undefined &&
+    members.every((member) => member.type === "coordinate") ? law : null;
+  if (pawl !== null)
+    catchTurns(pieces, tie, pawl, interval, until ?? interval.end, knots, cuts);
   for (const knot of knots) cuts.add(knot);
   return {
+    pawl,
     knots,
     cuts: [...cuts]
       .filter((second) => interval.start < second && second < interval.end)

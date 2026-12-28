@@ -66,6 +66,56 @@ describe("A coupling that a staging states", (): void => {
     return tied;
   };
 
+  test("a pawl catches a turn of the difference between two rising wheels inside one picture", (): void => {
+    // The difference is 24 u (1 - u) for u = t / end. Neither wheel turns back.
+    for (const end of [0.01, 2, 4]) {
+      const { movement, number } = play({
+        bodies: [
+          { id: "drive", rig: wheel, fixed: true, values: { "joint-1": [0, 24 / end] } },
+          { id: "driven", rig: wheel, fixed: true, values: { "joint-1": [0, 0, 12 / end ** 2] } },
+        ],
+        statements: [couple({ ...difference(2), oneWay: { toward: "greater", pitch: 5 } })],
+      }, end);
+      let reads: number = 0;
+      const pieces = movement.pieces.map((piece) => ({
+        ...piece, get still(): Float64Array { ++reads; return piece.still; },
+      }));
+      const follow = followTie({ ...movement, pieces }, number)!;
+      assert.ok(reads <= 4, `${end} s needed ${reads} body poses`);
+      for (const [share, caught] of [[0.9, 5], [0.1, 0], [0.4, 5]] as const) {
+        const tied = follow(share * end, "left");
+        assert.ok(typeof tied !== "string");
+        assert.equal(tied.state.caught, caught);
+        assert.equal(remember({ movement, number }, share * end, "right").state.caught, caught);
+      }
+    }
+  });
+
+  test("a descending pawl takes earlier teeth but never the jump at the queried knot", (): void => {
+    const jump: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 0.005, 0.01),
+      coefficients: Float64Array.of(0, -4000, 0, 0, -35, 0, 0, 0),
+    };
+    for (const pitch of [5, undefined]) {
+      const played = play({
+        bodies: [{ id: "drive", rig: wheel, fixed: true, values: { "joint-1": [0] } }, { id: "driven", rig: wheel, fixed: true }],
+        statements: [couple({ ...difference(1), oneWay: { toward: "smaller", ...(pitch && { pitch }) } })],
+      }, 0.01);
+      const stepped = {
+        number: played.number,
+        movement: {
+          ...played.movement,
+          pieces: played.movement.pieces.map((piece) =>
+            piece.body === 0 ? { ...piece, coordinates: [jump] } : piece),
+        },
+      };
+      for (const side of ["left", "right"] as const) {
+        assert.equal(remember(stepped, 0.005, side).state.caught, pitch ? -15 : -20);
+        assert.equal(remember(stepped, 0.006, side).state.caught, -35);
+      }
+    }
+  });
+
   test("two bodies share the way to the nearest pose that keeps it", (): void => {
     const { bodies } = acceptStaged(solvePose(askTied(difference(2)))).pose;
     // The least sum of squares of (a - 30) and b with a = 2 b.

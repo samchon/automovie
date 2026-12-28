@@ -26,7 +26,7 @@ import { tieCuts } from "./tieCuts";
  * Follow a stated tie through a movement as it is, or give `null` for a statement that is no tie,
  * or one that remembers nothing.
  *
- * Prepare a history of coordinate crossings, turns and knots. Directions and one-way
+ * Prepare a history of coordinate crossings, turns and knots. Directions and nonlinear
  * catches also follow the displayed movement. Each query reads the last state strictly
  * before it, so an engagement cannot bind the pose that caused it.
  *
@@ -140,7 +140,7 @@ export function followTie(
 
   const end: number = seconds[resolved.to]!;
   const limit: number = Math.min(end, until ?? end);
-  const { cuts, knots } = tieCuts(
+  const { cuts, knots, pawl } = tieCuts(
     props.pieces,
     tie,
     conditions,
@@ -148,8 +148,8 @@ export function followTie(
     until,
   );
   const steps: Set<number> = new Set(cuts.filter((second) => second < limit));
-  if (tie.members.some((member) => member.type === "direction") ||
-      rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined))
+  if (pawl === null && (tie.members.some((member) => member.type === "direction") ||
+      rig.couplings.some((one) => "oneWay" in one && one.oneWay !== undefined)))
     for (let frame: number = 1;; ++frame) {
       const at: number = start +
         frame * AutoMovieGeometryMotionSampling.FRAME_STEP;
@@ -208,13 +208,30 @@ export function followTie(
       isFirst ? null : last.state,
       members.values,
     );
-    const state: Room.ITieState = !now.engaged
+    let state: Room.ITieState = !now.engaged
       ? now
       : !isFirst && last.state.engaged
         ? last.state
         : finds
           ? OFF
           : { ...now, caught: null };
+    if (pawl !== null && !isFirst && last.state.engaged && now.engaged) {
+      // Between cuts the sum is monotone. The left limit therefore accounts for
+      // every tooth passed, even when a single cubic runs through many teeth.
+      const left = side === "right" && knots.has(second)
+        ? valuesAt(second, "left", last.values)
+        : members.values;
+      if (typeof left === "string") return left;
+      const reached = left === members.values ? now : carry(last.state, left);
+      if (reached.engaged && reached.caught !== last.state.caught) {
+        const { sign, pitch } = pawl.oneWay!;
+        const caught: number = reached.caught!;
+        // The first touch of a tooth may only bind a later pose.
+        state = pitch > 0 && sign * (Room.slackOf(rig, pawl, left).value - reached.at - caught) <= 0
+          ? { ...reached, caught: caught - sign * pitch }
+          : reached;
+      }
+    }
     return {
       tied: { statement: number, state, values: last.values },
       scene,

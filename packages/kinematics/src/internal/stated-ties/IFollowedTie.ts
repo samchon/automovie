@@ -21,7 +21,7 @@ export interface IFollowedTie {
   /** Invariant topology prepared once for all samples of this coupling. */
   readonly ground: ITieGround;
 
-  /** Changes of coordinate conditions and turns between them. */
+  /** Changes of coordinate conditions and turns of the conditions or one-way sum. */
   readonly cuts: readonly number[];
 }
 export namespace IFollowedTie {
