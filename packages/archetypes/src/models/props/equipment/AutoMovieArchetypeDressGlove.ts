@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -10,6 +11,7 @@ import { DRESS_GLOVE_BUILD } from "../../../internal/dress-glove/DRESS_GLOVE_BUI
 import { DRESS_GLOVE_COLORS } from "../../../internal/dress-glove/DRESS_GLOVE_COLORS";
 import { DRESS_GLOVE_UNITS } from "../../../internal/dress-glove/DRESS_GLOVE_UNITS";
 import { createDressGloveArchetype } from "../../../internal/dress-glove/createDressGloveArchetype";
+import { declareDressGlovePart } from "../../../internal/dress-glove/declareDressGlovePart";
 
 /** Declares a five-fingered everyday glove. */
 export namespace AutoMovieArchetypeDressGlove {
@@ -172,4 +174,31 @@ export namespace AutoMovieArchetypeDressGlove {
       medical: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a dress glove is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Glove material; `leather` when absent. */
+    readonly kind?: Kind;
+
+    /** Hand side; `right` when absent. */
+    readonly side?: "left" | "right";
+
+    /** Color as `#rrggbb`. */
+    readonly color?: string;
+
+    /** What the glove is made to, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Mass of one glove, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a five-fingered dress glove standing on its cuff with wear and pull sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDressGlovePart(params, REFERENCE);
+  }
 }

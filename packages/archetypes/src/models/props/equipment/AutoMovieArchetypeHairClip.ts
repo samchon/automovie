@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -14,6 +15,7 @@ import { HAIR_CLIP_UNITS } from "../../../internal/hair-clip/HAIR_CLIP_UNITS";
 import { createBobbyPin } from "../../../internal/hair-clip/createBobbyPin";
 import { createClawClip } from "../../../internal/hair-clip/createClawClip";
 import { createHeadband } from "../../../internal/hair-clip/createHeadband";
+import { declareHairClipPart } from "../../../internal/hair-clip/declareHairClipPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a claw clip, a bobby pin and a headband. */
@@ -282,4 +284,37 @@ export namespace AutoMovieArchetypeHairClip {
       headband: true,
     }),
   } as const;
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** Shared part inputs for hair fasteners. */
+  export interface IPartShared
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** Mass of the fastener, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Part inputs for any hair fastener kind. */
+  export type IPartParams =
+    | (IPartShared & {
+        readonly kind?: "clawClip";
+        readonly build?: Partial<IClawBuild>;
+      })
+    | (IPartShared & {
+        readonly kind: "bobbyPin";
+        readonly build?: Partial<IBobbyBuild>;
+      })
+    | (IPartShared & {
+        readonly kind: "headband";
+        readonly build?: Partial<IHeadbandBuild>;
+      });
+
+  /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHairClipPart(params, REFERENCE);
+  }
 }

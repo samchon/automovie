@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -10,6 +11,7 @@ import { CYCLING_HELMET_COLORS } from "../../../internal/wearable-geometry/CYCLI
 import { WORN_PROP_DRAW_UNITS } from "../../../internal/wearable-geometry/WORN_PROP_DRAW_UNITS";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createCyclingHelmetArchetype } from "../../../internal/wearable-geometry/createCyclingHelmetArchetype";
+import { declareCyclingHelmetPart } from "../../../internal/wearable-geometry/declareCyclingHelmetPart";
 import type { AutoMovieArchetypeDetail as Detail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a cycling helmet with side grips and a crown seat. */
@@ -102,4 +104,28 @@ export namespace AutoMovieArchetypeCyclingHelmet {
     thickness: 0.02,
     holdShare: 0.6,
   };
+
+  /** A size of a part in metres or ratio, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a cycling helmet is made of as a part. */
+  export interface IPartParams {
+    readonly width?: PartMeasure;
+    readonly height?: PartMeasure;
+    readonly depth?: PartMeasure;
+    readonly thickness?: PartMeasure;
+    readonly holdShare?: PartMeasure;
+    readonly browHeight?: PartMeasure;
+    readonly domeHeight?: PartMeasure;
+    readonly browShare?: PartMeasure;
+    readonly domeShare?: PartMeasure;
+    readonly topShare?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+    readonly kg?: number;
+  }
+
+  /** Declare a cycling helmet standing on its rim at `y = 0` with side grips and `wear`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCyclingHelmetPart(params, REFERENCE);
+  }
 }

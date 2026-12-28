@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { ACCESSORY_UNITS } from "../../../internal/accessory-wearable/ACCESSORY_UNITS";
@@ -14,6 +15,7 @@ import { BELT_LAP } from "../../../internal/accessory-wearable/BELT_LAP";
 import { BELT_LOOP } from "../../../internal/accessory-wearable/BELT_LOOP";
 import { BELT_TONGUE } from "../../../internal/accessory-wearable/BELT_TONGUE";
 import { createBelt } from "../../../internal/accessory-wearable/createBelt";
+import { declareBeltPart } from "../../../internal/accessory-wearable/declareBeltPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -216,4 +218,39 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
   /** An estimated waist that the belt of {@link REFERENCE} goes round. */
   export const WAIST: Readonly<IWaist> = { breadth: 0.31, depth: 0.22 };
+
+  /** A size of a part in metres or degrees, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a belt is made of as a part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<StrapDimension, "mass"> | "length", PartMeasure>>
+    > {
+    /** Optional waist to orient the wear site. */
+    readonly waist?: number | IWaist;
+
+    /** Measured leather sheet stiffness; stiff when absent. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs of the buckle from {@link BUCKLE}. */
+    readonly buckle?: Partial<IBuckle>;
+
+    /** What differs of its keeper from {@link LOOP}. */
+    readonly loop?: Partial<ILoop>;
+
+    /** What differs of its tongue from {@link TONGUE}. */
+    readonly tongue?: Partial<ITongue>;
+
+    /** Mass of the belt, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a belt lying flat along X with `pinHinge` and buckle/strap/wear sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBeltPart(params, REFERENCE);
+  }
 }

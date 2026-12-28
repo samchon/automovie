@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -12,6 +13,7 @@ import { FACE_MASK_BUILD } from "../../../internal/face-mask/FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "../../../internal/face-mask/FACE_MASK_COLORS";
 import { FACE_MASK_UNITS } from "../../../internal/face-mask/FACE_MASK_UNITS";
 import { createFaceMaskArchetype } from "../../../internal/face-mask/createFaceMaskArchetype";
+import { declareFaceMaskPart } from "../../../internal/face-mask/declareFaceMaskPart";
 
 /** Declares a surgical, cloth or respirator face mask with ear loops. */
 export namespace AutoMovieArchetypeFaceMask {
@@ -238,4 +240,37 @@ export namespace AutoMovieArchetypeFaceMask {
       respirator: true,
     }),
   } as const;
+
+  /** A size of a part in metres, or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What a face mask is made of as a part. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass">, PartMeasure>>> {
+    /** Which named mask; `pleatedSurgical` when absent. */
+    readonly kind?: Kind;
+
+    /** Explicit shell form overriding {@link kind}. */
+    readonly form?: IForm;
+
+    /** Measured shell cloth stiffness; stiff when absent. */
+    readonly sheet?: Pick<IAutoMovieModelYieldSheet, "fabric" | "source">;
+
+    /** Measured ear loop elastic stiffness; stiff when absent. */
+    readonly elastic?: IAutoMovieModelLine.IMatter;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** Mass of the mask, kilograms. */
+    readonly kg?: number;
+  }
+
+  /** Declare a surgical, cloth or respirator face mask with ear loops and handling sites. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFaceMaskPart(params, REFERENCE);
+  }
 }
