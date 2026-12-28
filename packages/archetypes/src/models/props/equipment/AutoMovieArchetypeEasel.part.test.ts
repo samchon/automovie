@@ -3,12 +3,31 @@ import { test } from "vitest";
 
 import { boxPiece } from "../../../internal/object-parts/boxPiece";
 import { declareObjectPart } from "../../../internal/object-parts/declareObjectPart";
+import { assertNear } from "../../../internal/test/archetypes/assertNear";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { assertDrawnSizes } from "../../../internal/test/equipment-parts/assertDrawnSizes";
 import { trialBand } from "../../../internal/test/equipment-parts/trialBand";
 import { assertObjectPart } from "../../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeEasel as Easel } from "./AutoMovieArchetypeEasel";
+
+test("the easel weighs the canvas once from its box unless the painter states its mass", () => {
+  const sizes = { width: 0.4, height: 0.5, depth: 0.02 };
+  const estimated = Easel.part(sizes);
+  const measured = Easel.part({ ...sizes, canvasMass: 0.7 });
+  const total = Easel.part({ ...sizes, kg: 6 });
+  const stated = Easel.part({ ...sizes, kg: 6, canvasMass: 0.4 });
+  readObjects({ estimated, measured, total, stated }, ({ weigh }) => {
+    assertNear(weigh("measured").mass - weigh("estimated").mass, 0.3, "canvas change");
+    assertNear(weigh("total").mass, 6, "measured assembly");
+    assert.deepEqual(weigh("total"), weigh("stated"));
+  });
+  for (const part of [estimated, total]) {
+    const canvas = part.uses.canvas!.part;
+    assert.ok(canvas.type === "leaf");
+    assert.deepEqual(canvas.element.weight, { type: "density", kgPerM3: 100 });
+  }
+});
 
 // The ledge reaches 30 mm past the canvas to either side and 50 mm before its middle. The third
 // leg ends 515 mm behind it.

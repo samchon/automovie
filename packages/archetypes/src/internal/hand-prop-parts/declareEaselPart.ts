@@ -75,7 +75,8 @@ export function declareEaselPart(
           ? {
               canvas: boxPiece([width, height, depth], {
                 matter: "fabric",
-                kg: params.canvasMass ?? times(DENSITIES.canvas, times(width, times(height, depth))),
+                kg: params.canvasMass,
+                kgPerM3: { absolute: DENSITIES.canvas },
                 at: [0, centre, 0],
               }),
             }

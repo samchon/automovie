@@ -61,8 +61,11 @@ function weightOf(
 ): IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string> {
   if (piece.drawn) return { type: "drawing" };
   if (piece.kg !== undefined) return { type: "measured", kg: piece.kg };
-  const density: number = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
+  const stated = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
+  const density = typeof stated === "number" ? stated : stated.absolute;
   if (piece.stock !== undefined)
     return { type: "density", kgPerM3: density, stock: piece.stock };
-  return weighed ? { type: "allocated", density } : { type: "density", kgPerM3: density };
+  return weighed && typeof stated === "number"
+    ? { type: "allocated", density }
+    : { type: "density", kgPerM3: density };
 }

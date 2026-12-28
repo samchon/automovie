@@ -82,9 +82,10 @@ export namespace IObjectPart {
 
     /**
      * Its density where its solid stands for something lighter than its matter, such as a
-     * mesh, a weave or a ribbed wall; that of its matter when absent.
+     * mesh, a weave or a ribbed wall. Defaults to that of its matter. An absolute
+     * density fixes the piece's own mass even when the assembly states a total.
      */
-    readonly kgPerM3?: number;
+    readonly kgPerM3?: number | { readonly absolute: number };
 
     /** One repeated piece of stock that supplies mass within the contact envelope. */
     readonly stock?: IAutoMovieModelDeclaration.IBind<
