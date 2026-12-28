@@ -17,11 +17,13 @@ import { drawChain } from "../test/drawChain";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { TRIAL_WORLD } from "../test/trial/TRIAL_WORLD";
 import { atMoment } from "../test/trial/atMoment";
 import { createBlockRig } from "../test/trial/createBlockRig";
 import { goalOnValue } from "../test/trial/goalOnValue";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
+import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
@@ -103,6 +105,48 @@ const lay = (
 };
 
 describe("layFree", (): void => {
+  test.each([-1, 1])("a held hinge keeps both solved tangents when the cubic peaks too high, sign %i", (sign) => {
+    // A hinge about X keeps the tip on x = 0 for the whole hold.
+    const open = { type: "open" } as const;
+    const hold: IAutoMovieStagingStatement = {
+      type: "relation", id: "rail", during: spanOf(atMoment("begin"), atMoment("end")),
+      a: TRIAL_WORLD, b: onBody("leg", "tip"), meet: "frames",
+      hold: { x: { type: "held", value: 0 }, y: open, z: open, turnX: open, turnY: open, turnZ: open },
+    };
+    const sample: ICase = {
+      name: "held", turns: true, seconds: 1, places: [0, sign], rates: [0, 0.5 * sign],
+      limits: { speed: 2, acceleration: 4, least: -2, most: 2 },
+    };
+    const { given, laid, sumOf, timed } = lay(sample, [hold]);
+    assert.ok(timed.reads.bodies[0]!.coordinates[0]!.length);
+    assert.equal(countPassed(sumOf(given), sample.limits, 0), 1);
+    const sum = sumOf(laid);
+    assert.equal(countPassed(sum, sample.limits, 0), 0);
+    assert.equal(sum.times.length, 3);
+    for (const at of [0, 1] as const) {
+      near(evaluateStagedCurve(sum, at)[0]!, sample.places[at], 1e-12, "solved angle");
+      near(evaluateStagedCurve(sum, at, 1)[0]!, sample.rates[at], 1e-12, "solved rate");
+    }
+    const fixed = goalOnValue({ id: "middle", at: atMoment("mid"), body: "leg", of: "joint-1", axis: "turn", value: 0, spread: 0 });
+    for (const refused of [lay(sample, [hold, fixed]), lay({ ...sample, limits: { ...sample.limits, acceleration: 2 } }, [hold])])
+      assert.equal(refused.laid, refused.given);
+
+    // A root or a base can change its cubic inside the same solved gap.
+    // Even its unlabelled knot keeps its angle and incoming tangent.
+    const baseCurve = {
+      ...piece(1, 0, 0, 0, 0),
+      times: Float64Array.of(0, 0.5, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 2.5 * sign, -3 * sign),
+    };
+    const rest = { ...given, coordinates: [piece(1, 0, 0, 0, 0)] };
+    const revised = layFree(timed, [{ ...given, coordinates: [baseCurve] }], rest, [0, 1]);
+    const actual = addCurves(baseCurve, revised.coordinates[0]!);
+    assert.equal(countPassed(actual, sample.limits, 0), 0);
+    for (const at of [0, 0.5, 1])
+      for (const order of [0, 1] as const)
+        near(evaluateStagedCurve(actual, at, order)[0]!, evaluateStagedCurve(baseCurve, at, order)[0]!, 1e-12, "base knot");
+  });
+
   test.each(CASES)("$name is laid with both speeds, within its range and its limits", (one): void => {
     const { given, laid, sumOf } = lay(one);
     assert.ok(countPassed(sumOf(given), one.limits, 1e-6) > 0);

@@ -25,6 +25,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeContactGap } from "./easeContactGap";
 import { easeSpanRates } from "./easeSpanRates";
 import { landFreeRate } from "./landFreeRate";
 
@@ -165,8 +166,14 @@ export function layFree(
         !bodyRuns.some((interval) => interval.start < end && interval.end > start) &&
         !bodyRaised.some((one) => one.coordinates[axis] && one.interval.start < end && one.interval.end > start);
       const incoming = arrives ? landFreeRate(timed, body, axis, sum, limits) : null;
-      if (!incoming && (passed === 0 || isShaped(axis, gap))) continue;
-      const laid: IAutoMovieStagedCurve | null = incoming ?? layBetween(
+      if (!incoming && passed === 0) continue;
+      let contact: IAutoMovieStagedCurve | null = null;
+      if (!incoming && isShaped(axis, gap)) {
+        if (!axisUncoupled || passed !== 1 || isShaped(axis, gap, true)) continue;
+        contact = easeContactGap(sum, limits, tolerance);
+        if (!contact) continue;
+      }
+      const laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
         axis,
         sum,
         gap,
@@ -230,6 +237,7 @@ export function layFree(
   function isShaped(
     axis: number,
     { start, end }: IAutoMovieMotionInterval,
+    insideHold = false,
   ): boolean {
     const meets = (
       { start: from, end: to }: IAutoMovieMotionInterval,
@@ -241,6 +249,8 @@ export function layFree(
       if (statement.type === "condition" || statement.type === "meeting") return false;
       const during: IAutoMovieMotionInterval | null = statementInterval(resolved, schedule);
       if (during === null) return false;
+      if (insideHold && statement.type === "relation" && during.start <= start && end <= during.end)
+        return false;
       const [before, after]: readonly [number, number] = statement.type === "relation"
         ? [statement.begin?.over ?? 0, statement.end?.over ?? 0]
         : [0, 0];
