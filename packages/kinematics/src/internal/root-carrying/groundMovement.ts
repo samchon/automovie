@@ -10,6 +10,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IWorld } from "../leg-solving/IWorld";
 import { passesAside } from "../leg-solving/passesAside";
 import { playMovement } from "../leg-solving/playMovement";
+import { prepareStepInputs } from "../leg-solving/prepareStepInputs";
 import { restageTimed } from "../leg-solving/restageTimed";
 import { sameInput } from "../span-recalling/sameInput";
 import { silenceStatements } from "../staging-opening/silenceStatements";
@@ -76,12 +77,14 @@ export function groundMovement(
     corrections: [],
     masses: [],
   });
+  const inputs = prepareStepInputs(timed, "contacts");
   for (const step of timed.steps.keys()) {
     if (!played.success) return played;
     const rested: IAutoMovieStagingResult<ITimed> = placeRests(
       timed,
       played.value,
       step,
+      inputs[step]!,
     );
     if (!rested.success) return rested;
     if (rested.value === timed) continue;

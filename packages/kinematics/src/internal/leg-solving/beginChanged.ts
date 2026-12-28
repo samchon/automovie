@@ -14,6 +14,7 @@ import type { ITimed } from "./ITimed";
 import { beginReplaced } from "./beginReplaced";
 import { passesAside } from "./passesAside";
 import { playMovement } from "./playMovement";
+import { prepareStepInputs } from "./prepareStepInputs";
 import { resumeLaid } from "./resumeLaid";
 import { startBodies } from "./startBodies";
 
@@ -35,21 +36,9 @@ export function beginChanged(
   movement: IMovement,
   step: number,
   leg: Pick<IOpenedLeg, "bodies" | "finished"> | null = null,
+  inputs = prepareStepInputs(timed)[step]!,
 ): IAutoMovieStagingResult<IBegun> {
-  const { statements, bodies } = timed.staging;
-  const first: ReadonlySet<number> = new Set(
-    timed.steps[step]!.stretches.flatMap(
-      ({ body, from }) => (bodies[body]!.from === from ? [body] : []),
-    ),
-  );
-  const changes: readonly number[] = statements.flatMap(
-    ({ statement, bodies: named, from }, number) =>
-      statement.type === "replace" && named.subarray(statement.ends.length).some((
-        body,
-      ) => first.has(body) && bodies[body]!.from === from)
-        ? [number]
-        : [],
-  );
+  const { changes } = inputs;
   const starts: Map<number, IAutoMovieResolvedBody.IStart> = new Map();
   for (const change of changes) {
     const replaced: IReplaced = beginReplaced(timed, movement.pieces, change);

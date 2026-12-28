@@ -67,6 +67,7 @@ import { moveRound } from "./moveRound";
 import { neededSteps } from "./neededSteps";
 import { orderRequests } from "./orderRequests";
 import { playMovement } from "./playMovement";
+import { prepareStepInputs } from "./prepareStepInputs";
 import { replayLoads } from "./replayLoads";
 import { restoreStep } from "./restoreStep";
 import { resumeMovement } from "./resumeMovement";
@@ -281,6 +282,7 @@ export function playSteps(
     const told: Parameters<IPasses["tell"]>[] = [...from.told];
     timed =
       { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
+    let inputs = prepareStepInputs(timed);
     const knots: ISolvedKnot[] = [...from.knots];
     const held: IAutoMovieStagingHeld[] = [...from.held];
     const rounds: IAutoMovieStagingReportRound[] = [...from.rounds];
@@ -379,7 +381,8 @@ export function playSteps(
           continue;
         }
       }
-      const changed = madeOr(step, beginChanged(timed, movement, step, leg), {
+      const input = inputs[step]!;
+      const changed = madeOr(step, beginChanged(timed, movement, step, leg, input), {
         timed,
         movement,
         starts: new Map(),
@@ -397,15 +400,18 @@ export function playSteps(
         if (meeting.next !== null) return again(meeting.next);
         rounds.push(...meeting.rounds);
       }
-      movement = madeOr(step, firstWay(timed, movement, step), movement);
+      movement = madeOr(step, firstWay(timed, movement, step, input), movement);
       const rested: ITimed = madeOr(
         step,
-        placeRests(timed, movement, step),
+        placeRests(timed, movement, step, input),
         timed,
       );
       // A held thing hangs on the numbers that were chosen just now.
-      if (rested !== timed)
+      if (rested !== timed) {
         movement = madeOr(step, playMovement(rested, movement), movement);
+        // A direction that became held can now place the root.
+        inputs = prepareStepInputs(rested);
+      }
       timed = rested;
 
       const stood: ITimed = timed;
@@ -425,7 +431,7 @@ export function playSteps(
         );
         const { targets, plans } = led;
         ({ timed } = led);
-        tellUnplaced(timed, step, targets);
+        tellUnplaced(timed, step, targets, inputs[step]!);
         const bounds: readonly IAskedDuration[] = madeOr(
           step,
           boundApproaches(timed, led.movement, targets, plans),
@@ -445,6 +451,7 @@ export function playSteps(
             led.movement.pieces,
             [...bounds, ...flights.value],
             solve,
+            input,
           ),
           { next: null, rounds: [] },
         );

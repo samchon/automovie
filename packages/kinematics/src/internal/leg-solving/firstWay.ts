@@ -14,12 +14,12 @@ import { overwriteCurve } from "../curve-writing/overwriteCurve";
 import { locateStatement } from "../finding-placing/locateStatement";
 import { tellAt } from "../finding-placing/tellAt";
 import { readPose } from "../frame-moving/readPose";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { ledInStep } from "../mass-leading/ledInStep";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { playMovement } from "./playMovement";
+import { prepareStepInputs } from "./prepareStepInputs";
 
 /**
  * Lead each root that only its mass will carry straight from one wished place to the next.
@@ -35,6 +35,7 @@ export function firstWay(
   timed: ITimed,
   movement: IMovement,
   step: number,
+  inputs = prepareStepInputs(timed)[step]!,
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging, schedule } = timed;
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
@@ -67,7 +68,7 @@ export function firstWay(
       { second: interval.start, root: rootOf(begin.value, body) },
     ];
 
-    for (const { second, wish } of listWishes(timed, section)) {
+    for (const { second, wish } of listWishes(timed, section, inputs.wishes.get(body) ?? [])) {
       if (places.at(-1)!.second === second) continue;
       const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
         second,
@@ -165,19 +166,12 @@ function rootOf(
 /** Wishes for a place of the root or of the mass, in order of time and the strongest first. */
 function listWishes(
   { staging, schedule }: ITimed,
-  { body, interval }: IMovement.ILed,
+  { interval }: IMovement.ILed,
+  indices: readonly number[],
 ): readonly { readonly second: number; readonly wish: IAutoMovieResolvedStatement }[] {
-  return staging.statements
-    .flatMap((wish, number) => {
-      const { statement, frames } = wish;
-      if (statement.type !== "goal" || statement.aim.type !== "frame")
-        return [];
-      const own = frames[1]!;
-      const isOfRoot: boolean =
-        own.type === "fixed"
-          ? own.body === body && own.link === 0
-          : own.type === "derived" && own.rule.type === "mass" && own.bodies.includes(body);
-      if (!isOfRoot || bodiesOfFrame(frames[0]!).includes(body)) return [];
+  return indices
+    .flatMap((number) => {
+      const wish = staging.statements[number]!;
       const second: number = statementInterval(staging, schedule.seconds, number).start;
       return interval.start < second && second <= interval.end ? [{ second, wish }] : [];
     })

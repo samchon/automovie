@@ -1,7 +1,7 @@
 import { stagingFinding } from "../finding-placing/stagingFinding";
-import { rootSections } from "../root-carrying/rootSections";
 import type { IPosedTarget } from "../target-solving/IPosedTarget";
 import type { ITimed } from "./ITimed";
+import { prepareStepInputs } from "./prepareStepInputs";
 
 /**
  * Name every body of one step whose root has no place at its first second.
@@ -14,16 +14,13 @@ export function tellUnplaced(
   timed: ITimed,
   step: number,
   targets: readonly IPosedTarget[],
+  inputs = prepareStepInputs(timed)[step]!,
 ): void {
-  const { passes, staging, schedule, steps } = timed;
-  for (const { body, interval, by } of rootSections(timed, true)) {
+  const { passes, staging, schedule } = timed;
+  for (const body of inputs.unplaced) {
     const { id, start, from } = staging.bodies[body]!;
     const first: number = schedule.seconds[from]!;
-    if (start !== null || by !== "rest" || interval.start !== first) continue;
-    if (
-      !steps[step]!.stretches.some((one) => one.body === body && schedule.seconds[one.from] === first)
-    )
-      continue;
+    if (start !== null) continue;
     if (
       targets.some(({ second, laid }) => second === first && laid.some((
       one,
