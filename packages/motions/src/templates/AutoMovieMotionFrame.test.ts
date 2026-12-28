@@ -69,7 +69,7 @@ describe("The places and moments of an act", (): void => {
       seconds: 2.4,
       gravity: 0,
       props: (["named", "beside"] as const).map((who) =>
-        placeBox({ id: `${who}Pad`, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: padAt(who) }),
+        placeBox({ id: `${who}Pad`, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: 0.5, at: padAt(who) }),
       ),
       body: (who) => placeBox({ id: who, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.5, at: checkVaried.placed(who, { x: 0, y: 1.25, z: 0.6 }) }),
       numbers: {
@@ -82,6 +82,7 @@ describe("The places and moments of an act", (): void => {
         const pad = AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(`${who}Pad`), start);
         const target = AutoMovieMotionFrame.beside(pad, { y: 0.05 }, AutoMovieMotionFrame.turned("y", 90));
         const reached = AutoMovieMotionFrame.moment(`${actId}/end`);
+        const padMoved = AutoMovieMotionFrame.beside(pad, { z: 0.4 });
         return [
           AutoMovieMotionContact.hold({
             id: actId,
@@ -91,6 +92,17 @@ describe("The places and moments of an act", (): void => {
             hold: fixed,
             arrives,
             lasts: AutoMovieMotionFrame.moment(`${actId}/contact`, hold),
+            stance: AUTO_MOVIE_MOTION_UNSTATED,
+          }),
+          // Move the pad +0.4 m along +Z so live `on(pad)` differs from `held(on(pad), start)`.
+          AutoMovieMotionContact.hold({
+            id: `${who} movesPad`,
+            from: start,
+            a: padMoved,
+            b: AutoMovieMotionFrame.on(`${who}Pad`),
+            hold: fixed,
+            arrives: 0.35,
+            lasts: null,
             stance: AUTO_MOVIE_MOTION_UNSTATED,
           }),
           AutoMovieMotionContact.rest({
@@ -110,14 +122,35 @@ describe("The places and moments of an act", (): void => {
         const restEnd: number = played.second(`${who} rests/end`);
         const expected = { ...padAt(who), y: padAt(who).y + 0.05 };
         assertNear(restEnd - end, 0.2, `${who} outside-of rest stays 0.2 s`, 0.002);
-        assertNear(distanceOf(played.frame(who, "top", contact).position, expected), 0, `${who} reaches pad`, 0.002);
-        assertNear(distanceOf(played.frame(who, "top", end + 0.1).position, expected), 0, `${who} stays held on pad`, 0.002);
-        // `facing` opposes +Y (half-turn about +Z) after `turned("y", 90)`: top +Y points -Y and top +Z points ±X.
-        const { x, y, z, w } = played.frame(who, "top", contact).rotation;
-        const topUpY = 1 - 2 * (x * x + z * z);
-        const topAheadX = 2 * (x * z + w * y);
-        assertNear(topUpY, -1, `${who} facing opposes +Y`, 0.02);
-        assertNear(Math.abs(topAheadX), 1, `${who} turned 90 deg about +Y`, 0.02);
+        // The live pad really moved +0.4 m along +Z, while `held` kept the original start place.
+        assertNear(played.frame(`${who}Pad`, null, contact).position.z, padAt(who).z + 0.4, `${who} pad moved away`, 0.005);
+        assertNear(distanceOf(played.frame(who, "top", contact).position, expected), 0, `${who} reaches frozen pad`, 0.002);
+        // Signed orientation check for `facing(turned("y", 90))`: top +Y = (0, -1, 0), top +Z = (+1, 0, 0).
+        const checkFrame = (second: number, side: "left" | "right", label: string): void => {
+          const frame = played.frame(who, "top", second, side);
+          assertNear(distanceOf(frame.position, expected), 0, `${who} ${label} position`, 0.002);
+          const { x, y, z, w } = frame.rotation;
+          const topUpY = 1 - 2 * (x * x + z * z);
+          const topAheadX = 2 * (x * z + w * y);
+          assertNear(topUpY, -1, `${who} ${label} facing opposes +Y`, 0.02);
+          assertNear(topAheadX, 1, `${who} ${label} turned +90 deg about +Y`, 0.02);
+        };
+        checkFrame(contact, "right", "contact");
+        checkFrame(end, "left", "before join");
+        checkFrame(end, "right", "after join");
+        checkFrame(end + 0.1, "right", "mid kept rest");
+        checkFrame(restEnd, "left", "end of kept rest");
+        // Join continuity across hold -> rest at `end`.
+        const beforeJoin = played.frame(who, "top", end, "left");
+        const afterJoin = played.frame(who, "top", end, "right");
+        assertNear(distanceOf(beforeJoin.position, afterJoin.position), 0, `${who} join position continuity`, 0.001);
+        const dot = Math.abs(
+          beforeJoin.rotation.x * afterJoin.rotation.x +
+          beforeJoin.rotation.y * afterJoin.rotation.y +
+          beforeJoin.rotation.z * afterJoin.rotation.z +
+          beforeJoin.rotation.w * afterJoin.rotation.w,
+        );
+        assertNear(dot, 1, `${who} join rotation continuity`, 0.001);
       },
     });
   });
