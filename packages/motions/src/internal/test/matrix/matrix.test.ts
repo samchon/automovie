@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHorse } from "@automovie/archetypes";
+import { AutoMovieArchetypeHorse, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieGeometrySurfaceGapOperations } from "@automovie/geometry";
 import type { IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration, IAutoMovieResolvedRig, IAutoMovieRigLink, IAutoMovieRigSolid, IAutoMovieRigidTransform, IAutoMovieStagingBody } from "@automovie/interface";
 import { AutoMovieKinematicsReach, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
@@ -82,7 +82,7 @@ afterAll((): void => {
 
 function horseOf(animal: keyof typeof HORSE_INPUTS): IMatrixPerformer {
   return {
-    ...placeModel({ declaration: AutoMovieArchetypeHorse.create({ ...HORSE_INPUTS[animal], id: "actor" }, 3), at: ORIGIN }),
+    ...placeModel({ declaration: AutoMovieArchetypePart.model("actor", AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part(HORSE_INPUTS[animal]), { seed: 3 })), at: ORIGIN }),
     takes: "leftFore", around: ["leftForeCannon", "leftForePastern"],
   };
 }

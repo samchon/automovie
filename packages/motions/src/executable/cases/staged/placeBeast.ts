@@ -60,9 +60,9 @@ export namespace placeBeast {
 type Declared = (id: string) => { readonly declaration: IAutoMoviePartModel; readonly size?: number };
 
 const KINDS: Readonly<Record<placeBeast.Kind, Declared>> = {
-  horse: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part({ withersHeight: HORSE_INPUTS.horse.withersHeight, girth: HORSE_INPUTS.horse.girth, massKg: HORSE_INPUTS.horse.mass, saddleBehind: HORSE_INPUTS.horse.saddleBehind })) }),
-  cob: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part({ withersHeight: HORSE_INPUTS.cob.withersHeight, girth: HORSE_INPUTS.cob.girth, massKg: HORSE_INPUTS.cob.mass, saddleBehind: HORSE_INPUTS.cob.saddleBehind })) }),
-  foal: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part({ withersHeight: HORSE_INPUTS.foal.withersHeight, girth: HORSE_INPUTS.foal.girth, massKg: HORSE_INPUTS.foal.mass, saddleBehind: HORSE_INPUTS.foal.saddleBehind })) }),
+  horse: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.horse)) }),
+  cob: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.cob)) }),
+  foal: (id) => ({ declaration: partModel(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.foal)) }),
   dog: (id) => ({ declaration: partModel(id, AutoMovieArchetypeDog.part({ massKg: AutoMovieArchetypeDog.REFERENCE.mass })) }),
   ox: (id) => ({ declaration: partModel(id, AutoMovieArchetypeOx.part()) }),
   camel: (id) => ({ declaration: partModel(id, AutoMovieArchetypeCamel.part()) }),

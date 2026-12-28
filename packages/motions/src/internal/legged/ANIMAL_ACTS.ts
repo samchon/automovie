@@ -43,7 +43,7 @@ function bent(
   left: number,
   right: number = left,
 ): Readonly<Record<string, number>> {
-  return { [`left${joint}.flexion`]: left, [`right${joint}.flexion`]: right };
+  return { [`left${joint}`]: left, [`right${joint}`]: right };
 }
 
 /**
@@ -93,14 +93,14 @@ function raised(degrees: number, y: number, stays: number): IAnimalAct {
         name: "gathers",
         arrives: 0.45,
         trunk: { y },
-        bends: { "neck.x": -10, "head.flexion": 5 },
+        bends: { neck: -10, head: 5 },
       },
       {
         name: "rises",
         arrives: 0.6,
         trunk: { y, pitch: degrees },
         raised: fore,
-        bends: { "neck.x": 5, "head.flexion": 10 },
+        bends: { neck: 5, head: 10 },
       },
       {
         name: "holds",
@@ -112,7 +112,7 @@ function raised(degrees: number, y: number, stays: number): IAnimalAct {
         name: "lands",
         arrives: 0.6,
         trunk: STAND,
-        bends: { "neck.x": 0, "head.flexion": 0 },
+        bends: { neck: 0, head: 0 },
       },
     ],
   };
@@ -133,20 +133,20 @@ function kicks(
         name: "gathers",
         arrives: 0.35,
         trunk: { y: -0.06 },
-        bends: { "neck.x": 20 },
+        bends: { neck: 20 },
       },
       {
         name: "strikes",
         arrives: 0.3,
         trunk: { y: -0.03, pitch },
         raised: both("Hind", left, right, z),
-        bends: { "neck.x": 40, "tail.flexion": 55 },
+        bends: { neck: 40, tail: 55 },
       },
       {
         name: "lands",
         arrives: 0.4,
         trunk: STAND,
-        bends: { "neck.x": 0, "tail.flexion": 0 },
+        bends: { neck: 0, tail: 0 },
       },
     ],
   };
@@ -203,7 +203,7 @@ function leaps({ peak, lands, far, half, strikes = {} }: ILeap): IAnimalAct {
         name: "gathers",
         arrives: 0.4,
         trunk: { y: -0.12, z: -0.05, pitch: 8 },
-        bends: { "neck.x": -5 },
+        bends: { neck: -5 },
       },
       {
         name: "leaves",
@@ -216,7 +216,7 @@ function leaps({ peak, lands, far, half, strikes = {} }: ILeap): IAnimalAct {
         arrives: half,
         trunk: { ...peak, pitch: 0 },
         tucked: { ...fore, ...both("Hind", 0.3, 0.25, -0.2), ...strikes },
-        bends: { "neck.x": 15 },
+        bends: { neck: 15 },
       },
       {
         name: "lands",
@@ -228,7 +228,7 @@ function leaps({ peak, lands, far, half, strikes = {} }: ILeap): IAnimalAct {
         name: "settles",
         arrives: 0.3,
         trunk: { z: far },
-        bends: { "neck.x": 0 },
+        bends: { neck: 0 },
       },
     ],
   };
@@ -297,14 +297,14 @@ const LIES: IAnimalAct = {
     { site: "haunches", from: "lies", to: "props", sets: "sinks" },
   ],
   beats: [
-    { name: "kneels", arrives: 0.9, trunk: { y: null, pitch: -14 }, bends: { "neck.x": 15, ...FORE_HALF } },
+    { name: "kneels", arrives: 0.9, trunk: { y: null, pitch: -14 }, bends: { neck: 15, ...FORE_HALF } },
     { name: "sinks", arrives: 0.8, trunk: { y: null, z: -0.05, pitch: -6 }, bends: FORE_FOLDED },
-    { name: "lies", arrives: 0.8, trunk: { y: null, z: -0.1, pitch: 0 }, bends: { "neck.x": 5, ...FORE_FOLDED, ...HIND_FOLDED } },
+    { name: "lies", arrives: 0.8, trunk: { y: null, z: -0.1, pitch: 0 }, bends: { neck: 5, ...FORE_FOLDED, ...HIND_FOLDED } },
     { name: "rests", arrives: 1.5, trunk: { y: null, z: -0.1, pitch: 0 }, bends: { ...FORE_FOLDED, ...HIND_FOLDED } },
     // The fore feet go out first, and the hind legs push the croup up.
     { name: "props", arrives: 0.7, trunk: { y: null, pitch: 14 }, bends: { ...FORE_STRAIGHT, ...HIND_FOLDED } },
     { name: "pushes", arrives: 0.5, trunk: { y: null, pitch: 4 }, bends: HIND_STRAIGHT },
-    { name: "stands", arrives: 0.6, trunk: STAND, bends: { "neck.x": 0 } },
+    { name: "stands", arrives: 0.6, trunk: STAND, bends: { neck: 0 } },
   ],
 };
 
@@ -326,7 +326,7 @@ const SITS: IAnimalAct = {
       name: "sits",
       arrives: 0.6,
       trunk: { y: null, pitch: 45 },
-      bends: { "neck.x": -20, "tail.flexion": 20 },
+      bends: { neck: -20, tail: 20 },
     },
     { name: "stays", arrives: 1.5, trunk: { y: null, pitch: 45 } },
   ],
@@ -354,7 +354,7 @@ const FALLS: IAnimalAct = {
       name: "falls",
       arrives: 0.3,
       trunk: { y: null, x: 0.55, roll: -85 },
-      bends: { "neck.x": 15, ...LIMBS_SLACK },
+      bends: { neck: 15, ...LIMBS_SLACK },
     },
     { name: "lies", arrives: 0.8, trunk: { y: null, x: 0.55, roll: -85 } },
   ],
@@ -378,7 +378,7 @@ const BOWS: IAnimalAct = {
       arrives: 0.8,
       trunk: { y: -0.1, z: -0.1, pitch: -28 },
       raised: { rightFore: { y: 0.05, z: -0.35 } },
-      bends: { "neck.x": 35 },
+      bends: { neck: 35 },
     },
     {
       name: "holds",
@@ -386,7 +386,7 @@ const BOWS: IAnimalAct = {
       trunk: { y: -0.1, z: -0.1, pitch: -28 },
       raised: { rightFore: { y: 0.05, z: -0.35 } },
     },
-    { name: "rises", arrives: 0.8, trunk: STAND, bends: { "neck.x": 0 } },
+    { name: "rises", arrives: 0.8, trunk: STAND, bends: { neck: 0 } },
   ],
 };
 
@@ -450,8 +450,7 @@ const SLOW = { up: 0.5, stays: 1.2, down: 0.5 } as const;
  * places, degrees and seconds are chosen, and the angles of the levade and of the pesade are those
  * of the riding school.
  *
- * A joint that swings far aside, as the neck and an ear do, is a ball whose bends are `x` and `y`.
- * The others name each bend.
+ * Each bend names a single hinge. Flexion uses the bone name, with separate abduction and twist controls.
  */
 export const ANIMAL_ACTS = {
   rear: raised(50, -0.08, 0.5),
@@ -470,9 +469,9 @@ export const ANIMAL_ACTS = {
   lie: LIES,
   fall: FALLS,
   spin: SPIN,
-  baulk: shifts({ z: -0.15, y: -0.08, pitch: 5 }, { goes: 0.25, stays: 0.8, back: 0.7 }, { "neck.x": -20, "head.flexion": 10 }),
-  "set-back": shifts({ z: -0.25, y: -0.12, pitch: 8 }, { goes: 0.5, stays: 1, back: 0.8 }, { "neck.x": 15 }),
-  "camp-out": shifts({ z: 0.15, y: -0.06 }, { goes: 0.8, stays: 1, back: 0.8 }, { "neck.x": -10 }),
+  baulk: shifts({ z: -0.15, y: -0.08, pitch: 5 }, { goes: 0.25, stays: 0.8, back: 0.7 }, { neck: -20, head: 10 }),
+  "set-back": shifts({ z: -0.25, y: -0.12, pitch: 8 }, { goes: 0.5, stays: 1, back: 0.8 }, { neck: 15 }),
+  "camp-out": shifts({ z: 0.15, y: -0.06 }, { goes: 0.8, stays: 1, back: 0.8 }, { neck: -10 }),
   lean: shifts({ x: 0.1, roll: -4 }, { goes: 0.6, stays: 1, back: 0.6 }),
   "lift-fore": lifts("leftFore", { y: 0.35, z: -0.15 }, SLOW, { x: -0.06, z: -0.05 }),
   "lift-hind": lifts("leftHind", { y: 0.3, z: -0.1 }, SLOW, { x: -0.06, z: 0.05 }),
@@ -482,17 +481,17 @@ export const ANIMAL_ACTS = {
   paw: lifts("leftFore", { y: 0.12, z: 0.3 }, QUICK, { x: -0.07, z: -0.04 }),
   // One hind foot rests on its toe, and the hip of that side is lower.
   rest: lifts("rightHind", { y: 0.03, z: 0.08 }, SLOW, { x: 0.05, y: -0.02, roll: 3 }),
-  graze: shows({ "neck.x": 75, "head.flexion": -10 }, 1.2, 1.5),
-  "look-up": shows({ "neck.x": -30 }, 0.5, 1),
-  "look-aside": shows({ "neck.y": 50 }, 0.6, 1),
-  "ears-back": shows({ "leftEar.x": -60, "rightEar.x": -60, "neck.x": 10 }, 0.25, 1),
-  "ears-ahead": shows({ "leftEar.x": 25, "rightEar.x": 25 }, 0.25, 1),
-  flehmen: shows({ "neck.x": -35, "head.flexion": -20, "lip.flexion": -70 }, 0.8, 1.5),
-  yawn: shows({ "neck.x": -15, "jaw.flexion": 20 }, 0.8, 0.8),
-  "tail-up": shows({ "tail.flexion": 55, "tailMiddle.flexion": 25 }, 0.4, 1),
-  threaten: shows({ "neck.x": 30, "leftEar.x": -70, "rightEar.x": -70, "jaw.flexion": 10 }, 0.35, 0.8),
-  chew: swings({ "jaw.flexion": 8 }, 3.3, 0.6, 0.3),
-  shake: swings({ "neck.twist": 25, "tail.abduction": 20 }, 1.04, 0.16, 0.08),
-  swish: swings({ "tail.abduction": 35, "tailMiddle.abduction": 20 }, 2.45, 0.7, 0.35),
-  wag: swings({ "tail.abduction": 40, "tailMiddle.abduction": 25 }, 1.56, 0.24, 0.12),
+  graze: shows({ neck: 75, head: -10 }, 1.2, 1.5),
+  "look-up": shows({ neck: -30 }, 0.5, 1),
+  "look-aside": shows({ neckAbduction: 50 }, 0.6, 1),
+  "ears-back": shows({ leftEar: -60, rightEar: -60, neck: 10 }, 0.25, 1),
+  "ears-ahead": shows({ leftEar: 25, rightEar: 25 }, 0.25, 1),
+  flehmen: shows({ neck: -35, head: -20, lip: -70 }, 0.8, 1.5),
+  yawn: shows({ neck: -15, jaw: 20 }, 0.8, 0.8),
+  "tail-up": shows({ tail: 55, tailMiddle: 25 }, 0.4, 1),
+  threaten: shows({ neck: 30, leftEar: -70, rightEar: -70, jaw: 10 }, 0.35, 0.8),
+  chew: swings({ jaw: 8 }, 3.3, 0.6, 0.3),
+  shake: swings({ neckTwist: 25, tailAbduction: 20 }, 1.04, 0.16, 0.08),
+  swish: swings({ tailAbduction: 35, tailMiddleAbduction: 20 }, 2.45, 0.7, 0.35),
+  wag: swings({ tailAbduction: 40, tailMiddleAbduction: 25 }, 1.56, 0.24, 0.12),
 } as const satisfies Readonly<Record<string, IAnimalAct>>;
