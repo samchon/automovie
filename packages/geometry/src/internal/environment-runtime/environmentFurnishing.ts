@@ -34,6 +34,7 @@ import { environmentOutline } from "./environmentOutline";
 import { environmentSpan } from "./environmentSpan";
 import { furnitureOrigin } from "./furnitureOrigin";
 import { furnitureRelations } from "./furnitureRelations";
+import { outlineStations } from "./outlineStations";
 import { planOverlap } from "./planOverlap";
 import { planPieces } from "./planPieces";
 import { standingBodies } from "./standingBodies";
@@ -526,6 +527,7 @@ export function environmentFurnishing(
     reuse?: { readonly template: IGroupResult; readonly affected: ReadonlySet<string> },
   ): IGroupResult {
     const resolved = new Map<string, IItem>();
+    const expanded = new Map<string, readonly IItem[]>();
     const active = new Set<string>();
     const failed = new Map<string, EnvironmentFault>();
     if (reuse && row !== undefined) {
@@ -550,6 +552,11 @@ export function environmentFurnishing(
     }
     const items: IItem[] = [];
     for (const { id } of list) {
+      const group = expanded.get(id);
+      if (group) {
+        items.push(...group);
+        continue;
+      }
       const item = resolved.get(id);
       if (item) items.push(item);
     }
@@ -628,6 +635,74 @@ export function environmentFurnishing(
       let wall: string | undefined;
       let exempt: string | undefined;
       let exemptLocal: string | undefined;
+      if (rel.type === "outline") {
+        const hostIds: readonly string[] = typeof rel.of === "string" ? [rel.of] : rel.of;
+        const hosts: IItem[] = hostIds.map((hostId) => resolve(hostId));
+        // Compile the common host outline once regardless of key count N or 2N.
+        const curve = outlineStations.fromHosts(
+          hosts.map((host) => ({ id: host.name, model: host.model, pose: host.pose })),
+          rel.gap,
+        );
+        const { stations, unfitted } = outlineStations.placeKeys({
+          curve,
+          keys: rel.keys,
+          facing: rel.facing,
+          spacing: rel.spacing,
+        });
+        if (unfitted.length > 0) {
+          tell(
+            new EnvironmentFault(
+              [...at, "relation", "keys"],
+              `Outline keys [${unfitted.join(", ")}] do not fit along length ${curve.length.toFixed(4)} m at spacing ${rel.spacing} m`,
+              { kind: "range", minimum: 0, maximum: stations.length, whole: true, unit: "" },
+              "Reduce the number of keys or decrease spacing.",
+              rel.keys.length,
+            ),
+          );
+        }
+        const memberModel = builder.lookup(entry, piece.model);
+        const memberCores = solidsOf(memberModel);
+        const hostSolids = hosts.map((host) => ({
+          cores: solidsOf(host.model),
+          pose: host.pose,
+        }));
+        const requiredClearance: number = rel.clearance ?? 0;
+        const members: IItem[] = [];
+        for (const station of stations) {
+          const stationPath: Path = [...path, station.key];
+          const stationName: string = stationPath.slice(1).join("/");
+          places.set(stationName, at);
+          const stationPose: Frame = environmentFrame(
+            { x: station.position.x, y, z: station.position.z },
+            station.heading,
+          );
+          const member = make(piece, stationPath, stationPose, []);
+          const separation: number = outlineStations.solidSeparation(
+            memberCores,
+            stationPose,
+            hostSolids,
+          );
+          if (separation < requiredClearance - eps) {
+            const detail: string = separation < 0
+              ? `solids overlap by ${(-separation).toFixed(4)} m`
+              : `solid clearance ${separation.toFixed(4)} m is below required ${requiredClearance} m`;
+            tell(
+              new EnvironmentFault(
+                [...at, "relation", "gap"],
+                `${stationName} at outline gap ${rel.gap} m: ${detail}`,
+                undefined,
+                "Increase the outline gap or use a shallower piece.",
+                separation,
+              ),
+            );
+          }
+          members.push(member);
+        }
+        expanded.set(id, members);
+        const representative = members[0] ?? make(piece, path, environmentFrame({ x: 0, y, z: 0 }), []);
+        resolved.set(id, representative);
+        return representative;
+      }
       if (rel.type === "at")
         pose = environmentFrame({ ...rel.at, y }, rel.heading);
       else if (rel.type === "wall") {

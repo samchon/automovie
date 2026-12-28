@@ -43,9 +43,14 @@ export function furnitureRelations(
       ? body.overrides[id]
       : undefined;
     const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
-    const named: boolean = !("piece" in rel) || known.has(rel.piece);
+    const named: boolean = rel.type === "outline"
+      ? (typeof rel.of === "string" ? [rel.of] : rel.of).every((target) => known.has(target))
+      : !("piece" in rel) || known.has(rel.piece);
     if (!named)
-      fail([...path, "piece"], "Name another piece of this furnishing");
+      fail(
+        [...path, rel.type === "outline" ? "of" : "piece"],
+        "Name another piece of this furnishing",
+      );
     const stood = admitted(rel, path);
     if (override) overrides.set(id, stood);
     if (!named) continue;
@@ -121,6 +126,21 @@ export function furnitureRelations(
     if (stood.type === "wall" && (stood.gap ?? 0) < 0) {
       fail([...path, "gap"], "Negative wall gap");
       stood = { ...stood, gap: 0 };
+    }
+    if (stood.type === "outline") {
+      if (stood.gap < 0) {
+        fail([...path, "gap"], "Negative outline gap");
+        stood = { ...stood, gap: 0 };
+      }
+      if (stood.clearance !== undefined && stood.clearance < 0) {
+        fail([...path, "clearance"], "Negative outline clearance");
+        stood = { ...stood, clearance: 0 };
+      }
+      if (stood.spacing !== undefined && stood.spacing <= 0) {
+        fail([...path, "spacing"], "Outline spacing must be positive");
+        const { spacing: _, ...rest } = stood;
+        stood = rest;
+      }
     }
     return stood;
   }
