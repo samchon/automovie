@@ -7,12 +7,14 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMoviePart,
   IAutoMoviePartFrame,
   IAutoMoviePartModel,
   IAutoMoviePartPort,
+  IAutoMoviePartScene,
   IAutoMovieResult,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
@@ -20,6 +22,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionControl, AutoMovieMotionVariation } from "../../../index";
+import { onPart } from "../../../internal/statement/onPart";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 
 function requireValue<T, F>(
   answer: IAutoMovieResult<T, IAutoMovieError, F>,
@@ -632,7 +636,7 @@ test("keeps fixed and released occurrences distinct", (): void => {
       rig: { type: "reference", target: "part-model", id: "service-tyre" },
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     };
-    const scene = (supportPort: string, level: number, open: boolean, seed?: number, locked = false, gravity = -9.81, clear = false) => parts.scene({
+    const request = (supportPort: string, level: number, open: boolean, seed?: number, locked = false, gravity = -9.81, clear = false): IAutoMoviePartScene => ({
       space: bay, gravity: { x: 0, y: gravity, z: 0 },
       bodies: [hubBody, locked ? { ...tyreBody, fixed: true } : clear
         ? { ...tyreBody, rig: { type: "reference", target: "part-model", id: "clear-tyre" } }
@@ -656,6 +660,10 @@ test("keeps fixed and released occurrences distinct", (): void => {
               : { type: "drawn", law: "even", mean: 1.25, deviation: 0.25, per: "body", key: "duration" },
             ramp: 0.1,
           }),
+          AutoMovieMotionControl.turn({
+            id: "outside", body: "hubBody", control: "spin", from: 90, to: 180,
+            start: 1.6, duration: 0.4, ramp: 0.1,
+          }),
           AutoMovieMotionVariation.manner({
             id: "pace", body: "hubBody", of: ["variable"],
             during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
@@ -667,6 +675,15 @@ test("keeps fixed and released occurrences distinct", (): void => {
       seconds: 2,
       request: { ports: ["mount"], controls: ["spin"] },
     });
+    const scene = (...args: Parameters<typeof request>) => parts.scene(request(...args));
+    // The same hub turns again outside the manner. Check all three stations
+    // under both pace levels and every seeded release.
+    const outside = (play: NonNullable<ReturnType<typeof scene>["value"]>) => {
+      for (const [second, angle] of [[1.6, 90], [1.8, 135], [2, 180]] as const) {
+        const observed = requireValue(play.sample(second)).values.spin!;
+        assert.ok(nclose(observed, angle, 1e-2), `outside at ${second}: ${observed} versus ${angle}`);
+      }
+    };
     const bad = scene("missingMount", 0, true);
     if (bad.success) bad.value.close();
     assert.ok(!bad.success && bad.errors.some(({ reason }) => reason.includes("missingMount")), JSON.stringify(bad));
@@ -677,6 +694,7 @@ test("keeps fixed and released occurrences distinct", (): void => {
         assert.equal(requireValue(reader.world("tyreBody", end, "right")).support, open ? "hubBody" : undefined);
         assert.equal(requireValue(reader.world("tyreBody", 2, "left")).support, open ? "hubBody" : undefined);
         assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
+        outside(reader);
       } finally {
         reader.close();
       }
@@ -703,6 +721,7 @@ test("keeps fixed and released occurrences distinct", (): void => {
         assert.equal(requireValue(reader.world("tyreBody", end - 1e-6)).support, "hubBody");
         assert.equal(requireValue(reader.world("tyreBody", end + 1e-6)).support, undefined);
         assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
+        outside(reader);
         assert.ok(nclose(requireValue(reader.sample(end)).values.spin!, 90, 1e-2));
         return end;
       } finally {
@@ -714,7 +733,8 @@ test("keeps fixed and released occurrences distinct", (): void => {
     assert.ok(Math.abs(release(19) - early) > 2e-6);
     assert.equal(release(7, -9.81, true), early);
     assert.equal(release(7, 9.81, true), early);
-    const locked = scene("mount", 0, false, undefined, true);
+    const rigid = request("mount", 0, false, undefined, true);
+    const locked = parts.scene(rigid);
     const blocked = locked.success ? requireValue(locked.value.world("tyreBody", 0.5)) : undefined;
     if (locked.success) locked.value.close();
     assert.ok(!locked.success && locked.errors.some(({ kind, reason }) =>
@@ -724,6 +744,34 @@ test("keeps fixed and released occurrences distinct", (): void => {
           : locked.errors.map(({ kind, reason }) => ({ kind, reason })),
       }));
     assert.equal(locked.value, null);
+    // A rejected scene cannot hand out a live reader. Use the same models,
+    // inputs and exported port frames for staging's nearest-motion result.
+    const attachment = rigid.attachments[0]!;
+    const endpoint = (model: IAutoMoviePartModel, { body, port }: typeof attachment.base) => {
+      const compiled = requireValue(AutoMovieGeometryModel.assemblePart(model));
+      const { link, frame } = compiled.ports[port]!;
+      const from = onPart(body, link === compiled.rootLink ? undefined : link);
+      const by = { position: frame.translation, rotation: frame.rotation };
+      return { type: "offset", from, by } as const;
+    };
+    const mount = endpoint(hubOnly, attachment.support);
+    const seat = endpoint(looseTyre, attachment.base);
+    const { played, errors } = drawActs({
+      declarations: [hubOnly, looseTyre], seconds: rigid.seconds, bodies: rigid.bodies,
+      gravity: -rigid.gravity!.y,
+      statements: [...rigid.statements, {
+        type: "relation", id: "blocked", during: attachment.during,
+        a: mount, b: seat, meet: "frames", lead: 1,
+      }],
+    });
+    assert.ok(errors.some(({ kind, reason }) => kind === "missed" && reason.includes("blocked")), JSON.stringify(errors));
+    for (const second of [0, 0.5, 1]) {
+      const height = ({ from, by }: typeof mount) => AutoMovieGeometryRigidTransform.prepareCompose(
+        played.frame(from.body, from.frame ?? null, second, second === 1 ? "left" : "right"),
+      )(by).position.y;
+      assert.ok(nclose(height(mount), 0.03, 0.001));
+      assert.ok(nclose(height(seat) - height(mount), 0.02, 0.001));
+    }
     for (const { end, y, speed, gravity } of flights) {
       // The released tyre rests on the flange under downward gravity. Under
       // upward gravity its bore clears the pilot and the tyre departs from rest.
