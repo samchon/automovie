@@ -1,13 +1,10 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySurfaceLayer,
-  type AutoMovieGeometrySurfaceMarks,
 } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
-  IAutoMovieRigidTransform,
   IAutoMovieStagedLayer,
-  IAutoMovieStagedSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import * as THREE from "three";
@@ -25,19 +22,14 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ILinkSurfaceTriangle } from "./ILinkSurfaceTriangle";
-import type { IMotionRow } from "./IMotionRow";
-import type { IPassingSolid } from "./IPassingSolid";
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { anchorLayerVertices } from "./anchorLayerVertices";
 import { frameOfLink } from "./frameOfLink";
-import { leastHalfOf } from "./leastHalfOf";
-import { listPassingSolids } from "./listPassingSolids";
 import { matrixOfLink } from "./matrixOfLink";
 import { prepareMotionRows } from "./prepareMotionRows";
 import { prepareRestReading } from "./prepareRestReading";
-import { readStagedRows } from "./readStagedRows";
+import { prepareSurfaceHistory } from "./prepareSurfaceHistory";
 import { surfaceOfLink } from "./surfaceOfLink";
-import { transformOf } from "./transformOf";
 
 /**
  * Prepare a body to show the matter that lies over its links, such as foam on a head or snow
@@ -97,28 +89,6 @@ export function prepareStagedLayers(
     const layers: readonly IAutoMovieStagedLayer[] =
       motion.layers?.filter((layer): boolean => layer.body === body) ?? [];
     if (!layers.length) return null;
-    const read: IMotionRow | null = known();
-    if (!read) return null;
-
-    const passing: readonly (readonly IPassingSolid[])[] = layers.map(
-      ({ by }): readonly IPassingSolid[] =>
-        listPassingSolids(motion, (other, link): boolean =>
-          by
-            ? by.some((one): boolean => one.body === other && one.link === link)
-            : other !== body,
-        ),
-    );
-    // What was done before the seconds that are played is still seen in them.
-    const rows: readonly IAutoMovieStagedSample[] = readStagedRows(
-      read,
-      { start: motion.interval.start, end: interval.end },
-      Math.min(
-        ...passing.flat().map(({ solid }): number => leastHalfOf(solid)),
-        ...layers.flatMap(({ lays }): readonly number[] => lays.map((
-          { radius },
-        ): number => radius / 2)),
-      ),
-    );
     // A body that is prepared for another motion has moved since it was bound.
     const surfaces: readonly ReturnType<typeof surfaceOfLink>[] = atRest(() =>
       layers.map((layer) =>
@@ -133,7 +103,9 @@ export function prepareStagedLayers(
     );
     const drawn: readonly IDrawn[] = layers.flatMap(
       (layer, number): readonly IDrawn[] =>
-        drawLayer(layer, surfaces[number]!, passing[number]!, rows),
+        drawLayer(layer, surfaces[number]!, prepareSurfaceHistory(
+          motion, body, interval.end, known, true, layer,
+        )(layer.link)),
     );
     const toObject: THREE.Matrix4 = new THREE.Matrix4();
     const linkMatrix: THREE.Matrix4 = new THREE.Matrix4();
@@ -160,72 +132,67 @@ export function prepareStagedLayers(
   };
 
   function drawLayer(
-    { id, body, link, material, repose, patches, lays, by, given }: IAutoMovieStagedLayer,
+    { id, link, material, repose, patches }: IAutoMovieStagedLayer,
     surface: ReturnType<typeof surfaceOfLink>,
-    passing: readonly IPassingSolid[],
-    rows: readonly IAutoMovieStagedSample[],
+    history: ReturnType<ReturnType<typeof prepareSurfaceHistory>>,
   ): readonly IDrawn[] {
-    const seconds: readonly number[] = rows.map(({ second }): number => second);
-    const back: readonly (THREE.Matrix4 | null)[] = rows.map((
-      row,
-    ): THREE.Matrix4 | null =>
-      frameOfLink(row, body, link)?.invert() ?? null);
-    const upright: THREE.Matrix4 | undefined = back.find((matrix) => matrix !== null) ??
-      undefined;
+    if (!history) return [];
+    const { seconds, pieces, presses } = history;
     const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
+    const upright = pieces[0]!.back.find((matrix) => matrix !== null);
     if (upright) up.transformDirection(upright);
     if (!surface.indices.length) setDrawFault(object, {
       code: "layer-bare",
       about: id,
       message: `The matter "${id}" is not drawn, because its link has no drawn surface.`,
     });
-    const givenVolumes: readonly (readonly number[])[] | null =
-      by?.length === 0 && given.length > 0
-        ? given.map((one): readonly number[] => volumesOf(one, seconds))
-        : null;
+    const lays: AutoMovieGeometrySurfaceLayer.ILay[] = [];
+    let leaves: number[] | undefined;
+    let stated: number = 0;
+    let asked: number = 0;
+    for (const { layer, samples, back, offset } of pieces) {
+      const times = samples.map(({ second }): number => second);
+      const end: number = times.at(-1)!;
+      for (const amount of layer.given) {
+        asked += volumeAt(amount, end);
+        if (layer.by?.length !== 0) continue;
+        leaves ??= Array<number>(seconds.length).fill(0);
+        const volumes = volumesOf(amount, times);
+        for (let i: number = 0; i < volumes.length; ++i)
+          leaves[offset + i]! += volumes[i]!;
+      }
+      for (const lay of layer.lays) {
+        const volume: number = volumeAt(lay, end);
+        if (volume === 0) continue;
+        stated += volume;
+        lays.push({
+          offset,
+          radius: lay.radius,
+          volumes: volumesOf(lay, times),
+          places: samples.map((row, number): IAutoMovieVector3 | null => {
+            const from: THREE.Matrix4 | null = lay.from.body < 0
+              ? new THREE.Matrix4()
+              : frameOfLink(row, lay.from.body, lay.from.link);
+            const to: THREE.Matrix4 | null = back[number]!;
+            if (!from || !to) return null;
+            const { x, y, z }: THREE.Vector3 = new THREE.Vector3()
+              .copy(lay.place)
+              .applyMatrix4(from)
+              .applyMatrix4(to);
+            return { x, y, z };
+          }),
+        });
+      }
+    }
     const made: ReturnType<typeof AutoMovieGeometrySurfaceLayer.prepare> = AutoMovieGeometrySurfaceLayer.prepare({
       ...surface,
       up: { x: up.x, y: up.y, z: up.z },
       repose,
       seconds,
       patches,
-      // Matter that no solid takes off leaves by itself.
-      ...(givenVolumes !== null
-        ? {
-            leaves: seconds.map((_, row): number => {
-              let sum: number = 0;
-              for (let g: number = 0; g < givenVolumes.length; ++g)
-                sum += givenVolumes[g]![row]!;
-              return sum;
-            }),
-          }
-        : {}),
-      lays: lays.map((lay): AutoMovieGeometrySurfaceLayer.ILay => ({
-        radius: lay.radius,
-        volumes: volumesOf(lay, seconds),
-        places: rows.map((row, number): IAutoMovieVector3 | null => {
-          const from: THREE.Matrix4 | null = lay.from.body < 0
-            ? new THREE.Matrix4()
-            : frameOfLink(row, lay.from.body, lay.from.link);
-          const to: THREE.Matrix4 | null = back[number]!;
-          if (!from || !to) return null;
-          const { x, y, z }: THREE.Vector3 = new THREE.Vector3()
-            .copy(lay.place)
-            .applyMatrix4(from)
-            .applyMatrix4(to);
-          return { x, y, z };
-        }),
-      })),
-      presses: passing.map((
-        { solid, ...other },
-      ): AutoMovieGeometrySurfaceMarks.IPress => ({
-        solid,
-        places: rows.map((row, number): IAutoMovieRigidTransform | null => {
-          const from: THREE.Matrix4 | null = frameOfLink(row, other.body, other.link);
-          const to: THREE.Matrix4 | null = back[number]!;
-          return from && to ? transformOf(from.premultiply(to)) : null;
-        }),
-      })),
+      ...(leaves && { leaves }),
+      lays,
+      presses,
     });
     if (!made.success) setDrawFault(object, {
       code: "layer-coarse",
@@ -234,20 +201,12 @@ export function prepareStagedLayers(
       message: `The matter "${id}" is drawn less exactly: ${made.errors.map(({ reason }): string => reason).join(" ")}`,
     });
     const { positions, normals, indices, read, laid, taken }: AutoMovieGeometrySurfaceLayer.IPrepared = made.value;
-    const stated: number = lays.reduce(
-      (sum, { volume }): number => sum + volume,
-      0,
-    );
     if (Math.abs(stated - laid) > UNEVEN * stated) setDrawFault(object, {
       code: "layer-uneven",
       about: `${id} laid`,
       category: "warning",
       message: `Of the matter "${id}" ${laid.toPrecision(3)} m³ are laid down and ${stated.toPrecision(3)} m³ are stated, because a body was not there all the time or has no surface.`,
     });
-    const asked: number = given.reduce(
-      (sum, { volume }): number => sum + volume,
-      0,
-    );
     if (asked > 0 && Math.abs(asked - taken) > UNEVEN * Math.max(asked, taken)) setDrawFault(object, {
       code: "layer-uneven",
       about: `${id} taken`,
@@ -614,20 +573,28 @@ interface IDrawn {
   readonly draw: (second: number) => void;
 }
 
-/** What comes or goes up to each second since the one before it, cubic metres. */
-function volumesOf(
+/** What the declaration has supplied by the cut, on this motion's own clock. */
+function volumeAt(
   { interval: { start, end }, volume }: IAutoMovieStagedLayer.IAmount,
+  second: number,
+): number {
+  return end > start
+    ? volume * Math.min(1, Math.max(0, (second - start) / (end - start)))
+    : second >= start ? volume : 0;
+}
+
+/** What comes or goes since each previous row, in cubic metres. */
+function volumesOf(
+  amount: IAutoMovieStagedLayer.IAmount,
   seconds: readonly number[],
 ): readonly number[] {
-  const before = (second: number): number =>
-    end > start
-      ? volume * Math.min(1, Math.max(0, (second - start) / (end - start)))
-      : second >= start
-        ? volume
-        : 0;
-  return seconds.map(
-    (second, row): number => before(second) - (row === 0 ? 0 : before(seconds[row - 1]!)),
-  );
+  let previous: number = 0;
+  return seconds.map((second): number => {
+    const now: number = volumeAt(amount, second);
+    const change: number = now - previous;
+    previous = now;
+    return change;
+  });
 }
 
 interface ILayerGeometryUpdater {

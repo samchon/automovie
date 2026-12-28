@@ -17,6 +17,7 @@ export function readStagedRows(
   { start, end }: IAutoMovieMotionInterval,
   move: number,
 ): readonly IAutoMovieStagedSample[] {
+  if (start === end) return [read(start)];
   const count: number = Math.max(
     1,
     Math.ceil((end - start) / AutoMovieGeometryMotionSampling.FRAME_STEP),
@@ -24,7 +25,7 @@ export function readStagedRows(
   const out: IAutoMovieStagedSample[] = [read(start)];
   for (let step: number = 1; step <= count; ++step) {
     const [from, to]: readonly [number, number] = [step - 1, step].map(
-      (one): number => start + ((end - start) * one) / count,
+      (one): number => one === count ? end : start + ((end - start) * one) / count,
     ) as [number, number];
     const next: IAutoMovieStagedSample = read(to);
     const parts: number = Math.min(

@@ -7,14 +7,15 @@ import { displayTime } from "../edit-clock/displayTime";
 import { frameTime } from "../edit-clock/frameTime";
 import type { ProductionReader } from "../reader/ProductionReader";
 import { playedFrame } from "./playedFrame";
+import { playedHistory } from "./playedHistory";
 
 /**
  * Compare the frames of two productions before a join, whose declarations up to
  * there are the same.
  *
  * A frame then follows from the motions of its plays, from the camera's pushes and
- * from the environment, which stands still. So where the digests of the motions and
- * the pushes agree, the first frame of each set of plays stands for the others.
+ * from the environment, which stands still. Where the motions, their inherited
+ * paths and the pushes agree, the first frame of each set of plays stands for the others.
  *
  * @returns Why they differ, or null.
  */
@@ -32,7 +33,10 @@ export function comparePlayed(
       const a = parent.plays.get(entryId);
       const b = child.plays.get(entryId);
       known = a === undefined || b === undefined ? a === b : (
-        a.staged.motion.digest === b.staged.motion.digest && same(a.pushes, b.pushes)
+        a.staged.motion.digest === b.staged.motion.digest &&
+        same(a.pushes, b.pushes) &&
+        (a.staged.motion.history === b.staged.motion.history ||
+          same(playedHistory(a.staged.motion), playedHistory(b.staged.motion)))
       );
       kept.set(entryId, known);
     }

@@ -1,10 +1,8 @@
-import { AutoMovieGeometrySurfaceMarks } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigMaterial,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
-  IAutoMovieStagedSample,
 } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -17,15 +15,9 @@ import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
 import { isMesh } from "../three-kinds/isMesh";
 import type { IRedrawnShape } from "../vessel-drawing/IRedrawnShape";
 import { prepareRedrawnShape } from "../vessel-drawing/prepareRedrawnShape";
-import type { IMotionRow } from "./IMotionRow";
-import type { IPassingSolid } from "./IPassingSolid";
-import { frameOfLink } from "./frameOfLink";
-import { leastHalfOf } from "./leastHalfOf";
-import { listPassingSolids } from "./listPassingSolids";
 import { markShape } from "./markShape";
 import { prepareMotionRows } from "./prepareMotionRows";
-import { readStagedRows } from "./readStagedRows";
-import { transformOf } from "./transformOf";
+import { prepareSurfaceHistory } from "./prepareSurfaceHistory";
 
 /**
  * Prepare the dents that the other bodies of a motion press into this one, such as
@@ -61,49 +53,22 @@ export function prepareStagedMarks(
     }));
   clearDrawFaults(object, "marks-coarse");
   if (!soft.length) return null;
-  const read: IMotionRow | null = rows();
-  if (!read) return null;
-
-  const others: readonly IPassingSolid[] = listPassingSolids(
-    motion,
-    (number): boolean => number !== body,
-  );
-  // What was pressed before the seconds that are played is still seen in them.
-  const samples: readonly IAutoMovieStagedSample[] = readStagedRows(
-    read,
-    { start: motion.interval.start, end: interval.end },
-    others.reduce(
-      (least, { solid }): number => Math.min(least, leastHalfOf(solid)),
-      Infinity,
-    ),
-  );
-  const seconds: readonly number[] = samples.map(
-    ({ second }): number => second,
-  );
+  let retained: ReturnType<typeof prepareSurfaceHistory> | undefined;
+  let current: ReturnType<typeof prepareSurfaceHistory> | undefined;
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
+      const keeps: number = pressed.keeps ?? 0;
+      const history = keeps > 0 && motion.history
+        ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, rows, true))
+        : (current ??= prepareSurfaceHistory(motion, body, interval.end, rows, false));
+      const surface = history(link, matrixOf(solid.transform));
+      if (!surface) return (): void => undefined;
       const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
-      // The solid of a part stands where the part is drawn, so its axes are those of the mesh.
-      const inLink: THREE.Matrix4 = matrixOf(solid.transform);
-      const toMesh: readonly (THREE.Matrix4 | null)[] = samples.map((
-        sample,
-      ): THREE.Matrix4 | null =>
-        frameOfLink(sample, body, link)?.multiply(inLink).invert() ?? null);
       const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
-        seconds,
+        seconds: surface.seconds,
         greatest: pressed.greatest,
-        keeps: pressed.keeps ?? 0,
-        presses: others.map((other): AutoMovieGeometrySurfaceMarks.IPress => ({
-          solid: other.solid,
-          places: samples.map((
-            sample,
-            row,
-          ): IAutoMovieRigidTransform | null => {
-            const frame: THREE.Matrix4 | null = frameOfLink(sample, other.body, other.link);
-            const back: THREE.Matrix4 | null = toMesh[row]!;
-            return frame && back ? transformOf(frame.premultiply(back)) : null;
-          }),
-        })),
+        keeps,
+        presses: surface.presses,
       });
       if (errors.length) setDrawFault(object, {
         code: "marks-coarse",

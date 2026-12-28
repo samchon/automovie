@@ -1,6 +1,8 @@
 import type {
   IAutoMovieMaterial,
   IAutoMovieResolvedRig,
+  IAutoMovieStagedLayer,
+  IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
@@ -16,6 +18,7 @@ import { readVertexDeformations } from "../vertex-deformation/readVertexDeformat
 import { SURFACE_LAYER } from "./SURFACE_LAYER";
 import { listPassingSolids } from "./listPassingSolids";
 import { prepareStagedLayers } from "./prepareStagedLayers";
+import { prepareStagedMarks } from "./prepareStagedMarks";
 import { surfaceOfLink } from "./surfaceOfLink";
 
 function stand(): IAutoMovieResolvedRig {
@@ -38,6 +41,157 @@ const FOAM: IAutoMovieMaterial = {
 } as IAutoMovieMaterial;
 
 describe("the drawn matter over a link", (): void => {
+  /** A blade rests 20 mm below the floor from half a second on. */
+  function floor(keeps: number = 1) {
+    const base = stageOne({
+      links: ["floor", "pin"],
+      joints: [{
+        id: "pin", parent: "floor", child: "pin",
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        motion: { type: "axes", axes: [{ id: "turn", motion: "turn",
+          direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 }] },
+      }],
+    }, [{ times: [0, 1], coefficients: [0, 0, 0, 0] }]);
+    const source = base.bodies[0]!;
+    const plate = (y: number): IAutoMovieResolvedRig => ({
+      ...source.rig,
+      rig: {
+        ...source.rig.rig,
+        materials: [{ id: "soft", pressed: { area: 1, greatest: 0.1, keeps, rows: [{ force: 1, depth: 0.02 }] } }],
+        links: source.rig.rig.links.map((link, i) => i ? link : {
+          ...link,
+          solids: [{ id: "plate", kind: "box", material: "soft",
+            halfExtents: { x: 0.2, y: 0.05, z: 0.2 },
+            transform: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }],
+        }),
+      },
+    });
+    const rig = plate(0);
+    const layer: IAutoMovieStagedLayer = {
+      body: 0, link: 0, id: "foam", material: FOAM, repose: 180,
+      patches: [{ depth: 0.01, within: null }], lays: [], by: null, given: [],
+    };
+    const current: IAutoMovieStagedMotion = { ...base, bodies: [{ ...source, rig }], layers: [layer] };
+    const before: IAutoMovieStagedMotion = {
+      ...base,
+      bodies: [{
+        ...source, rig: plate(0.03), id: "blade", exists: [{ start: 0.5, end: 1 }],
+        placements: source.placements.map((place) => ({ ...place, interval: { start: 0.5, end: 1 } })),
+      }, ...current.bodies],
+      orders: [
+        { interval: { start: 0, end: 0.5 }, bodies: Int32Array.of(1) },
+        { interval: { start: 0.5, end: 1 }, bodies: Int32Array.of(0, 1) },
+      ],
+      layers: [{ ...layer, body: 1 }],
+    };
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 8, 8).rotateX(-Math.PI / 2));
+    const target = { object: new THREE.Group().add(mesh), parts: new Map([["plate", mesh]]) };
+    const still = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    return { current, layer, before, mesh, rig, target, still };
+  }
+
+  test("keeps dents across reordered joins only up to the inherited left limit", (): void => {
+    for (const keeps of [0, 0.5, 1]) {
+      const { current, before, mesh, rig, target } = floor(keeps);
+      for (const [cut, inherited] of [[0.75, 1], [0.5, 1], [1, -1]] as const) {
+        let opens: number = 0;
+        const motion = { ...current, history: {
+          bodies: [inherited], second: cut,
+          get motion(): IAutoMovieStagedMotion { ++opens; return before; },
+        } };
+        const draw = prepareStagedMarks(target, rig, {
+          body: 0, motion, interval: current.interval, read: () => ({ type: "absent" }),
+        });
+        assert.ok(draw);
+        const held = opens;
+        const depth = cut === 0.75 ? 0.02 * keeps : 0;
+        for (const time of [1, 0, 0.5, 0.5]) {
+          draw(time);
+          assert.ok(Math.abs(mesh.geometry.getAttribute("position").getY(40) + depth) < 1e-7);
+        }
+        assert.equal(opens, held);
+        if (!keeps || inherited < 0) assert.equal(opens, 0);
+      }
+    }
+  });
+
+  test("reads each predecessor at most once for any order of frames", (): void => {
+    for (const count of [4, 8]) {
+      const { current, before, mesh, rig, target } = floor();
+      const visits = Array<number>(count).fill(0);
+      let motion = before;
+      for (let i: number = 0; i < count; ++i) {
+        const previous = motion;
+        motion = { ...current, history: {
+          bodies: [i === 0 ? 1 : 0], second: 0.75,
+          get motion(): IAutoMovieStagedMotion { ++visits[i]!; return previous; },
+        } };
+      }
+      const draw = prepareStagedMarks(target, rig, {
+        body: 0, motion, interval: current.interval, read: () => ({ type: "absent" }),
+      });
+      assert.ok(draw);
+      for (const second of [1, 0, 0.1, 1]) {
+        draw(second);
+        assert.ok(Math.abs(mesh.geometry.getAttribute("position").getY(40) + 0.02) < 1e-7);
+      }
+      assert.ok(visits.every((count) => count <= 1));
+    }
+  });
+
+  test("a cut in foam survives a second handoff without replaying its initial patch", (): void => {
+    const { current, before, layer, target, rig, still } = floor();
+    const middle = { ...current, history: { motion: before, bodies: [1], second: 0.75 } };
+    const motion = { ...current, history: { motion: middle, bodies: [0], second: 1 } };
+    const bind = prepareStagedLayers(target, rig, still, new Map());
+    for (const changed of [false, true]) {
+      const draw = bind({
+        motion: changed ? { ...motion, layers: [{ ...layer, patches: [{ depth: 0.02, within: null }] }] } : motion,
+        body: 0, interval: current.interval, read: () => ({ type: "absent" }),
+      });
+      assert.ok(draw);
+      const shown = target.object.children.find((one) => one.userData[SURFACE_LAYER]);
+      assert.ok(shown instanceof THREE.Mesh);
+      for (const time of [1, 0, 0.5]) {
+        draw(time, still);
+        const positions = shown.geometry.getAttribute("position");
+        let lowest: number = Infinity;
+        let highest: number = -Infinity;
+        for (let i: number = 0; i < positions.count; ++i) {
+          lowest = Math.min(lowest, positions.getY(i));
+          highest = Math.max(highest, positions.getY(i));
+        }
+        assert.ok(Math.abs(highest - (changed ? 0.02 : 0.01)) < 1e-7);
+        assert.ok(changed ? lowest > 0.019 : lowest < 0);
+      }
+      assert.deepEqual(readDrawFaults(target.object), []);
+    }
+  });
+
+  test("compares only the laid and given volumes covered by the played interval", (): void => {
+    const { current, layer, target, rig, still } = floor();
+    const amount = { volume: 0.001, interval: { start: 0, end: 1 } };
+    const bind = prepareStagedLayers(target, rig, still, new Map());
+    const draw = bind({
+      motion: { ...current, layers: [{ ...layer, by: [], given: [amount],
+        lays: [{ ...amount, from: { body: -1, link: -1 }, place: { x: 0, y: 0, z: 0 }, radius: 0.2 }],
+      }] },
+      body: 0, interval: { start: 0.25, end: 0.5 }, read: () => ({ type: "absent" }),
+    });
+    assert.ok(draw);
+    draw(0.5, still);
+    assert.deepEqual(readDrawFaults(target.object), []);
+    const short = bind({
+      motion: { ...current, layers: [{ ...layer, by: [], given: [{ ...amount, volume: 1 }] }] },
+      body: 0, interval: current.interval, read: () => ({ type: "absent" }),
+    });
+    assert.ok(short);
+    short(1, still);
+    assert.ok(readDrawFaults(target.object).some(
+      (fault) => fault.code === "layer-uneven" && fault.about === "foam taken",
+    ));
+  });
+
   test("belongs to the link that moves the mesh, a mirrored one still turned outward", (): void => {
     const object: THREE.Group = new THREE.Group();
     const arm: THREE.Group = new THREE.Group();

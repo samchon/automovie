@@ -17,6 +17,22 @@ function layer(bodies: readonly (readonly [id: string, state: IAutoMovieStagedSa
   } } } as unknown as IAutoMovieFilmLayer;
 }
 
+test("a lasting mark depends on the predecessor and the cut, even with identical poses", (): void => {
+  function frame(digest: string, second: number, carried: number): unknown {
+    const shot = layer([["sand", present(1)]], ["hold"], 0);
+    const staged = shot.view.staged!;
+    const motion = {
+      ...staged.motion,
+      layers: [{ body: 0 }],
+      history: { bodies: [carried], second, motion: { digest } },
+    };
+    return playedFrame({ picture: { ...shot, view: { ...shot.view, staged: { ...staged, motion } } } } as unknown as IAutoMovieProductionReader.IFrame);
+  }
+  assert.notDeepEqual(frame("pressed", 1, 0), frame("clean", 1, 0));
+  assert.notDeepEqual(frame("pressed", 1, 0), frame("pressed", 0.5, 0));
+  assert.deepEqual(frame("pressed", 1, -1), frame("clean", 0.5, -1));
+});
+
 test("a frame before a join is the same although the staging changes after it", (): void => {
   const parent: IAutoMovieFilmLayer = layer([["cup", present(1)]], ["hold"], 0);
   // The branch adds a body that comes later and a relation that is written first.
