@@ -332,6 +332,8 @@ export namespace IAutoMovieModelProducts {
     readonly unit: "m" | "deg";
     /** Inclusive travel in the stated unit, null only for free rotation. */
     readonly range: readonly [number, number] | null;
+    /** Coordinate at which the model stands at rest, in `unit`. Absent, 0. */
+    readonly home?: number;
   }
 
   export interface IFeature {
