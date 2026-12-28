@@ -3,7 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareMovingWalkwayPartParams,
+  declareMovingWalkwayPart,
+} from "../../../internal/architecture-parts/declareMovingWalkwayPart";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -174,4 +180,18 @@ export namespace AutoMovieArchetypeMovingWalkway {
     railOffset: 0.1,
     railDiameter: 0.08,
   } as const;
+
+  /** Parameters for declaring a horizontal moving walkway as a reusable part. */
+  export type IPartParams = IDeclareMovingWalkwayPartParams;
+
+  /**
+   * Declare a horizontal moving walkway as a composable part with entry/exit
+   * landings, pallet band, handrails and independent `run` channel. Pass
+   * `detail: "high"` on `AutoMovieArchetypePart.use(...)` for dressed landings and rails.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareMovingWalkwayPart(params);
+  }
 }

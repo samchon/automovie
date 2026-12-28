@@ -4,7 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareStairsPartParams,
+  declareStairsPart,
+} from "../../../internal/architecture-parts/declareStairsPart";
 
 import { STAIRS_BANDS } from "../../../internal/building-access/STAIRS_BANDS";
 import { STAIRS_BUILD } from "../../../internal/building-access/STAIRS_BUILD";
@@ -209,4 +215,18 @@ export namespace AutoMovieArchetypeStairs {
     mass: 40,
     rail: "both",
   } as const;
+
+  /** Parameters for declaring a straight stair flight as a reusable part. */
+  export type IPartParams = IDeclareStairsPartParams;
+
+  /**
+   * Declare a straight stair flight rising along `+Z` with numbered nosings,
+   * top landing and optional handrails. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for moulded nosings and flanged handrail posts.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareStairsPart(params);
+  }
 }
