@@ -6,6 +6,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -53,17 +54,18 @@ describe("Things that are let go and loads that are worked against", (): void =>
     for (const time of [0.1, 0.2, 0.3]) assertNear(played.frame("cube", "middle", 0.4 + time).position.y, y + speed * time - (9.81 * time ** 2) / 2, `height ${time} s later`, 0.004);
   });
 
-  test("a load that stays is pressed for its time, and the end comes back", (): void => {
+  test.each([false, true])("a load that stays is pressed for its time, and the end comes back, bearing %s", (bearing): void => {
     const back: IAutoMovieVector3 = { x: 0.1, y: 0.8, z: 0.5 };
     const tip = onPart("arm", "tip");
     const played = playActs({
       seconds: 3, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN }), table],
       statements: [AutoMovieMotionPropActs.pushPull({
-        id: "presses", from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: UNSTATED, recovers: 0.6,
+        id: "presses", from: STAGE_START, arrives: 0.8, work: { type: "presses", lasts: 1 }, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED, recovers: 0.6,
         handles: [{ a: onPart("table", "top"), b: tip, hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } }, load: { type: "force", normal: 40 } }],
         returns: [{ end: tip, target: worldAt(back), arrives: 0.6, stance: UNSTATED }],
       })],
     });
+    if (bearing) assertRootBearing(played, "presses", "arm", 0);
     for (const [name, second] of [["contact", 0.8], ["release", 1.8], ["end", 2.4]] as const) assertNear(played.second(`presses/${name}`), second, name);
     for (const second of [0.8, 1.3, 1.8]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, { x: 0, y: 0.6, z: 0.65 }), 0, `it presses at ${second}`);
     assertNear(distanceOf(played.frame("arm", "tip", 2.4).position, back), 0, "it comes back");
@@ -98,7 +100,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
     }
   });
 
-  test("a member opens when a thing is let go", (): void => {
+  test.each([false, true])("a member opens when a thing is let go, bearing %s", (bearing): void => {
     const cube = placeBox({ id: "cube", half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.3, at: { x: 0, y: 1.04, z: 0 } });
     const shelf = placeBox({ id: "shelf", half: { x: 0.02, y: 0.02, z: 0.02 }, mass: null, at: { x: 0, y: 0.98, z: 0 }, pull: 10 });
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 2, y: 0, z: 0 } });
@@ -107,7 +109,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
       statements: [AutoMovieMotionPropActs.release({
         id: "lets", from: STAGE_START, lets: 0.3, after: 0.3,
         opens: { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }], arrives: 0.2 },
-        stance: UNSTATED,
+        stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("member"), on: worldAt({ x: 2, y: 0, z: 0 }) }] } : UNSTATED,
         grip: {
           a: { type: "offset", from: onPart("shelf", "bottom"), by: { position: ORIGIN, rotation: turnedBy("z", 180) } },
           b: { type: "offset", from: onPart("cube", "middle"), by: { position: { x: 0, y: 0.04, z: 0 }, rotation: LEVEL } },
@@ -115,6 +117,7 @@ describe("Things that are let go and loads that are worked against", (): void =>
         },
       })],
     });
+    if (bearing) assertRootBearing(played, "lets", "member", 2);
     assertNear(played.second("lets/open"), 0.3, "open");
     assertNear(played.value("member", "bend", 0.5), -30, "opens bend reached", 0.6);
   });

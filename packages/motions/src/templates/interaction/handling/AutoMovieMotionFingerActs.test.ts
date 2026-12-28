@@ -8,6 +8,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { keptFrom } from "../../../internal/statement/keptFrom";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -46,7 +47,7 @@ const BOOK: IAutoMovieRig = {
 };
 
 describe("Fine work on small places and light things", (): void => {
-  test("a held pad is brought near and tapped where it then is", (): void => {
+  test.each([false, true])("a held pad is brought near and tapped where it then is, bearing %s", (bearing): void => {
     const pad = placeBox({ id: "pad", half: { x: 0.04, y: 0.01, z: 0.07 }, mass: 0.2, at: { x: 0, y: HELD.y + 0.01, z: 1.2 - HELD.z } });
     const near: IAutoMovieVector3 = { x: 0.05, y: 0.75, z: 0.62 };
     const tap = (when: number) => ({ on: onPart("pad", "top"), when, lasts: 0.1 });
@@ -55,37 +56,39 @@ describe("Fine work on small places and light things", (): void => {
       statements: [
         AutoMovieMotionContact.hold({ id: "keeps", from: STAGE_START, a: onPart("other", "tip"), b: onPart("pad", "bottom"), hold: { ...keptFrom(STAGE_START) }, lead: 1, lasts: null, stance: UNSTATED }),
         AutoMovieMotionFingerActs.text({
-          id: "types", from: STAGE_START, stance: UNSTATED, voices: [{ id: "thumb", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [tap(1), tap(0.3)] }],
+          id: "types", from: STAGE_START, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED, voices: [{ id: "thumb", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [tap(1), tap(0.3)] }],
           places: [{ end: onPart("pad", "middle"), target: worldAt(near), arrives: 0.8, stance: UNSTATED }],
           returns: [{ end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.4 }), arrives: 0.5, stance: UNSTATED }],
         }),
       ],
     });
+    if (bearing) assertRootBearing(played, "types/way/taps", "arm", 0);
     assertNear(played.second("types/typed"), 1.5, "typed");
     assertNear(played.second("types/end"), 2, "end");
     for (const second of [0.8, 1.2, 1.5]) assertNear(distanceOf(played.frame("pad", "middle", second).position, near), 0, `the pad stays at ${second}`);
     for (const second of [1.02, 1.08, 1.42, 1.48]) assertNear(distanceOf(played.frame("arm", "tip", second).position, played.frame("pad", "top", second).position), 0, `tap at ${second}`);
   });
 
-  test("a leaf is turned by its edge and stays turned", (): void => {
+  test.each([false, true])("a leaf is turned by its edge and stays turned, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 3, gravity: 0,
       bodies: [arm, { id: "book", rig: BOOK, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0.6, z: 0.6 }, rotation: LEVEL }, values: [{ of: "hinge", value: 0 }] } }],
       statements: [AutoMovieMotionFingerActs.turnPage({
         id: "turns", from: STAGE_START, grip: { a: tip, b: onPart("book", "edge"), hold: OPEN }, hinge: { body: "book", of: "hinge" }, angle: 170,
-        arrives: 0.8, turns: 0.9, pace: { type: "eased" }, stance: UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
+        arrives: 0.8, turns: 0.9, pace: { type: "eased" }, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED, returns: { end: tip, target: worldAt({ x: 0, y: 0.9, z: 0.45 }), arrives: 0.6, stance: UNSTATED },
       })],
     });
     for (const [name, second] of [["held", 0.8], ["turned", 1.7], ["end", 2.3]] as const) assertNear(played.second(`turns/${name}`), second, name);
+    if (bearing) assertRootBearing(played, "turns", "arm", 0);
     assertNear(played.value("book", "hinge", 0.8), 0, "it lies", 0.5);
     assertNear(played.value("book", "hinge", 1.7), 170, "it is turned", 0.5);
     for (const second of [0.8, 1.1, 1.4, 1.7]) assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("book", "edge", second, "left").position), 0, `edge at ${second}`);
   });
 
-  test("a card lands on its mark, and pieces land one after another", (): void => {
+  test.each([false, true])("a card lands on its mark, and pieces land one after another, bearing %s", (bearing): void => {
     const deals = (body: string, card: string, x: number): AutoMovieMotionFingerActs.ICountMoney.IPiece => ({
       grip: { a: onPart(body, "tip"), b: onPart(card, "top"), hold: OPEN }, place: { a: onTable(x), b: onPart(card, "bottom"), clear: 0.02 },
-      arrives: 0.7, releases: 0.1, opens: null, stays: null, stance: UNSTATED,
+      arrives: 0.7, releases: 0.1, opens: null, stays: null, stance: bearing && body === "arm" ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
       returns: { end: onPart(body, "tip"), target: worldAt({ x, y: 0.7, z: 0.6 }), arrives: 0.4, stance: UNSTATED },
     });
     const bodies = [arm, other, table, piece("one", HELD.z), piece("two", 1.2 - HELD.z)];
@@ -95,6 +98,7 @@ describe("Fine work on small places and light things", (): void => {
     const counted = playActs({
       seconds: 3, bodies, statements: [waits, AutoMovieMotionFingerActs.countMoney({ id: "counts", from: STAGE_START, pieces: [deals("arm", "one", 0.1), { ...deals("other", "two", -0.1), grip: null }] })],
     });
+    if (bearing) assertRootBearing(counted, "counts/way/piece0", "arm", 0);
     readHeldKnots(counted, "arm", "tip", ["counts/counted0", "counts/way/piece0/end", "close"]);
     readHeldKnots(counted, "one", null, ["counts/counted0", "counts/way/piece0/end", "close"]);
     for (const [name, second] of [["counted0", 0.8], ["counted1", 2], ["end", 2.4]] as const) assertNear(counted.second(`counts/${name}`), second, name);
@@ -107,7 +111,7 @@ describe("Fine work on small places and light things", (): void => {
     }
   });
 
-  test("a held thing slides in its holder, and another holder takes it over", (): void => {
+  test.each([false, true])("a held thing slides in its holder, and another holder takes it over, bearing %s", (bearing): void => {
     const onto: AutoMovieMotionHandling.IRest = { a: onTable(0.1), b: onPart("one", "bottom"), clear: 0.02 };
     const lying = placeBox({ id: "one", half: { x: 0.03, y: 0.01, z: 0.03 }, mass: 0.01, at: { x: 0.1, y: 0.51, z: 0.6 } });
     const turned = { type: "offset" as const, from: onto.b, by: { position: ORIGIN, rotation: turnedBy("z", 180) } };
@@ -115,7 +119,7 @@ describe("Fine work on small places and light things", (): void => {
       seconds: 3, bodies: [arm, table, lying],
       statements: [
         AutoMovieMotionFingerActs.regrasp({
-          id: "slides", from: STAGE_START, arrives: 0.8, stance: UNSTATED,
+          id: "slides", from: STAGE_START, arrives: 0.8, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
           move: {
             type: "slides", grip: { a: onPart("table", "top"), b: turned }, hold: { x: { type: "open" } },
             way: { points: [{ place: { x: -0.05, y: 0, z: 0 } }], attitude: { type: "free" }, pace: { type: "eased" } },
@@ -127,6 +131,7 @@ describe("Fine work on small places and light things", (): void => {
         }),
       ],
     });
+    if (bearing) assertRootBearing(played, "slides", "arm", 0);
     assertNear(played.second("slides/regrasped"), 0.8, "it has slid");
     assertNear(played.second("changes/regrasped"), 1.5, "the other one has it");
     assertNear(played.second("changes/end"), 1.7, "the first one has let go");

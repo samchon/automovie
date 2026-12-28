@@ -8,6 +8,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { at } from "../../../internal/statement/at";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { onPart } from "../../../internal/statement/onPart";
@@ -46,16 +47,17 @@ const TOOL: IAutoMovieRig = {
 };
 
 describe("Work with a tool that is held", (): void => {
-  test("the tip passes each point of the mark at its second and stays on the surface until it is lifted", (): void => {
+  test.each([false, true])("the tip passes each point of the mark at its second and stays on the surface until it is lifted, bearing %s", (bearing): void => {
     const lifted = { x: 0.1, y: 0.8, z: 0.5 };
     const played = playActs({
       seconds: 3, bodies: [arm, table],
       statements: [AutoMovieMotionHeldTool.write({
-        id: "writes", from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: UNSTATED,
+        id: "writes", from: STAGE_START, tip, surface: onPart("table", "top"), hold: OPEN, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
         first: { x: -0.1, z: 0, when: 0.8 }, further: [{ x: 0.1, z: 0, when: 0.6, corner: true }, { x: 0.1, z: -0.1, when: 0.4 }],
         lifts: { end: tip, target: worldAt(lifted), arrives: 0.5, stance: UNSTATED },
       })],
     });
+    if (bearing) assertRootBearing(played, "writes", "arm", 0);
     for (const [name, second, x, z] of [["vertex0", 0.8, -0.1, 0.65], ["vertex1", 1.4, 0.1, 0.65], ["vertex2", 1.8, 0.1, 0.55]] as const) {
       assertNear(played.second(`writes/${name}`), second, name);
       assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, { x, y: 0.6, z }), 0, `place of ${name}`);
@@ -115,7 +117,7 @@ describe("Work with a tool that is held", (): void => {
     }
   });
 
-  test("a tool is brought to its place, worked, held so and let go", (): void => {
+  test.each([false, true])("a tool is brought to its place, worked, held so and let go, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 3.5,
       bodies: [arm, {
@@ -125,9 +127,10 @@ describe("Work with a tool that is held", (): void => {
       statements: [AutoMovieMotionHeldTool.workHeld({
         id: "works", from: STAGE_START, position: { end: onPart("tool", "body"), target: worldAt({ x: 0.1, y: 0.8, z: 0.5 }), arrives: 0.8, stance: UNSTATED },
         by: { a: tip, b: onPart("tool", "pad"), hold: OPEN, lead: 0 }, coordinate: { body: "tool", of: "trigger" },
-        worked: 30, released: 0, pace: { type: "eased" }, meets: 0.6, squeezes: 0.3, dwell: 0.4, releases: 0.5, stance: UNSTATED,
+        worked: 30, released: 0, pace: { type: "eased" }, meets: 0.6, squeezes: 0.3, dwell: 0.4, releases: 0.5, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
       })],
     });
+    if (bearing) assertRootBearing(played, "works", "arm", 0);
     for (const [name, second] of [["placed", 0.8], ["squeeze", 1.4], ["worked", 1.7], ["release", 2.1], ["end", 2.6]] as const) assertNear(played.second(`works/${name}`), second, name);
     for (const [second, value] of [[1.4, 0], [1.7, 30], [1.9, 30], [2.1, 30], [2.6, 0]] as const) assertNear(played.value("tool", "trigger", second), value, `joint at ${second}`, 0.5);
     for (const second of [0.8, 1.4, 1.9, 2.6]) assertNear(played.value("tool", "goes", second), 0.2, `the tool stays at ${second}`);

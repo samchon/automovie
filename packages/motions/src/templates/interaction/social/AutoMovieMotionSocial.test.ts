@@ -208,16 +208,17 @@ describe("What bodies do with each other in company", (): void => {
     for (const later of [0.3, 0.5, 0.8]) assertNear(played.value("member", "bend", thrown + later), -30, `the sign at ${later}`, 0.51);
   });
 
-  test("each beat has its own ends, and the next ones wait for it", (): void => {
+  test.each([false, true])("each beat has its own ends, and the next ones wait for it, bearing %s", (bearing): void => {
     const beat = (one: string, two: string, arrives: number, stays: number, draws: readonly ReturnType<typeof place>[]) =>
       ({ meets: [{ grip: clasp(one, two), closes: null }] as const, arrives, loads: 0.1, stays, draws, pose: UNSTATED });
     const played = playActs({
       seconds: 2.6, bodies: [...pair("palm", "palms"), ...pair("fist", "fists", 1)],
       statements: [AutoMovieMotionSocial.secretHandshake({
-        id: "greets", from: STAGE_START, stance: { bearings: [], balanced: [] },
+        id: "greets", from: STAGE_START, stance: { bearings: bearing ? [{ type: "stays", end: onPart("palm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: [] },
         beats: [beat("palm", "palms", 0.8, 0.4, [place("palm", MEETS, 0.3)]), beat("fist", "fists", 0.5, 0.3, [])], returns: [place("fist", { ...BACK, x: 1 }, 0.4)],
       })],
     });
+    if (bearing) assertRootBearing(played, "greets", "palm", 0);
     assertSeconds(played, "greets", { contact0: 0.8, leaves0: 1.2, contact1: 1.7, leaves1: 2, end: 2.4 });
     assertTogether(played, "palm", "palms", [0.8, 1, 1.2]);
     assertAt(played, "palm", MEETS, [1.1, 1.2]);

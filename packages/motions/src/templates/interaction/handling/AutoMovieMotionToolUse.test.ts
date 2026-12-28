@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -39,12 +40,12 @@ describe("Repeated work with a held tool", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", done + 0.6).position, BACK), 0, "it goes back");
   });
 
-  test("each stroke touches the work, and the act ends with the last one when the tool does not go back", (): void => {
+  test.each([false, true])("each stroke touches the work, and the act ends with the last one when the tool does not go back, bearing %s", (bearing): void => {
     const table = placeBox({ id: "table", half: { x: 0.4, y: 0.3, z: 0.2 }, mass: null, at: { x: 0, y: 0.3, z: 0.6 } });
     const played = playActs({
       seconds: 2.5, bodies: [placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } }), table],
       statements: [AutoMovieMotionToolUse.useTool({
-        id: "taps", from: STAGE_START, bearings: [], balanced: [],
+        id: "taps", from: STAGE_START, bearings: bearing ? [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] : [], balanced: [],
         ready: { end: tip, target: worldAt(RAISED), arrives: 0.6, stance: UNSTATED },
         stroke: {
           places: [{ end: tip, target: worldAt(RAISED), share: 1, sets: null }],
@@ -58,6 +59,7 @@ describe("Repeated work with a held tool", (): void => {
         returns: null,
       })],
     });
+    if (bearing) assertRootBearing(played, "taps", "arm", 0);
     assertNear(played.second("taps/done"), 1.8, "done");
     assertNear(played.second("taps/end"), 1.8, "end");
     for (const second of [0.9, 1.5]) assertNear(distanceOf(played.frame("arm", "tip", second).position, { x: 0, y: 0.6, z: 0.6 }), 0, `touch met at ${second}`);

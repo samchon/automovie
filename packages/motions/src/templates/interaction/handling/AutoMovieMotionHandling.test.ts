@@ -1,6 +1,7 @@
 import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieRig, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { readHeldKnots } from "../../../internal/test/staging/readHeldKnots";
 
@@ -9,6 +10,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeBox } from "../../../internal/test/staging/placeBox";
@@ -36,6 +38,28 @@ const wad = (at: IAutoMovieVector3) => placeBox({ id: "cube", half: { x: 0.04, y
 const arm = (length: number) => placeReacher({ id: "arm", length, at: ORIGIN });
 const LIES: IAutoMovieVector3 = { x: 0.15, y: 0.64, z: 0.6 };
 const CARRIED: IAutoMovieVector3 = { x: -0.2, y: 0.9, z: 0.5 };
+
+/** Read the first and worst misses of the guide and its driven load in one forward pass. */
+function readRamMiss(played: Required<IPlayedActs>): string {
+  const contact = played.second("rams/contact");
+  const home = played.second("rams/home");
+  const misses = new Map<string, { second: number; miss: number; tip: IAutoMovieVector3; load: number }>();
+  for (let i = 0; i <= 128; ++i) {
+    const second = contact + (home - contact) * (i / 128);
+    const sample = played.reader.read({ second });
+    const tip = played.pose("arm", sample)("tip").position;
+    const load = played.pose("cube", sample)("middle").position.z;
+    // The load waits at 0.6 m until the tip touches its back face, then runs 4 cm ahead.
+    const driven = Math.max(0.6, Math.min(0.84, tip.z + 0.04));
+    for (const [axis, miss] of [["x", Math.abs(tip.x)], ["y", Math.abs(tip.y - 0.8)], ["driven", Math.abs(load - driven)]] as const) {
+      if (miss <= 0.001) continue;
+      const point = { second, miss, tip, load };
+      if (!misses.has(axis)) misses.set(axis, point);
+      if (miss > (misses.get(axis + " peak")?.miss ?? 0)) misses.set(axis + " peak", point);
+    }
+  }
+  return Array.from(misses, ([name, point]) => name + " " + JSON.stringify(point)).join("\n");
+}
 
 /** A cup that slides up a mast and tips about its lip. */
 const JUG: IAutoMovieRig = {
@@ -93,7 +117,7 @@ describe("Things that are taken, used and put down", (): void => {
     },
   );
 
-  test("a thing passes an opening on the way to its place", (): void => {
+  test.each([false, true])("a thing passes an opening on the way to its place, bearing %s", (bearing): void => {
     const opening: IAutoMovieVector3 = { x: -0.15, y: 0.9, z: 0.65 };
     const played = playActs({
       seconds: 4.5, bodies: [arm(0.5), table, cube(LIES)],
@@ -101,10 +125,11 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.pickUp({ ...picks, holds: { type: "instant", id: "puts/leaves" } }),
         AutoMovieMotionHandling.putDownAperture({
           id: "puts", from: { type: "instant", id: "picks/end" }, grip: null, through: [brings(opening, 0.7)],
-          place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 }, arrives: 0.6, releases: 0.1, opens: null, returns: null, stays: null, stance: UNSTATED,
+          place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 }, arrives: 0.6, releases: 0.1, opens: null, returns: null, stays: null, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
         }),
       ],
     });
+    if (bearing) assertRootBearing(played, "puts", "arm", 0);
     readHeldKnots(played, "arm", "tip", ["picks/end", "puts/contact", "puts/leaves", "close"]);
     assertNear(played.second("puts/contact"), 3.3, "contact");
     assertNear(played.second("puts/end"), 3.4, "end");
@@ -112,13 +137,13 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(played.frame("cube", null, 3.4).position, { x: -0.15, y: 0.64, z: 0.65 }), 0, "place");
   });
 
-  test("a thing is taken where it stays and then drawn along the way that is left open", (): void => {
+  test.each([false, true])("a thing is taken where it stays and then drawn along the way that is left open, bearing %s", (bearing): void => {
     const free: IAutoMovieVector3 = { x: LIES.x, y: 0.88, z: LIES.z };
     const played = playActs({
       seconds: 3.5, bodies: [arm(0.5), table, cube(LIES)],
       statements: [
         AutoMovieMotionContact.rest({ id: "inCarrier", from: STAGE_START, a: onTable(LIES.x, LIES.z - 0.65), b: onPart("cube", "bottom"), lasts: { type: "instant", id: "draws/begin" }, stance: UNSTATED }),
-        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: UNSTATED }),
+        AutoMovieMotionHandling.takeFromCarrier({ id: "takes", from: STAGE_START, grip, arrives: 1, loads: { ...STAGE_START, offset: 1.2 }, closes: null, holds: null, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED }),
         // The carrier leaves the way along its normal open from the begin on, and the thing lies on its ground until it is drawn.
         AutoMovieMotionHandling.drawFromCarrier({
           id: "draws", from: { type: "instant", id: "takes/end" }, free: brings(free, 0.8), carry: brings(CARRIED, 0.7),
@@ -126,6 +151,7 @@ describe("Things that are taken, used and put down", (): void => {
         }),
       ],
     });
+    if (bearing) assertRootBearing(played, "takes", "arm", 0);
     assertNear(played.second("takes/end"), 1.2, "taken");
     assertNear(played.second("draws/drawn"), 2, "drawn");
     for (const second of [1.4, 1.7, 2]) {
@@ -228,7 +254,8 @@ describe("Things that are taken, used and put down", (): void => {
         home: { end: tip, target: worldAt(along(0.8)), arrives: 0.6, stance: UNSTATED }, dwell: 0.2, out: { end: tip, target: worldAt(mouth), arrives: 0.5, stance: UNSTATED },
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null },
       })],
-    });
+    }, readRamMiss);
+    assert.equal(readRamMiss(played), "");
     readHeldKnots(played, "arm", "tip", ["rams/contact", "rams/home", "rams/leaves", "rams/end", "close"]);
     readHeldKnots(played, "cube", "middle", ["rams/home", "rams/leaves", "rams/end", "close"]);
     for (const [name, second] of [["contact", 0.8], ["home", 1.4], ["leaves", 1.6], ["end", 2.1]] as const) assertNear(played.second(`rams/${name}`), second, name);
@@ -242,16 +269,17 @@ describe("Things that are taken, used and put down", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 2.1).position, mouth), 0, "it is out");
   });
 
-  test("a lip is over the mouth upright, tipped and upright again", (): void => {
+  test.each([false, true])("a lip is over the mouth upright, tipped and upright again, bearing %s", (bearing): void => {
     const played = playActs({
       seconds: 3.5, bodies: [{ id: "jug", rig: JUG, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0.65 }, rotation: LEVEL } } }, table],
       statements: [AutoMovieMotionHandling.pour({
-        id: "pours", from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2, stance: UNSTATED,
+        id: "pours", from: STAGE_START, lip: onPart("jug", "lip"), mouth: onPart("table", "top"), gap: 0.2, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("jug"), on: worldAt({ x: 0, y: 0, z: 0.65 }) }] } : UNSTATED,
         upright: { turnX: { type: "held", value: 0 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         tipped: { turnX: { type: "held", value: 70 }, turnY: { type: "open" }, turnZ: { type: "open" } },
         times: { approach: 1, tip: 0.6, flow: 0.8, right: 0.5 },
       })],
     });
+    if (bearing) assertRootBearing(played, "pours", "jug", 0, 0.65);
     const seconds: readonly (readonly [string, number])[] = [["pours/over", 1], ["pours/tipped", 1.6], ["pours/rights", 2.4], ["pours/end", 2.9]];
     for (const [name, second] of seconds) assertNear(played.second(name), second, name);
     for (const [second, turn] of [[1, 0], [1.6, 70], [2, 70], [2.4, 70], [2.9, 0]] as const) {
@@ -261,18 +289,19 @@ describe("Things that are taken, used and put down", (): void => {
     }
   });
 
-  test("two ends play their own places, and the act ends with the last one", (): void => {
+  test.each([false, true])("two ends play their own places, and the act ends with the last one, bearing %s", (bearing): void => {
     const key = (x: number, when: number) => ({ on: onTable(x, 0), when, lasts: 0.1 });
     const played = playActs({
       seconds: 3, bodies: [arm(0.5), placeReacher({ id: "other", length: 0.5, at: { x: 0, y: 0, z: 1.3 }, facing: 180 }), table],
       statements: [AutoMovieMotionHandling.play({
-        id: "plays", from: STAGE_START, supports: [], stance: UNSTATED,
+        id: "plays", from: STAGE_START, supports: [], stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED,
         voices: [
           { id: "low", end: tip, hold: OPEN, force: null, clear: 0.02, sites: [key(0.1, 1), key(0.2, 0.4)] },
           { id: "high", end: onPart("other", "tip"), hold: OPEN, force: null, clear: 0.02, sites: [key(-0.2, 1.2)] },
         ],
       })],
     });
+    if (bearing) assertRootBearing(played, "plays", "arm", 0);
     assertNear(played.second("plays/way/low/contact1"), 1.5, "second key");
     assertNear(played.second("plays/way/high/contact0"), 1.2, "other end");
     assertNear(played.second("plays/end"), 1.6, "end");
@@ -358,7 +387,7 @@ describe("Things that are taken, used and put down", (): void => {
     assert.ok(distanceOf(played.frame("arm", "tip", 2.1).position, played.frame("cube", "top", 2.1).position) > 0.12, "let go afterwards");
   });
 
-  test("a member opens when a thing comes to its place, and the thing stays there", (): void => {
+  test.each([false, true])("a member opens when a thing comes to its place, and the thing stays there, bearing %s", (bearing): void => {
     const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 }, values: { bend: -45 } });
     const opens = { bends: [{ coordinate: { body: "member", of: "bend" }, value: -30 }] as const, arrives: 0.2 };
 
@@ -369,10 +398,11 @@ describe("Things that are taken, used and put down", (): void => {
         AutoMovieMotionHandling.putDown({
           id: "puts", from: { type: "instant", id: "picks/end" }, grip: null,
           place: { a: onTable(-0.15, 0), b: onPart("cube", "bottom"), clear: 0.05 },
-          arrives: 0.8, releases: 0.2, opens, stays: 0.5, stance: UNSTATED, returns: null,
+          arrives: 0.8, releases: 0.2, opens, stays: 0.5, stance: bearing ? { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt({ x: 0, y: 0, z: 0 }) }] } : UNSTATED, returns: null,
         }),
       ],
     });
+    if (bearing) assertRootBearing(put, "puts", "arm", 0);
     readHeldKnots(put, "arm", "tip", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
     readHeldKnots(put, "cube", "top", ["puts/contact", "puts/leaves", "puts/way/places/end", "close"]);
     assert.deepEqual(errors, [], errors.length ? traceActFailure(put) : undefined);
@@ -439,7 +469,8 @@ describe("Things that are taken, used and put down", (): void => {
         out: { end: tip, target: worldAt(mouth), arrives: 0.4, stance: UNSTATED },
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: { type: "instant", id: "rams/end" } },
       })],
-    });
+    }, readRamMiss);
+    assert.equal(readRamMiss(played), "");
     for (const second of [1.5, 1.7]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays at ${second}`);
   });
 
