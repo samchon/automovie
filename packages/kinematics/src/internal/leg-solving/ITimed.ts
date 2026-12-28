@@ -41,7 +41,7 @@ export interface ITimed {
   readonly rigs?: readonly IAutoMovieResolvedRig[];
 
   /** What a departure costs on each rig of `staging`. One without an entry is weighed where it is asked. */
-  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+  readonly weights?: Pick<ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>, "get">;
 
   /** What each statement depends on. */
   readonly reads: IAutoMovieResolvedReads;

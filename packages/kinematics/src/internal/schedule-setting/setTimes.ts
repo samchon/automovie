@@ -24,7 +24,7 @@ import { hasPassed } from "../moment-times/hasPassed";
 import { prepareRoots } from "../root-carrying/prepareRoots";
 import { momentKeys } from "../staging-opening/momentKeys";
 import { silenceReading } from "../staging-opening/silenceReading";
-import { weighRig } from "../target-solving/weighRig";
+import { rigWeights } from "../target-solving/rigWeights";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import type { IWay } from "../way-playing/IWay";
 import { freeWay } from "../way-playing/freeWay";
@@ -102,10 +102,7 @@ interface IPreparedTimes {
   readonly begin: number;
   readonly unit: string;
   readonly limits: readonly IAskedDuration[];
-  readonly weights: ReadonlyMap<
-    IAutoMovieResolvedStaging["bodies"][number]["rig"],
-    ReturnType<typeof weighRig>
-  >;
+  readonly weights: ReturnType<typeof rigWeights>;
 }
 
 function runSetTimes(
@@ -284,7 +281,7 @@ function runSetTimes(
   const weights: IPreparedTimes["weights"] =
     carried !== undefined && settled.bodies === staging.bodies
       ? carried.weights
-      : new Map(settled.bodies.map(({ rig }) => [rig, weighRig(rig)]));
+      : rigWeights();
   let rates: ReturnType<typeof listRates>;
   if (sameAsInitial) {
     for (const finding of rateFindings) passes.tell(finding);

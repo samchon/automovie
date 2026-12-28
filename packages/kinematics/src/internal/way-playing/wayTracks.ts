@@ -27,10 +27,9 @@ import { clockWay } from "../schedule-setting/clockWay";
 import { bindOrder } from "../solve-order/bindOrder";
 import type { ISolvedKnot } from "../span-correcting/ISolvedKnot";
 import { unitOf } from "../staging-opening/unitOf";
-import type { IRigWeight } from "../target-solving/IRigWeight";
 import { openOwnMoment } from "../target-solving/openOwnMoment";
+import { rigWeights } from "../target-solving/rigWeights";
 import { solveMoment } from "../target-solving/solveMoment";
-import { weighRig } from "../target-solving/weighRig";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IWay } from "./IWay";
 import type { IWayJoint } from "./IWayJoint";
@@ -150,6 +149,7 @@ interface IWayRequest extends ILegRead {
   readonly way: IWay;
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
   readonly momentOrder?: clockWay.IMomentOrder;
+  readonly costs?: typeof rigWeights;
 }
 
 type IStop = divideWay.IStop;
@@ -183,7 +183,7 @@ function previousPose(
 
 /** Bind everything that is one for all places of the way. */
 function prepareStops(
-  { passes, staging, reads, demand, way, laid }: IWayRequest,
+  { passes, staging, reads, demand, way, laid, costs = rigWeights }: IWayRequest,
   { seconds, active }: ReturnType<typeof clockWay>,
   reach: IReachMiss,
 ): (
@@ -206,9 +206,7 @@ function prepareStops(
     ),
   );
   const kept: AutoMovieKinematicsPoseSolve.IKept[] = [];
-  const weights: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight> = new Map(
-    staging.bodies.map(({ rig }) => [rig, weighRig(rig)]),
-  );
+  const weights = costs();
   // The same statements hold at every place behind the begin.
   const orderSolve: IPasses["orderSolve"] = (passes.bindOrder ?? bindOrder)();
   return (at, side, near) => {

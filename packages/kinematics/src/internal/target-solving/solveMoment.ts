@@ -326,7 +326,7 @@ interface IMomentRequest {
   readonly carried?: ReadonlySet<number>;
   readonly bases: readonly number[];
   /** What a departure costs on the rigs that were weighed before. */
-  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+  readonly weights?: Pick<ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>, "get">;
   /** Frames that belong to another movement than this one. */
   readonly tracks: NonNullable<AutoMovieKinematicsPoseSolve.IProps["tracks"]>;
 }

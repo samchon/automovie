@@ -30,7 +30,7 @@ export function weighUnknowns(props: {
   /** Numbers of the bases that hold at this second. */
   readonly bases: readonly number[];
   /** The rigs that were weighed before. Any other one is weighed here. */
-  readonly weights?: ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>;
+  readonly weights?: Pick<ReadonlyMap<IAutoMovieResolvedRig, IRigWeight>, "get">;
 }): IWeighed {
   const costs: number[] = [];
   const habits: number[] = [];

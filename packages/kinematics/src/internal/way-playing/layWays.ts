@@ -24,6 +24,7 @@ import type { ILegRead } from "../leg-solving/ILegRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import { clockWay } from "../schedule-setting/clockWay";
 import { unitOf } from "../staging-opening/unitOf";
+import { rigWeights } from "../target-solving/rigWeights";
 import type { IWay } from "./IWay";
 import { freeWay } from "./freeWay";
 import { heightsOfWay } from "./heightsOfWay";
@@ -57,6 +58,8 @@ export function layWays(
   const sharedStarts: IPasses["startsOf"] =
     props.passes.startsOf ?? bindStarts(props.passes).startsOf;
   let preparedOrder: clockWay.IMomentOrder | undefined;
+  let weights: ReturnType<typeof rigWeights> | undefined;
+  const costs = (): ReturnType<typeof rigWeights> => (weights ??= rigWeights());
   const momentOrder = (): clockWay.IMomentOrder =>
     (preparedOrder ??= clockWay.prepare(props.staging));
   props.staging.statements.forEach(
@@ -79,6 +82,7 @@ export function layWays(
         resolved.statement,
         resolved.statement.course,
         momentOrder,
+        costs,
       );
       if (way.success) {
         ways.push(way.value);
@@ -104,6 +108,7 @@ function layWay(
   path: IWay["path"],
   whole: Course,
   momentOrder: () => clockWay.IMomentOrder,
+  costs: typeof rigWeights,
 ): IAutoMovieStagingResult<IWay> {
   const [frame, within] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
   const start: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> = beginOf(
@@ -182,6 +187,7 @@ function layWay(
     way: open,
     laid,
     momentOrder,
+    costs,
   });
   findingsOf(along).forEach((finding) => passes.tell(finding));
   const way: IWay = {
