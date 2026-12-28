@@ -10,6 +10,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { createContext } from "./createContext";
 import { measureMotion } from "./measureMotion";
 import { sourceSolids } from "./sourceSolids";
+import { traceMotion } from "./traceMotion";
 
 test("reversing a distance reuses both shapes within a motion", () => {
   const body = (id: string, x: number): playStated.IBody => ({
@@ -201,4 +202,57 @@ test("sourceSolids and measureMotion preserve all pair-indexed findings, overlap
   assert.equal(warnedRange.type, "range");
   assert.ok(Math.abs(warnedRange.least + 0.05) < 1e-12);
   assert.deepEqual(warnedSource.findings?.().map((f) => [f.kind, f.severity]), [["undecided", "warning"]]);
+
+  // 3b. traceMotion propagates source warnings on a usable curve with success: true and warning severity intact.
+  const tracedWarned = traceMotion(
+    {
+      staging: played.staging,
+      schedule: played.schedule,
+      motion: played.motion,
+      statement: played.numberOf("apart"),
+      measure: 0,
+      interval: { start: 0, end: 1 },
+      tolerance: 0.01,
+    },
+    warnedContext,
+  );
+  assert.equal(tracedWarned.success, true);
+  assert.deepEqual(
+    tracedWarned.warnings?.map((f) => [f.producer, f.kind, f.severity]),
+    [["AutoMoviePhysicsClearancePreparing.prepare", "undecided", "warning"]],
+  );
+
+  // 3c. traceMotion preserves both error and warning severities separately before null refusal (never promoting warnings into errors).
+  const warnedRefusalContext: typeof baseContext = {
+    ...baseContext,
+    prepareSolids: (props) => {
+      const ok = AutoMoviePhysicsClearancePreparing.prepare(props);
+      return { success: false, value: ok.value, errors: [badPrepError(2)], warnings: [warn] };
+    },
+  };
+  const tracedRefusedWithWarn = traceMotion(
+    {
+      staging: played.staging,
+      schedule: played.schedule,
+      motion: played.motion,
+      statement: played.numberOf("apart"),
+      measure: 0,
+      interval: { start: 0, end: 1 },
+      tolerance: 0.01,
+    },
+    warnedRefusalContext,
+  );
+  assert.equal(tracedRefusedWithWarn.success, false);
+  assert.equal(tracedRefusedWithWarn.value, null);
+  assert.deepEqual(
+    tracedRefusedWithWarn.errors.map((f) => [f.producer, f.kind, f.severity, f.segments]),
+    [
+      ["AutoMoviePhysicsClearancePreparing.prepare", "range", "error", ["links", 2, "solids", 0]],
+      ["AutoMovieKinematicsMotionMeasuring.trace", "missing", "error", ["measure"]],
+    ],
+  );
+  assert.deepEqual(
+    tracedRefusedWithWarn.warnings?.map((f) => [f.producer, f.kind, f.severity]),
+    [["AutoMoviePhysicsClearancePreparing.prepare", "undecided", "warning"]],
+  );
 });

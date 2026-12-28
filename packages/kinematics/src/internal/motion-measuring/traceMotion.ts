@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionMeasuring } from "../../services/AutoMovieKinematicsMotionMeasuring";
+import { distinctFindings } from "../finding-placing/distinctFindings";
 import { answerWith } from "../staged-answers/answerWith";
 import { clipInterval } from "../staged-answers/clipInterval";
 import { stagedFinding } from "../staged-motion/stagedFinding";
@@ -28,6 +29,7 @@ import { traceSource } from "./traceSource";
  */
 export function traceMotion(
   props: AutoMovieKinematicsMotionMeasuring.ITraceProps,
+  context: IMeasureContext = createContext(props, null),
 ): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> {
   const { staging, schedule, motion, statement, measure, tolerance } = props;
   const findings: Finding[] = [];
@@ -39,11 +41,21 @@ export function traceMotion(
   };
   const refuse = (
     finding: Parameters<typeof stagedFinding>[1],
-  ): IAutoMovieStagingResult<never, null> => ({
-    success: false,
-    value: null,
-    errors: [...findings, stagedFinding(PRODUCER, finding)],
-  });
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMotionMeasuring.ITraced, AutoMovieKinematicsMotionMeasuring.ITraced | null> => {
+    const told: readonly Finding[] = distinctFindings([
+      ...findings,
+      stagedFinding(PRODUCER, finding),
+    ]);
+    const errors: readonly Finding[] = told.filter(
+      ({ severity }) => severity === "error",
+    );
+    const warnings: readonly Finding[] = told.filter(
+      ({ severity }) => severity !== "error",
+    );
+    return warnings.length === 0
+      ? { success: false, value: null, errors }
+      : { success: false, value: null, errors, warnings };
+  };
   const interval: IAutoMovieMotionInterval = clipInterval(
     props.interval,
     motion.interval,
@@ -79,7 +91,6 @@ export function traceMotion(
       reason: `The statement "${nameStatement(resolved.address)}" has no such measure.`,
       fix: "Count the measures of the statement from 0 in the order of its declaration, or name a direction of a relation or of a goal of place.",
     });
-  const context: IMeasureContext = createContext(props, null);
   const read = (one: IMeasureReader): IMeasureSource | null => sourceMeasure(
     context,
     one,
@@ -95,13 +106,18 @@ export function traceMotion(
       fix: "Ask for the measure itself or for its first or second rate.",
     });
 
+  const rateSource: IMeasureSource | null = hasRate(reader)
+    ? read({ type: "rate", of: reader })
+    : null;
   const { curve, error, open } = traceSource(
     source,
-    hasRate(reader) ? read({ type: "rate", of: reader }) : null,
+    rateSource,
     interval,
     tolerance,
     staging.staging.tolerance.time,
   );
+  if (source.findings) findings.push(...source.findings());
+  if (rateSource?.findings) findings.push(...rateSource.findings());
   if (curve === null)
     return refuse({
       kind: "missing", segments: ["measure"], value: measure, expected: "A measure with a value at one second at least",
