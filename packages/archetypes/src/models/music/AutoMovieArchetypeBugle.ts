@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/I
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
 import { drawBugle } from "../../internal/instrument-construction/drawBugle";
+import { declareBuglePart } from "../../internal/wind-forms/declareBuglePart";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
 
 /** Declares a bugle of one coiled tube with a flared bell. */
@@ -36,6 +38,30 @@ export namespace AutoMovieArchetypeBugle {
     const { detail, ...own } = params;
     const model = createBugleArchetype(own, seed);
     return dressModel(model, detail, [], () => drawBugle(model, own));
+  }
+
+  /**
+   * A bugle as a composable part, at the sizes of {@link REFERENCE} where the author states no
+   * other.
+   *
+   * It lies as {@link create} lays it, and its places have the names of {@link Affordance}. `bell`
+   * beside them is the open bell that the sound leaves by, its `+Y` toward `+X`. The reference mass
+   * holds for the reference sizes, and any other bugle weighs by its brass unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBuglePart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<"bell" | "flare" | "length" | "tube", PartMeasure>>> {
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole bugle, kilograms. */
+    readonly kg?: number;
   }
 
   /**
