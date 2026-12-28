@@ -40,6 +40,87 @@ function raised({ positions, lower }: Sheets, height: number): number[] {
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  describe("Reject single sided lip masks early and share repeated face adjacency", () => {
+    test.each([16, 32])("rejects %i single-sided rim sites before sorting or reading the face", (count) => {
+      const work = { sides: 0, coordinates: 0 };
+      const sides = new Int8Array(count).fill(1);
+      const positions = Array.from({ length: count }, (_, i) => [0, 0, 0.001 * (count - i)]).flat();
+      const read = () => prepareHumanLipSeal({
+        upper: LIP, lower: LIP, indices: [], lining: new Uint8Array(count),
+        positions: new Proxy(positions, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++work.coordinates;
+            return Reflect.get(target, key);
+          },
+        }),
+        rimSides: new Proxy(sides, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++work.sides;
+            return Reflect.get(target, key);
+          },
+        }),
+      });
+      assert.equal(read(), null);
+      const idle = { ...work };
+      sides.fill(-1, count / 2);
+      const active = read();
+      assert.ok(active && work.coordinates > idle.coordinates);
+      assert.deepEqual(active.edges, [
+        ...Array.from({ length: count / 2 }, (_, i) => count / 2 - i - 1),
+        ...Array.from({ length: count / 2 }, (_, i) => count - i - 1),
+      ]);
+      sides.fill(-1);
+      work.sides = 0;
+      work.coordinates = 0;
+      assert.equal(read(), null);
+      const expected = { sides: count, coordinates: 0 };
+      assert.deepEqual({ idle, work }, { idle: expected, work: expected });
+    });
+
+    test.each([16, 32])("does not rescan %i disconnected triangles or repeated lip faces", (count) => {
+      const sheets = createHumanLipSheets();
+      const reference = sealOf(sheets);
+      const rimSides = new Int8Array(sheets.count + 3 * count);
+      rimSides.set(sheets.rimSides);
+      const far = Array.from({ length: 3 * count }, (_, i) => sheets.count + i);
+      const coordinates = [...sheets.positions, ...far.flatMap((v) => [1, 0.001 * v, 0])];
+      const posed = [...raised(sheets, 0.003), ...coordinates.slice(sheets.positions.length)];
+      const run = (indices: number[]) => {
+        const work = { local: 0, remote: 0, lining: 0 };
+        const seal = prepareHumanLipSeal({
+          upper: LIP, lower: LIP, rimSides, indices,
+          positions: new Proxy(coordinates, {
+            get(target, key) {
+              if (typeof key === "string" && /^\d+$/u.test(key))
+                ++work[Number(key) < sheets.positions.length ? "local" : "remote"];
+              return Reflect.get(target, key);
+            },
+          }),
+          lining: new Proxy(new Uint8Array(rimSides.length), {
+            get(target, key) {
+              if (typeof key === "string" && /^\d+$/u.test(key)) ++work.lining;
+              return Reflect.get(target, key);
+            },
+          }),
+        });
+        assert.ok(seal);
+        const preparation = { ...work };
+        assert.deepEqual(seal.edges, reference.edges);
+        assert.deepEqual(seal.vertices, reference.vertices);
+        for (const motion of ["part", "close"] as const)
+          assert.deepEqual(moved(seal, posed, motion).skin, moved(reference, posed, motion).skin);
+        return preparation;
+      };
+      const faces = [...sheets.indices, ...far];
+      const once = run(faces);
+      const twice = run([...faces, ...faces]);
+      assert.deepEqual({ once, twice }, {
+        once: { local: once.local, remote: far.length, lining: sheets.count },
+        twice: { local: once.local, remote: far.length, lining: sheets.count },
+      });
+    });
+  });
+
   test("reads each index once while keeping whole faces in winding order near the lips", () => {
     const sheets = createHumanLipSheets();
     const reference = sealOf(sheets);

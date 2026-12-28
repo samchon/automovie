@@ -45,9 +45,16 @@ export function prepareHumanLipSeal(input: {
   lower: IHumanLipReach;
 }): IHumanLipSeal | null {
   const { positions, indices, rimSides, lining }: typeof input = input;
-  const upper: number[] = across(1);
-  const lower: number[] = across(-1);
+  const upper: number[] = [];
+  const lower: number[] = [];
+  for (let v: number = 0; v < rimSides.length; ++v) {
+    const side: number = rimSides[v]!;
+    if (side === 1) upper.push(v);
+    else if (side === -1) lower.push(v);
+  }
   if (upper.length < 2 || lower.length < 2) return null;
+  for (const rim of [upper, lower])
+    rim.sort((a: number, b: number): number => positions[3 * a + 2]! - positions[3 * b + 2]!);
 
   // Each commissure closes both lips though `readHumanMouthRimSides` assigns
   // the shared corner vertex to one side. Close both polylines at their shared
@@ -84,25 +91,49 @@ export function prepareHumanLipSeal(input: {
 
   // Distances run over the edges near the mouth.
   const farthest: number = Math.max(input.upper.reach, input.lower.reach);
-  const links: Map<number, number[]> = new Map();
-  const [low, high]: [number[], number[]] = [[0, 1, 2], [0, 1, 2]].map(
-    (axes: number[], end: number): number[] =>
-      axes.map((axis: number): number => {
-        const row: number[] = [...upper, ...lower].map(
-          (v: number): number => positions[3 * v + axis]!,
-        );
-        return end === 0
-          ? Math.min(...row) - 2 * farthest
-          : Math.max(...row) + 2 * farthest;
-      }),
-  ) as [number[], number[]];
+  const edges: number[] = [...upper, ...lower];
+  const low: number[] = [Infinity, Infinity, Infinity];
+  const high: number[] = [-Infinity, -Infinity, -Infinity];
+  for (const v of edges)
+    for (let k: number = 0; k < 3; ++k) {
+      const x: number = positions[3 * v + k]!;
+      low[k] = Math.min(low[k]!, x);
+      high[k] = Math.max(high[k]!, x);
+    }
+  for (let k: number = 0; k < 3; ++k) {
+    low[k]! -= 2 * farthest;
+    high[k]! += 2 * farthest;
+  }
+  // Unknown, outside or inside the common box of the two edges.
+  const membership: Uint8Array = new Uint8Array(positions.length / 3);
   function near(v: number): boolean {
-    return low.every((value: number, axis: number): boolean =>
-      positions[3 * v + axis]! >= value && positions[3 * v + axis]! <= high[axis]!);
+    if (membership[v] !== 0) return membership[v] === 2;
+    for (let k: number = 0; k < 3; ++k) {
+      const x: number = positions[3 * v + k]!;
+      if (!(x >= low[k]! && x <= high[k]!)) {
+        membership[v] = 1;
+        return false;
+      }
+    }
+    membership[v] = 2;
+    return true;
+  }
+  type Neighbours = Map<number, number | undefined>;
+  const links: Map<number, Neighbours> = new Map();
+  const fixedWall: number[] = [];
+  function neighbours(v: number): Neighbours {
+    let row: Neighbours | undefined = links.get(v);
+    if (!row) {
+      row = new Map();
+      links.set(v, row);
+    }
+    return row;
   }
   function link(a: number, b: number): void {
-    push(links, a, b);
-    push(links, b, a);
+    const row: Neighbours = neighbours(a);
+    if (row.has(b)) return;
+    row.set(b, undefined);
+    neighbours(b).set(a, undefined);
   }
   // Proximity selects a whole face. Keep its three corners for the
   // winding walk so the first occurrence of each neighbour stays put.
@@ -129,22 +160,37 @@ export function prepareHumanLipSeal(input: {
         from: number,
         offer: (other: number, length: number) => void,
       ): void => {
-        for (const other of links.get(from) ?? [])
-          offer(other, AutoMovieGeometryMath.hypot(
-            positions[3 * other]! - positions[3 * from]!,
-            positions[3 * other + 1]! - positions[3 * from + 1]!,
-            positions[3 * other + 2]! - positions[3 * from + 2]!,
-          ));
+        const row: Neighbours | undefined = links.get(from);
+        if (!row) return;
+        // The three searches share a rest length in both directions.
+        // Measuring here leaves edges beyond all three limits untouched.
+        for (const [other, known] of row) {
+          let distance: number | undefined = known;
+          if (distance === undefined) {
+            distance = AutoMovieGeometryMath.hypot(
+              positions[3 * other]! - positions[3 * from]!,
+              positions[3 * other + 1]! - positions[3 * from + 1]!,
+              positions[3 * other + 2]! - positions[3 * from + 2]!,
+            );
+            row.set(other, distance);
+            links.get(other)!.set(from, distance);
+          }
+          offer(other, distance);
+        }
       },
     });
   }
   // A share reads the other edge up to twice the way to its own.
   const above: Float64Array = measure(upper, 2 * farthest);
   const below: Float64Array = measure(lower, 2 * farthest);
-  const wall: Float64Array = measure(
-    [...links.keys()].filter((v: number): boolean => lining[v] === 2),
-    farthest,
-  );
+  // The box no longer needs its marks. Keep each local lining flag
+  // there for the fade, even if there is no fixed tissue in this patch.
+  for (const v of links.keys()) {
+    const kind: number = lining[v]!;
+    membership[v] = kind;
+    if (kind === 2) fixedWall.push(v);
+  }
+  const wall: Float64Array | undefined = fixedWall.length ? measure(fixedWall, farthest) : undefined;
 
   /** Share of a lip's motion at a distance from its edge. */
   function fade(
@@ -169,7 +215,7 @@ export function prepareHumanLipSeal(input: {
   }
   const shares: [vertex: number, upperFade: number, lowerFade: number, away: number][] = [];
   for (const v of links.keys()) {
-    const fixed: number | undefined = lining[v] === 0 ? undefined : wall[v]!;
+    const fixed: number | undefined = membership[v] === 0 ? undefined : wall?.[v] ?? Infinity;
     const uFade: number = fade(above[v]!, below[v]!, fixed, input.upper);
     const lFade: number = fade(below[v]!, above[v]!, fixed, input.lower);
     if (uFade !== 0 || lFade !== 0)
@@ -178,7 +224,6 @@ export function prepareHumanLipSeal(input: {
   shares.sort(([a], [b]): number => a - b);
   const vertices: number[] = shares.map(([v]): number => v);
 
-  const edges: number[] = [...upper, ...lower];
   const pair: number[] = [0, 0, 0, 0];
 
   /** Keep separate lips apart at the places where they cross in this pose. */
@@ -322,15 +367,6 @@ export function prepareHumanLipSeal(input: {
     return { from, to, ordered, readPair, top, bottom };
   }
 
-  /** The two free edges from the person's left to their right. */
-  function across(side: number): number[] {
-    const list: number[] = [];
-    for (let v: number = 0; v < rimSides.length; ++v)
-      if (rimSides[v] === side) list.push(v);
-    return list.sort(
-      (a: number, b: number): number => positions[3 * a + 2]! - positions[3 * b + 2]!,
-    );
-  }
   return {
     vertices,
     edges,
@@ -489,12 +525,6 @@ interface IHumanLipReach {
 
   /** Where the motion ends. */
   reach: number;
-}
-
-function push(map: Map<number, number[]>, key: number, value: number): void {
-  const list: number[] | undefined = map.get(key);
-  if (list) list.push(value);
-  else map.set(key, [value]);
 }
 
 /** The integral of a broken line from its first station to each of them. */
