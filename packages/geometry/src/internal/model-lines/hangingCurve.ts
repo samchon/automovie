@@ -13,7 +13,7 @@ export function hangingCurve(
   ratio: number,
   tolerance: number = Number.EPSILON,
 ): number {
-  if (!(ratio > 1)) return 0;
+  if (ratio <= 1) return 0;
   // The series misses the root here by a smaller share than rounding takes off the quotient.
   if (ratio - 1 < Math.sqrt(Number.EPSILON)) return Math.sqrt(6 * (ratio - 1));
   const stop: number = Math.max(Number.EPSILON, tolerance);

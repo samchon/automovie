@@ -25,14 +25,20 @@ export function findDeadCentre(
       miss(driver, followed - wide),
       miss(driver, followed + wide),
     ];
-    const turn: number = (wide * (low - high)) / (2 * (low - 2 * middle + high));
+    const curvature: number = low - 2 * middle + high;
+    if (curvature === 0) return null;
+    const turn: number = (wide * (low - high)) / (2 * curvature);
+    // Dividing by near-zero curvature can overflow the parabola step to Infinity.
+    if (Math.abs(turn) === Infinity) return null;
     followed += turn;
     const left: number = miss(driver, followed);
     if (Math.abs(left) <= met && Math.abs(turn) <= wide)
       return (driver - from) * (to - driver) >= 0 ? [driver, followed] : null;
     const drives: number = (miss(driver + probe, followed) - miss(driver - probe, followed)) / (2 * probe);
+    if (drives === 0) return null;
     driver -= left / drives;
-    if (!(Math.abs(driver - from) <= FAR * range && Math.abs(followed - start) < Infinity)) return null;
+    // Dividing by near-zero drive slope can overflow `driver` to Infinity.
+    if (Math.abs(driver - from) > FAR * range || Math.abs(driver - from) === Infinity || Math.abs(followed - start) === Infinity) return null;
   }
   return null;
 }

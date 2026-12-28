@@ -106,7 +106,8 @@ function sizeOf(
   while (highVal < volume) {
     const nextHigh: number = 2 * high;
     const nextVal: number = read(nextHigh);
-    if (!(nextVal > highVal))
+    // Repeated doubling can overflow the cubic volume to Infinity.
+    if (nextVal <= highVal || Math.abs(nextVal) === Infinity)
       throw new RangeError("No size of the outline gives this mass along so bent a course");
     low = high;
     high = nextHigh;

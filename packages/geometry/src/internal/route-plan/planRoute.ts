@@ -892,7 +892,7 @@ function buildHeuristic2D(
       const minY: number = pos.y - half.y;
       const maxY: number = pos.y + half.y;
       if (maxY - levelY <= bodyProps.step) continue;
-      if (!(minY < yDisk && maxY > yDisk)) continue;
+      if (minY >= yDisk || maxY <= yDisk) continue;
       wallBoxes.push(
         pos.x - half.x,
         pos.z - half.z,
