@@ -35,8 +35,11 @@ export function prepareMomentKey(
     if (known !== undefined) return known;
     // A child uses its parents' stable names, never their positions in this particular reading.
     // Finish each reachable parent once, even when many shares use the same pair.
-    if (moments[moment]!.between === null && !offsets.has(moment))
-      return (keys[moment] = sideOf(moment));
+    if (moments[moment]!.between === null && !offsets.has(moment)) {
+      const side = sideOf(moment);
+      keys[moment] = side;
+      return side;
+    }
     const stack = [moment];
     while (stack.length) {
       const at = stack.at(-1)!;

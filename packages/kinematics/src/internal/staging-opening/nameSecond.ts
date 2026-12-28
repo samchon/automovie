@@ -35,7 +35,8 @@ export function nameSecond(
       if (at === second) return first;
       if (!Number.isFinite(at)) return scan(at);
     }
-    return (indexed ??= prepare())(at);
+    indexed ??= prepare();
+    return indexed(at);
   }
 
   function scan(second: number): string {
