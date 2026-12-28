@@ -139,15 +139,9 @@ export function driveMeshes(
     }
   }
 
-  /** Share of each cell of each matter that a fluid holds already. */
-  const taken: readonly Float64Array[] = matters.map(
-    ({ mesh: { parents } }) => new Float64Array(parents.length),
-  );
-  const outer: readonly Float64Array[] = matters.map(
-    (_, matter) => (matter < one.cords.length
-      ? new Float64Array(0)
-      : new Float64Array(meshes!.facets.length / 3)),
-  );
+  // Only matters reached by an active fluid need displacement and drag shares.
+  const taken: Float64Array[] = [];
+  const outer: Float64Array[] = [];
   for (const bounded of [true, false])
     for (const law of laws) {
       const { law: fluid, wave, matters: reached } = law;
@@ -259,6 +253,7 @@ export function driveMeshes(
       for (const [number, sheet] of sheets.entries()) {
         const { matter, fabrics } = meshes!.sheets[number];
         if (!reached.includes(matter)) continue;
+        taken[matter] ??= new Float64Array(matters[matter].mesh.parents.length);
         const { first, mesh: { cells }, areas }: ILooseSheet = sheet;
         const closed: number = 1 - (sheet.sheet.open ?? 0);
         for (let cell: number = 0; cell < areas.length; ++cell) {
@@ -280,6 +275,7 @@ export function driveMeshes(
       ) {
         const { matter } = meshes!.volumes[number];
         if (!reached.includes(matter)) continue;
+        taken[matter] ??= new Float64Array(sizes.length);
         for (let cell: number = 0; cell < sizes.length; ++cell) {
           const corners: readonly number[] = [0, 1, 2, 3].map(
             (corner) => first + cells[4 * cell + corner],
@@ -289,13 +285,13 @@ export function driveMeshes(
             : 0;
           if (share > 0) bear(corners, share * sizes[cell]);
         }
-        for (let facet: number = 0; 3 * facet < meshes!.facets.length; ++facet) {
-          const corners: Uint32Array = meshes!.facets.subarray(
-            3 * facet,
-            3 * facet + 3,
-          );
-          if (owners[corners[0]] !== matter) continue;
-          const share: number = hold(corners, outer[matter], facet);
+        const { offsets, facets } = meshes!;
+        const start = offsets[matter];
+        const stop = offsets[matter + 1];
+        outer[matter] ??= new Float64Array((stop - start) / 3);
+        for (let at = start; at < stop; at += 3) {
+          const corners = facets.subarray(at, at + 3);
+          const share: number = hold(corners, outer[matter], (at - start) / 3);
           if (share > 0) resist(corners, (share * readFace(one, matter)) / 2);
         }
       }

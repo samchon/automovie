@@ -3,7 +3,7 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
-import { fillLink } from "../internal/contents-weighing/fillLink";
+import { fillLink, findChannel } from "../internal/contents-weighing/fillLink";
 
 /** Tell what links weigh while their rooms are as full as they are. */
 export namespace AutoMoviePhysicsContentsWeighing {
@@ -39,9 +39,10 @@ export namespace AutoMoviePhysicsContentsWeighing {
   ): readonly IAutoMovieRigMass[] {
     if (!rig.rig.links.some(({ contents }) => contents?.length)) return masses;
     const byId = new Map(rig.rig.links.map((link) => [link.id, link] as const));
+    const channel = findChannel(rig);
     return masses.map((whole, number) => {
       const own = byId.get(rig.links[number].id);
-      return own ? fillLink(rig, own, whole, read) : whole;
+      return own?.contents?.length ? fillLink(rig, own, whole, read, channel) : whole;
     });
   }
 }

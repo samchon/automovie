@@ -176,23 +176,18 @@ export function strikeRigids(
   }
 
   // Read only the movers referenced by colliding hits or active component joints/holds.
-  const moverToLocal: Int32Array = new Int32Array(movers.length).fill(-1);
-  const activeMovers: number[] = [];
+  let moverToLocal: Map<number, number> | undefined;
   const moverFrames: Float64Array[] = [];
-  const frameOfMover = (mover: number): Float64Array => {
-    let local: number = moverToLocal[mover]!;
-    if (local < 0) {
-      local = activeMovers.length;
-      moverToLocal[mover] = local;
-      activeMovers.push(mover);
-      moverFrames.push(readMover(movers[mover]!, null, second, "left"));
-    }
-    return moverFrames[local]!;
+  const indexOfMover = (mover: number): number => {
+    const known = moverToLocal?.get(mover);
+    if (known !== undefined) return known;
+    const local = moverFrames.length;
+    moverFrames.push(readMover(movers[mover]!, null, second, "left"));
+    moverToLocal ??= new Map();
+    moverToLocal.set(mover, local);
+    return local;
   };
-  const localBodyOfMover = (mover: number): number => {
-    frameOfMover(mover);
-    return activeRigids.length + moverToLocal[mover]!;
-  };
+  const localBodyOfMover = (mover: number): number => activeRigids.length + indexOfMover(mover);
 
   /** The side of an active rigid body, or that of a mover. What leads goes on as it was. */
   function sideOf(
@@ -216,7 +211,7 @@ export function strikeRigids(
   /** Speed at a place of the solid that touches there. */
   function speedAt(solid: number, place: readonly number[]): readonly number[] {
     const { rigid, shift } = solids[solid]!;
-    if (rigid < 0) return readSpeed(frameOfMover(carriers[solid]!), place);
+    if (rigid < 0) return readSpeed(moverFrames[indexOfMover(carriers[solid]!)]!, place);
     if (!rigids[rigid]!.shape.firm)
       return readSpeed(readRigidFrame(one, state.rigids, rigid, second, shift, "left"), place);
     return speedOf(

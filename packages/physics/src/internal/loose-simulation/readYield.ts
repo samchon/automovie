@@ -16,11 +16,12 @@ import { weighMatter } from "./weighMatter";
  *   a convex body is a quarter of its surface
  */
 export function readYield(
-  one: Pick<ILooseCase, "report" | "matters" | "meshes" | "owners" | "rest" | "masses" | "loads">,
+  one: Pick<ILooseCase, "report" | "matters" | "meshes" | "displaced" | "rest" | "masses" | "loads">,
   number: number,
 ): IYield {
   const { first } = one.matters[number];
   const { takes, faces } = readBare(one, number);
+  if (one.loads.length === 0) return { takes, faces };
   const thin = (value: number, point: number): number =>
     one.loads[first + point] > 0
       ? value * (1 - one.loads[first + point] / one.masses[first + point])
@@ -30,7 +31,7 @@ export function readYield(
 
 /** Read the same without what lies on it. */
 function readBare(
-  one: Pick<ILooseCase, "report" | "matters" | "meshes" | "owners" | "rest">,
+  one: Pick<ILooseCase, "report" | "matters" | "meshes" | "displaced" | "rest">,
   number: number,
 ): IYield {
   const matter = one.matters[number];
@@ -46,14 +47,12 @@ function readBare(
     faces.fill((half * 2 * radius) / density);
     return { takes, faces };
   }
-  const weights: Float64Array = weighMatter(matter);
+  const weights = one.displaced[number] ?? weighMatter(matter);
   if (declared.type === "volume") {
-    const { facets } = one.meshes!;
+    const { facets, offsets } = one.meshes!;
     let surface: number = 0;
-    for (let at: number = 0; at < facets.length; at += 3)
-      if (one.owners[facets[at]] === number)
-        surface +=
-          measureDoubleArea(one.rest, facets[at], facets[at + 1], facets[at + 2]) / 2;
+    for (let at = offsets[number]; at < offsets[number + 1]; at += 3)
+      surface += measureDoubleArea(one.rest, facets[at], facets[at + 1], facets[at + 2]) / 2;
     takes.fill(1 / declared.density);
     faces.fill(
       (half * surface) / 4 / weights.reduce((sum, own) => sum + own, 0),

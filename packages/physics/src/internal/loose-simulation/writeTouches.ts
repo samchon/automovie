@@ -230,7 +230,7 @@ export function writeTouches(
       // A cord lies on the solid as a cylinder does, a point for half of both pieces beside it.
       const long: number = points.length > 1
         ? lengths[item - masses.length]
-        : (masses[item] - loads[item]) / cords[cord].cord.density;
+        : (masses[item] - (loads.length ? loads[item] : 0)) / cords[cord].cord.density;
       const lies = rule.layers.length > 0 && !middle
         ? areaOfContact({ edge: 2 * long, round: 0, radius: thick }, depth)
         : { area: 0, growth: 0 };

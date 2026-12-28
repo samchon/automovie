@@ -39,6 +39,7 @@ export function readMeets(
   gaps: readonly ILooseGap[],
   poses: Float64Array,
   spots: readonly ILooseSpot[],
+  sidesByPair?: ReadonlyMap<number, ILooseSpot>,
 ): readonly ILooseNear[] {
   const { links, solids, masses, lengths } = one;
   if (!links || gaps.length === 0) return [];
@@ -113,9 +114,9 @@ export function readMeets(
     let sides: ILooseSides | null = null;
     if (sheet && gap <= 0) {
       const base: Float64Array = frameAt(other);
-      const kept: ILooseSpot | undefined = spots.find(
-        (spot) => spot.a === a && spot.b === b && spot.kind === "side",
-      );
+      const kept = sidesByPair
+        ? sidesByPair.get(a * solids.length + b)
+        : spots.find((spot) => spot.a === a && spot.b === b && spot.kind === "side");
       sides = readSides(
         sheet, corners.map((_, corner) => {
           const at: number = 7 * (pool + corner);

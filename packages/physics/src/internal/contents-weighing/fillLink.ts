@@ -34,31 +34,42 @@ export function fillLink(
   { mass, contents }: Pick<IAutoMovieRigLink, "mass" | "contents">,
   whole: IAutoMovieRigMass,
   read: (coordinate: number) => number,
+  channel: (id: string) => number | undefined = findChannel(rig),
 ): IAutoMovieRigMass {
   if (!contents?.length) return whole;
-  const channelsById: Map<string, number> = new Map();
-  for (let i: number = 0; i < rig.coordinates.length; ++i) {
-    const { of, axis } = rig.coordinates[i]!;
-    if (axis === null && !channelsById.has(of)) channelsById.set(of, i);
-  }
   const load: Float64Array = new Float64Array(10);
   addMass(load, whole, 1);
   for (const room of contents) {
     if (mass !== null)
-      addRoom(load, room, shareOf(channelsById, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
-    addRoom(load, room, shareOf(channelsById, room, read), 1);
+      addRoom(load, room, shareOf(channel, room, (coordinate) => rig.coordinates[coordinate].rest), -1);
+    addRoom(load, room, shareOf(channel, room, read), 1);
   }
   return massOf(load, whole.mass);
 }
 
+/** Resolve names in declaration order, only if a room actually uses a channel. */
+export function findChannel(
+  rig: Pick<IAutoMovieResolvedRig, "coordinates">,
+): (id: string) => number | undefined {
+  let channels: Map<string, number> | undefined;
+  return (id) => {
+    if (!channels) {
+      channels = new Map();
+      for (const [index, { of, axis }] of rig.coordinates.entries())
+        if (axis === null && !channels.has(of)) channels.set(of, index);
+    }
+    return channels.get(id);
+  };
+}
+
 /** The share of a room that is full. A channel that the rig does not have adds nothing. */
 function shareOf(
-  channelsById: ReadonlyMap<string, number>,
+  channel: (id: string) => number | undefined,
   { share, channels }: IAutoMovieRigContents,
   read: (coordinate: number) => number,
 ): number {
   return channels.reduce((sum, { id, factor }) => {
-    const coordinate: number | undefined = channelsById.get(id);
+    const coordinate = channel(id);
     return coordinate === undefined ? sum : sum + factor * read(coordinate);
   }, share);
 }

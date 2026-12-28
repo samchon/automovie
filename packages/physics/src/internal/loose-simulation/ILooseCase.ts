@@ -50,8 +50,11 @@ export interface ILooseCase extends IPreparedPoses {
   /** Kilograms of each point. */
   readonly masses: Float64Array;
 
-  /** Kilograms of these that only lie on each point, such as a pendant on a chain. */
+  /** Kilograms carried at each point. Empty when no part carries a load. */
   readonly loads: Float64Array;
+
+  /** Cell masses retained only for parts whose displacement in a fluid can be read. */
+  readonly displaced: readonly (Float64Array | undefined)[];
 
   /** Half of the matter around each point, or of what lies on it where that is thicker, metres. */
   readonly radii: Float64Array;

@@ -102,6 +102,42 @@ describe("holdMeshes basis parity, moveRows fast-path parity, and driveMeshes no
     assert.ok(forces.every((force: number, i: number): boolean => i === 2 || i === 5 || force === 0));
   });
 
+  test("a general hold shares the opening of its step across passes", (): void => {
+    const one = prepareLoose(createFindingReport("opening"), {
+      bodies: [{ body: 0, rig: makeTwoPointSheetRig(), loose: [0], shape: [],
+        pieces: { body: 0, interval: always, holder: -1, place: stillCurve("place", [0, 0, 0]), attitude: stillCurve("attitude", [0, 0, 0, 1]), coordinates: [], still: new Float64Array(0) } }],
+      led: [], contacts: [], changes: [], laws: [], gravity: zero, tolerance: { distance: 1e-4, angle: 0.1, time: 1e-3 },
+      interval: { start: 0, end: 1 }, start: [], most: 1e9,
+      holds: [{
+        statement: 7, during: always, turns: false, breaks: null,
+        a: { type: "points", body: 0, part: 0, points: Uint32Array.of(0), weights: Float64Array.of(1) },
+        b: { type: "points", body: 0, part: 0, points: Uint32Array.of(1), weights: Float64Array.of(1) },
+        directions: Float64Array.of(0, 1, 0, 0, 0, 1, 1, 0, 0),
+      }],
+    });
+    const state = createState(one, layStart(one, 0), 0, one.rest);
+    for (const start of [-1, 0])
+      for (const passes of [2, 4]) {
+        let reads = 0;
+        const holds = [{ ...one.holds[0], during: { start, end: 100 }, get closes() {
+          ++reads;
+          return 1;
+        } }];
+        const cache = { openings: new Map(), targets: new Map() };
+        const places = state.places.slice();
+        const sweep = {
+          length: 0.5, places, before: state.places, lightness: Float64Array.of(1, 2, 1), forces: new Float64Array(9),
+          states: state.rigids, inerts: new Float64Array(), thrusts: new Float64Array(), moved: new Float64Array(),
+        };
+        for (let k = 0; k < passes; ++k) holdMeshes({ ...one, holds }, sweep, [0], state, 0, 0.5, undefined, true, cache);
+        assert.equal(reads, start === 0 ? 2 : 1);
+        assert.equal(cache.openings.size, 1);
+        assert.ok(places.every(Number.isFinite));
+        const share = start === 0 ? 0.5 : 0;
+        assert.ok(Math.abs(places[0] - places[3] - share * (state.places[0] - state.places[3])) < 1e-12);
+      }
+  });
+
   test("holdMeshes identity fast path matches cyclic XYZ basis permutation at exact threshold 3072 and adjacent floats", (): void => {
     const H: number = 1 / 960;
     const identity = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);

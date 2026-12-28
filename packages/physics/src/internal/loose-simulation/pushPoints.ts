@@ -31,11 +31,6 @@ export function pushPoints(
         : second > start && second <= end),
   );
   if (acting.length === 0) return null;
-  // Points and bodies stand for themselves here.
-  const nodes = {
-    points: Array.from(one.masses, (_, point) => point),
-    rigids: one.rigids.map((_, rigid) => rigid),
-  };
   const out: Float64Array = new Float64Array(3 * one.masses.length);
   for (const { law, at, axes } of acting) {
     const known: ILooseEndReading = readEnd(one, at, places, states, second);
@@ -49,7 +44,7 @@ export function pushPoints(
     const size: number = readSize(law.size, second);
     const { grips } = gripEnd(
       one,
-      nodes,
+      null,
       at,
       1,
       known.place,

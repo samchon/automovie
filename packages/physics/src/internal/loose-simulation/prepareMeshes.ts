@@ -34,6 +34,7 @@ export function prepareMeshes(
   const sheets: ILooseMeshes.ISheet[] = [];
   const volumes: ILooseMeshes.IVolume[] = [];
   const facets: number[] = [];
+  const offsets = new Uint32Array(matters.length + 1);
   const laid: Parameters<typeof layCharts>[0][number][] = [];
   const areas: Float64Array = new Float64Array(count);
   const kinds: Uint32Array = new Uint32Array(count);
@@ -41,6 +42,7 @@ export function prepareMeshes(
   const groups: { readonly points: readonly number[]; readonly damping: number }[] = [];
   let wear: number = 0;
   for (const [number, matter] of matters.entries()) {
+    offsets[number] = facets.length;
     const { declared, first, mesh: { cells, parents } } = matter;
     if (declared.type === "cord") continue;
     const width: number = declared.type === "sheet" ? 3 : 4;
@@ -75,6 +77,7 @@ export function prepareMeshes(
     }
   }
   if (sheets.length + volumes.length === 0) return null;
+  offsets[matters.length] = facets.length;
 
   const edges: Map<number, readonly [number, number]> = new Map();
   for (let at: number = 0; at < facets.length; at += 3) {
@@ -105,6 +108,7 @@ export function prepareMeshes(
     groups,
     wear,
     joins: joinPoints(count, joined),
+    offsets,
     facets: Uint32Array.from(facets),
     edges: Uint32Array.from([...[...edges.values()].flat(), ...pieces]),
     points: Uint32Array.from([...new Set([...facets, ...pieces])]).sort(),

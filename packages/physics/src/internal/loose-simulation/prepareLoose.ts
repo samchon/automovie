@@ -37,7 +37,6 @@ import { prepareRigids } from "./prepareRigids";
 import { prepareSolids } from "./prepareSolids";
 import { tellTwists } from "./tellTwists";
 import { tieMatters } from "./tieMatters";
-import { weighMatter } from "./weighMatter";
 
 /** Seconds that are computed for a request without a length, one picture of a screen that shows 60 of them. The finding names it. */
 const FRAME_LENGTH: number = 1 / 60;
@@ -80,29 +79,28 @@ export function prepareLoose(
   const movers: ILooseMover[] = [];
   const listed = listMatters(report, read, meshes);
   const { matters } = listed;
+  const masses = new Float64Array(matters.reduce((sum, { count }) => sum + count, 0));
+  const rest = new Float64Array(3 * masses.length);
+  for (const matter of matters) rest.set(matter.rest, 3 * matter.first);
   const { rigids: loosened, shifts, joints, coordinates, groups, seatOf, readEnd, solids: carried } = prepareRigids(
     report,
     read,
     listed,
     movers,
+    rest,
   );
   const props: AutoMoviePhysicsLooseSimulation.IProps = {
     ...read,
     changes: keepChanges(report, read, matters, listed.carried, groups),
   };
-  const masses: Float64Array = new Float64Array(
-    matters.reduce((sum, { count }) => sum + count, 0),
-  );
-  const rest: Float64Array = new Float64Array(3 * masses.length);
   const cords: ILooseCord[] = [];
   const pieces: number[] = [];
   const radii: Float64Array = new Float64Array(masses.length);
-  const loads: Float64Array = new Float64Array(masses.length);
-  for (const matter of matters) {
+  let loads: Float64Array | undefined;
+  for (const [number, matter] of matters.entries()) {
     const { declared, first, count, radius, mesh: { cells, parents } } = matter;
-    rest.set(matter.rest, 3 * first);
     const width: number = cells.length / parents.length;
-    const weights: Float64Array = weighMatter(matter);
+    const weights = listed.masses[number];
     const fabrics = isLooseSheet(matter) ? matter.fabrics : null;
     for (let cell: number = 0; cell < parents.length; ++cell) {
       const share: number = weights[cell] / width;
@@ -115,18 +113,17 @@ export function prepareLoose(
       }
     }
     if (!fabrics) radii.fill(radius, first, first + count);
-    const load = loadPoints(matter);
-    for (let point: number = 0; point < count; ++point) {
-      loads[first + point] = load.masses[point];
-      masses[first + point] += load.masses[point];
-      radii[first +
-        point] =
-        Math.max(radii[first + point], load.reaches[point]);
+    if (declared.carries?.length) {
+      loads ??= new Float64Array(masses.length);
+      loadPoints(matter, loads, masses, radii);
     }
     if (declared.type !== "cord") continue;
     const strands: Map<number, number[]> = new Map();
-    for (const [point, label] of labelPieces(cells, 2, matter.count).entries())
-      strands.set(label, [...(strands.get(label) ?? []), first + point]);
+    for (const [point, label] of labelPieces(cells, 2, matter.count).entries()) {
+      const strand = strands.get(label);
+      if (strand) strand.push(first + point);
+      else strands.set(label, [first + point]);
+    }
     cords.push({
       ...matter,
       cord: declared,
@@ -148,6 +145,7 @@ export function prepareLoose(
     ...prepareLoops(props, movers, seatOf),
   ];
 
+  const displaced: Float64Array[] = [];
   const laws: ILooseLaw[] = [];
   const pushes: ILoosePush[] = [];
   function lack(statement: number): void {
@@ -193,6 +191,9 @@ export function prepareLoose(
       lack(law.statement);
       continue;
     }
+    if (law.type === "fluid")
+      for (const number of reached)
+        if (matters[number].declared.type !== "cord") displaced[number] = listed.masses[number];
     const wave = law.type === "fluid" && law.waves
       ? prepareWaveFrame(law.waves, props.gravity)
       : null;
@@ -271,7 +272,8 @@ export function prepareLoose(
     coordinates,
     groups,
     masses,
-    loads,
+    loads: loads ?? new Float64Array(0),
+    displaced,
     rest,
     lengths,
     ...measured,

@@ -7,26 +7,19 @@ import type { ILooseMatter } from "./ILooseMatter";
  * numbers, so what lay there stays with them.
  */
 export function loadPoints(
-  { declared, count }: Pick<ILooseMatter, "declared" | "count">,
-): ILoad {
-  const [masses, reaches]: readonly Float64Array[] = [
-    new Float64Array(count),
-    new Float64Array(count),
-  ];
+  { declared, count, first }: Pick<ILooseMatter, "declared" | "count" | "first">,
+  loads: Float64Array,
+  masses: Float64Array,
+  radii: Float64Array,
+): void {
   for (const { points, mass = 0, reach = 0 } of declared.carries ?? [])
     for (const { index, weight } of points) {
       if (index >= count || weight <= 0) continue;
-      masses[index] += weight * Math.max(0, mass);
-      reaches[index] = Math.max(reaches[index], reach);
+      const point = first + index;
+      loads[point] += weight * Math.max(0, mass);
+      radii[point] = Math.max(radii[point], reach);
     }
-  return { masses, reaches };
-}
-
-/** What lies on the points of a loose part. */
-interface ILoad {
-  /** Kilograms on each point. */
-  readonly masses: Float64Array;
-
-  /** Metres that it keeps other things away from each point. */
-  readonly reaches: Float64Array;
+  // Preserve the order of summation for several loads at one point.
+  for (let point = first; point < first + count; ++point)
+    masses[point] += loads[point];
 }

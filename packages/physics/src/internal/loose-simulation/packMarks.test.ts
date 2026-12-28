@@ -519,6 +519,18 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
     assert.ok(Math.abs(res.state.rigids[STATE + 7]! - 2) < 1e-9);
     assert.equal(res.state.rigids[2 * STATE + 7], 0);
     assert.equal(res.state.rigids[3 * STATE + 7], 0);
+    for (const count of [32, 64]) {
+      let visits = 0;
+      const movers = new Proxy(new Array<ILooseCase["movers"][number]>(count), {
+        get(target, key) {
+          if (key === "length" || (typeof key === "string" && /^\d+$/.test(key))) ++visits;
+          return Reflect.get(target, key);
+        },
+      });
+      const again = strikeRigids({ ...oneWithJoint, movers }, span.system, state, [hit], 0.5);
+      assert.deepEqual(again.state.rigids, res.state.rigids);
+      assert.equal(visits, 0);
+    }
   });
 
   test("measureInert caches inverted rigid inertia once per body across contacts, standStill freezes shape/even force, and dampPoints damps zero-alloc (W5, W13, W46)", (): void => {

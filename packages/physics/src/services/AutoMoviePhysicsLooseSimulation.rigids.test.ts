@@ -12,6 +12,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../internal/findings/createFindingReport";
+import { createState } from "../internal/loose-simulation/createState";
+import { layStart } from "../internal/loose-simulation/layStart";
+import { listMeets } from "../internal/loose-simulation/listMeets";
+import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
+import { prepareSpan } from "../internal/loose-simulation/prepareSpan";
+import { turnMarks } from "../internal/loose-simulation/turnMarks";
 import type { AutoMoviePhysicsInfluencePreparing } from "./AutoMoviePhysicsInfluencePreparing";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
@@ -528,6 +535,77 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
         near(turnOf(found), -low, 5e-4, `tilt with the mass ${aside} metres aside on a ${floor.solid?.kind}`);
         near(found[1], height, 1e-4, "height");
       }
+    }
+  });
+
+  test("retaining spots reads each pair in order without a scan per meet", (): void => {
+    for (const count of [8, 16]) {
+      const one = prepareLoose(createFindingReport("spots"), {
+        bodies: [crate(0, 1, [0.1, 0.1, 0.1])],
+        led: Array.from({ length: count }, (_, k) => ({ ...plate(), body: k + 1 })),
+        holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: [at(0, [0, 0.1, 0])], most: 1e12,
+      });
+      const state = createState(one, layStart(one, 0), 0, one.rest);
+      const span = prepareSpan(one, 0, 1, state);
+      let reads = 0;
+      const spots = span.meets.map(({ a, b }, id) => ({
+        get a() {
+          ++reads;
+          return a;
+        },
+        b, id, kind: "touches" as const, slip: [0, 0, 0] as const, foot: [0, 0, 0] as const, sunk: 0, slides: false,
+      }));
+      assert.equal(spots.length, count);
+      const kept = turnMarks(one, span, { ...state, spots }, 0, false);
+      assert.deepEqual(kept.spots.map(({ id }) => id), spots.map(({ id }) => id));
+      assert.ok(reads <= 2 * count, String(reads));
+    }
+  });
+
+  test("a hinge chain visits declarations once per link when gathering the moving groups", (): void => {
+    for (const count of [8, 16]) {
+      const offered = chain(count, 1, 1);
+      let visits = 0;
+      const links = offered.rig.rig.links.map((link) => ({ ...link, get id() {
+        ++visits;
+        return link.id;
+      } }));
+      const rig = { ...offered.rig, rig: { ...offered.rig.rig, links } };
+      const one = prepareLoose(createFindingReport("members"), {
+        bodies: [{ ...offered, rig }], led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      assert.equal(one.rigids.length, count);
+      assert.ok(one.rigids.every(({ mass }, k) => mass === 1 && one.joints[k].child === k));
+      // One index pass and one spread per moving member.
+      assert.ok(visits <= 2 * count + 1, String(visits));
+    }
+  });
+
+  test("joined links read each joint once and skip unnamed contact materials", (): void => {
+    for (const count of [8, 16]) {
+      const one = prepareLoose(createFindingReport("chain"), {
+        bodies: [chain(count, 1, 1), crate(1, 1, [0.1, 0.1, 0.1])],
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      let children: number = 0;
+      let materials: number = 0;
+      const joints = one.joints.map((joint) => ({ ...joint, get child() {
+        ++children;
+        return joint.child;
+      } }));
+      const solids = joints.map((_, k) => ({
+        ...one.solids[0], part: { body: 0, link: k + 1, loose: null }, rigid: one.joints[k].child,
+        get material() {
+          ++materials;
+          return wood;
+        },
+      }));
+      assert.equal(joints.length, count);
+      assert.deepEqual(listMeets({ ...one, solids, joints }, 0), []);
+      assert.deepEqual({ children, materials }, { children: count, materials: 0 });
     }
   });
 

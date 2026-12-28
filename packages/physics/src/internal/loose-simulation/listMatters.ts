@@ -40,7 +40,7 @@ export function listMatters(
   { bodies, tolerance }: Pick<AutoMoviePhysicsLooseSimulation.IProps, "bodies" | "tolerance">,
   meshes: readonly IPartMesh[],
 ): IListed {
-  const moved: ILooseMatter[] = [];
+  const moved: { matter: ILooseMatter; weights: Float64Array }[] = [];
   const carried: ILooseMatter[] = [];
   for (const [index, { body, rig: { rig }, loose }] of bodies.entries())
     for (const part of loose) {
@@ -110,12 +110,14 @@ export function listMatters(
           weights.every((weight) => weight >= 0 && weight !== Infinity);
         if (!heavy)
           report.tell("range", [body, part], "cells with an extent", `Loose part "${declared.id}" of body ${body} has no extent that could move. It keeps its rest shape, goes with the root of its body and touches nothing.`, "Keep the points of its cells apart.");
-        (heavy ? moved : carried).push(own);
+        if (heavy) moved.push({ matter: own, weights });
+        else carried.push(own);
         continue;
       }
+      const weights = weighMatter(matter);
       const flat: number = mesh.parents.length === 0
         ? 0
-        : weighMatter(matter).findIndex(
+        : weights.findIndex(
             // Products of linear density and length can overflow.
             (weight) => weight <= 0 || weight === Infinity,
           );
@@ -130,19 +132,19 @@ export function listMatters(
         carried.push(matter);
         continue;
       }
-      moved.push(matter);
+      moved.push({ matter, weights });
     }
   let first: number = 0;
-  const matters: readonly ILooseMatter[] = [true, false].flatMap((strung) => moved.filter((
-    { declared: { type } },
-  ) => (type === "cord") === strung)).map(
-    (matter) => {
-      const own: ILooseMatter = { ...matter, first };
+  const masses: Float64Array[] = [];
+  const matters: ILooseMatter[] = [];
+  for (const strung of [true, false])
+    for (const { matter, weights } of moved) {
+      if ((matter.declared.type === "cord") !== strung) continue;
+      matters.push({ ...matter, first });
+      masses.push(weights);
       first += matter.count;
-      return own;
-    },
-  );
-  return { matters, carried };
+    }
+  return { matters, carried, masses };
 }
 
 /** Runs with the same material id can have different surface treatments. */
@@ -176,6 +178,9 @@ function listMaterials(
 interface IListed {
   /** What is moved: the cords, then sheets and volumes. */
   readonly matters: readonly ILooseMatter[];
+
+  /** Kilograms per cell, already computed when checking that each part can move. */
+  readonly masses: readonly Float64Array[];
 
   /** What is only carried by the root of its body, in its rest shape. */
   readonly carried: readonly ILooseMatter[];

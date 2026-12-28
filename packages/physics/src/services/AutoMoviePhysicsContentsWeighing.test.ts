@@ -32,6 +32,28 @@ function vessel(stated: IAutoMovieRigMass | null): IAutoMovieResolvedRig {
 describe("What the links weigh with their contents", (): void => {
   const rested: readonly IAutoMovieRigMass[] = [mass(2, 0.05)];
 
+  test("filled links share one coordinate index and keep the first channel of each name", (): void => {
+    const sample = vessel(rested[0]);
+    for (const count of [4, 8]) {
+      let visits = 0;
+      const links = Array.from({ length: count }, (_, k) => ({ ...sample.rig.links[0], id: String(k) }));
+      const coordinates = links.map(() => ({ ...sample.coordinates[0], get of() {
+        ++visits;
+        return "filling";
+      } }));
+      const rig = { ...sample, rig: { ...sample.rig, links }, coordinates,
+        links: links.map(({ id }) => ({ ...sample.links[0], id })) };
+      const masses = links.map(() => rested[0]);
+      const full = fillMasses(rig, masses, (index) => index === 0 ? 0.5 : -0.5);
+      assert.ok(full.every(({ mass }) => mass === 3));
+      assert.equal(visits, count);
+      visits = 0;
+      const fixed = links.map((link) => ({ ...link, contents: link.contents?.map((room) => ({ ...room, channels: [] })) ?? [] }));
+      assert.deepEqual(fillMasses({ ...rig, rig: { ...rig.rig, links: fixed } }, masses, () => 0), masses);
+      assert.equal(visits, 0);
+    }
+  });
+
   test("weighs a vessel by the share that is full", (): void => {
     const [still] = fillMasses(vessel(rested[0]), rested, () => 0);
     assert.ok(nclose(still.mass, 2, 1e-9), "at rest");

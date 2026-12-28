@@ -27,7 +27,7 @@ import { turnEndSite } from "./turnEndSite";
  */
 export function gripEnd(
   one: Pick<ILooseCase, "movers" | "rigids" | "shifts" | "report" | "distance">,
-  system: Pick<ILooseSystem, "points" | "rigids">,
+  system: Pick<ILooseSystem, "points" | "rigids"> | null,
   end: ILooseEnd,
   sign: number,
   place: readonly number[],
@@ -69,9 +69,9 @@ export function gripEnd(
     };
   }
   if (rigid >= 0)
-    return { grips: [{ node: system.rigids[rigid], point: -1, share: sign, arm: armFrom(states.subarray(STATE * rigid, STATE * rigid + 3)) }], root: null };
+    return { grips: [{ node: system ? system.rigids[rigid] : rigid, point: -1, share: sign, arm: armFrom(states.subarray(STATE * rigid, STATE * rigid + 3)) }], root: null };
   const own: readonly ILooseGrip[] = points.map((point, k) => ({
-    node: system.points[point],
+    node: system ? system.points[point] : point,
     point,
     share: sign * weights[k],
     arm: null,
@@ -98,9 +98,9 @@ export function gripEnd(
   const root: ILooseSwing | null = site.site.tangent ? swing(turns.root) : null;
   const grips: ILooseGrip[] = [
     ...own,
-    ...site.points.map((point, k) => ({ node: system.points[point], point, share: 0, arm: null, swing: swing(turns.points[k]) })),
+    ...site.points.map((point, k) => ({ node: system ? system.points[point] : point, point, share: 0, arm: null, swing: swing(turns.points[k]) })),
   ];
   if (root && site.root.rigid >= 0)
-    grips.push({ node: system.rigids[site.root.rigid], point: -1, share: 0, arm: null, swing: root });
+    grips.push({ node: system ? system.rigids[site.root.rigid] : site.root.rigid, point: -1, share: 0, arm: null, swing: root });
   return { grips, root };
 }

@@ -48,19 +48,23 @@ export function traceSwept(
     if (origin >= 0) heirs.set(origin, [...(heirs.get(origin) ?? []), point]);
   }
   const freed: Set<number> = new Set();
-  for (let point: number = 0; point < one.masses.length; ++point) {
+  const byOrigin = new Map<number, number[]>();
+  for (const key of swept.freed) {
+    const origin = Math.floor(key / solids);
+    const row = byOrigin.get(origin);
+    if (row) row.push(key % solids);
+    else byOrigin.set(origin, [key % solids]);
+  }
+  for (const row of byOrigin.values()) row.sort((a, b) => a - b);
+  for (let point = 0; swept.freed.size > 0 && point < one.masses.length; ++point) {
     const own: readonly number[] = [3 * point, 3 * point + 1, 3 * point + 2].filter((
       at,
     ) => growth.weights[at] > 0).map(
       (at) => growth.points[at],
     );
-    for (let solid: number = 0; solid < solids; ++solid)
-      if (
-      own.every((
-      origin,
-    ) => swept.freed.has(origin * solids + solid))
-    )
-      freed.add(point * solids + solid);
+    for (const solid of byOrigin.get(own[0]) ?? [])
+      if (own.every((origin) => swept.freed.has(origin * solids + solid)))
+        freed.add(point * solids + solid);
   }
 
   /** The cell and the weights in it at which something stuck to some points goes on. */

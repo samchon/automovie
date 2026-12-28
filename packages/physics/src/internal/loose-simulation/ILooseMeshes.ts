@@ -32,6 +32,9 @@ export interface ILooseMeshes {
   /** Three points of each triangle of a sheet, then of each one around a volume, whose order tells the way out. */
   readonly facets: Uint32Array;
 
+  /** First corner of each matter's facets and the end of the last matter. */
+  readonly offsets: Uint32Array;
+
   /** Points that something may touch: those of these triangles and of cords. */
   readonly points: Uint32Array;
 

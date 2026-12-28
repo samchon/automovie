@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { createFindingReport } from "../internal/findings/createFindingReport";
 import { prepareLoose } from "../internal/loose-simulation/prepareLoose";
+import { readYield } from "../internal/loose-simulation/readYield";
 import { AutoMoviePhysicsLooseSimulation } from "./AutoMoviePhysicsLooseSimulation";
 
 type IProps = AutoMoviePhysicsLooseSimulation.IProps;
@@ -223,6 +224,60 @@ describe("Sheets and volumes that are moved", (): void => {
     const mean: number = Array.from({ length: 25 }, (_, point) => end[0].places[3 * point + 1]).reduce((sum, value) => sum + value, 0) / 25;
     // Each point counts alike here, and the corners weigh less, so the shape may add what the sheet bends.
     near(mean, -(GRAVITY / 2) * 0.2 ** 2 / 2, 0.005, "way of the sheet");
+  });
+
+  test("fluid lag reuses checked cell masses without rereading sheet areas", (): void => {
+    for (const rows of [2, 4]) {
+      const one = prepareLoose(createFindingReport("displacement"), {
+        bodies: [body(0, {
+          type: "sheet", id: "panel", ...grid(1, rows, (x, y) => [x, y, 0]), thickness: 0.01,
+          density: 2, stretch: 100, shear: 50, bend: 0.001, face: 2, material: "linen", fixed: [],
+        })],
+        led: [], holds: [], contacts: [], changes: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        laws: [{
+          type: "fluid", statement: 1, on: [0], during: always, size: null, surface: { type: "moves", move: stands },
+          bounded: true, density: 1000, viscosity: 0.001, flow: { x: 0, y: 0, z: 0 },
+        }],
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      const { sheet } = one.meshes!.sheets[0];
+      let visits = 0;
+      const measured = { ...sheet, get areas() {
+        visits += sheet.areas.length;
+        return sheet.areas;
+      } };
+      const result = readYield({ ...one, matters: [measured] }, 0);
+      assert.ok(result.takes.every((value) => Math.abs(value - 0.005) < 1e-14));
+      assert.ok(result.faces.every((value) => value === 0.5));
+      assert.equal(visits, 0);
+    }
+  });
+
+  test("a volume reads only the four boundary faces of its own tetrahedron", (): void => {
+    for (const count of [2, 4]) {
+      const one = prepareLoose(createFindingReport("volumes"), {
+        bodies: Array.from({ length: count }, (_, k) => body(k, {
+          type: "volume", id: "block", rest: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+          tetrahedra: Uint32Array.of(0, 1, 2, 3), density: 10, stiffness: 1000, contraction: 0,
+          material: "linen", damping: 0, fixed: [],
+        })),
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, interval: always, start: "settled", most: 1e12,
+      });
+      assert.ok(one.meshes);
+      let visits: number = 0;
+      const facets = new Proxy(one.meshes.facets, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const meshes = { ...one.meshes, facets };
+      const yields = one.matters.map((_, k) => readYield({ ...one, meshes }, k).faces);
+      assert.ok(yields[0].every((value) => value > 0));
+      for (const faces of yields) assert.deepEqual(faces, yields[0]);
+      assert.ok(visits <= 12 * count, String(visits));
+    }
   });
 
   test("a column that does not widen sinks by its own weight as an elastic one does", (): void => {
