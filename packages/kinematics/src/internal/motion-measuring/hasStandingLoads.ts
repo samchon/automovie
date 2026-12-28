@@ -23,8 +23,15 @@ export function hasStandingLoads(
   for (const { statement } of staging.statements)
     if (statement.type === "relation" && statement.load !== undefined)
       return false;
-  for (const { coefficients, repeats, times } of motion.curves) {
+  for (const { coefficients, repeats, times, terminal } of motion.curves) {
     if (repeats !== undefined || times.length !== 2) return false;
+    // The held value after the last knot can jump inside a phase.
+    if (terminal && terminal.some((value, i) => value !== coefficients[4 * i])) {
+      const cut = times[1]!;
+      if (span ? span.start < cut && cut < span.end : schedule.phases.some(
+        ({ interval }) => interval.start < cut && cut < interval.end,
+      )) return false;
+    }
     for (let i: number = 0; i < coefficients.length; ++i)
       if (i % 4 !== 0 && coefficients[i] !== 0) return false;
   }

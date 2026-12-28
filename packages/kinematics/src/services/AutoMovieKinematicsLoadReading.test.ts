@@ -37,11 +37,12 @@ const on = (body: number): IAutoMovieResolvedFrame => ({
 /** One body that a relation holds on the ground from 0 to 1 s. */
 const stand = (
   rig: IAutoMovieRig,
+  held = true,
 ): Pick<AutoMovieKinematicsLoadReading.IProps, "staging" | "schedule" | "motion"> => {
   const { staging, schedule }: relateBodies.IRelated = relateBodies({
     end: 2,
     bodies: [{ rig: GROUND_RIG, fixed: true }, { rig }],
-    relations: [{ id: "held", a: on(0), b: on(1), lead: 1, to: 1 }],
+    relations: held ? [{ id: "held", a: on(0), b: on(1), lead: 1, to: 1 }] : [],
   });
   const motion: IAutoMovieStagedMotion = acceptStaged(
     AutoMovieKinematicsMotionWriting.write({
@@ -79,6 +80,96 @@ function forceLimit(held: IAutoMovieResolvedStatement): IAutoMovieResolvedStatem
 }
 
 describe("Load of the relations of a motion at one second", (): void => {
+  test.each([8, 16])("only an active relation needs bearing work on %i reads", (count) => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let statements = 0;
+    let bearings = 0;
+    let loads = 0;
+    const staging = {
+      ...given.staging,
+      get statements() { ++statements; return given.staging.statements; },
+      staging: {
+        ...given.staging.staging,
+        get gravity() { ++bearings; return given.staging.staging.gravity; },
+        get tolerance() { ++loads; return given.staging.staging.tolerance; },
+      },
+    };
+    const free = stand(FOUR_LEGGED_RIG, false);
+    const empty = { ...free, staging: {
+      ...free.staging,
+      get statements() { ++statements; return free.staging.statements; },
+      staging: {
+        ...free.staging.staging,
+        get gravity() { ++bearings; return free.staging.staging.gravity; },
+        get tolerance() { ++loads; return free.staging.staging.tolerance; },
+      },
+    } };
+    const inactive = { ...given, staging };
+    const none = AutoMovieKinematicsLoadReading.prepare(empty);
+    const reader = AutoMovieKinematicsLoadReading.prepare(inactive);
+    const cold = [statements, bearings, loads];
+    for (let i = 0; i < count; ++i) {
+      const second = 1 + i / count;
+      const first = none.read(second, "right");
+      assert.deepEqual(first, []);
+      assert.notEqual(first, none.read(second, "right"));
+      assert.deepEqual(reader.read(second, "right"), [null]);
+      assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...inactive, second, side: "right" }), [null]);
+      assert.deepEqual(AutoMovieKinematicsLoadReading.read({ ...empty, second, side: "right" }), []);
+      assert.deepEqual(AutoMovieKinematicsLoadReading.over({
+        ...inactive, interval: { start: second, end: 2 }, most: 0, relation: 0,
+      }), { second: null, missing: null });
+    }
+    const absent = [statements, bearings, loads];
+    const [weight] = reader.read(1, "left");
+    assert.ok(weight?.type === "loaded");
+    assert.equal(weight.force.y, 480 * 9.81);
+    const active = [statements, bearings, loads];
+    assert.ok(statements > 0 && loads > 0);
+    for (let i = 0; i < count; ++i) {
+      assert.deepEqual(reader.read(i / count, "right"), [weight]);
+      assert.deepEqual(reader.read(1, "right"), [null]);
+    }
+    assert.deepEqual({ cold, absent, active, after: [statements, bearings, loads] },
+      { cold: [0, 0, 0], absent: [0, 0, 0], active: [statements, 1, loads], after: active });
+  });
+
+  test.each([8, 16])("a stationary overload needs no cut scan for %i force bounds", (count) => {
+    const given = stand(FOUR_LEGGED_RIG);
+    let cuts = 0;
+    const bodies = given.motion.bodies.map((body) => {
+      const coordinates = body.coordinates.slice();
+      Object.defineProperty(coordinates, "keys", {
+        value() { ++cuts; return body.coordinates.keys(); },
+      });
+      return { ...body, coordinates };
+    });
+    const motion = { ...given.motion, bodies };
+    const over = (most: number, source = motion) => AutoMovieKinematicsLoadReading.over({
+      ...given, motion: source, relation: 0, interval: { start: 0, end: 1 }, most,
+    });
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(over(480 * 9.81 + i - 1), { second: i === 0 ? 0 : null, missing: null });
+    const stationary = cuts;
+    // A changing trajectory still needs the interior cuts.
+    const curves = motion.curves.slice();
+    const place = bodies[1]!.placements[0]!.place;
+    const curve = curves[place]!;
+    const coefficients = curve.coefficients.slice();
+    coefficients[1] = 0.01;
+    curves[place] = { ...curve, coefficients };
+    over(1e9, { ...motion, curves });
+    assert.ok(cuts > stationary);
+    const moving = cuts;
+    curves[place] = {
+      ...curve, times: Float64Array.of(0, 0.5),
+      terminal: Float64Array.of(curve.coefficients[0]! + 1, curve.coefficients[4]!, curve.coefficients[8]!),
+    };
+    over(1e9, { ...motion, curves });
+    assert.ok(cuts > moving, "an interior held jump is not a standing phase");
+    assert.equal(stationary, 0);
+  });
+
   test("a stationary load is weighed once for each search, condition, range and trace", (): void => {
     const given = stand(FOUR_LEGGED_RIG);
     let reads: number = 0;

@@ -78,17 +78,12 @@ export function findLoadOver(
     }
     return missing ?? `force of relation ${nameStatement(resolved.address)}`;
   };
-  const cuts: ReadonlySet<number> = new Set(
-    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences),
-  );
-  const fixed: number | string | null = hasStandingLoads(context, { start, end })
-    ? sizeAt(start, "right") : null;
   let below: number = start;
   const check = (
     second: number,
     side: AutoMovieCompilerSide,
   ): AutoMovieKinematicsLoadReading.IOver | null => {
-    const size: number | string = fixed ?? sizeAt(second, side);
+    const size = sizeAt(second, side);
     if (typeof size === "string") return { second: null, missing: size };
     if (size <= most) {
       below = second;
@@ -105,6 +100,12 @@ export function findLoadOver(
     }
     return { second: above, missing: null };
   };
+  // A force proved constant over the question cannot cross after the start.
+  if (hasStandingLoads(context, { start, end }))
+    return check(start, "right") ?? { second: null, missing: null };
+  const cuts: ReadonlySet<number> = new Set(
+    cutBodies(motion, [relation.a, relation.b].flatMap(frameBodies), { start, end }, context.influences),
+  );
   for (const second of seenSeconds({ start, end }, cuts)) {
     if (second > start && (second === end || cuts.has(second))) {
       const left = check(second, "left");
