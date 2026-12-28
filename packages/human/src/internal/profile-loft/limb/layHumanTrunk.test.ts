@@ -284,7 +284,17 @@ test.each(["amara", "yuna", "reva", "keiko"])("the ribs of %s leave their breast
 // A later start that falls into another hollow is given up at once, and ribs that no start meets are not fitted twice.
 test.each(["F1", "hana", "imani"])("the trunk of %s comes to rest in few fits, rounds and chests", (name): void => {
   const parameters: IAutoMovieHumanParameters = name === "F1" ? F1_PARAMETERS : HUMAN_CAST[name]!.parameters;
-  tellEffort(name, layHumanTrunk(humanCanonicalJointsOf(parameters), humanBodyAnatomyResolve(parameters)).effort!);
+  const body = humanBodyAnatomyResolve(parameters);
+  const { effort, tube, form } = layHumanTrunk(humanCanonicalJointsOf(parameters), body);
+  tellEffort(name, effort!);
+  // A quick fit with the right tape can still put the widest part of
+  // the ribs ahead of the bust points. Read both from the fitted skin.
+  const ring = Array.from({ length: 1440 }, (_, i) => tube.at(form.breast!.place, i / 4));
+  const far = ring.reduce((a, b) => a[2] >= b[2] ? a : b);
+  const tape = tapeHumanPoints(ring.map(([x, , z]) => [x, z]));
+  assert.ok(Math.abs(2 * Math.abs(far[0]) - body.bustPointWidth) <= BUDGET, `${far} for ${body.bustPointWidth}`);
+  assert.ok(Math.abs(tape - body.chestCircumference) <= BUDGET, `${tape} for ${body.chestCircumference}`);
+  assert.ok(tube.rest!.missed <= 1, String(tube.rest!.missed));
 });
 
 // No measure tells how far the back stands at the high hip. Laid by the front's own share, a long tape there stood out behind the buttocks.

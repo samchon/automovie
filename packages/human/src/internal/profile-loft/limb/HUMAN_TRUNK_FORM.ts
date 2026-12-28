@@ -10,6 +10,8 @@ const NECK = { female: 103 / 106, male: 123 / 117 } as const;
 /** The two upper bellies divide the distance from the umbilicus to the lower ribs. */
 const NAVEL = 1.057;
 const RIBS = 1.804;
+/** Both calipers and the tape over the bust belong to the same rib section, even when the upright tape moves it. */
+const CHEST = 2.018;
 const HALF = (RIBS - NAVEL) / 4;
 const RECTUS = {
   direction: 68.4, tissue: "muscle", abdomen: true, height: 0.075,
@@ -36,7 +38,7 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
     // No measure tells how far the lowest ribs stand ahead. The front runs over them from the belly to the chest in one round.
     { place: RIBS, girth: { underbustCircumference: 1 }, ratio: 0.79, square: 0.026, side: 0, front: 0.096, median: { front: null } },
-    { place: 2.018, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
+    { place: CHEST, girth: { underbustCircumference: 1.036 }, ratio: 0.781, square: 0.007, side: 0, front: 0.094, section: "chest" },
     // From here on no measure tells how square a section is, so each is an ellipse. Values that differed would swell and fall
     // between the axes from station to station, where no point of the person holds the skin.
     { place: 2.445, girth: { underbustCircumference: 0.727, neckBaseCircumference: 0.814 }, ratio: 0.604, square: 0, side: 0, front: 0.049 },
@@ -121,10 +123,10 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 3, female: 0.7, male: 0.5 },
   ],
   // The chest stays with the ribs.
-  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: 2.018 },
-  // ESTIMATE: half width 39 deg to the side keeps the breast full under the lateral exponent 2.1 of `moundHumanBreast`. Towards the
-  // median `raiseHumanBust` ends it at the breastbone.
-  breast: { place: 2.068, half: 39, fold: 0.242, upper: 0.48 },
+  hip: { crotch: -0.526, seat: 0.196, highHip: 0.773, waist: 1.346, end: CHEST },
+  // ESTIMATE: one third of the front quadrant outwards from the bust point. A broader base reaches the side caliper
+  // on a shallow chest and makes the fit trade the projection of the bust for squarer ribs.
+  breast: { place: CHEST, half: 30, fold: 0.242, upper: 0.48 },
   // Behind, the floor closes in half an ellipse (power 2) so the cleft arches under without a level step behind the thighs.
   // In front, the pubis hangs fuller (front 2.7) before turning under, avoiding a recessed dark hollow or side-view notch above the crotch.
   // ESTIMATE for adults and minors of both sexes.

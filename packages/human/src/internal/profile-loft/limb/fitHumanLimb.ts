@@ -782,7 +782,7 @@ function evaluateLineSlot(
 }
 
 /**
- * Prepare a single-place chest sampler when `breast.place` lies beside `stations[ribs].place` (as on `HUMAN_TRUNK_FORM`).
+ * Prepare a single-place chest sampler for a form whose bust lies between rib stations.
  * Precomputes untouched station knots once per outer round and only updates stations in the chest's neighbouring spans.
  */
 function prepareChestSampler(
