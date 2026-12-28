@@ -14,7 +14,7 @@ export function readSum(value: number | IAutoMovieNumberSum): number {
 }
 
 /** Scale a group after adding its terms. Half turns face the positive way. */
-function group({ terms, factor, wrap }: IAutoMovieNumberSum.IGroup): number {
+function group({ terms, factor, power, wrap }: IAutoMovieNumberSum.IGroup): number {
   let total: number = 0;
   for (const term of terms) {
     const { value } = term;
@@ -32,7 +32,8 @@ function group({ terms, factor, wrap }: IAutoMovieNumberSum.IGroup): number {
     }
     total += scale(amount, term.factor);
   }
-  const result: number = scale(total, factor);
+  const scaled: number = scale(total, factor);
+  const result: number = power === undefined ? scaled : scaled ** power;
   if (wrap === undefined) return result;
   const angle: number = result % 360;
   return angle <= -180 ? angle + 360 : angle > 180 ? angle - 360 : angle;

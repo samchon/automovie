@@ -4,8 +4,21 @@ import { test } from "vitest";
 
 import { near } from "../test/trial/near";
 import { evaluateSum } from "./evaluateSum";
+import { readSum } from "./readSum";
 
 type Operand = number | { readonly kind: "named"; readonly id: string };
+
+test("raises a group after one read and preserves the signed unwrapped rate", (): void => {
+  const rate = { type: "sum", terms: [{ value: 740 }, { value: 20, factor: -1 }], by: [{ terms: [{ value: 4 }], power: -1 }] } as const;
+  const measured = [readSum(rate), evaluateSum<number>(rate, (value) => value)];
+  for (const power of [0, 8, 16]) {
+    let reads = 0;
+    const quantity = { type: "sum", terms: [{ value: 12 }], by: [{ terms: [{ get value() { ++reads; return 0.5; } }], power }] } as const;
+    measured.push(readSum(quantity), evaluateSum<number>(quantity, (value) => value));
+    assert.equal(reads, 2);
+  }
+  assert.deepEqual(measured, [180, 180, 12, 12, 12 / 256, 12 / 256, 12 / 65536, 12 / 65536]);
+});
 
 test("evaluates deferred terms, factors, extrema, by groups and wrapping in written order", (): void => {
   const values: Readonly<Record<string, number>> = {
