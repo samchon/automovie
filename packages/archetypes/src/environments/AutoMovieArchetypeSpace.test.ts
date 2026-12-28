@@ -1301,6 +1301,55 @@ test("binds an unlisted fill by its public names", () => {
     const flap = tight.value.placements.find(({ id }) => id === "inn/house/ground/kitchen")!.bounds!;
     assert.ok(nclose(flap.max.x - flap.min.x, 1.2, 1e-9), JSON.stringify(flap));
 
+    // What the caller demands holds beside what the hole does. The flap is 0.9 m wide, which
+    // the hole admits and the caller's 0.8 m does not, and 0.04 m thick.
+    for (const [x, given] of [
+      [0.8, {}],
+      [
+        { dimension: "limit" },
+        { values: { limit: 0.8 }, draw: { family: "hatch", units: { limit: "m" } } },
+      ],
+    ] as const) {
+      const strict = compile([{
+        id: "kitchen", offset: 0, outline,
+        fill: {
+          ...hatch,
+          model: A.use(servingHatch(0.9, 2.1), {
+            ...given,
+            slot: {
+              demand: {
+                sites: { sill: {} },
+                controls: { lock: {}, raise: { unit: "m" } },
+                maxSize: { x, z: 0.03 },
+              },
+            },
+          }),
+        },
+      }]);
+      assert.ok(!strict.success && strict.value !== null);
+      assert.deepEqual(
+        strict.errors.map(({ path }) => path).sort(),
+        ["controls.lock", "controls.raise.unit", "maxSize.x", "maxSize.z", "sites.sill"].map((name) => at + name),
+      );
+    }
+
+    // A wider bound of the caller leaves that of the hole, and a mount that it names is the one used.
+    const wide = compile([{
+      id: "kitchen", offset: 0, outline,
+      fill: {
+        ...hatch,
+        model: A.use(servingHatch(1.2, 2.1), { slot: { demand: { maxSize: { x: 1.5 } } } }),
+      },
+    }]);
+    assert.ok(!wide.success && wide.value !== null);
+    assert.deepEqual(wide.errors.map(({ path }) => path), [at + "maxSize.x"]);
+    requireArchetypeFixture(
+      compile([{
+        id: "kitchen", offset: 0, sill: 1,
+        fill: { ...hatch, model: A.use(foreign, { slot: { demand: { mount: "foot" } } }) },
+      }]),
+    );
+
     // One definition is assembled once, however many openings it fills.
     for (const count of [8, 16]) {
       work.clear();
