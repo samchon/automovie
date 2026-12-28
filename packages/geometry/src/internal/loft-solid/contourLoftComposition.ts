@@ -1075,9 +1075,38 @@ export function contourLoftComposition(
           by = my;
           bz = mz;
         }
-        dx += (positions[mo]! - px) / ringSize;
-        dy += (positions[mo + 1]! - py) / ringSize;
-        dz += (positions[mo + 2]! - pz) / ringSize;
+        dx += positions[mo]! - px;
+        dy += positions[mo + 1]! - py;
+        dz += positions[mo + 2]! - pz;
+      }
+      if (ringSize > 0) {
+        if (
+          Math.abs(dx) < Infinity &&
+          Math.abs(dy) < Infinity &&
+          Math.abs(dz) < Infinity
+        ) {
+          // Exact power-of-two ring sizes scale without mantissa rounding; other finite sums divide once per axis.
+          if ((ringSize & (ringSize - 1)) === 0) {
+            const inv: number = 1 / ringSize;
+            dx *= inv;
+            dy *= inv;
+            dz *= inv;
+          } else {
+            dx /= ringSize;
+            dy /= ringSize;
+            dz /= ringSize;
+          }
+        } else {
+          dx = 0;
+          dy = 0;
+          dz = 0;
+          for (let k: number = start; k < start + ringSize; ++k) {
+            const mo: number = 3 * nbrRaw[k]!;
+            dx += (positions[mo]! - px) / ringSize;
+            dy += (positions[mo + 1]! - py) / ringSize;
+            dz += (positions[mo + 2]! - pz) / ringSize;
+          }
+        }
       }
       flat[id] = least > TURN.creased ? 1 : 0;
       if (creased[id]) {

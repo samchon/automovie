@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { reduceMesh } from "../../internal/mesh-reduction/reduceMesh";
 import { sampleSimplex } from "../../internal/test/engine/sampleSimplex";
 import { closestPointOnTriangle } from "../../internal/triangle-geometry/closestPointOnTriangle";
 import { AutoMovieGeometryMeshReduction } from "./AutoMovieGeometryMeshReduction";
@@ -196,4 +197,44 @@ test("a closed part smaller than the error keeps four faces that enclose a volum
     vertices: [],
     indices: [],
   });
+});
+
+test("distributes each hole-fill quadric quotient once per removed vertex across d = 3, 6 and 12", () => {
+  const buildHoleFillFan = (degree: number): { positions: number[]; indices: number[] } => {
+    const positions: number[] = [0, 0, 0];
+    if (degree === 3) {
+      for (let i: number = 0; i < 3; ++i) {
+        const a: number = (i * 2 * Math.PI) / 3;
+        positions.push(Math.cos(a), 0, Math.sin(a));
+      }
+    } else {
+      // Pinwheel star polygon: star-shaped from origin 0, while every boundary vertex lies
+      // outside the kernel so all half-edge collapses fail faceTurns and fillHole removes 0.
+      const blades: number = degree / 2;
+      const step: number = (2 * Math.PI) / blades;
+      const offset: number = step * 0.875;
+      for (let b: number = 0; b < blades; ++b) {
+        const base: number = b * step;
+        positions.push(Math.cos(base), 0, Math.sin(base));
+        positions.push(0.2 * Math.cos(base + offset), 0, 0.2 * Math.sin(base + offset));
+      }
+    }
+    const indices: number[] = [];
+    for (let i: number = 0; i < degree; ++i)
+      indices.push(0, 1 + i, 1 + ((i + 1) % degree));
+    return { positions, indices };
+  };
+
+  for (const degree of [3, 6, 12] as const) {
+    const { positions, indices } = buildHoleFillFan(degree);
+    let divisions: number = 0;
+    const reduced: number[] = reduceMesh(positions, indices, 0.5, (count) => {
+      divisions += count;
+    });
+    // Center vertex 0 is removed via fillHole, leaving degree - 2 triangles spanning only boundary vertices 1..degree.
+    assert.equal(reduced.length, (degree - 2) * 3, `d=${degree}: unexpected triangle count`);
+    assert.ok(!reduced.includes(0), `d=${degree}: center vertex 0 should be removed`);
+    // Each of the 11 quadric components is divided once per hole-fill removal (11 vs 11 * d).
+    assert.equal(divisions, 11, `d=${degree}: expected 11 divisions (vs ${11 * degree} per-recipient), got ${divisions}`);
+  }
 });

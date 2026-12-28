@@ -43,6 +43,7 @@ export function reduceMesh(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   error: number,
+  observe?: (holeDivisions: number) => void,
 ): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
@@ -70,6 +71,7 @@ export function reduceMesh(
   let reading: number = 0;
   let ringId: number = 0;
   const weights: Float64Array = new Float64Array(3);
+  const shareBuf: Float64Array = new Float64Array(QUADRIC);
   const pointsBuf: number[] = [];
   const ringBuf: number[] = [];
 
@@ -445,13 +447,20 @@ export function reduceMesh(
       heads[face] = v;
     }
     // The vertex's planes go to the one it stands on, or in equal parts to those around its hole.
+    // `from` is absent from `ringBuf` (fv !== from) and `ringBuf` has unique IDs (ringMark),
+    // so `quadrics[fromOff + k]` stays constant across all recipients and each quotient is exact once.
     if (to < 0) {
       const divisor: number = ringBuf.length;
       const fromOff: number = QUADRIC * from;
-      for (let r: number = 0; r < divisor; ++r) {
-        const toOff: number = QUADRIC * ringBuf[r]!;
+      if (divisor > 0) {
         for (let k: number = 0; k < QUADRIC; ++k)
-          quadrics[toOff + k]! += quadrics[fromOff + k]! / divisor;
+          shareBuf[k] = quadrics[fromOff + k]! / divisor;
+        for (let r: number = 0; r < divisor; ++r) {
+          const toOff: number = QUADRIC * ringBuf[r]!;
+          for (let k: number = 0; k < QUADRIC; ++k)
+            quadrics[toOff + k]! += shareBuf[k]!;
+        }
+        observe?.(QUADRIC);
       }
     } else {
       const fromOff: number = QUADRIC * from;

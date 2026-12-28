@@ -197,6 +197,25 @@ test("modelSolve solves exact wide-bracket affine laws without loss of precision
   assert.equal(nestedTiny.value.dimensions.x, powerOfTwo(1000));
 });
 
+test("modelSolve solves x^3 = 2 over [0, 3] within 1e-9 with bounded evaluations", (): void => {
+  let evalReads: number = 0;
+  const countedX = {
+    get dimension(): string {
+      ++evalReads;
+      return "x";
+    },
+  };
+  const cubic = solve({
+    measure: { operator: "*", left: { operator: "*", left: countedX, right: countedX }, right: countedX },
+    value: 2,
+    minimum: 0,
+    maximum: 3,
+  });
+  assert.ok(cubic.success);
+  assert.ok(Math.abs(cubic.value.dimensions.x! - Math.cbrt(2)) <= 1e-9);
+  assert.ok(evalReads <= 72, `expected <= 72 x-reads on cubic root, got ${evalReads}`);
+});
+
 test("modelSolve bounds the inverse variable to 1e-9 on flat slopes, refines steep residuals, and stops well-conditioned roots at 1e-9", (): void => {
   // 1. Flat-slope witness: f(x) = 1 + 1e-8 * (x^3 - 2) = 1.
   //    Measurement residual |f(x) - 1| <= 1e-9 holds across |x - cbrt(2)| <= ~2e-2, so residual-only
