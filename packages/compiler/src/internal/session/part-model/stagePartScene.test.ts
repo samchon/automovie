@@ -1751,7 +1751,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
             id: "bodyB",
             fixed: true,
             rig: { type: "reference" as const, target: "part-model" as const, id: "door-closed" },
-            replaces: { path: ["doorB"], iterations: [] },
+            replaces: { path: ["doorB"] as readonly [string, ...string[]], iterations: [] },
             start: { in: { type: "world" as const }, place: { position: { x: 2, y: 0, z: 0 }, rotation: still } },
           }]
         : []),
