@@ -24,10 +24,21 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  * from the way, and wings, rotors and propellers are timed to it. Ways of animals are shares of
  * their own length, and those of machines are metres. All of them are chosen.
  */
-export function airCases(): readonly IStagedCase[] {
+export function airCases(arcs: Readonly<Record<keyof typeof CRAFTS, IArc>> = ARCS): readonly IStagedCase[] {
   return [
     ...Object.entries(WINGED).map(([name, { kind, beats, ...move }]) => winged(`air-${name}`, kind, move, beats)),
-    ...Object.entries(CRAFT).map(([name, { craft, ...move }]) => movedCase(`air-${name}`, [{ make: CRAFTS[craft], ...move }])),
+    ...Object.entries(CRAFT).map(([name, { craft, marks, ...move }]) => {
+      const make = CRAFTS[craft];
+      if (marks !== "circle") return movedCase(`air-${name}`, [{ make, marks, ...move }]);
+      let arc: IMove["marks"] | undefined;
+      return movedCase(`air-${name}`, [{
+        make, ...move,
+        get marks() {
+          arc ??= circled(arcs[craft]);
+          return arc;
+        },
+      }]);
+    }),
     flock("air-flock", 5),
   ];
 }
@@ -108,19 +119,41 @@ function rpm(turns: number): number {
   return turns * 6;
 }
 
-/** Places on a circle, one every so many degrees, with the ground speed that belongs to it. */
-function circled(radius: number, degrees: number, seconds: number, count: number, rises: number = 0): readonly thingMoves.IMark[] {
+/** Equal circular arcs with endpoint tangents. See airCases.test for the position and bank bounds. */
+function circled({ radius, degrees, seconds, spans: count }: IArc): readonly thingMoves.IMark[] {
+  const speed = radius * degrees * Math.PI / 180 / seconds;
   return Array.from({ length: count + 1 }, (_, index) => {
-    const share: number = index / count, angle: number = (degrees * share * Math.PI) / 180, speed: number = (radius * degrees * Math.PI) / 180 / seconds;
+    const share = index / count;
+    const angle = degrees * share * Math.PI / 180;
+    const sine = AutoMovieGeometryMath.sin(angle);
+    const cosine = AutoMovieGeometryMath.cos(angle);
     return {
-      at: seconds * share, x: radius * (1 - AutoMovieGeometryMath.cos(angle)), y: rises * share, z: radius * AutoMovieGeometryMath.sin(angle), yaw: degrees * share,
-      velocity: { x: speed * AutoMovieGeometryMath.sin(angle), y: rises / seconds, z: speed * AutoMovieGeometryMath.cos(angle) },
+      at: seconds * share, x: radius * (1 - cosine), y: 0, z: radius * sine, yaw: degrees * share,
+      velocity: { x: speed * sine, y: 0, z: speed * cosine },
     };
   });
 }
 
-const CRAFT: Readonly<Record<string, IMove & { readonly craft: keyof typeof CRAFTS }>> = {
-  "aircraft-pass": { craft: "aircraft", faces: "leans", marks: circled(300, 60, 6, 6), turns: { propeller: rpm(2400) } },
+type Craft = Omit<IMove, "marks"> & {
+  readonly craft: keyof typeof CRAFTS;
+  readonly marks: IMove["marks"] | "circle";
+};
+
+interface IArc {
+  readonly radius: number;
+  readonly degrees: number;
+  readonly seconds: number;
+  readonly spans: number;
+}
+
+const ARCS = {
+  aircraft: { radius: 300, degrees: 60, seconds: 6, spans: 6 },
+  helicopter: { radius: 120, degrees: 70, seconds: 7, spans: 6 },
+  spacecraft: { radius: 2000, degrees: 20, seconds: 8, spans: 3 },
+} as const;
+
+const CRAFT: Readonly<Record<string, Craft>> = {
+  "aircraft-pass": { craft: "aircraft", faces: "leans", marks: "circle", turns: { propeller: rpm(2400) } },
   "aircraft-take-off": {
     craft: "aircraft", turns: { propeller: rpm(2700) },
     marks: [{ at: 0 }, { at: 6, z: 80 }, { at: 9, z: 165, pitch: 8 }, { at: 12, y: 9, z: 255, pitch: 10 }],
@@ -130,7 +163,7 @@ const CRAFT: Readonly<Record<string, IMove & { readonly craft: keyof typeof CRAF
     marks: [{ at: 0, pitch: -3 }, { at: 3, y: -8, z: 100, pitch: -3 }, { at: 5, y: -12, z: 162, pitch: 5 }, { at: 6.5, y: -12.5, z: 200, pitch: 4 }, { at: 8, y: -12.5, z: 232 }],
   },
   "helicopter-hover": { craft: "helicopter", turns: { mainRotor: rpm(400) }, marks: [{ at: 0 }, { at: 3, y: 3 }, { at: 5, y: 3, x: 0.15 }, { at: 7, y: 3.1, x: -0.1, z: 0.1 }] },
-  "helicopter-pass": { craft: "helicopter", faces: "leans", turns: { mainRotor: rpm(400) }, marks: circled(120, 70, 7, 7) },
+  "helicopter-pass": { craft: "helicopter", faces: "leans", turns: { mainRotor: rpm(400) }, marks: "circle" },
   "helicopter-landing": { craft: "helicopter", turns: { mainRotor: rpm(400) }, marks: [{ at: 0, pitch: -4 }, { at: 3, y: -6, z: 26, pitch: 8 }, { at: 6, y: -11, z: 40, pitch: 3 }, { at: 9, y: -12, z: 41 }] },
   // Without power it sinks fast, the nose comes up before the ground and it settles.
   "helicopter-autorotation": {
@@ -138,7 +171,7 @@ const CRAFT: Readonly<Record<string, IMove & { readonly craft: keyof typeof CRAF
     marks: [{ at: 0, pitch: -3 }, { at: 3, y: -26, z: 60, pitch: 0 }, { at: 5, y: -38, z: 92, pitch: 16 }, { at: 6.2, y: -41, z: 101, pitch: 4 }, { at: 7, y: -41.5, z: 103 }],
   },
   "spacecraft-launch": { craft: "spacecraft", marks: [{ at: 0 }, { at: 2, y: 4 }, { at: 5, y: 38, z: 1, pitch: 4 }, { at: 8, y: 120, z: 14, pitch: 14 }] },
-  "spacecraft-orbit": { craft: "spacecraft", faces: "along", marks: circled(2000, 20, 8, 5) },
+  "spacecraft-orbit": { craft: "spacecraft", faces: "along", marks: "circle" },
   "spacecraft-slew": { craft: "spacecraft", marks: [{ at: 0 }, { at: 4, yaw: 60, pitch: 20 }, { at: 5, yaw: 60, pitch: 20 }] },
   // The last metres go straight and slowly along the axis of the port.
   "spacecraft-dock": { craft: "spacecraft", marks: [{ at: 0, yaw: -20 }, { at: 4, x: 3, y: 1, z: 14, yaw: -5 }, { at: 7, x: 4, y: 1, z: 18 }, { at: 12, x: 4, y: 1, z: 20, velocity: { x: 0, y: 0, z: 0.1 } }] },
