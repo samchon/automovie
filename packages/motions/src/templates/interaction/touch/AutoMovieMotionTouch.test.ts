@@ -1,12 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
-import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { facing } from "../../../internal/statement/facing";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../../internal/test/staging/assertMissed";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
@@ -138,7 +138,7 @@ describe("Ends that touch and leave again", (): void => {
     assertNear(distanceOf(played.frame("arm", "tip", 2.5).position, back), 0, "back");
   });
 
-  test("touch covers stated stance, rests without strokes, tap with return, and unreachable finding", (): void => {
+  test("touch covers stated stance, rests without strokes, tap with return", (): void => {
     const back: IAutoMovieVector3 = { x: 0.3, y: 0.9, z: 0.5 };
     const lifted: IAutoMovieVector3 = { x: 0.3, y: 0.8, z: 0.6 };
     const played = playActs({
@@ -162,7 +162,9 @@ describe("Ends that touch and leave again", (): void => {
     assertRootBearing(played, "touches", "rests", -0.3);
     assertNear(distanceOf(played.frame("rests", "tip", 1.2).position, { x: -0.3, y: 0.6, z: 0.65 }), 0, "rests without strokes holds surface");
     assertNear(distanceOf(played.frame("taps", "tip", played.second("touches/end")).position, back), 0, "tap returns to back");
+  });
 
+  test("touch reports the unreachable resting contact", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
       statements: [AutoMovieMotionTouch.touch({
@@ -170,10 +172,10 @@ describe("Ends that touch and leave again", (): void => {
         ends: [{ type: "rests", touch: { a: worldAt({ x: 0, y: 0.6, z: 3 }), b: onPart("arm", "tip"), hold: OPEN }, shape: null, strokes: null, returns: null }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable touch must report a finding");
+    assertMissed(missed, "m", "far/way/rests0/way/holds");
   });
 
-  test("highFive covers empty offers/returns, several pairs, stated stance, and unreachable partner finding", (): void => {
+  test("highFive covers empty offers/returns, several pairs, stated stance", (): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
@@ -195,7 +197,9 @@ describe("Ends that touch and leave again", (): void => {
     assertNear(played.second("ten/end"), 1.0, "empty returns ends at leaves");
     assertNear(distanceOf(played.frame("oneL", "tip", 0.9, "left").position, played.frame("twoL", "tip", 0.9, "left").position), 0, "left pair meets");
     assertNear(distanceOf(played.frame("oneR", "tip", 0.9, "left").position, played.frame("twoR", "tip", 0.9, "left").position), 0, "right pair meets");
+  });
 
+  test("highFive reports the unreachable partner contact", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [arm("one", 0), placeReacher({ id: "far", length: 0.4, at: { x: 0, y: 0, z: 4 }, facing: 180 })],
       statements: [AutoMovieMotionTouch.highFive({
@@ -203,7 +207,7 @@ describe("Ends that touch and leave again", (): void => {
         meets: [{ a: onPart("one", "tip"), b: onPart("far", "tip"), hold: OPEN }], offers: [], returns: [],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "out-of-reach highFive partners must report a finding");
+    assertMissed(missed, "m", "apart/way/meets0/way/holds");
   });
 
   test("blownKiss covers opens: null, returns: null, and stated stance", (): void => {

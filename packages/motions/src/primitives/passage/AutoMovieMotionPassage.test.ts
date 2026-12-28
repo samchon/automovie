@@ -7,6 +7,7 @@ import { describe, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
@@ -613,7 +614,7 @@ describe("A body that goes from place to place", (): void => {
     }
   });
 
-  test("steps covers end symmetries and reports a place out of reach", (): void => {
+  test("steps covers end symmetries", (): void => {
     const twinRig: IAutoMovieRig = {
       type: "rig", id: "twinSlide",
       links: [
@@ -655,7 +656,9 @@ describe("A body that goes from place to place", (): void => {
     });
     assertNear(mirrored.frame("twin", "leftTip", 0.3).position.y, 0, "left tip touches at 0.3");
     assertNear(mirrored.frame("twin", "rightTip", 0.8).position.y, 0, "mirrored right tip touches at 0.8");
+  });
 
+  test("steps reports the unreachable tip contact", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [ground, placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
       statements: [AutoMovieMotionPassage.steps({
@@ -666,10 +669,10 @@ describe("A body that goes from place to place", (): void => {
         }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "out-of-reach step must report a finding");
+    assertMissed(missed, "m", "farStep/way/pass/tip0");
   });
 
-  test("repeat covers part symmetries, named frames of a position, and missed position finding", (): void => {
+  test("repeat covers part symmetries and named frames of a position", (): void => {
     const twinRig: IAutoMovieRig = {
       type: "rig", id: "twinTurn",
       links: [
@@ -711,7 +714,9 @@ describe("A body that goes from place to place", (): void => {
     assertNear(played.value("twin", "left", 0.5), 25, "left bend at 0.5", 0.6);
     assertNear(played.value("twin", "right", 1), -25, "mirrored right bend at 1", 0.6);
     assertNear(distanceOf(played.frame("arm", "tip", 0.5).position, { x: 2, y: 0.7, z: 0.65 }), 0, "named frame met at 0.5", 0.012);
+  });
 
+  test("repeat reports the unreachable named frame", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [placeReacher({ id: "arm", length: 0.4, at: ORIGIN })],
       statements: [AutoMovieMotionPassage.repeat({
@@ -722,7 +727,7 @@ describe("A body that goes from place to place", (): void => {
         }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "missed repeat position must report a finding");
+    assertMissed(missed, "m", "impossible/way/pass/named0far");
   });
 
   for (const count of [-1, 0, 1] as const)
@@ -758,7 +763,7 @@ describe("A body that goes from place to place", (): void => {
         assertNear(yaw, 90 * count, details, 1);
       });
 
-  test("jump covers turns, finite lasts, named/joints/free poses, and missed landing finding", (): void => {
+  test("jump covers turns, finite lasts, named/joints/free poses", (): void => {
     const feet = (legs: number) => walkerHips(legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
     const [first, ...others] = feet(TURNER.legs);
     assert.ok(first);
@@ -791,7 +796,10 @@ describe("A body that goes from place to place", (): void => {
     assertNear(spun.second("jumps/end") - spun.second("jumps/land"), 0.5, "the hold following the turn");
     assertNear(spun.second("jumps/end"), 1.4, "finite jump lasts");
     assertNear(spun.frame("walker", null, 0.3).position.y, 0.42, "low pose with named/joints", 0.015);
+  });
 
+  test("jump reports the unreachable split landing", (): void => {
+    const feet = (legs: number) => walkerHips(legs).map((hip, leg) => ({ a: spot(hip.x, hip.z), b: onPart("walker", `foot${leg}`) }));
     const missed = drawActs({
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.jump({
@@ -800,10 +808,10 @@ describe("A body that goes from place to place", (): void => {
         crouches: 0.3, pushes: 0.2, flies: 0.3, lasts: 0.2, low: UNSTATED, air: { ...UNSTATED, share: 0.5 }, turns: null,
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible jump landing must report a finding");
+    assertMissed(missed, "m", "split/way/lands0", "split/way/lands1");
   });
 
-  test("course reports a finding when a beat or contact cannot be met", (): void => {
+  test("course reports the unreachable pair of contacts", (): void => {
     const missed = drawActs({
       seconds: 1.5, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.course({
@@ -812,10 +820,10 @@ describe("A body that goes from place to place", (): void => {
         beats: [{ name: "stand", arrives: 0.8, sets: "begin", turns: null, root: null, named: [], joints: [], free: [] }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible course contact must report a finding");
+    assertMissed(missed, "m", "badCourse/way/touch0", "badCourse/way/touch1");
   });
 
-  test("turn covers authored approach, empty balanced, and unreachable facing finding", (): void => {
+  test("turn covers authored approach and empty balanced", (): void => {
     const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const played = playActs({
       seconds: 1, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
@@ -828,8 +836,10 @@ describe("A body that goes from place to place", (): void => {
     });
     const { rotation } = played.frame("walker", null, 1, "left");
     assertNear((2 * AutoMovieGeometryMath.atan2(rotation.y, rotation.w) * 180) / Math.PI, 12, "turned with approach and empty balanced", 0.6);
+  });
 
-    // Walker pinned on all four feet cannot turn 170 degrees without stepping -> reports unmet pivot/facing findings.
+  test("turn reports the conflict between facing and planted feet", (): void => {
+    const hips: readonly IAutoMovieVector3[] = walkerHips(4);
     const missed = drawActs({
       seconds: 0.8, bodies: [ground, placeWalker({ id: "walker", legs: 4, height: HEIGHT, speed: 0 })],
       statements: [AutoMovieMotionPassage.turn({
@@ -838,10 +848,11 @@ describe("A body that goes from place to place", (): void => {
         faces: { frame: onPart("walker"), in: { type: "world" }, facing: 170, spread: { distance: 0.01, angle: 0.5 } },
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable facing must report a finding");
+    assertMissed(missed, "deg", "stuck/way/faces");
+    assertMissed(missed, "m", "stuck/way/pivot0", "stuck/way/pivot1", "stuck/way/pivot2", "stuck/way/pivot3");
   });
 
-  test("ride covers balanced rider, seated pose, and missed seat finding", (): void => {
+  test("ride covers balanced rider and seated pose", (): void => {
     const walker = placeWalker({ id: "rider", legs: 4, height: HEIGHT, speed: 0 });
     const riderOnCart: IAutoMovieStagingBody = {
       ...walker,
@@ -880,7 +891,9 @@ describe("A body that goes from place to place", (): void => {
     const undriven = drawActs(ridden(cart)).played.report.limits.filter(({ limit, answer }) =>
       limit.body === "cart" && limit.field === "support" && answer.outcome.type !== "met");
     assert.ok(undriven.length > 0, "a way alone drives no cart");
+  });
 
+  test("ride reports the unreachable seat", (): void => {
     const missed = drawActs({
       seconds: 1.5,
       bodies: [
@@ -892,6 +905,6 @@ describe("A body that goes from place to place", (): void => {
         seats: [{ a: onPart("cart", "top"), b: onPart("arm", "tip") }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "missed ride seat must report a finding");
+    assertMissed(missed, "m", "tooFar/way/seat0");
   });
 });

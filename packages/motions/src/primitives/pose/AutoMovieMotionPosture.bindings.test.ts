@@ -11,6 +11,7 @@ import { beforeAll, test } from "vitest";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { readStillRigs } from "../../internal/test/matrix/readStillRigs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -125,13 +126,20 @@ test("a matching body and joint name do not bind a missing member of an open fol
   assert.deepEqual(resolved, []);
 });
 
-test("follow drives a coupled follower through playback and reports an impossible range", (): void => {
+function coupled(id: string, rows: readonly IAutoMovieRigCouplingTable.IRow[]): IAutoMovieStagingGroup {
   const leader: IAutoMovieEnvironmentCoupling.IJoint = { thing: ["west"], joint: "lift" };
   const follower: IAutoMovieEnvironmentCoupling.IJoint = { thing: ["east"], joint: "lift" };
   const members: AutoMovieMotionPosture.IFollow["members"] = [
     { joint: leader, as: { type: "coordinate", coordinate: { body: "driver", of: "lift" } } },
     { joint: follower, as: { type: "coordinate", coordinate: { body: "other", of: "lift" } } },
   ];
+  return AutoMovieMotionPosture.follow({
+    id, from: STAGE_START, lasts: null, members,
+    couplings: [{ type: "table", leader, follower, rows }],
+  });
+}
+
+test("follow drives a coupled follower through playback", (): void => {
   const moved = AutoMovieMotionPosture.play({
     id: "moves", from: STAGE_START, body: "driver", pace: { type: "keyed" },
     keys: [
@@ -143,27 +151,24 @@ test("follow drives a coupled follower through playback and reports an impossibl
     seconds: 1.6, bodies,
     statements: [
       moved,
-      AutoMovieMotionPosture.follow({
-        id: "links", from: STAGE_START, lasts: null, members,
-        couplings: [{ type: "table", leader, follower, rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }] }],
-      }),
+      coupled("links", [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }]),
     ],
   });
   for (const second of [0.25, 0.5, 0.9, 1.3])
     assertNear(played.value("other", "lift", second), played.value("driver", "lift", second), `follower matches leader at ${second} s`, 0.5);
   assertNear(played.value("other", "lift", 0.5), 70, "follower reaches 70 degrees", 0.5);
   assertNear(played.value("other", "lift", 1.3), 20, "follower returns to 20 degrees", 0.5);
+});
 
+test("follow reports the out-of-range coupling", (): void => {
   const impossible = drawActs({
     seconds: 1, bodies,
     statements: [
       drive,
-      AutoMovieMotionPosture.follow({
-        id: "over", from: STAGE_START, lasts: null, members,
-        couplings: [{ type: "table", leader, follower, rows: [{ leader: 40, follower: 40 }, { leader: 60, follower: 140 }] }],
-      }),
+      coupled("over", [{ leader: 40, follower: 40 }, { leader: 60, follower: 140 }]),
     ],
   });
-  assert.ok(impossible.errors.length > 0 || impossible.warnings.length > 0, "impossible follow must report a finding");
+  assertMissed(impossible, "deg", "over/way/follows0");
+  assert.ok([...impossible.errors, ...impossible.warnings].some(({ reason }) => reason.includes("over/way/follows0")));
   assertNear(impossible.played.value("other", "lift", 0.5), 100, "follower clamps at its upper range limit", 0.5);
 });

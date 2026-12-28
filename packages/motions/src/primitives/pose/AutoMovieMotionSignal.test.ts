@@ -4,11 +4,13 @@ import { describe, test } from "vitest";
 
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { excavatorPose } from "../../internal/test/staging/excavatorPose";
 import { placeExcavator } from "../../internal/test/staging/placeExcavator";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
+import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { AutoMovieMotionSignal } from "./AutoMovieMotionSignal";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -26,6 +28,31 @@ const assertYields = ({ errors }: Pick<ReturnType<typeof drawActs>, "errors">, d
 };
 
 describe("Coordinates that follow a signal", (): void => {
+  test("a cue and a measured signal drive separate axes of one joint", () => {
+    const played = playActs({
+      seconds: 2, gravity: 0,
+      bodies: [{ ...placeWalker({ id: "walker", legs: 1, height: 0.52, speed: 0 }), fixed: true }],
+      statements: [
+        AutoMovieMotionSignal.speak({
+          id: "opens", body: "walker", from: STAGE_START, change: 0.2,
+          owns: [{ of: "hip0", axis: "spread", value: 4 }],
+          shapes: { open: [{ of: "hip0", axis: "spread", value: 12 }] },
+          cues: [{ shape: "open", begin: 0.4, end: 1.2 }],
+        }),
+        AutoMovieMotionSignal.measure({
+          id: "swings", body: "walker", from: STAGE_START, ramp: 0,
+          samples: [{ second: 0, number: 0 }, { second: 1.6, number: 2 }],
+          reads: [{ of: "hip0", axis: "swing", owned: true,
+            rows: [{ number: 0, value: -30 }, { number: 1, value: -10 }, { number: 2, value: 5 }] }],
+        }),
+      ],
+    });
+    assertNear(played.value("walker", "hip0", 0.8, "spread"), 16, "owned axis with the cue", 0.5);
+    assertNear(played.value("walker", "hip0", 0.8, "swing"), -10, "middle table row", 0.5);
+    assertNear(played.value("walker", "hip0", 1.6, "spread"), 4, "owned axis after the cue", 0.5);
+    assertNear(played.value("walker", "hip0", 1.6, "swing"), 5, "last table row", 0.5);
+  });
+
   test("declaring the tracks leaves table crossings and interval values to the compiler", (): void => {
     let samples: number = 0;
     let changes: number = 0;
@@ -143,7 +170,7 @@ describe("Coordinates that follow a signal", (): void => {
     assertNear(played.value("machine", "swing", 6, undefined, "right"), 0, "swing at 6 (right)", ANGLE);
   });
 
-  test("speak obeys rank, runs on a second body kind, handles early cues, and reports out-of-range values", (): void => {
+  test("speak obeys rank, runs on a second body kind and handles early cues", (): void => {
     const ranked = drawActs({
       seconds: 1.5,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
@@ -180,7 +207,9 @@ describe("Coordinates that follow a signal", (): void => {
     });
     assertNear(secondBody.value("machine", "stick", 2.5), stick - 6, "early cue on excavator stick", ANGLE);
     assertNear(secondBody.value("machine", "swing", 2.5), 10, "early cue on excavator swing", ANGLE);
+  });
 
+  test("speak reports the out-of-range bend", (): void => {
     const outOfRange = drawActs({
       seconds: 1.2,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
@@ -190,14 +219,11 @@ describe("Coordinates that follow a signal", (): void => {
         cues: [{ shape: "bad", begin: 0.3, end: 0.8 }], change: 0.2,
       })],
     });
-    assert.ok(
-      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
-      "out-of-range speak target must report a finding",
-    );
+    assertMissed(outOfRange, "deg", "tooHigh/way/signal0");
     assertNear(outOfRange.played.value("arm", "bend", 0.55), -5, "bend clamps at limit", ANGLE);
   });
 
-  test("measure hits table rows between samples, obeys rank and nonzero ramp, and reports out-of-range values", (): void => {
+  test("measure hits table rows between samples, obeys rank and nonzero ramp", (): void => {
     // Between samples (0 -> 100 over 0..2 s), row 50 is crossed at t = 1 s where value plateaus at 20.
     const crossed = playActs({
       seconds: 2.5,
@@ -235,7 +261,9 @@ describe("Coordinates that follow a signal", (): void => {
     });
     assertNear(ranked.played.value("arm", "turn", 0.5), -15, "stronger rank measure wins", ANGLE);
     assertYields(ranked, 30 + 15);
+  });
 
+  test("measure reports the out-of-range bend", (): void => {
     const outOfRange = drawActs({
       seconds: 1.2,
       bodies: [placeReacher({ id: "arm", length: 0.4, at: { x: 0, y: 0, z: 0 } })],
@@ -245,10 +273,7 @@ describe("Coordinates that follow a signal", (): void => {
         reads: [{ of: "bend", owned: true, rows: [{ number: 0, value: -80 }, { number: 10, value: 40 }] }],
       })],
     });
-    assert.ok(
-      outOfRange.errors.length > 0 || outOfRange.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")),
-      "out-of-range measure target must report a finding",
-    );
+    assertMissed(outOfRange, "deg", "tooHigh/way/signal0");
     assertNear(outOfRange.played.value("arm", "bend", 1), -5, "bend clamps at limit", ANGLE);
   });
 });

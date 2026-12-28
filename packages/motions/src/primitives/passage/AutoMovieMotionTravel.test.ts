@@ -12,6 +12,7 @@ import { during } from "../../internal/statement/during";
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_GRAVITY } from "../../internal/test/staging/STAGE_GRAVITY";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
+import { assertMissed } from "../../internal/test/staging/assertMissed";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
@@ -383,7 +384,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertNear(played.frame("cart", null, 1.25).position.y, 0.4, "lifted after the tow");
   });
 
-  test("go moves along marks with tolerance, lasts: null, turns, keyed joints, beating waves, and reports an impossible way", (): void => {
+  test("go moves along marks with tolerance, lasts: null, turns, keyed joints, beating waves", (): void => {
     const played = playActs({
       seconds: 2.2,
       gravity: 0,
@@ -414,7 +415,9 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assert.ok(Math.abs(played.value("craft", "wingA", 0.5) - played.value("craft", "wingB", 0.5)) > 5, "trails offsets wing beats");
     assertNear(played.value("craft", "wingA", 0.1), 0, "before beat from", 0.5);
     assertNear(played.value("craft", "wingA", 1.9), 0, "after beat to", 0.5);
+  });
 
+  test("go reports the conflict between a pinned craft and its path", (): void => {
     const impossible = drawActs({
       seconds: 1.5,
       gravity: 0,
@@ -429,7 +432,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         }),
       ],
     });
-    assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "impossible travel way must report a finding");
+    assertMissed(impossible, "m", "pinned/way/holds", "stuck/way/goes");
   });
 
   test("go leans so that weight and turning press straight into its floor, with the stated velocities", (): void => {
@@ -557,7 +560,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
     }
   });
 
-  test("follow supports finite lasts, later: 0, bounded hold, rolling members, a second body kind, and reports an impossible follower", (): void => {
+  test("follow supports finite lasts, later: 0, bounded hold, rolling members, a second body kind", (): void => {
     const played = playActs({
       seconds: 2.2,
       gravity: 0,
@@ -583,7 +586,9 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertNear(played.frame("wingman", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "later: 0 tracks leader", 0.06);
     assertNear(played.frame("cart", null, 1.2).position.z, played.frame("leader", null, 1.2).position.z, "rolling cart tracks leader", 0.01);
     assert.ok(Math.abs(played.value("cart", "axle", 1.2)) > 100, "rolling wheel axle turned along ground");
+  });
 
+  test("follow reports the fixed follower missing its leader", (): void => {
     const stuck = drawActs({
       seconds: 1.5,
       gravity: 0,
@@ -599,10 +604,10 @@ describe("Bodies that travel, follow and are towed", (): void => {
         }),
       ],
     });
-    assert.ok(stuck.errors.length > 0 || stuck.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "fixed follower must report a finding");
+    assertMissed(stuck, "m", "cant/way/follows0");
   });
 
-  test("tow supports finite lasts, authored hold, a sledge without rolls, and reports a hitch it cannot keep", (): void => {
+  test("tow supports finite lasts, authored hold, a sledge without rolls", (): void => {
     const played = playActs({
       seconds: 2,
       gravity: 0,
@@ -623,7 +628,9 @@ describe("Bodies that travel, follow and are towed", (): void => {
     });
     assertNear(played.second("tows/end"), 1.2, "finite lasts");
     assertNear(played.frame("sledge", null, 1.2).position.z, played.frame("tractor", null, 1.2).position.z - 0.5, "sledge follows hitch without rolls", 0.005);
+  });
 
+  test("tow reports the anchored sledge missing its hitch", (): void => {
     const impossible = drawActs({
       seconds: 1.2,
       gravity: 0,
@@ -641,6 +648,6 @@ describe("Bodies that travel, follow and are towed", (): void => {
         }),
       ],
     });
-    assert.ok(impossible.errors.length > 0 || impossible.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unmovable towed body must report a finding");
+    assertMissed(impossible, "m", "breaks/way/drawn");
   });
 });

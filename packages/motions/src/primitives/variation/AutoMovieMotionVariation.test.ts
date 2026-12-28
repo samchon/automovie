@@ -266,7 +266,7 @@ describe("Deviations of a body and of an occasion", (): void => {
     assert.ok(Math.abs((byChance.second("m1") - 0.8) - (byChance.second("m2") - 1.6)) > 0.001, "chance draws different offsets");
   });
 
-  test("manner varies with seed, respects finite during and of scope, and reports unknown ids", (): void => {
+  test("manner varies with seed, respects finite during and of scope", (): void => {
     const base = { x: 0, y: 0.85, z: 0.65 };
     const runSeed = (seed: number) => playActs({
       seconds: 2.5,
@@ -293,13 +293,18 @@ describe("Deviations of a body and of an occasion", (): void => {
     assertNear(afterPos.x, base.x, "act outside finite during is not drawn along x");
     assertNear(afterPos.z, base.z, "act outside finite during is not drawn along z");
     assertNear(s7.second("unlisted"), 0.8, "id absent from of is not drawn");
+  });
 
+  test("manner reports the unknown statement in its scope", (): void => {
     const unknown = compileActs({
       seconds: 1,
       bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
       statements: [AutoMovieMotionVariation.manner({ id: "bad", body: "arm", during: during(STAGE_START, null), of: ["doesNotExist"], seed: 3 })],
     });
-    assert.ok(!unknown.success && unknown.errors.length > 0, "unknown id in manner.of must report a finding");
+    assert.ok(!unknown.success);
+    assert.deepEqual(unknown.errors.map(({ kind, segments, value }) => [kind, segments, value]), [
+      ["reference", ["statements", 2, "of", 0], "doesNotExist"],
+    ]);
   });
 
   test("manner passes values to tables, shifts place and time, and covers all statements of the body when of is omitted", (): void => {

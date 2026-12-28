@@ -7,6 +7,7 @@ import { LEVEL } from "../../../internal/statement/LEVEL";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
+import { assertMissed } from "../../../internal/test/staging/assertMissed";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
@@ -706,7 +707,7 @@ describe("What bodies do with each other in company", (): void => {
     assertNear((2 * AutoMovieGeometryMath.atan2(y, w) * 180) / Math.PI, 12, "trunk pivoted to speaker", 0.6);
   });
 
-  test("doubleTake covers several looks per take and unreachable look finding", (): void => {
+  test("doubleTake covers several looks per take", (): void => {
     const played = playActs({
       seconds: 2,
       bodies: [
@@ -721,8 +722,9 @@ describe("What bodies do with each other in company", (): void => {
     });
     assert.ok(missOf(played, "eyes", "sight", 0.7) <= 2.5, "first look met");
     assert.ok(missOf(played, "head", "sight", 0.7) <= 2.5, "second look met");
+  });
 
-    // Fixed box cannot rotate to look at a target off its axis -> reports a finding.
+  test("doubleTake reports the fixed eye facing away from the target", (): void => {
     const missed = drawActs({
       seconds: 1, bodies: [box("fixedEye", { x: 0, y: 1, z: 0 }), box("behind", { x: 0, y: 1, z: -2 })],
       statements: [AutoMovieMotionSocial.doubleTake({
@@ -730,7 +732,7 @@ describe("What bodies do with each other in company", (): void => {
         takes: [{ looks: [{ frame: onPart("fixedEye", "middle"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("behind", "middle"), within: 2 }], arrives: 0.4, stays: 0.2, shows: null }],
       })],
     });
-    assert.ok(missed.errors.length > 0 || missed.played.report.statements.some(({ answers }) => answers.some(({ outcome }) => outcome.type !== "met")), "unreachable doubleTake look must report a finding");
+    assertMissed(missed, "deg", "stuck/way/looks0Part0/way/points");
   });
 
   test("peek covers stated stance and empty returns and rests", (): void => {
