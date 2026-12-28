@@ -16,7 +16,7 @@ One course declares the still, the optional step, the sinking, the push, the fli
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJump.test.ts` reads from the declaration which parts bear at each beat off both feet and off one, the bend of the free leg, the turns and when a foot that kicks sets out for the ground. No small case plays a jump of a person.
+`AutoMovieMotionJump.test.ts` reads from the declaration which parts bear at each beat off both feet and off one, the bend of the free leg, the turns and when a foot that kicks sets out for the ground. The same file also plays `jump`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
 

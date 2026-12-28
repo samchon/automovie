@@ -16,7 +16,7 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. No test plays the whole action, so the continuity at its joins is unproven.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`. Broken: a case of the body file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ The beats are authored data of the action, and `internal/whole-body/kneelWays.ts
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the order of the knees and feet on both knees and on the heels, the seconds of every beat, how a slower step moves the later ones, and the lean. No test plays the whole action, so the continuity at its joins is unproven.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the order of the knees and feet on both knees and on the heels, the seconds of every beat, how a slower step moves the later ones, and the lean. `AutoMovieMotionKneel.bodies.test.ts` plays `kneel`. Broken: a case of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false

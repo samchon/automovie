@@ -14,7 +14,7 @@ One course declares the still, every leaving, passing and landing with the passi
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads from the declaration the order and the seconds of the beats, the parts of the soles that bear, `slope`, `waits`, `toes`, `passes`, `bobs`, `leans`, `arms`, `trunk` and `carries`. No test plays the whole action, so the continuity at its joins is unproven.
+`AutoMovieMotionWalk.test.ts` reads from the declaration the order and the seconds of the beats, the parts of the soles that bear, `slope`, `waits`, `toes`, `passes`, `bobs`, `leans`, `arms`, `trunk` and `carries`. The same file also plays `walk`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -76,6 +76,6 @@ One course declares each leaving, passing and landing on a stated mark with the 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionWalk.test.ts` reads `ground`, `waits`, `lift`, `until`, the contacts and their beats from the declaration, and draws one step of a walker to show that an absent support holds no foot. No test plays the whole action, so the continuity at its joins is unproven.
+`AutoMovieMotionWalk.test.ts` reads `ground`, `waits`, `lift`, `until`, the contacts and their beats from the declaration, and draws one step of a walker to show that an absent support holds no foot. The same file also plays `onMarks`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false

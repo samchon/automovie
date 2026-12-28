@@ -16,7 +16,7 @@ The half-way place and the leaning are declared data of the action and the autho
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that both feet bear throughout and the seat from the sitting on, and how far the chest is ahead of it. No small case plays it.
+`floorSupports.test.ts` reads from the declaration that both feet bear throughout and the seat from the sitting on, and how far the chest is ahead of it. `AutoMovieMotionSeat.bodies.test.ts` plays `sit`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ The forward leans for gathering and for rising are the required inputs `gatherLe
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that the seat bears until the body has gathered itself and both feet throughout, and how the stated seconds are shared. No small case plays it.
+`floorSupports.test.ts` reads from the declaration that the seat bears until the body has gathered itself and both feet throughout, and how the stated seconds are shared. `AutoMovieMotionSeat.bodies.test.ts` plays `rise`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false

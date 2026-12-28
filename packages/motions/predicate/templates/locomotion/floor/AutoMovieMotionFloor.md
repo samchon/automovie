@@ -16,7 +16,7 @@ The positions are the authored data of the action, in shares of the leg and in j
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration, for either side, that the support goes from one part to the next without a gap on each way down. No small case plays one.
+`floorSupports.test.ts` reads from the declaration, for either side, that the support goes from one part to the next without a gap on each way down. `AutoMovieMotionFloor.bodies.test.ts` plays `down`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
 
@@ -38,6 +38,6 @@ Each way up is declared as its own list of positions, contacts and balance (`src
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`floorSupports.test.ts` reads from the declaration that the way up has the same contacts as the way down in reverse. No small case plays one.
+`floorSupports.test.ts` reads from the declaration that the way up has the same contacts as the way down in reverse. `AutoMovieMotionFloor.bodies.test.ts` plays `up`. Broken: cases of that file failed in CI job 161541813975 on `2619dfed0b8`, and no passing run on the current revision is established.
 
 - satisfied: false
