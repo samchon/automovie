@@ -446,6 +446,52 @@ test("skips full-grid bounding recomputation on interior ground prints and falls
     mesh.dispose();
     material.dispose();
   }
+
+  // NaN height on a partial ground update must trigger fallback bounds recomputation.
+  const nanImprint: AutoMovieGeometryGroundImprint.IPrepared = {
+    prints: [
+      { contact: 0, time: 1, depth: 0.5 },
+      { contact: 1, time: 2, depth: 0.2 },
+    ],
+    affected: {
+      spacing: 1,
+      bounds: [
+        { minX: 4, maxX: 4, minZ: 4, maxZ: 4 },
+        { minX: 8, maxX: 8, minZ: 8, maxZ: 8 },
+      ],
+    },
+    sunk: () => () => 0,
+    at: (time) => ({
+      height: (x, z) => {
+        if (time >= 2 && x === 8 && z === 8) return NaN;
+        if (time >= 1 && x === 4 && z === 4) return -0.5;
+        return 0;
+      },
+    }),
+  };
+  const nanMaterial = new THREE.MeshBasicMaterial();
+  const nanMesh = AutoMovieRenderGroundImprint.prepare({
+    imprint: nanImprint,
+    material: nanMaterial,
+    spacing: 1,
+    bounds,
+  });
+  try {
+    let nanSphereCalls: number = 0;
+    const origNanSphere = nanMesh.mesh.geometry.computeBoundingSphere.bind(nanMesh.mesh.geometry);
+    nanMesh.mesh.geometry.computeBoundingSphere = (): void => {
+      ++nanSphereCalls;
+      origNanSphere();
+    };
+    nanMesh.apply(0);
+    nanMesh.apply(1);
+    const beforeNan: number = nanSphereCalls;
+    nanMesh.apply(2);
+    assert.equal(nanSphereCalls, beforeNan + 1);
+  } finally {
+    nanMesh.dispose();
+    nanMaterial.dispose();
+  }
 });
 
 test("retires tied corner radius witnesses in Three operation order across simultaneous, successive, transfer, expansion and undo updates", () => {

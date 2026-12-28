@@ -108,22 +108,23 @@ export function prepareLayerGeometryUpdater(
       const x: number = posArray[o]!;
       const y: number = posArray[o + 1]!;
       const z: number = posArray[o + 2]!;
-      if (x < minX) minX = x;
-      if (x > maxX) maxX = x;
-      if (y < minY) minY = y;
-      if (y > maxY) maxY = y;
-      if (z < minZ) minZ = z;
-      if (z > maxZ) maxZ = z;
-    }
-    if (
-      minX !== minX || maxX !== maxX ||
-      minY !== minY || maxY !== maxY ||
-      minZ !== minZ || maxZ !== maxZ
-    ) {
-      geometry.boundingBox = null;
-      geometry.computeBoundingSphere();
-      hasBounds = false;
-      return;
+      if (
+        x > -Infinity && x < Infinity &&
+        y > -Infinity && y < Infinity &&
+        z > -Infinity && z < Infinity
+      ) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+        if (z < minZ) minZ = z;
+        if (z > maxZ) maxZ = z;
+      } else {
+        geometry.boundingBox = null;
+        geometry.computeBoundingSphere();
+        hasBounds = false;
+        return;
+      }
     }
     centerX = (minX + maxX) * 0.5;
     centerY = (minY + maxY) * 0.5;
@@ -306,25 +307,26 @@ export function prepareLayerGeometryUpdater(
           const ny: number = posArray[o + 1]!;
           const nz: number = posArray[o + 2]!;
           if (
-            nx !== nx || nx < minX || nx > maxX ||
-            ny !== ny || ny < minY || ny > maxY ||
-            nz !== nz || nz < minZ || nz > maxZ
+            nx >= minX && nx <= maxX &&
+            ny >= minY && ny <= maxY &&
+            nz >= minZ && nz <= maxZ
           ) {
+            if (ox === minX && nx > minX) --nextMinXC;
+            else if (ox > minX && nx === minX) ++nextMinXC;
+            if (ox === maxX && nx < maxX) --nextMaxXC;
+            else if (ox < maxX && nx === maxX) ++nextMaxXC;
+            if (oy === minY && ny > minY) --nextMinYC;
+            else if (oy > minY && ny === minY) ++nextMinYC;
+            if (oy === maxY && ny < maxY) --nextMaxYC;
+            else if (oy < maxY && ny === maxY) ++nextMaxYC;
+            if (oz === minZ && nz > minZ) --nextMinZC;
+            else if (oz > minZ && nz === minZ) ++nextMinZC;
+            if (oz === maxZ && nz < maxZ) --nextMaxZC;
+            else if (oz < maxZ && nz === maxZ) ++nextMaxZC;
+          } else {
             boxChanged = true;
             break;
           }
-          if (ox === minX && nx > minX) --nextMinXC;
-          else if (ox > minX && nx === minX) ++nextMinXC;
-          if (ox === maxX && nx < maxX) --nextMaxXC;
-          else if (ox < maxX && nx === maxX) ++nextMaxXC;
-          if (oy === minY && ny > minY) --nextMinYC;
-          else if (oy > minY && ny === minY) ++nextMinYC;
-          if (oy === maxY && ny < maxY) --nextMaxYC;
-          else if (oy < maxY && ny === maxY) ++nextMaxYC;
-          if (oz === minZ && nz > minZ) --nextMinZC;
-          else if (oz > minZ && nz === minZ) ++nextMinZC;
-          if (oz === maxZ && nz < maxZ) --nextMaxZC;
-          else if (oz < maxZ && nz === maxZ) ++nextMaxZC;
         }
         if (
           !boxChanged &&

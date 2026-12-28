@@ -860,6 +860,18 @@ describe("the drawn matter over a link", (): void => {
       assert.ok(Object.is(geometry.boundingSphere!.radius, refAfter.boundingSphere!.radius));
       assert.deepEqual(geometry.boundingSphere!.center.toArray(), refAfter.boundingSphere!.center.toArray());
       refAfter.dispose();
+
+      // NaN coordinate on a partial update must fall back to computeBoundingSphere instead of
+      // keeping a stale finite radius.
+      const beforeNan = Float32Array.of(
+        rawArray[centerVert * 3]!,
+        rawArray[centerVert * 3 + 1]!,
+        rawArray[centerVert * 3 + 2]!,
+      );
+      rawArray[centerVert * 3 + 1] = NaN;
+      updater.commit([centerVert], false, beforeNan);
+      assert.equal(sphereCalls, 1);
+      assert.ok(Object.is(geometry.boundingSphere!.radius, NaN));
       geometry.dispose();
     }
   });

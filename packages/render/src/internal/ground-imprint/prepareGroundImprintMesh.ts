@@ -262,14 +262,15 @@ export function prepareGroundImprintMesh(
               const at: number = movedVerts[i]!;
               const oldY: number = movedOldY[i]!;
               const newY: number = positions[at * 3 + 1]!;
-              if (newY !== newY || newY < minY || newY > maxY) {
+              if (newY >= minY && newY <= maxY) {
+                if (oldY === minY && newY > minY) --nextMinYC;
+                else if (oldY > minY && newY === minY) ++nextMinYC;
+                if (oldY === maxY && newY < maxY) --nextMaxYC;
+                else if (oldY < maxY && newY === maxY) ++nextMaxYC;
+              } else {
                 boxChanged = true;
                 break;
               }
-              if (oldY === minY && newY > minY) --nextMinYC;
-              else if (oldY > minY && newY === minY) ++nextMinYC;
-              if (oldY === maxY && newY < maxY) --nextMaxYC;
-              else if (oldY < maxY && newY === maxY) ++nextMaxYC;
             }
             if (!boxChanged && nextMinYC > 0 && nextMaxYC > 0) {
               let nextRadSq: number = maxRadiusSq;
