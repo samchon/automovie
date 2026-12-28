@@ -230,9 +230,13 @@ export function sketchHumanMouthSac(
   let capFront: number = wall(0, centre);
   for (const [x] of rows.at(-1)!)
     if (x > capFront) capFront = x;
+  // At the front the lining rolls around the attached gum, a tighter
+  // bend than the molar arch. For a permitted sag h on radius R the
+  // squared chord is 4 (R² - (R - h)²) = 8 h (R - h / 2).
+  const bend: number = Math.min(radius, upper.at(-1)!.wall);
+  const sag: number = Math.min(accuracy, bend);
   return {
-    // The wall of the last molars is the widest bend of the mouth.
-    detail: humanMouthCell(upper.at(-1)!.wall, accuracy),
+    detail: humanMouthCell(bend - sag / 2, sag),
     start: [pharynx[0], pharynx[1], 0],
     end: [capFront + CAP_END * radius, centre, 0],
     rows,

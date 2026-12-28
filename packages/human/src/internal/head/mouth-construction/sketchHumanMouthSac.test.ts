@@ -1,12 +1,28 @@
-import { AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
+import { HUMAN_MOUTH_PRIOR_GINGIVA } from "../mouth-prior/HUMAN_MOUTH_PRIOR_GINGIVA";
 import { sketchHumanMouthSac } from "./sketchHumanMouthSac";
 import { sketchHumanTongue } from "./sketchHumanTongue";
+
+test.each([0.8, 1, 1.15])("the anterior turn of the lining keeps its chord inside the gum allowance at size %s", (scale) => {
+  const mouth = createHumanSkinTubeFace(scale).mouth;
+  const radius = HUMAN_MOUTH_PRIOR_GINGIVA;
+  // The anterior roll is a quarter circle of one attached gum. For a
+  // chord to miss its arc by at most the allowance, half that chord fits
+  // inside the circle at one allowance in from the rim.
+  for (const step of [HUMAN_SKIN_ACCURACY, HUMAN_SKIN_ACCURACY / 2]) {
+    const accuracy = humanMouthAccuracy(step);
+    const { detail } = sketchHumanMouthSac(mouth, accuracy);
+    assert.ok(detail > 0 && AutoMovieGeometryMath.hypot(detail / 2, radius - accuracy) <= radius,
+      JSON.stringify({ accuracy, detail, radius }));
+  }
+});
 
 for (const scale of [0.8, 1, 1.15])
   test(`the lining holds the tongue and the front of the gums of a face of size ${scale}`, (): void => {

@@ -6,6 +6,7 @@ import { describe, test } from "vitest";
 import { humanMouthAccuracy } from "../../head/mouth/humanMouthAccuracy";
 import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
 import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { closeHumanLips } from "./closeHumanLips";
@@ -260,6 +261,54 @@ describe("closeHumanLips", () => {
       assert.equal(mouth.border(0, "upper")[0], 1508);
       assert.equal(mouth.border(0, "lower")[0], 1490);
     }
+  });
+
+  test.each([8, 16])("contact and slit share the two border depths at each of %i lateral stations", (count) => {
+    const identity = {
+      face: { mouth: { width: WIDTH, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+    } as IAutoMovieHumanHeadIdentity;
+    let reads = 0;
+    const depth = (x: number, y: number) => 140 - 0.01 * x * x + 0.02 * (y - HEAD.stomion);
+    const measured = closeHumanLips({
+      ...HEAD,
+      front: (x, y) => {
+        ++reads;
+        return depth(x, y);
+      },
+    }, identity);
+    const fresh = () => closeHumanLips({ ...HEAD, front: depth }, identity);
+    const other = closeHumanLips({ ...HEAD, front: (x, y) => depth(x, y) + 3 }, identity);
+    let repeated = 0;
+    // Beyond the philtrum each contact reads both borders. Interleave
+    // another head at the same place and query the borders again.
+    for (let i = 0; i < count; ++i) {
+      const side = 0.5 + 0.45 * i / count;
+      const before = reads;
+      assert.deepEqual(measured.contact(side), fresh().contact(side));
+      const sampled = reads;
+      assert.ok(sampled > before && sampled - before <= 2);
+      const front = fresh().slit.front(side);
+      assert.equal(other.slit.front(side), front + 3);
+      assert.equal(measured.slit.front(side), front);
+      for (const lip of ["upper", "lower"] as const) {
+        const [up, ahead] = measured.border(side, lip);
+        assert.equal(ahead, depth(side * measured.half, up));
+      }
+      repeated += reads - sampled;
+    }
+    const contacts = reads;
+    // Walk the shipped cutter too. The midline has its landmarks,
+    // the far tip reads both lips and the arch needs one extra anchor.
+    const slit = drawHumanLipSlit(measured);
+    const cutter = reads - contacts;
+    const cold = fresh();
+    assert.deepEqual(slit, drawHumanLipSlit({
+      ...cold,
+      contact: (side) => fresh().contact(side),
+      slit: { ...cold.slit, front: (side) => fresh().slit.front(side) },
+    }));
+    assert.ok(repeated === 0 && contacts > 0 && contacts <= 2 * count && cutter > 0 && cutter <= 2 * HUMAN_LIP_STATIONS.length + 1,
+      JSON.stringify({ count, contacts, repeated, cutter }));
   });
 
   test("caches the upper lateral arch anchor across repeated contact and lip-seal queries", () => {

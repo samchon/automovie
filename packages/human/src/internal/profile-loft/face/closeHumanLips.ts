@@ -145,13 +145,30 @@ export function closeHumanLips(
     const weight: number = (1 - past * past) * AutoMovieGeometryMath.exp(-away * away);
     return base + (labraleSuperius[1] + bow - base) * weight;
   };
+  // The red, the contact and the slit ask about both lips at the
+  // same station. Keep just this pair, sampling each only on demand.
+  let station: number | undefined;
+  let upperBorder: ReturnType<IHumanMouth["border"]> | undefined;
+  let lowerBorder: ReturnType<IHumanMouth["border"]> | undefined;
   const border: IHumanMouth["border"] = (side, lip) => {
     if (side === 0) {
       const [, up, ahead] = lip === "upper" ? labraleSuperius : labraleInferius;
       return [up, ahead];
     }
+    if (station === side) {
+      const cached = lip === "upper" ? upperBorder : lowerBorder;
+      if (cached) return cached;
+    }
     const height: number = borderHeight(side, lip);
-    return [height, head.front(side * half, height)];
+    const point = [height, head.front(side * half, height)] as const;
+    if (station !== side) {
+      station = side;
+      upperBorder = undefined;
+      lowerBorder = undefined;
+    }
+    if (lip === "upper") upperBorder = point;
+    else lowerBorder = point;
+    return point;
   };
   const rim = (
     lip: "upper" | "lower",
