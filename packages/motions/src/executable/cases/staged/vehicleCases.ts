@@ -47,7 +47,7 @@ export function vehicleCases(): readonly IStagedCase[] {
       // The pin is drawn, and the arm flies up, goes past and swings to rest. The windlass stays, for the ropes are off.
       keys: { pin: [[0, 0], [0.4, 0], [0.6, 0.12]], arm: [[0, COCKED], [0.6, COCKED], [1.5, 70], [2.5, 55], [3.5, 65], [4.7, 60]], winch: [[0, WOUND], [5, WOUND]] },
     }]),
-    digs(),
+    ...digs(),
   ];
 }
 
@@ -116,19 +116,31 @@ const DRIVES: Readonly<Record<string, Omit<movedCase.IRow, "make">>> = {
 };
 
 /** The bucket reaches out, digs in toward the tracks, is lifted, carried aside and emptied. */
-function digs(): IStagedCase {
-  const poses = DIG.map(({ at, swing, teeth }) => ({ at, swing, ...excavatorPose(...teeth) }));
-  const column = (joint: "swing" | "boom" | "stick" | "bucket") => poses.map((pose) => [pose.at, pose[joint]] as const);
-  return {
-    name: "vehicle-excavator-digs",
+function digs(): readonly IStagedCase[] {
+  const poses = DIG.map(({ swing, teeth }) => ({ swing, ...excavatorPose(...teeth) }));
+  const shown = (name: string, times: readonly number[]): IStagedCase => ({
+    name,
     stage: () => {
       const body = placeExcavator({ id: "excavator", at: ORIGIN, start: DIG[0]!.teeth });
+      const column = (joint: keyof typeof poses[number]) => poses.map((pose, i) => [times[i]!, pose[joint]] as const);
+      const lasts = times.at(-1)!;
       return {
-        seconds: DIG.at(-1)!.at + 0.2, bodies: [GROUND, body], declarations: [],
-        statements: thingMoves({ thing: { body }, marks: [{ at: 0 }], lasts: DIG.at(-1)!.at, keys: { swing: column("swing"), boom: column("boom"), stick: column("stick"), bucket: column("bucket") } }),
+        seconds: lasts + 0.2, bodies: [GROUND, body], declarations: [],
+        statements: [
+          ...thingMoves({ thing: { body }, marks: [{ at: 0 }], lasts, keys: { swing: column("swing"), boom: column("boom"), stick: column("stick"), bucket: column("bucket") } }),
+          // Between entry and exit at grade the teeth take a 15 to 20 cm bite of soil.
+          seen.past(onPart("excavator", "teeth"), GROUND_TOP, AXES.down,
+            at(STAGE_START.id, (times[1]! + times[2]!) / 2), { least: 0.15, most: 0.2 }),
+        ],
       };
     },
-  };
+  });
+  return [
+    shown("vehicle-excavator-digs", DIG.map(({ at }) => at)),
+    // Shortest whole milliseconds for each centred ease from rest to rest.
+    // Boom, stick, bucket and swing acceleration bind first, then bucket speed.
+    shown("vehicle-excavator-rated-dig", [0, 2.545, 6.624, 13.119, 16.964, 25.182]),
+  ];
 }
 
 /** Where the teeth are: metres from the axis of the swing and above the ground, and the pitch of the bucket. */
