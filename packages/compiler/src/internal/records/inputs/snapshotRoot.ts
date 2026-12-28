@@ -27,6 +27,9 @@ import { readView } from "./readView";
 import { reviseFields } from "./reviseFields";
 import { rootKey } from "./rootKey";
 
+/** Distinct from a hole, an explicit undefined and a value refused with a hard error. */
+const OMITTED_ROW = Symbol("omitted row");
+
 /**
  * Copy one declaration, take its source positions apart from its content, and find
  * what is declared inside it.
@@ -219,14 +222,16 @@ export function snapshotRoot(
     for (let index: number = 0; index < value.length; ++index) {
       if (!Object.hasOwn(value, index)) continue;
       path.push(index);
-      if (rows && isNameless(value[index], rows)) {
+      const copy: unknown = rows
+        ? visit(value[index], { rows, row: true })
+        : element(value[index]);
+      if (copy === OMITTED_ROW) {
+        // No slot for this row remains in the list.
+        bytes -= 8;
         path.pop();
         ++left;
         continue;
       }
-      const copy: unknown = rows
-        ? visit(value[index], { rows, row: true })
-        : element(value[index]);
       if (rows && copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
           && scopes.has(copy) && !("type" in copy &&
             kinds.has(copy.type as string))) {
@@ -308,16 +313,25 @@ export function snapshotRoot(
   function copyRecord(
     record: Readonly<Record<string, unknown>>,
     held: IHeld | undefined,
-  ): Record<string, unknown> {
+  ): Record<string, unknown> | typeof OMITTED_ROW {
+    // Only a record has a row name. Maps and binary inputs have already
+    // been copied by their intrinsic kind, regardless of their prototype.
+    let nameless = false;
+    let owner: IAutoMovieCompilerOwner | undefined;
+    if (!path.length) owner = { type: node.type, id: node.id };
+    else if (!naming && held?.row)
+      owner = ownerOf(kinds, record, held.rows, (field, expected) => {
+        nameless = true;
+        told.push(finding("range", [...segments, ...path, field], [...sources], null, expected,
+          "The row cannot be told from the others of its list, so it is left out.",
+          "State it on the row."));
+      });
+    else if (!naming) owner = ownerOf(kinds, record, undefined);
+    if (nameless) return OMITTED_ROW;
     const source: unknown = record.location;
     const located: boolean = source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
     const data: Record<string, unknown> = {};
-    const owner: IAutoMovieCompilerOwner | undefined = !path.length
-      ? { type: node.type, id: node.id }
-      : naming
-        ? undefined
-        : ownerOf(kinds, record, held?.row ? held.rows : undefined);
     // A declaration states its own fields, and a row those that its list states of it.
     const fields: IDeclarationRows["rows"] = owner && kinds.has(owner.type)
       ? kinds.get(owner.type)?.rows
@@ -389,34 +403,6 @@ export function snapshotRoot(
     }
     if (locations.has(data)) sources.pop();
     return data;
-  }
-
-  /** Whether a row cannot be told from the others of its list. It is told and left out. */
-  function isNameless(row: unknown, rows: IDeclarationRows): boolean {
-    if (naming || row === null || typeof row !== "object" || Array.isArray(row)
-        || row instanceof Map || row instanceof ArrayBuffer || ArrayBuffer.isView(row))
-      return false;
-    let nameless: boolean = false;
-    ownerOf(
-      kinds,
-      row as Readonly<Record<string, unknown>>,
-      rows,
-      (field, expected): void => {
-        nameless = true;
-        told.push(
-          finding(
-            "range",
-            [...segments, ...path, field],
-            [...sources],
-            null,
-            expected,
-            "The row cannot be told from the others of its list, so it is left out.",
-            "State it on the row.",
-          ),
-        );
-      },
-    );
-    return nameless;
   }
 
   /** Its own position, or that of the nearest record around it which states one. */

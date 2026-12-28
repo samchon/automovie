@@ -6,6 +6,7 @@ import type {
   IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import vm from "node:vm";
 import { test } from "vitest";
 
@@ -218,6 +219,43 @@ test("entries of an environment share an id only as options that exclude each ot
   assert.deepEqual(kindsOf(stop("tram"), stop("taxi"), stop("tram")), ["duplicate"]);
   assert.deepEqual(kindsOf(stop(), stop("taxi")), ["duplicate"]);
   assert.deepEqual(kindsOf({ id: "stop" }), ["range"]);
+});
+
+test.each([8, 16])("classifies %i collection rows before reading any row names", (count) => {
+  for (const brands of [undefined, types]) {
+    const base = emptyForest(DECLARATION_KINDS, 1, brands);
+    const input = (entries: readonly object[]) => ({ ...sequence, entries }) as IAutoMovieSequence;
+    const maps = Array.from({ length: count }, (_, i) => new Map([["key", i]]));
+    const local = stage(base, [input(maps)], 2);
+    assert.ok(local.success);
+    let ids = 0;
+    const rows = maps.map((map, i) => {
+      const row = i % 2 === 0 ? Object.setPrototypeOf(map, null) : Object.setPrototypeOf(map, Object.prototype);
+      Object.defineProperty(row, "id", { get() { ++ids; throw new Error("not a record"); } });
+      return row;
+    });
+    const foreign = vm.runInNewContext("new Map([['key', 0]])") as object;
+    rows[0] = foreign;
+    const result = stage(base, [input(rows)], 2);
+    assert.ok(result.success);
+    assert.deepEqual([...result.value.roots.values()][0]!.node.data, [...local.value.roots.values()][0]!.node.data);
+    assert.equal(ids, 0);
+  }
+});
+
+test("unsupported collection rows keep the previous declaration and all ordered errors", () => {
+  for (const brands of [undefined, types]) {
+    const initial = stage(emptyForest(DECLARATION_KINDS, 1, brands), [sequence], 2);
+    assert.ok(initial.success);
+    const rows = [new Set([1]), new SharedArrayBuffer(4)].flatMap((value) =>
+      [null, Object.prototype].map((proto) => Object.setPrototypeOf(structuredClone(value), proto)),
+    );
+    const next = stage(initial.value, [{ ...sequence, name: "invalid", entries: rows } as IAutoMovieSequence], 3);
+    assert.ok(!next.success);
+    assert.deepEqual(next.errors.map(({ kind, segments }) => [kind, segments]),
+      rows.map((_, i) => ["unsupported", [0, "entries", i]]));
+    assert.equal(next.value, initial.value);
+  }
 });
 
 test("a row without an id or a kind is told and left out by itself", (): void => {
