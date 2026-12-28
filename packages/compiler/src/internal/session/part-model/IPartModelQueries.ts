@@ -10,6 +10,7 @@ import type {
   IAutoMovieModelReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieSite,
 } from "@automovie/interface";
 
 import type { IPartModelKey } from "./IPartModelKey";
@@ -43,6 +44,26 @@ export interface IPartModelQueries {
     IAutoMovieModelProducts["fills"],
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieModelProducts["fills"] | null
+  >;
+
+  /** Axis-aligned rest extent of a compiled part model's scene parts. */
+  readonly restExtent: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMovieResult<
+    IAutoMovieModelProducts.IExtent | null,
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelProducts.IExtent | null
+  >;
+
+  /** Named contact and passage sites in carrying link frames. */
+  readonly sites: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMovieResult<
+    readonly IAutoMovieSite[],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    readonly IAutoMovieSite[] | null
   >;
 
   /** Place the parts of a space and install its openings. */

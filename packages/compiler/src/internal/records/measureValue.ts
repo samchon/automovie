@@ -291,10 +291,15 @@ export function measureValue(
   function visitMap(
     item: ReadonlyMap<unknown, unknown>,
   ): ReadonlyMap<unknown, unknown> {
+    if (item.size === 0) return detach ? new Map() : item;
     const keys: unknown[] = [...item.keys()];
+    const sorted: unknown[] = detach
+      ? keys.sort(Plain.comparePlainKeys)
+      : keys.slice().sort(Plain.comparePlainKeys);
     const own: Map<unknown, unknown> = new Map();
     let same: boolean = !detach;
-    for (const [i, key] of keys.slice().sort(Plain.comparePlainKeys).entries()) {
+    for (let i: number = 0; i < sorted.length; ++i) {
+      const key: unknown = sorted[i];
       const part: unknown = item.get(key);
       const next: unknown = visit(part);
       const nextKey: unknown = visit(key);
@@ -333,10 +338,21 @@ export function measureValue(
         if (Object.is(next, part) && (!descriptor || "value" in descriptor)) continue;
         // Only earlier data fields are safe to read again. Spreading
         // the input here would invoke the remaining getters twice.
-        own = Object.fromEntries(names.slice(0, index).map((key): [string, unknown] => [
-          key, (item as Readonly<Record<string, unknown>>)[key],
-        ]));
-        if (prototype === null) Object.setPrototypeOf(own, null);
+        const copy: Record<string, unknown> =
+          prototype === null ? (Object.create(null) as Record<string, unknown>) : {};
+        for (let j: number = 0; j < index; ++j) {
+          const prior: string = names[j]!;
+          const priorValue: unknown = (item as Readonly<Record<string, unknown>>)[prior];
+          if (prior === "__proto__")
+            Object.defineProperty(copy, prior, {
+              value: priorValue,
+              enumerable: true,
+              writable: true,
+              configurable: true,
+            });
+          else copy[prior] = priorValue;
+        }
+        own = copy;
       }
       if (name === "__proto__")
         Object.defineProperty(own, name, {

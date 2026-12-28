@@ -16,6 +16,7 @@ import type {
   IAutoMoviePartUse,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieSite,
 } from "@automovie/interface";
 
 import type { IBoundPartSpace } from "./IBoundPartSpace";
@@ -461,10 +462,89 @@ export function registerPartModelQueries(
     },
   });
 
+  const restExtentQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModelProducts.IExtent | null,
+    Finding,
+    IAutoMovieModelProducts.IExtent | null
+  >({
+    name: "partModel.restExtent",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const extent: IAutoMovieModelProducts.IExtent | null =
+        compiled.value.scene.parts.length > 0
+          ? AutoMovieGeometryModel.restExtent(compiled.value.scene.parts)
+          : null;
+      return compiled.success
+        ? {
+            success: true,
+            value: extent,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          }
+        : {
+            success: false,
+            value: extent,
+            errors: compiled.errors,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          };
+    },
+  });
+
+  const sitesQuery = registry.register<
+    IPartModelKey,
+    readonly IAutoMovieSite[],
+    Finding,
+    readonly IAutoMovieSite[] | null
+  >({
+    name: "partModel.sites",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const { sites, model } = compiled.value;
+      const projected: readonly IAutoMovieSite[] = model.affordances.map((affordance) => {
+        const { link, frame } = sites[affordance.id]!;
+        return { id: affordance.id, link, affordance: { ...affordance, frame } };
+      });
+      return compiled.success
+        ? {
+            success: true,
+            value: projected,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          }
+        : {
+            success: false,
+            value: projected,
+            errors: compiled.errors,
+            ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+          };
+    },
+  });
+
   return {
     compile: (context, key) => compileQuery(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
     fills: (context, key) => fillsQuery(context, { input: key }),
+    restExtent: (context, key) => restExtentQuery(context, { input: key }),
+    sites: (context, key) => sitesQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
   };

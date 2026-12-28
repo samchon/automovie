@@ -1,7 +1,6 @@
-import {
-  AutoMovieGeometryModel,
-  type IAutoMovieGeometryPartCompiled,
-  type IAutoMovieGeometryPartSpaceCompiled,
+import type {
+  IAutoMovieGeometryPartCompiled,
+  IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -30,6 +29,7 @@ import { nameStagedControls } from "./nameStagedControls";
 import { playedOpenings } from "./playedOpenings";
 import { standForPlacement } from "./standForPlacement";
 import { toRelativePartFinding } from "./toRelativePartFinding";
+import { validatePartPoseRequest } from "./validatePartPoseRequest";
 
 /**
  * Compile a scene and prepare its playback: a space, the bodies that move in it or stand for its
@@ -139,8 +139,8 @@ export function stagePartScene(
           ),
         );
       else {
-        const read = AutoMovieGeometryModel.preparePart(compiled, input.request);
-        if (!read.success) errors.push(...read.errors.map(toRelativePartFinding));
+        const invalid = validatePartPoseRequest(compiled, input.request);
+        if (invalid.length > 0) errors.push(...invalid);
       }
       const standing = standForPlacement(
         bodies.map((one, i): IAutoMovieStagingBody =>

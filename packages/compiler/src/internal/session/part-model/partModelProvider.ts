@@ -129,6 +129,16 @@ export function partModelProvider(
               open().fills(context, key),
             );
           }
+          if (demand.type === "restExtent") {
+            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
+              open().restExtent(context, key),
+            );
+          }
+          if (demand.type === "sites") {
+            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
+              open().sites(context, key),
+            );
+          }
           return request.run<unknown, IAutoMovieModelReader.Finding, unknown>(
             site,
             (

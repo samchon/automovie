@@ -146,4 +146,47 @@ describe("partModelProvider fills, lines and beams", () => {
       compiler.close();
     }
   });
+
+  test("caches part-model restExtent and sites as frozen session queries across warm reads", () => {
+    const runs: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    try {
+      const withSite: IAutoMoviePartLeaf = {
+        ...BLOCK,
+        sites: {
+          topFace: {
+            frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] },
+            surface: { type: "point" },
+          },
+        },
+      };
+      assert.ok(
+        compiler.parts.replace([{ type: "part-model", id: "crate", root: { part: withSite } }]).success,
+      );
+      const ref = { type: "reference", target: "part-model", id: "crate" } as const;
+
+      runs.length = 0;
+      const extent1 = compiler.model.product(ref, { type: "restExtent" });
+      const extent2 = compiler.model.product(ref, { type: "restExtent" });
+      const sites1 = compiler.model.product(ref, { type: "sites" });
+      const sites2 = compiler.model.product(ref, { type: "sites" });
+
+      assert.ok(extent1.success && extent2.success && sites1.success && sites2.success);
+      assert.ok(nclose(extent1.value.min.x, -0.1, 1e-12) && nclose(extent1.value.max.x, 0.1, 1e-12));
+      assert.equal(sites1.value.length, 1);
+      assert.equal(sites1.value[0]!.id, "topFace");
+      assert.equal(runs.filter((n) => n === "partModel.restExtent").length, 1);
+      assert.equal(runs.filter((n) => n === "partModel.sites").length, 1);
+      assert.ok(Object.isFrozen(extent1.value));
+      assert.ok(Object.isFrozen(sites1.value));
+      assert.equal(extent2.value, extent1.value);
+      assert.equal(sites2.value, sites1.value);
+    } finally {
+      compiler.close();
+    }
+  });
 });
