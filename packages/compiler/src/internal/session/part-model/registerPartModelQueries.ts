@@ -422,6 +422,18 @@ export function registerPartModelQueries(
     },
   });
 
+  // The declarations own the findings. Only the shape, placement and fill channels determine the mass rows.
+  const measureFills = registry.register<
+    Parameters<typeof AutoMovieGeometryModel.measurePartFills>[0],
+    IAutoMovieModelProducts["fills"],
+    Finding,
+    IAutoMovieModelProducts["fills"] | null
+  >({
+    name: "partModel.measureFills",
+    frozen: true,
+    settled: true,
+    execute: (_context, { input }) => AutoMovieGeometryModel.measurePartFills(input),
+  });
   const fillsQuery = registry.register<
     IPartModelKey,
     IAutoMovieModelProducts["fills"],
@@ -441,7 +453,11 @@ export function registerPartModelQueries(
           errors: compiled.success ? [] : compiled.errors,
           ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
         };
-      const measured = AutoMovieGeometryModel.measurePartFills(compiled.value);
+      const { parts, outputs } = compiled.value.scene;
+      const measured = measureFills(context, { input: { scene: {
+        parts: parts.map(({ id, geometry, transform }) => ({ id, geometry, transform })),
+        outputs,
+      } } });
       const errors: Relative[] = [
         ...(compiled.success ? [] : compiled.errors),
         ...(measured.success ? [] : measured.errors),
@@ -462,6 +478,20 @@ export function registerPartModelQueries(
     },
   });
 
+  const measureExtent = registry.register<
+    Parameters<typeof AutoMovieGeometryModel.restExtent>[0],
+    IAutoMovieModelProducts.IExtent,
+    never,
+    never
+  >({
+    name: "partModel.measureExtent",
+    frozen: true,
+    settled: true,
+    execute: (_context, { input }) => ({
+      success: true,
+      value: AutoMovieGeometryModel.restExtent(input),
+    }),
+  });
   const restExtentQuery = registry.register<
     IPartModelKey,
     IAutoMovieModelProducts.IExtent | null,
@@ -483,7 +513,11 @@ export function registerPartModelQueries(
         };
       const extent: IAutoMovieModelProducts.IExtent | null =
         compiled.value.scene.parts.length > 0
-          ? AutoMovieGeometryModel.restExtent(compiled.value.scene.parts)
+          ? measureExtent(context, {
+              input: compiled.value.scene.parts.map(({ geometry, transform }) => ({
+                geometry, transform,
+              })),
+            }).value
           : null;
       return compiled.success
         ? {

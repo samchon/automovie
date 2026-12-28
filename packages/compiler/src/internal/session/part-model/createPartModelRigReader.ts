@@ -1,5 +1,8 @@
+import type { IAutoMovieGeometryPartCompiled } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRequest,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
@@ -30,16 +33,26 @@ export function createPartModelRigReader(
       ...(key.scope === undefined ? {} : { scope: key.scope }),
     };
     const site: IAutoMovieCompilerRequest.ISite = { selection: key };
-    const compiled = request.run(site, (context) => queries.compile(context, input));
-    // The fill query already reports the compilation's findings.
-    const fills = compiled.value?.scene.outputs?.some(({ to }) => to.type === "fill")
-      ? request.run(site, (context) => queries.fills(context, input))
-      : undefined;
-    const { errors, warnings } = queryFindings([fills ?? compiled]);
-    if (compiled.value === null)
+    // Keep both reads in one request. Even a zero-capacity session keeps the assembly until it returns.
+    const result = request.run<IRigInputs, IAutoMovieModelReader.Finding, IRigInputs | null>(site, (context) => {
+      const compiled = queries.compile(context, input);
+      if (compiled.value === null)
+        return { ...compiled, success: false, value: null, errors: compiled.success ? [] : compiled.errors };
+      const fills = compiled.value.scene.outputs?.some(({ to }) =>
+        to.type === "fill" && (to.density !== undefined || to.mass !== undefined))
+        ? queries.fills(context, input)
+        : undefined;
+      // The fill query includes the compilation's findings.
+      return {
+        ...(fills ?? compiled),
+        value: { compiled: compiled.value, fills: fills?.value ?? [] },
+      };
+    });
+    const { errors, warnings } = queryFindings([result]);
+    if (result.value === null)
       return { success: false, value: null, errors, warnings };
-    const rig = AutoMovieKinematicsRigMaking.partModel(compiled.value, {
-      fills: fills?.value ?? [],
+    const rig = AutoMovieKinematicsRigMaking.partModel(result.value.compiled, {
+      fills: result.value.fills,
     });
     return rigAnswer(
       rig.value,
@@ -47,4 +60,9 @@ export function createPartModelRigReader(
       [...warnings, ...(rig.warnings ?? [])],
     );
   };
+}
+
+interface IRigInputs {
+  readonly compiled: IAutoMovieGeometryPartCompiled;
+  readonly fills: IAutoMovieModelProducts["fills"];
 }

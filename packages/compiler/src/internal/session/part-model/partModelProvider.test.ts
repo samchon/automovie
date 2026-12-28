@@ -29,6 +29,52 @@ const BLOCK: IAutoMoviePartLeaf = {
   },
 };
 
+function openRig(capacity?: number) {
+  const runs: string[] = [];
+  let queries: IPartModelQueries | undefined;
+  const session = createSession({
+    ...(capacity !== undefined && { capacity }),
+    observe({ type, name }) {
+      if (type === "execute") runs.push(name);
+    },
+  }, {
+    ...productionServices,
+    model(registry, host) {
+      queries = host.openPartModelQueries(registry);
+      return productionServices.model(registry, host);
+    },
+  });
+  const view = session.open("");
+  void view.model;
+  const reader = createPartModelRigReader(() => {
+    assert.ok(queries);
+    return queries;
+  });
+  return { session, view, reader, count: (name: string) => runs.filter((run) => run === name).length };
+}
+
+const source = { target: "part-model", id: "tank" } as const;
+const tank = (density: number | undefined, rest: number, color = "#808080", width = 0.2, share = 0.5): IAutoMoviePartModel => ({
+  type: "part-model",
+  id: source.id,
+  root: {
+    part: {
+      type: "assembly",
+      base: "vessel",
+      uses: { vessel: { part: {
+        ...BLOCK,
+        element: { ...BLOCK.element, color, shape: { type: "box", width, height: 0.2, depth: 0.2 } },
+      } } },
+      joins: {},
+      rig: { channels: [{ id: "level", unit: "share", range: { least: 0, most: 1 }, rest }] },
+      outputs: [{
+        channel: "level", factor: 1,
+        to: { type: "fill", part: "vessel", share, ...(density !== undefined && { density }) },
+      }],
+    },
+  },
+});
+
 describe("partModelProvider fills, lines and beams", () => {
   test("a publication keeps its loose fragment across a change of layout", () => {
     using compiler = new AutoMovieCompiler();
@@ -94,53 +140,29 @@ describe("partModelProvider fills, lines and beams", () => {
   });
 
   test("the rig and model share one fill measurement per density edit and none for a dry part", () => {
-    let measurements: number = 0;
-    let queries: IPartModelQueries | undefined;
-    const session = createSession({
-      observe(event) {
-        if (event.type === "execute" && event.name === "partModel.fills") ++measurements;
-      },
-    }, {
-      ...productionServices,
-      model(registry, host) {
-        queries = host.openPartModelQueries(registry);
-        return productionServices.model(registry, host);
-      },
-    });
-    const view = session.open("");
-    const reader = createPartModelRigReader(() => {
-      assert.ok(queries);
-      return queries;
-    });
-    const source = { target: "part-model", id: "tank" } as const;
-    const tank = (density: number, rest: number): IAutoMoviePartModel => ({
-      type: "part-model",
-      id: source.id,
-      root: {
-        part: {
-          type: "assembly",
-          base: "vessel",
-          uses: { vessel: { part: BLOCK } },
-          joins: {},
-          rig: { channels: [{ id: "level", unit: "share", range: { least: 0, most: 1 }, rest }] },
-          outputs: [{ channel: "level", factor: 1, to: { type: "fill", part: "vessel", share: 0.5, density } }],
-        },
-      },
-    });
+    const { session, view, reader, count } = openRig();
     try {
       const dry: IAutoMoviePartModel = { type: "part-model", id: "dry", root: { part: BLOCK } };
       assert.ok(session.database.submit("", [dry, tank(1000, 0.5)]).success);
-      void view.model;
       assert.ok(reader(view, { ...source, id: dry.id }).success);
-      assert.equal(measurements, 0);
+      assert.equal(count("partModel.fills"), 0);
       const edits = [[1000, 0.5], [500, 0.5], [-1, 0.5], [1000, 0.5], [1000, 0], [500, 0]] as const;
       for (const [index, [density, rest]] of edits.entries()) {
         if (index > 0) assert.ok(session.database.submit("", { update: [tank(density, rest)] }).success);
         const rig = reader(view, source);
-        assert.equal(measurements, index + 1);
+        assert.equal(count("partModel.fills"), index + 1);
         const product = view.model.product(source, { type: "fills" });
         assert.deepEqual(reader(view, source), rig);
-        assert.equal(measurements, index + 1);
+        assert.equal(count("partModel.fills"), index + 1);
+        const cold = openRig(0);
+        try {
+          assert.ok(cold.session.database.submit("", [tank(density, rest)]).success);
+          assert.deepEqual(cold.reader(cold.view, source), rig);
+          assert.equal(cold.count("partModel.compile"), 1);
+          assert.equal(cold.count("partModel.fills"), 1);
+        } finally {
+          cold.session.database.close();
+        }
         const fresh = new AutoMovieCompiler({ capacity: 0 });
         try {
           assert.ok(fresh.replace([tank(density, rest)]).success);
@@ -165,6 +187,71 @@ describe("partModelProvider fills, lines and beams", () => {
           assert.ok(nclose(link.mass.centre.y, centre * water / (1 + water), 1e-12));
         }
       }
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("the rig carries both bad fill fields in order through independent repairs", () => {
+    const { session, view, reader } = openRig();
+    try {
+      for (const [density, share, fields] of [
+        // The compiler orders findings by their paths after resolving the declaration.
+        [-1, 2, ["density", "share"]], [-1, 0.5, ["density"]], [1000, 2, ["share"]], [1000, 0.5, []],
+      ] as const) {
+        assert.ok(session.database.submit("", [tank(density, 0, "#808080", 0.2, share)]).success);
+        const rig = reader(view, source);
+        const product = view.model.product(source, { type: "fills" });
+        assert.equal(rig.success, fields.length === 0);
+        assert.equal(product.success, fields.length === 0);
+        if (!rig.success && !product.success) {
+          assert.deepEqual(product.errors.map(({ segments }) => segments.slice(-4)),
+            fields.map((field) => ["outputs", 0, "to", field]));
+          assert.deepEqual(rig.errors.map(({ reason }) => reason), product.errors.map(({ reason }) => reason));
+        }
+      }
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("a purely visual fill adds no measurement to the rig", () => {
+    const { session, view, reader, count } = openRig(0);
+    try {
+      assert.ok(session.database.submit("", [tank(undefined, 0)]).success);
+      const rig = reader(view, source);
+      assert.ok(rig.success);
+      assert.equal(rig.value.links[0]!.mass?.mass, 1);
+      assert.equal(count("partModel.compile"), 1);
+      assert.equal(count("partModel.fills"), 0);
+    } finally {
+      session.database.close();
+    }
+  });
+
+  test("rest and paint edits reuse the room and its bounds while shape and density edits reach their measurements", () => {
+    const { session, view, reader, count } = openRig();
+    try {
+      const counts: number[][] = [];
+      for (const model of [
+        tank(1000, 0), tank(1000, 0.5), tank(1000, 0.5, "#446688"),
+        tank(500, 0.5, "#446688"), tank(500, 0.5, "#446688", 0.3),
+      ]) {
+        assert.ok(session.database.submit("", [model]).success);
+        const fresh = openRig(0);
+        try {
+          assert.ok(fresh.session.database.submit("", [model]).success);
+          assert.deepEqual(reader(view, source), fresh.reader(fresh.view, source));
+          assert.deepEqual(view.model.product(source, { type: "restExtent" }),
+            fresh.view.model.product(source, { type: "restExtent" }));
+          assert.deepEqual(view.model.product(source, { type: "fills" }),
+            fresh.view.model.product(source, { type: "fills" }));
+        } finally {
+          fresh.session.database.close();
+        }
+        counts.push([count("partModel.measureFills"), count("partModel.measureExtent")]);
+      }
+      assert.deepEqual(counts, [[1, 1], [1, 1], [1, 1], [2, 1], [3, 2]]);
     } finally {
       session.database.close();
     }
