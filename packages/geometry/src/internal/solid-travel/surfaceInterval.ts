@@ -29,7 +29,8 @@ import { squaredSurfaceGap } from "./squaredSurfaceGap";
 
 /**
  * Enclose one surface reading. A strict upper bound supplies a witness.
- * The lower bound alone can only authorize a step.
+ * The lower bound alone can only authorize a step. A gap that rounds to
+ * the margin itself is told apart from one that cannot be read.
  */
 export function surfaceInterval(
   first: ITraveller,
@@ -40,7 +41,7 @@ export function surfaceInterval(
   margin: number,
   work: ISurfaceGapWorkspace,
   out: ISurfaceGap,
-): readonly [lower: number, witness: number | null] {
+): readonly [lower: number, witness: number | null, isMargin?: boolean] {
   const a: IAutoMovieRigidTransform = first.place(time);
   const b: IAutoMovieRigidTransform = second.place(time);
   const leftError: number = arcError(a.rotation, own.reach);
@@ -124,19 +125,19 @@ export function surfaceInterval(
       representableBinary64(out.distance);
   }
 
-  function bounds(gap: number, sign: number): readonly [number, number | null] {
+  function bounds(gap: number, sign: number): ReturnType<typeof surfaceInterval> {
     if (turn.numerator !== 0n) {
       // The rounded gap lies within half a step of the proxy. Keep
       // that half step exact when the next value is the margin.
       if (!representableBinary64(gap) || gap === margin || Math.abs(gap) === Number.MAX_VALUE)
-        return [-Infinity, null];
+        return [-Infinity, null, gap === margin];
       const side = fraction(adjacentFloat64(gap, gap < margin));
       const middle = scale(add(fraction(gap), side), 1n, 2n);
       if (gap < margin)
         return [-Infinity, compare(add(middle, turn), threshold) < 0 ? gap : null];
       return [round(subtract(middle, turn), -1), null];
     }
-    if (sign < 0) return [-Infinity, gap > -Infinity && gap < margin ? gap : null];
+    if (sign < 0) return [-Infinity, gap > -Infinity && gap < margin ? gap : null, gap === margin];
     if (gap === Infinity) return [Number.MAX_VALUE, null];
     return [gap > margin ? adjacentFloat64(gap, false) : margin, null];
   }

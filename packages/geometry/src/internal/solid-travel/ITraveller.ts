@@ -1,7 +1,6 @@
 import type {
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
-  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { ISurfaceGapBody } from "../surface-gap/ISurfaceGapBody";
@@ -19,8 +18,13 @@ export interface ITraveller {
   passed(time: number): number;
   /** Where it is at a second. Before its first stop and after its last one it rests there. */
   place(time: number): IAutoMovieRigidTransform;
-  /** How it moves from a second on. */
-  pace(time: number): ITraveller.IPace;
+  /** The same place in binary64 alone, for a bound that allows for its error. */
+  glance(time: number): IAutoMovieRigidTransform;
+  /**
+   * Write the rotation vector from one second to a later one of the same pace, in the common frame.
+   * False where rounding could take the longer way round.
+   */
+  sweep(from: number, to: number, out: Float64Array): boolean;
   /** Upper bound on angular speed in radians per second. */
   angularSpeed(time: number): number;
 }
@@ -35,18 +39,11 @@ export namespace ITraveller {
     readonly path: readonly (string | number)[];
     /** Geometry in solid axes. Terrain is already in its link frame. */
     readonly body: ISurfaceGapBody;
+    /** Place of the solid in its link, with a unit quaternion. */
+    readonly frame: IAutoMovieRigidTransform;
     /** Half widths about the link origin, including the surface error. */
     readonly widths: readonly number[];
     /** Metres from the origin of the traveller within which the solid lies. */
     readonly reach: number;
-  }
-
-  export interface IPace {
-    /** Second up to which it goes on so, `Infinity` after the last stop. */
-    readonly until: number;
-    /** Metres per second of its origin. */
-    readonly velocity: IAutoMovieVector3;
-    /** Radians per second about its origin. */
-    readonly turn: number;
   }
 }
