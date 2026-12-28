@@ -122,6 +122,40 @@ const lift = <Value>(props: IStage, work: (lifted: ILifted) => Value, descent?: 
   });
 
 describe("The way that keeps clear of a surface just outside a contact", (): void => {
+  test.each([16, 32])("a lift leaves %i unrelated poses unread", (count) => {
+    const scene = stage({ clear: 0.03, way: 0.3 });
+    const others = Array.from({ length: count }, (_, i) => {
+      const id = "spare" + i;
+      return placeBody(id, createBlockRig({
+        id, mass: null, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+      }), { place: { ...TRIAL_ORIGIN, position: { x: i + 10, y: 2, z: 0 } } }, true);
+    });
+    withTimed({ ...scene, bodies: [...scene.bodies, ...others] }, (timed) => {
+      const base = valueOf(layBase(timed));
+      const body = timed.staging.bodies.findIndex(({ id }) => id === "gantry");
+      const step = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === body));
+      let unrelated = 0;
+      let involved = 0;
+      const pieces = base.pieces.map((one) => {
+        if (!one.place) return one;
+        const place = one.place;
+        const spare = timed.staging.bodies[one.body]!.id.startsWith("spare");
+        return { ...one, place: { ...place, get coefficients() {
+          if (spare) ++unrelated;
+          else ++involved;
+          return place.coefficients;
+        } } };
+      });
+      const corrections = valueOf(liftOverEdges(timed, { ...base, pieces }, step));
+      assert.ok(corrections.length > 0 && involved > 0, JSON.stringify([corrections.length, involved]));
+      assert.equal(unrelated, 0);
+      const lifted = valueOf(foldAll(timed, pieces, corrections));
+      const face = timed.staging.statements.find(({ statement }) => statement.type === "relation")!.frames[1]!;
+      const at = valueOf(frameMotion(timed, lifted, [face], 2, "right"))[0]!;
+      assert.ok(at.at.position.y >= 0.03 - TOLERANCE);
+    });
+  });
+
   test.each([
     [0.04, 0, 0.04, 2],
     [0.04, 0, 0.04, 1.75],

@@ -43,6 +43,7 @@ import { findLowBetween } from "./findLowBetween";
 import { movesSame } from "./movesSame";
 import { openForLift } from "./openForLift";
 import { passLifted } from "./passLifted";
+import { prepareLifts } from "./prepareLifts";
 import { wishLifts } from "./wishLifts";
 
 /**
@@ -98,6 +99,7 @@ export function liftOverEdges(
   const sections: readonly IRootSection[] = needed.size === 0
     ? []
     : rootSections(timed, true);
+  const plan = needed.size ? prepareLifts(timed, pieces, sections) : undefined;
   const departures: IAutoMovieResolvedPieces[] = [];
   /** Lifts whose missing metres are told already. */
   const told: Set<IEdgeLift> = new Set();
@@ -132,13 +134,12 @@ export function liftOverEdges(
     for (const pair of pairLifts(own)) {
       const lows: IOpenedLift[] = [];
       while (![...pair, ...lows].some((lift) => told.has(lift))) {
-        const lifted: ReturnType<typeof foldAll> = foldAll(
-          timed,
-          pieces,
-          joined.corrections,
+        const below = plan!.between(
+          pair[0].statement, pair[1].statement, pair[0].second, pair[1].second, joined.corrections,
         );
+        const lifted: ReturnType<typeof foldAll> = foldAll(timed, below, joined.corrections);
         const found: ReturnType<typeof findLowBetween> = lifted.success
-          ? findLowBetween(timed, pieces, lifted.value, pair, [
+          ? findLowBetween(timed, below, lifted.value, pair, [
               ...solved.keys(),
             ])
           : lifted;
@@ -160,6 +161,7 @@ export function liftOverEdges(
           lift.second,
           led,
           sections,
+          plan,
         );
         const low: IOpenedLift = { ...lift, open };
         const knot: IAutoMovieStagingResult<ILiftedKnot> = solve(
@@ -245,6 +247,7 @@ export function liftOverEdges(
         lift.second,
         led,
         sections,
+        plan,
       );
       const alone: IGroup = {
         lifts: [{ ...lift, open }],
@@ -281,7 +284,10 @@ export function liftOverEdges(
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: plan!.around(
+        own.map(({ statement }) => statement), second,
+        own.flatMap(({ open }) => open.map(({ body }) => body)),
+      ).bodies,
       second,
       side,
     });
@@ -302,7 +308,7 @@ export function liftOverEdges(
         (lift: IOpenedLift): readonly IAutoMovieResolvedPart.IUnknown[] =>
           lift.second === second
             ? lift.open
-            : openForLift(timed, pieces, lift.statement, second, led, sections).open,
+            : openForLift(timed, pieces, lift.statement, second, led, sections, plan).open,
       ),
     );
     if (open.length === 0)
