@@ -6,6 +6,7 @@ export * from "./AutoMovieKinematicsClipFitting";
 export * from "./AutoMovieKinematicsConditionJudging";
 export * from "./AutoMovieKinematicsContactPlacing";
 export * from "./AutoMovieKinematicsContactReading";
+export * from "./AutoMovieKinematicsControlLimits";
 export * from "./AutoMovieKinematicsCoordinateTolerance";
 export * from "./AutoMovieKinematicsEasedStep";
 export * from "./AutoMovieKinematicsFindingPlacing";
