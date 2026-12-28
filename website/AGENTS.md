@@ -24,7 +24,7 @@ Take archetypes and their metadata from `@automovie/archetypes`, compile them in
 
 ## Verify
 
-The root `pnpm test:unit` and the test `tsc --watch` exclude `website/`. Check types with `pnpm --filter @automovie/website typecheck`, and verify the change in the pull request's [website workflow](../.github/workflows/website.yml).
+The root `pnpm test:unit` and the shared `test/` `tsc --watch` exclude `website/`. Verify `website/` types, build and unit tests in the pull request's [website workflow](../.github/workflows/website.yml), without starting a separate local `tsc` or `ttsc` check.
 
 To inspect a changed page locally, build and serve the export and capture it with `pnpm run shots` at widths of 1440 and 390 px, in both themes and with reduced motion. Judge the pictures under [visual debugging](../.agents/skills/visual-debugging/SKILL.md) and [DESIGN.md](DESIGN.md).
 
