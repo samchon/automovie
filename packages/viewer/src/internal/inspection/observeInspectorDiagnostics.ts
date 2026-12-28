@@ -32,8 +32,10 @@ export function observeInspectorDiagnostics(
   if (log.report.diagnosticIncident === undefined) return;
   const { scope, time } = packet;
   const previous: IInspectorDiagnosticLog["previous"] = log.previous;
-  if (previous?.scope === scope && previous.time.filmTime === time.filmTime)
-    return;
+  const retry: boolean = previous?.scope === scope && previous.time.filmTime === time.filmTime;
+  // A completed sample is final, but a time-limited one can still gain witnesses.
+  if (retry && !log.open?.packet.coverage.some((row) =>
+    !row.success && row.code === "time-limit")) return;
   const link: IAutoMovieViewerInspectorScene.EpisodeBasis | undefined =
     linkInspectorDiagnosticSample(previous, scope, time, playhead);
   const findings: readonly IAutoMovieInspectionDiagnostics.IFinding[] =
@@ -58,6 +60,14 @@ export function observeInspectorDiagnostics(
       finding.paths,
     );
     const old: IInspectorDiagnosticEpisode | undefined = log.active.get(key);
+    if (retry && old !== undefined) {
+      // Keep the checked span in the new coverage map. Rechecking the same
+      // picture is neither a second observation nor a break in that span.
+      const episode = open.found[index]!;
+      Object.assign(episode, old.episode);
+      next.set(key, { ...old, episode });
+      continue;
+    }
     const memory: "known" | "extended" | "new" = rememberInspectorFinding(
       log.seen,
       key,
@@ -92,6 +102,7 @@ export function observeInspectorDiagnostics(
     if (!next.has(key)) completeInspectorDiagnosticEpisode(log.report, episode);
   log.active = next;
   log.open = open;
+  if (retry) return;
   log.previous = {
     scope,
     time,

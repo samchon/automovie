@@ -82,6 +82,37 @@ describe("observeInspectorDiagnostics", (): void => {
     assert.equal(log.active.size, 0);
   });
 
+  test("admits newly finished checks at the same second without counting another frame", (): void => {
+    const { log, incidents } = logged();
+    const time = { filmTime: 1, outputFrame: 30 };
+    const late = finding(4, { key: "foot" });
+    const first = packet(time, [finding(1)]);
+    const partial: IAutoMovieInspectionDiagnostics = {
+      ...first,
+      coverage: [...first.coverage, {
+        check: "contact", key: "foot", required: true, success: false,
+        type: "deferred", code: "time-limit", reason: "No time left.",
+      }],
+    };
+    const finished: IAutoMovieInspectionDiagnostics = {
+      ...first, findings: [finding(1), late],
+      coverage: [...first.coverage, { check: "contact", key: "foot", required: true, success: true }],
+    };
+    observeInspectorDiagnostics(log, packet({ filmTime: 29 / 30, outputFrame: 29 }, [finding(2)]), still);
+    for (const attempt of [partial, partial, finished, finished])
+      observeInspectorDiagnostics(log, attempt, still);
+    assert.deepEqual(incidents.map((entry) => entry.kind === "first" ? entry.observation.finding.key : entry.kind),
+      ["hand", "foot"]);
+    observeInspectorDiagnostics(log, packet({ filmTime: 31 / 30, outputFrame: 31 }, [finding(3)]), still);
+    observeInspectorDiagnostics(log, packet({ filmTime: 32 / 30, outputFrame: 32 }, []), still);
+    assert.equal(incidents.length, 3);
+    const closed = incidents[2]!;
+    assert.ok(closed.kind === "episode");
+    assert.equal(closed.episode.samples, 3);
+    assert.equal(closed.episode.first.time.outputFrame, 29);
+    assert.equal(closed.episode.worst.finding.witness.rank, 3);
+  });
+
   test("joins neighboring checked frames and reports the closed span with its worst witness", (): void => {
     const { log, incidents } = logged();
     const times = [

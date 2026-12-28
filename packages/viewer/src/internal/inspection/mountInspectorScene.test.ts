@@ -1773,6 +1773,8 @@ describe("scene mount film collision", () => {
     const [limited, checked] = [film.packets[first - 1]!, film.packets.at(-1)!].map((packet): boolean =>
       packet.coverage.some((row) => !row.success && row.code === "time-limit"));
     assert.deepEqual([limited, checked], [true, false]);
+    assert.deepEqual(film.incidents.map((entry) =>
+      entry.kind === "first" ? entry.observation.time.filmTime : entry.kind), [1 / FPS]);
     assert.ok(film.pictures.slice(first - 1).every(({ sliderX }): boolean => nclose(sliderX, CENTRES[1]!, ulps(1000, 16))));
   });
 
@@ -1950,6 +1952,7 @@ describe("scene mount film collision", () => {
     };
     const pictures: ICollisionPicture[] = [];
     const packets: IAutoMovieInspectionDiagnostics[] = [];
+    const incidents: IAutoMovieViewerInspectorScene.IIncident[] = [];
     const clock = new InspectorMountRecording.Host();
     const host: IAutoMovieViewerInspectorSceneHost = {
       size: () => clock.size(),
@@ -1971,6 +1974,9 @@ describe("scene mount film collision", () => {
     };
     const playhead = new AutoMovieViewerInspectorPlayhead();
     const report = Object.assign(new InspectorMountRecording.Report(), {
+      diagnosticIncident: (entry: IAutoMovieViewerInspectorScene.IIncident): void => {
+        incidents.push(entry);
+      },
       diagnostics: (packet: IAutoMovieInspectionDiagnostics): void => {
         packets.push(packet);
       },
@@ -2013,7 +2019,7 @@ describe("scene mount film collision", () => {
       await visit({ clock, playhead, mounted, pictures });
       assert.deepEqual([report.errors, report.refusals], [[], []], "Inspector draws without errors or refused requests");
       assert.deepEqual(redCubes(scene), [], "witness geometry only attaches for drawing");
-      return { placements, pictures, packets };
+      return { placements, pictures, packets, incidents };
     } finally {
       mounted?.dispose();
       geometry.dispose();
@@ -2116,6 +2122,7 @@ interface ICollisionRecording {
   placements: number[];
   pictures: ICollisionPicture[];
   packets: IAutoMovieInspectionDiagnostics[];
+  incidents: IAutoMovieViewerInspectorScene.IIncident[];
 }
 
 interface ICollisionStage {
