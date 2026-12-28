@@ -6,6 +6,7 @@ import type { IStoryDuty } from "./IStoryDuty";
 import type { IStoryLayer } from "./IStoryLayer";
 import { UNIT_FILES } from "./UNIT_FILES";
 import { assertStage } from "./assertStage";
+import { indexStory } from "./indexStory";
 
 /**
  * Resolve the layers a production describes itself.
@@ -43,8 +44,9 @@ export function createLayerStory(
     );
   const hasExplicitRealized: boolean = realizedLayers.length === 1;
 
-  return {
+  return indexStory({
     ...contracts,
+    directories: new Map(),
     detached: false,
     layers: layers.map((layer: IAutoMovieEvidenceLayer): IStoryLayer => {
       const files: string[] = [...(layer.files ?? UNIT_FILES)];
@@ -66,7 +68,7 @@ export function createLayerStory(
               : undefined,
       };
     }),
-  };
+  });
 }
 
 /** Normalize and validate one layer's folder from the production root. */

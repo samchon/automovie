@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import fs from "node:fs";
+import path from "node:path";
+import { test, vi } from "vitest";
 
 import type { AutoMovieEvidenceNarrativeScope } from "../../narrative/AutoMovieEvidenceNarrativeScope";
 import type { AutoMovieEvidenceProductionStage } from "../../narrative/AutoMovieEvidenceProductionStage";
@@ -10,6 +12,29 @@ import { createRouteStory } from "./createRouteStory";
 import { findLayer } from "./findLayer";
 
 const SCREENPLAY: string = "docs/body/screenplay";
+
+test("checks pilot membership in the original layer listing", () => {
+  for (const size of [8, 16])
+    ProductionWorkflowFixture.withRoot((root) => {
+      for (let i = 0; i < size; ++i)
+        ProductionWorkflowFixture.write(root, `${SCREENPLAY}/${i}/open/1.md`, "# A\n");
+      const folder = path.join(root, SCREENPLAY);
+      const list = vi.spyOn(fs, "readdirSync");
+      try {
+        const story = ProductionWorkflowFixture.story(root, "long", {}, {
+          mode: "first-part-pilot", part: "open",
+        });
+        const visits = list.mock.calls.filter(([name]) => String(name).startsWith(folder));
+        assert.equal(visits.length, 1 + 2 * size);
+        assert.equal(selectFiles(folder, findLayer(story, "screenplay").files).length, size);
+      } finally {
+        list.mockRestore();
+      }
+      assert.throws(() => ProductionWorkflowFixture.story(root, "long", {}, {
+        mode: "first-part-pilot", part: "absent",
+      }), /matches no files/u);
+    });
+});
 
 test("finds a scene at every depth, with and without a film folder, in the work and in a pilot", (): void => {
   ProductionWorkflowFixture.withRoot((root: string): void => {

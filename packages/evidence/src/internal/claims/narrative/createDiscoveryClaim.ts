@@ -60,9 +60,7 @@ export function createDiscoveryClaim(
     files: ["work/**/*.md"],
     evidenceExcludeCarriers: ["work/discovery/results.md"],
     symbol: "file",
-    disabled: story.layers
-      .slice(story.layers.indexOf(layer))
-      .every((later: IStoryLayer): boolean => later.stage !== "evidence"),
+    disabled: story.indices.get(layer.name)! > story.lastEvidence,
     reference: [
       ...layer.duties
         .filter((duty: IStoryDuty): boolean => duty.family === "discovery")

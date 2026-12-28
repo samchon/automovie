@@ -7,12 +7,10 @@ import type { IStoryLayer } from "./IStoryLayer";
  * @throws When the story authors no such layer.
  */
 export function findLayer(story: IStory, name: string): IStoryLayer {
-  const layer: IStoryLayer | undefined = story.layers.find(
-    (candidate: IStoryLayer): boolean => candidate.name === name,
-  );
-  if (layer === undefined)
+  const index = story.indices.get(name);
+  if (index === undefined)
     throw new Error(
       `No story layer is named ${JSON.stringify(name)}. The layers are: ${story.layers.map((candidate: IStoryLayer): string => candidate.name).join(", ")}.`,
     );
-  return layer;
+  return story.layers[index]!;
 }
