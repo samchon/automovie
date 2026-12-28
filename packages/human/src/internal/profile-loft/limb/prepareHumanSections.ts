@@ -33,6 +33,9 @@ const DEFAULTS = {
  * Draw each selected set of cross sections once before fitting joint girths.
  * Adjacent sets have disjoint addresses in the same ordered station list.
  * Only the shared fitter may move a station, connect a web or cap a limb.
+ *
+ * @param trunk Record where each central selection starts its findings when
+ *   laying the head, or replay those findings when drawing the same body.
  */
 export function prepareHumanSections(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
@@ -42,12 +45,32 @@ export function prepareHumanSections(
   factories: IAutoMovieHumanPartFactories | undefined,
   accuracyMm: number,
   notes: IAutoMovieConstructionDiagnostic[],
+  trunk?: { readonly record: number[] } | {
+    readonly replay: {
+      readonly sectionStarts: readonly number[];
+      readonly sectionNotes: readonly IAutoMovieConstructionDiagnostic[];
+    };
+  },
 ): { readonly left: IHumanSkinForms; readonly right?: IHumanSkinForms } {
   const sides = { left: forms ?? {}, right: forms ?? {} };
   let separate: boolean = false;
+  let central: number = 0;
   for (const selection of sections) {
     const { region } = selection;
     const owner = HUMAN_SECTION_PARTS[region];
+    if (owner === "trunk" && trunk) {
+      // The head layout already carries the fitted trunk. Only the other
+      // parts still need forms here. Replay each selection at its original
+      // position, including empty ranges for unchanged anatomical sections.
+      if ("replay" in trunk) {
+        const { sectionStarts, sectionNotes } = trunk.replay;
+        const start = sectionStarts[central++]!;
+        const end = sectionStarts[central] ?? sectionNotes.length;
+        for (let i = start; i < end; ++i) notes.push(sectionNotes[i]!);
+        continue;
+      }
+      trunk.record.push(notes.length);
+    }
     const targets: readonly (AutoMovieBodySide | undefined)[] = owner === "trunk"
       ? [undefined]
       : selection.side
