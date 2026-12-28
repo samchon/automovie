@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { curveEnd } from "../staged-motion/curveEnd";
 import { cutCurve } from "./cutCurve";
 
 /**
@@ -28,8 +29,18 @@ export function runInto(
   const last: Float64Array = new Float64Array(4 * width);
   for (let component: number = 0; component < width; ++component)
     writeCubicPiece(last, 4 * component, stop - start, begins[component]!, leaves[component]!, ends[component]!, comes[component]!);
+  // The braking cubic ends on the incoming side. A distinct hold starts
+  // on the right only when the stop includes the source's final knot.
+  let terminal: Float64Array | undefined;
+  if (curve.terminal && stop === curveEnd(curve)) {
+    terminal = curve.terminal;
+    if (curve.repeats) {
+      terminal = new Float64Array(width);
+      readStagedCurve(curve, stop, "right", terminal);
+    }
+  }
   if (start === curve.times[0]!)
-    return { kind, width, times: Float64Array.of(start, stop), coefficients: last };
+    return { kind, width, times: Float64Array.of(start, stop), coefficients: last, ...(terminal && { terminal }) };
   const first: IAutoMovieStagedCurve = cutCurve(curve, curve.times[0]!, start);
   const times = new Float64Array(first.times.length + 1);
   times.set(first.times);
@@ -39,5 +50,5 @@ export function runInto(
   );
   coefficients.set(first.coefficients);
   coefficients.set(last, first.coefficients.length);
-  return { kind, width, times, coefficients };
+  return { kind, width, times, coefficients, ...(terminal && { terminal }) };
 }

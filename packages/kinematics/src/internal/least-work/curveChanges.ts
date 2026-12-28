@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { equalCurves } from "../staged-motion/equalCurves";
+
 /**
  * List the seconds in which two curves differ in any bit.
  *
@@ -25,10 +27,11 @@ export function curveChanges(
     before === null ||
     now === null ||
     before.kind !== now.kind ||
-    before.repeats !== undefined ||
-    now.repeats !== undefined
+    before.width !== now.width
   )
     return [interval];
+  if (before.repeats || now.repeats)
+    return equalCurves(before, now) ? [] : [interval];
   const [old, next]: readonly [Float64Array, Float64Array] = [
     before.times,
     now.times,
@@ -74,7 +77,14 @@ export function curveChanges(
   // Behind its last knot a curve rests where its last piece has led it.
   if (ended !== ends)
     add(Math.min(ended, ends), Math.max(ended, ends, interval.end));
-  else if (ended < interval.end && !same(old.length - 2, next.length - 2))
-    add(ended, interval.end);
+  else {
+    const terminal = before.terminal !== now.terminal &&
+      (!before.terminal || !now.terminal ||
+        before.terminal.some((v, axis) => !Object.is(v, now.terminal![axis])));
+    if (ended < interval.end && (terminal || !same(old.length - 2, next.length - 2)))
+      add(ended, interval.end);
+    else if (ended === interval.end && terminal)
+      add(Math.min(old.at(-2)!, next.at(-2)!), ended);
+  }
   return changed;
 }
