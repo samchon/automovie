@@ -11,10 +11,16 @@ import type { IRoot } from "./IRoot";
  * The keys of a copied record and of a copied map stand in one order, so the path of a map entry
  * is its place in that order, however the author wrote the entries down.
  */
+let emptyPositionsDigest: string | undefined;
+
 export function digestPositions(
   data: object,
   locations: IRoot["locations"],
 ): string {
+  if (locations.size === 0)
+    return (emptyPositionsDigest ??= AutoMovieGeometryPicture.digestAutoMovieBytes(
+      Plain.encodePlainContent([]).bytes,
+    ));
   const positions: unknown[] = [];
   const path: (string | number)[] = [];
   /** What holds no position. It may stand at many places, and is looked through at the first. */

@@ -16,12 +16,34 @@ import { installParts } from "./part-model/installParts";
 export const productionServices: IServices = Object.freeze({
   model: (
     registry: IAutoMovieCompilerRegistry,
-    { generators, modelFactories, openPartModelQueries }: IServiceHost,
-  ) =>
-    AutoMovieGeometryModel.install(registry, [
-      ...modelProviders(modelFactories, openPartModelQueries),
-      ...generators,
-    ]),
+    {
+      generators,
+      modelFactories,
+      openPartModelQueries,
+      scopeRegistry,
+      identify,
+    }: IServiceHost,
+  ) => {
+    const factoryScope: string = identify(undefined, modelFactories);
+    const providers = modelProviders(
+      modelFactories,
+      openPartModelQueries,
+      factoryScope === "" ? undefined : () => scopeRegistry(factoryScope),
+    );
+    const scopedGenerators = generators.map((generator) => {
+      const scope: string = identify([generator]);
+      return scope === ""
+        ? generator
+        : {
+            ...generator,
+            install: () => generator.install(scopeRegistry(scope)),
+          };
+    });
+    return AutoMovieGeometryModel.install(registry, [
+      ...providers,
+      ...scopedGenerators,
+    ]);
+  },
   parts: installParts,
   environment: (
     registry: IAutoMovieCompilerRegistry,

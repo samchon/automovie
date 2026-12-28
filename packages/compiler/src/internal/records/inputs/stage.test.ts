@@ -622,3 +622,63 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.ok(sp1.success && sp2.success);
   assert.notEqual(sp2.value, sp1.value);
 });
+
+test.each([32, 64])("incremental edit avoids root scans on no-op and single-root update across %i models with full parity", (count): void => {
+  const models = Array.from({ length: count }, (_, i) => ({
+    ...sequence,
+    type: "environment" as const,
+    id: `env-${i}`,
+    entries: [],
+  }));
+  const seqA: IAutoMovieSequence = { ...sequence, id: "seq-a", name: "a1" };
+  const seqB: IAutoMovieSequence = { ...sequence, id: "seq-b", name: "b1" };
+  const base = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA, seqB], 2);
+  assert.ok(base.success);
+
+  let rootScans: number = 0;
+  const countedRoots: ReadonlyMap<string, typeof base.value.roots extends ReadonlyMap<string, infer R> ? R : never> = {
+    get size() { return base.value.roots.size; },
+    has: (k) => base.value.roots.has(k),
+    get: (k) => base.value.roots.get(k),
+    entries: () => { ++rootScans; return base.value.roots.entries(); },
+    keys: () => { ++rootScans; return base.value.roots.keys(); },
+    values: () => { ++rootScans; return base.value.roots.values(); },
+    [Symbol.iterator]: () => { ++rootScans; return base.value.roots[Symbol.iterator](); },
+    forEach: (cb, thisArg) => { ++rootScans; base.value.roots.forEach(cb, thisArg); },
+  };
+  const watchedForest = { ...base.value, roots: countedRoots };
+
+  // No-op update does zero scans of prior.roots and returns exact same forest.
+  const noop = stage(watchedForest, { update: [{ ...seqA }] }, 3);
+  assert.ok(noop.success);
+  assert.equal(noop.value, watchedForest);
+  assert.equal(rootScans, 0);
+
+  // Single-root update copies prior.roots once and performs zero extra root/key scans.
+  const seqA2: IAutoMovieSequence = { ...sequence, id: "seq-a", name: "a2" };
+  const updated = stage(watchedForest, { update: [seqA2] }, 3);
+  const fresh = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA2, seqB], 3);
+  assert.ok(updated.success && fresh.success);
+  assert.equal(rootScans, 1);
+  assert.equal(updated.value.bytes, fresh.value.bytes);
+  assert.equal(updated.value.revision, base.value.revision + 1);
+  assert.deepEqual(
+    [...updated.value.collections.get(collectionKey("sequence"))!.members.keys()],
+    ["seq-a", "seq-b"],
+  );
+  assert.equal(
+    updated.value.collections.get(collectionKey("environment")),
+    base.value.collections.get(collectionKey("environment")),
+  );
+
+  // Positive controls: add and remove preserve exact parity with fresh replace.
+  const seqC: IAutoMovieSequence = { ...sequence, id: "seq-c", name: "c1" };
+  const added = stage(updated.value, { add: [seqC], remove: [{ type: "sequence", id: "seq-b" }] }, 4);
+  const freshAdded = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA2, seqC], 4);
+  assert.ok(added.success && freshAdded.success);
+  assert.equal(added.value.bytes, freshAdded.value.bytes);
+  assert.deepEqual(
+    [...added.value.collections.get(collectionKey("sequence"))!.members.keys()],
+    ["seq-a", "seq-c"],
+  );
+});

@@ -51,38 +51,80 @@ export function createSharedStore(
     return token;
   }
 
+  function encodeGenerator(item: unknown): string {
+    if (item !== null && typeof item === "object") {
+      const explicit: unknown = (item as { readonly version?: unknown }).version;
+      if (typeof explicit === "string" && explicit.length > 0)
+        return `v:${explicit.length}:${explicit}`;
+      return `r:${tokenOf(item)}`;
+    }
+    if (typeof item === "function") return `r:${tokenOf(item)}`;
+    return `p:${String(item)}`;
+  }
+
+  function encodeFactory(value: unknown, active: Set<object>): string | undefined {
+    if (value === undefined) return undefined;
+    if (value === null) return "null";
+    switch (typeof value) {
+      case "boolean":
+        return `b:${value}`;
+      case "number":
+        return Object.is(value, -0) ? "n:-0" : `n:${value}`;
+      case "bigint":
+        return `i:${value}`;
+      case "string":
+        return `s:${value.length}:${value}`;
+      case "function":
+        return `o:${tokenOf(value)}`;
+      case "symbol":
+        return `y:${String(value)}`;
+      case "object": {
+        if (active.has(value)) return `o:${tokenOf(value)}`;
+        if (Array.isArray(value)) {
+          active.add(value);
+          const items: string[] = new Array<string>(value.length);
+          for (let i: number = 0; i < value.length; ++i)
+            items[i] = encodeFactory(value[i], active) ?? "u";
+          active.delete(value);
+          return `[${items.length}:${items.join(",")}]`;
+        }
+        const proto: unknown = Object.getPrototypeOf(value);
+        if (proto !== Object.prototype && proto !== null)
+          return `o:${tokenOf(value)}`;
+        active.add(value);
+        const keys: string[] = Object.keys(value).sort((a, b) =>
+          a < b ? -1 : a > b ? 1 : 0,
+        );
+        const entries: string[] = [];
+        const record = value as Readonly<Record<string, unknown>>;
+        for (let i: number = 0; i < keys.length; ++i) {
+          const key: string = keys[i]!;
+          const encoded: string | undefined = encodeFactory(record[key], active);
+          if (encoded !== undefined)
+            entries.push(`${key.length}:${key}=${encoded}`);
+        }
+        active.delete(value);
+        return entries.length === 0 ? undefined : `{${entries.join(",")}}`;
+      }
+      default:
+        return `p:${String(value)}`;
+    }
+  }
+
   function identify(
     generators?: readonly unknown[],
     modelFactories?: object,
   ): string {
     const hasGenerators: boolean = generators !== undefined && generators.length > 0;
-    const factoryEntries: [string, unknown][] = modelFactories === undefined
-      ? []
-      : Object.entries(modelFactories).filter(([, value]) => value !== undefined);
-    if (!hasGenerators && factoryEntries.length === 0) return "";
-    factoryEntries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
+    const encodedFactories: string | undefined = modelFactories === undefined
+      ? undefined
+      : encodeFactory(modelFactories, new Set());
+    if (!hasGenerators && encodedFactories === undefined) return "";
     const parts: string[] = [];
-    if (hasGenerators) {
-      const encoded: string = generators!
-        .map((item) =>
-          item !== null && (typeof item === "object" || typeof item === "function")
-            ? String(tokenOf(item))
-            : String(item),
-        )
-        .join(",");
-      parts.push(`g:${encoded}`);
-    }
-    if (factoryEntries.length > 0) {
-      const encoded: string = factoryEntries
-        .map(([key, value]) => {
-          const id: string = value !== null && (typeof value === "object" || typeof value === "function")
-            ? String(tokenOf(value))
-            : String(value);
-          return `${key.length}:${key}=${id}`;
-        })
-        .join(",");
-      parts.push(`f:${encoded}`);
-    }
+    if (hasGenerators)
+      parts.push(`g:${generators!.map(encodeGenerator).join(",")}`);
+    if (encodedFactories !== undefined)
+      parts.push(`f:${encodedFactories}`);
     return parts.join("|");
   }
 

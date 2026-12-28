@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerSharedStore, IAutoMoviePartModel } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerSharedStore,
+  IAutoMovieCompilerStorage,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -12,6 +16,7 @@ import { sequence } from "../test/sequence";
 import { SHARED_STORE } from "./SHARED_STORE";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
+import { keepResult } from "./keepResult";
 
 describe("Caller-owned bounded shared invariant store", (): void => {
   test("shares pure invariant answers across sessions and invalidates on exact input or code version changes", (): void => {
@@ -379,16 +384,26 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     }
   });
 
-  test("partitions shared answers by installed generators and model factories while reusing identical installations", (): void => {
-    const shared: IAutoMovieCompilerSharedStore = AutoMovieCompiler.createSharedStore({
+  test("partitions shared answers by installed generators and model factories while reusing equivalent contracts", (): void => {
+    const shared = createSharedStore({
       version: "v1",
       capacity: 1024 * 1024,
     });
     const runs: string[] = [];
     const takeRuns = (): string[] => runs.splice(0);
-    const factoryA: NonNullable<AutoMovieCompiler.IProps["modelFactories"]>["human"] = {};
-    const factoryB: NonNullable<AutoMovieCompiler.IProps["modelFactories"]>["human"] = {};
-    const makeGenerator = (label: string): IAutoMovieCompilerGenerator => ({
+    const prepareA = (): never => assert.fail("unused");
+    const prepareB = (): never => assert.fail("unused");
+    const makeFactory = (
+      revision: string,
+      prepare: () => never,
+    ): NonNullable<AutoMovieCompiler.IProps["modelFactories"]>["human"] => ({
+      ears: { studio: { revision, outline: false, prepare } },
+    });
+    const makeGenerator = (
+      label: string,
+      version?: string,
+    ): IAutoMovieCompilerGenerator => ({
+      ...(version !== undefined && { version }),
       products: {},
       install: () => () => ({
         product: () => ({ success: false, value: null, errors: [] }),
@@ -397,6 +412,9 @@ describe("Caller-owned bounded shared invariant store", (): void => {
     });
     const genA: IAutoMovieCompilerGenerator = makeGenerator("genA");
     const genB: IAutoMovieCompilerGenerator = makeGenerator("genB");
+    const verA1: IAutoMovieCompilerGenerator = makeGenerator("verA", "contract-v1");
+    const verA2: IAutoMovieCompilerGenerator = makeGenerator("verA", "contract-v1");
+    const verB: IAutoMovieCompilerGenerator = makeGenerator("verB", "contract-v2");
     const open = (label: string, props: AutoMovieCompiler.IProps) => {
       const db = createDatabase({ shared, ...props });
       const ask = db.register<string, string, never>({
@@ -416,24 +434,36 @@ describe("Caller-owned bounded shared invariant store", (): void => {
       };
     };
     const default1 = open("default-1", {});
-    const default2 = open("default-2", { generators: [], modelFactories: {} });
-    const facA1 = open("factory-a-1", { modelFactories: { human: factoryA } });
-    const facA2 = open("factory-a-2", { modelFactories: { human: factoryA } });
-    const facB = open("factory-b", { modelFactories: { human: factoryB } });
+    const default2 = open("default-2", { generators: [], modelFactories: { human: undefined } });
+    const default3 = open("default-3", { modelFactories: { human: {} } });
+    // Fresh wrapper objects around the same prepare function and revision reuse.
+    const facA1 = open("factory-a-1", { modelFactories: { human: makeFactory("one", prepareA) } });
+    const facA2 = open("factory-a-2", { modelFactories: { human: makeFactory("one", prepareA) } });
+    // Same revision string with a different prepare implementation stays isolated.
+    const facAOtherFn = open("factory-a-fnB", { modelFactories: { human: makeFactory("one", prepareB) } });
+    // Same prepare function with a different revision stays isolated.
+    const facATwo = open("factory-a-two", { modelFactories: { human: makeFactory("two", prepareA) } });
+    // Unversioned generators reuse only by object identity and stay isolated across instances.
     const withGenA1 = open("gen-a-1", { generators: [genA] });
     const withGenA2 = open("gen-a-2", { generators: [genA] });
     const withGenB = open("gen-b", { generators: [genB] });
+    // Distinct generators declaring the same explicit version share; different versions isolate.
+    const withVerA1 = open("ver-a-1", { generators: [verA1] });
+    const withVerA2 = open("ver-a-2", { generators: [verA2] });
+    const withVerB = open("ver-b", { generators: [verB] });
     try {
       assert.equal(default1.ask("k"), "default-1:k");
       assert.equal(default2.ask("k"), "default-1:k");
+      assert.equal(default3.ask("k"), "default-1:k");
       assert.deepEqual(takeRuns(), ["default-1:k"]);
 
       assert.equal(facA1.ask("k"), "factory-a-1:k");
       assert.equal(facA2.ask("k"), "factory-a-1:k");
       assert.deepEqual(takeRuns(), ["factory-a-1:k"]);
 
-      assert.equal(facB.ask("k"), "factory-b:k");
-      assert.deepEqual(takeRuns(), ["factory-b:k"]);
+      assert.equal(facAOtherFn.ask("k"), "factory-a-fnB:k");
+      assert.equal(facATwo.ask("k"), "factory-a-two:k");
+      assert.deepEqual(takeRuns(), ["factory-a-fnB:k", "factory-a-two:k"]);
 
       assert.equal(withGenA1.ask("k"), "gen-a-1:k");
       assert.equal(withGenA2.ask("k"), "gen-a-1:k");
@@ -441,10 +471,192 @@ describe("Caller-owned bounded shared invariant store", (): void => {
 
       assert.equal(withGenB.ask("k"), "gen-b:k");
       assert.deepEqual(takeRuns(), ["gen-b:k"]);
+
+      assert.equal(withVerA1.ask("k"), "ver-a-1:k");
+      assert.equal(withVerA2.ask("k"), "ver-a-1:k");
+      assert.deepEqual(takeRuns(), ["ver-a-1:k"]);
+
+      assert.equal(withVerB.ask("k"), "ver-b:k");
+      assert.deepEqual(takeRuns(), ["ver-b:k"]);
+
+      // Scoped registries isolate unversioned custom generators, preserve built-in sharing,
+      // and prevent parents of private invariant children from poisoning unscoped partitions.
+      const db1 = createDatabase({ shared, generators: [genA] });
+      const db2 = createDatabase({ shared, generators: [genB] });
+      try {
+        const builtin1 = db1.scopeRegistry("").register<number, number, never>({
+          name: "builtin.pure",
+          execute: (_context, { input }) => {
+            runs.push(`builtin1:${input}`);
+            return { success: true, value: input + 100 };
+          },
+        });
+        const builtin2 = db2.scopeRegistry("").register<number, number, never>({
+          name: "builtin.pure",
+          execute: (_context, { input }) => {
+            runs.push(`builtin2:${input}`);
+            return { success: true, value: input + 100 };
+          },
+        });
+        const ext1 = db1.scopeRegistry(shared[SHARED_STORE].identify([genA])).register<number, number, never>({
+          name: "ext.scale",
+          execute: (_context, { input }) => {
+            runs.push(`ext1:${input}`);
+            return { success: true, value: input * 2 };
+          },
+        });
+        const ext2 = db2.scopeRegistry(shared[SHARED_STORE].identify([genB])).register<number, number, never>({
+          name: "ext.scale",
+          execute: (_context, { input }) => {
+            runs.push(`ext2:${input}`);
+            return { success: true, value: input * 3 };
+          },
+        });
+        const parent1 = db1.scopeRegistry("").register<number, number, never>({
+          name: "builtin.wrapsExt",
+          execute: (context, { input }) => {
+            runs.push(`parent1:${input}`);
+            const child = ext1(context, { input });
+            return { success: true, value: (child.value ?? 0) + 1 };
+          },
+        });
+        const parent2 = db2.scopeRegistry("").register<number, number, never>({
+          name: "builtin.wrapsExt",
+          execute: (context, { input }) => {
+            runs.push(`parent2:${input}`);
+            const child = ext2(context, { input });
+            return { success: true, value: (child.value ?? 0) + 1 };
+          },
+        });
+
+        assert.equal(read(db1, (context) => builtin1(context, { input: 5 })).value, 105);
+        assert.equal(read(db2, (context) => builtin2(context, { input: 5 })).value, 105);
+        assert.deepEqual(takeRuns(), ["builtin1:5"]);
+
+        // Alternating 8 and 16 calls across both unversioned generators never cross-contaminate.
+        for (const n of [8, 16]) {
+          for (let i: number = 0; i < n; ++i) {
+            assert.equal(read(db1, (context) => ext1(context, { input: 3 })).value, 6);
+            assert.equal(read(db2, (context) => ext2(context, { input: 3 })).value, 9);
+          }
+        }
+        assert.deepEqual(takeRuns(), ["ext1:3", "ext2:3"]);
+
+        // Unscoped parent calling a privately scoped invariant child never poisons session 2.
+        assert.equal(read(db1, (context) => parent1(context, { input: 3 })).value, 7);
+        assert.equal(read(db2, (context) => parent2(context, { input: 3 })).value, 10);
+        assert.deepEqual(takeRuns(), ["parent1:3", "parent2:3"]);
+      } finally {
+        db1.close();
+        db2.close();
+      }
     } finally {
-      for (const session of [default1, default2, facA1, facA2, facB, withGenA1, withGenA2, withGenB])
+      for (const session of [
+        default1,
+        default2,
+        default3,
+        facA1,
+        facA2,
+        facAOtherFn,
+        facATwo,
+        withGenA1,
+        withGenA2,
+        withGenB,
+        withVerA1,
+        withVerA2,
+        withVerB,
+      ])
         session.db.close();
       shared.close();
+    }
+  });
+
+  test("re-verifies parent over an absent high-durability dependency after add-run-remove so archived reads stay sound", async (): Promise<void> => {
+    const objects: Map<string, { readonly generation: string; readonly bytes: Uint8Array; readonly size: number }> = new Map();
+    const storage: IAutoMovieCompilerStorage = {
+      async read(address) {
+        const entry = objects.get(address);
+        return entry ? { ...entry, bytes: entry.bytes.slice() } : null;
+      },
+      async store({ address, expected, bytes }) {
+        const current = objects.get(address);
+        if ((current?.generation ?? null) !== expected) return false;
+        objects.set(address, {
+          generation: String(Number(expected ?? "0") + 1),
+          bytes: bytes.slice(),
+          size: bytes.length,
+        });
+        return true;
+      },
+    };
+    const identity = () => ({
+      productionDigest: "p",
+      compilerDigest: "c",
+      runtime: "node",
+      platform: "any",
+      architecture: "any",
+    });
+    const open = () => {
+      const db = createDatabase({ identity });
+      const child = db.register<string, boolean, never>({
+        name: "aba.child",
+        execute: (context, { input }) => ({
+          success: true,
+          value: context.member("model", input) !== undefined,
+        }),
+      });
+      const parent = db.register<string, string, never>({
+        name: "aba.parent",
+        execute: (context, { input }) => ({
+          success: true,
+          value: child(context, { input }).value ? "present" : "absent",
+        }),
+      });
+      return { db, child, parent };
+    };
+
+    const s1 = open();
+    const s2 = open();
+    try {
+      assert.equal(read(s1.db, (context) => s1.parent(context, { input: "ghost" })).value, "absent");
+      assert.ok(s1.db.submit("", { add: [{ ...box(1), id: "ghost" }] }).success);
+      assert.equal(read(s1.db, (context) => s1.child(context, { input: "ghost" })).value, true);
+      assert.ok(s1.db.submit("", { remove: [{ type: "model", id: "ghost" }] }).success);
+
+      const saved = await keepResult({
+        store: s1.db.store,
+        identity,
+        entry: "",
+        segments: [],
+        look: () => s1.db.snapshot("") ?? null,
+        request: {
+          key: ["aba", "ghost"],
+          run: () => s1.db.bind("", [])({}, (context) => s1.parent(context, { input: "ghost" })),
+        },
+        storage,
+      });
+      assert.ok(saved.success);
+      assert.equal(saved.value.value, "absent");
+
+      // A fresh empty session must restore "absent" from the archive (proving archived reads recorded absence, not child's stale "present" read).
+      const restored = await keepResult({
+        store: s2.db.store,
+        identity,
+        entry: "",
+        segments: [],
+        look: () => s2.db.snapshot("") ?? null,
+        request: {
+          key: ["aba", "ghost"],
+          run: () => s2.db.bind("", [])({}, (context) => s2.parent(context, { input: "ghost" })),
+        },
+        storage,
+      });
+      assert.ok(restored.success);
+      assert.equal(restored.value.type, "restored");
+      assert.equal(restored.value.value, "absent");
+    } finally {
+      s1.db.close();
+      s2.db.close();
     }
   });
 

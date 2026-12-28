@@ -26,6 +26,7 @@ export function createRecord(
     verified: 0,
     durability: 0,
     scope: null,
+    installation: "",
     used: 0,
     readers: 0,
     spine: null,

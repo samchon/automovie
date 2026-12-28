@@ -11,6 +11,15 @@ export interface IServiceHost {
   readonly generators: NonNullable<AutoMovieCompiler.IProps["generators"]>;
   readonly modelFactories?: AutoMovieCompiler.IProps["modelFactories"];
 
+  /** Return a registry whose registered queries share only within `installation`. */
+  readonly scopeRegistry: (installation: string) => IAutoMovieCompilerRegistry;
+
+  /** Compute a shared-store installation token for optional generators or model factories. */
+  readonly identify: (
+    generators?: readonly unknown[],
+    modelFactories?: object,
+  ) => string;
+
   /** Lazily register and return the session's shared `"part-model"` incremental queries. */
   readonly openPartModelQueries: (
     registry: IAutoMovieCompilerRegistry,

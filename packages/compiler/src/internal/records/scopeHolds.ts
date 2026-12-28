@@ -3,8 +3,8 @@ import type { IStore } from "./IStore";
 import type { IForest } from "./inputs/IForest";
 
 /**
- * Whether every transitive root and unrooted collection in `scope` still maps to
- * the exact same object identity in `forest`.
+ * Whether every transitive member, collection, and child record in `scope` still
+ * matches its exact identity, version, and serial in `forest`.
  */
 export function scopeHolds(
   store: IStore,
@@ -12,17 +12,31 @@ export function scopeHolds(
   forest: IForest,
 ): boolean {
   const { identities }: IStore = store;
-  const { roots, collections }: IReadScope = scope;
-  for (let i: number = 0; i < roots.length; ++i) {
-    const [key, expected] = roots[i]!;
-    const current: object | undefined = forest.roots.get(key);
-    const actual: number | undefined = current === undefined ? 0 : identities.get(current);
+  const { members, collections, children }: IReadScope = scope;
+  for (let i: number = 0; i < children.length; ++i) {
+    const [child, version, serial] = children[i]!;
+    if (
+      child.released ||
+      child.busy ||
+      child.version !== version ||
+      child.serial !== serial
+    )
+      return false;
+  }
+  for (let i: number = 0; i < members.length; ++i) {
+    const [collection, id, expected] = members[i]!;
+    const current: object | undefined = forest.collections
+      .get(collection)
+      ?.members.get(id);
+    const actual: number | undefined =
+      current === undefined ? 0 : identities.get(current);
     if (actual !== expected) return false;
   }
   for (let i: number = 0; i < collections.length; ++i) {
-    const [key, expected] = collections[i]!;
-    const current: object | undefined = forest.collections.get(key);
-    const actual: number | undefined = current === undefined ? 0 : identities.get(current);
+    const [collection, expected] = collections[i]!;
+    const current: object | undefined = forest.collections.get(collection);
+    const actual: number | undefined =
+      current === undefined ? 0 : identities.get(current);
     if (actual !== expected) return false;
   }
   return true;

@@ -66,11 +66,12 @@ export function runRecord(
     (!record.query.opaque || record.query.shareable)
   ) {
     const codeVersion: string = store.codeVersion?.(place.entry) ?? "";
+    const installation: string = record.query.installation ?? store.installation;
     const shared: IAnswer | undefined = store.shared[SHARED_STORE].read(
       record.query.name,
       codeVersion,
       version,
-      store.installation,
+      installation,
     );
     if (shared !== undefined) {
       try {
@@ -112,6 +113,7 @@ export function runRecord(
           inner: [],
           edges,
           called: new Map(),
+          inputs: new Map(),
           lent,
         };
         request.frame = own;

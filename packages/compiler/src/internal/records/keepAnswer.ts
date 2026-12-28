@@ -61,12 +61,23 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   record.scope = place.chain.length === 0
     ? scopeOfEdges(store, edges, place.forest)
     : null;
+  const ownScope: string = record.query.installation ?? store.installation;
+  let mixedScope: boolean = false;
+  for (let i: number = 0; i < lent.length; ++i) {
+    const childScope: string = lent[i]!.installation;
+    if (childScope !== "" && childScope !== ownScope) {
+      mixedScope = true;
+      break;
+    }
+  }
+  record.installation = mixedScope ? "\0" : ownScope;
   record.verified = place.forest.stamp;
   record.used = request.number;
   request.admitted.add(record);
   shareRecord(request, record);
   if (
     !fromShared &&
+    !mixedScope &&
     store.shared !== undefined &&
     record.edges.length === 0 &&
     record.answer !== null &&
@@ -79,7 +90,7 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
       record.version,
       record.answer,
       record.owners.answer,
-      store.installation,
+      ownScope,
     );
   }
   return accepted;

@@ -52,8 +52,11 @@ export interface IRecord {
    */
   durability: 0 | 1 | 2 | 3;
 
-  /** Transitive root/collection identity scope for O(1) sparse tier-1/2 validation, or `null`. */
+  /** Transitive member/collection identity scope for O(1) sparse validation, or `null`. */
   scope: IReadScope | null;
+
+  /** Effective shared-store installation scope propagated from this query and its lent children. */
+  installation: string;
 
   /** Number of the last request that used it. */
   used: number;

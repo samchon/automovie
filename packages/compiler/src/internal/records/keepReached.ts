@@ -14,7 +14,11 @@ export function keepReached(
 ): void {
   const all: readonly IRecord[] = [...store.records.values()];
   // A set gives what is added to it while it is walked.
-  const reached: Set<IRecord> = new Set(all.filter(isChosen));
+  const reached: Set<IRecord> = new Set();
+  for (let i: number = 0; i < all.length; ++i) {
+    const record: IRecord = all[i]!;
+    if (isChosen(record)) reached.add(record);
+  }
   for (const { edges, lent } of reached) {
     for (const edge of edges)
       if (edge.type === "record") reached.add(edge.record);

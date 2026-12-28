@@ -978,12 +978,91 @@ test("close resets weak handle, verified-plain, immutable and identity tables", 
   assert.equal(db.store.handles.has(pin), true);
   assert.equal(db.store.immutable.has(kept), true);
   assert.equal(db.store.verifiedPlain.has(kept), true);
-  assert.ok(db.store.identities.has(root));
+  assert.ok(db.store.identities.has(root.node));
 
   db.close();
   assert.equal(db.store.handles.has(pin), false);
   assert.equal(db.store.immutable.has(kept), false);
   assert.equal(db.store.verifiedPlain.has(kept), false);
-  assert.equal(db.store.identities.has(root), false);
+  assert.equal(db.store.identities.has(root.node), false);
   assert.equal(db.store.nextIdentity, 0);
+});
+
+test.each([16, 32])("keepOwned skips inputHolds checks on %i untouched records while evicting invalidated records", (count): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    const ids: readonly string[] = Array.from({ length: count }, (_, i) => `m-${i}`);
+    assert.ok(db.submit("", ids.map((id, i) => ({ ...box(i + 1), id }))).success);
+    const widthOf = query(db, "widthOf", (context, id) =>
+      context.member("model", id)?.child("parts")?.child(0)?.child("shape")?.value,
+    );
+    for (const id of ids) assert.ok(read(db, (context) => widthOf(context, id)));
+
+    // Edit only m-0; untouched m-1..m-(N-1) keep exact IMember identity in the new forest.
+    assert.ok(db.submit("", { update: [{ ...box(99), id: "m-0" }] }).success);
+    const forest = db.snapshot("")!;
+    const key = collectionKey("model");
+    const group = forest.collections.get(key)!;
+    let untouchedFieldLookups: number = 0;
+    for (let i: number = 1; i < count; ++i) {
+      const member = group.members.get(ids[i]!)!;
+      const originalGet = member.fields.get.bind(member.fields);
+      member.fields.get = ((name: string) => {
+        ++untouchedFieldLookups;
+        return originalGet(name);
+      }) as typeof member.fields.get;
+    }
+    const evicted: string[] = [];
+    db.store.editions = { before: db.store.requests, present: db.store.requests };
+    keepOwned(db.store, () => [forest], (record) => evicted.push(String(record.key.input)));
+    assert.equal(untouchedFieldLookups, 0);
+    assert.deepEqual(evicted, ["m-0"]);
+  } finally {
+    db.close();
+  }
+});
+
+test.each([16, 32])("deduplicates %i repeated input reads within one query while preserving presence-before-value order", (count): void => {
+  const { db, names } = observed();
+  try {
+    assert.ok(db.submit("", [box(1), sequence("gate", "open")]).success);
+    const repeated = query(db, "repeated", (context) => {
+      let total: number = 0;
+      for (let i: number = 0; i < count; ++i) {
+        const m = context.member("model", "box");
+        const p = m?.child("parts");
+        const val = p?.value;
+        total += Array.isArray(val) ? val.length : 0;
+        m?.digest?.();
+        context.index("model");
+      }
+      return total;
+    });
+    assert.equal(read(db, (context) => repeated(context, "")), count);
+    // Only 4 unique input edges: member presence, parts value, member digest value, index("model").
+    assert.equal(recordOf(db, "repeated").edges.length, 4);
+
+    // Positive control: presence -> other read -> value keeps exact order so `other` stays ahead of `value`.
+    let partsReads: number = 0;
+    const ordered = query(db, "ordered", (context) => {
+      const p = context.member("model", "box")?.child("parts");
+      const gate = context.member("sequence", "gate")?.field("name")?.value;
+      if (gate === "closed") return -1;
+      ++partsReads;
+      return Array.isArray(p?.value) ? p.value.length : 0;
+    });
+    assert.equal(read(db, (context) => ordered(context, "")), 1);
+    assert.equal(partsReads, 1);
+    const edgeKinds = recordOf(db, "ordered").edges.map((e) =>
+      e.type === "input" ? `${e.collection}:${e.path.join(".")}:${e.mode}` : "record",
+    );
+    assert.ok(edgeKinds.indexOf("8:sequence:name:value") < edgeKinds.lastIndexOf("5:model:parts:value"));
+    names.length = 0;
+    assert.ok(db.submit("", { update: [sequence("gate", "closed")] }).success);
+    assert.equal(read(db, (context) => ordered(context, "")), -1);
+    assert.deepEqual(names, ["ordered"]);
+    assert.equal(partsReads, 1);
+  } finally {
+    db.close();
+  }
 });

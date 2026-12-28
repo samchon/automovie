@@ -10,6 +10,15 @@ import type { IDeclarationKind } from "../internal/records/inputs/IDeclarationKi
  * A kind that the session has already stays as it is.
  */
 export interface IAutoMovieCompilerGenerator extends IAutoMovieCompilerModelProvider {
+  /**
+   * Optional stable contract version for cross-session shared-store reuse.
+   *
+   * Generators supplying the same non-empty `version` declare that their pure invariant
+   * queries produce equivalent answers for equal inputs. When omitted, cross-session
+   * sharing is scoped to this generator object's identity.
+   */
+  readonly version?: string;
+
   /** The fields with named rows of each kind that has any. */
   readonly rows?: Readonly<Record<string, NonNullable<IDeclarationKind["rows"]>>>;
 

@@ -74,22 +74,30 @@ export function projectMember(
     const next: IInputEdge["path"] = [...path, selector];
     const name: string = next[0] as string;
     const field: IField | undefined = node.fields.get(name);
-    let edge: IInputEdge | undefined = edgeOf(
-      next,
-      "presence",
-      key === undefined ? undefined : "present",
-      field,
-    );
-    frame.edges?.push(edge);
+    const inputKey: string | undefined = frame.edges
+      ? `${frame.forest.stamp}|p|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}`
+      : undefined;
+    let edge: IInputEdge | undefined;
+    if (frame.edges && inputKey !== undefined && !frame.inputs.has(inputKey)) {
+      edge = edgeOf(
+        next,
+        "presence",
+        key === undefined ? undefined : "present",
+        field,
+      );
+      frame.inputs.set(inputKey, "presence");
+      frame.edges.push(edge);
+    }
     if (key === undefined) return undefined;
     const item: unknown = (value as Record<PropertyKey, unknown>)[key];
     const projection: object = {
       get value(): unknown {
         check();
-        if (edge && frame.edges) {
+        if (frame.edges && inputKey !== undefined && frame.inputs.get(inputKey) !== "value") {
           const read: IInputEdge = valueOf(next, field, item);
+          frame.inputs.set(inputKey, "value");
           // A value also proves presence. Reads in between keep their order.
-          if (frame.edges.at(-1) === edge)
+          if (edge !== undefined && frame.edges.at(-1) === edge)
             frame.edges[frame.edges.length - 1] = read;
           else frame.edges.push(read);
           edge = undefined;
@@ -117,10 +125,35 @@ export function projectMember(
     digest(): string {
       check();
       const seen: string = digestMember(node);
-      frame.edges?.push(edgeOf([], "value", seen, undefined));
+      if (frame.edges) {
+        const inputKey: string = `${frame.forest.stamp}|m|${collection.length}:${collection}|${node.id}`;
+        if (frame.inputs.get(inputKey) !== "value") {
+          frame.inputs.set(inputKey, "value");
+          frame.edges.push(edgeOf([], "value", seen, undefined));
+        }
+      }
       return seen;
     },
   };
   handles.add(member);
   return member;
+}
+
+/** Unambiguous compact key for an input read path without JSON serialization. */
+function pathKey(path: IInputEdge["path"]): string {
+  if (path.length === 1) {
+    const step = path[0]!;
+    return typeof step === "object"
+      ? `#${step.id}`
+      : `${typeof step === "number" ? "n" : "s"}:${step}`;
+  }
+  let out: string = "";
+  for (let i: number = 0; i < path.length; ++i) {
+    const step = path[i]!;
+    if (i > 0) out += "/";
+    if (typeof step === "object") out += `#${step.id.length}:${step.id}`;
+    else if (typeof step === "number") out += `n:${step}`;
+    else out += `s:${step.length}:${step}`;
+  }
+  return out;
 }

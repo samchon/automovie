@@ -16,6 +16,7 @@ export interface IQuery {
   readonly frozen: boolean;
   readonly settled: boolean;
   readonly shareable: boolean;
+  readonly installation?: string;
   readonly key?: (input: unknown) => unknown;
   readonly identity?: (input: unknown) => string;
   readonly equals?: (before: unknown, after: unknown) => boolean;

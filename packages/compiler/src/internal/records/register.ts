@@ -33,11 +33,12 @@ export function register<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   active: () => IRequest | undefined,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+  installation?: string,
 ): (
   context: IAutoMovieCompilerQueryContext,
   key: IAutoMovieCompilerContentKey<Key>,
 ) => IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback> {
-  const query: IQuery = enter(store, definition);
+  const query: IQuery = enter(store, definition, installation);
   return (context, key) => {
     const request: IRequest | undefined = active();
     if (
@@ -65,6 +66,7 @@ export function register<Key, Value, Kind extends string, Fallback>(
 function enter<Key, Value, Kind extends string, Fallback>(
   store: IStore,
   definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+  installation?: string,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
   if (previous && previous.definition !== definition)
@@ -78,6 +80,7 @@ function enter<Key, Value, Kind extends string, Fallback>(
     frozen: definition.frozen ?? false,
     settled: definition.settled ?? false,
     shareable: definition.shareable ?? false,
+    ...(installation !== undefined && { installation }),
     ...(definition.key && { key: definition.key as IQuery["key"] }),
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
     ...(definition.equals && { equals: definition.equals as IQuery["equals"] }),

@@ -31,7 +31,7 @@ export function keepOwned(
       for (const forest of forestsOf(record.entry)) {
         let tested: Map<IRecord, boolean> | undefined = known.get(forest);
         if (!tested) known.set(forest, (tested = new Map()));
-        if (recordHolds(record, forest, tested, selection)) return true;
+        if (recordHolds(record, forest, tested, selection, undefined, undefined, store)) return true;
       }
       return false;
     },

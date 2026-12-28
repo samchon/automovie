@@ -21,6 +21,9 @@ export interface IFrame extends IPlace {
   /** The edges to records again, so that a repeated call adds none. */
   readonly called: Map<IRecord, IRecordEdge[]>;
 
+  /** Deduplication table of already-recorded input reads per forest stamp in this frame. */
+  readonly inputs: Map<string, "presence" | "value" | "index">;
+
   /** The answers that read nothing and were asked for. They are no reading, and belong to the running computation. */
   readonly lent: Set<IRecord>;
 }

@@ -255,6 +255,7 @@ export function createDatabase(
           inner: [],
           edges: null,
           called: new Map(),
+          inputs: new Map(),
           lent: new Set(),
         };
         return tell(
@@ -364,6 +365,7 @@ export function createDatabase(
 
   function install<Key, Value, Kind extends string, Fallback>(
     definition: IAutoMovieCompilerRegistry.IDefinition<Key, Value, Kind, Fallback>,
+    installation?: string,
   ): ReturnType<typeof register<Key, Value, Kind, Fallback>> {
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
@@ -372,7 +374,18 @@ export function createDatabase(
       return (): never => {
       throw new Error("Closed compiler session");
     };
-    return register(store, (): IRequest | undefined => active, definition);
+    return register(
+      store,
+      (): IRequest | undefined => active,
+      definition,
+      installation,
+    );
+  }
+
+  function scopeRegistry(installation: string): IAutoMovieCompilerRegistry {
+    return {
+      register: (definition) => install(definition, installation),
+    };
   }
 
   function seen(context: IAutoMovieCompilerQueryContext): IPlace {
@@ -390,7 +403,8 @@ export function createDatabase(
     snapshot,
     pin,
     close,
-    register: install,
+    register: (definition) => install(definition),
+    scopeRegistry,
     seen,
   };
 }
@@ -458,6 +472,7 @@ function openInside(
     inner,
     edges: frame.edges,
     called: frame.called,
+    inputs: frame.inputs,
     lent: frame.lent,
   };
 }

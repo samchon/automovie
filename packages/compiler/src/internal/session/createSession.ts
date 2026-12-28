@@ -14,6 +14,7 @@ import { createJobQueue } from "../job/createJobQueue";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
+import { SHARED_STORE } from "../records/SHARED_STORE";
 import { createDatabase } from "../records/createDatabase";
 import { keepResult } from "../records/keepResult";
 import type { IServiceHost } from "./IServiceHost";
@@ -32,7 +33,14 @@ export function createSession(
 ): ISession {
   const { identity, generators = [] } = props;
   const database: IDatabase = createDatabase(props, sessionKinds(generators));
-  const registry: IAutoMovieCompilerRegistry = { register: database.register };
+  const registry: IAutoMovieCompilerRegistry = database.scopeRegistry("");
+  const identify = (
+    items?: readonly unknown[],
+    factories?: object,
+  ): string =>
+    database.store.shared !== undefined
+      ? database.store.shared[SHARED_STORE].identify(items, factories)
+      : "";
   let partModelQueries: IPartModelQueries | undefined;
   let productTargets: Map<string, Set<string>> | undefined;
   const openPartModelQueries = (
@@ -64,6 +72,8 @@ export function createSession(
     identity,
     generators,
     modelFactories: props.modelFactories,
+    scopeRegistry: database.scopeRegistry,
+    identify,
     openPartModelQueries,
     hasModelProduct,
   };

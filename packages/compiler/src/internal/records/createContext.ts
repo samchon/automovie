@@ -36,17 +36,23 @@ export function createContext(
     const node: IMember | undefined = frame.forest.collections.get(collection)?.members.get(
       id,
     );
-    frame.edges?.push({
-      type: "input",
-      collection,
-      id,
-      path: [],
-      mode: "presence",
-      digest: node && "present",
-      root,
-      inner: frame.inner,
-      field: undefined,
-    });
+    if (frame.edges) {
+      const key: string = `${frame.forest.stamp}|m|${collection.length}:${collection}|${id}`;
+      if (!frame.inputs.has(key)) {
+        frame.inputs.set(key, "presence");
+        frame.edges.push({
+          type: "input",
+          collection,
+          id,
+          path: [],
+          mode: "presence",
+          digest: node && "present",
+          root,
+          inner: frame.inner,
+          field: undefined,
+        });
+      }
+    }
     return node && projectMember(request, frame, check, { collection, root, node }) as
       IAutoMovieCompilerQueryContext.IMember<Extract<IAutoMovieDeclaration, Record<"type", Type>>>;
   }
@@ -58,17 +64,23 @@ export function createContext(
     const group: ICollection | undefined = frame.forest.collections.get(
       collection,
     );
-    frame.edges?.push({
-      type: "input",
-      collection,
-      id: undefined,
-      path: [],
-      mode: "index",
-      digest: digestIds(group),
-      root: scope?.[0] && rootKey(kinds, scope[0]),
-      inner: frame.inner,
-      field: undefined,
-    });
+    if (frame.edges) {
+      const key: string = `${frame.forest.stamp}|i|${collection.length}:${collection}`;
+      if (!frame.inputs.has(key)) {
+        frame.inputs.set(key, "index");
+        frame.edges.push({
+          type: "input",
+          collection,
+          id: undefined,
+          path: [],
+          mode: "index",
+          digest: digestIds(group),
+          root: scope?.[0] && rootKey(kinds, scope[0]),
+          inner: frame.inner,
+          field: undefined,
+        });
+      }
+    }
     return [...group?.members.values() ?? []].map((node) =>
       projectMember(request, frame, check, {
         collection,

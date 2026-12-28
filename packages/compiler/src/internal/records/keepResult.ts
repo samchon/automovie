@@ -150,34 +150,45 @@ export async function keepResult<
   if (!made.success && (made.value === null || made.value === undefined))
     return { ...made, value: null, ...beside(made.warnings) };
 
-  const surviving: readonly IArchiveRow[] = [...saved.values()].flat();
-  const known = new Map(surviving.map((row) => [rowKey(row), row.answer]));
-  const isRestored: boolean =
-    surviving.length === rows.length &&
-    archive.asked.size > 0 &&
-    [...archive.asked.keys()].every((key) => known.has(key));
-  let size: number = isRestored ? stored!.bytes.length : 0;
-  if (archive.asked.size === 0)
+  let isRestored: boolean = false;
+  let size: number = 0;
+  if (archive.asked.size === 0) {
     warn("The result asked the session for nothing that can be stored.");
-  else if (!isRestored && isRead) {
-    const bytes: Uint8Array = writeArchive(
-      [...archive.asked].map(([key, row]) => ({
-        ...row,
-        answer: known.get(key) ?? Plain.encodePlainContent(row.answer).bytes,
-      })),
-    );
-    const length: number = bytes.length;
-    try {
-      if (
-        await storage.store({ address, expected: stored?.generation ?? null, bytes })
-      )
-        size = length;
-      else warn("Another process wrote the stored result first.");
-    } catch (error) {
-      warn(`The result could not be stored: ${String(error)}.`);
+  } else {
+    let survivingCount: number = 0;
+    const known: Map<string, Uint8Array> = new Map();
+    for (const bucket of saved.values()) {
+      survivingCount += bucket.length;
+      for (let i: number = 0; i < bucket.length; ++i) {
+        const row: IArchiveRow = bucket[i]!;
+        const key: string = rowKey(row);
+        if (archive.asked.has(key)) known.set(key, row.answer);
+      }
     }
-    if (!isCurrent())
-      return stale("The declarations changed while the result was stored.", made);
+    isRestored =
+      survivingCount === rows.length &&
+      known.size === archive.asked.size;
+    size = isRestored ? stored!.bytes.length : 0;
+    if (!isRestored && isRead) {
+      const bytes: Uint8Array = writeArchive(
+        [...archive.asked].map(([key, row]) => ({
+          ...row,
+          answer: known.get(key) ?? Plain.encodePlainContent(row.answer).bytes,
+        })),
+      );
+      const length: number = bytes.length;
+      try {
+        if (
+          await storage.store({ address, expected: stored?.generation ?? null, bytes })
+        )
+          size = length;
+        else warn("Another process wrote the stored result first.");
+      } catch (error) {
+        warn(`The result could not be stored: ${String(error)}.`);
+      }
+      if (!isCurrent())
+        return stale("The declarations changed while the result was stored.", made);
+    }
   }
   const kept: Omit<IAutoMovieCompilerKeepRequest.IKept<never>, "value"> = {
     type: isRestored ? "restored" : "rebuilt",

@@ -13,7 +13,7 @@ import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
 import type { InputKinds } from "./InputKinds";
 import { admitRoot } from "./admitRoot";
-import { indexForest } from "./indexForest";
+import { indexEditedForest, indexForest, type IRootEdit } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
 import { rootKey } from "./rootKey";
 import { snapshotRoot } from "./snapshotRoot";
@@ -36,7 +36,9 @@ export function stage(
   const batch: IAutoMovieCompilerEdit = replace
     ? { add: change as readonly IAutoMovieDeclaration[] }
     : change as IAutoMovieCompilerEdit;
-  const roots: Map<string, IRoot> = replace ? new Map() : new Map(prior.roots);
+  let roots: Map<string, IRoot> | undefined = replace ? new Map() : undefined;
+  const edits: IRootEdit[] = [];
+  let deltaBytes: number = 0;
   const touched: Map<string, readonly IAutoMovieCompilerLocation[]> = new Map();
   const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
   const told: typeof errors = [];
@@ -109,14 +111,35 @@ export function stage(
         continue;
       }
       if (!sound) {
-        if (existing) roots.set(key, existing);
-      } else if (!next) roots.delete(key);
-      else roots.set(key, existing && unchanged(existing, next) ? existing : next);
+        if (replace && existing) roots!.set(key, existing);
+      } else if (!next) {
+        if (replace) roots!.delete(key);
+        else if (existing !== undefined) {
+          roots ??= new Map(prior.roots);
+          roots.delete(key);
+          edits.push({ key, before: existing });
+          deltaBytes -= existing.bytes;
+        }
+      } else {
+        const kept: IRoot = existing && unchanged(existing, next) ? existing : next;
+        if (replace) {
+          roots!.set(key, kept);
+        } else if (kept !== existing) {
+          roots ??= new Map(prior.roots);
+          roots.set(key, kept);
+          edits.push({ key, ...(existing && { before: existing }), after: kept });
+          deltaBytes += kept.bytes - (existing?.bytes ?? 0);
+        }
+      }
     }
   }
-  const value: IForest = isSameOrder(prior.roots, roots)
-    ? prior
-    : indexForest(prior, roots, stamp);
+  const value: IForest = replace
+    ? isSameOrder(prior.roots, roots!)
+      ? prior
+      : indexForest(prior, roots!, stamp)
+    : roots === undefined
+      ? prior
+      : indexEditedForest(prior, roots, edits, deltaBytes, stamp);
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };

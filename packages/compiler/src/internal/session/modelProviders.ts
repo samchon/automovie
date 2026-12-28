@@ -15,9 +15,24 @@ export function modelProviders(
   openPartModelQueries: (
     registry: IAutoMovieCompilerRegistry,
   ) => IPartModelQueries = registerPartModelQueries,
+  scopeFactoryRegistry?: (
+    registry: IAutoMovieCompilerRegistry,
+  ) => IAutoMovieCompilerRegistry,
 ): readonly IAutoMovieCompilerModelProvider[] {
+  const human: IAutoMovieCompilerModelProvider = AutoMovieHumanModel.provider(
+    AutoMoviePhysicsGarment,
+    factories,
+  );
+  const scopedHuman: IAutoMovieCompilerModelProvider =
+    scopeFactoryRegistry === undefined
+      ? human
+      : {
+          ...human,
+          install: (registry: IAutoMovieCompilerRegistry) =>
+            human.install(scopeFactoryRegistry(registry)),
+        };
   return [
-    AutoMovieHumanModel.provider(AutoMoviePhysicsGarment, factories),
+    scopedHuman,
     partModelProvider(openPartModelQueries),
   ];
 }

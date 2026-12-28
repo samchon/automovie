@@ -329,6 +329,78 @@ describe("A result that another process kept", (): void => {
       verifier.db.close();
     }
   });
+
+  test.each([16, 32])("bypasses survivor map build when nothing was asked and preserves last-key-wins among %i unasked rows", async (count): Promise<void> => {
+    const validStore = await made();
+    const [address, entry] = [...validStore.objects.entries()][0]!;
+    const [baseRow] = readArchive(entry.bytes);
+    assert.ok(baseRow !== undefined);
+    const unaskedRows = Array.from({ length: count }, (_, i) => ({
+      ...baseRow,
+      name: `unused.${i}`,
+      version: `string:${i}`,
+    }));
+    const duplicateWinner = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
+    const mixedArchive = writeArchive([
+      ...unaskedRows,
+      { ...baseRow, answer: Plain.encodePlainContent({ success: true, value: 111 }).bytes },
+      { ...baseRow, answer: duplicateWinner },
+    ]);
+
+    // 1. Empty-use (`asked.size === 0`): emits empty-use warning, writes nothing, size 0.
+    const emptyStorage = createStorage();
+    emptyStorage.objects.set(address, { ...entry, bytes: mixedArchive, size: mixedArchive.length });
+    const bare = open(DECLARED);
+    try {
+      const emptyRes = await bare.keep(emptyStorage, bare.bareSum);
+      assert.ok(emptyRes.success);
+      assert.deepEqual([emptyRes.value.type, emptyRes.value.value, emptyRes.value.size], ["rebuilt", 1, 0]);
+      assert.deepEqual(emptyRes.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+      assert.deepEqual(emptyStorage.calls, ["read"]);
+    } finally {
+      bare.db.close();
+    }
+
+    // 2. Partial-use with corrupt row, duplicate surviving keys and unasked rows:
+    // forwards refusal warning, rebuilds without unasked rows, preserves last-key-wins
+    // bytes for duplicate asked keys, and keeps a pinned snapshot readable across edits.
+    const dupStorage = createStorage();
+    const sumRow = readArchive(entry.bytes).find((r) => r.name === "sum") ?? baseRow;
+    const firstPayload = Plain.encodePlainContent({ success: true, value: 105 }).bytes;
+    const lastPayload = Plain.encodePlainContent({ success: true, value: 105, warnings: [] }).bytes;
+    const dupArchive = writeArchive([
+      ...unaskedRows,
+      { ...sumRow, answer: new Uint8Array([255, 255, 255]) },
+      { ...sumRow, answer: firstPayload },
+      { ...sumRow, answer: lastPayload },
+    ]);
+    dupStorage.objects.set(address, { ...entry, bytes: dupArchive, size: dupArchive.length });
+    const reader = open(DECLARED);
+    const pin = reader.db.pin("");
+    try {
+      const kept = await reader.keep(dupStorage);
+      assert.ok(kept.success);
+      assert.equal(kept.value.type, "rebuilt");
+      assert.equal(kept.value.value, 105);
+      assert.deepEqual(kept.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+      const rebuiltEntry = dupStorage.objects.get(address)!;
+      const savedRows = readArchive(rebuiltEntry.bytes);
+      assert.equal(savedRows.length, 1);
+      assert.deepEqual(savedRows[0]!.answer, lastPayload);
+      // Pin stays readable across an edit to `a` until release.
+      assert.ok(reader.db.submit("", { update: [sequence("a", "9")] }).success);
+      assert.equal(
+        reader.db.bind(pin, [])({}, (context) => ({
+          success: true,
+          value: numberOf(context, "a"),
+        })).value,
+        1,
+      );
+    } finally {
+      pin.release();
+      reader.db.close();
+    }
+  });
 });
 
 test("a context is worth nothing after its request", (): void => {
