@@ -22,7 +22,7 @@ import { finding } from "../../diagnostics/finding";
 export function nameStagedControls<Value>(
   value: Value,
   compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>,
-  errors: IAutoMovieCompilerFinding[],
+  errors: Pick<IAutoMovieCompilerFinding<"unsupported" | "reference">[], "push">,
   segments: readonly (string | number)[],
   body?: string,
 ): Value {

@@ -1,20 +1,13 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
-  IAutoMovieModelReader,
 } from "@automovie/interface";
 
 /**
  * Convert an absolute geometry model finding into a relative compiler finding while
  * preserving scalar/vector values, locations, causes, feasibility and witness metadata.
  */
-export function toRelativePartFinding(
-  finding: IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>,
-): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> {
-  return toRelativeGeneric(finding);
-}
-
-function toRelativeGeneric<Kind extends string>(
+export function toRelativePartFinding<Kind extends string>(
   finding: IAutoMovieCompilerFinding<Kind>,
 ): IAutoMovieCompilerRegistry.IRelative<Kind> {
   const { value } = finding;
@@ -43,7 +36,7 @@ function toRelativeGeneric<Kind extends string>(
     fix: finding.fix,
     ...(finding.causes === undefined
       ? {}
-      : { causes: finding.causes.map(toRelativeGeneric) }),
+      : { causes: finding.causes.map(toRelativePartFinding) }),
     ...(finding.feasible === undefined ? {} : { feasible: finding.feasible }),
     ...(finding.termination === undefined
       ? {}

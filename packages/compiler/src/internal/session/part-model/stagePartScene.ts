@@ -24,7 +24,6 @@ import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { compileOpeningWalls } from "./compileOpeningWalls";
 import { createPartPlay } from "./createPartPlay";
 import { measurePartClearance } from "./measurePartClearance";
-import { nameStagedControls } from "./nameStagedControls";
 import { playedOpenings } from "./playedOpenings";
 import { standForPlacement } from "./standForPlacement";
 import { toRelativePartFinding } from "./toRelativePartFinding";
@@ -141,30 +140,8 @@ export function stagePartScene(
         const invalid = validatePartPoseRequest(compiled, input.request);
         if (invalid.length > 0) errors.push(...invalid);
       }
-      const standing = standForPlacement(
-        bodies.map((one, i): IAutoMovieStagingBody =>
-          one.start === undefined
-            ? one
-            : {
-                ...one,
-                start: nameStagedControls(
-                  one.start,
-                  compiledByBody,
-                  faults,
-                  ["bodies", i, "start"],
-                  one.id,
-                ),
-              },
-        ),
-        laid.value,
-        faults,
-      );
-      const groups = nameStagedControls(
-        input.statements,
-        compiledByBody,
-        faults,
-        ["statements"],
-      );
+      const standing = standForPlacement(bodies, laid.value, faults);
+      const groups = input.statements;
       // Leave the author's names and references intact, including duplicate diagnostics.
       const names = new Set(groups.map(({ id }) => id));
       const internalId = (stem: string): string => {
@@ -174,12 +151,7 @@ export function stagePartScene(
         return id;
       };
       const end = internalId("__part_scene_end");
-      const bindings = nameStagedControls(
-        input.bindings,
-        compiledByBody,
-        faults,
-        ["bindings"],
-      ).map(
+      const bindings = input.bindings.map(
         (one, i): IAutoMovieStagingGroup => ({
           type: "group",
           id: internalId(`__part_binding_${i}`),

@@ -20,6 +20,10 @@ import { registerPasses } from "./registerPasses";
 export function registerStaging(
   props: Compilation.IProps,
   passes: ReturnType<typeof registerPasses> = registerPasses(props.records),
+  resolve?: (
+    context: IAutoMovieCompilerQueryContext,
+    staging: IAutoMovieStaging,
+  ) => IAutoMovieStagingResult<IAutoMovieStaging>,
 ): Omit<Compilation.IOperations, "report"> {
   // Normalize away `demand.report` and authored `staging.report` so motion, loads,
   // report and compile share one played record without re-solving on report-only edits.
@@ -65,19 +69,21 @@ export function registerStaging(
     opaque: true,
     identity: ({ staging }) => staging.id,
     compute: (context, { staging, continues, demand }, before) =>
-      AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () =>
-        AutoMovieKinematicsStagingPlaying.play({
+      AutoMovieKinematicsStepPlaying.tell(staging.id, "compile", null, () => {
+        const named = resolve?.(context, staging);
+        if (named && !named.success) return named;
+        return AutoMovieKinematicsStagingPlaying.play({
           before,
           passes: passes(context),
-          staging,
+          staging: named?.value ?? staging,
           continues: continues ?? null,
           demand,
           rig: (reference, options) => props.rig(context, reference, options),
           inspect: props.inspect
             ? (played) => props.inspect!(context, played)
             : undefined,
-        }),
-      ),
+        });
+      }),
   });
 
   const loadReader = props.records.record<

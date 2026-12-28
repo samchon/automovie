@@ -12,6 +12,7 @@ import type {
   IAutoMovieStaging,
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -752,6 +753,61 @@ function turnControlGroup(input: {
 }
 
 describe("compiler.parts AC24 staged playback, exposed controls and timed attachments", (): void => {
+  test.each([2, 4])("ordinary staging resolves exposed controls for %i bodies in a single play", (count) => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    assert.ok(compiler.parts.replace([makeIndicatorPanel()]).success);
+    const declaration = (control: string): IAutoMovieStaging => ({
+      type: "staging",
+      id: "panels",
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      clearance: null,
+      bodies: Array.from({ length: count }, (_, i) => ({
+        id: `panel${i}`,
+        rig: { type: "reference", target: "part-model", id: "instrument" },
+        fixed: true,
+        start: {
+          in: { type: "world" },
+          place: { position: { x: i, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      })),
+      statements: [
+        { type: "instant", id: "done", at: { type: "second", second: 1 } },
+        ...Array.from({ length: count }, (_, i) => turnControlGroup({
+          id: `turn${i}`, body: `panel${i}`, control, from: 0, to: 90, start: 0, duration: 1,
+        })),
+      ],
+      end: { type: "instant", id: "done" },
+    });
+    const staging = declaration("lhs");
+    const moved = compiler.staging.motion({ staging });
+    assert.ok(moved.success, JSON.stringify(moved.success ? [] : moved.errors));
+    const full = compiler.staging.compile({ staging });
+    assert.ok(full.success, JSON.stringify(full.success ? [] : full.errors));
+    assert.deepEqual(full.value.motion, moved.value);
+    assert.equal(runs.filter((name) => name === "stagingCompilation.played").length, 1);
+    assert.equal(runs.filter((name) => name === "partModel.compile").length, 1);
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: moved.value });
+    assert.ok(reader.success);
+    const sample = reader.value.read({ second: 1, side: "left", rates: false });
+    assert.equal(sample.bodies.length, count);
+    for (const body of sample.bodies) {
+      assert.ok(body.type === "present");
+      assert.deepEqual([...body.values], [90, 0]);
+    }
+    const invalid = compiler.staging.motion({ staging: declaration("missing") });
+    assert.ok(!invalid.success);
+    assert.equal(invalid.errors.filter((one) =>
+      one.domain === "compiler" && one.kind === "reference" &&
+        one.segments[one.segments.length - 1] === "of" && one.value === "missing",
+    ).length, count * 2);
+  });
+
   test("stages exposed control turn with analytic 90-degree sample, zero-solve shuffled replay and handle retention", (): void => {
     const executes: string[] = [];
     const compiler: AutoMovieCompiler = new AutoMovieCompiler({
