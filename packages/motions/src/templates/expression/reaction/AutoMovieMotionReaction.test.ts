@@ -8,6 +8,7 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { limbsOf } from "../../../internal/whole-body/limbsOf";
 import { AutoMovieMotionReaction } from "./AutoMovieMotionReaction";
 
 const START = { from: STAGE_START, body: "a", notices: 0.2 } as const;
@@ -99,10 +100,9 @@ describe("Reactions: give, stagger, and fall", (): void => {
     assert.deepEqual(landing.aim.frame, onPart("a", "rightSole"));
     assert.ok(landing.aim.hold);
     const { y, z } = landing.aim.hold;
-    assert.ok(y?.type === "held" && typeof y.value === "object" && y.value.type === "length");
-    assert.equal(y.value.share, 0);
-    assert.ok(z?.type === "held" && typeof z.value === "object" && z.value.type === "length");
-    assert.deepEqual(z.value.share, { type: "sum", terms: [{ value: -1, factor: 0.02 }] });
+    const { leg } = limbsOf("a");
+    assert.deepEqual(y, { type: "held", value: leg(0) });
+    assert.deepEqual(z, { type: "held", value: leg({ type: "sum", terms: [{ value: -1, factor: 0.02 }] }) });
     assert.deepEqual(sites("caught" + (count - 1)), ["leftSole", "rightSole"]);
   });
 
