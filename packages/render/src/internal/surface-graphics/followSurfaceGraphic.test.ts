@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
@@ -114,5 +114,39 @@ describe("followSurfaceGraphic", (): void => {
     const { version } = position;
     made.source.updateMatrixWorld();
     assert.equal(position.version, version);
+  });
+
+  test("skips CPU vertex reads when pose is unchanged or all sheets are hidden", (): void => {
+    const { geometry, bent } = cloth();
+    geometry.morphAttributes.position = [new THREE.Float32BufferAttribute(bent, 3)];
+    const mesh: THREE.Mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial());
+    const key: THREE.Group = new THREE.Group();
+    const made: IPrint = print(mesh, key);
+    const uv: number[] = Array.from(made.sheet.getAttribute("uv").array);
+    const readSpy = vi.spyOn(mesh, "getVertexPosition");
+    try {
+      // Unchanged pose across repeated updates must not re-skin vertices on CPU.
+      for (let i: number = 0; i < 4; ++i) made.source.updateMatrixWorld();
+      assert.equal(readSpy.mock.calls.length, 0);
+
+      // Hidden graphic skips CPU pose reads until shown again.
+      key.visible = false;
+      mesh.morphTargetInfluences![0] = 1;
+      made.source.updateMatrixWorld();
+      assert.equal(readSpy.mock.calls.length, 0);
+
+      // Showing it reads once and produces the bent sheet.
+      key.visible = true;
+      made.source.updateMatrixWorld();
+      assert.ok(readSpy.mock.calls.length > 0);
+      assertBent(made, uv);
+
+      // Subsequent unchanged updates stay at zero reads.
+      readSpy.mockClear();
+      made.source.updateMatrixWorld();
+      assert.equal(readSpy.mock.calls.length, 0);
+    } finally {
+      readSpy.mockRestore();
+    }
   });
 });

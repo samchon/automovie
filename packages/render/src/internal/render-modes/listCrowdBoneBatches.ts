@@ -46,6 +46,9 @@ export function listCrowdBoneBatches(
       3,
     );
     attribute.setUsage(THREE.DynamicDrawUsage);
+    attribute.onUpload((): void => {
+      attribute.clearUpdateRanges();
+    });
     const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", attribute);
     geometry.setDrawRange(0, 0);
@@ -129,9 +132,12 @@ export function listCrowdBoneBatches(
       }
 
       geometry.setDrawRange(0, vertex);
-      attribute.needsUpdate = true;
-      if (vertex > 0) geometry.computeBoundingSphere();
       lines.visible = vertex > 0;
+      if (vertex > 0) {
+        attribute.clearUpdateRanges();
+        attribute.addUpdateRange(0, vertex * 3);
+        attribute.needsUpdate = true;
+      }
     }
 
     batches.push({ lines, update });

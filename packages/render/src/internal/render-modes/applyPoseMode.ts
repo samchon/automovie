@@ -84,19 +84,27 @@ export function applyPoseMode(
   const material: THREE.LineBasicMaterial = new THREE.LineBasicMaterial({
     color: 0xffffff,
   });
-  // One two-point segment for each bone, remembered with what tells its two ends.
-  const links: IBoneLink[] = listBoneEnds(scene).map((ends): IBoneLink => {
-    const position: THREE.BufferAttribute = new THREE.BufferAttribute(
-      new Float32Array(6),
-      3,
+  // Pack every bone link into one dynamic LineSegments draw call (omitted when empty).
+  const linkEnds: readonly IBoneLink["ends"][] = listBoneEnds(scene);
+  let skeletonLines: THREE.LineSegments | null = null;
+  let skeletonPosition: THREE.BufferAttribute | null = null;
+  let skeletonArray: Float32Array | null = null;
+  if (linkEnds.length > 0) {
+    skeletonArray = new Float32Array(linkEnds.length * 6);
+    skeletonPosition = new THREE.BufferAttribute(skeletonArray, 3).setUsage(
+      THREE.DynamicDrawUsage,
     );
-    const line: THREE.Line = new THREE.Line(
-      new THREE.BufferGeometry().setAttribute("position", position),
-      material,
-    );
-    overlay.add(line);
-    return { ends, line, position };
-  });
+    const attr: THREE.BufferAttribute = skeletonPosition;
+    attr.onUpload((): void => {
+      attr.clearUpdateRanges();
+    });
+    const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", skeletonPosition);
+    geometry.setDrawRange(0, 0);
+    skeletonLines = new THREE.LineSegments(geometry, material);
+    skeletonLines.frustumCulled = false;
+    overlay.add(skeletonLines);
+  }
 
   const priorVisibility: Map<THREE.Object3D, boolean> = new Map(
     hidden.map(({ mesh, visible }: IHiddenMesh): [THREE.Object3D, boolean] => [
@@ -111,16 +119,32 @@ export function applyPoseMode(
   // Write every segment from where its joints stand now.
   function place(): void {
     updateWorldPlacement(scene, true);
-    for (const { ends, line, position } of links) {
-      const now: ReturnType<IBoneLink["ends"]> = ends();
-      line.visible = now !== null;
-      if (now === null) continue;
-      now.forEach(
-        (end, i): void => void position.setXYZ(i, end.x, end.y, end.z),
-      );
-      position.needsUpdate = true;
-      // The renderer culls a line by this sphere, so it moves with the segment.
-      line.geometry.computeBoundingSphere();
+    if (
+      skeletonLines !== null &&
+      skeletonPosition !== null &&
+      skeletonArray !== null
+    ) {
+      let vertex: number = 0;
+      for (const ends of linkEnds) {
+        const now: ReturnType<IBoneLink["ends"]> = ends();
+        if (now === null) continue;
+        const [a, b] = now;
+        const out: number = vertex * 3;
+        skeletonArray[out] = a.x;
+        skeletonArray[out + 1] = a.y;
+        skeletonArray[out + 2] = a.z;
+        skeletonArray[out + 3] = b.x;
+        skeletonArray[out + 4] = b.y;
+        skeletonArray[out + 5] = b.z;
+        vertex += 2;
+      }
+      skeletonLines.geometry.setDrawRange(0, vertex);
+      skeletonLines.visible = vertex > 0;
+      if (vertex > 0) {
+        skeletonPosition.clearUpdateRanges();
+        skeletonPosition.addUpdateRange(0, vertex * 3);
+        skeletonPosition.needsUpdate = true;
+      }
     }
     for (const { update } of crowdBatches) update();
   }

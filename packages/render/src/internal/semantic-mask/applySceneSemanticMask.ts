@@ -1,4 +1,7 @@
-import type { IAutoMovieSemanticMaskEntry } from "@automovie/interface";
+import type {
+  IAutoMovieSemanticMask,
+  IAutoMovieSemanticMaskEntry,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderSemanticMask } from "../../scene/viewer/AutoMovieRenderSemanticMask";
@@ -17,6 +20,21 @@ import type { IInstanceColorSnapshot } from "./IInstanceColorSnapshot";
 import { maskRoots } from "./maskRoots";
 import { nearestSemanticMaskRoot } from "./nearestSemanticMaskRoot";
 import { unresolvedOf } from "./unresolvedOf";
+
+interface ICachedMaskColors {
+  readonly mask: IAutoMovieSemanticMask;
+  readonly ownerColor: string;
+  readonly slots: Int32Array;
+  readonly capacity: number;
+  readonly attribute: THREE.InstancedBufferAttribute;
+  readonly originals: readonly THREE.Material[];
+  readonly release: () => void;
+}
+
+const MASK_INSTANCE_COLORS: WeakMap<
+  THREE.Scene,
+  Map<THREE.InstancedMesh, ICachedMaskColors>
+> = new WeakMap();
 
 /**
  * Paint a built scene with its stable semantic palette.
@@ -77,10 +95,6 @@ export function applySceneSemanticMask(
         (entry: IInstanceColorSnapshot): (() => void) =>
           (): void => {
             entry.mesh.instanceColor = entry.attribute;
-            if (entry.values !== null && entry.attribute !== null) {
-              entry.attribute.copyArray(entry.values);
-              entry.attribute.needsUpdate = true;
-            }
           },
       ),
       ...retire,
@@ -134,26 +148,24 @@ export function applySceneSemanticMask(
         return;
       }
       // Three multiplies the base material by instanceColor, so white preserves each slot's assigned color under that composition rule.
+      const originalMaterial: THREE.Material | THREE.Material[] = mesh.material;
       mesh.material = materialOf(mesh, "#FFFFFF");
       const previous: THREE.InstancedBufferAttribute | null =
         instanced.instanceColor;
-      // The levels of a crowd share one buffer over the same members.
-      if (
-        previous !== null &&
-        colors.some(({ attribute }): boolean => attribute === previous)
-      )
-        return;
       colors.push({
         mesh: instanced,
         attribute: previous,
-        values: previous === null ? null : Float32Array.from(previous.array),
+        values: null,
       });
-      const paint: THREE.Color = new THREE.Color();
-      slots.forEach((slot: number, index: number): void => {
-        paint.set(owned.get(slot)?.color ?? entry.color);
-        instanced.setColorAt(index, paint);
-      });
-      instanced.instanceColor!.needsUpdate = true;
+      instanced.instanceColor = cachedMaskColors(
+        scene,
+        instanced,
+        originalMaterial,
+        mask,
+        entry.color,
+        slots,
+        owned,
+      );
     });
 
     return {
@@ -176,4 +188,71 @@ export function applySceneSemanticMask(
     });
     throw error;
   }
+}
+
+function cachedMaskColors(
+  scene: THREE.Scene,
+  instanced: THREE.InstancedMesh,
+  originalMaterial: THREE.Material | THREE.Material[],
+  mask: IAutoMovieSemanticMask,
+  ownerColor: string,
+  slots: readonly number[],
+  owned: ReadonlyMap<number, IAutoMovieSemanticMaskEntry>,
+): THREE.InstancedBufferAttribute {
+  let byMesh: Map<THREE.InstancedMesh, ICachedMaskColors> | undefined =
+    MASK_INSTANCE_COLORS.get(scene);
+  if (byMesh === undefined) {
+    byMesh = new Map();
+    MASK_INSTANCE_COLORS.set(scene, byMesh);
+  }
+  const capacity: number = Math.max(instanced.instanceMatrix.count, slots.length);
+  const existing: ICachedMaskColors | undefined = byMesh.get(instanced);
+  if (
+    existing !== undefined &&
+    existing.mask === mask &&
+    existing.ownerColor === ownerColor &&
+    existing.capacity === capacity &&
+    sameSlots(existing.slots, slots)
+  )
+    return existing.attribute;
+  if (existing !== undefined) existing.release();
+
+  const array: Float32Array = new Float32Array(capacity * 3);
+  const paint: THREE.Color = new THREE.Color();
+  for (let i: number = 0; i < slots.length; ++i) {
+    paint.set(owned.get(slots[i]!)?.color ?? ownerColor);
+    paint.toArray(array, i * 3);
+  }
+  const attribute: THREE.InstancedBufferAttribute =
+    new THREE.InstancedBufferAttribute(array, 3);
+  attribute.needsUpdate = true;
+  const originals: readonly THREE.Material[] = Array.isArray(originalMaterial)
+    ? [...new Set(originalMaterial)]
+    : [originalMaterial];
+  const savedSlots: Int32Array = Int32Array.from(slots);
+  const entry: ICachedMaskColors = {
+    mask,
+    ownerColor,
+    slots: savedSlots,
+    capacity,
+    attribute,
+    originals,
+    release: (): void => {
+      for (const material of originals)
+        material.removeEventListener("dispose", entry.release);
+      if (byMesh?.get(instanced) === entry) byMesh.delete(instanced);
+      attribute.dispose();
+    },
+  };
+  for (const material of originals)
+    material.addEventListener("dispose", entry.release);
+  byMesh.set(instanced, entry);
+  return attribute;
+}
+
+function sameSlots(saved: Int32Array, current: readonly number[]): boolean {
+  if (saved.length !== current.length) return false;
+  for (let i: number = 0; i < saved.length; ++i)
+    if (saved[i] !== current[i]) return false;
+  return true;
 }

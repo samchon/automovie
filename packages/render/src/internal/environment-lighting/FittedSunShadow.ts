@@ -108,20 +108,33 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
     );
   }
 
+  /** Transform shared world shadow bounds into the axes of this light without mutating `worldExtents`. */
+  public measureFrom(
+    light: THREE.Light,
+    worldExtents: ReturnType<typeof readShadowExtents>,
+  ): ReturnType<typeof readShadowExtents> {
+    const toLight: THREE.Matrix4 = readLightAxes(light).transpose();
+    const mapped: Map<THREE.Sphere, THREE.Sphere> = new Map();
+    const transform = (sphere: THREE.Sphere): THREE.Sphere => {
+      let transformed: THREE.Sphere | undefined = mapped.get(sphere);
+      if (transformed === undefined) {
+        transformed = sphere.clone();
+        transformed.center.applyMatrix4(toLight);
+        mapped.set(sphere, transformed);
+      }
+      return transformed;
+    };
+    return {
+      casters: worldExtents.casters === null ? null : worldExtents.casters.map(transform),
+      receivers: worldExtents.receivers === null ? null : worldExtents.receivers.map(transform),
+    };
+  }
+
   /** Read the bounds of what throws and receives shadows now, in the axes of the light. */
   public measure(light: THREE.Light): ReturnType<typeof readShadowExtents> {
-    const toLight: THREE.Matrix4 = readLightAxes(light).transpose();
     let root: THREE.Object3D = light;
     while (root.parent !== null) root = root.parent;
-    const extents: ReturnType<typeof readShadowExtents> = readShadowExtents(
-      root,
-    );
-    for (
-      const sphere of
-      new Set([...(extents.casters ?? []), ...(extents.receivers ?? [])])
-    )
-      sphere.center.applyMatrix4(toLight);
-    return extents;
+    return this.measureFrom(light, readShadowExtents(root));
   }
 
   public override updateMatrices(

@@ -4,6 +4,7 @@ import { isPosedMesh } from "../collision-inspection/isPosedMesh";
 import type { ISparseMorphLayout } from "../scene-assembly/ISparseMorphLayout";
 import { readSparseMorphLayout } from "../scene-assembly/readSparseMorphLayout";
 import { isAutoMovieSkinnedMesh } from "../three-kinds/isAutoMovieSkinnedMesh";
+import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 
@@ -99,10 +100,27 @@ export function followSurfaceGraphic(
   if (triangles.size === 0 && morphedSkinnedSheets.length === 0) return;
   for (const { rest } of places.values()) rest.normalize();
 
-  const versions: Map<THREE.Mesh, number> = new Map(
-    [...meshes.keys()].map((mesh: THREE.Mesh): [THREE.Mesh, number] => [
+  interface IMeshPoseState {
+    initialized: boolean;
+    version: number;
+    readonly relative: Float64Array;
+    morphWeights: Float64Array;
+    boneTextureVersion: number;
+    boneMatrices: Float32Array;
+    readonly bindMatrix: Float64Array;
+  }
+  const meshStates: Map<THREE.Mesh, IMeshPoseState> = new Map(
+    [...meshes.keys()].map((mesh: THREE.Mesh): [THREE.Mesh, IMeshPoseState] => [
       mesh,
-      versionOf(mesh),
+      {
+        initialized: false,
+        version: versionOf(mesh),
+        relative: new Float64Array(16),
+        morphWeights: new Float64Array(0),
+        boneTextureVersion: -1,
+        boneMatrices: new Float32Array(0),
+        bindMatrix: new Float64Array(16),
+      },
     ]),
   );
   const morphTrackers: Map<
@@ -150,18 +168,31 @@ export function followSurfaceGraphic(
 
   /** Read the corners again, and tell whether any of them moved. */
   function hasMoved(): boolean {
-    let read: boolean = false;
-    for (const [mesh, version] of versions) {
-      const now: number = versionOf(mesh);
-      if (now === version && !isPosedMesh(mesh)) continue;
-      versions.set(mesh, now);
-      read = true;
-    }
-    if (!read) return false;
     let moved: boolean = false;
-    reading.copy(root.matrixWorld).invert();
+    let inverted: boolean = false;
     for (const [mesh, vertices] of meshes) {
+      const state: IMeshPoseState = meshStates.get(mesh)!;
+      const nowVersion: number = versionOf(mesh);
+      const posed: boolean = isPosedMesh(mesh);
+      if (state.initialized && !posed && nowVersion === state.version) continue;
+      if (!inverted) {
+        reading.copy(root.matrixWorld).invert();
+        inverted = true;
+      }
       place.multiplyMatrices(reading, mesh.matrixWorld);
+      if (
+        state.initialized &&
+        nowVersion === state.version &&
+        sameMatrix(state.relative, place.elements) &&
+        sameMorphs(state, mesh) &&
+        sameSkin(state, mesh)
+      )
+        continue;
+      state.initialized = true;
+      state.version = nowVersion;
+      for (let i: number = 0; i < 16; ++i) state.relative[i] = place.elements[i]!;
+      snapshotMorphs(state, mesh);
+      snapshotSkin(state, mesh);
       for (const [vertex, target] of vertices) {
         mesh.getVertexPosition(vertex, point).applyMatrix4(place);
         if (point.equals(target)) continue;
@@ -174,6 +205,8 @@ export function followSurfaceGraphic(
 
   function followCpu(): void {
     if (triangles.size === 0 || root.matrixWorld.determinant() === 0) return;
+    if (cpuSheets.every((sheet: ISurfaceGraphicSheet): boolean => sheet.key?.visible === false))
+      return;
     if (hasMoved()) {
       ++revision;
       turnNormals();
@@ -182,12 +215,18 @@ export function followSurfaceGraphic(
       if (isDue(sheet, revision)) writeSheet(sheet);
   }
 
+  const spanEdgeAB: THREE.Vector3 = new THREE.Vector3();
+  const spanEdgeAC: THREE.Vector3 = new THREE.Vector3();
+  const spanOut: THREE.Vector3 = new THREE.Vector3();
+
   /** Turn the normals of the triangles with the places that their corners share. */
   function turnNormals(): void {
     for (const { now } of places.values()) now.set(0, 0, 0);
     for (const { points, places: around } of triangles.values()) {
-      const flat: THREE.Vector3 = spanOf(points);
-      for (const { now } of around) now.add(flat);
+      spanEdgeAB.subVectors(points[1]!, points[0]!);
+      spanEdgeAC.subVectors(points[2]!, points[0]!);
+      spanOut.crossVectors(spanEdgeAB, spanEdgeAC);
+      for (const { now } of around) now.add(spanOut);
     }
     for (const { rest, now, turn } of places.values())
       if (now.lengthSq() > 0) turn.setFromUnitVectors(rest, now.normalize());
@@ -299,4 +338,78 @@ function spanOf([a, b, c]: readonly THREE.Vector3[]): THREE.Vector3 {
   return new THREE.Vector3()
     .subVectors(b!, a!)
     .cross(new THREE.Vector3().subVectors(c!, a!));
+}
+
+function sameMatrix(saved: Float64Array, elements: readonly number[]): boolean {
+  for (let i: number = 0; i < 16; ++i)
+    if (!Object.is(saved[i], elements[i])) return false;
+  return true;
+}
+
+function sameMorphs(
+  state: { morphWeights: Float64Array },
+  mesh: THREE.Mesh,
+): boolean {
+  const influences: readonly number[] | undefined = mesh.morphTargetInfluences;
+  const count: number = influences?.length ?? 0;
+  if (state.morphWeights.length !== count) return false;
+  for (let i: number = 0; i < count; ++i)
+    if (!Object.is(state.morphWeights[i], influences![i])) return false;
+  return true;
+}
+
+function snapshotMorphs(
+  state: { morphWeights: Float64Array },
+  mesh: THREE.Mesh,
+): void {
+  const influences: readonly number[] | undefined = mesh.morphTargetInfluences;
+  const count: number = influences?.length ?? 0;
+  if (state.morphWeights.length !== count)
+    state.morphWeights = new Float64Array(count);
+  for (let i: number = 0; i < count; ++i) state.morphWeights[i] = influences![i]!;
+}
+
+function sameSkin(
+  state: {
+    boneTextureVersion: number;
+    boneMatrices: Float32Array;
+    readonly bindMatrix: Float64Array;
+  },
+  mesh: THREE.Mesh,
+): boolean {
+  if (!isSkinnedMesh(mesh)) return true;
+  if (!sameMatrix(state.bindMatrix, mesh.bindMatrix.elements)) return false;
+  const skeleton: THREE.Skeleton = mesh.skeleton;
+  const textureVersion: number = skeleton.boneTexture?.version ?? -1;
+  if (textureVersion !== -1 && state.boneTextureVersion === textureVersion)
+    return true;
+  const matrices: Float32Array | null = skeleton.boneMatrices;
+  if (matrices === null) return state.boneMatrices.length === 0;
+  if (state.boneMatrices.length !== matrices.length) return false;
+  for (let i: number = 0; i < matrices.length; ++i)
+    if (!Object.is(state.boneMatrices[i], matrices[i])) return false;
+  return true;
+}
+
+function snapshotSkin(
+  state: {
+    boneTextureVersion: number;
+    boneMatrices: Float32Array;
+    readonly bindMatrix: Float64Array;
+  },
+  mesh: THREE.Mesh,
+): void {
+  if (!isSkinnedMesh(mesh)) return;
+  for (let i: number = 0; i < 16; ++i)
+    state.bindMatrix[i] = mesh.bindMatrix.elements[i]!;
+  const skeleton: THREE.Skeleton = mesh.skeleton;
+  state.boneTextureVersion = skeleton.boneTexture?.version ?? -1;
+  const matrices: Float32Array | null = skeleton.boneMatrices;
+  if (matrices === null) {
+    if (state.boneMatrices.length !== 0) state.boneMatrices = new Float32Array(0);
+    return;
+  }
+  if (state.boneMatrices.length !== matrices.length)
+    state.boneMatrices = new Float32Array(matrices.length);
+  state.boneMatrices.set(matrices);
 }

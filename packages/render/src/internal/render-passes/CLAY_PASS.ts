@@ -20,7 +20,7 @@ export const CLAY_PASS: IAutoMovieRenderPass = {
       scene,
       "clay",
       (): THREE.Material => clay(INSPECTION_PALETTE.clay),
-      { coverage: false },
+      { coverage: false, reuse: true },
     ),
   recolor: clay,
   surfaces: [{ use: "the clay shade", color: INSPECTION_PALETTE.clay }],

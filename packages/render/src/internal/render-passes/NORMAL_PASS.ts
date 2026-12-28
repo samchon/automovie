@@ -17,6 +17,7 @@ export const NORMAL_PASS: IAutoMovieRenderPass = {
         scene,
         "normal",
         (): THREE.MeshNormalMaterial => new THREE.MeshNormalMaterial(),
+        { reuse: true },
       ),
     ),
 };

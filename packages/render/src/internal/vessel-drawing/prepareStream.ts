@@ -49,15 +49,22 @@ export function prepareStream(
         draw(new Float32Array(), new Float32Array());
         return;
       }
-      const points: Float32Array = Float32Array.from(
-        places.flatMap(({ place }): readonly number[] => [
-          place.x,
-          place.y,
-          place.z,
-        ]),
+      const points: Float32Array = new Float32Array(places.length * 3);
+      for (let i: number = 0; i < places.length; ++i) {
+        const { place } = places[i]!;
+        points[3 * i] = place.x;
+        points[3 * i + 1] = place.y;
+        points[3 * i + 2] = place.z;
+      }
+      const cells: Uint32Array = new Uint32Array(
+        Math.max(0, places.length - 1) * 2,
       );
+      for (let i: number = 0; i + 1 < places.length; ++i) {
+        cells[2 * i] = i;
+        cells[2 * i + 1] = i + 1;
+      }
       const tube: ILooseSurface = looseCord(
-        places.slice(1).flatMap((_, i): readonly number[] => [i, i + 1]),
+        cells,
         (point): number => places[point]!.radius,
         points,
       );

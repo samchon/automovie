@@ -31,7 +31,7 @@ export const FACES_PASS: IAutoMovieRenderPass = {
           side: THREE.DoubleSide,
           clipping: true,
         }),
-      { coverage: false },
+      { coverage: false, reuse: true },
     ),
   surfaces: [
     {

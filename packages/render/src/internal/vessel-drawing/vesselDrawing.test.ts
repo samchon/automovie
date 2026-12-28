@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { freezeStaticSceneTransforms } from "../scene-assembly/freezeStaticSceneTransforms";
 import type { IDrivenNumber } from "../skeletal-pose/IDrivenNumber";
+import { creasedNormals } from "./creasedNormals";
 import { prepareFill } from "./prepareFill";
 import { prepareStream } from "./prepareStream";
 
@@ -175,5 +176,27 @@ describe("contents of a vessel", (): void => {
     mesh.rotation.z = 1;
     stream.write(0);
     assert.equal(mesh.geometry, dry);
+  });
+
+  test("computes creasedNormals without string-key Array.join allocations", (): void => {
+    const sphere: THREE.BufferGeometry = new THREE.SphereGeometry(1, 12, 8).toNonIndexed();
+    const corners: Float32Array = sphere.getAttribute("position").array as Float32Array;
+    const joinSpy = vi.spyOn(Array.prototype, "join");
+    let normals: Float32Array;
+    try {
+      normals = creasedNormals(corners);
+      assert.equal(joinSpy.mock.calls.length, 0);
+    } finally {
+      joinSpy.mockRestore();
+    }
+    assert.equal(normals.length, corners.length);
+    for (let i: number = 0; i < corners.length; i += 3) {
+      const dot: number =
+        normals[i]! * corners[i]! +
+        normals[i + 1]! * corners[i + 1]! +
+        normals[i + 2]! * corners[i + 2]!;
+      assert.ok(dot > 0.9, `expected outward normal at ${i}, dot=${dot}`);
+    }
+    sphere.dispose();
   });
 });

@@ -3,7 +3,7 @@ import { nclose } from "@automovie/config";
 import type { IAutoMovieMark, IAutoMovieSectionPlane } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import {
   AutoMovieRenderInspection,
@@ -154,5 +154,32 @@ describe("the layers of a request", (): void => {
       [{ layers: ["fence"] }, /layers need a section/u],
     ] satisfies [Parameters<typeof InspectionScene.ask>[0], RegExp][])
       assert.throws(() => AutoMovieRenderInspection.apply({ scene, request: InspectionScene.ask(request) }), message);
+  });
+
+  test("skips posing vertices of rigid meshes whose world bounds miss the section plane", (): void => {
+    const nearBox: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+    nearBox.name = "near";
+    const farMeshes: THREE.Mesh[] = Array.from({ length: 20 }, (_, i): THREE.Mesh => {
+      const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1));
+      mesh.name = `far-${i}`;
+      mesh.position.set(i * 2, 50, 0);
+      return mesh;
+    });
+    const scene: THREE.Scene = InspectionScene.scene(nearBox, ...farMeshes);
+    const getVertexSpy = vi.spyOn(THREE.Mesh.prototype, "getVertexPosition");
+    try {
+      const handle: IAutoMovieRenderInspectionHandle = AutoMovieRenderInspection.apply({
+        scene,
+        request: InspectionScene.ask({ section: level, layers: ["**"] }),
+      });
+      try {
+        // Only nearBox (24 vertices) crosses y = 0.1; the 20 meshes at y = 50 are rejected by bounds.
+        assert.equal(getVertexSpy.mock.calls.length, 24);
+      } finally {
+        handle.restore();
+      }
+    } finally {
+      getVertexSpy.mockRestore();
+    }
   });
 });

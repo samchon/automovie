@@ -1,6 +1,7 @@
 import type * as THREE from "three";
 
 import { FittedSunShadow } from "./FittedSunShadow";
+import { readShadowExtents } from "./readShadowExtents";
 
 /**
  * Keep the shadow maps of the last drawing for further views of the same instant.
@@ -16,12 +17,17 @@ import { FittedSunShadow } from "./FittedSunShadow";
 export function keepShadows(scene: THREE.Object3D): () => void {
   const kept: THREE.LightShadow[] = [];
   const fitted: FittedSunShadow[] = [];
+  let worldExtents: ReturnType<typeof readShadowExtents> | undefined;
   scene.traverseVisible((object: THREE.Object3D): void => {
     const { shadow, castShadow }: Partial<THREE.DirectionalLight> = object as Partial<THREE.DirectionalLight>;
     if (!shadow || !castShadow || !shadow.autoUpdate) return;
     if (shadow instanceof FittedSunShadow) {
       if (shadow.held !== null) return;
-      shadow.held = shadow.measure(object as THREE.DirectionalLight);
+      if (worldExtents === undefined) worldExtents = readShadowExtents(scene);
+      shadow.held = shadow.measureFrom(
+        object as THREE.DirectionalLight,
+        worldExtents,
+      );
       fitted.push(shadow);
       return;
     }

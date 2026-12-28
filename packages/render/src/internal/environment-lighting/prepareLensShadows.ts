@@ -6,6 +6,7 @@ import { isRectAreaLight } from "../three-kinds/isRectAreaLight";
 import { isSpotLight } from "../three-kinds/isSpotLight";
 import { FittedSunShadow } from "./FittedSunShadow";
 import { PANEL_CASTERS } from "./PANEL_CASTERS";
+import { readShadowExtents } from "./readShadowExtents";
 import { shadowPassing } from "./shadowPassing";
 
 /**
@@ -22,12 +23,18 @@ export function prepareLensShadows(
 ): ((view: THREE.Camera, draw: () => void) => void) | undefined {
   const maps: THREE.LightShadow[] = [];
   const suns: [shadow: FittedSunShadow, extents: NonNullable<FittedSunShadow["held"]>][] = [];
+  let worldExtents: ReturnType<typeof readShadowExtents> | undefined;
   let varying: boolean = false;
   scene.traverseVisible((object): void => {
     if (!object.castShadow) return;
     const { shadow }: Partial<THREE.DirectionalLight> = object as Partial<THREE.DirectionalLight>;
-    if (shadow instanceof FittedSunShadow)
-      suns.push([shadow, shadow.measure(object as THREE.DirectionalLight)]);
+    if (shadow instanceof FittedSunShadow) {
+      if (worldExtents === undefined) worldExtents = readShadowExtents(scene);
+      suns.push([
+        shadow,
+        shadow.measureFrom(object as THREE.DirectionalLight, worldExtents),
+      ]);
+    }
     else if (varying) return;
     else if (isPointLight(object) || isSpotLight(object)) {
       const parent = object.parent;

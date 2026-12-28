@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import * as THREE from "three";
 
 import { FittedSunShadow } from "./FittedSunShadow";
+import { keepShadows } from "./keepShadows";
+import { prepareLensShadows } from "./prepareLensShadows";
 
 /** A street of 300 m with a sun, posts at 2 m and 250 m and a tower behind the camera. */
 function street(turn: number = 0, step: number = 0): {
@@ -135,5 +137,71 @@ describe("FittedSunShadow", (): void => {
     assert.ok(shadow.getCamera(0).right < 1.0905077326652577 * 1.01);
     // Parts without a range draw nothing.
     assert.equal(shadow.getFrustum(1).intersectsSphere(new THREE.Sphere(new THREE.Vector3(), 1e6)), false);
+  });
+
+  test("shares one world shadow-extents traversal across multiple fitted suns in keepShadows and prepareLensShadows", (): void => {
+    const scene: THREE.Scene = new THREE.Scene();
+    for (let i: number = 0; i < 6; ++i) {
+      const box: THREE.Mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 2, 1));
+      box.position.set(i * 3, 1, -5 - i * 4);
+      box.castShadow = box.receiveShadow = true;
+      scene.add(box);
+    }
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 200);
+    camera.position.set(0, 2, 5);
+    scene.add(camera);
+    const suns: { sun: THREE.DirectionalLight; shadow: FittedSunShadow }[] = [
+      [3, 4, 1],
+      [-4, 5, 2],
+      [1, 6, -3],
+    ].map(([x, y, z]) => {
+      const sun: THREE.DirectionalLight = new THREE.DirectionalLight();
+      sun.position.set(x!, y!, z!);
+      sun.castShadow = true;
+      const shadow: FittedSunShadow = new FittedSunShadow();
+      sun.shadow = shadow as unknown as THREE.DirectionalLightShadow;
+      scene.add(sun);
+      return { sun, shadow };
+    });
+    scene.updateMatrixWorld(true);
+
+    // Baseline: unheld updateMatrices per sun.
+    const baseline = suns.map(({ sun, shadow }) => {
+      shadow.updateMatrices(sun, camera);
+      return {
+        ranges: shadow._cascadeData.map((r) => r.toArray()),
+        views: shadow.views().map(({ matrix }) => matrix.toArray()),
+      };
+    });
+
+    const traverseSpy = vi.spyOn(scene, "traverseVisible");
+    try {
+      const release = keepShadows(scene);
+      try {
+        // 1 traversal in keepShadows + 1 shared readShadowExtents traversal (not 1 + 3).
+        assert.equal(traverseSpy.mock.calls.length, 2);
+        suns.forEach(({ sun, shadow }, index) => {
+          shadow.updateMatrices(sun, camera);
+          assert.deepEqual(shadow._cascadeData.map((r) => r.toArray()), baseline[index]!.ranges);
+          assert.deepEqual(shadow.views().map(({ matrix }) => matrix.toArray()), baseline[index]!.views);
+        });
+      } finally {
+        release();
+      }
+
+      traverseSpy.mockClear();
+      const wrap = prepareLensShadows(scene, camera.layers.mask);
+      assert.ok(wrap !== undefined);
+      assert.equal(traverseSpy.mock.calls.length, 2);
+      wrap(camera, (): void => {
+        suns.forEach(({ sun, shadow }, index) => {
+          shadow.updateMatrices(sun, camera);
+          assert.deepEqual(shadow._cascadeData.map((r) => r.toArray()), baseline[index]!.ranges);
+          assert.deepEqual(shadow.views().map(({ matrix }) => matrix.toArray()), baseline[index]!.views);
+        });
+      });
+    } finally {
+      traverseSpy.mockRestore();
+    }
   });
 });
