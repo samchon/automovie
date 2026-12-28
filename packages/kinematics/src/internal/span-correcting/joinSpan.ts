@@ -174,19 +174,23 @@ export function joinSpan(
       ...own.map(({ second }) => second),
       ...(ends[1].type === "nothing" ? [time.end] : []),
     ];
-    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root || between === "clear"
+    const parts: readonly IAutoMovieResolvedPieces[] = unknown.root
       ? one.value
-      : one.value.map((part) => {
-          const laid = layFree(
-            timed,
-            base,
-            keepFreeKeys(timed, part),
-            known,
-            movement,
-            own,
-          );
-          return easeHeldRates(timed, base, laid, own, movement);
-        });
+      : between === "clear"
+        ? one.value.map((part) =>
+            layFree(timed, base, part, known, movement, own, true),
+          )
+        : one.value.map((part) => {
+            const laid = layFree(
+              timed,
+              base,
+              keepFreeKeys(timed, part),
+              known,
+              movement,
+              own,
+            );
+            return easeHeldRates(timed, base, laid, own, movement);
+          });
     if (ends[1].type === "nothing") {
       const fadeFrom: number = own.at(-1)!.second;
       for (const part of parts) out.push({ ...part, fadeFrom });

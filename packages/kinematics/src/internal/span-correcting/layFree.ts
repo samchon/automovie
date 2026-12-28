@@ -26,7 +26,7 @@ import { PLAIN_APPROACH } from "../target-solving/PLAIN_APPROACH";
 import { approachOf } from "../target-solving/approachOf";
 import type { ISolvedKnot } from "./ISolvedKnot";
 import { easeContactGap } from "./easeContactGap";
-import { easeSpanRates } from "./easeSpanRates";
+import { easeClearRates, easeSpanRates } from "./easeSpanRates";
 import { landFreeRate } from "./landFreeRate";
 
 /**
@@ -54,6 +54,7 @@ export function layFree(
   seconds: readonly number[],
   others?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks"> & Partial<Pick<IMovement, "masses">>,
   knots: readonly ISolvedKnot[] = [],
+  clearOnly: boolean = false,
 ): IAutoMovieResolvedPieces {
   const { staging, schedule, reads } = timed;
   const { body } = part;
@@ -185,7 +186,7 @@ export function layFree(
         coverTime(curve, gap),
       );
       const passed: number = countPassed(sum, limits, tolerance);
-      const arrives = arrivals.has(end) && beforeKnots.has(end) &&
+      const arrives = !clearOnly && arrivals.has(end) && beforeKnots.has(end) &&
         axisUncoupled &&
         !axisLocks.some((interval) => interval.start < end && interval.end > start) &&
         !bodyRuns.some((interval) => interval.start < end && interval.end > start) &&
@@ -193,7 +194,22 @@ export function layFree(
       const incoming = arrives ? landFreeRate(timed, body, axis, sum, limits) : null;
       if (!incoming && passed === 0) continue;
       let contact: IAutoMovieStagedCurve | null = null;
-      if (!incoming && shaped(gap)) {
+      if (clearOnly) {
+        if (
+          !axisUncoupled ||
+          passed !== 1 ||
+          axisLocks.some((interval) => interval.start < end && interval.end > start) ||
+          bodyRuns.some((interval) => interval.start < end && interval.end > start)
+        ) {
+          tooFast ||= (passed & 1) !== 0;
+          continue;
+        }
+        contact = easeContactGap(sum, limits, tolerance);
+        if (!contact) {
+          tooFast = true;
+          continue;
+        }
+      } else if (!incoming && shaped(gap)) {
         if (!axisUncoupled || passed !== 1 || shaped(gap, true)) continue;
         contact = easeContactGap(sum, limits, tolerance);
         if (!contact) continue;
@@ -232,9 +248,16 @@ export function layFree(
       }
     }
     flush();
-    if (tooFast && knots.length >= 3 && axisUncoupled)
+    if (!clearOnly && tooFast && knots.length >= 3 && axisUncoupled)
       curve = easeSpanRates(timed, body, axis, knots, curve, limits, tolerance,
         (time) => shaped(time) ? null : curveBelow(axis, time));
+    else if (clearOnly && tooFast && seconds.length >= 3 && axisUncoupled)
+      curve = easeClearRates(timed, body, axis, seconds, knots, curve, limits, tolerance,
+        (time) =>
+          axisLocks.some((interval) => interval.start < time.end && interval.end > time.start) ||
+          bodyRuns.some((interval) => interval.start < time.end && interval.end > time.start)
+            ? null
+            : curveBelow(axis, time));
     if (curve === given) continue;
     coordinates ??= [...part.coordinates];
     coordinates[axis] = curve;
