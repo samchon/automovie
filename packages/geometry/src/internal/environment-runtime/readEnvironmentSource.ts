@@ -21,7 +21,7 @@ export function readEnvironmentSource(
 ): IAutoMovieResult<
   readEnvironmentSource.IPlan,
   IAutoMovieCompilerRegistry.IRelative<readEnvironmentSource.Kind>,
-  null
+  readEnvironmentSource.IPlan | null
 > {
   const scope = selection.scope ?? [];
   const node = context.member("environment", selection.id, scope);

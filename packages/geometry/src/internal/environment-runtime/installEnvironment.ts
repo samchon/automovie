@@ -96,7 +96,8 @@ export function installEnvironment(
   const source = registry.register<
     IAutoMovieCompilerSelection<"environment">,
     readEnvironmentSource.IPlan,
-    readEnvironmentSource.Kind
+    readEnvironmentSource.Kind,
+    readEnvironmentSource.IPlan | null
   >({
     name: "environment.source",
     frozen: true,
