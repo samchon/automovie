@@ -6,7 +6,7 @@ import {
   logBinary64,
 } from "../binary64/binary64Operations";
 import { weldDistance } from "../mesh-topology/weldDistance";
-import { scale, subtract } from "../vectors/vector3";
+import { scale } from "../vectors/vector3";
 import type { IHangingSpan } from "./IHangingSpan";
 import { hangingCurve } from "./hangingCurve";
 
@@ -24,15 +24,23 @@ import { hangingCurve } from "./hangingCurve";
 export function hangSpan(
   start: IAutoMovieVector3, end: IAutoMovieVector3, length: number, within: number,
 ): IHangingSpan {
-  const rise: number = end.y - start.y;
-  const wide: number = hypotBinary64(end.x - start.x, end.z - start.z);
+  const sx: number = start.x;
+  const sy: number = start.y;
+  const sz: number = start.z;
+  const ex: number = end.x;
+  const ey: number = end.y;
+  const ez: number = end.z;
+  const dx: number = ex - sx;
+  const rise: number = ey - sy;
+  const dz: number = ez - sz;
+  const wide: number = hypotBinary64(dx, dz);
   const flat: number = Math.sqrt((length - rise) * (length + rise));
   // A distance that is lost in the rounding of the length leaves two parts straight down.
   if (wide <= weldDistance(length)) {
     const bottom: IAutoMovieVector3 = {
-      x: (start.x + end.x) / 2,
-      y: Math.min(start.y, end.y) - (length - Math.abs(rise)) / 2,
-      z: (start.z + end.z) / 2,
+      x: (sx + ex) / 2,
+      y: Math.min(sy, ey) - (length - Math.abs(rise)) / 2,
+      z: (sz + ez) / 2,
     };
     return {
       points: [start, bottom, end],
@@ -40,10 +48,13 @@ export function hangSpan(
       to: { x: 0, y: 1, z: 0 },
     };
   }
-  const half: number = hangingCurve(flat / wide);
+  const half: number = hangingCurve(
+    flat / wide,
+    Math.max(Number.EPSILON, within / (32 * length)),
+  );
   if (!half) {
     const way: IAutoMovieVector3 = scale(
-      subtract(end, start),
+      { x: dx, y: rise, z: dz },
       1 / hypotBinary64(wide, rise),
     );
     return { points: [start, end], from: way, to: way };
@@ -62,19 +73,21 @@ export function hangSpan(
     const step: number = 2 * half * (i / count);
     const share: number = i / count;
     points.push({
-      x: start.x + share * (end.x - start.x),
+      x: sx + share * dx,
       // cosh(first + step) - cosh(first), without the loss of a flat curve.
-      y: start.y + 2 * size * sinhBinary64(first + step / 2) * sinhBinary64(step / 2),
-      z: start.z + share * (end.z - start.z),
+      y: sy + 2 * size * sinhBinary64(first + step / 2) * sinhBinary64(step / 2),
+      z: sz + share * dz,
     });
   }
   points.push(end);
+  const ux: number = dx / wide;
+  const uz: number = dz / wide;
   const along = (u: number): IAutoMovieVector3 => {
     const cosh: number = coshBinary64(u);
     return {
-      x: (end.x - start.x) / wide / cosh,
+      x: ux / cosh,
       y: tanhBinary64(u),
-      z: (end.z - start.z) / wide / cosh,
+      z: uz / cosh,
     };
   };
   return { points, from: along(first), to: along(last) };

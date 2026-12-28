@@ -9,10 +9,14 @@ import { expBinary64, logBinary64 } from "../binary64/binary64Operations";
  *
  * @param ratio The line's length over the distance, at least 1.
  */
-export function hangingCurve(ratio: number): number {
+export function hangingCurve(
+  ratio: number,
+  tolerance: number = Number.EPSILON,
+): number {
   if (!(ratio > 1)) return 0;
   // The series misses the root here by a smaller share than rounding takes off the quotient.
   if (ratio - 1 < Math.sqrt(Number.EPSILON)) return Math.sqrt(6 * (ratio - 1));
+  const stop: number = Math.max(Number.EPSILON, tolerance);
   const log: number = logBinary64(2 * ratio);
   let x: number = ratio < 3
     ? Math.sqrt(6 * (ratio - 1))
@@ -26,7 +30,7 @@ export function hangingCurve(ratio: number): number {
     const cosh: number = (pos + neg) / 2;
     const now: number = sinh / x;
     const change: number = (now - ratio) * x / (cosh - now);
-    if (!(Math.abs(change) > Number.EPSILON * x)) break;
+    if (Math.abs(change) <= stop * x) break;
     x -= change;
   }
   return x;

@@ -10,6 +10,7 @@ import { preparePointSegmentLength } from "../segment-geometry/pointSegmentParam
 import { distance } from "../vectors/vector3";
 import type { ILineStop } from "./ILineStop";
 import { hangSpan } from "./hangSpan";
+import { hangSupportedSpan } from "./hangSupportedSpan";
 import { hangingCurve } from "./hangingCurve";
 import { layLine } from "./layLine";
 import { lineMesh } from "./lineMesh";
@@ -189,7 +190,7 @@ describe("the tight way of a line", (): void => {
         const tangent = reverse ? line.from : line.to;
         const expected = reverse ? at(-x * 4 / 5, -3 / 5) : at(x * 4 / 5, 3 / 5);
         const gap = Math.min(...line.points.map((p) => distance(p, crown)));
-        if (!vclose(tangent, expected, 1e-12) || gap > 1e-12)
+        if (!vclose(tangent, expected, 1e-4 / radius) || gap > 1e-4 / 8)
           misses.push(JSON.stringify({ axis, radius, x, reverse, tangent, expected, gap }));
       }
     }
@@ -223,7 +224,7 @@ describe("the tight way of a line", (): void => {
         assert.deepEqual(line.points.at(-1), straight.points.at(-1));
         assert.ok(along(line.points) > line.taut);
         const gap = clearance(line.points);
-        if (Math.abs(gap) > 1e-12) misses.push(JSON.stringify({ axis, radius, hangs, gap }));
+        if (Math.abs(gap) > 1e-4 / 8) misses.push(JSON.stringify({ axis, radius, hangs, gap }));
       }
     }
     assert.deepEqual(misses, []);
@@ -272,7 +273,7 @@ describe("the tight way of a line", (): void => {
           const contact: IAutoMovieVector3 = at(side * 3 * radius / 5, 4 * radius / 5);
           const gap: number = Math.min(...line.points.map((p) => distance(p, contact)));
           const end: IAutoMovieVector3 = side === sign ? line.to : line.from;
-          if (gap > 1e-12 || !vclose(end, at(sign * 8 / 17, side * sign * 15 / 17), 1e-12))
+          if (gap > 1e-4 / 8 || !vclose(end, at(sign * 8 / 17, side * sign * 15 / 17), 1e-4 / radius))
             missed.push(JSON.stringify({ radius, axis, sign, side, gap, end }));
         }
       }
@@ -306,7 +307,7 @@ describe("the tight way of a line", (): void => {
         let gap: number = Infinity;
         for (let i: number = 1; i < line.points.length; ++i)
           gap = Math.min(gap, preparePointSegmentLength(line.points[i - 1]!, line.points[i]!)(center) - radius);
-        if (departure > 1e-12 || gap < -1e-12) missed.push(JSON.stringify({ radius, sign, side, departure, gap }));
+        if (departure > 1e-4 / 8 || gap < -1e-4 / 16) missed.push(JSON.stringify({ radius, sign, side, departure, gap }));
       }
     }
     assert.deepEqual(missed, []);
@@ -364,7 +365,7 @@ describe("the tight way of a line", (): void => {
         };
         assert.ok(gap(free.points) < 0);
         const clearance: number = gap(supported.points);
-        if (Math.abs(clearance) > 1e-12) failures.push(JSON.stringify({ sign, radius, x, clearance }));
+        if (Math.abs(clearance) > 1e-4 / 8) failures.push(JSON.stringify({ sign, radius, x, clearance }));
       }
     }
     assert.deepEqual(failures, []);
@@ -439,4 +440,132 @@ test("a bent line is drawn as one closed surface of its section", (): void => {
     assert.ok(topology.volume <= volume * (1 + 1e-9) && topology.volume > 0.9 * volume, `${topology.volume / volume}`);
     assert.equal(mesh.normals!.length, mesh.positions.length);
   }
+});
+
+test("hanging contact solves stop at the requested tolerance with prepared support geometry", (): void => {
+  // Single support: count end-point reads through extendContact probes.
+  const probeCount = (within: number): { readonly reads: number; readonly gap: number } => {
+    let reads: number = 0;
+    const radius: number = 0.5;
+    const endPos: IAutoMovieVector3 = {
+      get x(): number {
+        ++reads;
+        return radius * Math.LN2;
+      },
+      y: (5 * radius) / 4,
+      z: 0,
+    };
+    const stops: ILineStop[] = [
+      point(-2 * radius, 0),
+      disc(0, 0, radius, at(0, 1)),
+      { type: "point", at: endPos },
+    ];
+    const length: number = radius * (Math.sqrt(3) + Math.PI / 6 + 3 / 4);
+    const line = layLine(stops, length, within, [1]);
+    const gap: number = Math.min(...line.points.map((p) => distance(p, at(0, radius))));
+    return { reads, gap };
+  };
+  const coarse = probeCount(1e-4);
+  const fine = probeCount(1e-6);
+  assert.ok(coarse.gap <= 1e-4, `coarse gap ${coarse.gap}`);
+  assert.ok(fine.gap <= 1e-6, `fine gap ${fine.gap}`);
+  // Old 53-iteration bisection did >100 reads of end.x per single support.
+  assert.ok(coarse.reads <= 40, `coarse single-support reads ${coarse.reads}`);
+  assert.ok(fine.reads <= 55, `fine single-support reads ${fine.reads}`);
+
+  // Two supports: fixed body normals/centers prepared once and outer loop converges in few rounds.
+  const radius: number = 0.5;
+  const half: number = (7 * radius) / 5;
+  const a: number = half / Math.LN2;
+  const baseStops: ILineStop[] = [
+    point(-4 * radius, 0),
+    disc(-2 * radius, 0, radius, at(0, 1)),
+    disc(2 * radius, 0, radius, at(0, 1)),
+    point(4 * radius, 0),
+  ];
+  const taut = tautLine(baseStops);
+  const middleSpan = taut.pieces[2]!;
+  assert.equal(middleSpan.type, "span");
+  let bodyAtReads: number = 0;
+  let radiusReads: number = 0;
+  const countedDisc = (cx: number): ILineStop.IRound => {
+    const center: IAutoMovieVector3 = at(cx, 0);
+    return {
+      type: "round",
+      get at(): IAutoMovieVector3 {
+        ++bodyAtReads;
+        return center;
+      },
+      get radius(): number {
+        ++radiusReads;
+        return radius;
+      },
+      axis: AXIS,
+      side: at(0, 1),
+    };
+  };
+  const middleBudget: number =
+    2 * (radius * asinBinary64(3 / 5) + (3 * a) / 4);
+  const sections = hangSupportedSpan(
+    middleSpan,
+    middleBudget,
+    1e-4,
+    countedDisc(-2 * radius),
+    countedDisc(2 * radius),
+  );
+  const freeSpan = sections.find((s): s is Exclude<typeof s, { type: "contact" }> => !("type" in s))!;
+  const departure: number = distance(freeSpan.points.at(-1)!, at(half, (4 * radius) / 5));
+  assert.ok(departure <= 1e-4 / 8, `two-support departure ${departure}`);
+  // Old 53-step outer loop called roundDistance(body) on every step (>40 reads of body.at).
+  assert.ok(bodyAtReads <= 6, `two-support body.at reads ${bodyAtReads}`);
+  assert.ok(radiusReads <= 20, `two-support radius reads ${radiusReads}`);
+});
+
+test("tautLine sweeps a single drum once and scans chains of missed drums linearly", (): void => {
+  // Single round drum: one sweep suffices (closed-form answer).
+  let singleTouches: number = 0;
+  const singleDrum: ILineStop = {
+    type: "round",
+    at: at(0, 0),
+    get radius(): number {
+      ++singleTouches;
+      return 0.5;
+    },
+    axis: AXIS,
+    side: at(0, 1),
+  };
+  const one = tautLine([point(-1, 0), singleDrum, point(1, 0)]);
+  assert.ok(nclose(one.length, 2 * Math.sqrt(0.75) + 0.5 * (Math.PI / 3), 1e-12));
+  // touchRound reads radius a fixed number of times in one sweep; a second sweep doubles it.
+  const oneSweepReads: number = singleTouches;
+  assert.ok(oneSweepReads <= 6, `single drum read radius ${oneSweepReads} times`);
+
+  // Chain of 24 missed cylinders: linear stop reads instead of quadratic beside() scans.
+  let typeReads: number = 0;
+  const missed: ILineStop[] = [
+    point(-20, 2),
+    ...Array.from({ length: 24 }, (_, i): ILineStop => ({
+      get type(): "round" {
+        ++typeReads;
+        return "round";
+      },
+      at: at(-12 + i, 0),
+      radius: 0.4,
+      axis: AXIS,
+      side: at(0, 1),
+    })),
+    point(20, 2),
+  ];
+  const straight = tautLine(missed);
+  assert.equal(straight.length, 40);
+  assert.ok(typeReads <= 24 * 6, `24 missed drums read type ${typeReads} times`);
+
+  // Positive control: two active drums still iterate to exact crossing tangent length.
+  const two = tautLine([
+    point(-3, 0.5),
+    disc(-1, 0, 0.5, at(0, 1)),
+    disc(1, 0, 0.5, at(0, -1)),
+    point(3, -0.5),
+  ]);
+  assert.ok(nclose(two.length, 4 + 2 * Math.sqrt(0.75) + 2 * 0.5 * (Math.PI / 6), 1e-10));
 });

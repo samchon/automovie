@@ -7,9 +7,11 @@ import type { IHangingSpan } from "./IHangingSpan";
 import type { ILineContact } from "./ILineContact";
 import type { ILineSpan } from "./ILineSpan";
 import type { ILineStop } from "./ILineStop";
+import type { IPreparedHangingContact } from "./IPreparedHangingContact";
 import { contactTangent } from "./contactTangent";
 import { extendContact } from "./extendContact";
 import { hangSpan } from "./hangSpan";
+import { prepareHangingContact } from "./prepareHangingContact";
 import { roundDistance } from "./roundDistance";
 
 /**
@@ -64,20 +66,55 @@ export function hangSupportedSpan(
     const start: IHangingContact = held[i]!;
     const end: IHangingContact = held[i + 1]!;
     const budget: number = length * (lengths[i]! / total);
+    const startPrep: IPreparedHangingContact | null = prepareHangingContact(start);
+    const endPrep: IPreparedHangingContact | null = prepareHangingContact(end);
+    const arcTol: number = Math.max(within / 32, roundingBound(16, budget));
+    const outerTol: number = Math.max(within / 16, roundingBound(16, budget));
     let left: ILineContact | undefined;
     let right: ILineContact | undefined;
+    let prevLeftTurn: number | undefined;
+    let prevRightTurn: number | undefined;
+    let prevChange: number = Infinity;
     // Each end consumes part of this budget. Update the other end against
-    // that boundary, stopping at distance roundoff or binary64 precision.
-    for (let step: number = 0; step < 53; ++step) {
-      const a: IAutoMovieVector3 = left?.to ?? start.point;
-      const b: IAutoMovieVector3 = right?.to ?? end.point;
-      left = extendContact(start, b, budget - (right?.length ?? 0));
-      right =
-        extendContact(end, left?.to ?? start.point, budget - (left?.length ?? 0));
-      if (!start.body || !end.body || (!left && !right)) break;
-      const change: number = distance(a, left?.to ?? start.point) +
-        distance(b, right?.to ?? end.point);
-      if (change <= roundingBound(16, budget)) break;
+    // that boundary, stopping once both departure points move within the share
+    // of `within` allocated to contact placement.
+    if (startPrep || endPrep) {
+      for (let step: number = 0; step < MAX_OUTER_STEPS; ++step) {
+        const a: IAutoMovieVector3 = left?.to ?? start.point;
+        const b: IAutoMovieVector3 = right?.to ?? end.point;
+        const leftMargin: number | undefined =
+          prevLeftTurn !== undefined && startPrep && prevChange < Infinity
+            ? Math.max((4 * prevChange) / startPrep.body.radius, (4 * arcTol) / startPrep.body.radius)
+            : undefined;
+        left = extendContact(
+          startPrep,
+          b,
+          budget - (right?.length ?? 0),
+          arcTol,
+          prevLeftTurn,
+          leftMargin,
+        );
+        const rightMargin: number | undefined =
+          prevRightTurn !== undefined && endPrep && prevChange < Infinity
+            ? Math.max((4 * prevChange) / endPrep.body.radius, (4 * arcTol) / endPrep.body.radius)
+            : undefined;
+        right = extendContact(
+          endPrep,
+          left?.to ?? start.point,
+          budget - (left?.length ?? 0),
+          arcTol,
+          prevRightTurn,
+          rightMargin,
+        );
+        if (!startPrep || !endPrep || (!left && !right)) break;
+        const change: number =
+          distance(a, left?.to ?? start.point) +
+          distance(b, right?.to ?? end.point);
+        if (change <= outerTol) break;
+        prevLeftTurn = left?.turn;
+        prevRightTurn = right?.turn;
+        prevChange = change;
+      }
     }
     const from: IHangingContact = { ...start, point: left?.to ?? start.point };
     const to: IHangingContact = { ...end, point: right?.to ?? end.point };
@@ -107,3 +144,6 @@ export function hangSupportedSpan(
   }
   return result;
 }
+
+/** Deterministic iteration cap on coupled two-support departure updates. */
+const MAX_OUTER_STEPS: number = 24;
