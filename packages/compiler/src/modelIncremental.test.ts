@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerSharedStore,
   IAutoMovieConstructionLoft,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
@@ -1340,9 +1341,42 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         assert.equal(assemblies, 2);
       }
       assert.ok(answered.has("partModel.assembleUse"));
+      // Exercise settled `partModel.partUse` for both referenced and inline environment part uses.
+      const partUseEnv: IAutoMovieEnvironmentDeclaration = {
+        type: "environment",
+        id: "part-use-env",
+        entries: [
+          {
+            type: "place",
+            id: "refCrate",
+            place: { offset: { x: 0, y: 0, z: 0 } },
+            content: {
+              type: "object",
+              model: { part: { type: "reference", target: "part-model", id: "crate" } },
+            },
+          },
+          {
+            type: "place",
+            id: "inlineCrate",
+            place: { offset: { x: 3, y: 0, z: 0 } },
+            content: {
+              type: "object",
+              model: cubeModel("crate", 0.2).root,
+            },
+          },
+        ],
+      };
+      const compiledPartUseEnv = view.environment.compile(partUseEnv);
+      assert.ok(
+        compiledPartUseEnv.success,
+        JSON.stringify(compiledPartUseEnv.success ? null : compiledPartUseEnv.errors),
+      );
+      assert.deepEqual(compiledPartUseEnv, fresh.environment.compile(partUseEnv));
+      assert.ok(answered.has("partModel.partUse"));
+      assert.equal(assemblies, 2);
       assert.ok(promised.size > 0);
       assert.deepEqual([...answered].sort(), [...promised].sort());
-      // Only the referenced blocker changes when its declaration changes.
+      // Only the referenced blocker and referenced environment part use change when their declaration changes.
       const state = { left: 90, right: -90 };
       const original = view.parts.passage(inline, openingPath, state);
       for (const size of [0.3, 0.2]) {
@@ -1357,6 +1391,11 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         const fixed = view.parts.passage(inline, openingPath, state);
         assert.deepEqual(fixed, original);
         assert.deepEqual(fixed, fresh.parts.passage(inline, openingPath, state));
+        const nextEnv = view.environment.compile(partUseEnv);
+        assert.ok(nextEnv.success);
+        assert.deepEqual(nextEnv, fresh.environment.compile(partUseEnv));
+        if (size === 0.3) assert.notDeepEqual(nextEnv.value, compiledPartUseEnv.value);
+        else assert.deepEqual(nextEnv, compiledPartUseEnv);
         assert.equal(assemblies, 2);
       }
       const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
