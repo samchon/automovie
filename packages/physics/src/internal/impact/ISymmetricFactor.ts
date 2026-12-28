@@ -20,4 +20,12 @@ export interface ISymmetricFactor {
 
   /** Unscaled pivot diagonal `M_kk * D_k` for exact `zᵀ diag⁻¹ z` Delassus dot products without squaring `1 / sqrt(M_kk)`. */
   readonly diag?: Float64Array;
+
+  /**
+   * True when off-diagonal entries of `lower` already incorporate `scale` ratios
+   * (`L[k, i] * scale[i] / scale[k]` for branch-induced or `L[r, k] * scale[r] / scale[k]` for dense)
+   * so solves need no per-entry `scale` divisions. Omitted or false when extreme mass ratios require
+   * the equilibrated `scale` path.
+   */
+  readonly unscaled?: boolean;
 }

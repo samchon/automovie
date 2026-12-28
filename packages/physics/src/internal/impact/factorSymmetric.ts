@@ -63,7 +63,8 @@ export function factorSymmetric(
     const diag: Float64Array = new Float64Array(size);
     for (let i: number = 0; i < size; ++i)
       diag[i] = matrix[i * size + i]! * fullLower[i * size + i]!;
-    return { size, lower: fullLower, scale: fullScale, broken: -1, diag, kept, dropped };
+    const unscaled: boolean = unscaleDense(fullLower, fullScale, diag, size);
+    return { size, lower: fullLower, scale: fullScale, broken: -1, diag, unscaled, kept, dropped };
   }
   const lower: Float64Array = new Float64Array(keptSize * keptSize);
   const scale: Float64Array = new Float64Array(keptSize);
@@ -75,8 +76,72 @@ export function factorSymmetric(
     for (let j: number = 0; j <= i; ++j)
       lower[i * keptSize + j] = fullLower[r * size + kept[j]!]!;
   }
-  return { size: keptSize, lower, scale, broken: -1, diag, kept, dropped };
+  const unscaled: boolean = unscaleDense(lower, scale, diag, keptSize);
+  return { size: keptSize, lower, scale, broken: -1, diag, unscaled, kept, dropped };
 }
+
+function unscaleDense(
+  lower: Float64Array,
+  scale: Float64Array,
+  diag: Float64Array,
+  size: number,
+): boolean {
+  for (let row: number = 0; row < size; ++row) {
+    const d: number = diag[row]!;
+    if (!(d >= SAFE_DIAG_MIN && d <= SAFE_DIAG_MAX)) return false;
+    const sRow: number = scale[row]!;
+    for (let k: number = 0; k < row; ++k) {
+      const l: number = lower[row * size + k]!;
+      if (l === 0) continue;
+      const u: number = l * (sRow / scale[k]!);
+      const mag: number = Math.abs(u);
+      if (!(mag >= SAFE_FACTOR_MIN && mag <= SAFE_FACTOR_MAX)) return false;
+    }
+  }
+  for (let row: number = 0; row < size; ++row) {
+    const sRow: number = scale[row]!;
+    for (let k: number = 0; k < row; ++k) {
+      const l: number = lower[row * size + k]!;
+      if (l !== 0) lower[row * size + k] = l * (sRow / scale[k]!);
+    }
+  }
+  return true;
+}
+
+function unscaleBranch(
+  lower: Float64Array,
+  scale: Float64Array,
+  diag: Float64Array,
+  parents: Int32Array,
+  size: number,
+): boolean {
+  for (let k: number = 0; k < size; ++k) {
+    const d: number = diag[k]!;
+    if (!(d >= SAFE_DIAG_MIN && d <= SAFE_DIAG_MAX)) return false;
+    const sK: number = scale[k]!;
+    for (let i: number = parents[k]!; i >= 0; i = parents[i]!) {
+      const l: number = lower[k * size + i]!;
+      if (l === 0) continue;
+      const u: number = l * (scale[i]! / sK);
+      const mag: number = Math.abs(u);
+      if (!(mag >= SAFE_FACTOR_MIN && mag <= SAFE_FACTOR_MAX)) return false;
+    }
+  }
+  for (let k: number = 0; k < size; ++k) {
+    const sK: number = scale[k]!;
+    for (let i: number = parents[k]!; i >= 0; i = parents[i]!) {
+      const l: number = lower[k * size + i]!;
+      if (l !== 0) lower[k * size + i] = l * (scale[i]! / sK);
+    }
+  }
+  return true;
+}
+
+/** Binary64 normal exponent bounds keeping unscaled triangular products overflow- and subnormal-free. */
+const SAFE_FACTOR_MIN: number = 1e-77;
+const SAFE_FACTOR_MAX: number = 1e+77;
+const SAFE_DIAG_MIN: number = 1e-154;
+const SAFE_DIAG_MAX: number = 1e+154;
 
 function factorBranchInduced(
   matrix: Float64Array,
@@ -116,5 +181,6 @@ function factorBranchInduced(
     }
   }
   const kept: number[] = Array.from({ length: size }, (_, i) => i);
-  return { size, lower, scale, broken: -1, parents, diag, kept, dropped: [] };
+  const unscaled: boolean = unscaleBranch(lower, scale, diag, parents, size);
+  return { size, lower, scale, broken: -1, parents, diag, unscaled, kept, dropped: [] };
 }

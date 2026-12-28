@@ -14,7 +14,6 @@ import type { IImpactContact } from "./IImpactContact";
 import type { IImpactSystem } from "./IImpactSystem";
 import type { IImpactTouch } from "./IImpactTouch";
 import type { IProjectedJoins } from "./IProjectedJoins";
-import { STILL } from "./STILL";
 import { composeImpactSystem } from "./composeImpactSystem";
 import { directTouch } from "./directTouch";
 import { dropJoin } from "./dropJoin";
@@ -216,10 +215,10 @@ export function resolveImpact(
         `The touches of the bodies around body ${label} still approach each other with ${rest.toPrecision(4)} of the speeds there after the last step. They go on with the speeds of that step.`,
         "Give one of the bodies between them no rebound, or join those that move as one.",
       ));
-    else if (residual.max > STILL)
+    else if (residual.max > SETTLED)
       unsettled.push(tellImpact(
         label >= 0 ? ["bodies", label] : [], "undecided", residual.max, "Contact pushes converged within solver tolerance",
-        `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${STILL}. The impulses of the last step are returned.`,
+        `The coupled contact solve around body ${label} reached its step cap with relative impulse change ${residual.max.toPrecision(4)} still above ${SETTLED}. The impulses of the last step are returned.`,
         "Reduce simultaneous friction coupling or relax redundant constraints.",
       ));
     for (const [join, push] of given.entries()) {
@@ -288,3 +287,14 @@ export function resolveImpact(
     told,
   );
 }
+
+/**
+ * Dimensionless relative impulse-change threshold (`1e-6`, invariant under unit
+ * rescaling) above which an exhausted coupled contact solve (`pushTogether` /
+ * `solveTouch` at `STEPS = 10`) emits an `"undecided"` finding. Derived from
+ * staging picture budget (`1e-4 m` close-up drift over `10 m/s × 10 s = 100 m`
+ * travel) and physical budgets (`1000×` stricter than `resolveRounds`'s `1e-3`
+ * approach gate and `>3000×` stricter than the `0.03125 m/s` strike gate),
+ * while `STILL = 2^-30` remains the inner solver stopping target.
+ */
+const SETTLED: number = 1 / 1_000_000;

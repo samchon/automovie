@@ -77,48 +77,36 @@ export function pushTogether(
   let state: IImpactPush = initial
     ? { pushes: initial.pushes.slice(), speeds: initial.speeds.slice() }
     : { pushes: new Float64Array(size), speeds: begin.slice() };
-  let change: number = sweep(state, scales, residual);
-  if (aims.length === 1) return state;
+  const lastTouchResidual: { max: number } = { max: 0 };
+  let change: number = sweep(state, scales, lastTouchResidual);
+  if (aims.length === 1) {
+    if (residual && lastTouchResidual.max > residual.max)
+      residual.max = lastTouchResidual.max;
+    return state;
+  }
   const trialScales: Float64Array = new Float64Array(size);
-  const dampedPushes: Float64Array = new Float64Array(size);
   for (let step: number = 0; step < STEPS && change > STILL; ++step) {
-    const newtonPushes: Float64Array = stepTogether(
-      inverse,
-      aims,
-      state.pushes,
-      state.speeds,
+    const trial: IImpactPush = move(
+      stepTogether(inverse, aims, state.pushes, state.speeds),
     );
-    let accepted: boolean = false;
-    // Try full Newton step first, then damp (`alpha = 0.5, 0.25`) when crossing an active-set kink
-    // so coupled multi-contact systems still converge rapidly without polluting shared scales.
-    for (const alpha of [1, 0.5, 0.25] as const) {
-      let candidatePushes: Float64Array;
-      if (alpha === 1) {
-        candidatePushes = newtonPushes;
-      } else {
-        for (let k: number = 0; k < size; ++k)
-          dampedPushes[k] = state.pushes[k]! + alpha * (newtonPushes[k]! - state.pushes[k]!);
-        candidatePushes = dampedPushes.slice();
-      }
-      const trial: IImpactPush = move(candidatePushes);
-      trialScales.set(scales);
-      const trialResidual: { max: number } = { max: 0 };
-      const after: number = sweep(trial, trialScales, trialResidual);
-      if (after < change) {
-        scales.set(trialScales);
-        if (residual && trialResidual.max > residual.max)
-          residual.max = trialResidual.max;
-        [state, change] = [trial, after];
-        accepted = true;
-        break;
-      }
-    }
-    if (!accepted) {
-      change = sweep(state, scales, residual);
+    trialScales.set(scales);
+    const trialResidual: { max: number } = { max: 0 };
+    const after: number = sweep(trial, trialScales, trialResidual);
+    if (after < change) {
+      scales.set(trialScales);
+      lastTouchResidual.max = trialResidual.max;
+      [state, change] = [trial, after];
+    } else {
+      lastTouchResidual.max = 0;
+      change = sweep(state, scales, lastTouchResidual);
     }
   }
-  if (change > STILL && residual && change > residual.max)
-    residual.max = change;
+  const finalResidual: number = Math.max(
+    lastTouchResidual.max,
+    change > STILL ? change : 0,
+  );
+  if (residual && finalResidual > residual.max)
+    residual.max = finalResidual;
   return state;
 }
 

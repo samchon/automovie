@@ -29,18 +29,50 @@ export function composeImpactSystem(
   }
   for (const entries of byBody.values()) {
     const count: number = entries.length;
+    // Precompute one guarded weighted half `half[at] / diag[at]` per row (`O(R * D)` divisions)
+    // so the `O(R^2 * D)` row-pair Delassus loop performs multiplications only, falling back to
+    // per-pair division only if extreme mass scaling overflows or underflows to zero.
+    const weighted: (Float64Array | null)[] = new Array<Float64Array | null>(count);
+    for (let i: number = 0; i < count; ++i) {
+      const { half, diag } = entries[i]!.share;
+      if (!half || !diag) {
+        weighted[i] = null;
+        continue;
+      }
+      const len: number = half.length;
+      const scaled: Float64Array = new Float64Array(len);
+      let safe: boolean = true;
+      for (let at: number = 0; at < len; ++at) {
+        const h: number = half[at]!;
+        if (h === 0) continue;
+        const w: number = h / diag[at]!;
+        const mag: number = Math.abs(w);
+        if (!(mag >= SAFE_WEIGHT_MIN && mag <= SAFE_WEIGHT_MAX)) {
+          safe = false;
+          break;
+        }
+        scaled[at] = w;
+      }
+      weighted[i] = safe ? scaled : null;
+    }
     for (let i: number = 0; i < count; ++i) {
       const a = entries[i]!;
       const readA: Float64Array = a.share.read;
       const movedA: Float64Array | null = a.share.moved;
       const halfA: Float64Array | null = a.share.half ?? null;
       const diagA: Float64Array | null = a.share.diag ?? null;
+      const weightedA: Float64Array | null = weighted[i]!;
       const answersA: boolean = a.share.answers ?? movedA !== null;
       const len: number = readA.length;
       if (answersA) {
         let diag: number = 0;
         if (halfA) {
-          if (diagA) {
+          if (weightedA) {
+            for (let at: number = 0; at < len; ++at) {
+              const h: number = halfA[at]!;
+              if (h !== 0) diag += h * weightedA[at]!;
+            }
+          } else if (diagA) {
             for (let at: number = 0; at < len; ++at) {
               const h: number = halfA[at]!;
               if (h !== 0) diag += (h * h) / diagA[at]!;
@@ -60,11 +92,22 @@ export function composeImpactSystem(
         const b = entries[j]!;
         const movedB: Float64Array | null = b.share.moved;
         const halfB: Float64Array | null = b.share.half ?? null;
+        const weightedB: Float64Array | null = weighted[j]!;
         const answersB: boolean = b.share.answers ?? movedB !== null;
         if (!answersA && !answersB) continue;
         if (halfA && halfB) {
           let dot: number = 0;
-          if (diagA) {
+          if (weightedB) {
+            for (let at: number = 0; at < len; ++at) {
+              const ha: number = halfA[at]!;
+              if (ha !== 0) dot += ha * weightedB[at]!;
+            }
+          } else if (weightedA) {
+            for (let at: number = 0; at < len; ++at) {
+              const hb: number = halfB[at]!;
+              if (hb !== 0) dot += weightedA[at]! * hb;
+            }
+          } else if (diagA) {
             for (let at: number = 0; at < len; ++at) {
               const ha: number = halfA[at]!;
               const hb: number = halfB[at]!;
@@ -111,3 +154,7 @@ export function composeImpactSystem(
     ),
   };
 }
+
+/** Binary64 normal exponent bounds keeping weighted half-row products overflow- and subnormal-free. */
+const SAFE_WEIGHT_MIN: number = 1e-154;
+const SAFE_WEIGHT_MAX: number = 1e+154;

@@ -12,6 +12,7 @@ import { prepareContact } from "./prepareContact";
 import { prepareImpactBody } from "./prepareImpactBody";
 import { pushTogether } from "./pushTogether";
 import { resolveImpact } from "./resolveImpact";
+import { solveHalfSymmetric } from "./solveHalfSymmetric";
 import { solveSymmetric } from "./solveSymmetric";
 import { stepTogether } from "./stepTogether";
 import { writeImpactShares } from "./writeImpactShares";
@@ -164,8 +165,10 @@ describe("impact optimization guards (W16, R9)", (): void => {
       assert.ok(prepared !== null);
       assert.equal(prepared.mass.size, size);
 
-      // Count lower-factor reads during a single full solve (IM2 branch sparsity vs dense O(N^2)).
+      // Count lower-factor and scale reads during a single full solve (IM2 branch sparsity + #8326 unscaled fast path).
       let solveReads: number = 0;
+      let solveScaleReads: number = 0;
+      assert.equal(prepared.mass.unscaled, true);
       const countedMass = {
         ...prepared.mass,
         lower: new Proxy(prepared.mass.lower, {
@@ -175,15 +178,24 @@ describe("impact optimization guards (W16, R9)", (): void => {
             return typeof val === "function" ? val.bind(target) : val;
           },
         }),
+        scale: new Proxy(prepared.mass.scale, {
+          get(target, prop) {
+            if (typeof prop === "string" && /^\d+$/.test(prop)) ++solveScaleReads;
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        }),
       };
       const rhs: Float64Array = Float64Array.from({ length: size }, (_, i) => (i + 1) * 0.25);
       const solved: Float64Array = solveSymmetric(countedMass, rhs);
+      assert.equal(solveScaleReads, 0, `#8326 unscaled solveSymmetric must not read scale (got ${solveScaleReads})`);
       // Sparse branch solve visits each ancestor pair twice (L^T and L) plus N diagonals: 4 * branchLen * (branchLen - 1) + size.
       const branchBound: number = 4 * branchLen * (branchLen - 1) + size;
       assert.ok(solveReads <= branchBound, `IM2 solveReads=${solveReads} exceeded branch bound ${branchBound} for N=${size}`);
 
-      // Count lower-factor reads when writing 8 contact rows (IM1 half-solve reads <= half of full solve per row).
+      // Count lower-factor and scale reads when writing 8 contact rows (IM1 half-solve + #8326 unscaled fast path).
       let shareReads: number = 0;
+      let shareScaleReads: number = 0;
       const sharePrepared = {
         ...prepared,
         mass: {
@@ -191,6 +203,13 @@ describe("impact optimization guards (W16, R9)", (): void => {
           lower: new Proxy(prepared.mass.lower, {
             get(target, prop) {
               if (typeof prop === "string" && /^\d+$/.test(prop)) ++shareReads;
+              const val: unknown = Reflect.get(target, prop, target);
+              return typeof val === "function" ? val.bind(target) : val;
+            },
+          }),
+          scale: new Proxy(prepared.mass.scale, {
+            get(target, prop) {
+              if (typeof prop === "string" && /^\d+$/.test(prop)) ++shareScaleReads;
               const val: unknown = Reflect.get(target, prop, target);
               return typeof val === "function" ? val.bind(target) : val;
             },
@@ -207,6 +226,7 @@ describe("impact optimization guards (W16, R9)", (): void => {
           origin,
         ),
       );
+      assert.equal(shareScaleReads, 0, `#8326 unscaled solveHalfSymmetric must not read scale (got ${shareScaleReads})`);
       // Sparse half-solve on 8 single-branch tip rows visits ONLY the active branch's strict ancestors
       // (branchLen * (branchLen - 1) / 2 off-diagonals per row; 0 diagonal reads, 0 visits to the other 3 branches).
       const exactActiveAncestorReads: number = 8 * ((branchLen * (branchLen - 1)) / 2);
@@ -471,5 +491,248 @@ describe("impact optimization guards (W16, R9)", (): void => {
       0,
       `unexpected undecided warnings: ${JSON.stringify(res.warnings)}`,
     );
+  });
+
+  test("#8326: composeImpactSystem reads diag once per row (linear R=8 vs R=16) and guards extreme mass ranges", (): void => {
+    const branchLen: number = 4;
+    const links: AutoMoviePhysicsImpact.ILink[] = Array.from({ length: 1 + branchLen }, (_, i) => ({
+      origin: { x: i * 0.2, y: 0, z: 0 },
+      mass: 1 + 0.2 * i,
+      centre: { x: i * 0.2 + 0.1, y: 0.05, z: 0 },
+      inertia: Float64Array.of(0.05, 0.06, 0.07, 0, 0, 0),
+      linear: { x: 0, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: 0 },
+    }));
+    const freedoms: AutoMoviePhysicsImpact.IFreedom[] = Array.from({ length: branchLen }, (_, k) => ({
+      link: k + 1,
+      last: branchLen,
+      turns: true,
+      axis: { x: 0, y: 0, z: 1 },
+      place: { x: (k + 1) * 0.2, y: 0, z: 0 },
+      state: "free" as const,
+    }));
+    const body: AutoMoviePhysicsImpact.IBody = { body: 0, root: "keeps", links, freedoms };
+    const origin = { x: 0, y: 0, z: 0 };
+    const prepared = prepareImpactBody(body, 0, origin, [])!;
+    const rawMass: Float64Array = composeMass(body.links, prepared.movements, origin);
+    const denseMass = factorSymmetric(rawMass, branchLen);
+
+    const diagCounts: number[] = [];
+    for (const rowCount of [8, 16]) {
+      let diagReads: number = 0;
+      const countedDiag: Float64Array = new Proxy(prepared.mass.diag!, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++diagReads;
+          const val: unknown = Reflect.get(target, prop, target);
+          return typeof val === "function" ? val.bind(target) : val;
+        },
+      });
+      const countedPrepared = {
+        ...prepared,
+        mass: { ...prepared.mass, diag: countedDiag },
+      };
+      const rows = Array.from({ length: rowCount }, (_, r) =>
+        writeImpactShares(
+          [body],
+          [countedPrepared],
+          [[{ body: 0, link: branchLen, answers: true }, 1]],
+          { x: 0, y: 0, z: 1 + 0.05 * r },
+          { x: 0, y: 1, z: 0 },
+          origin,
+        ),
+      );
+      const sys = composeImpactSystem(rows);
+      diagCounts.push(diagReads);
+      // Verify Delassus parity against independent dense solve within 1e-12.
+      for (let i: number = 0; i < rowCount; ++i) {
+        const refMoved: Float64Array = solveSymmetric(denseMass, rows[i]![0]!.read);
+        for (let j: number = 0; j < rowCount; ++j) {
+          let expected: number = 0;
+          const rj: Float64Array = rows[j]![0]!.read;
+          for (let k: number = 0; k < branchLen; ++k) expected += rj[k]! * refMoved[k]!;
+          assert.ok(Math.abs(sys.inverse[j * rowCount + i]! - expected) < 1e-12);
+        }
+      }
+    }
+    // Exactly one diag read per active DOF per row (`R * branchLen`), strictly linear (2x) vs quadratic `R*(R+1)/2 * branchLen`.
+    assert.deepEqual(diagCounts, [8 * branchLen, 16 * branchLen]);
+
+    // Extreme mass ratio positive control: 1e-160 coupled with 1e+160 must trigger guard and remain finite/accurate.
+    const extremeRaw: Float64Array = Float64Array.of(
+      1e-160, 0.5,
+      0.5, 1e+160,
+    );
+    const extremeParents: Int32Array = Int32Array.of(-1, 0);
+    const extremeFactor = factorSymmetric(extremeRaw, 2, extremeParents);
+    assert.equal(extremeFactor.unscaled, false, "extreme mass ratio must fall back from unscaled fast path");
+    const extremeRhs: Float64Array = Float64Array.of(1e-80, 1e+80);
+    const extremeSolved: Float64Array = solveSymmetric(extremeFactor, extremeRhs);
+    assert.ok(extremeSolved[0]! > -Infinity && extremeSolved[0]! < Infinity);
+    assert.ok(extremeSolved[1]! > -Infinity && extremeSolved[1]! < Infinity);
+    const extremeHalf: Float64Array = solveHalfSymmetric(extremeFactor, Float64Array.of(1e-80, 1e+80));
+    assert.ok(extremeHalf[0]! > -Infinity && extremeHalf[0]! < Infinity);
+    assert.ok(extremeHalf[1]! > -Infinity && extremeHalf[1]! < Infinity);
+    const extremeSys = composeImpactSystem([
+      [{ body: 0, read: Float64Array.of(1e-80, 0), speed: 0, moved: null, half: extremeHalf, diag: extremeFactor.diag!, answers: true }],
+    ]);
+    assert.ok(extremeSys.inverse[0]! > 0 && extremeSys.inverse[0]! < Infinity);
+  });
+
+  test("#8615: pushTogether limits rejected steps to <=2 sweeps, avoids stale intermediate residuals, and resolveImpact settles 4-corner face-on wood box impact", (): void => {
+    // 1. Face-on 4-corner coplanar wood box hitting stopped tractor face (Travel.manner geometry: 0.2m cube, m=1, mu=0.6, e=0).
+    const inertia: number = (1 * (0.2 * 0.2 + 0.2 * 0.2)) / 12;
+    const moving: AutoMoviePhysicsImpact.IBody = {
+      body: 0,
+      root: "answers",
+      links: [{
+        origin: { x: 0, y: 0.1, z: 1.1 },
+        centre: { x: 0, y: 0.1, z: 1.1 },
+        mass: 1,
+        inertia: Float64Array.of(inertia, inertia, inertia, 0, 0, 0),
+        linear: { x: 0.02, y: 0, z: 0.6 },
+        angular: { x: 0, y: 0.3, z: 0 },
+      }],
+      freedoms: [],
+    };
+    const stopped: AutoMoviePhysicsImpact.IBody = {
+      body: 1,
+      root: "keeps",
+      links: [{
+        origin: { x: 0, y: 0.1, z: 1.3 },
+        centre: { x: 0, y: 0.1, z: 1.3 },
+        mass: null,
+        inertia: new Float64Array(6),
+        linear: { x: 0, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      }],
+      freedoms: [],
+    };
+    const faceCorners: readonly (readonly [number, number])[] = [
+      [-0.1, 0],
+      [0.1, 0],
+      [-0.1, 0.2],
+      [0.1, 0.2],
+    ];
+    const touches: AutoMoviePhysicsImpact.ITouch[] = faceCorners.map(([cx, cy], idx) => ({
+      statement: idx + 1,
+      a: { body: 1, link: 0, answers: false },
+      b: { body: 0, link: 0, answers: true },
+      point: { x: cx, y: cy, z: 1.2 },
+      normal: { x: 0, y: 0, z: -1 },
+      response: { friction: 0.6, restitution: 0, compliance: 0, stated: false },
+    }));
+    const faceRes = resolveImpact({ bodies: [moving, stopped], touches, joins: [], pushes: [] });
+    assert.equal(faceRes.success, true);
+    assert.equal(
+      (faceRes.warnings ?? []).filter((w) => w.kind === "undecided").length,
+      0,
+      `face-on 4-corner wood box emitted undecided: ${JSON.stringify(faceRes.warnings)}`,
+    );
+    assert.ok(Math.abs(faceRes.value.bodies[0]!.linear.z) <= 1e-6);
+
+    // 2. Work bound on pushTogether: each outer step runs at most 1 Newton trial + 1 fallback sweep (<=2 sweeps/step, never 4).
+    const size: number = 6;
+    const rawInverse: Float64Array = new Float64Array(size * size);
+    for (let i: number = 0; i < size; ++i) rawInverse[i * size + i] = 1;
+    // Strong off-diagonal coupling so multiple iterations run.
+    rawInverse[0 * size + 3] = 0.7;
+    rawInverse[3 * size + 0] = 0.7;
+    rawInverse[1 * size + 4] = 0.4;
+    rawInverse[4 * size + 1] = 0.4;
+    let inverseReads: number = 0;
+    const countedInverse: Float64Array = new Proxy(rawInverse, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++inverseReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const block: Float64Array = Float64Array.of(1, 0, 0, 0, 1, 0, 0, 0, 1);
+    const aims: readonly IImpactAim[] = [
+      { contact: prepareContact(0, block, 0, { friction: 0.5, restitution: 0, stated: true }), aim: 0, fixed: null },
+      { contact: prepareContact(3, block, 0, { friction: 0.5, restitution: 0, stated: true }), aim: 0, fixed: null },
+    ];
+    const residual: { max: number } = { max: 0 };
+    const pushed = pushTogether(
+      {
+        rows: [],
+        inverse: countedInverse,
+        speeds: Float64Array.of(-1, 0.8, 0, -1, -0.8, 0),
+        scales: Float64Array.of(1, 0.8, 1, 1, 0.8, 1),
+      },
+      aims,
+      residual,
+    );
+    assert.ok(pushed.pushes[0]! > 0 && pushed.pushes[3]! > 0);
+    assert.ok(residual.max <= 1e-6, `coupled 2-contact solve residual ${residual.max} exceeded 1e-6`);
+    // Each sweep reads <= 2*(9 + 3*size) = 54 entries, move <= 6*6 = 36, stepTogether <= 36 -> <= 180 per step * 10 + 54 = 1854.
+    assert.ok(inverseReads <= 2000, `pushTogether read inverse ${inverseReads} times (exceeded <=2 sweeps/step bound)`);
+
+    // 3. Positive control: non-converging opposing non-answering walls still report undecided.
+    const wallRes = resolveImpact({
+      bodies: [
+        {
+          body: 0,
+          root: "answers",
+          freedoms: [],
+          links: [{
+            origin: { x: 0, y: 0, z: 0 },
+            centre: { x: 0, y: 0, z: 0 },
+            mass: 1,
+            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
+            linear: { x: 0, y: 0, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          }],
+        },
+        {
+          body: 1,
+          root: "keeps",
+          freedoms: [],
+          links: [{
+            origin: { x: 0, y: -0.2, z: 0 },
+            centre: { x: 0, y: -0.2, z: 0 },
+            mass: 1,
+            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
+            linear: { x: 0, y: 1, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          }],
+        },
+        {
+          body: 2,
+          root: "keeps",
+          freedoms: [],
+          links: [{
+            origin: { x: 0, y: 0.2, z: 0 },
+            centre: { x: 0, y: 0.2, z: 0 },
+            mass: 1,
+            inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
+            linear: { x: 0, y: -1, z: 0 },
+            angular: { x: 0, y: 0, z: 0 },
+          }],
+        },
+      ],
+      touches: [
+        {
+          statement: 1,
+          a: { body: 1, link: 0, answers: false },
+          b: { body: 0, link: 0, answers: true },
+          point: { x: 0, y: -0.1, z: 0 },
+          normal: { x: 0, y: 1, z: 0 },
+          response: { friction: 0, restitution: 0, compliance: 0, stated: false },
+        },
+        {
+          statement: 2,
+          a: { body: 2, link: 0, answers: false },
+          b: { body: 0, link: 0, answers: true },
+          point: { x: 0, y: 0.1, z: 0 },
+          normal: { x: 0, y: -1, z: 0 },
+          response: { friction: 0, restitution: 0, compliance: 0, stated: false },
+        },
+      ],
+      joins: [],
+      pushes: [],
+    });
+    assert.equal(wallRes.success, false);
+    assert.ok(wallRes.errors.some((e) => e.kind === "undecided"));
   });
 });
