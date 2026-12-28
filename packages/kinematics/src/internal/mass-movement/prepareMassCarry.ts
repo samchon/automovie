@@ -45,7 +45,7 @@ export function prepareMassCarry(
   leans: readonly (IMassLean | null)[],
   leaders: readonly (IMassLaid | undefined)[],
   leads: readonly (readonly IMassLed[])[],
-): (stretch: number, second: number, side: AutoMovieCompilerSide) => IMassPoint {
+): (stretch: number, second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer) => IMassPoint {
   if (base) return (index, second, side) => {
     const lean: IMassLean | null = level ? null : leans[index]!;
     return lean
@@ -65,9 +65,9 @@ export function prepareMassCarry(
     )
       return alone;
     const from: Vector = readRise(rise, begin, "right").place;
-    return (second: number, side: AutoMovieCompilerSide): IMassPoint => {
+    return (second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer): IMassPoint => {
       const [{ place, rate }, risen]: readonly IMassPoint[] = [
-        alone(second, side),
+        alone(second, side, bearer),
         readRise(rise, second, side),
       ];
       return {
@@ -82,8 +82,8 @@ export function prepareMassCarry(
     before.push(sum);
     sum = V.add(sum, own[index]!(end, "left").place);
   }
-  return (index, second, side) => {
-    const { place, rate }: IMassPoint = own[index]!(second, side);
+  return (index, second, side, bearer) => {
+    const { place, rate }: IMassPoint = own[index]!(second, side, bearer);
     return { place: V.add(before[index]!, place), rate };
   };
 
@@ -119,32 +119,32 @@ export function prepareMassCarry(
   function carryLed(
     { begin }: IMassStretch,
     own: readonly IMassLed[],
-    alone: (second: number, side: AutoMovieCompilerSide) => IMassPoint,
-  ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
+    alone: IMassTrack["read"],
+  ): IMassTrack["read"] {
     if (own.length === 0) return alone;
-    const since = (read: IMassLed["read"]): IMassLed["read"] => {
+    const since = (read: IMassTrack["read"]): IMassTrack["read"] => {
       const from: Vector = read(begin, "right").place;
-      return (second, side) => {
-        const { place, rate }: IMassPoint = read(second, side);
+      return (second, side, bearer) => {
+        const { place, rate }: IMassPoint = read(second, side, bearer);
         return { place: V.subtract(place, from), rate };
       };
     };
     const ways: readonly IMassLed["read"][] = own.map(({ read }) =>
       since(read),
     );
-    const beside: IMassLed["read"] | null = level && since(level.read);
-    return (second, side) => followMassLeads(
+    const beside: IMassTrack["read"] | null = level && since(level.read);
+    return (second, side, bearer) => followMassLeads(
       own,
-      alone(second, side),
+      alone(second, side, bearer),
       ways.map((read) => read(second, side)),
-      beside && beside(second, side),
+      beside && beside(second, side, bearer),
     );
   }
 
   /** What one stretch adds since its begin. */
   function carryAlone(
     stretch: IMassStretch,
-  ): (second: number, side: AutoMovieCompilerSide) => IMassPoint {
+  ): IMassTrack["read"] {
     const { law, begin, holders, source: { contacts } } = stretch;
     if (law === "free") return () => REST;
     if (law === "borne") {
@@ -155,8 +155,8 @@ export function prepareMassCarry(
       const from: readonly Vector[] = known.map(
         (one) => one.read(begin, "right").place,
       );
-      return (second, side) => known.reduce<IMassPoint>((total, one, index) => {
-        const { place, rate }: IMassPoint = one.read(second, side);
+      return (second, side, bearer) => known.reduce<IMassPoint>((total, one, index) => {
+        const { place, rate }: IMassPoint = bearer ? bearer(one, second, side) : one.read(second, side);
         return {
           place: V.addScaled(
             total.place,

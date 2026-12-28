@@ -103,9 +103,28 @@ export function layMassCourse(
   return {
     stated,
     seconds: sortSeconds([...stated, ...found.filter(isInside)], world.near),
-    read: eased.read,
+    read: !base && stretches.some(({ holders, source }) => holders.length && !source.contacts.length)
+      ? readStack
+      : eased.read,
     ...(eased.landings && { landings: eased.landings }),
   };
+
+  /** A holder contributes to both axes and may support several branches.
+   * Evaluate the captured courses in dependency order once for this sample.
+   * A clamped endpoint or the other side of a cut is a different sample. */
+  function readStack(second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer): IMassPoint {
+    if (bearer) return eased.read(second, side, bearer);
+    const points = new Map<IMassTrack, IMassPoint>();
+    const sample: IMassTrack.Bearer = (track, at, edge) => {
+      if (!Object.is(at, second) || edge !== side) return track.read(at, edge);
+      const known = points.get(track);
+      if (known) return known;
+      const value = track.read(at, edge, sample);
+      points.set(track, value);
+      return value;
+    };
+    return eased.read(second, side, sample);
+  }
 
   /**
    * Whether the height may change otherwise than evenly over a contact on which the mass leans. Then it is laid
@@ -161,8 +180,8 @@ export function layMassCourse(
           ...height.seconds,
           ...leans.flatMap((lean) => lean?.seconds ?? []),
         ],
-        read: (second, side) => {
-          const [a, b] = [level.read(second, side), height.read(second, side)];
+        read: (second, side, bearer) => {
+          const [a, b] = [level.read(second, side, bearer), height.read(second, side, bearer)];
           return { place: V.add(a.place, b.place), rate: V.add(a.rate, b.rate) };
         },
       },

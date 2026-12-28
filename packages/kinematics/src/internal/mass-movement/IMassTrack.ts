@@ -10,5 +10,10 @@ export interface IMassTrack {
   /** Smooth landings where the supported piece starts with the acceleration of free flight. */
   readonly landings?: ReadonlySet<number>;
 
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
+  readonly read: (second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer) => IMassPoint;
+}
+
+export namespace IMassTrack {
+  /** Read the way of an earlier group while evaluating one point of a stack. */
+  export type Bearer = (track: IMassTrack, second: number, side: AutoMovieCompilerSide) => IMassPoint;
 }

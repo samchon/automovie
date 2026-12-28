@@ -137,8 +137,8 @@ export function easeLoads(
         index,
       ) => edge + sign * length * shareAt(profile, index + 1))),
     ],
-    read: (second, side) => {
-      let { place, rate }: IMassPoint = read(second, side);
+    read: (second, side, bearer) => {
+      let { place, rate }: IMassPoint = read(second, side, bearer);
       for (const { edge, sign, length, lack, profile } of eased) {
         const v: number = (sign * (second - edge)) / length;
         if (v <= 0 || v >= 1) continue;

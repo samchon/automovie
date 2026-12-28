@@ -93,6 +93,7 @@ export function layMassTrack(
     stretch: number,
     second: number,
     side: AutoMovieCompilerSide,
+    bearer?: IMassTrack.Bearer,
   ) => IMassPoint,
   level: IMassTrack | null,
   leans: readonly (IMassLean | null)[],
@@ -277,7 +278,7 @@ export function layMassTrack(
       )
     : { seconds: [...pieces.map((piece) => piece.from), to], read };
 
-  function read(second: number, side: AutoMovieCompilerSide): IMassPoint {
+  function read(second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer): IMassPoint {
     let [low, high]: [number, number] = [0, pieces.length];
     while (high - low > 1) {
       const middle: number = (low + high) >> 1;
@@ -286,7 +287,7 @@ export function layMassTrack(
       else high = middle;
     }
     const piece: IPiece = pieces[low]!;
-    return piece.read(Math.min(Math.max(second, piece.from), piece.to), side);
+    return piece.read(Math.min(Math.max(second, piece.from), piece.to), side, bearer);
   }
 
   /**
@@ -342,8 +343,9 @@ export function layMassTrack(
     key: number,
     second: number,
     side: AutoMovieCompilerSide,
+    bearer?: IMassTrack.Bearer,
   ): IMassPoint {
-    const { place, rate }: IMassPoint = carry(inside[key]!, second, side);
+    const { place, rate }: IMassPoint = carry(inside[key]!, second, side, bearer);
     return { place: only(place), rate: only(rate) };
   }
 
@@ -1208,9 +1210,9 @@ export function layMassTrack(
       return {
         from: before.second,
         to: key.second,
-        read: (second, side) => {
+        read: (second, side, bearer) => {
           const u: number = second - before.second;
-          const { place, rate }: IMassPoint = carriedAt(number, second, side);
+          const { place, rate }: IMassPoint = carriedAt(number, second, side, bearer);
           const readBy = (law: typeof Cubic.cubicValue): Vector => ({
             x: law(numbers, 0, u),
             y: law(numbers, 4, u),
@@ -1346,7 +1348,7 @@ interface IDrive {
 interface IPiece {
   readonly from: number;
   readonly to: number;
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IMassPoint;
+  readonly read: IMassTrack["read"];
 }
 
 /** A step whose forces are the same for all departure speeds of a run. */
