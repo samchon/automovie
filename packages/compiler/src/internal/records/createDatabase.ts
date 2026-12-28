@@ -286,6 +286,7 @@ export function createDatabase(
         owner = next;
       },
       observe<T>(name: string, operation: () => T): T {
+        if (!store.observe) return operation();
         const forest: IForest | undefined = typeof source === "string"
           ? entries.get(entry)
           : pins.get(source);

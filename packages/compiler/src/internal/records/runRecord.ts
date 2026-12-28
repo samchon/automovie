@@ -101,7 +101,7 @@ export function runRecord(
     const lent: Set<IRecord> = new Set();
     const answer: IAnswer = observeWork(
       store,
-      workOf({ ...record, key }, "execute", place.forest.revision, place.entry),
+      store.observe && workOf(record, "execute", place.forest.revision, place.entry),
       () => {
         const { entry, view, base, forest, chain, owner, entryOwner }: IPlace = place;
         const start: IPlace = { entry, view, base, forest, chain, owner, entryOwner };

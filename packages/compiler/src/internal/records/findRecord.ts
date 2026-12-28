@@ -11,7 +11,11 @@ export function findRecord(
   query: IQuery,
   place: IPlace,
   asked: IAsked,
+  unit?: string,
 ): IRecord | undefined {
+  // An identity groups multiple versions in one view. shareRecord never
+  // publishes these units at the common address.
+  if (unit !== undefined) return store.records.get(unit);
   return store.records.get(placeOf(query, "", asked)) ??
     store.records.get(placeOf(query, place.view, asked));
 }

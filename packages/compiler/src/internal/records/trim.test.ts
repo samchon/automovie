@@ -14,6 +14,49 @@ import { emptyForest } from "./inputs/emptyForest";
 import { ownerForests } from "./ownerForests";
 import { releaseRecord } from "./releaseRecord";
 
+test.each([0, 1, 2, 8, 16])("Avoid empty version scans and account for cold store and release allocations for %i units", (count) => {
+  const db = createDatabase();
+  try {
+    const { store } = db;
+    assert.equal(store.capacity, 1_073_741_824);
+    const ask = db.register<string, string, never>({
+      name: "unit", identity: (id) => id,
+      execute: (_, { input }) => ({ success: true, value: input }),
+    });
+    const ids = Array.from({ length: count }, (_, i) => String(i));
+    let closing = false;
+    let probes = 0;
+    const get = store.records.get.bind(store.records);
+    Object.defineProperty(store.records, "get", { value(key: string) {
+      if (closing) ++probes;
+      return get(key);
+    } });
+    const answers = read(db, (context) => {
+      const values = ids.map((input) => ask(context, { input }).value);
+      closing = true;
+      return values;
+    });
+    closing = false;
+    assert.deepEqual(answers, ids);
+    assert.equal(store.beside.size, 0);
+    const records = [...store.records.values()];
+    assert.equal(records.length, count);
+    const detached = new Set<ReadonlyMap<object, number>>();
+    for (const record of records) {
+      releaseRecord(store, record);
+      assert.ok(record.released);
+      for (const owners of Object.values(record.owners)) {
+        assert.equal(owners.size, 0);
+        detached.add(owners);
+      }
+    }
+    assert.deepEqual([store.bytes, store.charges.size, store.records.size], [0, 0, 0]);
+    assert.deepEqual([probes, detached.size], [0, count ? 1 : 0]);
+  } finally {
+    db.close();
+  }
+});
+
 /** A buffer whose first element is a number. */
 function bufferOf(first: number, length: number): Uint8Array {
   const data: Uint8Array = new Uint8Array(length);

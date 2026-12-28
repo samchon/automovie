@@ -2,8 +2,7 @@ import type { IAutoMovieCompilerContentKey } from "@automovie/interface";
 
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
-
-const NOTHING: ReadonlyMap<object, number> = new Map();
+import { NO_OWNERS } from "./NO_OWNERS";
 
 /** Make a record that holds no answer yet. */
 export function createRecord(
@@ -31,6 +30,6 @@ export function createRecord(
     spine: null,
     busy: false,
     released: false,
-    owners: { input: NOTHING, edges: NOTHING, answer: NOTHING },
+    owners: { input: NO_OWNERS, edges: NO_OWNERS, answer: NO_OWNERS },
   };
 }

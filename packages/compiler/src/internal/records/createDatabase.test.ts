@@ -33,6 +33,92 @@ import type { IDeclarationKind } from "./inputs/IDeclarationKind";
 import { collectionKey } from "./inputs/collectionKey";
 import { keepOwned } from "./keepOwned";
 
+const observation = "Stop at maximum durability and skip unused record lookups and observation data";
+
+test.each([0, 1, 2, 8, 16])(observation + " for %i units", (count) => {
+  const db = createDatabase();
+  try {
+    const ids = Array.from({ length: count }, (_, i) => String(i));
+    const label = db.register<string, string, never>({
+      name: "label", identity: (id) => id,
+      execute: (context, { input }) => ({ success: true, value: nameOf(context, input) ?? "missing" }),
+    });
+    const plain = query(db, "constant", (_, id) => id);
+    const gets: string[] = [];
+    const { records } = db.store;
+    const get = records.get.bind(records);
+    Object.defineProperty(records, "get", { value(key: string) { gets.push(key); return get(key); } });
+    const ask = (context: IAutoMovieCompilerQueryContext) => ids.map((input) => label(context, { input }).value);
+    const rows = (prefix: string) => ids.map((id) => sequence(id, prefix + id));
+    const expected = (prefix: string) => ids.map((id) => prefix + id);
+    assert.ok(db.submit("", rows("a")).success);
+    assert.deepEqual(read(db, ask), expected("a"));
+    const cold = gets.filter((key) => key.startsWith("5:label|0:")).length;
+    let enumerated = 0;
+    for (const record of records.values())
+      Object.defineProperty(record, "unused", { enumerable: true, get() { return ++enumerated; } });
+    assert.ok(db.submit("", rows("b")).success);
+    assert.deepEqual(read(db, ask), expected("b"));
+    const edited = enumerated;
+    const shadow = db.bind("", rows("c"));
+    assert.deepEqual(shadow({}, (context) => ({ success: true, value: ask(context) })).value, expected("c"));
+    assert.ok(db.submit("", rows("a")).success);
+    assert.deepEqual(read(db, ask), expected("a"));
+    assert.deepEqual(shadow({}, (context) => ({ success: true, value: ask(context) })).value, expected("c"));
+    assert.equal(read(db, (context) => plain(context, "once")), "once");
+    gets.length = 0;
+    assert.equal(shadow({}, (context) => ({ success: true, value: plain(context, "once") })).value, "once");
+    assert.deepEqual(gets.map((key) => key.startsWith("8:constant|0:")), [true]);
+    let revisions = 0;
+    const forest = db.snapshot("")!;
+    const revision = forest.revision;
+    Object.defineProperty(forest, "revision", { get() { ++revisions; return revision; } });
+    const run = db.bind("", []);
+    for (const id of ids) assert.equal(run.observe!("outside", () => id), id);
+    const outside = revisions;
+    const expired = read(db, (context) => {
+      const start = revisions;
+      for (const id of ids) assert.equal(context.observe!("inside", () => id), id);
+      return { observe: context.observe!, reads: revisions - start };
+    });
+    assert.throws(() => expired.observe("later", () => 1), /Expired compiler context/);
+    assert.deepEqual({ cold, edited, outside, inside: expired.reads }, { cold: 0, edited: 0, outside: 0, inside: 0 });
+  } finally {
+    db.close();
+  }
+});
+
+test(observation + " with an observer that closes or refuses work", () => {
+  const events: (IAutoMovieCompilerExecution | string)[] = [];
+  const db = createDatabase({
+    observe(event, complete) {
+      events.push(event);
+      if (event.name === "refused") throw new Error("not started");
+      complete!(() => events.push(event.name + " closed"));
+    },
+  });
+  try {
+    assert.ok(db.submit("book", [sequence("one")]).success);
+    const run = db.bind("book", []);
+    const label = db.register<string, string, never>({
+      name: "label", identity: (id) => id,
+      execute: (context, { input }) => ({ success: true, value: context.observe!("inner", () => input) }),
+    });
+    assert.equal(run({}, (context) => label(context, { input: "one" })).value, "one");
+    assert.throws(() => run.observe!("outer", () => { throw new Error("failed"); }), /failed/);
+    assert.throws(() => run.observe!("refused", () => assert.fail("ran")), /not started/);
+    const where = { entry: "book", revision: db.snapshot("book")!.revision };
+    assert.deepEqual(events, [
+      { ...where, type: "execute", name: "label" },
+      { ...where, type: "service", name: "inner" }, "inner closed", "label closed",
+      { ...where, type: "service", name: "outer" }, "outer closed",
+      { ...where, type: "service", name: "refused" },
+    ]);
+  } finally {
+    db.close();
+  }
+});
+
 /** A database that writes down the names of what runs, or of another kind of work. */
 function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { readonly db: IDatabase; readonly names: string[] } {
   const names: string[] = [];

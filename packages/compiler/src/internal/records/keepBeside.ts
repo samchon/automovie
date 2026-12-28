@@ -1,4 +1,3 @@
-import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { moveBeside } from "./moveBeside";
 import { releaseRecord } from "./releaseRecord";
@@ -13,17 +12,18 @@ import { releaseRecord } from "./releaseRecord";
 export function keepBeside({ store, number, aside, units }: IRequest): void {
   for (const { unit, record } of aside.values())
     if (record.address === null) moveBeside(store, unit, record);
+  // A new identity has no previous versions to rank or release.
   for (const unit of units) {
-    const earlier: readonly IRecord[] = [...store.beside.get(unit) ?? []].filter(
-      ({ used }) => used !== number,
-    );
-    const present: number = store.records.get(unit)?.used ?? number;
-    const last: number = Math.max(
-      present === number ? 0 : present,
-      ...earlier.map(({ used }) => used),
-    );
-    for (const record of earlier)
-      if (record.used !== last && record.readers === 0)
+    const versions = store.beside.get(unit);
+    if (!versions?.size) continue;
+    const present = store.records.get(unit)?.used ?? number;
+    let last = present === number ? 0 : present;
+    for (const { used } of versions)
+      if (used !== number && used > last) last = used;
+    // Release can only delete from this set. A cascade that deletes a later
+    // version has already released it, so the iterator can skip that version.
+    for (const record of versions)
+      if (record.used !== number && record.used !== last && record.readers === 0)
         releaseRecord(store, record);
   }
 }

@@ -79,6 +79,7 @@ export function createContext(
   }
   function observe<T>(name: string, operation: () => T): T {
     check();
+    if (!store.observe) return operation();
     return observeWork(
       store,
       {

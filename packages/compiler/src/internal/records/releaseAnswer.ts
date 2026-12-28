@@ -1,5 +1,6 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 
@@ -21,7 +22,7 @@ export function releaseAnswer(store: IStore, record: IRecord): void {
     record,
     "answer",
     record.digest === null
-      ? new Map()
+      ? NO_OWNERS
       : new Map([[{}, 8 + 2 * record.digest.length]]),
   );
 }

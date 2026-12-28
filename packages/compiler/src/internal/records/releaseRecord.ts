@@ -1,5 +1,6 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
+import { NO_OWNERS } from "./NO_OWNERS";
 import { charge } from "./charge";
 import { releaseAnswer } from "./releaseAnswer";
 
@@ -15,7 +16,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
     releaseAnswer(store, next);
     // The digest of an answer that was dropped earlier goes with it.
     next.digest = null;
-    charge(store, next, "answer", new Map());
+    charge(store, next, "answer", NO_OWNERS);
     if (next.address !== null) store.records.delete(next.address);
     next.address = null;
     if (next.beside !== null) {
@@ -35,7 +36,7 @@ export function releaseRecord(store: IStore, record: IRecord): void {
     next.edges = [];
     next.lent = [];
     next.inputObjects = undefined;
-    charge(store, next, "input", new Map());
-    charge(store, next, "edges", new Map());
+    charge(store, next, "input", NO_OWNERS);
+    charge(store, next, "edges", NO_OWNERS);
   }
 }

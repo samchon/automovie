@@ -94,11 +94,12 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   readonly borrowed?: true;
 } {
   const { store }: IRequest = request;
-  if (query.identity) request.units.add(placeOf(query, frame.view, asked));
-  const present: IRecord | undefined = findRecord(store, query, frame, asked);
+  const unit = query.identity ? placeOf(query, frame.view, asked) : undefined;
+  if (unit !== undefined) request.units.add(unit);
+  const present: IRecord | undefined = findRecord(store, query, frame, asked, unit);
   const known: IRecord | undefined = present?.version === asked.version
     ? present
-    : (findBeside(request, frame, query, asked) ?? present);
+    : (findBeside(request, unit, asked) ?? present);
   // Inline declarations and pins can leave every dependency of the entry's answer intact.
   // Check without changing its verification stamp or running any child under another view.
   if (!known && (!query.opaque || query.borrowable)) {
@@ -111,25 +112,25 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
       return { record: base, answer: reuse(store, base, base.answer, frame), borrowed: true };
     }
   }
-  if (!known || isLeft(request, frame, known, asked)) {
+  if (!known || isLeft(request, unit, known, asked)) {
     const { record, input } = begin(query, frame, asked);
-    record.address = placeOf(query, frame.view, asked);
+    record.address = unit ?? placeOf(query, frame.view, asked);
     store.records.set(record.address, record);
     return {
       record,
       answer: runRecord(request, record, frame, input, known?.answer),
     };
   }
-  if (known.busy) return findAside(request, frame, query, asked);
+  if (known.busy) return findAside(request, frame, query, asked, unit);
   if (known.version !== asked.version) return known.used === request.number
-    ? findAside(request, frame, query, asked, known)
+    ? findAside(request, frame, query, asked, unit, known)
     : { record: known, answer: runRecord(request, known, frame, asked) };
   const state: ReturnType<typeof testRecord> = testRecord(
     request,
     known,
     frame,
   );
-  if (state === "taken") return findAside(request, frame, query, asked);
+  if (state === "taken") return findAside(request, frame, query, asked, unit);
   if (state === "ran" || !known.answer)
     return { record: known, answer: known.answer ?? runRecord(request, known, frame) };
   return { record: known, answer: reuse(store, known, known.answer, frame) };
@@ -142,26 +143,23 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
  */
 function isLeft(
   { store, number }: IRequest,
-  frame: IFrame,
+  unit: string | undefined,
   known: IRecord,
   asked: IAsked,
 ): boolean {
   return known.version !== asked.version && !known.busy &&
     known.used < number &&
-    moveBeside(store, placeOf(known.query, frame.view, asked), known);
+    unit !== undefined && moveBeside(store, unit, known);
 }
 
 /** A further version of a unit that an earlier request has asked for. */
 function findBeside(
   { store }: IRequest,
-  frame: IFrame,
-  query: IQuery,
+  unit: string | undefined,
   asked: IAsked,
 ): IRecord | undefined {
-  if (!query.identity || store.beside.size === 0) return undefined;
-  return store.records.get(
-    besideOf(placeOf(query, frame.view, asked), asked.version),
-  );
+  if (unit === undefined || store.beside.size === 0) return undefined;
+  return store.records.get(besideOf(unit, asked.version));
 }
 
 /**
@@ -176,9 +174,9 @@ function findAside(
   frame: IFrame,
   query: IQuery,
   asked: IAsked,
+  unit: string = placeOf(query, frame.view, asked),
   present?: IRecord,
 ): ReturnType<typeof find> {
-  const unit: string = placeOf(query, frame.view, asked);
   const place: string = `${unit.length}:${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
   if (known?.answer) {
