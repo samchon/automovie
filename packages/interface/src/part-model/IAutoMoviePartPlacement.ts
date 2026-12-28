@@ -15,6 +15,9 @@ export interface IAutoMoviePartPlacement {
   /** Rigid placement frame relative to the containing space, by quaternion, facing vectors or Euler turns. */
   readonly frame: IAutoMoviePartDeclaredFrame;
 
+  /** Local route and rest distance in metres. The frame must agree with the route there. */
+  readonly along?: { readonly way: string; readonly rest: number };
+
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
 }
