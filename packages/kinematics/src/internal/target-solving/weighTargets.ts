@@ -17,6 +17,7 @@ import { moveMasses } from "../mass-leading/moveMasses";
 import { placeMasses } from "../mass-leading/placeMasses";
 import { supportAtRest } from "../mass-leading/supportAtRest";
 import { supportFlights } from "../mass-leading/supportFlights";
+import { supportsAt } from "../mass-leading/supportsAt";
 import { measureOutside } from "../outside-influence/measureOutside";
 
 /**
@@ -30,11 +31,14 @@ import { measureOutside } from "../outside-influence/measureOutside";
  * the mass need not stand over one of them then. So the mass is moved first, over all phases of the
  * step. The pose hears its place, and the borders of the load that is really there on both sides.
  *
+ * Where the contacts at such a second do not bear the moved mass, its pose hears no place of it and starts from the
+ * first way.
+ *
  * Nothing is told here. The rounds move the same masses again and tell what is wrong with them.
  *
  * @param movement The first way of the step.
  * @param seconds Those of the targets.
- * @param onMoved Gives the preview and the bodies whose free motion ends at each catch.
+ * @param onMoved Gives the preview, the bodies that it places at each second and those whose free motion ends at each catch. Not called when it places none.
  * @returns The places for each second.
  */
 export function weighTargets(
@@ -161,6 +165,31 @@ export function weighTargets(
     { pieces: movement.pieces, outside, asked, groups, holds },
   );
   if (!moved.success) return moved;
+  const { movement: preview } = moved.value;
+  // Every group gets a movement, also where its contacts do not bear it. A body that falls there would take each
+  // pose along, although those poses are what brings its contacts under it.
+  const fallen: ReadonlySet<number> = new Set(
+    Array.from(changed).flatMap(([second, bodies]) =>
+      supportsAt(silent, preview, second).flatMap(({ record, support }) =>
+        support.reserve >= -staging.staging.tolerance.distance
+          ? []
+          : groups.flatMap(({ body }, index) =>
+              bodies.includes(body) && record.bodies.includes(body) && !isHeld(index, second)
+                ? [body]
+                : [],
+            )),
+    ),
+  );
+  for (const [second, bodies] of changed) {
+    // A stated start is given. It hears its load as it really moves, because no pose can bring contacts under it then.
+    const borne: readonly number[] = bodies.filter((body) => {
+      const { from, start } = staging.bodies[body]!;
+      return !fallen.has(body) || (start !== null && second === schedule.seconds[from]);
+    });
+    if (borne.length === 0) changed.delete(second);
+    else changed.set(second, borne);
+  }
+  if (changed.size === 0) return { success: true, value: places };
   if (onMoved) {
     const arrivals: Map<number, number[]> = new Map();
     for (const [index, own] of flights.entries())
@@ -171,12 +200,12 @@ export function weighTargets(
           groups[index]!.body,
         ]);
       }
-    onMoved(changed, moved.value.movement.pieces, arrivals);
+    onMoved(changed, preview.pieces, arrivals);
   }
   for (const [second, bodies] of changed) {
     const there: ReturnType<typeof placeMasses> = placeMasses(
       silent,
-      moved.value.movement,
+      preview,
       second,
       true,
     );
