@@ -10,6 +10,7 @@ import { test } from "vitest";
 
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
@@ -30,6 +31,24 @@ import { orderDistance } from "./orderDistance";
 import { prepareBounds } from "./prepareBounds";
 import { readDecisions } from "./readDecisions";
 import { readOrder } from "./readOrder";
+
+test.each([4, 8])("a trial arm reads %i axes once and gives each joint its own rotation", (count) => {
+  let reads = 0;
+  const axes: ("x" | "y")[] = [];
+  for (let i = 0; i < count; ++i)
+    Object.defineProperty(axes, i, { get() { ++reads; return i % 2 ? "x" : "y"; } });
+  const rig = createReachRig("reach", axes, 0.25, 30);
+  const joints = rig.joints!;
+  assert.equal(joints.length, count);
+  for (const [i, joint] of joints.entries()) {
+    assert.equal(joint.parent, i === 0 ? "root" : "h" + (i - 1) + "Link");
+    assert.equal(joint.child, "h" + i + "Link");
+    assert.deepEqual(joint.frame.position, { x: 0, y: 0, z: i ? 0.25 : 0 });
+    assert.deepEqual(joint.frame.rotation, { x: 0, y: 0, z: 0, w: 1 });
+  }
+  assert.deepEqual({ reads, rotations: new Set(joints.map(({ frame }) => frame.rotation)).size },
+    { reads: count, rotations: count });
+});
 
 test.each([4, 8])("trial inputs give %i renamed bodies independent poses and fresh supports", (count) => {
   const entries = Array.from({ length: count }, (_, i) => placeBody("actor" + i, GROUND_RIG));
