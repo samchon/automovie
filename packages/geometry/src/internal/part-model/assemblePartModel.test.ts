@@ -1149,6 +1149,45 @@ test("compiles leaf emissive/decal, assembly look outputs with sibling isolation
   assert.ok(made.value.scene.parts.some((p) => p.id === "cord"));
 });
 
+test("prepares repeated compiled geometry once and scopes mirrored copies independently", () => {
+  const leaf = block({ center: port(0, 0, 0) });
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "stone", root: { part: {
+    ...leaf, element: { ...leaf.element, shape: { type: "convex", points: [
+      { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 },
+      { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 },
+    ] } },
+  } } });
+  assert.ok(inner.success);
+  const source = inner.value;
+  for (const n of [8, 16]) {
+    let reads = 0;
+    const tracked = {
+      ...source,
+      model: { ...source.model, get parts() { ++reads; return source.model.parts; } },
+    };
+    const copies = Array.from({ length: n }, (_, i) => ({
+      key: String(i), frame: { xyz: [i * 2, 0, 0], xyzw: [0, 0, 0, 1] } as const,
+    }));
+    const part: IAutoMoviePartAssembly = {
+      type: "assembly", base: "base", joins: {},
+      uses: {
+        base: { part: block({}) },
+        item: { part: { type: "reference", target: "part-model", id: "stone" }, copies, mirror: "x" },
+      },
+    };
+    const repeated = AutoMovieGeometryModel.assemblePart({
+      id: "row", root: { part }, resolveCompiled: () => tracked,
+    });
+    assert.ok(repeated.success);
+    assert.deepEqual(repeated, AutoMovieGeometryModel.assemblePart({
+      id: "row", root: { part }, resolveCompiled: () => ({ ...source }),
+    }));
+    assert.equal(new Set(repeated.value.occurrences.map(({ path }) => path.join("/"))).size, n + 1);
+    assert.equal(reads, 1);
+    assert.equal(new Set(repeated.value.model.parts.slice(1).map(({ geometry }) => geometry)).size, 1);
+  }
+});
+
 test("advances by metres independently of copy pitch and keeps the landing stationary", () => {
   for (const pitch of [0.4, 0.5]) {
     const made = AutoMovieGeometryModel.assemblePart({
@@ -1330,6 +1369,7 @@ test("expands use.course copies with single formsOf build and drives course trav
 
   // Work-count guard: 12-copy circle course shares one built slat form in caller memo and standalone mode.
   const builtShapes: Set<string> = new Set();
+  let formReads = 0;
   const wheelRoot = {
     part: {
       type: "assembly" as const,
@@ -1364,6 +1404,7 @@ test("expands use.course copies with single formsOf build and drives course trav
     id: "spoked",
     root: wheelRoot,
     formsOf: (req) => {
+      ++formReads;
       const k = JSON.stringify(req);
       let v = cachedForms.get(k);
       if (!v) {
@@ -1376,6 +1417,7 @@ test("expands use.course copies with single formsOf build and drives course trav
   });
   assert.ok(wheelMemo.success);
   assert.equal(builtShapes.size, 2);
+  assert.equal(formReads, 2);
   assert.deepEqual(wheelMemo, wheel);
 
   // Line course with travels advances each copy to the next copy's place when driver advances by `step`.

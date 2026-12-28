@@ -27,6 +27,7 @@ import type { ILaidPartSpace } from "./ILaidPartSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
+import { scopePartAssembly } from "./scopePartAssembly";
 import { transformToPartFrame } from "./transformToPartFrame";
 
 /**
@@ -71,6 +72,10 @@ function resolve(
   const layouts: IAutoMovieGeometryPartSpaceCompiled.ILayout[] = [];
   const staticParts: IAutoMovieModelPart[] = [];
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const assemblies = new Map<IAutoMoviePartUse, {
+    readonly value: IAutoMovieGeometryPartCompiled;
+    readonly warnings?: readonly Finding[];
+  }>();
   const active: Set<IAutoMoviePartSpace> = new Set();
   visit(input.space, [], [], identity());
   return {
@@ -223,21 +228,37 @@ function resolve(
     at: Path,
   ): IAutoMovieGeometryPartCompiled | null {
     const { resolve, resolveCompiled, resolveCopy, formsOf, bindings, units, detail } = input;
+    const id = path.join("/");
+    const from = (finding: Finding): Finding => ({
+      ...finding,
+      segments: [...at, "use", ...finding.segments],
+    });
+    const cached = assemblies.get(root);
+    if (cached) {
+      if (cached.warnings) issues.warnings.push(...cached.warnings.map(from));
+      return scopePartAssembly(cached.value, id);
+    }
+    // A caller may bind a reference or a keyed copy differently for each occurrence.
+    let pathDependent = false;
     const result = assemblePartModel({
-      id: path.join("/"),
+      id,
       root,
       resolve,
-      resolveCompiled,
-      resolveCopy,
+      resolveCompiled: resolveCompiled && ((name, occurrence) => {
+        pathDependent = true;
+        return resolveCompiled(name, occurrence);
+      }),
+      resolveCopy: resolveCopy && ((occurrence) => {
+        pathDependent = true;
+        return resolveCopy(occurrence);
+      }),
       formsOf,
       bindings,
       units,
       detail,
     });
-    const from = (finding: Finding): Finding => ({
-      ...finding,
-      segments: [...at, "use", ...finding.segments],
-    });
+    if (root.part.type === "assembly" && !pathDependent && result.success)
+      assemblies.set(root, { value: result.value, warnings: result.warnings });
     if (!result.success) issues.errors.push(...result.errors.map(from));
     if (result.warnings) issues.warnings.push(...result.warnings.map(from));
     return result.value;

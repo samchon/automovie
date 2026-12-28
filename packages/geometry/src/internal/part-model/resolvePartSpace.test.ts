@@ -2,6 +2,7 @@ import type { IAutoMoviePartSpace } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { resolvePartSpace } from "./resolvePartSpace";
 
@@ -24,6 +25,31 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("assembles a repeated installation once without sharing provenance or replacement paths", () => {
+    const plan = { ...saloonSpace("plan"), places: [] };
+    const builds = (count: number): number => {
+      let reads = 0;
+      const spaces = Array.from({ length: count }, () => plan);
+      const input = { space: row(spaces), replacedPaths: [["r0", ...plan.openings![0]!.path]] };
+      const result = resolvePartSpace({
+        ...input,
+        formsOf: (request) => {
+          ++reads;
+          return AutoMovieGeometryModel.buildForms(request);
+        },
+      });
+      assert.ok(result.success);
+      const independent = Array.from({ length: count }, () => ({ ...saloonSpace("plan"), places: [] }));
+      assert.deepEqual(result, resolvePartSpace({ ...input, space: row(independent) }));
+      assert.equal(new Set(result.value.openings.map(({ compiled }) => compiled.id)).size, count);
+      return reads;
+    };
+    const once = builds(1);
+    assert.ok(once > 0);
+    assert.equal(builds(4), once);
+    assert.equal(builds(8), once);
+  });
+
   it("gives every copy of a space its walls with the installed cut, in the world", () => {
     const plan = saloonSpace("plan", {
       opening: { fill: { type: "void", width: 3, height: 1 } },

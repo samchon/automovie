@@ -125,6 +125,13 @@ export function assemblePartModel(
 > {
   const result = modelResult("model.assembly", (issues: ModelIssues): IAutoMovieGeometryPartCompiled => {
     const activeRefs: Set<string> = new Set();
+    const preparedParts = new Map<IAutoMovieGeometryPartCompiled, ReturnType<typeof prepareCompiledParts>>();
+    const reflect = preparePartReflection();
+    const elements = new Map<IAutoMoviePartLeaf["element"], {
+      readonly values: Readonly<Record<string, number>>;
+      readonly units: Readonly<Record<string, string>>;
+      readonly element: IAutoMoviePartLeaf.IElement;
+    }>();
     const formsCache: Map<string, readonly IModelForm[]> = new Map();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
@@ -767,9 +774,10 @@ export function assemblePartModel(
       const mergedUnits: Readonly<Record<string, string>> = use.draw?.units
         ? { ...enclosingUnits, ...use.draw.units }
         : enclosingUnits;
-      const mergedValues: Record<string, number> = {
-        ...enclosingValues,
-      };
+      const mergedValues: Record<string, number> =
+        use.draw?.fixed || use.bindings || use.values || copyOverride?.values
+          ? { ...enclosingValues }
+          : enclosingValues;
       if (use.draw?.fixed) {
         for (const [k, v] of Object.entries(use.draw.fixed)) {
           if (typeof v === "number") mergedValues[k] = v;
@@ -802,7 +810,7 @@ export function assemblePartModel(
           : { detail: own, detailStated: occPath.length > 1 };
       };
       const finishUse = (built: ISubtree): ISubtree =>
-        use.mirror !== undefined ? mirrorSubtree(built, use.mirror) : built;
+        use.mirror !== undefined ? mirrorSubtree(built, use.mirror, reflect) : built;
       const part = use.part;
       if (part.type === "reference") {
         const refId: string = part.id;
@@ -819,9 +827,15 @@ export function assemblePartModel(
         const precompiled: IAutoMovieGeometryPartCompiled | null =
           input.resolveCompiled?.(refId, occPath) ?? null;
         if (precompiled !== null) {
+          let prepared = preparedParts.get(precompiled);
+          if (!prepared) {
+            prepared = prepareCompiledParts(precompiled);
+            preparedParts.set(precompiled, prepared);
+          }
           return finishUse(
             subtreeFromCompiled(
               precompiled,
+              prepared,
               occPath,
               sourcePath,
               detailOf(input.resolve?.(refId)?.detail),
@@ -1009,8 +1023,13 @@ export function assemblePartModel(
       const boundElement: IAutoMoviePartLeaf.IElement | undefined = issues.attempt(
         "model.bind",
         [...sourcePath, "element"],
-        (): IAutoMoviePartLeaf.IElement =>
-          bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units),
+        (): IAutoMoviePartLeaf.IElement => {
+          const prior = elements.get(leaf.element);
+          if (prior && prior.values === values && prior.units === units) return prior.element;
+          const element = bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units);
+          elements.set(leaf.element, { values, units, element });
+          return element;
+        },
       );
       const boundDrawing: IAutoMovieModelDrawing["form"] | null =
         leaf.drawing !== undefined
@@ -1164,40 +1183,19 @@ export function assemblePartModel(
           if (row) row.names.push(partName);
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
-        let forms: readonly IModelForm[];
-        if (input.formsOf !== undefined) {
-          const formsResult = input.formsOf({
+        const formsKey: string = JSON.stringify([drawnOnly, boundElement.shape]);
+        let forms: readonly IModelForm[] | undefined = formsCache.get(formsKey);
+        if (!forms) {
+          const formsResult = (input.formsOf ?? modelForms)({
             shape: boundElement.shape,
             physical: !drawnOnly,
           });
-          forms =
-            issues.attempt(
-              "model.form",
-              [...sourcePath, "element", "shape"],
-              (): readonly IModelForm[] =>
-                issues.take(formsResult, [...sourcePath, "element", "shape"]),
-            ) ?? [];
-        } else {
-          const formsKey: string = JSON.stringify([drawnOnly, boundElement.shape]);
-          const cached: readonly IModelForm[] | undefined = formsCache.get(formsKey);
-          if (cached !== undefined) {
-            forms = cached;
-          } else {
-            const formsResult = modelForms({
-              shape: boundElement.shape,
-              physical: !drawnOnly,
-            });
-            forms =
-              issues.attempt(
-                "model.form",
-                [...sourcePath, "element", "shape"],
-                (): readonly IModelForm[] =>
-                  issues.take(formsResult, [...sourcePath, "element", "shape"]),
-              ) ?? [];
-            if (formsResult.success && !formsResult.warnings?.length) {
-              formsCache.set(formsKey, forms);
-            }
-          }
+          const shapePath = [...elementPath, "shape"];
+          forms = issues.attempt("model.form", shapePath, () =>
+            issues.take(formsResult, shapePath),
+          ) ?? [];
+          if (formsResult.success && !formsResult.warnings?.length)
+            formsCache.set(formsKey, forms);
         }
 
         const { hollow } = boundElement;
@@ -1998,6 +1996,12 @@ export function assemblePartModel(
       // Map<useName, Map<copyKey | undefined, IChildEntry>> admits literal slashes and "__proto__".
       const children: Map<string, Map<string | undefined, IChildEntry>> = new Map();
       const allChildren: IChildEntry[] = [];
+      const fixed = new Map<ISubtree, ReturnType<typeof indexLinkParts>>();
+      const onLink = (sub: ISubtree, link: string) => {
+        let links = fixed.get(sub);
+        if (!links) fixed.set(sub, links = indexLinkParts(sub));
+        return links.get(link);
+      };
       for (const name of Object.keys(assembly.webs ?? {}))
         issues.warn(
           "model.assembly",
@@ -2483,7 +2487,7 @@ export function assemblePartModel(
             // A flexible cord or sheet can be fastened at multiple ports by fixed joins.
             if (
               edge.join.type === "fixed" &&
-              hasLimpYieldOnLink(edge.toChild.subtree, edge.toPort.link)
+              onLink(edge.toChild.subtree, edge.toPort.link)?.limp.length
             ) {
               yieldFixedEdges.push(edge);
               continue;
@@ -3218,18 +3222,16 @@ export function assemblePartModel(
         if (!fromPlaced || !toPlaced) continue;
         const fromPartMap = childPartIds.get(edge.fromChild);
         const toPartMap = childPartIds.get(edge.toChild);
-        if (toPartMap && hasLimpYieldOnLink(edge.toChild.subtree, edge.toPort.link)) {
+        const to = onLink(edge.toChild.subtree, edge.toPort.link);
+        const from = onLink(edge.fromChild.subtree, edge.fromPort.link);
+        if (toPartMap && to?.limp.length) {
           const sourceLink: string =
             fromPlaced.linkMap.get(edge.fromPort.link) ?? fromPlaced.mountLink;
           const sourcePortInLink: IAutoMovieTransform =
             edge.fromPort.link === edge.fromChild.subtree.rootLink
               ? compose(fromPlaced.rootToMount, edge.fromPort.frame)
               : edge.fromPort.frame;
-          const rigidCarrier = edge.fromChild.subtree.parts.find(
-            (p) =>
-              p.link === edge.fromPort.link &&
-              !edge.fromChild.subtree.yields.has(p.id),
-          ) ?? edge.fromChild.subtree.parts.find((p) => p.link === edge.fromPort.link);
+          const rigidCarrier = from?.carrier;
           const carrierPart: string | undefined =
             rigidCarrier && fromPartMap ? fromPartMap.get(rigidCarrier.id) : undefined;
           const holdId: string = allocateId(
@@ -3242,8 +3244,7 @@ export function assemblePartModel(
             ...(carrierPart !== undefined ? { carrierPart } : {}),
             occurrence: edge.toPort.occurrence,
           });
-          for (const p of edge.toChild.subtree.parts) {
-            if (p.link !== edge.toPort.link) continue;
+          for (const p of to.limp) {
             const newPartId: string | undefined = toPartMap.get(p.id);
             if (newPartId === undefined) continue;
             const give = tree.yields.get(newPartId);
@@ -3252,11 +3253,10 @@ export function assemblePartModel(
             }
           }
         }
-        if (fromPartMap && toPartMap && hasLimpYieldOnLink(edge.fromChild.subtree, edge.fromPort.link)) {
+        if (fromPartMap && toPartMap && from?.limp.length) {
           const carriedIds: readonly string[] = [...toPartMap.values()];
           if (carriedIds.length > 0) {
-            for (const p of edge.fromChild.subtree.parts) {
-              if (p.link !== edge.fromPort.link) continue;
+            for (const p of from.limp) {
               const newPartId: string | undefined = fromPartMap.get(p.id);
               if (newPartId === undefined) continue;
               const give = tree.yields.get(newPartId);
@@ -4666,14 +4666,17 @@ function emptySubtree(): ISubtree {
   };
 }
 
-/** Whether any part on `link` inside `sub` carries a flexible cord or sheet yield. */
-function hasLimpYieldOnLink(sub: ISubtree, link: string): boolean {
-  for (const p of sub.parts) {
-    if (p.link !== link) continue;
-    const give = sub.yields.get(p.id);
-    if (give && (give.type === "cord" || give.type === "sheet")) return true;
+/** Preserve the first rigid carrier (or first part) and all flexible pieces in declaration order. */
+function indexLinkParts(sub: ISubtree) {
+  const links = new Map<string, { carrier: ISubtreePart; limp: ISubtreePart[] }>();
+  for (const part of sub.parts) {
+    let entry = links.get(part.link);
+    if (!entry) links.set(part.link, entry = { carrier: part, limp: [] });
+    const give = sub.yields.get(part.id);
+    if (!give && sub.yields.has(entry.carrier.id)) entry.carrier = part;
+    if (give?.type === "cord" || give?.type === "sheet") entry.limp.push(part);
   }
-  return false;
+  return links;
 }
 
 /** A stated surface beside the same one by its points. One that has none here is told. */
@@ -4768,47 +4771,34 @@ function stateSite(
   };
 }
 
+/** A shared local shape can be reflected in different planes in one assembly. */
+function preparePartReflection(): typeof mirrorPartGeometry {
+  type Reflected = ReturnType<typeof mirrorPartGeometry>;
+  const cache = new Map<readonly IAutoMoviePhysicalShape[], {
+    readonly geometry: ISubtreePart["geometry"];
+    readonly cell: ISubtreePart["cell"];
+    readonly result: Partial<Record<"x" | "y" | "z", Reflected>>;
+  }>();
+  return (geometry, cell, solids, across) => {
+    let known = cache.get(solids);
+    if (!known || known.geometry !== geometry || known.cell !== cell)
+      cache.set(solids, known = { geometry, cell, result: {} });
+    return (known.result[across] ??= mirrorPartGeometry(geometry, cell, solids, across));
+  };
+}
+
 function rigidFrame(
   { translation, rotation }: IAutoMovieTransform,
 ): IAutoMovieRigidTransform {
   return { position: translation, rotation };
 }
 
-function subtreeFromCompiled(
-  compiled: IAutoMovieGeometryPartCompiled,
-  occPath: readonly string[],
-  sourcePath: readonly (string | number)[],
-  around: IDetail,
-  issues: ModelIssues,
-): ISubtree {
-  const tree: ISubtree = emptySubtree();
-  const drawnIn = ({ detail, detailStated }: IDetail): IDetail =>
-    detailStated ? { detail, detailStated } : around;
-  const rootLink: string = compiled.rootLink;
-  if (isRootOccurrence(occPath)) {
-    tree.flight = compiled.model;
-    tree.fractures = compiled.model.fractures;
-  }
-  if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
-  if (compiled.looseParts) tree.looseParts = [...compiled.looseParts];
-  tree.links.clear();
-  tree.links.set(rootLink, { parent: null, restInParent: identity() });
-  for (const joint of compiled.joints) {
-    const axis = joint.axes[0]!;
-    tree.links.set(joint.id, {
-      parent: joint.parent ?? rootLink,
-      restInParent: joint.rest,
-      joint: {
-        id: joint.id,
-        kind: joint.kind === "slider" ? "slide" : "hinge",
-        unit: axis.unit === "m" ? "m" : "deg",
-        range: axis.range,
-        home: compiled.jointHomes[joint.id] ?? 0,
-        drive: compiled.jointDrives[joint.id] ?? "independent",
-        path: sourcePath,
-      },
-    });
-  }
+/** Convert immutable compiled properties to link coordinates once per referenced record. */
+function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
+  const rootLink = compiled.rootLink;
+  const parts: Omit<ISubtreePart, "occurrence" | "sourcePath">[] = [];
+  const massItems: Omit<ISubtreeMassItem, "path">[] = [];
+  const frames = new Map<string, IAutoMovieTransform>();
   const invLinkCache: Map<
     string,
     {
@@ -4848,7 +4838,8 @@ function subtreeFromCompiled(
           transform: toLink(s.transform),
         }))
       : [];
-    tree.parts.push({
+    if (compiled.model.spans.length) frames.set(part.id, frameInLink);
+    parts.push({
       id: part.id,
       name: part.name ?? part.id,
       link,
@@ -4861,24 +4852,65 @@ function subtreeFromCompiled(
       cell: compiled.model.cells.get(part.id) ?? null,
       solids: partSolids,
       drawnOnly: !Object.hasOwn(compiled.masses, part.id) && partSolids.length === 0,
-      occurrence: [...occPath, part.id],
       featureIndex: 0,
-      sourcePath,
     });
   }
   for (const [partId, moment] of Object.entries(compiled.moments)) {
     const link: string = compiled.links[partId] ?? rootLink;
     const { invLink, toPoint } = getInvLink(link);
-    tree.massItems.push({
+    massItems.push({
       partId,
       link,
       mass: moment.mass,
       localCom: toPoint(moment.centerOfMass),
       inertia: moment.inertia,
       localInertiaRotation: multiply(invLink.rotation, moment.inertiaRotation),
-      path: sourcePath,
     });
   }
+
+  return { parts, massItems, frames };
+}
+
+function subtreeFromCompiled(
+  compiled: IAutoMovieGeometryPartCompiled,
+  prepared: ReturnType<typeof prepareCompiledParts>,
+  occPath: readonly string[],
+  sourcePath: readonly (string | number)[],
+  around: IDetail,
+  issues: ModelIssues,
+): ISubtree {
+  const tree: ISubtree = emptySubtree();
+  const drawnIn = ({ detail, detailStated }: IDetail): IDetail =>
+    detailStated ? { detail, detailStated } : around;
+  const rootLink: string = compiled.rootLink;
+  if (isRootOccurrence(occPath)) {
+    tree.flight = compiled.model;
+    tree.fractures = compiled.model.fractures;
+  }
+  if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
+  if (compiled.looseParts) tree.looseParts = [...compiled.looseParts];
+  tree.links.clear();
+  tree.links.set(rootLink, { parent: null, restInParent: identity() });
+  for (const joint of compiled.joints) {
+    const axis = joint.axes[0]!;
+    tree.links.set(joint.id, {
+      parent: joint.parent ?? rootLink,
+      restInParent: joint.rest,
+      joint: {
+        id: joint.id,
+        kind: joint.kind === "slider" ? "slide" : "hinge",
+        unit: axis.unit === "m" ? "m" : "deg",
+        range: axis.range,
+        home: compiled.jointHomes[joint.id] ?? 0,
+        drive: compiled.jointDrives[joint.id] ?? "independent",
+        path: sourcePath,
+      },
+    });
+  }
+  for (const part of prepared.parts)
+    tree.parts.push({ ...part, occurrence: [...occPath, part.id], sourcePath });
+  for (const item of prepared.massItems)
+    tree.massItems.push({ ...item, path: sourcePath });
   for (const [name, port] of Object.entries(compiled.ports)) {
     tree.ports.set(name, {
       link: port.link,
@@ -5020,9 +5052,6 @@ function subtreeFromCompiled(
       light: entry.light,
     });
   }
-  const compiledPartById: Map<string, IAutoMovieModelPart> = new Map(
-    compiled.model.parts.map((part) => [part.id, part]),
-  );
   const compiledEndToAnchor = (
     end: IAutoMovieCompiledModel.ILineEnd,
   ): { readonly anchor: IPartLineSpec.IAnchor } => {
@@ -5059,12 +5088,8 @@ function subtreeFromCompiled(
       };
     }
     const carrierLink: string = compiled.links[end.part] ?? rootLink;
-    const carrierPart = compiledPartById.get(end.part);
-    const linkFrame: IAutoMovieTransform = compiled.linkFrames[carrierLink] ?? identity();
-    const partInLink: IAutoMovieTransform = compose(
-      invertFrame(linkFrame),
-      carrierPart?.transform ?? identity(),
-    );
+    const partInLink = prepared.frames.get(end.part) ??
+      invertFrame(compiled.linkFrames[carrierLink] ?? identity());
     const ptInLink: IAutoMovieVector3 = preparePoint(rigidFrame(partInLink))(end.at);
     return {
       anchor: {
@@ -5325,6 +5350,7 @@ const FLIP_Z_180: IAutoMovieTransform = {
 function mirrorSubtree(
   sub: ISubtree,
   across: "x" | "y" | "z",
+  reflect: typeof mirrorPartGeometry,
 ): ISubtree {
   const plane = {
     point: { x: 0, y: 0, z: 0 },
@@ -5406,7 +5432,7 @@ function mirrorSubtree(
   }
 
   const parts: ISubtreePart[] = sub.parts.map((p): ISubtreePart => {
-    const reflected = mirrorPartGeometry(p.geometry, p.cell, p.solids, across);
+    const reflected = reflect(p.geometry, p.cell, p.solids, across);
     let frameInLink: IAutoMovieTransform = inLinkFrame(p.link, p.frameInLink);
     if (
       across === "y" &&
