@@ -109,7 +109,7 @@ const [OUTLET, BOWL] = [0.08, 0.257] as const;
 function basin(): IPlacedModel {
   return inHand.lying(partModel("basin", AutoMovieArchetypeWashbasin.part({
     mass: 16, rim: 0.865, floorThickness: 0.015, tapDiameter: 0.04, spoutDiameter: 0.02, leverWidth: 0.015, leverHeight: 0.012, leverDepth: 0.09,
-    tapOutlet: OUTLET, stream: { flow: 0.00008, speed: 0.5, falls: OUTLET + BOWL, color: letsOut.WATER },
+    tapOutlet: OUTLET, stream: { flow: 0.00008, speed: 0.5, falls: OUTLET + BOWL },
   })), { at: { x: 0, y: 0, z: 0.74 }, facing: 180, fixed: true });
 }
 
@@ -378,7 +378,7 @@ function looksInCompact(): IStagedCase {
 function shower({ reach, falls }: { readonly reach: number; readonly falls: number } = { reach: 0.15, falls: SPRAY }): IPlacedModel {
   return inHand.lying(partModel("shower", AutoMovieArchetypeShower.part({
     threshold: 0.013, wallHeight: 2, wall: 0.05, seatThickness: 0.03, seatGap: 0.075, mass: 85, valveRadius: 0.03, valveProjection: 0.04, sprayHeight: SPRAY, sprayReach: reach, headRadius: 0.06, headThickness: 0.03, armRadius: 0.01, drainRadius: 0.05, drainRise: 0.002,
-    stream: { flow: 0.00015, speed: 2, falls, color: letsOut.WATER },
+    stream: { flow: 0.00015, speed: 2, falls },
   })), { at: { x: -0.5, y: -0.013, z: 0 }, facing: 90, fixed: true });
 }
 

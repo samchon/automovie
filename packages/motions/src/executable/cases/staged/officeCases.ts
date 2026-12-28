@@ -3,7 +3,7 @@ import {
   AutoMovieArchetypeBag, AutoMovieArchetypeBoard, AutoMovieArchetypeBook, AutoMovieArchetypeComputerMouse, AutoMovieArchetypeDeskTools, AutoMovieArchetypeDrawerUnit, AutoMovieArchetypeLaptop, AutoMovieArchetypePaper,
   AutoMovieArchetypePen, AutoMovieArchetypePresentationTools, AutoMovieArchetypeStylus,
 } from "@automovie/archetypes";
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue } from "@automovie/interface";
 
 import { OPEN } from "../../../internal/statement/OPEN";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -291,11 +291,11 @@ function reading(): readonly IStagedCase[] {
   ];
 }
 
-function folder(): IAutoMovieModelDeclaration {
+function folder(): IAutoMoviePartModel {
   return partModel("folder", AutoMovieArchetypeDeskTools.part({ kind: "fileFolder" }));
 }
 
-function stamp(): IAutoMovieModelDeclaration {
+function stamp(): IAutoMoviePartModel {
   return partModel("stamp", AutoMovieArchetypeDeskTools.part({ kind: "rubberStamp" }));
 }
 

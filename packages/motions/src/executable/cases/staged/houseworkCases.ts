@@ -209,7 +209,7 @@ function tucksCorner(): IStagedCase {
 
 /** The bar of a hanger goes into a jacket, which hangs from it then, and the hook goes over a rail. */
 function hangsGarment(): IStagedCase {
-  const { clothesHanger, garmentRack } = AutoMovieArchetypeGarmentStorage.REFERENCE;
+  const { garmentRack } = AutoMovieArchetypeGarmentStorage.REFERENCE;
   const rail: number = garmentRack.height - 0.5 * garmentRack.postDiameter + 0.5 * garmentRack.railDiameter;
   const [bar, wear, hook] = [onPart("hanger", "trouserBar"), onPart("jacket", "wear"), onPart("hanger", "hook")];
   // The hook goes over the rail with the hanger square to it.

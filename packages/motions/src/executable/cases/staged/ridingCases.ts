@@ -1,5 +1,5 @@
 import { AutoMovieArchetypeBarrel, AutoMovieArchetypeBicycle, AutoMovieArchetypeHorse, AutoMovieArchetypeIceSkate, AutoMovieArchetypeMotorcycle, AutoMovieArchetypeSki } from "@automovie/archetypes";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieRigidTransform, IAutoMovieStagingGroup, IAutoMovieStagingStatement, IAutoMovieStagingValue, IAutoMovieVector3 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -72,7 +72,7 @@ export function ridingCases(): readonly IStagedCase[] {
 }
 
 interface IMachine {
-  readonly machine: () => IAutoMovieModelDeclaration;
+  readonly machine: () => IAutoMoviePartModel;
   /** Site of the seat, `seat` when absent. */
   readonly site?: string;
   /** Metres from the site of the seat back to the rider and down to what bears the soles, and the lean of the shanks. */
@@ -332,22 +332,22 @@ function faced({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
   return { ...join, a, b: facing(b) };
 }
 
-function motorcycle(): IAutoMovieModelDeclaration {
+function motorcycle(): IAutoMoviePartModel {
   return partModel("machine", AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", model: "cb500Hornet", ...FRAME, pegRadius: 0.012, footrestHeight: 0.34 }));
 }
 
-function scooter(): IAutoMovieModelDeclaration {
+function scooter(): IAutoMoviePartModel {
   return partModel("machine", AutoMovieArchetypeMotorcycle.part({ kind: "scooter", model: "pcx125", ...FRAME, footrestHeight: 0.275 }));
 }
 
-function bicycle(): IAutoMovieModelDeclaration {
+function bicycle(): IAutoMoviePartModel {
   return partModel("machine", AutoMovieArchetypeBicycle.part({
     wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275, crank: 0.1725, stance: 0.16, saddleHeight: 0.71, seatAngle: 73, saddleWidth: 0.145, reach: 0.52, handlebarWidth: 0.42,
     gripDiameter: 0.023, mass: 11, chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, gears: [{ chainring: 34, sprocket: 17 }],
   }));
 }
 
-function horse(): IAutoMovieModelDeclaration {
+function horse(): IAutoMoviePartModel {
   return partModel("horse", AutoMovieArchetypeHorse.part({
     withersHeight: 1.72, girth: 2.04, massKg: 640, saddleBehind: 0.45,
     tack: {

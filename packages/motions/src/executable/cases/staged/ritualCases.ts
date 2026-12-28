@@ -1,6 +1,6 @@
 import { AutoMovieArchetypeCandle, AutoMovieArchetypeLighter, AutoMovieArchetypeRitualProps, AutoMovieArchetypeTabletopSocialProps } from "@automovie/archetypes";
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieModelDeclaration, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { AutoMovieBodySide, IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMoviePartModel, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { ZERO } from "../../../internal/statement/ZERO";
@@ -275,12 +275,12 @@ function prayer(hands: "sternum" | "claspedChin"): IStagedCase {
 const STAND = { x: -0.1, y: 0.9, z: 0.5 } as const;
 
 /** A thing in the hand from the first second on. */
-function carried(declaration: IAutoMovieModelDeclaration) {
+function carried(declaration: IAutoMoviePartModel) {
   return inHand.loose(declaration);
 }
 
 /** A burning place goes to the wick of a candle, stays there and leaves it. */
-function kindles(name: string, thing: "match" | "lighter", site: string, declaration: () => IAutoMovieModelDeclaration, hold: Parameters<typeof inHand.pinched>[1], shake: number): IStagedCase {
+function kindles(name: string, thing: "match" | "lighter", site: string, declaration: () => IAutoMoviePartModel, hold: Parameters<typeof inHand.pinched>[1], shake: number): IStagedCase {
   const [fire, wick] = [onPart(thing, site), onPart("candle", "light")];
   return companyCase(name, {
     seconds: 2.7 + (shake === 0 ? 0 : shake + 0.4), tables: [tableAt(STAND)],
