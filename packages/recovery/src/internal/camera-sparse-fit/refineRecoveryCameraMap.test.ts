@@ -13,6 +13,7 @@ import { createRecoveryMapNumericalFixture } from "../test/recovery/createRecove
 import { createRecoveryCameraChart } from "../camera-calibration/createRecoveryCameraChart";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
+import { prepareRecoveryMapEvaluation } from "./prepareRecoveryMapEvaluation";
 import { refineRecoveryCameraMap } from "./refineRecoveryCameraMap";
 
 describe("refineRecoveryCameraMap", (): void => {
@@ -34,6 +35,27 @@ describe("refineRecoveryCameraMap", (): void => {
   function near(actual: readonly number[], expected: readonly number[], tolerance: number): boolean {
     return actual.every((value: number, at: number): boolean => Math.abs(value - expected[at]) <= tolerance);
   }
+
+  test("skips parallax checks only when a trial already violates the pixel limit", (): void => {
+    const evaluate = prepareRecoveryMapEvaluation(intrinsics, policy.lossScalePx);
+    const rejected: number[] = [];
+    for (const size of [8, 16]) {
+      const state = { poses: fixture.poses, landmarks: landmarks(0, size) };
+      let visits = 0;
+      function holds(): boolean {
+        for (const landmark of state.landmarks) visits += landmark.observations.length;
+        return true;
+      }
+      for (let trial = 0; trial < size; trial++)
+        assert.equal(evaluate({ ...state, landmarks: landmarks(0.1, size) }, 0.01, 0, 0, holds), null);
+      rejected.push(visits);
+      visits = 0;
+      assert.ok(evaluate(state, 0.01, 0, 0, holds));
+      assert.equal(visits, 3 * size);
+      assert.equal(evaluate(state, 0.01, 0, 0, () => false), null);
+    }
+    assert.deepEqual(rejected, [0, 0]);
+  });
 
   test("stops on the gradient at the exact state after one poll", (): void => {
     let checkpoints: number = 0;

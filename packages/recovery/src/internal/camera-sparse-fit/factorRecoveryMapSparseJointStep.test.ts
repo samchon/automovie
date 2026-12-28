@@ -11,6 +11,51 @@ import { factorRecoveryMapSparseJointStep } from "./factorRecoveryMapSparseJoint
 describe("factorRecoveryMapSparseJointStep", (): void => {
   const budget = createRecoverySceneInput(1, 1).budget;
 
+  test("reads each point row once for prediction when damping changes", (): void => {
+    const counts: number[] = [];
+    for (const size of [8, 16]) {
+      // Every two views contribute four orthogonal rows for three coordinates
+      // and a camera parameter. The undamped solution is [1, 2, 3, 4].
+      const rows = new Float64Array(size * 6);
+      const camera = new Float64Array(size * 2);
+      const right = new Float64Array(size * 2);
+      for (let row = 0; row < size * 2; row++) {
+        const axis = row % 4;
+        if (axis === 3) camera[row] = 1;
+        else rows[3 * row + axis] = 1;
+        right[row] = axis + 1;
+      }
+      let reads = 0;
+      const model = factorRecoveryMapSparseJointStep([{
+        observationCount: size,
+        pointRows: new Proxy(rows, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) reads++;
+            return Reflect.get(target, key);
+          },
+        }),
+        cameraOffsets: new Int32Array(size),
+        cameraSizes: new Int32Array(size).fill(1),
+        cameraValueStarts: Int32Array.from({ length: size }, (_, i) => 2 * i),
+        cameraValues: camera,
+        right,
+      }], 1, 1e-8, budget);
+      const original = model.solve(0);
+      reads = 0;
+      for (const damping of [1, 3, 1]) {
+        const result = model.solve(damping);
+        const values = [...result.step.pointSteps[0]!, ...result.step.cameraStep];
+        for (const [i, value] of values.entries())
+          assert.ok(Math.abs(value - (i + 1) / (1 + damping)) <= 1e-12);
+        assert.ok(result.predicted > 0);
+      }
+      counts.push(reads);
+      assert.deepEqual(model.solve(0), original);
+    }
+    // Three predictions, two pixel components and three coordinates per view.
+    assert.deepEqual(counts, [18 * 8, 18 * 16]);
+  });
+
   test("matches dense factorRecoveryMapJointStep across sparse multi-camera blocks", (): void => {
     // 4 cameras: camera 0 fixed (0 unknowns), camera 1 direction (5 unknowns),
     // cameras 2 and 3 free (6 unknowns each) -> total cameraWidth = 17.

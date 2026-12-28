@@ -1,6 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  AutoMovieVector2Tuple,
   IAutoMovieResult,
 } from "@automovie/interface";
 import type {
@@ -25,14 +23,12 @@ import { isRecoveryMapIdentityGauge } from "../camera-calibration/isRecoveryMapI
 import { layoutRecoveryMapCameras } from "../camera-calibration/layoutRecoveryMapCameras";
 import { moveRecoveryMapCameras } from "../camera-calibration/moveRecoveryMapCameras";
 import { projectRecoveryMapCameraRow } from "../camera-calibration/projectRecoveryMapCameraRow";
-import { projectRecoveryMapPixel } from "../camera-calibration/projectRecoveryMapPixel";
 import { projectRecoveryMapPoint } from "../camera-calibration/projectRecoveryMapPoint";
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import type { IRecoveryLimitedOutcome } from "../least-squares/IRecoveryLimitedOutcome";
 import type { IRecoveryLimitedProblem } from "../least-squares/IRecoveryLimitedProblem";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
 import { centerRecoveryBarrier } from "../least-squares/centerRecoveryBarrier";
-import { measureRecoverySoftLoss } from "../least-squares/measureRecoverySoftLoss";
 import { refineRecoveryWithinLimits } from "../least-squares/refineRecoveryWithinLimits";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
 import type { IRecoveryMapEvaluation } from "./IRecoveryMapEvaluation";
@@ -41,6 +37,7 @@ import type { IRecoveryMapSparseBlock } from "./IRecoveryMapSparseBlock";
 import type { IRecoveryPixelLoss } from "./IRecoveryPixelLoss";
 import { factorRecoveryMapSparseJointStep } from "./factorRecoveryMapSparseJointStep";
 import { measureRecoveryPixelLoss } from "./measureRecoveryPixelLoss";
+import { prepareRecoveryMapEvaluation } from "./prepareRecoveryMapEvaluation";
 import { refuseRecoveryMapStorage } from "./refuseRecoveryMapStorage";
 
 /**
@@ -155,46 +152,8 @@ export function refineRecoveryCameraMap(
     budget,
   );
   if (oversized !== undefined) return oversized;
-  const pixelScratch: AutoMovieVector2Tuple = [0, 0];
-
-  /** Cost-only evaluation: avoids Jacobian & block allocation on rejected LM trials. */
-  function evaluate(
-    state: IAutoMovieRecoveryMapState,
-    limitPx: number,
-    weight: number,
-    bend: number,
-  ): IRecoveryMapEvaluation | null {
-    let cost: number = 0;
-    let objective: number = 0;
-    let squared: number = 0;
-    let worst: number = 0;
-    const lossScalePx: number = policy.lossScalePx;
-    for (const landmark of state.landmarks) {
-      for (const observation of landmark.observations) {
-        const view: number = observation.viewIndex;
-        if (
-          !projectRecoveryMapPixel(
-            state.poses[view]!,
-            landmark.point,
-            intrinsics[view]!,
-            pixelScratch,
-          )
-        )
-          return null;
-        const rx: number = pixelScratch[0] - observation.pixel[0];
-        const ry: number = pixelScratch[1] - observation.pixel[1];
-        const norm: number = AutoMovieGeometryMath.hypot(rx, ry);
-        if (norm >= limitPx) return null;
-        const soft = measureRecoverySoftLoss(norm, lossScalePx);
-        const ratio: number = norm / limitPx;
-        cost += soft.cost - weight * AutoMovieGeometryMath.log1p(-ratio * ratio);
-        objective += soft.cost;
-        squared += norm * norm;
-        if (norm > worst) worst = norm;
-      }
-    }
-    return { cost, objective, squared, worst, limitPx, weight, bend };
-  }
+  const evaluate: ReturnType<typeof prepareRecoveryMapEvaluation> =
+    prepareRecoveryMapEvaluation(intrinsics, policy.lossScalePx);
 
   /** Assemble sparse per-landmark camera/point Jacobian blocks only for accepted states. */
   function assembleSparseBlocks(
@@ -347,7 +306,7 @@ export function refineRecoveryCameraMap(
         weight: number,
         bend: number,
       ): IRecoveryMapEvaluation | null =>
-        holds?.(state) === false ? null : evaluate(state, ceilingPx, weight, bend),
+        evaluate(state, ceilingPx, weight, bend, holds),
       // The barrier outweighs the pixels near the limit, so only their own rows measure the rank.
       factor: (
         state: IAutoMovieRecoveryMapState,
