@@ -66,12 +66,41 @@ export function furnitureRelations(
       continue;
     }
     seen.add(row.id);
-    let { count, aisle, lead } = row;
-    if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) {
+    const hasKeys: boolean = row.keys !== undefined;
+    let validKeys: string[] | undefined;
+    let count: number = row.count ?? 0;
+    let aisle: number = row.aisle ?? 0;
+    let gap: number | undefined = row.gap;
+    let { lead } = row;
+    if (hasKeys) {
+      const seenKeys = new Set<string>();
+      validKeys = [];
+      for (const [i, key] of row.keys!.entries()) {
+        if (!key || !key.trim() || seenKeys.has(key)) {
+          fail(
+            [...path, "keys", i],
+            !key || !key.trim() ? "A row key cannot be blank" : `Duplicate row key "${key}"`,
+          );
+          continue;
+        }
+        seenKeys.add(key);
+        validKeys.push(key);
+      }
+      count = validKeys.length;
+    } else if (!Number.isSafeInteger(count) || count <= 0 || count > 0xffffffff) {
       fail([...path, "count"], "A row needs a positive whole count");
       count = Math.min(0xffffffff, Math.round(count));
     }
-    if (aisle <= 0) {
+    if (row.wall !== undefined) {
+      if (gap !== undefined && gap < 0) {
+        fail([...path, "gap"], "Negative gap");
+        gap = 0;
+      }
+      if (aisle < 0) {
+        fail([...path, "aisle"], "Negative aisle");
+        aisle = 0;
+      }
+    } else if (aisle <= 0) {
       fail([...path, "aisle"], "A row needs a positive aisle");
       aisle = 0;
     }
@@ -99,7 +128,15 @@ export function furnitureRelations(
       });
     }
     if (count > 0 && members.length)
-      rows.push({ ...row, count, aisle, lead, pieces: members });
+      rows.push({
+        ...row,
+        ...(validKeys !== undefined ? { keys: validKeys } : {}),
+        ...(gap !== undefined ? { gap } : {}),
+        count,
+        aisle,
+        lead,
+        pieces: members,
+      });
   }
   return { pieces, rows, relations, overrides };
 

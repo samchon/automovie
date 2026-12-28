@@ -536,4 +536,210 @@ describe("environmentFurnishing", (): void => {
       assert.equal(partReads, 2);
     }
   });
+
+  test("reports wall, first nonfitting piece and missing length for a wall+next kitchen run without overlapping pieces", (): void => {
+    const runKitchen = (wallWidth: number, fridgeWidth: number) => {
+      const fridge = boxModel("fridge", [fridgeWidth, 1.8, 0.7]);
+      const counter = boxModel("counter", [0.9, 0.9, 0.6]);
+      const range = boxModel("range", [0.76, 0.9, 0.6]);
+      const sink = boxModel("sink", [0.8, 0.9, 0.6]);
+      return runFurnishing(
+        {
+          type: "furnishing",
+          room: { type: "size", width: wallWidth, depth: 4 },
+          pieces: [
+            { id: "fridge", model: { type: "reference", target: "model", id: "fridge" }, relation: { type: "wall", wall: "-z", along: { align: "start" } } },
+            { id: "counter1", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "fridge" } },
+            { id: "range", model: { type: "reference", target: "model", id: "range" }, relation: { type: "next", piece: "counter1" } },
+            { id: "counter2", model: { type: "reference", target: "model", id: "counter" }, relation: { type: "next", piece: "range" } },
+            { id: "sink", model: { type: "reference", target: "model", id: "sink" }, relation: { type: "next", piece: "counter2" } },
+          ],
+        },
+        { fridge, counter, range, sink },
+      );
+    };
+
+    // 1. 0.80 + 0.90 + 0.76 + 0.90 + 0.80 = 4.16 m on a 4 m wall -> missing 0.16 m, first nonfitting piece "sink", all 5 stand.
+    const tight = runKitchen(4, 0.8);
+    assert.equal(tight.state.layout.placements.length, 5);
+    assert.equal(tight.faults.length, 1);
+    assert.match(tight.faults[0]!.message, /Wall "-z"/);
+    assert.match(tight.faults[0]!.message, /"sink"/);
+    assert.ok(Math.abs(tight.faults[0]!.measured! - 0.16) < 1e-12);
+    const tightX = tight.state.layout.placements.map((p) => p.frame.position.x);
+    assert.deepEqual(tightX.map((x) => Number(x.toFixed(6))), [-1.6, -0.75, 0.08, 0.91, 1.76]);
+
+    // 2. Replacing fridge with 1.50 m shifts every later piece by +0.70 m -> 4.86 m on 4 m wall, missing 0.86 m, first nonfitting "counter2".
+    const wide = runKitchen(4, 1.5);
+    assert.equal(wide.state.layout.placements.length, 5);
+    assert.equal(wide.faults.length, 1);
+    assert.match(wide.faults[0]!.message, /Wall "-z"/);
+    assert.match(wide.faults[0]!.message, /"counter2"/);
+    assert.ok(Math.abs(wide.faults[0]!.measured! - 0.86) < 1e-12);
+    const wideX = wide.state.layout.placements.map((p) => p.frame.position.x);
+    // Fridge center shifts by +0.35 (width +0.70), every later piece shifts by exactly +0.70 m.
+    assert.ok(Math.abs(wideX[0]! - tightX[0]! - 0.35) < 1e-12);
+    for (let i = 1; i < 5; ++i) {
+      assert.ok(Math.abs(wideX[i]! - tightX[i]! - 0.7) < 1e-12);
+    }
+
+    // 3. Undoing fridge width back to 0.80 m restores every frame identically.
+    const restored = runKitchen(4, 0.8);
+    assert.deepEqual(restored.state.layout.placements.map((p) => p.frame), tight.state.layout.placements.map((p) => p.frame));
+
+    // 4. Control: 4.16 m run on a 5 m wall produces zero findings.
+    const fits = runKitchen(5, 0.8);
+    assert.equal(fits.state.layout.placements.length, 5);
+    assert.deepEqual(fits.faults, []);
+  });
+
+  test("keeps a group's name when another key goes", (): void => {
+    const locker = boxModel("locker", [0.8, 1.8, 0.5]);
+    const bench = boxModel("bench", [0.8, 0.45, 0.4]);
+    const pad = boxModel("pad", [0.3, 0.1, 0.3]);
+    const lockerRef = { type: "reference" as const, target: "model" as const, id: "locker" };
+    const benchRef = { type: "reference" as const, target: "model" as const, id: "bench" };
+    const padRef = { type: "reference" as const, target: "model" as const, id: "pad" };
+
+    // 1. Keyed room-grid row: removing key "b" from ["a", "b", "c"] keeps "c"'s exact name and override.
+    const buildGrid = (keys: readonly string[]) =>
+      runFurnishing(
+        {
+          type: "furnishing",
+          room: { type: "size", width: 10, depth: 8 },
+          rows: [{
+            id: "benches",
+            keys,
+            count: keys.length,
+            aisle: 0.8,
+            lead: "seat",
+            pieces: [
+              { id: "seat", model: benchRef, relation: { type: "at", at: { x: 0, z: 0 } } },
+              { id: "pad", model: padRef, relation: { type: "beside", piece: "seat", side: "front", gap: 0.2, faces: "away" } },
+            ],
+          }],
+          overrides: {
+            "benches-c": { type: "at", at: { x: 3.2, z: 2.1 }, heading: 0 },
+          },
+        },
+        { bench, pad },
+      );
+
+    const three = buildGrid(["a", "b", "c"]);
+    assert.deepEqual(three.faults, []);
+    assert.deepEqual(
+      three.state.layout.placements.map((p) => p.path.slice(1).join("/")),
+      ["benches-a", "benches-a/pad", "benches-b", "benches-b/pad", "benches-c", "benches-c/pad"],
+    );
+    const cWithB = three.state.layout.placements.find((p) => p.path.slice(1).join("/") === "benches-c")!;
+    assert.deepEqual(cWithB.frame.position, { x: 3.2, y: 0, z: 2.1 });
+
+    const withoutB = buildGrid(["a", "c"]);
+    assert.deepEqual(withoutB.faults, []);
+    assert.deepEqual(
+      withoutB.state.layout.placements.map((p) => p.path.slice(1).join("/")),
+      ["benches-a", "benches-a/pad", "benches-c", "benches-c/pad"],
+    );
+    const cWithoutB = withoutB.state.layout.placements.find((p) => p.path.slice(1).join("/") === "benches-c")!;
+    assert.deepEqual(cWithoutB.frame, cWithB.frame);
+
+    // 2. Empty keys array places zero groups cleanly with zero findings.
+    const empty = runFurnishing(
+      {
+        type: "furnishing",
+        room: { type: "size", width: 8, depth: 6 },
+        rows: [{
+          id: "lockers",
+          keys: [],
+          count: 0,
+          aisle: 0.5,
+          lead: "unit",
+          pieces: [{ id: "unit", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+        }],
+      },
+      { locker },
+    );
+    assert.deepEqual(empty.faults, []);
+    assert.equal(empty.state.layout.placements.length, 0);
+
+    // 3. Keyed wall-placed row (lockers along a 3.0 m wall): 4 x 0.8 m = 3.2 m -> missing 0.2 m,
+    //    first nonfitting piece "lockers-d", all 4 stand without overlap, and removing "b" keeps "c" and "d" names.
+    const buildWallLockers = (keys: readonly string[], wallWidth: number) =>
+      runFurnishing(
+        {
+          type: "furnishing",
+          room: { type: "size", width: wallWidth, depth: 4 },
+          rows: [{
+            id: "lockers",
+            keys,
+            count: keys.length,
+            aisle: 0,
+            wall: "-z",
+            along: { align: "start" },
+            gap: 0,
+            lead: "unit",
+            pieces: [{ id: "unit", model: lockerRef, relation: { type: "at", at: { x: 0, z: 0 } } }],
+          }],
+        },
+        { locker },
+      );
+
+    const overflow = buildWallLockers(["a", "b", "c", "d"], 3.0);
+    assert.equal(overflow.state.layout.placements.length, 4);
+    assert.deepEqual(
+      overflow.state.layout.placements.map((p) => p.path.slice(1).join("/")),
+      ["lockers-a", "lockers-b", "lockers-c", "lockers-d"],
+    );
+    assert.equal(overflow.faults.length, 1);
+    assert.match(overflow.faults[0]!.message, /Wall "-z"/);
+    assert.match(overflow.faults[0]!.message, /"lockers-d"/);
+    assert.ok(Math.abs(overflow.faults[0]!.measured! - 0.2) < 1e-12);
+    // Exact wall coordinates: centers at -1.1, -0.3, 0.5, 1.3 (0.8 m apart, zero overlap).
+    assert.deepEqual(
+      overflow.state.layout.placements.map((p) => Number(p.frame.position.x.toFixed(6))),
+      [-1.1, -0.3, 0.5, 1.3],
+    );
+
+    const droppedB = buildWallLockers(["a", "c", "d"], 3.0);
+    assert.deepEqual(droppedB.faults, []);
+    assert.deepEqual(
+      droppedB.state.layout.placements.map((p) => p.path.slice(1).join("/")),
+      ["lockers-a", "lockers-c", "lockers-d"],
+    );
+
+    // 4. Work proof: 8 and 16 keyed groups evaluate the template relation graph once (constant piece.relation reads).
+    for (const n of [8, 16]) {
+      let relationReads: number = 0;
+      const keys = Array.from({ length: n }, (_, i) => `k${i + 1}`);
+      const seatPiece: IAutoMovieEnvironmentPiece = {
+        id: "seat",
+        model: benchRef,
+        get relation() {
+          ++relationReads;
+          return { type: "at" as const, at: { x: 0, z: 0 } };
+        },
+      };
+      const built = runFurnishing(
+        {
+          type: "furnishing",
+          room: { type: "size", width: 20, depth: 10 },
+          rows: [{
+            id: "gym",
+            keys,
+            count: n,
+            aisle: 0.2,
+            wall: "-z",
+            along: { align: "start" },
+            gap: 0.2,
+            lead: "seat",
+            pieces: [seatPiece],
+          }],
+        },
+        { bench },
+      );
+      assert.equal(built.state.layout.placements.length, n);
+      // Authored getter read once total in furnitureRelations, then template reused across N=8 and 2N=16!
+      assert.equal(relationReads, 1);
+    }
+  });
 });
