@@ -116,6 +116,8 @@ export namespace IAutoMovieGarmentSolver {
      *   The first optional callback receives each original skin triangle whose pose and
      *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
      *   The second receives each pair of the garment's own triangles that still pierce each other.
+     *   If settling ends before reaching the requested tolerance, the third receives the
+     *   remaining movement and the tolerance, both in metres.
      */
     readonly bind: (
       cloth: IAutoMovieGarmentSolver.ICarried,
@@ -125,16 +127,52 @@ export namespace IAutoMovieGarmentSolver {
         under: readonly ArrayLike<number>[],
         unturned?: (face: number) => void,
         pierced?: (face: number, other: number) => void,
+        unresolved?: (movement: number, tolerance: number) => void,
       ) => Float64Array,
       IAutoMovieGeometryError,
       null
     >;
   }
 
+  /** A run of triangles in the original order of the index triples. */
+  export interface IPanel {
+    /**
+     * Zero-based number of the first triangle.
+     *
+     * @type uint32
+     */
+    readonly from: number;
+
+    /**
+     * Number of triangles. No triangle belongs to two runs.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly count: number;
+
+    /** Material of the run, including its response to contact. */
+    readonly fabric: IAutoMovieGarmentFabric;
+  }
+
   /** A sewn garment on the neutral skin, by its particles. */
   export interface ICarried extends ISurface {
     /** Material of the sewn layer, including its response to contact. */
     readonly fabric: IAutoMovieGarmentFabric;
+
+    /**
+     * Runs of triangles with a fabric of their own. Every other triangle
+     * uses the layer's fabric. Absent, the whole layer uses one fabric.
+     */
+    readonly panels?: readonly IAutoMovieGarmentSolver.IPanel[];
+
+    /**
+     * Maximum movement in metres for a settled pose. Absent, one
+     * thousandth of the thickness of the layer's fabric.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly tolerance?: number;
 
     /** Place in metres of each corner of each face on its flat pattern, in the order of `indices`. */
     readonly flat: readonly IAutoMovieVector2[];

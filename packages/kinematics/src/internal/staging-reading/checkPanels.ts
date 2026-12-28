@@ -14,6 +14,7 @@ export function checkPanels(
   for (let index: number = 0; index < panels.length; ++index) {
     const panel = panels[index]!;
     const place: Reading.ReadingPath = [...segments, "panels", index];
+    Reading.checkNumber(report, [...place, "friction"], panel.friction, { least: 0 });
     Reading.checkNumber(report, [...place, "retardation"], panel.retardation, { least: 0, unit: "s" });
     Reading.checkNumber(report, [...place, "thickness"], panel.thickness, { above: 0, unit: "m" });
     Reading.checkNumber(report, [...place, "density"], panel.density, { above: 0 });

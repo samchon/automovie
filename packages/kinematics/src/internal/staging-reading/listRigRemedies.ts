@@ -44,6 +44,7 @@ const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
     "reach",
     "damping",
     "retardation",
+    "friction",
     "yields",
     "breaks",
     "face",

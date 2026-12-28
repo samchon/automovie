@@ -150,6 +150,14 @@ export namespace IAutoMovieRigLooseSheet {
     readonly material?: string;
 
     /**
+     * Dimensionless coefficient of friction under load. Zero permits free
+     * sliding. Absent, the contact law supplies the coefficient.
+     *
+     * @minimum 0
+     */
+    readonly friction?: number;
+
+    /**
      * Seconds by which its stress runs ahead of its strain, as `retardation` of the sheet
      * states it.
      *
