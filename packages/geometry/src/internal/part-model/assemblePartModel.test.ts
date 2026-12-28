@@ -647,7 +647,6 @@ test("keeps the detail that a used model states for its own parts", (): void => 
 test("tells each field of a part that the compiled model does not follow", (): void => {
   const strap: IAutoMoviePartLeaf = {
     ...block({}),
-    yields: { type: "squeeze", kilograms: 5, travel: 0.02 } as unknown as IAutoMoviePartLeaf["yields"],
     form: {
       control: "press",
       rows: [{ at: 0 }, { at: 1, shape: block({}).element.shape }],
@@ -663,10 +662,132 @@ test("tells each field of a part that the compiled model does not follow", (): v
   assert.ok(made.success, JSON.stringify(made));
   assert.deepEqual(
     made.warnings!.map(({ kind, segments }) => [kind, segments]),
-    [["webs", "band"], ["uses", "strap", "yields"], ["uses", "strap", "form"]]
+    [["webs", "band"], ["uses", "strap", "form"]]
       .map((at) => ["unsupported", ["root", ...at]]),
   );
   assert.equal(AutoMovieGeometryModel.assemblePart({ id: "roller", root: root(block({})) }).warnings, undefined);
+});
+
+test("compiles squeeze, cord and sheet yields with held ports and carried parts", (): void => {
+  const squeeze = {
+    type: "squeeze" as const,
+    area: 0.03,
+    readings: [{ load: 50, depth: 0.02 }, { load: 120, depth: 0.05 }],
+    greatest: 0.08,
+    source: "ISO 2439",
+  };
+  const cushion = AutoMovieGeometryModel.assemblePart({
+    id: "cushion",
+    root: { part: { ...block({}), yields: squeeze } },
+  });
+  assert.ok(cushion.success && cushion.warnings === undefined, JSON.stringify(cushion));
+  assert.deepEqual(cushion.value.model.yields["cushion"], squeeze);
+
+  // A cord with no fixed join lies loose; fastened at one end and carrying a bead at the other.
+  const cordMatter = { stretch: 5000, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "test" };
+  const ropeLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "strut",
+        from: { part: null },
+        to: { part: null, offset: { y: -0.5 } },
+        radius: 0.005,
+      },
+      weight: { type: "measured", kg: 0.1 },
+      color: "#808080",
+      roughness: 0.5,
+    },
+    ports: { top: port(0, 0, 0), tip: port(0, -0.5, 0) },
+    yields: { type: "cord", matter: cordMatter },
+  };
+  const looseRope = AutoMovieGeometryModel.assemblePart({ id: "rope", root: { part: ropeLeaf } });
+  assert.ok(looseRope.success && looseRope.warnings === undefined);
+  assert.deepEqual(looseRope.value.model.yields["rope"], { type: "cord", matter: cordMatter, held: [] });
+
+  const pendulum = AutoMovieGeometryModel.assemblePart({
+    id: "pendulum",
+    root: {
+      part: {
+        type: "assembly",
+        base: "hook",
+        uses: {
+          hook: { part: block({ tie: port(0, 0, 0) }) },
+          cord: { part: ropeLeaf },
+          bead: { part: block({ top: port(0, 0.1, 0) }) },
+        },
+        joins: {
+          hang: { type: "fixed", from: { use: "hook", name: "tie" }, to: { use: "cord", name: "top" } },
+          carry: { type: "fixed", from: { use: "cord", name: "tip" }, to: { use: "bead", name: "top" } },
+        },
+      },
+    },
+  });
+  assert.ok(pendulum.success, JSON.stringify(pendulum));
+  const cordYield = pendulum.value.model.yields["cord:cord"];
+  assert.ok(cordYield && cordYield.type === "cord");
+  assert.equal(cordYield.held.length, 1);
+  assert.ok(Object.hasOwn(pendulum.value.sites, cordYield.held[0]!));
+  assert.deepEqual(cordYield.carries, ["bead:bead"]);
+
+  // A sheet (hammock) held at two ports by two fixed joins creates two holds without a loop conflict.
+  const clothLeaf: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: {
+        type: "plate",
+        from: { part: null, offset: { x: -0.5 } },
+        to: { part: null, offset: { x: 0.5 } },
+        across: { x: 0, y: 0, z: 1 },
+        width: 0.5,
+        thickness: 0.002,
+        lies: "above",
+      },
+      weight: { type: "measured", kg: 0.4 },
+      color: "#c0c0c0",
+      roughness: 0.8,
+    },
+    ports: { left: port(-0.5, 0, 0), right: port(0.5, 0, 0) },
+    yields: { type: "sheet", fabric: { bending: 1e-4 }, along: "x", source: "test" },
+  };
+  const hammock = AutoMovieGeometryModel.assemblePart({
+    id: "hammock",
+    root: {
+      part: {
+        type: "assembly",
+        base: "stand",
+        uses: {
+          stand: { part: block({ left: port(-0.5, 0, 0), right: port(0.5, 0, 0) }) },
+          cloth: { part: clothLeaf },
+        },
+        joins: {
+          left: { type: "fixed", from: { use: "stand", name: "left" }, to: { use: "cloth", name: "left" } },
+          right: { type: "fixed", from: { use: "stand", name: "right" }, to: { use: "cloth", name: "right" } },
+        },
+      },
+    },
+  });
+  assert.ok(hammock.success, JSON.stringify(hammock));
+  const sheetYield = hammock.value.model.yields["cloth:cloth"];
+  assert.ok(sheetYield && sheetYield.type === "sheet");
+  assert.equal(sheetYield.held.length, 2);
+
+  // Drawn-only leaf, cord on a box, and cord+form conflict are rejected cleanly.
+  const drawnBad = AutoMovieGeometryModel.assemblePart({
+    id: "drawn",
+    root: { part: { ...block({}), element: { ...block({}).element, weight: { type: "drawing" } }, yields: squeeze } },
+  });
+  assert.ok(!drawnBad.success && drawnBad.errors.some(({ kind }) => kind === "unsupported"));
+  const boxCord = AutoMovieGeometryModel.assemblePart({
+    id: "box-cord",
+    root: { part: { ...block({}), yields: { type: "cord", matter: cordMatter } } },
+  });
+  assert.ok(!boxCord.success && boxCord.errors.some(({ kind }) => kind === "unsupported"));
+  const cordForm = AutoMovieGeometryModel.assemblePart({
+    id: "cord-form",
+    root: { part: { ...ropeLeaf, form: { control: "pull", rows: [{ at: 0 }, { at: 1, shape: ropeLeaf.element.shape }] } } },
+  });
+  assert.ok(!cordForm.success && cordForm.errors.some(({ kind }) => kind === "conflict"));
 });
 
 test("registers a leaf form control for forwarding and coupling, and validates its rows", (): void => {

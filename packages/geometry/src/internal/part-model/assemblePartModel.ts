@@ -14,6 +14,7 @@ import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieModelRig,
+  IAutoMovieModelYield,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
@@ -29,6 +30,7 @@ import type {
   IAutoMoviePartRef,
   IAutoMoviePartSurface,
   IAutoMoviePartUse,
+  IAutoMoviePartYield,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
   IAutoMovieRigChannel,
@@ -64,7 +66,7 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { dot, scale, subtract } from "../vectors/vector3";
+import { distance, dot, scale, subtract } from "../vectors/vector3";
 import type { IAssemblyNames } from "./IAssemblyNames";
 import type { IPartMassContribution } from "./IPartMassContribution";
 import { aggregatePartMass } from "./aggregatePartMass";
@@ -83,6 +85,7 @@ import { stateAssemblyRig } from "./stateAssemblyRig";
 import { transformToPartFrame } from "./transformToPartFrame";
 import { validatePartBand } from "./validatePartBand";
 import { validatePartGuide } from "./validatePartGuide";
+import { validatePartYield } from "./validatePartYield";
 
 /**
  * Compile a reusable part-model tree into immutable physical, kinematic and provenance tables.
@@ -391,6 +394,73 @@ export function assemblePartModel(
       }
     }
 
+    // Resolve internal hold sites created by fixed joins fastening cords or sheets.
+    const holdRemap: Map<string, string> = new Map();
+    const takenSiteIds: Set<string> = new Set(Object.keys(sites));
+    for (const [holdId, hold] of rootTree.yieldHolds) {
+      const linkFrame: IAutoMovieTransform = linkFramesMap.get(hold.link) ?? identity();
+      const restFrame: IAutoMovieTransform = compose(linkFrame, hold.frame);
+      // Reuse an existing public site on the same link at the same point when present.
+      let matchedSite: string | undefined;
+      for (const [siteName, existing] of Object.entries(sites)) {
+        if (
+          existing.link === hold.link &&
+          distance(existing.restFrame.translation, restFrame.translation) <= 1e-6
+        ) {
+          matchedSite = siteName;
+          break;
+        }
+      }
+      if (matchedSite !== undefined) {
+        holdRemap.set(holdId, matchedSite);
+        continue;
+      }
+      const finalId: string = allocateId(takenSiteIds, holdId);
+      holdRemap.set(holdId, finalId);
+      sites[finalId] = {
+        link: hold.link,
+        frame: hold.frame,
+        restFrame,
+        surface: { type: "point" },
+        occurrence: hold.occurrence,
+      };
+      affordances.push({
+        id: finalId,
+        frame: restFrame,
+        extent: null,
+        surface: { type: "point" },
+        ...(hold.link !== rootTree.rootLink ? { rides: hold.link } : {}),
+      });
+      const carrierPart: string | undefined =
+        hold.carrierPart ?? partsByLink.get(hold.link)?.[0];
+      if (carrierPart !== undefined) {
+        contacts.push({
+          id: finalId,
+          part: carrierPart,
+          point: restFrame.translation,
+          normal: rotateVector(restFrame.rotation, { x: 0, y: 1, z: 0 }),
+        });
+      }
+    }
+
+    const compiledYields: Record<string, IAutoMovieModelYield> = {};
+    for (const [partId, give] of rootTree.yields) {
+      if (give.type === "squeeze") {
+        compiledYields[partId] = give;
+      } else {
+        const held: string[] = [];
+        const seenHeld: Set<string> = new Set();
+        for (const id of give.held) {
+          const mapped: string = holdRemap.get(id) ?? id;
+          if (!seenHeld.has(mapped)) {
+            seenHeld.add(mapped);
+            held.push(mapped);
+          }
+        }
+        compiledYields[partId] = { ...give, held };
+      }
+    }
+
     const bands: Record<string, IAutoMovieGeometryPartCompiled.IBand> = {};
     for (const [name, band] of rootTree.bands) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(band.link) ?? identity();
@@ -495,7 +565,7 @@ export function assemblePartModel(
       properties,
       surfaces,
       frictions: {},
-      yields: {},
+      yields: compiledYields,
       entity: null,
       material: null,
       contact,
@@ -745,8 +815,6 @@ export function assemblePartModel(
     ): ISubtree {
       const tree: ISubtree = emptySubtree();
       const leafName: string = occPath.at(-1)!;
-      if (leaf.yields !== undefined)
-        leaveOut("yields", `"${leafName}" is compiled as a rigid part, because how it gives way is not read yet.`);
       if (leaf.form !== undefined) {
         const boundForm: IAutoMoviePartForm | undefined = issues.attempt(
           "model.bind",
@@ -1158,6 +1226,33 @@ export function assemblePartModel(
         }
       }
 
+      if (leaf.yields !== undefined && boundElement) {
+        const boundYield: IAutoMoviePartYield | undefined = issues.attempt(
+          "model.bind",
+          [...sourcePath, "yields"],
+          (): IAutoMoviePartYield =>
+            bindPartPayload<IAutoMoviePartYield>(leaf.yields!, values, units),
+        );
+        if (boundYield) {
+          const validated: IAutoMoviePartYield | undefined = validatePartYield(
+            boundYield,
+            boundElement.shape.type,
+            drawnOnly,
+            leaf.form !== undefined,
+            leafName,
+            [...sourcePath, "yields"],
+            issues,
+          );
+          if (validated) {
+            const entry: IAutoMovieModelYield =
+              validated.type === "squeeze"
+                ? validated
+                : { ...validated, held: [] };
+            for (const partId of partIds) tree.yields.set(partId, entry);
+          }
+        }
+      }
+
       // Bind visual boundaries (stored strictly for appearance / AC23).
       const boundaryEntries = Object.entries(leaf.boundaries ?? {});
       for (const [boundaryName, rawBoundary] of boundaryEntries) {
@@ -1201,7 +1296,7 @@ export function assemblePartModel(
       return tree;
 
       /** Tell a stated field that the compiled part does not follow. */
-      function leaveOut(field: "yields" | "form", reason: string): void {
+      function leaveOut(field: "form", reason: string): void {
         issues.warn(
           "model.assembly",
           "unsupported",
@@ -1934,6 +2029,7 @@ export function assemblePartModel(
       registerChildLinks(baseEntry, placed.get(baseEntry)!, tree, usedNames);
 
       const consumedEdges: Set<IResolvedJoinEdge> = new Set();
+      const yieldFixedEdges: IResolvedJoinEdge[] = [];
       let progressed: boolean = true;
       while (progressed) {
         progressed = false;
@@ -1952,6 +2048,14 @@ export function assemblePartModel(
           progressed = true;
 
           if (fromPlaced && toPlaced) {
+            // A flexible cord or sheet can be fastened at multiple ports by fixed joins.
+            if (
+              edge.join.type === "fixed" &&
+              hasLimpYieldOnLink(edge.toChild.subtree, edge.toPort.link)
+            ) {
+              yieldFixedEdges.push(edge);
+              continue;
+            }
             issues.tell(
               "model.assembly",
               "conflict",
@@ -1984,6 +2088,7 @@ export function assemblePartModel(
             const invTargetPort: IAutoMovieTransform = invertFrame(edge.toPort.frame);
 
             if (edge.join.type === "fixed") {
+              yieldFixedEdges.push(edge);
               const targetPlacement: IPlacedChild = {
                 child: edge.toChild,
                 mountLink: sourceLink,
@@ -2042,6 +2147,7 @@ export function assemblePartModel(
                 ? compose(toPlaced.rootToMount, edge.toPort.frame)
                 : edge.toPort.frame;
             const invSourcePort: IAutoMovieTransform = invertFrame(edge.fromPort.frame);
+            yieldFixedEdges.push(edge);
             const sourcePlacement: IPlacedChild = {
               child: edge.fromChild,
               mountLink: targetLink,
@@ -2083,6 +2189,7 @@ export function assemblePartModel(
       const childSiteMaps: Map<IChildEntry, Map<string, ISubtreeSite>> = new Map();
       const childBandMaps: Map<IChildEntry, Map<string, ISubtreeBand>> = new Map();
       const childBoundaryMaps: Map<IChildEntry, Map<string, ISubtreeBoundary>> = new Map();
+      const childPartIds: Map<IChildEntry, Map<string, string>> = new Map();
       /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
       const childParts: Map<string, readonly string[]> = new Map();
       const localLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
@@ -2132,6 +2239,37 @@ export function assemblePartModel(
             frameInLink: mapFrame(p.link, p.frameInLink),
             solids: newSolids,
           });
+        }
+        childPartIds.set(placedChild.child, partIdMap);
+
+        const holdIdMap: Map<string, string> = new Map();
+        for (const [holdId, hold] of sub.yieldHolds) {
+          const newHoldId: string = allocateId(usedNames, `${placedChild.child.label}:${holdId}`);
+          holdIdMap.set(holdId, newHoldId);
+          tree.yieldHolds.set(newHoldId, {
+            link: mapLink(hold.link),
+            frame: mapFrame(hold.link, hold.frame),
+            ...(hold.carrierPart !== undefined
+              ? { carrierPart: partIdMap.get(hold.carrierPart) ?? hold.carrierPart }
+              : {}),
+            occurrence: hold.occurrence,
+          });
+        }
+        for (const [partId, give] of sub.yields) {
+          const newPartId: string = partIdMap.get(partId) ?? partId;
+          if (give.type === "squeeze") {
+            tree.yields.set(newPartId, give);
+          } else {
+            const held: string[] = give.held.map((id) => holdIdMap.get(id) ?? id);
+            const carries: string[] | undefined = give.carries?.map(
+              (id) => partIdMap.get(id) ?? id,
+            );
+            tree.yields.set(newPartId, {
+              ...give,
+              held,
+              ...(carries !== undefined ? { carries } : {}),
+            });
+          }
         }
 
         const rootPoint = preparePoint({
@@ -2338,6 +2476,75 @@ export function assemblePartModel(
 
         for (const one of sub.materials) tree.materials.push(one);
         for (const one of sub.images) tree.images.push(one);
+      }
+
+      // Bind fixed joins to cord/sheet holds (`to`) and carried parts (`from`).
+      const sortedYieldFixed: readonly IResolvedJoinEdge[] = [...yieldFixedEdges].sort(
+        (a, b) => compareCodeUnits(a.joinName, b.joinName),
+      );
+      for (const edge of sortedYieldFixed) {
+        const fromPlaced: IPlacedChild | undefined = placed.get(edge.fromChild);
+        const toPlaced: IPlacedChild | undefined = placed.get(edge.toChild);
+        if (!fromPlaced || !toPlaced) continue;
+        const fromPartMap = childPartIds.get(edge.fromChild);
+        const toPartMap = childPartIds.get(edge.toChild);
+        if (toPartMap && hasLimpYieldOnLink(edge.toChild.subtree, edge.toPort.link)) {
+          const sourceLink: string =
+            fromPlaced.linkMap.get(edge.fromPort.link) ?? fromPlaced.mountLink;
+          const sourcePortInLink: IAutoMovieTransform =
+            edge.fromPort.link === edge.fromChild.subtree.rootLink
+              ? compose(fromPlaced.rootToMount, edge.fromPort.frame)
+              : edge.fromPort.frame;
+          const rigidCarrier = edge.fromChild.subtree.parts.find(
+            (p) =>
+              p.link === edge.fromPort.link &&
+              !edge.fromChild.subtree.yields.has(p.id),
+          ) ?? edge.fromChild.subtree.parts.find((p) => p.link === edge.fromPort.link);
+          const carrierPart: string | undefined =
+            rigidCarrier && fromPartMap ? fromPartMap.get(rigidCarrier.id) : undefined;
+          const holdId: string = allocateId(
+            usedNames,
+            `${edge.toChild.label}:${edge.join.to.name}`,
+          );
+          tree.yieldHolds.set(holdId, {
+            link: sourceLink,
+            frame: sourcePortInLink,
+            ...(carrierPart !== undefined ? { carrierPart } : {}),
+            occurrence: edge.toPort.occurrence,
+          });
+          for (const p of edge.toChild.subtree.parts) {
+            if (p.link !== edge.toPort.link) continue;
+            const newPartId: string | undefined = toPartMap.get(p.id);
+            if (newPartId === undefined) continue;
+            const give = tree.yields.get(newPartId);
+            if (give && (give.type === "cord" || give.type === "sheet")) {
+              tree.yields.set(newPartId, { ...give, held: [...give.held, holdId] });
+            }
+          }
+        }
+        if (fromPartMap && toPartMap && hasLimpYieldOnLink(edge.fromChild.subtree, edge.fromPort.link)) {
+          const carriedIds: readonly string[] = [...toPartMap.values()];
+          if (carriedIds.length > 0) {
+            for (const p of edge.fromChild.subtree.parts) {
+              if (p.link !== edge.fromPort.link) continue;
+              const newPartId: string | undefined = fromPartMap.get(p.id);
+              if (newPartId === undefined) continue;
+              const give = tree.yields.get(newPartId);
+              if (give && (give.type === "cord" || give.type === "sheet")) {
+                const existing: ReadonlySet<string> = new Set(give.carries ?? []);
+                const extra: readonly string[] = carriedIds.filter(
+                  (id) => id !== newPartId && !existing.has(id),
+                );
+                if (extra.length > 0) {
+                  tree.yields.set(newPartId, {
+                    ...give,
+                    carries: [...(give.carries ?? []), ...extra],
+                  });
+                }
+              }
+            }
+          }
+        }
       }
 
       /** Divide what the total leaves by the stated balance, or tell what keeps it from that. */
@@ -3323,6 +3530,10 @@ interface ISubtree {
   readonly keyedSites: Map<string, ISubtreeSite>;
   /** The stated materials of its rig, which keep their names. */
   readonly rigMaterials: Map<string, IStatedMaterial>;
+  /** Validated part yields keyed by local compiled part id. */
+  readonly yields: Map<string, IAutoMovieModelYield>;
+  /** Internal hold frames created by fixed joins fastening cords or sheets. */
+  readonly yieldHolds: Map<string, ISubtreeYieldHold>;
   /** How it flies, where it is the root of the model. Absent, that is unknown. */
   flight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
 }
@@ -3330,6 +3541,13 @@ interface ISubtree {
 interface IStatedMaterial {
   readonly row: IAutoMovieRigMaterial;
   readonly path: readonly (string | number)[];
+}
+
+interface ISubtreeYieldHold {
+  readonly link: string;
+  readonly frame: IAutoMovieTransform;
+  readonly carrierPart?: string;
+  readonly occurrence: readonly string[];
 }
 
 interface IChildEntry {
@@ -3402,7 +3620,19 @@ function emptySubtree(): ISubtree {
     stated: [],
     keyedSites: new Map(),
     rigMaterials: new Map(),
+    yields: new Map(),
+    yieldHolds: new Map(),
   };
+}
+
+/** Whether any part on `link` inside `sub` carries a flexible cord or sheet yield. */
+function hasLimpYieldOnLink(sub: ISubtree, link: string): boolean {
+  for (const p of sub.parts) {
+    if (p.link !== link) continue;
+    const give = sub.yields.get(p.id);
+    if (give && (give.type === "cord" || give.type === "sheet")) return true;
+  }
+  return false;
 }
 
 /** A stated surface beside the same one by its points. One that has none here is told. */
@@ -3702,6 +3932,23 @@ function subtreeFromCompiled(
   }
   for (const row of couplings ?? [])
     tree.couplings.push({ row, path: sourcePath });
+  for (const [partId, give] of Object.entries(compiled.model.yields)) {
+    tree.yields.set(partId, give);
+    if (give.type === "cord" || give.type === "sheet") {
+      for (const holdId of give.held) {
+        if (tree.yieldHolds.has(holdId)) continue;
+        const site = compiled.sites[holdId];
+        if (!site) continue;
+        const contact = compiled.contacts.find((c) => c.id === holdId);
+        tree.yieldHolds.set(holdId, {
+          link: site.link,
+          frame: site.frame,
+          ...(contact !== undefined ? { carrierPart: contact.part } : {}),
+          occurrence: [...occPath, ...site.occurrence.slice(1)],
+        });
+      }
+    }
+  }
   tree.outputs.push(...(compiled.scene.outputs ?? []));
   tree.materials.push(...compiled.model.materials);
   tree.images.push(...compiled.model.images);
