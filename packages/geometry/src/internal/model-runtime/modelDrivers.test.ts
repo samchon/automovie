@@ -1,0 +1,100 @@
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieRigCoupling,
+} from "@automovie/interface";
+import assert from "node:assert/strict";
+import { describe, test } from "vitest";
+
+import { identity } from "../rigid-transforms/transform/identity";
+import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { layModelTables } from "./layModelTables";
+import { modelDrivers } from "./modelDrivers";
+import { suppliedModel } from "./suppliedModel";
+
+describe("modelDrivers and MODEL_CONTENTS follower edges", () => {
+  test("preserves statedRig follower edges in drivenParts across 8 and 16 sibling followers", () => {
+    for (const followers of [8, 16]) {
+      const partIds: string[] = [
+        "base",
+        "leader_part",
+        "other_part",
+        ...Array.from({ length: followers }, (_, i) => `echo_part_${i}`),
+      ];
+      const scene: IAutoMovieModel = {
+        id: `lamp-${followers}`,
+        name: `lamp-${followers}`,
+        origin: "generated",
+        body: null,
+        asset: null,
+        parts: partIds.map((id) => ({
+          id,
+          name: id,
+          material: null,
+          attachedBone: null,
+          geometry: { type: "primitive", shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 } },
+          transform: identity(),
+        })),
+        materials: [],
+        images: [],
+        affordances: [],
+      };
+      const makeJoint = (id: string, part: string): IAutoMovieModelProducts.IJoint => ({
+        id,
+        parent: null,
+        kind: "hinge",
+        rest: identity(),
+        parts: [part],
+        axes: [{ channel: "angle", direction: { x: 0, y: 1, z: 0 }, unit: "deg", home: 0, range: [-90, 90] }],
+      });
+      const joints: IAutoMovieModelProducts["joints"] = [
+        makeJoint("lift", "leader_part"),
+        makeJoint("other", "other_part"),
+        ...Array.from({ length: followers }, (_, i) => makeJoint(`echo_${i}`, `echo_part_${i}`)),
+      ];
+      const couplingsFor = (leader: string): readonly IAutoMovieRigCoupling[] =>
+        Array.from({ length: followers }, (_, i) => ({
+          type: "table" as const,
+          id: `link_${i}`,
+          leader: { of: leader },
+          follower: { of: `echo_${i}` },
+          rows: [
+            { leader: 0, follower: 0 },
+            { leader: 30, follower: 15 },
+            { leader: 70, follower: 35 },
+          ],
+        }));
+
+      const base = suppliedModel(scene);
+      const coupled = layModelTables(base, {
+        joints,
+        statedRig: { couplings: couplingsFor("lift") },
+      });
+      const uncoupled = layModelTables(base, { joints });
+
+      const coupledDriven = modelDrivers(MODEL_CONTENTS.drivenParts(coupled));
+      const uncoupledDriven = modelDrivers(MODEL_CONTENTS.drivenParts(uncoupled));
+
+      // Leader drives its own part plus all sibling followers in drawing order.
+      assert.deepEqual(coupledDriven.lift, [
+        "leader_part",
+        ...Array.from({ length: followers }, (_, i) => `echo_part_${i}`),
+      ]);
+      // Uncoupled control drives only its own part.
+      assert.deepEqual(uncoupledDriven.lift, ["leader_part"]);
+      assert.deepEqual(coupledDriven.other, ["other_part"]);
+
+      // Positive control: retargeting the coupling to "other" moves all follower edges to "other".
+      const retargeted = layModelTables(base, {
+        joints,
+        statedRig: { couplings: couplingsFor("other") },
+      });
+      const retargetedDriven = modelDrivers(MODEL_CONTENTS.drivenParts(retargeted));
+      assert.deepEqual(retargetedDriven.lift, ["leader_part"]);
+      assert.deepEqual(retargetedDriven.other, [
+        "other_part",
+        ...Array.from({ length: followers }, (_, i) => `echo_part_${i}`),
+      ]);
+    }
+  });
+});

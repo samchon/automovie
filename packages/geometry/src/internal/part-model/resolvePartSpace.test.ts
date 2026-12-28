@@ -443,4 +443,63 @@ describe("resolvePartSpace", () => {
     assert.deepEqual(value.replacedPaths, [["wing", "ground", "saloon"]]);
     assert.equal(value.staticParts.length, 1);
   });
+
+  it("Retain repeated space leaves scoped failures fittings and support reads", () => {
+    const crate = saloonSpace("plan").places[0]!;
+    const brokenLeaf: IAutoMoviePartSpace["places"][number]["use"] = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.4, height: 0.4, depth: 0.4 },
+          weight: { type: "measured", kg: -1 },
+          color: "#808080",
+          roughness: 0.5,
+        },
+        ports: {},
+      },
+    };
+    for (const copies of [4, 8]) {
+      let leafBuilds: number = 0;
+      const room: IAutoMoviePartSpace = {
+        type: "space",
+        id: `room-${copies}`,
+        places: [
+          { name: "crate", frame: crate.frame, use: crate.use },
+          { name: "broken", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] }, use: brokenLeaf },
+        ],
+      };
+      const parent: IAutoMoviePartSpace = {
+        type: "space",
+        id: `row-${copies}`,
+        places: [],
+        children: Array.from({ length: copies }, (_, i) => ({
+          name: `c${i}`,
+          frame: { xyz: [i * 3, 0, 0], xyzw: [0, 0, 0, 1] },
+          space: room,
+        })),
+      };
+      const baseline = resolvePartSpace({ space: parent });
+      const tracked = resolvePartSpace({
+        space: parent,
+        formsOf: (request) => {
+          ++leafBuilds;
+          return AutoMovieGeometryModel.buildForms(request);
+        },
+      });
+      assert.equal(tracked.success, baseline.success);
+      assert.ok(!tracked.success && !baseline.success && tracked.value && baseline.value);
+      assert.equal(tracked.value.occurrences.length, copies * 2);
+      assert.deepEqual(
+        tracked.value.occurrences.map((o) => o.path),
+        baseline.value.occurrences.map((o) => o.path),
+      );
+      assert.equal(tracked.errors.length, copies);
+      assert.deepEqual(
+        tracked.errors.map((e) => [e.kind, e.segments.join("/")]),
+        baseline.errors.map((e) => [e.kind, e.segments.join("/")]),
+      );
+      // One distinct shape for crate and one for broken across all copies (<= 2 builds, not 2 * copies).
+      assert.ok(leafBuilds <= 2, `expected <= 2 leaf form builds across ${copies} copies, got ${leafBuilds}`);
+    }
+  });
 });

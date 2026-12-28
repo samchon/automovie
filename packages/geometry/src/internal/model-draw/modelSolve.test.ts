@@ -147,3 +147,36 @@ test("modelSolve solves affine laws in closed form and caches invariant dimensio
   assert.ok(Math.abs(quad.value.dimensions.x! - 2) <= 1e-9);
   assert.ok(constReads <= 2, `expected <= 2 invariant dimension reads, got ${constReads}`);
 });
+
+test("modelSolve solves exact wide-bracket affine laws without loss of precision and rejects infinite targets", (): void => {
+  const scale: number = 1 / 1_152_921_504_606_846_976; // 2^-60
+  let evalReads: number = 0;
+  const countedX = {
+    get dimension(): string {
+      ++evalReads;
+      return "x";
+    },
+  };
+  const wideAffine = solve({
+    measure: {
+      operator: "+",
+      left: 1,
+      right: { operator: "*", left: scale, right: countedX },
+    },
+    value: 2,
+    minimum: -1e308,
+    maximum: 1e308,
+  });
+  assert.ok(wideAffine.success);
+  assert.equal(wideAffine.value.dimensions.x, 1_152_921_504_606_846_976);
+  assert.ok(evalReads <= 2, `expected <= 2 reads for exact affine extraction, got ${evalReads}`);
+
+  // Infinite target value must fail rather than returning a spurious station.
+  const infTarget = solve({
+    measure: X,
+    value: { operator: "*", left: 1e308, right: 10 },
+    minimum: 0,
+    maximum: 10,
+  });
+  assert.ok(!infTarget.success);
+});

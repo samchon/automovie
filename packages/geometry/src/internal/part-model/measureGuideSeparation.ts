@@ -69,6 +69,12 @@ export function measureGuideSeparation(
       sinMost: trig[0]!,
     };
   });
+  if (steps.length === 1) {
+    const only: IPreparedStep = preparedSteps[0]!;
+    const chosen: number = farthest(only, to, from, only.least);
+    const apart: number = distance(moveValue(only.step, -chosen, from, trig), to);
+    return { greatest: apart, bound: apart, settled: true, poses: 1 };
+  }
   const levers: readonly number[] = readLevers(preparedSteps, to);
   const centre: readonly number[] = preparedSteps.map(({ least, most }) => (least + most) / 2);
   const stepCos: Float64Array = new Float64Array(steps.length);
@@ -76,7 +82,6 @@ export function measureGuideSeparation(
   let poses: number = 0;
   let greatest: number = 0;
   climb([...centre], carried(centre));
-  if (steps.length === 1) return { greatest, bound: greatest, settled: true, poses };
 
   const reach: number = boundGuideReach(steps, from, to, Math.max(gap, greatest));
   let settled: boolean = true;
@@ -243,11 +248,22 @@ function readLevers(
   let from: IAutoMovieVector3 = to;
   let lever: number = 0;
   for (let i: number = steps.length - 1; i >= 0; --i) {
-    const { step: { turns, origin }, least, most } = steps[i]!;
-    lever += distance(from, origin);
-    levers[i] = lever;
-    if (!turns) lever += Math.max(Math.abs(least), Math.abs(most));
-    from = origin;
+    const { step: { turns, origin, axis }, least, most } = steps[i]!;
+    if (turns) {
+      // Any point on the turn line is fixed by the turn; projecting `from` onto the line
+      // avoids inflating the lever radius by arbitrary axial offsets along `axis`.
+      const nearest: IAutoMovieVector3 = addScaled(
+        origin,
+        axis,
+        dot(axis, subtract(from, origin)),
+      );
+      lever += distance(from, nearest);
+      levers[i] = lever;
+      from = nearest;
+    } else {
+      levers[i] = lever;
+      lever += Math.max(Math.abs(least), Math.abs(most));
+    }
   }
   return levers;
 }
@@ -300,9 +316,27 @@ function farthest(
   }
   const arm: IAutoMovieVector3 = subtract(point, origin);
   const aim: IAutoMovieVector3 = subtract(target, origin);
-  // How far the arm points toward the target is `even · cos + odd · sin` and a constant.
-  const even: number = dot(arm, aim) - dot(axis, arm) * dot(axis, aim);
-  const odd: number = dot(cross(axis, arm), aim);
+  // Project both vectors perpendicular to the unit axis via cross products so
+  // large shared axial offsets cannot cancel in dot(arm, aim) - (k·arm)(k·aim).
+  const kCrossArm: IAutoMovieVector3 = cross(axis, arm);
+  const kCrossAim: IAutoMovieVector3 = cross(axis, aim);
+  const maxArm: number = Math.max(Math.abs(kCrossArm.x), Math.abs(kCrossArm.y), Math.abs(kCrossArm.z));
+  const maxAim: number = Math.max(Math.abs(kCrossAim.x), Math.abs(kCrossAim.y), Math.abs(kCrossAim.z));
+  if (maxArm === 0 || maxAim === 0) return present;
+  const invArm: number = 1 / maxArm;
+  const invAim: number = 1 / maxAim;
+  const ax: number = kCrossArm.x * invArm;
+  const ay: number = kCrossArm.y * invArm;
+  const az: number = kCrossArm.z * invArm;
+  const bx: number = kCrossAim.x * invAim;
+  const by: number = kCrossAim.y * invAim;
+  const bz: number = kCrossAim.z * invAim;
+  // (k × aim) × k = aim - (k · aim) k = aim_perp, scaled by invAim.
+  const px: number = by * axis.z - bz * axis.y;
+  const py: number = bz * axis.x - bx * axis.z;
+  const pz: number = bx * axis.y - by * axis.x;
+  const even: number = ax * bx + ay * by + az * bz;
+  const odd: number = ax * px + ay * py + az * pz;
   if (even === 0 && odd === 0) return present;
   const opposite: number = atan2Binary64(-odd, -even) * RAD2DEG;
   const inside: number = opposite + 360 * Math.ceil((least - opposite) / 360);

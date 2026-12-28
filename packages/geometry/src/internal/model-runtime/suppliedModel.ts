@@ -17,6 +17,7 @@ import type { IFoldedEntity } from "./IFoldedEntity";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
 import { foldEntity } from "./foldEntity";
+import { statedLaws } from "./statedLaws";
 
 /**
  * Read a model that comes from outside.
@@ -142,15 +143,21 @@ export function suppliedModel(
   };
   const couplings = scene.entity?.couplings ?? [];
   const ends = folded?.ends ?? [];
+  const joints = folded?.joints ?? [];
+  const statedRig = couplings.length + ends.length > 0
+    ? {
+        ...(couplings.length > 0 && { couplings }),
+        ...(ends.length > 0 && { ends }),
+      }
+    : undefined;
+  const laws = statedRig ? statedLaws(joints, statedRig) : [];
   return {
     scene: { ...scene, body, affordances },
     model,
     features,
-    joints: folded?.joints ?? [],
-    ...(couplings.length + ends.length > 0 && { statedRig: {
-      ...(couplings.length > 0 && { couplings }),
-      ...(ends.length > 0 && { ends }),
-    } }),
+    joints,
+    ...(laws.length > 0 && { laws }),
+    ...(statedRig && { statedRig }),
     sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
     links: Object.fromEntries(links),
     solids: Object.fromEntries(solids),

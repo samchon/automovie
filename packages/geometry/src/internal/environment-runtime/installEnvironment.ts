@@ -445,7 +445,12 @@ export function installEnvironment(
           : { target: "environment", id: key.id };
       const data = environmentInput(bound, selection, source, resolveSpace);
       if (data.value === null)
-        return { success: false, value: null, errors: data.success ? [] : data.errors };
+        return {
+          success: false,
+          value: null,
+          errors: data.success ? [] : data.errors,
+          ...(data.warnings?.length ? { warnings: data.warnings } : {}),
+        };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
         place(context, {
@@ -456,7 +461,9 @@ export function installEnvironment(
         ...data.success ? [] : data.errors,
         ...result.success ? [] : result.errors,
       ];
-      if (result.value === null) return { success: false, value: null, errors };
+      const warnings = [...(data.warnings ?? []), ...(result.warnings ?? [])];
+      const heard = warnings.length ? { warnings } : {};
+      if (result.value === null) return { success: false, value: null, errors, ...heard };
       // Few questions hand a model out, so the first of them finds the publications.
       let models: IPathTree<string, IAutoMovieModelPublication> | undefined;
       const value: IRetained = {
@@ -473,8 +480,6 @@ export function installEnvironment(
           return pathValue(models, handleOf(kept))!;
         },
       };
-      const warnings = [...(data.warnings ?? []), ...(result.warnings ?? [])];
-      const heard = warnings.length ? { warnings } : {};
       return errors.length
         ? { success: false, value, errors, ...heard }
         : { success: true, value, ...heard };

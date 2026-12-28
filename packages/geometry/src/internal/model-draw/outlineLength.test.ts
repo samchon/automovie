@@ -37,4 +37,14 @@ describe("outlineLength", (): void => {
     const quarterExpected: number = fullExpected / 4 + a + b;
     assert.ok(Math.abs(quarterGot - quarterExpected) <= 1e-10);
   });
+
+  test("computes finite circular arc length at large radii without intermediate degree-product overflow", (): void => {
+    const radius: number = 1e306;
+    const got: number = outlineLength([
+      { center: { x: 0, y: 0 }, radii: { x: radius, y: radius }, from: 0, to: 180 },
+    ]);
+    const expected: number = radius * Math.PI + 2 * radius;
+    assert.ok(got < Infinity, `expected finite length, got ${got}`);
+    assert.ok(Math.abs(got - expected) <= 1e-12 * expected, `${got} vs ${expected}`);
+  });
 });

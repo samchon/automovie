@@ -119,6 +119,45 @@ export function modelSolve(
         ACCURACY * Math.max(Math.abs(target.value), Math.abs(only.value));
       return resultWith(only, limit);
     }
+    const coeffs: readonly [number, number] | null = extractAffine(folded);
+    if (coeffs !== null) {
+      const [slope, intercept] = coeffs;
+      if (slope === 0) {
+        const endLow: IStation | undefined = station(low);
+        if (endLow === undefined) return undefined;
+        const limit: number =
+          ACCURACY * Math.max(Math.abs(target.value), Math.abs(endLow.value));
+        return resultWith(endLow, limit);
+      }
+      const delta: number = target.value - intercept;
+      // Difference or quotient of wide affine coefficients can overflow binary64.
+      if (Math.abs(delta) < Infinity) {
+        const raw: number = delta / slope;
+        if (Math.abs(raw) < Infinity) {
+          const guess: number = Math.max(low, Math.min(high, raw));
+          const sGuess: IStation | undefined = station(guess);
+          if (sGuess !== undefined) {
+            const limit: number =
+              ACCURACY * Math.max(Math.abs(target.value), Math.abs(sGuess.value));
+            if (Math.abs(sGuess.miss) <= limit) return resultWith(sGuess, limit);
+            const stepFix: number = sGuess.miss / slope;
+            if (Math.abs(stepFix) < Infinity) {
+              const refined: number = Math.max(low, Math.min(high, guess - stepFix));
+              if (refined !== guess) {
+                const sRefined: IStation | undefined = station(refined);
+                if (sRefined !== undefined) {
+                  const best: IStation = closer(sGuess, sRefined);
+                  const bestLimit: number =
+                    ACCURACY * Math.max(Math.abs(target.value), Math.abs(best.value));
+                  return resultWith(best, bestLimit);
+                }
+              }
+            }
+            return resultWith(sGuess, limit);
+          }
+        }
+      }
+    }
     const spanWide: boolean = high - low === Infinity;
     const x0: number = spanWide ? (low <= 0 && high >= 0 ? 0 : low) : low;
     const x1: number = spanWide
@@ -169,7 +208,11 @@ export function modelSolve(
         throw new RangeError(
           `The measure is in ${unit || "no unit"}, its value in ${target.unit || "no unit"}`,
         );
-      return { at, value, miss: value - target.value };
+      const miss: number = value - target.value;
+      // An overflowing station or residual cannot satisfy any finite target.
+      if (Math.abs(value) === Infinity || Math.abs(miss) === Infinity)
+        throw new RangeError("Measure overflowed binary64");
+      return { at, value, miss };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
       failure ??= error;
@@ -368,6 +411,52 @@ function foldExpression(
           ? left.affine && !right.dependent
           : false;
   return { kind: "binary", operator: expr.operator, left, right, dependent: true, affine };
+}
+
+function extractAffine(node: FoldedExpr): readonly [slope: number, intercept: number] | null {
+  switch (node.kind) {
+    case "const":
+      return [0, node.measure.value];
+    case "open":
+      return [1, 0];
+    case "unary":
+      return null;
+    case "binary": {
+      const left = extractAffine(node.left);
+      const right = extractAffine(node.right);
+      if (left === null || right === null) return null;
+      const [a1, b1] = left;
+      const [a2, b2] = right;
+      let slope: number;
+      let intercept: number;
+      switch (node.operator) {
+        case "+":
+          slope = a1 + a2;
+          intercept = b1 + b2;
+          break;
+        case "-":
+          slope = a1 - a2;
+          intercept = b1 - b2;
+          break;
+        case "*":
+          if (a1 !== 0 && a2 !== 0) return null;
+          slope = a1 * b2 + a2 * b1;
+          intercept = b1 * b2;
+          break;
+        case "/":
+          if (a2 !== 0 || b2 === 0) return null;
+          slope = a1 / b2;
+          intercept = b1 / b2;
+          break;
+        default:
+          return null;
+      }
+      // Intermediate affine folding can overflow binary64.
+      if (Math.abs(slope) === Infinity || Math.abs(intercept) === Infinity)
+        return null;
+      return [slope, intercept];
+    }
+  }
 }
 
 function evaluateFolded(node: FoldedExpr, openMeasure: IModelMeasure): IModelMeasure {

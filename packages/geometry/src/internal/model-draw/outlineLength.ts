@@ -56,7 +56,7 @@ function arcRun({ center, radii, from, to }: IAutoMovieModelSolve.IArc): IRun {
     };
   }
   if (radii.x === radii.y)
-    return { start, end: at(to), length: major * turn * RADIAN };
+    return { start, end: at(to), length: major * (turn * RADIAN) };
   // The quadrature keeps whatever unit it is given, here metres.
   const { lengthMm: length } = measure(
     [

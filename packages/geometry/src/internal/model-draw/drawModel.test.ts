@@ -629,3 +629,48 @@ test("chooseModelOptions prepares option tables once instead of re-reading optio
   // preparing option tables once reads option.fixed <= 64 times.
   assert.ok(fixedReads <= 64, `expected <= 64 option.fixed reads, got ${fixedReads}`);
 });
+
+test("open integer constraints narrow strictly, zero-coefficient absent terms keep rows active, and open named limits reject boundary values", (): void => {
+  // Whole band [1, 3] with strict upper bound x < 2 must select 1 with no error.
+  const upperStrict = drawModel({
+    family: "strict-whole",
+    unseeded: "midpoint",
+    units: { x: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: 1 }, maximum: 2, open: "maximum", reason: "below two" }],
+  });
+  assert.ok(upperStrict.success);
+  assert.equal(upperStrict.value.dimensions.x, 1);
+
+  // Reversed sign: -x > -2 (equivalent to x < 2) must also select 1.
+  const negStrict = drawModel({
+    family: "strict-whole-neg",
+    unseeded: "midpoint",
+    units: { x: "" },
+    bands: { x: { unit: "", minimum: 1, maximum: 3, whole: true, source: { type: "estimate", reason: "count" } } },
+    constraints: [{ terms: { x: -1 }, minimum: -2, open: "minimum", reason: "above neg two" }],
+  });
+  assert.ok(negStrict.success);
+  assert.equal(negStrict.value.dimensions.x, 1);
+
+  // Zero-coefficient absent optional term must not disable the constraint row.
+  const zeroAbsent = drawModel({
+    family: "zero-coeff",
+    units: { width: "m", opt: "m" },
+    fixed: { width: 3 },
+    constraints: [{ terms: { width: 1, opt: 0 }, maximum: 2, reason: "width cap" }],
+  });
+  assert.ok(!zeroAbsent.success);
+  assert.deepEqual(zeroAbsent.errors.map(({ segments }) => segments), [["constraints", 0]]);
+
+  // Named open minimum limit rejects the boundary and slightly below, while accepting strictly above.
+  const openNamed = (val: number) => drawModel({
+    family: "open-named",
+    units: { base: "m", val: "m" },
+    fixed: { base: 1, val },
+    limits: { val: { unit: "m", minimum: "base", maximum: null, open: "minimum", source: "clearance" } },
+  });
+  assert.ok(!openNamed(1).success);
+  assert.ok(!openNamed(1 - Number.EPSILON / 2).success);
+  assert.ok(openNamed(1 + 1e-6).success);
+});

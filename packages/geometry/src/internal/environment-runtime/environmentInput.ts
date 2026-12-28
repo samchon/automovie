@@ -58,10 +58,14 @@ export function environmentInput(
   const { source, placed, key } = root.value;
   // One node stands for each entry's use of one model.
   type Use = IPathTree<string, IEnvironmentInput.IModel>;
+  type Shared = IPathTree<string, {
+    readonly model: IEnvironmentInput.IModel;
+    readonly warnings: readonly IAutoMovieCompilerFinding[];
+  }>;
   const models: Use = { next: new Map() };
   // Draws are occurrence-specific. Unseeded entries may share a resolved
   // model, but each opening and actuator still owns its pose below.
-  const shared: Use | undefined = source.seed === undefined && source.entries.length > 1
+  const shared: Shared | undefined = source.seed === undefined && source.entries.length > 1
     ? { next: new Map() }
     : undefined;
   // An unqualified name still checks the entry before a shared parent.
@@ -72,6 +76,7 @@ export function environmentInput(
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = root.success
     ? []
     : [...root.errors];
+  const warnings: readEnvironmentSpace.Finding[] = [...(root.warnings ?? [])];
   for (const entry of placed) {
     let missing: boolean = false;
     const use = (ref: Reference): Use => pathNode(
@@ -151,11 +156,19 @@ export function environmentInput(
       const model = request.model;
       if (!bound(model)) throw new Error("Missing installed model service");
       function dependency(
-        error: IAutoMovieCompilerFinding,
+        finding: IAutoMovieCompilerFinding,
         path?: IEnvironmentKind.Path,
+        asWarning: boolean = false,
       ): void {
+        const targetList = asWarning ? warnings : errors;
+        const severity = asWarning ? ("warning" as const) : finding.severity;
         if (!path) {
-          errors.push({ ...error, kind: "dependency", causes: [error] });
+          targetList.push({
+            ...finding,
+            kind: "dependency",
+            ...(severity !== undefined && { severity }),
+            causes: [finding],
+          });
           return;
         }
         const located = request.run<never, "dependency">({ selection }, () => ({
@@ -163,22 +176,32 @@ export function environmentInput(
           value: null,
           errors: [
             familyFinding(
-              error.producer,
+              finding.producer,
               "dependency",
-              [...path, ...error.segments],
+              [...path, ...finding.segments],
               null,
-              error.reason,
-              error.fix,
-              error.expected,
+              finding.reason,
+              finding.fix,
+              finding.expected,
             ),
           ],
         }));
         if (!located.success) for (const at of located.errors)
-          errors.push(at.kind === "dependency" ? { ...error, kind: "dependency", path: at.path, segments: at.segments,
-            sources: at.sources, causes: [error] } : at);
+          targetList.push(at.kind === "dependency" ? {
+            ...finding,
+            kind: "dependency",
+            ...(severity !== undefined && { severity }),
+            path: at.path,
+            segments: at.segments,
+            sources: at.sources,
+            causes: [finding],
+          } : at);
       }
       // Every product of a model repeats what is wrong with the model.
       const told = new Set<string>();
+      const toldWarnings = new Set<string>();
+      const collectedWarnings: IAutoMovieCompilerFinding[] = [];
+      const fallbackPath: IEnvironmentKind.Path = ["entries", entry.id, "content", "model"];
       function hand(found: readonly IAutoMovieCompilerFinding[]): void {
         const rows = drawn.get(node);
         for (const e of found) {
@@ -194,16 +217,35 @@ export function environmentInput(
           else dependency(e);
         }
       }
+      function handWarnings(found: readonly IAutoMovieCompilerFinding[] | undefined): void {
+        if (!found?.length) return;
+        const rows = drawn.get(node);
+        for (const w of found) {
+          const key: string = JSON.stringify([
+            w.producer,
+            w.segments,
+            w.reason,
+          ]);
+          if (toldWarnings.has(key)) continue;
+          toldWarnings.add(key);
+          collectedWarnings.push(w);
+          if (rows)
+            for (const row of rows) dependency(w, [...row.path, "model"], true);
+          else dependency(w, fallbackPath, true);
+        }
+      }
       // What stands still reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
         [entry.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
-      let base = common?.value;
+      let base: IEnvironmentInput.IModel | undefined = common?.value?.model;
+      if (common?.value) handWarnings(common.value.warnings);
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL](
           { target, id: ref.id, scope: address.value },
           seed,
         );
         if (!publication.success) hand(publication.errors);
+        handWarnings(publication.warnings);
         if (publication.value === null) {
           missing = true;
           continue;
@@ -222,8 +264,10 @@ export function environmentInput(
         const solids = model[LENT_PRODUCT](publication.value, {
           type: "solids",
         });
-        for (const result of [scene, fixed, joints, rig, solids])
+        for (const result of [scene, fixed, joints, rig, solids]) {
           if (!result.success) hand(result.errors);
+          if ("warnings" in result) handWarnings(result.warnings);
+        }
         if (
           scene.value === null ||
           fixed.value === null ||
@@ -237,7 +281,8 @@ export function environmentInput(
           joints: joints.value, laws: statedLaws(joints.value, rig.value), solids: solids.value };
         // A recovered value carries diagnostics with an occurrence's
         // path. A later stand must receive its own copy of each one.
-        if (common && !told.size) common.value = base;
+        if (common && !told.size)
+          common.value = { model: base, warnings: collectedWarnings };
       }
       if (!base) {
         missing = true;
@@ -303,10 +348,13 @@ export function environmentInput(
           sites: [],
         });
         if (!reader.success) hand(reader.errors);
+        handWarnings(reader.warnings);
         if (reader.value !== null) for (const [name, state] of drives) {
           const result = reader.value.read({ type: "pose", state });
           if (!result.success)
             for (const e of result.errors) dependency(e, drivePaths.get(name));
+          if (result.warnings)
+            for (const w of result.warnings) dependency(w, drivePaths.get(name), true);
           if (result.value !== null)
             poses.set(name, environmentPose(base, result.value));
         }
@@ -315,7 +363,6 @@ export function environmentInput(
     }
     if (missing) unavailable.push(entry.id);
   }
-  const warnings: readEnvironmentSpace.Finding[] = [...(root.warnings ?? [])];
   const space = root.value.space && readEnvironmentSpace(
     request, selection, root.value.space, resolveSpace,
     (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read),

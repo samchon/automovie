@@ -1,6 +1,7 @@
 import type { ContentDemand } from "./ContentDemand";
 import type { IModelContents } from "./IModelContents";
 import type { IModelRecord } from "./IModelRecord";
+import { statedLaws } from "./statedLaws";
 
 /** Take from a record what each computed product reads. */
 export const MODEL_CONTENTS: {
@@ -31,11 +32,11 @@ function jointMoment(record: IModelRecord): IModelContents["jointMoment"] {
 }
 
 function drive(
-  { laws, links, model }: IModelRecord
+  { laws, links, model, joints, statedRig }: IModelRecord
 ): Omit<IModelContents.IDrive, "joints"> {
   return {
     links,
     partIds: model.parts.map(({ id }) => id),
-    laws: laws ?? [],
+    laws: laws ?? statedLaws(joints, statedRig ?? null),
   };
 }

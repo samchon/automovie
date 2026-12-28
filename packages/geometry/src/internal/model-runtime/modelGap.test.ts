@@ -2,6 +2,7 @@ import type { IAutoMovieModelShape } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { assembleTestModel } from "../test/model/assembleTestModel";
 import type { IModelRecord } from "./IModelRecord";
 import { modelReader } from "./modelReader";
@@ -125,13 +126,13 @@ describe("modelGap", () => {
       assert.ok(expected.success && actual.success);
       assert.ok(Math.abs(actual.value.metres - 0.5) < 1e-9, `expected 0.5 m gap, got ${actual.value.metres}`);
       assert.deepEqual(actual.value, expected.value);
-      assert.deepEqual([...posedIds].sort(), ["p_0", "p_1"]);
+      assert.deepEqual([...posedIds].sort(compareCodeUnits), ["p_0", "p_1"]);
 
       // Positive control: querying p_2 adds only p_2, leaving p_3..p_{count-1} untouched.
       const movedTwo = trackedReader.read({ type: "gap", state, from: ["p_0"], to: ["p_2"] });
       assert.ok(movedTwo.success);
       assert.ok(Math.abs(movedTwo.value.metres - 1.5) < 1e-9, `expected 1.5 m gap, got ${movedTwo.value.metres}`);
-      assert.deepEqual([...posedIds].sort(), ["p_0", "p_1", "p_2"]);
+      assert.deepEqual([...posedIds].sort(compareCodeUnits), ["p_0", "p_1", "p_2"]);
     }
   });
 });

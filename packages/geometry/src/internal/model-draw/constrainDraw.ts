@@ -47,13 +47,26 @@ export function constrainDraw(
         high += a > b ? a : b;
       }
     }
-    const lower: number = ((row.minimum ?? -Infinity) - high) / coefficient;
-    const upper: number = ((row.maximum ?? Infinity) - low) / coefficient;
-    minimum = Math.max(minimum, Math.min(lower, upper));
-    maximum = Math.min(maximum, Math.max(lower, upper));
+    const rawLower: number = ((row.minimum ?? -Infinity) - high) / coefficient;
+    const rawUpper: number = ((row.maximum ?? Infinity) - low) / coefficient;
+    const lowerOpen: boolean =
+      row.minimum !== undefined && (row.open === "minimum" || row.open === "both");
+    const upperOpen: boolean =
+      row.maximum !== undefined && (row.open === "maximum" || row.open === "both");
+    const lowBound: number = coefficient > 0 ? rawLower : rawUpper;
+    const highBound: number = coefficient > 0 ? rawUpper : rawLower;
+    const strictLow: boolean = coefficient > 0 ? lowerOpen : upperOpen;
+    const strictHigh: boolean = coefficient > 0 ? upperOpen : lowerOpen;
     if (band.whole) {
-      minimum = Math.ceil(minimum);
-      maximum = Math.floor(maximum);
+      const intLow: number =
+        strictLow && Math.floor(lowBound) === lowBound ? lowBound + 1 : Math.ceil(lowBound);
+      const intHigh: number =
+        strictHigh && Math.ceil(highBound) === highBound ? highBound - 1 : Math.floor(highBound);
+      minimum = Math.max(minimum, intLow);
+      maximum = Math.min(maximum, intHigh);
+    } else {
+      minimum = Math.max(minimum, lowBound);
+      maximum = Math.min(maximum, highBound);
     }
     if (minimum > maximum) throw new RangeError(sourceText(row.reason));
   }

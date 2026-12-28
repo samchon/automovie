@@ -15,6 +15,7 @@ import type {
 
 import { modelForms } from "../model-form/modelForms";
 import { identity } from "../rigid-transforms/transform/identity";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import type { IModelInput } from "./IModelInput";
 import type { IModelRecord } from "./IModelRecord";
 import { ModelIssues } from "./ModelIssues";
@@ -940,7 +941,7 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       const actualTwo = trackedReader.read({ type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] });
       assert.ok(expectedTwo.success && actualTwo.success);
       assert.deepEqual(actualTwo.value, expectedTwo.value);
-      assert.deepEqual([...posedIds].sort(), ["pallet_0", "pallet_1"]);
+      assert.deepEqual([...posedIds].sort(compareCodeUnits), ["pallet_0", "pallet_1"]);
     }
   });
 });

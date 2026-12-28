@@ -239,7 +239,7 @@ export function drawModel(
   for (const row of constraints) {
     if (row === null) continue;
     let activeRow: boolean = true;
-    for (const key of Object.keys(row.terms)) {
+    for (const [key] of row.entries ?? []) {
       if (!values.has(key) && !bands.has(key)) {
         activeRow = false;
         break;
@@ -326,16 +326,19 @@ export function drawModel(
       if (limit.unit !== draw.units[name] || !sourceText(limit.source) || (minimum !== null && maximum !== null &&
         (minimum > maximum || (minimum === maximum && limit.open))))
         throw new RangeError("Inconsistent measurement limit.");
-      if ((minimum !== null && ((fixed < minimum &&
-        fixed < minimum - rounded(limit.minimum)) ||
-        (fixed === minimum &&
-          (limit.open === "minimum" ||
-          limit.open === "both")))) ||
-        (maximum !== null && ((fixed > maximum &&
-          fixed > maximum + rounded(limit.maximum)) ||
-        (fixed === maximum &&
-          (limit.open === "maximum" ||
-          limit.open === "both")))))
+      const openMin: boolean = limit.open === "minimum" || limit.open === "both";
+      const openMax: boolean = limit.open === "maximum" || limit.open === "both";
+      const missesMin: boolean = minimum !== null && (
+        openMin
+          ? fixed <= minimum
+          : fixed < minimum - rounded(limit.minimum)
+      );
+      const missesMax: boolean = maximum !== null && (
+        openMax
+          ? fixed >= maximum
+          : fixed > maximum + rounded(limit.maximum)
+      );
+      if (missesMin || missesMax)
         tell(["fixed", name], `Value outside ${sourceText(limit.source)}`, "Choose a value in the resolved interval.", fixed, {
           kind: "range", minimum, maximum, unit: limit.unit, ...(limit.open ? { open: limit.open } : {}) });
     } catch (error) {

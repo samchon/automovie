@@ -1,15 +1,24 @@
 import type {
   IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieEnvironmentEntry,
+  IAutoMovieModel,
+  IAutoMovieModelPublication,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { familyFinding } from "../family/familyFinding";
+import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
+import { identity } from "../rigid-transforms/transform/identity";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import { environmentInput } from "./environmentInput";
 import { installEnvironment } from "./installEnvironment";
 
 const finish = { color: "#bbbbbb" };
@@ -118,6 +127,117 @@ test("the ground of a layer and the index of the solids are prepared once for al
   };
   assert.deepEqual([near(0.5), near(-5), near(0.5)], [1, 0, 1]);
   assert.equal(counts.solids, solids + 1);
+});
+
+test("carries placed-model warnings through shared unseeded environment entries", (): void => {
+  for (const count of [8, 16]) {
+    let compileCount: number = 0;
+    const baseScene: IAutoMovieModel = {
+      id: "box",
+      name: "box",
+      origin: "generated",
+      body: null,
+      asset: null,
+      parts: [{
+        id: "body",
+        name: "body",
+        material: null,
+        attachedBone: null,
+        geometry: { type: "primitive", shape: { type: "box", width: 0.4, height: 0.4, depth: 0.4 } },
+        transform: identity(),
+      }],
+      materials: [],
+      images: [],
+      affordances: [],
+    };
+    const pub = {
+      key: "box-pub",
+      model: { id: "box", name: "box" },
+    } as unknown as IAutoMovieModelPublication;
+    const modelWarnings = (withWarnings: boolean): readonly IAutoMovieCompilerFinding[] =>
+      withWarnings
+        ? [
+            {
+              ...familyFinding("model.looks", "missing", ["parts", 0, "color"], null, "Missing color on body.", "State a color."),
+              severity: "warning" as const,
+              path: "box.parts[0].color",
+              sources: [],
+            },
+            {
+              ...familyFinding("model.looks", "missing", ["parts", 0, "roughness"], null, "Missing roughness on body.", "State a roughness."),
+              severity: "warning" as const,
+              path: "box.parts[0].roughness",
+              sources: [],
+            },
+          ]
+        : [];
+    const run = (withWarnings: boolean) => {
+      compileCount = 0;
+      const warnings = modelWarnings(withWarnings);
+      const placedEntries: IAutoMovieEnvironmentEntry[] = Array.from({ length: count }, (_, i) => ({
+        type: "place",
+        id: `box_${i}`,
+        place: { offset: { x: i, y: 0, z: 0 } },
+        content: {
+          type: "object",
+          model: { type: "reference", target: "model", id: "box" },
+        },
+      })) as unknown as IAutoMovieEnvironmentEntry[];
+      const modelService = {
+        [ENVIRONMENT_MODEL]: () => {
+          ++compileCount;
+          return { success: true as const, value: pub, ...(warnings.length ? { warnings } : {}) };
+        },
+        [LENT_PRODUCT]: (_p: unknown, demand: { readonly type: string }) => {
+          const val = demand.type === "scene"
+            ? baseScene
+            : demand.type === "fixedParts"
+              ? ["body"]
+              : demand.type === "joints"
+                ? []
+                : demand.type === "statedRig"
+                  ? null
+                  : { body: [] };
+          return { success: true as const, value: val, ...(warnings.length ? { warnings } : {}) };
+        },
+      } as unknown as IAutoMovieCompilerModel;
+      const ctx = {
+        digest: digestTestContent,
+        member: (target: string, id: string, scope: readonly unknown[] = []) =>
+          target === "model" && id === "box" && scope.length === 0
+            ? { id: "box", field: () => undefined }
+            : target === "environment" && id === "yard"
+              ? { id: "yard", field: (name: string) => (name === "entries" ? { value: placedEntries } : undefined) }
+              : undefined,
+      };
+      const req = {
+        model: modelService,
+        run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+      } as unknown as IAutoMovieCompilerRequest;
+      return environmentInput(req, { target: "environment", id: "yard" });
+    };
+
+    const withWarn = run(true);
+    assert.ok(withWarn.success);
+    assert.equal(compileCount, 1);
+    const outgoing: readonly IAutoMovieCompilerFinding[] = withWarn.warnings ?? [];
+    assert.equal(outgoing.length, count * 2);
+    for (let i: number = 0; i < count; ++i) {
+      const firstWarn: IAutoMovieCompilerFinding = outgoing[2 * i]!;
+      const secondWarn: IAutoMovieCompilerFinding = outgoing[2 * i + 1]!;
+      assert.equal(firstWarn.severity, "warning");
+      assert.equal(secondWarn.severity, "warning");
+      assert.equal(firstWarn.kind, "dependency");
+      assert.equal(secondWarn.kind, "dependency");
+      assert.equal(firstWarn.segments[1], `box_${i}`);
+      assert.equal(secondWarn.segments[1], `box_${i}`);
+    }
+
+    // Positive control: explicit values with zero model warnings emit zero outgoing warnings.
+    const clean = run(false);
+    assert.ok(clean.success);
+    assert.equal(clean.warnings?.length ?? 0, 0);
+  }
 });
 
 test("string questions share source assembly until an entry or its findings change", () => {

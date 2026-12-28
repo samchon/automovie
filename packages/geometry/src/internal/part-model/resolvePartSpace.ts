@@ -77,8 +77,17 @@ function resolve(
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
   const assemblies = new Map<IAutoMoviePartUse, {
-    readonly value: IAutoMovieGeometryPartCompiled;
+    readonly value: IAutoMovieGeometryPartCompiled | null;
+    readonly errors?: readonly Finding[];
     readonly warnings?: readonly Finding[];
+  }>();
+  const fits = new Map<IAutoMoviePartOpening, {
+    readonly compiled: IAutoMovieGeometryPartCompiled;
+    readonly value: Pick<
+      IAutoMovieGeometryPartSpaceCompiled.IOpening,
+      "mountFrameInModel" | "cut" | "passageSite" | "basePassage" | "controls"
+    > | null;
+    readonly faults: readonly ILaidPartSpace.IFault[];
   }>();
   const active: Set<IAutoMoviePartSpace> = new Set();
   visit(input.space, [], [], identity());
@@ -200,8 +209,9 @@ function resolve(
     ): void {
       const key = claim(path, at, field);
       if (key === undefined) return;
-      const compiled = assemble(root, path, field === "key" ? at : [...at, "use"]);
-      if (!compiled) return;
+      const assembled = assemble(root, path, field === "key" ? at : [...at, "use"]);
+      if (!assembled.value) return;
+      const compiled = assembled.value;
       const replaced = stand(compiled, path, worldFrame, key);
       occurrences.push({
         path,
@@ -245,9 +255,10 @@ function resolve(
       const path: readonly string[] = [...spacePath, ...opening.path];
       const key = claim(path, at, "path");
       if (key === undefined) continue;
-      const compiled = assemble(opening.use, path, [...at, "use"]);
-      if (!compiled) continue;
-      const fitted = fit(opening, compiled, ring(own.cuts.get(i)!), at);
+      const assembled = assemble(opening.use, path, [...at, "use"]);
+      if (!assembled.value) continue;
+      const compiled = assembled.value;
+      const fitted = fit(opening, compiled, assembled.source, ring(own.cuts.get(i)!), at);
       if (!fitted) continue;
       const worldFrame: IAutoMovieTransform = compose(world, wall.frame);
       const modelWorldFrame: IAutoMovieTransform = compose(
@@ -313,7 +324,10 @@ function resolve(
     root: IAutoMoviePartUse,
     path: readonly string[],
     at: Path,
-  ): IAutoMovieGeometryPartCompiled | null {
+  ): {
+    readonly value: IAutoMovieGeometryPartCompiled | null;
+    readonly source: IAutoMovieGeometryPartCompiled | null;
+  } {
     const { resolve, resolveCompiled, resolveCopy, formsOf, bindings, units, detail } = input;
     const id = path.join("/");
     const from = (finding: Finding): Finding => ({
@@ -324,12 +338,16 @@ function resolve(
     if (supplied) {
       if (!supplied.success) issues.errors.push(...supplied.errors.map(from));
       if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
-      return supplied.value;
+      return { value: supplied.value, source: null };
     }
     const cached = assemblies.get(root);
     if (cached) {
+      if (cached.errors) issues.errors.push(...cached.errors.map(from));
       if (cached.warnings) issues.warnings.push(...cached.warnings.map(from));
-      return scopePartAssembly(cached.value, id);
+      return {
+        value: cached.value ? scopePartAssembly(cached.value, id) : null,
+        source: cached.value,
+      };
     }
     // A caller may bind a reference or a keyed copy differently for each occurrence.
     let pathDependent = false;
@@ -351,52 +369,108 @@ function resolve(
       units,
       detail,
     });
-    if (root.part.type === "assembly" && !pathDependent && result.success)
-      assemblies.set(root, { value: result.value, warnings: result.warnings });
+    if (!pathDependent)
+      assemblies.set(root, {
+        value: result.value,
+        ...(result.success ? {} : { errors: result.errors }),
+        ...(result.warnings ? { warnings: result.warnings } : {}),
+      });
     if (!result.success) issues.errors.push(...result.errors.map(from));
     if (result.warnings) issues.warnings.push(...result.warnings.map(from));
-    return result.value;
+    return { value: result.value, source: !pathDependent ? result.value : null };
   }
 
   function fit(
     opening: IAutoMoviePartOpening,
     compiled: IAutoMovieGeometryPartCompiled,
+    sourceCompiled: IAutoMovieGeometryPartCompiled | null,
     cut: Ring,
     at: Path,
   ): Pick<
     IAutoMovieGeometryPartSpaceCompiled.IOpening,
     "mountFrameInModel" | "cut" | "passageSite" | "basePassage" | "controls"
   > | null {
-    const before: number = issues.errors.length;
+    if (sourceCompiled !== null) {
+      const cachedFit = fits.get(opening);
+      if (cachedFit && cachedFit.compiled === sourceCompiled) {
+        for (const fault of cachedFit.faults)
+          tell(fault.kind, [...at, ...fault.segments], fault.reason, fault.value);
+        if (!cachedFit.value) return null;
+        return {
+          ...cachedFit.value,
+          controls: cachedFit.value.controls.map(({ name }) => ({
+            name,
+            ...compiled.controls[name]!,
+          })),
+        };
+      }
+    }
+    const localFaults: ILaidPartSpace.IFault[] = [];
     const { mount, passage } = opening;
     if (!Object.hasOwn(compiled.ports, mount))
-      tell("reference", [...at, "mount"], `The model has no port "${mount}".`, mount);
+      localFaults.push({
+        kind: "reference",
+        segments: ["mount"],
+        reason: `The model has no port "${mount}".`,
+        value: mount,
+      });
     if (passage !== undefined && !Object.hasOwn(compiled.sites, passage))
-      tell("reference", [...at, "passage"], `The model has no site "${passage}".`, passage);
+      localFaults.push({
+        kind: "reference",
+        segments: ["passage"],
+        reason: `The model has no site "${passage}".`,
+        value: passage,
+      });
     const names: Set<string> = new Set();
     for (const [i, name] of opening.controls.entries()) {
-      const field: Path = [...at, "controls", i];
-      if (names.has(name)) tell("duplicate", field, `The control "${name}" is named twice.`, name);
+      const field: Path = ["controls", i];
+      if (names.has(name))
+        localFaults.push({
+          kind: "duplicate",
+          segments: field,
+          reason: `The control "${name}" is named twice.`,
+          value: name,
+        });
       else if (!Object.hasOwn(compiled.controls, name))
-        tell("reference", field, `The model has no control "${name}".`, name);
+        localFaults.push({
+          kind: "reference",
+          segments: field,
+          reason: `The model has no control "${name}".`,
+          value: name,
+        });
       names.add(name);
     }
-    if (issues.errors.length > before) return null;
-    const mountFrameInModel: IAutoMovieTransform = compiled.ports[mount]!.restFrame;
-    const basePassage: Ring | null = passage === undefined
-      ? cut
-      : passageRing(compiled.sites[passage]!, mountFrameInModel, cut);
-    if (basePassage === null) {
-      tell("range", [...at, "passage"], `The site "${passage}" states no width and height above zero, or lies flat in the wall.`, passage);
-      return null;
+    let result: Pick<
+      IAutoMovieGeometryPartSpaceCompiled.IOpening,
+      "mountFrameInModel" | "cut" | "passageSite" | "basePassage" | "controls"
+    > | null = null;
+    if (localFaults.length === 0) {
+      const mountFrameInModel: IAutoMovieTransform = compiled.ports[mount]!.restFrame;
+      const basePassage: Ring | null = passage === undefined
+        ? cut
+        : passageRing(compiled.sites[passage]!, mountFrameInModel, cut);
+      if (basePassage === null) {
+        localFaults.push({
+          kind: "range",
+          segments: ["passage"],
+          reason: `The site "${passage}" states no width and height above zero, or lies flat in the wall.`,
+          value: passage!,
+        });
+      } else {
+        result = {
+          mountFrameInModel,
+          cut,
+          passageSite: passage ?? null,
+          basePassage,
+          controls: [...names].map((name) => ({ name, ...compiled.controls[name]! })),
+        };
+      }
     }
-    return {
-      mountFrameInModel,
-      cut,
-      passageSite: passage ?? null,
-      basePassage,
-      controls: [...names].map((name) => ({ name, ...compiled.controls[name]! })),
-    };
+    for (const fault of localFaults)
+      tell(fault.kind, [...at, ...fault.segments], fault.reason, fault.value);
+    if (sourceCompiled !== null)
+      fits.set(opening, { compiled: sourceCompiled, value: result, faults: localFaults });
+    return result;
   }
 
   function named(names: Set<string>, name: string, at: Path): boolean {
