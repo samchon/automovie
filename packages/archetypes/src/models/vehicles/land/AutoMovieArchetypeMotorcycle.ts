@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareMotorcyclePart } from "../../../internal/part-templates/land/declareMotorcyclePart";
 import { dressMotorcycle } from "../../../internal/vehicle-detail/dressMotorcycle";
 import type { IVehicleBeam } from "../../../internal/vehicle-structures/IVehicleBeam";
 import type { IVehicleLenses } from "../../../internal/vehicle-structures/IVehicleLenses";
@@ -429,4 +432,62 @@ export namespace AutoMovieArchetypeMotorcycle {
       footrestHeight: 0.275,
     },
   } as const;
+
+  /**
+   * What a motorcycle or a scooter is made with, by the names of {@link Dimension}. The sizes that
+   * are absent are those of its model, and of {@link REFERENCE} and the estimates of
+   * {@link Dimension} where a maker publishes none. How far a machine leans is no size of it.
+   */
+  export type IPartParams = IMotorcyclePartParams | IScooterPartParams;
+
+  /** A motorcycle and its read machine. */
+  export interface IMotorcyclePartParams extends ISharedPartParams {
+    readonly kind: "motorcycle";
+
+    /** The read machine; the CB500 Hornet when absent. */
+    readonly model?: keyof typeof MOTORCYCLE_MODELS.motorcycle;
+  }
+
+  /** A scooter and its read machine. */
+  export interface IScooterPartParams extends ISharedPartParams {
+    readonly kind: "scooter";
+
+    /** The PCX125, the one read machine. */
+    readonly model?: keyof typeof MOTORCYCLE_MODELS.scooter;
+  }
+
+  interface ISharedPartParams
+    extends Readonly<
+      Partial<
+        Record<Exclude<Dimension, "lean">, IAutoMovieModelDeclaration.IBind<number, string>>
+      >
+    > {
+    /** Where the rider's feet rest: pegs on a motorcycle and a board on a scooter when absent. */
+    readonly feet?: Feet;
+
+    /**
+     * Spokes of each wheel; 10 when absent, as of a cast wheel.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    readonly spokes?: number;
+
+    /** How it is built, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<Pick<IBuild, "footrest" | "lamps">>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The machine of {@link create} as a part, with the sites and controls of {@link Affordance}.
+   *
+   * Its port `base` lies on the ground under the middle of the wheelbase. Each wheel rolls by the
+   * band `frontSpinRoad` or `rearSpinRoad`, and the ports `frontSpinMark` and `rearSpinMark` lie on
+   * the treads, at rest straight ahead of the axles. Its lamps are solids that give no light.
+   */
+  export function part(params: IPartParams = { kind: "motorcycle" }): IAutoMoviePartAssembly {
+    return declareMotorcyclePart(params);
+  }
 }
