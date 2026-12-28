@@ -1,6 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { addScaled, distance, subtract } from "../vectors/vector3";
+import { distance } from "../vectors/vector3";
 import { runLength } from "./runLength";
 
 /**
@@ -19,24 +19,26 @@ export function evenPoints(
   const out: IAutoMovieVector3[] = [line[0]!];
   let next: number = 1;
   let passed: number = 0;
+  let step: number = line.length > 1 ? distance(line[0]!, line[1]!) : 0;
   for (let i: number = 1; i < bars; ++i) {
     const at: number = (total * i) / bars;
-    let step: number = distance(line[next - 1]!, line[next]!);
     while (passed + step < at && next + 1 < line.length) {
       passed += step;
       ++next;
       step = distance(line[next - 1]!, line[next]!);
     }
     const from: IAutoMovieVector3 = line[next - 1]!;
-    out.push(
-      step === 0
-        ? from
-        : addScaled(
-            from,
-            subtract(line[next]!, from),
-            Math.min(1, (at - passed) / step),
-          ),
-    );
+    if (step === 0) {
+      out.push(from);
+    } else {
+      const to: IAutoMovieVector3 = line[next]!;
+      const share: number = Math.min(1, (at - passed) / step);
+      out.push({
+        x: from.x + (to.x - from.x) * share,
+        y: from.y + (to.y - from.y) * share,
+        z: from.z + (to.z - from.z) * share,
+      });
+    }
   }
   if (!closed) out.push(line.at(-1)!);
   return out;

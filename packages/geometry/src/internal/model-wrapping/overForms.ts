@@ -107,19 +107,22 @@ export function overForms(
     else strings = [string];
   }
   if (!strings) {
-
     const held: number = Math.min(Math.max(PLACED, ways.length), wanted);
-    const trials: IAutoMovieVector3[][] = ways.length === 1
+    const trialStrings: readonly (ITautString | null)[] = ways.length === 1
+      ? [null]
+      : ways.map((way) => tautString(way, false, TRIAL, around, radius, tolerance));
+    const trials: readonly (readonly IAutoMovieVector3[])[] = ways.length === 1
       ? ways
-      : ways.map((way) => [
-          ...tautString(way, false, TRIAL, around, radius, tolerance).points,
-        ]);
+      : trialStrings.map((trial) => trial!.points);
     const counts: number[] = shareBars(
       trials.map((way) => runLength(way, false)),
       held,
     );
-    strings =
-      trials.map((way, i) => tautString(way, false, counts[i]!, around, radius, tolerance));
+    strings = trials.map((way, i) =>
+      counts[i] === TRIAL && trialStrings[i] !== null
+        ? trialStrings[i]!
+        : tautString(way, false, counts[i]!, around, radius, tolerance),
+    );
   }
 
   const drift: number = Math.max(...strings.map((one) => one.drift));

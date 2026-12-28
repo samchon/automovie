@@ -52,4 +52,4 @@ test("a level measures its string once, and a pushed string keeps every bar at o
 });
 
 /** Reads of an end while a level spreads its points, measures them once and takes its round. A second measure adds one. */
-const LEVEL: number = 14;
+const LEVEL: number = 8;
