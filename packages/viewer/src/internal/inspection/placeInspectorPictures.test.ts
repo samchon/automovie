@@ -3,7 +3,6 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 import {
-  AutoMovieRenderDraw,
   type AutoMovieRenderDrawFilm,
   AutoMovieRenderPass,
   type IAutoMovieRenderPass,
@@ -157,22 +156,24 @@ describe("placeInspectorPictures", (): void => {
   }
 
   test("decides once which shots stand alone across every pass of a stack", async (): Promise<void> => {
-    const prepare = AutoMovieRenderDraw.preparePicture;
+    const originalSome = Array.prototype.some;
     let reads = 0;
-    const instrument = vi.spyOn(AutoMovieRenderDraw, "preparePicture").mockImplementation((...args) => {
-      const prepared = prepare(...args);
-      const { plan } = prepared;
-      assert.ok(plan.layers);
-      plan.layers = new Proxy(plan.layers, {
-        get(target, key, receiver) {
-          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
-          return Reflect.get(target, key, receiver);
-        },
+    let someCalls = 0;
+    let planCalls = 0;
+    const someSpy = vi.spyOn(Array.prototype, "some").mockImplementation(function (
+      this: unknown[],
+      predicate: (value: unknown, index: number, array: unknown[]) => unknown,
+      thisArg?: unknown,
+    ): boolean {
+      ++someCalls;
+      return originalSome.call(this, (value, index, array): boolean => {
+        ++reads;
+        return Boolean(predicate.call(thisArg, value, index, array));
       });
-      return prepared;
     });
     try {
       const costs: number[] = [];
+      const scans: number[] = [];
       for (const count of [8, 16]) {
         const cut = film(null);
         const crop = { left: 0, top: 0, right: 1, bottom: 1 };
@@ -194,13 +195,18 @@ describe("placeInspectorPictures", (): void => {
           cut.subject.production = {
             ...cut.subject.production!,
             entryIndex: (id) => Number(id),
-            plan: (productionSecond) => ({ success: true, value: {
-              productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: shares },
-            } }),
+            plan: (productionSecond) => {
+              ++planCalls;
+              return { success: true, value: {
+                productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: shares },
+              } };
+            },
           };
           reads = 0;
+          someCalls = 0;
           await place(cut, steps, 1, pictures, { compositor: null });
           costs.push(reads);
+          scans.push(someCalls);
           assert.deepEqual(pictures.map(({ picture }) => picture.alone),
             new Array(count).fill(mode === "opaque" ? null : "shot:a"));
           assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
@@ -208,10 +214,11 @@ describe("placeInspectorPictures", (): void => {
         }
         assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
       }
-      assert.equal(instrument.mock.calls.length, 8);
+      assert.equal(planCalls, 8);
+      assert.deepEqual(scans, [1, 1, 0, 1, 1, 1, 0, 1]);
       assert.deepEqual(costs, [8, 2, 0, 8, 16, 2, 0, 16]);
     } finally {
-      instrument.mockRestore();
+      someSpy.mockRestore();
     }
   });
 
