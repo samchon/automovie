@@ -6,6 +6,7 @@ export interface IProxyViewCertification {
     | "source_ineligible"
     | "unsupported_pass"
     | "unsupported_view"
+    | "projection_mismatch"
     | "source_invalidated"
     | "relighting_changed"
     | "no_depth_bound"
