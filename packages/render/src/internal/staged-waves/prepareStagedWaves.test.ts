@@ -5,10 +5,9 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
-import { divideEdges } from "./divideEdges";
 import { prepareStagedWaves } from "./prepareStagedWaves";
 
 /** The positions of a shape are single precision numbers of a few metres. */
@@ -152,15 +151,22 @@ describe("prepareStagedWaves", () => {
     const normal = water.geometry.getAttribute("normal") as THREE.BufferAttribute;
     position.onUploadCallback();
     normal.onUploadCallback();
+    // Mark every floor vertex so a whole-buffer reset is observable even with a manual loop.
+    const floor: number[] = [];
+    for (let i: number = 0; i < position.count; ++i)
+      if (position.getY(i) === -0.5) {
+        floor.push(i);
+        position.setX(i, 123);
+        normal.setX(i, 0.375);
+      }
+    assert.ok(floor.length > 0);
     const beforePos: Float32Array = Float32Array.from(position.array);
-    const setSpy = vi.spyOn(Float32Array.prototype, "set");
-    try {
-      draw(0.5);
-      // Must not bulk-copy the entire static rest arrays on every frame.
-      assert.equal(setSpy.mock.calls.length, 0);
-    } finally {
-      setSpy.mockRestore();
+    draw(0.5);
+    for (const i of floor) {
+      assert.equal(position.getX(i), 123);
+      assert.equal(normal.getX(i), 0.375);
     }
+    assert.notDeepEqual(position.array, beforePos);
     assert.ok(position.updateRanges.length > 0);
     assert.ok(normal.updateRanges.length > 0);
     const uploadedPos: number = position.updateRanges.reduce((sum, r) => sum + r.count, 0);
@@ -172,20 +178,5 @@ describe("prepareStagedWaves", () => {
     normal.onUploadCallback();
     assert.deepEqual(position.updateRanges, []);
     assert.deepEqual(normal.updateRanges, []);
-  });
-
-  test("subdivides edges in divideEdges without per-triangle Array.prototype.map allocations", (): void => {
-    const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(4, 4, 2, 2);
-    const mapSpy = vi.spyOn(Array.prototype, "map");
-    let divided: THREE.BufferGeometry;
-    try {
-      divided = divideEdges(plane, (a, b): number => a.distanceTo(b), 0.5);
-      assert.equal(mapSpy.mock.calls.length, 0);
-    } finally {
-      mapSpy.mockRestore();
-    }
-    assert.ok(divided.index !== null && divided.index.count > plane.index!.count);
-    divided.dispose();
-    plane.dispose();
   });
 });

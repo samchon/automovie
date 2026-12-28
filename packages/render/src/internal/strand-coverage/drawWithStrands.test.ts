@@ -173,15 +173,21 @@ describe("drawWithStrands", (): void => {
     assert.equal(written, 0);
   });
 
-  test("compiles both parts from three's own programs", (): void => {
+  test("patches both strand passes in Three's shader sources with complementary coverage", (): void => {
     const set: IStage = stage();
     for (const made of drawn(set))
       for (const { vertexShader, fragmentShader } of [
         THREE.ShaderLib.physical, THREE.ShaderLib.basic, THREE.ShaderLib.lambert, THREE.ShaderLib.phong,
       ])
-        for (const patch of readMaterialShaderPatches(made))
-          assert.doesNotThrow((): void =>
-            patch.apply({ vertexShader, fragmentShader, uniforms: {} }));
+        {
+          const shader = { vertexShader, fragmentShader, uniforms: {} };
+          for (const patch of readMaterialShaderPatches(made)) patch.apply(shader);
+          assert.match(shader.vertexShader, /vAutomovieStrandCoverage = min\(/u);
+          assert.match(shader.fragmentShader, made.transparent
+            ? /if \(vAutomovieStrandCoverage >= [^)]+\) discard;/u
+            : /if \(vAutomovieStrandCoverage < [^)]+\) discard;/u);
+          assert.equal(shader.fragmentShader.includes("diffuseColor.a *= vAutomovieStrandCoverage;"), made.transparent);
+        }
   });
 
   test("releases its materials with the source and with the binding", (): void => {

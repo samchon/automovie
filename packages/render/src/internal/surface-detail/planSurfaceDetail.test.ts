@@ -107,9 +107,10 @@ describe("planSurfaceDetail", () => {
     assert.deepEqual([5, 5.6].map((x) => run([[beside(x)]])[0]!.items[0]!.visible), [true, false]);
   });
 
-  it("checks demotion in constant time against the next coarser level instead of rescanning all levels", () => {
+  for (const count of [16, 32])
+  it(`reads only the adjacent level for demotion after selecting among ${count} levels`, () => {
     let driftReads: number = 0;
-    const manyLevels: readonly Detail.ILevel[] = Array.from({ length: 16 }, (_, i) => ({
+    const manyLevels: readonly Detail.ILevel[] = Array.from({ length: count }, (_, i) => ({
       id: `lod-${i}`,
       get drift(): number {
         ++driftReads;
@@ -128,7 +129,7 @@ describe("planSurfaceDetail", () => {
       camera, items: [item(1.1)], previous: first.state, elapsed: 0.1,
     });
     assert.equal(second.items[0]!.level, 0);
-    // Unrepaired code runs coarsest() twice (~31 drift reads); O(1) demotion check reads at most 17.
-    assert.ok(driftReads <= 18, `expected <= 18 drift reads, got ${driftReads}`);
+    // One selection scan, at most one demotion check and the reported error.
+    assert.ok(driftReads <= count + 1, `${driftReads} reads for ${count} levels`);
   });
 });

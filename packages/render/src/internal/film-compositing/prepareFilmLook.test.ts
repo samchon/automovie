@@ -69,7 +69,7 @@ describe("prepareFilmLook", (): void => {
     assert.throws((): void => prepareFilmLook(createFilmResponseStage(), { input: "picture" }), /neither/);
   });
 
-  test("matches AutoMovieFilmLook.apply across stops, curves and all six tetrahedra of the packed GPU textures", (): void => {
+  test("packs stops, curves and all six tetrahedra for CPU lookup against AutoMovieFilmLook.apply", (): void => {
     const size: number = 3;
     const latticeValues: number[] = [];
     for (let b: number = 0; b < size; ++b)
