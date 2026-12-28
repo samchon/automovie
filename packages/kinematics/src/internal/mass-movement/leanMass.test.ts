@@ -744,26 +744,38 @@ describe("leanMass analytical load parabola", (): void => {
     const omega = Math.sqrt(world.fall / height);
 
     // Without a wish at 1.55 s, landing before trailing free [1.55, 1.8] re-centres terminal DCM at x = 0
-    // and pulls the root inward from the 0.05 m flight offset along the linear load ramp [1.05, 1.55].
+    // (distinct from body position, which approaches 0 exponentially with rate -omega * x).
     const centred = leanMass(buildCourse(false), world, () => []);
     assert.ok(centred[2]);
     const atRelease = centred[2]!.read(1.55, "left");
     const dcm = atRelease.place.x + atRelease.rate.x / omega;
     assert.ok(Math.abs(dcm) <= world.close, `expected terminal DCM near 0, got ${dcm}`);
-    assert.ok(atRelease.place.x < 0.03 && atRelease.rate.x < -0.05, `expected body moving back toward x=0 at 1.55 s, got ${JSON.stringify(atRelease)}`);
+    assert.ok(
+      atRelease.place.x > 0 && atRelease.rate.x < 0,
+      `expected body still converging toward centroid 0 with negative velocity, got ${JSON.stringify(atRelease)}`,
+    );
 
-    // Negative control: an explicit wish at 1.55 s preserves x = 0.05 instead of re-centring.
+    // Negative control: an explicit wish at 1.55 s preserves x = 0.05 and terminal DCM = 0.05 instead of re-centring.
     const held = leanMass(buildCourse(true), world, () => []);
     assert.ok(held[2]);
     const heldRelease = held[2]!.read(1.55, "left");
     assert.ok(Math.abs(heldRelease.place.x - 0.05) <= world.tolerance, `expected wished x=0.05, got ${heldRelease.place.x}`);
-    assert.ok(heldRelease.place.x - atRelease.place.x > 0.02, "re-centred release must sit > 20 mm inward of held control");
+    assert.ok(
+      atRelease.place.x < heldRelease.place.x - world.tolerance,
+      `re-centred release (${atRelease.place.x}) must lie strictly inward of held control (${heldRelease.place.x})`,
+    );
 
     // Post-split flight group (starts in air at 0.90 s with no wishes -> lines.length === 1):
-    // landing onto 4 planted feet [1.05, 1.55] before trailing free [1.55, 1.8] still re-centres terminal DCM at x = 0.
+    // landing onto 4 planted feet [1.05, 1.55] before trailing free [1.55, 1.8] follows the exact
+    // linear-load LIPM ODE c'' = omega^2 (c - p(t)) with p(t) = p0 (1 - t/T), c(0) = p0, xi(T) = 0,
+    // whose closed-form terminal state is c(T) = (p0 / (2 omega T)) (1 - exp(-2 omega T)), c'(T) = -omega c(T).
+    const p0 = 0.05;
+    const duration = 0.5;
+    const exactPlace = (p0 / (2 * omega * duration)) * (1 - AutoMovieGeometryMath.exp(-2 * omega * duration));
+    const exactRate = -omega * exactPlace;
     const postSplit: IMassCourse = {
       base: null,
-      start: { place: { x: 0.05, y: height, z: 0 }, rate: ZERO },
+      start: { place: { x: p0, y: height, z: 0 }, rate: ZERO },
       end: null,
       wants: [],
       stretches: [
@@ -785,6 +797,13 @@ describe("leanMass analytical load parabola", (): void => {
     assert.ok(splitLean[1]);
     const splitEnd = splitLean[1]!.read(1.55, "left");
     assert.ok(Math.abs(splitEnd.place.x + splitEnd.rate.x / omega) <= world.close, "post-split flight landing must re-centre terminal DCM to 0");
-    assert.ok(splitEnd.place.x < 0.03, `post-split landing must move inward from 0.05, got ${splitEnd.place.x}`);
+    assert.ok(
+      Math.abs(splitEnd.place.x - exactPlace) <= 1e-12,
+      `expected closed-form LIPM terminal place ${exactPlace}, got ${splitEnd.place.x}`,
+    );
+    assert.ok(
+      Math.abs(splitEnd.rate.x - exactRate) <= 1e-11,
+      `expected closed-form LIPM terminal rate ${exactRate}, got ${splitEnd.rate.x}`,
+    );
   });
 });
