@@ -93,8 +93,16 @@ export function bindShot(
       fault(["subjects", i, "id"], region.id, "Duplicate region. The first region of this id is framed.");
     regions.add(region.id);
     namedBodies(region.frames, framed);
-    if (!region.frames.length)
+    if (!region.frames.length && !region.environment?.length)
       fault(["subjects", i], region.id, "The region has no observation points.");
+    for (const [j, envTarget] of (region.environment ?? []).entries()) {
+      if (!envTarget.path.length)
+        fault(
+          ["subjects", i, "environment", j, "path"],
+          envTarget.path,
+          "Environment target path must contain at least one segment.",
+        );
+    }
     function zone(field: "hard" | "dead"): typeof region["hard"] {
       const box: typeof region["hard"] = region[field];
       if (!box || (box.left >= 0 && box.left <= box.right && box.right <= 1 &&

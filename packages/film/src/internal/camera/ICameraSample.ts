@@ -16,4 +16,12 @@ export interface ICameraSample {
    * where it has no place, such as on a body that does not exist then.
    */
   place(key: object): IAutoMovieVector3 | null;
+
+  /**
+   * World points of an environment anchor or region addressed by its path in a
+   * shot subject region. Null when the path is unknown or has no place.
+   */
+  environmentPoints?(
+    path: readonly [string, ...string[]],
+  ): readonly IAutoMovieVector3[] | null;
 }

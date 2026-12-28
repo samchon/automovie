@@ -6,12 +6,14 @@ import type {
   IAutoMovieEnvironmentCollisionWorld,
   IAutoMovieFrameReference,
   IAutoMovieStagedSample,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsFramePlaying } from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
+import { environmentRegionPoints } from "../camera/environmentRegionPoints";
 import { focusMarks } from "../camera/focusMarks";
 import type { frameInputs } from "../camera/frameInputs";
 import type { IFindings } from "../diagnostics/IFindings";
@@ -49,6 +51,9 @@ export function prepareStagedScene(
     readonly radius: number;
     readonly world: () => IFilmResult<IAutoMovieEnvironmentCollisionWorld, IAutoMovieEnvironmentCollisionWorld | null>;
   } | null,
+  resolveEnvironmentPoints?: (
+    path: readonly [string, ...string[]],
+  ) => readonly IAutoMovieVector3[] | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
   const { tolerance, replaces, grounds, asked: played, compiled } = staging;
   const { report } = compiled;
@@ -137,6 +142,11 @@ export function prepareStagedScene(
     return known;
   }
 
+  const envLookup:
+    | ((path: readonly [string, ...string[]]) => readonly IAutoMovieVector3[] | null)
+    | null =
+    resolveEnvironmentPoints ??
+    (placements.length > 0 ? environmentRegionPoints({ placements }) : null);
   const numbers: ReadonlyMap<object, number> = new Map(
     keys.map((key, i) => [key, i]),
   );
@@ -151,6 +161,7 @@ export function prepareStagedScene(
         frames ??= follower.read({ second, ...(side ? { side } : {}) });
         return frames[number]?.at.position ?? null;
       },
+      ...(envLookup ? { environmentPoints: envLookup } : {}),
     };
   }
   // Few films ask for loads, so the first question prepares them.
