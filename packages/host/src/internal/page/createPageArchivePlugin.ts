@@ -17,8 +17,8 @@ import {
 } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
+import { finished, pipeline } from "node:stream/promises";
 import { types } from "node:util";
-import { pipeline } from "node:stream/promises";
 
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
@@ -42,9 +42,11 @@ import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { createBundleStore } from "./createBundleStore";
 import { createCompilerStorage } from "./createCompilerStorage";
+import { createPageArchiveAdmission } from "./createPageArchiveAdmission";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { createPageArchiveQueue } from "./createPageArchiveQueue";
 import { createPageArchiveTrimmer } from "./createPageArchiveTrimmer";
+import { createResolvedArchiveDelivery } from "./createResolvedArchiveDelivery";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
 import { isPageArchiveProducer } from "./isPageArchiveProducer";
 import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
@@ -54,6 +56,7 @@ import { readPageArchiveProgram } from "./readPageArchiveProgram";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
 import { runResolvedArchive } from "./runResolvedArchive";
+import { streamPageArchive } from "./streamPageArchive";
 import { trimCacheFolder } from "./trimCacheFolder";
 import { verifyPageArchive } from "./verifyPageArchive";
 
@@ -118,6 +121,9 @@ export function createPageArchivePlugin(
   };
   const shutdown: AbortController = new AbortController();
   const signal: AbortSignal = shutdown.signal;
+  const acquire = createPageArchiveAdmission(signal);
+  const deliver = createResolvedArchiveDelivery(acquire, signal);
+  const writing: Set<ServerResponse> = new Set();
   const stderr: ((chunk: string) => void) | undefined = options?.stderr;
   const onPrepare: ((request: IPageArchiveRequest) => void) | undefined =
     options?.onPrepare;
@@ -252,6 +258,7 @@ export function createPageArchivePlugin(
     // An interrupted client cannot cancel a shared run. Only the server owns it.
     shutdown.abort();
     compiler?.close();
+    for (const response of writing) response.destroy();
     for (const req of active.keys()) if (!req.complete) req.destroy();
     await Promise.all(active.values());
     await Promise.all([
@@ -267,6 +274,18 @@ export function createPageArchivePlugin(
       await holds.release();
     } finally {
       bundles.close();
+    }
+  }
+
+  /** Keep the backing bytes reserved until Node has flushed or lost this response. */
+  async function send(res: ServerResponse, bytes: Uint8Array | string): Promise<void> {
+    if (res.destroyed) return;
+    writing.add(res);
+    try {
+      res.end(bytes);
+      await finished(res, { cleanup: true });
+    } finally {
+      writing.delete(res);
     }
   }
 
@@ -299,45 +318,61 @@ export function createPageArchivePlugin(
     );
     if (req.method === "GET" || req.method === "PUT") await holds.hold(file);
     if (req.method === "GET") {
-      const held: Uint8Array | undefined = archives?.read(file);
-      if (held !== undefined) {
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("Content-Length", held.byteLength);
-        res.end(held);
-        return;
-      }
-      // Measure and stream the same file even if another page replaces it.
-      const fill = archives?.beginFill(file);
-      let entry: FileHandle;
+      const size = archives && (archives.read(file)?.byteLength ?? (await stat(file)).size);
+      const cacheable = size !== undefined && acceptablePageArchiveSize(size) &&
+        archives?.fits(file, size);
+      const chunk = Math.min(64 * 1024, PAGE_ARCHIVE_BYTES);
+      const reserved = cacheable ? size : chunk;
+      const release = await acquire(reserved);
       try {
-        entry = await open(file, "r");
-      } catch (error: unknown) {
-        if ((error as NodeJS.ErrnoException).code === "EISDIR") {
-          refuseSize(res);
+        signal.throwIfAborted();
+        if (res.destroyed) return;
+        const bytes = cacheable && await archives?.fill(file, size, async () => {
+          const entry = await open(file, "r");
+          try {
+            const info = await entry.stat();
+            if (!info.isFile() || info.size !== size) return undefined;
+            signal.throwIfAborted();
+            const buffer = Buffer.allocUnsafeSlow(size);
+            let offset: number = 0;
+            while (offset < size) {
+              const { bytesRead } = await entry.read(buffer, offset, size - offset, offset);
+              signal.throwIfAborted();
+              if (bytesRead === 0) throw new Error("Truncated archive");
+              offset += bytesRead;
+            }
+            return buffer;
+          } finally {
+            await entry.close();
+          }
+        });
+        signal.throwIfAborted();
+        if (res.destroyed) return;
+        if (bytes) {
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", bytes.byteLength);
+          await send(res, bytes);
           return;
         }
+        // Measure and stream the same file, even after a concurrent replacement.
+        const entry: FileHandle = await open(file, "r");
+        try {
+          const info = await entry.stat();
+          if (!info.isFile() || !acceptablePageArchiveSize(info.size))
+            return refuseSize(res);
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", info.size);
+          writing.add(res);
+          await streamPageArchive(entry, info.size, res, Math.min(chunk, reserved), signal);
+        } finally {
+          writing.delete(res);
+          await entry.close();
+        }
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "EISDIR") return refuseSize(res);
         throw error;
-      }
-      try {
-        const info = await entry.stat();
-        const size: number = info.size;
-        if (!info.isFile() || !acceptablePageArchiveSize(size)) {
-          refuseSize(res);
-          return;
-        }
-        res.setHeader("Content-Type", "application/octet-stream");
-        res.setHeader("Content-Length", size);
-        if (fill === undefined)
-          await pipeline(entry.createReadStream(), res, { signal });
-        else {
-          // Fill the host's memory once; later pages read no disk.
-          const bytes: Buffer = await entry.readFile({ signal });
-          signal.throwIfAborted();
-          fill(bytes);
-          res.end(bytes);
-        }
       } finally {
-        await entry.close();
+        release();
       }
       return;
     }
@@ -438,8 +473,10 @@ export function createPageArchivePlugin(
       const replace: boolean = record.replace === true;
       const { identity: program, bundle }: IPageArchiveProgram =
         await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
-      const result: Awaited<ReturnType<AutoMovieCompiler["runJob"]>> =
-        await session.runJob({
+      return deliver(
+        JSON.stringify([producer, input, program]),
+        replace,
+        () => session.runJob({
           name: producer,
           identity: input,
           sdkIdentity: program,
@@ -459,22 +496,22 @@ export function createPageArchivePlugin(
               timeoutMs,
               ...(stderr === undefined ? {} : { stderr }),
             }),
-        });
-      signal.throwIfAborted();
-      if (!result.success) {
-        for (const { kind, reason } of result.errors)
-          tell(producer, { subject: input, stage: kind, error: reason });
-        res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
-        res.setHeader("Content-Type", "application/json");
-        res.end(JSON.stringify(result.errors));
-        return;
-      }
-      res.statusCode = 200;
-      res.setHeader("Content-Type", "application/octet-stream");
-      res.setHeader("Content-Length", result.value.bytes.byteLength);
-      res.setHeader("X-AutoMovie-Identity", result.value.identity);
-      res.end(result.value.bytes);
-      return;
+        }),
+        async (result) => {
+          if (!result.success) {
+            for (const { kind, reason } of result.errors)
+              tell(producer, { subject: input, stage: kind, error: reason });
+            res.statusCode = result.errors[0]?.kind === "result" ? 422 : 500;
+            res.setHeader("Content-Type", "application/json");
+            return send(res, JSON.stringify(result.errors));
+          }
+          res.statusCode = 200;
+          res.setHeader("Content-Type", "application/octet-stream");
+          res.setHeader("Content-Length", result.value.bytes.byteLength);
+          res.setHeader("X-AutoMovie-Identity", result.value.identity);
+          return send(res, result.value.bytes);
+        },
+      );
     }
     const identity: unknown = record.identity;
     const entry: unknown = record.entry;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, Hash } from "node:crypto";
 import fsDefault, * as fs from "node:fs";
 import fsPromises from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
@@ -68,6 +68,7 @@ describe("createPageArchivePlugin", () => {
   async function startServer(
     root: string,
     options?: IPageArchivePluginOptions,
+    onResponse?: (response: http.ServerResponse) => void,
   ): Promise<IServer> {
     const routes: {
       prefix: string;
@@ -88,6 +89,7 @@ describe("createPageArchivePlugin", () => {
           return;
         }
         req.url = url.slice(route.prefix.length) || "/";
+        onResponse?.(res);
         route.handle(req, res);
       },
     );
@@ -173,6 +175,12 @@ describe("createPageArchivePlugin", () => {
           server.close((): void => resolve());
         }),
     };
+  }
+
+  function barrier(): { promise: Promise<void>; resolve: () => void } {
+    let release!: () => void;
+    const promise = new Promise<void>((resolve) => { release = resolve; });
+    return { promise, resolve: release };
   }
 
   /** The write headers a same-origin page sends. */
@@ -320,7 +328,10 @@ describe("createPageArchivePlugin", () => {
    * @param kept The bytes of stage results that each child says it kept.
    * @returns The script that each child was started with.
    */
-  function playChildren(kept?: () => number): string[] {
+  function playChildren(
+    kept?: () => number,
+    archiveOf: (identity: string) => Buffer = createSkinArchiveFixture,
+  ): string[] {
     const scripts: string[] = [];
     vi.spyOn(childProcess, "spawn").mockImplementation(((
       _program: string,
@@ -333,7 +344,7 @@ describe("createPageArchivePlugin", () => {
         const { spec, output }: { spec: { preparation?: { identity: string } }; output: string } =
           JSON.parse(Buffer.concat(child.input).toString());
         const identity: string = spec.preparation?.identity ?? digestSpec(spec);
-        const archive: Buffer = createSkinArchiveFixture(identity);
+        const archive: Buffer = archiveOf(identity);
         fs.writeFileSync(output, archive);
         child.stdout!.write(`${PAGE_ARCHIVE_REPORT} ${JSON.stringify({ identity, bytes: archive.byteLength, kept: kept?.() })}\n`);
         child.exit(0);
@@ -1242,6 +1253,156 @@ describe("createPageArchivePlugin", () => {
   });
 
   describe("host reuse", () => {
+    test("overlapping cold GETs read one generation once", async () => {
+      await withRoot(async (root) => {
+        writeStoreFile(root, ARCHIVE);
+        const archives = createPageArchiveMemory(ARCHIVE.length);
+        const arrived = barrier();
+        const opened = barrier();
+        const read = archives.read;
+        let seen: number = 0;
+        vi.spyOn(archives, "read").mockImplementation((key) => {
+          if (++seen === 4) arrived.resolve();
+          return read(key);
+        });
+        const open = fsPromises.open;
+        let opens: number = 0;
+        const lengths: number[] = [];
+        vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+          const handle = await open(...args);
+          if (args[0] !== storeFile(root)) return handle;
+          ++opens;
+          opened.resolve();
+          await arrived.promise;
+          const readBytes = handle.read.bind(handle);
+          vi.spyOn(handle, "read").mockImplementation((async (
+            buffer: Uint8Array, offset: number, length: number, position: number,
+          ) => {
+            const result = await readBytes(buffer, offset, length, position);
+            lengths.push(result.bytesRead);
+            return result;
+          }) as typeof handle.read);
+          return handle;
+        });
+        syncBuiltinESMExports();
+        let first: http.ServerResponse | undefined;
+        const server = await startServer(root, { archives }, (res) => { first ??= res; });
+        try {
+          const disconnected = assert.rejects(server.request("GET", PATH), { code: "ECONNRESET" });
+          await opened.promise;
+          const peers = Array.from({ length: 3 }, () => server.request("GET", PATH));
+          await arrived.promise;
+          first!.destroy();
+          const answers = await Promise.all(peers);
+          await disconnected;
+          for (const answer of answers) assert.deepEqual(answer.body, ARCHIVE);
+          assert.equal(opens, 1);
+          assert.deepEqual(lengths, [ARCHIVE.length]);
+          assert.deepEqual(archives.read(storeFile(root)), ARCHIVE);
+        } finally {
+          arrived.resolve();
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
+    test("a blocked GET retains its slot until disconnect and shutdown cancels queued reads", async () => {
+      await withRoot(async (root) => {
+        const keys = ["1", "2", "3", "4", "5", "6"].map((digit) => digit.repeat(64));
+        for (const key of keys) writeStoreFile(root, ARCHIVE, key);
+        const archives = createPageArchiveMemory(6 * ARCHIVE.length);
+        const writers: http.ServerResponse[] = [];
+        const full = barrier();
+        const fifth = barrier();
+        const resumed = barrier();
+        const sixth = barrier();
+        const fits = archives.fits;
+        vi.spyOn(archives, "fits").mockImplementation((file, size) => {
+          if (file === storeFile(root, keys[4])) fifth.resolve();
+          if (file === storeFile(root, keys[5])) sixth.resolve();
+          return fits(file, size);
+        });
+        const starts = vi.spyOn(archives, "fill");
+        const server = await startServer(root, { archives }, (res) => {
+          if (writers.length >= 5) return;
+          vi.spyOn(res, "end").mockImplementation(() => {
+            writers.push(res);
+            if (writers.length === 4) full.resolve();
+            if (writers.length === 5) resumed.resolve();
+            return res;
+          });
+        });
+        const get = (key: string) => server.request("GET", PATH.replace(HASH, key));
+        try {
+          const blocked = keys.slice(0, 4).map((key) =>
+            assert.rejects(get(key), { code: "ECONNRESET" }),
+          );
+          await full.promise;
+          const next = assert.rejects(get(keys[4]!), { code: "ECONNRESET" });
+          await fifth.promise;
+          await Promise.resolve();
+          assert.equal(starts.mock.calls.length, 4);
+          writers[0]!.destroy();
+          await resumed.promise;
+          assert.equal(starts.mock.calls.length, 5);
+          const queued = get(keys[5]!);
+          await sixth.promise;
+          await Promise.resolve();
+          await server.stop();
+          assert.equal((await queued).status, 503);
+          await Promise.all([...blocked, next]);
+          assert.equal(starts.mock.calls.length, 5);
+        } finally {
+          for (const res of writers) res.destroy();
+          await server.close();
+        }
+      });
+    });
+
+    test("an uncacheable GET streams bounded chunks without a whole read", async () => {
+      await withRoot(async (root) => {
+        const source = Buffer.alloc(200_001, 37);
+        writeStoreFile(root, source);
+        const archives = createPageArchiveMemory(source.length - 1);
+        const open = fsPromises.open;
+        let whole: number = 0;
+        const chunks: number[] = [];
+        const buffers = new Set<ArrayBufferLike>();
+        vi.spyOn(fsPromises, "open").mockImplementation(async (...args) => {
+          const handle = await open(...args);
+          if (args[0] === storeFile(root)) {
+            const readFile = handle.readFile.bind(handle);
+            vi.spyOn(handle, "readFile").mockImplementation(((...options: Parameters<typeof readFile>) => {
+              ++whole;
+              return readFile(...options);
+            }) as typeof readFile);
+          }
+          return handle;
+        });
+        syncBuiltinESMExports();
+        const server = await startServer(root, { archives }, (res) => {
+          const write = res.write.bind(res);
+          vi.spyOn(res, "write").mockImplementation(((chunk: Buffer, ...rest: unknown[]) => {
+            chunks.push(chunk.length);
+            buffers.add(chunk.buffer);
+            return Reflect.apply(write, res, [chunk, ...rest]);
+          }) as typeof write);
+        });
+        try {
+          assert.deepEqual((await server.request("GET", PATH)).body, source);
+          assert.equal(whole, 0);
+          assert.equal(buffers.size, 1);
+          assert.ok(chunks.length > 1 && Math.max(...chunks) <= 64 * 1024);
+          assert.equal(chunks.reduce((sum, length) => sum + length, 0), source.length);
+          assert.equal(archives.read(storeFile(root)), undefined);
+        } finally {
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
     test("an edit outside the program that an entry bundles keeps its archive, and one inside it does not", async (): Promise<void> => {
       await withRoot(async (root: string): Promise<void> => {
         linkEsbuild(root);
@@ -1820,6 +1981,50 @@ describe("createPageArchivePlugin", () => {
   });
 
   describe("preparations of resolved inputs", (): void => {
+    test("overlapping resolved responses verify one candidate through the last writer", async () => {
+      await withRoot(async (root) => {
+        linkEsbuild(root);
+        const children = playChildren(undefined, () => ARCHIVE);
+        const hashes = vi.spyOn(Hash.prototype, "update");
+        const waiting = barrier();
+        let finish: (() => void) | undefined;
+        const server = await startServer(root, {}, (res) => {
+          if (finish !== undefined) return;
+          const end = res.end.bind(res);
+          vi.spyOn(res, "end").mockImplementation(((...args: unknown[]) => {
+            finish = () => Reflect.apply(end, res, args);
+            waiting.resolve();
+            return res;
+          }) as typeof end);
+        });
+        const request = () => server.request("POST", "/__automovie/archive/skin/resolved", {
+          headers: writeHeaders(server.port),
+          body: JSON.stringify({ preparation: { identity: IDENTITY } }),
+        });
+        const verified = (): number => hashes.mock.calls.filter(([data]: readonly unknown[]) =>
+          data instanceof Uint8Array && data.length === ARCHIVE.length - 32 &&
+          ARCHIVE.subarray(0, -32).equals(data),
+        ).length;
+        try {
+          const first = request();
+          await waiting.promise;
+          const others = await Promise.all([request(), request(), request()]);
+          finish!();
+          finish = () => {};
+          for (const result of [await first, ...others]) assert.deepEqual(result.body, ARCHIVE);
+          assert.equal(children.length, 1);
+          assert.equal(verified(), 1);
+          assert.deepEqual((await request()).body, ARCHIVE);
+          assert.equal(verified(), 2);
+          assert.equal(children.length, 1);
+        } finally {
+          finish?.();
+          await server.stop();
+          await server.close();
+        }
+      });
+    });
+
     /** Ask for the archives of these inputs one after another. */
     async function ask(server: IServer, inputs: readonly string[]): Promise<number[]> {
       const statuses: number[] = [];

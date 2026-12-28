@@ -3,9 +3,8 @@
  *
  * Explicit host-owned state, never a global cache: created by
  * `AutoMovieHostCaptureSession.open` when the caller requests reuse, shared by
- * every session the host serves, and released by `close`. Entries already lie
- * in memory, so reads and writes are synchronous. The store is read-through:
- * only archives the host already serves are retained.
+ * every session the host serves, and released by `close`. Only archives the
+ * host already serves are retained.
  */
 export interface IPageArchiveMemory {
   /** The retained archive bytes, or undefined when they are not in memory. */
@@ -18,8 +17,18 @@ export interface IPageArchiveMemory {
    */
   write(key: string, bytes: Uint8Array): void;
 
-  /** Start before opening the file so replacement can invalidate a pending read. */
-  beginFill(key: string): (bytes: Uint8Array) => void;
+  /** Whether the bytes already have room or a new fill could reserve it. */
+  fits(key: string, size: number): boolean;
+
+  /**
+   * Share a read for the current generation, reserving its space before
+   * opening. Undefined means the caller should stream the file instead.
+   */
+  fill(
+    key: string,
+    size: number,
+    load: () => Promise<Uint8Array | undefined>,
+  ): Promise<Uint8Array | undefined> | undefined;
 
   /** Remove one retained archive when its disk entry is replaced. */
   delete(key: string): void;
