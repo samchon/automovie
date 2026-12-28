@@ -2,11 +2,19 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
+  IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerRequest,
   IAutoMovieHumanInput,
   IAutoMovieModel,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
   IAutoMovieProductionReader,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieShot,
 } from "@automovie/interface";
@@ -15,7 +23,9 @@ import { test } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
+import { finding } from "../diagnostics/finding";
 import { collectionKey } from "../records/inputs/collectionKey";
+import { box } from "../test/box";
 import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
@@ -378,9 +388,8 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
   }
 });
 
-test("modelProviders and scoped generators forward injected host.assemble cleanly without dropping it or recursing", (): void => {
+test("modelProviders and scoped generators forward injected host.assemble cleanly with real query context and zero casts", (): void => {
   const shared = AutoMovieCompiler.createSharedStore();
-  const seenHosts: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
   const assembleCalls: string[] = [];
   const fixtureModel = (id: string): IAutoMovieModel => ({
     id,
@@ -391,81 +400,228 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
     body: null,
     asset: null,
   });
-  const stubHost: IAutoMovieCompilerModelProvider.IHost = {
-    assemble: (_context, input) => {
+  const relativeFinding = (
+    reason: string,
+  ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> => ({
+    domain: "compiler",
+    producer: "model.assembly",
+    kind: "range",
+    severity: "error",
+    segments: ["parts"],
+    value: null,
+    expected: "valid assembled parts",
+    reason,
+    fix: "Fix the generated parts.",
+  });
+  const makeHost = (
+    mode: "ok" | "partial" | "impossible",
+  ): IAutoMovieCompilerModelProvider.IHost => ({
+    assemble: (
+      context: IAutoMovieCompilerQueryContext,
+      input: IAutoMovieCompilerModelProvider.IAssembly,
+    ): IAutoMovieResult<
+      IAutoMovieModel,
+      IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+      IAutoMovieModel | null
+    > => {
+      // Prove a real session query context was passed (not a null/stub value).
+      assert.equal(typeof context.digest(input.id), "string");
       assembleCalls.push(input.id);
+      if (mode === "impossible") {
+        return {
+          success: false,
+          value: null,
+          errors: [relativeFinding("impossible assembly")],
+        };
+      }
+      if (mode === "partial") {
+        return {
+          success: false,
+          value: fixtureModel(input.id),
+          errors: [relativeFinding("recoverable part defect")],
+        };
+      }
       return { success: true, value: fixtureModel(input.id) };
     },
-  };
+  });
+
+  function makeTypedGenerator(
+    seenHosts: (IAutoMovieCompilerModelProvider.IHost | undefined)[],
+    fallbackModel: (id: string) => IAutoMovieModel,
+  ): IAutoMovieCompilerGenerator {
+    return {
+      products: { model: ["scene"] },
+      install: (
+        registry: IAutoMovieCompilerRegistry,
+        host?: IAutoMovieCompilerModelProvider.IHost,
+      ) => {
+        seenHosts.push(host);
+        const build = registry.register<
+          string,
+          IAutoMovieModel,
+          IAutoMovieModelReader.Finding,
+          IAutoMovieModel | null
+        >({
+          name: "test.generatedScene",
+          execute: (
+            context: IAutoMovieCompilerQueryContext,
+            key: { readonly input: string },
+          ) =>
+            host
+              ? host.assemble(context, {
+                  id: key.input,
+                  parts: [],
+                  materials: [],
+                })
+              : { success: true, value: fallbackModel(key.input) },
+        });
+        return (request: IAutoMovieCompilerRequest): IAutoMovieCompilerModelProvider.IView => {
+          function product<const T extends IAutoMovieCompilerModel.IProduct>(
+            ...args: T
+          ): IAutoMovieResult<
+            IAutoMovieModelProducts[T[1]["type"]],
+            IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+            IAutoMovieModelProducts[T[1]["type"]] | null
+          >;
+          function product(
+            source: IAutoMovieCompilerModel.IProduct[0],
+            demand: IAutoMovieCompilerModel.IProduct[1],
+          ): IAutoMovieResult<
+            IAutoMovieModelProducts[keyof IAutoMovieModelProducts],
+            IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+            IAutoMovieModelProducts[keyof IAutoMovieModelProducts] | null
+          > {
+            const id: string =
+              typeof source === "string"
+                ? source
+                : "id" in source
+                  ? source.id
+                  : "published";
+            if (demand.type === "scene") {
+              return request.run(
+                { selection: { target: "model", id } },
+                (context: IAutoMovieCompilerQueryContext) =>
+                  build(context, { input: id }),
+              );
+            }
+            return {
+              success: false,
+              value: null,
+              errors: [
+                finding(
+                  "unsupported",
+                  [],
+                  [],
+                  demand.type,
+                  "scene",
+                  `Unsupported demand ${demand.type}.`,
+                  "Request scene.",
+                ),
+              ],
+            };
+          }
+          const assembly: NonNullable<IAutoMovieCompilerModelProvider.IView["assembly"]> = (
+            source: IAutoMovieCompilerModel.ISource,
+          ) => {
+            const id: string =
+              typeof source === "string"
+                ? source
+                : "id" in source
+                  ? source.id
+                  : "published";
+            return {
+              success: true,
+              value: { id, parts: [], materials: [] },
+            };
+          };
+          return { product, assembly };
+        };
+      },
+    };
+  }
 
   // 1. Scoped Human wrapper in `modelProviders` forwards both scoped registry and `host` verbatim.
   let scopedRegistryUsed: boolean = false;
-  const scopedProviders = modelProviders(undefined, undefined, (registry: IAutoMovieCompilerRegistry) => {
-    scopedRegistryUsed = true;
-    return registry;
-  });
+  const scopedProviders = modelProviders(
+    undefined,
+    undefined,
+    (registry: IAutoMovieCompilerRegistry) => {
+      scopedRegistryUsed = true;
+      return registry;
+    },
+  );
   const scopedSession: ISession = createSession({ shared }, productionServices);
   try {
-    const viewFactory = scopedProviders[0]!.install(scopedSession.database.scopeRegistry(""), stubHost);
+    const viewFactory = scopedProviders[0]!.install(
+      scopedSession.database.scopeRegistry(""),
+      makeHost("ok"),
+    );
     assert.equal(scopedRegistryUsed, true);
     assert.equal(typeof viewFactory, "function");
   } finally {
     scopedSession.database.close();
   }
 
-  // 2. Scoped unversioned generator under a shared store still receives the exact `host` passed by model installation.
-  const prop = { type: "sprout", id: "leaf" } as unknown as IAutoMovieHumanInput;
-  const generator: IAutoMovieCompilerGenerator = {
-    products: { sprout: ["scene"] } as IAutoMovieCompilerGenerator["products"],
-    install: (_registry, host) => {
-      seenHosts.push(host);
-      return () => ({
-        product: (() => ({ success: true, value: fixtureModel("leaf") })) as never,
-      });
-    },
-  };
-  const session: ISession = createSession({ shared, generators: [generator] }, productionServices);
+  // 2. Scoped unversioned generator under `productionServices` + shared store runs lazily on first read
+  //    using a real typed `IAutoMovieModelDeclaration` (`box()`), never on declaration submit.
+  const productionSeen: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
+  const productionGen: IAutoMovieCompilerGenerator = makeTypedGenerator(
+    productionSeen,
+    fixtureModel,
+  );
+  const decl: IAutoMovieModelDeclaration = box(2);
+  const prodSession: ISession = createSession(
+    { shared, generators: [productionGen] },
+    productionServices,
+  );
   try {
-    assert.ok(session.database.submit("", [prop]).success);
-    const result = session.open("").model.product(prop, { type: "scene" });
-    assert.ok(result.success);
-    assert.equal(seenHosts.length, 1);
+    assert.ok(prodSession.database.submit("", [decl]).success);
+    assert.equal(productionSeen.length, 0);
+    const scene = prodSession.open("").model.product(decl, { type: "scene" });
+    assert.ok(scene.success);
+    assert.equal(scene.value.id, decl.id);
+    assert.equal(productionSeen.length, 1);
   } finally {
-    session.database.close();
+    prodSession.database.close();
   }
 
-  // 3. Direct host forwarding check when a custom model service passes `stubHost` through `productionServices` scoping logic.
-  const directSeen: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
-  const forwardingProvider: IAutoMovieCompilerModelProvider = {
-    products: { sprout: ["scene"] } as IAutoMovieCompilerModelProvider["products"],
-    install: (_registry, host) => {
-      directSeen.push(host);
-      return () => ({
-        product: (() => {
-          assert.ok(host !== undefined);
-          return host.assemble(null as never, { id: "forwarded", parts: [], materials: [] });
-        }) as never,
-      });
-    },
-  };
-  const wrapped: IAutoMovieCompilerModelProvider = {
-    get products() {
-      return forwardingProvider.products;
-    },
-    get archives() {
-      return forwardingProvider.archives ?? [];
-    },
-    install: (registry, host) => forwardingProvider.install(registry, host),
-  };
-  const probeSession: ISession = createSession({}, productionServices);
-  try {
-    const view = wrapped.install(probeSession.database.scopeRegistry(""), stubHost)(probeSession.open(""));
-    const assembled = view.product(prop, { type: "scene" });
-    assert.ok(assembled.success);
-    assert.equal(assembled.value.id, "forwarded");
-    assert.deepEqual(directSeen, [stubHost]);
-    assert.deepEqual(assembleCalls, ["forwarded"]);
-  } finally {
-    probeSession.database.close();
+  // 3. Cold + repeat + partial + impossible host.assemble proofs with real session `request.run` context
+  //    (zero casts, proving cold=1, repeat=0, partial retains usable model beside error, impossible returns null).
+  for (const mode of ["ok", "partial", "impossible"] as const) {
+    assembleCalls.length = 0;
+    const directSeen: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
+    const host: IAutoMovieCompilerModelProvider.IHost = makeHost(mode);
+    const gen: IAutoMovieCompilerGenerator = makeTypedGenerator(
+      directSeen,
+      fixtureModel,
+    );
+    const session: ISession = createSession({}, productionServices);
+    try {
+      assert.ok(session.database.submit("", [decl]).success);
+      const view = gen.install(session.database.scopeRegistry(""), host)(
+        session.open(""),
+      );
+      const cold = view.product(decl, { type: "scene" });
+      const repeat = view.product(decl, { type: "scene" });
+      const payload = view.assembly?.(decl);
+      assert.deepEqual(payload, { success: true, value: { id: decl.id, parts: [], materials: [] } });
+      assert.deepEqual(directSeen, [host]);
+      assert.deepEqual(assembleCalls, [decl.id]);
+      assert.deepEqual(repeat, cold);
+      if (mode === "ok") {
+        assert.equal(cold.success, true);
+        if (cold.success) assert.equal(cold.value.id, decl.id);
+      } else if (mode === "partial") {
+        assert.equal(cold.success, false);
+        assert.equal(cold.value?.id, decl.id);
+        assert.ok(!cold.success && cold.errors.length === 1);
+      } else {
+        assert.equal(cold.success, false);
+        assert.equal(cold.value, null);
+        assert.ok(!cold.success && cold.errors.length === 1);
+      }
+    } finally {
+      session.database.close();
+    }
   }
 });

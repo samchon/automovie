@@ -127,6 +127,23 @@ export namespace IAutoMovieCompilerModelProvider {
     readonly product: IAutoMovieCompilerModel["product"];
 
     /**
+     * Supply the generic generated assembly payload for `source` so `compile`, `prepare`
+     * and derived model products route directly through the session's shared `model.assembly`
+     * query without passing through `model.supplied` or assembling twice.
+     *
+     * Return `undefined` for declaration kinds that do not lower through `model.assembly`.
+     */
+    readonly assembly?: (
+      source: IAutoMovieCompilerModel.ISource,
+    ) =>
+      | IAutoMovieResult<
+          IAutoMovieCompilerModelProvider.IAssembly,
+          IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">,
+          IAutoMovieCompilerModelProvider.IAssembly | null
+        >
+      | undefined;
+
+    /**
      * Read what a model mounted on one of its kinds needs. Absent, that is read from the
      * drawing, as that of any other model.
      */
