@@ -40,6 +40,7 @@ test("a corner separates the interpolated normal, the spread, the projection and
   const other = landing.read(3, final);
   assert.deepEqual(other.normal, [-1, 0, 0]);
   assert.deepEqual(other.point, [-2, 4, 0]);
+  assert.deepEqual([0, 1, 2].map((axis) => landing.coordinate(3, axis)), [-2, 4, 0]);
   assert.equal(other.independent, 0);
   assert.deepEqual(other.firstCrossing?.holds, [0.75, 1]);
   assert.equal(corners[2]!.firstCrossing, null);

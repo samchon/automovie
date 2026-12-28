@@ -39,6 +39,7 @@ interface IFace {
 interface ITrace {
   readonly trace: Required<Pick<Assembly.ICarryTrace, "cut" | "land">>;
   count(): number;
+  coordinate(vertex: number, axis: number): number;
   read(vertex: number, final: Float64Array): ILanding;
   face(vertices: readonly number[], final: Float64Array): IFace;
 }
@@ -71,6 +72,12 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
     values.set(point, k + 12);
     values.set(landedNormal, k + 15);
   };
+  const coordinate = (vertex: number, axis: number): number => {
+    const id = vertex % net.count;
+    if (!seen[id]) throw new RangeError(`No landing for vertex ${vertex}.`);
+    const value = values[STRIDE * id + 12 + axis]!;
+    return axis === 0 && vertex !== id ? -value : value;
+  };
   const read = (vertex: number, final: Float64Array): ILanding => {
     const id: number = vertex % net.count;
     if (!seen[id]) throw new RangeError(`No landing for vertex ${vertex}.`);
@@ -96,7 +103,7 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
     const raised: number = values[k + 8]!;
     const lifted: Point = V.add(foot, V.scale(normal, raised));
     const from: Point = at(9);
-    const point: Point = at(12);
+    const point: Point = [coordinate(vertex, 0), coordinate(vertex, 1), coordinate(vertex, 2)];
     const neighbours: INeighbour[] = Array.from(net.near.subarray(net.starts[id]!, net.starts[id + 1]!), (part, i) => {
       const offset: number = 4 * (net.starts[id]! + i);
       return { part: net.parts[part]!, hold: net.places[offset + 2]!, fold: net.places[offset + 3]! };
@@ -120,5 +127,5 @@ export function traceHumanNetLanding(net: Net, cut: Float64Array): ITrace {
     const area: Point = V.cross(V.sub(b!.point, a!.point), V.sub(c!.point, a!.point));
     return { corners, landedDots: corners.map(({ landedNormal }) => V.dot(area, landedNormal)) };
   };
-  return { trace: { cut, land }, count: (): number => count, read, face };
+  return { trace: { cut, land }, count: (): number => count, coordinate, read, face };
 }

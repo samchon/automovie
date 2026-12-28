@@ -10,6 +10,7 @@ import { compareHumanNetFaces } from "../../test/skin-rig/compareHumanNetFaces";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { prepareHumanJoinProbe } from "../../test/skin-rig/prepareHumanJoinProbe";
 import { readHumanJoinChange } from "../../test/skin-rig/readHumanJoinChange";
+import { readHumanSideGap } from "../../test/skin-rig/readHumanSideGap";
 import { traceHumanNetLanding } from "../../test/skin-rig/traceHumanNetLanding";
 import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
@@ -276,6 +277,20 @@ describe("the net of an average woman fits her and other adults", () => {
             failures.push(`landing at the largest residual (mm) ${JSON.stringify(landing.read(residual.vertex, positions))}`);
           const probe = prepareHumanJoinProbe(own.tree);
           let target: AutoMovieGeometryLoftAssembly.IMesh | undefined;
+          // A vertex coming within reach of the other limb does not tell
+          // whether the faces touch. Check each separated mirror pair once
+          // in the original cut, at first landing and after opening.
+          const inspect = once((part: string) => {
+            const left = net.parts.indexOf(part);
+            const right = net.parts.indexOf(part + ".right");
+            const check = (coordinate: (vertex: number, axis: number) => number) =>
+              readHumanSideGap(indices, net.owners, left, right, coordinate);
+            return {
+              cut: check((v, axis) => mesh.positions[3 * v + axis]!),
+              landed: check(landing.coordinate),
+              opened: check((v, axis) => positions[3 * v + axis]!),
+            };
+          });
           const tell = (hit: AutoMovieGeometryLoftAssembly.IAddedJoin, label: string, pair?: readonly string[]): void => {
             const change: ReturnType<typeof readHumanJoinChange> = readHumanJoinChange(net, mesh, carried, hit);
             if (hit.owner !== net.owners[hit.vertex] || hit.near !== change.near ||
@@ -298,10 +313,14 @@ describe("the net of an average woman fits her and other adults", () => {
               failures.push(`${label} disagrees with the original owner pairs on the full cut`);
             // Cutting a second net is unnecessary. Only a failed, previously separated mirror pair needs a fresh contour.
             const [a, b] = change.pair;
-            const contour = !hit.joined && hit.near && (a === b + ".right" || b === a + ".right")
-              ? opposite(target ??= AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror), change.pair, change.carried.point)
-              : undefined;
-            failures.push(`${label} (mm) ${JSON.stringify({ hit, sourceFaces, change, path, distances, contour })}`);
+            const mirror = a === b + ".right" ? b : b === a + ".right" ? a : undefined;
+            const sides = !hit.joined && mirror !== undefined ? inspect(mirror) : undefined;
+            let contour: ReturnType<typeof opposite> | undefined;
+            if (sides && hit.near) {
+              target ??= AutoMovieGeometryLoftAssembly.mesh(own.tree, own.mirror);
+              contour = opposite(target, change.pair, change.carried.point);
+            }
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, sourceFaces, change, path, distances, contour, sides })}`);
           };
           addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
           outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));
