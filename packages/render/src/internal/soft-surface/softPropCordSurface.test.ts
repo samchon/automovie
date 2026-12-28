@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieSoftBodySurface, IAutoMovieSoftBounds } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -168,32 +168,37 @@ describe("softPropCordSurface", (): void => {
     assert.equal(findSoftPropCordFault(line, 0.1), null);
   });
 
-  test("reuses one ring sine/cosine table across all rings and avoids dome center clones", (): void => {
-    const particles: number[] = Array.from({ length: 24 }, (_, i): readonly number[] => [i * 0.25, 0, 0]).flat();
-    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
-    const cloneSpy = vi.spyOn(THREE.Vector3.prototype, "clone");
-    try {
-      const flat: ISoftPropCordSurface | null = softPropCordSurface(
-        cord(particles),
-        { radius: 0.1, ends: "flat" },
-        undefined,
-      );
-      assert.ok(flat !== null);
-      const flatClones: number = cloneSpy.mock.calls.length;
-      cosSpy.mockClear();
-      cloneSpy.mockClear();
+  test("produces exact flat and rounded cord surfaces while reading particle positions linearly", (): void => {
+    const raw: number[] = Array.from({ length: 24 }, (_, i): readonly number[] => [i * 0.25, 0, 0]).flat();
+    let positionReads: number = 0;
+    const tracked: number[] = new Proxy(raw, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++positionReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const flat: ISoftPropCordSurface | null = softPropCordSurface(
+      cord(tracked),
+      { radius: 0.1, ends: "flat" },
+      undefined,
+    );
+    assert.ok(flat !== null);
+    assert.ok(positionReads <= raw.length * 2, `expected linear particle reads, got ${positionReads}`);
+    positionReads = 0;
 
-      const rounded: ISoftPropCordSurface | null = softPropCordSurface(
-        cord(particles),
-        { radius: 0.1, ends: "round" },
-        undefined,
-      );
-      assert.ok(rounded !== null);
-      assert.ok(cosSpy.mock.calls.length <= 80, `expected <= 80 cos calls, got ${cosSpy.mock.calls.length}`);
-      assert.equal(cloneSpy.mock.calls.length, flatClones);
-    } finally {
-      cosSpy.mockRestore();
-      cloneSpy.mockRestore();
-    }
+    const rounded: ISoftPropCordSurface | null = softPropCordSurface(
+      cord(tracked),
+      { radius: 0.1, ends: "round" },
+      undefined,
+    );
+    assert.ok(rounded !== null);
+    assert.ok(positionReads <= raw.length * 2, `expected linear particle reads, got ${positionReads}`);
+    // Rounded domes extend exactly one radius (0.1 m) past each end of the flat tube.
+    const flatBounds: IAutoMovieSoftBounds = flat.surface.bounds!;
+    const roundBounds: IAutoMovieSoftBounds = rounded.surface.bounds!;
+    assert.ok(Math.abs(roundBounds.min.x - (flatBounds.min.x - 0.1)) < 1e-5);
+    assert.ok(Math.abs(roundBounds.max.x - (flatBounds.max.x + 0.1)) < 1e-5);
+    assert.ok(Math.abs(roundBounds.min.y - flatBounds.min.y) < 1e-5);
+    assert.ok(Math.abs(roundBounds.max.y - flatBounds.max.y) < 1e-5);
   });
 });

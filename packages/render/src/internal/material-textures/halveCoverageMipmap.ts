@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { COVERAGE_BYTE_LIGHT } from "./COVERAGE_BYTE_LIGHT";
 import type { ICoverageMipmap } from "./ICoverageMipmap";
 
@@ -92,5 +94,7 @@ export function halveCoverageMipmap(
 
 /** Match Three.js `LinearToSRGB` transfer curve directly without per-pixel Color dispatch. */
 function linearToSrgb(c: number): number {
-  return c < 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 0.41666) - 0.055;
+  return c < 0.0031308
+    ? c * 12.92
+    : 1.055 * AutoMovieGeometryMath.pow(c, 0.41666) - 0.055;
 }

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieSectionPlane } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -127,7 +128,7 @@ interface IPlaneTest {
 
 function preparePlaneTest(section: IAutoMovieSectionPlane): IPlaneTest | null {
   const { x, y, z } = section.normal;
-  const len: number = Math.hypot(x, y, z);
+  const len: number = AutoMovieGeometryMath.hypot(x, y, z);
   if (len === 0) return null;
   const nx: number = x / len;
   const ny: number = y / len;

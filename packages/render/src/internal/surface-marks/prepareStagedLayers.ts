@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometrySurfaceLayer,
   type AutoMovieGeometrySurfaceMarks,
 } from "@automovie/geometry";
@@ -773,7 +774,7 @@ function prepareLayerGeometryUpdater(
         const nx: number = normArray[o]!;
         const ny: number = normArray[o + 1]!;
         const nz: number = normArray[o + 2]!;
-        const len: number = Math.hypot(nx, ny, nz);
+        const len: number = AutoMovieGeometryMath.hypot(nx, ny, nz);
         if (len > 0) {
           normArray[o] = nx / len;
           normArray[o + 1] = ny / len;

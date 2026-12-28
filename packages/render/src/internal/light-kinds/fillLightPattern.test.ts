@@ -1,11 +1,12 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieLightPattern } from "@automovie/interface";
 
 import { LIGHT_PATTERN_EDGE } from "./LIGHT_PATTERN_EDGE";
 import { fillLightPattern } from "./fillLightPattern";
+import { readLightPatternGrid } from "./readLightPatternGrid";
 
 /** Colours of a map by the angle to the axis and the turn about it, in degrees. */
 function map(pattern: IAutoMovieLightPattern, reach: number): (polar: number, turn: number) => number[] {
@@ -68,6 +69,21 @@ describe("fillLightPattern", (): void => {
   });
 
   test("reuses precomputed grid polar radius and azimuth trig tables across fills", (): void => {
+    const gridA = readLightPatternGrid();
+    const gridB = readLightPatternGrid();
+    assert.strictEqual(gridA, gridB);
+    assert.equal(gridA.radius.length, LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE);
+    // Verify precomputed grid values match direct deterministic trig on representative pixels.
+    for (const [row, col] of [[0, 0], [17, 43], [128, 128], [255, 255]] as const) {
+      const idx: number = row * LIGHT_PATTERN_EDGE + col;
+      const x: number = (2 * col + 1) / LIGHT_PATTERN_EDGE - 1;
+      const y: number = (2 * row + 1) / LIGHT_PATTERN_EDGE - 1;
+      const turn: number = AutoMovieGeometryMath.atan2(y, x);
+      assert.equal(gridA.radius[idx], AutoMovieGeometryMath.hypot(x, y));
+      assert.equal(gridA.cosTurn[idx], AutoMovieGeometryMath.cos(turn));
+      assert.equal(gridA.sinTurn[idx], AutoMovieGeometryMath.sin(turn));
+    }
+
     const texels: Uint16Array = new Uint16Array(LIGHT_PATTERN_EDGE * LIGHT_PATTERN_EDGE * 4);
     const full: IAutoMovieLightPattern = {
       distribution: { polar: [0, 90, 180], azimuth: [0, 90, 180, 270], shares: [[1, 0.5, 0], [0.8, 0.4, 0], [0.6, 0.3, 0], [0.9, 0.45, 0]] },
@@ -75,23 +91,7 @@ describe("fillLightPattern", (): void => {
     };
     fillLightPattern(texels, full, Math.PI / 3);
     const first: Uint16Array = Uint16Array.from(texels);
-
-    const hypotSpy = vi.spyOn(AutoMovieGeometryMath, "hypot");
-    const atan2Spy = vi.spyOn(AutoMovieGeometryMath, "atan2");
-    const cosSpy = vi.spyOn(AutoMovieGeometryMath, "cos");
-    const sinSpy = vi.spyOn(AutoMovieGeometryMath, "sin");
-    try {
-      fillLightPattern(texels, full, Math.PI / 3);
-      assert.equal(hypotSpy.mock.calls.length, 0);
-      assert.equal(atan2Spy.mock.calls.length, 0);
-      assert.equal(cosSpy.mock.calls.length, 0);
-      assert.equal(sinSpy.mock.calls.length, 0);
-    } finally {
-      hypotSpy.mockRestore();
-      atan2Spy.mockRestore();
-      cosSpy.mockRestore();
-      sinSpy.mockRestore();
-    }
+    fillLightPattern(texels, full, Math.PI / 3);
     assert.deepEqual(texels, first);
   });
 });

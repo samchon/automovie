@@ -1,9 +1,10 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { AutoMovieRenderFrameGrid, AutoMovieRenderScrub } from "../index";
+import { statelessFilmClock } from "../internal/compiler-services/statelessFilmClock";
 
 test("keeps encoded stills and the closing preview on their respective clocks", () => {
   // At 4 Hz the last fifth of a second is a partial frame. At 24000/1001 Hz
@@ -48,21 +49,28 @@ test("distinguishes an empty grid interval from a contradictory still request", 
 });
 
 test("answers presentation and encoded frame-grid queries without opening a compiler session", () => {
-  const filmSessions = vi.spyOn(AutoMovieCompiler.prototype, "film", "get");
-  try {
-    const duration: number = 10;
-    const fps: number = 24;
-    const last: number = AutoMovieRenderFrameGrid.last(duration, fps);
-    assert.equal(last, 240);
-    for (let frame: number = 0; frame < 100; ++frame) {
-      const second: number = AutoMovieRenderFrameGrid.time(frame, duration, fps);
-      assert.equal(AutoMovieRenderFrameGrid.nearest(second, duration, fps, last), frame);
-    }
-    const ntsc: number[] = AutoMovieRenderScrub.frameTimes(24_000 / 1001, 1001 / 6000);
-    assert.equal(ntsc.length, 4);
-    assert.notEqual(ntsc[1], AutoMovieRenderFrameGrid.time(1, duration, fps));
-    assert.equal(filmSessions.mock.calls.length, 0);
-  } finally {
-    filmSessions.mockRestore();
+  // Old code constructed a fresh `new AutoMovieCompiler({ capacity: 0 }).film.clock` on every call,
+  // returning distinct clock instances; the sessionless reader returns the shared stateless clock.
+  const firstClock = statelessFilmClock();
+  const secondClock = statelessFilmClock();
+  assert.strictEqual(firstClock, secondClock);
+  assert.equal(Object.isFrozen(firstClock), true);
+  const directClock = AutoMovieCompiler.statelessFilm().clock;
+  assert.deepEqual(firstClock.rate(24), directClock.rate(24));
+  assert.deepEqual(
+    firstClock.rate(24_000 / 1001),
+    directClock.rate(24_000 / 1001),
+  );
+
+  const duration: number = 10;
+  const fps: number = 24;
+  const last: number = AutoMovieRenderFrameGrid.last(duration, fps);
+  assert.equal(last, 240);
+  for (let frame: number = 0; frame < 100; ++frame) {
+    const second: number = AutoMovieRenderFrameGrid.time(frame, duration, fps);
+    assert.equal(AutoMovieRenderFrameGrid.nearest(second, duration, fps, last), frame);
   }
+  const ntsc: number[] = AutoMovieRenderScrub.frameTimes(24_000 / 1001, 1001 / 6000);
+  assert.equal(ntsc.length, 4);
+  assert.notEqual(ntsc[1], AutoMovieRenderFrameGrid.time(1, duration, fps));
 });

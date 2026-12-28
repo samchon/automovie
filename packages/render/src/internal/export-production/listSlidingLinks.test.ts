@@ -1,8 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigJoint, IAutoMovieSkinRig } from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import { listSlidingLinks } from "./listSlidingLinks";
 
@@ -47,19 +46,29 @@ test("lists what both rigs hold from unlike places, and nothing that only the dr
 });
 
 test("memoizes ancestor frame comparisons across a deep chain in linear time", (): void => {
-  const depth: number = 40;
-  const joints: IAutoMovieRigJoint[] = Array.from({ length: depth }, (_, i): IAutoMovieRigJoint =>
-    joint(i === 0 ? "mast" : `link-${i - 1}`, `link-${i}`, 0.25),
-  );
-  const drawnRig: IAutoMovieSkinRig = drawn(joints);
-  const stagedRig: IAutoMovieResolvedRig = staged(joints);
-  const hypotSpy = vi.spyOn(AutoMovieGeometryMath, "hypot");
-  try {
+  const countReads = (depth: number): number => {
+    let frameReads: number = 0;
+    const joints: IAutoMovieRigJoint[] = Array.from({ length: depth }, (_, i): IAutoMovieRigJoint => {
+      const base: IAutoMovieRigJoint = joint(i === 0 ? "mast" : `link-${i - 1}`, `link-${i}`, 0.25);
+      const storedFrame: IAutoMovieRigJoint["frame"] = base.frame;
+      return {
+        ...base,
+        get frame(): IAutoMovieRigJoint["frame"] {
+          ++frameReads;
+          return storedFrame;
+        },
+      };
+    });
+    const drawnRig: IAutoMovieSkinRig = drawn(joints);
+    const stagedRig: IAutoMovieResolvedRig = staged(joints);
+    frameReads = 0;
     const result = listSlidingLinks(drawnRig, stagedRig);
     assert.deepEqual([...result], []);
-    // Linear memoization checks each link at most once (~80 hypot calls), not O(L^2) (~1,600+).
-    assert.ok(hypotSpy.mock.calls.length <= 160, `expected <= 160 hypot calls, got ${hypotSpy.mock.calls.length}`);
-  } finally {
-    hypotSpy.mockRestore();
-  }
+    return frameReads;
+  };
+  const reads20: number = countReads(20);
+  const reads40: number = countReads(40);
+  // Linear memoization scales ~2x from 20 to 40 links (236 reads vs 1,700+ quadratic on old code).
+  assert.ok(reads40 <= 300, `expected <= 300 frame reads at depth 40, got ${reads40}`);
+  assert.ok(reads40 <= reads20 * 2.2, `expected linear scaling from ${reads20} to ${reads40}`);
 });

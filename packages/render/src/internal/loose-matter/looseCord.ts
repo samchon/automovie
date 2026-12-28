@@ -197,7 +197,8 @@ export function looseCord(
               const nx: number = sx * na + bx * nb + tx * nc;
               const ny: number = sy * na + by * nb + ty * nc;
               const nz: number = sz * na + bz * nb + tz * nc;
-              const inv: number = 1 / (Math.hypot(nx, ny, nz) || 1);
+              const inv: number =
+                1 / (AutoMovieGeometryMath.hypot(nx, ny, nz) || 1);
               normals[out] = nx * inv;
               normals[out + 1] = ny * inv;
               normals[out + 2] = nz * inv;
@@ -221,7 +222,8 @@ export function looseCord(
                 ny = sy * cosT + by * sinT - ty * slope;
                 nz = sz * cosT + bz * sinT - tz * slope;
               }
-              const inv: number = 1 / (Math.hypot(nx, ny, nz) || 1);
+              const inv: number =
+                1 / (AutoMovieGeometryMath.hypot(nx, ny, nz) || 1);
               normals[out] = nx * inv;
               normals[out + 1] = ny * inv;
               normals[out + 2] = nz * inv;
