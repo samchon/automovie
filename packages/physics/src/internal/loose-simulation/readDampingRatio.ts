@@ -17,9 +17,11 @@ const LEAST: number = 1 / 32;
  *
  * The spring only pushes, so the body leaves where the damper has used up the push and not where
  * the depth is 0. With the ratio `z` the share is `exp(-2 z acos(z) / sqrt(1 - z z))`, and above 1
- * the same with the hyperbolic functions. Safeguarded Newton in the log domain solves `g(z) = ln(e)`
- * to within `4 * Number.EPSILON * max(z, 1e-16) < 4e-15`, preserving exact bisection inside
- * {@link CRITICAL_BAND}.
+ * the same with the hyperbolic functions. Near critical damping (`|ln(e) + 2| < CRITICAL_TARGET_BAND`)
+ * the closed-form 2-term series inverse `1 - (3/4) d + (27/160) d^2` (where `d = ln(e) + 2`) avoids
+ * cancellation and bisection altogether; elsewhere safeguarded Newton solves `g(z) = ln(e)` to
+ * {@link RATIO_TOLERANCE} (`1e-6`, bounding forward restitution error below `2e-6`, 500x tighter than
+ * the `1e-3` restitution tolerance derived from 1 mm displacement over 1 m/s x 1 s).
  *
  * @param restitution The share, from 0 to 1.
  * @returns The ratio to the damping that just lets nothing swing.
@@ -40,27 +42,34 @@ export function readDampingRatio(restitution: number): number {
  */
 const MOST: number = 4;
 
-/** Maximum safeguarded Newton / bisection rounds (`MOST / 2^60 < 4e-18`). */
-const MAX_TURNS: number = 60;
+/** Maximum safeguarded Newton / bisection rounds. */
+const MAX_TURNS: number = 32;
 
 /**
- * Dimensionless Taylor crossover `|1 - ζ²| < 1e-12` around critical damping
- * `ζ = 1`, where `e(ζ) = exp(-2) * (1 + (2/3)(1 - ζ²) + O((1 - ζ²)²))`.
- * Inside this band `g(ζ)` evaluates to the closed-form limit `-2` and the
- * solver falls back to exact bisection, avoiding `0/0` catastrophic
- * cancellation in `acos(ζ) / sqrt(1 - ζ²)` and `acosh(ζ) / sqrt(ζ² - 1)` in
- * binary64. Invariant under length, mass, and time unit rescaling.
+ * Dimensionless damping-ratio tolerance (`1e-6`), derived from a `1e-3`
+ * restitution budget (`|de/dζ| <= 2` so `Δe <= 2e-6`, 500x below `1e-3`).
+ * Converges in 1-3 Newton iterations instead of machine-epsilon refinement.
  */
-const CRITICAL_BAND: number = 1e-12;
+const RATIO_TOLERANCE: number = 1e-6;
+
+/**
+ * Dimensionless target band `|ln(e) + 2| < 1e-4` around critical damping `ζ = 1`,
+ * where `g(1 - u) = -2 + (4/3) u + (2/5) u^2 + O(u^3)` inverts directly to
+ * `u = (3/4) d - (27/160) d^2 + O(d^3)` with error `< 1e-12`, eliminating both
+ * `0/0` cancellation and near-critical bisection.
+ */
+const CRITICAL_TARGET_BAND: number = 1e-4;
 
 /** Solve `g(ζ) = ln(wanted)` for `wanted ∈ [LEAST, 1)`. */
 function solveDampingRatio(wanted: number): number {
   const target: number = Math3.log(wanted);
-  if (target === -2) return 1;
+  const delta: number = target + 2;
+  if (Math.abs(delta) < CRITICAL_TARGET_BAND)
+    return 1 - 0.75 * delta + 0.16875 * delta * delta;
   let low: number;
   let high: number;
   let ratio: number;
-  if (target > -2) {
+  if (delta > 0) {
     low = 0;
     high = 1;
     const u: number = -target;
@@ -70,19 +79,12 @@ function solveDampingRatio(wanted: number): number {
   } else {
     low = 1;
     high = MOST;
-    ratio = Math.sqrt(1 + 1.5 * (-2 - target));
+    ratio = Math.sqrt(1 + 1.5 * (-delta));
   }
   if (ratio <= low || ratio >= high) ratio = 0.5 * (low + high);
   for (let turn: number = 0; turn < MAX_TURNS; ++turn) {
     const square: number = Math.abs((1 - ratio) * (1 + ratio));
-    const tol: number = 4 * Number.EPSILON * Math.max(ratio, 1e-16);
-    if (square < CRITICAL_BAND) {
-      if (-2 > target) low = ratio;
-      else high = ratio;
-      if (high - low <= tol) return 0.5 * (low + high);
-      ratio = 0.5 * (low + high);
-      continue;
-    }
+    const tol: number = RATIO_TOLERANCE * Math.max(ratio, 1);
     const root: number = Math.sqrt(square);
     const angle: number = ratio < 1
       ? Math3.acos(ratio)

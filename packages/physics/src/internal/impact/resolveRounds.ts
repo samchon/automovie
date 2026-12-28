@@ -85,19 +85,20 @@ export function resolveRounds(
       // Each pass takes in one touch more at least, so it ends.
       if (!driven.length) break;
       aims.push(...driven.map((contact) => ({ contact, aim: 0, fixed: null })));
-      found = pushTogether(system, aims, residual);
+      found = pushTogether(system, aims, residual, found);
     }
     const { pushes: stopped } = found;
     const springs = ({ contact }: IImpactAim): boolean =>
-      !contact.stated && contact.restitution > 0 && stopped[contact.row] > 0;
+      !contact.stated && contact.restitution > 0 && stopped[contact.row]! > 0;
     const back: readonly IImpactAim[] = aims.filter(springs);
     if (back.length) {
       const share: number = 1 +
         Math.min(...back.map(({ contact }) => contact.restitution));
       found = pushTogether(
         system,
-        aims.map((one) => (springs(one) ? { ...one, fixed: share * stopped[one.contact.row] } : one)),
+        aims.map((one) => (springs(one) ? { ...one, fixed: share * stopped[one.contact.row]! } : one)),
         residual,
+        found,
       );
     }
     add(found);

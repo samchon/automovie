@@ -50,11 +50,10 @@ export function findMeeting(
   let parted: boolean = held === null;
   let floor: number = held === null ? 0 : Math.min(held, 0) - near;
   const room = ({ gap }: IFlightTouch): number => side * gap - floor;
-  /** Whether both come nearer at a touch. */
+  /** Whether both come nearer at a touch (`state` already holds `way.read(second, state)`). */
   const closes = (
     { second, point, normal: [x, y, z] }: IFlightTouch,
   ): boolean => {
-    way.read(second, state);
     const at: Float64Array = state.slice();
     const [a, b, c]: readonly number[] = [0, 1, 2].map(
       (axis) => point[axis] - state[axis],
@@ -111,14 +110,61 @@ export function findMeeting(
       continue;
     }
     let inside: number = next.second;
+    let fLow: number = room(last);
+    let gLow: number = fLow;
+    let gHigh: number = room(next);
+    if (!leaves) way.read(last.second, state);
+    let closing: boolean = leaves || closes(last);
+    let keptSide: -1 | 0 | 1 = 0;
+    let sameSide: number = 0;
+    // Refine to `1e-9 * distance` (2-4 Illinois secant steps on smooth arcs) so contact-time
+    // energy balance near the `distance` settling boundary stays scale-invariant and drift-free.
+    const stopGap: number = 1e-9 * distance;
     for (
       let count: number = 0;
-      count < HALVINGS && (room(last) > distance || (!leaves && !closes(last)));
+      count < HALVINGS && (fLow > stopGap || !closing);
       ++count
     ) {
-      const now: IFlightTouch = sample((last.second + inside) / 2);
-      if (room(now) > 0) last = now;
-      else inside = now.second;
+      const span: number = inside - last.second;
+      if (span <= 0) break;
+      const mid: number = last.second + 0.5 * span;
+      if (mid <= last.second || mid >= inside) break;
+      // Safeguarded Illinois secant aims directly at the zero crossing once `last` is on the closing side;
+      // bisect while `!closing` (non-monotone rise-then-fall) or after two stalled same-side steps.
+      let probe: number = mid;
+      if (closing && sameSide < 2) {
+        const denom: number = gLow - gHigh;
+        if (denom > 0 && gLow > 0 && gHigh <= 0) {
+          const candidate: number = last.second + (span * gLow) / denom;
+          if (candidate > last.second && candidate < inside)
+            probe = candidate;
+        }
+      }
+      const now: IFlightTouch = sample(probe);
+      const fNow: number = room(now);
+      if (fNow > 0) {
+        last = now;
+        fLow = fNow;
+        gLow = fNow;
+        closing = leaves || closes(last);
+        if (keptSide === 1) {
+          gHigh *= 0.5;
+          ++sameSide;
+        } else {
+          sameSide = 0;
+        }
+        keptSide = 1;
+      } else {
+        inside = now.second;
+        gHigh = fNow;
+        if (keptSide === -1) {
+          gLow *= 0.5;
+          ++sameSide;
+        } else {
+          sameSide = 0;
+        }
+        keptSide = -1;
+      }
     }
     return last;
   }

@@ -39,7 +39,7 @@ test.each<readonly [string, ILooseRule]>([
       const { force } = pressMatter(rule, firm, { area, part: 1 }, left);
       assert.ok(Math.abs(force * light - push * light) <= 3e-6 * depth, `${push} N for ${force} N at ${depth} m and ${light} m/N`);
     }
-  assert.ok(most <= 24, `${most} readings`);
+  assert.ok(most <= 3, `undamped piecewise-linear solves in closed form (${most} readings)`);
 });
 
 test("nothing is pushed that does not overlap, and nothing is left between two firm sides", (): void => {
@@ -123,7 +123,7 @@ test("linear springs resolve in closed form across begun branches while capped a
   assert.equal(pressDepth(damped, firm, area, 0.001, 0.005, 1e-4, length), 0);
   assert.ok(unloadReads <= 2, `unloading took ${unloadReads} reads`);
 
-  // Positive control 1: capped two-side spring past its saturation depth falls back to Illinois (> 6 reads).
+  // Positive control 1: capped two-side spring with damping brackets its active segment and settles tightly.
   let cappedReads: number = 0;
   const capped: ILooseRule = {
     ...RULE,
@@ -139,9 +139,14 @@ test("linear springs resolve in closed form across begun branches while capped a
   };
   const cappedPush: number = pressDepth(capped, firm, area, 0.04, 0, 1e-5, length);
   assert.ok(cappedPush > 0);
-  assert.ok(cappedReads > 6, `capped positive control took ${cappedReads} reads`);
+  const cappedOwn: number = 0.04 - cappedPush * 1e-5;
+  const cappedMatter = pressMatter(capped, firm, { area, part: 1 }, cappedOwn);
+  const cappedLate: number = readRunOut(capped, cappedMatter.first, cappedOwn, (length * length) / 1e-5, cappedMatter.force / cappedOwn);
+  const cappedExpected: number = easePress(cappedMatter.force, 1 / cappedMatter.give, cappedOwn, cappedOwn / length, cappedLate, length).press;
+  assert.ok(Math.abs(cappedExpected * 1e-5 - cappedPush * 1e-5) <= 2e-6 * 0.04);
+  assert.ok(cappedReads <= 10, `capped damped solve took ${cappedReads} reads`);
 
-  // Positive control 2: layered material pushed past its saturation wall falls back to Illinois (> 6 reads).
+  // Positive control 2: layered material with damping brackets its active segment and settles tightly.
   let layeredReads: number = 0;
   const layered: ILooseRule = {
     ...RULE,
@@ -153,5 +158,10 @@ test("linear springs resolve in closed form across begun branches while capped a
   };
   const layeredPush: number = pressDepth(layered, firm, area, 0.1, 0, 1e-4, length);
   assert.ok(layeredPush > 0);
-  assert.ok(layeredReads > 6, `layered positive control took ${layeredReads} reads`);
+  const layeredOwn: number = 0.1 - layeredPush * 1e-4;
+  const layeredMatter = pressMatter(layered, firm, { area, part: 1 }, layeredOwn);
+  const layeredLate: number = readRunOut(layered, layeredMatter.first, layeredOwn, (length * length) / 1e-4, layeredMatter.force / layeredOwn);
+  const layeredExpected: number = easePress(layeredMatter.force, 1 / layeredMatter.give, layeredOwn, layeredOwn / length, layeredLate, length).press;
+  assert.ok(Math.abs(layeredExpected * 1e-4 - layeredPush * 1e-4) <= 2e-6 * 0.1);
+  assert.ok(layeredReads <= 10, `layered damped solve took ${layeredReads} reads`);
 });

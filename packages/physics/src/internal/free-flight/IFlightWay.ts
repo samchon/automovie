@@ -14,4 +14,10 @@ export interface IFlightWay {
 
   /** Write its state of thirteen numbers. */
   readonly read: (second: number, out: Float64Array) => void;
+
+  /**
+   * Optional certified world-space AABB (`[minX, minY, minZ, maxX, maxY, maxZ]`) of a sphere of
+   * radius `reach` centred on the moving body over `[from, to]`.
+   */
+  readonly bound?: (from: number, to: number, reach: number, out: Float64Array) => void;
 }

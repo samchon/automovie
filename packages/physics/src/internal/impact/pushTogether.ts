@@ -22,6 +22,7 @@ export function pushTogether(
   { inverse, speeds: begin, scales }: IImpactSystem,
   aims: readonly IImpactAim[],
   residual?: { max: number },
+  initial?: IImpactPush,
 ): IImpactPush {
   const size: number = begin.length;
 
@@ -33,9 +34,9 @@ export function pushTogether(
       const count: number = wide ? 3 : 1;
       const own: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < count; ++i) {
-        own[i] = speeds[row + i];
+        own[i] = speeds[row + i]!;
         for (let k: number = 0; k < count; ++k)
-          own[i] -= inverse[(row + i) * size + row + k] * pushes[row + k];
+          own[i] -= inverse[(row + i) * size + row + k]! * pushes[row + k]!;
       }
       const next: [number, number, number] = solveTouch(
         contact,
@@ -45,15 +46,15 @@ export function pushTogether(
         residual,
       );
       for (let k: number = 0; k < count; ++k) {
-        const more: number = next[k] - pushes[row + k];
+        const more: number = next[k]! - pushes[row + k]!;
         if (more === 0) continue;
-        pushes[row + k] = next[k];
+        pushes[row + k] = next[k]!;
         for (let l: number = 0; l < size; ++l) {
-          const gain: number = inverse[l * size + row + k];
+          const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
           speeds[l] += gain * more;
-          scales[l] = Math.max(scales[l], Math.abs(gain * next[k]));
-          greatest = Math.max(greatest, Math.abs(gain * more) / scales[l]);
+          scales[l] = Math.max(scales[l]!, Math.abs(gain * next[k]!));
+          greatest = Math.max(greatest, Math.abs(gain * more) / scales[l]!);
         }
       }
     }
@@ -65,14 +66,13 @@ export function pushTogether(
     for (const [k, push] of pushes.entries())
       if (push !== 0)
         for (let l: number = 0; l < size; ++l)
-          speeds[l] += inverse[l * size + k] * push;
+          speeds[l] += inverse[l * size + k]! * push;
     return { pushes, speeds };
   }
 
-  let state: IImpactPush = {
-    pushes: new Float64Array(size),
-    speeds: begin.slice(),
-  };
+  let state: IImpactPush = initial
+    ? { pushes: initial.pushes.slice(), speeds: initial.speeds.slice() }
+    : { pushes: new Float64Array(size), speeds: begin.slice() };
   let change: number = sweep(state);
   if (aims.length === 1) return state;
   for (let step: number = 0; step < STEPS && change > STILL; ++step) {

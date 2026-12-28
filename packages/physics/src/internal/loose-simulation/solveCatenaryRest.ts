@@ -182,7 +182,9 @@ export function solveCatenaryRest(
       let totalLen: number = 0;
       for (let i: number = 0; i < segLengths.length; ++i)
         totalLen += segLengths[i]!;
-      if (totalLen <= spanDist + 1e-9) continue;
+      // Derive slack and vertical-alignment floors from the caller's distance tolerance.
+      const slackFloor: number = Math.min(1e-6, 1e-3 * one.distance);
+      if (totalLen <= spanDist + slackFloor) continue;
 
       // Vertical displacement along `up = -down`.
       const upX: number = -dx;
@@ -193,7 +195,7 @@ export function solveCatenaryRest(
       const hy: number = ry - deltaY * upY;
       const hz: number = rz - deltaY * upZ;
       const dh: number = Math3.hypot(hx, hy, hz);
-      if (dh <= 1e-9) {
+      if (dh <= Math.min(1e-9, 1e-6 * one.distance)) {
         // Vertically aligned pins: hangs straight down then straight up.
         const downDist: number = 0.5 * (totalLen - deltaY);
         let cum: number = 0;
@@ -214,7 +216,11 @@ export function solveCatenaryRest(
       const rad: number = Math.sqrt(Math.max(0, square - deltaY * deltaY));
       const targetRatio: number = rad / dh;
       if (targetRatio <= 1 + 1e-12) continue;
-      // Solve sinh(z) / z = targetRatio via safeguarded Newton iterations.
+      // Solve sinh(z) / z = targetRatio via safeguarded Newton to within the caller's distance tolerance.
+      const relativeTol: number = Math.max(
+        1e-9,
+        Math.min(1e-6, (0.01 * one.distance) / Math.max(totalLen, one.distance)),
+      );
       let z: number =
         targetRatio < 3
           ? Math.sqrt(6 * (targetRatio - 1))
@@ -224,7 +230,7 @@ export function solveCatenaryRest(
       while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
       for (let iter: number = 0; iter < 12; ++iter) {
         const f: number = sinhOf(z) - targetRatio * z;
-        if (Math.abs(f) <= 1e-13 * targetRatio * z) break;
+        if (Math.abs(f) <= relativeTol * targetRatio * z) break;
         if (f < 0) low = z;
         else high = z;
         const df: number = coshOf(z) - targetRatio;
@@ -238,7 +244,14 @@ export function solveCatenaryRest(
       const xm: number = 0.5 * dh - aParam * tParam;
       // Scaling the horizontal offset can overflow near a vertical span.
       if (Math3.overflowsBinary64(xm)) continue;
-      const s0: number = aParam * sinhOf(-xm / aParam);
+      const sinhZ: number = sinhOf(z);
+      const coshZ: number = coshOf(z);
+      // Analytic identity `a * sinh(t - z) = 0.5 * (deltaY * coth(z) - totalLen)` keeps symmetric pins exact.
+      const s0: number = deltaY === 0
+        ? -0.5 * totalLen
+        : sinhZ > 0
+          ? 0.5 * ((deltaY * coshZ) / sinhZ - totalLen)
+          : aParam * sinhOf(-xm / aParam);
       const cosh0: number = coshOf(-xm / aParam);
       // The hyperbolic functions can overflow before the heights are subtracted.
       if (Math3.overflowsBinary64(s0) || cosh0 === Infinity) continue;

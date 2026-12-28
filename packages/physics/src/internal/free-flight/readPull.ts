@@ -75,7 +75,8 @@ export function readPull(
   }
 
   const [pull, twist] = read(start, state);
-  for (let length: number = most;; length /= 2) {
+  const floor: number = SHORTEST * PICTURE;
+  for (let length: number = most;;) {
     const next: Float64Array = new Float64Array(STATE);
     const end: number = start + length;
     prepareArc({ state, start, end, pull, twist, sway }).read(end, next);
@@ -83,19 +84,38 @@ export function readPull(
     const [after, turned] = read(Math3.adjacentFloat64(end, false), next);
     const mean = joinReadings(pull, after, length);
     const way: number = size([
-      next[0] - state[0],
-      next[1] - state[1],
-      next[2] - state[2],
+      next[0]! - state[0]!,
+      next[1]! - state[1]!,
+      next[2]! - state[2]!,
     ]);
     const residual: number = length * length * mean.rest;
     const withinStiff: boolean = residual <= STIFF * way;
-    if (withinStiff || length / 2 < SHORTEST * PICTURE)
+    if (withinStiff || length <= floor)
       return {
         length,
         pull: mean.mean,
         twist: joinReadings(twist, turned, length).mean,
         stiffError: withinStiff ? 0 : residual,
       };
+    // Residual scales at least as `length^2`; aim straight at the largest step meeting `STIFF * way`.
+    const aimed: number = way > 0 && residual > 0
+      ? 0.9 * length * Math.sqrt((STIFF * way) / residual)
+      : length / 2;
+    const shortened: number = aimed > 0 && aimed < length / 2
+      ? aimed
+      : length / 2;
+    if (shortened < floor) {
+      if (length / 2 < floor)
+        return {
+          length,
+          pull: mean.mean,
+          twist: joinReadings(twist, turned, length).mean,
+          stiffError: residual,
+        };
+      length = floor;
+    } else {
+      length = shortened;
+    }
   }
 }
 

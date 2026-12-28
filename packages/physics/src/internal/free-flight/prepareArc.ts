@@ -69,6 +69,37 @@ export function prepareArc({ state, start, end, pull, twist, sway = NONE, shift 
     end,
     knots: [],
     step: Infinity,
+    bound: (from, to, reach, out): void => {
+      const t0: number = from - start;
+      const t1: number = to - start;
+      const axes: readonly (readonly [number, number, number, number])[] = [
+        [ox, vx, px, fx],
+        [oy, vy, py, fy],
+        [oz, vz, pz, fz],
+      ];
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const [o, v, p, f] = axes[axis]!;
+        const p0: number = o + t0 * (v + 0.5 * t0 * p);
+        const p1: number = o + t1 * (v + 0.5 * t1 * p);
+        let lo: number = Math.min(p0, p1);
+        let hi: number = Math.max(p0, p1);
+        if (p !== 0) {
+          const tStar: number = -v / p;
+          if (tStar > t0 && tStar < t1) {
+            const pStar: number = o + tStar * (v + 0.5 * tStar * p);
+            if (pStar < lo) lo = pStar;
+            if (pStar > hi) hi = pStar;
+          }
+        }
+        if (hasShift) {
+          // Ease `3s^2 - 2s^3` lies in `[0, 1]` on `[0, 1]`, so adding `[min(0, f), max(0, f)]` encloses it.
+          if (f < 0) lo += f;
+          else hi += f;
+        }
+        out[axis] = lo - reach;
+        out[axis + 3] = hi + reach;
+      }
+    },
     read: (second, out): void => {
       const seconds: number = second - start;
       const halfSeconds: number = seconds * 0.5;
