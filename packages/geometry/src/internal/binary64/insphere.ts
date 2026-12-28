@@ -149,18 +149,12 @@ export function insphere(
       aexceyplus * bezplus +
       aexbeyplus * cezplus) * dlift;
 
+  // No product underflows here, so each exact term is zero, as with two equal points or
+  // all points in a plane along two axes.
+  if (permanent === 0) return 0;
+
   const errbound: number = ISP_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
-
-  // Coincident vertex makes the corresponding lifted row identically zero, so
-  // the exact determinant is zero without allocating expansion buffers.
-  if (
-    (aex === 0 && aey === 0 && aez === 0) ||
-    (bex === 0 && bey === 0 && bez === 0) ||
-    (cex === 0 && cey === 0 && cez === 0) ||
-    (dex === 0 && dey === 0 && dez === 0)
-  )
-    return 0;
 
   return insphereAdapt(
     ax,

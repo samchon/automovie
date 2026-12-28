@@ -202,7 +202,72 @@ function exactInsphereSign(
   return binary64SumProductsSign(terms)!;
 }
 
+/** How many arrays and big integers a calculation makes, and its result. */
+function countExpansions(run: () => number): { readonly value: number; readonly arrays: number; readonly integers: number } {
+  const { Float64Array: array, BigInt: integer } = globalThis;
+  let arrays: number = 0;
+  let integers: number = 0;
+  globalThis.Float64Array = new Proxy(array, {
+    construct(target, args): object {
+      ++arrays;
+      return Reflect.construct(target, args) as object;
+    },
+  });
+  globalThis.BigInt = new Proxy(integer, {
+    apply(target, self, args): unknown {
+      ++integers;
+      return Reflect.apply(target, self, args);
+    },
+  });
+  try {
+    const value: number = run();
+    return { value, arrays, integers };
+  } finally {
+    globalThis.Float64Array = array;
+    globalThis.BigInt = integer;
+  }
+}
+
 describe("Shewchuk adaptive-precision predicates", (): void => {
+  /**
+   * 1. Terms that are zero because factors are zero settle the sign without an expansion.
+   * 2. A zero that only the expansion proves takes arrays, and no big integer.
+   * 3. A product that underflows to zero is no zero term.
+   */
+  test("settles a determinant of zero terms without expanding it", (): void => {
+    const still = { value: 0, arrays: 0, integers: 0 };
+    for (const [name, run] of [
+      ["four points at one height", () => orient3d(0.1, 0.2, 0.3, 1.1, 0.7, 0.3, 0.4, 1.9, 0.3, 0.6, 0.8, 0.3)],
+      ["a point at a corner", () => orient3d(0.1, 0.2, 0.3, 1.1, 0.7, 0.5, 0.4, 1.9, 0.7, 1.1, 0.7, 0.5)],
+      ["five points at one height", () => insphere(0.1, 0.2, 0.3, 1.1, 0.7, 0.3, 0.4, 1.9, 0.3, 0.6, 0.8, 0.3, 0.9, 0.1, 0.3)],
+      ["a point at a corner of a tetrahedron", () => insphere(0.1, 0.2, 0.3, 1.1, 0.7, 0.5, 0.4, 1.9, 0.7, 0.6, 0.8, 0.9, 1.1, 0.7, 0.5)],
+      ["four points on one level", () => incircle(0.1, 0.3, 1.1, 0.3, 0.4, 0.3, 0.6, 0.3)],
+      ["a point at a corner of a triangle", () => incircle(0.1, 0.2, 1.1, 0.7, 0.4, 1.9, 0.4, 1.9)],
+      ["three points on one level", () => orient2d(0.1, 0.3, 1.1, 0.3, 0.4, 0.3)],
+      ["two equal points", () => orient2d(0.1, 0.2, 1.1, 0.7, 0.1, 0.2)],
+    ] as const)
+      assert.deepEqual(countExpansions(run), still, name);
+
+    for (const [name, run] of [
+      ["a leaning plane", () => orient3d(0, 0, 0, 1, 0, 1, 0, 1, 1, 1, 1, 2)],
+      ["a sphere", () => insphere(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 1, 1, 1)],
+      ["a circle", () => incircle(0.25, 0.25, 1.25, 0.25, 1.25, 1.25, 0.25, 1.25)],
+      ["a leaning line", () => orient2d(0.5, 0.5, 12, 12, 24, 24)],
+    ] as const) {
+      const { value, arrays, integers } = countExpansions(run);
+      assert.deepEqual([value, integers], [0, 0], name);
+      assert.ok(arrays > 0, name);
+    }
+
+    const small: number = powerOfTwo(-600);
+    assert.equal(signOf(orient2d(0, 0, small, 0, 0, small)), 1);
+    assert.equal(signOf(orient3d(0, 0, 0, small, 0, 0, 0, small, 0, 0, 0, small)), -1);
+    // The exact determinant is a multiple of the least difference, 2^-452.
+    const { value, integers } = countExpansions(() =>
+      orient2d(0, 0, powerOfTwo(-400), powerOfTwo(-400), powerOfTwo(-399), adjacentFloat64(powerOfTwo(-399), true)));
+    assert.deepEqual([value > 0, integers], [true, 0]);
+  });
+
   test("orient2d matches exact sign on normal, collinear and 2^-52-perturbed inputs", (): void => {
     assert.ok(orient2d(0, 0, 1, 0, 0, 1) > 0);
     assert.ok(orient2d(0, 0, 0, 1, 1, 0) < 0);

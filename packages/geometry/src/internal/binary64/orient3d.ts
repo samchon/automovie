@@ -99,6 +99,8 @@ export function orient3d(
     (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
     (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
     (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz);
+  // No product underflows here, so each exact term is zero, as in a plane along two axes.
+  if (permanent === 0) return 0;
 
   const errbound: number = O3D_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
@@ -197,32 +199,6 @@ function orient3dAdapt(
   const adz: number = az - dz;
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
-
-  if (
-    unsafeOrient3dScalar(ax) || unsafeOrient3dScalar(ay) || unsafeOrient3dScalar(az) ||
-    unsafeOrient3dScalar(bx) || unsafeOrient3dScalar(by) || unsafeOrient3dScalar(bz) ||
-    unsafeOrient3dScalar(cx) || unsafeOrient3dScalar(cy) || unsafeOrient3dScalar(cz) ||
-    unsafeOrient3dScalar(dx) || unsafeOrient3dScalar(dy) || unsafeOrient3dScalar(dz) ||
-    unsafeOrient3dScalar(adx) || unsafeOrient3dScalar(bdx) || unsafeOrient3dScalar(cdx) ||
-    unsafeOrient3dScalar(ady) || unsafeOrient3dScalar(bdy) || unsafeOrient3dScalar(cdy) ||
-    unsafeOrient3dScalar(adz) || unsafeOrient3dScalar(bdz) || unsafeOrient3dScalar(cdz)
-  ) {
-    const exact = exactOrient3dBigInt(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      dx,
-      dy,
-      dz,
-    );
-    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
-  }
 
   shewchukCrossProduct(bdx, bdy, cdx, cdy, bc);
   shewchukCrossProduct(cdx, cdy, adx, ady, ca);

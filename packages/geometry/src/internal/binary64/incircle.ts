@@ -66,6 +66,15 @@ export function incircle(
 
   const errbound: number = ICC_ERR_BOUND_A * permanent;
   if (det > errbound || -det > errbound) return det;
+  // A product may underflow here, so the differences themselves say that each term is zero.
+  if (
+    (adx === 0 && bdx === 0 && cdx === 0) ||
+    (ady === 0 && bdy === 0 && cdy === 0) ||
+    (adx === 0 && ady === 0) ||
+    (bdx === 0 && bdy === 0) ||
+    (cdx === 0 && cdy === 0)
+  )
+    return 0;
 
   return incircleAdapt(ax, ay, bx, by, cx, cy, dx, dy, permanent);
 }

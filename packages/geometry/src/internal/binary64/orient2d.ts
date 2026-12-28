@@ -73,9 +73,10 @@ export function orient2d(
   )
     return exactOrient2dSign(ax, ay, bx, by, cx, cy);
 
-  const adapt: number = orient2dAdapt(ax, ay, bx, by, cx, cy, detsum);
-  if (Math.abs(adapt) > DET_UNDERFLOW_GUARD) return adapt;
-  return exactOrient2dSign(ax, ay, bx, by, cx, cy);
+  // Every coordinate is a multiple of 2^-452, so each product and each tail is one of 2^-904.
+  // Nothing underflows, and a zero below is exact.
+  if (detsum === 0) return 0;
+  return orient2dAdapt(ax, ay, bx, by, cx, cy, detsum);
 }
 
 /**
