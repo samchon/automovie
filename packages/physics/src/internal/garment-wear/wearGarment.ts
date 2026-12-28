@@ -165,7 +165,7 @@ export function wearGarment(
       // (`by / SHARPEST`, with `SHARPEST = 1/2`) plus the cloth particle radius,
       // so `suspendGarment` never pins a horizontal seam chord into a raised solid.
       if (index === 0 && varies) {
-        const by: number = deviation + near / 2;
+        const by: number = Math.max(0, deviation + near / 2);
         const solidClearance: number = Math.max(0, obstacle.clearance - deviation + near / 2);
         surfaceClearances.push(2 * by + Math.max(clothRadius, solidClearance));
       } else {
