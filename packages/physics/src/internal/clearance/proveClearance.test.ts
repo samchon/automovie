@@ -1525,5 +1525,58 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     assert.equal(boxBulge.success, true);
     assert.equal(boxBulge.value[0]!.type, "below");
     assert.ok(boxBulge.value[0]!.spans[0]!.worst!.distance < -0.02);
+
+    // Failed intermediate build sentinel (`kind: "hull"` with empty `points: []`), both alone
+    // and alongside a valid sibling solid, must report a fault and mark the pair untested (never clear).
+    const emptyHullSentinel: IAutoMovieRigSolid = {
+      kind: "hull",
+      id: "failed-intermediate",
+      material: "wax",
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: identity },
+      points: [],
+    };
+    const sentinelAlone: readonly IAutoMovieRigSolid[] = [emptyHullSentinel];
+    const sentinelWithSibling: readonly IAutoMovieRigSolid[] = [
+      boxSolid("valid-sibling", 0, 0.1),
+      emptyHullSentinel,
+    ];
+    for (const badSolids of [sentinelAlone, sentinelWithSibling]) {
+      const sentinelRes = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepared.value,
+        pairs: [
+          { type: "apart", a: 0, b: 1, gap: 0 },
+          { type: "apart", a: 3, b: 1, gap: 0 },
+        ],
+        domain: [{ from: 0, to: 1 }],
+        place: placeStatic,
+        vary: varyStatic,
+        slack: 0.001,
+        resolution: Float64Array.of(0.01),
+        until: "whole",
+        most: 64,
+        shapes: {
+          solids(link) {
+            if (link === 0) return candleSolid;
+            if (link === 3) return badSolids;
+            return null;
+          },
+          change(link, from, to) {
+            return link === 0 ? 0.05 * (to[0]! - from[0]!) : 0;
+          },
+        },
+      });
+      assert.equal(sentinelRes.success, false, "empty hull sentinel must report preparation error");
+      assert.ok(
+        sentinelRes.errors.some((e) => e.reason.includes("failed-intermediate")),
+        "preparation error must name the failed-intermediate solid",
+      );
+      assert.equal(sentinelRes.value[0]!.type, "clear", "unrelated valid pair must stay clear");
+      assert.equal(sentinelRes.value[1]!.type, "untested", "pair with empty hull sentinel must be untested");
+      assert.equal(sentinelRes.value[1]!.least, -Infinity);
+      assert.ok(
+        sentinelRes.value[1]!.reason !== null &&
+          sentinelRes.value[1]!.reason.includes("failed-intermediate"),
+      );
+    }
   });
 });

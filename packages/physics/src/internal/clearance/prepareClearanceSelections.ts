@@ -115,6 +115,17 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
           });
           continue;
         }
+        if (solid.kind === "hull" && solid.points.length === 0) {
+          tell(link, {
+            kind: "range",
+            segments: ["links", link, "solids", number],
+            value: solid.id,
+            expected: "A hull with at least one point",
+            reason: `Solid ${solid.id} is a hull with no points.`,
+            fix: "Give the hull at least one point.",
+          });
+          continue;
+        }
         if (solid.kind === "mesh") {
           const corners: Float64Array = placeSurfaceCorners(solid);
           const fault: string | null = surfaceFault(solid, "positions", corners);
