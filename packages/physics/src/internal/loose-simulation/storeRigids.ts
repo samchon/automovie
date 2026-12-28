@@ -47,7 +47,7 @@ export function storeRigids(
     if (b && b.body !== a.body) anchor(b.body, second);
   }
   const jumps: readonly number[] = shifts.flatMap(({ move }) =>
-    listJumps(move),
+    listJumps(move, interval.start - SAME, interval.end + SAME),
   );
   /** Whether something inside a body jumps there, so that its root has two speeds. */
   function parts(second: number): boolean {

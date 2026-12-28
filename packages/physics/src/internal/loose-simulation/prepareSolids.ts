@@ -87,7 +87,7 @@ export function prepareSolids(
       }),
     ),
     rigids: bodies.map((one, rigid) => {
-      const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move) : [])).filter(
+      const knots: readonly number[] = shifts.flatMap((shift) => (shift.rigid === rigid ? listFrameSeconds(shift.move, start, end) : [])).filter(
         (second) => second > start && second < end,
       );
       const reaches: readonly number[] = [start, ...new Set(knots), end].flatMap(

@@ -50,23 +50,25 @@ export function isKnownSecond(one: ILooseCase, second: number): boolean {
   for (const { outside } of rigids)
     if (outside && hitsList(outside.jumps)) return true;
 
+  const jumps = (source: Parameters<typeof listJumps>[0]): boolean =>
+    hitsList(listJumps(source, second - SAME, second + SAME));
   // Curve jump and cord-crossing checks run only when no cheap endpoint matched.
-  for (const { move } of movers) if (hitsList(listJumps(move))) return true;
-  for (const { move } of shifts) if (hitsList(listJumps(move))) return true;
+  for (const { move } of movers) if (jumps(move)) return true;
+  for (const { move } of shifts) if (jumps(move)) return true;
   for (const { rows } of holds)
     for (const { least, most } of rows)
-      if (hitsList(listJumps(least)) || hitsList(listJumps(most))) return true;
+      if (jumps(least) || jumps(most)) return true;
   for (const { yields } of holds)
-    if (yields && hitsList(listJumps(yields.size))) return true;
-  for (const { law } of laws) if (hitsList(listJumps(law.size))) return true;
-  for (const { law } of pushes) if (hitsList(listJumps(law.size))) return true;
+    if (yields && jumps(yields.size)) return true;
+  for (const { law } of laws) if (jumps(law.size)) return true;
+  for (const { law } of pushes) if (jumps(law.size)) return true;
   for (const { led } of poses)
-    for (const { curve } of led) if (hitsList(listJumps(curve))) return true;
-  for (const { wanted } of drives) if (hitsList(listJumps(wanted))) return true;
+    for (const { curve } of led) if (jumps(curve)) return true;
+  for (const { wanted } of drives) if (jumps(wanted)) return true;
   for (const { a, b, over } of holds) {
     for (const end of [a, ...(over ?? []), b])
       for (const { along } of leavesOf(end))
-        if (along && (hitsList(listJumps(along.at)) || hitsList(listPassed(along))))
+        if (along && (jumps(along.at) || hitsList(listPassed(along, second - SAME, second + SAME))))
           return true;
   }
   return false;

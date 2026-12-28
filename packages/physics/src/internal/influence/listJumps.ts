@@ -13,16 +13,18 @@ const ROUNDING: number = 1 / 1_099_511_627_776;
  */
 export function listJumps(
   source: AutoMoviePhysicsInfluencePreparing.IFrame | AutoMoviePhysicsInfluencePreparing.IMove | IAutoMovieStagedCurve | null,
+  start: number = -Infinity,
+  end: number = Infinity,
 ): number[] {
   if (!source) return [];
   if ("type" in source)
-    return source.type === "moves" ? listJumps(source.move) : source.type === "made" ? source.members.flatMap((
+    return source.type === "moves" ? listJumps(source.move, start, end) : source.type === "made" ? source.members.flatMap((
     { frame },
-  ) => listJumps(frame)) : [];
+  ) => listJumps(frame, start, end)) : [];
   if ("place" in source)
-    return [...listJumps(source.place), ...listJumps(source.attitude)];
+    return [...listJumps(source.place, start, end), ...listJumps(source.attitude, start, end)];
   const { width } = source;
-  return listFrameSeconds(source).filter((second) => {
+  return listFrameSeconds(source, start, end).filter((second) => {
     const [left, right]: [Float64Array, Float64Array] = [
       new Float64Array(2 * width),
       new Float64Array(2 * width),

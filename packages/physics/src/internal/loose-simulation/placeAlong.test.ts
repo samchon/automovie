@@ -5,12 +5,16 @@ import { test } from "vitest";
 import type { ILooseEnd } from "./ILooseEnd";
 import type { ILooseEndAlong } from "./ILooseEndAlong";
 import { createFindingReport } from "../findings/createFindingReport";
+import { listFrameSeconds } from "../influence/listFrameSeconds";
+import { listJumps } from "../influence/listJumps";
+import { boundCurve } from "./boundCurve";
 import { createStillMove } from "./createStillMove";
 import { createUpright } from "./createUpright";
 import { listPassed } from "./listPassed";
 import { readEnd } from "./readEnd";
 import { spanEnd } from "./spanEnd";
 import { spotEnd } from "./spotEnd";
+import { standsWithin } from "./standsWithin";
 
 /** One pass of seconds 0 to 2 with the coefficients of its length. */
 function curve(...coefficients: readonly number[]): IAutoMovieStagedCurve {
@@ -24,6 +28,63 @@ function end(at: IAutoMovieStagedCurve): ILooseEnd & { readonly along: ILooseEnd
   };
   return { points: [5, 6, 7, 8], weights: [0, 0, 0, 0], mover: -1, rigid: -1, shift: -1, own: null, index: 0, along };
 }
+
+test.each([10, 1000])("bounds and stillness visit only the pieces needed across %i passes", (count): void => {
+  let reads = 0;
+  const coefficients = new Proxy(Float64Array.of(0, 4, -4, 0, 3, 0, 0, 0), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const last = 2 * count;
+  for (const sign of [1, -1]) {
+    const at: IAutoMovieStagedCurve = {
+      ...curve(), times: Float64Array.of(0, 1, 2), coefficients,
+      repeats: { count, rise: Float64Array.of(sign * 4) }, terminal: Float64Array.of(8),
+    };
+    const rise = sign * 4 * (count - 1);
+    reads = 0;
+    assert.deepEqual(boundCurve(at, 1, last - 1), sign > 0 ? [3, rise + 1] : [rise, 3]);
+    const bounds = reads;
+    reads = 0;
+    assert.equal(standsWithin(at, last - 1, last), true);
+    assert.equal(standsWithin(at, last - 1, last + 1), false);
+    assert.equal(standsWithin(at, last - 2, last - 1), false);
+    assert.equal(standsWithin(at, last, last + 1), true);
+    const still = reads;
+    reads = 0;
+    const passed = listPassed(end(at).along);
+    assert.ok(passed.includes(0.5));
+    // Two ends, two partial passes and one full pass suffice for either sign of rise.
+    const work = JSON.stringify({ bounds, still, crossings: reads });
+    assert.ok(bounds <= 4 * (2 + 2 + 2) && still <= 4 * 4 * 3 && reads <= 16 * 2, work);
+    assert.deepEqual(listFrameSeconds(at, last - 2, last), [last - 2, last - 2, last - 1, last]);
+    assert.deepEqual(listJumps(at, last - 1, last), [last - 1, last]);
+  }
+});
+
+test("stillness checks the outgoing polynomial after a jump even when three samples agree", (): void => {
+  // From second 1 onward (t - 1)(t - 2)(t - 3) vanishes at all three local sampling times.
+  const at = { ...curve(), times: Float64Array.of(0, 1, 4), coefficients: Float64Array.of(0, 0, 0, 0, -6, 11, -6, 1) };
+  assert.equal(standsWithin(at, 0, 4), false);
+  assert.equal(standsWithin(at, 0, 1), true);
+});
+
+test("partial passes keep both sides of jumps and both directions of travel", (): void => {
+  for (const sign of [1, -1]) {
+    const rising: IAutoMovieStagedCurve = {
+      ...curve(sign > 0 ? 0 : 4, sign / 2, 0, 0),
+      repeats: { count: 4, rise: Float64Array.of(sign) },
+      terminal: Float64Array.of(7),
+    };
+    assert.deepEqual(boundCurve(rising, 0.5, 7.5), [0.25, 3.75]);
+    assert.deepEqual(boundCurve(rising, -2, -1), sign > 0 ? [0, 0] : [4, 4]);
+    assert.deepEqual(boundCurve(rising, 8, 9), [7 + 3 * sign, 7 + 3 * sign]);
+    assert.deepEqual([...listPassed(end(rising).along)].sort((a, b) => a - b), [2, 2, 6, 6]);
+    assert.deepEqual(listPassed(end(rising).along, 5, 6), [6, 6]);
+  }
+});
 
 test("a cord that is given out runs through the place that holds it", (): void => {
   const given = end(curve(0.5, 1.5, 0, 0));

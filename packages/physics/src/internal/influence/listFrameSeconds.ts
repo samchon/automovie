@@ -1,25 +1,36 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 
-/** List the seconds at which a movement or a curve may change its cubic. */
+/** List knots within the closed interval, retaining both sides of a repeated pass boundary. */
 export function listFrameSeconds(
   source: AutoMoviePhysicsInfluencePreparing.IFrame | AutoMoviePhysicsInfluencePreparing.IMove | IAutoMovieStagedCurve | null,
+  start: number = -Infinity,
+  end: number = Infinity,
 ): number[] {
   if (!source) return [];
   if ("times" in source) {
     const { times, repeats } = source;
-    const period: number = times[times.length - 1] - times[0];
-    return Array.from({ length: repeats?.count ?? 1 }, (_, pass) => Array.from(times, (
-      time,
-    ) => time + pass * period)).flat();
+    const count = repeats?.count ?? 1;
+    const first = Cubic.locateCurvePiece(times, start, "left", count);
+    const last = Cubic.locateCurvePiece(times, end, "right", count);
+    const knots: number[] = [];
+    for (let pass = first.pass; pass <= last.pass; ++pass) {
+      const final = pass === last.pass ? last.piece + 1 : times.length - 1;
+      for (let k = pass === first.pass ? first.piece : 0; k <= final; ++k) {
+        const second = Cubic.curveKnotSecond(times, k, pass);
+        if (second >= start && second <= end) knots.push(second);
+      }
+    }
+    return knots;
   }
   if ("type" in source)
-    return source.type === "moves" ? listFrameSeconds(source.move) : source.type === "made" ? source.members.flatMap((
+    return source.type === "moves" ? listFrameSeconds(source.move, start, end) : source.type === "made" ? source.members.flatMap((
       { frame },
-    ) => listFrameSeconds(frame)) : [];
+    ) => listFrameSeconds(frame, start, end)) : [];
   return [
-    ...listFrameSeconds(source.place),
-    ...listFrameSeconds(source.attitude),
+    ...listFrameSeconds(source.place, start, end),
+    ...listFrameSeconds(source.attitude, start, end),
   ];
 }

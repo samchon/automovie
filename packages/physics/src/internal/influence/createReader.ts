@@ -28,7 +28,7 @@ export function createReader(
         const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
         const frames: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b]
           : law.type === "fluid" ? [law.surface] : law.type === "field" ? [law.in] : [law.at, law.in];
-        return [during.start, during.end, ...edges, ...[law.size, law.type === "tie" ? law.length : null, ...frames].flatMap(listJumps)];
+        return [during.start, during.end, ...edges, ...[law.size, law.type === "tie" ? law.length : null, ...frames].flatMap((curve) => listJumps(curve, start, end))];
       }),
     ].filter((second) => second > start && second < end),
   ])].sort((a, b) => a - b);

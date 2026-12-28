@@ -53,7 +53,7 @@ export function rideSolid(
   return {
     start,
     end,
-    knots: [...new Set(listFrameSeconds(solid))].filter((second) => second > start && second < end).sort(
+    knots: [...new Set(listFrameSeconds(solid, start, end))].filter((second) => second > start && second < end).sort(
       (a, b) => a - b,
     ),
     step: standsWithin(solid, start, end) ? Infinity : PICTURE,
