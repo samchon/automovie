@@ -96,18 +96,68 @@ export function findMeeting(
       // Invert the original law, including sudden readiness and wishes. A
       // departure itself still counts as waiting. Never blend the opening
       // pose into the constant target immediately after it.
-      const met: number = before === null || atEnd
+      let met: number = before === null || atEnd
         ? second
         : props.standing
           ? standingMeeting(goers, recedes, gap, before.second, second)
           : jumps || change === Infinity
             ? second
             : before.second + (second - before.second) * (before.left / change);
-      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = props.standing || met === second
+      let there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = props.standing || met === second
         ? read
         : target(met);
       if (!there.success)
         return { success: false, value: null, errors: [...errors, ...there.errors] };
+      // Certify an interpolated moving-target crossing: if the gap is still positive at `met`,
+      // refine strictly inside the certified bracket [met, second] until the returned time meets the target.
+      if (!props.standing && met < second) {
+        const leftAt = (
+          at: number,
+          sample: AutoMovieKinematicsMeetingTime.ITarget,
+        ): number =>
+          AutoMovieGeometryMath.hypot(
+            sample.at.x - origin.x,
+            sample.at.y - origin.y,
+            sample.at.z - origin.z,
+          ) - joinCovers(goers, at, sample.recedes);
+        let lowLeft: number = leftAt(met, there.value);
+        if (lowLeft > 0) {
+          let low: number = met;
+          let high: number = second;
+          let highLeft: number = left;
+          let highRead = read;
+          const limit: number = Math.min(
+            tolerance > 0 ? tolerance / 4 : 1e-12,
+            1e-12 * Math.max(1, Math.abs(second)),
+          );
+          let sideCount: number = 0;
+          while (high - low > limit) {
+            const denom: number = lowLeft - highLeft;
+            let probe: number = denom > 0 && sideCount < 2
+              ? low + (high - low) * (lowLeft / denom)
+              : low + (high - low) / 2;
+            if (!(low < probe && probe < high)) probe = low + (high - low) / 2;
+            if (!(low < probe && probe < high)) break;
+            const probed = target(probe);
+            if (!probed.success)
+              return { success: false, value: null, errors: [...errors, ...probed.errors] };
+            const probeLeft: number = leftAt(probe, probed.value);
+            if (probeLeft <= 0) {
+              high = probe;
+              highLeft = probeLeft;
+              highRead = probed;
+              sideCount = sideCount < 0 ? sideCount - 1 : -1;
+            } else {
+              low = probe;
+              lowLeft = probeLeft;
+              sideCount = sideCount > 0 ? sideCount + 1 : 1;
+            }
+            if (probeLeft === 0) break;
+          }
+          met = high;
+          there = highRead;
+        }
+      }
       const value: AutoMovieKinematicsMeetingTime.IMeeting = {
         second: met,
         at: there.value.at,
