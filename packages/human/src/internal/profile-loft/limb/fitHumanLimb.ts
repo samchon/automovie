@@ -420,7 +420,7 @@ export function fitHumanLimb(
           && !own.alone && own.median?.front !== null && own.median?.behind !== null;
         const baseTerms: shapeHumanLimb.ITerms | undefined = canDirect ? readings.get(place)?.terms : undefined;
         const localSampler = !directRibs && canDirect
-          ? prepareChestSampler(stations, radii, form.reach.even, ribs, sides[ribs]!.behind, relief, place, cut.outline, baseTerms)
+          ? prepareChestSampler(stations, radii, form.reach.even, ribs, relief, place, cut.outline, baseTerms)
           : undefined;
         const missesOf = (sizes: readonly number[]): readonly number[] => {
           const { radius, station } = lay(sizes);
@@ -685,6 +685,7 @@ export function fitHumanLimb(
 }
 
 interface ILineSlot {
+  line?: ((place: number) => number) | undefined;
   readonly places: readonly number[];
   readonly values: number[];
   readonly corner: number | undefined;
@@ -763,9 +764,11 @@ function buildLineSlot(
     const targets = slot.slots.get(index);
     if (!targets) continue;
     const next: number = slot.read(station, radius)!;
+    if (Object.is(slot.values[targets[0]!], next)) continue;
     for (const k of targets) slot.values[k] = next;
+    slot.line = undefined;
   }
-  return lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder);
+  return slot.line ??= lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder);
 }
 
 /** Update only the knots affected by a chest trial and evaluate the spline at `place`. */
@@ -786,7 +789,6 @@ function prepareChestSampler(
   radii: readonly number[],
   even: boolean | undefined,
   ribs: number,
-  fixedBehindMm: number | undefined,
   relief: readonly number[],
   place: number,
   outline: shapeHumanLimb.ISkin["outline"],
@@ -828,9 +830,7 @@ function prepareChestSampler(
       )
     : undefined;
   const aheadSlot: ILineSlot = prepareLineSlot(stations, radii, even, before, "front");
-  let currentAhead: (at: number) => number = lineHumanStations(
-    aheadSlot.places, aheadSlot.values, aheadSlot.corner, aheadSlot.lean, aheadSlot.shoulder,
-  );
+  let currentAhead: (at: number) => number = buildLineSlot(aheadSlot, []);
   const frontSlot: ILineSlot = prepareLineSlot(
     stations, radii, even,
     (station, r) => {
@@ -850,11 +850,6 @@ function prepareChestSampler(
     (s, r) => (s.alone === "side" || s.median?.behind === null ? null : (s.behind ?? 2 * s.ratio / (1 + s.ratio) - s.front) * r),
     "behind",
   );
-  let behindFixed: number | undefined;
-  if (fixedBehindMm !== undefined) {
-    const pinnedRib: IHumanLimbForm.IStation = { ...stations[ribs]!, behind: fixedBehindMm / radii[ribs]! };
-    behindFixed = evaluateLineSlot(behindSlot, [[ribs, pinnedRib, radii[ribs]!]], place);
-  }
   const lowerSpan: number = prevAnchor >= 0 ? stations[ribs]!.place - stations[prevAnchor]!.place : 0;
   const upperSpan: number = nextAnchor > ribs ? stations[nextAnchor]!.place - stations[ribs]!.place : 0;
   const notchSpan: number = notch > ribs ? stations[notch]!.place - stations[ribs]!.place : 0;
@@ -926,7 +921,8 @@ function prepareChestSampler(
     const depthAt: number = aheadAt - frontAt;
     const squareAt: number = evaluateLineSlot(squareSlot, touched, place);
     const squareAheadAt: number = evaluateLineSlot(squareAheadSlot, touched, place);
-    const behindRaw: number = behindFixed ?? evaluateLineSlot(behindSlot, touched, place);
+    // A fixed back at the rib tape still moves between tapes when a neighbouring radius changes.
+    const behindRaw: number = evaluateLineSlot(behindSlot, touched, place);
     return sampleStationDirect(
       outline,
       breadthAt,

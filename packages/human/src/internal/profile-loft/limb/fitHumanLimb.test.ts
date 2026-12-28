@@ -1,6 +1,6 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -477,6 +477,48 @@ describe("the skin of a trunk", (): void => {
     // The reach object's wall is read once per round (cut) plus setup and final return, never duplicated for whole.
     assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
     near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
+  });
+
+  test.each([1.95, 2.05])("chest trials at %s follow moving ribs on both sides of a fixed rear landmark", (place) => {
+    // A distant wall cannot touch these sections. It makes every trial
+    // run the full loft, including the back of the intermediate ribs.
+    const form: IHumanLimbForm = {
+      ...FORM,
+      breast: { ...FORM.breast!, place },
+      stations: [
+        FORM.stations[0]!, FORM.stations[1]!, station(1.7), FORM.stations[2]!, station(2.7),
+      ],
+      reach: { ...FORM.reach, to: 2.8, even: true },
+    };
+    const sizes: IHumanLimbMeasures = {
+      girths: [900, 672, 780, 797, 740],
+      swellings: { muscle: 4 },
+      chest: [265, 225],
+      breast: { width: 160, girth: 850 },
+    };
+    // Every median offset is zero. A trial may change both axes, yet
+    // a second solve on the same flat knots has nothing new to read.
+    const solve = vi.spyOn(AutoMovieGeometryNaturalSpline, "create");
+    const fast = (() => {
+      try {
+        const result = fit(sizes, form);
+        const flat = solve.mock.calls.filter(([, ys]) => ys.every((y) => y === 0)).map(([xs]) => xs);
+        assert.ok(flat.length > 0);
+        assert.equal(flat.length, new Set(flat).size);
+        return result;
+      } finally {
+        solve.mockRestore();
+      }
+    })();
+    const full = fit(sizes, { ...form, reach: { ...form.reach, wall: [1000, 1000, 1000, 1000] } });
+    assert.deepEqual(fast.told, full.told);
+    assert.deepEqual(fast.skin.rest, full.skin.rest);
+    assert.deepEqual(fast.skin.mound, full.skin.mound);
+    for (const level of [1.7, place, 2, 2.7]) {
+      assert.deepEqual(fast.skin.middle(level), full.skin.middle(level));
+      for (let turn = 0; turn < 360; ++turn)
+        assert.equal(fast.skin.radius(level, turn), full.skin.radius(level, turn));
+    }
   });
 
   test("chest and under-breast trials sample only their own station without rebuilding splines over untouched stations", (): void => {
