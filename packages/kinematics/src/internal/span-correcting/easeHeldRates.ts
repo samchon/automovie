@@ -82,7 +82,11 @@ export function easeHeldRates(
       const one = staging.statements[n]!;
       const time = statementInterval(one, schedule);
       if (!time || one.statement.type === "condition") continue;
-      if (one.statement.type === "meeting" || one.statement.type === "relation") {
+      if (
+        one.statement.type === "meeting" ||
+        one.statement.type === "relation" ||
+        one.statement.type === "base"
+      ) {
         cuts.add(time.start);
         cuts.add(time.end);
         if (one.statement.type === "relation") {

@@ -236,4 +236,102 @@ describe("easeHeldRates", (): void => {
     const knots = [knot(0, 0, 10, false), knot(1, 10, -30, true), knot(2, 20, 10, false)];
     assert.equal(easeHeldRates(timed, below, part, knots), part);
   });
+
+  test("eases held contact rates under an overlapping base statement when no un-solved base knot lies inside", (): void => {
+    const accelLimit = 100;
+    const limits = { least: -180, most: 180, speed: 1000, acceleration: accelLimit };
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "ease-held-base",
+      end: atMoment("end"),
+      bodies: [placeBody("limb", limitedRig(accelLimit), {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 2),
+        {
+          type: "relation",
+          id: "plant",
+          meet: "frames",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          a: { type: "world" },
+          b: onBody("limb", "tip"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        },
+        {
+          type: "base",
+          id: "leg-cycle",
+          body: "limb",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          pace: { type: "keyed" },
+          keys: [
+            { at: atMoment("begin"), values: [{ of: "h0", axis: "turn", value: 0 }, { of: "h1", axis: "turn", value: 0 }] },
+            { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: 20 }, { of: "h1", axis: "turn", value: 0 }] },
+          ],
+        },
+      ],
+    });
+    const base = acceptStaged(layBase(timed));
+    const life = { start: 0, end: 2 };
+    const below: readonly IAutoMovieResolvedPieces[] = [{
+      ...base.pieces[0]!,
+      place: standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life),
+      coordinates: [null, null],
+      still: new Float64Array(2),
+    }];
+    const times = [0, 1, 2];
+    const part: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: life,
+      holder: -1,
+      place: null,
+      attitude: null,
+      coordinates: [
+        cubicThrough(times, [0, 10, 20], [10, -30, 10]),
+        cubicThrough(times, [0, 0, 0], [0, 0, 0]),
+      ],
+      still: new Float64Array(2),
+    };
+    const knot = (second: number, q0: number, v0: number, tied: boolean): ISolvedKnot => ({
+      second,
+      pose: {
+        bodies: [{
+          body: 0,
+          root: TRIAL_ORIGIN,
+          values: Float64Array.of(q0, 0),
+          rates: Float64Array.of(v0, 0),
+          velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+      asked: [{
+        statements: Int32Array.of(2),
+        after: new Int32Array(0),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      }],
+      parts: [{
+        pose: { bodies: [] },
+        answers: [],
+        limits: [],
+        rounds: 1,
+        stopped: "settled",
+        eased: true,
+        ...(tied ? { rateTies: [[[0, 1], [1, 1]]] } : {}),
+      }],
+    });
+    const knots = [knot(0, 0, 10, false), knot(1, 10, -30, true), knot(2, 20, 10, false)];
+    const eased = easeHeldRates(timed, below, part, knots);
+    assert.notEqual(eased, part);
+    assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
+    assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
+    const v0 = Cubic.cubicRate(eased.coordinates[0]!.coefficients, 4, 0);
+    const v1 = Cubic.cubicRate(eased.coordinates[1]!.coefficients, 4, 0);
+    assert.ok(Math.abs(v0 + v1 - -30) < 1e-12, JSON.stringify({ v0, v1 }));
+
+    // Negative control: an extra interior base knot not in `knots` still refuses.
+    const withInteriorBaseKnot: readonly IAutoMovieResolvedPieces[] = [{
+      ...below[0]!,
+      coordinates: [cubicThrough([0, 0.5, 2], [0, 5, 20], [10, 10, 10]), null],
+    }];
+    assert.equal(easeHeldRates(timed, withInteriorBaseKnot, part, knots), part);
+  });
 });

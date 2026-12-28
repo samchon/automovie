@@ -215,18 +215,31 @@ export function layFree(
         contact = easeContactGap(sum, limits, tolerance);
         if (!contact) continue;
       }
-      const laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
+      let laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
         axis,
         sum,
         gap,
         limits,
         tolerance,
       );
-      const remaining: number = laid === null
+      let remaining: number = laid === null
         ? passed
         : laid === contact
           ? 0
           : countPassed(laid, limits, tolerance);
+      if (
+        !incoming &&
+        !contact &&
+        (laid === null || remaining >= passed) &&
+        axisUncoupled &&
+        passed === 1
+      ) {
+        contact = easeContactGap(sum, limits, tolerance);
+        if (contact !== null) {
+          laid = contact;
+          remaining = 0;
+        }
+      }
       if (laid === null || (!incoming && remaining >= passed)) {
         tooFast ||= (passed & 1) !== 0;
         continue;
@@ -324,6 +337,10 @@ export function layFree(
         // Within a hold, only crossing either edge or meeting its blend
         // prevents an otherwise free contact repair.
         edges.push({ start, end: during.start }, { start: during.end, end });
+      } else if (statement.type === "base") {
+        // A base keeps its shape against layBetween and easeSpanRates, but
+        // easeContactGap preserves every base knot and one-sided tangent.
+        holds.push(during);
       } else fixed.push(during);
       const list = approaches.get(during.start);
       if (list) list.push(number);
