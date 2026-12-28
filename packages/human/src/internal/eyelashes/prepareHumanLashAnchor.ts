@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLashAnchor } from "./IHumanLashAnchor";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
+import { readHumanLashSeat } from "./readHumanLashSeat";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -30,8 +31,9 @@ export function prepareHumanLashAnchor(
   const high: AutoMovieVector3Tuple = [-Infinity, -Infinity, -Infinity];
   for (const vertex of rim)
     for (let k: number = 0; k < 3; ++k) {
-      low[k] = Math.min(low[k]!, positions[3 * vertex + k]! - reach);
-      high[k] = Math.max(high[k]!, positions[3 * vertex + k]! + reach);
+      const x: number = positions[3 * vertex + k]!;
+      low[k] = Math.min(low[k]!, x - reach);
+      high[k] = Math.max(high[k]!, x + reach);
     }
   const near: number[] = [];
   const bounds: number[] = [];
@@ -141,18 +143,11 @@ export function prepareHumanLashAnchor(
     const ca: number = near[3 * bestTri]!;
     const cb: number = near[3 * bestTri + 1]!;
     const cc: number = near[3 * bestTri + 2]!;
-    const a: number = 3 * ca;
-    const bIdx: number = 3 * cb;
-    const c: number = 3 * cc;
-    return {
+    const anchor = {
       corners: [ca, cb, cc],
       weights: [bestWa, bestWb, bestWc],
-      point: [
-        bestWa * positions[a]! + bestWb * positions[bIdx]! + bestWc * positions[c]!,
-        bestWa * positions[a + 1]! + bestWb * positions[bIdx + 1]! + bestWc * positions[c + 1]!,
-        bestWa * positions[a + 2]! + bestWb * positions[bIdx + 2]! + bestWc * positions[c + 2]!,
-      ],
-    };
+    } as const;
+    return { ...anchor, point: readHumanLashSeat(positions, anchor) };
   };
 }
 

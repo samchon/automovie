@@ -13,7 +13,6 @@ import type { IHumanLashRow } from "./IHumanLashRow";
 import type { IHumanLashSurface } from "./IHumanLashSurface";
 import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
 import { prepareHumanLashCrossing } from "./prepareHumanLashCrossing";
-import { readHumanLashSeat } from "./readHumanLashSeat";
 
 /**
  * Grow one lid's lashes on the rest skin.
@@ -147,15 +146,11 @@ export function prepareHumanLashRow(
     const rLen: number = hypot(rx, rz);
     const ox: number = rLen > 1e-9 ? rx / rLen : 1;
     const oz: number = rLen > 1e-9 ? rz / rLen : 0;
-    const { corners, weights }: IHumanLashAnchor = anchor([
+    const { corners, weights, point: seat }: IHumanLashAnchor = anchor([
       fx - law.margin * depth * ox,
       fy,
       fz - law.margin * depth * oz,
     ]);
-    const seat: AutoMovieVector3Tuple = readHumanLashSeat(positions, {
-      corners,
-      weights,
-    });
     const ray: AutoMovieVector3Tuple = V.sub(seat, eye);
     const out: AutoMovieVector3Tuple = V.scale(
       ray,

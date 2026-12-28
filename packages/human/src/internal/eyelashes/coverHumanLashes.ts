@@ -94,8 +94,8 @@ export function coverHumanLashes(
   const uvs: number[] = [];
   const indices: number[] = [];
   const [above, below]: IHumanLashRoot[][] = [[], []];
-  laid.forEach(({ card, crossed }: typeof laid[number], lash: number): void => {
-    const root: IHumanLashRoot = lashes[lash]!;
+  laid.forEach(({ card, crossed, radius }: typeof laid[number], lash: number): void => {
+    const { side: eye, row, order, corners, weights, seat }: IHumanLashRoot = lashes[lash]!;
     const { x, y, width, height }: IHumanHairTile = tiles[lash]!;
     for (const strip of [card.rails, crossed])
       for (const side of [0, 1]) {
@@ -109,8 +109,8 @@ export function coverHumanLashes(
             vertex - 1, vertex, vertex - stations,
           );
         }
-        (root.row === "upper" ? above : below)!.push({
-          ...root,
+        (row === "upper" ? above : below)!.push({
+          side: eye, row, order, corners, weights, seat, radius, length: card.length,
           path: Float64Array.from(kept.flatMap((row: number): number[] =>
             [0, 1, 2].map((axis: number): number => strip[6 * row + 3 * side + axis]!))),
         });

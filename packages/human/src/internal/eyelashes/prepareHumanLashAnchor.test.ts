@@ -4,7 +4,62 @@ import type { IAutoMovieMesh } from "@automovie/interface";
 import { test } from "vitest";
 
 import { prepareHumanEyeRanges } from "../eye-rig/prepareHumanEyeRanges";
+import { HUMAN_LASH_LAW } from "./HUMAN_LASH_LAW";
 import { prepareHumanLashAnchor } from "./prepareHumanLashAnchor";
+import { prepareHumanLashRow } from "./prepareHumanLashRow";
+import { readHumanLashSeat } from "./readHumanLashSeat";
+
+test.each([8, 16])("bounds %i rim sites in a single pass before any anchor query", (count) => {
+  const rim = Array.from({ length: count }, (_, i) => i);
+  const points = rim.flatMap((i) => [0, 0, i / 10000]);
+  points.push(0, 0, 0, 0, 0.002, 0, 0, 0, 0.002);
+  let reads = 0;
+  const positions = new Proxy(points, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) < 3 * count) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const indices = [count, count + 1, count + 2];
+  const anchor = prepareHumanLashAnchor({ positions, indices }, rim, 0.002);
+  assert.deepEqual(anchor([0, 0, 0]), { corners: indices, weights: [1, 0, 0], point: [0, 0, 0] });
+  assert.equal(reads, 3 * count);
+});
+
+test.each([8, 16])("keeps the projected seat of each of %i lash roots without resampling the face", (count) => {
+  const plane = [0.01, 0, 0, 0.01, 0, 0.02, 0.01, 0.02, 0.01];
+  let reads = 0;
+  const measured = new Proxy(plane, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const makeRow = (positions: number[], seed: number) => prepareHumanLashRow(
+    { positions, indices: [0, 1, 2] }, [0, 1], [0, 0, 0], "right", "upper",
+    {
+      ...HUMAN_LASH_LAW, medialExclusion: 0, lateralExclusion: 0,
+      upper: { ...HUMAN_LASH_LAW.upper, perMm: count / 20 },
+    },
+    seed,
+  );
+  const control = makeRow(plane, 7);
+  const results: number[] = [];
+  for (const seed of [7, 8, 7]) {
+    reads = 0;
+    const row = makeRow(measured, seed);
+    assert.ok(row);
+    assert.equal(row.roots.length, count);
+    if (seed === 7) assert.deepEqual(row, control);
+    else assert.notDeepEqual(row, control);
+    for (const root of row.roots) assert.deepEqual(root.seat, readHumanLashSeat(plane, root));
+    results.push(reads);
+  }
+  // Two rim points for bounds and front, one triangle for bounds, then
+  // at most nine coordinates for projection and nine for the winning point.
+  const limit = 2 * 6 + 9 + 18 * (2 + count);
+  assert.ok(results.every((reads) => reads <= limit), JSON.stringify(results));
+});
 
 test("a lash can land between the corners of a tall face and keeps the first of two equal seats", (): void => {
   // Two identical faces straddle the rim at vertex zero. Neither has a

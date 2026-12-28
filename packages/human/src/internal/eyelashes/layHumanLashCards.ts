@@ -27,20 +27,21 @@ import { strideHumanLashes } from "./strideHumanLashes";
  */
 export function layHumanLashCards(
   lashes: readonly IHumanLashRoot[],
-): readonly { readonly card: IHumanHairCard; readonly crossed: Float64Array }[] {
-  const stations: number = lashes[0]!.path.length / 3;
+): readonly { readonly card: IHumanHairCard; readonly crossed: Float64Array; readonly radius: number }[] {
+  let wide: number = 0;
+  const radii: number[] = [];
   const lines: readonly AutoMovieVector3Tuple[][] = lashes.map((
-    { path }: IHumanLashRoot,
-  ): AutoMovieVector3Tuple[] =>
-    Array.from({ length: stations }, (
+    { path, radius }: IHumanLashRoot,
+  ): AutoMovieVector3Tuple[] => {
+    wide += 2 * radius;
+    radii.push(radius);
+    return Array.from({ length: path.length / 3 }, (
       _: unknown,
       k: number,
     ): AutoMovieVector3Tuple =>
-      [path[3 * k]!, path[3 * k + 1]!, path[3 * k + 2]!]));
-  const wide: number = lashes.reduce(
-    (sum: number, { radius }: IHumanLashRoot): number => sum + 2 * radius,
-    0,
-  );
+      [path[3 * k]!, path[3 * k + 1]!, path[3 * k + 2]!]);
+  });
+  const stations: number = lines[0]!.length;
   const rows: number[] = selectRows(stations, strideHumanLashes(lines, wide / 4));
   const along: Float64Array = Float64Array.from(
     { length: stations },
@@ -53,9 +54,10 @@ export function layHumanLashCards(
 
   return lashes.map(
     (
-      { radius, length }: IHumanLashRoot,
+      { length }: IHumanLashRoot,
       index: number,
-    ): { card: IHumanHairCard; crossed: Float64Array } => {
+    ): { card: IHumanHairCard; crossed: Float64Array; radius: number } => {
+      const radius: number = radii[index]!;
       const line: readonly AutoMovieVector3Tuple[] = lines[index]!;
       const bend: AutoMovieVector3Tuple = square(line);
       const half: number = radius * (1 + PAD_SHARE);
@@ -86,6 +88,7 @@ export function layHumanLashCards(
           width: 2 * half,
         },
         crossed,
+        radius,
       };
     },
   );

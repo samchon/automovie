@@ -59,6 +59,10 @@ export function prepareHumanLashMesh(
     { length: rings },
     (_: unknown, k: number): number => taperHumanLash(k / segments),
   );
+  const turns = Array.from({ length: corners }, (_, j): [number, number] => {
+    const angle: number = representation === "tube" ? 2 * Math.PI * j / SIDES : Math.PI * (j - 0.5);
+    return [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
+  });
   return {
     representation,
     positions,
@@ -66,37 +70,53 @@ export function prepareHumanLashMesh(
     uvs,
     indices,
     write({ points }: IHumanLashShafts): void {
-      const { cos, hypot, sin }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
+      const { hypot }: typeof AutoMovieGeometryMath = AutoMovieGeometryMath;
       if (points.length !== 3 * set.count * rings)
         throw new RangeError("Lash shafts do not match the mesh");
-      const read = (ring: number, axis: number): number => points[3 * ring + axis]!;
       let vertex: number = 0;
       for (let lash: number = 0; lash < set.count; ++lash) {
-        const root: number = lash * rings;
-        const tip: number = root + segments;
-        // The bend's normal, square to the first piece and the last.
-        const [px, py, pz]: number[] = [0, 1, 2].map((k: number): number => read(root + 1, k) - read(root, k));
-        const [qx, qy, qz]: number[] = [0, 1, 2].map((k: number): number => read(tip, k) - read(tip - 1, k));
-        let mx: number = py! * qz! - pz! * qy!;
-        let my: number = pz! * qx! - px! * qz!;
-        let mz: number = px! * qy! - py! * qx!;
-        const pLen: number = hypot(px!, py!, pz!);
-        const qLen: number = hypot(qx!, qy!, qz!);
+        const start: number = 3 * lash * rings;
+        const end: number = start + 3 * segments;
+        let x: number = points[start]!;
+        let y: number = points[start + 1]!;
+        let z: number = points[start + 2]!;
+        let nextX: number = points[start + 3]!;
+        let nextY: number = points[start + 4]!;
+        let nextZ: number = points[start + 5]!;
+        // Both end segments fix the bend plane. On short shafts their
+        // stations overlap. Keep the last two for the tangent walk.
+        const tailX: number = segments === 1 ? x : segments === 2 ? nextX : points[end - 3]!;
+        const tailY: number = segments === 1 ? y : segments === 2 ? nextY : points[end - 2]!;
+        const tailZ: number = segments === 1 ? z : segments === 2 ? nextZ : points[end - 1]!;
+        const tipX: number = segments === 1 ? nextX : points[end]!;
+        const tipY: number = segments === 1 ? nextY : points[end + 1]!;
+        const tipZ: number = segments === 1 ? nextZ : points[end + 2]!;
+        const px: number = nextX - x;
+        const py: number = nextY - y;
+        const pz: number = nextZ - z;
+        const qx: number = tipX - tailX;
+        const qy: number = tipY - tailY;
+        const qz: number = tipZ - tailZ;
+        let mx: number = py * qz - pz * qy;
+        let my: number = pz * qx - px * qz;
+        let mz: number = px * qy - py * qx;
+        const pLen: number = hypot(px, py, pz);
+        const qLen: number = hypot(qx, qy, qz);
         if (hypot(mx, my, mz) <= 1e-12 * pLen * qLen) {
           // A straight or antiparallel shaft has no unique bend plane; choose an orthogonal axis.
           const [ax, ay, az]: readonly [number, number, number] =
-            pLen > 0 && Math.abs(px!) < 0.6 * pLen ? [1, 0, 0] : [0, 1, 0];
-          mx = py! * az - pz! * ay;
-          my = pz! * ax - px! * az;
-          mz = px! * ay - py! * ax;
+            pLen > 0 && Math.abs(px) < 0.6 * pLen ? [1, 0, 0] : [0, 1, 0];
+          mx = py * az - pz * ay;
+          my = pz * ax - px * az;
+          mz = px * ay - py * ax;
         }
+        let prevX: number = x;
+        let prevY: number = y;
+        let prevZ: number = z;
         for (let k: number = 0; k < rings; ++k) {
-          const ring: number = root + k;
-          const before: number = Math.max(root, ring - 1);
-          const after: number = Math.min(tip, ring + 1);
-          const tx: number = read(after, 0) - read(before, 0);
-          const ty: number = read(after, 1) - read(before, 1);
-          const tz: number = read(after, 2) - read(before, 2);
+          const tx: number = nextX - prevX;
+          const ty: number = nextY - prevY;
+          const tz: number = nextZ - prevZ;
           // Out of the bend, then square to that and the shaft.
           let nx: number = my * tz - mz * ty;
           let ny: number = mz * tx - mx * tz;
@@ -114,15 +134,38 @@ export function prepareHumanLashMesh(
           bz /= size;
           const radius: number = radii[lash]! * taper[k]!;
           for (let j: number = 0; j < corners; ++j) {
-            const turn: number = representation === "tube" ? 2 * Math.PI * j / SIDES : Math.PI * (j - 0.5);
-            const c: number = cos(turn);
-            const s: number = sin(turn);
-            const out: number[] = [c * nx + s * bx, c * ny + s * by, c * nz + s * bz];
-            const lit: number[] = representation === "tube" ? out : [nx, ny, nz];
-            for (let axis: number = 0; axis < 3; ++axis) {
-              positions[vertex] = read(ring, axis) + radius * out[axis]!;
-              normals[vertex++] = lit[axis]!;
-            }
+            const [c, s] = turns[j]!;
+            const dx: number = c * nx + s * bx;
+            const dy: number = c * ny + s * by;
+            const dz: number = c * nz + s * bz;
+            positions[vertex] = x + radius * dx;
+            positions[vertex + 1] = y + radius * dy;
+            positions[vertex + 2] = z + radius * dz;
+            normals[vertex] = representation === "tube" ? dx : nx;
+            normals[vertex + 1] = representation === "tube" ? dy : ny;
+            normals[vertex + 2] = representation === "tube" ? dz : nz;
+            vertex += 3;
+          }
+          if (k === segments) break;
+          prevX = x;
+          prevY = y;
+          prevZ = z;
+          x = nextX;
+          y = nextY;
+          z = nextZ;
+          if (k + 2 < segments - 1) {
+            const offset: number = start + 3 * (k + 2);
+            nextX = points[offset]!;
+            nextY = points[offset + 1]!;
+            nextZ = points[offset + 2]!;
+          } else if (k + 2 === segments - 1) {
+            nextX = tailX;
+            nextY = tailY;
+            nextZ = tailZ;
+          } else {
+            nextX = tipX;
+            nextY = tipY;
+            nextZ = tipZ;
           }
         }
       }
