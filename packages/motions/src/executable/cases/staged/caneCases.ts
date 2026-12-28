@@ -6,7 +6,6 @@ import { bounded } from "../../../internal/statement/bounded";
 import { at } from "../../../internal/statement/at";
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";

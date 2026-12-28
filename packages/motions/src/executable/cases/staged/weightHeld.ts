@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell } from "@automovie/archetypes";
+import { AutoMovieArchetypeBarbell, AutoMovieArchetypeDumbbell, AutoMovieArchetypeSleeve } from "@automovie/archetypes";
 import type { AutoMovieBodySide, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../../internal/statement/OPEN_TURNS";
@@ -18,6 +18,7 @@ import { FINGERS } from "../../../internal/whole-body/FINGERS";
 import type { sized } from "../../../internal/whole-body/sized";
 import { barGrip } from "./barGrip";
 import { barShape } from "./barShape";
+import { partModel } from "./partModel";
 
 /** A loaded barbell `bar` for both hands, and dumbbells `left` and `right` for one hand each. */
 export namespace weightHeld {
@@ -39,8 +40,11 @@ export namespace weightHeld {
    * @param shaft Metres across it. One that is not as thick as the men's bar is a bar of its own, as long and as heavy.
    */
   export function barbell(grip: number, z: number, y: number = DISC, load: number = 20, shaft: number = SHAFT): IPlacedModel {
+    const plates = load > 0
+      ? [{ key: "plate", part: AutoMovieArchetypeSleeve.plate({ outerDiameter: 2 * DISC, boreDiameter: 0.05, thickness: 0.065, kg: load / 2 }) }]
+      : [];
     return placeModel({
-      declaration: AutoMovieArchetypeBarbell.create({ location: here(), id: "bar", ...(shaft === SHAFT ? { kind: "mens" } : { length: 2.2, mass: 20 }), diameter: shaft, grip, hand: 0.1, load, disc: 2 * DISC, stack: 0.065 }, 1), at: { x: 0, y, z },
+      declaration: partModel("bar", AutoMovieArchetypeBarbell.part({ ...(shaft === SHAFT ? { kind: "mens" } : { length: 2.2, massKg: 20 }), diameter: shaft, grip, hand: 0.1, leftPlates: plates, rightPlates: plates })), at: { x: 0, y, z },
     });
   }
 
@@ -77,7 +81,7 @@ export namespace weightHeld {
   /** A dumbbell without a place of its own. The hand that holds it places it. */
   export function dumbbell(hand: AutoMovieBodySide, mass: number): IPlacedModel {
     const { body: { id, location, rig }, ...placed } = placeModel({
-      declaration: AutoMovieArchetypeDumbbell.create({ location: here(), id: hand, handle: 0.13, diameter: HANDLE, squat: 0.9, mass }, 1), at: ORIGIN,
+      declaration: partModel(hand, AutoMovieArchetypeDumbbell.part({ handle: 0.13, diameter: HANDLE, massKg: mass })), at: ORIGIN,
     });
     return { ...placed, body: { id, location, rig } };
   }

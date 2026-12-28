@@ -2,7 +2,6 @@ import { AutoMovieArchetypeParallelBars, AutoMovieArchetypePullUpBar, AutoMovieA
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { AutoMovieBodySide } from "@automovie/interface";
 
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
@@ -21,6 +20,7 @@ import { footRaised } from "./footRaised";
 import { footing } from "./footing";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { raisedAbout } from "./raisedAbout";
 import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
@@ -202,16 +202,16 @@ function gym(width: number, { turn, height = HEIGHT }: { readonly turn?: number 
 }
 
 function pullUpBar(height: number, z: number): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypePullUpBar.create({ location: here(), id: APPARATUS, kind: "gym", height, length: 1.15, diameter: THICK, upright: 0.03, mass: 27.5 }), at: { x: 0, y: 0, z }, fixed: true });
+  return placeModel({ declaration: partModel(APPARATUS, AutoMovieArchetypePullUpBar.part({ kind: "gym", height, length: 1.15, diameter: THICK, upright: 0.03, massKg: 27.5 })), at: { x: 0, y: 0, z }, fixed: true });
 }
 
 function twoBars(height: number, spacing: number, diameter: number, [length, posts]: readonly [number, number]): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeParallelBars.create({ location: here(), id: APPARATUS, kind: "dipStation", spacing, upright: 0.025, mass: 30, height, diameter, length, posts }, 1), at: ORIGIN, fixed: true });
+  return placeModel({ declaration: partModel(APPARATUS, AutoMovieArchetypeParallelBars.part({ kind: "dipStation", spacing, upright: 0.025, massKg: 30, height, diameter, length, posts })), at: ORIGIN, fixed: true });
 }
 
 /** The lower inner edge of both rings hangs as high as the gym bar. */
 function rings(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeStillRings.create({ location: here(), id: APPARATUS, mass: 147, ringMass: 0.3, strapMass: 0.15, cableMass: 0.3, innerHeight: HEIGHT, diameter: RING }, 1), at: { x: 0, y: 0, z: BAR }, fixed: true });
+  return placeModel({ declaration: partModel(APPARATUS, AutoMovieArchetypeStillRings.part({ massKg: 147, ringKg: 0.3, strapKg: 0.15, cableKg: 0.3, innerHeight: HEIGHT, diameter: RING })), at: { x: 0, y: 0, z: BAR }, fixed: true });
 }
 
 /** Both feet under a body that has gone up by some metres, as `limbs.metres` counts them. */

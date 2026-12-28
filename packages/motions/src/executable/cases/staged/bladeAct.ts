@@ -22,6 +22,7 @@ import { digitBends } from "./digitBends";
 import { fightAct } from "./fightAct";
 import { hitAct } from "./hitAct";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 
 const LEVEL = { blade: AXES.ahead, edge: AXES.down } as const;
@@ -39,10 +40,9 @@ export namespace bladeAct {
 
   /** A thing without a place of its own. The hand places it. */
   export function thing(kind: IKind, id: string = kind): IPlacedModel {
-    const location = here();
-    return inHand.loose(kind === "sword" ? AutoMovieArchetypeSword.create({ location, id, kind: "armingSword" }, 1)
-        : kind === "knife" ? AutoMovieArchetypeSword.create({ location, id, kind: "knife", bladeLength: 0.178, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1)
-          : AutoMovieArchetypePracticeBaton.create({ location, id, mass: 0.55 }, 1));
+    return inHand.loose(partModel(id, kind === "sword" ? AutoMovieArchetypeSword.part({ kind: "armingSword" })
+        : kind === "knife" ? AutoMovieArchetypeSword.part({ kind: "knife", bladeLength: 0.178, bladeWidth: 0.028, hiltLength: 0.12, kg: 0.28 })
+          : AutoMovieArchetypePracticeBaton.part({ kg: 0.55 })));
   }
 
   /** A hand holds it from the first second to the last one. */

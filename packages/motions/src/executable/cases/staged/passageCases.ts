@@ -56,7 +56,7 @@ function carried(name: string, seconds: number, does: () => readonly (IAutoMovie
     seconds,
     things: (): readonly IPlacedModel[] => [
       placeModel({
-        declaration: partModel("sheath", AutoMovieArchetypeHolster.part({ kind: "sheath", blade: "knife", length: 0.34, width: 0.045, depth: 0.016, kg: 0.1 })),
+        declaration: partModel("sheath", AutoMovieArchetypeHolster.part({ kind: "sheath", blade: "knife", length: 0.34, width: 0.045, thickness: 0.016, wall: 0.004, throat: 0.04, throatLip: 0.006, kg: 0.1 })),
         at: { x: -0.25, y: 0.6, z: 0.25 }, fixed: true,
       }),
       inHand.loose(partModel("knife", AutoMovieArchetypeSword.part({ kind: "knife", bladeLength: BLADE, bladeWidth: 0.028, hiltLength: 0.12, kg: 0.28 }))),
