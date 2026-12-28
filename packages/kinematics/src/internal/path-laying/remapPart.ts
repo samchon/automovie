@@ -15,10 +15,12 @@ export function remapPart(
     times: [borders[0]![0]],
     coefficients: [],
   };
+  let first: number = 0;
   for (let border: number = 1; border < borders.length; ++border) {
     const [[at, was], [next, end]] = [borders[border - 1]!, borders[border]!];
     const pace: number = (end - was) / (next - at);
-    for (let piece: number = 0; piece < times.length - 1; ++piece) {
+    while (first + 1 < times.length && times[first + 1]! <= was) ++first;
+    for (let piece: number = first; piece + 1 < times.length && times[piece]! < end; ++piece) {
       const from: number = Math.max(was, times[piece]!);
       const to: number = Math.min(end, times[piece + 1]!);
       if (to <= from) continue;

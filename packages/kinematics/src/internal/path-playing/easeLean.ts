@@ -51,10 +51,13 @@ export function easeLean(
     borders.map((at) => [at, at] as const),
   );
   const all: Float64Array = Float64Array.from(coefficients);
+  // Each ease starts at a border of the remapped curve. A rate and a
+  // value can overlap, so keep their original order of addition.
+  const starts = new Map(times.map((at, piece) => [at, piece]));
   for (const { from, to, amount, shape: [c0, c1, c2, c3] } of eases) {
     const seconds: number = to - from;
-    times.slice(0, -1).forEach((at, piece) => {
-      if (at < from || at >= to) return;
+    for (let piece = starts.get(from)!; piece + 1 < times.length && times[piece]! < to; ++piece) {
+      const at: number = times[piece]!;
       const u: number = (at - from) / seconds;
       // The cubic of the share, written anew from the begin of this piece.
       const anew: readonly number[] = [
@@ -66,7 +69,7 @@ export function easeLean(
       anew.forEach((value, power) => {
         all[4 * piece + power] = all[4 * piece + power]! + amount * value;
       });
-    });
+    }
   }
   return { ...curve, times: Float64Array.from(times), coefficients: all };
 }
