@@ -6,12 +6,11 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { bodiesRead } from "../frame-owners/bodiesRead";
-import { linksRead } from "../frame-owners/linksRead";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
 import { addWarnings } from "../staged-answers/addWarnings";
 import type { IMoving } from "./IMoving";
+import { frameNeeds } from "./frameNeeds";
 import { keptFrames } from "./keptFrames";
 import { placeFramesIn } from "./placeFramesIn";
 import { placeStarts } from "./placeStarts";
@@ -50,15 +49,14 @@ export function frameMotion(
   looseAt: ILooseFollowed["placeAt"] = () => [],
   solved?: IAutoMovieResolvedPose,
 ): ReturnType<typeof placeFramesIn> {
-  const bodies: readonly number[] = [
-    ...new Set(frames.flatMap((frame) => bodiesRead(staging, frame))),
-  ];
-  const links: ReturnType<typeof linksRead> = linksRead(frames);
+  const relations = relationsRead(staging, schedule.seconds, frames, second);
+  const needs = frameNeeds({ staging, frames, relations });
   let starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> | null = null;
   const read = (
     at: number,
     from: AutoMovieCompilerSide,
-    needed: readonly number[] = bodies,
+    plan: ReturnType<typeof frameNeeds>,
+    needed: readonly number[] = [...plan.named],
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     if (needed.length === 0) return { success: true, value: { bodies: [] } };
     const found: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
@@ -66,7 +64,7 @@ export function frameMotion(
       staging,
       pieces,
       bodies: needed,
-      links,
+      links: plan.read,
       second: at,
       side: from,
     });
@@ -96,7 +94,8 @@ export function frameMotion(
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     second,
     side,
-    solved && bodies.filter((body) => !solved.bodies.some((one) => one.body === body)),
+    needs,
+    solved && [...needs.named].filter((body) => !solved.bodies.some((one) => one.body === body)),
   );
   if (!pose.success) return pose;
   // Keep the line readers on the placement side of the plan. The staging itself is also a record key.
@@ -119,7 +118,8 @@ export function frameMotion(
       ? pose.value
       : { bodies: [...solved.bodies, ...pose.value.bodies] },
     frames,
-    relations: relationsRead(staging, schedule.seconds, frames, second),
+    relations,
+    needs,
     kept: kept.value,
     loose: looseAt(second, side),
   });

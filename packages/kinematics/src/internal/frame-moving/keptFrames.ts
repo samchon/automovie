@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
-import { bodiesRead } from "../frame-owners/bodiesRead";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ILooseFollowed } from "../loose-running/ILooseFollowed";
+import { frameNeeds } from "./frameNeeds";
 import { frameSecond } from "./frameSecond";
 import { placeFramesIn } from "./placeFramesIn";
 import { relationsRead } from "./relationsRead";
@@ -39,6 +39,7 @@ export function keptFrames(
   poseAt: (
     second: number,
     side: AutoMovieCompilerSide,
+    needs: ReturnType<typeof frameNeeds>,
   ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
   looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IKept[]> {
@@ -71,12 +72,14 @@ export function keptFrames(
     const stands: ReadonlySet<number> = new Set(
       starts.value.map(({ body }) => body),
     );
-    const read: readonly number[] = bodiesRead(staging, inner);
+    const relations = relationsRead(staging, seconds, [inner], then.second);
+    const needs = frameNeeds({ staging, frames: [inner], relations });
+    const read = [...needs.named];
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read.length > 0 && read.every((
       body,
     ) => stands.has(body))
       ? { success: true, value: { bodies: starts.value } }
-      : poseAt(then.second, then.side);
+      : poseAt(then.second, then.side, needs);
     if (pose.warnings) warnings.push(...pose.warnings);
     if (!pose.success) return pose;
     const within: ReturnType<typeof keptFrames> = keptFrames(
@@ -99,7 +102,8 @@ export function keptFrames(
         ],
       },
       frames: [inner],
-      relations: relationsRead(staging, seconds, [inner], then.second),
+      relations,
+      needs,
       kept: within.value,
       loose: looseAt(then.second, then.side),
     });

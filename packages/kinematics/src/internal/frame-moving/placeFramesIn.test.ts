@@ -79,6 +79,42 @@ test("link and base frames need no mass, relation or whole sweep until a nested 
   assert.deepEqual(work, { relations: 0, masses: 0, whole: 0, unrelated: 0 });
 });
 
+test.each([4, 8])("a common mass skips %i unrelated frames and relation endpoints", (count) => {
+  const rig = createBlockRig({ id: "box", half: { x: 1, y: 1, z: 1 }, mass: 2, sites: [] });
+  const beside = Array.from({ length: count }, (_, i) => `aside${i}`);
+  const { staging, pose, numbers } = stateBodies({
+    bodies: ["first", "load", ...beside].map((id, x) => ({
+      id, rig, place: { ...TRIAL_ORIGIN, position: { x, y: 0, z: 0 } },
+    })),
+    statements: [
+      meetAt("carry", spanOf(atMoment("start")), onBody("first"), onBody("load"), { lead: 1 }),
+      meetAt("apart", spanOf(atMoment("start")), onBody("aside0"), onBody("aside1"), { lead: 1 }),
+      wishFrame({ id: "centre", of: { type: "mass", bodies: ["first"] }, hold: { x: 0.5 } }),
+      ...beside.slice(2).map((id) => wishFrame({ id: `root${id}`, of: onBody(id), hold: { x: 0 } })),
+    ],
+  });
+  const passes = bindPasses();
+  const swept: number[] = [];
+  const weighed: number[] = [];
+  const frames = ["centre", ...beside.slice(2).map((id) => `root${id}`)]
+    .map((id) => staging.statements[numbers.get(id)!]!.frames[1]!);
+  const placed = acceptStaged(placeFramesIn({
+    staging, pose, frames, relations: [numbers.get("apart")!, numbers.get("carry")!],
+    passes: {
+      ...passes,
+      sweepTree: (props) => {
+        swept.push(props.pose.body);
+        if (props.want.mass) weighed.push(props.pose.body);
+        return passes.sweepTree(props);
+      },
+    },
+  }));
+  near(placed[0]!.at.position.x, 0.5, 1e-12, "shared centre");
+  assert.deepEqual(placed.slice(1).map(({ at }) => at.position.x), beside.slice(2).map((_, i) => i + 4));
+  assert.deepEqual(weighed, [0, 1]);
+  assert.deepEqual(swept, [0, 1, ...beside.slice(2).map((_, i) => i + 4)]);
+});
+
 test("a moving body carries no mass from a fixed support on either side of a relation", (): void => {
   const rig = createBlockRig({
     id: "block", half: { x: 1, y: 1, z: 1 }, mass: 2, sites: [],
@@ -138,6 +174,9 @@ test("a root requested beside a carried mass leaves the full child motion in the
     const single = acceptStaged(frameMotion(timed, pieces, [root!], 1, "left"));
     assert.equal(single[0]!.at.position.x, 0);
     assert.equal(reads, 0);
+    const before = acceptStaged(frameMotion(timed, pieces, [root!, centre!], 0.25, "left"));
+    assert.equal(before[1]!.at.position.x, 0);
+    assert.equal(reads, 0, "the load is not yet carried and its root needs no joint");
     for (const second of [0.25, 0.75, 1]) {
       for (const mass of [centre!, both!]) for (const frames of [[mass], [root!, mass], [mass, root!]]) {
         const placed = acceptStaged(frameMotion(timed, pieces, frames, second, "left"));
@@ -161,6 +200,9 @@ test("a mass assumption survives successful placement and a later missing body",
     ],
   });
   const frames = ["centre", "other"].map((id) => staging.statements[numbers.get(id)!]!.frames[1]!);
+  const present = placeFramesIn({ passes: bindPasses(), staging, pose, relations: [], frames });
+  assert.ok(present.success);
+  assert.deepEqual(present.warnings?.map(({ segments }) => segments), [["links", 0, "mass"]]);
   for (const count of [1, 2]) {
     const answer = placeFramesIn({
       passes: bindPasses(), staging, pose: { bodies: pose.bodies.slice(0, 1) },
