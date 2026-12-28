@@ -97,8 +97,7 @@ export function crossSheet(
     function weigh(cell: number, share: number): readonly number[] {
       return weighCell(rest, cornersOf(cell), mix(begin, end, share));
     }
-    const candidates: number[] = tree ? [...findBoxes(tree, triBoxes, segBox, 0)] : [];
-    candidates.sort((a, b) => a - b);
+    const candidates: readonly number[] = tree ? findBoxes(tree, triBoxes, segBox, 0) : [];
     const nextEndWeights: Map<number, readonly number[]> = new Map();
     const over: IOver[] = [];
     for (let idx: number = 0; idx < candidates.length; ++idx) {

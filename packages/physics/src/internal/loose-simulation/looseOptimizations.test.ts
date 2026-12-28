@@ -2,10 +2,12 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/geometry";
+import { prepareFrameRule } from "../influence/prepareFrameRule";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseCross } from "./ILooseCross";
 import type { ILooseMesh } from "./ILooseMesh";
 import type { ILooseMeshSpan } from "./ILooseMeshSpan";
+import { carrySpeeds } from "./carrySpeeds";
 import { collectEvents } from "./collectEvents";
 import { crossSheet } from "./crossSheet";
 import { listContacts } from "./listContacts";
@@ -88,6 +90,7 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
       [0 * 2 + 1, { first: 0, second: 1, near: 0.02, rule }],
     ]);
     let hasCalls: number = 0;
+    let valuesCalls: number = 0;
     const crosses: ReadonlyMap<number, ILooseCross> = {
       get size() {
         return rawCrosses.size;
@@ -102,7 +105,10 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
       forEach: rawCrosses.forEach.bind(rawCrosses),
       entries: rawCrosses.entries.bind(rawCrosses),
       keys: rawCrosses.keys.bind(rawCrosses),
-      values: rawCrosses.values.bind(rawCrosses),
+      values() {
+        ++valuesCalls;
+        return rawCrosses.values();
+      },
       [Symbol.iterator]: rawCrosses[Symbol.iterator].bind(rawCrosses),
     };
     const searchCache: ILooseMeshSpan["searchCache"] = {
@@ -139,16 +145,18 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     );
 
     const first = searchMeshes(fakeCase, { crosses, searchCache }, places, 0.02);
-    assert.ok(hasCalls > 0);
+    // O(|crosses|) cold setup iterates declared values once with 0 O(N^2) crosses.has probes.
+    assert.equal(hasCalls, 0);
+    assert.equal(valuesCalls, 1);
     assert.ok(first.corners.length > 0);
-    const afterFirst: number = hasCalls;
     const second = searchMeshes(fakeCase, { crosses, searchCache }, places, 0.02);
-    assert.equal(hasCalls, afterFirst, `expected 0 crosses.has calls on cached rebuild, got ${hasCalls - afterFirst}`);
+    assert.equal(hasCalls, 0);
+    assert.equal(valuesCalls, 1, `expected 0 crosses.values calls on cached rebuild, got ${valuesCalls - 1}`);
     assert.deepEqual(second.corners, first.corners);
     assert.deepEqual(second.edges, first.edges);
 
-    // Regression control: a different crosses Map sharing the same searchCache (as in restLayers)
-    // must rebuild partners/asks instead of emitting stale pairs outside the active crosses Map.
+    // Regression control (Finding 2): switching crosses Maps on a shared searchCache (as in restLayers)
+    // must drop removed pairs and immediately discover newly eligible pairs in both orders.
     const emptyCrosses: ReadonlyMap<number, ILooseCross> = new Map();
     const empty = searchMeshes(fakeCase, { crosses: emptyCrosses, searchCache }, places, 0.02);
     assert.equal(empty.corners.length, 0);
@@ -157,6 +165,10 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     ]);
     const third = searchMeshes(fakeCase, { crosses: otherCrosses, searchCache }, places, 0.02);
     assert.equal(third.corners.length, 0);
+    // Re-activating the A-B crosses Map on the same searchCache must immediately rediscover A-B corners.
+    const restored = searchMeshes(fakeCase, { crosses, searchCache }, places, 0.02);
+    assert.deepEqual(restored.corners, first.corners);
+    assert.deepEqual(restored.edges, first.edges);
   });
 
   test("LC5: listContacts transforms way into local frame once in findFace instead of per face", (): void => {
@@ -356,5 +368,73 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     for (const ev of res.events) assert.ok(Math.abs(ev.impulse.y - 0.2) < 1e-12);
     // Linear grouping reads solid.part O(T) times (<= 3 * T = 180); O(T^2) scans read it >= 30 * 60 = 1,800 times.
     assert.ok(partReads <= 3 * T, `LC19 partReads=${partReads} exceeded linear bound ${3 * T}`);
+  });
+
+  test("Finding 3: carrySpeeds starts a mover-carried hold aimed at an untied loose part (zero-share target)", (): void => {
+    const placeCurve = {
+      kind: "place" as const,
+      width: 3 as const,
+      times: Float64Array.of(0, 10),
+      coefficients: Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+    };
+    const attCurve = {
+      kind: "attitude" as const,
+      width: 4 as const,
+      times: Float64Array.of(0, 10),
+      coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+    };
+    const upright = Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const moverEnd = { points: [], weights: [], mover: 0, rigid: -1, shift: -1, own: upright, index: -1 };
+    const looseBEnd = { points: [1], weights: [1], mover: -1, rigid: -1, shift: -1, own: null, index: 1 };
+    const looseAEnd = { points: [0], weights: [1], mover: -1, rigid: -1, shift: -1, own: null, index: 0 };
+    const aimRule = prepareFrameRule({ type: "aimed", axis: { x: 0, y: 0, z: 1 }, upright: null }, [1, 0]);
+    const madeEnd = {
+      points: [],
+      weights: [],
+      mover: -1,
+      rigid: -1,
+      shift: -1,
+      own: upright,
+      index: -1,
+      made: {
+        statement: 1,
+        rule: aimRule,
+        members: [
+          { end: moverEnd, weight: 1 },
+          { end: looseBEnd, weight: 0 },
+        ],
+      },
+    };
+    const fakeCase = {
+      report: { tell() {} },
+      matters: [
+        { first: 0, count: 1 },
+        { first: 1, count: 1 },
+      ],
+      cords: [],
+      ties: [],
+      holds: [{
+        during: { start: 0, end: 10 },
+        a: looseAEnd,
+        b: madeEnd,
+      }],
+      joints: [],
+      movers: [{ body: 9, link: 0, move: { place: placeCurve, attitude: attCurve } }],
+      rigids: [],
+      owners: [0, 1],
+      rest: Float64Array.of(0, 0, 0, 0, 0, 1),
+    } as unknown as ILooseCase;
+    const state = {
+      places: Float64Array.of(0, 0, 0, 0, 0, 1),
+      speeds: Float64Array.of(0, 0, 0, 0, 0, 0),
+      rigids: new Float64Array(0),
+      lengths: new Float64Array(0),
+      parted: new Uint8Array(1),
+    } as never;
+    const carried = carrySpeeds(fakeCase, state, 0);
+    // Loose A is carried by mover 0 (+1 m/s along x) even though the made frame aims at untied loose B (share 0).
+    assert.equal(carried.held.has(0), true);
+    assert.ok(Math.abs(carried.speeds[0]! - 1) < 1e-12, `expected speed 1, got ${carried.speeds[0]}`);
+    assert.equal(carried.held.has(1), false);
   });
 });

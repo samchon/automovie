@@ -1,3 +1,5 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { ILooseFault } from "./ILooseFault";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import { sizeCell } from "./sizeCell";
@@ -28,7 +30,7 @@ export function findCellFault(
         first + cells[at + 3]!,
       );
       // Signed cell volume can overflow to Infinity on large displacements.
-      const bounded: boolean = Math.abs(six) < Infinity;
+      const bounded: boolean = !AutoMovieGeometryMath.overflowsBinary64(six);
       if (bounded && sign * six > 0) continue;
       const state = !bounded ? "had a nonfinite signed volume" : six === 0 ? "collapsed" : "inverted";
       return {

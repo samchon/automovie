@@ -131,21 +131,32 @@ export function carrySpeeds(
     const pairs: readonly (readonly [ILooseEnd, ILooseEnd])[] = [[a, b], [b, a]];
     for (let p: number = 0; p < 2; ++p) {
       const [end, other] = pairs[p]!;
-      const otherLeaves = leavesOf(other);
-      const otherMatters: Set<number> = new Set();
-      for (let l: number = 0; l < otherLeaves.length; ++l) {
-        const pts = otherLeaves[l]!.points;
-        if (pts.length > 0) otherMatters.add(owners[pts[0]!]!);
+      // Separate placement leaves (used for self-exclusion and reactive wakeups) from
+      // borne leaves (used to decide whether a non-composed end already has a carrier on wave 0).
+      // Composed (`made`) ends are evaluated once on wave 0 because rules such as `aimed`
+      // can assign zero share to untied loose targets and may also report placement doubts.
+      const otherAllLeaves = leavesOf(other, false);
+      const otherAllMatters: Set<number> = new Set();
+      for (let l: number = 0; l < otherAllLeaves.length; ++l) {
+        const pts = otherAllLeaves[l]!.points;
+        if (pts.length > 0) otherAllMatters.add(owners[pts[0]!]!);
+      }
+      const otherBorneLeaves = leavesOf(other, true);
+      const otherBorneMatters: Set<number> = new Set();
+      for (let l: number = 0; l < otherBorneLeaves.length; ++l) {
+        const pts = otherBorneLeaves[l]!.points;
+        if (pts.length > 0) otherBorneMatters.add(owners[pts[0]!]!);
       }
       const endLeaves = leavesOf(end, true);
       for (let l: number = 0; l < endLeaves.length; ++l) {
         const own = endLeaves[l]!;
         if (own.points.length === 0) continue;
         const target: number = owners[own.points[0]!]!;
-        if (otherMatters.has(target)) continue;
+        if (otherAllMatters.has(target)) continue;
         holdsByMatter[target]!.push({ own, other });
-        if (otherMatters.size === 0) initialCandidates.add(target);
-        else for (const dep of otherMatters) dependents[dep]!.add(target);
+        if (other.made !== undefined || otherBorneMatters.size === 0)
+          initialCandidates.add(target);
+        for (const dep of otherAllMatters) dependents[dep]!.add(target);
       }
     }
   }

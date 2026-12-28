@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieRigLooseVolume,
@@ -45,9 +48,9 @@ export function prepareVolume(
     ];
     const six: number = dot(u, turns[0]);
     sizes[cell] = Math.abs(six) / 6;
-    // Signed volume can overflow to Infinity on huge coordinates; only bounded cells have a valid orientation.
-    if (Math.abs(six) < Infinity) orientations[cell] = Math.sign(six);
-    if (six === 0) continue;
+    // Signed volume can overflow to Infinity on huge coordinates; only bounded nonzero cells have valid slopes.
+    if (AutoMovieGeometryMath.overflowsBinary64(six) || six === 0) continue;
+    orientations[cell] = Math.sign(six);
     for (const [k, turn] of turns.entries())
       for (let axis: number = 0; axis < 3; ++axis) {
         slopes[12 * cell + 3 * (k + 1) + axis] = turn[axis] / six;

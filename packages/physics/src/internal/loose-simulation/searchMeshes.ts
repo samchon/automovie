@@ -79,15 +79,18 @@ export function searchMeshes(
   } else {
     partners = Array.from({ length: matterCount }, () => []);
     asks = Array.from({ length: matterCount }, () => false);
-    for (let m1: number = 0; m1 < matterCount; ++m1) {
-      for (let m2: number = Math.max(m1, cordCount); m2 < matterCount; ++m2) {
-        if (!crosses.has(m1 * matterCount + m2)) continue;
-        asks[m1] = true;
-        asks[m2] = true;
-        partners[m1]!.push(m2);
-        if (m2 !== m1) partners[m2]!.push(m1);
-      }
+    for (const cross of crosses.values()) {
+      const m1: number = cross.first;
+      const m2: number = cross.second;
+      if (m1 < 0 || m1 >= matterCount || m2 < Math.max(m1, cordCount) || m2 >= matterCount)
+        continue;
+      asks[m1] = true;
+      asks[m2] = true;
+      partners[m1]!.push(m2);
+      if (m2 !== m1) partners[m2]!.push(m1);
     }
+    for (let m: number = 0; m < matterCount; ++m)
+      if (partners[m]!.length > 1) partners[m]!.sort((a, b) => a - b);
     const facetBuckets: number[][] = Array.from({ length: matterCount }, () => []);
     for (let f: number = 0; f < facetCount; ++f) {
       const m: number = owners[facets[3 * f]!]!;
