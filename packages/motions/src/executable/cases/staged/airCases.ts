@@ -120,7 +120,7 @@ function rpm(turns: number): number {
 }
 
 /** Equal circular arcs with endpoint tangents. See airCases.test for the position and bank bounds. */
-function circled({ radius, degrees, seconds, spans: count }: IArc): readonly thingMoves.IMark[] {
+export function circled({ radius, degrees, seconds, spans: count }: IArc): readonly thingMoves.IMark[] {
   const speed = radius * degrees * Math.PI / 180 / seconds;
   return Array.from({ length: count + 1 }, (_, index) => {
     const share = index / count;
@@ -128,7 +128,7 @@ function circled({ radius, degrees, seconds, spans: count }: IArc): readonly thi
     const sine = AutoMovieGeometryMath.sin(angle);
     const cosine = AutoMovieGeometryMath.cos(angle);
     return {
-      at: seconds * share, x: radius * (1 - cosine), y: 0, z: radius * sine, yaw: degrees * share,
+      at: seconds * share, x: radius * (1 - cosine), y: 0, z: radius * sine,
       velocity: { x: speed * sine, y: 0, z: speed * cosine },
     };
   });
