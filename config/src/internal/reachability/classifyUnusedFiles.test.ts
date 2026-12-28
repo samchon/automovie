@@ -93,3 +93,40 @@ test("deletes a fixture that imports dead logic, with the tests that use it", ()
     "src/uses.test.ts",
   ]);
 });
+
+test("propagates leaving dependents linearly in reverse order without rescanning", () => {
+  function measure(length: number): { result: IUnusedFiles; probes: number } {
+    const entries: [string, string[]][] = [
+      ["src/index.ts", []],
+      ["src/orphan.ts", []],
+    ];
+    const chain: string[] = [];
+    for (let i: number = length - 1; i >= 0; --i) {
+      const file: string = `src/chain-${i}.test.ts`;
+      chain.push(file);
+      entries.push([file, [i === 0 ? "src/orphan.ts" : `src/chain-${i - 1}.test.ts`]]);
+    }
+    const base: Map<string, string[]> = new Map(entries);
+    let probes: number = 0;
+    const counting: ReadonlyMap<string, readonly string[]> = new Proxy(base, {
+      get(target: Map<string, string[]>, prop: PropertyKey): unknown {
+        if (prop === "get")
+          return (key: string): string[] | undefined => {
+            ++probes;
+            return target.get(key);
+          };
+        const value: unknown = Reflect.get(target, prop, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const files: string[] = ["src/index.ts", "src/orphan.ts", ...chain];
+    return { result: classifyUnusedFiles(files, counting), probes };
+  }
+  const small = measure(20);
+  const large = measure(40);
+  assert.deepEqual(small.result.deleted, ["src/orphan.ts"]);
+  assert.equal(small.result.leaving.length, 20);
+  assert.equal(large.result.leaving.length, 40);
+  assert.ok(small.probes <= 22, `expected <= 22 probes for N=20, got ${small.probes}`);
+  assert.ok(large.probes <= 42, `expected <= 42 probes for N=40, got ${large.probes}`);
+});

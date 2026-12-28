@@ -292,4 +292,49 @@ describe("SDK boundaries", () => {
       api.close();
     }
   });
+
+  it("checks excluded source patterns once regardless of relative import count", () => {
+    const sources: Record<string, string> = {
+      "src/index.ts": [
+        'import { a } from "./internal/a";',
+        'import { b } from "./internal/b";',
+        'import { c } from "./internal/c";',
+        'import { d } from "./internal/d";',
+        'import { e } from "./internal/e";',
+        'import { f } from "./internal/f";',
+        "export const sum = a + b + c + d + e + f;",
+      ].join("\n"),
+      "src/internal/a.ts": "export const a = 1;",
+      "src/internal/b.ts": "export const b = 2;",
+      "src/internal/c.ts": "export const c = 3;",
+      "src/internal/d.ts": "export const d = 4;",
+      "src/internal/e.ts": "export const e = 5;",
+      "src/internal/f.ts": "export const f = 6;",
+    };
+    fixture(sources, (project: Project, root: string): void => {
+      let reads: number = 0;
+      const files: string[] = [];
+      Object.defineProperty(files, 0, {
+        enumerable: true,
+        get(): string {
+          ++reads;
+          return "src";
+        },
+      });
+      files.length = 1;
+      const report: ISdkInventory = inspectSdk(project, root + "/src", [], [], files);
+      assert.deepEqual(report.errors, []);
+      // Once for prepareSdkShipped, once for the exclusion check; never per relative import.
+      assert.ok(reads <= 2, `expected <= 2 reads of files[0], got ${reads}`);
+      // Control: an excluded internal target is still reported.
+      const excluded: ISdkInventory = inspectSdk(
+        project,
+        root + "/src",
+        [],
+        [],
+        ["src", "!src/internal/f.ts"],
+      );
+      assert.ok(excluded.errors.some((e: string): boolean => e.includes("cannot resolve ./internal/f")));
+    });
+  });
 });

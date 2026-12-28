@@ -22,10 +22,11 @@ export function classifyUnusedFiles(
   function isFixture(file: string): boolean {
     return classifySource(file) === "fixture";
   }
+  const roots: ReadonlySet<string> = new Set(entries);
   const used: Set<string> = new Set(
     files.filter(
       (file: string): boolean =>
-        !isTest(file) && (entries.includes(file) || classifySource(file) === "tool"),
+        !isTest(file) && (roots.has(file) || classifySource(file) === "tool"),
     ),
   );
   for (const file of used)
@@ -38,14 +39,15 @@ export function classifyUnusedFiles(
   const dependents: string[] = files.filter(
     (file: string): boolean => isTest(file) || (isFixture(file) && !used.has(file)),
   );
-  for (let size: number = -1; size !== gone.size; ) {
-    size = gone.size;
-    for (const file of dependents)
-      if (
-        (imports.get(file) ?? []).some((target: string): boolean => gone.has(target))
-      )
-        gone.add(file);
-  }
+  const importers: Map<string, string[]> = new Map();
+  for (const file of dependents)
+    for (const target of imports.get(file) ?? []) {
+      const list: string[] | undefined = importers.get(target);
+      if (list === undefined) importers.set(target, [file]);
+      else list.push(file);
+    }
+  for (const file of gone)
+    for (const importer of importers.get(file) ?? []) gone.add(importer);
   return {
     deleted,
     leaving: dependents.filter((file: string): boolean => gone.has(file)),

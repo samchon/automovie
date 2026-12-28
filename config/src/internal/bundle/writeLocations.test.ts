@@ -3,9 +3,10 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { bundleTests } from "./bundleTests.ts";
+import { writeLocations } from "./writeLocations.ts";
 
 /** Writes one source below a folder of the test. */
 type IWriter = (name: string, lines: readonly string[]) => string;
@@ -82,4 +83,40 @@ test("a source requires an installed package by the form it has for require, bes
     const bundled: Map<string, string> = await bundleTests(process.cwd(), [entry], path.join(root, "out"));
     const loaded: Record<string, unknown> = await import(pathToFileURL(bundled.get(entry)!).href);
     assert.deepEqual(loaded["read"], { imported: "import", required: "require", at: required });
+  }));
+
+test("rewrites markers without splitting the bundle into every line", (): Promise<void> =>
+  inFolder(async (root: string, write: IWriter): Promise<void> => {
+    const padding: string[] = Array.from(
+      { length: 80 },
+      (_: unknown, i: number): string => `export const v${i} = ${i};`,
+    );
+    const entry: string = write("many.ts", [
+      ...padding,
+      "export const dir = __dirname;",
+      "export const file = __filename;",
+    ]);
+    const out: string = path.join(root, "out");
+    const bundled: Map<string, string> = await bundleTests(process.cwd(), [entry], out);
+    // Restore markers in the built bundle to measure writeLocations directly.
+    const builtFile: string = bundled.get(entry)!;
+    const original: string = fs.readFileSync(builtFile, "utf8");
+    const replacedDir: string = JSON.stringify(root);
+    const replacedFile: string = JSON.stringify(entry);
+    const restored: string = original
+      .replace(replacedDir, "__automovieDirname")
+      .replace(replacedFile, "__automovieFilename");
+    assert.notEqual(restored, original);
+    fs.writeFileSync(builtFile, restored);
+    const split = vi.spyOn(String.prototype, "split");
+    try {
+      writeLocations(out);
+      const newlineSplits: number = split.mock.calls.filter(
+        ([sep]: readonly unknown[]): boolean => sep === "\n",
+      ).length;
+      assert.equal(newlineSplits, 0);
+    } finally {
+      split.mockRestore();
+    }
+    assert.equal(fs.readFileSync(builtFile, "utf8"), original);
   }));

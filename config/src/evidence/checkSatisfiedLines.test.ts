@@ -107,3 +107,20 @@ it("lists the problems of every nested file and fails unless each section is sat
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+it("bounds each section without rescanning earlier headings", (): void => {
+  const sections: string[] = Array.from(
+    { length: 40 },
+    (_: unknown, i: number): string =>
+      `## Section ${i}\n\nProse ${i}.\n\n- satisfied: ${i === 27 ? "false" : "true"}\n`,
+  );
+  const text: string = `# Doc\n\n${sections.join("\n")}`;
+  const find = vi.spyOn(Array.prototype, "find");
+  try {
+    const problems: string[] = inspectSatisfiedLines(text);
+    assert.equal(find.mock.calls.length, 0);
+    assert.deepEqual(problems, ["165: ## Section 27: false: Prose 27."]);
+  } finally {
+    find.mockRestore();
+  }
+});

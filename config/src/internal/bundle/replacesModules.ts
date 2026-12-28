@@ -38,21 +38,35 @@ export function replacesModules(code: string): boolean {
         ["vi", "vitest"].includes(nameOf(node["property"]) ?? ""));
   }
 
-  function visit(value: unknown): boolean {
-    if (Array.isArray(value)) return value.some(visit);
-    if (!isNode(value) || value.type === "ImportDeclaration") return false;
+  if (objects.size === 0 && namespaces.size === 0) return false;
+  const stack: unknown[] = [program["body"]];
+  while (stack.length !== 0) {
+    const value: unknown = stack.pop();
+    if (Array.isArray(value)) {
+      for (let i: number = value.length - 1; i >= 0; --i) {
+        const child: unknown = value[i];
+        if (typeof child === "object" && child !== null) stack.push(child);
+      }
+      continue;
+    }
+    if (!isNode(value) || value.type === "ImportDeclaration") continue;
     if (
       value.type === "MemberExpression" &&
       isMockObject(value["object"] as ISyntaxNode)
-    )
-      return value["computed"] === true ||
-        !BUNDLED_MOCK_MEMBERS.has(nameOf(value["property"]) ?? "");
+    ) {
+      if (
+        value["computed"] === true ||
+        !BUNDLED_MOCK_MEMBERS.has(nameOf(value["property"]) ?? "")
+      )
+        return true;
+      continue;
+    }
     if (isMockObject(value)) return true;
     if (
       value.type === "MemberExpression" &&
       namespaces.has(nameOf(value["object"]) ?? "")
     )
-      return false;
+      continue;
     if (value.type === "Identifier" && namespaces.has(value["name"] as string))
       return true;
     // A name that is not a reference: a property read, or the key of an entry.
@@ -64,13 +78,13 @@ export function replacesModules(code: string): boolean {
           : value.type === "Property" || value.type === "PropertyDefinition" || value.type === "MethodDefinition"
             ? "key"
             : undefined;
-    return Object.entries(value).some(
-      ([field, child]: [string, unknown]): boolean => field !== named && visit(child),
-    );
+    for (const field in value) {
+      if (field === named) continue;
+      const child: unknown = value[field];
+      if (typeof child === "object" && child !== null) stack.push(child);
+    }
   }
-  return (objects.size !== 0 ||
-    namespaces.size !== 0) &&
-    visit(program["body"]);
+  return false;
 }
 
 function isNode(value: unknown): value is ISyntaxNode {
