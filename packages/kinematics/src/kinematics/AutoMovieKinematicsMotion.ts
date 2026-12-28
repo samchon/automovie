@@ -5,10 +5,13 @@ import { presentation } from "../internal/effect-runtime/presentation";
 
 /** What a picture needs beside the played motion of a staging. */
 export namespace AutoMovieKinematicsMotion {
-  /** Bind the family. It reads no declaration, so every request gets the same operations. */
-  export function install(): () => Motion {
+  /** Bind the compiler's placed continuity check beside the physical measurements. */
+  export function install(
+    continuity: Motion["audit"]["inspection"]["continuity"],
+  ): () => Motion {
+    const inspection = Object.freeze({ ...AutoMoviePhysicsInspection, continuity });
     const family: Motion = Object.freeze({
-      audit: Object.freeze({ inspection: AutoMoviePhysicsInspection }),
+      audit: Object.freeze({ inspection }),
       physics: Object.freeze({ ...presentation }),
     });
     return () => family;

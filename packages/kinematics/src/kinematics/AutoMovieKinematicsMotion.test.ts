@@ -5,9 +5,14 @@ import { test } from "vitest";
 import { AutoMovieKinematicsMotion } from "../index";
 
 test("motion bindings keep inspections and fluid readers isolated across requests", (): void => {
-  const bind: () => IAutoMovieCompilerMotion = AutoMovieKinematicsMotion.install();
+  const firstCheck = (): never => assert.fail("Binding must not read the first placement.");
+  const otherCheck = (): never => assert.fail("Binding must not read the other placement.");
+  const bind: () => IAutoMovieCompilerMotion = AutoMovieKinematicsMotion.install(firstCheck);
   const first: IAutoMovieCompilerMotion = bind();
-  const other: IAutoMovieCompilerMotion = AutoMovieKinematicsMotion.install()();
+  const other: IAutoMovieCompilerMotion = AutoMovieKinematicsMotion.install(otherCheck)();
+  assert.equal(Reflect.set(first.audit.inspection, "continuity", otherCheck), false);
+  assert.equal(bind().audit.inspection.continuity, firstCheck);
+  assert.equal(other.audit.inspection.continuity, otherCheck);
   assert.equal(Reflect.set(first.physics, "fluid", undefined), false);
   assert.equal(Reflect.set(first.audit, "inspection", undefined), false);
   assert.equal(Reflect.set(first, "physics", undefined), false);
