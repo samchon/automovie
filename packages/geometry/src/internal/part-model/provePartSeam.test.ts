@@ -6,6 +6,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { identity } from "../rigid-transforms/transform/identity";
 import { evaluateLoftBoundaryEnd } from "./evaluateLoftBoundaryEnd";
@@ -37,7 +38,67 @@ function unmarkedLoft(): IAutoMovieConstructionLoft {
   };
 }
 
+function makeBoundary(
+  loft: IAutoMovieConstructionLoft,
+  end: "first" | "last",
+  y: number,
+  partId: string,
+): Parameters<typeof provePartSeam>[0]["a"] {
+  const boundary: IAutoMoviePartBoundary = {
+    feature: "drawing",
+    profile: loft,
+    loop: "outer",
+    end,
+    strip: 0,
+    cap: "remove",
+    material: "steel",
+    uv: "continuous",
+  };
+  const frame = {
+    translation: { x: 0, y, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+    scale: { x: 1, y: 1, z: 1 },
+  };
+  return {
+    link: "root",
+    occurrence: ["root", partId],
+    partIds: [partId],
+    frameInLink: frame,
+    restFrame: frame,
+    detail: "high",
+    detailStated: true,
+    boundary,
+    drawingForm: loft,
+    deforming: false,
+    breakable: false,
+    unmappedImport: false,
+    sourcePath: ["root", partId],
+  };
+}
+
 describe("provePartSeam and evaluateLoftBoundaryEnd (NM48)", () => {
+  test("rejects a local G0 gap between equal arc samples", () => {
+    const tube = (rise: number): IAutoMovieConstructionLoft => {
+      const outline = Array.from({ length: 128 }, (_, i): IAutoMovieConstructionLoft.IKnot => {
+        const r = R + (i === 1 ? rise : 0);
+        const phase = i * Math.PI / 64;
+        return { point: [r * AutoMovieGeometryMath.cos(phase), r * AutoMovieGeometryMath.sin(phase)] };
+      });
+      return { ...unmarkedLoft(), loops: [{ name: "outer",
+        sections: [{ station: 0, outline }, { station: H, outline }] }] };
+    };
+    const issues = new ModelIssues();
+    const result = provePartSeam({
+      a: makeBoundary(tube(0), "last", 0, "p0"),
+      b: makeBoundary(tube(0.0002), "first", H, "p1"),
+      policy: { continuity: "G0", distance: 0.0001 },
+      assembly: ["root"],
+      sourcePath: ["root", "seams", 0],
+    }, "high", "high", new Map(), issues);
+    assert.ok(result === null);
+    assert.ok(issues.errors.some(({ reason }) => reason.includes("G0 separation")));
+  });
+
   test("reads loft sections once per boundary end and proves unmarked G1 seam cleanly", () => {
     const baseLoft = unmarkedLoft();
     let sectionsReads: number = 0;
@@ -75,47 +136,11 @@ describe("provePartSeam and evaluateLoftBoundaryEnd (NM48)", () => {
       distance: 1e-4,
       angle: 1,
     };
-    const makeBoundary = (
-      end: "first" | "last",
-      y: number,
-      partId: string,
-    ): Parameters<typeof provePartSeam>[0]["a"] => {
-      const boundary: IAutoMoviePartBoundary = {
-        feature: "drawing",
-        profile: baseLoft,
-        loop: "outer",
-        end,
-        strip: 0,
-        cap: "remove",
-        material: "steel",
-        uv: "continuous",
-      };
-      const frame = {
-        translation: { x: 0, y, z: 0 },
-        rotation: { x: 0, y: 0, z: 0, w: 1 },
-        scale: { x: 1, y: 1, z: 1 },
-      };
-      return {
-        link: "root",
-        occurrence: ["root", partId],
-        partIds: [partId],
-        frameInLink: frame,
-        restFrame: frame,
-        detail: "high",
-        detailStated: true,
-        boundary,
-        drawingForm: baseLoft,
-        deforming: false,
-        breakable: false,
-        unmappedImport: false,
-        sourcePath: ["root", partId],
-      };
-    };
     const issues: ModelIssues = new ModelIssues();
     const proven = provePartSeam(
       {
-        a: makeBoundary("last", 0, "p0"),
-        b: makeBoundary("first", H, "p1"),
+        a: makeBoundary(baseLoft, "last", 0, "p0"),
+        b: makeBoundary(baseLoft, "first", H, "p1"),
         policy,
         assembly: ["root"],
         sourcePath: ["root", "seams", 0],

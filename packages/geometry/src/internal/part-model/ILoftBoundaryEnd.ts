@@ -40,6 +40,11 @@ export interface ILoftBoundaryEnd {
   /** The point of the end ring at a curve phase, read on the piece of the curve that `within` lies on. */
   point(phase: number, within?: number): IAutoMovieVector3;
 
+  /** Cubic Bézier controls in link space for an interval inside one knot span. */
+  cubic(from: number, to: number): readonly [
+    IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3,
+  ];
+
   /** Evaluate the position and one-sided surface derivatives of the end ring at a curve phase. */
   sample(
     phase: number,

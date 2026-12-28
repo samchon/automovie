@@ -178,6 +178,20 @@ export function evaluateLoftBoundaryEnd(
         const [[x, y]] = read2D(phase, within);
         return toLinkPoint(liftLocal(secFrameLocal, { x: x / 1000, y: y / 1000 }));
       },
+      cubic(from, to) {
+        const within = (from + to) / 2;
+        const [[x0, y0], [dx0, dy0]] = read2D(from, within);
+        const [[x1, y1], [dx1, dy1]] = read2D(to, within);
+        const step = (to - from) / 3;
+        const at = (x: number, y: number): IAutoMovieVector3 =>
+          toLinkPoint(liftLocal(secFrameLocal, { x: x / 1000, y: y / 1000 }));
+        return [
+          at(x0, y0),
+          at(x0 + step * dx0, y0 + step * dy0),
+          at(x1 - step * dx1, y1 - step * dy1),
+          at(x1, y1),
+        ];
+      },
       sample(
         phase: number,
         within: number = phase,

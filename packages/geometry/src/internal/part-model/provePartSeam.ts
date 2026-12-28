@@ -312,7 +312,7 @@ export function provePartSeam(
     return null;
   }
 
-  // Sample every arc-length span to prove G0 positional separation and G1 tangent-plane angle.
+  // Read the drawing stations and their G1 tangent planes. G0 also covers the intervals below.
   const samplesPerSpan: number = Math.max(
     16,
     Math.ceil(64 / Math.max(1, alignment.spans.length)),
@@ -396,6 +396,19 @@ export function provePartSeam(
       maxG0,
     );
     return null;
+  }
+
+  for (const [index, [a, b]] of spans.entries()) {
+    if (!withinGap(endA, a, endB, b, policy.distance + g0Tol)) {
+      issues.tell(
+        "model.drawing",
+        "range",
+        path,
+        `G0 separation on boundary span ${index} cannot be held within ${policy.distance} m between stations.`,
+        index,
+      );
+      return null;
+    }
   }
 
   let needStripBlend: boolean = false;
@@ -738,6 +751,79 @@ function arcShare({ lengths }: IArc, share: number): number {
 /** Turns from the start of a span to a phase, in the direction of the span. */
 function turnFrom({ start, reverse }: IArc, phase: number): number {
   return wrap01(reverse ? start - phase : phase - start);
+}
+
+/**
+ * The arc table maps a length share linearly to phase between successive rows.
+ * Split at both tables and both sets of spline knots. On each piece the
+ * difference of the two outlines is itself a cubic in the same parameter.
+ */
+function withinGap(
+  left: ILoftBoundaryEnd, a: IArc, right: ILoftBoundaryEnd, b: IArc, limit: number,
+): boolean {
+  const cuts = new Set([0, 1]);
+  for (const [end, arc] of [[left, a], [right, b]] as const) {
+    const total = arc.lengths[ARC_STEPS]!;
+    for (let i = 1; i <= ARC_STEPS; ++i) {
+      const next = arc.lengths[i]!;
+      if (!(next > arc.lengths[i - 1]!)) return false;
+      cuts.add(next / total);
+    }
+    // Knots are cyclically ordered. Locate the first one inside this span
+    // so a marked ring does not scan all its knots once per mark.
+    const { marks } = end;
+    const origin = marks[0]!.phase;
+    const start = arc.start - Math.floor(arc.start - origin);
+    let lo = 0;
+    let hi = marks.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (marks[mid]!.phase < start) lo = mid + 1;
+      else hi = mid;
+    }
+    for (let i = 0; i < marks.length; ++i) {
+      const index = (lo + (arc.reverse ? -1 - i : i) + marks.length) % marks.length;
+      const phase = marks[index]!.phase;
+      const turn = arc.reverse ? start - phase : phase - start;
+      const share = (turn < 0 ? turn + 1 : turn) / arc.delta;
+      if (share >= 1) break;
+      if (share > 0) cuts.add(arcShare(arc, share));
+    }
+  }
+  const sorted = [...cuts].sort((x, y) => x - y);
+  let first = a.start;
+  let second = b.start;
+  for (let i = 1; i < sorted.length; ++i) {
+    const nextA = phaseAt(a, sorted[i]!);
+    const nextB = phaseAt(b, sorted[i]!);
+    const p = left.cubic(first, nextA);
+    const q = right.cubic(second, nextB);
+    if (!inside(
+      subtract(p[0], q[0]), subtract(p[1], q[1]),
+      subtract(p[2], q[2]), subtract(p[3], q[3]), 0,
+    )) return false;
+    first = nextA;
+    second = nextB;
+  }
+  return true;
+
+  // A Bézier curve lies in its control hull. Subdivide an undecided hull
+  // by de Casteljau, refusing if a binary64 significand's 53 bits run out.
+  function inside(
+    p: IAutoMovieVector3, q: IAutoMovieVector3, r: IAutoMovieVector3, s: IAutoMovieVector3,
+    depth: number,
+  ): boolean {
+    if (!(length(p) <= limit && length(s) <= limit)) return false;
+    if (length(q) <= limit && length(r) <= limit) return true;
+    if (depth >= 53) return false;
+    const pq = scale(add(p, q), 0.5);
+    const qr = scale(add(q, r), 0.5);
+    const rs = scale(add(r, s), 0.5);
+    const u = scale(add(pq, qr), 0.5);
+    const v = scale(add(qr, rs), 0.5);
+    const m = scale(add(u, v), 0.5);
+    return inside(p, pq, u, m, depth + 1) && inside(m, v, rs, s, depth + 1);
+  }
 }
 
 function signedArea2D(points: readonly IAutoMovieVector2[]): number {
