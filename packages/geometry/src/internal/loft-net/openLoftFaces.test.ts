@@ -29,6 +29,29 @@ function open(share: number, thin: { faces: Uint32Array; forms: Float64Array }, 
 
 const NONE = { faces: new Uint32Array(), forms: new Float64Array() };
 
+test("unfolding cannot trade a turned face for its outward neighbour or publish that landing", () => {
+  // The centre starts beyond the right edge. The other landing just past
+  // the left edge costs less in total but turns the left face over.
+  const indices = Uint32Array.from([1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 1, 0]);
+  const fixed = [2, 0, 0, -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0];
+  const positions = Float64Array.from(fixed);
+  const normals = Float64Array.from(fixed, (_, i) => Number(i % 3 === 2));
+  const before = normals.slice();
+  let accepted: number = 0;
+  const pressed = openLoftFaces({
+    indices, positions, normals, count: 5, thin: NONE,
+    graph: prepareLoftGraph(indices, new Int32Array(5), 5),
+    land: (id) => id === 0
+      ? { landed: true, point: [-1.01, 0, 0], normal: [0.6, 0, 0.8], accept: () => { ++accepted; } }
+      : { landed: true, point: [fixed[3 * id]!, fixed[3 * id + 1]!, 0], normal: [0, 0, 1] },
+  });
+  assert.ok(rateLoftFace(indices, positions, normals, 9) > 0);
+  assert.deepEqual(pressed, [2]);
+  assert.deepEqual(Array.from(positions), fixed);
+  assert.deepEqual(normals, before);
+  assert.equal(accepted, 0);
+});
+
 test("the two raised corners of a rim decide which side of their edge faces out", () => {
   // At the centre the tangent plane is z = 0. The lower edge at y = 0,
   // z = 1 has a normal sum of (0,-2,1) with the centre, so its face

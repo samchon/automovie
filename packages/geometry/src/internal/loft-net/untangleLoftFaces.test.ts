@@ -51,8 +51,7 @@ function lay(across: number, up: number, moved: (x: number, y: number) => readon
   const run = (landed: boolean = true): number => untangleLoftFaces({
     indices, positions, normals, graph, count, observe: (work, id) => events.push([work, id]),
     faces: turned().map((f) => indices[f]!),
-    worst: (id) => Math.min(...Array.from(graph.incident.subarray(graph.starts[id]!, graph.starts[id + 1]!), (f) =>
-      rateLoftFace(indices, positions, normals, f))),
+    formOf: (face) => rateLoftFace(indices, positions, normals, face),
     // The skin is the plane, and what stands on the rim comes back to its place.
     land: (id, [x, y]) => {
       const point: readonly [number, number, number] = isRim(id) ? [flat[3 * id]!, flat[3 * id + 1]!, 0] : [x, y, 0];

@@ -44,14 +44,14 @@ const STILL: number = 1e-3;
  * kept until one of its vertices moves.
  *
  * @param faces Vertices of the faces that are folded.
- * @param worst Least signed mean ratio round a vertex.
+ * @param formOf Signed mean ratio of a face at its current corners.
  * @param land Bring a vertex from a place onto the skin.
  * @param put Place a vertex, and its reflection.
  * @param observe Called when the faces round a vertex are faced, when a place of it is read with its slope or without, and when it has moved.
  * @returns How many times a vertex was brought onto the skin.
  * @reference [Garanzha et al. 2021](https://doi.org/10.1145/3450626.3459847): maps without folds by a bound that falls with the worst face
  */
-export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, worst, land, put, observe }: {
+export function untangleLoftFaces({ indices, positions, normals, graph: { starts, incident }, count, faces, formOf, land, put, observe }: {
   readonly indices: Uint32Array;
   readonly positions: Float64Array;
   readonly normals: Float64Array;
@@ -59,7 +59,7 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   /** Vertices that move. Any others are their reflections across x = 0, in the same order. */
   readonly count: number;
   readonly faces: Iterable<number>;
-  readonly worst: (id: number) => number;
+  readonly formOf: (face: number) => number;
   readonly land: (id: number, point: Vector) => ILanding;
   readonly put: (id: number, point: Vector, normal: Vector) => void;
   readonly observe?: (work: "face" | "slope" | "sum" | "move", id: number) => void;
@@ -106,7 +106,19 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     return faceLoftRing({ normals, vertex: id, sides: ringOf(id).sides });
   };
   const read = (from: Float64Array, id: number): Vector => [from[3 * id]!, from[3 * id + 1]!, from[3 * id + 2]!];
-  const accepted: Map<number, ILanding> = new Map();
+  const accepted = new Map<number, { from: Vector; normal: Vector; landing: ILanding }>();
+  const initiallyTurned = new Set<number>();
+  const worst = (id: number, first: boolean): number => {
+    let least: number = 1;
+    for (let v: number = id; v < positions.length / 3; v += count)
+      for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) {
+        const face: number = incident[k]!;
+        const form: number = formOf(face);
+        if (first && form <= 0) initiallyTurned.add(face);
+        least = Math.min(least, form);
+      }
+    return least;
+  };
   let landings: number = 0;
 
   /** Move one vertex, and tell whether it has gone farther than a small share of the way to its neighbours. */
@@ -170,7 +182,9 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       const turned: Float64Array = faceOf(id);
       observe?.("sum", id);
       if (readLoftRing({ positions, facing: turned, at: landing.point, sides, round })[0] < start) {
-        accepted.set(id, landing);
+        const previous = accepted.get(id);
+        if (previous) previous.landing = landing;
+        else accepted.set(id, { from, normal, landing });
         for (const other of ringOf(id).beside) {
           facings.delete(other);
           forms.delete(other);
@@ -186,11 +200,12 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
   };
 
   widen(RINGS.first);
+  let open: boolean = false;
   for (let round: number = 0; round < ROUNDS.each * ROUNDS.times; ++round) {
     let least: number = 0;
-    let open: boolean = true;
+    open = true;
     for (const id of patch) {
-      const form: number = forms.get(id) ?? worst(id);
+      const form: number = forms.get(id) ?? worst(id, round === 0);
       forms.set(id, form);
       least = Math.min(least, form);
       open &&= form >= THIN_FACE;
@@ -209,7 +224,31 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     // Nothing moves, and no vertex is left that could make room.
     if (!moved && patch.size === size) break;
   }
-  for (const { accept } of accepted.values()) accept?.();
+  // A fold can cross a sound face while the rows move together. If it
+  // remains there, restore its moved corners before publishing any chart
+  // or residual. A restored corner can turn a neighbouring face in turn.
+  if (!open && accepted.size) {
+    const pending = new Set<number>();
+    const check = (id: number): void => {
+      for (let v: number = id; v < positions.length / 3; v += count)
+        for (let k: number = starts[v]!; k < starts[v + 1]!; ++k)
+          pending.add(incident[k]!);
+    };
+    for (const id of accepted.keys()) check(id);
+    for (const face of pending) {
+      pending.delete(face);
+      if (initiallyTurned.has(face) || formOf(face) > 0) continue;
+      for (let i: number = face; i < face + 3; ++i) {
+        const id: number = indices[i]! % count;
+        const moved = accepted.get(id);
+        if (!moved) continue;
+        accepted.delete(id);
+        put(id, moved.from, moved.normal);
+        check(id);
+      }
+    }
+  }
+  for (const { landing } of accepted.values()) landing.accept?.();
   return landings;
 }
 
