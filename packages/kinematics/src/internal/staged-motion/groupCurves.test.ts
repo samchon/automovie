@@ -3,10 +3,47 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
+import { acceptStaged } from "../test/acceptStaged";
+import { drawRig } from "../test/drawRig";
+import { playStated } from "../test/playStated";
 import { evaluateGroups } from "./evaluateGroups";
 import { groupCurves } from "./groupCurves";
 
 describe("Bucketed and finger-cached staged curve groups", (): void => {
+  test.each([32, 64])("a lone root clock needs no serialization or piece shuffle over %i intervals", (count) => {
+    const { motion } = playStated({
+      end: count, statements: [], bodies: [{ id: "arm", rig: drawRig([-1]) }],
+    });
+    const curves = motion.curves.slice();
+    const root = motion.bodies[0]!.placements[0]!.place;
+    const times = Float64Array.from({ length: count + 1 }, (_, i) => i);
+    const coefficients = new Float64Array(12 * count);
+    for (let i = 0; i < count; ++i) coefficients.set([i, 1], i * 12);
+    let serialized = 0;
+    let slices = 0;
+    Object.defineProperty(times, "join", { value(separator: string) {
+      ++serialized;
+      return Float64Array.prototype.join.call(times, separator);
+    } });
+    Object.defineProperty(coefficients, "subarray", { value(start: number, end: number) {
+      ++slices;
+      return Float64Array.prototype.subarray.call(coefficients, start, end);
+    } });
+    curves[root] = { ...curves[root]!, times, coefficients, terminal: Float64Array.of(99, 0, 0) };
+    const player = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion: { ...motion, curves } }));
+    const sample = (second: number, side: "left" | "right") => {
+      const body = player.read({ second, side, rates: true }).bodies[0]!;
+      assert.ok(body.type === "present");
+      return [body.frames[0], body.velocities![0]];
+    };
+    for (const second of [count / 2, 0, count - 0.5, 0.5])
+      assert.deepEqual(sample(second, "right"), [second, 1]);
+    assert.deepEqual(sample(count, "left"), [count, 1]);
+    assert.deepEqual(sample(count, "right"), [99, 0]);
+    assert.deepEqual({ serialized, slices }, { serialized: 0, slices: 0 });
+  });
+
   test("unequal interior knots need no pairwise search, equal ones occupy one group", () => {
     for (const count of [32, 64]) {
       let reads = 0;
