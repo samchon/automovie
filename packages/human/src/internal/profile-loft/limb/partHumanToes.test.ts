@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { HUMAN_DIGIT_DETAIL } from "./HUMAN_DIGIT_DETAIL";
+import { HUMAN_SMALL_TOE_FORM } from "./HUMAN_SMALL_TOE_FORM";
+import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { partHumanToes } from "./partHumanToes";
 
@@ -13,6 +15,19 @@ const LENGTH: number = 20;
 const GAP: number = 3 * HUMAN_DIGIT_DETAIL;
 /** A place in the web and one before it. */
 const [WEB, FREE]: readonly [number, number] = [1.2, 2.3];
+
+test.each([1, 2])("the unscaled middle toe shares the original sections in %d feet", (count): void => {
+  let copies = 0;
+  for (let i = 0; i < count; ++i) {
+    const middle = HUMAN_TOE_FORMS.middletoe!;
+    assert.equal(middle.joints[1], "leftToe3Proximal");
+    assert.deepEqual(middle.skin, HUMAN_SMALL_TOE_FORM);
+    for (const [k, station] of middle.skin.stations.entries())
+      if (station !== HUMAN_SMALL_TOE_FORM.stations[k]) ++copies;
+    assert.notDeepEqual(HUMAN_TOE_FORMS.indextoe!.skin.stations, middle.skin.stations);
+  }
+  assert.equal(copies, 0);
+});
 
 /** A straight round toe that runs forward from its root, in millimetres. */
 function toeAt(left: number, root: number): IHumanLimbTube {
@@ -33,6 +48,40 @@ function toeAt(left: number, root: number): IHumanLimbTube {
 function facing([one, other]: readonly IHumanLimbTube[], forward: number): [number, number] {
   return [one!.at(one!.placeOf([0, 0, forward])!, 0)[0], other!.at(other!.placeOf([0, 0, forward])!, 180)[0]];
 }
+
+test.each([8, 16])("the web reads only bones that meet its %d sections", (count): void => {
+  let frames = 0;
+  let reads = 0;
+  const original = toeAt(0, 0);
+  const centre: IHumanLimbTube = {
+    ...original,
+    frame(place) {
+      ++frames;
+      const frame = original.frame(place);
+      const x = frame.origin[0];
+      Object.defineProperty(frame.origin, 0, { get() {
+        ++reads;
+        return x;
+      } });
+      return frame;
+    },
+  };
+  const left = toeAt(-15, 0);
+  const right = toeAt(15, 0);
+  const absent = { ...right, placeOf: () => null };
+  const separate = partHumanToes([absent, centre, absent])[1]!;
+  const joined = partHumanToes([left, centre, right])[1]!;
+  for (let i = 0; i < count; ++i)
+    assert.deepEqual(separate.at(WEB, i), original.at(WEB, i));
+  const unused = frames;
+  for (let i = 0; i < count; ++i) {
+    const point = joined.at(FREE, 0);
+    assert.ok(Math.abs(point[0] - (15 - GAP) / 2) < 0.1);
+  }
+  // Two neighbours read the centre for their distance and difference.
+  // Only one more read is needed for the original skin offset.
+  assert.deepEqual([unused, frames - unused, reads], [0, count, 5 * count]);
+});
 
 test("before the web, toes that touch part by three cells, each by the same", (): void => {
   for (const between of [0.8 * RADIUS, 2 * RADIUS - 1]) for (const shift of [0, 4]) {

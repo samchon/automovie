@@ -25,6 +25,54 @@ function cylinder(center: number, radius: number): IHumanLimbTube {
   };
 }
 
+test.each([12, 24])("a bare ring of %d points needs no bearings until it dives", (count): void => {
+  const limb = cylinder(0, 40);
+  const heel = cylinder(-16, 24);
+  let bearings = 0;
+  const measured: IHumanLimbTube = {
+    ...limb,
+    bearing(point, place) {
+      ++bearings;
+      return limb.bearing(point, place);
+    },
+  };
+  for (let i = 0; i < count; ++i) {
+    const turn = i * 360 / count;
+    assert.deepEqual(layHumanLimbOnTrunk(measured, heel, 0, turn), limb.at(0, turn));
+  }
+  const unused = bearings;
+  for (let i = 0; i < count; ++i) {
+    const turn = i * 360 / count;
+    assert.deepEqual(layHumanLimbOnTrunk(measured, heel, 1, turn), layHumanLimbOnTrunk(limb, heel, 1, turn));
+  }
+  assert.deepEqual([unused, bearings - unused], [0, count]);
+});
+
+test.each([12, 24])("an ankle already inside the heel uses no bone limit for %d outward rays", (count): void => {
+  const ankle = cylinder(0, 40);
+  const heel = cylinder(0, 44);
+  let frames = 0;
+  const measured: IHumanLimbTube = {
+    ...ankle,
+    frame(place) {
+      ++frames;
+      return ankle.frame(place);
+    },
+  };
+  for (let i = 0; i < count; ++i) {
+    const turn = i * 360 / count;
+    const point = layHumanLimbOnTrunk(measured, heel, 1, turn);
+    assert.deepEqual(point, layHumanLimbOnTrunk(ankle, heel, 1, turn));
+    assert.ok(heel.over(point, 1) > -1 && heel.over(point, 1) < 0);
+  }
+  const idle = frames;
+  for (let i = 0; i < count; ++i) {
+    const turn = i * 360 / count;
+    assert.deepEqual(layHumanLimbOnTrunk(measured, heel, 2, turn), layHumanLimbOnTrunk(ankle, heel, 2, turn));
+  }
+  assert.deepEqual([idle, frames - idle], [0, count]);
+});
+
 test("the inward crossing lies between the skin and its bone even beyond the outward search", (): void => {
   const limb = cylinder(0, 40);
   const heel = cylinder(-16, 24);

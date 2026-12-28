@@ -4,6 +4,35 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { bendHumanThigh } from "./bendHumanThigh";
+import { locateHumanThighBend } from "./locateHumanThighBend";
+import { runHumanFold } from "./runHumanFold";
+
+test.each([8, 16])("the %d front columns need no posterior band or depth", (count): void => {
+  let widths = 0;
+  const fold = { seat: {
+    get outside() {
+      ++widths;
+      return 165;
+    },
+    front: 90, back: -130, flat: 1,
+  } };
+  let depths = 0;
+  for (let i = 0; i < count; ++i) {
+    const { held, rise } = runHumanFold(fold, [70 + i, 60], 0);
+    assert.equal(held, 0);
+    assert.equal(rise, 0);
+    const slope: AutoMovieVector3Tuple = [2, -50, 0];
+    const { bend } = bendHumanThigh([70 + i, 850, 60], [72 + i, 800, 60], slope, slope, held);
+    const change: AutoMovieVector3Tuple = [2, -50, 0];
+    Object.defineProperty(change, 1, { get() {
+      ++depths;
+      return -50;
+    } });
+    assert.equal(locateHumanThighBend(change, slope, slope, held), bend);
+    assert.equal(bend, 0.5);
+  }
+  assert.deepEqual([depths, widths], [0, 0]);
+});
 
 test.each([1, -1])("the thigh turns evenly with unequal end tangents in direction %d", (side): void => {
   // 20 mm per squared interval for six tenths, then -20 for four,

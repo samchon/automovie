@@ -41,7 +41,9 @@ export function adaptHumanLegForm(
     if (girth.ankleCircumference === 1 && Object.keys(girth).length === 1) ankleStation ??= station;
     if (upper && lower && kneeStation && calfStation && ankleStation) break;
   }
-  const { inseam, midpatellaHeight, glutealFurrowHeight = Infinity } = body;
+  const { inseam } = body;
+  const midpatellaHeight = kneeStation && body.midpatellaHeight;
+  const calfHeight = calfStation && body.calfHeight;
   const kneePlace: number | null = midpatellaHeight === undefined
     ? null
     : placeOf(
@@ -50,14 +52,14 @@ export function adaptHumanLegForm(
   const kneeShift: number = kneePlace !== null && kneeStation !== undefined
     ? Math.min(1.12, Math.max(0.94, kneePlace)) - kneeStation.place
     : 0;
-  const calfPlace: number | null = body.calfHeight === undefined
+  const calfPlace: number | null = calfHeight === undefined
     ? null
-    : placeOf(body.calfHeight);
+    : placeOf(calfHeight);
   const calfShift: number = calfPlace !== null && calfStation !== undefined
     ? Math.min(1.65, Math.max(1.15, calfPlace)) - calfStation.place
     : 0;
   const tape: number = (inseam === undefined ? null
-    : placeOf(HUMAN_MEASURE_PLANES.thighCircumference(stance, { glutealFurrowHeight, inseam }).point[1])) ?? upper!.place;
+    : placeOf(HUMAN_MEASURE_PLANES.thighCircumference(stance, { glutealFurrowHeight: body.glutealFurrowHeight ?? Infinity, inseam }).point[1])) ?? upper!.place;
   // Each leg ends at a plane beside the middle.
   const plane: ReturnType<typeof partHumanLegs> =
     partHumanLegs(
@@ -86,12 +88,14 @@ export function adaptHumanLegForm(
     // over the two bones below it. A convex section of least width w needs at least πw
     // around it (Cauchy's perimeter formula). ESTIMATE across builds and ages, allow
     // another 5% for the depth of the joint and the two projecting bones.
-    if (station.calipers?.[0] === "bimalleolarBreadth" && body.bimalleolarBreadth !== undefined &&
-      body.ankleCircumference > 0 && station.girth.ankleCircumference !== undefined &&
-      Object.keys(station.girth).length === 1) {
-      const around = 1.05 * Math.PI * body.bimalleolarBreadth / body.ankleCircumference;
-      if (around > station.girth.ankleCircumference)
-        next = { ...next, girth: { ankleCircumference: around } };
+    if (station.calipers?.[0] === "bimalleolarBreadth" &&
+      station.girth.ankleCircumference !== undefined && Object.keys(station.girth).length === 1) {
+      const { bimalleolarBreadth, ankleCircumference } = body;
+      if (bimalleolarBreadth !== undefined && ankleCircumference > 0) {
+        const around = 1.05 * Math.PI * bimalleolarBreadth / ankleCircumference;
+        if (around > station.girth.ankleCircumference)
+          next = { ...next, girth: { ankleCircumference: around } };
+      }
     }
     // The tape above the knee lies on the upper border of the same kneecap.
     if (kneeShift !== 0 && (station === kneeStation || station === lower))

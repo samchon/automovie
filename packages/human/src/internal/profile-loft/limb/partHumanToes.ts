@@ -51,26 +51,34 @@ export function partHumanToes(
     if (beside.length === 0) return toe;
     return { ...toe, at: (place, direction) => {
       const point: AutoMovieVector3Tuple = toe.at(place, direction);
-      const bone: AutoMovieVector3Tuple = toe.frame(place).origin;
+      let origin: AutoMovieVector3Tuple | undefined;
+      let ray: AutoMovieVector3Tuple | undefined;
       return beside.reduce<AutoMovieVector3Tuple>((moved, other) => {
         const level: number | null = other.placeOf(point);
         if (level === null) return moved;
+        origin ??= toe.frame(place).origin;
+        const bone = origin;
         const next: AutoMovieVector3Tuple = other.frame(level).origin;
-        const across: AutoMovieVector3Tuple | null = V.unit(V.sub(next, bone));
+        const difference = V.sub(next, bone);
+        const across: AutoMovieVector3Tuple | null = V.unit(difference);
         if (!across) return moved;
-        const apart: number = V.dot(across, V.sub(next, bone));
+        const apart: number = V.dot(across, difference);
         // Each toe reaches as far towards the other bone as that bone does not stand out of it.
         const [own, its]: [number, number] = [apart - toe.over(next, place), apart - other.over(bone, level)];
-        const out: number = V.dot(across, V.sub(point, bone));
+        ray ??= V.sub(point, bone);
+        const out: number = V.dot(across, ray);
         const along: number = Math.min(1, Math.max(0, ((place + level) / 2 - WEB.from) / (WEB.to - WEB.from)));
         const share: number = along * along;
         const back: number = share === 0 ? 0 : share * soften(out - (own - its + apart - gap) / 2, soft);
         let web: number = 0;
         if (share < 1) {
-          const offset: number = (own - out) / (ROUND * own);
-          web = (1 - share) * soften(apart - own - its + gap, soft) / 2 * AutoMovieGeometryMath.exp(-(offset * offset));
+          const lift = (1 - share) * soften(apart - own - its + gap, soft) / 2;
+          if (lift !== 0) {
+            const offset: number = (own - out) / (ROUND * own);
+            web = lift * AutoMovieGeometryMath.exp(-(offset * offset));
+          }
         }
-        return V.add(moved, V.scale(across, web - back));
+        return web === back ? moved : V.add(moved, V.scale(across, web - back));
       }, point);
     } };
   });

@@ -18,17 +18,17 @@ export function layHumanLimbOnTrunk(
   turn: number,
 ): AutoMovieVector3Tuple {
   const bare: AutoMovieVector3Tuple = limb.at(place, turn);
-  const { out } = limb.bearing(bare, place);
   const { band } = limb.reach;
   const sink: number = sinkHumanLimb(limb, place, turn);
   if (!band?.near || (place - band.from) / (band.to - band.from) >= 1)
-    return V.add(bare, V.scale(out, -sink));
+    return sink === 0 ? bare : V.add(bare, V.scale(limb.bearing(bare, place).out, -sink));
+  const { out } = limb.bearing(bare, place);
   const beside: number | null = trunk.placeOf(bare);
-  const radius: number = V.dot(V.sub(bare, limb.frame(place).origin), out);
   // The bell limits a rise onto the neighbouring skin. A dive instead ends
   // at the bone. An offset heel may end even before that point.
   const height = beside === null ? null : trunk.over(bare, beside);
   const inside = height !== null && height < 0;
+  const radius = inside && sink === 0 ? 0 : V.dot(V.sub(bare, limb.frame(place).origin), out);
   const gap: number | null = gapToHumanSkin(
     trunk,
     bare,
@@ -46,6 +46,7 @@ export function layHumanLimbOnTrunk(
           ? V.dot(out, trunk.bearing(bare, beside).out)
           : 1,
       );
+  if (sink === 0) return lean === 0 ? bare : V.add(bare, V.scale(out, lean));
   if (gap === null && beside === null) return V.add(bare, V.scale(out, -sink));
   // At a narrow side the mean radius can exceed the space left to the
   // bone. Keep the same fraction of the available radius in the dive.

@@ -1,28 +1,85 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, test } from "vitest";
 
 import { HUMAN_AVERAGE_PARAMETERS } from "../../parameter-resolution/HUMAN_AVERAGE_PARAMETERS";
 import { HUMAN_TEST_LEGS as PEOPLE } from "../../test/skin-rig/HUMAN_TEST_LEGS";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
 import { readHumanTestLeg } from "../../test/skin-rig/readHumanTestLeg";
-import { standHumanTestLeg as legOf } from "../../test/skin-rig/standHumanTestLeg";
+import { standHumanTestLeg } from "../../test/skin-rig/standHumanTestLeg";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
-/** How far the farthest skin of a section stands out from the straight line between two others. */
-function bowOf(leg: IHumanLimbTube, middle: number, [from, to]: readonly [number, number], reach: (point: AutoMovieVector3Tuple) => number): number {
-  const outAt = (place: number): number => Math.max(...Array.from({ length: 120 }, (_, i) => reach(leg.at(place, 3 * i))));
-  const share: number = (middle - from) / (to - from);
-  return outAt(middle) - (1 - share) * outAt(from) - share * outAt(to);
+const legs = new Map<keyof typeof PEOPLE, IHumanLimbTube>();
+afterAll(() => legs.clear());
+
+function legOf(name: keyof typeof PEOPLE): IHumanLimbTube {
+  const found = legs.get(name);
+  if (found) return found;
+  const leg = standHumanTestLeg(name);
+  legs.set(name, leg);
+  return leg;
 }
+
+/** How far the farthest skin of a section stands out from the straight line between two others. */
+function bowsOf(leg: Pick<IHumanLimbTube, "at">, levels: readonly number[], ends: (middle: number) => readonly [number, number],
+  reach: (point: AutoMovieVector3Tuple) => number): number[] {
+  const readings = new Map<number, number>();
+  const outAt = (place: number): number => {
+    const found = readings.get(place);
+    if (found !== undefined) return found;
+    let most = -Infinity;
+    for (let i = 0; i < 120; ++i) most = Math.max(most, reach(leg.at(place, 3 * i)));
+    readings.set(place, most);
+    return most;
+  };
+  return levels.map((middle) => {
+    const [from, to] = ends(middle);
+    const share = (middle - from) / (to - from);
+    return outAt(middle) - (1 - share) * outAt(from) - share * outAt(to);
+  });
+}
+
+function prominences(back: readonly number[]): number[] {
+  let low = Infinity;
+  const ridge = back.map((height) => {
+    low = Math.min(low, height);
+    return low;
+  });
+  low = Infinity;
+  for (let i = back.length - 1; i >= 0; --i) {
+    const height = back[i]!;
+    low = Math.min(low, height);
+    ridge[i] = height - Math.max(low, ridge[i]!);
+  }
+  return ridge;
+}
+
+test.each([8, 16])("a profile of %d levels reads each end ring once and bounds both sides in linear work", (count): void => {
+  const heights = Array.from({ length: count }, (_, i) => i % 4);
+  let reads = 0;
+  const profile = heights.slice();
+  heights.forEach((value, i) => Object.defineProperty(profile, i, { get() {
+    ++reads;
+    return value;
+  } }));
+  const ridges = prominences(profile);
+  assert.deepEqual(ridges, heights.map((x, i) => i >= count - 3 ? 0 : x));
+  let points = 0;
+  const bows = bowsOf({ at(place) {
+    ++points;
+    return [0, 0, place * place];
+  } }, heights.map((_, i) => i + 1), () => [0, count + 1], (p) => p[2]);
+  bows.forEach((bow, i) => assert.ok(Math.abs(bow - (i + 1) * (i - count)) < 1e-10));
+  assert.ok(reads <= 3 * count && points <= 120 * (count + 2), JSON.stringify({ reads, points }));
+});
 
 // Own limits, a tenth of a finger's breadth: a bow or a hollow of 5 mm showed as a band over the knee.
 const EVEN: number = 2;
 
 test.each(["woman", "man"] as const)("the thigh of a %s runs down to the kneecap in front without a ledge", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
-  const bows: readonly number[] = [0.85, 0.905, 0.95].map((middle) => bowOf(leg, middle, [0.8, 1.016], ([, , ahead]) => ahead));
+  const bows = bowsOf(leg, [0.85, 0.905, 0.95], () => [0.8, 1.016], ([, , ahead]) => ahead);
   assert.ok(bows.every((bow) => Math.abs(bow) < EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
 
@@ -45,7 +102,7 @@ test.each(["woman", "man"] as const)("the back of the thigh of a %s runs in to t
   const leg: IHumanLimbTube = legOf(name);
   // Over 40 mm on each side, below the way on which the skin still comes out of the hip. Own limit for a turn outwards, half of the 1.9 mm
   // at a corner that the picture showed. Inwards the back has to turn, for it comes down 35 mm over 150 and is level in the hollow.
-  const bows: readonly number[] = [0.63, 0.66, 0.7, 0.75].map((middle) => bowOf(leg, middle, [middle - 0.1, middle + 0.1], ([, , ahead]) => -ahead));
+  const bows = bowsOf(leg, [0.63, 0.66, 0.7, 0.75], (middle) => [middle - 0.1, middle + 0.1], ([, , ahead]) => -ahead);
   assert.ok(bows.every((bow) => bow < EVEN / 2 && bow > -EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
 
@@ -53,7 +110,7 @@ test.each(["woman", "man"] as const)("behind the knee of a %s lies one hollow be
   const leg: IHumanLimbTube = legOf(name);
   const back: readonly number[] = Array.from({ length: 51 }, (_, i) => Math.max(...Array.from({ length: 120 }, (__, k) => -leg.at(0.8 + i / 100, 3 * k)[2])));
   // A ridge stands out from the lowest skin before it and after it. One of 2 mm at the joint showed as a level line above it and one below.
-  const ridges: number[] = back.map((one, i) => one - Math.max(Math.min(...back.slice(0, i + 1)), Math.min(...back.slice(i))));
+  const ridges = prominences(back);
   const most: number = Math.max(...ridges);
   assert.ok(most < 0.5, `${most.toFixed(1)} at ${(0.8 + ridges.indexOf(most) / 100).toFixed(2)}: ${back.filter((_, i) => i % 5 === 0).map((one) => one.toFixed(1)).join(" ")}`);
 });
@@ -80,7 +137,7 @@ test.each(["female", "male"] as const)("behind the knee of a standing %s the joi
 test.each(["woman", "man"] as const)("the inner line of a %s runs from the thigh into the knee without a step", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
   // The inner vastus fills this side down to the upper part of the kneecap. The picture showed 12 mm within 40 of height.
-  const bows: readonly number[] = [0.65, 0.7, 0.75, 0.8, 0.85, 0.9].map((middle) => bowOf(leg, middle, [middle - 0.1, middle + 0.1], ([left]) => -left));
+  const bows = bowsOf(leg, [0.65, 0.7, 0.75, 0.8, 0.85, 0.9], (middle) => [middle - 0.1, middle + 0.1], ([left]) => -left);
   assert.ok(bows.every((bow) => Math.abs(bow) < EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
 
@@ -96,6 +153,6 @@ test.each([["woman", 0.31, 0.323], ["man", 0.304, 0.331]] as const)("the knee of
 test.each(["woman", "man"] as const)("the outer line of a %s runs from the thigh over the knee to the calf", (name): void => {
   const leg: IHumanLimbTube = legOf(name);
   // Over 60 mm on each side, as the picture shows a step.
-  const bows: readonly number[] = [0.85, 0.95, 1.05, 1.1, 1.15, 1.2].map((middle) => bowOf(leg, middle, [middle - 0.15, middle + 0.15], ([left]) => left));
+  const bows = bowsOf(leg, [0.85, 0.95, 1.05, 1.1, 1.15, 1.2], (middle) => [middle - 0.15, middle + 0.15], ([left]) => left);
   assert.ok(bows.every((bow) => Math.abs(bow) < EVEN), bows.map((bow) => bow.toFixed(1)).join(" "));
 });
