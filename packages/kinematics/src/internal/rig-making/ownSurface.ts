@@ -45,24 +45,28 @@ export function ownSurface(source: IModelSource): IModelSource {
     const common: IAutoMovieModelSubstance | undefined = shapes.length === 0
       ? undefined
       : source.substances[shapes[0]!.material];
-    const others: readonly IAutoMovieModelFriction[] = (common?.friction ?? []).filter(
-      (row) => rows.every((own) => own.against !== row.against),
-    );
+    const measured = new Set(rows.map((row) => row.against));
+    const others = (common?.friction ?? []).filter((row) => !measured.has(row.against));
     const id: string = `${part}#surface`;
     substances[id] = { ...common, id, friction: [...rows, ...others] };
     if (common !== undefined) matters.set(id, common.id);
     for (const shape of shapes) names.set(shape.id, id);
   }
   // What another matter states against the material holds against each surface of it too.
-  const stated: readonly (readonly [of: string, IAutoMovieModelFriction])[] = Object.values(substances)
-    .flatMap(({ id, friction = [] }) => friction.map((row) => [id, row] as const));
+  // Snapshot the original rows in declaration order. A reverse pair
+  // inherited by one surface cannot in turn supply another surface.
+  const incoming = new Map<string, (readonly [string, IAutoMovieModelFriction])[]>();
+  for (const matter of matters.values()) incoming.set(matter, []);
+  if (incoming.size)
+    for (const { id, friction } of Object.values(substances))
+      for (const row of friction ?? [])
+        incoming.get(row.against)?.push([id, row]);
   for (const [id, matter] of matters) {
     const known: Map<string, IAutoMovieModelFriction> = new Map(
       (substances[id]!.friction ?? []).map((row) => [row.against, row]),
     );
-    for (const [of, row] of stated)
-      if (row.against === matter && !known.has(of))
-        known.set(of, { ...row, against: of });
+    for (const [of, row] of incoming.get(matter)!)
+      if (!known.has(of)) known.set(of, { ...row, against: of });
     substances[id] = { ...substances[id]!, friction: [...known.values()] };
   }
   const { entity } = source;

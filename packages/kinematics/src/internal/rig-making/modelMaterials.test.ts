@@ -15,6 +15,36 @@ const ball = (id: string, material: string) => ({
 const links: readonly IAutoMovieRigLink[] = [{ id: "root", mass: null, solids: [ball("a", "felt"), ball("b", "slate"), ball("c", "tin")] }];
 
 describe("The materials of a model", (): void => {
+  test.each([16, 32])("indexes incoming and overridden friction once across %i surfaces", (count) => {
+    const ids = Array.from({ length: count }, (_, i) => "part" + i);
+    let reads = 0;
+    const measured = (against: string, value: number): IAutoMovieModelFriction => ({
+      ...pair(against, value),
+      get against() { ++reads; return against; },
+    });
+    const source = ownSurface(modelSource({
+      solids: Object.fromEntries(ids.map((id) => [id, [ball(id, id + "Base")]])),
+      substances: {
+        ...Object.fromEntries(ids.map((id, i) => [id + "Base", {
+          id: id + "Base",
+          friction: i ? [] : ids.map((other) => measured(other, 0.2)),
+        }])),
+        ice: { id: "ice", friction: ids.map((id) => measured(id + "Base", 0.1)) },
+        tin: { id: "tin", friction: ids.map((id) => measured(id + "Base", 0.3)) },
+      },
+      frictions: Object.fromEntries(ids.map((id, i) => [
+        id, i ? [measured("tin", 0.6)] : [measured("tin", 0.6), ...ids.map((other) => measured(other, 0.9))],
+      ])),
+    }));
+    assert.ok(reads <= 16 * count, String(reads));
+    for (const [i, id] of ids.entries()) {
+      assert.equal(source.solids[id]![0]!.material, id + "#surface");
+      assert.deepEqual(source.substances[id + "#surface"]!.friction, [
+        pair("tin", 0.6), ...(i ? [] : ids.map((other) => pair(other, 0.9))), pair("ice", 0.1),
+      ]);
+    }
+  });
+
   test("keeps zero rolling resistance and reports a rejected coefficient once", (): void => {
     const source = modelSource({
       fixedParts: ["a"], solids: { a: [ball("a", "felt")] }, masses: { a: 1 },
