@@ -33,6 +33,7 @@ export function prepareSurfaceHistory(
   retain: boolean,
   layer?: IAutoMovieStagedLayer,
 ): (link: number, inLink?: THREE.Matrix4) => {
+  missing: boolean;
   seconds: readonly number[];
   presses: readonly AutoMovieGeometrySurfaceMarks.IPress[];
   pieces: readonly IPiece[];
@@ -41,9 +42,13 @@ export function prepareSurfaceHistory(
   const carrier: number = body;
   const segments: ISegment[] = [];
   let count: number = 0;
+  let missing: boolean = false;
   for (;;) {
     const read = rows(motion, motion === latest ? undefined : end);
-    if (!read) break;
+    if (!read) {
+      missing = true;
+      break;
+    }
     const by = layer?.by;
     const passing: readonly IPassingSolid[] = listPassingSolids(
       motion,
@@ -59,7 +64,11 @@ export function prepareSurfaceHistory(
     count += samples.length;
     if (!retain) break;
     const cut: IAutoMovieStagedMotion.IHistory | undefined = motion.history;
-    if (!cut) break;
+    if (!cut) {
+      // A standalone movement can keep the correspondence without the path.
+      missing = (motion.carried?.[body] ?? -1) >= 0;
+      break;
+    }
     const previous: number = cut.bodies[body] ?? -1;
     if (previous < 0) break;
     const prior: IAutoMovieStagedMotion = cut.motion;
@@ -114,7 +123,7 @@ export function prepareSurfaceHistory(
         });
       offset += samples.length;
     }
-    return { seconds, presses, pieces };
+    return { missing, seconds, presses, pieces };
   };
 }
 

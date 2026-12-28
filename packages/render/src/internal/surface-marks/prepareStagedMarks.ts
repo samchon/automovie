@@ -52,17 +52,23 @@ export function prepareStagedMarks(
         : [];
     }));
   clearDrawFaults(object, "marks-coarse");
+  clearDrawFaults(object, "marks-history");
   if (!soft.length) return null;
   let retained: ReturnType<typeof prepareSurfaceHistory> | undefined;
   let current: ReturnType<typeof prepareSurfaceHistory> | undefined;
   const writes: readonly ((second: number) => void)[] = soft.map(
     ({ link, solid, pressed, mesh }): (second: number) => void => {
       const keeps: number = pressed.keeps ?? 0;
-      const history = keeps > 0 && motion.history
+      const history = keeps > 0 && (motion.history || motion.carried)
         ? (retained ??= prepareSurfaceHistory(motion, body, interval.end, rows, true))
         : (current ??= prepareSurfaceHistory(motion, body, interval.end, rows, false));
       const surface = history(link, matrixOf(solid.transform));
       if (!surface) return (): void => undefined;
+      if (surface.missing) setDrawFault(object, {
+        code: "marks-history",
+        about: solid.id,
+        message: `Earlier motion is unavailable for "${solid.id}". Only dents from the available motions are drawn.`,
+      });
       const shape: IRedrawnShape = prepareRedrawnShape(mesh, own);
       const { draw, errors }: ReturnType<typeof markShape> = markShape(shape, {
         seconds: surface.seconds,

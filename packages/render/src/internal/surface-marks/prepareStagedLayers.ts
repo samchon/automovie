@@ -74,7 +74,7 @@ export function prepareStagedLayers(
   ): ((second: number, frames: Float64Array) => void) | null => {
     for (
       const code of
-      ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven"]
+      ["layer-coarse", "layer-bare", "layer-part-unknown", "layer-uneven", "layer-history"]
     )
       clearDrawFaults(object, code);
     const stale: THREE.Mesh[] = [];
@@ -138,6 +138,11 @@ export function prepareStagedLayers(
   ): readonly IDrawn[] {
     if (!history) return [];
     const { seconds, pieces, presses } = history;
+    if (history.missing) setDrawFault(object, {
+      code: "layer-history",
+      about: id,
+      message: `Earlier motion is unavailable for "${id}". The layer starts with its patches at the first available motion.`,
+    });
     const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
     const upright = pieces[0]!.back.find((matrix) => matrix !== null);
     if (upright) up.transformDirection(upright);

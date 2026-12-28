@@ -139,6 +139,45 @@ describe("the drawn matter over a link", (): void => {
     }
   });
 
+  test("reports an unavailable path only for a carried surface that keeps dents", (): void => {
+    for (const keeps of [1, 0]) {
+      const { current, mesh, rig, target } = floor(keeps);
+      for (const inherited of [1, -1]) {
+        const draw = prepareStagedMarks(target, rig, {
+          motion: { ...current, carried: [inherited] }, body: 0,
+          interval: current.interval, read: () => ({ type: "absent" }),
+        });
+        assert.ok(draw);
+        draw(0);
+        assert.equal(mesh.geometry.getAttribute("position").getY(40), 0);
+        assert.deepEqual(readDrawFaults(target.object).map(({ code }) => code),
+          keeps && inherited >= 0 ? ["marks-history"] : []);
+      }
+    }
+  });
+
+  test("reports a missing earlier layer while still drawing every known stroke", (): void => {
+    const { current, before, target, rig, still } = floor();
+    const bind = prepareStagedLayers(target, rig, still, new Map());
+    for (const prior of [{ ...before, carried: [-1, 0] }, before]) {
+      const draw = bind({
+        motion: { ...current, history: { motion: prior, bodies: [1], second: 0.75 } },
+        body: 0, interval: current.interval, read: () => ({ type: "absent" }),
+      });
+      assert.ok(draw);
+      draw(0, still);
+      const shown = target.object.children.find((one) => one.userData[SURFACE_LAYER]);
+      assert.ok(shown instanceof THREE.Mesh);
+      const positions = shown.geometry.getAttribute("position");
+      let cut: boolean = false;
+      for (let i: number = 0; i < positions.count; ++i)
+        if (positions.getY(i) < 0) cut = true;
+      assert.ok(cut);
+      assert.deepEqual(readDrawFaults(target.object).map(({ code }) => code),
+        prior === before ? [] : ["layer-history"]);
+    }
+  });
+
   test("a cut in foam survives a second handoff without replaying its initial patch", (): void => {
     const { current, before, layer, target, rig, still } = floor();
     const middle = { ...current, history: { motion: before, bodies: [1], second: 0.75 } };
