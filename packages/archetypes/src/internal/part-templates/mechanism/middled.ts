@@ -6,7 +6,7 @@ import type {
 
 import { middling } from "./middling";
 
-/** Each published size, or the middle of its published range. */
+/** Each published size, or the middle of its published range or observation set. */
 export function middled<Name extends string>(
   figures: Readonly<
     Partial<
@@ -17,8 +17,9 @@ export function middled<Name extends string>(
   const sizes: Record<string, number> = {};
   for (const name of Object.keys(figures) as Name[]) {
     const figure = figures[name];
-    if (figure !== undefined && ("value" in figure || "minimum" in figure))
-      sizes[name] = middling(figure);
+    if (figure === undefined) continue;
+    const value: number = middling(figure);
+    if (Number.isFinite(value)) sizes[name] = value;
   }
   return sizes as Partial<Record<Name, number>>;
 }

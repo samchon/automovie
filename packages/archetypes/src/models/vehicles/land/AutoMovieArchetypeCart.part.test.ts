@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
@@ -152,4 +153,14 @@ test("preserves physical mass, extent and contacts across low and high detail on
     return result;
   };
   assert.deepEqual(read("high"), read("low"));
+});
+
+test("compiles every catalogue chariot model without an animal and draws richer high detail", (): void => {
+  for (const model of Chariot.CHOICES.model) {
+    readPart(Chariot.part({ model }), (chariot) => {
+      assert.ok(chariot.weigh().mass > 0, `${model}: positive mass`);
+      assert.ok(chariot.sites().includes("coupling"), `${model}: coupling site`);
+    });
+  }
+  assertPartDetail(Chariot.part(), { label: "chariot-default" });
 });
