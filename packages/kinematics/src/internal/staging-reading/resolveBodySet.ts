@@ -21,22 +21,22 @@ export function resolveBodySet(
 ): IAutoMovieResolvedSet {
   const { report, bodies } = reading;
   const named: readonly string[] = ids.length > 0
-    ? ids
+    ? Array.from(new Set(ids))
     : Array.from(bodies.keys()).filter(
         (id: string): boolean => other?.bodies.includes(id) !== true,
       );
   const numbers: readonly number[] = named.map(
-    (id: string, index: number): number =>
-      findBody(report, bodies, [...segments, "bodies", index], id),
+    (id: string): number =>
+      findBody(report, bodies, [...segments, "bodies", ids.indexOf(id)], id),
   );
-  const parts: readonly { readonly links: number[]; readonly solids: number[] }[] = numbers.map(
+  const parts: readonly { readonly links: Set<number>; readonly solids: Set<number> }[] = numbers.map(
     (body: number) => ({
-      links: only === undefined && body >= 0
+      links: new Set(only === undefined && body >= 0
         ? (reading.rigs[body]?.links ?? []).map(
             (_, link: number): number => link,
           )
-        : [],
-      solids: [],
+        : []),
+      solids: new Set(),
     }),
   );
   /** How many solids stand before those of each link, by body. */
@@ -64,9 +64,9 @@ export function resolveBodySet(
     const frame = layout.names.frames.get(part);
     const solid = layout.names.solids.get(part);
     if (frame?.kind === "link")
-      parts[own]!.links.push(layout.places[frame.index]!);
+      parts[own]!.links.add(layout.places[frame.index]!);
     else if (solid !== undefined)
-      parts[own]!.solids.push(firstOf(own, layout, solid.link) + solid.index);
+      parts[own]!.solids.add(firstOf(own, layout, solid.link) + solid.index);
     else Reading.refuseName(report, [...segments, "only", index, "part"], part, `a link or a solid of "${id}"`, [
       ...layout.rig.links.map((link): string => link.id), ...layout.names.solids.keys(),
     ]);

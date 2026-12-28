@@ -145,9 +145,9 @@ export namespace AutoMovieMotionClosing {
       const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
       const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
       const solids: IAutoMovieBodySet = {
-        bodies: Array.from(new Set(members.map((
+        bodies: members.map((
           { solid }: IClose.IMember,
-        ): string => solid.body))),
+        ): string => solid.body),
         only: members.map((
           { solid }: IClose.IMember,
         ): IAutoMovieBodySet.IPart => solid),
