@@ -73,31 +73,55 @@ function sizeOf(
     ...(holes && { holes: holes.map(outlinePoints) }),
     ...(wall && { wall }),
   };
-  const { cuts } = coursedSections(fixed, course);
-  const [one, two, three, four] = [1, 2, 3, 4].map((size) =>
-    volumeOf(coursedSections(scaled(fixed, size), course, cuts)),
-  );
-  const first: number = two! - one!;
-  const second: number = three! - 2 * two! + one!;
-  const third: number = four! - 3 * three! + 3 * two! - one!;
-  const sign: number = Math.sign(four!);
+  const firstRun: ICoursedSections = coursedSections(fixed, course);
+  const { cuts } = firstRun;
+  const one: number = volumeOf(firstRun);
+  const two: number = volumeOf(coursedSections(scaled(fixed, 2), course, cuts));
+  const three: number = volumeOf(coursedSections(scaled(fixed, 3), course, cuts));
+  const four: number = volumeOf(coursedSections(scaled(fixed, 4), course, cuts));
+  const first: number = two - one;
+  const second: number = three - 2 * two + one;
+  const third: number = four - 3 * three + 3 * two - one;
+  const sign: number = Math.sign(four);
   const read = (size: number): number => {
     const u: number = size - 1;
     return sign *
-      (one! +
+      (one +
       u * (first +
       (u -
       1) / 2 * (second +
       (u -
       2) / 3 * third)));
   };
+  const deriv = (size: number): number => {
+    const u: number = size - 1;
+    return sign *
+      (first +
+      (u - 0.5) * second +
+      ((3 * u * u - 6 * u + 2) / 6) * third);
+  };
   let low: number = 0;
   let high: number = 1;
-  while (read(high) < volume) {
-    if (!(read(2 * high) > read(high)))
+  let highVal: number = read(high);
+  while (highVal < volume) {
+    const nextHigh: number = 2 * high;
+    const nextVal: number = read(nextHigh);
+    if (!(nextVal > highVal))
       throw new RangeError("No size of the outline gives this mass along so bent a course");
     low = high;
-    high *= 2;
+    high = nextHigh;
+    highVal = nextVal;
+  }
+  // Safeguarded Newton on the known cubic inside [low, high], then finish the last few ULPs.
+  let x: number = low + (high - low) * 0.5;
+  for (let iter: number = 0; iter < 32; ++iter) {
+    if (high - low <= 8 * Number.EPSILON * Math.max(1, high)) break;
+    const val: number = read(x);
+    if (val < volume) low = x;
+    else high = x;
+    const d: number = deriv(x);
+    const next: number = d > 0 ? x - (val - volume) / d : low + (high - low) * 0.5;
+    x = next > low && next < high ? next : low + (high - low) * 0.5;
   }
   for (;;) {
     const middle: number = low + (high - low) / 2;

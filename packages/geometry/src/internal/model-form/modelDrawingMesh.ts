@@ -102,17 +102,20 @@ function draw(
       const { width, height, depth, inset } = form;
       if (inset <= 0 || 2 * inset >= Math.min(width, height, depth))
         throw new RangeError("Bevel inset must be positive and less than half every side.");
+      const hx: number = width / 2;
+      const hy: number = height / 2;
+      const hz: number = depth / 2;
+      const a: number = hx - inset;
+      const b: number = hy - inset;
+      const c: number = hz - inset;
       const points: IAutoMovieVector3[] = [];
       for (const x of [-1, 1])
         for (const y of [-1, 1])
           for (const z of [-1, 1]) {
-            const a: number = width / 2 - inset;
-            const b: number = height / 2 - inset;
-            const c: number = depth / 2 - inset;
             points.push(
-              { x: x * width / 2, y: y * b, z: z * c },
-              { x: x * a, y: y * height / 2, z: z * c },
-              { x: x * a, y: y * b, z: z * depth / 2 },
+              { x: x * hx, y: y * b, z: z * c },
+              { x: x * a, y: y * hy, z: z * c },
+              { x: x * a, y: y * b, z: z * hz },
             );
           }
       return buildConvexHull(points);
@@ -165,10 +168,7 @@ function draw(
       const fault = violations.items[0];
       if (fault) throw new RangeError(`${fault.path}: ${fault.expected}`);
       if (mesh.normals) return mesh;
-      const indices: number[] = mesh.indices
-        ? Array.from(mesh.indices)
-        : Array.from({ length: mesh.positions.length / 3 }, (_, i) => i);
-      return { ...mesh, normals: normalsOf(mesh.positions, indices, []) };
+      return { ...mesh, normals: normalsOf(mesh.positions, mesh.indices, []) };
     }
     default:
       throw new RangeError("Unsupported drawing form.");

@@ -100,3 +100,18 @@ test("a wall that passes through itself is left out and named", (): void => {
   assert.deepEqual(wall(RAISED, crossed, false, told), []);
   assert.deepEqual(told, ["outer: The wall passes through itself at section 1, corner 0"]);
 });
+
+test("implicit radial loft sections resolve shared corner count once instead of per row", (): void => {
+  let radiusReads: number = 0;
+  const sections = Array.from({ length: 12 }, (_, i) => ({
+    y: i * 0.2,
+    get radius(): number {
+      ++radiusReads;
+      return 0.5 + 0.02 * i;
+    },
+  }));
+  const forms = loftForms({ type: "loft", outer: sections }, () => {});
+  assert.equal(forms.length, 11);
+  // Old O(N^2) loftCorners called roundSegments on all 12 rows for each of 12 rows (>150 reads).
+  assert.ok(radiusReads <= 40, `12 implicit radial loft sections read radius ${radiusReads} times`);
+});

@@ -53,6 +53,19 @@ export function coursedSections(
   );
   const lengths: readonly number[] = cuts ?? line.cuts(layout.corners(most));
   const places: ICoursedSections.ISection[] = [];
+  let wayCursor: number = 0;
+  const sizeAtCursor = (way: number): IAutoMovieVector2 => {
+    while (wayCursor < sizes.length && sizes[wayCursor]!.way < way) ++wayCursor;
+    if (wayCursor === sizes.length) return sizes[wayCursor - 1]!.by;
+    const b: ISize = sizes[wayCursor]!;
+    if (wayCursor === 0 || b.way === way) return b.by;
+    const a: ISize = sizes[wayCursor - 1]!;
+    const share: number = (way - a.way) / (b.way - a.way);
+    return {
+      x: a.by.x + (b.by.x - a.by.x) * share,
+      y: a.by.y + (b.by.y - a.by.y) * share,
+    };
+  };
   const put = (piece: number, share: number, begins: boolean = false): void => {
     const { start, end, at } = pieces[piece]!;
     const way: number = share === 1 ? end : start + (end - start) * share;
@@ -60,18 +73,25 @@ export function coursedSections(
     places.push({
       way,
       centre,
-      points: layout.corners(sizeAt(sizes, way)).map(locate),
+      points: layout.corners(sizeAtCursor(way)).map(locate),
       begins,
     });
   };
   put(0, 0, true);
-  for (const [i, count] of lengths.entries()) {
+  const reuseClosing: boolean = line.closed && !pieces.at(-1)!.turnsBack;
+  let stationCursor: number = 0;
+  for (let i: number = 0; i < lengths.length; ++i) {
+    const count: number = lengths[i]!;
     if (i > 0 && pieces[i - 1]!.turnsBack) put(i, 0, true);
-    const breaks: readonly number[] = [
-      0,
-      ...sizes.map(({ at }) => at - i).filter((share) => share > 0 && share < 1),
-      1,
-    ];
+    while (stationCursor < sizes.length && sizes[stationCursor]!.at <= i)
+      ++stationCursor;
+    const breaks: number[] = [0];
+    while (stationCursor < sizes.length && sizes[stationCursor]!.at < i + 1) {
+      breaks.push(sizes[stationCursor]!.at - i);
+      ++stationCursor;
+    }
+    breaks.push(1);
+    const lastPiece: boolean = i === lengths.length - 1;
     for (let k: number = 1; k < breaks.length; ++k) {
       const from: number = breaks[k - 1]!;
       const to: number = breaks[k]!;
@@ -80,17 +100,18 @@ export function coursedSections(
         1,
         Math.ceil(count * (to - from) * (1 - 4 * Number.EPSILON)),
       );
-      for (let j: number = 1; j <= parts; ++j)
-        put(i, j === parts ? to : from + (to - from) * (j / parts));
+      for (let j: number = 1; j <= parts; ++j) {
+        const share: number = j === parts ? to : from + (to - from) * (j / parts);
+        if (reuseClosing && lastPiece && k === breaks.length - 1 && j === parts) {
+          places.push({ ...places[0]!, way: line.length, begins: false });
+        } else {
+          put(i, share);
+        }
+      }
     }
   }
   return {
-    sections: line.closed && !pieces.at(-1)!.turnsBack
-      ? [
-          ...places.slice(0, -1),
-          { ...places[0]!, way: line.length, begins: false },
-        ]
-      : places,
+    sections: places,
     faces: layout.faces,
     line,
     cuts: lengths,
@@ -102,24 +123,4 @@ interface ISize {
   readonly at: number;
   readonly way: number;
   readonly by: IAutoMovieVector2;
-}
-
-function sizeAt(sizes: readonly ISize[], way: number): IAutoMovieVector2 {
-  // The ways rise with the stations. Of several at one way the first counts.
-  let next: number = 0;
-  let end: number = sizes.length;
-  while (next < end) {
-    const middle: number = (next + end) >>> 1;
-    if (sizes[middle]!.way < way) next = middle + 1;
-    else end = middle;
-  }
-  if (next === sizes.length) return sizes[next - 1]!.by;
-  const b: ISize = sizes[next]!;
-  if (next === 0 || b.way === way) return b.by;
-  const a: ISize = sizes[next - 1]!;
-  const share: number = (way - a.way) / (b.way - a.way);
-  return {
-    x: a.by.x + (b.by.x - a.by.x) * share,
-    y: a.by.y + (b.by.y - a.by.y) * share,
-  };
 }

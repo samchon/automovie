@@ -5,15 +5,16 @@ import { extremeScale } from "../vectors/vector3/extremeScale";
  */
 export function normalsOf(
   positions: ArrayLike<number>,
-  indices: readonly number[],
+  indices: ArrayLike<number> | null | undefined,
   normalGroups: readonly (readonly number[])[],
 ): number[] {
   const length: number = positions.length;
   const normals: number[] = new Array<number>(length).fill(0);
-  for (let index: number = 0; index + 2 < indices.length; index += 3) {
-    const a: number = indices[index]! * 3;
-    const b: number = indices[index + 1]! * 3;
-    const c: number = indices[index + 2]! * 3;
+  const count: number = indices ? indices.length : Math.floor(length / 3);
+  for (let index: number = 0; index + 2 < count; index += 3) {
+    const a: number = (indices ? indices[index]! : index) * 3;
+    const b: number = (indices ? indices[index + 1]! : index + 1) * 3;
+    const c: number = (indices ? indices[index + 2]! : index + 2) * 3;
     const ax: number = positions[a]!;
     const ay: number = positions[a + 1]!;
     const az: number = positions[a + 2]!;

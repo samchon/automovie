@@ -124,3 +124,60 @@ test("reports bad outlines, negative radii and invalid triangle indices", () => 
     positions: [0, 0, 0, 1, 0, 0, 0, 1, 0], normals: null, uvs: null, skin: null, indices: [0, 1, 8],
   } }), /index|indices/i);
 });
+
+test("bevel computes inset halves once and mesh normals avoid copying index buffers", () => {
+  // E9: bevel reads inset once instead of 8 times across sign triples.
+  let insetReads: number = 0;
+  const bevel = modelDrawingMesh({
+    type: "bevel",
+    width: 1,
+    height: 2,
+    depth: 3,
+    get inset(): number {
+      ++insetReads;
+      return 0.2;
+    },
+  });
+  assert.ok(inspectMeshTopology(bevel).watertight);
+  assert.ok(insetReads <= 2, `bevel read inset ${insetReads} times`);
+
+  // MX83: indexed and unindexed meshes without normals compute normals without Array.from copies.
+  const positions: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+  const makeTrackedIndices = (): { readonly indices: number[]; readonly reads: () => number } => {
+    let count: number = 0;
+    const arr: number[] = [0, 1, 2];
+    for (let i: number = 0; i < 3; ++i) {
+      const val: number = i;
+      Object.defineProperty(arr, i, {
+        enumerable: true,
+        get(): number {
+          ++count;
+          return val;
+        },
+      });
+    }
+    return { indices: arr, reads: () => count };
+  };
+  const trackedMissing = makeTrackedIndices();
+  const indexed = modelDrawingMesh({
+    type: "mesh",
+    mesh: { positions, normals: null, uvs: null, skin: null, indices: trackedMissing.indices },
+  });
+  assert.deepEqual(indexed.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  const trackedSupplied = makeTrackedIndices();
+  const supplied = {
+    positions,
+    normals: [0, 0, 1, 0, 0, 1, 0, 0, 1],
+    uvs: null,
+    skin: null,
+    indices: trackedSupplied.indices,
+  };
+  assert.equal(modelDrawingMesh({ type: "mesh", mesh: supplied }), supplied);
+  // Computing missing normals reads each index exactly once in normalsOf (delta === 3, not 6 from Array.from + normalsOf).
+  assert.equal(trackedMissing.reads() - trackedSupplied.reads(), 3);
+  const unindexed = modelDrawingMesh({
+    type: "mesh",
+    mesh: { positions, normals: null, uvs: null, skin: null, indices: null },
+  });
+  assert.deepEqual(unindexed.normals, [0, 0, 1, 0, 0, 1, 0, 0, 1]);
+});

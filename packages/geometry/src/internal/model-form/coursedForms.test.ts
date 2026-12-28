@@ -154,6 +154,33 @@ describe("an outline of an open size", () => {
     assert.throws(() => weighedExtrusion({ type: "extrusion", outer: square(1), depth: 1, weight }, 0), /positive mass/);
     assert.ok(!modelForms({ physical: true, shape: { type: "extrusion", outer: square(1), depth: 1, weight } }).success);
   });
+
+  test("weighedExtrusion reuses the unit-scale section build and solves large and small scales with bounded work", () => {
+    let stationReads: number = 0;
+    const pieces = Array.from({ length: 16 }, () => ({ length: 0.1 }));
+    const stations = Array.from({ length: 17 }, (_, i) => ({
+      get at(): number {
+        ++stationReads;
+        return i;
+      },
+      scale: 1 + 0.02 * i,
+    }));
+    const sizedSmall = assertMass({
+      outer: square(2),
+      course: { along: { pieces }, stations },
+    });
+    assert.ok(sizedSmall.outer.length === 4);
+    // Old coursedSections scanned all 17 stations per piece (16*17=272 per build) across 10 builds (>2700 reads).
+    // Monotone cursor + reused size=1 build keeps reads bounded (<= 8 builds * ~35 reads).
+    assert.ok(stationReads <= 400, `coursedSections read station.at ${stationReads} times`);
+    // Positive control: size requiring multiple doublings (mass >> initial volume).
+    const heavy = weighedExtrusion(
+      { type: "extrusion", outer: square(0.1), depth: 0.5, weight },
+      50,
+    );
+    const forms = build(heavy);
+    assert.ok(Math.abs(volume(forms) * density - 50) <= ulps(50, 256 * forms.length));
+  });
 });
 
 describe("a loft with a recess or an opening", () => {

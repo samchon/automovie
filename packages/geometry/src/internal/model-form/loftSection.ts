@@ -12,6 +12,7 @@ import { radialDirections } from "./radialDirections";
 export function loftSection(
   input: IAutoMovieModelShapeLoft.Section,
   others: readonly IAutoMovieModelShapeLoft.Section[],
+  sharedCorners?: () => number,
 ): IAutoMovieVector3[] {
   if (!("radius" in input))
     return input.map((p: IAutoMovieModelPoint): IAutoMovieVector3 => {
@@ -22,7 +23,8 @@ export function loftSection(
   const { radius, arc = { from: 0, to: 360 } } = input;
   // An open arc has one corner more than it has sides.
   const segments: number = input.segments ??
-    loftCorners(others) - Number(arc.to - arc.from !== 360);
+    (sharedCorners ? sharedCorners() : loftCorners(others)) -
+      Number(arc.to - arc.from !== 360);
   const directions: IAutoMovieVector2[] = radialDirections(segments, arc);
   return directions.map((
     d: IAutoMovieVector2,
