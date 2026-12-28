@@ -17,6 +17,7 @@ import { beat } from "../../../internal/whole-body/beat";
 import { bodySeen as seen } from "./bodySeen";
 import { companyCase } from "./companyCase";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { runWay } from "./runWay";
 import { sized } from "../../../internal/whole-body/sized";
 import { tumbleWay } from "./tumbleWay";
@@ -96,8 +97,8 @@ function vaults(): IStagedCase {
   return companyCase("tumbling-handspring-vault", {
     seconds, persons: MOVES,
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "box", height: box, width: 0.7, depth: 0.5, mass: 19 }), at: { x: 0, y: 0, z: hands }, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypeExerciseMat.create({ location: here(), id: "mat", length: 1.8, width: 1.2, thickness: high, mass: 6 }), at: { x: 0, y: 0, z: lands }, fixed: true }),
+      placeModel({ declaration: partModel("box", AutoMovieArchetypePlyoBox.part({ height: box, width: 0.7, depth: 0.5, massKg: 19 })), at: { x: 0, y: 0, z: hands }, fixed: true }),
+      placeModel({ declaration: partModel("mat", AutoMovieArchetypeExerciseMat.part({ length: 1.8, width: 1.2, thickness: high, massKg: 6 })), at: { x: 0, y: 0, z: lands }, fixed: true }),
     ],
     does: () => [
       AutoMovieMotionPassage.course({

@@ -30,6 +30,7 @@ import { footing } from "./footing";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { setCase } from "./setCase";
 import { stanceWay } from "./stanceWay";
 import { tilted } from "../../../internal/whole-body/tilted";
@@ -134,7 +135,7 @@ function starts(): IStagedCase {
     ),
     balanced: [{ bodies: ["a"], from: "begin", to: "folds" }],
     // The front plate stands 0.35 metres behind the line, and the runner stands before the blocks at first.
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeStartingBlock.create({ location: here(), id: "blocks", model: "PBS-01", frontFoot: "left", ...BLOCKS }, 1), at: { x: 0, y: 0, z: LINE - 0.35 + BLOCKS.setback }, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("blocks", AutoMovieArchetypeStartingBlock.part({ model: "PBS-01", frontFoot: "left", ...BLOCKS })), at: { x: 0, y: 0, z: LINE - 0.35 + BLOCKS.setback }, fixed: true })],
     also: [
       // Its clamps are locked on the rail.
       AutoMovieMotionPosture.show({ id: "clamps are locked", location: here(), from: STAGE_START, bends: [{ coordinate: { body: "blocks", of: "frontSlide" }, value: 0 }, { coordinate: { body: "blocks", of: "rearSlide" }, value: 0 }], arrives: 0, lasts: null }),
@@ -202,7 +203,7 @@ function vaults(): IStagedCase {
       floorWay.palm("left", { x: 0.3, z: 0.6 }, { from: "reaches", to: "through", sets: "still" }, shifted(GROUND_TOP, { y: top })),
     ],
     balanced: [{ bodies: ["a"], from: "begin", to: "reaches" }, { bodies: ["a"], from: "closed", to: null }],
-    beside: () => [inHand.lying(AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: top, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), { at: { x: 0, y: 0, z: 0.6 }, facing: 90, fixed: true })],
+    beside: () => [inHand.lying(partModel("bench", AutoMovieArchetypeBench.part({ length: 1.25, width: 0.3, height: top, massKg: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 })), { at: { x: 0, y: 0, z: 0.6 }, facing: 90, fixed: true })],
     also: [
       seen.past("leftPalm", onPart("bench", "top"), AXES.up, ["set/reaches", "set/through"], { least: -0.02, most: 0.03 }), seen.past("rightSole", onPart("bench", "top"), AXES.up, ["set/stepped", "set/through"], { least: -0.02, most: 0.03 }),
       seen.moved(onPart("a"), "set/still", "set/stood", { least: limbs.metre(0.6) }, AXES.ahead),

@@ -42,7 +42,7 @@ function hammers(): IStagedCase {
   const spot: IAutoMovieVector3 = { x: -0.2, y: top, z: 0.5 };
   return worked("hammer", {
     tool: partModel("tool", AutoMovieArchetypeHammer.part({ length: 0.33, gripDiameter: 2 * RADIUS, kg: 0.7, headMass: 0.45 })), period: 0.6, on: spot, out: AXES.up, hold: propAct.nearly(15),
-    tables: [workBench()], work: () => [placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", ...PLANK }), at: { x: 0, y: workBench.TOP, z: 0.5 }, fixed: true })],
+    tables: [workBench()], work: () => [placeModel({ declaration: partModel("plank", AutoMovieArchetypeWoodStock.part({ kind: "board" })), at: { x: 0, y: workBench.TOP, z: 0.5 }, fixed: true })],
     // Back over the wrist, the face looks ahead.
     places: [[0.6, facing(shifted(worldAt(spot), { y: 0.22, z: -0.08 }, turnedBy("x", -60)))], [1, facing(worldAt(spot))]],
     also: propAct.steadies("steadies", "left", BEGIN, { a: worldAt({ x: 0.2, y: top, z: 0.45 }), b: facing(onPart("a", "leftPalm")), hold: tilted(20) }, 0.6, "works/done"),
@@ -56,7 +56,7 @@ function screws(): IStagedCase {
   const turned = (degrees: number, off: number) => shifted(shifted(worldAt(spot), { z: -off }, turnedBy("x", 90)), undefined, turnedBy("y", degrees));
   return worked("screwdriver", {
     tool: partModel("tool", AutoMovieArchetypeScrewdriver.part({ length: 0.24, blade: 0.13, tipLength: 0.008, tipThickness: 0.0016, gripDiameter: 2 * RADIUS, kg: 0.14 })), period: 0.8, on: spot, out: AXES.ahead, hold: propAct.SQUARE,
-    tables: [], work: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.2, length: 1, thickness: 0.1, mass: 150 }), at: { x: 0, y: 0, z: spot.z + 0.05 }, facing: 180, fixed: true })],
+    tables: [], work: () => [placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: 2.2, length: 1, thickness: 0.1, mass: 150 })), at: { x: 0, y: 0, z: spot.z + 0.05 }, facing: 180, fixed: true })],
     places: [[0.45, turned(60, 0)], [0.6, turned(60, OUT)], [0.85, turned(0, OUT)], [1, turned(0, 0)]], also: [],
   });
 }

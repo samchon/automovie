@@ -28,6 +28,7 @@ import { graspOf } from "./graspOf";
 import { gripOf } from "./gripOf";
 import { handAt } from "./handAt";
 import { inHand } from "./inHand";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { stick } from "./stick";
@@ -55,10 +56,10 @@ function carried(name: string, seconds: number, does: () => readonly (IAutoMovie
     seconds,
     things: (): readonly IPlacedModel[] => [
       placeModel({
-        declaration: AutoMovieArchetypeHolster.create({ location: here(), id: "sheath", kind: "sheath", blade: "knife", length: 0.34, width: 0.045, thickness: 0.016, wall: 0.004, throat: 0.04, throatLip: 0.006, mass: 0.1 }, 1),
+        declaration: partModel("sheath", AutoMovieArchetypeHolster.part({ kind: "sheath", blade: "knife", length: 0.34, width: 0.045, depth: 0.016, kg: 0.1 })),
         at: { x: -0.25, y: 0.6, z: 0.25 }, fixed: true,
       }),
-      inHand.loose(AutoMovieArchetypeSword.create({ location: here(), id: "knife", kind: "knife", bladeLength: BLADE, bladeWidth: 0.028, hiltLength: 0.12, balance: 0.02, mass: 0.28 }, 1)),
+      inHand.loose(partModel("knife", AutoMovieArchetypeSword.part({ kind: "knife", bladeLength: BLADE, bladeWidth: 0.028, hiltLength: 0.12, kg: 0.28 }))),
     ],
     does,
   });

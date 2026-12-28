@@ -41,8 +41,8 @@ function thrown({ ahead, up, seconds, spins = 0, from = {} }: { readonly ahead: 
   });
 }
 
-const arrow = () => AutoMovieArchetypeProjectile.create({ id: "arrow", kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }, 1);
-const coin = () => AutoMovieArchetypeCoin.create({ id: "coin", ...AutoMovieArchetypeCoin.REFERENCE });
+const arrow = () => partModel("arrow", AutoMovieArchetypeProjectile.part({ kind: "arrow", model: "westminster", length: 0.78, pinch: 0.04 }));
+const coin = () => partModel("coin", AutoMovieArchetypeCoin.part());
 const ball = () => partModel("ball", AutoMovieArchetypeBall.part({ kind: "basketball" }));
 const puck = () => partModel("puck", AutoMovieArchetypeBall.part({ kind: "puck" }));
 const vase = () => partModel("vase", AutoMovieArchetypeVase.part({ diameter: 0.155, height: 0.3, kg: 1.2 }));
