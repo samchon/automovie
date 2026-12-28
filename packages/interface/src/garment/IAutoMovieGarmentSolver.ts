@@ -4,6 +4,7 @@ import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentCut } from "./IAutoMovieGarmentCut";
+import type { IAutoMovieGarmentFabric } from "./IAutoMovieGarmentFabric";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
 /** Physical operations supplied to dressing queries by the compiler. */
@@ -106,17 +107,11 @@ export namespace IAutoMovieGarmentSolver {
   /** A skin with the garments that it carries. */
   export interface ICarrier {
     /**
-     * Read the skin in a pose, which counts for every garment until the next one. The neutral
-     * skin counts before the first.
-     */
-    readonly pose: (positions: ArrayLike<number>) => void;
-
-    /**
      * Bind a garment as it is worn on the neutral skin.
      *
-     * @returns Reads the garment in the last pose of the skin, or on the neutral skin where none
-     *   was read yet, over the garments beneath it in the
-     *   order of `under`. It keeps its place on the skin, gives until its edges have their
+     * @returns Reads the garment on the supplied skin pose in XYZ metres, in neutral vertex
+     *   order, over the garments beneath it in the order of `under`.
+     *   It keeps its place on the skin, gives until its edges have their
      *   length again, and lies clear of what is beneath. It depends on no earlier pose.
      *   The first optional callback receives each original skin triangle whose pose and
      *   neighbours leave its rotation undetermined. Its offset stays in the rest frame.
@@ -126,6 +121,7 @@ export namespace IAutoMovieGarmentSolver {
       cloth: IAutoMovieGarmentSolver.ICarried,
     ) => IAutoMovieResult<
       (
+        skin: ArrayLike<number>,
         under: readonly ArrayLike<number>[],
         unturned?: (face: number) => void,
         pierced?: (face: number, other: number) => void,
@@ -137,6 +133,9 @@ export namespace IAutoMovieGarmentSolver {
 
   /** A sewn garment on the neutral skin, by its particles. */
   export interface ICarried extends ISurface {
+    /** Material of the sewn layer, including its response to contact. */
+    readonly fabric: IAutoMovieGarmentFabric;
+
     /** Place in metres of each corner of each face on its flat pattern, in the order of `indices`. */
     readonly flat: readonly IAutoMovieVector2[];
 

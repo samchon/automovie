@@ -15,6 +15,12 @@ export interface IAutoMovieGarmentFabric {
    */
   readonly thickness: number;
   /**
+   * Dimensionless coefficient of friction against the wearer and lower layers.
+   *
+   * @minimum 0
+   */
+  readonly friction: number;
+  /**
    * Warp extensional stiffness in N/m.
    *
    * @exclusiveMinimum 0
