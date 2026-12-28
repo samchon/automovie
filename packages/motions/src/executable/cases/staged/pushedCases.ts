@@ -30,6 +30,7 @@ import { companyCase } from "./companyCase";
 import { gaitOf } from "./gaitOf";
 import { goesWay } from "./goesWay";
 import { jointKept } from "./jointKept";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { rollsOn } from "./rollsOn";
 import { standsUntil } from "./standsUntil";
@@ -122,7 +123,7 @@ function climbed(): IStagedCase {
     things: () => [
       pram(),
       // The back of the kerb is at its origin, and its face looks at the pram.
-      placeModel({ declaration: AutoMovieArchetypeKerb.create({ location: here(), id: "kerb", kind: "step", height: KERB.height, depth: 1.2, length: 1.6, mass: 300 }, 1), at: { x: 0, y: 0, z: KERB.face + 1.2 }, facing: 180, fixed: true }),
+      placeModel({ declaration: partModel("kerb", AutoMovieArchetypeKerb.part({ kind: "step", height: KERB.height, depth: 1.2, length: 1.6, mass: 300 })), at: { x: 0, y: 0, z: KERB.face + 1.2 }, facing: 180, fixed: true }),
     ],
     does: () => [
       standsUntil("a", at("climbs/begin")), grips("left", 0.12, 0.6), grips("right", -0.12, 0.6), jointKept("pram", "brake", 0),
@@ -180,12 +181,12 @@ function handle(side: AutoMovieBodySide): IAutoMovieMotionJoin {
 }
 
 function trolley(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeShoppingTrolley.create({ location: here(), id: "trolley" }, 1), at: { x: 0, y: 0, z: TROLLEY_AT } });
+  return placeModel({ declaration: partModel("trolley", AutoMovieArchetypeShoppingTrolley.part()), at: { x: 0, y: 0, z: TROLLEY_AT } });
 }
 
 function pram(): IPlacedModel {
   return placeModel({
-    declaration: AutoMovieArchetypePram.create({ location: here(), id: "pram", clearance: 0.25, depth: 0.25, floor: 0.04, reach: 0.3, grip: 0.03, brake: { travel: 25, pedalLength: 0.1, pedalWidth: 0.08 } }, 1),
+    declaration: partModel("pram", AutoMovieArchetypePram.part({ clearance: 0.25, depth: 0.25, floor: 0.04, reach: 0.3, grip: 0.03, brake: { travel: 25, pedalLength: 0.1, pedalWidth: 0.08 } })),
     at: { x: 0, y: 0, z: START + AXLE },
   });
 }

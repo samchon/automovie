@@ -6,7 +6,6 @@ import { ZERO } from "../../../internal/statement/ZERO";
 import { OPEN } from "../../../internal/statement/OPEN";
 import { bounded } from "../../../internal/statement/bounded";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { onPart } from "../../../internal/statement/onPart";
 import { placeModel } from "../../../internal/test/staging/placeModel";
@@ -27,6 +26,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { floorWay } from "./floorWay";
 import { footing } from "./footing";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { raisedAbout } from "./raisedAbout";
 import { satCase } from "./satCase";
 import { seatWay } from "./seatWay";
@@ -68,7 +68,7 @@ function pulldown(lean: number, start: IPlace, effort: IPlace): IStagedCase {
     positions: [{ ...setCase.STANDS, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 1 }, ...repeated(low, high)],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
-      height: 2.21, width: 1.067, depth: 0.75, mass: 230, selected: 45, ratio: 1, low: 2.05, high: 2.05, reach: 0.55, hang: 0.47, draw: 1, handleLength: 1.2, handleDiameter: SHAFT, hands, hand: 0.1,
+      height: 2.21, width: 1.067, depth: 0.75, massKg: 230, selected: 45, ratio: 1, low: 2.05, high: 2.05, reach: 0.55, hang: 0.47, draw: 1, handleLength: 1.2, handleDiameter: SHAFT, hands, hand: 0.1,
       seat: { height: 0.5, width: 0.4, depth: 0.35, thickness: 0.06, ahead: 0.35, knees: { rise: 0.24, ahead: 0.14, diameter: 0.12 } },
     }, 0.525)],
     also: [
@@ -89,7 +89,7 @@ function seatedRow(): IStagedCase {
     positions: [{ hips: {}, chest: limbs.metres({ z: 0.26 }), arms: HANGING, hands: onSides.round(SHAFT / 2), name: "grips", arrives: 1.1 }, ...repeated(at([0.75, 0.48]), at([0.7, 0.17], [0.79, -0.13]))],
     contacts: [...sits(), ...gripped("grips", "still")], balanced: [], fingers: FINGERS.eased,
     beside: () => [cableMachine({
-      height: 1.8, width: 0.7, depth: 0.75, mass: 170, selected: 40, ratio: 1, low: 0.65, high: 0.65, reach: 0.45, hang: 0.1, draw: 0.95, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
+      height: 1.8, width: 0.7, depth: 0.75, massKg: 170, selected: 40, ratio: 1, low: 0.65, high: 0.65, reach: 0.45, hang: 0.1, draw: 0.95, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
       seat: { height: 0.4, width: 0.36, depth: 0.4, thickness: 0.06, ahead: 1 },
     }, 1.175)],
     also: [
@@ -162,11 +162,11 @@ function legPress(): IStagedCase {
       ...both((side) => [barGrip.touch(side, { on: onPart("machine", `${side}SeatGrip`), radius: HOLD / 2, turn: side === "left" ? 180 : 0 }, { from: "leans", to: null, sets: "still" })]),
     ],
     balanced: [], fingers: FINGERS.eased,
-    beside: () => [placed(AutoMovieArchetypeLegPress.create({
-      location: here(), id: "machine", incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.42, travel: 0.6, tube: 0.06, mass: 150, sledMass: 45, carriage: 0.3,
+    beside: () => [placed(partModel("machine", AutoMovieArchetypeLegPress.part({
+      incline: 45, rail: 1.35, gauge: 0.5, low: 0.25, ahead: 0.05, start: 0.42, travel: 0.6, tube: 0.06, massKg: 150, sledMass: 45, carriage: 0.3,
       seat: { height: 0.35, width: 0.45, depth: 0.35, thickness: 0.07 }, back: { length: 0.75, thickness: 0.07, lean: 40 },
       plate: { width: 0.75, height: 0.6, thickness: 0.005 }, pegs: { length: 0.3, diameter: 0.05, rise: 0.3 }, holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: HOLD },
-    }), 0.24)],
+    })), 0.24)],
     also: [seen.moved("hips", "set/ready", ["set/ready", "set/rest2"], { most: 0.03 }), ...both((side) => [...LOWS.map((when) => seen.bent(`${side}LowerLeg`, when, 70, 110)), ...TOPS.map((when) => seen.bent(`${side}LowerLeg`, when, 3, 45))])],
   });
 }
@@ -321,16 +321,16 @@ function leant(degrees: number): NonNullable<setCase.IPose["chest"]> {
 /** A column with a short handle, whose pulley is at a height. */
 function column(pulley: number, ahead: number): IPlacedModel {
   return cableMachine({
-    height: 2.2, width: 0.7, depth: 0.75, mass: 180, selected: 20, ratio: 2, low: pulley, high: pulley, reach: 0.18, hang: 0.2, draw: 2, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
+    height: 2.2, width: 0.7, depth: 0.75, massKg: 180, selected: 20, ratio: 2, low: pulley, high: pulley, reach: 0.18, hang: 0.2, draw: 2, handleLength: 0.5, handleDiameter: SHAFT, hands: HANDS, hand: 0.1,
   }, ahead);
 }
 
-function cableMachine(form: Omit<AutoMovieArchetypeCableMachine.IParams, "location" | "id" | "tube" | "stackMass" | "stackWidth" | "stackDepth" | "stackHeight" | "pulley" | "cable">, ahead: number): IPlacedModel {
-  return placed(AutoMovieArchetypeCableMachine.create({ location: here(), id: "machine", tube: 0.06, stackMass: 90, stackWidth: 0.3, stackDepth: 0.15, stackHeight: 0.9, pulley: 0.12, cable: 0.006, ...form }), ahead);
+function cableMachine(form: Omit<AutoMovieArchetypeCableMachine.IPartParams, "tube" | "stackMass" | "stackWidth" | "stackDepth" | "stackHeight" | "pulley" | "cable">, ahead: number): IPlacedModel {
+  return placed(partModel("machine", AutoMovieArchetypeCableMachine.part({ tube: 0.06, stackMass: 90, stackWidth: 0.3, stackDepth: 0.15, stackHeight: 0.9, pulley: 0.12, cable: 0.006, ...form })), ahead);
 }
 
-function lever(form: Pick<AutoMovieArchetypeLeverMachine.IParams, "seat" | "back" | "pivot" | "lever" | "lap" | "stack">, ahead: number, facing: number, values: readonly IAutoMovieStagingValue[] = []): IPlacedModel {
-  return withJoints(placed(AutoMovieArchetypeLeverMachine.create({ location: here(), id: "machine", tube: 0.06, mass: 170, end: { type: "roller", diameter: ROLLER }, ...form }), ahead, facing), values);
+function lever(form: Pick<AutoMovieArchetypeLeverMachine.IPartParams, "seat" | "back" | "pivot" | "lever" | "lap" | "stack">, ahead: number, facing: number, values: readonly IAutoMovieStagingValue[] = []): IPlacedModel {
+  return withJoints(placed(partModel("machine", AutoMovieArchetypeLeverMachine.part({ tube: 0.06, massKg: 170, end: { type: "roller", diameter: ROLLER }, ...form })), ahead, facing), values);
 }
 
 /** A machine that stands some metres ahead of the person. */

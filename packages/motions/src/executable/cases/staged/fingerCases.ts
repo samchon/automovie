@@ -53,7 +53,7 @@ function turnsPage(side: AutoMovieBodySide): IStagedCase {
   const place: IAutoMovieVector3 = { x: 0, y: 0.95, z: 0.38 };
   return companyCase(`finger-turn-page-${side}`, {
     seconds: 3, tables: [tableAt(place)],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeBook.create({ location: here(), id: "book", ...AutoMovieArchetypeBook.REFERENCE }), at: place, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("book", AutoMovieArchetypeBook.part()), at: place, fixed: true })],
     does: () => [AutoMovieMotionFingerActs.turnPage({
       id: "turns", location: here(), from: BEGIN, arrives: 0.6, turns: 0.8, pace: { type: "eased" }, stance: UNSTATED,
       // The edge runs along the +X of its site, which points ahead. The hand need not turn over with the leaf.
@@ -69,7 +69,7 @@ function lays(name: string, card: boolean): IStagedCase {
   const lies = (index: number): IAutoMovieVector3 => ({ x: 0.05 - 0.2 * index, y: 0.95, z: 0.32 });
   const model = (id: string, index: number): IPlacedModel => placeModel({
     at: lies(index),
-    declaration: card ? AutoMovieArchetypePlayingCard.create({ location: here(), id, thickness: 0.0003, mass: 0.0018 }) : AutoMovieArchetypeBanknote.create({ location: here(), id }),
+    declaration: card ? partModel(id, AutoMovieArchetypePlayingCard.part({ thickness: 0.0003, kg: 0.0018 })) : partModel(id, AutoMovieArchetypeBanknote.part()),
   });
   const takes = (id: string, index: number): IAutoMovieStagingGroup => AutoMovieMotionHandling.pickUp({
     id: `takes ${id}`, location: here(), from: index === 0 ? BEGIN : at(`${card ? "deals" : "counts"} ${pieces[index - 1]}/end`),
@@ -117,7 +117,7 @@ function regrasps(): readonly IStagedCase[] {
       ],
     });
   };
-  const pen = (): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "thing", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: ORIGIN });
+  const pen = (): IPlacedModel => placeModel({ declaration: partModel("thing", AutoMovieArchetypePen.part({ length: 0.147, thickness: 0.009, kg: 0.007 })), at: ORIGIN });
   const pinched: IAutoMovieMotionJoin = gripOf({ on: onPart("thing"), at: { x: 0, y: 0, z: 0.115 }, out: AXES.up, fingers: AXES.ahead });
   return [
     moves("finger-regrasp-twist", pen, pinched, 0.6, { turned: turnedBy("y", 40), hold: { turnY: OPEN } }),

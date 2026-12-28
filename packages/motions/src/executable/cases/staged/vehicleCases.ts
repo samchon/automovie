@@ -19,6 +19,7 @@ import { bodySeen as seen } from "./bodySeen";
 import { goesOn } from "./goesOn";
 import { levelOf } from "./levelOf";
 import { movedCase } from "./movedCase";
+import { partModel } from "./partModel";
 import { thingMoves } from "./thingMoves";
 import { withJoints } from "./withJoints";
 
@@ -39,7 +40,7 @@ export function vehicleCases(): readonly IStagedCase[] {
     ]),
     towed(),
     movedCase("vehicle-cart-rolls-off", [{
-      make: () => placeModel({ declaration: AutoMovieArchetypeCart.create({ id: "cart", kind: "trolley", castor: "mm125" }), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
+      make: () => placeModel({ declaration: partModel("cart", AutoMovieArchetypeCart.part({ kind: "trolley", castor: "mm125" })), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
     }]),
     movedCase("vehicle-trebuchet", [{
       make: trebuchet, marks: [{ at: 0 }], lasts: 5,
@@ -72,17 +73,16 @@ const WOUND: number = -15 * COCKED;
 
 /** A trebuchet whose arm waits on its pin. */
 function trebuchet(): IPlacedModel {
-  return withJoints(placeModel({ declaration: AutoMovieArchetypeSiegeEngine.create({ kind: "trebuchet", release: 70, cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, mass: 6000 }, 1), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
+  return withJoints(placeModel({ declaration: partModel("siegeEngine", AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet", cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, kg: 6000 })), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
 function car(id: string, x: number = 0, z: number = 0): IPlacedModel {
   return placeModel({
-    declaration: AutoMovieArchetypeCar.create({
-      id, kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
+    declaration: partModel(id, AutoMovieArchetypeCar.part({
+      kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
       steeringDiameter: 0.37, steeringAngle: 22, pedalTravel: 0.05, bonnetSwing: 52, recline: 28, bumpTravel: 0.075, droopTravel: 0.08, seatHeight: 0.28, hipAboveSeat: 0.0975,
       pedalPlane: 60, seatAft: 0.85, frontOverhang: 0.9, steeringRatio: 16, lockTurns: 2.4, bootSwing: 90, wheelDiameter: 0.632,
-      measurements: { corolla: { height: 1.445, mass: 1360 }, camry: { length: 4.9, mass: 1580 } },
-    }, 1), at: { x, y: 0, z },
+    })), at: { x, y: 0, z },
   });
 }
 

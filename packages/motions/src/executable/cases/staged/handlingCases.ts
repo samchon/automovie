@@ -182,7 +182,7 @@ function lever(): IStagedCase {
   const drawn = 0.04;
   return companyCase("handling-work-held-lever", {
     seconds: 4.6, tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeFireExtinguisher.create({ location: here(), id: "extinguisher" }), at: place })],
+    things: () => [placeModel({ declaration: partModel("extinguisher", AutoMovieArchetypeFireExtinguisher.part()), at: place })],
     does: () => [
       propAct.takes({
         id: "picks", from: BEGIN, thing: "extinguisher", lies: tableAt.spot(), clear: 0.05,
@@ -213,8 +213,8 @@ function writes(): IStagedCase {
   return companyCase("handling-write-stroke", {
     seconds: 3.4, tables: [tableAt({ x: 0, y: 0.95, z: 0.45 })],
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypePaper.create({ location: here(), id: "paper", format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, mass: 0.005 }), at: sheet!, fixed: true }),
-      placeModel({ declaration: AutoMovieArchetypePen.create({ location: here(), id: "pen", length: 0.147, thickness: 0.009, mass: 0.007 }, 1), at: pen! }),
+      placeModel({ declaration: partModel("paper", AutoMovieArchetypePaper.part({ format: "sheet", width: 0.21, length: 0.297, thickness: 0.0001, kg: 0.005 })), at: sheet!, fixed: true }),
+      placeModel({ declaration: partModel("pen", AutoMovieArchetypePen.part({ length: 0.147, thickness: 0.009, kg: 0.007 })), at: pen! }),
     ],
     does: () => [
       propAct.takes({
