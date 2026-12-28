@@ -73,7 +73,7 @@ const FARTHEST: number = 4 / 225;
 
 // The limited correction still rises at the second knot. Its acceleration
 // stays at least as negative as that of the third knot until it turns.
-const LIMITED_REACH: number = LIMITED[2]![0] - LIMITED[2]![1] ** 2 / (2 * LIMITED[3]![2]);
+const LIMITED_REACH: number = LIMITED[2]![0] - LIMITED[2]![1] * LIMITED[2]![1] / (2 * LIMITED[3]![2]);
 
 /**
  * Let the load on the contacts set in from nothing at a landing and run out to nothing at a leave.
