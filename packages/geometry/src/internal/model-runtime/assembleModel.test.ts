@@ -2755,6 +2755,9 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!fitTight.success);
+  assert.deepEqual(fitTight.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["range", "root", "joins", "m"],
+  ]);
   const fitMismatch = AutoMovieGeometryModel.assemblePart({
     id: "fit-mismatch",
     root: {
@@ -2767,6 +2770,9 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!fitMismatch.success);
+  assert.deepEqual(fitMismatch.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["conflict", "root", "joins", "m"],
+  ]);
 
   // 3. Incoming mount on a moving jaw is rejected as an unapproved reversal.
   const jawAssembly: IAutoMoviePartAssembly = {
@@ -2812,6 +2818,25 @@ test("enforces mass allocation budgets, radial fits, rolling bands, reversals, a
     },
   });
   assert.ok(!badSlide.success);
+  assert.ok(badSlide.errors.some(({ kind, segments }) =>
+    kind === "unsupported" && segments.join(".") === "root.joins.s.range",
+  ));
+  const emptyBand = AutoMovieGeometryModel.assemblePart({
+    id: "empty-band",
+    root: { part: {
+      ...jawAssembly,
+      bands: {
+        tread: {
+          at: { use: "jaw", name: "pin" }, axis: { joint: "clamp" },
+          radius: 0.04, interval: [0, 0], material: "steel", coaxialGap: 0, coaxialAngle: 0,
+        },
+      },
+    } },
+  });
+  assert.ok(!emptyBand.success);
+  assert.deepEqual(emptyBand.errors.map(({ kind, segments }) => [kind, ...segments]), [
+    ["range", "root", "bands", "tread", "interval"],
+  ]);
 
   // 5. Precompiled child reuse via resolveCompiled shares geometry without rebuilding.
   const wheelCompiled = AutoMovieGeometryModel.assemblePart({
