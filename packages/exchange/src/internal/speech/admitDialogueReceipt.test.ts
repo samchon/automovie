@@ -49,6 +49,29 @@ function paths({ findings }: AutoMovieIngestAudio.IAdmission): string[] {
 }
 
 describe("admitDialogueReceipt", (): void => {
+  test("builds one WAVE without joining separate header and payload buffers", (): void => {
+    for (const size of [8, 16]) {
+      const input = new Float32Array(size + 2).fill(0.5);
+      input[1] = -0;
+      const samples = input.subarray(1, size + 1);
+      const join = vi.spyOn(Buffer, "concat");
+      let fixture: ReturnType<typeof createDialogueReceiptFixture>;
+      try {
+        fixture = createDialogueReceiptFixture({
+          line: "speech", text: "Hello", samples, sampleRate: 24_000,
+        });
+        assert.equal(join.mock.calls.length, 0);
+      } finally {
+        join.mockRestore();
+      }
+      const bytes = new DataView(fixture.pcm.buffer, fixture.pcm.byteOffset);
+      assert.equal(bytes.getUint32(40, true), 4 * size);
+      assert.equal(bytes.getFloat32(44, true), -0);
+      assert.equal(bytes.getFloat32(44 + 4 * (size - 1), true), 0.5);
+      assert.equal(fixture.receipt.sourceSamples, size);
+    }
+  });
+
   test("accepts native signed zero with one header read and no redundant sample writes", (): void => {
     const counts: number[][] = [];
     const findings: string[][] = [];
