@@ -717,7 +717,7 @@ function ceilingLamp(channelId: string): IAutoMoviePartAssembly {
       [channelId]: {
         type: "point",
         at: A.ref("body", "mount"),
-        color: { r: 1, g: 0.96, b: 0.9 },
+        color: { r: 1, g: 0.96, b: 0.9, a: null, hex: null },
         intensity: 80,
         range: 8,
       },
