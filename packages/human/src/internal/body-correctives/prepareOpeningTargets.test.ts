@@ -132,3 +132,20 @@ test("the side that bends farther has no shape", (): void => {
 test("a joint that also turns aside has none", (): void => {
   assert.deepEqual(prepareOpeningTargets(tube(), rigOf(hinge(0, 150, true)), LINES, 1e-4), []);
 });
+
+test("skips posing a hinge whose limit only bends farther", (): void => {
+  const mesh: IAutoMovieMesh = tube();
+  const rig: IAutoMovieSkinRig = rigOf(hinge(BOUND, 150));
+  const prepared = prepareBodyTargetPoser(mesh, rig);
+  let poseCalls: number = 0;
+  const targets = prepareOpeningTargets(mesh, rig, LINES, 1e-4, undefined, {
+    ...prepared,
+    place(values) {
+      ++poseCalls;
+      return prepared.place(values);
+    },
+  });
+  assert.deepEqual(targets, []);
+  // Checking locally at rest skips the non-opening limit (150 deg) with zero full rig poses.
+  assert.equal(poseCalls, 0);
+});

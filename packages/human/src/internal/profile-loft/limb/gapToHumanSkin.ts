@@ -36,7 +36,7 @@ export function gapToHumanSkin(
     let outside = low;
     low = high;
     start = far;
-    for (let i = 0; i < ROUNDS && outside - low > ON; ++i) {
+    for (let i = 0; i < ROUNDS && outside - low > precision; ++i) {
       const step = (outside + low) / 2;
       const at = over(step);
       if (at === null) outside = step;
@@ -46,7 +46,7 @@ export function gapToHumanSkin(
         if (at > 0 && far < 0) break;
       }
     }
-    if (Math.abs(start) < ON) return low;
+    if (Math.abs(start) < precision) return low;
     if (start < 0) return null;
   }
   if (far === null) {
@@ -54,7 +54,7 @@ export function gapToHumanSkin(
     // Retain the last measured point unless a crossing brackets it sooner.
     let beyond = high;
     high = 0;
-    for (let i = 0; i < ROUNDS && Math.abs(beyond - high) > ON; ++i) {
+    for (let i = 0; i < ROUNDS && Math.abs(beyond - high) > precision; ++i) {
       const step = (high + beyond) / 2;
       const at = over(step);
       if (at === null) beyond = step;
@@ -84,7 +84,7 @@ export function gapToHumanSkin(
         (step) => step === middle ? depth : (over(step) ?? height),
         high,
         low,
-        ON,
+        precision,
         ROUNDS,
       );
       if (least.value <= 0) {
@@ -101,7 +101,8 @@ export function gapToHumanSkin(
     const step: number = low + (high - low) * below / (below - above);
     const now: number | null = over(step);
     if (now === null) return null;
-    if (Math.abs(now) < precision) return step;
+    if (Math.abs(now) < precision || Math.abs(high - low) <= precision)
+      return step;
     if (now * start > 0) {
       [low, below] = [step, now];
       if (held > 0) above /= 2;
@@ -114,9 +115,12 @@ export function gapToHumanSkin(
   }
   const middle = (low + high) / 2;
   const residual = over(middle);
-  return residual !== null && Math.abs(residual) < precision ? middle : null;
+  return residual !== null && (Math.abs(residual) < precision || Math.abs(high - low) <= precision) ? middle : null;
 }
 
-/** Maximum residual in millimetres for the two skins to agree. */
-const ON: number = 1e-4;
+/**
+ * Derived: a tenth of `HUMAN_SKIN_ACCURACY` (0.1 mm), so a carried seam adds no
+ * visible error without refining a ray below what the skin resolves.
+ */
+const ON: number = 0.01;
 const ROUNDS: number = 24;

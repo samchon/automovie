@@ -68,7 +68,7 @@ export function prepareOpeningTargets(
       return [];
     const [above, below] = [pieces.get(parent), pieces.get(child)];
     return above?.length && below?.length
-      ? [{ id, child, range: flexion.range, above, below }]
+      ? [{ id, child, range: flexion.range, axis: flexion.direction, above, below }]
       : [];
   });
   if (hinges.length === 0) return [];
@@ -88,7 +88,7 @@ export function prepareOpeningTargets(
   const whole: Float64Array = new Float64Array(positions.length);
 
   return hinges.flatMap((
-    { id, child, range, above, below },
+    { id, child, range, axis, above, below },
     hinge,
   ): IAutoMovieMeshMorphTarget[] => {
     if (hung[hinge]!.shared.length === 0) return [];
@@ -102,10 +102,20 @@ export function prepareOpeningTargets(
     const bendAt = (bones: readonly IAutoMovieResolvedBone[]): number =>
       angleBetween(from, V.normalize(turnBy(moveOf(child, rest, bones).turn, direction)));
     const bent: number = bendAt(rest);
+    // Test locally at rest whether turning toward a limit reduces the bend before posing the full rig.
+    const childRest: IAutoMovieResolvedBone = rest.find((one) => one.bone === child)!;
+    const worldAxis: IAutoMovieVector3 = V.normalize(Q.rotateVector(childRest.worldRotation, axis));
+    const opensToward = (value: number): boolean => {
+      const delta: number = value - start;
+      if (Math.abs(delta) <= STRAIGHT) return false;
+      const probe: number = Math.sign(delta) * Math.min(1, Math.abs(delta));
+      const turned: IAutoMovieVector3 = turnBy(Q.prepareAxisAngle(worldAxis)(probe), direction);
+      return angleBetween(from, V.normalize(turned)) < bent;
+    };
     let endpoint: IHumanPlacedRig | undefined;
     let end: number = start;
     for (const value of [range.least, range.most]) {
-      if (Math.abs(value - start) <= STRAIGHT) continue;
+      if (!opensToward(value)) continue;
       const trial: IHumanPlacedRig = place([{ coordinate, value }]);
       if (bendAt(trial.bones) < bent - STRAIGHT) {
         endpoint = trial;

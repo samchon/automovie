@@ -74,16 +74,18 @@ export function prepareClosingTargets(
   )?.child;
   const turning = joints.flatMap((one) => {
     const below: string | undefined = nextOf(one.child);
-    return turnsBy(one, "flexion", "abduction") && below !== undefined
-      ? [
-          {
-            id: one.id,
-            parent: one.parent,
-            child: one.child,
-            end: nextOf(below) ?? below,
-          },
-        ]
-      : [];
+    if (!turnsBy(one, "flexion", "abduction") || below === undefined || one.motion.type !== "axes")
+      return [];
+    const abduction = one.motion.axes.find(({ id }) => id === "abduction")!;
+    return [
+      {
+        id: one.id,
+        parent: one.parent,
+        child: one.child,
+        end: nextOf(below) ?? below,
+        axis: abduction.direction,
+      },
+    ];
   });
   if (turning.length < 2) return [];
   const { poser, rest, place, blend: skinInto } = prepared ??
@@ -115,7 +117,7 @@ export function prepareClosingTargets(
   );
 
   return limbs.flatMap((
-    { id, child, other, end },
+    { id, child, other, end, axis },
     limb,
   ): IAutoMovieMeshMorphTarget[] => {
     if (hung[limb]!.shared.length === 0) return [];
@@ -138,14 +140,13 @@ export function prepareClosingTargets(
       v,
     ) => V.dot(pointOf(normals, v), out) < 0 && asideOf(pointOf(positions, v)) > 0));
     if (vertices.length === 0) return [];
-    // One of the two turns by the whole lean brings the end in. It is the pose of a shape as well.
-    const [under] = [lean, -lean].map((way) => {
-      const placed: IHumanPlacedRig = place([{ coordinate, value: start + way }]);
-      return { way, placed, aside: asideOf(boneOf(placed.bones, end).worldPosition) };
-    }).sort((a, b) => a.aside - b.aside);
+    // Choose the closing sign from the instantaneous velocity `worldAxis x long` of the limb tip
+    // at rest, avoiding a throwaway full rig pose in the opposite direction.
+    const worldAxis: IAutoMovieVector3 = Q.rotateVector(boneOf(rest, child).worldRotation, axis);
+    const closingWay: number = V.dot(V.cross(worldAxis, long), out) < 0 ? lean : -lean;
     const matrices: Float64Array = new Float64Array(9 * vertices.length);
     const samples = TURNS.map((turn) => {
-      const { posed: taken, bones }: IHumanPlacedRig = turn === 1 ? under!.placed : place([{ coordinate, value: start + turn * under!.way }]);
+      const { posed: taken, bones }: IHumanPlacedRig = place([{ coordinate, value: start + turn * closingWay }]);
       const [before, after]: IAutoMovieResolvedBone[] = [boneOf(rest, child), boneOf(bones, child)];
       const by: IAutoMovieQuaternion = Q.multiply(after!.worldRotation, Q.inverse(before!.worldRotation));
       skinInto(bones, posed, undefined, vertices, undefined, matrices);

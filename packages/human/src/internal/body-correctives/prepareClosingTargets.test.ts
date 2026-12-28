@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { prepareClosingTargets } from "./prepareClosingTargets";
 
 const still = { x: 0, y: 0, z: 0, w: 1 };
@@ -117,4 +118,20 @@ test("a thigh that is bent forward keeps its skin", (): void => {
   const targets: IAutoMovieMeshMorphTarget[] = prepareClosingTargets(thigh(), RIG, 1e-4);
   const [bent, bare]: (readonly number[])[] = [targets, []].map((all) => asideAt({ flexion: 60, abduction: CLOSED }, all)[0]!);
   bent!.forEach((aside, i) => assert.ok(Math.abs(aside - bare![i]!) < 1e-9));
+});
+
+test("chooses the closing sign from the rest axis without a throwaway rig pose", (): void => {
+  const mesh: IAutoMovieMesh = thigh();
+  const prepared = prepareBodyTargetPoser(mesh, RIG);
+  let poseCalls: number = 0;
+  const targets = prepareClosingTargets(mesh, RIG, 1e-4, undefined, {
+    ...prepared,
+    place(values) {
+      ++poseCalls;
+      return prepared.place(values);
+    },
+  });
+  assert.equal(targets.length, 3);
+  // Three sample turns (0.5, 1, 2) only; probing both +lean and -lean took 4 poses.
+  assert.equal(poseCalls, 3);
 });

@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigPoseOperations as RigPose,
   AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type {
@@ -19,7 +20,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IHumanSkinPoser } from "../skin-rig/IHumanSkinPoser";
 import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { listSwingVertices } from "./listSwingVertices";
@@ -72,6 +72,7 @@ export function prepareSwingTargets(
   const meshIndices: ArrayLike<number> = indices;
   const { poser, rest, place, blend } = prepared ??
     prepareBodyTargetPoser(mesh, rig);
+  const numberOf = RigPose.prepareRigNumbers(poser.rig.coordinates);
   const hold: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinHold> =
     AutoMovieGeometrySkinning.prepareSkinHold(mesh, lines, rest);
   const folds: readonly IAutoMovieMeshSkinCorrectives.IFold[] = skin.correctives.folds;
@@ -125,11 +126,10 @@ export function prepareSwingTargets(
         const end: number = resolveEnd(
           coordinate,
           freedom,
-          valueOf,
           start,
           sign,
         );
-        if (Math.abs(end - start) <= 1e-9) return [];
+        if (Math.abs(end - start) <= NEAR) return [];
         const samples: readonly ISample[] = Array.from(
           { length: STEPS },
           (_, i): ISample => {
@@ -163,14 +163,12 @@ export function prepareSwingTargets(
   );
 
   /**
-   * Read the farthest angle admitted along one side of a ball axis directly from
-   * `freedom.range`, verifying once against `poser.pose` in case a ball cone or
-   * coupled sum narrows the box.
+   * Read the farthest angle admitted along one side of a ball axis from the
+   * rig's own coordinate-settling law without posing the skeleton.
    */
   function resolveEnd(
     coordinate: IAutoMovieRigCoordinate,
     freedom: IAutoMovieRigFreedom,
-    valueOf: (posed: ReturnType<IHumanSkinPoser["poser"]["pose"]>) => number,
     start: number,
     sign: -1 | 1,
   ): number {
@@ -179,18 +177,24 @@ export function prepareSwingTargets(
       : sign < 0
         ? Math.max(start - 180, freedom.range.least)
         : Math.min(start + 180, freedom.range.most);
-    if ((bound - start) * sign <= 1e-9) return start;
+    if ((bound - start) * sign <= NEAR) return start;
+    const index: number = numberOf(coordinate);
+    if (index < 0) return start;
     const admit = (value: number): number =>
-      valueOf(poser.pose({ root: null, values: [{ coordinate, value }] }));
+      RigPose.settleRigValues(
+        poser.rig,
+        { values: [{ coordinate, value }] },
+        numberOf,
+      )[index]!;
     const taken: number = admit(bound);
-    if (Math.abs(taken - bound) <= 1e-9) return bound;
-    if ((taken - start) * sign > 1e-9 && Math.abs(admit(taken) - taken) <= 1e-9)
+    if (Math.abs(taken - bound) <= NEAR) return bound;
+    if ((taken - start) * sign > NEAR && Math.abs(admit(taken) - taken) <= NEAR)
       return taken;
     let lo: number = start;
     let hi: number = bound;
     while (Math.abs(hi - lo) > NEAR) {
       const mid: number = (lo + hi) / 2;
-      if (Math.abs(admit(mid) - mid) <= 1e-9) lo = mid;
+      if (Math.abs(admit(mid) - mid) <= NEAR) lo = mid;
       else hi = mid;
     }
     return lo;

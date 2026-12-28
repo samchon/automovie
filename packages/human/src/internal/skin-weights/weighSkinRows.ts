@@ -110,6 +110,39 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   const rows: IHumanBodyWeightDenseRows = createHumanBodyWeightDenseRows(
     vertexCount,
   );
+  // Scan column-major bone weight arrays linearly (slot outer, vertex inner) into a per-vertex
+  // singly-linked sparse list. Iterating slots descending preserves exact ascending slot order
+  // per vertex without striding across all bone arrays on every vertex.
+  const head: Int32Array = new Int32Array(vertexCount).fill(-1);
+  let capacity: number = Math.max(16, vertexCount * 4);
+  let nextEntry: Int32Array = new Int32Array(capacity);
+  let entrySlot: Int16Array = new Int16Array(capacity);
+  let entryWeight: Float64Array = new Float64Array(capacity);
+  let count: number = 0;
+  for (let slot: number = weights.length - 1; slot >= 0; --slot) {
+    const column: ArrayLike<number> = weights[slot]!;
+    for (let v: number = 0; v < vertexCount; ++v) {
+      const weight: number = column[v]!;
+      // Below this the stored share of sixteen bits is zero.
+      if (weight < RESOLUTION) continue;
+      if (count === capacity) {
+        capacity *= 2;
+        const grownNext: Int32Array = new Int32Array(capacity);
+        grownNext.set(nextEntry);
+        nextEntry = grownNext;
+        const grownSlot: Int16Array = new Int16Array(capacity);
+        grownSlot.set(entrySlot);
+        entrySlot = grownSlot;
+        const grownWeight: Float64Array = new Float64Array(capacity);
+        grownWeight.set(entryWeight);
+        entryWeight = grownWeight;
+      }
+      nextEntry[count] = head[v]!;
+      entrySlot[count] = slot;
+      entryWeight[count] = weight;
+      head[v] = count++;
+    }
+  }
   const values: Float64Array = new Float64Array(slotCount);
   const used: Int32Array = new Int32Array(slotCount);
   const vertexPlace: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
@@ -122,10 +155,9 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
     if (plate !== undefined) add(plate, 1);
     else {
       let placed: boolean = false;
-      for (let slot: number = 0; slot < weights.length; ++slot) {
-        const weight: number = weights[slot]![v]!;
-        // Below this the stored share of sixteen bits is zero.
-        if (weight < RESOLUTION) continue;
+      for (let e: number = head[v]!; e >= 0; e = nextEntry[e]!) {
+        const slot: number = entrySlot[e]!;
+        const weight: number = entryWeight[e]!;
         const share = readers[slot];
         if (share === undefined) add(slot, weight);
         else {
@@ -157,16 +189,21 @@ export function weighSkinRows(input: IInput): IHumanBodyWeightDenseRows {
   /** The joint that each plate follows most, summed over its vertices. */
   function plateSlots(): ReadonlyMap<number, number> {
     const sums: Map<number, Float64Array> = new Map();
+    const plateVertices: number[] = [];
     for (let v: number = 0; v < plates.length; ++v) {
       const plate: number = plates[v]!;
       if (plate < 0) continue;
-      let own: Float64Array | undefined = sums.get(plate);
-      if (own === undefined) {
-        own = new Float64Array(slotCount);
-        sums.set(plate, own);
+      plateVertices.push(v);
+      if (!sums.has(plate)) sums.set(plate, new Float64Array(slotCount));
+    }
+    if (plateVertices.length === 0) return new Map();
+    for (let slot: number = 0; slot < weights.length; ++slot) {
+      const column: ArrayLike<number> = weights[slot]!;
+      for (let i: number = 0; i < plateVertices.length; ++i) {
+        const v: number = plateVertices[i]!;
+        const own: Float64Array = sums.get(plates[v]!)!;
+        own[slot] = own[slot]! + column[v]!;
       }
-      for (let slot: number = 0; slot < weights.length; ++slot)
-        own[slot] = own[slot]! + weights[slot]![v]!;
     }
     const result: Map<number, number> = new Map();
     for (const [plate, own] of sums) {

@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { prepareHumanSkinPoser } from "../skin-rig/prepareHumanSkinPoser";
 import { identifyHumanBodyRows } from "../skin-rig/identifyHumanBodyRows";
+import { prepareBodyTargetPoser } from "./prepareBodyTargetPoser";
 import { listSwingVertices } from "./listSwingVertices";
 import { prepareSwingTargets } from "./prepareSwingTargets";
 
@@ -247,4 +248,52 @@ test("ball range lookup handles asymmetric ranges and compacted active folds mat
     for (let k: number = 0; k < 3; ++k)
       assert.ok(Math.abs(high3.positions[3 * n + k]! - expected[3 * v + k]!) < 1e-12);
   });
+});
+
+test("resolving bordered ball endpoints never calls poser.pose", (): void => {
+  const bordered: IAutoMovieRigJointMotion = {
+    ...BALL,
+    x: { range: { least: -180, most: 180 }, rest: 0 },
+    y: { range: { least: -180, most: 180 }, rest: 0 },
+    border: {
+      pole: at(1),
+      from: { x: 1, y: 0, z: 0 },
+      rows: [
+        { at: 0, most: 60 },
+        { at: 90, most: 45 },
+        { at: 180, most: 60 },
+        { at: 270, most: 45 },
+      ],
+    },
+  };
+  const mesh: IAutoMovieMesh = sleeve();
+  const rig: IAutoMovieSkinRig = rigOf(bordered);
+  const prepared = prepareBodyTargetPoser(mesh, rig);
+  let poseCalls: number = 0;
+  let placeCalls: number = 0;
+  const counted: typeof prepared = {
+    ...prepared,
+    poser: {
+      ...prepared.poser,
+      pose: (request) => {
+        ++poseCalls;
+        return prepared.poser.pose(request);
+      },
+    },
+    place: (values) => {
+      ++placeCalls;
+      return prepared.place(values);
+    },
+  };
+  const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4, undefined, counted);
+  // Four active sides (xLow, xHigh, yLow, yHigh) x 3 swing samples = 12 place calls.
+  // resolveEnd must not call poser.pose at all (the old bisection made 8+ poser.pose calls here).
+  assert.equal(poseCalls, 0);
+  assert.equal(placeCalls, 12);
+  assert.equal(targets.length, 12);
+  // Verify the resolved endpoints match the border (60 deg on x, 45 deg on y) within 0.01 deg.
+  const xHigh = targets.find(({ name }) => name === "boom_swing_xHigh3")!;
+  const yHigh = targets.find(({ name }) => name === "boom_swing_yHigh3")!;
+  assert.ok(Math.abs(xHigh.weight!.factors[0]!.curve.points[1]!.source - 60) <= 0.01);
+  assert.ok(Math.abs(yHigh.weight!.factors[0]!.curve.points[1]!.source - 45) <= 0.01);
 });
