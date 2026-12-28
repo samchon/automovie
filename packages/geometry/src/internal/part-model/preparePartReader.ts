@@ -9,6 +9,7 @@ import type {
   IAutoMoviePartPoseRequest,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -92,6 +93,61 @@ export function preparePartReader(
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const requestedControlSet: ReadonlySet<string> = new Set(requestedControls);
 
+  // Pre-build rest coordinate entries once so every pose/solids/linkFrame avoids re-enumerating channels.
+  const restCoordEntries: readonly (readonly [string, number])[] = [
+    ...compiled.joints.map((j): readonly [string, number] => [
+      j.id,
+      compiled.jointHomes[j.id] ?? 0,
+    ]),
+    ...Object.entries(compiled.channels).map(
+      ([chId, ch]): readonly [string, number] => [chId, ch.rest],
+    ),
+  ];
+
+  // Pre-extract solids with per-link pre-inverted rest frames (preserving exact declaration order).
+  const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
+  const solidEntries: readonly {
+    readonly link: string;
+    readonly isRoot: boolean;
+    readonly invRestLink: IAutoMovieTransform | null;
+    readonly shapes: readonly IAutoMoviePhysicalShape[];
+  }[] = Object.entries(compiled.solids).map(([partId, shapes]) => {
+    const link: string = compiled.links[partId] ?? compiled.rootLink;
+    if (link === compiled.rootLink) {
+      return { link, isRoot: true, invRestLink: null, shapes };
+    }
+    let invRestLink: IAutoMovieTransform | undefined = invRestByLink.get(link);
+    if (invRestLink === undefined) {
+      invRestLink = invertRigid(compiled.linkFrames[link] ?? identity());
+      invRestByLink.set(link, invRestLink);
+    }
+    return { link, isRoot: false, invRestLink, shapes };
+  });
+
+  // Lazily index moments by link once on first driveInertia call.
+  let momentsByLink: Map<
+    string,
+    IAutoMovieCombinePhysicalMassProperties.IPart[]
+  > | null = null;
+  const getMomentsByLink = (): ReadonlyMap<
+    string,
+    readonly IAutoMovieCombinePhysicalMassProperties.IPart[]
+  > => {
+    if (momentsByLink === null) {
+      momentsByLink = new Map();
+      for (const [partId, moment] of Object.entries(compiled.moments)) {
+        const link: string = compiled.links[partId] ?? compiled.rootLink;
+        let list = momentsByLink.get(link);
+        if (!list) {
+          list = [];
+          momentsByLink.set(link, list);
+        }
+        list.push(moment);
+      }
+    }
+    return momentsByLink;
+  };
+
   const reader: IAutoMovieGeometryPartPoseReader = {
     pose(
       values: Readonly<Record<string, number>>,
@@ -158,26 +214,34 @@ export function preparePartReader(
             told,
           );
           const linkCache: Map<string, IAutoMovieTransform> = new Map();
+          const moveByLink: Map<
+            string,
+            (t: IAutoMovieRigidTransform) => IAutoMovieRigidTransform
+          > = new Map();
           const result: IAutoMoviePhysicalShape[] = [];
-          for (const [partId, shapes] of Object.entries(compiled.solids)) {
-            const link: string = compiled.links[partId] ?? compiled.rootLink;
-            const posedLink: IAutoMovieTransform = evalLink(
-              link,
-              coords,
-              linkCache,
-            );
-            const restLink: IAutoMovieTransform =
-              compiled.linkFrames[link] ?? identity();
-            // Delta moving rest-space solid to posed space: posedLink * inv(restLink).
-            const delta: IAutoMovieTransform = compose(
-              posedLink,
-              invertRigid(restLink),
-            );
-            const move = prepareCompose({
-              position: delta.translation,
-              rotation: delta.rotation,
-            });
-            for (const shape of shapes) {
+          for (const entry of solidEntries) {
+            if (entry.isRoot) {
+              for (const shape of entry.shapes) result.push(shape);
+              continue;
+            }
+            let move = moveByLink.get(entry.link);
+            if (move === undefined) {
+              const posedLink: IAutoMovieTransform = evalLink(
+                entry.link,
+                coords,
+                linkCache,
+              );
+              const delta: IAutoMovieTransform = compose(
+                posedLink,
+                entry.invRestLink!,
+              );
+              move = prepareCompose({
+                position: delta.translation,
+                rotation: delta.rotation,
+              });
+              moveByLink.set(entry.link, move);
+            }
+            for (const shape of entry.shapes) {
               result.push({ ...shape, transform: move(shape.transform) });
             }
           }
@@ -262,12 +326,15 @@ export function preparePartReader(
       const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
       let mass: number = 0;
       let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      for (const [partId, moment] of Object.entries(compiled.moments)) {
-        const link: string = compiled.links[partId] ?? compiled.rootLink;
-        if (!subtreeLinks.has(link)) continue;
-        rows.push(moment);
-        mass += moment.mass;
-        first = add(first, scale(moment.centerOfMass, moment.mass));
+      const byLink = getMomentsByLink();
+      for (const link of subtreeLinks) {
+        const list = byLink.get(link);
+        if (!list) continue;
+        for (const moment of list) {
+          rows.push(moment);
+          mass += moment.mass;
+          first = add(first, scale(moment.centerOfMass, moment.mass));
+        }
       }
       const jointFrame: IAutoMovieTransform =
         compiled.linkFrames[ctrl.target] ?? identity();
@@ -325,13 +392,7 @@ export function preparePartReader(
     told: ModelIssues,
     before?: ReadonlyMap<string, number>,
   ): Map<string, number> {
-    const coords: Map<string, number> = new Map();
-    for (const joint of compiled.joints) {
-      coords.set(joint.id, compiled.jointHomes[joint.id] ?? 0);
-    }
-    for (const [chId, ch] of Object.entries(compiled.channels)) {
-      coords.set(chId, ch.rest);
-    }
+    const coords: Map<string, number> = new Map(restCoordEntries);
 
     const writtenTargets: Map<string, string> = new Map();
     const commanded: Set<string> = new Set();

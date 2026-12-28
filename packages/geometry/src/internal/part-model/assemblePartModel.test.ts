@@ -1223,7 +1223,7 @@ test("expands use.course copies with single formsOf build and drives course trav
           slat: {
             part: slatLeaf,
             course: {
-              shape: { type: "line", along: "x", length: 0.6 },
+              shape: { type: "line", along: "x", align: "min", length: 0.6 },
               count: 4,
               keys: ["a", "b", "c", "d"],
               travels: { by: "drive", step: 1 },

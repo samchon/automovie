@@ -416,14 +416,25 @@ export function assemblePartModel(
     // Resolve internal hold sites created by fixed joins fastening cords or sheets.
     const holdRemap: Map<string, string> = new Map();
     const takenSiteIds: Set<string> = new Set(Object.keys(sites));
+    const sitesByLink: Map<
+      string,
+      { readonly name: string; readonly site: IAutoMovieGeometryPartCompiled.ISite }[]
+    > = new Map();
+    for (const [siteName, existing] of Object.entries(sites)) {
+      let bucket = sitesByLink.get(existing.link);
+      if (!bucket) {
+        bucket = [];
+        sitesByLink.set(existing.link, bucket);
+      }
+      bucket.push({ name: siteName, site: existing });
+    }
     for (const [holdId, hold] of rootTree.yieldHolds) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(hold.link) ?? identity();
       const restFrame: IAutoMovieTransform = compose(linkFrame, hold.frame);
       // Reuse an existing public site on the same link at the same point when present.
       let matchedSite: string | undefined;
-      for (const [siteName, existing] of Object.entries(sites)) {
+      for (const { name: siteName, site: existing } of sitesByLink.get(hold.link) ?? []) {
         if (
-          existing.link === hold.link &&
           distance(existing.restFrame.translation, restFrame.translation) <= 1e-6
         ) {
           matchedSite = siteName;
@@ -436,13 +447,20 @@ export function assemblePartModel(
       }
       const finalId: string = allocateId(takenSiteIds, holdId);
       holdRemap.set(holdId, finalId);
-      sites[finalId] = {
+      const createdSite: IAutoMovieGeometryPartCompiled.ISite = {
         link: hold.link,
         frame: hold.frame,
         restFrame,
         surface: { type: "point" },
         occurrence: hold.occurrence,
       };
+      sites[finalId] = createdSite;
+      let bucket = sitesByLink.get(hold.link);
+      if (!bucket) {
+        bucket = [];
+        sitesByLink.set(hold.link, bucket);
+      }
+      bucket.push({ name: finalId, site: createdSite });
       affordances.push({
         id: finalId,
         frame: restFrame,
@@ -2411,22 +2429,44 @@ export function assemblePartModel(
 
       const consumedEdges: Set<IResolvedJoinEdge> = new Set();
       const yieldFixedEdges: IResolvedJoinEdge[] = [];
-      let progressed: boolean = true;
-      while (progressed) {
-        progressed = false;
-        // Sort unconsumed edges deterministically by joinName so tie-breaking is order-independent.
-        const pendingEdges: readonly IResolvedJoinEdge[] = edges
-          .filter((edge: IResolvedJoinEdge): boolean => !consumedEdges.has(edge))
-          .sort((a: IResolvedJoinEdge, b: IResolvedJoinEdge): number =>
-            compareCodeUnits(a.joinName, b.joinName),
-          );
+      const edgesByChild: Map<IChildEntry, IResolvedJoinEdge[]> = new Map();
+      for (const edge of edges) {
+        let fromList = edgesByChild.get(edge.fromChild);
+        if (!fromList) {
+          fromList = [];
+          edgesByChild.set(edge.fromChild, fromList);
+        }
+        fromList.push(edge);
+        let toList = edgesByChild.get(edge.toChild);
+        if (!toList) {
+          toList = [];
+          edgesByChild.set(edge.toChild, toList);
+        }
+        toList.push(edge);
+      }
+      const queuedEdges: Set<IResolvedJoinEdge> = new Set();
+      let wave: IResolvedJoinEdge[] = [];
+      const enqueueChildEdges = (child: IChildEntry, target: IResolvedJoinEdge[]): void => {
+        for (const edge of edgesByChild.get(child) ?? []) {
+          if (consumedEdges.has(edge) || queuedEdges.has(edge)) continue;
+          queuedEdges.add(edge);
+          target.push(edge);
+        }
+      };
+      for (const child of placed.keys()) enqueueChildEdges(child, wave);
 
-        for (const edge of pendingEdges) {
+      while (wave.length > 0) {
+        // Sort only the active wave frontier by joinName for deterministic order-independent tie-breaking.
+        wave.sort((a: IResolvedJoinEdge, b: IResolvedJoinEdge): number =>
+          compareCodeUnits(a.joinName, b.joinName),
+        );
+        const nextWave: IResolvedJoinEdge[] = [];
+        for (const edge of wave) {
+          if (consumedEdges.has(edge)) continue;
           const fromPlaced: IPlacedChild | undefined = placed.get(edge.fromChild);
           const toPlaced: IPlacedChild | undefined = placed.get(edge.toChild);
           if (!fromPlaced && !toPlaced) continue;
           consumedEdges.add(edge);
-          progressed = true;
 
           if (fromPlaced && toPlaced) {
             // A flexible cord or sheet can be fastened at multiple ports by fixed joins.
@@ -2478,6 +2518,7 @@ export function assemblePartModel(
               };
               placed.set(edge.toChild, targetPlacement);
               registerChildLinks(edge.toChild, targetPlacement, tree, usedNames);
+              enqueueChildEdges(edge.toChild, nextWave);
             } else {
               const axisSpec: IResolvedAxisSpec = edge.axisSpec!;
               const jointLinkId: string = allocateId(usedNames, edge.joinName);
@@ -2504,6 +2545,7 @@ export function assemblePartModel(
               };
               placed.set(edge.toChild, targetPlacement);
               registerChildLinks(edge.toChild, targetPlacement, tree, usedNames);
+              enqueueChildEdges(edge.toChild, nextWave);
             }
           } else if (toPlaced && !fromPlaced) {
             // Reverse edge U -> V where V is already placed and U is not.
@@ -2537,8 +2579,10 @@ export function assemblePartModel(
             };
             placed.set(edge.fromChild, sourcePlacement);
             registerChildLinks(edge.fromChild, sourcePlacement, tree, usedNames);
+            enqueueChildEdges(edge.fromChild, nextWave);
           }
         }
+        wave = nextWave;
       }
 
       // Place repeated copies with explicit copy.frame (and no structural join), or reject unconnected members.
@@ -4870,6 +4914,9 @@ function subtreeFromCompiled(
   }
   for (const row of couplings ?? [])
     tree.couplings.push({ row, path: sourcePath });
+  const contactPartById: Map<string, string> = new Map(
+    compiled.contacts.map((c): [string, string] => [c.id, c.part]),
+  );
   for (const [partId, give] of Object.entries(compiled.model.yields)) {
     tree.yields.set(partId, give);
     if (give.type === "cord" || give.type === "sheet") {
@@ -4877,11 +4924,11 @@ function subtreeFromCompiled(
         if (tree.yieldHolds.has(holdId)) continue;
         const site = compiled.sites[holdId];
         if (!site) continue;
-        const contact = compiled.contacts.find((c) => c.id === holdId);
+        const carrierPart: string | undefined = contactPartById.get(holdId);
         tree.yieldHolds.set(holdId, {
           link: site.link,
           frame: site.frame,
-          ...(contact !== undefined ? { carrierPart: contact.part } : {}),
+          ...(carrierPart !== undefined ? { carrierPart } : {}),
           occurrence: [...occPath, ...site.occurrence.slice(1)],
         });
       }
