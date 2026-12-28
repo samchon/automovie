@@ -144,6 +144,8 @@ export function growHumanHairDesign(
       rowLocks.set(guide, idx);
     }
   const pool: number = Math.min(count, POOL);
+  const poolSides: (readonly number[])[] = new Array<readonly number[]>(pool);
+  const poolLeads: IHumanHairLead[] = new Array<IHumanHairLead>(pool);
   for (let i: number = 0; i < pool; ++i) {
     const at: Float64Array = aims.subarray(3 * i, 3 * i + 3);
     const sides: readonly number[] = sidesOf(at);
@@ -153,6 +155,8 @@ export function growHumanHairDesign(
       sides,
       chanceOf(i),
     );
+    poolSides[i] = sides;
+    poolLeads[i] = lead;
     if (lead.row) continue;
     const apart: number = lead.width /
       AutoMovieGeometryMath.hypot(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!);
@@ -324,13 +328,15 @@ export function growHumanHairDesign(
   function grow(i: number): void {
     const own: IHumanHairRandom = createHumanHairRandom(keys[i]!);
     const at: Float64Array = aims.subarray(3 * i, 3 * i + 3);
-    const side: readonly number[] = sidesOf(at);
-    const lead: IHumanHairLead = blendHumanHairGuides(
-      guides,
-      at,
-      side,
-      chanceOf(i),
-    );
+    const side: readonly number[] = i < pool ? poolSides[i]! : sidesOf(at);
+    const lead: IHumanHairLead = i < pool
+      ? poolLeads[i]!
+      : blendHumanHairGuides(
+          guides,
+          at,
+          side,
+          chanceOf(i),
+        );
     const near: { readonly lock: ILock; readonly index: number; readonly distance: number; readonly along: number }[] = [];
     let least: number = Infinity;
     let leastIndex: number = Infinity;
@@ -925,20 +931,75 @@ export function growHumanHairDesign(
           root[axis] = aim[axis]! * skin;
         // Hair beyond the edge of a section belongs to the next rope.
         let least: number = Infinity;
+        let leastIndex: number = Infinity;
         const sides: readonly number[] = hair === 0 ? side : sidesOf(aim);
-        for (const other of locks) {
-          if (
-            lead.row ? other.lead !== lead : other.lead.row || !meets(other, sides, lead)
-          )
-            continue;
-          const { distance, along }: ReturnType<typeof measureHumanHairWay> = measureHumanHairWay(
-            other.lead,
-            aim,
+        if (lead.row) {
+          const rowIndex: number | undefined = rowLocks.get(lead);
+          if (rowIndex !== undefined) {
+            const other: ILock = locks[rowIndex]!;
+            const { distance, along }: ReturnType<typeof measureHumanHairWay> = measureHumanHairWay(
+              other.lead,
+              aim,
+            );
+            least = distance;
+            base = other;
+            from = joinOf(lead, other, along);
+          }
+        } else {
+          const cx: number = cellCoord(aim[0]!);
+          const cy: number = cellCoord(aim[1]!);
+          const cz: number = cellCoord(aim[2]!);
+          const maxRing: number = Math.max(
+            cx,
+            LOCK_GRID - 1 - cx,
+            cy,
+            LOCK_GRID - 1 - cy,
+            cz,
+            LOCK_GRID - 1 - cz,
           );
-          if (distance >= least) continue;
-          least = distance;
-          base = other;
-          from = joinOf(lead, other, along);
+          for (let r: number = 0; r <= maxRing; ++r) {
+            const x0: number = Math.max(0, cx - r);
+            const x1: number = Math.min(LOCK_GRID - 1, cx + r);
+            const y0: number = Math.max(0, cy - r);
+            const y1: number = Math.min(LOCK_GRID - 1, cy + r);
+            const z0: number = Math.max(0, cz - r);
+            const z1: number = Math.min(LOCK_GRID - 1, cz + r);
+            for (let gz: number = z0; gz <= z1; ++gz) {
+              const zEdge: boolean = gz === cz - r || gz === cz + r;
+              for (let gy: number = y0; gy <= y1; ++gy) {
+                const yzEdge: boolean = zEdge || gy === cy - r || gy === cy + r;
+                for (let gx: number = x0; gx <= x1; ++gx) {
+                  if (!yzEdge && gx !== cx - r && gx !== cx + r) continue;
+                  const bucket: number[] = bucketAt(gx, gy, gz);
+                  for (let b: number = 0; b < bucket.length; ++b) {
+                    const index: number = bucket[b]!;
+                    const other: ILock = locks[index]!;
+                    if (!meets(other, sides, lead)) continue;
+                    const distance: number = AutoMovieGeometryMath.hypot(
+                      aim[0]! - other.lead.root[0]!,
+                      aim[1]! - other.lead.root[1]!,
+                      aim[2]! - other.lead.root[2]!,
+                    );
+                    if (distance > least || (distance === least && index >= leastIndex)) continue;
+                    least = distance;
+                    leastIndex = index;
+                    base = other;
+                    from = 0;
+                  }
+                }
+              }
+            }
+            if (least < Infinity) {
+              let nextBound: number = Infinity;
+              if (cx - r > 0) nextBound = Math.min(nextBound, aim[0]! - (-1 + (cx - r) * LOCK_CELL));
+              if (cx + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cx + r + 1) * LOCK_CELL) - aim[0]!);
+              if (cy - r > 0) nextBound = Math.min(nextBound, aim[1]! - (-1 + (cy - r) * LOCK_CELL));
+              if (cy + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cy + r + 1) * LOCK_CELL) - aim[1]!);
+              if (cz - r > 0) nextBound = Math.min(nextBound, aim[2]! - (-1 + (cz - r) * LOCK_CELL));
+              if (cz + r < LOCK_GRID - 1) nextBound = Math.min(nextBound, (-1 + (cz + r + 1) * LOCK_CELL) - aim[2]!);
+              if (nextBound > least) break;
+            }
+          }
         }
         // Beyond a part no lock leads to the same tie, so the hair stands at the follicle.
         if (least === Infinity)

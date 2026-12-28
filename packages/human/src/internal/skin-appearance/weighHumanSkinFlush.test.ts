@@ -15,7 +15,7 @@ const FACE: IHumanFaceLandmarks = {
 };
 
 function emptyMask(count: number): IHumanSkinMask {
-  return { vertices: new Uint32Array(0), weights: new Float32Array(count), triangles: new Uint8Array(0) };
+  return { vertices: new Uint32Array(0), weights: new Float32Array(count) };
 }
 
 test("weighHumanSkinFlush reads only nearby nail vertices via the 2.8 mm grid and skips distant nails", (): void => {
@@ -100,7 +100,7 @@ test("weighHumanSkinFlush reads only nearby nail vertices via the 2.8 mm grid an
       lip: emptyMask(vertexCount),
       wet: emptyMask(vertexCount),
       palm: emptyMask(vertexCount),
-      nail: { vertices: nailVertices, weights: new Float32Array(vertexCount), triangles: new Uint8Array(0) },
+      nail: { vertices: nailVertices, weights: new Float32Array(vertexCount) },
       edge: emptyMask(vertexCount),
       nailPlaces: new Float32Array(vertexCount),
       nailSides: new Float32Array(vertexCount),

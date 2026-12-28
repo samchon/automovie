@@ -116,17 +116,40 @@ export function prepareHumanSkinPattern(
       (t &
       7))) !==
       0;
+    const diameter: number = Math.min(widthMm, heightMm);
     let found: boolean = false;
     for (let t: number = 0; t < closed.length; ++t) {
       if (closed[t]) continue;
       const a: number = 3 * indices[3 * t]!;
       const b: number = 3 * indices[3 * t + 1]!;
       const c: number = 3 * indices[3 * t + 2]!;
-      if (allowed.has(coordinates[a]!) && allowed.has(coordinates[b]!) && allowed.has(coordinates[c]!) &&
-        Math.max(facing(a), facing(b), facing(c)) > 0) {
-        triangles[t >>> 3] = triangles[t >>> 3]! | (1 << (t & 7));
-        found = true;
+      if (
+        !allowed.has(coordinates[a]!) ||
+        !allowed.has(coordinates[b]!) ||
+        !allowed.has(coordinates[c]!) ||
+        Math.max(facing(a), facing(b), facing(c)) <= 0
+      ) continue;
+      if (!repeat) {
+        // Non-repeating ellipse lies inside |u|, |v| <= 0.5 + edge; reject triangles whose projected AABB misses it.
+        const limit: number = 0.5 + filterRadiusMm[t]! / diameter;
+        let [minU, maxU, minV, maxV]: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity];
+        for (const i of [a, b, c]) {
+          const dx: number = 1000 * (positions[i]! - centre[0]);
+          const dy: number = 1000 * (positions[i + 1]! - centre[1]);
+          const dz: number = 1000 * (positions[i + 2]! - centre[2]);
+          const h: number = dx * right[0] + dz * right[2];
+          const v: number = dx * up[0] + dy * up[1] + dz * up[2];
+          const uCoord: number = (cos * h + sin * v) / widthMm;
+          const vCoord: number = (cos * v - sin * h) / heightMm;
+          if (uCoord < minU) minU = uCoord;
+          if (uCoord > maxU) maxU = uCoord;
+          if (vCoord < minV) minV = vCoord;
+          if (vCoord > maxV) maxV = vCoord;
+        }
+        if (maxU < -limit || minU > limit || maxV < -limit || minV > limit) continue;
       }
+      triangles[t >>> 3] = triangles[t >>> 3]! | (1 << (t & 7));
+      found = true;
     }
     if (!found) {
       fail("at", "The pattern faces no exposed skin.");
@@ -144,7 +167,6 @@ export function prepareHumanSkinPattern(
           findings,
         )
       : 1;
-    const diameter: number = Math.min(widthMm, heightMm);
     // Only the active triangle needs projected corners during a scanline.
     // Reuse the three rows across its texels in both bakes.
     const uvs: Float64Array = new Float64Array(9);

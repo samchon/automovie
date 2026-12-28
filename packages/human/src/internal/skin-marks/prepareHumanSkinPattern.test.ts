@@ -59,6 +59,22 @@ test("skin paint crosses a phase seam and a named join on either diagonal", () =
     }
     assert.deepEqual(findings, []);
   }
+  // A triangle on the same owner 10 cm away from a 12 mm x 4 mm non-repeating stroke is rejected by its AABB.
+  const base = surface();
+  const extended: IHumanSkinPattern.ISurface = {
+    ...base,
+    positions: [...Array.from(base.positions), 0.1, 0.1, 0, 0.11, 0.1, 0, 0.1, 0.11, 0],
+    normals: [...Array.from(base.normals), 0, 0, 1, 0, 0, 1, 0, 0, 1],
+    coordinates: [...Array.from(base.coordinates), 0, 0.5, 0, 0, 0.5, 0.1, 0, 0.6, 0],
+    indices: [...Array.from(base.indices), 12, 13, 14],
+    closed: new Uint8Array(7),
+    filterRadiusMm: new Float64Array(7),
+  };
+  const findings: IHumanAppearanceFinding[] = [];
+  const pattern = prepareHumanSkinPattern(extended, findings)(stroke, "far")!;
+  assert.equal(pattern.includes(0), true);
+  assert.equal(pattern.includes(6), false);
+  assert.deepEqual(findings, []);
 });
 
 test("skin paint blends in linear light and keeps colour and relief keys independent", () => {

@@ -27,10 +27,11 @@ export function placeHumanLips(
   border: Readonly<Record<"lower" | "upper", readonly AutoMovieVector3Tuple[]>> | undefined,
   heights: readonly [upper: number, lower: number],
 ): ((y: number, z: number) => readonly [across: number, place: number]) | null {
-  const edge: readonly (readonly [up: number, right: number])[] = rim.map((
+  const edge: (readonly [up: number, right: number])[] = rim.map((
     v: number,
   ): readonly [number, number] =>
     [1000 * positions[3 * v + 1]!, 1000 * positions[3 * v + 2]!]);
+  edge.sort((a: readonly [number, number], b: readonly [number, number]): number => a[1] - b[1]);
   const wide: readonly number[] = border === undefined
     ? edge.map(([, right]): number => right)
     : [...border.upper, ...border.lower].map(([, , right]): number => right);
@@ -41,12 +42,17 @@ export function placeHumanLips(
   const seams: Float64Array = new Float64Array(STATIONS + 1);
   const tops: Float64Array = new Float64Array(STATIONS + 1);
   const bottoms: Float64Array = new Float64Array(STATIONS + 1);
-  let previous = 0;
+  const reach: number = 6 * SMOOTH;
+  let windowStart: number = 0;
+  let previous: number = 0;
   for (let i: number = 0; i <= STATIONS; ++i) {
     const right: number = left + (width * i) / STATIONS;
+    while (windowStart < edge.length && edge[windowStart]![1] < right - reach) ++windowStart;
     let sum: number = 0;
     let weight: number = 0;
-    for (const [up, at] of edge) {
+    for (let k: number = windowStart; k < edge.length; ++k) {
+      const [up, at]: readonly [number, number] = edge[k]!;
+      if (at > right + reach) break;
       const away: number = (right - at) / SMOOTH;
       const near: number = AutoMovieGeometryMath.exp(-away * away);
       sum += near * up;
