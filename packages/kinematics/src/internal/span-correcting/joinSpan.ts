@@ -365,61 +365,85 @@ function dependentCoordCorrections(
     locks ??= movement.locks ?? holdLocks(timed, below);
     return locks;
   };
+  const holdersByBody: Map<number, Int32Array[]> = new Map();
+  for (const held of holders) {
+    let list: Int32Array[] | undefined = holdersByBody.get(held.body);
+    if (list === undefined) {
+      list = [];
+      holdersByBody.set(held.body, list);
+    }
+    list.push(held.relations);
+  }
+  const rollingBodies: ReadonlySet<number> = new Set(
+    rolling.layers.map((layer) => layer.body),
+  );
+  const runsByBody: Map<number, (readonly IAutoMovieResolvedPieces[])[]> = new Map();
+  for (const { run } of movement.runs) {
+    const seenInRun: Set<number> = new Set();
+    for (const piece of run.pieces) {
+      if (seenInRun.has(piece.body)) continue;
+      seenInRun.add(piece.body);
+      let list = runsByBody.get(piece.body);
+      if (list === undefined) {
+        list = [];
+        runsByBody.set(piece.body, list);
+      }
+      list.push(run.pieces);
+    }
+  }
 
   for (const [heldBody, time, holder] of heldSections) {
     const carriers: Set<number> = new Set([heldBody]);
+    const queue: number[] = [heldBody];
     const seenStatements: Set<number> = new Set();
-    const expandedBodies: Set<number> = new Set();
+    const addCarrier = (body: number): void => {
+      if (carriers.has(body)) return;
+      carriers.add(body);
+      queue.push(body);
+    };
     const addStatement = (number: number): void => {
       if (seenStatements.has(number)) return;
       seenStatements.add(number);
       const resolved = staging.statements[number];
       if (resolved !== undefined) {
-        for (const body of resolved.bodies) carriers.add(body);
+        for (const body of resolved.bodies) addCarrier(body);
         for (const set of resolved.sets)
-          for (const part of set.parts) carriers.add(part.body);
+          for (const part of set.parts) addCarrier(part.body);
       }
       const read = reads.statements[number];
       if (read === undefined) return;
-      for (const one of read.unknowns) carriers.add(one.body);
-      for (const one of read.may) carriers.add(one.body);
-      for (const body of read.changes) carriers.add(body);
-      for (const body of read.loose) carriers.add(body);
-      for (const body of read.masses) carriers.add(body);
-      for (const body of read.carried) carriers.add(body);
-      for (const end of read.ends) carriers.add(end.body);
+      for (const one of read.unknowns) addCarrier(one.body);
+      for (const one of read.may) addCarrier(one.body);
+      for (const body of read.changes) addCarrier(body);
+      for (const body of read.loose) addCarrier(body);
+      for (const body of read.masses) addCarrier(body);
+      for (const body of read.carried) addCarrier(body);
+      for (const end of read.ends) addCarrier(end.body);
     };
     addStatement(holder);
 
-    let grew: boolean = true;
-    while (grew) {
-      grew = false;
-      const before: number = carriers.size;
-      for (const body of [...carriers]) {
-        if (expandedBodies.has(body)) continue;
-        expandedBodies.add(body);
-        for (const held of holders) {
-          if (held.body !== body) continue;
-          for (const relation of held.relations) addStatement(relation);
-        }
-        if (rolling.layers.some((layer) => layer.body === body)) {
-          const bodyReads = reads.bodies[body];
-          if (bodyReads !== undefined) {
-            for (const st of bodyReads.root)
+    for (let head: number = 0; head < queue.length; ++head) {
+      const body: number = queue[head]!;
+      const bodyHolders = holdersByBody.get(body);
+      if (bodyHolders !== undefined)
+        for (const relations of bodyHolders)
+          for (const relation of relations) addStatement(relation);
+      if (rollingBodies.has(body)) {
+        const bodyReads = reads.bodies[body];
+        if (bodyReads !== undefined) {
+          for (const st of bodyReads.root)
+            if (staging.statements[st]?.statement.type === "relation")
+              addStatement(st);
+          for (const list of bodyReads.coordinates)
+            for (const st of list)
               if (staging.statements[st]?.statement.type === "relation")
                 addStatement(st);
-            for (const list of bodyReads.coordinates)
-              for (const st of list)
-                if (staging.statements[st]?.statement.type === "relation")
-                  addStatement(st);
-          }
-        }
-        for (const { run } of movement.runs) {
-          if (!run.pieces.some((piece) => piece.body === body)) continue;
-          for (const piece of run.pieces) carriers.add(piece.body);
         }
       }
-      grew = carriers.size > before;
+      const bodyRuns = runsByBody.get(body);
+      if (bodyRuns !== undefined)
+        for (const pieces of bodyRuns)
+          for (const piece of pieces) addCarrier(piece.body);
     }
 
     let maxDelay: number = 0;

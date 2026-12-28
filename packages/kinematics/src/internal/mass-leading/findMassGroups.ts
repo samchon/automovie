@@ -69,6 +69,17 @@ export function findMassGroups(
     phases: [],
   }));
   const holds: IMassGroup.IHold[] = [];
+  const lastGroup: Map<string, number> = new Map();
+  const lastHold: Map<string, number> = new Map();
+  const holdersByPhase: Map<number, ITimed["holders"][number][]> = new Map();
+  for (const holder of timed.holders) {
+    let list = holdersByPhase.get(holder.phase);
+    if (list === undefined) {
+      list = [];
+      holdersByPhase.set(holder.phase, list);
+    }
+    list.push(holder);
+  }
 
   for (
     const { phase, relations, interval } of
@@ -151,6 +162,7 @@ export function findMassGroups(
       return read.value;
     };
 
+    const phaseHolders: readonly ITimed["holders"][number][] = holdersByPhase.get(phase) ?? [];
     const nodes: INode[] = now.map((index) => {
       const { body, isLed: moves } = asked[index]!;
       return {
@@ -159,19 +171,25 @@ export function findMassGroups(
         isAhead: false,
         bodies: moves
           ? bodiesOf(body)
-          : withLoad(timed, [body], phase).filter((one) => !isApart(one)),
+          : withLoad(timed, [body], phaseHolders).filter((one) => !isApart(one)),
         bearing: [],
         burdens: [],
       };
     });
-    let links: readonly ILink[] = [];
-    // The list grows by what lies on its members, so each of them is looked at once.
+    const nodeByBody: Map<number, INode> = new Map();
     for (const node of nodes)
+      for (const body of node.bodies)
+        if (!nodeByBody.has(body)) nodeByBody.set(body, node);
+    const links: ILink[] = [];
+    const seenLinks: Set<number> = new Set();
+    // The list grows by what lies on its members, so each of them is looked at once.
+    for (let index: number = 0; index < nodes.length; ++index) {
+      const node: INode = nodes[index]!;
       for (const bond of bondsOf(node.bodies)) {
         const other: number | undefined = bond.others[0];
         const beside: INode | undefined = other === undefined
           ? undefined
-          : nodes.find(({ bodies }) => bodies.includes(other));
+          : nodeByBody.get(other);
         if (
           other === undefined ||
           (beside === undefined &&
@@ -189,20 +207,29 @@ export function findMassGroups(
             body: other,
             asked: null,
             isAhead: isLed(other),
-            bodies: withLoad(timed, bodiesOf(other), phase).filter(
+            bodies: withLoad(timed, bodiesOf(other), phaseHolders).filter(
               (one) => !isApart(one),
             ),
             bearing: [],
             burdens: [],
           };
           nodes.push(next);
-          links = [...links, { relation: bond.relation, a: node, b: next }];
-        } else if (!links.some(({ relation }) => relation === bond.relation))
-          links = [...links, { relation: bond.relation, a: node, b: beside }];
+          for (const body of next.bodies)
+            if (!nodeByBody.has(body)) nodeByBody.set(body, next);
+          seenLinks.add(bond.relation);
+          links.push({ relation: bond.relation, a: node, b: next });
+        } else if (!seenLinks.has(bond.relation)) {
+          seenLinks.add(bond.relation);
+          links.push({ relation: bond.relation, a: node, b: beside });
+        }
       }
+    }
 
     // From the outermost inward, so what lies on a burden is a part of it.
-    for (const node of [...nodes].reverse()) {
+    const removedNodes: Set<INode> = new Set();
+    const removedLinks: Set<ILink> = new Set();
+    for (let index: number = nodes.length - 1; index >= 0; --index) {
+      const node: INode = nodes[index]!;
       if (node.asked !== null || node.bearing.length > 0) continue;
       const bodies: readonly number[] = [...node.bodies, ...node.burdens.flatMap((
         burden,
@@ -210,7 +237,7 @@ export function findMassGroups(
         (a, b) => a - b,
       );
       const own: readonly ILink[] = links.filter(
-        ({ a, b }) => a === node || b === node,
+        (link) => !removedLinks.has(link) && (link.a === node || link.b === node),
       );
       const bearers: readonly INode[] = [
         ...new Set(own.map(({ a, b }) => (a === node ? b : a))),
@@ -244,11 +271,17 @@ export function findMassGroups(
       }
       if (bearers.length > 1) continue;
       bearers[0]!.burdens.push({ relation: own[0]!.relation, bodies });
-      nodes.splice(nodes.indexOf(node), 1);
-      links = links.filter((link) => !own.includes(link));
+      removedNodes.add(node);
+      for (const link of own) removedLinks.add(link);
     }
+    const keptNodes: readonly INode[] = removedNodes.size === 0
+      ? nodes
+      : nodes.filter((node) => !removedNodes.has(node));
+    const keptLinks: readonly ILink[] = removedLinks.size === 0
+      ? links
+      : links.filter((link) => !removedLinks.has(link));
 
-    for (const { bodies, burdens } of nodes)
+    for (const { bodies, burdens } of keptNodes)
       for (
       const body of
       [...bodies, ...burdens.flatMap((
@@ -257,18 +290,26 @@ export function findMassGroups(
     )
       weighed.add(body);
     const numbers: Map<INode, number> = new Map();
-    for (const node of nodes) {
+    for (const node of keptNodes) {
       const { body, bodies, isAhead, bearing, burdens } = node;
       const contacts: readonly IContact[] = readContacts(bodies, bearing);
-      let index: number =
-        node.asked ??
-        groups.findIndex(
-          (one, number) =>
-            number >= asked.length && one.body === body && one.isAhead === isAhead && one.phases.at(-1)?.interval.end === interval.start,
-        );
-      if (index === -1)
-        index =
-          groups.push({ body, isLed: false, isAhead, until, phases: [] }) - 1;
+      let index: number;
+      if (node.asked !== null) {
+        index = node.asked;
+      } else {
+        const key: string = `${body}:${isAhead ? 1 : 0}`;
+        const prior: number | undefined = lastGroup.get(key);
+        if (
+          prior !== undefined &&
+          groups[prior]!.phases.at(-1)?.interval.end === interval.start
+        ) {
+          index = prior;
+        } else {
+          index =
+            groups.push({ body, isLed: false, isAhead, until, phases: [] }) - 1;
+          lastGroup.set(key, index);
+        }
+      }
       numbers.set(node, index);
       groups[index]!.phases.push({
         phase,
@@ -278,7 +319,7 @@ export function findMassGroups(
         burdens,
       });
     }
-    for (const { relation, a, b } of links) {
+    for (const { relation, a, b } of keptLinks) {
       const both: readonly [number, number] = [
         numbers.get(a)!,
         numbers.get(b)!,
@@ -306,12 +347,18 @@ export function findMassGroups(
     b: number,
     { start, end }: IAutoMovieMotionInterval,
   ): void {
-    const before: number = holds.findIndex(
-      (one) => one.relation === relation && one.a === a && one.b === b && one.interval.end === start,
-    );
-    if (before === -1) holds.push({ relation, a, b, interval: { start, end } });
-    else holds[before] =
-      { relation, a, b, interval: { start: holds[before]!.interval.start, end } };
+    const key: string = `${relation}:${a}:${b}`;
+    const before: number | undefined = lastHold.get(key);
+    if (before !== undefined && holds[before]!.interval.end === start) {
+      holds[before] = {
+        relation,
+        a,
+        b,
+        interval: { start: holds[before]!.interval.start, end },
+      };
+    } else {
+      lastHold.set(key, holds.push({ relation, a, b, interval: { start, end } }) - 1);
+    }
   }
 
   function tellWeight(body: number, tell: IPasses["tell"]): void {
@@ -404,44 +451,65 @@ function cutPhases(
   readonly relations: Int32Array;
   readonly interval: IAutoMovieMotionInterval;
 }[] {
-  const cuts: readonly number[] = [
-    ...asked.flatMap((one) => [one.interval.start, untilOf(one), one.interval.end]),
-    ...pushes.map(({ second }) => second),
-  ];
-  return phases.flatMap(({ interval: { start, end }, relations }, phase) => {
-    const borders: readonly number[] = [
-      ...new Set([start, ...cuts.filter((second) => start < second && second < end), end]),
-    ].sort((a, b) => a - b);
-    return borders.slice(1).map((next, index) => ({ phase, relations, interval: { start: borders[index]!, end: next } }));
-  });
+  const uniqueCuts: Set<number> = new Set();
+  for (const one of asked) {
+    uniqueCuts.add(one.interval.start);
+    uniqueCuts.add(untilOf(one));
+    uniqueCuts.add(one.interval.end);
+  }
+  for (const { second } of pushes) uniqueCuts.add(second);
+  const cuts: readonly number[] = [...uniqueCuts].sort((a, b) => a - b);
+  let cursor: number = 0;
+  const result: {
+    readonly phase: number;
+    readonly relations: Int32Array;
+    readonly interval: IAutoMovieMotionInterval;
+  }[] = [];
+  for (let phase: number = 0; phase < phases.length; ++phase) {
+    const { interval: { start, end }, relations } = phases[phase]!;
+    while (cursor < cuts.length && cuts[cursor]! <= start) ++cursor;
+    let prev: number = start;
+    while (cursor < cuts.length && cuts[cursor]! < end) {
+      const next: number = cuts[cursor]!;
+      result.push({ phase, relations, interval: { start: prev, end: next } });
+      prev = next;
+      ++cursor;
+    }
+    if (prev < end)
+      result.push({ phase, relations, interval: { start: prev, end } });
+  }
+  return result;
 }
 
 /** Some bodies with everything without joints that only they give a place. */
 function withLoad(
-  { staging, holders }: ITimed,
+  { staging }: ITimed,
   bodies: readonly number[],
-  phase: number,
+  phaseHolders: readonly ITimed["holders"][number][],
 ): readonly number[] {
   const load: Set<number> = new Set(bodies);
+  if (phaseHolders.length === 0) return [...load].sort((a, b) => a - b);
+  const candidates: { readonly body: number; readonly others: readonly number[] }[] = [];
+  for (const { body, relations } of phaseHolders) {
+    if (
+      load.has(body) ||
+      staging.bodies[body]!.fixed ||
+      relations.length === 0 ||
+      staging.bodies[body]!.rig.links.some(({ count }) => count > 0)
+    )
+      continue;
+    const others: readonly number[] = Array.from(relations).flatMap(
+      (relation) =>
+        staging.statements[relation]!.frames.slice(0, 2).flatMap(ownersOfFrame).filter(
+          (one) => one !== body,
+        ),
+    );
+    if (others.length > 0) candidates.push({ body, others });
+  }
   for (let size: number = 0; size < load.size; ) {
     size = load.size;
-    for (const { body, phase: held, relations } of holders) {
-      if (
-        held !== phase ||
-        load.has(body) ||
-        staging.bodies[body]!.fixed ||
-        relations.length === 0
-      )
-        continue;
-      if (staging.bodies[body]!.rig.links.some(({ count }) => count > 0))
-        continue;
-      const others: readonly number[] = Array.from(relations).flatMap(
-        (relation) =>
-          staging.statements[relation]!.frames.slice(0, 2).flatMap(ownersOfFrame).filter(
-            (one) => one !== body,
-          ),
-      );
-      if (others.length > 0 && others.every((one) => load.has(one)))
+    for (const { body, others } of candidates) {
+      if (!load.has(body) && others.every((one) => load.has(one)))
         load.add(body);
     }
   }

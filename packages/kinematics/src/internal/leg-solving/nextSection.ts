@@ -27,6 +27,24 @@ export function nextSection(
   done: readonly IAutoMovieResolvedPieces[],
   seconds?: Float64Array,
 ): INext {
+  let doneByBody: Map<number, IAutoMovieResolvedPieces[]> | undefined;
+  let maxEndByBody: Map<number, number> | undefined;
+  const indexDone = (): void => {
+    if (doneByBody !== undefined) return;
+    doneByBody = new Map();
+    maxEndByBody = new Map();
+    for (const entry of done) {
+      let own: IAutoMovieResolvedPieces[] | undefined = doneByBody.get(entry.body);
+      if (own === undefined) {
+        own = [];
+        doneByBody.set(entry.body, own);
+      }
+      own.push(entry);
+      const prev: number = maxEndByBody.get(entry.body) ?? -Infinity;
+      if (entry.interval.end > prev) maxEndByBody.set(entry.body, entry.interval.end);
+    }
+  };
+
   const { start } = sections[0]!.interval;
   const waiting: INext[] = [];
   for (const [index, section] of sections.entries()) {
@@ -69,28 +87,49 @@ export function nextSection(
    * @param open Bodies that ask. One that hangs on them is not known without them.
    */
   function isKnown(
-    body: number,
-    interval: IAutoMovieMotionInterval,
+    rootBody: number,
+    rootInterval: IAutoMovieMotionInterval,
     open: readonly number[],
   ): boolean {
-    if (open.includes(body)) return false;
-    const own: readonly IAutoMovieResolvedPieces[] = done.filter(
-      (entry) => entry.body === body,
-    );
-    if (
-      Math.max(-Infinity, ...own.map((entry) => entry.interval.end)) <
-      interval.end
-    )
-      return false;
-    return own
-      .filter((entry) => overlapInTime(entry.interval, interval))
-      .every((entry) => {
-        const bearer: number = entry.holder === -1 ? -1 : (holderLink(staging, body, entry.holder)?.body ?? -1);
-        return bearer === -1 || isKnown(bearer, {
-          start: Math.max(entry.interval.start, interval.start),
-          end: Math.min(entry.interval.end, interval.end),
-        }, [...open, body]);
-      });
+    indexDone();
+    const active: Set<number> = new Set(open);
+    const stack: (
+      | { readonly leave: number }
+      | { readonly body: number; readonly interval: IAutoMovieMotionInterval }
+    )[] = [{ body: rootBody, interval: rootInterval }];
+    while (stack.length > 0) {
+      const top = stack.pop()!;
+      if ("leave" in top) {
+        active.delete(top.leave);
+        continue;
+      }
+      const { body, interval } = top;
+      if (active.has(body)) return false;
+      const own: readonly IAutoMovieResolvedPieces[] | undefined = doneByBody!.get(body);
+      if (own === undefined || (maxEndByBody!.get(body) ?? -Infinity) < interval.end)
+        return false;
+      let pushedLeave: boolean = false;
+      for (const entry of own) {
+        if (!overlapInTime(entry.interval, interval)) continue;
+        const bearer: number = entry.holder === -1
+          ? -1
+          : (holderLink(staging, body, entry.holder)?.body ?? -1);
+        if (bearer === -1) continue;
+        if (!pushedLeave) {
+          active.add(body);
+          stack.push({ leave: body });
+          pushedLeave = true;
+        }
+        stack.push({
+          body: bearer,
+          interval: {
+            start: Math.max(entry.interval.start, interval.start),
+            end: Math.min(entry.interval.end, interval.end),
+          },
+        });
+      }
+    }
+    return true;
   }
 }
 

@@ -177,4 +177,49 @@ describe("What lies on a mass that a step moves", (): void => {
       { body: "stand1", isLed: false, isAhead: true, contacts: 1, burdens: [], forces: [] },
     ]);
   });
+
+  test("indexes holders by phase and sweeps cuts linearly across many phases", (): void => {
+    const passes = bindPasses();
+    const staging = stack([30, 50], false);
+    const declared = valueOf(readDeclaration({ passes, staging, rig: () => { throw new Error("Inline rigs only"); } }));
+    const ways = valueOf(layWays({ passes, ...declared }));
+    const timed = valueOf(setTimes({ passes, ...declared, ways, state: { durations: [], limits: new Map(), wanted: [] } }));
+    const step = timed.steps.findIndex((_, index) => ledInStep(timed, index).some(({ body }) => body === 1));
+    const { pieces } = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+    const phaseCount = 48;
+    const basePhase = timed.schedule.phases[0]!;
+    const phases = Array.from({ length: phaseCount }, (_, i) => ({
+      ...basePhase,
+      interval: { start: i / phaseCount, end: (i + 1) / phaseCount },
+    }));
+    const holdersList = Array.from({ length: phaseCount }, (_, phase) => ({
+      body: 2,
+      phase,
+      holder: 1,
+      relations: new Int32Array(0),
+    }));
+    let holderReads = 0;
+    const holders = new Proxy(holdersList, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++holderReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const manyTimed: ITimed = {
+      ...timed,
+      holders,
+      schedule: { ...timed.schedule, phases },
+    };
+    const asked = Array.from({ length: 24 }, (_, i) => ({
+      body: 1,
+      isLed: true,
+      interval: { start: i / 24, end: (i + 1) / 24 },
+    }));
+    const { groups, holds } = valueOf(findMassGroups(manyTimed, pieces, step, asked));
+    assert.equal(groups.length, asked.length);
+    assert.deepEqual(holds, []);
+    // findLed, simulatedIn, and the single holdersByPhase pass each scan holders once (3 * H = 144),
+    // instead of rescanning all holders inside every phase/node (O(P * H) > 2000).
+    assert.equal(holderReads, 3 * holdersList.length);
+  });
 });

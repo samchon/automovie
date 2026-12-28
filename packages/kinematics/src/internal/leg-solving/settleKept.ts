@@ -93,13 +93,12 @@ export function settleKept(
   if (open.size === 0) return timed;
 
   const solved: ISolvedKnot[] = [];
+  const solvedBySecond: Map<number, ISolvedKnot> = new Map();
   const poseAt = (
     second: number,
     side: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
-    const known: ISolvedKnot | undefined = solved.find(
-      (one) => one.second === second,
-    );
+    const known: ISolvedKnot | undefined = solvedBySecond.get(second);
     if (known !== undefined) return { success: true, value: known.pose };
     return readPose({
       passes,
@@ -148,34 +147,47 @@ export function settleKept(
   findingsOf(order).forEach((finding) => passes.tell(finding));
   const steps: ReturnType<typeof orderKept>["value"] = order.value;
   const needed: Set<number> = new Set();
+  const neededStatements: Set<number> = new Set();
   // Each step stands behind those that it needs, so one way back finds them all.
   for (let index: number = steps.length - 1; index >= 0; --index) {
-    const isOpen: boolean = steps[index]!.for.some(({ statement, value }) =>
+    const step = steps[index]!;
+    const isOpen: boolean = step.for.some(({ statement, value }) =>
       isLater(statement, known.reads.statements[statement]!.values[value]!),
     );
-    const isRead: boolean = steps[index]!.for.some(({ statement }) =>
-      [...needed].some((later) => steps[later]!.statements.includes(statement)),
+    const isRead: boolean = !isOpen && step.for.some(({ statement }) =>
+      neededStatements.has(statement),
     );
-    if (isOpen || isRead) needed.add(index);
+    if (isOpen || isRead) {
+      needed.add(index);
+      for (const statement of step.statements) neededStatements.add(statement);
+    }
+  }
+  const statementsBySecond: Map<number, number[]> = new Map();
+  for (const [index, step] of steps.entries()) {
+    if (!needed.has(index)) continue;
+    const second: number = seconds[step.moment]!;
+    let list: number[] | undefined = statementsBySecond.get(second);
+    if (list === undefined) {
+      list = [];
+      statementsBySecond.set(second, list);
+    }
+    for (const statement of step.statements) list.push(statement);
   }
   const laid: Map<number, IFound> = new Map(never);
   for (const [index, step] of steps.entries()) {
     if (!needed.has(index)) continue;
     const second: number = seconds[step.moment]!;
-    if (second > begin && !solved.some((one) => one.second === second)) {
+    if (second > begin && !solvedBySecond.has(second)) {
       const knot: IAutoMovieStagingResult<ISolvedKnot> = solve(
         second,
-        steps.flatMap((one, other) =>
-          needed.has(other) && seconds[one.moment] === second
-            ? Array.from(one.statements)
-            : [],
-        ),
+        statementsBySecond.get(second) ?? [],
       );
       if (!knot.success) {
         tellFor(step.for[0]!.statement, knot.errors);
         continue;
       }
       solved.push(knot.value);
+      solvedBySecond.set(second, knot.value);
     }
     for (const { statement, value } of step.for) {
       const own: Value = known.reads.statements[statement]!.values[value]!;
@@ -365,13 +377,15 @@ function withValues(timed: ITimed, found: ReadonlyMap<number, IFound>): ITimed {
       ...staging,
       statements: staging.statements.map((one, number) => {
         const own: IFound | undefined = found.get(number);
-        return own === undefined
-          ? one
-          : {
-              ...one,
-              statement: holdValues(one.statement, own),
-              frames: one.frames.map((frame) => standFrame(frame, own.frames)),
-            };
+        if (own === undefined) return one;
+        const keptMap: ReadonlyMap<IAutoMovieResolvedFrame, Kept["at"]> = new Map(
+          own.frames.map(({ frame, at }) => [frame, at]),
+        );
+        return {
+          ...one,
+          statement: holdValues(one.statement, own),
+          frames: one.frames.map((frame) => standFrame(frame, keptMap)),
+        };
       }),
     },
     reads: {
@@ -409,17 +423,65 @@ function holdValues(
 
 /** The same frame with each frame inside it that stays standing in the world. */
 function standFrame(
-  frame: IAutoMovieResolvedFrame,
-  kept: readonly Kept[],
+  root: IAutoMovieResolvedFrame,
+  kept: ReadonlyMap<IAutoMovieResolvedFrame, Kept["at"]>,
 ): IAutoMovieResolvedFrame {
-  if (frame.type !== "derived") return frame;
-  const known: Kept | undefined = kept.find((one) => one.frame === frame);
-  if (known !== undefined)
-    return { type: "fixed", body: -1, link: -1, site: -1, transform: known.at };
-  const of: readonly IAutoMovieResolvedFrame[] = frame.of.map((one) =>
-    standFrame(one, kept),
-  );
-  return of.every((one, index) => one === frame.of[index])
-    ? frame
-    : { ...frame, of };
+  if (root.type !== "derived" || kept.size === 0) return root;
+  const direct = kept.get(root);
+  if (direct !== undefined)
+    return { type: "fixed", body: -1, link: -1, site: -1, transform: direct };
+  interface IEntry {
+    readonly frame: Extract<IAutoMovieResolvedFrame, { readonly type: "derived" }>;
+    index: number;
+    readonly children: IAutoMovieResolvedFrame[];
+    changed: boolean;
+  }
+  const stack: IEntry[] = [
+    { frame: root, index: 0, children: new Array(root.of.length), changed: false },
+  ];
+  let result: IAutoMovieResolvedFrame = root;
+  while (stack.length > 0) {
+    const top = stack[stack.length - 1]!;
+    if (top.index < top.frame.of.length) {
+      const child: IAutoMovieResolvedFrame = top.frame.of[top.index]!;
+      if (child.type !== "derived") {
+        top.children[top.index] = child;
+        ++top.index;
+        continue;
+      }
+      const match = kept.get(child);
+      if (match !== undefined) {
+        top.children[top.index] = {
+          type: "fixed",
+          body: -1,
+          link: -1,
+          site: -1,
+          transform: match,
+        };
+        top.changed = true;
+        ++top.index;
+        continue;
+      }
+      stack.push({
+        frame: child,
+        index: 0,
+        children: new Array(child.of.length),
+        changed: false,
+      });
+      continue;
+    }
+    stack.pop();
+    const built: IAutoMovieResolvedFrame = top.changed
+      ? { ...top.frame, of: top.children }
+      : top.frame;
+    if (stack.length === 0) {
+      result = built;
+    } else {
+      const parent = stack[stack.length - 1]!;
+      parent.children[parent.index] = built;
+      if (built !== top.frame) parent.changed = true;
+      ++parent.index;
+    }
+  }
+  return result;
 }

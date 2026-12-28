@@ -104,4 +104,32 @@ describe("The order in which roots are placed", (): void => {
       assert.deepEqual(atFuture.late, [CART]);
     });
   });
+
+  test("indexes finished pieces once across many waiting sections instead of rescanning done", (): void => {
+    withTimed(carried, (timed) => {
+      const laid = layBase(timed);
+      assert.ok(laid.success);
+      const basePiece = laid.value.pieces.find(({ body }) => body === CART)!;
+      const doneList = Array.from({ length: 64 }, (_, i) => ({
+        ...basePiece,
+        body: i + 10,
+        interval: { start: 0, end: 4 },
+      }));
+      let reads = 0;
+      const counted = new Proxy(doneList, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const sections: IRootSection[] = [
+        ...Array.from({ length: 32 }, () => sectionOf(timed, BOX, { beside: CART })),
+        sectionOf(timed, CART, "rest"),
+      ];
+      const chosen = nextSection(timed.staging, sections, counted);
+      assert.deepEqual([chosen.index, chosen.late], [32, []]);
+      // Indexing `done` once reads each entry once (64), whereas rescanning per section would read 32 * 64 = 2048.
+      assert.equal(reads, doneList.length);
+    });
+  });
 });
