@@ -273,7 +273,8 @@ export function installParts(
               ],
             })
           : undefined;
-        const run = plan !== undefined ? binding.withPlan(plan) : request.run;
+        const run: IAutoMovieCompilerRequest["run"] =
+          plan !== undefined ? binding.withPlan(plan) : request.run;
         return run<
           IAutoMoviePartReader,
           IAutoMovieModelReader.Finding,

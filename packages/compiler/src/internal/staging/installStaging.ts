@@ -203,7 +203,7 @@ export function installStaging(
       },
       report(props) {
         const bound = lay(props);
-        const run =
+        const run: IAutoMovieCompilerRequest["run"] =
           REPORT_PLAN !== undefined && "withPlan" in bound.run
             ? (bound.run as IBinding).withPlan(REPORT_PLAN)
             : bound.run;

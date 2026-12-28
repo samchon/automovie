@@ -110,16 +110,21 @@ export function createSession(
   }
   function pin(entry: string): IAutoMovieCompilerPin {
     const source: ISourcePin = database.pin(entry);
-    const view: IView = bind(database.bind(source, []));
+    const view: IView = bind(wrapBinding(database.bind(source, [])));
     return offerFamilies(
       { release: source.release },
       names,
       (name) => view[name],
     );
   }
-  function guard(run: IBinding, isClosed: () => boolean): IBinding {
-    const guarded = ((site, operation) => {
-      if (isClosed())
+  function wrapBinding(
+    run: IBinding,
+    isClosed?: () => boolean,
+    initialOwner?: IAutoMovieCompilerRequest,
+  ): IBinding {
+    let currentOwner: IAutoMovieCompilerRequest | undefined = initialOwner;
+    const wrapped = ((site, operation) => {
+      if (isClosed?.())
         return {
           success: false,
           value: null,
@@ -137,24 +142,28 @@ export function createSession(
         };
       return run(site, operation);
     }) as IBinding;
-    return Object.assign(guarded, {
+    return Object.assign(wrapped, {
       entry: run.entry,
       pinned: run.pinned,
-      isClosed,
+      isClosed: isClosed ?? run.isClosed,
       extend: (local: IAutoMovieDeclaration): IBinding =>
-        guard(run.extend(local), isClosed),
-      withPlan: (plan: Parameters<IBinding["withPlan"]>[0]): IBinding =>
-        guard(run.withPlan(plan), isClosed),
-      setOwner: run.setOwner,
+        wrapBinding(run.extend(local), isClosed),
+      withPlan: (plan: Parameters<IBinding["withPlan"]>[0]): IBinding => {
+        const planned: IBinding = run.withPlan(plan);
+        if (currentOwner !== undefined) planned.setOwner(currentOwner);
+        return wrapBinding(planned, isClosed, currentOwner);
+      },
+      setOwner: (owner: IAutoMovieCompilerRequest): void => {
+        currentOwner = owner;
+        run.setOwner(owner);
+      },
       observe: run.observe,
     });
   }
   return {
     database,
-    open: (entry: string, isClosed?: () => boolean): IView => {
-      const bound: IBinding = database.bind(entry, []);
-      return bind(isClosed ? guard(bound, isClosed) : bound);
-    },
+    open: (entry: string, isClosed?: () => boolean): IView =>
+      bind(wrapBinding(database.bind(entry, []), isClosed)),
     pin,
     runJob: createJobQueue(database, props.jobs),
     keep: (entry, request, storage) =>

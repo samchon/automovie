@@ -321,14 +321,68 @@ test("planned mid-request release bounds staging.report and parts.prepare under 
     warmRepeat.value.close();
     assert.equal(warmRuns.filter((n) => n === "partModel.compile").length, 0);
 
-    // 3. guard().withPlan preserves closed-entry staleness on secondary views.
+    // 3. Inline and named staging.report with a part-model body preserve local request owner across
+    //    withPlan on root, guarded secondary, and pinned views (and still report stale after close/release).
+    const partStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "saloon-inline-report",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      report: [
+        {
+          type: "coordinate-sampling",
+          coordinate: { body: "door", of: "left" },
+          seconds: [0, 0.5, 1],
+          sampleRate: 2,
+          drift: { substeps: 1 },
+        },
+      ],
+      bodies: [{
+        id: "door",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "saloon" },
+        start: {
+          in: { type: "world" },
+          place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        },
+      }],
+      statements: [{ type: "instant", id: "finish", at: { type: "second", second: 1 } }],
+      end: { type: "instant", id: "finish" },
+    };
     using publicZero = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(publicZero.replace([saloonModel(), partStaging]).success);
+    const namedPartReport = publicZero.staging.report({ staging: partStaging.id });
+    const inlinePartReport = publicZero.staging.report({ staging: partStaging });
+    assert.ok(namedPartReport.success, JSON.stringify(namedPartReport.success ? [] : namedPartReport.errors));
+    assert.ok(inlinePartReport.success, JSON.stringify(inlinePartReport.success ? [] : inlinePartReport.errors));
+    assert.deepEqual(inlinePartReport, namedPartReport);
+
+    const pinned = publicZero.pin();
+    assert.ok(pinned.staging.report({ staging: partStaging.id }).success);
+    assert.ok(pinned.staging.report({ staging: partStaging }).success);
+    pinned.release();
+    const stalePinnedNamed = pinned.staging.report({ staging: partStaging.id });
+    const stalePinnedInline = pinned.staging.report({ staging: partStaging });
+    assert.equal(stalePinnedNamed.success, false);
+    assert.equal(stalePinnedNamed.errors[0]?.kind, "stale");
+    assert.equal(stalePinnedInline.success, false);
+    assert.equal(stalePinnedInline.errors[0]?.kind, "stale");
+
     const secondary = publicZero.open("secondary");
-    assert.ok(secondary.parts.replace([child]).success);
+    assert.ok(secondary.replace([saloonModel(), child, partStaging]).success);
+    assert.ok(secondary.staging.report({ staging: partStaging.id }).success);
+    assert.ok(secondary.staging.report({ staging: partStaging }).success);
     secondary.close();
     const stalePrep = secondary.parts.prepare("shared-leaf", { ports: ["mount"], controls: [] });
+    const staleReportNamed = secondary.staging.report({ staging: partStaging.id });
+    const staleReportInline = secondary.staging.report({ staging: partStaging });
     assert.equal(stalePrep.success, false);
     assert.equal(stalePrep.errors[0]?.kind, "stale");
+    assert.equal(staleReportNamed.success, false);
+    assert.equal(staleReportNamed.errors[0]?.kind, "stale");
+    assert.equal(staleReportInline.success, false);
+    assert.equal(staleReportInline.errors[0]?.kind, "stale");
   } finally {
     zeroSession.database.close();
   }
