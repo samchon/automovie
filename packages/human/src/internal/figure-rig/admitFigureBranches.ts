@@ -194,8 +194,34 @@ export function admitFigureBranches(
   }
 }
 
-/** Every other point must lie strictly left of each oriented supporting line. */
+// Twice this magnitude still has a finite square. Keep the original
+// product checks when a component lies outside the sufficient bound.
+const SAFE_COMPONENT = 1e153;
+
+/** A strictly left-turning closed chain is convex exactly when its edges turn once. */
 function convex(outline: readonly IAutoMovieVector2[]): boolean {
+  if (!outline.every(({ x, y }) => Math.abs(x) <= SAFE_COMPONENT && Math.abs(y) <= SAFE_COMPONENT))
+    return supportingLines(outline);
+  let turns = 0;
+  let a = outline[outline.length - 2]!;
+  let b = outline[outline.length - 1]!;
+  for (const c of outline) {
+    if (!(Exact.orient2d(a.x, a.y, b.x, b.y, c.x, c.y) > 0)) return false;
+    // Each turn is strictly between zero and pi. Count crossings of
+    // the positive horizontal direction in the cyclic edge sequence.
+    // Include a horizontal incoming edge only, so a flat base counts once.
+    if (b.y <= a.y && c.y > b.y) {
+      ++turns;
+      if (turns > 1) return false;
+    }
+    a = b;
+    b = c;
+  }
+  return turns === 1;
+}
+
+/** Every other point must lie strictly left of each oriented supporting line. */
+function supportingLines(outline: readonly IAutoMovieVector2[]): boolean {
   return outline.every((a, i) => {
     const j: number = (i + 1) % outline.length;
     const b: IAutoMovieVector2 = outline[j]!;
@@ -237,6 +263,12 @@ function clearStrip(
     const q = base[next]!;
     const apex = step === 1 ? i : next;
     const r = tip[apex]!;
+    // The two incident rays span the entire strictly convex cap at R.
+    // If both lie on the supporting side, so do all the rails. A tie
+    // can only be that incident edge, traversed in the cap's CCW order,
+    // so the shared corner continues forward without folding back.
+    if (cross(p, q, r, tip[(apex + n - 1) % n]!) >= 0 &&
+      cross(p, q, r, tip[(apex + 1) % n]!) >= 0) continue;
     for (let j = 0; j < n; ++j) {
       // Both rails ending at the apex bound this face.
       if (j === apex) continue;

@@ -44,6 +44,44 @@ function rigOf(input: IAutoMovieHumanInput): Rig {
   return result.value;
 }
 
+test("Certify strict convex outlines with winding and exact orientation fallback", () => {
+  for (const n of [16, 32]) {
+    const outline = Array.from({ length: n }, (_, i) => ({
+      x: i / 1024, y: i * i / 32768,
+    }));
+    const draw = (order: typeof outline): {
+      links: string[][];
+      warnings: (string | number)[][];
+    } => {
+      const input: IAutoMovieHumanInput = {
+        ...person,
+        branches: [{
+          id: "fin", anchor: "leftUpperArm", pair: "oppositeFin",
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+          sections: [{ at: 0, outline }, { at: 0.1, outline: order }],
+        }],
+      };
+      const result = compiler.model.product(input, { type: "rig" });
+      if (!result.success) assert.fail(JSON.stringify(result.errors));
+      return {
+        links: result.value.joints!.filter(({ child }) => child.startsWith("branch/"))
+          .map(({ child, parent }) => [child, parent]),
+        warnings: (result.warnings ?? []).filter(({ segments }) => segments.includes("branches"))
+          .map(({ segments }) => segments.slice(-3)),
+      };
+    };
+    const valid = draw(outline);
+    assert.deepEqual(valid, {
+      links: [["branch/fin", "leftUpperArm"], ["branch/oppositeFin", "rightUpperArm"]],
+      warnings: [],
+    });
+    const rejected = { links: [], warnings: [["sections", 1, "outline"]] };
+    assert.deepEqual(draw([...outline].reverse()), rejected);
+    assert.deepEqual(draw(outline.map((_, i) => outline[3 * i % n]!)), rejected);
+    assert.deepEqual(draw([...outline]), valid);
+  }
+});
+
 /** Turn of a joint when its named coordinates have a value and all others are 0. */
 function turnOf({ motion }: IAutoMovieRigJoint, values: Readonly<Record<string, number>>): IAutoMovieQuaternion {
   if (motion.type === "axes")
