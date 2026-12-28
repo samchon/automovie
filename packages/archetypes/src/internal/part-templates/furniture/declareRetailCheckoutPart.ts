@@ -1,9 +1,11 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../../models/furniture/AutoMovieArchetypeRetailCheckout";
+import { quotient } from "../../authored-measures/quotient";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
+import type { PartPoint } from "../mechanism/PartPoint";
 import { beamSolid } from "../mechanism/beamSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
@@ -11,6 +13,7 @@ import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
+import { leaning } from "../mechanism/leaning";
 import { ledgeContact } from "../mechanism/ledgeContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
@@ -19,6 +22,7 @@ import { roundContact } from "../mechanism/roundContact";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
+import { turning } from "../mechanism/turning";
 import { wireArc } from "../mechanism/wireArc";
 
 type Dimension = Exclude<RetailCheckout.Dimension, "mass" | "headBackWidth" | "headChamfer">;
@@ -49,9 +53,20 @@ function scanner(size: Size): Members {
   const glass: PartMeasure = plus(front, size.windowThickness);
   const middle: PartMeasure = plus(neck, times(0.5, headHeight));
   const foot: PartMeasure = times(0.5, size.footDiameter);
-  const grip: PartMeasure = times(0.5, size.handleDepth);
-  const lever: PartMeasure = plus(grip, size.triggerDepth);
-  const finger: PartMeasure = minus(neck, times(0.5, size.triggerHeight));
+  const { triggerDepth, triggerHeight } = size;
+  const slope: PartMeasure = {
+    function: "atan",
+    of: quotient(handleLean, size.handleLength),
+  };
+  // The lever hangs from the top front edge of the leaning handle.
+  const edge = leaning(times(0.5, size.handleDepth), slope);
+  const root: PartPoint = [0, minus(neck, edge.aside), edge.up];
+  // The finger lies in the bottom of the hollow between its two horns.
+  const finger: PartPoint = [
+    0,
+    minus(root[1], times(0.5, triggerHeight)),
+    plus(root[2], times(0.5, triggerDepth)),
+  ];
   return {
     body: {
       solids: {
@@ -76,7 +91,7 @@ function scanner(size: Size): Members {
           size.handleLength,
           size.handleDepth,
           [0, plus(footHeight, times(0.5, size.handleLength)), times(0.5, lean)],
-          facing("-z", "+y"),
+          turning("x", slope, facing("-z", "+y")),
         ),
         scanWindow: padContact([windowWidth, windowHeight], [0, middle, glass], facing("+z")),
         mount: roundContact(foot, [0, 0, lean], facing("-y")),
@@ -85,24 +100,31 @@ function scanner(size: Size): Members {
     trigger: {
       joint: {
         type: "slide",
-        at: [0, finger, lever],
+        at: finger,
         turn: facing("-z"),
         range: [0, size.triggerTravel],
       },
       solids: {
-        lever: blockSolid(
-          "abs",
-          [times(-0.5, size.triggerWidth), minus(neck, size.triggerHeight), grip],
-          [times(0.5, size.triggerWidth), neck, lever],
-          heft(0.003),
-        ),
+        lever: {
+          material: "abs",
+          at: root,
+          turn: facing("+y", "+z"),
+          shape: {
+            type: "extrusion",
+            outer: [
+              { x: 0, y: 0 },
+              { x: triggerDepth, y: 0 },
+              { x: times(0.5, triggerDepth), y: times(-0.5, triggerHeight) },
+              { x: triggerDepth, y: times(-1, triggerHeight) },
+              { x: 0, y: times(-1, triggerHeight) },
+            ],
+            depth: size.triggerWidth,
+          },
+          ...heft(0.003),
+        },
       },
       sites: {
-        triggerPush: padContact(
-          [size.triggerWidth, size.triggerHeight],
-          [0, finger, lever],
-          facing("+z"),
-        ),
+        triggerPush: padContact([size.triggerWidth, triggerHeight], finger, facing("+z")),
       },
     },
   };

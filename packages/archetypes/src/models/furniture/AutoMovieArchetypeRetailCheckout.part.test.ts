@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
@@ -10,9 +11,18 @@ test("presses the trigger of a barcode scanner back toward its grip", (): void =
     assert.ok(Math.abs(scanner.weigh().mass - 0.16) <= 1e-9);
     assert.deepEqual(scanner.sites(), ["grip", "mount", "scanWindow", "triggerPush"]);
     scanner.stands("mount", [0, 0, -0.02], [0, -1, 0]);
-    scanner.stands("grip", [0, 0.07, -0.01], [0, 0, -1]);
+    // The handle of 110 mm leans back 20 mm, and the lever hangs from its top front edge.
+    const length: number = Math.hypot(0.11, 0.02);
+    const [up, ahead] = [0.11 / length, 0.02 / length];
+    scanner.stands("grip", [0, 0.07, -0.01], [0, ahead, -up]);
+    assertTriple(scanner.port("grip").along, [0, up, ahead], "the grip runs up the handle");
     scanner.stands("scanWindow", [0, 0.15, 0.052], [0, 0, 1]);
-    scanner.stands("triggerPush", [0, 0.11, 0.033], [0, 0, 1]);
+    // In the hollow of the lever, half of its 12 mm deep and half of its 30 mm down.
+    scanner.stands(
+      "triggerPush",
+      [0, 0.125 - 0.021 * ahead - 0.015, 0.021 * up + 0.006],
+      [0, 0, 1],
+    );
     scanner.shifts("triggerPush", { trigger: 0.004 }, [0, 0, -0.004]);
     scanner.shifts("scanWindow", { trigger: 0.004 }, [0, 0, 0]);
     scanner.refuses({ trigger: 0.0041 }, { trigger: -0.0001 });
