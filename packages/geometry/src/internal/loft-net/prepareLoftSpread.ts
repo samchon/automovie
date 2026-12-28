@@ -248,6 +248,9 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
           shifts[o2 + 1] = wy;
           asked[o2] = 0;
           asked[o2 + 1] = 0;
+          // Clear any stale CG search direction left on this vertex from an earlier solve where it was free.
+          way[o2] = 0;
+          way[o2 + 1] = 0;
         } else {
           given[o2] = 0;
           given[o2 + 1] = 0;
@@ -399,7 +402,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       };
       /** Solve again after the rows of some vertices have changed. The first time that is all of them. */
       const solve = (changed: Uint32Array, first: boolean): void => {
-        settle(changed);
+        if (ids.length === 0) return;
+        if (changed.length > 0) settle(changed);
         const tell = (from: Float64Array, ids: Uint32Array): number => {
           apply(from, met, ids);
           for (const id of ids)
@@ -418,7 +422,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         };
         // Without a start the shifts are the firm ones alone, and one reading tells both.
         const bare: boolean = first && !start;
-        if (!bare) {
+        if (!bare && changed.length > 0) {
           tell(given, changed);
           part(changed);
         }
@@ -468,6 +472,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
       let changed: Uint32Array = ids;
+      let finalLeft: number[] = [];
+      let finalLeftFaces: Set<number> | null = null;
       for (let round: number = 0;; ++round) {
         solve(changed, round === 0);
         const next: Set<number> = new Set();
@@ -486,15 +492,45 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         }
         changed = Uint32Array.from(next).filter((id) => !isFirm(id));
         if (steep && round < ROUNDS) continue;
-        pressed.push(...left);
+        finalLeft = left;
         break;
       }
-      for (const id of moved)
-        if (
-        hypotBinary64(shifts[2 * id]!, shifts[2 * id + 1]!) <
-        least
-      )
-        shifts.fill(0, 2 * id, 2 * id + 2);
+      let erased: Set<number> | null = null;
+      for (const id of moved) {
+        const s0: number = shifts[2 * id]!;
+        const s1: number = shifts[2 * id + 1]!;
+        if ((s0 !== 0 || s1 !== 0) && hypotBinary64(s0, s1) < least) {
+          shifts[2 * id] = 0;
+          shifts[2 * id + 1] = 0;
+          (erased ??= new Set()).add(id);
+        }
+      }
+      if (erased === null) {
+        pressed.push(...finalLeft);
+      } else {
+        // Recheck faces incident to erased shifts so `pressed` matches the returned shifts.
+        for (const f of parts) {
+          const c0: number = corners[3 * f]!;
+          const c1: number = corners[3 * f + 1]!;
+          const c2: number = corners[3 * f + 2]!;
+          const touched: boolean =
+            erased.has(c0) ||
+            (c1 >= 0 && erased.has(c1 % count)) ||
+            (c2 >= 0 && erased.has(c2 % count));
+          if (touched) {
+            if (changeOf(f) > 1) pressed.push(c0);
+          } else {
+            if (finalLeftFaces === null) {
+              finalLeftFaces = new Set();
+              if (finalLeft.length > 0) {
+                for (const pf of parts)
+                  if (changeOf(pf) > 1) finalLeftFaces.add(pf);
+              }
+            }
+            if (finalLeftFaces.has(f)) pressed.push(c0);
+          }
+        }
+      }
     }
     return { shifts, pressed };
   };

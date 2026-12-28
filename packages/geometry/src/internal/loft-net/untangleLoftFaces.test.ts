@@ -131,3 +131,44 @@ test("halving line search evaluates energy without computing gradient and Hessia
   // post-fix evaluates energy-only readLoftRing during line search and skips final-step derivatives (3765).
   assert.ok(slopes <= 4000, `expected <= 4000 slope solves, got ${slopes}`);
 });
+
+test("caches visited face forms across shared corners on clean disjoint triangles for 8 and 16 faces", () => {
+  for (const faceCount of [8, 16]) {
+    const vertCount: number = 3 * faceCount;
+    const indices: Uint32Array = new Uint32Array(vertCount);
+    const positions: Float64Array = new Float64Array(3 * vertCount);
+    const normals: Float64Array = new Float64Array(3 * vertCount);
+    const owners: Int32Array = new Int32Array(vertCount);
+    const seedFaces: number[] = [];
+    for (let t: number = 0; t < faceCount; ++t) {
+      const base: number = 3 * t;
+      indices.set([base, base + 1, base + 2], base);
+      const x: number = 4 * t;
+      positions.set([x, 0, 0, x + 1, 0, 0, x, 1, 0], 3 * base);
+      normals.set([0, 0, 1, 0, 0, 1, 0, 0, 1], 3 * base);
+      seedFaces.push(base);
+    }
+    const graph = prepareLoftGraph(indices, owners, vertCount);
+    let formCalls: number = 0;
+    const landings: number = untangleLoftFaces({
+      indices,
+      positions,
+      normals,
+      graph,
+      count: vertCount,
+      faces: seedFaces,
+      formOf: (face) => {
+        ++formCalls;
+        return rateLoftFace(indices, positions, normals, face);
+      },
+      land: (_id, point) => ({ landed: true, point, normal: [0, 0, 1] }),
+      put: (id, point, normal) => {
+        positions.set(point, 3 * id);
+        normals.set(normal, 3 * id);
+      },
+    });
+    assert.equal(landings, 0);
+    // Pre-fix called formOf once per corner (3 * faceCount); visited-face cache calls formOf once per face (faceCount).
+    assert.equal(formCalls, faceCount, `expected ${faceCount} formOf calls, got ${formCalls}`);
+  }
+});

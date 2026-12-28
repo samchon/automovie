@@ -33,7 +33,14 @@ export function advancePair(
     gone += more;
     if (gone >= work.ahead) return;
     if (more <= still) {
-      trial.distance -= more * closing;
+      if (more > 0) {
+        carried.set(placed);
+        for (let k: number = 0; k < 3; ++k) carried[k]! += gone * course[k]!;
+        if (
+          !separateCores(one, carried, 0, two, carried, 7, clear + work.ahead - gone, work.separation, trial)
+        )
+          return;
+      }
       break;
     }
     carried.set(placed);

@@ -106,7 +106,9 @@ export function convexClearance(
         work,
         found,
       );
-      if (found.distance - gap <= 0) {
+      // A separated midpoint with non-positive slope lies on the far side of the obstruction,
+      // not on the approach side; advance bracketLow rather than jumping travel across it.
+      if (found.distance - gap <= 0 || dot(found.normal, direction) <= 0) {
         bracketLow = mid;
         hasBracket = true;
       } else {

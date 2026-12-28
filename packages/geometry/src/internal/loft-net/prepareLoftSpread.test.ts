@@ -261,3 +261,81 @@ test("only reads wishes for moving components and reuses scratch across repeated
   // Pre-fix Float64Array.from(wishes, ...) read all 240 idle entries again on every solve (>= 240 extra reads).
   assert.ok(idleWishReads <= 240, `expected <= 240 idle wish reads, got ${idleWishReads}`);
 });
+
+test("clears stale CG direction on newly firm vertices, skips empty all-firm solves, and updates pressed after erasing small shifts", () => {
+  // 1. Reuse across changing firm sets on a multi-vertex grid so CG runs multiple steps
+  // and reads `way` across neighbors of the newly firm vertex.
+  const gridConfig = {
+    indices: INDICES,
+    owners: new Int32Array(COUNT),
+    count: COUNT,
+    girths: new Float64Array(COUNT).fill(1),
+    ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
+    positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
+  };
+  const gridHolds = Float64Array.from({ length: 3 * COUNT }, (_, i) => [1, 0, 1][i % 3]!);
+  const reused = prepareLoftSpread(gridConfig);
+  const fresh = prepareLoftSpread(gridConfig);
+  const w1 = new Float64Array(2 * COUNT);
+  const wt1 = new Float64Array(COUNT);
+  w1[2 * at(MIDDLE, MIDDLE)] = 0.5;
+  wt1[at(MIDDLE, MIDDLE)] = 1;
+  // Solve 1: center vertex is free (weight 1), populating scratch `way` on it.
+  reused({ wishes: w1, holds: gridHolds, weights: wt1, least: 0, start: null });
+  // Solve 2: center vertex is now firm (weight Infinity), neighbor wishes to move.
+  const w2 = new Float64Array(2 * COUNT);
+  const wt2 = new Float64Array(COUNT);
+  w2[2 * at(MIDDLE, MIDDLE)] = 0.2;
+  wt2[at(MIDDLE, MIDDLE)] = Infinity;
+  w2[2 * at(MIDDLE + 2, MIDDLE)] = 0.4;
+  wt2[at(MIDDLE + 2, MIDDLE)] = 1;
+  const secondReq = { wishes: w2, holds: gridHolds, weights: wt2, least: 0, start: null };
+  assert.deepEqual(reused(secondReq), fresh(secondReq));
+
+  const config = {
+    count: 3,
+    indices: new Uint32Array([0, 1, 2]),
+    owners: new Int32Array([0, 0, 0]),
+    girths: new Float64Array([1, 1, 1]),
+    positions: new Float64Array([0, 0, 0, 1, 0, 0, 0, 1, 0]),
+    ways: () => [[1, 0, 0], [0, 1, 0]] as const,
+  };
+  const holds = new Float64Array([1, 0, 1, 1, 0, 1, 1, 0, 1]);
+
+  // 2. All-firm moving block skips empty settle/apply calls.
+  const events: string[] = [];
+  const allFirm = prepareLoftSpread({
+    ...config,
+    observe: (work, vertices) => events.push(`${work}:${vertices}`),
+  });
+  const firmRes = allFirm({
+    wishes: new Float64Array([0.1, 0, 0.1, 0, 0.1, 0]),
+    holds,
+    weights: new Float64Array([Infinity, Infinity, Infinity]),
+    least: 0,
+    start: null,
+  });
+  assert.deepEqual(events, []);
+  assert.deepEqual(Array.from(firmRes.shifts), [0.1, 0, 0.1, 0, 0.1, 0]);
+
+  // 3. Erasing a small shift (< least) that folds a face must report that face in `pressed`.
+  const tinySolve = prepareLoftSpread({
+    count: 3,
+    indices: new Uint32Array([0, 1, 2]),
+    owners: new Int32Array([0, 0, 0]),
+    girths: new Float64Array([1, 1, 1]),
+    positions: new Float64Array([0, 0, 0, 0.001, 0, 0, 0, 0.001, 0]),
+    ways: () => [[1, 0, 0], [0, 1, 0]] as const,
+  });
+  // Before erasure: v0 shifts +0.0011, v1 shifts +0.0009, v2 shifts +0.0011 => edge (v0->v1) shrinks by only 20% (not pressed).
+  // After erasing |shift| < 0.001: v1 becomes 0 while v0 stays +0.0011 => face inverts!
+  const erasedRes = tinySolve({
+    wishes: new Float64Array([0.0011, 0, 0.0009, 0, 0.0011, 0]),
+    holds,
+    weights: new Float64Array([Infinity, Infinity, Infinity]),
+    least: 0.001,
+    start: null,
+  });
+  assert.equal(erasedRes.shifts[2], 0);
+  assert.ok(erasedRes.pressed.length > 0, "expected pressed face after erasing small shift caused fold");
+});

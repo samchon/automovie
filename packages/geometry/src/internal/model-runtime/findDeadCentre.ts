@@ -30,8 +30,9 @@ export function findDeadCentre(
     const turn: number = (wide * (low - high)) / (2 * curvature);
     // Dividing by near-zero curvature can overflow the parabola step to Infinity.
     if (Math.abs(turn) === Infinity) return null;
-    followed += turn;
-    const left: number = miss(driver, followed);
+    const nextFollowed: number = followed + turn;
+    const left: number = nextFollowed === followed ? middle : miss(driver, nextFollowed);
+    followed = nextFollowed;
     if (Math.abs(left) <= met && Math.abs(turn) <= wide)
       return (driver - from) * (to - driver) >= 0 ? [driver, followed] : null;
     const drives: number = (miss(driver + probe, followed) - miss(driver - probe, followed)) / (2 * probe);

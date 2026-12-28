@@ -109,8 +109,18 @@ export function clearClosely(
     // The sphere around each corner grows with the square of the turn like the corner itself, and both lie within the size.
     const bend: number = (1 + SLACK) * (angleA * angleA * sizeA + angleB * angleB * sizeB) / 2;
     if (holds(1)) return until;
-    const root: number = Math.sqrt(change * change + 4 * bend * spare);
-    const share: number = change > 0 ? (change + root) / (2 * bend) : (2 * spare) / (root - change);
+    let share: number;
+    if (bend === 0) {
+      if (change >= 0) return from;
+      share = spare / -change;
+    } else {
+      const scale: number = Math.max(Math.abs(change), bend, spare);
+      const sc: number = change / scale;
+      const sb: number = bend / scale;
+      const ss: number = spare / scale;
+      const root: number = Math.sqrt(sc * sc + 4 * sb * ss);
+      share = sc > 0 ? (sc + root) / (2 * sb) : (2 * ss) / (root - sc);
+    }
     const reached: number = from + share * SHORT * (until - from);
     if (!(reached > from && reached < until)) return from;
     // Where the step is only some ticks long, rounding it up can pass the root.
