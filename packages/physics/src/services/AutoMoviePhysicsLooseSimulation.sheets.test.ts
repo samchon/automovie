@@ -304,7 +304,23 @@ describe("Sheets and volumes that are moved", (): void => {
         material: "linen",
         fixed: [{ link: "root", points: Uint32Array.of(0, 2, 6, 8) }],
       };
-      return simulate({ bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 } });
+      const props: IProps = {
+        bodies: [body(0, sheet)], interval: { start: 0, end: 0.1 },
+        led: [], holds: [], contacts: [], changes: [], laws: [], gravity: { x: 0, y: -GRAVITY, z: 0 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, start: "settled", most: 1e12,
+      };
+      const report = createFindingReport("sheet");
+      const { masses } = prepareLoose(report, props);
+      assert.deepEqual(report.findings, []);
+      const mass = 0.1 * 0.1 * sheet.density;
+      const weight = mass * GRAVITY;
+      near(masses.reduce((sum, share) => sum + share, 0), mass, 1e-15, "mass of the patch");
+      const result = simulate(props);
+      const borne = result.loads.filter(({ body }) => body === 0).reduce(
+        (sum, { force }) => sum + force.coefficients[force.coefficients.length - 8]!, 0,
+      );
+      near(borne, -weight, 0.02 * weight, "load on the four corners");
+      return result;
     }
     const base = patch(false, false);
     const flipped = patch(true, false);
@@ -313,6 +329,7 @@ describe("Sheets and volumes that are moved", (): void => {
     const yBase: number = base.end[0]!.places[3 * 4 + 1]!;
     const yFlip: number = flipped.end[0]!.places[3 * 4 + 1]!;
     const yRefl: number = reflected.end[0]!.places[3 * 4 + 1]!;
+    assert.ok(yBase < -0.002 && yFlip < -0.002 && yRefl < -0.002, JSON.stringify({ yBase, yFlip, yRefl }));
     near(yFlip, yBase, 0.002, "diagonal flip center sag");
     near(yRefl, yBase, 0.001, "reflection center sag");
     for (let pt: number = 0; pt < 9; ++pt) {

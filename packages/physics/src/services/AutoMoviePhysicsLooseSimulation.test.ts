@@ -43,8 +43,11 @@ describe("Parts that move by their own mechanics", (): void => {
   const last = (simulated: AutoMoviePhysicsLooseSimulation.ISimulated): readonly number[] => [...simulated.loose[0]?.[0]?.places.slice(-3) ?? []];
 
   test("a cord hangs straight down at its length", (): void => {
-    const [x, y] = last(simulate({ bodies: [cord(0)] }));
-    assert.ok(Math.abs(x) < 0.005 && Math.abs(Math.abs(y - (simulate({ bodies: [cord(0)] }).loose[0]?.[0]?.places[1] ?? 0)) - 1) < 0.005);
+    const result = simulate({ bodies: [cord(0)] });
+    const [x, y, z] = last(result);
+    const root = result.loose[0]![0]!.places;
+    assert.ok(Math.abs(x) < 0.005 && Math.abs(z) < 0.005);
+    assert.ok(Math.abs(root[1]! - y - 1) < 0.005);
   });
 
   test("a request that goes on gives what one long request gives", (): void => {
@@ -224,6 +227,11 @@ describe("Parts that move by their own mechanics", (): void => {
     };
 
     const base = run(1, 1, 1);
+    // Changing the length and mass units by binary factors preserves the
+    // same step schedule. Compare each normalized position directly.
+    const binary = run(4, 8, 1);
+    for (const key of ["rigidY", "cordY", "sheetY", "strandX", "strandY"] as const)
+      assert.ok(Math.abs(binary[key] - base[key]) <= 0.001, JSON.stringify({ base, binary }));
     const scaled = run(2, 5, 2);
     assert.ok(Math.abs(scaled.rigidY - base.rigidY) < 1e-3, `rigidY ${scaled.rigidY} vs ${base.rigidY}`);
     assert.ok(Math.abs(scaled.cordY - base.cordY) < 2e-2, `cordY ${scaled.cordY} vs ${base.cordY}`);

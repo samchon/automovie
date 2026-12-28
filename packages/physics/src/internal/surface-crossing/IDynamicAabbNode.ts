@@ -20,6 +20,8 @@ export interface IDynamicAabbNode {
   parent: IDynamicAabbNode | null;
   left: IDynamicAabbNode | null;
   right: IDynamicAabbNode | null;
+  /** Longest path to a leaf, in edges. */
+  height: number;
   /** Non-negative proxy index for a leaf node, or `-1` for an internal node. */
   proxyId: number;
 }

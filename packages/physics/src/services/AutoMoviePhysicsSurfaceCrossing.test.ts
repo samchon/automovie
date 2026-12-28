@@ -307,6 +307,23 @@ describe("AutoMoviePhysicsSurfaceCrossing", () => {
     assert.equal(ask().coverage.judged, 0);
   });
 
+  test("orders the pending pairs and penetrations of an ordered row after moves", () => {
+    const xs = Array.from({ length: 32 }, (_, i) => 4 * Math.floor(i / 4) + [0, 0.375, 0.875, 1.625][i % 4]!);
+    const session = prepare(xs.map(() => SMALL));
+    for (const positions of [xs, [...xs].reverse(), xs]) {
+      const places = shifted(...positions.map((x): Point => [x, 0, 0]));
+      const pairs = positions.flatMap((x, a) => positions.flatMap((y, b) =>
+        a < b && Math.abs(x - y) <= 0.5 ? [{ a, b }] : []));
+      const pending = session.read({ places, budget: 0 });
+      assert.deepEqual(pending.left, pairs.map(({ a, b }) => ({ a, b, reason: "budget" })));
+      const full = session.read({ places, budget: PLENTY });
+      assert.equal(full.coverage.pairs, pairs.length);
+      assert.deepEqual(full.left, []);
+      assert.deepEqual(full.findings.map(({ a, b }) => ({ a, b })),
+        pairs.filter(({ a, b }) => Math.abs(positions[a]! - positions[b]!) < 0.5));
+    }
+  });
+
   test("judges only the pairs that a movement or a law touches", () => {
     const parts: Part[] = Array.from({ length: 60 }, (): Part => SMALL);
     const origins: Point[] = parts.map((_, i: number): Point => [0.45 * i, 0, 0]);

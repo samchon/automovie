@@ -29,6 +29,105 @@ function overlaps(a: IBox, b: IBox): boolean {
 }
 
 describe("DynamicAabbTree (btDbvt)", (): void => {
+  test("ordered rows bound insertion and query visits even after removing neighbours", () => {
+    const results = [];
+    for (const count of [64, 128])
+      for (const order of ["forward", "reverse", "shuffled", "coincident"]) {
+        const tree = createDynamicAabbTree();
+        const boxes = new Map<number, IBox>();
+        const leaves: IDynamicAabbNode[] = [];
+        const visited = new Set<IDynamicAabbNode>();
+        const tracked = new Set<IDynamicAabbNode>();
+        // Observe existing bounds without replacing the tree, its nodes or its decisions.
+        function track(node: IDynamicAabbNode): void {
+          let value = node.minX;
+          Object.defineProperty(node, "minX", {
+            get() {
+              visited.add(node);
+              return value;
+            },
+            set(next: number) {
+              value = next;
+            },
+          });
+          tracked.add(node);
+        }
+        let insertion = 0;
+        for (let i = 0; i < count; ++i) {
+          const id = order === "forward" ? i : order === "reverse" ? count - i - 1 : (37 * i) % count;
+          const x = order === "coincident" ? 0 : 2 * id;
+          boxes.set(id, { minX: x, minY: 0, minZ: 0, maxX: x + 1, maxY: 1, maxZ: 1 });
+          visited.clear();
+          const leaf = insertDynamicAabbLeaf(tree, x, 0, 0, x + 1, 1, 1, id);
+          insertion += visited.size;
+          leaves[id] = leaf;
+          for (let node: IDynamicAabbNode | null = leaf; node; node = node.parent)
+            if (!tracked.has(node)) track(node);
+        }
+        let visits = 0, peak = 0;
+        const stack = new Proxy<IDynamicAabbNode[]>([], {
+          get(target, key) {
+            if (typeof key === "string" && key !== "length") ++visits;
+            return Reflect.get(target, key);
+          },
+          set(target, key, value) {
+            if (typeof key === "string" && key !== "length") peak = Math.max(peak, Number(key) + 1);
+            return Reflect.set(target, key, value);
+          },
+        });
+        function query(x: number, y: number, z: number, end: number): number {
+          const probe = { minX: x, minY: y, minZ: z, maxX: end, maxY: y, maxZ: z };
+          const expected = [...boxes].filter(([, box]) => overlaps(box, probe)).map(([id]) => id);
+          const found: number[] = [];
+          visits = 0;
+          queryDynamicAabbTree(tree, x, y, z, end, y, z, stack, (id) => { found.push(id); });
+          assert.deepEqual(found.sort((a, b) => a - b), expected.sort((a, b) => a - b));
+          return visits;
+        }
+        let worst = 0, deepest = 0;
+        for (const remove of [false, true]) {
+          if (remove)
+            for (let i = 0; i < count / 2; ++i) {
+              removeDynamicAabbLeaf(tree, leaves[i]!);
+              boxes.delete(i);
+            }
+          assert.equal(tree.leaves, boxes.size);
+          assert.equal(tree.root!.parent, null);
+          // Measure the actual depth through leaf handles, independently
+          // of any height recorded on a branch.
+          for (const id of boxes.keys()) {
+            let node = leaves[id]!;
+            let depth = 0;
+            while (node.parent) {
+              assert.ok(node.parent.left === node || node.parent.right === node);
+              node = node.parent;
+              ++depth;
+              assert.ok(depth < boxes.size);
+            }
+            assert.equal(node, tree.root);
+            deepest = Math.max(deepest, depth);
+          }
+          for (const id of boxes.keys()) {
+            if (order === "coincident") break;
+            const x = 2 * id;
+            worst = Math.max(worst, query(x + 0.5, 0.5, 0.5, x + 0.5),
+              query(x + 1, 1, 1, x + 1), query(x + 1.5, 0, 0, x + 1.5));
+          }
+          // A dense answer may visit the whole tree, but need not keep it on the stack.
+          query(0, 0, 0, 2 * count);
+          worst = Math.max(worst, query(-1, 0, 0, -1));
+        }
+        results.push({ count, order, insertion, worst, peak, deepest });
+      }
+    for (const { count, insertion, worst, peak, deepest } of results) {
+      // Minimum leaves at height h grow as Fibonacci numbers. A descent
+      // reads two children per level, plus at most two more for rotations.
+      const height = 2 * (32 - Math.clz32(count - 1));
+      assert.ok(insertion <= 4 * count * height && worst <= 2 * height + 1 && peak <= height + 1 && deepest <= height,
+        JSON.stringify(results));
+    }
+  });
+
   test("matches brute-force overlap queries across inserts, fat-margin updates and removals", (): void => {
     const tree = createDynamicAabbTree();
     const boxes: (IBox | null)[] = [];

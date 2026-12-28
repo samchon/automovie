@@ -299,7 +299,15 @@ describe("Cords that hang, swing, bend, slide and stick", (): void => {
         solid: { kind: "capsule", id: "post", material: "stone", radius, halfLength: 0.5, transform: { position: zero, rotation: { x: Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } } },
       } satisfies AutoMoviePhysicsLooseSimulation.ILed],
     };
-    simulate({ ...props, contacts: [rubs(0.5)] });
+    const resting = last(simulate({ ...props, contacts: [rubs(0.5)] }));
+    assert.equal(resting.length, 3 * over.length);
+    for (const [i, [x, y, z]] of over.entries()) {
+      const dx = resting[3 * i]! - x;
+      const dy = resting[3 * i + 1]! - y;
+      const dz = resting[3 * i + 2]! - z;
+      const moved = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      assert.ok(moved <= props.tolerance.distance, JSON.stringify({ i, moved }));
+    }
   });
 
   test("a cord begins with the speed of what holds it and not of its own root", (): void => {

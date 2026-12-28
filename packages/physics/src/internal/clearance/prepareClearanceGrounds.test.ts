@@ -54,16 +54,25 @@ test("real selections read each list once and prepare each slack once across lin
       const fresh = prepareClearanceGrounds()(AutoMoviePhysicsClearancePreparing.prepare({
         links: links.map((link) => ({ ...link, solids: [SOLIDS[0]!] })),
       }).value);
-      for (const slack of slacks)
+      for (const slack of slacks) {
+        const before = balls;
         for (let i = 0; i < count; ++i) {
+          const reads = balls;
           const part = cached.partOf(i, slack);
+          if (i > 0 || parent !== -1) assert.equal(balls, reads);
           assert.equal(part.spins, i % 2 === 0);
           assert.deepEqual(part, fresh.partOf(i, slack));
         }
+        if (parent === -1) assert.ok(balls > before);
+        assert.ok(balls - before <= 1);
+      }
     }
     return { rows, balls };
   });
-  assert.deepEqual(counts, [{ rows: 1, balls: 2 }, { rows: 1, balls: 2 }]);
+  for (const { rows, balls } of counts) {
+    assert.ok(rows > 0 && rows <= 1);
+    assert.ok(balls > 0 && balls <= 2);
+  }
 });
 
 test("repaired lists report each new occurrence while carrier faults leave the shape intact", () => {

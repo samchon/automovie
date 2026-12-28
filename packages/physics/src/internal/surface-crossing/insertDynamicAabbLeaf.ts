@@ -1,10 +1,11 @@
 import type { IDynamicAabbNode } from "./IDynamicAabbNode";
 import type { IDynamicAabbTree } from "./IDynamicAabbTree";
+import { refitDynamicAabbTree } from "./refitDynamicAabbTree";
 
 /**
  * Insert a leaf node into a dynamic AABB tree and refit ancestor volumes.
  *
- * Direct port of Bullet3 `insertleaf` and `btDbvt::insert` (`d3afe76132fc`,
+ * Adapted from Bullet3 `insertleaf` and `btDbvt::insert` (`d3afe76132fc`,
  * `src/BulletCollision/BroadphaseCollision/btDbvt.cpp:138-185,787-794`,
  * zlib license, Copyright (c) 2003-2009 Erwin Coumans, implementation by
  * Nathanael Presson).
@@ -32,6 +33,7 @@ export function insertDynamicAabbLeaf(
     parent: null,
     left: null,
     right: null,
+    height: 0,
     proxyId,
   };
   ++tree.leaves;
@@ -72,6 +74,7 @@ export function insertDynamicAabbLeaf(
     parent: prev,
     left: current,
     right: leaf,
+    height: 1,
     proxyId: -1,
   };
   current.parent = internal;
@@ -83,29 +86,7 @@ export function insertDynamicAabbLeaf(
   if (prev.left === current) prev.left = internal;
   else prev.right = internal;
 
-  let node: IDynamicAabbNode = internal;
-  let ancestor: IDynamicAabbNode | null = prev;
-  while (ancestor !== null) {
-    if (
-      ancestor.minX <= node.minX &&
-      ancestor.minY <= node.minY &&
-      ancestor.minZ <= node.minZ &&
-      ancestor.maxX >= node.maxX &&
-      ancestor.maxY >= node.maxY &&
-      ancestor.maxZ >= node.maxZ
-    )
-      break;
-    const left: IDynamicAabbNode = ancestor.left!;
-    const right: IDynamicAabbNode = ancestor.right!;
-    ancestor.minX = Math.min(left.minX, right.minX);
-    ancestor.minY = Math.min(left.minY, right.minY);
-    ancestor.minZ = Math.min(left.minZ, right.minZ);
-    ancestor.maxX = Math.max(left.maxX, right.maxX);
-    ancestor.maxY = Math.max(left.maxY, right.maxY);
-    ancestor.maxZ = Math.max(left.maxZ, right.maxZ);
-    node = ancestor;
-    ancestor = ancestor.parent;
-  }
+  refitDynamicAabbTree(tree, prev);
   return leaf;
 }
 
