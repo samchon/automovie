@@ -148,11 +148,20 @@ export function exerciseBody(
     }),
 
     /** Ways down to the ground, whose first foot is that of the side that works. */
-    get floor() { return floor ??= floorWays({ ...who, first: side }); },
-    get into() { return into ??= stanceWays(who).into; },
+    get floor() {
+      floor ??= floorWays({ ...who, first: side });
+      return floor;
+    },
+    get into() {
+      into ??= stanceWays(who).into;
+      return into;
+    },
 
     /** From one shoulder to the other. */
-    get shoulders() { return shoulders ??= sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1); },
+    get shoulders() {
+      shoulders ??= sized.of({ body, from: "leftUpperArm", to: "rightUpperArm" }, 1);
+      return shoulders;
+    },
 
     /** Hips that have risen by so many legs, or sunk where it is negative, wherever the feet let them be. */
     risen: (legs: number): sized.IOpenShift => ({ x: null, y: leg(legs), z: null }),
