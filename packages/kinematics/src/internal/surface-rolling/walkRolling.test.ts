@@ -62,3 +62,56 @@ test("an aligned wheel needs no turn at entry and a missing later reading stops 
     assert.equal(begin[7], 0);
   }
 });
+
+test("walkRolling merges a smooth source split within unit-separated tolerances and splits on real jumps or mustSplit", (): void => {
+  const smooth = { distance: 1e-6, angle: 1e-6, speed: 1e-3, spin: 1e-3, coordinate: 1e-3 };
+  const runCase = (opts: {
+    readonly posJump: number;
+    readonly rateJump: number;
+    readonly forceSplit: boolean;
+  }) =>
+    walkRolling({
+      rig,
+      begin,
+      cuts: [0, 0.5, 1],
+      slow: 0,
+      ready: true,
+      mustSplit: opts.forceSplit ? new Set([0.5]) : new Set(),
+      isEntrySmooth: () => true,
+      smooth,
+      look: (second, side) => {
+        const after = second > 0.5 || (second === 0.5 && side === "right");
+        return {
+          root: {
+            position: { x: after ? opts.posJump : 0, y: 0, z: 0 },
+            rotation: TRIAL_ORIGIN.rotation,
+          },
+          stated: TRIAL_ORIGIN,
+          reach: 0.25,
+          values: Float64Array.of(0),
+          headings: [],
+          move: () => Float64Array.of(0, 0, 0, 0, 0, 0, 0, 1 + (after ? opts.rateJump : 0)),
+        };
+      },
+    });
+
+  // Tiny rounding within unit-separated tolerances merges into one continuous stretch.
+  const merged = runCase({ posJump: 5e-7, rateJump: 5e-4, forceSplit: false });
+  assert.ok(typeof merged !== "string");
+  assert.equal(merged.stretches.length, 1);
+
+  // Real position jump above distance tolerance splits into two stretches.
+  const posSplit = runCase({ posJump: 1e-4, rateJump: 0, forceSplit: false });
+  assert.ok(typeof posSplit !== "string");
+  assert.equal(posSplit.stretches.length, 2);
+
+  // Real rate jump above coordinate rate tolerance splits into two stretches.
+  const rateSplit = runCase({ posJump: 0, rateJump: 0.05, forceSplit: false });
+  assert.ok(typeof rateSplit !== "string");
+  assert.equal(rateSplit.stretches.length, 2);
+
+  // Explicit mustSplit always splits even when smooth.
+  const forced = runCase({ posJump: 0, rateJump: 0, forceSplit: true });
+  assert.ok(typeof forced !== "string");
+  assert.equal(forced.stretches.length, 2);
+});

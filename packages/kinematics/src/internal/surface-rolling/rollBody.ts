@@ -231,29 +231,38 @@ export function rollBody({
         if (fault !== null) return stop(fault);
       }
     }
+    const smoothScale: number = Math.max(time, 1e-3);
+    const placeTol: number = Math.min(1e-6, distance * 1e-3);
+    const angleRadTol: number = Math.min(1e-6, AutoMovieGeometryMath.radians(angle) * 1e-3);
     const isEntrySmooth = (second: number): boolean => {
       const entry = entries.find(
         ({ interval: own }) => own.start < second && second < own.end,
       );
       if (entry === undefined) return false;
-      const curves = [
-        entry.place,
-        entry.attitude,
-        ...entry.coordinates.filter((_, coordinate: number): boolean =>
-          led.has(coordinate),
-        ),
-      ];
-      for (const curve of curves) {
-        if (curve === null) continue;
+      const checkCurve = (curve: IAutoMovieResolvedPieces["place"], valueTol: number): boolean => {
+        if (curve === null) return true;
+        const rateTol: number = valueTol / smoothScale;
         const left = readKnot(curve, second, "left");
         const right = readKnot(curve, second, "right");
         for (let c: number = 0; c < left.value.length; ++c) {
           if (
-            Math.abs(left.value[c]! - right.value[c]!) > 1e-9 ||
-            Math.abs(left.rate[c]! - right.rate[c]!) > 1e-9
+            Math.abs(left.value[c]! - right.value[c]!) > valueTol ||
+            Math.abs(left.rate[c]! - right.rate[c]!) > rateTol
           )
             return false;
         }
+        return true;
+      };
+      if (!checkCurve(entry.place, placeTol)) return false;
+      if (!checkCurve(entry.attitude, angleRadTol)) return false;
+      for (const coordinate of led) {
+        const curve = entry.coordinates[coordinate] ?? null;
+        if (curve === null) continue;
+        const coordTol: number = Math.min(
+          1e-6,
+          coordinateTolerance(rig, coordinate, staging.staging.tolerance) * 1e-3,
+        );
+        if (!checkCurve(curve, coordTol)) return false;
       }
       return true;
     };
@@ -266,6 +275,13 @@ export function rollBody({
       ready: interval.start <= begin,
       mustSplit: edges,
       isEntrySmooth,
+      smooth: {
+        distance: placeTol,
+        angle: angleRadTol,
+        speed: placeTol / smoothScale,
+        spin: angleRadTol / smoothScale,
+        coordinate: Math.min(1e-6, angle * 1e-3) / smoothScale,
+      },
     });
     if (typeof walked === "string") return stop(walked);
     if (interval.start > begin)

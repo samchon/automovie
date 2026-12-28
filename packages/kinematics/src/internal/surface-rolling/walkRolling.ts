@@ -49,6 +49,7 @@ export function walkRolling({
   ready,
   mustSplit,
   isEntrySmooth,
+  smooth,
 }: {
   readonly rig: IAutoMovieResolvedRig;
   readonly look: (
@@ -62,6 +63,7 @@ export function walkRolling({
   readonly ready: boolean;
   readonly mustSplit?: ReadonlySet<number>;
   readonly isEntrySmooth?: (second: number) => boolean;
+  readonly smooth?: ISmoothTolerance;
 }): IWalked | string {
   const { degrees, radians, shortestDegrees } = AutoMovieGeometryMath;
   const steps: readonly IStep[] = cuts
@@ -286,12 +288,12 @@ export function walkRolling({
       if (isCut && index + 1 < steps.length) {
         const behind: IRollLook | string = look(end, "right", state);
         if (typeof behind === "string") return behind;
-        const smooth: boolean =
+        const isSmooth: boolean =
           mustSplit !== undefined &&
           !mustSplit.has(end) &&
           (isEntrySmooth?.(end) ?? false) &&
-          isSmoothAcross(reached, behind);
-        if (!smooth) stretches.push([view(end, behind)]);
+          isSmoothAcross(reached, behind, smooth);
+        if (!isSmooth) stretches.push([view(end, behind)]);
         here = behind;
       }
     }
@@ -314,23 +316,53 @@ export function walkRolling({
 /** Readings after which a direction that is set at once has settled. A leaning axis turns it by a little more or less than it asks. */
 const SETTLES: number = 4;
 
+/** Unit-separated continuity tolerances across an interior rolling knot. */
+interface ISmoothTolerance {
+  /** Position and trail jump limit, metres. */
+  readonly distance: number;
+
+  /** Quaternion and heading angle jump limit, radians. */
+  readonly angle: number;
+
+  /** Linear velocity jump limit, metres per second. */
+  readonly speed: number;
+
+  /** Quaternion rate jump limit, radians per second. */
+  readonly spin: number;
+
+  /** Driven coordinate rate jump limit, coordinate units per second. */
+  readonly coordinate: number;
+}
+
+const DEFAULT_SMOOTH: ISmoothTolerance = {
+  distance: 1e-9,
+  angle: 1e-9,
+  speed: 1e-9,
+  spin: 1e-9,
+  coordinate: 1e-9,
+};
+
 /** Whether rolling root, headings, and rates stay C1-continuous across an interior knot. */
-function isSmoothAcross(left: IRollLook, right: IRollLook): boolean {
+function isSmoothAcross(
+  left: IRollLook,
+  right: IRollLook,
+  tolerance: ISmoothTolerance = DEFAULT_SMOOTH,
+): boolean {
   const { position: lp, rotation: lr } = left.root;
   const { position: rp, rotation: rr } = right.root;
   if (
-    Math.abs(lp.x - rp.x) > 1e-9 ||
-    Math.abs(lp.y - rp.y) > 1e-9 ||
-    Math.abs(lp.z - rp.z) > 1e-9
+    Math.abs(lp.x - rp.x) > tolerance.distance ||
+    Math.abs(lp.y - rp.y) > tolerance.distance ||
+    Math.abs(lp.z - rp.z) > tolerance.distance
   )
     return false;
   const sign: number =
     lr.x * rr.x + lr.y * rr.y + lr.z * rr.z + lr.w * rr.w < 0 ? -1 : 1;
   if (
-    Math.abs(lr.x - sign * rr.x) > 1e-9 ||
-    Math.abs(lr.y - sign * rr.y) > 1e-9 ||
-    Math.abs(lr.z - sign * rr.z) > 1e-9 ||
-    Math.abs(lr.w - sign * rr.w) > 1e-9
+    Math.abs(lr.x - sign * rr.x) > tolerance.angle ||
+    Math.abs(lr.y - sign * rr.y) > tolerance.angle ||
+    Math.abs(lr.z - sign * rr.z) > tolerance.angle ||
+    Math.abs(lr.w - sign * rr.w) > tolerance.angle
   )
     return false;
   if (left.headings.length !== right.headings.length) return false;
@@ -338,18 +370,24 @@ function isSmoothAcross(left: IRollLook, right: IRollLook): boolean {
     const a: IRollHeading = left.headings[i]!;
     const b: IRollHeading = right.headings[i]!;
     if (
-      Math.abs(a.speed - b.speed) > 1e-9 ||
-      Math.abs(a.way - b.way) > 1e-9 ||
-      Math.abs(a.angle - b.angle) > 1e-9 ||
-      Math.abs(a.trail - b.trail) > 1e-9
+      Math.abs(a.speed - b.speed) > tolerance.speed ||
+      Math.abs(a.way - b.way) > tolerance.angle ||
+      Math.abs(a.angle - b.angle) > tolerance.angle ||
+      Math.abs(a.trail - b.trail) > tolerance.distance
     )
       return false;
   }
   const zeros: readonly number[] = left.headings.map((): number => 0);
   const leftRates: Float64Array = left.move(zeros);
   const rightRates: Float64Array = right.move(zeros);
-  for (let i: number = 0; i < leftRates.length; ++i)
-    if (Math.abs(leftRates[i]! - rightRates[i]!) > 1e-9) return false;
+  for (let i: number = 0; i < leftRates.length; ++i) {
+    const rateTol: number = i < 3
+      ? tolerance.speed
+      : i < ROLL_COORDINATES
+        ? tolerance.spin
+        : tolerance.coordinate;
+    if (Math.abs(leftRates[i]! - rightRates[i]!) > rateTol) return false;
+  }
   return true;
 }
 

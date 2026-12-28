@@ -89,4 +89,27 @@ test("the swing towards an offset pole measures the far edge even before it reac
     }
     assert.equal(keepSwing(cone, limits, curves, () => true, NEAR, 1e-6, 1e-4), null);
   }
+
+  // Count swingOf evaluations (via border.rows getter) across offset-pole rays and a no-crossing cap:
+  // certifying [bestLow, bestHigh] avoids redundant origin/high/edge reads and 41-step bisection.
+  let swingReads = 0;
+  const baseRows = cone.border!.rows;
+  const trackedCone: IAutoMovieRigJointBall = {
+    ...cone,
+    border: {
+      ...cone.border!,
+      get rows() {
+        ++swingReads;
+        return baseRows;
+      },
+    },
+  };
+  for (const x of [6, -12, 60]) {
+    swingReads = 0;
+    const { size, slope } = swingSize(trackedCone, limits, x, 0);
+    const edge = x > 0 ? 28 : -52;
+    near(size, x / edge, 1e-9, `counted size at x=${x}`);
+    near(slope.x, 1 / edge, 1e-9, `counted slope at x=${x}`);
+    assert.ok(swingReads <= 16, `expected <= 16 swingOf reads on offset-pole ray x=${x}, got ${swingReads}`);
+  }
 });
