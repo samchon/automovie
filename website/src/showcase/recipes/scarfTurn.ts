@@ -15,16 +15,18 @@ export function scarfTurn(): ISceneRecipe {
   return {
     actors: [{ id: "wearer", x: 0, z: 0, facing: 0 }],
     props: [{
-      model: AutoMovieArchetypePart.model({
-        id: "scarf",
-        root: AutoMovieArchetypeScarf.part({
-          ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
-          sheet: {
-            fabric: { bending: 0.00002, warp: 4000, weft: 3000 },
-            source: "Authored cloth for the turn.",
-          },
-        }),
-      }),
+      model: AutoMovieArchetypePart.model(
+        "scarf",
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeScarf.part({
+            ...AutoMovieArchetypeScarf.REFERENCE.singleLoop,
+            sheet: {
+              fabric: { bending: 0.00002, warp: 4000, weft: 3000 },
+              source: "Authored cloth for the turn.",
+            },
+          }),
+        ),
+      ),
     }],
     statements: [
       stand("wearer"),

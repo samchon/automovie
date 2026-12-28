@@ -80,4 +80,18 @@ describe("ArchetypeRegistry", (): void => {
     const built = ArchetypeRegistry.construct(book, book.reference as Record<string, unknown>);
     assert.equal(built.success, true);
   });
+
+  test("registers every part-only or create-backed model owner under its public name", (): void => {
+    const unregistered: string[] = Object.values(archetypes.AutoMovieArchetypeFamilies)
+      .flatMap((family: object): [string, unknown][] => Object.entries(family))
+      .filter(([name, owner]: [string, unknown]): boolean => {
+        if (typeof owner !== "object" || owner === null) return false;
+        const hasProducer: boolean =
+          typeof Reflect.get(owner, "create") === "function" ||
+          typeof Reflect.get(owner, "part") === "function";
+        return hasProducer && ArchetypeRegistry.get(name.replace("AutoMovieArchetype", "create")) === undefined;
+      })
+      .map(([name]: [string, unknown]): string => name);
+    assert.deepEqual(unregistered, []);
+  });
 });
