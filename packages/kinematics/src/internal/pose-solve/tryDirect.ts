@@ -187,6 +187,7 @@ function solveDirect(
       to.misses[rank]!.most > from.misses[rank]!.most / 2);
   };
   let linear: boolean | undefined;
+  let keyed: boolean | undefined;
   /** The easiest pose on the way in which everything holds, though the steps had not settled there. */
   let met: IPoseState | null = null;
   const unsettled = (round: number): IDirectTry => ({
@@ -420,7 +421,7 @@ function solveDirect(
             ? SHIFT * bodies[body]!.reach
             : TURN
       );
-    });
+    }) && !(keyed ??= hasLinearKeys(problem));
     const beyond: boolean = linesToward(box, step).some(
       ({ terms, room }) => terms.reduce((sum: number, [unknown, share]) => sum + share * step[unknown]!, 0) > room + SMALL,
     );
@@ -658,6 +659,24 @@ function translatesMass(
       return false;
   }
   return true;
+}
+
+/**
+ * A coordinate key and a sum of constant multiples keep their exact slope
+ * over any number of turns. Apply the same box, line and rank checks as on
+ * a short step, without approximating this travel as a rotation of a site.
+ */
+function hasLinearKeys({ props, bodies, freedoms, joints, bends, masses }: IPoseProblem): boolean {
+  if (joints.length || bends.length || masses.length || props.solids !== null ||
+    props.part.statements.length === 0 || !props.part.statements.every((number) =>
+      props.staging.statements[number]!.statement.type === "keys")) return false;
+  return freedoms.every(({ kind, body, coordinate }) => {
+    if (kind !== "turn" && kind !== "slide") return false;
+    const { motion, by } = bodies[body]!.rig.coordinates[coordinate]!;
+    return by === null && (motion === "turn" || motion === "slide");
+  }) && bodies.every(({ rig }) => rig.couplings.every((law) =>
+    law.type === "sum" && !law.engaged && law.while === undefined &&
+    !law.tables?.some((table) => table !== null) && !law.times?.some((index) => index >= 0)));
 }
 
 /** Tolerances beyond which a bounded row counts as passed. */
