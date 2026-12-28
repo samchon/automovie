@@ -142,13 +142,13 @@ export function layHumanThigh(
       runHumanFold.BACK[0],
       (ahead - seam[2]) / (ahead - fold.seat.back),
     );
-    // A forward lean can put the whole lateral column behind the hip
-    // bone. Where the fold runs out towards the side, the width still
-    // follows all three sections even though the front no longer does.
+    // A forward lean can put the lateral column behind the hip bone.
+    // Carry its own tangent wherever the fold has released the skin.
     const front = atTape(90);
-    const lateral = loose === 1 || seam[0] <= front[0] ? loose
-      : loose + (1 - loose) * U.smoothstepBetween(...runHumanFold.RUN, seam[0] / fold.seat.outside);
-    if (lateral === 0) {
+    const limit = runHumanFold.RUN[1] * fold.seat.outside;
+    const outside = seam[0] <= front[0] ? 0 : seam[0] >= limit ? 1
+      : U.smoothstepBetween(front[0], limit, seam[0]);
+    if (loose === 0 && outside === 0) {
       const zero = [0, 0] as const;
       slopes.set(turn, zero);
       return zero;
@@ -162,15 +162,22 @@ export function layHumanThigh(
       const after = (end[axis] - seam[axis]) / span;
       return (before * span + after * run) / (run + span) - (next[axis] - own[axis]) / NEAR;
     };
-    const weight = (distance: number, size: number): number => {
-      const share = size > 0 ? Math.min(1, Math.max(0, distance / size)) : 0;
-      return share * share;
-    };
-    const x = front[0];
-    const z = atTape(0)[2];
+    // Project the tangent correction onto the ray. Weighting each
+    // component separately by the squared direction cosine loses
+    // both cross terms and halves the radial slope at 45 degrees.
+    const x = own[0] - front[0];
+    const middle = atTape(0)[2];
+    const z = own[2] - middle;
+    const norm = x * x + z * z;
+    const depth = delta(2);
+    const along = outside > 0 && norm > 0 ? outside * (delta(0) * x + depth * z) / norm : 0;
+    // Medially the wall sets the width. Keep the front correction
+    // alone and let it die away before it reaches the held back.
+    const size = front[2] - middle;
+    const share = size > 0 ? Math.min(1, Math.max(0, z / size)) : 0;
     const change = [
-      delta(0) * weight(own[0] - x, atTape(180)[0] - x) * lateral,
-      loose === 0 ? 0 : delta(2) * weight(own[2] - z, front[2] - z) * loose,
+      along * x,
+      along * z + (1 - outside) * loose * share * share * depth,
     ] as const;
     slopes.set(turn, change);
     return change;

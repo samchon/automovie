@@ -251,6 +251,31 @@ test("the thigh has the section of the fold at its tape and its own skin farther
   }
 });
 
+test.each([8, 16])("the outer thigh carries its radial tangent across %d oblique rays", (count): void => {
+  // Both sides of the lateral meridian, clear of the rising fold.
+  // The straight round tube has no motion of its own across a ray.
+  const low = 0.6;
+  const skin = layHumanThigh(own, trunk, fold, [SEAT, TAPE, low], () => CLEAR);
+  const turns = Array.from({ length: count }, (_, i) => 150 + 60 * (i + 0.5) / count);
+  for (const turn of turns) {
+    const angle = turn * Math.PI / 180;
+    const reach = (place: number): number => {
+      const [x, , z] = skin.at(place, turn);
+      return (x - 95) * -AutoMovieGeometryMath.cos(angle) + z * AutoMovieGeometryMath.sin(angle);
+    };
+    const top = reach(SEAT);
+    const at = reach(TAPE);
+    const end = reach(low);
+    assert.ok(skin.at(TAPE, turn)[0] >= 0.8 * fold.seat.outside);
+    const before = (at - top) / TAPE;
+    const after = (end - at) / (low - TAPE);
+    const tangent = (before * (low - TAPE) + after * TAPE) / low;
+    // The same millimetre per 400 mm bone as on the front and side.
+    const slope = (reach(TAPE + 1e-5) - at) / 1e-5;
+    assert.ok(Math.abs(slope - tangent) < 1, `${turn} degrees, ${slope} for ${tangent}`);
+  }
+});
+
 test("the front shares its tangent across an unevenly spaced seat, fold and free thigh", () => {
   const low = 0.6;
   const skin = layHumanThigh(own, trunk, fold, [SEAT, TAPE, low], () => CLEAR);
