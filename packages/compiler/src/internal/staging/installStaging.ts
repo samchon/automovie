@@ -151,13 +151,20 @@ export function installStaging(
     } => {
       const { id, scope = [] } = select(staging);
       const { state, findings } = join(context, continues);
+      const raw: ICompilationInput = {
+        id,
+        scope,
+        continues: state,
+        ...(demand && { demand }),
+      };
+      if (demand?.tolerance === undefined) return { input: raw, told: findings };
+      const base = context.member("staging", id, scope)?.field("tolerance")?.value;
+      const stripped = withReport(raw, base);
       return {
-        input: {
-          id,
-          scope,
-          continues: state,
-          ...(demand && { demand }),
-        },
+        input:
+          demand.report === false
+            ? { ...stripped, demand: { ...(stripped.demand ?? {}), report: false } }
+            : stripped,
         told: findings,
       };
     };

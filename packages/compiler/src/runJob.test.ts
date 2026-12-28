@@ -75,6 +75,10 @@ test("a peer can accept a refused rebuild against the observed generation", asyn
   assert.deepEqual(first.errors.map(({ kind, reason }) => [kind, reason]), [["result", "Cannot use 12."]]);
   assert.deepEqual(checks, [4, 12, 12]);
   assert.ok(second.success && third.success);
+  assert.equal(second.warnings?.filter((w) => w.kind === "storage").length, 1);
+  assert.equal(third.warnings?.filter((w) => w.kind === "storage").length, 1);
+  assert.notEqual(second.warnings, third.warnings);
+  assert.notEqual(second.warnings![0], third.warnings![0]);
   second.value.bytes.fill(8);
   assert.deepEqual([...third.value.bytes], [12]);
   assert.deepEqual([...storage.objects.get(address)!.bytes], [12]);

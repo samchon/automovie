@@ -6,6 +6,9 @@ import type {
 
 import { finding } from "../../diagnostics/finding";
 
+/** Sentinel marking an invalid control assignment or affected statement to be omitted while keeping valid neighbors. */
+const OMIT: unique symbol = Symbol("omitInvalidControl");
+
 /**
  * Give each public control that a staging names the coordinate that it has in the rig of its body.
  *
@@ -14,7 +17,8 @@ import { finding } from "../../diagnostics/finding";
  * statements, measures or numbers. A list `joints`, as of a release, names controls too. A body
  * without a part model keeps its names.
  *
- * A name that the body does not have, and a command to a control that follows another one, are told.
+ * A name that the body does not have, and a command to a control that follows another one, are told
+ * and omitted so valid neighboring controls and bodies still compile without exposing private joints.
  * What holds no such name comes back as the same object.
  *
  * @param body The body that owns `value`, where no record around a reference names one.
@@ -28,7 +32,8 @@ export function nameStagedControls<Value>(
 ): Value {
   /** The way from the value to where the walk is. Only a finding copies it. */
   const path: (string | number)[] = [];
-  return walk(value, { body, sources: [] }) as Value;
+  const resolved: unknown = walk(value, { body, sources: [] });
+  return (resolved === OMIT ? value : resolved) as Value;
 
   function walk(item: unknown, around: IAround): unknown {
     if (item === null || typeof item !== "object") return item;
@@ -47,24 +52,44 @@ export function nameStagedControls<Value>(
       (typeof record.of !== "string" && !(Array.isArray(record.joints) && record.joints.length))
       ? undefined
       : compiledByBody.get(inside.body);
+    let droppedField: boolean = false;
     for (const name of Object.keys(record)) {
       const part: unknown = record[name];
       if (name === "location" || part === null || typeof part !== "object") continue;
       path.push(name);
       const own: unknown = name === "joints" && compiled !== undefined && Array.isArray(part)
-        ? walkList(part, (joint) =>
-            typeof joint === "string"
-              ? (controlOf(compiled, joint, inside)?.target ?? joint)
-              : walk(joint, inside),
-          )
+        ? walkList(part, (joint) => {
+            if (typeof joint !== "string") return walk(joint, inside);
+            const resolvedJoint = controlOf(compiled, joint, inside);
+            return resolvedJoint === undefined ? OMIT : resolvedJoint.target;
+          })
         : walk(part, inside);
       path.pop();
-      if (own !== part) (changed ??= { ...record })[name] = own;
+      if (own === OMIT) {
+        droppedField = true;
+        continue;
+      }
+      if (own !== part) {
+        if (
+          Array.isArray(part) &&
+          part.length > 0 &&
+          Array.isArray(own) &&
+          own.length === 0 &&
+          (name === "values" || name === "keys" || name === "joints")
+        ) {
+          droppedField = true;
+          continue;
+        }
+        (changed ??= { ...record })[name] = own;
+      }
     }
+    if (droppedField) return OMIT;
     if (compiled === undefined || typeof record.of !== "string") return changed ?? item;
     path.push("of");
     const control = controlOf(compiled, record.of, inside);
-    if (control !== undefined && "value" in record && !control.writable)
+    let invalid: boolean = control === undefined;
+    if (control !== undefined && "value" in record && !control.writable) {
+      invalid = true;
       errors.push(
         finding(
           "unsupported",
@@ -76,16 +101,16 @@ export function nameStagedControls<Value>(
           "Give the value to the control that it follows.",
         ),
       );
+    }
     path.pop();
-    return control === undefined
-      ? (changed ?? item)
-      : {
-          ...(changed ?? record),
-          of: control.target,
-          ...(record.axis === undefined && control.axisId !== undefined
-            ? { axis: control.axisId }
-            : {}),
-        };
+    if (invalid) return OMIT;
+    return {
+      ...(changed ?? record),
+      of: control!.target,
+      ...(record.axis === undefined && control!.axisId !== undefined
+        ? { axis: control!.axisId }
+        : {}),
+    };
   }
 
   /** Read every item at its place. A list in which none changes stays the same object. */
@@ -93,11 +118,22 @@ export function nameStagedControls<Value>(
     let changed: unknown[] | undefined;
     for (const [i, item] of list.entries()) {
       // A list of numbers, such as the points of a path, names nothing.
-      if (item === null || typeof item === "number") continue;
+      if (item === null || typeof item === "number") {
+        if (changed) changed.push(item);
+        continue;
+      }
       path.push(i);
       const own: unknown = read(item);
       path.pop();
-      if (own !== item) (changed ??= [...list])[i] = own;
+      if (own === OMIT) {
+        changed ??= list.slice(0, i);
+        continue;
+      }
+      if (changed) changed.push(own);
+      else if (own !== item) {
+        changed = list.slice(0, i);
+        changed.push(own);
+      }
     }
     return changed ?? list;
   }

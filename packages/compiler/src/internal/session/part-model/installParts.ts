@@ -259,22 +259,29 @@ export function installParts(
       prepare(
         id: string,
         poseRequest: IAutoMoviePartPoseRequest,
-      ): IAutoMovieResult<IAutoMoviePartReader, IAutoMovieError, null> {
+      ): IAutoMovieResult<
+        IAutoMoviePartReader,
+        IAutoMovieError,
+        IAutoMoviePartReader | null
+      > {
         return request.run<
           IAutoMoviePartReader,
           IAutoMovieModelReader.Finding,
-          null
+          IAutoMoviePartReader | null
         >(
           { selection: { target: "part-model", id } },
           (context) => {
             const revision: number = database.seen(context).forest.revision;
             const compiled = queries.compile(context, { id }, "omit");
-            if (!compiled.success || compiled.value === null) {
+            const errors = compiled.success ? [] : [...compiled.errors];
+            const warnings = compiled.warnings ? [...compiled.warnings] : [];
+            if (compiled.value === null) {
               return {
                 success: false,
                 value: null,
-                errors: compiled.success
-                  ? [
+                errors: errors.length > 0
+                  ? errors
+                  : [
                       {
                         domain: "compiler",
                         producer: "partModel.prepare",
@@ -289,21 +296,24 @@ export function installParts(
                         reason: `Part-model "${id}" produced no compiled structure.`,
                         fix: "Repair the part-model declaration before preparing a reader.",
                       },
-                    ]
-                  : compiled.errors,
-                ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+                    ],
+                ...(warnings.length > 0 ? { warnings } : {}),
               };
             }
             const prepared = AutoMovieGeometryModel.preparePart(
               compiled.value,
               poseRequest,
             );
-            if (!prepared.success) {
+            if (prepared.warnings)
+              warnings.push(...prepared.warnings.map(toRelativePartFinding));
+            if (!prepared.success)
+              errors.push(...prepared.errors.map(toRelativePartFinding));
+            if (prepared.value === null) {
               return {
                 success: false,
                 value: null,
-                errors: prepared.errors.map(toRelativePartFinding),
-                ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+                errors,
+                ...(warnings.length > 0 ? { warnings } : {}),
               };
             }
             let active: IAutoMovieGeometryPartPoseReader | null = prepared.value;
@@ -333,11 +343,10 @@ export function installParts(
                 active = null;
               },
             };
-            return {
-              success: true,
-              value: handle,
-              ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
-            };
+            const beside = warnings.length > 0 ? { warnings } : {};
+            return errors.length === 0
+              ? { success: true, value: handle, ...beside }
+              : { success: false, value: handle, errors, ...beside };
           },
         );
       },

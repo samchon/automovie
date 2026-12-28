@@ -189,6 +189,16 @@ describe("auditStagings", () => {
     for (const entry of synthesized)
       assert.doesNotMatch(entry.reason, /\[round:/);
   });
+
+  test("never passes a failed compilation with empty errors while keeping empty input passing", () => {
+    assert.deepEqual(auditStagings([]), { type: "staging-audit", state: "passed", items: [] });
+    const silentFail: IAutoMovieStagingAudit = auditStagings([
+      { success: false, value: null, errors: [] },
+    ]);
+    assert.equal(silentFail.state, "failed");
+    assert.equal(silentFail.items.length, 1);
+    assert.equal(silentFail.items[0]!.judged.type, "finding");
+  });
 });
 
 function audit(parts: Partial<IAutoMovieStagingReport>): IAutoMovieStagingAudit {

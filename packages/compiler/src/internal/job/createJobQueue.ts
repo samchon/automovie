@@ -96,6 +96,7 @@ export function createJobQueue(
             product: { identity, bytes: stored.bytes },
             source: "stored",
             generation: stored.generation,
+            warnings: structuredClone(warnings),
           }, "stored");
         }
       }
@@ -123,6 +124,7 @@ export function createJobQueue(
           product: { identity, bytes: result.bytes },
           source: "fresh",
           generation: expected,
+          warnings: structuredClone(warnings),
         },
         "job",
       );
@@ -168,7 +170,7 @@ export function createJobQueue(
       } catch (error) {
         return failure(stale() ? "stale" : "storage", String(error));
       }
-      offered = { ...candidate, source: "published" };
+      offered = { ...candidate, source: "published", warnings: structuredClone(warnings) };
       return { success: true, value: product, ...beside() };
     }
 
@@ -196,6 +198,8 @@ export function createJobQueue(
       if (!candidate) return previous.work;
       if (stale())
         return failure("stale", "The session closed before verifying the shared result.");
+      if (candidate.warnings.length > 0)
+        warnings.push(...structuredClone(candidate.warnings));
       return decide(candidate, "shared");
     }
     const work: ReturnType<AutoMovieCompiler["runJob"]> = share

@@ -15,7 +15,7 @@ export function resolveStagedControls(
   context: IAutoMovieCompilerQueryContext,
   staging: IAutoMovieStaging,
   open: () => IPartModelQueries,
-): IAutoMovieStagingResult<IAutoMovieStaging> {
+): IAutoMovieStagingResult<IAutoMovieStaging, IAutoMovieStaging | null> {
   const models = stagedControlModels(context, staging, open);
   if (!models) return { success: true, value: staging };
   const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
@@ -25,12 +25,11 @@ export function resolveStagedControls(
     if (start !== body.start) (bodies ??= [...staging.bodies])[i] = { ...body, start };
   }
   const statements = nameStagedControls(staging.statements, models, errors, ["statements"]);
+  const resolved: IAutoMovieStaging =
+    !bodies && statements === staging.statements
+      ? staging
+      : { ...staging, bodies: bodies ?? staging.bodies, statements };
   return errors.length
-    ? { success: false, value: null, errors: errors.map(toRelativePartFinding) }
-    : {
-        success: true,
-        value: !bodies && statements === staging.statements
-          ? staging
-          : { ...staging, bodies: bodies ?? staging.bodies, statements },
-      };
+    ? { success: false, value: resolved, errors: errors.map(toRelativePartFinding) }
+    : { success: true, value: resolved };
 }

@@ -300,9 +300,11 @@ describe("parts.passage AC26", () => {
       assert.ok(
         told(saloonRooms({ mount: "none" }), AT).every(({ kind }) => kind === "reference"),
       );
-      assert.ok(
-        told(saloonRooms({ places: crateAt(1) }), AT).some(({ reason }) => reason.includes("crate")),
-      );
+      // An unrelated missing occurrence retains uncertified passage polygons for the valid opening alongside the located error.
+      const partialSpace = compiler.parts.passage(saloonRooms({ places: crateAt(1) }), AT, { left: 90, right: -90 });
+      assert.equal(partialSpace.success, false);
+      assert.ok(partialSpace.value !== null && nclose(area(partialSpace.value), 0.86 * 1.2, 1e-9));
+      assert.ok(partialSpace.errors.some(({ reason }) => reason.includes("crate")));
     } finally {
       compiler.close();
     }

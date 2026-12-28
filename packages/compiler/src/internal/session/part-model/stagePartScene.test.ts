@@ -195,10 +195,11 @@ describe("stagePartScene request validation without discarded pose-reader builds
       }],
     });
     const scene = input(kind === "oneWay" ? -45 : 45);
+    // `saloonModel()` has 1.2 m local extent -> default visual tolerance is { distance: 0.006, angle: 0.5, time: 0.001 }.
     const full = compiler.staging.compile({ staging: {
       type: "staging", id: "check", bodies: scene.bodies, statements: scene.statements,
       gravity: { x: 0, y: -9.81, z: 0 }, clearance: null,
-      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      tolerance: { distance: 0.006, angle: 0.5, time: 0.001 },
       end: { type: "instant", id: "move/end" },
     } });
     const play = compiler.parts.scene(scene);
@@ -383,7 +384,8 @@ describe("stagePartScene request validation without discarded pose-reader builds
       };
       const defaults = {
         gravity: { x: 0, y: -9.81, z: 0 },
-        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        // `coupledPartModel()` is a 0.2 m box -> 0.5% local extent = 0.001 m, 0.5 deg rotation, 0.001 s clock.
+        tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
         clearance: null,
       };
       for (const settings of [{}, explicit, {}]) {

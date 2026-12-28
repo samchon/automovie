@@ -37,7 +37,9 @@ export function stagedControlModels(
             id: rig.id,
             ...(scope === undefined ? {} : { scope }),
           }, "omit");
-          answer = compiled.success ? compiled.value : null;
+          // Retain partial compiled control maps so surviving controls still resolve
+          // while rig-reading owns the model's compilation errors.
+          answer = compiled.value;
           known.set(key, answer);
         }
         return answer;

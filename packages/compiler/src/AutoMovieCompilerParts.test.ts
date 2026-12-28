@@ -806,6 +806,31 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
       one.domain === "compiler" && one.kind === "reference" &&
         one.segments[one.segments.length - 1] === "of" && one.value === "missing",
     ).length, count * 2);
+
+    // Mixed valid + invalid controls preserve valid neighbor motion while omitting only invalid commands.
+    const mixed: IAutoMovieStaging = {
+      ...declaration("lhs"),
+      id: "mixed-panels",
+      statements: [
+        { type: "instant", id: "done", at: { type: "second", second: 1 } },
+        turnControlGroup({ id: "turn0", body: "panel0", control: "lhs", from: 0, to: 90, start: 0, duration: 1 }),
+        turnControlGroup({ id: "turn1", body: "panel1", control: "missing", from: 0, to: 90, start: 0, duration: 1 }),
+      ],
+    };
+    const mixedMotion = compiler.staging.motion({ staging: mixed });
+    assert.equal(mixedMotion.success, false);
+    assert.ok(mixedMotion.value !== null, "mixed valid/invalid controls must retain surviving motion");
+    assert.ok(
+      mixedMotion.errors.some((e) => e.kind === "reference" && e.value === "missing"),
+      JSON.stringify(mixedMotion.errors),
+    );
+    const mixedReader = AutoMovieKinematicsMotionPlaying.prepare({ motion: mixedMotion.value });
+    assert.ok(mixedReader.success);
+    const mixedEnd = mixedReader.value.read({ second: 1, side: "left", rates: false });
+    assert.ok(mixedEnd.bodies[0]?.type === "present");
+    assert.deepEqual([...mixedEnd.bodies[0].values], [90, 0]);
+    assert.ok(mixedEnd.bodies[1]?.type === "present");
+    assert.deepEqual([...mixedEnd.bodies[1].values], [0, 0]);
   });
 
   test("stages exposed control turn with analytic 90-degree sample, zero-solve shuffled replay and handle retention", (): void => {

@@ -1,0 +1,292 @@
+import {
+  AutoMovieGeometryModel,
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRigidTransform,
+  type IAutoMovieGeometryPartCompiled,
+  type IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
+  IAutoMovieRigSolid,
+  IAutoMovieRigidTransform,
+  IAutoMovieTolerance,
+  IAutoMovieVector3,
+  IAutoMovieVisualApproximationPolicy,
+} from "@automovie/interface";
+
+// Typed directly against `@automovie/interface`'s literal policy contract so bounds
+// cannot drift; intended to delegate to `@automovie/geometry`'s `AutoMovieGeometryTolerance`
+// once Engine A commits it.
+const POLICY: IAutoMovieVisualApproximationPolicy = {
+  maxRotationDegrees: 0.5,
+  maxRelativePosition: 0.005,
+  maxRelativeSize: 0.005,
+};
+
+/** Default staging clock tolerance (seconds); time is an unrelated unit not governed by visual spatial bounds. */
+const DEFAULT_CLOCK_TOLERANCE: number = 0.001;
+
+const IDENTITY_RIGID: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
+
+/**
+ * Derive the default `IAutoMovieTolerance` for `parts.scene` and `parts.stage` under
+ * `IAutoMovieVisualApproximationPolicy`.
+ *
+ * Measures each distinct compiled part-model and rig once in local rest coordinates
+ * (never world coordinates or distance from the world origin) and uses the smallest
+ * positive local extent so every body stays within `<= 0.5%` of its own extent. When all
+ * bodies have zero extent, falls back to the smallest positive local feature extent of the
+ * enclosing `space`; if none exists, returns `null` so the caller reports a `missing`
+ * finding at `["tolerance"]`.
+ */
+export function defaultPartSceneTolerance(props: {
+  readonly partModels: Iterable<IAutoMovieGeometryPartCompiled | null>;
+  readonly rigs: readonly {
+    readonly links:
+      | readonly IAutoMovieRigLink[]
+      | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigLink[]>
+      | undefined;
+    readonly joints:
+      | readonly IAutoMovieRigJoint[]
+      | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigJoint[]>
+      | undefined;
+  }[];
+  readonly space: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings" | "ways">;
+}): IAutoMovieTolerance | null {
+  let minPositive: number = Infinity;
+  const record = (extent: number): void => {
+    if (extent > 0 && extent < minPositive) minPositive = extent;
+  };
+  for (const compiled of props.partModels) {
+    if (compiled !== null) record(partModelLocalExtent(compiled));
+  }
+  for (const rig of props.rigs) {
+    record(rigLocalExtent(rig.links, rig.joints));
+  }
+  if (minPositive === Infinity) {
+    record(spaceLocalExtent(props.space));
+  }
+  if (minPositive === Infinity) return null;
+  return {
+    distance: POLICY.maxRelativePosition * minPositive,
+    angle: POLICY.maxRotationDegrees,
+    time: DEFAULT_CLOCK_TOLERANCE,
+  };
+}
+
+function spaceLocalExtent(
+  placed: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings" | "ways">,
+): number {
+  let minPositive: number = Infinity;
+  const record = (extent: number): void => {
+    if (extent > 0 && extent < minPositive) minPositive = extent;
+  };
+  for (const occurrence of placed.occurrences)
+    record(partModelLocalExtent(occurrence.compiled));
+  for (const opening of placed.openings)
+    record(partModelLocalExtent(opening.compiled));
+  for (const way of placed.ways ?? []) {
+    for (const section of way.sections) {
+      if (section.scene.parts.length > 0) {
+        try {
+          const { min, max } = AutoMovieGeometryModel.restExtent(section.scene.parts);
+          record(boxExtent(min, max));
+        } catch {
+          // Fall through to physical shapes when drawn meshes have no finite extent.
+        }
+      }
+      if (section.shapes.length > 0) {
+        const box: IBounds = emptyBounds();
+        for (const shape of section.shapes) includeSolid(box, shape, IDENTITY_RIGID);
+        record(boundsExtent(box));
+      }
+    }
+  }
+  return minPositive < Infinity ? minPositive : 0;
+}
+
+function partModelLocalExtent(
+  compiled: IAutoMovieGeometryPartCompiled,
+): number {
+  if (compiled.scene.parts.length > 0) {
+    try {
+      const { min, max } = AutoMovieGeometryModel.restExtent(compiled.scene.parts);
+      const span: number = boxExtent(min, max);
+      if (span > 0) return span;
+    } catch {
+      // Fall through to solids and local link frames if drawn meshes have no finite extent.
+    }
+  }
+  const box: IBounds = emptyBounds();
+  for (const shapes of Object.values(compiled.solids)) {
+    for (const shape of shapes) includeSolid(box, shape, IDENTITY_RIGID);
+  }
+  const solidSpan: number = boundsExtent(box);
+  if (solidSpan > 0) return solidSpan;
+  const frameBox: IBounds = emptyBounds();
+  for (const frame of Object.values(compiled.linkFrames)) {
+    includePoint(frameBox, frame.translation);
+  }
+  return boundsExtent(frameBox);
+}
+
+function rigLocalExtent(
+  links: readonly IAutoMovieRigLink[] | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigLink[]> | undefined,
+  joints: readonly IAutoMovieRigJoint[] | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigJoint[]> | undefined,
+): number {
+  if (!links || links.length === 0) return 0;
+  const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = localLinkFrames(links, joints ?? []);
+  const box: IBounds = emptyBounds();
+  let hasSolid: boolean = false;
+  for (const link of links) {
+    const frame: IAutoMovieRigidTransform = frames.get(link.id) ?? IDENTITY_RIGID;
+    for (const solid of link.solids) {
+      if (includeSolid(box, solid, frame)) hasSolid = true;
+    }
+  }
+  if (hasSolid) {
+    const span: number = boundsExtent(box);
+    if (span > 0) return span;
+  }
+  const originBox: IBounds = emptyBounds();
+  for (const frame of frames.values()) includePoint(originBox, frame.position);
+  return boundsExtent(originBox);
+}
+
+interface IBounds {
+  minX: number;
+  minY: number;
+  minZ: number;
+  maxX: number;
+  maxY: number;
+  maxZ: number;
+}
+
+function emptyBounds(): IBounds {
+  return {
+    minX: Infinity,
+    minY: Infinity,
+    minZ: Infinity,
+    maxX: -Infinity,
+    maxY: -Infinity,
+    maxZ: -Infinity,
+  };
+}
+
+function includePoint(box: IBounds, point: IAutoMovieVector3): void {
+  if (!Number.isFinite(point.x) || !Number.isFinite(point.y) || !Number.isFinite(point.z)) return;
+  if (point.x < box.minX) box.minX = point.x;
+  if (point.y < box.minY) box.minY = point.y;
+  if (point.z < box.minZ) box.minZ = point.z;
+  if (point.x > box.maxX) box.maxX = point.x;
+  if (point.y > box.maxY) box.maxY = point.y;
+  if (point.z > box.maxZ) box.maxZ = point.z;
+}
+
+function includeSolid(
+  box: IBounds,
+  solid: IAutoMovieRigSolid | IAutoMovieCompilerQueryContext.IData<IAutoMovieRigSolid>,
+  linkFrame: IAutoMovieRigidTransform,
+): boolean {
+  if (solid.kind === "terrain") return false;
+  if (solid.kind === "mesh") {
+    const world: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
+      linkFrame,
+    )(solid.transform);
+    const placePoint = AutoMovieGeometryRigidTransform.preparePoint(world);
+    const { positions } = solid;
+    let added: boolean = false;
+    for (let i: number = 0; i + 2 < positions.length; i += 3) {
+      includePoint(box, placePoint({
+        x: positions[i]!,
+        y: positions[i + 1]!,
+        z: positions[i + 2]!,
+      }));
+      added = true;
+    }
+    return added;
+  }
+  if (solid.kind === "cylinder") {
+    const world: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.prepareCompose(
+      linkFrame,
+    )(solid.transform);
+    const axis: IAutoMovieVector3 = AutoMovieGeometryRigidTransform.prepareDirection(world)({
+      x: 0,
+      y: 1,
+      z: 0,
+    });
+    const r: number = solid.radius;
+    const h: number = solid.halfLength;
+    const hx: number = h * Math.abs(axis.x) + r * Math.sqrt(Math.max(0, 1 - axis.x * axis.x));
+    const hy: number = h * Math.abs(axis.y) + r * Math.sqrt(Math.max(0, 1 - axis.y * axis.y));
+    const hz: number = h * Math.abs(axis.z) + r * Math.sqrt(Math.max(0, 1 - axis.z * axis.z));
+    includePoint(box, { x: world.position.x - hx, y: world.position.y - hy, z: world.position.z - hz });
+    includePoint(box, { x: world.position.x + hx, y: world.position.y + hy, z: world.position.z + hz });
+    return hx > 0 || hy > 0 || hz > 0;
+  }
+  const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(
+    solid as IAutoMoviePhysicalShape,
+  )(linkFrame);
+  includePoint(box, min);
+  includePoint(box, max);
+  return true;
+}
+
+function localLinkFrames(
+  links: readonly Pick<IAutoMovieRigLink, "id">[],
+  joints: readonly Pick<IAutoMovieRigJoint, "parent" | "child" | "frame">[],
+): ReadonlyMap<string, IAutoMovieRigidTransform> {
+  const byParent: Map<string, Pick<IAutoMovieRigJoint, "parent" | "child" | "frame">[]> = new Map();
+  const children: Set<string> = new Set();
+  for (const joint of joints) {
+    children.add(joint.child);
+    const list = byParent.get(joint.parent);
+    if (list) list.push(joint);
+    else byParent.set(joint.parent, [joint]);
+  }
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map();
+  const queue: string[] = [];
+  for (const link of links) {
+    if (!children.has(link.id)) {
+      frames.set(link.id, IDENTITY_RIGID);
+      queue.push(link.id);
+    }
+  }
+  for (let head: number = 0; head < queue.length; ++head) {
+    const parentId: string = queue[head]!;
+    const parentFrame: IAutoMovieRigidTransform = frames.get(parentId)!;
+    const outgoing = byParent.get(parentId);
+    if (!outgoing) continue;
+    const compose = AutoMovieGeometryRigidTransform.prepareCompose(parentFrame);
+    for (const joint of outgoing) {
+      if (frames.has(joint.child)) continue;
+      frames.set(joint.child, compose(joint.frame));
+      queue.push(joint.child);
+    }
+  }
+  return frames;
+}
+
+function boxExtent(min: IAutoMovieVector3, max: IAutoMovieVector3): number {
+  const dx: number = max.x - min.x;
+  const dy: number = max.y - min.y;
+  const dz: number = max.z - min.z;
+  const span: number = Math.max(dx, dy, dz);
+  return Number.isFinite(span) && span > 0 ? span : 0;
+}
+
+function boundsExtent(box: IBounds): number {
+  if (!Number.isFinite(box.minX) || !Number.isFinite(box.maxX)) return 0;
+  const span: number = Math.max(
+    box.maxX - box.minX,
+    box.maxY - box.minY,
+    box.maxZ - box.minZ,
+  );
+  return Number.isFinite(span) && span > 0 ? span : 0;
+}

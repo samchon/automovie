@@ -1,4 +1,10 @@
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieStagedMotion,
   IAutoMovieStagedSample,
   IAutoMovieStaging,
@@ -809,4 +815,187 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
       pRidingAll.value.read({ second, side: "left", rates: true }).bodies[barrierIdx],
     );
   }
+});
+
+test("visual demand.tolerance lowers real curve work within 0.5 deg and shares cache on equivalent or clock-only demands", () => {
+  const bodyExtent: number = 2.0;
+  const radius: number = 4.0;
+  const yawQ = (deg: number): IAutoMovieQuaternion => {
+    const half: number = (deg * Math.PI) / 360;
+    return { x: 0, y: Math.sin(half), z: 0, w: Math.cos(half) };
+  };
+
+  const makeTurningStaging = (
+    id: string,
+    tolerance: IAutoMovieStaging["tolerance"],
+  ): IAutoMovieStaging => ({
+    type: "staging",
+    id,
+    tolerance,
+    gravity: { x: 0, y: -9.81, z: 0 },
+    clearance: null,
+    end: atMoment("end"),
+    bodies: [{
+      id: "spinner",
+      fixed: true,
+      rig: {
+        type: "rig",
+        id: "spinner-rig",
+        materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0 }],
+        links: [{
+          id: "root",
+          mass: null,
+          solids: [{
+            kind: "box",
+            id: "body-box",
+            material: "steel",
+            halfExtents: { x: bodyExtent / 2, y: 0.25, z: 0.25 },
+            transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          }],
+        }],
+        joints: [],
+      },
+      start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: yawQ(0) } },
+    }],
+    statements: [
+      momentAt("start", 0),
+      momentAt("end", 1),
+      {
+        type: "path",
+        id: "spin",
+        during: spanOf(atMoment("start"), atMoment("end")),
+        pace: { type: "even", ramp: 0.25 },
+        course: {
+          type: "route",
+          in: { type: "world" },
+          frame: { type: "body", body: "spinner" },
+          pieces: [{ kind: "turn", radius, angle: 180 }],
+          attitude: {
+            type: "along",
+            axis: { x: 0, y: 0, z: 1 },
+            upright: { x: 0, y: 1, z: 0 },
+          },
+        },
+      },
+    ],
+  });
+
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") runs.push(name);
+    },
+  });
+  const tightStaging = makeTurningStaging("tight-spin", { distance: 0.001, angle: 0.1, time: 0.001 });
+  const visualStaging = makeTurningStaging("visual-spin", { distance: 0.01, angle: 0.5, time: 0.001 });
+  assert.ok(compiler.replace([tightStaging, visualStaging]).success);
+
+  // 1. Visual demand lowers real curve knots on a tight-authored staging while keeping error <= 0.5 deg / <= 0.5% and > 0.
+  const tightMotion = compiler.staging.motion({ staging: tightStaging.id });
+  const loweredMotion = compiler.staging.motion({
+    staging: tightStaging.id,
+    demand: { tolerance: { distance: 0.01, angle: 0.5 } },
+  });
+  assert.ok(tightMotion.success && loweredMotion.success);
+  const tightKnots: number = tightMotion.value.curves.reduce((sum, c) => sum + c.times.length, 0);
+  const loweredKnots: number = loweredMotion.value.curves.reduce((sum, c) => sum + c.times.length, 0);
+  assert.ok(loweredKnots < tightKnots, `expected lowered knots (${loweredKnots}) < tight knots (${tightKnots})`);
+
+  const player = Playing.prepare({ motion: loweredMotion.value });
+  assert.ok(player.success);
+  let maxAngleErr: number = 0;
+  let maxPosErr: number = 0;
+  for (const second of [0.13, 0.27, 0.41, 0.5, 0.61, 0.77, 0.89]) {
+    const sample = player.value.read({ second }).bodies[0]!;
+    assert.ok(sample.type === "present");
+    const px: number = sample.frames[0]!;
+    const py: number = sample.frames[1]!;
+    const pz: number = sample.frames[2]!;
+    const dx: number = px - radius;
+    const dz: number = pz;
+    const radialErr: number = AutoMovieGeometryMath.hypot(
+      AutoMovieGeometryMath.hypot(dx, dz) - radius,
+      py,
+    );
+    const posErr: number =
+      second === 0.5
+        ? AutoMovieGeometryVector3.distance({ x: px, y: py, z: pz }, { x: radius, y: 0, z: radius })
+        : radialErr;
+    if (posErr > maxPosErr) maxPosErr = posErr;
+    const thetaRad: number = second === 0.5 ? Math.PI / 2 : Math.atan2(dz, -dx);
+    const angleErr: number = AutoMovieGeometryMath.degrees(
+      AutoMovieGeometryQuaternion.angleAfterNormalize(
+        { x: sample.frames[3]!, y: sample.frames[4]!, z: sample.frames[5]!, w: sample.frames[6]! },
+        yawQ(AutoMovieGeometryMath.degrees(thetaRad)),
+      ),
+    );
+    if (angleErr > maxAngleErr) maxAngleErr = angleErr;
+  }
+  assert.ok(
+    (maxPosErr > 0 || maxAngleErr > 0) && maxAngleErr <= 0.5 && maxPosErr <= 0.005 * bodyExtent,
+    `expected nonzero error <= 0.5 deg and <= 0.01 m, got angle=${maxAngleErr} deg, pos=${maxPosErr} m`,
+  );
+
+  // 2. Equivalent, tighter, and clock-only demand.tolerance requests reuse the exact cached played record with 0 extra passes.
+  const baseVisual = compiler.staging.motion({ staging: visualStaging.id });
+  assert.ok(baseVisual.success);
+  const afterBase: number = runs.length;
+  const sameVisual = compiler.staging.motion({
+    staging: visualStaging.id,
+    demand: { tolerance: { distance: 0.01, angle: 0.5 } },
+  });
+  const tighterVisual = compiler.staging.motion({
+    staging: visualStaging.id,
+    demand: { tolerance: { distance: 0.001, angle: 0.1 } },
+  });
+  const clockOnlyVisual = compiler.staging.motion({
+    staging: visualStaging.id,
+    demand: { tolerance: { time: 0.05 } },
+  });
+  assert.deepEqual(sameVisual, baseVisual);
+  assert.deepEqual(tighterVisual, baseVisual);
+  assert.deepEqual(clockOnlyVisual, baseVisual);
+  assert.equal(runs.length, afterBase);
+
+  // 3. Editing authored base tolerance across the requested allowance invalidates and undo restores exact parity.
+  const coarserAuthored = makeTurningStaging("visual-spin", { distance: 0.02, angle: 0.5, time: 0.001 });
+  assert.ok(compiler.update(coarserAuthored).success);
+  const afterCoarser = compiler.staging.motion({
+    staging: visualStaging.id,
+    demand: { tolerance: { distance: 0.01, angle: 0.5 } },
+  });
+  assert.ok(afterCoarser.success);
+  using freshCoarser = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(freshCoarser.replace([coarserAuthored]).success);
+  assert.deepEqual(
+    afterCoarser,
+    freshCoarser.staging.motion({
+      staging: visualStaging.id,
+      demand: { tolerance: { distance: 0.01, angle: 0.5 } },
+    }),
+  );
+  assert.ok(compiler.update(visualStaging).success);
+  assert.deepEqual(
+    compiler.staging.motion({
+      staging: visualStaging.id,
+      demand: { tolerance: { distance: 0.01, angle: 0.5 } },
+    }),
+    baseVisual,
+  );
+
+  // 4. Report-first under capacity: 0 reacquires motion cleanly on compile and never retains stale motion after edit.
+  using lowCap = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(lowCap.replace([visualStaging]).success);
+  const rep = lowCap.staging.report({ staging: visualStaging.id });
+  assert.ok(rep.success);
+  const comp = lowCap.staging.compile({ staging: visualStaging.id });
+  assert.ok(comp.success);
+  assert.deepEqual(comp.value.motion, baseVisual.value);
+  assert.ok(lowCap.update({ ...tightStaging, id: visualStaging.id }).success);
+  const afterEditComp = lowCap.staging.compile({ staging: visualStaging.id });
+  assert.ok(afterEditComp.success);
+  assert.equal(
+    afterEditComp.value.motion.curves.reduce((sum, c) => sum + c.times.length, 0),
+    tightKnots,
+  );
 });

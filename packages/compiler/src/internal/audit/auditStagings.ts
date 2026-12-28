@@ -34,7 +34,19 @@ export function auditStagings(
       const staging: string | null = report?.staging ?? null;
       const errors: readonly IAutoMovieCompilerFinding[] = result.success
         ? []
-        : result.errors;
+        : result.errors.length > 0
+          ? result.errors
+          : [
+              finding(
+                "damaged",
+                [],
+                [],
+                staging,
+                "A successful staging compilation or at least one error finding explaining failure",
+                "The staging compilation reported failure without any error findings.",
+                "Inspect the failing compilation producer and ensure it reports at least one finding.",
+              ),
+            ];
       const openWarnings: readonly IAutoMovieCompilerFinding[] = (
         result.warnings ?? []
       ).filter(({ kind }) => kind === "uncalculated" || kind === "undecided");

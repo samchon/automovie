@@ -25,6 +25,7 @@ import type { IPartModelQueries } from "./IPartModelQueries";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { compileOpeningWalls } from "./compileOpeningWalls";
 import { createPartPlay } from "./createPartPlay";
+import { defaultPartSceneTolerance } from "./defaultPartSceneTolerance";
 import { measurePartClearance } from "./measurePartClearance";
 import { playedOpenings } from "./playedOpenings";
 import { standForPlacement } from "./standForPlacement";
@@ -83,7 +84,12 @@ export function stagePartScene(
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
   const rootLinkByBody: Map<string, string> = new Map();
   const warnings: IAutoMovieError[] = [];
-  const stated = request.run<IAutoMovieStaging, string, null>(
+  const barePose: boolean =
+    !input.statements.length && !input.bindings.length && !input.attachments.length;
+  const noClearance: boolean =
+    input.clearance === null || input.clearance === undefined;
+  const mayPruneBare: boolean = barePose && noClearance;
+  const stated = request.run<IAutoMovieStaging, string, IAutoMovieStaging | null>(
     shown.rig.type === "reference" && shown.rig.target === "part-model"
       ? { selection: { target: "part-model", id: shown.rig.id } }
       : {},
@@ -92,24 +98,25 @@ export function stagePartScene(
       const errors: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const told: IAutoMovieCompilerRegistry.IRelative<string>[] = [];
       const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
+      const knownRigRoots = new Map<string, string | undefined>();
+      const rigInputs: Parameters<typeof defaultPartSceneTolerance>[0]["rigs"][number][] = [];
+      const needDefaultTolerance: boolean = input.tolerance === undefined;
       for (const { id, rig } of bodies) {
         if (rig.type === "rig") {
-          const root: string | undefined = rootLinkOfRig(rig.links, rig.joints);
-          if (root !== undefined) rootLinkByBody.set(id, root);
+          if (needDefaultTolerance) rigInputs.push({ links: rig.links, joints: rig.joints });
           continue;
         }
         if (rig.type === "reference" && rig.target === "rig") {
-          const member = context.member("rig", rig.id, rig.scope);
-          const root: string | undefined = rootLinkOfRig(
-            member?.field("links")?.value,
-            member?.field("joints")?.value,
-          );
-          if (root !== undefined) rootLinkByBody.set(id, root);
+          if (needDefaultTolerance) {
+            const member = context.member("rig", rig.id, rig.scope);
+            rigInputs.push({
+              links: member?.field("links")?.value,
+              joints: member?.field("joints")?.value,
+            });
+          }
           continue;
         }
         if (rig.type !== "reference" || rig.target !== "part-model") continue;
-        // `partModelRig` always sets `entity: null`, so `modelTree` names the root link `"root"`.
-        rootLinkByBody.set(id, "root");
         const { id: model, scope } = rig;
         const key = scopedDeclarationKey(model, scope ?? []);
         const prior = known.get(key);
@@ -161,28 +168,61 @@ export function stagePartScene(
             ...laid.warnings.map((one) => ({ ...one, segments: ["space", ...one.segments] })),
           );
       }
+      // Resolve rig roots lazily only when bare-mode output pruning actually applies,
+      // caching referenced rigs by scoped key so repeated references scan once.
+      if (mayPruneBare && kept.placed !== null && kept.placed.openings.length === 0) {
+        for (const { id, rig } of bodies) {
+          if (id === target) continue;
+          if (rig.type === "reference" && rig.target === "part-model") {
+            // `partModelRig` always sets `entity: null`, so `modelTree` names the root link `"root"`.
+            rootLinkByBody.set(id, "root");
+            continue;
+          }
+          if (rig.type === "rig") {
+            const root: string | undefined = rootLinkOfRig(rig.links, rig.joints);
+            if (root !== undefined) rootLinkByBody.set(id, root);
+            continue;
+          }
+          if (rig.type === "reference" && rig.target === "rig") {
+            const key = scopedDeclarationKey(rig.id, rig.scope ?? []);
+            let root: string | undefined;
+            if (knownRigRoots.has(key)) root = knownRigRoots.get(key);
+            else {
+              const member = context.member("rig", rig.id, rig.scope);
+              root = rootLinkOfRig(
+                member?.field("links")?.value,
+                member?.field("joints")?.value,
+              );
+              knownRigRoots.set(key, root);
+            }
+            if (root !== undefined) rootLinkByBody.set(id, root);
+          }
+        }
+      }
       const compiled: IAutoMovieGeometryPartCompiled | undefined = compiledByBody.get(target);
-      if (errors.length > 0 || kept.placed === null)
+      if (kept.placed === null || compiled === undefined) {
+        if (compiled === undefined && errors.length === 0)
+          errors.push(
+            toRelativePartFinding(
+              finding(
+                "unsupported",
+                ["body"],
+                [],
+                target,
+                "A body with a registered part model",
+                `The body "${target}" has no part model.`,
+                "Let its rig refer to a part model.",
+              ) as IAutoMovieCompilerFinding<never>,
+            ),
+          );
         return { success: false, value: null, errors, warnings: told };
+      }
 
       const faults: IAutoMovieCompilerFinding[] = [];
-      if (compiled === undefined)
-        faults.push(
-          finding(
-            "unsupported",
-            ["body"],
-            [],
-            target,
-            "A body with a registered part model",
-            `The body "${target}" has no part model.`,
-            "Let its rig refer to a part model.",
-          ),
-        );
-      else {
-        const invalid = validatePartPoseRequest(compiled, input.request);
-        if (invalid.length > 0) errors.push(...invalid);
-      }
+      const invalid = validatePartPoseRequest(compiled, input.request);
+      if (invalid.length > 0) errors.push(...invalid);
       const standing = standForPlacement(bodies, kept.placed, faults);
+      const placementFaultCount: number = faults.length;
       const groups = input.statements;
       // Leave the author's names and references intact, including duplicate diagnostics.
       const names = new Set(groups.map(({ id }) => id));
@@ -202,6 +242,7 @@ export function stagePartScene(
         }),
       );
       kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
+      const structuralFaultCount: number = faults.length;
       if (kept.placed.staticParts.length > 0 || kept.placed.layouts.length > 0)
         for (const [i, { id, simulates = [] }] of bodies.entries())
           if (simulates.length > 0)
@@ -219,54 +260,78 @@ export function stagePartScene(
               ),
               severity: "warning",
             });
+      const tolerance =
+        input.tolerance ??
+        defaultPartSceneTolerance({
+          partModels: known.values(),
+          rigs: rigInputs,
+          space: kept.placed,
+        });
+      if (tolerance === null)
+        faults.push(
+          finding(
+            "missing",
+            ["tolerance"],
+            [],
+            null,
+            "An explicit tolerance or a positive local characteristic extent on a staged body or space feature",
+            "No staged body or space feature has a positive local extent to derive a default distance tolerance.",
+            "Supply an explicit tolerance or give at least one staged body or space feature positive local geometry.",
+          ),
+        );
       errors.push(
         ...faults.map((one) =>
           toRelativePartFinding(one as IAutoMovieCompilerFinding<never>),
         ),
       );
-      if (errors.length > 0)
+      // Structural faults (missing replacement, invalid attachment, missing tolerance)
+      // preclude a valid staging; non-fatal space/model/request errors still build the
+      // staging so downstream inspection can receive drawable motion alongside errors.
+      if (structuralFaultCount > 0 || placementFaultCount > 0 || tolerance === null)
         return { success: false, value: null, errors, warnings: told };
-      return {
-        success: true,
-        value: {
-          type: "staging",
-          id: `__part_scene_${space.id}_${target}`,
-          tolerance: input.tolerance ?? { distance: 0.001, angle: 0.1, time: 0.001 },
-          gravity: input.gravity ?? { x: 0, y: -9.81, z: 0 },
-          clearance: input.clearance ?? null,
-          end: { type: "instant", id: end },
-          bodies: standing,
-          statements: [
-            {
-              type: "instant",
-              id: end,
-              at: { type: "second", second: seconds },
-            },
-            ...groups,
-            ...bindings,
-            ...kept.attached.relations,
-          ],
-        },
-        warnings: told,
+      const staging: IAutoMovieStaging = {
+        type: "staging",
+        id: `__part_scene_${space.id}_${target}`,
+        tolerance,
+        gravity: input.gravity ?? { x: 0, y: -9.81, z: 0 },
+        clearance: input.clearance ?? null,
+        end: { type: "instant", id: end },
+        bodies: standing,
+        statements: [
+          {
+            type: "instant",
+            id: end,
+            at: { type: "second", second: seconds },
+          },
+          ...groups,
+          ...bindings,
+          ...kept.attached.relations,
+        ],
       };
+      return errors.length > 0
+        ? { success: false, value: staging, errors, warnings: told }
+        : { success: true, value: staging, warnings: told };
     },
   );
   if (stated.warnings) warnings.push(...stated.warnings);
-  if (!stated.success) return failed(stated.errors);
+  if (stated.value === null) return failed(stated.success ? [] : stated.errors);
 
   const view: IView = request as IView;
   const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
   const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
   warnings.push(...walls.warnings);
-  // A solved motion can miss a key, a binding or a meeting of ports. Only the
-  // report checks these demands against what played. A bare pose has none; without
-  // openings or clearance, request full outputs for `target` and root-only, zero-channel
+  // A solved motion can miss a key, a binding, a meeting of ports or a requested clearance.
+  // Only the report checks these demands against what played. A bare pose with no clearance
+  // has none; without openings, request full outputs for `target` and root-only, zero-channel
   // world frames for other bodies so `play.world(body, second)` stays accurate while
   // skipping non-target joint coordinates.
-  const barePose: boolean =
-    !input.statements.length && !input.bindings.length && !kept.attached.relations.length;
+  const reportFree: boolean =
+    !input.statements.length &&
+    !input.bindings.length &&
+    !kept.attached.relations.length &&
+    noClearance;
   const bareOutputs =
-    barePose && placed.openings.length === 0 && (input.clearance === null || input.clearance === undefined)
+    reportFree && placed.openings.length === 0
       ? stated.value.bodies.map((body) => {
           if (body.id === target) return { body: target };
           const rootLink: string | undefined = rootLinkByBody.get(body.id);
@@ -277,7 +342,7 @@ export function stagePartScene(
           };
         })
       : undefined;
-  const moved = barePose
+  const moved = reportFree
     ? view.staging.motion({
         staging: stated.value,
         ...(bareOutputs !== undefined ? { demand: { outputs: bareOutputs } } : {}),
@@ -285,13 +350,14 @@ export function stagePartScene(
     : view.staging.compile({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
   const errors: readonly IAutoMovieError[] = [
+    ...(stated.success ? [] : stated.errors),
     ...walls.errors,
     ...(moved.success ? [] : moved.errors),
   ];
   if (moved.value === null) return failed(errors);
   const motion = "motion" in moved.value ? moved.value.motion : moved.value;
-  // A missed demand still has a motion, but its relations cannot certify a live play.
-  if (!moved.success || errors.length > 0) return failed(errors, motion);
+  // A missed demand or prior partial error still has drawable motion, but cannot certify a live play.
+  if (!stated.success || !moved.success || errors.length > 0) return failed(errors, motion);
   // Snapshot `path -> bodyId` replacement bindings now so mutating caller-owned
   // `bodies` before the first `clearance()` call cannot alter the retained play.
   const standsFor: ReadonlyMap<string, string> = new Map(

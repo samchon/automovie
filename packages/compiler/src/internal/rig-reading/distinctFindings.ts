@@ -6,6 +6,7 @@ export function distinctFindings(
 ): readonly IRigFinding[] {
   return [...new Map(findings.map((finding): [string, IRigFinding] => [
     JSON.stringify([
+      finding.producer,
       finding.kind,
       finding.severity,
       finding.segments,
@@ -13,8 +14,10 @@ export function distinctFindings(
       finding.expected,
       finding.reason,
       finding.fix,
+      finding.feasible ?? null,
       finding.termination ?? null,
       finding.witness ?? null,
+      finding.verdict ?? null,
       finding.causes ?? null,
     ]),
     finding,
