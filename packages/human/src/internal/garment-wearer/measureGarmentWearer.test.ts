@@ -142,7 +142,8 @@ it("takes the chest at the foremost skin even with a wider rib cage and a leanin
   assert.ok(Math.abs(chest - 1.12) <= 1.5 * 0.002, String(chest));
 });
 
-it("takes the first rib section when the front recedes or stays level towards the arms", () => {
+it("finds the bust on a chest that recedes or stays level from the ribs to the arms", () => {
+  // A slight woman's chest leans back over her belly, so the foremost skin lies at the lowest rib, some 100 mm below her bust.
   for (const lower of [0.15, 0.125]) {
     const positions = Array.from(FIGURE.positions);
     for (let i = 0; i < positions.length; i += 3) {
@@ -152,18 +153,32 @@ it("takes the first rib section when the front recedes or stays level towards th
     }
     const result = measureGarmentWearer({ ...FIGURE, positions });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
-    // The first cut is 2 mm above the ribs (18/46 of 520 mm above the pelvis).
-    // Interpolate the two rectangular perimeters over their 200 mm separation.
-    const fraction = (950 + 520 * 18 / 46 + 2 - 1050) / 200;
-    const below = lower === 0.15 ? 0.96 : 0.91;
-    const expected = below + fraction * (1.09 - below);
-    const { chest } = result.value.measures;
-    // Allow rounding of the cut coordinates and the sum round the rectangle.
-    assert.ok(Math.abs(chest - expected) < 1e-12, `${chest} for ${expected}`);
+    // The front bends back at 1.25 m, where the rectangle is 0.32 by 0.225 m. A step of 2 mm
+    // changes its perimeter by at most 2 * (0.08 + 0.06 + 0.025) / 0.2 times the step.
+    const { chest, hpsToBust, hpsToWaistFront } = result.value.measures;
+    assert.ok(Math.abs(chest - 1.09) <= 1.65 * 0.002, `${chest} for 1.09`);
+    // Below the bust the tape falls straight over the 200 mm to the waist.
+    assert.ok(Math.abs(hpsToWaistFront - hpsToBust - 0.2) <= 0.004, `${hpsToWaistFront - hpsToBust} for 0.2`);
   }
 });
 
-it("a millimetre of projection can move the chest tape by 39 steps without moving the lower tapes", () => {
+it("takes the seat at the buttocks of a body whose girth grows up to its belly", () => {
+  const positions = Array.from(FIGURE.positions);
+  // Only the front and the sides grow. The back still stands out farthest at 0.9 m.
+  for (let i = 0; i < positions.length; i += 3) {
+    if (positions[i + 1] !== 1.05) continue;
+    if (positions[i]! > 0) positions[i] = 0.24;
+    positions[i + 2]! *= 0.18 / 0.12;
+  }
+  const result = measureGarmentWearer({ ...FIGURE, positions });
+  if (!result.success) assert.fail(JSON.stringify(result.errors));
+  const { waist, measures } = result.value;
+  // The rows of 0.34 by 0.23 m and of 0.36 by 0.33 m make the girth grow all the way.
+  assert.ok(Math.abs(waist.y - measures.waistToSeat - 0.9) <= 0.002, `${waist.y - measures.waistToSeat} for 0.9`);
+  assert.ok(Math.abs(measures.seat - 1.14) <= 2 * 0.12 / 0.15 * 0.002, `${measures.seat} for 1.14`);
+});
+
+it("a millimetre of projection leaves the chest tape and the lower tapes in place", () => {
   const lower = [-1, 0, 1].map((change) => {
     const shape = blocks([
       ...TRUNK.slice(0, 3),
@@ -174,16 +189,11 @@ it("a millimetre of projection can move the chest tape by 39 steps without movin
     const result = measureGarmentWearer({ ...shape, joints: FIGURE.joints });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     const { waist, measures } = result.value;
-    // In mm the first cut inside the shallow slope is 1.478 above
-    // 1170, the last 0.522 below 1250. Its gradient is at most 1/80,
-    // against 45/120 below and at least 24/130 above. Neither exterior
-    // neighbour wins. An exactly level front takes the lower cut.
-    const ribs = 950 + 520 * 18 / 46;
-    const height = ribs + (change > 0 ? 96 : 18);
-    const fraction = (height - 1170) / 80;
-    const expected = (1030 + (60 + 2 * change) * fraction) / 1000;
-    // Roundoff in the stepped heights, interpolation and perimeter sum.
-    assert.ok(Math.abs(measures.chest - expected) < 1e-12, `${measures.chest} for ${height} mm`);
+    // The front is level within a millimetre from 1.17 to 1.25 m and then falls back by 24 to 26 in 130 mm. It leaves the line
+    // between the ends of the chest at 1.25 m, where the tape is 1.09 m and 2 mm for each one of projection. A step of 2 mm
+    // changes it by at most 2 * (15 + 1) / 80 times the step.
+    const expected = 1.09 + change / 500;
+    assert.ok(Math.abs(measures.chest - expected) <= 0.4 * 0.002, `${measures.chest} for ${expected}`);
     return [
       waist, measures.waist, measures.waistBack, measures.hips, measures.seat, measures.seatBack,
       measures.upperLeg, measures.waistToHips, measures.waistToSeat, measures.waistToSeatSide,

@@ -198,14 +198,22 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const { y: pelvis } = joint("hips");
   const crest: number = (pelvis + joint("spine").y) / 2;
   const ribs: number = pelvis + HUMAN_LUMBAR_SHARE * (joint("neck").y - pelvis);
-  // "Around the fullest part of your bum", above the legs.
-  const seat: number = peak("seat", between(crotch, crest), girth).y;
+  /** How far the trunk stands out in front (1) or behind (-1) at a level. */
+  const out = (y: number, face: 1 | -1): number =>
+    face * trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => face * point.y));
+  // "Around the fullest part of your bum", above the legs: the level of its most prominent point
+  // (ISO 8559-1). The girth itself can go on growing towards a belly.
+  const seat: number = peak("seat", between(crotch, crest), (y) => out(y, -1)).y;
   // "Around the narrowest part of your waist", between the hip bone and the ribs.
   const waist: number = peak("waist", between(crest, ribs), (y) => -girth(y)).y;
-  // "Your chest at the fullest part" is the level of the bust points (ISO 8559-1).
-  // The girth itself can go on growing towards the arms.
-  const chest: number = peak("chest", between(ribs, armpit), (y) =>
-    trunk(y).x + Math.max(...level(y, trunk)[0]!.flat.map((point) => point.y))).y;
+  // "Your chest at the fullest part" is the level of the bust points (ISO 8559-1). The girth
+  // itself can go on growing towards the arms, and a chest that leans back or stands over a belly
+  // comes forward all the way down. The bust stands out farthest beyond the straight line between
+  // both ends of the chest.
+  const bust: readonly number[] = between(ribs, armpit);
+  const [low, high]: readonly [number, number] = [bust[0] ?? ribs, bust.at(-1) ?? armpit];
+  const lean: number = high > low ? (out(high, 1) - out(low, 1)) / (high - low) : 0;
+  const chest: number = peak("chest", bust, (y) => out(y, 1) - lean * (y - low)).y;
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
   // No tape goes around one of two thighs that the cut shows as joined.
