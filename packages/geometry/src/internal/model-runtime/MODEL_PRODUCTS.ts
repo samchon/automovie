@@ -13,6 +13,7 @@ import { assumedFriction } from "./assumedFriction";
 import { modelFills } from "./modelFills";
 import { modelFreedoms } from "./modelFreedoms";
 import { modelFriction } from "./modelFriction";
+import { resolveModelProperties } from "./resolveModelProperties";
 
 /** Read each product that a record holds without a computation of its own. */
 export const MODEL_PRODUCTS: {
@@ -30,7 +31,7 @@ export const MODEL_PRODUCTS: {
   sites: ({ sites }) => sites,
   entity: ({ model }) => model.entity,
   statedRig: ({ statedRig }) => statedRig ?? null,
-  properties: ({ model }) => model.properties,
+  properties: resolveModelProperties,
   masses: ({ model }) => model.masses,
   moments: ({ moments }) => moments,
   unweighed: ({ unweighed }) => unweighed,

@@ -17,6 +17,7 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelRecord } from "./IModelRecord";
 import type { ModelIssues } from "./ModelIssues";
+import { canDeferAggregateInertia } from "./canDeferAggregateInertia";
 import { measuredMass } from "./measuredMass";
 import type { placeModel } from "./placeModel";
 import { shellMatter } from "./shellMatter";
@@ -232,6 +233,17 @@ export function modelMass(
   const centerOfMass: IAutoMovieVector3 = rows.length === 1
     ? { ...rows[0]!.centerOfMass }
     : scale(first, 1 / mass);
+  if (input.deferProperties && canDeferAggregateInertia(moments, centerOfMass)) {
+    return {
+      masses: Object.fromEntries(byPart),
+      moments: Object.fromEntries(moments),
+      properties: {
+        mass,
+        centerOfMass,
+        inertia: { xx: 0, yy: 0, zz: 0, xy: 0, xz: 0, yz: 0 },
+      },
+    };
+  }
   const tensor: number[][] = preparePhysicalInertiaTensor(rows)(
     rows,
     centerOfMass,

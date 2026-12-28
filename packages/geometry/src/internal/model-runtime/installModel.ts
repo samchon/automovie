@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledModel,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
@@ -69,6 +70,8 @@ import { modelSurface } from "./modelSurface";
 import { mountModel } from "./mountModel";
 import { planMount } from "./planMount";
 import { prepareMountFrame } from "./prepareMountFrame";
+import { providerTablesForDemand } from "./providerTablesForDemand";
+import { resolveModelProperties } from "./resolveModelProperties";
 import { suppliedModel } from "./suppliedModel";
 
 /**
@@ -94,6 +97,8 @@ export function installModel(
     readonly record: IModelRecord;
     /** The frozen drawings and solids of the record, behind a function since the record is charged for them. */
     readonly frozen: () => ReturnType<typeof freezeDrawings>;
+    /** Resolved aggregate mass properties, computed once on first demand when deferred. */
+    readonly properties: () => IAutoMovieCompiledModel["properties"];
     /** The content key of the record, made at its first read and kept with the publication. */
     readonly key: () => string;
   };
@@ -271,7 +276,7 @@ export function installModel(
       return modelResult("model.assembly", (issues): IModelRecord => {
         for (const { part, cause } of input.left ?? [])
           issues.blocked.set(part, cause);
-        const record: IModelRecord = assembleModel(input, (
+        const record: IModelRecord = assembleModel({ ...input, deferProperties: true }, (
           shape,
           physical,
           index,
@@ -299,7 +304,17 @@ export function installModel(
               checkModelRelations(record, input.relations ?? [], repeats, issues, input.indices?.relations, input.mirrors));
           }
         }
-        return record;
+        const props = record.model.properties;
+        const deferred: boolean =
+          props !== null &&
+          props.inertia.xx === 0 &&
+          props.inertia.yy === 0 &&
+          props.inertia.zz === 0 &&
+          props.inertia.xy === 0 &&
+          props.inertia.xz === 0 &&
+          props.inertia.yz === 0 &&
+          Object.keys(record.moments).length > 0;
+        return deferred ? { ...record, deferredProperties: true } : record;
       });
     },
   });
@@ -507,7 +522,17 @@ export function installModel(
       parts: record.model.parts, cells: record.model.cells, solids: record.solids,
     });
     let key: string | undefined;
-    return { record, frozen: () => frozen, key: () => (key ??= modelKey(record)) };
+    let properties: IAutoMovieCompiledModel["properties"] | undefined;
+    const resolvedProperties = (): IAutoMovieCompiledModel["properties"] =>
+      properties === undefined
+        ? (properties = resolveModelProperties(record))
+        : properties;
+    return {
+      record,
+      frozen: () => frozen,
+      properties: resolvedProperties,
+      key: () => (key ??= modelKey(record, resolvedProperties())),
+    };
   }
   // A publication holds the kept record itself, so content projections compute
   // lazily on demand without duplicating the full record in the cache. It belongs to what
@@ -555,10 +580,14 @@ export function installModel(
     return before.record === after.record;
   }
   function expose(published: Published): IAutoMovieModelPublication {
-    const { record, frozen, key } = published;
+    const { record, frozen, key, properties } = published;
+    const detached: IAutoMovieCompiledModel = detachParts(record.model, frozen());
+    const model: IAutoMovieCompiledModel = record.deferredProperties
+      ? { ...detached, properties: properties() }
+      : detached;
     const publication: IAutoMovieModelPublication = {
       get key(): string { return key(); },
-      model: detachParts(record.model, frozen()),
+      model,
     };
     Object.defineProperty(publication, publicationSlot, { value: published });
     return publication;
@@ -598,9 +627,16 @@ export function installModel(
       [LENT_PRODUCT]: (...args) => project(args, (value) => value),
       checkForm(source, expectation) {
         // The input of a query is told apart by its content, which a function has none of.
-        return read<IAutoMovieFormCheck>(source, (context, target) => formCheck(context, { input: {
-          target: "record" in target ? { record: target.record } : target, expectation,
-        } }));
+        // Form checks read only `record.scene`, so providers need not dispatch unrelated tables.
+        return read<IAutoMovieFormCheck>(
+          source,
+          (context, target) => formCheck(context, { input: {
+            target: "record" in target ? { record: target.record } : target, expectation,
+          } }),
+          undefined,
+          [],
+          [],
+        );
       },
       tangents: (input) => request.run({}, (context) => tangents(context, { input })),
       archive(kind, preparation) {
@@ -655,12 +691,16 @@ export function installModel(
         // and hand out a detached copy with the frozen drawings, so caller mutation cannot corrupt the cached record.
         if (!("record" in target))
           return projection(context, { input: { target, demand } });
+        if (demand.type === "properties")
+          return ready<Projection>(modelAttempt("model.product", () =>
+            own(target.properties(), target.frozen()),
+          ));
         if (isContentDemand(demand))
           return ready<Projection>(compute(context, MODEL_CONTENTS[demand.type](target.record), demand));
         return ready<Projection>(modelAttempt("model.product", (issues) =>
           own(modelProduct(target.record, demand, issues), target.frozen()),
         ));
-      });
+      }, undefined, [], offers.includes(demand.type) ? providerTablesForDemand(demand.type) : []);
     }
 
     function resolve(
@@ -681,7 +721,9 @@ export function installModel(
         context: IAutoMovieCompilerQueryContext,
         target: Target,
       ) => Relative<Initial<Value>>,
-      seed?: number, mounts: readonly (readonly string[])[] = [],
+      seed?: number,
+      mounts: readonly (readonly string[])[] = [],
+      neededTables: readonly (keyof IModelTables)[] = MODEL_TABLES,
     ): Result<Value> {
       // Publications, supplied scenes and already placed models need no
       // further request to another family.
@@ -743,7 +785,7 @@ export function installModel(
           if (table.value !== null) tables[type] = table.value;
           drawing = joinFindings(drawing, table);
         };
-        for (const type of MODEL_TABLES) if (slot.products.includes(type)) lay(type);
+        for (const type of neededTables) if (slot.products.includes(type)) lay(type);
         const supplied: Asset = { scene: scene.value, ...(Object.keys(tables).length > 0 && { tables }) };
         return beside<Value, Told>(
           drawing,

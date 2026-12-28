@@ -113,6 +113,8 @@ export interface IModelInput extends IModelDraw {
   readonly acoustic?: AutoMovieAcousticMaterial;
   readonly outputs?: readonly IAutoMovieModelOutput.IDeclared[];
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
+  /** Defer certified-finite aggregate inertia tensor assembly until `properties` is read. */
+  readonly deferProperties?: boolean;
 }
 
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;

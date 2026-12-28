@@ -5,6 +5,7 @@ import type { IKnownPart } from "../plain-content/IKnownPart";
 import { PLAIN_LARGE } from "../plain-content/PLAIN_LARGE";
 import { encodePlainContent } from "../plain-content/encodePlainContent";
 import type { IModelRecord } from "./IModelRecord";
+import { resolveModelProperties } from "./resolveModelProperties";
 
 /**
  * Name the content of a compiled model, whatever id and name it goes by.
@@ -12,8 +13,11 @@ import type { IModelRecord } from "./IModelRecord";
  * Every mesh and hull is written, so this costs time in proportion to the drawing and
  * is asked only by who compares models. A drawing that several parts show is written once.
  */
-export function modelKey(record: IModelRecord): string {
-  const { model, scene, ...tables } = record;
+export function modelKey(
+  record: IModelRecord,
+  resolvedProperties?: IModelRecord["model"]["properties"],
+): string {
+  const { model, scene, deferredProperties: _deferred, ...tables } = record;
   const kept: Map<object, IKnownPart> = new Map();
   const keep = (item: object, content: object = item): void => {
     if (kept.has(item)) return;
@@ -43,6 +47,9 @@ export function modelKey(record: IModelRecord): string {
       if (shape.kind === "hull" && shape.hull) keepHull(shape.hull);
 
   const { id: _id, name: _name, entity, ...rest } = model;
+  const properties = resolvedProperties === undefined
+    ? resolveModelProperties(record)
+    : resolvedProperties;
   // The scene shows the parts, looks and places of the model itself.
   const {
     id: _sceneId, name: _sceneName, entity: stated, parts: _parts,
@@ -50,7 +57,7 @@ export function modelKey(record: IModelRecord): string {
   } = scene;
   return digestSha256Bytes(encodePlainContent({
     ...tables,
-    model: { ...rest, entity: unnamed(entity) },
+    model: { ...rest, properties, entity: unnamed(entity) },
     scene: { ...shown, entity: unnamed(stated) },
   }, undefined, kept).bytes);
 }

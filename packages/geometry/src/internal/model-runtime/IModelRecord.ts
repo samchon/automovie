@@ -33,4 +33,6 @@ export interface IModelRecord {
   readonly substances?: IAutoMovieModelProducts["substances"];
   readonly rests?: AutoMovieModelMaterial;
   readonly statedRig?: IAutoMovieModelProducts.IStatedRig;
+  /** When true, `model.properties.inertia` is deferred and resolved from `moments` on demand. */
+  readonly deferredProperties?: boolean;
 }

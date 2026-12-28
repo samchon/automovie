@@ -2,7 +2,9 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerModelProvider,
   IAutoMovieCompilerRegistry,
+  IAutoMovieFormExpectation,
   IAutoMovieMesh,
+  IAutoMovieModel,
   IAutoMovieModelDeclaration,
   IAutoMoviePartLeaf,
   IAutoMovieSkinRig,
@@ -21,6 +23,15 @@ import { identity } from "../rigid-transforms/transform/identity";
 import { createCachedModelHarness } from "../test/model/createCachedModelHarness";
 import { digestTestContent } from "../test/model/digestTestContent";
 import { widgetModel } from "../test/model/widgetModel";
+import type { IModelRecord } from "./IModelRecord";
+import type { IModelTables } from "./IModelTables";
+import { MODEL_TABLES } from "./MODEL_TABLES";
+import { installModel } from "./installModel";
+import { modelKey } from "./modelKey";
+import { assembleModel } from "./assembleModel";
+import { ModelIssues } from "./ModelIssues";
+import { modelForms } from "../model-form/modelForms";
+import { resolveModelProperties } from "./resolveModelProperties";
 
 describe("installModel products, findings, isolation, and caching", () => {
   test("a supplied moving line keeps its material and stays out of the fixed parts across publications", () => {
@@ -900,5 +911,528 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.equal(impossible.success, false);
     assert.equal(impossible.value, null);
     assert.ok(impossible.errors.some((e) => e.segments.join(".") === "parts"));
+  });
+
+  test("provider checkForm and derived products dispatch only required tables while preserving findings (#8553)", () => {
+    const offeredTables: readonly (keyof IModelTables)[] = MODEL_TABLES.filter(
+      (name) => name !== "convexCells",
+    );
+    assert.equal(offeredTables.length, 21);
+    const dispatches = new Map<string, number>();
+    let totalDispatches: number = 0;
+    let width: number = 1;
+    let sceneMode: "ok" | "warn" | "null" = "ok";
+
+    const makeScene = (): IAutoMovieModel => ({
+      id: "crate",
+      name: "Crate",
+      origin: "generated",
+      parts: [
+        {
+          id: "body",
+          name: "body",
+          material: "mat",
+          attachedBone: null,
+          geometry: { type: "primitive", shape: { type: "box", width, height: 2, depth: 3 } },
+          transform: identity(),
+        },
+      ],
+      materials: [
+        {
+          id: "mat",
+          name: "mat",
+          baseColor: { r: 0.5, g: 0.5, b: 0.5, a: 1, hex: "#808080" },
+          baseColorTexture: null,
+          emissive: null,
+          metallic: 0,
+          roughness: 0.8,
+          opacity: 1,
+        },
+      ],
+      images: [],
+      body: null,
+      affordances: [],
+      asset: null,
+    });
+
+    const tableDefaults: Record<keyof IModelTables, unknown> = {
+      features: [],
+      joints: [
+        {
+          id: "lid",
+          kind: "hinge",
+          parent: null,
+          parts: ["body"],
+          rest: identity(),
+          axes: [
+            {
+              direction: { x: 0, y: 1, z: 0 },
+              home: 0,
+              range: [0, 90],
+              unit: "degrees",
+            },
+          ],
+        },
+      ],
+      solids: {},
+      contacts: [],
+      sites: [],
+      affordances: [],
+      convexCells: new Map(),
+      masses: {},
+      moments: {},
+      unweighed: [],
+      properties: null,
+      dimensions: {},
+      statedRig: null,
+      substances: {},
+      frictions: {},
+      yields: {},
+      fractures: [],
+      lines: [],
+      beams: {},
+      drag: null,
+      outcome: null,
+      restitution: null,
+    };
+
+    const partProvider: IAutoMovieCompilerModelProvider = {
+      products: {
+        "part-model": ["scene", ...offeredTables],
+      },
+      install() {
+        return () => ({
+          product: ((_source: unknown, demand: { readonly type: string }) => {
+            ++totalDispatches;
+            dispatches.set(demand.type, (dispatches.get(demand.type) ?? 0) + 1);
+            if (demand.type === "scene") {
+              if (sceneMode === "null") {
+                return {
+                  success: false,
+                  value: null,
+                  errors: [
+                    {
+                      domain: "compiler",
+                      producer: "partModel.appearance",
+                      kind: "range",
+                      path: "",
+                      segments: ["parts"],
+                      sources: [],
+                      iterations: [],
+                      severity: "error",
+                      value: null,
+                      expected: "valid part",
+                      reason: "Unbuildable part scene.",
+                      fix: "Fix part.",
+                    },
+                  ],
+                };
+              }
+              const scene = makeScene();
+              if (sceneMode === "warn") {
+                return {
+                  success: true,
+                  value: scene,
+                  warnings: [
+                    {
+                      domain: "compiler",
+                      producer: "partModel.appearance",
+                      kind: "range",
+                      path: "",
+                      segments: ["parts", 0],
+                      sources: [],
+                      iterations: [],
+                      severity: "warning",
+                      value: null,
+                      expected: "valid part",
+                      reason: "Scene appearance warning.",
+                      fix: "Inspect appearance.",
+                    },
+                  ],
+                };
+              }
+              return { success: true, value: scene };
+            }
+            if (demand.type === "properties") {
+              return {
+                success: true,
+                value: null,
+                warnings: [
+                  {
+                    domain: "compiler",
+                    producer: "partModel.mass",
+                    kind: "range",
+                    path: "",
+                    segments: ["physics"],
+                    sources: [],
+                    iterations: [],
+                    severity: "warning",
+                    value: null,
+                    expected: "positive mass",
+                    reason: "Properties table warning.",
+                    fix: "Add mass.",
+                  },
+                ],
+              };
+            }
+            return {
+              success: true,
+              value: tableDefaults[demand.type as keyof IModelTables] ?? null,
+            };
+          }) as unknown as IAutoMovieCompilerModelProvider.IView["product"],
+        });
+      },
+    };
+
+    const harness = createCachedModelHarness(undefined, [partProvider]);
+    const source = { type: "reference" as const, target: "part-model" as const, id: "crate" };
+    const resetDispatches = (): void => {
+      dispatches.clear();
+      totalDispatches = 0;
+    };
+
+    // Cold checkForm dispatches only scene (1 dispatch, 0 of the 21 MODEL_TABLES).
+    const widthExpectation = (min: number, max: number): IAutoMovieFormExpectation => ({
+      size: { x: { min, max } },
+      matches: ["box", "hull"],
+    });
+    const coldCheck = harness.view.checkForm(source, widthExpectation(0.9, 1.1));
+    assert.ok(coldCheck.success);
+    assert.deepEqual(coldCheck.value, { findings: [], loose: [] });
+    assert.equal(dispatches.get("scene"), 1);
+    assert.equal(totalDispatches, 1);
+
+    // Warm repeat checkForm hits model.formCheck cache and still dispatches 0 tables.
+    resetDispatches();
+    const warmCheck = harness.view.checkForm(source, widthExpectation(0.9, 1.1));
+    assert.ok(warmCheck.success);
+    assert.deepEqual(warmCheck.value, { findings: [], loose: [] });
+    assert.equal(dispatches.get("scene"), 1);
+    assert.equal(totalDispatches, 1);
+    assert.equal(harness.executions.get("model.formCheck"), 1);
+
+    // Derived product not directly offered by provider loads only scene + needed tables (joints, statedRig).
+    resetDispatches();
+    const driven = harness.view.product(source, { type: "drivenParts" });
+    assert.ok(driven.success);
+    assert.equal(dispatches.get("scene"), 1);
+    assert.equal(dispatches.get("joints"), 1);
+    assert.equal(dispatches.get("statedRig"), 1);
+    assert.equal(totalDispatches, 3);
+
+    // Full compile still loads scene + all 21 offered MODEL_TABLES and preserves properties table warning.
+    resetDispatches();
+    const compiled = harness.view.compile(source);
+    assert.ok(compiled.success);
+    assert.equal(dispatches.get("scene"), 1);
+    assert.equal(totalDispatches, 22);
+    assert.ok(compiled.warnings?.some((w) => w.reason === "Properties table warning."));
+
+    // Scene warning and refusal propagate cleanly on checkForm with 0 unrelated table dispatches.
+    sceneMode = "warn";
+    resetDispatches();
+    const warned = harness.view.checkForm(source, widthExpectation(0.9, 1.1));
+    assert.ok(warned.success);
+    assert.equal(totalDispatches, 1);
+    assert.ok(warned.warnings?.some((w) => w.reason === "Scene appearance warning."));
+
+    sceneMode = "null";
+    resetDispatches();
+    const refused = harness.view.checkForm(source, widthExpectation(0.9, 1.1));
+    assert.equal(refused.success, false);
+    assert.equal(refused.value, null);
+    assert.equal(totalDispatches, 1);
+    assert.ok(refused.errors.some((e) => e.reason === "Unbuildable part scene."));
+
+    // Edit & undo on scene dimensions update checkForm cleanly without unrelated tables.
+    sceneMode = "ok";
+    width = 2;
+    resetDispatches();
+    const edited = harness.view.checkForm(source, widthExpectation(1.9, 2.1));
+    assert.ok(edited.success);
+    assert.deepEqual(edited.value, { findings: [], loose: [] });
+    assert.equal(totalDispatches, 1);
+    width = 1;
+    resetDispatches();
+    const undone = harness.view.checkForm(source, widthExpectation(0.9, 1.1));
+    assert.ok(undone.success);
+    assert.deepEqual(undone.value, { findings: [], loose: [] });
+    assert.equal(totalDispatches, 1);
+  });
+
+  test("joints product defers aggregate inertia while preserving exact properties, keys, and mass/entity faults (#8549)", () => {
+    const steelBox = (width: number = 1): IAutoMovieModelDeclaration => ({
+      type: "model",
+      id: "box",
+      name: "Box",
+      draw: { family: "box", units: {} },
+      physics: { mass: 1, material: "steel" },
+      parts: [{ id: "shape", shape: { type: "box", width, height: 2, depth: 3 } }],
+    });
+
+    const assemblyRecords: IModelRecord[] = [];
+    const baseHarness = createCachedModelHarness();
+    const store = new Map<string, IAutoMovieModelDeclaration>([["box", steelBox(1)]]);
+    const rawRegistry: IAutoMovieCompilerRegistry = {
+      register(definition) {
+        return (context, key) => {
+          const result = definition.execute(context, key);
+          if (definition.name === "model.assembly" && result && typeof result === "object" && "value" in result && result.value) {
+            assemblyRecords.push(result.value as unknown as IModelRecord);
+          }
+          return result;
+        };
+      },
+    };
+    const context = {
+      digest: digestTestContent,
+      service: <Input, Output>(_name: string, run: (input: Input) => Output, input: Input): Output => run(input),
+      member: (target: string, id: string) => {
+        if (target !== "model") return undefined;
+        const decl = store.get(id);
+        if (!decl) return undefined;
+        return {
+          id,
+          field: (name: string) =>
+            Object.hasOwn(decl, name) ? { value: Reflect.get(decl, name) } : undefined,
+        };
+      },
+    };
+    const request = {
+      run: (_site: unknown, ask: (ctx: unknown) => unknown) => ask(context),
+    };
+    const rawView = installModel(rawRegistry, [])(request as never);
+
+    // Asking only for joints on a positive-mass steel box defers aggregate inertia tensor calculation.
+    const jointsOnly = rawView.product("box", { type: "joints" });
+    assert.ok(jointsOnly.success);
+    assert.deepEqual(jointsOnly.value, []);
+    assert.equal(assemblyRecords.length, 1);
+    const assembled = assemblyRecords[0]!;
+    assert.equal(assembled.model.properties?.mass, 1);
+    assert.deepEqual(assembled.model.properties?.centerOfMass, { x: 0, y: 0, z: 0 });
+    // Aggregate inertia must not have been computed eagerly inside model.assembly for joints.
+    assert.equal(assembled.deferredProperties, true);
+    assert.equal(assembled.model.properties?.inertia.xx, 0);
+    assert.equal(assembled.model.properties?.inertia.yy, 0);
+    assert.equal(assembled.model.properties?.inertia.zz, 0);
+
+    // Direct independent work counter: nested child moment inertiaRotation is read eagerly
+    // when deferProperties is false, and read 0 times when deferProperties is true until resolveModelProperties.
+    const childIssues = new ModelIssues();
+    const childRecord = assembleModel(
+      {
+        id: "child_box",
+        name: "Child",
+        family: "box",
+        stands: false,
+        dimensions: {},
+        provenance: { models: {}, units: {}, bands: {}, figures: {} },
+        parts: [{ id: "shape", shape: { type: "box", width: 1, height: 2, depth: 3 } }],
+        connections: [],
+        joints: [],
+        sites: [],
+        materials: [],
+        images: [],
+        fragments: [],
+        lines: [],
+        physics: { mass: 1, material: "steel" },
+      },
+      (shape, physical, index) =>
+        childIssues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      childIssues,
+    );
+    const runNestedWithCounter = (deferProperties: boolean) => {
+      let inertiaReads: number = 0;
+      const baseMoment = childRecord.moments.shape!;
+      const countedChild: IModelRecord = {
+        ...childRecord,
+        moments: {
+          shape: {
+            ...baseMoment,
+            inertia: {
+              get x() {
+                ++inertiaReads;
+                return baseMoment.inertia.x;
+              },
+              get y() {
+                return baseMoment.inertia.y;
+              },
+              get z() {
+                return baseMoment.inertia.z;
+              },
+            },
+          },
+        },
+      };
+      const parentIssues = new ModelIssues();
+      const parentRecord = assembleModel(
+        {
+          id: "parent_box",
+          name: "Parent",
+          family: "box",
+          stands: false,
+          dimensions: {},
+          provenance: { models: {}, units: {}, bands: {}, figures: {} },
+          parts: [{ id: "sub", shape: { type: "assembly", model: { type: "reference", target: "model", id: "child_box" } } }],
+          assemblies: { 0: countedChild },
+          connections: [],
+          joints: [],
+          sites: [],
+          materials: [],
+          images: [],
+          fragments: [],
+          lines: [],
+          physics: { mass: 1, material: "steel" },
+          deferProperties,
+        },
+        (shape, physical, index) =>
+          parentIssues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        parentIssues,
+      );
+      return { parentRecord, inertiaReads: () => inertiaReads };
+    };
+    const eagerCounter = runNestedWithCounter(false);
+    assert.equal(eagerCounter.inertiaReads(), 1);
+    assert.ok(Math.abs(eagerCounter.parentRecord.model.properties!.inertia.xx - 13 / 12) < 1e-12);
+    const resolvedEager = resolveModelProperties(eagerCounter.parentRecord);
+    assert.equal(eagerCounter.inertiaReads(), 1);
+    assert.deepEqual(resolvedEager, eagerCounter.parentRecord.model.properties);
+
+    const deferredCounter = runNestedWithCounter(true);
+    // Only the finite-envelope guard inspected inertia (1 read); tensor assembly was deferred (inertia === 0).
+    assert.equal(deferredCounter.inertiaReads(), 1);
+    assert.equal(deferredCounter.parentRecord.model.properties!.inertia.xx, 0);
+    const resolvedDeferred = resolveModelProperties({
+      ...deferredCounter.parentRecord,
+      deferredProperties: true,
+    });
+    // On-demand resolveModelProperties runs preparePhysicalInertiaTensor (+1 read) and matches eager bit-for-bit.
+    assert.equal(deferredCounter.inertiaReads(), 2);
+    assert.deepEqual(resolvedDeferred, eagerCounter.parentRecord.model.properties);
+
+    // Asking for properties on the same model computes exact analytical 1x2x3 box inertia (1 kg).
+    baseHarness.set(steelBox(1));
+    const cachedJoints = baseHarness.view.product("box", { type: "joints" });
+    assert.ok(cachedJoints.success);
+    assert.equal(baseHarness.executions.get("model.assembly"), 1);
+    const props = baseHarness.view.product("box", { type: "properties" });
+    assert.ok(props.success && props.value !== null);
+    assert.equal(baseHarness.executions.get("model.assembly"), 1);
+    assert.equal(props.value.mass, 1);
+    assert.deepEqual(props.value.centerOfMass, { x: 0, y: 0, z: 0 });
+    assert.ok(Math.abs(props.value.inertia.xx - 13 / 12) < 1e-12);
+    assert.ok(Math.abs(props.value.inertia.yy - 5 / 6) < 1e-12);
+    assert.ok(Math.abs(props.value.inertia.zz - 5 / 12) < 1e-12);
+    assert.equal(props.value.inertia.xy, 0);
+    assert.equal(props.value.inertia.xz, 0);
+    assert.equal(props.value.inertia.yz, 0);
+
+    // Repeat properties hits cache; compile exposes exact resolved properties and bit-identical modelKey.
+    const propsRepeat = baseHarness.view.product("box", { type: "properties" });
+    assert.deepEqual(propsRepeat, props);
+    assert.equal(baseHarness.services.get("model.properties"), 1);
+
+    const compiled = baseHarness.view.compile("box");
+    assert.ok(compiled.success);
+    assert.deepEqual(compiled.value.model.properties, props.value);
+    const eagerIssues = new ModelIssues();
+    const eagerRecord = assembleModel(
+      {
+        id: "box",
+        name: "Box",
+        family: "box",
+        stands: false,
+        dimensions: {},
+        provenance: { models: {}, units: {}, bands: {}, figures: {} },
+        parts: [{ id: "shape", shape: { type: "box", width: 1, height: 2, depth: 3 } }],
+        connections: [],
+        joints: [],
+        sites: [],
+        materials: [],
+        images: [],
+        fragments: [],
+        lines: [],
+        physics: { mass: 1, material: "steel" },
+      },
+      (shape, physical, index) =>
+        eagerIssues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      eagerIssues,
+    );
+    assert.equal(compiled.value.key, modelKey(eagerRecord));
+
+    // Edit and undo update properties and restore cold key bit-for-bit.
+    baseHarness.set(steelBox(2));
+    const editedProps = baseHarness.view.product("box", { type: "properties" });
+    assert.ok(editedProps.success && editedProps.value !== null);
+    assert.ok(Math.abs(editedProps.value.inertia.yy - 13 / 12) < 1e-12);
+    assert.ok(Math.abs(editedProps.value.inertia.zz - 2 / 3) < 1e-12);
+    baseHarness.set(steelBox(1));
+    const undoneCompiled = baseHarness.view.compile("box");
+    assert.ok(undoneCompiled.success);
+    assert.equal(undoneCompiled.value.key, compiled.value.key);
+    assert.deepEqual(undoneCompiled.value.model.properties, props.value);
+
+    // Zero-volume sheet control preserves warning and null properties.
+    baseHarness.set({
+      type: "model",
+      id: "sheet_only",
+      name: "Sheet",
+      draw: { family: "box", units: {} },
+      physics: { mass: 1, material: "steel" },
+      parts: [
+        {
+          id: "skin",
+          mass: 1,
+          shape: {
+            type: "sheet",
+            outline: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }],
+          },
+        },
+      ],
+    });
+    const sheetProps = baseHarness.view.product("sheet_only", { type: "properties" });
+    assert.equal(sheetProps.success, false);
+    assert.equal(sheetProps.value, null);
+    assert.ok(sheetProps.warnings?.some((w) => w.reason.includes("encloses no volume")));
+
+    // Missing nested assembly control preserves valid sibling mass/properties and reference error (modelFaults parity).
+    baseHarness.set({
+      ...steelBox(1),
+      id: "broken",
+      parts: [
+        { id: "shape", shape: { type: "box", width: 1, height: 2, depth: 3 } },
+        { id: "lost", shape: { type: "assembly", model: { type: "reference", target: "model", id: "nobody" } } },
+      ],
+    });
+    const brokenExtent = baseHarness.view.product("broken", { type: "restExtent" });
+    assert.equal(brokenExtent.success, false);
+    assert.ok(brokenExtent.value !== null);
+    assert.equal(brokenExtent.value.max.x - brokenExtent.value.min.x, 1);
+    assert.equal(brokenExtent.value.max.y - brokenExtent.value.min.y, 2);
+    assert.equal(brokenExtent.value.max.z - brokenExtent.value.min.z, 3);
+    const brokenProps = baseHarness.view.product("broken", { type: "properties" });
+    assert.equal(brokenProps.success, false);
+    assert.deepEqual(brokenProps.value, props.value);
+
+    // Extreme-coordinate overflow control fails certified finite envelope and reports Invalid mass tensor eagerly on joints.
+    baseHarness.set({
+      type: "model",
+      id: "extreme",
+      name: "Extreme",
+      draw: { family: "box", units: {} },
+      physics: { mass: 2, material: "steel" },
+      parts: [
+        { id: "left", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+        { id: "right", shape: { type: "box", width: 1, height: 1, depth: 1 } },
+      ],
+      connections: [
+        { parent: { part: null, offset: { x: -1e160, y: 0, z: 0 } }, child: { part: "left" } },
+        { parent: { part: null, offset: { x: 1e160, y: 0, z: 0 } }, child: { part: "right" } },
+      ],
+    });
+    const extremeJoints = baseHarness.view.product("extreme", { type: "joints" });
+    assert.equal(extremeJoints.success, false);
+    assert.ok(extremeJoints.errors.some((e) => e.reason.includes("Invalid mass tensor")));
   });
 });
