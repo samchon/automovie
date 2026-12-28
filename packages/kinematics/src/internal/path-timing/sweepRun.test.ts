@@ -10,10 +10,44 @@ import { sweepRun } from "./sweepRun";
 import { timingGrid } from "./timingGrid";
 
 describe("sweepRun polygon buffer growth and half-plane clipping guard", (): void => {
-  test("grows polygon buffers cleanly past 64 live half-plane vertices without dropping constraints", (): void => {
-    // Construct 72 curved tracks whose positive-curvatures produce 72 distinct quarter-circle
-    // tangent half-planes cos(theta_i)*x + sin(theta_i)*y <= 1 on the last cell, growing the
-    // controllable polygon beyond polyCap = 64.
+  test.each([72, 144])("grows polygon buffers for %i exposed tangents and obeys the last limiting row", (count) => {
+    const width = 0.01;
+    // At the first knot the speed is free. In the first cell each track
+    // imposes cos(theta) X + sin(theta) Y <= 1 on the squared speeds.
+    // The remaining acceleration rows are looser on the arc X > Y.
+    const angle = (i: number) => 0.2 + 0.5 * i / count;
+    const tracks = Array.from({ length: count }, (_, index): ITimingTrack => {
+      const x = AutoMovieGeometryMath.cos(angle(index));
+      const y = AutoMovieGeometryMath.sin(angle(index));
+      const slope = 2 * width * y;
+      const bend = x + y;
+      return {
+        index, along: false, knots: Float64Array.of(0, width, 2 * width),
+        cubics: Float64Array.of(
+          0, slope, bend / 2, 0,
+          width * (slope + width * bend / 2), slope + width * bend, 0, 0,
+        ),
+        squares: new Float64Array(0), speed: 100, gain: 1, braking: 100, jerk: Infinity,
+      };
+    });
+    const theta = angle(count - 2);
+    const start = Math.sqrt(AutoMovieGeometryMath.cos(theta));
+    const middle = Math.sqrt(AutoMovieGeometryMath.sin(theta));
+    const { value: result, calls } = watchHost(Object.getPrototypeOf(Float64Array.prototype), "set", () =>
+      sweepRun(tracks, { from: 0, to: 2 * width, start, end: 0 }),
+    );
+    assert.ok(result.success);
+    const grown = calls.flatMap(([source]) => source instanceof Float64Array ? [source.length] : []);
+    assert.deepEqual(grown, count === 72 ? Array(5).fill(64) : [...Array(5).fill(64), ...Array(5).fill(128)]);
+    const expected = 2 * width / (start + middle) + 2 * width / middle;
+    assert.ok(Math.abs(result.value.least - expected) < 1e-12);
+    const drawn = result.value.draw(result.value.least);
+    assert.ok(drawn.success && drawn.value);
+    assert.equal(drawn.value.times.length, 3);
+    assert.ok(Math.abs(drawn.value.coefficients[5]! - middle) < 1e-12);
+  });
+
+  test("keeps a feasible rest-to-rest profile across 72 curved tracks", (): void => {
     const tracks: ITimingTrack[] = [];
     const n: number = 72;
     const ds: number = 0.01;
@@ -21,8 +55,6 @@ describe("sweepRun polygon buffer growth and half-plane clipping guard", (): voi
       const theta: number = ((i + 0.5) / (n + 1)) * (Math.PI / 2);
       const leftTarget: number = AutoMovieGeometryMath.cos(theta);
       const rightTarget: number = AutoMovieGeometryMath.sin(theta);
-      // Acceleration row: left = (a - v/ds)/gain, right = (a + v/ds)/gain ->
-      // set gain = 1, a = (right + left)/2, v = (right - left)*ds/2.
       const a: number = 0.5 * (rightTarget + leftTarget);
       const v: number = 0.5 * (rightTarget - leftTarget) * ds;
       tracks.push({

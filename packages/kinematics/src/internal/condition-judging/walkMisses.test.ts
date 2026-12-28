@@ -41,5 +41,32 @@ describe("walkMisses", (): void => {
       },
     );
     assert.ok(steps > 1000, `expected deep binary subdivision to run > 1000 steps, got ${steps}`);
+    assert.equal(steps, 1076);
+  });
+
+  test.each([0, 1023])("unwinds every sibling after reaching the smallest interval from 2^%i", (power) => {
+    const edge = 2 ** power;
+    const depth = power + 1074;
+    let visits = 0;
+    let accepted = 0;
+    walkMisses<number>(
+      [{ start: 0, end: edge }],
+      0,
+      (start, end, before) => {
+        ++visits;
+        assert.equal(before, start);
+        assert.ok(start < end);
+        if (start > 0) assert.equal(end, 2 * start);
+        return end;
+      },
+      (part, { start, end }) => {
+        assert.equal(part, end);
+        if (start === 0 && end > Number.MIN_VALUE) return "halve";
+        ++accepted;
+        return "go";
+      },
+    );
+    assert.equal(accepted, depth + 1);
+    assert.equal(visits, 2 * depth + 1);
   });
 });
