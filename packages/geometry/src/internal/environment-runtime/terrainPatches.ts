@@ -12,6 +12,7 @@ import type {
 
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
+import { shapedRelief } from "../graded-ground/shapedRelief";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -62,49 +63,178 @@ export function terrainPatches(
     builder.report(new EnvironmentFault(["entries", id, "place"], "Keep the terrain upright"));
   if (width <= 0 || depth <= 0 || tolerance <= 0)
     throw new RangeError("Invalid terrain size or tolerance");
-  const mean: number = y + (relief.height ?? 0);
   const parcel = seed === undefined
     ? undefined
     : deriveSeed(String(seed), entry);
-  const noise = relief.type === "noise" && relief.wavelength > 0 && relief.amplitude > 0 &&
-    relief.roughness > 0 && relief.roughness < 1
-    ? { ...relief, octaves: Math.max(1, Math.min(8, Math.round(relief.octaves))) }
-    : undefined;
-  // Without a series to draw, the ground lies level at its mean height.
-  if (relief.type === "noise" && (!noise || parcel === undefined))
-    tell(["relief"], "Terrain noise requires a seed and finite octave series");
-  else if (relief.type === "noise" && noise && noise.octaves !== relief.octaves)
-    tell(["relief", "octaves"], `The relief has ${noise.octaves} octaves, the nearest number that a terrain takes`);
-  const { x: slopeX, z: slopeZ } = rotateVector(
-    frame.rotation,
-    relief.type === "plane"
-      ? { x: relief.risePerX ?? 0, y: 0, z: relief.risePerZ ?? 0 }
-      : { x: 0, y: 0, z: 0 },
-  );
+  const compiledRelief: IAutoMovieHeightRule.IGraded["relief"] = buildRelief();
+
+  function buildNoise(
+    source: {
+      readonly height?: number;
+      readonly wavelength: number;
+      readonly amplitude: number;
+      readonly octaves: number;
+      readonly roughness: number;
+    },
+    atPath: Path,
+  ): IAutoMovieHeightRule.INoise | undefined {
+    const valid = source.wavelength > 0 && source.amplitude > 0 &&
+      source.roughness > 0 && source.roughness < 1
+      ? { ...source, octaves: Math.max(1, Math.min(8, Math.round(source.octaves))) }
+      : undefined;
+    if (!valid || parcel === undefined) {
+      tell(atPath, "Terrain noise requires a seed and finite octave series");
+      return undefined;
+    }
+    if (valid.octaves !== source.octaves) {
+      tell([...atPath, "octaves"], `The relief has ${valid.octaves} octaves, the nearest number that a terrain takes`);
+    }
+    return {
+      kind: "noise",
+      seed: deriveSeed(parcel, "relief"),
+      originX: x,
+      originZ: z,
+      ...turned,
+      mean: y + (source.height ?? 0),
+      amplitude: valid.amplitude,
+      wavelength: valid.wavelength,
+      octaves: valid.octaves,
+      roughness: valid.roughness,
+    };
+  }
+
+  function buildPlane(
+    plane: { readonly height?: number; readonly risePerX?: number; readonly risePerZ?: number } | undefined,
+  ): IAutoMovieHeightRule.IPlane {
+    const baseHeight: number = y + (plane?.height ?? 0);
+    const { x: slopeX, z: slopeZ } = rotateVector(
+      frame.rotation,
+      { x: plane?.risePerX ?? 0, y: 0, z: plane?.risePerZ ?? 0 },
+    );
+    return {
+      kind: "plane",
+      originHeight: baseHeight - x * slopeX - z * slopeZ,
+      slopeX,
+      slopeZ,
+    };
+  }
+
+  function buildRelief(): IAutoMovieHeightRule.IGraded["relief"] {
+    if (relief.type === "plane") return buildPlane(relief);
+    if (relief.type === "noise") {
+      return buildNoise(relief, ["relief"]) ?? buildPlane({ height: relief.height });
+    }
+    // Authored shaped relief (`type: "shaped"`).
+    const basePlane: IAutoMovieHeightRule.IPlane = buildPlane(relief.base);
+    const compiledLines: IAutoMovieHeightRule.IShapedLine[] = [];
+    for (const [li, line] of (relief.lines ?? []).entries()) {
+      const linePath: Path = ["relief", "lines", li];
+      if (!(line.falloffWidth > 0)) {
+        tell([...linePath, "falloffWidth"], "Height line falloffWidth must be positive");
+        continue;
+      }
+      if (Array.isArray(line.height) && line.height.length !== line.points.length) {
+        tell(
+          [...linePath, "height"],
+          `Height line has ${line.height.length} heights for ${line.points.length} points`,
+        );
+        continue;
+      }
+      const worldPoints: IAutoMovieHeightRule.IBedCorner[] = line.points.map((pt) => {
+        const w = place({ x: pt.x, y: 0, z: pt.y });
+        return { x: w.x, z: w.z };
+      });
+      const worldHeights: number[] = typeof line.height === "number"
+        ? line.points.map(() => y + (line.height as number))
+        : line.height.map((h) => y + h);
+      compiledLines.push({
+        points: worldPoints,
+        heights: worldHeights,
+        ...(line.closed ? { closed: true } : {}),
+        falloffWidth: line.falloffWidth,
+      });
+    }
+
+    for (const conflict of shapedRelief.findCrossings(compiledLines)) {
+      tell(
+        ["relief", "lines", conflict.secondLine],
+        `Height lines ${conflict.firstLine} (${conflict.firstHeight} m) and ${conflict.secondLine} (${conflict.secondHeight} m) cross at (${conflict.x.toFixed(4)}, ${conflict.z.toFixed(4)}) with different heights`,
+      );
+    }
+
+    let compiledGrid: IAutoMovieHeightRule.IShapedGrid | undefined;
+    if (relief.grid) {
+      const g = relief.grid;
+      const validGrid: boolean =
+        g.cols >= 2 &&
+        g.rows >= 2 &&
+        g.maxX > g.minX &&
+        g.maxZ > g.minZ &&
+        g.heights.length === g.cols * g.rows;
+      if (!validGrid) {
+        tell(["relief", "grid"], "Invalid relief height grid dimensions or sample count");
+      } else {
+        // Report uncovered parcel area whenever the grid does not span [0, width] x [0, depth].
+        const coverMinX: number = Math.max(0, g.minX);
+        const coverMaxX: number = Math.min(width, g.maxX);
+        const coverMinZ: number = Math.max(0, g.minZ);
+        const coverMaxZ: number = Math.min(depth, g.maxZ);
+        const coveredArea: number = Math.max(0, coverMaxX - coverMinX) * Math.max(0, coverMaxZ - coverMinZ);
+        const parcelArea: number = width * depth;
+        const uncoveredArea: number = parcelArea - coveredArea;
+        if (uncoveredArea > 1e-9) {
+          tell(
+            ["relief", "grid"],
+            `Height grid [${g.minX}..${g.maxX}] x [${g.minZ}..${g.maxZ}] leaves ${uncoveredArea.toFixed(4)} m^2 of parcel [0..${width}] x [0..${depth}] uncovered`,
+          );
+        }
+        // Report cell spacing wider than any authored line's rim/falloff width (never refine silently).
+        const cellX: number = (g.maxX - g.minX) / (g.cols - 1);
+        const cellZ: number = (g.maxZ - g.minZ) / (g.rows - 1);
+        const maxCell: number = Math.max(cellX, cellZ);
+        for (const [li, line] of compiledLines.entries()) {
+          if (maxCell > line.falloffWidth) {
+            tell(
+              ["relief", "grid"],
+              `Height grid cell spacing ${maxCell} m is wider than line ${li} rim width ${line.falloffWidth} m`,
+            );
+          }
+        }
+        compiledGrid = {
+          originX: x,
+          originZ: z,
+          ...turned,
+          minX: g.minX,
+          maxX: g.maxX,
+          minZ: g.minZ,
+          maxZ: g.maxZ,
+          cols: g.cols,
+          rows: g.rows,
+          heights: g.heights.map((h) => y + h),
+        };
+      }
+    }
+
+    const compiledNoise: IAutoMovieHeightRule.INoise | undefined = relief.noise
+      ? buildNoise(relief.noise, ["relief", "noise"])
+      : undefined;
+
+    return {
+      kind: "shaped",
+      base: basePlane,
+      ...(compiledLines.length > 0 ? { lines: compiledLines } : {}),
+      ...(compiledGrid ? { grid: compiledGrid } : {}),
+      ...(compiledNoise ? { noise: compiledNoise } : {}),
+      order: relief.order ?? "shapes-then-noise",
+    };
+  }
+
   const rule: IAutoMovieHeightRule.IGraded = {
     kind: "graded",
     extent: { x, z, ...turned, width, depth },
     tolerance,
     beds: [],
-    relief: noise && parcel !== undefined
-      ? {
-          kind: "noise",
-          seed: deriveSeed(parcel, "relief"),
-          originX: x,
-          originZ: z,
-          ...turned,
-          mean,
-          amplitude: noise.amplitude,
-          wavelength: noise.wavelength,
-          octaves: noise.octaves,
-          roughness: noise.roughness,
-        }
-      : {
-          kind: "plane",
-          originHeight: mean - x * slopeX - z * slopeZ,
-          slopeX,
-          slopeZ,
-        },
+    relief: compiledRelief,
   };
   const anchors: IAutoMovieEnvironmentAnchor[] = [];
   const footprint = environmentOutline(

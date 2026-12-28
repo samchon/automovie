@@ -5,6 +5,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { shapedRelief } from "../graded-ground/shapedRelief";
 import { materialRecord } from "../physical-material/materialRecord";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFrame } from "./environmentFrame";
@@ -33,6 +34,10 @@ export function groundShape(
     if (base.kind === "noise") {
       include(base.mean - Math.SQRT2 * base.amplitude);
       include(base.mean + Math.SQRT2 * base.amplitude);
+    } else if (base.kind === "shaped") {
+      const range = shapedRelief.heightRange(base, support.boundary);
+      include(range.min);
+      include(range.max);
     } else for (const p of support.boundary)
       include(base.originHeight + p.x * base.slopeX + p.z * base.slopeZ);
     for (const bed of rule.beds)

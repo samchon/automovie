@@ -106,7 +106,7 @@ export namespace IAutoMovieHeightRule {
     extent: IExtent;
 
     /** The ground before any grading. */
-    relief: IPlane | INoise;
+    relief: IPlane | INoise | IShaped;
 
     /** The graded beds. Two of them never ask for different heights. */
     beds: IBed[];
@@ -231,6 +231,42 @@ export namespace IAutoMovieHeightRule {
      * @exclusiveMinimum 0
      */
     fill: number;
+  }
+
+  /** One world-space height line shaping a ridge, rim, cone or profile. */
+  export interface IShapedLine {
+    /** Ordered world XZ vertices, metres. */
+    readonly points: readonly IBedCorner[];
+    /** Target world Y elevation at each vertex (same length as {@link points}), metres. */
+    readonly heights: readonly number[];
+    /** Closes the last vertex back to the first when `true`. */
+    readonly closed?: boolean;
+    /** Horizontal blend distance from the line into surrounding relief, metres. */
+    readonly falloffWidth: number;
+  }
+
+  /** World-space regular grid of target elevations. */
+  export interface IShapedGrid {
+    readonly originX: number;
+    readonly originZ: number;
+    readonly along?: IBedCorner;
+    readonly minX: number;
+    readonly maxX: number;
+    readonly minZ: number;
+    readonly maxZ: number;
+    readonly cols: number;
+    readonly rows: number;
+    readonly heights: readonly number[];
+  }
+
+  /** Authored relief combining a base plane, optional height lines/grid and optional noise in stated order. */
+  export interface IShaped {
+    readonly kind: "shaped";
+    readonly base: IPlane;
+    readonly lines?: readonly IShapedLine[];
+    readonly grid?: IShapedGrid;
+    readonly noise?: INoise;
+    readonly order: "shapes-then-noise" | "noise-then-shapes";
   }
 
   /** A corner of a bed. */
