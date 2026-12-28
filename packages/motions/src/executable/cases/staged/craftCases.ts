@@ -81,8 +81,8 @@ function painted(): IStagedCase {
   return companyCase("craft-paint-at-easel", {
     seconds: 14.2, persons: [{ id: "a", moves: true }],
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypeEasel.create({ location: here(), id: "easel", width: 0.5, height: 0.6, centre: 1.25, mass: 4 }), at: { x: 0, y: 0, z: 0.62 }, fixed: true }),
-      inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id: "brush", kind: "paintbrush" })), inHand.loose(AutoMovieArchetypePalette.create({ location: here(), id: "palette", kind: "palette" })),
+      placeModel({ declaration: partModel("easel", AutoMovieArchetypeEasel.part({ width: 0.5, height: 0.6, centre: 1.25, kg: 4 })), at: { x: 0, y: 0, z: 0.62 }, fixed: true }),
+      inHand.loose(partModel("brush", AutoMovieArchetypeCraftTool.part({ kind: "paintbrush" }))), inHand.loose(partModel("palette", AutoMovieArchetypePalette.part({ kind: "palette" }))),
     ],
     does: () => [
       inHand.pinched("brush", { site: "grip" }), inHand.pinched("palette", { side: "left", site: "grip" }), propAct.keeps("holds the palette", STAGE_START, propAct.comes(face, worldAt({ x: 0.1, y: 1, z: 0.3 }), 0.6, propAct.nearly(5))),
@@ -148,7 +148,7 @@ function thrown(): IStagedCase {
       ];
     }),
     seen.moved(raised, "rises/key1", "rises/end", { least: 0.069 }, AXES.up),
-  ], undefined, () => [placeModel({ declaration: AutoMovieArchetypePotteryWheel.create({ location: here(), id: "wheel" }), at: { x: 0, y: 0, z: AXIS }, fixed: true })]));
+  ], undefined, () => [placeModel({ declaration: partModel("wheel", AutoMovieArchetypePotteryWheel.part()), at: { x: 0, y: 0, z: AXIS }, fixed: true })]));
 }
 
 const STAND = AutoMovieArchetypeSculptingStand.REFERENCE;
@@ -162,8 +162,8 @@ const CHORD: number = Math.sqrt(RADIUS * RADIUS - HALF * HALF);
 /** A stand ahead of the sculptor with its edge at the left, and clay on its disc. */
 function stand(): readonly IPlacedModel[] {
   return [
-    placeModel({ declaration: AutoMovieArchetypeSculptingStand.create({ location: here(), id: "stand", ...STAND }), at: { x: 0, y: 0, z: 0.45 }, facing: 90, fixed: true }),
-    inHand.loose(AutoMovieArchetypeClayWorkpiece.create({ location: here(), id: "clay", kind: "cylinder", ...cylinder })),
+    placeModel({ declaration: partModel("stand", AutoMovieArchetypeSculptingStand.part()), at: { x: 0, y: 0, z: 0.45 }, facing: 90, fixed: true }),
+    inHand.loose(partModel("clay", AutoMovieArchetypeClayWorkpiece.part({ kind: "cylinder" }))),
   ];
 }
 const onDisc = (): IAutoMovieStagingGroup => inHand.holds("clay", { a: onPart("clay", "mount"), b: facing(onPart("stand", "top")) });
@@ -208,7 +208,7 @@ function carved(): IStagedCase {
 
 const PLANK = { ...AutoMovieArchetypeWoodStock.REFERENCE.board, hold: 0.6 } as const;
 const plank = (place: { readonly x: number; readonly y: number }, turn: number): IPlacedModel =>
-  placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", ...PLANK }), at: { ...place, z: 0.5 }, facing: turn, fixed: true });
+  placeModel({ declaration: partModel("plank", AutoMovieArchetypeWoodStock.part({ kind: "board", length: PLANK.length, width: PLANK.width, thickness: PLANK.thickness, cut: PLANK.cut, hold: PLANK.hold, kg: PLANK.mass })), at: { ...place, z: 0.5 }, facing: turn, fixed: true });
 
 /** Six strokes at 45 degrees over two sawhorses, with the right foot back and the left palm on the plank. */
 function sawn(): IStagedCase {
@@ -222,7 +222,7 @@ function sawn(): IStagedCase {
   return companyCase("craft-saw-plank", {
     seconds: done + 1.6, persons: [{ id: "a", moves: true }],
     things: () => [
-      ...([["near", 0.02], ["far", 0.52]] as const).map(([id, x]) => placeModel({ declaration: AutoMovieArchetypeWoodStock.create({ location: here(), id, kind: "sawhorse", ...horse }), at: { x, y: 0, z: 0.62 }, facing: 90, fixed: true })),
+      ...([["near", 0.02], ["far", 0.52]] as const).map(([id, x]) => placeModel({ declaration: partModel(id, AutoMovieArchetypeWoodStock.part({ kind: "sawhorse" })), at: { x, y: 0, z: 0.62 }, facing: 90, fixed: true })),
       plank({ x: 0.07, y: horse.height }, 180), inHand.loose(partModel("saw", AutoMovieArchetypeHandSaw.part({ length: 0.55, blade: 0.42, bladeWidth: 0.1, gripDiameter: 0.028, kg: 0.45 }))),
     ],
     does: () => [

@@ -43,6 +43,7 @@ import { hungLine } from "./hungLine";
 import { inCar } from "./inCar";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -233,7 +234,7 @@ function bucked(): IStagedCase {
   const mark = (seconds: number, degrees: number, up: number): goesWay.IMark => ({ at: seconds, place: { x: 0, y: 1.2 + up, z: 0 }, turned: turnedBy("x", degrees) });
   return companyCase("riding-bucking-barrel", {
     seconds: 5, persons: [],
-    things: (person) => [inHand.loose(AutoMovieArchetypeBarrel.create({ location: here(), id: "barrel", kind: "steelDrum", sizes: "specimen", ...DRUM })), placeOnSeat({ person, seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
+    things: (person) => [inHand.loose(partModel("barrel", AutoMovieArchetypeBarrel.part({ kind: "steelDrum", ...DRUM }))), placeOnSeat({ person, seat: top, back: 0, sole: 0.6, values: ASTRIDE })],
     does: () => [
       goesWay("barrel", { type: "world" }, [mark(0, 0, 0), mark(1.2, 0, 0), mark(1.7, 12, 0.08), mark(2.2, -12, 0), mark(2.7, 14, 0.1), mark(3.2, -14, 0), mark(3.7, 12, 0.08), mark(4.4, 0, 0), mark(5, 0, 0)], top),
       sits(top, null), propAct.shapes("left closes", STAGE_START, "left", FINGERS.gripped, 0.6, null),
@@ -256,7 +257,7 @@ function towed(): IStagedCase {
     things: (person) => {
       const rider: IPlacedModel = placePerson({ id: "a", person, at: { x: 0, y: SKI.thickness + SKI.camber, z: 0 } });
       return [
-        inCar.sedan("button", []), hungLine({ id: "rope", matter: "towRope", begins: "car", stretches: [{ to: "bar", length: rope }] }), ...SIDES.map((side) => inHand.loose(AutoMovieArchetypeSki.create({ location: here(), id: `${side}Ski`, size: "169cm", ...SKI }))),
+        inCar.sedan("button", []), hungLine({ id: "rope", matter: "towRope", begins: "car", stretches: [{ to: "bar", length: rope }] }), ...SIDES.map((side) => inHand.loose(partModel(`${side}Ski`, AutoMovieArchetypeSki.part({ size: "169cm", ...SKI })))),
         { ...rider, body: { ...rider.body, start: { ...rider.body.start!, in: { type: "projected", from: shifted(hitch, { z: -rope - 0.35 }), onto: ["ground"] } } } },
       ];
     },
@@ -290,7 +291,7 @@ function skated(): IStagedCase {
   const apart = (along: IAutoMovieVector3) => ({ type: "distance", from: onPart("a", "rightSole"), to: onPart("a", "leftSole"), along }) as const;
   return companyCase("riding-ice-skates", {
     seconds, persons: [{ id: "a", at: { x: 0, y: SKATE.steel + SKATE.holder + SKATE.sole, z: -4 }, moves: true }],
-    things: () => SIDES.map((side) => inHand.loose(AutoMovieArchetypeIceSkate.create({ location: here(), id: `${side}Skate`, ...SKATE }))),
+    things: () => SIDES.map((side) => inHand.loose(partModel(`${side}Skate`, AutoMovieArchetypeIceSkate.part({ massKg: SKATE.mass, width: SKATE.width, sole: SKATE.sole, collar: SKATE.collar, holder: SKATE.holder, steel: SKATE.steel, thickness: SKATE.thickness })))),
     does: () => [
       goes("left", first), goes("right", second), stoodOn(boot),
       ...[first, second].map((pushes, turn) => promised(`push ${turn} is wide`, here(), at(STAGE_START.id, pushes + 0.7), apart(AXES.left), { least: wide })),
@@ -332,28 +333,28 @@ function faced({ a, b, ...join }: IAutoMovieMotionJoin): IAutoMovieMotionJoin {
 }
 
 function motorcycle(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeMotorcycle.create({ location: here(), id: "machine", kind: "motorcycle", model: "cb500Hornet", ...FRAME, pegRadius: 0.012, footrestHeight: 0.34 }, 1);
+  return partModel("machine", AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", model: "cb500Hornet", ...FRAME, pegRadius: 0.012, footrestHeight: 0.34 }));
 }
 
 function scooter(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeMotorcycle.create({ location: here(), id: "machine", kind: "scooter", model: "pcx125", ...FRAME, footrestHeight: 0.275 }, 1);
+  return partModel("machine", AutoMovieArchetypeMotorcycle.part({ kind: "scooter", model: "pcx125", ...FRAME, footrestHeight: 0.275 }));
 }
 
 function bicycle(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeBicycle.create({
-    location: here(), id: "machine", wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275, crank: 0.1725, stance: 0.16, saddleHeight: 0.71, seatAngle: 73, saddleWidth: 0.145, reach: 0.52, handlebarWidth: 0.42,
-    gripDiameter: 0.023, mass: 11, chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, lean: 35, gears: [{ chainring: 34, sprocket: 17 }],
-  }, 1);
+  return partModel("machine", AutoMovieArchetypeBicycle.part({
+    wheelDiameter: 0.687, headAngle: 72.5, forkOffset: 0.0475, bottomBracket: 0.275, crank: 0.1725, stance: 0.16, saddleHeight: 0.71, seatAngle: 73, saddleWidth: 0.145, reach: 0.52, handlebarWidth: 0.42,
+    gripDiameter: 0.023, mass: 11, chainstay: 0.42, saddleLength: 0.27, pedalWidth: 0.09, pedalDepth: 0.08, gears: [{ chainring: 34, sprocket: 17 }],
+  }));
 }
 
 function horse(): IAutoMovieModelDeclaration {
-  return AutoMovieArchetypeHorse.create({
-    location: here(), id: "horse", body: AutoMovieArchetypeHorse.BODY, withersHeight: 1.72, girth: 2.04, mass: 640, saddleBehind: 0.45,
+  return partModel("horse", AutoMovieArchetypeHorse.part({
+    withersHeight: 1.72, girth: 2.04, massKg: 640, saddleBehind: 0.45,
     tack: {
       mane: { grip: 0.03, run: 0.2 }, lead: { grip: 0.3 }, reins: { grip: 0.2, width: 0.016, cord: REIN },
       saddle: { seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1 },
     },
-  }, 1);
+  }));
 }
 
 /** A drum of 30 gallons, which a knee goes over on each side. */

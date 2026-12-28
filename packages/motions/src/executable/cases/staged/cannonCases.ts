@@ -36,6 +36,7 @@ import { goesHome } from "./goesHome";
 import { gripOf } from "./gripOf";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { standsUntil } from "./standsUntil";
 import { thingStays } from "./thingStays";
@@ -340,25 +341,25 @@ function hasWire(person: string): IDoes {
 }
 
 function gun(): IPlacedModel {
-  return inHand.lying(AutoMovieArchetypeCannon.create({ location: here(), id: "gun", kind: "fieldGun", recoil: RECOIL, wheelDiameter: 2 * WHEEL }, 1), { at: ORIGIN });
+  return inHand.lying(partModel("gun", AutoMovieArchetypeCannon.part({ kind: "fieldGun", recoil: RECOIL, wheelDiameter: 2 * WHEEL })), { at: ORIGIN });
 }
 function staff(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStageSpongeRammer.create({ location: here(), id: "staff" }, 1));
+  return inHand.loose(partModel("staff", AutoMovieArchetypeStageSpongeRammer.part()));
 }
 function wire(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStagePrimingWire.create({ location: here(), id: "wire", mass: 0.025 }, 1));
+  return inHand.loose(partModel("wire", AutoMovieArchetypeStagePrimingWire.part({ kg: 0.025 })));
 }
 function primer(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "primer", sizes: "specimen", ...TUBE }, 1));
+  return inHand.loose(partModel("primer", AutoMovieArchetypeProjectile.part({ kind: "cartridge", length: TUBE.length, diameter: TUBE.diameter, kg: TUBE.mass })));
 }
 function friction(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "friction", sizes: "specimen", length: PULL, diameter: 0.0012, mass: 0.0005 }, 1));
+  return inHand.loose(partModel("friction", AutoMovieArchetypeProjectile.part({ kind: "cartridge", length: PULL, diameter: 0.0012, kg: 0.0005 })));
 }
 function charge(): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "cartridge", location: here(), id: "charge", sizes: "specimen", ...CHARGE }, 1));
+  return inHand.loose(partModel("charge", AutoMovieArchetypeProjectile.part({ kind: "cartridge", length: CHARGE.length, diameter: CHARGE.diameter, kg: CHARGE.mass })));
 }
-function roundShot(): ReturnType<typeof AutoMovieArchetypeProjectile.create> {
-  return AutoMovieArchetypeProjectile.create({ location: here(), id: "shot", kind: "roundShot", model: "sixPounder" }, 1);
+function roundShot() {
+  return partModel("shot", AutoMovieArchetypeProjectile.part({ kind: "roundShot", model: "sixPounder" }));
 }
 
 /** Where each of the crew stands, and the degrees to the left of the muzzle to which they look. */
