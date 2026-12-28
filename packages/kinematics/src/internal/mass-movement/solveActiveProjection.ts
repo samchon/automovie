@@ -45,9 +45,11 @@ export function solveActiveProjection(
   const { columns, rows, start, index } = matrix;
   if (columns < 2 || state.prevX.length !== columns) return null;
   const active: Int8Array = new Int8Array(rows);
-  const sizes: IRowSizes = measureRows(matrix);
+  const face = state.face && sameMatrix(state.face.matrix, matrix)
+    ? state.face : undefined;
+  const sizes: IRowSizes = face?.sizes ?? measureRows(matrix);
   function attempt(base: Float64Array, fixed: Uint8Array | null) {
-    const { x, rows, sides, bounds, dual } = projectContactBlocks(
+    const { x, rows, sides, bounds, dual, basis } = projectContactBlocks(
       system,
       matrix,
       base,
@@ -55,6 +57,7 @@ export function solveActiveProjection(
       targetZ,
       active,
       fixed,
+      face?.basis,
     );
     const ax: Float64Array = multiply(matrix, x);
     const result: IBoundedProjection | null = verifyFiveChecks(
@@ -77,7 +80,18 @@ export function solveActiveProjection(
     return {
       x,
       ax,
-      hit: result && { result, nextState: { ...state, prevX: x } },
+      hit: result && {
+        result,
+        nextState: {
+          ...state,
+          prevX: x,
+          face: face?.basis === basis ? face : {
+            matrix: face?.matrix ?? { ...matrix, value: matrix.value.slice() },
+            sizes,
+            basis,
+          },
+        },
+      },
     };
   }
 
@@ -171,6 +185,15 @@ export function solveActiveProjection(
 }
 
 /** The greatest entry of each row, and its length. */
+/** The immutable CSC plan identifies the ordered slots, never their values. */
+function sameMatrix(a: Quadratic.IMatrix, b: Quadratic.IMatrix): boolean {
+  if (a.start !== b.start || a.index !== b.index || a.rows !== b.rows ||
+      a.columns !== b.columns || a.value.length !== b.value.length) return false;
+  for (let at = 0; at < a.value.length; ++at)
+    if (!Object.is(a.value[at], b.value[at])) return false;
+  return true;
+}
+
 interface IRowSizes {
   readonly most: Float64Array;
   readonly length: Float64Array;

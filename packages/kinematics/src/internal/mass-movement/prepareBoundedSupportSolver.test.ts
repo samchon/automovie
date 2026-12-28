@@ -11,9 +11,12 @@ import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKin
 import { compressMassColumns } from "../test/compressMassColumns";
 import { countPrograms } from "../test/countPrograms";
 import { watchSupportSolver } from "../test/watchSupportSolver";
+import { watchHost } from "../test/watchHost";
+import type { IActiveProjectionState } from "./IActiveProjectionState";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import type { IBoundedProjection } from "./IBoundedProjection";
 import { buildBoundedSystem } from "./buildBoundedSystem";
+import { extractActiveProjection } from "./extractActiveProjection";
 import { isScalarNormalContact } from "./isScalarNormalContact";
 import { measureBoundedSupport } from "./measureBoundedSupport";
 import { measureMassSupport } from "./measureMassSupport";
@@ -618,6 +621,98 @@ describe("bounded contact layouts", (): void => {
         const weight: number = (i % 2 ? 1.25 : 0.75) / count;
         assert.ok(Math.abs(hit!.nextState.prevX[first + 1]! - weight) <= 1e-12);
       }
+    }
+  });
+
+  for (const count of [8, 16]) for (const interior of [true, false])
+    test(`one contact basis for ${count} changing targets on the ${interior ? "inside" : "edge"} of a square`, () => {
+      const typed = Object.getPrototypeOf(Float64Array.prototype) as typeof Float64Array.prototype;
+      const prepare = prepareBoundedProgram(1);
+      const patch = { ...contact, pull: 0, most: null, friction: 0 };
+      const question: IBearingQuestion = {
+        contacts: [patch], force: up, height: 0, twist: 0, near: 1e-9,
+      };
+      const program = prepare(question, zero, 1, Infinity);
+      assert.ok(program);
+      const initial = extractActiveProjection(
+        program.matrix, interior ? [0, 0, .25, .25, .25, .25] : [1, 0, 0, .5, 0, .5],
+        program.system.lower, program.system.upper, interior,
+      );
+      assert.ok(initial);
+      let state: IActiveProjectionState = initial;
+      let work = 0;
+      let first = 0;
+      for (let i = 0; i < count; ++i) {
+        const x = (interior ? 0 : 1.5) + i / (4 * count);
+        const z = (i % 2 ? -1 : 1) * (count - i) / (4 * count);
+        const current = prepare(question, zero, 1, Infinity);
+        assert.ok(current);
+        const solve = (seed: IActiveProjectionState) => solveActiveProjection(
+          question, { x, z }, zero, 1, x, z, current.system, current.matrix, seed,
+        );
+        const { calls, value } = watchHost(typed, "slice", () => solve(state));
+        // One copy of the previous force vector. Each additional copy starts
+        // Gram-Schmidt on a row of the local or reduced wrench matrix.
+        work += calls.length - 1;
+        if (!i) first = work;
+        const { prevX, activeRows, activeSides } = state;
+        const rebuilt = solve({ prevX, activeRows, activeSides, interior });
+        assert.ok(value && rebuilt);
+        assert.deepEqual(value.nextState.prevX, rebuilt.nextState.prevX);
+        assert.deepEqual(value.result, rebuilt.result);
+        assert.ok(value.result.type === "certified");
+        assert.ok(Math.abs(value.result.reserve - (interior ? 0 : 1 - x)) <= question.near);
+        state = value.nextState;
+      }
+      assert.ok(first >= 6);
+      assert.equal(work, first);
+    });
+
+  test("successive load shares update both equality bounds and reject an inconsistent wrench", () => {
+    const prepare = prepareBoundedProgram(1);
+    let state: IActiveProjectionState = {
+      interior: true, prevX: Float64Array.of(0, 0, .25, .25, .25, .25),
+      activeRows: [], activeSides: [],
+    };
+    for (const [left, right] of [[.5, .5], [.25, .75], [.75, .25], [.5, .25]] as const) {
+      const question: IBearingQuestion = {
+        contacts: [left, right].map((share, relation) => ({
+          ...contact, relation, share, friction: 0, pull: 0, most: null,
+          corners: [{ x: -1, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }],
+        })),
+        force: up, height: 0, twist: 0, near: 1e-9,
+      };
+      const program = prepare(question, zero, 1, Infinity);
+      assert.ok(program);
+      const hit = solveActiveProjection(
+        question, zero, zero, 1, 0, 0, program.system, program.matrix, state,
+      );
+      if (left + right !== 1) {
+        assert.equal(hit, null);
+        continue;
+      }
+      assert.ok(hit);
+      state = hit.nextState;
+      for (const [i, expected] of [left, left, right, right].entries())
+        assert.ok(Math.abs(state.prevX[i + 2]! - expected / 2) <= 1e-12);
+    }
+  });
+
+  test("the support face changes on crossing, returning and resizing with the same row layout", () => {
+    const { project } = prepareBoundedSupportSolver();
+    for (const [width, x] of [[1, 0], [1, .2], [1, 2], [1, 3], [1, .1], [1, .2],
+      [.5, .3], [.5, 1], [.5, 1.5], [1, 1.5], [1, 0]] as const) {
+      const question: IBearingQuestion = {
+        contacts: [{ ...contact, pull: 0, most: null, friction: 0,
+          corners: contact.corners.map((p) => ({ ...p, x: p.x * width })) }],
+        force: up, height: 0, twist: 0, near: 1e-7,
+      };
+      const line = { x, z: .1 };
+      const answer = project(question, line);
+      const cold = prepareBoundedSupportSolver().project(question, line);
+      assert.ok(answer.type === "certified" && cold.type === "certified");
+      assert.ok(Math.abs(answer.reserve - cold.reserve) <= question.near);
+      assert.ok(Math.abs(answer.reserve - Math.min(0, width - x)) <= question.near);
     }
   });
 
