@@ -44,6 +44,7 @@ export function makeTravels(making: IJointMaking): void {
               (_, i) => copies.frame(i, layout.anchor),
             ),
             closed,
+            linear: copies.linear,
           }, false);
       const base: IAutoMovieModelAnchor | undefined = course.type === "places"
         ? course.places[0]

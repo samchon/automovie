@@ -16,6 +16,8 @@ import { courseShare } from "./courseShare";
 export function modelCourse(spec: IAutoMovieModelRepeat): {
   count: number;
   closed: boolean;
+  /** Every frame is a uniform translation from the preceding one. */
+  linear: boolean;
   /** The straights and arcs on which the copies stand, if the course is made of them. */
   path: ICoursePath | null;
   /** Metres from one copy to the next along `path`, 0 without one. */
@@ -118,7 +120,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   let base: IAutoMovieTransform | undefined;
   let end: IAutoMovieTransform | undefined;
   let active: boolean = false;
-  return { count: size, closed, path, step, suffix, frame, frameAt };
+  const linear = course.type === "line" && !pattern && typeof course.space !== "object";
+  return { count: size, closed, linear, path, step, suffix, frame, frameAt };
 
   function frameAt(
     way: number,

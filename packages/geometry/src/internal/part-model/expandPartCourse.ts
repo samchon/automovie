@@ -98,7 +98,7 @@ export function expandPartCourse(
   const stationsOf = spec.travels
     ? courseStations(way
         ? { path: way, spacing: copies.step, frame: (at) => copies.frameAt(at, resolve) }
-        : { places: frames, closed }, spec.travels.step === "distance")
+        : { places: frames, closed, linear: copies.linear }, spec.travels.step === "distance")
     : () => [];
 
   return { count, closed, keys, frames, stationsOf };

@@ -19,6 +19,7 @@ export function courseStations(
   } | {
     readonly places: readonly IAutoMovieTransform[];
     readonly closed: boolean;
+    readonly linear: boolean;
   },
   metres: boolean,
 ): (copy: number) => readonly IStation[] {
@@ -31,7 +32,13 @@ export function courseStations(
         ways.push(ways[i - 1]! + distance(places[i - 1]!.translation, places[i % size]!.translation));
     return (copy) => {
       if (size < 2) throw new RangeError("Copies travel between two places at least");
-      return Array.from({ length: closed ? size + 1 : size }, (_, j) => {
+      // On a straight uniform run the two stops determine every slide. Keep
+      // the rest frame as well, since the follower is expressed in its axes.
+      const compact = course.linear && !closed;
+      const middle = copy > 0 && copy < size - 1;
+      const count = compact ? middle ? 3 : 2 : closed ? size + 1 : size;
+      return Array.from({ length: count }, (_, row) => {
+        const j = compact && row !== 0 ? row === count - 1 ? size - 1 : copy : row;
         const index = closed ? (copy + j) % size : j;
         const wrap = closed && copy + j >= size;
         return {
