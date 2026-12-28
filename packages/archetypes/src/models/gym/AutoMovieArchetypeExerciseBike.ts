@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareExerciseBikePart } from "../../internal/gym-parts/declareExerciseBikePart";
 import { EXERCISE_BIKE_UNITS } from "../../internal/training-apparatus/EXERCISE_BIKE_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
@@ -234,4 +237,56 @@ export namespace AutoMovieArchetypeExerciseBike {
     saddleSlide: { rise: 0.2, shift: 0.05 },
     barSlide: { rise: 0.15, shift: 0.04 },
   } as const;
+
+  /** An exercise bike as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly saddleHeight?: PartMeasure;
+    readonly handlebarHeight?: PartMeasure;
+    readonly handlebarWidth?: PartMeasure;
+    readonly saddleWidth?: PartMeasure;
+    readonly crank?: PartMeasure;
+    readonly bracket?: PartMeasure;
+    readonly reach?: PartMeasure;
+    readonly setback?: PartMeasure;
+    readonly stance?: PartMeasure;
+    readonly grip?: PartMeasure;
+    readonly hand?: PartMeasure;
+    readonly pedalWidth?: PartMeasure;
+    readonly pedalDepth?: PartMeasure;
+    readonly pedalThickness?: PartMeasure;
+    readonly saddleDepth?: PartMeasure;
+    readonly saddleThickness?: PartMeasure;
+    readonly baseHeight?: PartMeasure;
+    readonly tube?: PartMeasure;
+    readonly crankRadius?: PartMeasure;
+    readonly length?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly pin?: PartMeasure;
+    readonly flywheel?: Readonly<{
+      readonly diameter: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly ahead: PartMeasure;
+      readonly ratio: PartMeasure;
+      readonly mass: PartMeasure;
+      readonly stay: PartMeasure;
+    }>;
+    readonly saddleSlide?: Readonly<{
+      readonly rise?: PartMeasure;
+      readonly shift?: PartMeasure;
+    }>;
+    readonly barSlide?: Readonly<{
+      readonly rise?: PartMeasure;
+      readonly shift?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a stationary exercise bike as one part with counter-rotating pedals and optional
+   * geared flywheel and adjustable saddle/handlebar posts.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareExerciseBikePart(params);
+  }
 }

@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareCableMachinePart } from "../../internal/gym-parts/declareCableMachinePart";
 import { CABLE_MACHINE_UNITS } from "../../internal/strength-equipment/CABLE_MACHINE_UNITS";
 import { STRENGTH_COLORS } from "../../internal/strength-equipment/STRENGTH_COLORS";
 import { cableMachineDress } from "../../internal/strength-equipment/cableMachineDress";
@@ -315,4 +318,71 @@ export namespace AutoMovieArchetypeCableMachine {
     handleDiameter: 0.032,
     yoke: 0.09,
   } as const;
+
+  /** A cable machine as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly depth?: PartMeasure;
+    readonly tube?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly spacing?: PartMeasure;
+    readonly stackMass?: PartMeasure;
+    readonly selected?: PartMeasure;
+    readonly stackWidth?: PartMeasure;
+    readonly stackDepth?: PartMeasure;
+    readonly stackHeight?: PartMeasure;
+    readonly ratio?: PartMeasure;
+    readonly low?: PartMeasure;
+    readonly high?: PartMeasure;
+    readonly reach?: PartMeasure;
+    readonly pulley?: PartMeasure;
+    readonly pulleyWidth?: PartMeasure;
+    readonly pulleyArm?: PartMeasure;
+    readonly carriageHeight?: PartMeasure;
+    readonly carriageDepth?: PartMeasure;
+    readonly rod?: PartMeasure;
+    readonly rodSpacing?: PartMeasure;
+    readonly cable?: PartMeasure;
+    readonly hang?: PartMeasure;
+    readonly draw?: PartMeasure;
+    readonly handleLength?: PartMeasure;
+    readonly handleDiameter?: PartMeasure;
+    readonly yoke?: PartMeasure;
+    readonly hands?: PartMeasure;
+    readonly hand?: PartMeasure;
+    readonly liftedPlates?: number;
+    readonly restingPlates?: number;
+    readonly seat?: Readonly<{
+      readonly height: PartMeasure;
+      readonly width: PartMeasure;
+      readonly depth: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly ahead: PartMeasure;
+      readonly knees?: Readonly<{
+        readonly rise: PartMeasure;
+        readonly ahead: PartMeasure;
+        readonly diameter: PartMeasure;
+        readonly post?: PartMeasure;
+      }>;
+      readonly plates?: Readonly<{
+        readonly ahead: PartMeasure;
+        readonly rise: PartMeasure;
+        readonly width: PartMeasure;
+        readonly length: PartMeasure;
+        readonly thickness: PartMeasure;
+        readonly gap: PartMeasure;
+        readonly tilt: PartMeasure;
+      }>;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a single-column or dual-column cable machine as one part with geared weight stack
+   * and optional pulldown/row seat.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCableMachinePart(params);
+  }
 }

@@ -2,10 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareRowingMachinePart } from "../../internal/gym-parts/declareRowingMachinePart";
 import { ROWING_MACHINE_LEGS } from "../../internal/training-apparatus/ROWING_MACHINE_LEGS";
 import { ROWING_MACHINE_UNITS } from "../../internal/training-apparatus/ROWING_MACHINE_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -231,4 +234,50 @@ export namespace AutoMovieArchetypeRowingMachine {
     seatTravel: 0.8,
     handleTravel: 1.1,
   } as const;
+
+  /** A rowing machine as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly legs?: Legs | "specimen";
+    readonly seatHeight?: PartMeasure;
+    readonly length?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly chain?: PartMeasure;
+    readonly handleWidth?: PartMeasure;
+    readonly rail?: PartMeasure;
+    readonly seatWidth?: PartMeasure;
+    readonly seatDepth?: PartMeasure;
+    readonly seatThickness?: PartMeasure;
+    readonly reach?: PartMeasure;
+    readonly plateWidth?: PartMeasure;
+    readonly plateHeight?: PartMeasure;
+    readonly plateThickness?: PartMeasure;
+    readonly tilt?: PartMeasure;
+    readonly grip?: PartMeasure;
+    readonly footDepth?: PartMeasure;
+    readonly caseWidth?: PartMeasure;
+    readonly caseHeight?: PartMeasure;
+    readonly caseDepth?: PartMeasure;
+    readonly handleRise?: PartMeasure;
+    readonly handleInset?: PartMeasure;
+    readonly plateInset?: PartMeasure;
+    readonly plateGap?: PartMeasure;
+    readonly seatTravel?: PartMeasure;
+    readonly handleTravel?: PartMeasure;
+    readonly fan?: Readonly<{
+      readonly diameter: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly opening?: PartMeasure;
+      readonly stay?: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a rowing machine (ergometer) as one part along `Z` with sliding seat, chain-linked
+   * handle, foot stretchers and optional fan.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRowingMachinePart(params);
+  }
 }

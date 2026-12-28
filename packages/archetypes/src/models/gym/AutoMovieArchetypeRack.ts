@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareRackPart } from "../../internal/gym-parts/declareRackPart";
 import { LOAD_COLORS } from "../../internal/load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../../internal/load-models/LOAD_DRESSES";
 import { RACK_BANDS } from "../../internal/load-models/RACK_BANDS";
@@ -157,4 +160,37 @@ export namespace AutoMovieArchetypeRack {
     barDiameter: 0.028,
     mass: 54,
   } as const;
+
+  /** A squat rack as one part, metres and kilograms. */
+  export interface IPartParams {
+    readonly height?: PartMeasure;
+    readonly width?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly post?: PartMeasure;
+    readonly hook?: PartMeasure;
+    readonly lip?: PartMeasure;
+    readonly barDiameter?: PartMeasure;
+    readonly pin?: PartMeasure;
+    readonly lowest?: PartMeasure;
+    readonly pitch?: PartMeasure;
+    readonly pins?: number;
+    readonly hole?: PartMeasure;
+    readonly front?: PartMeasure;
+    readonly rear?: PartMeasure;
+    readonly safety?: Readonly<{
+      readonly height: PartMeasure;
+      readonly reach: PartMeasure;
+      readonly thickness: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a squat rack as one part standing on the floor with hooks toward `-Z`.
+   *
+   * Exposes `rest`, optional `safety` and `pin` slider on multi-pin racks.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRackPart(params);
+  }
 }

@@ -2,10 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareSledPart } from "../../internal/gym-parts/declareSledPart";
 import { SLED_MODELS } from "../../internal/training-apparatus/SLED_MODELS";
 import { SLED_UNITS } from "../../internal/training-apparatus/SLED_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -151,4 +154,21 @@ export namespace AutoMovieArchetypeSled {
     pole: 0.04,
     poleMass: 2.3,
   } as const;
+
+  /** A push sled as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly model?: Model | "specimen";
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a push sled as one part running along `+Z` with two upright push poles.
+   *
+   * Exposes `top`, `left` and `right`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSledPart(params);
+  }
 }

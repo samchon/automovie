@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareLegPressPart } from "../../internal/gym-parts/declareLegPressPart";
 import type { IBarSleeveParams } from "../../internal/strength-equipment/IBarSleeveParams";
 import { LEG_PRESS_UNITS } from "../../internal/strength-equipment/LEG_PRESS_UNITS";
 import type { MachineSeatAffordance } from "../../internal/strength-equipment/MachineSeatAffordance";
@@ -236,4 +239,60 @@ export namespace AutoMovieArchetypeLegPress {
     pegs: { length: 0.3, diameter: 0.05, rise: 0.3 },
     holds: { spacing: 0.56, height: 0.45, length: 0.12, diameter: 0.032 },
   } as const;
+
+  /** A leg press as one part, metres, degrees and kilograms. */
+  export interface IPartParams {
+    readonly incline?: PartMeasure;
+    readonly rail?: PartMeasure;
+    readonly gauge?: PartMeasure;
+    readonly low?: PartMeasure;
+    readonly ahead?: PartMeasure;
+    readonly start?: PartMeasure;
+    readonly travel?: PartMeasure;
+    readonly tube?: PartMeasure;
+    readonly massKg?: PartMeasure;
+    readonly sledMass?: PartMeasure;
+    readonly carriage?: PartMeasure;
+    readonly seat?: Readonly<{
+      readonly height: PartMeasure;
+      readonly width: PartMeasure;
+      readonly depth: PartMeasure;
+      readonly thickness: PartMeasure;
+    }>;
+    readonly back?: Readonly<{
+      readonly length: PartMeasure;
+      readonly thickness: PartMeasure;
+      readonly lean: PartMeasure;
+    }>;
+    readonly plate?: Readonly<{
+      readonly width: PartMeasure;
+      readonly height: PartMeasure;
+      readonly thickness: PartMeasure;
+    }>;
+    readonly pegs?: Readonly<{
+      readonly length: PartMeasure;
+      readonly diameter: PartMeasure;
+      readonly rise: PartMeasure;
+    }>;
+    readonly holds?: Readonly<{
+      readonly spacing: PartMeasure;
+      readonly height: PartMeasure;
+      readonly length: PartMeasure;
+      readonly diameter: PartMeasure;
+    }>;
+    readonly discs?: Readonly<{
+      readonly load: PartMeasure;
+      readonly stack: PartMeasure;
+      readonly disc: PartMeasure;
+    }>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a 45-degree leg press as one part standing on the floor with its sled sliding up
+   * two inclined rails.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLegPressPart(params);
+  }
 }

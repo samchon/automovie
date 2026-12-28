@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../internal/detail-forms/dressModel";
+import { declareTrampolinePart } from "../../internal/gym-parts/declareTrampolinePart";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../../internal/training-apparatus/TRAINING_DRESSES";
 import { TRAMPOLINE_BANDS } from "../../internal/training-apparatus/TRAMPOLINE_BANDS";
@@ -137,4 +140,26 @@ export namespace AutoMovieArchetypeTrampoline {
     railRadius: 0.035,
     bedThickness: 0.01,
   } as const;
+
+  /** A trampoline as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly springs?: Readonly<{
+      readonly side?: number;
+      readonly end?: number;
+      readonly radius?: PartMeasure;
+    }>;
+    readonly hemEdges?: boolean;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a trampoline as one part with its bed suspended by spring webs inside a four-leg frame.
+   *
+   * Exposes `top`, `dip`, and optional hem edge sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareTrampolinePart(params);
+  }
 }
