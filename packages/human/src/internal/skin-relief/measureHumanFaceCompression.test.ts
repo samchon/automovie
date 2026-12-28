@@ -65,6 +65,45 @@ function makeCompressionTarget(
 }
 
 describe("compression-driven facial wrinkles (#6065)", (): void => {
+  test.each([8, 16])("measures the rest frame of each of %i shared triangles once", (count): void => {
+    const rest: number[] = [];
+    const faces: number[] = [];
+    const moved: number[] = [];
+    for (let i = 0; i <= count; ++i) {
+      const v = rest.length / 3;
+      const y = i * 0.02;
+      rest.push(0, y, 0, 0.01, y, 0, 0, y + 0.01, 0);
+      faces.push(v, v + 1, v + 2);
+      if (i < count) moved.push(v + 1);
+    }
+    const single = (distance: number): IAutoMovieMeshMorphTarget => ({
+      name: String(distance),
+      indices: Uint32Array.from(moved),
+      positions: Float32Array.from(moved.flatMap(() => [distance, 0, 0])),
+      normals: null,
+    });
+    const expected = measureHumanFaceCompression(rest, faces, [single(-0.002)]);
+    assert.ok(expected.active);
+    const work: number[] = [];
+    for (const n of [4, 8]) {
+      let reads = 0;
+      const counted = new Proxy(rest, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) {
+            assert.ok(Number(key) < 9 * count, "the last triangle stayed still");
+            ++reads;
+          }
+          return Reflect.get(target, key);
+        },
+      });
+      const edits = Array.from({ length: n }, (_, i) => single(-0.002 * (i + 1) / n));
+      assert.deepEqual(measureHumanFaceCompression(counted, faces, edits), expected);
+      assert.deepEqual(measureHumanFaceCompression(rest, faces, edits.reverse()), expected);
+      work.push(reads);
+    }
+    assert.ok(work.every((reads) => reads <= 9 * count), JSON.stringify({ count, work }));
+  });
+
   test("only the first ring inherits the compressed triangle's direction with its strain", (): void => {
     const positions = [0, 0, 0, 0.01, 0, 0, 0, 0.01, 0, 0.01, 0.01, 0, 0.02, 0.01, 0];
     const indices = [0, 1, 2, 1, 3, 2, 1, 4, 3];
