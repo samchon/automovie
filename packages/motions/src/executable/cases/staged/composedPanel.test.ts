@@ -582,12 +582,17 @@ test("keeps fixed and released occurrences distinct", (): void => {
     "service-tyre",
     A.use(AutoMovieArchetypeWheelModule.tyre({ radius: 0.3 })),
   );
+  // Ten millimetres of radial clearance around the hub's 20 mm pilot.
+  const clearTyre = A.model(
+    "clear-tyre",
+    A.use(AutoMovieArchetypeWheelModule.tyre({ radius: 0.3, boreRadius: 0.03 })),
+  );
   const axleModel = A.model("bench-axle", A.use(buildAxle(0.3)));
 
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
     const parts = compiler.parts;
-    requireValue(parts.replace([axleModel, hubOnly, looseTyre]));
+    requireValue(parts.replace([axleModel, hubOnly, looseTyre, clearTyre]));
 
     // Hub + sibling wheel rotates via one `spin` coordinate while base frame stays unchanged.
     const axleReader = requireValue(
@@ -627,9 +632,11 @@ test("keeps fixed and released occurrences distinct", (): void => {
       rig: { type: "reference", target: "part-model", id: "service-tyre" },
       start: { in: { type: "world" }, place: { position: { x: 0, y: 0.05, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
     };
-    const scene = (supportPort: string, level: number, open: boolean) => parts.scene({
-      space: bay,
-      bodies: [hubBody, tyreBody],
+    const scene = (supportPort: string, level: number, open: boolean, seed?: number, locked = false, gravity = -9.81, clear = false) => parts.scene({
+      space: bay, gravity: { x: 0, y: gravity, z: 0 },
+      bodies: [hubBody, locked ? { ...tyreBody, fixed: true } : clear
+        ? { ...tyreBody, rig: { type: "reference", target: "part-model", id: "clear-tyre" } }
+        : tyreBody],
       bindings: [],
       attachments: [AutoMovieMotionControl.attach({
         from: { type: "instant", id: "cue/variable/begin" },
@@ -644,13 +651,15 @@ test("keeps fixed and released occurrences distinct", (): void => {
           { type: "instant", id: "start", at: { type: "second", second: 0 } },
           AutoMovieMotionControl.turn({
             id: "variable", body: "hubBody", control: "spin", from: 0, to: 90, start: 0,
-            duration: { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] },
+            duration: seed === undefined
+              ? { type: "table", by: "pace", rows: [{ at: 0, value: 1 }, { at: 1, value: 1.5 }] }
+              : { type: "drawn", law: "even", mean: 1.25, deviation: 0.25, per: "body", key: "duration" },
             ramp: 0.1,
           }),
           AutoMovieMotionVariation.manner({
             id: "pace", body: "hubBody", of: ["variable"],
             during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
-            values: [{ name: "pace", value: level }],
+            ...(seed === undefined ? { values: [{ name: "pace", value: level }] } : { seed }),
           }),
         ],
       }],
@@ -671,6 +680,57 @@ test("keeps fixed and released occurrences distinct", (): void => {
       } finally {
         reader.close();
       }
+    }
+    for (const tyre of [looseTyre, clearTyre]) {
+      const masses = requireValue(compiler.model.product(tyre, { type: "masses" }));
+      assert.ok(nclose(Object.values(masses).reduce((sum, part) => sum + part, 0), 2, 1e-12));
+      assert.deepEqual(requireValue(compiler.model.product(tyre, { type: "unweighed" })), []);
+    }
+    const flights: { end: number; y: number; speed: number; gravity: number }[] = [];
+    const notices = new Set<string>();
+    const release = (seed: number, gravity = -9.81, clear = false): number => {
+      const trial = scene("mount", 0, false, seed, false, gravity, clear);
+      for (const { kind, reason } of trial.warnings ?? []) notices.add(kind + " " + reason);
+      const reader = requireValue(trial);
+      try {
+        // At half a second the ramp is over. The straight section gives the
+        // turn duration independently of the change in support at release.
+        const end = 45 / requireValue(reader.sample(0.5)).values.spin!;
+        const final = requireValue(reader.world("tyreBody", 2, "left"));
+        assert.equal(final.support, undefined);
+        flights.push({ end, gravity, y: final.frame.xyz[1], speed: final.metresPerSecond[1] });
+        assert.ok(end >= 1 && end <= 1.5, JSON.stringify(final));
+        assert.equal(requireValue(reader.world("tyreBody", end - 1e-6)).support, "hubBody");
+        assert.equal(requireValue(reader.world("tyreBody", end + 1e-6)).support, undefined);
+        assert.ok(nclose(requireValue(reader.sample(end / 2)).values.spin!, 45, 1e-2));
+        assert.ok(nclose(requireValue(reader.sample(end)).values.spin!, 90, 1e-2));
+        return end;
+      } finally {
+        reader.close();
+      }
+    };
+    const early = release(7);
+    assert.equal(release(7), early);
+    assert.ok(Math.abs(release(19) - early) > 2e-6);
+    assert.equal(release(7, -9.81, true), early);
+    assert.equal(release(7, 9.81, true), early);
+    const locked = scene("mount", 0, false, undefined, true);
+    const blocked = locked.success ? requireValue(locked.value.world("tyreBody", 0.5)) : undefined;
+    if (locked.success) locked.value.close();
+    assert.ok(!locked.success && locked.errors.some(({ kind, reason }) =>
+      kind === "missed" && reason.includes("attachment")), JSON.stringify({
+        blocked, flights, notices: [...notices], faults: locked.success
+          ? locked.warnings?.filter(({ kind }) => kind !== "unsupported").map(({ reason }) => reason)
+          : locked.errors.map(({ kind, reason }) => ({ kind, reason })),
+      }));
+    assert.equal(locked.value, null);
+    for (const { end, y, speed, gravity } of flights) {
+      // The released tyre rests on the flange under downward gravity. Under
+      // upward gravity its bore clears the pilot and the tyre departs from rest.
+      const elapsed = 2 - end;
+      const acceleration = gravity > 0 ? gravity : 0;
+      assert.ok(Math.abs(y - (0.03 + acceleration * elapsed * elapsed / 2)) <= 0.001, JSON.stringify({ flights, notices: [...notices] }));
+      assert.ok(Math.abs(speed - acceleration * elapsed) <= 0.001, JSON.stringify(flights));
     }
     const spin = AutoMovieMotionControl.turn({
       id: "spinHub",
