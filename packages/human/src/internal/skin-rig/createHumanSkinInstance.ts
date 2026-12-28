@@ -193,6 +193,29 @@ export function createHumanSkinInstance(
     morphRevision = poseRevision;
   }
 
+  // An attached branch can move without disturbing any joint of the skin.
+  // Include the drivers of folds even if the palette gives them no weight.
+  let bodyFrames: number[] | undefined;
+  function atBind(): boolean {
+    if (cachedPosed === poser.rest) return true;
+    if (!bodyFrames) {
+      const skin = bodyMesh.skin!;
+      const links = new Set(skin.joints);
+      for (const fold of skin.correctives?.folds ?? [])
+        for (const { bone, parent } of fold.swings) {
+          links.add(bone);
+          links.add(parent);
+        }
+      bodyFrames = [];
+      for (const [i, { id }] of poser.rig.links.entries())
+        if (links.has(id)) bodyFrames.push(7 * i);
+    }
+    for (const start of bodyFrames)
+      for (let i = start; i < start + 7; ++i)
+        if (cachedPosed.frames[i] !== poser.rest.frames[i]) return false;
+    return true;
+  }
+
   /** Bones, morph weights and separate parts never read the posed body. */
   function bodyPositions(): Float64Array {
     ensureMorphs();
@@ -201,7 +224,7 @@ export function createHumanSkinInstance(
     const { driven, all }: IShapeWeights = cachedMorphs;
     // A weighted sum of identical rest positions can lose the last bit.
     // Still project contact and strain and honour nonzero default shapes.
-    if (!body && cachedPosed === poser.rest && all.every((weight) => weight === 0)) {
+    if (!body && all.every((weight) => weight === 0) && atBind()) {
       positionBuffer.set(bodyMesh.positions);
     } else if (body) {
       ensureBones();

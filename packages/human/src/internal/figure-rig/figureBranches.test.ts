@@ -360,6 +360,17 @@ test("restored wearer obstacles omit decoration and follow only the active revis
       const again = wearer.pose(instance, instance.poseRevision);
       assert.ok(again.success);
       assert.deepEqual(again.value.obstacles, first);
+      assert.deepEqual(again.value.positions, before.value.positions);
+      // Even a small real turn of a weighted link must invalidate the body.
+      const bent = instance.applyPose({ root: null, values: [
+        { coordinate: { of: shellId, axis: "fold" }, value: 40 },
+        { coordinate: { of: "rightLowerArm", axis: "flexion" }, value: 0.001 },
+      ] });
+      assert.ok(bent.success);
+      const active = wearer.pose(instance, bent.value.revision);
+      assert.ok(active.success);
+      assert.notDeepEqual(active.value.positions, before.value.positions);
+      assert.deepEqual(active.value.obstacles, moved.value.obstacles);
       return moved.value.obstacles;
     } finally {
       instance.dispose();
