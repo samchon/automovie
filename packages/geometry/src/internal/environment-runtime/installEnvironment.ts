@@ -495,6 +495,8 @@ export function installEnvironment(
       const rest = request.model.product(model, { type: "solids" });
       if (rest.value === null)
         return dependent(rest.success ? [] : rest.errors);
+      const parts: readonly string[] = Object.keys(rest.value);
+      if (!parts.length && !grounds.length) return { success: true, value: [] };
       const reader = request.model.prepare(model, {
         tables: grounds.length ? ["solids", "pose"] : ["solids"],
         sites: [],
@@ -506,7 +508,6 @@ export function installEnvironment(
       // Every part is asked at one state, so what is wrong with the state comes with each.
       const errors: Map<string, IAutoMovieCompilerFinding> = new Map();
       // One batch poses the model once for all of them and for the sites of the grounds.
-      const parts: readonly string[] = Object.keys(rest.value);
       const reads: readonly IAutoMovieResult<IAutoMovieModelReader.ISample, IAutoMovieCompilerFinding, IAutoMovieModelReader.ISample | null>[] = reader.value.batch([
         ...parts.map((part) => ({ type: "solids" as const, state, parts: [part] })),
         ...(grounds.length ? [{ type: "pose" as const, state }] : []),
@@ -519,6 +520,12 @@ export function installEnvironment(
         const drawn = read.value?.type === "solids" ? read.value.solids : [];
         for (const [index, shape] of drawn.entries())
           shapes.push(environmentShape(id, part, index, frame, shape, anchoredParts.includes(part), surfaces[part] ?? material, substances));
+      }
+      if (grounds.length) {
+        const poseRead = reads[parts.length]!;
+        if (!poseRead.success)
+          for (const error of poseRead.errors)
+            errors.set(JSON.stringify([error.segments, error.reason]), error);
       }
       const solids: Result<readonly IAutoMovieEnvironmentCollisionShape[]> = errors.size
         ? { ...dependent([...errors.values()]), value: shapes }

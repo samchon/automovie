@@ -1082,4 +1082,206 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.ok(secondPartial.value !== null);
     assert.equal(secondPartial.errors.length, firstPartial.errors.length);
   });
+
+  test("batch resolves each distinct immutable nonempty state once across singleton solids and pose while guarding mutable callbacks and invalid states", (): void => {
+    function buildDoorRecord(partCount: number): IModelRecord {
+      const parts: IAutoMovieModelElement[] = [];
+      const connections: IAutoMovieModelConnection[] = [];
+      const carried: string[] = [];
+      for (let i: number = 0; i < partCount; ++i) {
+        const partId: string = `leaf_${i}`;
+        carried.push(partId);
+        parts.push({
+          id: partId,
+          shape: { type: "box", width: 0.1, height: 0.2, depth: 0.05 },
+        });
+        connections.push({
+          parent: { part: null, offset: { x: 0.2 + i * 0.1, y: 0.5, z: 0 } },
+          child: { part: partId },
+        });
+      }
+      const input: IModelInput = {
+        id: `door_${partCount}`,
+        family: "door",
+        name: "door",
+        stands: false,
+        dimensions: {},
+        provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts,
+        connections,
+        joints: [
+          {
+            id: "hinge",
+            kind: "hinge",
+            at: { part: null },
+            carries: carried,
+            travel: 90,
+          },
+        ],
+        sites: [
+          {
+            id: "threshold",
+            at: { part: "leaf_0", align: { y: "max" } },
+            width: 0.4,
+            depth: 0.2,
+          },
+        ],
+        materials: [],
+        images: [],
+        fragments: [],
+        lines: [],
+        physics: { mass: 10, material: "wood" },
+      };
+      const issues: ModelIssues = new ModelIssues();
+      const record: IModelRecord = assembleModel(
+        input,
+        (shape: IAutoMovieModelShape, physical: boolean, index: number) =>
+          issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+        issues,
+      );
+      assert.equal(issues.errors.length, 0);
+      assert.equal(Object.keys(record.solids).length, partCount);
+      return record;
+    }
+
+    function countRecord(base: IModelRecord) {
+      let rangeReads: number = 0;
+      let unitReads: number = 0;
+      let channelReads: number = 0;
+      const joint = base.joints[0]!;
+      const axis = joint.axes[0]!;
+      const countedAxis = {
+        direction: axis.direction,
+        home: axis.home,
+        get channel() {
+          ++channelReads;
+          return axis.channel;
+        },
+        get unit() {
+          ++unitReads;
+          return axis.unit;
+        },
+        get range() {
+          ++rangeReads;
+          return axis.range;
+        },
+      };
+      const record: IModelRecord = {
+        ...base,
+        joints: [{ ...joint, axes: [countedAxis] }],
+      };
+      return {
+        record,
+        reset() {
+          rangeReads = 0;
+          unitReads = 0;
+          channelReads = 0;
+        },
+        counts: () => ({ rangeReads, unitReads, channelReads }),
+      };
+    }
+
+    for (const partCount of [8, 16]) {
+      const base: IModelRecord = buildDoorRecord(partCount);
+      const partIds: readonly string[] = Array.from({ length: partCount }, (_, i) => `leaf_${i}`);
+      const oracle = modelReader(base, { tables: ["solids", "pose", "state"], sites: [] });
+      const { record, reset, counts } = countRecord(base);
+      const reader = modelReader(record, { tables: ["solids", "pose", "state"], sites: [] });
+
+      for (const withPose of [false, true]) {
+        const shared: IAutoMovieModelReader.IState = { hinge: [45] };
+        reset();
+        const reads = reader.batch([
+          ...partIds.map((part) => ({ type: "solids" as const, state: shared, parts: [part] })),
+          ...(withPose ? [{ type: "pose" as const, state: shared }] : []),
+        ]);
+        assert.equal(counts().rangeReads, 6, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 state resolution (6 range reads), got ${counts().rangeReads}`);
+        assert.equal(counts().unitReads, 1, `P=${partCount} G=${withPose ? 1 : 0}: expected 1 pose, got ${counts().unitReads}`);
+        for (let i: number = 0; i < partCount; ++i)
+          assert.deepEqual(reads[i], oracle.read({ type: "solids", state: { hinge: [45] }, parts: [partIds[i]!] }));
+        if (withPose)
+          assert.deepEqual(reads[partCount], oracle.read({ type: "pose", state: { hinge: [45] } }));
+
+        // Distinct equal state objects in the same batch also share one resolution and one pose.
+        reset();
+        const copiedReads = reader.batch([
+          ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [45] }, parts: [part] })),
+          ...(withPose ? [{ type: "pose" as const, state: { hinge: [45] } }] : []),
+        ]);
+        assert.equal(counts().rangeReads, 6);
+        assert.equal(counts().unitReads, 1);
+        assert.deepEqual(copiedReads, reads);
+      }
+
+      // Two distinct states in one batch resolve twice and pose twice.
+      reset();
+      const mixed = reader.batch([
+        ...partIds.slice(0, partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [30] }, parts: [part] })),
+        ...partIds.slice(partCount / 2).map((part) => ({ type: "solids" as const, state: { hinge: [60] }, parts: [part] })),
+      ]);
+      assert.equal(counts().rangeReads, 12);
+      assert.equal(counts().unitReads, 2);
+      for (let i: number = 0; i < partCount; ++i)
+        assert.deepEqual(
+          mixed[i],
+          oracle.read({ type: "solids", state: { hinge: [i < partCount / 2 ? 30 : 60] }, parts: [partIds[i]!] }),
+        );
+
+      // Invalid out-of-range state resolves once and preserves every sibling's error and partial solids.
+      reset();
+      const outOfRange = reader.batch([
+        ...partIds.map((part) => ({ type: "solids" as const, state: { hinge: [120] }, parts: [part] })),
+        { type: "pose" as const, state: { hinge: [120] } },
+      ]);
+      assert.equal(counts().rangeReads, 6);
+      assert.equal(counts().unitReads, 1);
+      for (let i: number = 0; i < partCount; ++i) {
+        assert.equal(outOfRange[i]!.success, false);
+        assert.deepEqual(outOfRange[i], oracle.read({ type: "solids", state: { hinge: [120] }, parts: [partIds[i]!] }));
+      }
+      assert.deepEqual(outOfRange[partCount], oracle.read({ type: "pose", state: { hinge: [120] } }));
+
+      // Overflowing coordinate that throws inside modelState resolves once and replays failure to all siblings.
+      reset();
+      const overflowing = reader.batch(
+        partIds.map((part) => ({ type: "solids" as const, state: { hinge: [Infinity] }, parts: [part] })),
+      );
+      assert.equal(counts().channelReads, 1, `expected 1 state resolution before throw, got ${counts().channelReads}`);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < partCount; ++i) {
+        assert.equal(overflowing[i]!.success, false);
+        assert.deepEqual(overflowing[i], oracle.read({ type: "solids", state: { hinge: [Infinity] }, parts: [partIds[i]!] }));
+      }
+
+      // Mutable getter on the same object reference must NEVER alias by identity.
+      let angle: number = 15;
+      const dynamic: IAutoMovieModelReader.IState = {
+        get hinge() {
+          angle += 15;
+          return [angle];
+        },
+      };
+      reset();
+      const [firstDyn, secondDyn] = reader.batch([
+        { type: "solids" as const, state: dynamic, parts: ["leaf_0"] },
+        { type: "solids" as const, state: dynamic, parts: ["leaf_1"] },
+      ]);
+      assert.equal(counts().rangeReads, 12);
+      assert.equal(counts().unitReads, 2);
+      assert.deepEqual(firstDyn, oracle.read({ type: "solids", state: { hinge: [30] }, parts: ["leaf_0"] }));
+      assert.deepEqual(secondDyn, oracle.read({ type: "solids", state: { hinge: [45] }, parts: ["leaf_1"] }));
+
+      // Cross-batch mutation and undo: batch cache does not leak across separate batch calls.
+      const mutable: { hinge: number[] } = { hinge: [45] };
+      const initial = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      mutable.hinge[0] = 60;
+      reset();
+      const changed = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      assert.equal(counts().rangeReads, 6);
+      assert.deepEqual(changed[0], oracle.read({ type: "solids", state: { hinge: [60] }, parts: ["leaf_0"] }));
+      mutable.hinge[0] = 45;
+      const undone = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
+      assert.deepEqual(undone, initial);
+    }
+  });
 });

@@ -13,8 +13,14 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { familyFinding } from "../family/familyFinding";
+import { modelForms } from "../model-form/modelForms";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
+import type { IModelInput } from "../model-runtime/IModelInput";
+import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
+import { ModelIssues } from "../model-runtime/ModelIssues";
+import { assembleModel } from "../model-runtime/assembleModel";
+import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentState } from "./IEnvironmentState";
@@ -425,4 +431,337 @@ test("string questions share source assembly until an entry or its findings chan
   assert.deepEqual(changed, fresh.environment.anchors("yard"));
   assert.notDeepEqual(changed, before);
   assert.equal(counts.sources, 3);
+});
+
+test("moved door routes resolve nonempty state once per distinct state with zero setup on unmoved routes (#8249/#8110)", (): void => {
+  function buildDoorRecord(partCount: number): IModelRecord {
+    const parts = Array.from({ length: partCount }, (_, i) => ({
+      id: `leaf_${i}`,
+      shape: { type: "box" as const, width: 0.1, height: 0.2, depth: 0.05 },
+    }));
+    const connections = parts.map(({ id }, i) => ({
+      parent: { part: null, offset: { x: 0.2 + i * 0.1, y: 0.5, z: 0 } },
+      child: { part: id },
+    }));
+    const input: IModelInput = {
+      id: `door_${partCount}`,
+      family: "door",
+      name: "door",
+      stands: false,
+      dimensions: {},
+      provenance: { models: {}, bands: {}, figures: {}, units: {} },
+      parts,
+      connections,
+      joints: [
+        {
+          id: "hinge",
+          kind: "hinge",
+          at: { part: null },
+          carries: parts.map(({ id }) => id),
+          travel: 90,
+        },
+      ],
+      sites: [
+        {
+          id: "threshold",
+          at: { part: "leaf_0", align: { y: "max" } },
+          width: 0.6,
+          depth: 0.4,
+        },
+      ],
+      materials: [],
+      images: [],
+      fragments: [],
+      lines: [],
+      physics: { mass: 10, material: "wood" },
+    };
+    const issues = new ModelIssues();
+    const record = assembleModel(
+      input,
+      (shape, physical, index) =>
+        issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+      issues,
+    );
+    assert.equal(issues.errors.length, 0);
+    assert.equal(Object.keys(record.solids).length, partCount);
+    return record;
+  }
+
+  function createDoorHarness(partCount: number, withGround: boolean) {
+    const base = buildDoorRecord(partCount);
+    let rangeReads: number = 0;
+    let unitReads: number = 0;
+    let prepareCalls: number = 0;
+    let batchCalls: number = 0;
+    let lastScene: readonly unknown[] = [];
+    const joint = base.joints[0]!;
+    const axis = joint.axes[0]!;
+    const countedRecord: IModelRecord = {
+      ...base,
+      joints: [
+        {
+          ...joint,
+          axes: [
+            {
+              direction: axis.direction,
+              home: axis.home,
+              channel: axis.channel,
+              get unit() {
+                ++unitReads;
+                return axis.unit;
+              },
+              get range() {
+                ++rangeReads;
+                return axis.range;
+              },
+            },
+          ],
+        },
+      ],
+    };
+    const pub: IAutoMovieModelPublication = {
+      key: `door-${partCount}-pub`,
+      model: base.model,
+    };
+    let extraNote: number = 0;
+    const buildEntries = (): readonly IAutoMovieEnvironmentEntry[] => [
+      {
+        type: "place",
+        id: "floor",
+        content: {
+          type: "terrain",
+          width: 10,
+          depth: 10,
+          tolerance: 0.1,
+          finish,
+          relief: { type: "plane", risePerX: 0 },
+        },
+      },
+      {
+        type: "place",
+        id: "door",
+        place: { offset: { x: 0, y: 0, z: 0 } },
+        content: {
+          type: "object",
+          model: { type: "reference", target: "model", id: base.model.id },
+          ...(withGround ? { grounds: ["threshold"] } : {}),
+        },
+      },
+      ...(extraNote > 0
+        ? [
+            {
+              type: "place",
+              id: `marker_${extraNote}`,
+              place: { offset: { x: 4, y: 0, z: 4 } },
+              content: {
+                type: "mass",
+                height: 0.2,
+                finish,
+                outline: { type: "rectangle", x: 4, z: 4, width: 0.2, depth: 0.2 },
+              },
+            },
+          ]
+        : []),
+    ] as unknown as readonly IAutoMovieEnvironmentEntry[];
+
+    const modelService = {
+      [ENVIRONMENT_MODEL]: () => ({ success: true as const, value: pub }),
+      [LENT_PRODUCT]: (_p: unknown, demand: { readonly type: string }) => {
+        const val =
+          demand.type === "scene"
+            ? base.scene
+            : demand.type === "fixedParts"
+              ? []
+              : demand.type === "joints"
+                ? base.joints
+                : demand.type === "statedRig"
+                  ? null
+                  : base.solids;
+        return { success: true as const, value: val };
+      },
+      product: (_p: unknown, demand: { readonly type: string }) => {
+        if (demand.type === "solids") return { success: true as const, value: base.solids };
+        return { success: true as const, value: null };
+      },
+      prepare: (_p: unknown, preparation: Parameters<typeof modelReader>[1]) => {
+        ++prepareCalls;
+        const inner = modelReader(countedRecord, preparation);
+        // Count batch state resolutions and poses separately from prepare's copyPlainContent(record.joints).
+        rangeReads = 0;
+        unitReads = 0;
+        return {
+          success: true as const,
+          value: {
+            joints: inner.joints,
+            read: inner.read,
+            batch: ((requests: Parameters<typeof inner.batch>[0]) => {
+              ++batchCalls;
+              return inner.batch(requests);
+            }) as typeof inner.batch,
+          },
+        };
+      },
+    } as unknown as IAutoMovieCompilerModel;
+
+    const kept: Map<string, unknown> = new Map();
+    const ctx = {
+      digest: digestTestContent,
+      service: (_name: string, fn: (arg: unknown) => unknown, arg: unknown) => {
+        if (arg && typeof arg === "object" && "scene" in arg)
+          lastScene = (arg as { readonly scene: readonly unknown[] }).scene;
+        return fn(arg);
+      },
+      member: (target: string, id: string, scope: readonly unknown[] = []) =>
+        target === "model" && id === base.model.id && scope.length === 0
+          ? { id, field: () => undefined }
+          : target === "environment" && id === "yard"
+            ? { id: "yard", field: (name: string) => (name === "entries" ? { value: buildEntries() } : undefined) }
+            : undefined,
+    };
+    type Def = {
+      name: string;
+      key?: (input: unknown) => unknown;
+      execute: (context: unknown, asked: { input: unknown }) => { value: unknown };
+    };
+    const registry = {
+      register: (def: Def) => (_: unknown, asked: { input: unknown }) => {
+        const key =
+          def.name === "environment.source"
+            ? def.name + digestTestContent(asked.input)
+            : def.key
+              ? def.name + String(def.key(asked.input))
+              : undefined;
+        if (key !== undefined && kept.has(key)) return kept.get(key);
+        const answer = def.execute(ctx, asked);
+        if (key !== undefined) kept.set(key, answer);
+        return answer;
+      },
+    } as unknown as IAutoMovieCompilerRegistry;
+    const req = {
+      model: modelService,
+      run: (_site: unknown, ask: (context: unknown) => unknown) => ask(ctx),
+    } as unknown as IAutoMovieCompilerRequest;
+    const environment = installEnvironment(registry)(req);
+    return {
+      environment,
+      base,
+      reset() {
+        rangeReads = 0;
+        unitReads = 0;
+        prepareCalls = 0;
+        batchCalls = 0;
+      },
+      counts: () => ({ rangeReads, unitReads, prepareCalls, batchCalls }),
+      scene: () => lastScene,
+      editUnread(next: number) {
+        extraNote = next;
+        for (const k of kept.keys()) if (k.startsWith("environment.source")) kept.delete(k);
+      },
+    };
+  }
+
+  for (const partCount of [8, 16]) {
+    for (const withGround of [false, true]) {
+      const h = createDoorHarness(partCount, withGround);
+      const compiled = h.environment.compile("yard");
+      assert.ok(compiled.success);
+      const routeBase = {
+        body: {
+          shapes: [
+            {
+              kind: "capsule" as const,
+              id: "agent",
+              material: "wood",
+              radius: 0.25,
+              halfLength: 0.6,
+              transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            },
+          ],
+          contacts: [{ x: 0, z: 0 }],
+          turning: { radius: 0, courses: [0] },
+          slope: 0.5,
+          step: 0.2,
+          gap: 0.2,
+        },
+        from: { position: { x: 2, y: 0, z: 4 }, heading: 90 },
+        to: { position: { x: 8, y: 0, z: 4 } },
+        spacing: 0.5,
+        most: 64,
+      };
+
+      // Zero setup for no moves.
+      h.reset();
+      const unmoved = h.environment.route({ environment: compiled.value, ...routeBase, states: [] });
+      assert.ok(unmoved.success, JSON.stringify(unmoved.success ? [] : unmoved.errors));
+      assert.deepEqual(h.counts(), { rangeReads: 0, unitReads: 0, prepareCalls: 0, batchCalls: 0 });
+
+      // Cold moved door: 1 batch, 1 state resolution (6 range reads), 1 pose across P solids + G pose.
+      h.reset();
+      const moved45 = h.environment.route({
+        environment: compiled.value,
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [45] } }],
+      });
+      assert.ok(moved45.success, JSON.stringify(moved45.success ? [] : moved45.errors));
+      assert.deepEqual(h.counts(), { rangeReads: 6, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
+      const scene45 = h.scene();
+      const doorId: string = compiled.value.placements.find((p) => p.path[0] === "door")!.id;
+      const doorShapes = scene45.filter((s) => (s as { entryId: string }).entryId === doorId);
+      assert.equal(doorShapes.length, partCount + (withGround ? 1 : 0));
+
+      // Fresh environment snapshot oracle produces identical moved scene and route.
+      const fresh = createDoorHarness(partCount, withGround);
+      const fresh45 = fresh.environment.route({
+        environment: "yard",
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [45] } }],
+      });
+      assert.deepEqual(fresh45, moved45);
+      assert.deepEqual(fresh.scene(), scene45);
+
+      // Changed state (60 deg) resolves once and updates door solids; undo (45 deg) matches cold bit-for-bit.
+      h.reset();
+      const moved60 = h.environment.route({
+        environment: compiled.value,
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [60] } }],
+      });
+      assert.ok(moved60.success);
+      assert.deepEqual(h.counts(), { rangeReads: 6, unitReads: 1, prepareCalls: 1, batchCalls: 1 });
+      assert.notDeepEqual(h.scene(), scene45);
+
+      h.reset();
+      const undone45 = h.environment.route({
+        environment: compiled.value,
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [45] } }],
+      });
+      assert.deepEqual(undone45, moved45);
+      assert.deepEqual(h.scene(), scene45);
+
+      // Invalid state (out-of-range 120 deg) resolves once and reports dependency error.
+      h.reset();
+      const invalid = h.environment.route({
+        environment: compiled.value,
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [120] } }],
+      });
+      assert.equal(invalid.success, false);
+      assert.equal(h.counts().rangeReads, 6);
+      assert.equal(h.counts().unitReads, 1);
+      assert.ok(invalid.errors.some((e) => e.reason.includes("Coordinate outside travel")));
+
+      // Unread edit changes environment source while retained compiled snapshot stays isolated.
+      h.editUnread(1);
+      h.reset();
+      const retainedAfterEdit = h.environment.route({
+        environment: compiled.value,
+        ...routeBase,
+        states: [{ path: ["door"], state: { hinge: [45] } }],
+      });
+      assert.deepEqual(retainedAfterEdit, moved45);
+      assert.deepEqual(h.scene(), scene45);
+      assert.equal(h.counts().rangeReads, 6);
+    }
+  }
 });

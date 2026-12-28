@@ -284,10 +284,24 @@ export function modelReader(
     requests: T,
   ): IAutoMovieModelReader.IBatch<T>;
   function batch(requests: readonly Request[]): readonly Result<Sample>[] {
+    type BatchState =
+      | {
+          readonly resolved: IAutoMovieModelReader.IState;
+          readonly findings: readonly RestFinding[];
+          posed?: ReturnType<typeof pose>;
+        }
+      | {
+          readonly threw: unknown;
+          readonly findings: readonly RestFinding[];
+        };
     // A resolved state states every coordinate of every joint in one order.
     const poses: IPathTree<number, ReturnType<typeof pose>> = {
       next: new Map(),
     };
+    // Share nonempty state resolutions across sibling requests in one batch by
+    // value snapshot so mutable getters or callbacks never alias by identity.
+    const resolvedStates: Map<string, BatchState> | null =
+      requests.length > 1 ? new Map() : null;
     return requests.map((request: Request): Result<Sample> => {
       if (!tables.has(request.type)) return { success: false, value: null,
         errors: [familyFinding("model.reader", "reference", ["type"], request.type,
@@ -368,17 +382,54 @@ export function modelReader(
         }
       }
       const coordinates = request.state;
-      const atRest: boolean = Object.keys(coordinates).length === 0;
-      const resolved: IAutoMovieModelReader.IState = atRest
-        ? readRestState(tell)
-        : state(coordinates, (segments, reason, value) =>
+      const entries = Object.entries(coordinates);
+      const atRest: boolean = entries.length === 0;
+      let resolved: IAutoMovieModelReader.IState;
+      let batchState: BatchState | undefined;
+      if (atRest) {
+        resolved = readRestState(tell);
+      } else if (resolvedStates !== null) {
+        const snap = snapshotBatchState(entries);
+        if (snap !== null) {
+          batchState = resolvedStates.get(snap.key);
+          if (!batchState) {
+            const findings: RestFinding[] = [];
+            try {
+              const nextResolved: IAutoMovieModelReader.IState = state(
+                snap.input,
+                (segments, reason, value) => {
+                  findings.push([segments, reason, value]);
+                },
+              );
+              batchState = { resolved: nextResolved, findings };
+            } catch (threw) {
+              batchState = { threw, findings };
+            }
+            resolvedStates.set(snap.key, batchState);
+          }
+          for (const [segments, reason, value] of batchState.findings)
+            tell(["state", ...segments], reason, value);
+          if ("threw" in batchState) throw batchState.threw;
+          resolved = batchState.resolved;
+        } else {
+          resolved = state(coordinates, (segments, reason, value) =>
             tell(["state", ...segments], reason, value),
           );
+        }
+      } else {
+        resolved = state(coordinates, (segments, reason, value) =>
+          tell(["state", ...segments], reason, value),
+        );
+      }
       if (request.type === "state") return { type: "state", state: resolved };
       const posed: ReturnType<typeof pose> = atRest
         ? (restPose ??= pose(resolved))
-        : (pathNode(poses, Object.values(resolved).flat()).value ??=
-            pose(resolved));
+        : batchState && "resolved" in batchState
+          ? (batchState.posed ??=
+              (pathNode(poses, Object.values(resolved).flat()).value ??=
+                pose(resolved)))
+          : (pathNode(poses, Object.values(resolved).flat()).value ??=
+              pose(resolved));
       // Scope diagnostics to the result, independently of what else may
       // already have been resolved in this batch at the same coordinates.
       if (posed.warnings) {
@@ -575,4 +626,41 @@ export function modelReader(
       }
     }
   }
+}
+
+/**
+ * Snapshot ordered state entries into a plain copy and an exact binary64 value key.
+ * Returns null if any coordinate array holds a non-numeric entry so callers fall back
+ * directly without caching.
+ */
+function snapshotBatchState(
+  entries: readonly (readonly [string, readonly number[]])[],
+): { readonly key: string; readonly input: IAutoMovieModelReader.IState } | null {
+  const keyParts: string[] = new Array<string>(entries.length);
+  const copy: Record<string, readonly number[]> = {};
+  for (let i: number = 0; i < entries.length; ++i) {
+    const entry = entries[i]!;
+    const name: string = entry[0];
+    const supplied: readonly number[] = entry[1];
+    if (!Array.isArray(supplied)) {
+      keyParts[i] = `${JSON.stringify(name)}:!`;
+      copy[name] = supplied;
+      continue;
+    }
+    const values: number[] = new Array<number>(supplied.length);
+    const encoded: string[] = new Array<string>(supplied.length);
+    for (let j: number = 0; j < supplied.length; ++j) {
+      const value: unknown = supplied[j];
+      if (typeof value !== "number") return null;
+      values[j] = value;
+      encoded[j] = Object.is(value, -0)
+        ? "-0"
+        : value !== value
+          ? "NaN"
+          : String(value);
+    }
+    copy[name] = values;
+    keyParts[i] = `${JSON.stringify(name)}:${values.length}:${encoded.join(",")}`;
+  }
+  return { key: keyParts.join(";"), input: copy };
 }
