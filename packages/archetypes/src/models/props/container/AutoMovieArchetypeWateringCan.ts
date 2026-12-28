@@ -208,6 +208,12 @@ export namespace AutoMovieArchetypeWateringCan {
     /** Matter of the whole can; plastic when absent. */
     readonly matter?: IObjectPart.Matter;
 
+    /** How the rose is pierced, over {@link BUILD}. */
+    readonly build?: Partial<IBuild>;
+
+    /** The water that leaves the rose by the channel `pouring`. Absent, nothing pours. */
+    readonly stream?: IStream;
+
     /**
      * Mass of the empty can, kilograms. Absent, the default can has the mass of
      * {@link REFERENCE} and any other one weighs by its walls.

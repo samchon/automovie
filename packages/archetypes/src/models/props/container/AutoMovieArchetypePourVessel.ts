@@ -257,6 +257,9 @@ export namespace AutoMovieArchetypePourVessel {
      */
     readonly handle?: IAutoMoviePart | IAutoMoviePartUse;
 
+    /** What stands in it, and how it runs out over the `lip`. Absent, it is empty. */
+    readonly contents?: IContents;
+
     /**
      * Mass of the empty vessel, kilograms. Absent, a read vessel has its own mass and any
      * other one weighs by its wall.

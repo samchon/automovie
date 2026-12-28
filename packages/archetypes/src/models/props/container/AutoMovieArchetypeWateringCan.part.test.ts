@@ -35,3 +35,12 @@ test("weighs a can of another size by its walls and carries it at both handles",
       assertTriple(site("steel", "rearGrip").at, [0, 0.115, -0.16], "rear");
     },
   ));
+
+test("pours water from the rose holes by the pouring channel", () => {
+  const part = WateringCan.part({
+    stream: { flow: 0.0001, speed: 0.5, falls: 0.3, color: "#4da6ff" },
+  });
+  assert.ok("pouring" in (part.controls ?? {}), "exposes pouring channel control");
+  assert.equal(part.outputs?.length, WateringCan.BUILD.rows * WateringCan.BUILD.rows);
+  assertObjectPart(part, { kg: 0.55 });
+});

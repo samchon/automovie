@@ -13,11 +13,13 @@ import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { pouredStreams } from "../object-parts/pouredStreams";
 import { product } from "../object-parts/product";
 import { roundVessel } from "../object-parts/roundVessel";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
+import { WATERING_CAN_BUILD } from "../watering-can/WATERING_CAN_BUILD";
 import { WATERING_CAN_REFERENCE } from "../watering-can/WATERING_CAN_REFERENCE";
 
 type Measure = IObjectPart.Measure;
@@ -95,65 +97,97 @@ export function declareWateringCanPart(
     stand: sum<string>(size.topHandleRise, wall),
     matter,
   });
+  const roseCenter: IObjectPart.Point = along(sum<string>(length, size.roseLength));
+  const water = (() => {
+    if (params.stream === undefined) return undefined;
+    const { rows, reach } = { ...WATERING_CAN_BUILD, ...params.build };
+    const plateRadius: Measure = difference<string>(rose, wall);
+    const holes: readonly number[] = Array.from({ length: rows }, (_, row) =>
+      rows === 1 ? 0 : reach * ((2 * row) / (rows - 1) - 1),
+    );
+    const cosTilt: Measure = quotient<string>(size.spoutRise, length);
+    const sinTilt: Measure = quotient<string>(size.spoutReach, length);
+    const places: Record<string, IObjectPart.IPlaced> = {};
+    let index: number = 0;
+    for (const xShare of holes) {
+      for (const yShare of holes) {
+        const offsetY: Measure = scaled<string>(yShare, plateRadius);
+        places[`stream${index++}`] = {
+          at: [
+            scaled<string>(xShare, plateRadius),
+            difference<string>(roseCenter[1], product<string>(offsetY, sinTilt)),
+            sum<string>(roseCenter[2], product<string>(offsetY, cosTilt)),
+          ],
+          turn,
+        };
+      }
+    }
+    return pouredStreams(params.stream, places);
+  })();
+
   return declareObjectPart({
     kg,
-    pieces: dressPieces(
-      {
-        body: {
-          ...pieces.body,
-          drawing: turnedWall<string>({
-            foot: radius,
-            rim: radius,
-            wall,
-            height: size.bodyHeight,
-          }),
+    pieces: {
+      ...dressPieces(
+        {
+          body: {
+            ...pieces.body,
+            drawing: turnedWall<string>({
+              foot: radius,
+              rim: radius,
+              wall,
+              height: size.bodyHeight,
+            }),
+          },
+          cover: turnedPiece(
+            [
+              { y: 0, radius: hollow, bore: fill },
+              { y: wall, radius: hollow, bore: fill },
+            ],
+            { matter, at: [0, difference<string>(size.bodyHeight, wall), 0] },
+          ),
+          spout: turnedPiece(
+            [
+              {
+                y: scaled<string>(-1, sunk),
+                radius: root,
+                bore: difference<string>(root, wall),
+              },
+              { y: length, radius: tip, bore: difference<string>(tip, wall) },
+            ],
+            { matter, turn, at: along(0) },
+          ),
+          rose: turnedPiece(
+            [
+              { y: 0, radius: tip, bore: difference<string>(tip, wall) },
+              {
+                y: difference<string>(size.roseLength, wall),
+                radius: rose,
+                bore: difference<string>(rose, wall),
+              },
+            ],
+            { matter, turn, at: along(length) },
+          ),
+          roseFace: turnedPiece(
+            [
+              { y: difference<string>(size.roseLength, wall), radius: rose },
+              { y: size.roseLength, radius: rose },
+            ],
+            { matter, turn, at: along(length) },
+          ),
+          ...rear.pieces,
+          ...top.pieces,
         },
-        cover: turnedPiece(
-          [
-            { y: 0, radius: hollow, bore: fill },
-            { y: wall, radius: hollow, bore: fill },
-          ],
-          { matter, at: [0, difference<string>(size.bodyHeight, wall), 0] },
-        ),
-        spout: turnedPiece(
-          [
-            {
-              y: scaled<string>(-1, sunk),
-              radius: root,
-              bore: difference<string>(root, wall),
-            },
-            { y: length, radius: tip, bore: difference<string>(tip, wall) },
-          ],
-          { matter, turn, at: along(0) },
-        ),
-        rose: turnedPiece(
-          [
-            { y: 0, radius: tip, bore: difference<string>(tip, wall) },
-            {
-              y: difference<string>(size.roseLength, wall),
-              radius: rose,
-              bore: difference<string>(rose, wall),
-            },
-          ],
-          { matter, turn, at: along(length) },
-        ),
-        roseFace: turnedPiece(
-          [
-            { y: difference<string>(size.roseLength, wall), radius: rose },
-            { y: size.roseLength, radius: rose },
-          ],
-          { matter, turn, at: along(length) },
-        ),
-        ...rear.pieces,
-        ...top.pieces,
-      },
-      [
-        [/^(?:cover|spout|rose)$/, ROUND_DRESSES.easedRing],
-        [/^roseFace$/, FIXTURE_DRESSES.disc],
-        [/Bar$/, ROUND_DRESSES.contouredGrip],
-        [/Post[AB]$/, ROUND_DRESSES.bar],
-      ],
-    ),
+        [
+          [/^(?:cover|spout|rose)$/, ROUND_DRESSES.easedRing],
+          [/^roseFace$/, FIXTURE_DRESSES.disc],
+          [/Bar$/, ROUND_DRESSES.contouredGrip],
+          [/Post[AB]$/, ROUND_DRESSES.bar],
+        ],
+      ),
+      ...water?.pieces,
+    },
+    ...(water !== undefined ? { rig: { channels: water.channels }, outputs: water.outputs } : {}),
     sites: {
       rest: sites.rest,
       inside: sites.inside,
@@ -165,7 +199,7 @@ export function declareWateringCanPart(
         surface: { type: "round", radius: difference<string>(tip, wall) },
       },
       roseHead: {
-        at: along(sum<string>(length, size.roseLength)),
+        at: roseCenter,
         turn,
         surface: { type: "round", radius: rose },
         matter,

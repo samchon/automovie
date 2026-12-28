@@ -10,9 +10,12 @@ import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { turnedWall } from "../detail-forms/turnedWall";
 import { BAR_LAYS } from "../object-parts/BAR_LAYS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
+import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { barHandle } from "../object-parts/barHandle";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
+import { heldContents } from "../object-parts/heldContents";
 import { ownSizes } from "../object-parts/ownSizes";
+import { pouredStreams } from "../object-parts/pouredStreams";
 import { roundVessel } from "../object-parts/roundVessel";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
@@ -32,13 +35,14 @@ export function declarePourVesselPart(
   const { size, kg } = ownSizes(fixed, params, [params.wall, params.matter, params.handle]);
   const radius: Measure = scaled<string>(0.5, size.diameter);
   const wall: Measure = params.wall ?? build.wall;
+  const floor: Measure = params.wall ?? build.floor;
   const vessel = roundVessel({
     outline: [
       { y: 0, radius: scaled<string>(build.base, radius) },
       { y: size.height, radius },
     ],
     wall,
-    floor: params.wall ?? build.floor,
+    floor,
     matter,
   });
   const middle: Measure = scaled<string>(0.5, size.height);
@@ -61,38 +65,75 @@ export function declarePourVesselPart(
           matter,
         })
       : undefined;
+  const held = params.contents;
+  const contents =
+    held === undefined
+      ? undefined
+      : heldContents(
+          turnedPiece(
+            [
+              { y: floor, radius: difference<string>(scaled<string>(build.base, radius), wall) },
+              { y: size.height, radius: difference<string>(radius, wall) },
+            ],
+            { matter: "food" },
+          ),
+          {
+            share: held.share,
+            ...(held.density !== undefined ? { density: held.density } : {}),
+          },
+          { color: held.color },
+        );
+  const stream =
+    held?.stream === undefined
+      ? undefined
+      : pouredStreams(
+          { color: held.color, ...held.stream },
+          {
+            stream: {
+              at: [0, difference<string>(size.height, 0.0005), sum<string>(radius, reach)],
+              turn: OBJECT_TURNS.Y_TO_POS_Z,
+            },
+          },
+        );
+  const channels = [...(contents?.channels ?? []), ...(stream?.channels ?? [])];
+  const outputs = [...(contents?.outputs ?? []), ...(stream?.outputs ?? [])];
   return declareObjectPart({
     kg,
-    pieces: dressPieces(
-      {
-        body: {
-          ...vessel.pieces.body,
-          drawing: turnedWall<string>({
-            foot: scaled<string>(build.base, radius),
-            rim: radius,
-            wall,
-            height: size.height,
-          }),
+    pieces: {
+      ...dressPieces(
+        {
+          body: {
+            ...vessel.pieces.body,
+            drawing: turnedWall<string>({
+              foot: scaled<string>(build.base, radius),
+              rim: radius,
+              wall,
+              height: size.height,
+            }),
+          },
+          ...bar?.pieces,
+          ...(spouted
+            ? {
+                // Its open half lies on the wall, so only the outer half stands out.
+                spout: turnedPiece(
+                  [
+                    { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
+                    { y: 0, radius: reach, bore: difference<string>(reach, wall) },
+                  ],
+                  { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
+                ),
+              }
+            : {}),
         },
-        ...bar?.pieces,
-        ...(spouted
-          ? {
-              // Its open half lies on the wall, so only the outer half stands out.
-              spout: turnedPiece(
-                [
-                  { y: scaled<string>(-build.spout.shoulder, size.height), radius: wall },
-                  { y: 0, radius: reach, bore: difference<string>(reach, wall) },
-                ],
-                { matter, at: [0, size.height, radius], arc: { from: 0, to: 180 } },
-              ),
-            }
-          : {}),
-      },
-      [
-        [/^handleBar$/, ROUND_DRESSES.contouredGrip],
-        [/^handlePost/, ROUND_DRESSES.bar],
-      ],
-    ),
+        [
+          [/^handleBar$/, ROUND_DRESSES.contouredGrip],
+          [/^handlePost/, ROUND_DRESSES.bar],
+        ],
+      ),
+      ...contents?.pieces,
+      ...stream?.pieces,
+    },
+    ...(channels.length > 0 ? { rig: { channels }, outputs } : {}),
     components:
       params.handle === undefined
         ? {}

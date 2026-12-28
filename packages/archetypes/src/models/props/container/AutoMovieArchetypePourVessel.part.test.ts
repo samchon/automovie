@@ -68,3 +68,19 @@ test("turns the mouth and the spout with a tilted jug", () => {
     compiler.close();
   }
 });
+
+test("holds contents and pours a stream over the pitcher lip", () => {
+  const part = PourVessel.part({
+    kind: "pitcher",
+    model: "taizeCruche",
+    contents: {
+      share: 0.46,
+      color: "#6b3e26",
+      density: 1000,
+      stream: { flow: 0.0001, speed: 0.3, falls: 0.25 },
+    },
+  });
+  assert.ok("filling" in (part.controls ?? {}), "exposes filling channel control");
+  assert.ok("pouring" in (part.controls ?? {}), "exposes pouring channel control");
+  assertObjectPart(part, { kg: 0.68, size: [undefined, 0.17, undefined] });
+});
