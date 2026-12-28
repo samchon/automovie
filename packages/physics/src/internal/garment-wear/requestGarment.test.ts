@@ -9,6 +9,7 @@ import type { ILooseSpan } from "../loose-simulation/ILooseSpan";
 import type { ILooseState } from "../loose-simulation/ILooseState";
 import { comeToRest } from "../loose-simulation/comeToRest";
 import { createState } from "../loose-simulation/createState";
+import { crossOf } from "../loose-simulation/crossOf";
 import { holdMeshes } from "../loose-simulation/holdMeshes";
 import { layStart } from "../loose-simulation/layStart";
 import { listClose } from "../loose-simulation/listClose";
@@ -17,6 +18,7 @@ import { prepareSpan } from "../loose-simulation/prepareSpan";
 import { searchMeshes } from "../loose-simulation/searchMeshes";
 import { settleLoose } from "../loose-simulation/settleLoose";
 import { settleLooseRest } from "../loose-simulation/settleLooseRest";
+import { wallOf } from "../loose-simulation/wallOf";
 import { readGarmentNear } from "./readGarmentNear";
 import { requestGarment } from "./requestGarment";
 
@@ -33,6 +35,37 @@ describe("requestGarment closing-ramp, thickness, and budget regression guard D"
           { type: "meets", friction: expected, restitution: 0 },
           { type: "meets", friction: expected, restitution: 0 },
         ]);
+      }
+  });
+
+  test("each panel supplies its loaded wall and paired contact friction even under one material id", () => {
+    const unloaded = { x: 0, y: 0, z: 0 };
+    for (const load of [gravity, unloaded])
+      for (const [a, b] of [[0, 0], [0, 0.75], [0.75, 0], [0.5, 0.5]] as const) {
+        const sheet: IAutoMovieRigLooseSheet = {
+          ...makeSheet(6, 2, 0.001),
+          triangles: Uint32Array.of(0, 1, 2, 3, 4, 5),
+          rest: Float64Array.of(
+            0, 0, 0, 0.1, 0, 0, 0, 0.1, 0,
+            0, 0, 0.01, 0.1, 0, 0.01, 0, 0.1, 0.01,
+          ),
+          panels: [{ from: 0, count: 1, friction: a }, { from: 1, count: 1, friction: b }],
+        };
+        const request = requestGarment(sheet, sheet.thickness, [makeSolid()], [], [], load, 0.5);
+        const one = prepareLoose(createFindingReport("panels"), request);
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const mesh = prepareSpan(one, 0, 1 / 60, state).meshes!;
+        const wall = mesh.walls.get(0)!;
+        const cross = mesh.crosses.get(0)!;
+        for (const i of [0, 3]) {
+          const own = wallOf(one, wall, i).rule;
+          const expected = load === unloaded ? 0 : i === 0 ? a : b;
+          assert.equal(own.friction, expected);
+          assert.equal(own.sliding, expected);
+          const pair = crossOf(one, cross, [i, 3 - i], [1, -1], 1).rule;
+          assert.equal(pair.friction, load === unloaded ? 0 : (a + b) / 2);
+          assert.equal(pair.sliding, pair.friction);
+        }
       }
   });
 

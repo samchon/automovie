@@ -3,6 +3,9 @@ export interface ILooseFabric {
   /** Id of its material. */
   readonly material: string;
 
+  /** Dimensionless contact coefficient of this run, when it overrides the pair. */
+  readonly friction?: number;
+
   /** Seconds by which its stress runs ahead of its strain. */
   readonly retardation: number;
 

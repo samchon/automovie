@@ -99,7 +99,11 @@ export function writeGarmentSheet(
       return {
         from,
         count,
-        ...(own === undefined ? {} : { material: own.id, retardation: own.damping }),
+        ...(own === undefined ? {} : {
+          material: own.id,
+          retardation: own.damping,
+          friction: own.friction,
+        }),
         thickness: measured.faces?.[from] ?? measured.base,
         density: stack * (own?.density ?? density),
         stretch: cloth.warp && stack * cloth.warp,

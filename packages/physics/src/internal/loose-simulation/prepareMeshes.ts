@@ -121,11 +121,14 @@ function listKinds(
   fabrics: readonly ILooseFabric[],
 ): readonly number[] {
   const shares: Float64Array = new Float64Array(count * materials.length);
-  const numbers: Map<string, number> = new Map();
-  for (const [k, { id }] of materials.entries())
-    if (!numbers.has(id)) numbers.set(id, k);
+  const numbers = new Map<string, Map<number | undefined, number>>();
+  for (const [k, { id, friction }] of materials.entries()) {
+    let kinds = numbers.get(id);
+    if (!kinds) numbers.set(id, kinds = new Map());
+    if (!kinds.has(friction)) kinds.set(friction, k);
+  }
   for (const [cell, fabric] of fabrics.entries()) {
-    const kind: number = numbers.get(fabric.material)!;
+    const kind: number = numbers.get(fabric.material)!.get(fabric.friction)!;
     for (let at: number = 3 * cell; at < 3 * cell + 3; ++at)
       shares[cells[at] * materials.length + kind] += areas[cell];
   }

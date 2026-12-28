@@ -123,6 +123,18 @@ function bar(radius: number, sides: number, half: number): IGarmentObstacle {
   return { positions, indices, clearance: knit.thickness };
 }
 
+test("a piece transfers zero friction without changing its base fabric", () => {
+  const piece = strip("front", 1, 1, 1, [0, 0, 0]);
+  const pattern = { panels: [{ id: piece.id, edges: [], grain: { x: 0, y: 1 }, fabric: { ...knit, friction: 0 } }] };
+  const topology: IAutoMovieGarmentTopology = {
+    flat: piece.flat, panels: piece.flat.map(() => piece.id), indices: piece.indices,
+    particles: [0, 1, 2, 3], masses: [1, 1, 1, 1], seams: [], rims: [],
+  };
+  const sheet = writeGarmentSheet({ pattern }, topology, knit, piece.places.flat(), "cloth", undefined, []);
+  assert.equal(sheet.panels?.[0]?.friction, 0);
+  assert.equal(knit.friction, 0.5);
+});
+
 test("a welded particle keeps its mean and its pieces read the grain only once each", (): void => {
   const piece = strip("front", 1, 1, 1, [0, 0, 0]);
   const reads = [0, 0];

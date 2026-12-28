@@ -145,7 +145,7 @@ export function listMatters(
   return { matters, carried };
 }
 
-/** List the materials that a part names, each once. */
+/** Runs with the same material id can have different surface treatments. */
 function listMaterials(
   known: readonly IAutoMovieRigMaterial[],
   declared: IAutoMovieRigLooseCord | IAutoMovieRigLooseSheet | IAutoMovieRigLooseVolume,
@@ -153,14 +153,23 @@ function listMaterials(
   const runs: readonly IAutoMovieRigLooseSheet.IPanel[] = declared.type === "sheet"
     ? (declared.panels ?? [])
     : [];
-  const ids: ReadonlySet<string> = new Set([
-    declared.material,
-    ...runs.map(({ material }) => material ?? declared.material),
-  ]);
-  return Array.from(ids, (id) => ({
-    id,
-    material: known.find((one) => one.id === id) ?? null,
-  }));
+  const seen = new Map<string, Set<number | undefined>>();
+  const result: ILooseMaterial[] = [];
+  add(declared.material);
+  for (const run of runs) add(run.material ?? declared.material, run.friction);
+  return result;
+
+  function add(id: string, friction?: number): void {
+    let coefficients = seen.get(id);
+    if (!coefficients) seen.set(id, coefficients = new Set());
+    if (coefficients.has(friction)) return;
+    coefficients.add(friction);
+    result.push({
+      id,
+      material: known.find((one) => one.id === id) ?? null,
+      ...(friction !== undefined && { friction }),
+    });
+  }
 }
 
 /** The loose parts that are made of points. */

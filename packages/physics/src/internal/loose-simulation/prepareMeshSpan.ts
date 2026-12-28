@@ -80,18 +80,18 @@ export function prepareMeshSpan(
     ) {
       // A statement names whole parts, so of the materials only the numbers of the rule differ.
       const runs: readonly ILooseWall[] = materials.map(
-        ({ material }, kind) => ({
+        ({ material, friction }, kind) => ({
           matter,
           solid,
           kind,
-          rule: readLooseRule(
+          rule: withFriction(readLooseRule(
             contacts,
             part,
             { ...side, solids: [id] },
             material,
             other,
             middle,
-          ),
+          ), friction),
         }),
       );
       const [{ rule }] = runs;
@@ -144,14 +144,14 @@ export function prepareMeshSpan(
     ) {
       const b = matters[second];
       function ruleOf(own: number, other: number): ILooseRule {
-      const read: ILooseRule = readLooseRule(
+      const read: ILooseRule = withFriction(readLooseRule(
         contacts,
         a.part,
         b.part,
         a.materials[own].material,
         b.materials[other].material,
         middle,
-      );
+      ), a.materials[own].friction, b.materials[other].friction, true);
       return read.statement >= 0
         ? read
         : layers.has(first * matters.length + second)
@@ -187,6 +187,20 @@ export function prepareMeshSpan(
       (most, radius) => Math.max(most, radius),
       0,
     );
+  }
+
+  /** A run overrides its own surface. Two sheets share their coefficients as in readMaterialPair. */
+  function withFriction(
+    rule: ILooseRule,
+    first: number | undefined,
+    second?: number,
+    paired = false,
+  ): ILooseRule {
+    if (first === undefined && second === undefined) return rule;
+    const friction = paired
+      ? ((first ?? rule.friction) + (second ?? rule.friction)) / 2
+      : first!;
+    return { ...rule, friction, sliding: friction };
   }
 
   const walled: readonly (IClearanceSolid | null)[] = solids.map((_, solid) => {

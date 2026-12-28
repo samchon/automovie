@@ -41,11 +41,16 @@ export function requestGarment(
 ): AutoMoviePhysicsLooseSimulation.IProps {
   /** What rests on something keeps so much more, since it is known to within so much. */
   const near: number = readGarmentNear(thickness);
+  const hangs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
   const cloth: IAutoMovieRigLooseSheet = {
     ...sheet,
     thickness: sheet.thickness + near,
     ...(sheet.panels && {
-      panels: sheet.panels.map((panel) => ({ ...panel, thickness: (panel.thickness ?? sheet.thickness) + near })),
+      panels: sheet.panels.map((panel) => ({
+        ...panel,
+        thickness: (panel.thickness ?? sheet.thickness) + near,
+        ...(!hangs && panel.friction !== undefined && { friction: 0 }),
+      })),
     }),
   };
   const always = { start: SECONDS.start, end: Infinity };
@@ -73,7 +78,6 @@ export function requestGarment(
       ? DRAWN
       : Math.min(DRAWN, seconds / 2)
     : 0;
-  const hangs: boolean = gravity.x !== 0 || gravity.y !== 0 || gravity.z !== 0;
   const slides = {
     type: "meets",
     friction: hangs ? friction : 0,
