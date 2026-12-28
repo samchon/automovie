@@ -143,6 +143,8 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
     (owner: string): number => (HUMAN_EAR_OWNERS.has(owner) ? 1 : 0),
   );
   const coordinates: ArrayLike<number> = skin.coordinates;
+  const earX: number[] = [];
+  const earY: number[] = [];
   let low0: number = Infinity;
   let low2: number = Infinity;
   let high0: number = -Infinity;
@@ -151,8 +153,13 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   const chin: number = skin.mouth.menton[1] / 1000;
   for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
     const v3: number = 3 * vertex;
+    if (isEar[coordinates[v3]!] === 1) {
+      earX.push(positions[v3]!);
+      earY.push(positions[v3 + 1]!);
+      continue;
+    }
     const py: number = positions[v3 + 1]!;
-    if (py < chin - CHIN_EPS || isEar[coordinates[v3]!] === 1) continue;
+    if (py < chin - CHIN_EPS) continue;
     let weight: number = 0;
     const slotEnd: number = stride * (vertex + 1);
     for (let slot: number = stride * vertex; slot < slotEnd; ++slot)
@@ -184,20 +191,18 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
   )
     throw new Error("A hairline needs a head of finite size.");
 
-  const backs: number[] = [];
-  const heights: number[] = [];
+  if (earX.length < 8)
+    return { centre, half, ear: { front: -0.02, back: 0.38, top: 0.25, bottom: -0.36 } };
   const cx: number = centre[0];
   const cy: number = centre[1];
   const invHalf0: number = 1 / half[0];
   const invHalf1: number = 1 / half[1];
-  for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
-    const v3: number = 3 * vertex;
-    if (isEar[coordinates[v3]!] !== 1) continue;
-    backs.push((cx - positions[v3]!) * invHalf0);
-    heights.push((positions[v3 + 1]! - cy) * invHalf1);
+  const backs: number[] = new Array<number>(earX.length);
+  const heights: number[] = new Array<number>(earY.length);
+  for (let i: number = 0; i < earX.length; ++i) {
+    backs[i] = (cx - earX[i]!) * invHalf0;
+    heights[i] = (earY[i]! - cy) * invHalf1;
   }
-  if (backs.length < 8)
-    return { centre, half, ear: { front: -0.02, back: 0.38, top: 0.25, bottom: -0.36 } };
   backs.sort((a, b) => a - b);
   heights.sort((a, b) => a - b);
   return {

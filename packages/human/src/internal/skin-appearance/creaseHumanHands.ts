@@ -55,10 +55,27 @@ export function creaseHumanHands(
       hand: hand!, out, along, across: V.scale(across, sign),
       lines: LINES.map((
         line: (typeof LINES)[number],
-      ): readonly (readonly [number, number])[] =>
-        line.map((
+      ): IPalmLine => {
+        const points: readonly (readonly [number, number])[] = line.map((
           [x, y]: readonly [number, number],
-        ): readonly [number, number] => [(x - 0.5) * breadth, y * length])),
+        ): readonly [number, number] => [(x - 0.5) * breadth, y * length]);
+        let [minX, maxX, minY, maxY]: [number, number, number, number] = [Infinity, -Infinity, Infinity, -Infinity];
+        const segments: IPalmSegment[] = [];
+        for (let i: number = 0; i < points.length; ++i) {
+          const [px, py]: readonly [number, number] = points[i]!;
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+          if (i > 0) {
+            const [ax, ay]: readonly [number, number] = points[i - 1]!;
+            const bx: number = px - ax;
+            const by: number = py - ay;
+            segments.push({ ax, ay, bx, by, invLenSq: 1 / (bx * bx + by * by) });
+          }
+        }
+        return { minX, maxX, minY, maxY, invSegments: 1 / segments.length, segments };
+      }),
     }];
   });
 
@@ -78,35 +95,34 @@ export function creaseHumanHands(
 
   /** The nearest line of a palm: the square of its distance, millimetres, and the share of the way along it. */
   const nearest: { square: number; along: number } = { square: 0, along: 0 };
-  function cross(point: IAutoMovieVector3, normal: IAutoMovieVector3): number {
-    nearest.square = Infinity;
+  function cross(
+    point: IAutoMovieVector3,
+    normal: IAutoMovieVector3,
+    limitSquare: number = Infinity,
+    stopAtLimit: boolean = false,
+  ): number {
+    nearest.square = limitSquare;
     for (const { hand, out, along, across, lines } of palms) {
       if (square(point, hand) > SPAN * SPAN || V.dot(normal, out) < PALMAR)
         continue;
-      const [x, y]: readonly [number, number] = [
-        wayTo(hand, point, across),
-        wayTo(hand, point, along),
-      ];
-      for (const line of lines)
-        for (let i: number = 1; i < line.length; ++i) {
-          const [ax, ay]: readonly [number, number] = line[i - 1]!;
-          const [bx, by]: readonly [number, number] = [
-            line[i]![0] - ax,
-            line[i]![1] - ay,
-          ];
-          const t: number = Math.max(
-            0,
-            Math.min(1, ((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by)),
-          );
-          const [dx, dy]: readonly [number, number] = [
-            x - ax - t * bx,
-            y - ay - t * by,
-          ];
+      const x: number = wayTo(hand, point, across);
+      const y: number = wayTo(hand, point, along);
+      for (const { minX, maxX, minY, maxY, invSegments, segments } of lines) {
+        const ox: number = x < minX ? minX - x : x > maxX ? x - maxX : 0;
+        const oy: number = y < minY ? minY - y : y > maxY ? y - maxY : 0;
+        if (ox * ox + oy * oy >= nearest.square) continue;
+        for (let i: number = 0; i < segments.length; ++i) {
+          const { ax, ay, bx, by, invLenSq }: IPalmSegment = segments[i]!;
+          const t: number = Math.max(0, Math.min(1, ((x - ax) * bx + (y - ay) * by) * invLenSq));
+          const dx: number = x - ax - t * bx;
+          const dy: number = y - ay - t * by;
           const away: number = dx * dx + dy * dy;
           if (away >= nearest.square) continue;
           nearest.square = away;
-          nearest.along = (i - 1 + t) / (line.length - 1);
+          nearest.along = (i + t) * invSegments;
+          if (stopAtLimit) return away;
         }
+      }
     }
     return nearest.square;
   }
@@ -114,7 +130,7 @@ export function creaseHumanHands(
   return {
     near(point: IAutoMovieVector3, normal: IAutoMovieVector3): boolean {
       const joint: IHumanFingerJoint | null = meet(point);
-      return joint !== null && Math.abs(lineOf(joint, point)) < NEAR || cross(point, normal) < NEAR * NEAR;
+      return joint !== null && Math.abs(lineOf(joint, point)) < NEAR || cross(point, normal, NEAR * NEAR, true) < NEAR * NEAR;
     },
     depth(point: IAutoMovieVector3, normal: IAutoMovieVector3): number {
       const joint: IHumanFingerJoint | null = meet(point);
@@ -170,13 +186,32 @@ function wayTo(
     from.z) * z);
 }
 
+/** One precomputed segment of a palm line, millimetres. */
+interface IPalmSegment {
+  readonly ax: number;
+  readonly ay: number;
+  readonly bx: number;
+  readonly by: number;
+  readonly invLenSq: number;
+}
+
+/** One palm line with its 2D bounding box and precomputed segments, millimetres. */
+interface IPalmLine {
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly invSegments: number;
+  readonly segments: readonly IPalmSegment[];
+}
+
 /** One palm with the corners of its lines, millimetres across it from its middle and along it from the wrist. */
 interface IPalm {
   readonly hand: IAutoMovieVector3;
   readonly out: IAutoMovieVector3;
   readonly along: IAutoMovieVector3;
   readonly across: IAutoMovieVector3;
-  readonly lines: readonly (readonly (readonly [number, number])[])[];
+  readonly lines: readonly IPalmLine[];
 }
 
 function square(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
