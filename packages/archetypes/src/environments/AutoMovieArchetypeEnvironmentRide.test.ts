@@ -191,6 +191,20 @@ describe("a tracked ride with the coaster car", (): void => {
     assert.ok(nclose(station("front") - station("rear"), 6, 1e-6));
   });
 
+  test("reports another car that takes the id of the first car's model", (): void => {
+    const model = AutoMovieArchetypeEnvironmentRide.coasterCar(undefined, "car", { width: 1.3 });
+    const errors = faultsOf(declare({
+      id: "lead",
+      rest: 5,
+      train: [{ id: "tail", model, boarding: "boarding", rest: 1 }],
+    }));
+    assert.ok(
+      errors.some(({ path, reason }) =>
+        path === "$.entries[0].content.cars[1].model.id" && reason === "A sibling owns this id."),
+      JSON.stringify(errors),
+    );
+  });
+
   test("stands the platform off the threshold and gives it the stated size", (): void => {
     const bounds = (platform: AutoMovieArchetypeEnvironmentRide.IPlatform) => {
       const found = compile(declare({ platform })).placements.find(

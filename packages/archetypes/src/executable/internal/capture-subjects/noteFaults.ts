@@ -1,7 +1,7 @@
 import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 
+import { sameContent } from "../../../internal/authored-content/sameContent";
 import type { IArchetypeCaptureFault } from "./IArchetypeCaptureFault";
-import { sameFinding } from "./sameFinding";
 
 /**
  * Note each finding of a result and give its value, or null where it has none.
@@ -21,7 +21,7 @@ export function noteFaults<Value, Finding extends IAutoMovieError, Fallback>(
     ...(result.success ? [] : result.errors),
     ...(result.warnings ?? []),
   ])
-    if (!faults.some((fault) => sameFinding(fault.finding, finding)))
+    if (!faults.some((fault) => sameContent(fault.finding, finding)))
       faults.push({ label, finding });
   const value: Value | Fallback = result.value;
   return value ?? null;
