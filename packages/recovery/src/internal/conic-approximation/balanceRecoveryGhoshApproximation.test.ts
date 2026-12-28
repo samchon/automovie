@@ -47,4 +47,38 @@ describe("balanceRecoveryGhoshApproximation", (): void => {
     assert.equal(balanceRecoveryGhoshApproximation(onConic, { start: 0, end: 1 }, { lower: 0.05, upper: 0.95 }, 0, 1e-6), undefined);
     assert.equal(balanceRecoveryGhoshApproximation(onConic, { start: 0, end: 1 }, { lower: 0.05, upper: 0.2 }, 8, 1e-6), undefined);
   });
+
+  test("refines non-conic displacement peaks with Brent search in far fewer sample queries than golden section", (): void => {
+    // Perturb the quarter-circle conic by a smooth sinusoidal ripple with two interior lobes
+    // so Remez peak refinement must locate both interior extrema.
+    let calls: number = 0;
+    const perturbed: IAutoMovieGhoshConicApproximationBalance.Sample = (
+      u: number,
+    ): IAutoMovieGhoshConicApproximationDisplacement.ICoordinate => {
+      ++calls;
+      const base = onConic(u)!;
+      const ripple: number = 0.02 * Math.sin(2 * Math.PI * u) * u * (1 - u);
+      const l0: number = base.value[0] - ripple / 2;
+      const l1: number = base.value[1] + ripple;
+      const l2: number = base.value[2] - ripple / 2;
+      return {
+        value: [l0, l1, l2],
+        normal: base.normal,
+      };
+    };
+    const balanced = balanceRecoveryGhoshApproximation(
+      perturbed,
+      { start: 0, end: 1 },
+      { lower: 0.05, upper: 0.95 },
+      8,
+      1e-9,
+    );
+    assert.ok(balanced !== undefined);
+    assert.ok(balanced.rho > 0.05 && balanced.rho < 0.95, `rho=${balanced.rho}`);
+    assert.ok(balanced.maximumSampleErrorMm > 0, `maxErr=${balanced.maximumSampleErrorMm}`);
+    // 31 initial witnesses + 2 interior peaks refined across exchanges.
+    // Pure 38-iteration golden section needed ~31 + 2 * 40 = 111+ sample calls;
+    // Brent's parabolic-golden search finishes within 85 sample calls.
+    assert.ok(calls < 85, `expected < 85 sample calls with Brent peak refinement, got ${calls}`);
+  });
 });

@@ -343,17 +343,21 @@ export function approximateRecoveryConicsGhosh(
     if (rho === 1 || weight <= 0) return undefined;
     let maximum: number = refined.maximumSampleErrorMm;
 
-    // These half-shifted nodes never participate in fitting the weight.
-    for (let i: number = 0; i < 64; ++i) {
-      const coordinate: Coordinate | undefined = sample(
-        a + ((b - a) * (i + 0.5)) / 64,
-      );
-      const d: number | undefined =
-        coordinate === undefined
-          ? undefined
-          : displaceRecoveryGhoshApproximation(coordinate, rho);
-      if (d === undefined) return undefined;
-      maximum = Math.max(maximum, Math.abs(d));
+    // Skip held-out verification when the balanced peak already exceeds tolerance
+    // and stop early once any held-out node exceeds tolerance; rejected candidates are subdivided.
+    if (maximum <= options.toleranceMm) {
+      for (let i: number = 0; i < 64; ++i) {
+        const coordinate: Coordinate | undefined = sample(
+          a + ((b - a) * (i + 0.5)) / 64,
+        );
+        const d: number | undefined =
+          coordinate === undefined
+            ? undefined
+            : displaceRecoveryGhoshApproximation(coordinate, rho);
+        if (d === undefined) return undefined;
+        maximum = Math.max(maximum, Math.abs(d));
+        if (maximum > options.toleranceMm) break;
+      }
     }
     return {
       domain: [a, b],
