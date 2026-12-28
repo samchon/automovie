@@ -53,7 +53,10 @@ export interface IAutoMovieStagingRelation
 
   /**
    * What holds in each direction. Absent, what site `a` states, then what site
-   * `b` states, then all six at 0.
+   * `b` states, then all six at 0. A site under an offset still supplies its
+   * default. As for an explicit hold, the directions describe `b` seen from
+   * the final frame `a`, even when the default came from `b`. State a hold
+   * explicitly when reversing an asymmetric constraint.
    */
   readonly hold?: IAutoMovieDirections;
 

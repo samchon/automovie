@@ -10,7 +10,8 @@ export interface IAutoMovieFrameBody {
 
   /**
    * A site or a link of the body's rig, whose ids share one namespace. Absent,
-   * it is the root link.
+   * it is the root link. When a model contact has the name of a link, the
+   * link keeps its name and the contact's site is named `<name>#contact`.
    */
   readonly frame?: string;
 

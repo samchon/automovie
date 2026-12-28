@@ -3,7 +3,11 @@ export interface IAutoMovieCoordinateReference {
   /** Body of the staging. */
   readonly body: string;
 
-  /** Joint, share or channel of its rig, whose ids share one namespace. */
+  /**
+   * For a referenced part model, the public control name that the compiler
+   * resolves to a target and its axis. For a rig, the joint, share or channel
+   * in its coordinate namespace.
+   */
   readonly of: string;
 
   /**

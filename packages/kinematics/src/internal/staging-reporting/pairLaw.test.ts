@@ -54,6 +54,38 @@ test("a relation of a rig is missed only beyond the whole tolerance that it decl
   assert.equal(countBreaches(0.2 - 0.0012), 1);
 });
 
+test("a later meeting overrides the same pair even when its two sides are reversed", () => {
+  const { staging } = playStated({
+    end: 1, clearance: null, statements: [],
+    bodies: [{ id: "a", rig: rigOf("a") }, { id: "b", rig: rigOf("b"), place: [0.5, 0, 0] }],
+  });
+  const [one, other] = staging.bodies.map(({ rig }, body): ISolidUnit => ({
+    body, link: 0, numbers: [0], solids: rig.rig.links[0]!.solids,
+  }));
+  const set = (body: number) => ({
+    carried: false, parts: [{ body, links: Int32Array.of(0), solids: new Int32Array() }],
+  });
+  for (const last of ["pass", "solid"] as const) {
+    const pass = { type: "pass" } as const;
+    const solid = { type: "solid" } as const;
+    const laws = last === "solid" ? [pass, solid] : [solid, pass];
+    const meetings = laws.map((law, statement) => ({
+      statement, law, interval: { start: 0, end: 1 },
+      a: set(statement), b: set(1 - statement),
+      bodiesA: new Set([statement]), bodiesB: new Set([1 - statement]),
+    }));
+    const law = pairLaw({
+      staging, second: 0.5, rigs: [[], []], drawn: [[], []], meetings, touches: [],
+    }, one!, other!);
+    if (last === "pass") assert.equal(law, null);
+    else {
+      assert.ok(law && typeof law !== "string");
+      assert.equal(law.type, "solid");
+      assert.equal(law.statement, 1);
+    }
+  }
+});
+
 test("a touch alone states no distance where neither the staging nor a rig does", (): void => {
   const { staging } = playStated({
     end: 1, clearance: null, statements: [],

@@ -16,9 +16,12 @@ import type { IAutoMovieTolerance } from "./term/IAutoMovieTolerance";
  * function, and no statement has the name of an act, because an act is a list
  * of statements.
  *
- * The clock starts at 0 seconds. The order of statements never changes a
- * result, except that it ranks wishes without a stated rank. Every value is
- * read by the compiler or named in the report as unread.
+ * The clock starts at 0 seconds. Independent statements may be reordered.
+ * Order ranks wishes without a stated rank, selects the first conflicting
+ * base and gives the last meeting on a pair precedence. An unseeded choice
+ * takes its first eligible group and a binding uses its first matching member.
+ * Body order breaks a tie over who yields in a clear meeting. Every value
+ * is read by the compiler or named in the report as unread.
  *
  * This form is open to change until the plans that are built on it have been
  * compared. A reader states what it needs and does not build on a detail.
