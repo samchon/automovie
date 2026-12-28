@@ -128,5 +128,12 @@ describe("decideRecoveryConicError", (): void => {
     assert.equal(shifted.accepted, true);
     assert.ok(shifted.sample >= 0.0049 && shifted.sample <= 0.0051, `sample=${shifted.sample}`);
     assert.ok(shifted.bound >= shifted.sample && shifted.bound <= 0.01);
+
+    // Non-finite weight must not trigger Bernstein acceptance.
+    const nanConic: IAutoMovieRegisteredPlanarCurvePieceConic = {
+      ...parabola,
+      weight: NaN,
+    };
+    assert.equal(decideRecoveryConicError(nanConic, [exactSpan], 1e-3).accepted, false);
   });
 });

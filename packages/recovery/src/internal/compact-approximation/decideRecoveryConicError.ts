@@ -288,11 +288,11 @@ export function decideRecoveryConicError(
     const w0: number = part.w[0]!;
     const w1: number = part.w[1]!;
     const w2: number = part.w[2]!;
-    if (
-      w0 !== w0 || w1 !== w1 || w2 !== w2 ||
-      w0 <= 0 || w1 <= 0 || w2 <= 0
-    )
-      return Infinity;
+    const validWeights: boolean =
+      w0 > 0 && w0 < Infinity &&
+      w1 > 0 && w1 < Infinity &&
+      w2 > 0 && w2 < Infinity;
+    if (!validWeights) return Infinity;
     const epsScale: number = (16 + 8 * part.splitDepth) * Number.EPSILON;
     if (epsScale >= 0.25) return Infinity;
     const m: number = degree + 2;
