@@ -1,3 +1,4 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -153,8 +154,11 @@ export function layFree(
     const axisUncoupled: boolean = !coupledAxes.has(axis);
     let curve: IAutoMovieStagedCurve = given;
     let shapes: ReturnType<typeof readShapes> | undefined;
+    const shapeOf = () => (shapes ??= readShapes(axis, axisLocks));
     const shaped = (gap: IAutoMovieMotionInterval, insideHold = false) =>
-      (shapes ??= readShapes(axis, axisLocks))(gap, insideHold);
+      shapeOf().shaped(gap, insideHold);
+    const hasCorrection = (gap: IAutoMovieMotionInterval) =>
+      shapeOf().hasCorrection(gap);
     // If a gap ends at an existing knot, the right polynomial is
     // untouched. Defer writing the disjoint left polynomials until the
     // final join. Other cuts must first restart the right polynomial.
@@ -212,7 +216,7 @@ export function layFree(
         }
       } else if (!incoming && shaped(gap)) {
         if (!axisUncoupled || passed !== 1 || shaped(gap, true)) continue;
-        contact = easeContactGap(sum, limits, tolerance);
+        contact = easeContactOrCollapse(sum, gap, limits, tolerance, hasCorrection);
         if (!contact) continue;
       }
       let laid: IAutoMovieStagedCurve | null = incoming ?? contact ?? layBetween(
@@ -361,22 +365,25 @@ export function layFree(
     const held = overlaps(holds);
     const based = overlaps(bases);
     const crossing = overlaps(edges);
-    return (gap: IAutoMovieMotionInterval, insideHold: boolean) => {
-      if (stated(gap)) return true;
-      if (insideHold) {
-        if (crossing(gap) || (!held(gap) && based(gap))) return true;
-      } else if (held(gap) || based(gap) || corrected(gap)) return true;
-      return approaches.get(gap.end)?.some((number) => {
-        const resolved = staging.statements[number]!;
-        const approach = approachOf(resolved);
-        if (approach === null) return false;
-        const { own, pace: { peak, passes } } = approach;
-        const { statement } = resolved;
-        const plan = statement.type === "goal" ? statement.approach :
-          statement.type === "relation" ? statement.begin?.approach : undefined;
-        return own.length > 0 || (plan?.straight ?? 0) !== 0 ||
-          peak !== PLAIN_APPROACH.pace.peak || passes !== PLAIN_APPROACH.pace.passes;
-      }) ?? false;
+    return {
+      hasCorrection: (gap: IAutoMovieMotionInterval): boolean => corrected(gap),
+      shaped: (gap: IAutoMovieMotionInterval, insideHold: boolean): boolean => {
+        if (stated(gap)) return true;
+        if (insideHold) {
+          if (crossing(gap) || (!held(gap) && based(gap))) return true;
+        } else if (held(gap) || based(gap) || corrected(gap)) return true;
+        return approaches.get(gap.end)?.some((number) => {
+          const resolved = staging.statements[number]!;
+          const approach = approachOf(resolved);
+          if (approach === null) return false;
+          const { own, pace: { peak, passes } } = approach;
+          const { statement } = resolved;
+          const plan = statement.type === "goal" ? statement.approach :
+            statement.type === "relation" ? statement.begin?.approach : undefined;
+          return own.length > 0 || (plan?.straight ?? 0) !== 0 ||
+            peak !== PLAIN_APPROACH.pace.peak || passes !== PLAIN_APPROACH.pace.passes;
+        }) ?? false;
+      },
     };
   }
 
@@ -441,6 +448,64 @@ export function layFree(
       : (laid.value.pieces[0]?.coordinates[axis] ?? null);
     return curve && coverTime(curve, { start, end });
   }
+}
+
+/**
+ * Ease acceleration inside a contact hold, falling back to a single Hermite
+ * cubic across the full gap when piece-by-piece easing cannot brake across a
+ * short unsolved C1 base sub-piece. Never discards earlier correction knots or
+ * C0 value/velocity jumps.
+ */
+function easeContactOrCollapse(
+  sum: IAutoMovieStagedCurve,
+  gap: IAutoMovieMotionInterval,
+  limits: ITrackLimits,
+  tolerance: number,
+  hasCorrection: (gap: IAutoMovieMotionInterval) => boolean,
+): IAutoMovieStagedCurve | null {
+  const direct: IAutoMovieStagedCurve | null = easeContactGap(sum, limits, tolerance);
+  if (direct !== null) return direct;
+  const { times, coefficients } = sum;
+  const pieces: number = times.length - 1;
+  if (pieces <= 1 || hasCorrection(gap)) return null;
+  for (let i = 1; i < pieces; ++i) {
+    const prevAt: number = 4 * (i - 1);
+    const prevH: number = times[i]! - times[i - 1]!;
+    const vL: number = Cubic.cubicValue(coefficients, prevAt, prevH);
+    const rL: number = Cubic.cubicRate(coefficients, prevAt, prevH);
+    const nextAt: number = 4 * i;
+    const vR: number = coefficients[nextAt]!;
+    const rR: number = coefficients[nextAt + 1]!;
+    if (
+      Math.abs(vL - vR) > 1e-12 * (1 + Math.abs(vL) + Math.abs(vR)) ||
+      Math.abs(rL - rR) > 1e-12 * (1 + Math.abs(rL) + Math.abs(rR))
+    )
+      return null;
+  }
+  const start: number = times[0]!;
+  const end: number = times[pieces]!;
+  const h: number = end - start;
+  if (!(h > 0)) return null;
+  const v0: number = coefficients[0]!;
+  const r0: number = coefficients[1]!;
+  const lastAt: number = 4 * (pieces - 1);
+  const lastH: number = end - times[pieces - 1]!;
+  const v1: number = Cubic.cubicValue(coefficients, lastAt, lastH);
+  const r1: number = Cubic.cubicRate(coefficients, lastAt, lastH);
+  const dv: number = (v1 - v0) / h;
+  const single: IAutoMovieStagedCurve = {
+    ...sum,
+    times: Float64Array.of(start, end),
+    coefficients: Float64Array.of(
+      v0,
+      r0,
+      (3 * dv - 2 * r0 - r1) / h,
+      (-2 * dv + r0 + r1) / (h * h),
+    ),
+  };
+  return countPassed(single, limits, tolerance) === 0
+    ? single
+    : easeContactGap(single, limits, tolerance);
 }
 
 /** Sweep starts in order, counting a point only strictly inside a gap.

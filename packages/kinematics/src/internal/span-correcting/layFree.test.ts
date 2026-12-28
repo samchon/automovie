@@ -496,4 +496,88 @@ describe("layFree", (): void => {
       zeroCorr,
     );
   });
+
+  test("collapses C1 unsolved base sub-pieces inside a contact hold when piece-by-piece easing cannot brake, while keeping correction knots and velocity jumps", (): void => {
+    // Exact Walk 12 hip1.swing gap [6.845729537, 6.851] (5.27046 ms) where under's base
+    // layApproach adds C1-continuous interior knots at 6.85 and 6.8505 with rate -11.672 deg/s
+    // at 6.85 (requiring > 11,672 > 10,800 deg/s^2 over the final 1 ms piece, while the whole
+    // 5.27 ms gap eases cleanly at ~9,301 deg/s^2).
+    const t1 = 0.004270462766946537;
+    const t2 = 0.004770462766946537;
+    const total = 0.005270462766946537;
+    const v0 = -22.83893092160959;
+    const r0 = -0.42703765823136164;
+    const v1 = -22.899996626724832;
+    const r1 = -11.672212132456783;
+    const v2 = -22.9035;
+    const r2 = -4.5;
+    const v3 = -22.904646;
+    const r3 = 0;
+    const walkCase: ICase = {
+      name: "walk-12-base-subpieces",
+      turns: true,
+      seconds: total,
+      places: [v0, v3],
+      rates: [r0, r3],
+      limits: { speed: 1080, acceleration: 10800, least: -80, most: 80 },
+    };
+    const open = { type: "open" } as const;
+    const holdStatement: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "sole-hold",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      a: TRIAL_WORLD,
+      b: onBody("leg", "tip"),
+      meet: "frames",
+      hold: { x: { type: "held", value: 0 }, y: open, z: open, turnX: open, turnY: open, turnZ: open },
+    };
+    const timed = time(walkCase, [holdStatement]);
+    const interval = { start: 0, end: total };
+    const p1 = piece(t1, v0, r0, v1, r1);
+    const p2 = { ...piece(t2 - t1, v1, r1, v2, r2), times: Float64Array.of(t1, t2) };
+    const p3 = { ...piece(total - t2, v2, r2, v3, r3), times: Float64Array.of(t2, total) };
+    const smoothThree: IAutoMovieStagedCurve = chainCurves([p1, p2, p3]);
+    const partOf = (curve: IAutoMovieStagedCurve): IAutoMovieResolvedPieces => ({
+      body: 0,
+      interval,
+      holder: -1,
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [curve],
+      still: new Float64Array(1),
+    });
+    const under = partOf(smoothThree);
+    const zeroCorr = partOf(piece(total, 0, 0, 0, 0));
+    assert.equal(countPassed(smoothThree, walkCase.limits, 0.5), 1);
+
+    // Positive case: C1 unsolved base sub-pieces collapse to one [0, total] Hermite cubic and ease within 10,800 deg/s^2.
+    const repaired = layFree(timed, [under], zeroCorr, [0, total]);
+    assert.notEqual(repaired, zeroCorr, "C1 unsolved base sub-pieces inside a contact hold should ease across the whole solved gap");
+    const sum = addCurves(smoothThree, repaired.coordinates[0]!);
+    assert.equal(countPassed(sum, walkCase.limits, 0.5), 0);
+    for (const [at, expectedVal, expectedRate] of [[0, v0, r0], [total, v3, r3]] as const) {
+      near(evaluateStagedCurve(sum, at)[0]!, expectedVal, 1e-12, `endpoint value at ${at}`);
+      near(evaluateStagedCurve(sum, at, 1)[0]!, expectedRate, 1e-12, `endpoint rate at ${at}`);
+    }
+
+    // Negative control 1: an earlier correction knot at t1 must NOT be collapsed.
+    assert.equal(
+      layFree(timed, [under], zeroCorr, [0, total], {
+        corrections: [under],
+        raised: [],
+        runs: [],
+        locks: [],
+      }),
+      zeroCorr,
+    );
+
+    // Negative control 2: a C0 velocity jump at t1 must NOT be collapsed.
+    const jumpP2 = { ...piece(t2 - t1, v1, r1 + 5, v2, r2), times: Float64Array.of(t1, t2) };
+    const jumped = partOf(chainCurves([p1, jumpP2, p3]));
+    assert.equal(layFree(timed, [jumped], zeroCorr, [0, total]), zeroCorr);
+
+    // Negative control 3: infeasible single-gap acceleration cap (5000 < ~9301) still refuses.
+    const tooTight: ICase = { ...walkCase, limits: { ...walkCase.limits, acceleration: 5000 } };
+    assert.equal(layFree(time(tooTight, [holdStatement]), [under], zeroCorr, [0, total]), zeroCorr);
+  });
 });

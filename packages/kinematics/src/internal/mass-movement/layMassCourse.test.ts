@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -365,4 +366,220 @@ test("lift subdivision and Picard refinement scale linearly from N to 2N stretch
   assert.ok(flat8.reads <= 2.2 * flat4.reads, `flat reads did not scale linearly: ${flat4.reads} -> ${flat8.reads}`);
   assert.ok(ramp8.reads <= 2.2 * ramp4.reads, `ramp reads did not scale linearly: ${ramp4.reads} -> ${ramp8.reads}`);
   assert.ok(ramp8.knots <= 2.2 * ramp4.knots, `ramp knots did not scale linearly: ${ramp4.knots} -> ${ramp8.knots}`);
+});
+
+test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal acceleration and limb pitching", () => {
+  const gravity = { x: 0, y: -9.80665, z: 0 };
+  const frame = prepareLevelFrame({ x: 0, y: 1, z: 0 });
+  const tolerance = 0.001;
+  const testWorld = {
+    frame,
+    gravity,
+    fall: 9.80665,
+    tolerance,
+    near: 1e-9,
+    fine: 1e-6,
+    close: 1e-6,
+  };
+  // Rectangular stance matching Dance.sway rear-right heel corner (-0.11055, -0.05768) with friction 0.6.
+  const corners = [
+    { x: -0.11055, y: 0, z: -0.05768 },
+    { x: 0.11055, y: 0, z: -0.05768 },
+    { x: 0.11055, y: 0, z: 0.1538 },
+    { x: -0.11055, y: 0, z: 0.1538 },
+  ];
+  const contact = {
+    moves: null,
+    at: {
+      relation: 0,
+      corners,
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 0.6,
+      most: null,
+      share: null,
+      force: null,
+      habit: null,
+      pull: 0,
+    },
+  };
+  // Pure horizontal pitch angular momentum rate H'_x = +35 N*m (H'_y === 0 identically!),
+  // active across [0, 1.5] so lateral acceleration a_x couples with H'_x into a +2.5 N*m yaw twist.
+  const innerCurve: IAutoMovieStagedCurve = {
+    kind: "place",
+    width: 3,
+    times: Float64Array.of(0, 1.5),
+    coefficients: Float64Array.of(
+      0, 35, 0, 0,
+      0, 0, 0, 0,
+      0, -7, 0, 0,
+    ),
+  };
+  const course = {
+    start: { place: { x: 0, y: 1.0346, z: 0 }, rate: zero },
+    end: null,
+    base: null,
+    // Pull strongly toward the (-x, -z) corner at t = 0.75 s and return at 1.5 s so a_x > 0 puts the flat ZMP on (-0.11055, -0.05768).
+    wants: [
+      {
+        second: 0.75,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: -0.08 },
+          { direction: { x: 0, y: 0, z: 1 }, place: -0.04 },
+        ],
+      },
+      {
+        second: 1.5,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: 0 },
+          { direction: { x: 0, y: 0, z: 1 }, place: 0 },
+        ],
+      },
+    ],
+    stretches: [{
+      begin: 0,
+      end: 1.5,
+      law: "borne" as const,
+      joins: [],
+      pushes: [],
+      holders: [],
+      source: {
+        phase: 0,
+        interval: { start: 0, end: 1.5 },
+        mass: 62,
+        contacts: [contact],
+        applied: [],
+        inner: innerCurve,
+      },
+    }],
+  };
+  let burdenReadsWithInner = 0;
+  const laid = layMassCourse(course, testWorld, [], () => {
+    ++burdenReadsWithInner;
+    return [];
+  });
+  let burdenReadsNoInner = 0;
+  const laidNoInner = layMassCourse(
+    {
+      ...course,
+      stretches: course.stretches.map((stretch) => ({
+        ...stretch,
+        source: { ...stretch.source, inner: null },
+      })),
+    },
+    testWorld,
+    [],
+    () => {
+      ++burdenReadsNoInner;
+      return [];
+    },
+  );
+  assert.ok(laidNoInner.seconds.length >= 2);
+  // Stretches without limb pitching skip the coupled yaw-twist pass entirely.
+  assert.ok(
+    burdenReadsNoInner < burdenReadsWithInner,
+    `expected zero-inner fast path (${burdenReadsNoInner}) to do fewer outline reads than coupled-yaw (${burdenReadsWithInner})`,
+  );
+  const [record] = writeMassRecords(
+    Int32Array.of(0),
+    course.stretches,
+    laid,
+    testWorld,
+    () => ({ force: zero, moment: zero }),
+  );
+  assert.ok(record?.centre);
+  const { centre } = record;
+  let worst = Infinity;
+  let worstAt = 0;
+  for (let i = 0; i <= 150; ++i) {
+    const t = i * 0.01;
+    const spot = Cubic.locateCurvePiece(centre.times, t, "right", 1);
+    const at = 12 * spot.piece;
+    const u = t - centre.times[spot.piece]!;
+    const pos = {
+      x: Cubic.cubicValue(centre.coefficients, at, u),
+      y: Cubic.cubicValue(centre.coefficients, at + 4, u),
+      z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+    };
+    const acc = {
+      x: Cubic.cubicAcceleration(centre.coefficients, at, u),
+      y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
+      z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+    };
+    const sup = AutoMovieKinematicsMassSupport.measure({
+      mass: 62,
+      gravity,
+      centre: pos,
+      acceleration: acc,
+      turning: { x: 35, y: 0, z: -7 },
+      force: zero,
+      moment: zero,
+      contacts: [contact.at],
+      tolerance: 1e-4,
+      loads: false,
+    });
+    assert.ok(sup.success);
+    if (sup.value.reserve < worst) {
+      worst = sup.value.reserve;
+      worstAt = t;
+    }
+  }
+  assert.ok(worst >= -tolerance, `3D coupled yaw-twist support reserve dipped to ${worst} m at ${worstAt} s`);
+
+  // Verify coupled yaw-twist outline reads scale linearly from N to 2N stretches.
+  const countReads = (stretchesCount: number): number => {
+    let reads = 0;
+    const stretches = Array.from({ length: stretchesCount }, (_, i) => ({
+      begin: i * 1.5,
+      end: (i + 1) * 1.5,
+      law: "borne" as const,
+      joins: [],
+      pushes: [],
+      holders: [],
+      source: {
+        phase: i,
+        interval: { start: i * 1.5, end: (i + 1) * 1.5 },
+        mass: 62,
+        contacts: [contact],
+        applied: [],
+        inner: {
+          ...innerCurve,
+          times: Float64Array.of(i * 1.5, (i + 1) * 1.5),
+        },
+      },
+    }));
+    layMassCourse(
+      {
+        start: { place: { x: 0, y: 1.0346, z: 0 }, rate: zero },
+        end: null,
+        base: null,
+        wants: Array.from({ length: stretchesCount }, (_, i) => ({
+          second: i * 1.5 + 0.75,
+          rank: 1,
+          weight: 1,
+          along: [
+            { direction: { x: 1, y: 0, z: 0 }, place: -0.08 },
+            { direction: { x: 0, y: 0, z: 1 }, place: -0.04 },
+          ],
+        })),
+        stretches,
+      },
+      testWorld,
+      [],
+      () => {
+        ++reads;
+        return [];
+      },
+    );
+    return reads;
+  };
+  const reads2 = countReads(2);
+  const reads4 = countReads(4);
+  assert.ok(
+    reads4 <= 2.3 * reads2,
+    `coupled yaw-twist outline reads did not scale linearly from N=2 to 2N=4: ${reads2} -> ${reads4}`,
+  );
 });

@@ -17,6 +17,7 @@ import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 import { holdFindings } from "../leg-solving/holdFindings";
 import { playMovement } from "../leg-solving/playMovement";
+import { simulatedIn } from "../loose-running/simulatedIn";
 import type { IOutside } from "../outside-influence/IOutside";
 import { rootUnderMass } from "../root-carrying/rootUnderMass";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
@@ -172,6 +173,7 @@ function moveFrom(
     pieces,
   );
 
+  const simulated = simulatedIn(timed);
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   let { led } = movement;
   let masses: IMovement.IMass[] = [...movement.masses];
@@ -429,6 +431,24 @@ function moveFrom(
       start: schedule.seconds[from]!,
       end: schedule.seconds[to]!,
     };
+    let overwriteEnd: number = time.end;
+    if (simulated.length > 0 && overwriteEnd < life.end) {
+      let extended: boolean = true;
+      while (extended && overwriteEnd < life.end) {
+        extended = false;
+        for (const one of simulated) {
+          if (!one.bodies.includes(body)) continue;
+          const interval: IAutoMovieMotionInterval =
+            schedule.phases[one.phase]!.interval;
+          if (interval.start <= overwriteEnd && overwriteEnd < interval.end) {
+            overwriteEnd = Math.min(life.end, interval.end);
+            extended = true;
+          }
+        }
+      }
+    }
+    const writeTime: IAutoMovieMotionInterval =
+      overwriteEnd === time.end ? time : { start: time.start, end: overwriteEnd };
     const index: number = stated.findIndex((one) => one.body === body);
     const entry: IAutoMovieResolvedPieces = stated[index]!;
     const write = (kind: "place" | "attitude"): IAutoMovieStagedCurve =>
@@ -437,7 +457,7 @@ function moveFrom(
         before: entry[kind],
         curve: root[kind],
         values: firstOf(root[kind]),
-        time,
+        time: writeTime,
         life,
       });
     stated[index] =

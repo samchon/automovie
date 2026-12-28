@@ -298,6 +298,7 @@ export function leanMass(
     let way: IWay = followLoads(own, laid);
     const aimed: ILoads | null = aimLoads(own, laid, way);
     if (aimed) way = followLoads(own, aimed);
+    way = tightenTurning(own, aimed ?? laid, way);
     let cursor = 0;
     for (const index of own) {
       const begin = cursor;
@@ -315,6 +316,219 @@ export function leanMass(
         }),
         read: (second, side) => readWay(mine, second, side),
       };
+    }
+  }
+
+  /**
+   * Tighten load nodes where simultaneous horizontal acceleration and horizontal
+   * limb pitching couple into yaw friction (`M_{p,y} = H'_y + (a_x H'_x + a_z H'_z) / (g + a_y)`),
+   * chamfering polygon corners inward beyond what zero-acceleration `outlineAt` sees.
+   * Skips immediately with zero extra work when no stretch in the run has `inner`.
+   */
+  function tightenTurning(
+    own: readonly number[],
+    initial: ILoads,
+    way: IWay,
+  ): IWay {
+    const active: readonly number[] = own.filter(
+      (index) => heights[index]! > 0 && stretches[index]!.source.inner !== null,
+    );
+    if (active.length === 0) return way;
+    let current: ILoads = initial;
+    const extraSides: Map<
+      number,
+      { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
+    > = new Map();
+    let checkStretches: Set<number> | null = null;
+    for (let pass = 0; pass < 2; ++pass) {
+      let changed: boolean = false;
+      const nextLoads: Map<number, readonly (readonly [number, Vector])[]> = new Map(current);
+      let cursor = 0;
+      for (const index of own) {
+        const beginPiece = cursor;
+        while (cursor < way.length && way[cursor]!.stretch === index) ++cursor;
+        if (!heights[index] || stretches[index]!.source.inner === null) continue;
+        if (checkStretches !== null && !checkStretches.has(index)) continue;
+        const mine = way.slice(beginPiece, cursor);
+        const stretch: IMassStretch = stretches[index]!;
+        const { begin: sBegin, end: sEnd, source: { inner, mass } } = stretch;
+        const nodes = current.get(index)!;
+        const samples: { readonly second: number; readonly node: Vector; readonly existing: boolean }[] = [];
+        for (let i = 0; i < nodes.length; ++i) {
+          const [t, p] = nodes[i]!;
+          samples.push({ second: t, node: p, existing: true });
+          if (pass === 0 && i + 1 < nodes.length) {
+            const [tNext, pNext] = nodes[i + 1]!;
+            const mid = (t + tNext) / 2;
+            if (mid > t + near && tNext > mid + near) {
+              samples.push({
+                second: mid,
+                node: { x: (p.x + pNext.x) / 2, y: 0, z: (p.z + pNext.z) / 2 },
+                existing: false,
+              });
+            }
+          }
+        }
+        let stretchChanged = false;
+        const updated: (readonly [number, Vector])[] = [];
+        let extra = extraSides.get(index);
+        for (const { second, node, existing } of samples) {
+          const side: AutoMovieCompilerSide =
+            second >= sEnd - near ? "left" : "right";
+          const turning: Vector = frame.enter(readInnerRate(inner!, second, side));
+          if (turning.x === 0 && turning.z === 0) {
+            if (existing) updated.push([second, node]);
+            continue;
+          }
+          const { place: levelPlace, acceleration: accHoriz } = sampleWay(
+            mine,
+            sEnd,
+            second,
+            side,
+          );
+          const ay: number = sampleVerticalAcceleration(sBegin, sEnd, second, side);
+          const lift: number = Math.max(fall * LIFT_FLOOR, fall + ay);
+          const coupledYaw: number = Math.abs(
+            accHoriz.x * turning.x + accHoriz.z * turning.z,
+          ) / lift;
+          if (coupledYaw <= 1e-4 * mass * lift * Math.max(world.tolerance, 1e-3)) {
+            if (existing) updated.push([second, node]);
+            continue;
+          }
+          const c: Vector = {
+            x: levelPlace.x,
+            y: rising ? rising.read(second, side).place.y : heightAt(second),
+            z: levelPlace.z,
+          };
+          const acc: Vector = { x: accHoriz.x, y: ay, z: accHoriz.z };
+          const raw = outlineMassRegion(
+            stretch,
+            second,
+            side,
+            c,
+            acc,
+            turning,
+            burdens(second, side, c),
+            false,
+            world,
+          );
+          if (!raw) {
+            if (existing) updated.push([second, node]);
+            continue;
+          }
+          const dx = node.x - c.x;
+          const dz = node.z - c.z;
+          const shifted = {
+            sides: raw.sides.map(({ x, z, most }) => ({
+              x,
+              z,
+              most: most + x * dx + z * dz,
+            })),
+            corners: raw.corners.map(({ x, z }) => ({
+              x: x + dx,
+              z: z + dz,
+            })),
+          };
+          if (measureRegionReserve(shifted, node, close).reserve >= -close) {
+            if (existing) updated.push([second, node]);
+            continue;
+          }
+          if (!extra) {
+            extra = [];
+            extraSides.set(index, extra);
+          }
+          extra.push({ second, side, sides: shifted.sides });
+          const clamped: Vector = clampBy(
+            node,
+            [regionOf(index, second, side), { whole: shifted, habit: null }],
+            "wished",
+          );
+          if (V.distance(clamped, node) > close) {
+            updated.push([second, clamped]);
+            stretchChanged = true;
+          } else if (existing) {
+            updated.push([second, node]);
+          }
+        }
+        if (stretchChanged) {
+          nextLoads.set(index, updated);
+          changed = true;
+        }
+      }
+      if (!changed) break;
+      const beforePass = current;
+      current = nextLoads;
+      way = followLoads(own, current);
+      const reaimed: ILoads | null = aimLoads(own, current, way, extraSides);
+      if (reaimed) {
+        current = reaimed;
+        way = followLoads(own, current);
+      }
+      checkStretches = new Set();
+      for (const index of own) {
+        const prev = beforePass.get(index);
+        const curr = current.get(index);
+        if (!prev || !curr || prev.length !== curr.length) {
+          checkStretches.add(index);
+          continue;
+        }
+        for (let i = 0; i < curr.length; ++i) {
+          if (V.distance(prev[i]![1], curr[i]![1]) > close) {
+            checkStretches.add(index);
+            break;
+          }
+        }
+      }
+    }
+    return way;
+
+    function sampleWay(
+      mine: IWay,
+      until: number,
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): { readonly place: Vector; readonly acceleration: Vector } {
+      let piece = 0;
+      let after = mine.length;
+      while (piece + 1 < after) {
+        const mid = (piece + after) >>> 1;
+        const begin = mine[mid]!.begin;
+        if (side === "left" ? begin < second : begin <= second) piece = mid;
+        else after = mid;
+      }
+      const ownPiece = mine[piece]!;
+      const pEnd: number = mine[piece + 1]?.begin ?? until;
+      const dt: number = pEnd - ownPiece.begin;
+      const u: number = second - ownPiece.begin;
+      const place: Vector = ownPiece.read(u).place;
+      const h: number = Math.min(1e-4, dt / 4);
+      if (!(h > 0)) return { place, acceleration: NONE };
+      const u0: number = Math.max(0, u - h);
+      const u1: number = Math.min(dt, u + h);
+      const span: number = u1 - u0;
+      if (!(span > 0)) return { place, acceleration: NONE };
+      const r0: Vector = ownPiece.read(u0).rate;
+      const r1: Vector = ownPiece.read(u1).rate;
+      return {
+        place,
+        acceleration: { x: (r1.x - r0.x) / span, y: 0, z: (r1.z - r0.z) / span },
+      };
+    }
+
+    function sampleVerticalAcceleration(
+      sBegin: number,
+      sEnd: number,
+      second: number,
+      side: AutoMovieCompilerSide,
+    ): number {
+      if (!rising) return 0;
+      const h: number = Math.min(1e-4, (sEnd - sBegin) / 4);
+      if (!(h > 0)) return 0;
+      const t0: number = side === "left" ? Math.max(sBegin, second - h) : second;
+      const t1: number = side === "left" ? second : Math.min(sEnd, second + h);
+      const span: number = t1 - t0;
+      if (!(span > 0)) return 0;
+      return (rising.read(t1, "left").rate.y - rising.read(t0, "right").rate.y) / span;
     }
   }
 
@@ -579,6 +793,10 @@ export function leanMass(
     own: readonly number[],
     laid: ILoads,
     way: IWay,
+    extraSides?: ReadonlyMap<
+      number,
+      readonly { readonly second: number; readonly side: AutoMovieCompilerSide; readonly sides: readonly ILevelSide[] }[]
+    >,
   ): ILoads | null {
     const [first, final]: readonly [number, number] = [
       own[0]!,
@@ -735,13 +953,19 @@ export function leanMass(
           : goesOn
             ? before!.node
             : moving.push({ sides: [], phase, time: 0 }) - 1;
-        if (node >= 0)
+        if (node >= 0) {
+          const nodeSide: AutoMovieCompilerSide = second === over ? "left" : "right";
           for (
             const { x, z, most } of
-            regionOf(index, second, second === over ? "left" : "right")?.whole.sides ??
+            regionOf(index, second, nodeSide)?.whole.sides ??
             []
           )
             moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+          for (const extra of extraSides?.get(index) ?? [])
+            if (extra.side === nodeSide && Math.abs(extra.second - second) <= near)
+              for (const { x, z, most } of extra.sides)
+                moving[node]!.sides.push({ x, z, most: most - x * place.x - z * place.z });
+        }
         if (last) {
           const seconds: number = second - last.second;
           spans.push({
