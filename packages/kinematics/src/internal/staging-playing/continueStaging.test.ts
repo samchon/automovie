@@ -43,6 +43,24 @@ const readOf = (staging: IAutoMovieStaging, work: (staging: IAutoMovieResolvedSt
 };
 
 describe("A staging that goes on from an earlier motion", (): void => {
+  test("matches each earlier body once even in reverse order", (): void => {
+    readOf(open(), (staging) => {
+      const box = staging.bodies.find(({ id }) => id === "box")!;
+      const before = stateOf(staging).bodies.find(({ id }) => id === "box")!;
+      const counts = [8, 16].map((count) => {
+        let reads = 0;
+        const bodies = Array.from({ length: count }, (_, index) => ({ ...box, id: "box" + index }));
+        const next = continueStaging({ ...staging, bodies }, {
+          relations: [],
+          bodies: bodies.map(({ id }) => ({ ...before, get id() { ++reads; return id; } })).reverse(),
+        });
+        assert.ok(next.bodies.every(({ start }) => start?.place.position.x === 3));
+        return reads;
+      });
+      assert.deepEqual(counts, [8, 16]);
+    });
+  });
+
   test("a body without a start begins where it was, with the speeds that it had", (): void => {
     readOf(open(), (staging) => {
       const { bodies } = continueStaging(staging, stateOf(staging));

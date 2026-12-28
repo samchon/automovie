@@ -71,9 +71,11 @@ export function compileStagingMotion(
     props.continues,
     rigs,
   );
+  const carried = new Map<string, number>();
   const whole: IAutoMovieResolvedStaging = continueStaging(
     declared.value.staging,
     continues,
+    carried,
   );
   const { id } = whole.staging;
   const asked: IPlayedStaging.IAsked = {
@@ -107,7 +109,7 @@ export function compileStagingMotion(
         ...played.value.findings,
         ...extra,
       ],
-      { ...played.value, asked },
+      withHandoff({ ...played.value, asked }),
     );
   }
   const last: IAutoMovieResolvedStaging = played.value?.staging ?? whole;
@@ -120,8 +122,19 @@ export function compileStagingMotion(
         : declare(last, AutoMovieKinematicsFindingPlacing.read(played))),
       ...declare(last, standing.findings),
     ],
-    standing,
+    withHandoff(standing),
   );
+
+  // Only the opening takes a state from outside. Decisions within the movement
+  // do not add cuts. Project those starts after the writer has digested the motion.
+  function withHandoff(value: IPlayedStaging): IPlayedStaging {
+    if (!carried.size) return value;
+    const { motion } = value;
+    const indices = motion.bodies.map(({ id }) => carried.get(id) ?? -1);
+    return indices.some((index) => index >= 0)
+      ? { ...value, motion: { ...motion, carried: indices } }
+      : value;
+  }
 
   /** Read the staging with what is decided. */
   function readLeg(
@@ -148,10 +161,9 @@ export function compileStagingMotion(
         value: null,
         errors: AutoMovieKinematicsFindingPlacing.read(again),
       };
-    const staging: IAutoMovieResolvedStaging = continueStaging(
-      again.value,
-      continues,
-    );
+    const staging: IAutoMovieResolvedStaging = again.value === whole
+      ? whole
+      : continueStaging(again.value, continues);
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
       staging === declared.value!.staging
         ? { success: true, value: all }

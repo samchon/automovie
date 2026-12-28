@@ -43,6 +43,30 @@ const refuse = (reason: string) => () => ({
 });
 
 describe("A staging of which no movement comes out", (): void => {
+  test("only carried bodies point back to the actual earlier index, outside the motion digest", (): void => {
+    const first = compile({ orderStretches: refuse("no order") }).compilation.motion;
+    const earlier = AutoMovieKinematicsMotionPlaying.state({ motion: first, second: 2, side: "left" }).value;
+    assert.equal(first.carried, undefined);
+    const { start: _start, ...above } = STAGING.bodies[1]!;
+    const staging = { ...STAGING, bodies: [above, STAGING.bodies[0]!, { id: "new", rig: BLOCK }] };
+    for (const standing of [false, true]) {
+      const results = [earlier.bodies, [...earlier.bodies].reverse().slice(1)].map((bodies) => {
+        const played = compileStagingMotion({
+          passes: { ...bindPasses(), ...(standing && { orderStretches: refuse("no order") }) },
+          staging, continues: { ...earlier, bodies },
+          rig: () => { throw new Error("inline rigs only"); },
+        });
+        assert.ok(played.value);
+        assert.equal(played.value.reportBasis.type, standing ? "standing" : "played");
+        const { motion } = played.value;
+        assert.deepEqual(motion.carried, [bodies.findIndex(({ id }) => id === "above"), -1, -1]);
+        assert.equal(motion.history, undefined);
+        return motion.digest;
+      });
+      assert.equal(results[0], results[1]);
+    }
+  });
+
   test("every body stands where it begins for the whole time, and the fault is told beside it", (): void => {
     const { compilation, reasons } = compile({ orderStretches: refuse("no order") });
     assert.deepEqual(compilation.motion.interval, { start: 0, end: 2 });

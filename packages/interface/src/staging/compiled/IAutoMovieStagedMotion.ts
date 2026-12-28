@@ -75,4 +75,31 @@ export interface IAutoMovieStagedMotion {
 
   /** The matter that lies over links. Absent, there is none. */
   readonly layers?: readonly IAutoMovieStagedLayer[];
+
+  /**
+   * For each body, its index in the preceding motion when it took over that body's
+   * state, or -1 when it began anew. Absent when no body took over a state.
+   * This correspondence is independent of the digest of the movement.
+   */
+  readonly carried?: readonly number[];
+
+  /**
+   * Earlier movements needed to draw lasting surface changes. Available on a
+   * continued playback with a handoff. The archive keeps only the correspondence.
+   * The picture depends on this chain, while the movement digest excludes it.
+   */
+  readonly history?: IAutoMovieStagedMotion.IHistory;
+}
+export namespace IAutoMovieStagedMotion {
+  /** One cut in a finite chain of movements, from the current one toward the first. */
+  export interface IHistory {
+    /** The preceding movement, with its own earlier cuts if any. */
+    readonly motion: IAutoMovieStagedMotion;
+
+    /** Seconds on its clock, clamped to its interval and read from the left. */
+    readonly second: number;
+
+    /** The current movement's `carried` correspondence into this preceding movement. */
+    readonly bodies: readonly number[];
+  }
 }

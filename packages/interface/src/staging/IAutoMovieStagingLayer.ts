@@ -37,7 +37,12 @@ export interface IAutoMovieStagingLayer {
    */
   readonly repose: number;
 
-  /** What lies there when the body begins. Where two of them overlap, both depths count. Absent, nothing does. */
+  /**
+   * Initial depths, added where they overlap. Absent, there is no initial deposit.
+   * A continued body retains the depth at the cut when the same layer id, link,
+   * set of parts, material, repose and patches are stated again. Those patches
+   * apply once, at the first start. Changing them begins a new layer.
+   */
   readonly patches?: readonly IAutoMovieStagingLayer.IPatch[];
 
   /** What is laid down later. Absent, nothing is. */
