@@ -8,7 +8,55 @@ import { createDrive } from "../test/trial/createDrive";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { bendsOf } from "./bendsOf";
+import { prepareUnmoved } from "./prepareUnmoved";
 import { standsOver } from "./standsOver";
+import { tiedLinks } from "./tiedLinks";
+
+test.each([8, 16])("queries on a carried body index %i unrelated pieces once", (count) => {
+  const timed = timeStaging(createDrive(Array.from({ length: count }, (_, i) => ({
+    type: "relation", id: "carries" + i, during: spanOf(atMoment("begin"), atMoment("end")),
+    a: onBody("cart", "top"), b: onBody("crate", "under"), meet: "frames", hold: {},
+  }))));
+  const { staging } = timed;
+  const owns = (name: string) => staging.bodies.findIndex(({ id }) => id === name);
+  const cart = owns("cart");
+  const crate = owns("crate");
+  const interval = { start: 0, end: 4 };
+  const carries = staging.statements.findIndex(({ statement }) => statement.type === "relation");
+  const piece = (body: number, holder: number): IAutoMovieResolvedPieces => ({
+    body, interval, holder, place: null, attitude: null, coordinates: [], still: new Float64Array(0),
+  });
+  let visits = 0;
+  const box = owns("box");
+  const pieces = [
+    piece(crate, carries), piece(cart, -1),
+    ...Array.from({ length: count }, (_, i) => ({
+      ...piece(box, -1), interval: { start: 4 * i / count, end: 4 * (i + 1) / count },
+      get body() { ++visits; return box; },
+    })),
+  ];
+  const same = prepareUnmoved(staging, [...pieces], pieces);
+  const changed = prepareUnmoved(staging, pieces, pieces.map((one, i) => i === 1 ? { ...one } : one));
+  for (let query = 0; query < count; ++query) {
+    assert.equal(same([crate]), true);
+    assert.equal(changed([crate]), false);
+    assert.equal(changed([box]), true);
+  }
+  const repeated = visits;
+  visits = 0;
+  assert.equal(standsOver(staging, pieces, [crate], interval), true);
+  const standing = visits;
+  visits = 0;
+  assert.deepEqual(bendsOf(staging, pieces, [crate]), [0, 4, 0, 4]);
+  const bends = visits;
+  visits = 0;
+  const ties = tiedLinks(timed, pieces, cart, interval);
+  assert.equal(ties.filter((one) => one.statement >= carries).length, count - 1);
+  assert.deepEqual({ repeated, standing, bends, ties: visits }, {
+    repeated: 4 * count, standing: count, bends: count, ties: 0,
+  });
+});
 
 test("a body stands while neither it nor what bears it moves", (): void => {
   const { staging } = timeStaging(createDrive([

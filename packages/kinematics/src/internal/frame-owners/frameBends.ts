@@ -47,7 +47,7 @@ export function frameBends(
       for (const source of frame.of) visit(source, wait);
       return;
     }
-    const all = bendsOf(staging, pieces, bodiesRead(staging, frame));
+    const all = bendsOf(staging, groups, bodiesRead(staging, frame));
     const moments = readsMass(frame) || frame.type === "derived" ? seconds : [];
     for (const cut of lateBends([...all, ...moments, ...loose], [frame]))
       cuts.add(cut + delay);

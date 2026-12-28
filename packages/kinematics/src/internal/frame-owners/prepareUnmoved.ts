@@ -3,6 +3,7 @@ import type {
   IAutoMovieResolvedStaging,
 } from "@automovie/interface";
 
+import { groupPieces } from "../piece-joining/groupPieces";
 import { borneBodies } from "./borneBodies";
 
 /**
@@ -19,27 +20,14 @@ export function prepareUnmoved(
   if (before === now) return () => true;
   let both: readonly [IByBody, IByBody] | undefined;
   return (named) => {
-    both ??= [listByBody(staging, before), listByBody(staging, now)];
+    both ??= [groupPieces(before), groupPieces(now)];
     const [were, are]: readonly [IByBody, IByBody] = both;
-    return [...borneBodies(staging, now, named)].every((
-      body: number,
-    ): boolean =>
-      were[body]!.length === are[body]!.length && were[body]!.every((
-        one,
-        index,
-      ) => one === are[body]![index]));
+    return [...borneBodies(staging, are, named)].every((body) => {
+      const earlier = were.get(body) ?? [];
+      const later = are.get(body) ?? [];
+      return earlier.length === later.length && earlier.every((one, index) => one === later[index]);
+    });
   };
 }
 
-type IByBody = readonly (readonly IAutoMovieResolvedPieces[])[];
-
-function listByBody(
-  { bodies }: IAutoMovieResolvedStaging,
-  pieces: readonly IAutoMovieResolvedPieces[],
-): IByBody {
-  const own: IAutoMovieResolvedPieces[][] = bodies.map(
-    (): IAutoMovieResolvedPieces[] => [],
-  );
-  for (const one of pieces) own[one.body]!.push(one);
-  return own;
-}
+type IByBody = ReturnType<typeof groupPieces>;

@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import { groupPieces } from "../piece-joining/groupPieces";
 import { isStill } from "../staged-motion/isStill";
 import { borneBodies } from "./borneBodies";
 
@@ -22,13 +23,14 @@ export function standsOver(
   named: Iterable<number>,
   { start, end }: IAutoMovieMotionInterval,
 ): boolean {
-  return [...borneBodies(staging, pieces, named)].every((
+  const groups = groupPieces(pieces);
+  return [...borneBodies(staging, groups, named)].every((
     body: number,
   ): boolean => {
-    const [own, other]: readonly IAutoMovieResolvedPieces[] = pieces.filter((
+    const [own, other]: readonly IAutoMovieResolvedPieces[] = (groups.get(body) ?? []).filter((
       one,
     ) =>
-      one.body === body && one.interval.start < end && start < one.interval.end);
+      one.interval.start < end && start < one.interval.end);
     if (
       own === undefined || other !== undefined || start < own.interval.start || own.interval.end < end
     )

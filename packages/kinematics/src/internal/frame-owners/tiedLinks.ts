@@ -19,6 +19,10 @@ export function tiedLinks(
   body: number,
   interval: IAutoMovieMotionInterval,
 ): readonly ITied[] {
+  const carried = new Set<number>();
+  for (const piece of pieces)
+    if (piece.holder !== -1 && piece.body !== body && overlapInTime(piece.interval, interval))
+      carried.add(piece.holder);
   return staging.statements.flatMap((
     { statement, frames },
     number,
@@ -33,10 +37,7 @@ export function tiedLinks(
       number,
     );
     if (time.end < interval.start || interval.end < time.start) return [];
-    if (
-      pieces.some((one) => one.body !== body && one.holder === number && overlapInTime(one.interval, interval))
-    )
-      return [];
+    if (carried.has(number)) return [];
     const own: readonly number[] = frames.flatMap((frame) => (frame.type === "fixed" && frame.body === body ? [frame.link] : []));
     return own.length === frames.length
       ? []
