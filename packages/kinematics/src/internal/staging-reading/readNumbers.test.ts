@@ -21,6 +21,52 @@ import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { withTimed } from "../test/trial/withTimed";
+import { createReading } from "./createReading";
+import { listStatements } from "./listStatements";
+import { operandReader } from "./operandReader";
+
+test("a delay term is read once per bound, without searching plain sums for draws", (): void => {
+  const counts = [4, 8].map((count) => {
+    let reads = 0;
+    const delay: IAutoMovieNumberSum = {
+      type: "sum", terms: [{ get value() { ++reads; return 0.25; } }],
+    };
+    const declared = createDrive(Array.from({ length: count }, (_, i) => ({
+      type: "instant" as const, id: "bound" + i,
+      bounds: [{ after: atMoment("begin"), least: delay, most: delay }],
+    })));
+    const staging = acceptStaged(readStaged(declared));
+    for (const { statement } of staging.statements.slice(-count)) {
+      assert.ok(statement.type === "instant");
+      assert.equal(statement.bounds?.[0]?.least, 0.25);
+      assert.equal(statement.bounds?.[0]?.most, 0.25);
+    }
+    return reads;
+  });
+  assert.deepEqual(counts, [8, 16]);
+});
+
+test("repeated requests for one sum share its value only within the occurrence", (): void => {
+  const counts = [4, 8].map((count) => {
+    const staging = createDrive(Array.from({ length: count }, (_, i) => momentAt("m" + i, 1)));
+    const reading = createReading("sums", { ...staging, bodies: [] }, {}, {
+      groups: () => null, ran: () => null, needed: () => null,
+    });
+    listStatements(reading, staging.statements, ["statements"]);
+    let reads = 0;
+    const sum: IAutoMovieNumberSum = {
+      type: "sum", terms: [{ get value() { ++reads; return 0.25; } }],
+    };
+    for (const entry of reading.entries.slice(-count)) {
+      const read = operandReader(reading, entry);
+      assert.equal(read(sum, ["offset"]), 0.25);
+      assert.equal(read(sum, ["offset"]), 0.25);
+    }
+    assert.deepEqual(reading.report.errors, []);
+    return reads;
+  });
+  assert.deepEqual(counts, [4, 8]);
+});
 
 const open = { type: "open" } as const;
 

@@ -32,23 +32,17 @@ export function operandReader(
     origin?: IDrawOrigin,
   ): number | null {
     if (typeof value === "number") return value;
-    if (value.type === "sum")
-      return evaluateSum(
-        value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
-        (operand, place): number | null => read(operand, place, origin),
-        segments,
-      );
     const operands: Map<string, number> = (reading.operands ??= new Map());
     const key: string = ownMomentKey(entry.address, segments.join("."));
     const known: number | undefined = operands.get(key);
     if (known !== undefined) return known;
-    const plain: number | null = plainNumber(
-      reading,
-      entry,
-      segments,
-      value,
-      origin,
-    );
+    const plain: number | null = value.type === "sum"
+      ? evaluateSum(
+          value as IAutoMovieNumberSum<IAutoMovieStagingNumber>,
+          (operand, place): number | null => read(operand, place, origin),
+          segments,
+        )
+      : plainNumber(reading, entry, segments, value, origin);
     if (plain !== null) operands.set(key, plain);
     return plain;
   }

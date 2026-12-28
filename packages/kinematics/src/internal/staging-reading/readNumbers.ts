@@ -37,21 +37,23 @@ export function readNumbers(
       switch (field.type) {
         case "number": {
           const owner = owners[owners.length - 1];
-          const aligned: IAutoMovieStagingNumber =
-            segments[segments.length - 1] === "most" && owner !== undefined
+          const aligned =
+            segments[segments.length - 1] === "most" && owner?.["least"] !== undefined
               ? alignUnkeyedDraws(
                   reading,
                   owner["least"],
                   value as IAutoMovieStagingNumber,
+                  segments.length,
                   [...segments.slice(entry.segments.length, -1), "least"],
                 )
-              : (value as IAutoMovieStagingNumber);
+              : undefined;
           return readNumber(
             reading,
             entry,
             segments,
-            aligned,
+            value as IAutoMovieStagingNumber,
             field.bounds,
+            aligned,
           );
         }
         case "vector": {

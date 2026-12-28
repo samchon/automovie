@@ -47,11 +47,12 @@ export function boundCycle(
         reading,
         entry,
         [...place, "most"],
-        alignUnkeyedDraws(reading, least, most, ["period", "least"]),
+        most,
         {
           above: 0,
           unit: "s",
         },
+        least === undefined ? undefined : alignUnkeyedDraws(reading, least, most, place.length + 1, ["period", "least"]),
       );
   if (least !== undefined && most !== undefined)
     Reading.checkRange(reading.report, place, { least: low, most: high });

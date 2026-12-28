@@ -12,10 +12,11 @@ export function readNumber(
   segments: Reading.ReadingPath,
   value: IAutoMovieStagingNumber,
   bounds: Reading.INumberBounds,
+  drawKey?: (path: Reading.ReadingPath) => string | undefined,
 ): number {
   const plain: number | null = typeof value === "number"
     ? value
-    : plainNumber(reading, entry, segments, value);
+    : plainNumber(reading, entry, segments, value, undefined, drawKey);
   if (plain === null) return 0;
   Reading.checkNumber(reading.report, segments, plain, bounds);
   return plain;

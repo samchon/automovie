@@ -42,6 +42,7 @@ export function plainNumber(
   segments: Reading.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
   origin?: IDrawOrigin,
+  drawKey?: (path: Reading.ReadingPath) => string | undefined,
 ): number | null {
   const { report, staging } = reading;
   const resolveOperand = (
@@ -50,7 +51,7 @@ export function plainNumber(
   ): number | null =>
     typeof operand === "number"
       ? operand
-      : plainNumber(reading, entry, path, operand, origin);
+      : plainNumber(reading, entry, path, operand, origin, drawKey);
   switch (value.type) {
     case "sum":
       return evaluateSum(
@@ -159,8 +160,10 @@ export function plainNumber(
     }
     case "table":
       return readTable(value);
-    case "drawn":
-      return drawNumber(reading, entry, segments, value, origin);
+    case "drawn": {
+      const key = value.key === undefined ? drawKey?.(segments) : undefined;
+      return drawNumber(reading, entry, segments, key === undefined ? value : { ...value, key }, origin);
+    }
   }
 
   function restPlace(
