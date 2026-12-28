@@ -513,7 +513,7 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
     assert.equal(keptPartial1.success, false);
     assert.ok(keptPartial1.value !== null);
     assert.equal(keptPartial1.value.type, "rebuilt");
-    assert.equal(keptPartial1.value.compilation.report.statements[0]?.location.line, 10);
+    assert.equal(keptPartial1.value.compilation.report.statements[0]?.location?.line, 10);
     assert.deepEqual(partial1.runs, ["slide"]);
     partial1.db.close();
 
@@ -522,7 +522,7 @@ describe("Stored compilation robustness: demand alternation, nested causes, miss
     assert.equal(keptPartial2.success, false);
     assert.ok(keptPartial2.value !== null);
     assert.equal(keptPartial2.value.type, "restored");
-    assert.equal(keptPartial2.value.compilation.report.statements[0]?.location.line, 40);
+    assert.equal(keptPartial2.value.compilation.report.statements[0]?.location?.line, 40);
     assert.deepEqual(keptPartial2.errors.map((e) => e.reason), ["partial miss"]);
     assert.deepEqual(partial2.runs, []);
     partial2.db.close();
