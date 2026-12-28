@@ -137,6 +137,10 @@ describe("Legged gaits through the SDK", (): void => {
     // Feet that all begin with the pass end with the last whole one, whose border is the end.
     const together = points({ feet: { foot0: 0, foot1: 0, foot2: 0, foot3: 0 } }).map(([second]) => second);
     assert.deepEqual([new Set(together).size, together.at(-1)], [together.length, 4]);
+    // Longer walks keep O(1) waypoints instead of emitting collinear points per pass.
+    const many = points({ passes: 10 });
+    assert.equal(many.length, 4);
+    assertNear(many.at(-1)![0], 21.5, "10 passes end", 1e-9);
   });
 
   test("a foot stays on its first place until it swings, or as long as it is told to", (): void => {

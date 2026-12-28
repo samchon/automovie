@@ -135,14 +135,8 @@ export namespace AutoMovieMotionLegs {
       // The duration and every place still refer to the declared greatest phase.
       const last = entries.reduce((one, other) => other[1] > one[1] ? other : one);
       const early = (phase: number): boolean => last[1] > phase;
-      const quarters: readonly IAutoMovieNumberSum[] = Array.from({ length: passes }, (
-        _,
-        pass,
-      ) => [0.25, 0.5, 0.75, 1].map((
-        quarter,
-      ) => sum(pass, quarter))).flat();
-      // Feet that are later than the pass go on behind the last whole one. Without them it is the end.
-      const shares: readonly IAutoMovieNumberSum[] = early(0) ? [...quarters, sum(passes, { ...latest, factor: 0.5 })] : quarters.slice(0, -1);
+      // Sink over the first quarter pass, then hold steady height and speed to the end (O(1) waypoints).
+      const shares: readonly number[] = [0.25, 0.5];
       return {
         moments: [after("end", at("way/steps/end"), 0)],
         way: [
