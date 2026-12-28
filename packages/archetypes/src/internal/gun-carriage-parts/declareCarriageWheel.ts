@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { MEASURE } from "../authored-measures/MEASURE";
+import { quantity } from "../authored-measures/quantity";
 import { carvedForm } from "../detail-forms/carvedForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { GUN_WHEEL_NAVE } from "../firearm-geometry/GUN_WHEEL_NAVE";
@@ -68,10 +69,25 @@ export function declareCarriageWheel(
       {
         disc: turnedPiece(
           [
-            { y: times(-0.5, width), radius, bore: felloe },
-            { y: times(0.5, width), radius, bore: felloe },
+            { y: times(-0.5, quantity("width")), radius: quantity("radius"), bore: times(FELLOE, quantity("radius")) },
+            { y: times(0.5, quantity("width")), radius: quantity("radius"), bore: times(FELLOE, quantity("radius")) },
           ],
-          wood,
+          {
+            ...wood,
+            sizing: {
+              draw: {
+                family: "carriageWheel",
+                units: { radius: "m", width: "m", nave: "m" },
+                constraints: [{
+                  terms: { radius: FELLOE, nave: -1 },
+                  minimum: 0,
+                  open: "minimum",
+                  reason: "The spokes need a positive length between the nave and the felloe.",
+                }],
+              },
+              bindings: { radius, width, nave },
+            },
+          },
         ),
         "nave-out": half(OBJECT_TURNS.IDENTITY),
         "nave-in": half(OBJECT_TURNS.Y_TO_NEG_Y),

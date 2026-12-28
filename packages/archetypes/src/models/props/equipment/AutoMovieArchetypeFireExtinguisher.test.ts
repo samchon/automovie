@@ -218,6 +218,15 @@ describe("AutoMovieArchetypeFireExtinguisher", (): void => {
     }
   });
 
+  for (const [name, change, reason] of [
+    ["height", { height: 0.08 }, /positive height below the head/],
+    ["diameter", { diameter: 0 }, /positive diameter/],
+    ["mass", { kg: 0 }, /positive totalKg in kilograms/],
+  ] as const)
+    test(`refuses an extinguisher with no cylinder ${name}`, () => {
+      refusePart(AutoMovieArchetypeFireExtinguisher.part({ ...SPECIMEN, ...change }), reason);
+    });
+
   test("refuses non-positive or degenerate extinguisher sizes", (): void => {
     for (const params of [
       { ...SPECIMEN, height: 0.08 },

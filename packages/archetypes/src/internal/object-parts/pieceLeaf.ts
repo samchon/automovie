@@ -62,5 +62,7 @@ function weightOf(
   if (piece.drawn) return { type: "drawing" };
   if (piece.kg !== undefined) return { type: "measured", kg: piece.kg };
   const density: number = piece.kgPerM3 ?? MATTER_DENSITIES[piece.matter];
+  if (piece.stock !== undefined)
+    return { type: "density", kgPerM3: density, stock: piece.stock };
   return weighed ? { type: "allocated", density } : { type: "density", kgPerM3: density };
 }

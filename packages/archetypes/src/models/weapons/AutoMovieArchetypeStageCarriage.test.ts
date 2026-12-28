@@ -140,6 +140,11 @@ test("rolls each wheel and raises the cradle by itself", () =>
     }
   }));
 
+for (const naveRadius of [0.6 * 0.86, 0.55])
+  test(`refuses a nave reaching the felloe at radius ${naveRadius}`, () => {
+    refusePart(wheelOf(40, { naveRadius }), /positive length between the nave and the felloe/);
+  });
+
 test("names a load that its measured parts exceed and sizes that cannot be", () => {
   // The wheels and the cradle weigh 155 kg.
   refusePart(carriageOf({ kg: 100, leftWheel: heavy }), /oversubscribed/);

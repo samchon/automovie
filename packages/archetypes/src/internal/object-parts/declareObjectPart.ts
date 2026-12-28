@@ -57,7 +57,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     controls[name] = { joint: name };
   }
   for (const [name, piece] of Object.entries(input.pieces)) {
-    uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined));
+    uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined), piece.sizing);
     // The least key places a limp piece, so its pins come after its mount.
     joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(
       carry(`piece:${name}`, piece),

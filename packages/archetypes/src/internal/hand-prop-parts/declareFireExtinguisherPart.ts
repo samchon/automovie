@@ -2,6 +2,8 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeFireExtinguisher } from "../../models/props/equipment/AutoMovieArchetypeFireExtinguisher";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { authoredLimit } from "../authored-measures/authoredLimit";
+import { quantity } from "../authored-measures/quantity";
 import { FIRE_EXTINGUISHER_DRESS } from "../handheld-accessories/FIRE_EXTINGUISHER_DRESS";
 import { FIRE_EXTINGUISHER_HEAD } from "../handheld-accessories/FIRE_EXTINGUISHER_HEAD";
 import { FIRE_EXTINGUISHER_MODELS } from "../handheld-accessories/FIRE_EXTINGUISHER_MODELS";
@@ -68,8 +70,22 @@ export function declareFireExtinguisherPart(
     kg,
     pieces: dressPieces(
       {
-        cylinder: rodPiece(times(0.5, diameter), shoulder, {
+        cylinder: rodPiece(times(0.5, quantity("diameter")), less(quantity("height"), head.headHeight), {
           ...steel,
+          sizing: {
+            draw: {
+              family: "fireExtinguisher",
+              units: { diameter: "m", height: "m" },
+              limits: { diameter: authoredLimit("m", "The cylinder has a positive diameter.") },
+              constraints: [{
+                terms: { height: 1 },
+                minimum: head.headHeight,
+                open: "minimum",
+                reason: "The cylinder must have positive height below the head.",
+              }],
+            },
+            bindings: { height, diameter },
+          },
           kgPerM3: FILLED,
           at: [0, times(0.5, shoulder), 0],
         }),

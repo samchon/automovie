@@ -71,6 +71,9 @@ export namespace IObjectPart {
 
   /** One solid. */
   export interface IPiece extends IPlaced {
+    /** Dimensions used by this solid, bound to the enclosing object's sizes. */
+    readonly sizing?: Pick<IAutoMoviePartUse, "draw" | "bindings">;
+
     readonly shape: IAutoMovieModelDeclaration.IBind<
       IAutoMoviePartLeaf.Shape,
       string
@@ -82,6 +85,12 @@ export namespace IObjectPart {
      * mesh, a weave or a ribbed wall; that of its matter when absent.
      */
     readonly kgPerM3?: number;
+
+    /** One repeated piece of stock that supplies mass within the contact envelope. */
+    readonly stock?: IAutoMovieModelDeclaration.IBind<
+      NonNullable<IAutoMoviePartLeaf.IDensityWeight["stock"]>,
+      string
+    >;
 
     /** Its own measured mass, kilograms. */
     readonly kg?: Measure;
