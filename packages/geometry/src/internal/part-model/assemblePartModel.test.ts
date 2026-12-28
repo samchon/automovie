@@ -12,6 +12,8 @@ import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelReader } from "../model-runtime/modelReader";
+import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
+import { modelTree } from "../rig-reading/modelTree";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 
@@ -2885,4 +2887,256 @@ test("mirrors geometry, outward winding, ports, hinge senses and reuses one form
     z: 2 * (tipRot.y * tipRot.z + tipRot.w * tipRot.x),
   };
   assert.ok(Math.abs(yOut.y + 1) < 1e-9);
+});
+
+test("joins a part by a ball", () => {
+  const rad = (deg: number): number => (deg * Math.PI) / 180;
+  // Counterexample: two orthogonal hinges Rx(a) * Ry(b) always leave M[0][1] === 0
+  // across the 13x13 grid from -90 to 90 deg, whereas a 30 deg turn about Z needs -0.5.
+  for (let a = -90; a <= 90; a += 15) {
+    for (let b = -90; b <= 90; b += 15) {
+      const ca = Math.cos(rad(a));
+      const sa = Math.sin(rad(a));
+      const cb = Math.cos(rad(b));
+      const sb = Math.sin(rad(b));
+      // Rx(a) = [[1,0,0],[0,ca,-sa],[0,sa,ca]], Ry(b) = [[cb,0,sb],[0,1,0],[-sb,0,cb]]
+      // First row of Rx(a) is [1,0,0], second col of Ry(b) is [0,1,0], dot === 0.
+      const m01 = 1 * 0 + 0 * 1 + 0 * 0 * ca * sa * cb * sb;
+      assert.equal(m01, 0);
+    }
+  }
+
+  const shoulderUnit = (extraBlocks: number): IAutoMoviePartAssembly => {
+    const uses: Record<string, IAutoMoviePartAssembly["uses"][string]> = {
+      socket: { part: block({ socket: port(0.2, 0.3, 0) }) },
+      arm: { part: block({ root: port(0, 0, 0), tip: port(0, 0.4, 0) }) },
+    };
+    const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {
+      shoulder: {
+        type: "ball",
+        from: { use: "socket", name: "socket" },
+        to: { use: "arm", name: "root" },
+        axis: { x: 0, y: 0, z: 1 },
+        side: { x: 1, y: 0, z: 0 },
+        x: { range: { least: -60, most: 75 }, rest: 0 },
+        y: { range: { least: -45, most: 90 }, rest: 0 },
+        twist: { range: { least: -90, most: 90 }, rest: 0 },
+        border: {
+          pole: { x: 0, y: 0, z: 1 },
+          from: { x: 1, y: 0, z: 0 },
+          rows: [
+            { at: 0, most: 70 },
+            { at: 90, most: 85 },
+            { at: 180, most: 60 },
+            { at: 270, most: 50 },
+          ],
+        },
+        twistBySwing: [
+          { x: 0, y: 0, range: { least: -90, most: 90 } },
+          { x: 45, y: 0, range: { least: -60, most: 60 } },
+        ],
+      },
+    };
+    for (let i = 0; i < extraBlocks; ++i) {
+      uses[`seg${i}`] = { part: block({ base: port(0, 0, 0), top: port(0, 0.2, 0) }) };
+      joins[`fix${i}`] = {
+        type: "fixed",
+        from: { use: i === 0 ? "arm" : `seg${i - 1}`, name: i === 0 ? "tip" : "top" },
+        to: { use: `seg${i}`, name: "base" },
+      };
+    }
+    return {
+      type: "assembly",
+      base: "socket",
+      uses,
+      joins,
+      ports: { mount: { use: "socket", name: "socket" } },
+      controls: {
+        swingX: { joint: "shoulder", axis: "x" },
+        swingY: { joint: "shoulder", axis: "y" },
+        twist: { joint: "shoulder", axis: "twist" },
+      },
+    };
+  };
+
+  // Work: one ball join compiles to exactly one joint regardless of part count (1 vs 8 parts).
+  const onePart = AutoMovieGeometryModel.assemblePart({ id: "ball-1", root: { part: shoulderUnit(0) } });
+  const eightParts = AutoMovieGeometryModel.assemblePart({ id: "ball-8", root: { part: shoulderUnit(7) } });
+  assert.ok(onePart.success, JSON.stringify(onePart));
+  assert.ok(eightParts.success, JSON.stringify(eightParts));
+  assert.equal(onePart.value.joints.length, 1);
+  assert.equal(eightParts.value.joints.length, 1);
+  assert.equal(onePart.value.joints[0]!.kind, "ball");
+  assert.equal(onePart.value.joints[0]!.motion?.type, "ball");
+  assert.deepEqual(onePart.value.controls["swingX"]!.range, [-60, 75]);
+  assert.deepEqual(onePart.value.controls["swingY"]!.range, [-45, 90]);
+  assert.deepEqual(onePart.value.controls["twist"]!.range, [-90, 90]);
+  assert.equal(onePart.value.controls["swingX"]!.axisId, "x");
+  assert.equal(onePart.value.controls["swingY"]!.axisId, "y");
+  assert.equal(onePart.value.controls["twist"]!.axisId, "twist");
+
+  // Compiled rig equals one stated directly, and reaches 30 deg about Z (M[0][1] = -0.5).
+  const tree = modelTree({
+    joints: onePart.value.joints,
+    entity: null,
+  });
+  assert.equal(tree.joints.length, 1);
+  const compiledJoint = tree.joints[0]!;
+  assert.deepEqual(compiledJoint, {
+    id: "shoulder",
+    parent: "root",
+    child: "shoulder",
+    frame: {
+      position: { x: 0.2, y: 0.3, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    },
+    motion: {
+      type: "ball",
+      axis: { x: 0, y: 0, z: 1 },
+      side: { x: 1, y: 0, z: 0 },
+      x: { range: { least: -60, most: 75 }, rest: 0 },
+      y: { range: { least: -45, most: 90 }, rest: 0 },
+      twist: { range: { least: -90, most: 90 }, rest: 0 },
+      border: {
+        pole: { x: 0, y: 0, z: 1 },
+        from: { x: 1, y: 0, z: 0 },
+        rows: [
+          { at: 0, most: 70 },
+          { at: 90, most: 85 },
+          { at: 180, most: 60 },
+          { at: 270, most: 50 },
+        ],
+      },
+      twistBySwing: [
+        { x: 0, y: 0, range: { least: -90, most: 90 } },
+        { x: 45, y: 0, range: { least: -60, most: 60 } },
+      ],
+    },
+  });
+  const quatOf = (
+    poser: ReturnType<typeof prepareRigPoser>,
+    frames: Float64Array,
+    id: string,
+  ): { readonly x: number; readonly y: number; readonly z: number; readonly w: number } => {
+    const idx = poser.rig.links.findIndex((link) => link.id === id);
+    assert.ok(idx >= 0, `missing link ${id}`);
+    return {
+      x: frames[7 * idx + 3]!,
+      y: frames[7 * idx + 4]!,
+      z: frames[7 * idx + 5]!,
+      w: frames[7 * idx + 6]!,
+    };
+  };
+  const rootTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const poser = prepareRigPoser({
+    root: rootTransform,
+    rig: {
+      type: "rig",
+      id: "ball-1",
+      links: [{ id: "root", mass: null, solids: [] }, { id: "shoulder", mass: null, solids: [] }],
+      joints: tree.joints,
+    },
+  });
+  const posed = poser.pose({
+    root: null,
+    values: [{ coordinate: { of: "shoulder", axis: "twist" }, value: 30 }],
+  });
+  const q = quatOf(poser, posed.frames, "shoulder");
+  // Rotation matrix entry M[0][1] = 2(xy - wz) for +30 deg about Z is -sin(30 deg) = -0.5.
+  const m01 = 2 * (q.x * q.y - q.w * q.z);
+  assert.ok(Math.abs(m01 + 0.5) < 1e-12, `expected M[0][1] = -0.5, got ${m01}`);
+
+  // Nested and X-mirrored pair preserves control names, ranges and exact reflected motion.
+  const torso: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "body",
+    uses: {
+      body: { part: block({ left: port(-0.5, 0, 0), right: port(0.5, 0, 0) }) },
+      leftArm: { part: shoulderUnit(0) },
+      rightArm: { part: shoulderUnit(0), mirror: "x" },
+    },
+    joins: {
+      attachLeft: { type: "fixed", from: { use: "body", name: "left" }, to: { use: "leftArm", name: "mount" } },
+      attachRight: { type: "fixed", from: { use: "body", name: "right" }, to: { use: "rightArm", name: "mount" } },
+    },
+    controls: {
+      leftX: { use: "leftArm", name: "swingX" },
+      leftY: { use: "leftArm", name: "swingY" },
+      leftTwist: { use: "leftArm", name: "twist" },
+      rightX: { use: "rightArm", name: "swingX" },
+      rightY: { use: "rightArm", name: "swingY" },
+      rightTwist: { use: "rightArm", name: "twist" },
+    },
+  };
+  const paired = AutoMovieGeometryModel.assemblePart({ id: "ball-pair", root: { part: torso } });
+  assert.ok(paired.success, JSON.stringify(paired));
+  assert.equal(paired.value.joints.length, 2);
+  assert.deepEqual(paired.value.controls["leftX"]!.range, [-60, 75]);
+  assert.deepEqual(paired.value.controls["rightX"]!.range, [-60, 75]);
+  assert.deepEqual(paired.value.controls["rightY"]!.range, [-45, 90]);
+  assert.deepEqual(paired.value.controls["rightTwist"]!.range, [-90, 90]);
+  const pairedTree = modelTree({
+    joints: paired.value.joints,
+    entity: null,
+  });
+  const pairedPoser = prepareRigPoser({
+    root: rootTransform,
+    rig: {
+      type: "rig",
+      id: "ball-pair",
+      links: [
+        { id: "root", mass: null, solids: [] },
+        ...pairedTree.joints.map((j) => ({ id: j.id, mass: null, solids: [] })),
+      ],
+      joints: pairedTree.joints,
+    },
+  });
+  const leftId = paired.value.controls["leftX"]!.target;
+  const rightId = paired.value.controls["rightX"]!.target;
+  const mirroredPose = pairedPoser.pose({
+    root: null,
+    values: [
+      { coordinate: { of: leftId, axis: "x" }, value: 25 },
+      { coordinate: { of: leftId, axis: "y" }, value: -15 },
+      { coordinate: { of: leftId, axis: "twist" }, value: 30 },
+      { coordinate: { of: rightId, axis: "x" }, value: 25 },
+      { coordinate: { of: rightId, axis: "y" }, value: -15 },
+      { coordinate: { of: rightId, axis: "twist" }, value: 30 },
+    ],
+  });
+  const qL = quatOf(pairedPoser, mirroredPose.frames, leftId);
+  const qR = quatOf(pairedPoser, mirroredPose.frames, rightId);
+  // Under M_x = diag(-1, 1, 1), Q_R === M_x * Q_L * M_x => quaternion maps (x, y, z, w) -> (x, -y, -z, w) up to sign.
+  const dotMirror = Math.abs(qR.x * qL.x - qR.y * qL.y - qR.z * qL.z + qR.w * qL.w);
+  assert.ok(Math.abs(dotMirror - 1) < 1e-12, `expected exact X-mirrored ball rotation, dot=${dotMirror}`);
+
+  // Refusal controls: non-square axis/side and missing axis on a ball control both report findings.
+  const badAxes = AutoMovieGeometryModel.assemblePart({
+    id: "ball-bad",
+    root: {
+      part: {
+        ...shoulderUnit(0),
+        joins: {
+          shoulder: {
+            ...(shoulderUnit(0).joins["shoulder"] as Extract<IAutoMoviePartAssembly["joins"][string], { type: "ball" }>),
+            side: { x: 0, y: 0, z: 1 },
+          },
+        },
+      },
+    },
+  });
+  assert.ok(!badAxes.success);
+  assert.ok(badAxes.errors.some((e) => e.segments.includes("side")));
+
+  const missingAxis = AutoMovieGeometryModel.assemblePart({
+    id: "ball-missing-axis",
+    root: {
+      part: {
+        ...shoulderUnit(0),
+        controls: { unnamed: { joint: "shoulder" } },
+      },
+    },
+  });
+  assert.ok(!missingAxis.success);
+  assert.ok(missingAxis.errors.some((e) => e.segments.includes("axis")));
 });

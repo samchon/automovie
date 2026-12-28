@@ -115,6 +115,12 @@ function independentRanges(
   return Object.entries(part.controls ?? {}).flatMap(([control, target]): readonly IRange[] => {
     const join = "joint" in target ? part.joins[target.joint] : undefined;
     if (join === undefined || join.type === "fixed" || join.drive === "follower") return [];
+    if (join.type === "ball") {
+      const range = "axis" in target && target.axis !== undefined ? join[target.axis].range : null;
+      return range !== null && typeof range.least === "number" && typeof range.most === "number"
+        ? [{ control, slides: false, least: range.least, most: range.most }]
+        : [];
+    }
     const slides: boolean = join.type === "slide";
     if (join.range === "endless") return [{ control, slides, least: 0, most: 90 }];
     const [least, most] = join.range;

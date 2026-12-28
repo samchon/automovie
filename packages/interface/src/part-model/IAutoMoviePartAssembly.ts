@@ -2,6 +2,7 @@ import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovie
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMovieModelRig } from "../model/declaration/IAutoMovieModelRig";
 import type { IAutoMoviePartAxis } from "./IAutoMoviePartAxis";
+import type { IAutoMoviePartBall } from "./IAutoMoviePartBall";
 import type { IAutoMoviePartBand } from "./IAutoMoviePartBand";
 import type { IAutoMoviePartFixed } from "./IAutoMoviePartFixed";
 import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
@@ -26,7 +27,9 @@ export interface IAutoMoviePartAssembly {
   readonly uses: Readonly<Record<string, IAutoMoviePartUse>>;
 
   /** Rigid and articulated structural joins between child occurrence ports. */
-  readonly joins: Readonly<Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis>>;
+  readonly joins: Readonly<
+    Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis | IAutoMoviePartBall>
+  >;
 
   /** Public ports forwarded from child occurrences or expanded per course copy. Absent exposes no ports. */
   readonly ports?: Readonly<Record<string, IAutoMoviePartAssembly.IRef | IAutoMoviePartAssembly.ICourseRef>>;
@@ -230,6 +233,9 @@ export namespace IAutoMoviePartAssembly {
   /** Local joint exported as a public control. */
   export interface IJointControl {
     readonly joint: string;
+
+    /** Coordinate axis of a multi-freedom ball join (`"x"`, `"y"`, or `"twist"`). */
+    readonly axis?: "x" | "y" | "twist";
 
     /** Draw choice conditions gating whether this control applies. */
     readonly when?: IAutoMovieModelDeclaration.IOccurrence["when"];

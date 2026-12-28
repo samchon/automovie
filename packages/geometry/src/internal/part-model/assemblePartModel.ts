@@ -22,6 +22,7 @@ import type {
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMoviePartAxis,
+  IAutoMoviePartBall,
   IAutoMoviePartBand,
   IAutoMoviePartBoundary,
   IAutoMoviePartCopy,
@@ -45,6 +46,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigChannel,
   IAutoMovieRigCoupling,
+  IAutoMovieRigJointBall,
   IAutoMovieRigMaterial,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
@@ -72,6 +74,7 @@ import { nestStatedRig } from "../model-runtime/nestStatedRig";
 import { nestedMaterials } from "../model-runtime/nestedMaterials";
 import { placeLight } from "../model-runtime/placeLight";
 import { reshapeModelForms } from "../model-runtime/reshapeModelForms";
+import { suppliedJoint } from "../model-runtime/suppliedJoint";
 import { suppliedModel } from "../model-runtime/suppliedModel";
 import { srgbHexToLinearColor } from "../color-transfer/srgbColor/srgbHexToLinearColor";
 import { UNSTATED_LOOK } from "../physical-material/UNSTATED_LOOK";
@@ -103,7 +106,9 @@ import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
 import { finalizePartLine } from "./finalizePartLine";
 import { fitPartDrawings } from "./fitPartDrawings";
+import { mirrorBallMotion } from "./mirrorBallMotion";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
+import { parseBallJoin } from "./parseBallJoin";
 import { mirrorPartSolids } from "./mirrorPartSolids";
 import { importedBodyMass } from "./importedBodyMass";
 import { partFrameToTransform } from "./partFrameToTransform";
@@ -297,6 +302,19 @@ export function assemblePartModel(
     for (const linkId of orderedLinks) {
       const node: ILinkNode = rootTree.links.get(linkId)!;
       if (!node.joint) continue;
+      if (node.joint.kind === "ball" && node.joint.motion) {
+        const { kind, axes } = suppliedJoint(node.joint.motion, () => {});
+        joints.push({
+          id: linkId,
+          kind,
+          parent: node.parent === rootTree.rootLink ? null : node.parent,
+          rest: node.restInParent,
+          parts: partsByLink.get(linkId) ?? [],
+          axes,
+          motion: node.joint.motion,
+        });
+        continue;
+      }
       const jointEntry: IAutoMovieModelProducts.IJoint = {
         id: linkId,
         kind: node.joint.kind === "slide" ? "slider" : "hinge",
@@ -382,15 +400,23 @@ export function assemblePartModel(
         const info: IPartJointInfo | undefined = node?.joint;
         const drive = info?.drive ?? control.drive;
         const isFollower: boolean = drive === "follower" || followerTargets.has(control.target);
+        const ballFreedom =
+          info?.kind === "ball" &&
+          info.motion &&
+          (control.axisId === "x" || control.axisId === "y" || control.axisId === "twist")
+            ? info.motion[control.axisId]
+            : undefined;
         controls[name] = {
           kind: "joint",
           target: control.target,
           ...(control.axisId !== undefined ? { axisId: control.axisId } : {}),
           drive: isFollower ? "follower" : drive,
           writable: !isFollower && drive === "independent",
-          unit: info?.unit ?? control.unit,
-          range: info ? info.range : control.range,
-          home: info ? info.home : control.home,
+          unit: ballFreedom ? "deg" : (info?.unit ?? control.unit),
+          range: ballFreedom
+            ? (ballFreedom.range ? [ballFreedom.range.least, ballFreedom.range.most] : null)
+            : (info ? info.range : control.range),
+          home: ballFreedom ? ballFreedom.rest : (info ? info.home : control.home),
           occurrence: control.occurrence,
         };
       } else {
@@ -1966,15 +1992,27 @@ export function assemblePartModel(
         tree.links.set(joint.id, {
           parent: parentId,
           restInParent: joint.rest,
-          joint: {
-            id: joint.id,
-            kind: joint.kind === "slider" ? "slide" : "hinge",
-            unit: axis?.unit === "m" ? "m" : "deg",
-            range: axis?.range ?? null,
-            home: 0,
-            drive: "independent",
-            path: [...sourcePath, "source", "joints", joint.id],
-          },
+          joint:
+            joint.kind === "ball" && joint.motion?.type === "ball"
+              ? {
+                  id: joint.id,
+                  kind: "ball",
+                  unit: "deg",
+                  range: null,
+                  home: 0,
+                  motion: joint.motion,
+                  drive: "independent",
+                  path: [...sourcePath, "source", "joints", joint.id],
+                }
+              : {
+                  id: joint.id,
+                  kind: joint.kind === "slider" ? "slide" : "hinge",
+                  unit: axis?.unit === "m" ? "m" : "deg",
+                  range: axis?.range ?? null,
+                  home: 0,
+                  drive: "independent",
+                  path: [...sourcePath, "source", "joints", joint.id],
+                },
         });
       }
 
@@ -2508,8 +2546,10 @@ export function assemblePartModel(
 
       // Sort join names deterministically so conflict/loop diagnostics do not depend on authoring order
       // while preserving exact authored source paths on every finding.
-      const joinEntries: readonly [string, IAutoMoviePartFixed | IAutoMoviePartAxis][] =
-        Object.entries(assembly.joins);
+      const joinEntries: readonly [
+        string,
+        IAutoMoviePartFixed | IAutoMoviePartAxis | IAutoMoviePartBall,
+      ][] = Object.entries(assembly.joins);
 
       for (const [joinName, join] of joinEntries) {
         const joinPath: readonly (string | number)[] = [
@@ -2597,7 +2637,10 @@ export function assemblePartModel(
         joinedChildren.add(toChild);
 
         let axisSpec: IResolvedAxisSpec | undefined;
-        if (join.type !== "fixed") {
+        if (join.type === "ball") {
+          axisSpec = parseBallJoin(join, joinName, joinPath, values, units, issues);
+          if (!axisSpec) continue;
+        } else if (join.type !== "fixed") {
           axisSpec = parseAxisJoin(join, joinName, joinPath, values, units, issues);
           if (!axisSpec) continue;
         }
@@ -2800,6 +2843,7 @@ export function assemblePartModel(
                   unit: axisSpec.unit,
                   range: axisSpec.range,
                   home: axisSpec.home,
+                  ...(axisSpec.motion !== undefined ? { motion: axisSpec.motion } : {}),
                   drive: axisSpec.drive,
                   explicitDrive: axisSpec.explicitDrive,
                   path: edge.path,
@@ -3875,6 +3919,41 @@ export function assemblePartModel(
             );
             continue;
           }
+          if (node.joint.kind === "ball" && node.joint.motion) {
+            if (spec.axis !== "x" && spec.axis !== "y" && spec.axis !== "twist") {
+              issues.tell(
+                "model.assembly",
+                "range",
+                [...ctrlPath, "axis"],
+                `Ball join "${spec.joint}" requires axis "x", "y", or "twist" for control "${ctrlName}".`,
+                spec.axis ?? null,
+              );
+              continue;
+            }
+            const freedom = node.joint.motion[spec.axis];
+            tree.controls.set(ctrlName, {
+              kind: "joint",
+              target: jointLinkId,
+              axisId: spec.axis,
+              drive: node.joint.drive,
+              unit: "deg",
+              range: freedom.range ? [freedom.range.least, freedom.range.most] : null,
+              home: freedom.rest,
+              occurrence: occPath,
+            });
+            localControlTarget.set(ctrlName, jointLinkId);
+            continue;
+          }
+          if (spec.axis !== undefined) {
+            issues.tell(
+              "model.assembly",
+              "unsupported",
+              [...ctrlPath, "axis"],
+              `Join "${spec.joint}" is a ${node.joint.kind} and does not accept axis "${spec.axis}".`,
+              spec.axis,
+            );
+            continue;
+          }
           tree.controls.set(ctrlName, {
             kind: "joint",
             target: jointLinkId,
@@ -4336,7 +4415,12 @@ export function assemblePartModel(
               ? localLinkFrames.get(id)!
               : compose(localLinkFrames.get(site.link)!, site.frame);
           },
-          joint: (id) => tree.links.get(id)?.joint ?? null,
+          joint: (id) => {
+            const j: IPartJointInfo | undefined = tree.links.get(id)?.joint;
+            return j !== undefined && j.kind !== "ball"
+              ? { kind: j.kind, range: j.range, home: j.home }
+              : null;
+          },
           parent: carrierOf,
           place: (use, contact) => {
             const child: IPlacedChild | undefined = use === null
@@ -4459,21 +4543,34 @@ export function assemblePartModel(
         localLinkParents.set(linkId, node.parent);
         if (node.joint) {
           localHomes.set(linkId, node.joint.home);
-          localJoints.set(linkId, {
-            id: linkId,
-            kind: node.joint.kind === "slide" ? "slider" : "hinge",
-            parent: node.parent === tree.rootLink ? null : node.parent,
-            rest: node.restInParent,
-            parts: [],
-            axes: [
-              {
-                channel: "travel",
-                direction: { x: 0, y: 1, z: 0 },
-                unit: node.joint.unit,
-                range: node.joint.range,
-              },
-            ],
-          });
+          if (node.joint.kind === "ball" && node.joint.motion) {
+            const { kind, axes } = suppliedJoint(node.joint.motion, () => {});
+            localJoints.set(linkId, {
+              id: linkId,
+              kind,
+              parent: node.parent === tree.rootLink ? null : node.parent,
+              rest: node.restInParent,
+              parts: [],
+              axes,
+              motion: node.joint.motion,
+            });
+          } else {
+            localJoints.set(linkId, {
+              id: linkId,
+              kind: node.joint.kind === "slide" ? "slider" : "hinge",
+              parent: node.parent === tree.rootLink ? null : node.parent,
+              rest: node.restInParent,
+              parts: [],
+              axes: [
+                {
+                  channel: "travel",
+                  direction: { x: 0, y: 1, z: 0 },
+                  unit: node.joint.unit,
+                  range: node.joint.range,
+                },
+              ],
+            });
+          }
         }
       }
 
@@ -4635,6 +4732,16 @@ export function assemblePartModel(
         }
         const jointNode: ILinkNode | undefined = tree.links.get(axisJointId);
         if (!jointNode?.joint) continue;
+        if (jointNode.joint.kind === "ball") {
+          issues.tell(
+            "model.assembly",
+            "unsupported",
+            [...bandPath, "axis"],
+            `Rolling band "${bandName}" requires a hinge join, not ball join "${axisJointId}".`,
+            axisJointId,
+          );
+          continue;
+        }
         const portRest: IAutoMovieTransform = compose(
           localLinkFrames.get(atPort.link) ?? identity(),
           atPort.frame,
@@ -4679,10 +4786,11 @@ const SAME_MASS: number = 1e-9;
 
 interface IPartJointInfo {
   readonly id: string;
-  readonly kind: "hinge" | "slide";
+  readonly kind: "hinge" | "slide" | "ball";
   readonly unit: "deg" | "m";
   readonly range: readonly [number, number] | null;
   readonly home: number;
+  readonly motion?: IAutoMovieRigJointBall;
   readonly drive: "independent" | "follower" | "passive";
   readonly explicitDrive?: "independent" | "follower" | "passive";
   readonly path: readonly (string | number)[];
@@ -4892,17 +5000,18 @@ interface IBoundPort {
 }
 
 interface IResolvedAxisSpec {
-  readonly kind: "hinge" | "slide";
+  readonly kind: "hinge" | "slide" | "ball";
   readonly unit: "deg" | "m";
   readonly range: readonly [number, number] | null;
   readonly home: number;
+  readonly motion?: IAutoMovieRigJointBall;
   readonly drive: "independent" | "follower" | "passive";
   readonly explicitDrive?: "independent" | "follower" | "passive";
 }
 
 interface IResolvedJoinEdge {
   readonly joinName: string;
-  readonly join: IAutoMoviePartFixed | IAutoMoviePartAxis;
+  readonly join: IAutoMoviePartFixed | IAutoMoviePartAxis | IAutoMoviePartBall;
   readonly fromChild: IChildEntry;
   readonly fromPort: ISubtreePort;
   readonly toChild: IChildEntry;
@@ -5184,6 +5293,23 @@ function subtreeFromCompiled(
   tree.links.clear();
   tree.links.set(rootLink, { parent: null, restInParent: identity() });
   for (const joint of compiled.joints) {
+    if (joint.kind === "ball" && joint.motion?.type === "ball") {
+      tree.links.set(joint.id, {
+        parent: joint.parent ?? rootLink,
+        restInParent: joint.rest,
+        joint: {
+          id: joint.id,
+          kind: "ball",
+          unit: "deg",
+          range: null,
+          home: 0,
+          motion: joint.motion,
+          drive: compiled.jointDrives[joint.id] ?? "independent",
+          path: sourcePath,
+        },
+      });
+      continue;
+    }
     const axis = joint.axes[0]!;
     tree.links.set(joint.id, {
       parent: joint.parent ?? rootLink,
@@ -5674,10 +5800,11 @@ function mirrorSubtree(
         : { x: -q.x, y: -q.y, z: q.z, w: q.w };
 
   // Hinge sense reverses across x/z (and already reverses canonically across y);
-  // slide sense preserves across x/z (and flips across y).
+  // slide sense preserves across x/z (and flips across y). Ball joints reflect their
+  // local axes via `mirrorBallMotion` without flipping the link frame.
   const flippedLinks: Set<string> = new Set();
   for (const [linkId, node] of sub.links) {
-    if (!node.joint) continue;
+    if (!node.joint || node.joint.kind === "ball") continue;
     const needsFlip: boolean =
       node.joint.kind === "hinge" ? across !== "y" : across === "y";
     if (needsFlip) flippedLinks.add(linkId);
@@ -5727,7 +5854,11 @@ function mirrorSubtree(
     let rest: IAutoMovieTransform = mirrorFrame(node.restInParent, plane, across);
     if (flippedLinks.has(node.parent)) rest = compose(FLIP_X_180, rest);
     if (flippedLinks.has(linkId)) rest = compose(rest, FLIP_X_180);
-    links.set(linkId, { ...node, restInParent: rest });
+    const joint: IPartJointInfo | undefined =
+      node.joint?.kind === "ball" && node.joint.motion
+        ? { ...node.joint, motion: mirrorBallMotion(node.joint.motion, across) }
+        : node.joint;
+    links.set(linkId, { ...node, restInParent: rest, ...(joint !== undefined ? { joint } : {}) });
   }
 
   const parts: ISubtreePart[] = sub.parts.map((p): ISubtreePart => {
