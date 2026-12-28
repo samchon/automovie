@@ -19,7 +19,9 @@ export function bindPartPayload<T>(
   values: Readonly<Record<string, number>>,
   units: Readonly<Record<string, string>>,
   scope: { measures?: Map<object, IModelMeasure> } = {},
+  checkRepeat?: (path: readonly (string | number)[], count: number) => void,
 ): T {
+  const path: (string | number)[] | undefined = checkRepeat && [];
   return visit(payload) as T;
 
   function visit(node: unknown, at?: IModelField.Reference): unknown {
@@ -30,7 +32,9 @@ export function bindPartPayload<T>(
       let out: unknown[] | undefined;
       for (let i: number = 0; i < node.length; ++i) {
         const item: unknown = node[i];
+        path?.push(i);
         const mapped: unknown = visit(item, i === 0 ? field?.head ?? field?.list : field?.list);
+        path?.pop();
         if (out !== undefined) out[i] = mapped;
         else if (!Object.is(mapped, item)) {
           out = node.slice(0, i);
@@ -45,7 +49,8 @@ export function bindPartPayload<T>(
         record as unknown as IAutoMovieModelDeclaration.IExpression<string>,
         values,
         units,
-        field?.number === "m" || field?.number === "degrees" ? field.number : undefined,
+        path?.at(-2) === "repeat" && path.at(-1) === "count" ? "" :
+          field?.number === "m" || field?.number === "degrees" ? field.number : undefined,
         scope.measures ??= new Map(),
       );
     }
@@ -63,7 +68,11 @@ export function bindPartPayload<T>(
       const [key, value] = entries[i]!;
       const slot: IModelField.Reference | undefined = fields?.[key] ?? field?.entries ??
         (Object.hasOwn(PART_FIELDS, key) ? PART_FIELDS[key] : undefined);
+      path?.push(key);
       const mapped: unknown = key === "location" ? value : visit(value, slot);
+      if (key === "count" && path?.at(-2) === "repeat" && typeof mapped === "number")
+        checkRepeat?.(path, mapped);
+      path?.pop();
       if (out !== undefined) out[key] = mapped;
       else if (!Object.is(mapped, value)) {
         out = {};

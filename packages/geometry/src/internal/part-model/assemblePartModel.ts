@@ -55,6 +55,7 @@ import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeome
 import type { IAutoMovieGeometryPartInput } from "../../model/IAutoMovieGeometryPartInput";
 import type { IModelForm } from "../model-form/IModelForm";
 import { modelForms } from "../model-form/modelForms";
+import { primitiveMatter } from "../model-form/primitiveMatter";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
@@ -134,10 +135,13 @@ export function assemblePartModel(
     const activeRefs: Set<string> = new Set();
     const preparedParts = new Map<IAutoMovieGeometryPartCompiled, ReturnType<typeof prepareCompiledParts>>();
     const reflect = preparePartReflection();
+    type BoundElement = Omit<IAutoMoviePartLeaf.IElement, "weight"> & {
+      readonly weight: IAutoMoviePartLeaf.Weight | undefined;
+    };
     const elements = new Map<IAutoMoviePartLeaf["element"], {
       readonly values: Readonly<Record<string, number>>;
       readonly units: Readonly<Record<string, string>>;
-      readonly element: IAutoMoviePartLeaf.IElement;
+      readonly element: BoundElement;
     }>();
     const drawings = new Map<NonNullable<IAutoMoviePartLeaf["drawing"]>, {
       readonly values: Readonly<Record<string, number>>;
@@ -152,7 +156,7 @@ export function assemblePartModel(
     const identify = prepareFormIdentity();
     const formsCache = new Map<number, readonly IModelForm[]>();
     const formedCache = new Map<number, readonly IModelForm[]>();
-    const stockVolumes = new Map<readonly IModelForm[], number>();
+    const stockVolumes = new Map<number, number>();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
@@ -1040,14 +1044,39 @@ export function assemblePartModel(
           }
         }
       }
-      const boundElement: IAutoMoviePartLeaf.IElement | undefined = issues.attempt(
+      const boundElement = issues.attempt(
         "model.bind",
         [...sourcePath, "element"],
-        (): IAutoMoviePartLeaf.IElement => {
+        (): BoundElement => {
           const prior = elements.get(leaf.element);
           if (prior && prior.values === values && prior.units === units) return prior.element;
-          const element = bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units, scope);
-          elements.set(leaf.element, { values, units, element });
+          const { weight, ...body } = leaf.element;
+          if (weight.type !== "density") {
+            const element = bindPartPayload<IAutoMoviePartLeaf.IElement>(leaf.element, values, units, scope);
+            elements.set(leaf.element, { values, units, element });
+            return element;
+          }
+          // A missing mass input must not remove the physical envelope.
+          const path = [...sourcePath, "element", "weight"];
+          const kgPerM3 = issues.attempt("model.bind", [...path, "kgPerM3"], () =>
+            evaluatePartExpression(weight.kgPerM3, values, units, "kg/m3"));
+          const stock = weight.stock;
+          let density: IAutoMoviePartLeaf.IDensityWeight | undefined;
+          if (stock) {
+            const count = issues.attempt("model.bind", [...path, "stock", "count"], () =>
+              evaluatePartExpression(stock.count, values, units, ""));
+            const shape = issues.attempt("model.bind", [...path, "stock", "shape"], () =>
+              bindPartPayload<Pick<IAutoMoviePartLeaf.IElement, "shape">>(
+                { shape: stock.shape }, values, units, scope,
+              ).shape);
+            if (count !== undefined && shape && kgPerM3 !== undefined)
+              density = { type: "density", kgPerM3, stock: { count, shape } };
+          } else if (kgPerM3 !== undefined) density = { type: "density", kgPerM3 };
+          const element: BoundElement = {
+            ...bindPartPayload<Omit<IAutoMoviePartLeaf.IElement, "weight">>(body, values, units, scope),
+            weight: density,
+          };
+          if (density) elements.set(leaf.element, { values, units, element });
           return element;
         },
       );
@@ -1057,10 +1086,18 @@ export function assemblePartModel(
           ? (issues.attempt(
               "model.bind",
               [...sourcePath, "drawing"],
-              (): IAutoMovieModelDrawing["form"] => {
+              (): IAutoMovieModelDrawing["form"] | null => {
                 const prior = drawings.get(drawing);
                 if (prior && prior.values === values && prior.units === units) return prior.form;
-                const form = bindPartPayload<IAutoMovieModelDrawing["form"]>(drawing, values, units, scope);
+                const before = issues.errors.length;
+                const form = bindPartPayload<IAutoMovieModelDrawing["form"]>(
+                  drawing, values, units, scope, drawing.type !== "finish" ? undefined : (path, count) => {
+                    if (!Number.isInteger(count) || count < 1 || count > 0xffffffff)
+                      issues.tell("model.drawing", "range", [...sourcePath, "drawing", ...path],
+                        "A repeat needs a positive 32-bit unsigned integer count.", count);
+                  },
+                );
+                if (issues.errors.length !== before) return null;
                 drawings.set(drawing, { values, units, form });
                 return form;
               },
@@ -1189,7 +1226,7 @@ export function assemblePartModel(
 
       const partIds: string[] = [];
       let deforming: boolean = false;
-      const drawnOnly: boolean = boundElement?.weight.type === "drawing";
+      const drawnOnly: boolean = boundElement?.weight?.type === "drawing";
       const surface: string | null = boundElement?.material ?? null;
       let material: string | null = null;
 
@@ -1305,7 +1342,7 @@ export function assemblePartModel(
           );
 
         const weight = boundElement.weight;
-        if (weight.type === "measured") {
+        if (weight?.type === "measured") {
           if (weight.kg > 0 && weight.kg !== Infinity) {
             if (totalVolume > 0) {
               for (const cell of cellEntries) {
@@ -1330,7 +1367,7 @@ export function assemblePartModel(
               weight.kg,
             );
           }
-        } else if (weight.type === "density") {
+        } else if (weight?.type === "density") {
           const stock = weight.stock;
           let stockVolume: number | undefined;
           if (stock) {
@@ -1342,17 +1379,36 @@ export function assemblePartModel(
             // Only the envelope supplies cells. Measure one piece regardless
             // of the count and distribute its repeated mass like measured kg.
             const before = issues.errors.length;
-            const pieces = buildForms(stock.shape, [...path, "shape"], true);
-            if (issues.errors.length === before) {
-              let volume = stockVolumes.get(pieces);
-              if (volume === undefined) {
-                volume = pieces.reduce((sum, piece) => sum + piece.volume, 0);
-                stockVolumes.set(pieces, volume);
+            const piece = stock.shape;
+            const key = identify(piece);
+            let volume = stockVolumes.get(key);
+            if (volume === undefined) {
+              const shapePath = [...path, "shape"];
+              // Only cones and cylinders would tessellate a hull for an
+              // analytic volume. Drawing deviation never sets their mass.
+              if (piece.type === "cone" || piece.type === "cylinder") {
+                for (const field of ["radius", "height", "deviation"] as const) {
+                  const size = piece[field];
+                  if (field === "deviation" && size === undefined) continue;
+                  if (size === undefined || !(size > 0) || size === Infinity)
+                    issues.tell("model.form", "range", [...shapePath, field],
+                      "Stock dimensions must be finite and positive.", size ?? null);
+                }
+                if (issues.errors.length === before)
+                  volume = issues.attempt("model.form", shapePath, () => primitiveMatter(piece).volume);
+              } else {
+                const pieces = buildForms(piece, shapePath, true);
+                volume = pieces.reduce((sum, form) => sum + form.volume, 0);
               }
+            }
+            if (volume !== undefined && issues.errors.length === before) {
               if (!(volume > 0) || volume === Infinity)
                 issues.tell("model.mass", "range", [...path, "shape"],
                   "A piece of stock must have a positive representable volume.", partName);
-              else if (valid) stockVolume = volume * stock.count;
+              else if (valid) {
+                stockVolumes.set(key, volume);
+                stockVolume = volume;
+              }
             }
           }
           if (hollow === true && !stock)
@@ -1364,7 +1420,13 @@ export function assemblePartModel(
               partName,
             );
           else if (weight.kgPerM3 > 0 && weight.kgPerM3 !== Infinity) {
-            let kilograms = stockVolume === undefined ? undefined : weight.kgPerM3 * stockVolume;
+            let kilograms: number | undefined;
+            if (stock && stockVolume !== undefined) {
+              const total = stockVolume * stock.count;
+              kilograms = total === Infinity
+                ? (stockVolume * weight.kgPerM3) * stock.count
+                : total * weight.kgPerM3;
+            }
             // Reject an unrepresentable total even when the envelope has no
             // surviving cells, and avoid one duplicate finding per cell.
             if (kilograms !== undefined && (!(kilograms > 0) || kilograms === Infinity)) {
@@ -1407,7 +1469,7 @@ export function assemblePartModel(
               weight.kgPerM3,
             );
           }
-        } else if (weight.type === "allocated") {
+        } else if (weight?.type === "allocated") {
           const share: number | undefined = weight.share;
           const density: number | undefined = weight.density;
           if (share !== undefined && density !== undefined) {

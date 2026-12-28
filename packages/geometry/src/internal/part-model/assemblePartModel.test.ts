@@ -1432,6 +1432,115 @@ test("density stock follows nested mirrored bindings and shape edits without add
   }
 });
 
+test("density stock keeps the collider and reports each invalid binding at its own slot", () => {
+  const own = block({});
+  for (const missing of [false, true]) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stock",
+      bindings: missing ? {} : { copies: 4, density: 128, width: 1 },
+      units: { copies: "m", density: "kg", width: "degrees" },
+      root: { part: { ...own, element: { ...own.element, weight: {
+        type: "density", kgPerM3: { dimension: "density" },
+        stock: { count: { dimension: "copies" }, shape: {
+          type: "box", width: { dimension: "width" }, height: 1, depth: 1,
+        } },
+      } } } },
+    });
+    assert.ok(!made.success);
+    assert.equal(made.value?.solids.stock?.length, 1);
+    assert.deepEqual(made.value?.masses, {});
+    assert.deepEqual(made.errors.map(({ segments }) => segments.join(".")), [
+      "root.element.weight.kgPerM3", "root.element.weight.stock.count",
+      "root.element.weight.stock.shape",
+    ]);
+  }
+});
+
+test("density stock measures a cylinder without constructing a hull at either count", () => {
+  const own = block({});
+  for (const count of [4, 8]) {
+    let built = 0;
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stock", root: { part: { ...own, element: { ...own.element, weight: {
+        type: "density", kgPerM3: 1, stock: { count, shape: {
+          type: "cylinder", radius: 1, height: 1, deviation: 1e-24,
+        } },
+      } } } },
+      formsOf: (request) => {
+        if (request.shape.type === "cylinder") ++built;
+        return AutoMovieGeometryModel.buildForms(request);
+      },
+    });
+    assert.equal(built, 0);
+    assert.ok(made.success);
+    assert.deepEqual(made.value.masses, { stock: count * Math.PI });
+    assert.equal(made.value.solids.stock?.length, 1);
+  }
+});
+
+test("density stock scales representable mass before an intermediate volume can overflow", () => {
+  const own = block({});
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "stock", root: { part: { ...own, element: { ...own.element, weight: {
+      type: "density", kgPerM3: 1e-306,
+      stock: { count: 1000, shape: { type: "box", width: 1e102, height: 1e102, depth: 1e102 } },
+    } } } },
+  });
+  assert.ok(made.success);
+  assert.equal(made.value.masses.stock, 1e102 * 1e102 * 1e102 * 1e-306 * 1000);
+});
+
+test("mirrors a high detail finish in the original frame of an offset extrusion", () => {
+  const base = block({});
+  const part: IAutoMoviePartLeaf = {
+    ...base,
+    element: { ...base.element, shape: {
+      type: "extrusion", depth: 1,
+      outer: [{ x: 1, y: -1 }, { x: 3, y: -1 }, { x: 3, y: 1 }, { x: 1, y: 1 }],
+    } },
+    drawing: { type: "finish", bodies: [{
+      at: { x: 0.5 }, size: { x: 0.25 }, form: { type: "block", edge: 0.05, cut: true },
+    }] },
+  };
+  const read = (mirror?: "x") => {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: "mirror", detail: "high", root: { part, ...(mirror && { mirror }) },
+    });
+    assert.ok(compiled.success);
+    const display = AutoMovieGeometryModel.realizePartAppearance(compiled.value);
+    assert.ok(display.success);
+    const geometry = display.value.parts[0]!.geometry;
+    assert.ok(geometry.type === "mesh");
+    return Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 0);
+  };
+  const plain = read();
+  const reflected = read("x");
+  assert.ok(plain.length > 0);
+  assert.equal(Math.min(...reflected), -Math.max(...plain));
+  assert.equal(Math.max(...reflected), -Math.min(...plain));
+});
+
+test("low detail validates every nested drawing repeat count before expanding a finish", () => {
+  for (const count of [0, 1.5, 2 ** 32]) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "row", root: { detail: "low", part: { ...block({}), drawing: {
+        type: "finish", bodies: [{
+          repeat: { type: "row", count, step: { x: 0.5 } },
+          form: { type: "finish", bodies: [{
+            repeat: { type: "round", count: 2.5 },
+            form: { type: "block", edge: 0.1 },
+          }] },
+        }],
+      } } },
+    });
+    assert.ok(!made.success);
+    assert.equal(made.value?.solids.row?.length, 1);
+    assert.deepEqual(made.errors.map(({ segments }) => segments.join(".")), [
+      "root.drawing.bodies.0.repeat.count", "root.drawing.bodies.0.form.bodies.0.repeat.count",
+    ]);
+  }
+});
+
 test("density stock reports overflow and vanishing mass before publishing any cell", () => {
   const own = block({});
   for (const [kgPerM3, side] of [[Number.MAX_VALUE, 2], [Number.MIN_VALUE, 1/4]] as const) {

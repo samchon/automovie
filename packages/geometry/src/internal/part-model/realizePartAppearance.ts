@@ -204,17 +204,27 @@ export function realizePartAppearance(
                   transform: part.transform ? compose(invRest, part.transform) : null,
                 };
               });
-            const cell: IFinishCell = measureFinishCell(pieces, occ.shape);
+            const measured = measureFinishCell(pieces, occ.shape);
+            // The envelope is already reflected, the declared finish is
+            // still in its authored frame. Reflect the whole drawing once.
+            const [x, y, z] = occ.mirror ?? [1, 1, 1];
+            const cell: IFinishCell = !occ.mirror ? measured : {
+              ...measured,
+              middle: {
+                x: x * measured.middle.x, y: y * measured.middle.y, z: z * measured.middle.z,
+              },
+            };
             let shapes = finishes.get(drawingForm);
             if (!shapes) finishes.set(drawingForm, shapes = new Map());
             let boxes = shapes.get(cell.shape);
             if (!boxes) shapes.set(cell.shape, boxes = new Map());
             const key = JSON.stringify([cell.half, cell.middle, cell.wall]);
-            const prior = boxes.get(key);
-            if (prior) return prior;
-            const mesh = modelSurface({ form: drawingForm, cell });
-            boxes.set(key, mesh);
-            return mesh;
+            let mesh = boxes.get(key);
+            if (!mesh) {
+              mesh = modelSurface({ form: drawingForm, cell });
+              boxes.set(key, mesh);
+            }
+            return occ.mirror ? transformMesh(mesh, { scale: { x, y, z } }) : mesh;
           }
           const key = identify(drawingForm);
           let baseMesh = drawingMeshCache.get(key);
