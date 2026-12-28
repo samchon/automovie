@@ -142,6 +142,14 @@ export function prepareSurfaceLayer({
 
   const rows: INearSolid[][] = seconds.map(() => []);
   for (const one of near) rows[one.row]?.push(one);
+  // Visit each local row once. Overlapping deposits stay in declaration order.
+  const deposits: [IAutoMovieVector3, number, number][][] = seconds.map(() => []);
+  for (const [i, { places, volumes, offset = 0 }] of lays.entries())
+    for (const [local, place] of places.entries()) {
+      const volume = volumes[local]!;
+      if (place && volume > 0)
+        deposits[offset + local]?.push([place, volume, spreads[i]!]);
+    }
   /** The rows at which the depth over a corner is another one than before. */
   const tracks: (readonly [row: number, depth: number])[][] = at.map(() => []);
   /** Corners whose depth may have changed since the last row. Those of the patches come first. */
@@ -154,11 +162,9 @@ export function prepareSurfaceLayer({
     highest = Math.max(highest, depths[corner]!);
   }
   for (const [row, solids] of rows.entries()) {
-    for (const [i, { places, volumes }] of lays.entries()) {
-      const place: IAutoMovieVector3 | null = places[row] ?? null;
-      if (place && volumes[row]! > 0 && count > 0)
-        lay(place, volumes[row]!, spreads[i]!);
-    }
+    if (count > 0)
+      for (const [place, volume, spread] of deposits[row]!)
+        lay(place, volume, spread);
     for (const { body, place, span } of solids) {
       const back: IAutoMovieQuaternion = inverse(place.rotation);
       found.within(span, highest, (corner, point) => {

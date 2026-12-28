@@ -29,6 +29,34 @@ function depthAt(
 }
 
 describe("matter over a surface", (): void => {
+  test("reads only the active rows of sparse deposits in declaration order", () => {
+    for (const n of [8, 16]) {
+      let reads = 0;
+      const input = { ...FLOOR, seconds: Array.from({ length: n }, (_, i) => i),
+        patches: [], presses: [], repose: 45 };
+      const place = { x: 0, y: 1, z: 0 };
+      const lays = input.seconds.map((offset) => ({
+        offset, radius: 0.5, volumes: [0.001],
+        places: new Proxy([place], {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+      }));
+      const sparse = AutoMovieGeometrySurfaceLayer.prepare({ ...input, lays });
+      const dense = AutoMovieGeometrySurfaceLayer.prepare({ ...input,
+        lays: lays.map(({ offset, radius }) => ({ radius,
+          places: input.seconds.map((i) => i === offset ? place : null),
+          volumes: input.seconds.map((i) => i === offset ? 0.001 : 0),
+        })) });
+      assert.ok(sparse.success && dense.success);
+      assert.ok(reads <= 3 * n, `${reads} places for ${n} single-row deposits`);
+      for (const second of input.seconds)
+        assert.deepEqual(sparse.value.read(second), dense.value.read(second));
+    }
+  });
+
   test("keeps what a passing blade leaves under it", (): void => {
     const blade: IAutoMovieRigSolid = { kind: "box", id: "blade", material: "steel",
       transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: UPRIGHT }, halfExtents: { x: 0.1, y: 0.05, z: 0.1 } };

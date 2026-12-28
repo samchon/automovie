@@ -23,7 +23,7 @@ export function listNearSolids(
   report: (error: IAutoMovieGeometryError) => void,
 ): readonly INearSolid[] {
   const near: INearSolid[] = [];
-  for (const [number, { solid, places }] of presses.entries()) {
+  for (const [number, { solid, places, offset = 0 }] of presses.entries()) {
     if (solid.kind === "terrain") continue;
     const line = prepareSurfaceLine(solid);
     if (!line.success)
@@ -44,7 +44,7 @@ export function listNearSolids(
       if (!place) continue;
       const span: ISpan = spanOf(place);
       if (meets(span, whole))
-        near.push({ body: line.value, place, row, span, size });
+        near.push({ body: line.value, place, row: offset + row, span, size });
     }
   }
   return near;

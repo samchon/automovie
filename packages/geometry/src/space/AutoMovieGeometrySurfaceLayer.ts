@@ -60,6 +60,9 @@ export namespace AutoMovieGeometrySurfaceLayer {
 
   /** Matter that lands around the corner nearest to a place. */
   export interface ILay {
+    /** Index in the rising seconds of the first local place and volume. Defaults to zero. */
+    readonly offset?: number;
+
     /** The place at each second, or `null` while there is none. */
     readonly places: readonly (IAutoMovieVector3 | null)[];
 

@@ -41,6 +41,9 @@ export namespace AutoMovieGeometrySurfaceMarks {
 
   /** A solid that may press. */
   export interface IPress {
+    /** Index in the rising seconds of the first local place. Defaults to zero. */
+    readonly offset?: number;
+
     /** The solid. One of the kind `terrain` presses nothing. */
     readonly solid: IAutoMovieRigSolid;
 

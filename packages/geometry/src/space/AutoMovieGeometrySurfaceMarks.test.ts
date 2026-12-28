@@ -41,6 +41,22 @@ function depthAt(
 }
 
 describe("dents in a surface", (): void => {
+  test("a sparse press lands at its offset on the full clock", () => {
+    const solid: IAutoMovieRigSolid = { kind: "box", id: "press", material: "steel",
+      transform: at(0, 0.05), halfExtents: { x: 0.15, y: 0.05, z: 0.05 } };
+    const input = { ...FLOOR, seconds: [0, 1, 3, 4], greatest: 0.1, keeps: 0.5 };
+    const place = at(0.5, -0.02);
+    const sparse = AutoMovieGeometrySurfaceMarks.prepare({ ...input,
+      presses: [{ solid, offset: 2, places: [place] }] });
+    const dense = AutoMovieGeometrySurfaceMarks.prepare({ ...input,
+      presses: [{ solid, places: [null, null, place, null] }] });
+    assert.ok(sparse.success && dense.success);
+    for (const second of [0, 1, 2, 3, 3.5, 4]) {
+      const expected = dense.value.read(second);
+      assert.deepEqual(sparse.value.read(second), expected);
+    }
+  });
+
   test("a foot leaves the kept share of its depth, and a floor without one comes back", (): void => {
     const foot: IAutoMovieRigSolid = { kind: "box", id: "foot", material: "skin",
       transform: { position: { x: 0, y: 0.05, z: 0 }, rotation: UPRIGHT }, halfExtents: { x: 0.15, y: 0.05, z: 0.05 } };
