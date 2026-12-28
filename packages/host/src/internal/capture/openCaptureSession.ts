@@ -8,6 +8,7 @@ import type { IAutoMovieHostCaptureSessionInput } from "../../capture/IAutoMovie
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import { reportMotionFindings } from "../doctor/reportMotionFindings";
 import { PROGRESS_INTERVAL_MS } from "../page/PROGRESS_INTERVAL_MS";
+import { reportPageConsole } from "../page/reportPageConsole";
 import type { IOpenedCaptureHost } from "./IOpenedCaptureHost";
 import { beginCaptureStage } from "./beginCaptureStage";
 import { closeAfterCaptureFailure } from "./closeAfterCaptureFailure";
@@ -95,15 +96,8 @@ export async function openCaptureSession(
         ),
       );
     });
-    page.on?.(
-      "console",
-      (message: { type(): string; text(): string }): void => {
-        if (message.type() === "error")
-          console.error("Draw page console:", message.text());
-        // Text is passed on as it is. Work that reports its progress sends a
-        // stage through the function below.
-        else if (message.type() === "info") report(message.text());
-      },
+    page.on?.("console", (message: IAutoMovieHostChromium.IConsoleMessage): void =>
+      reportPageConsole("Draw", message, report),
     );
     openedPage?.();
     if (page.exposeFunction !== undefined)

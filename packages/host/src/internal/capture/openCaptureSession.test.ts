@@ -4,7 +4,8 @@ import type {
   IAutoMovieRenderDrawPage,
 } from "@automovie/render";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { EventEmitter } from "node:events";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieHostCaptureSession } from "../../capture/AutoMovieHostCaptureSession";
 import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
@@ -13,6 +14,51 @@ import { openCaptureSession } from "./openCaptureSession";
 type Page = IAutoMovieRenderDrawPage & IAutoMovieHostChromium.IPageDiagnostics;
 
 describe("openCaptureSession", () => {
+  test("forwards browser warnings once without changing progress or admission", async () => {
+    const events = new EventEmitter();
+    const lines: string[][] = [];
+    const warn = vi.spyOn(console, "warn").mockImplementation((...args: string[]) => {
+      lines.push(["warning", ...args]);
+    });
+    const error = vi.spyOn(console, "error").mockImplementation((...args: string[]) => {
+      lines.push(["error", ...args]);
+    });
+    const refusal = new Error("required input missing");
+    let heard = 0;
+    const fixture = createFixture(async (props): Promise<never> => {
+      const leave = props.progress!(() => { ++heard; });
+      for (const [level, text] of [
+        ["warning", "left at joint[2]: limited"],
+        ["info", "preparing scene"],
+        ["error", "incomplete pose"],
+        ["debug", "unused"],
+        ["warning", "right at joint[2]: limited"],
+      ] as const)
+        events.emit("console", { type: () => level, text: () => text });
+      leave();
+      throw refusal;
+    });
+    fixture.page.on = events.on.bind(events);
+    try {
+      await assert.rejects(
+        openCaptureSession(fixture.host, { subject: null, props: null }),
+        (cause: unknown) => cause === refusal,
+      );
+      assert.equal(heard, 1);
+      assert.equal(fixture.closed(), 1);
+      assert.match(lines.at(-1)![1]!, /last reported "preparing scene"/u);
+      assert.deepEqual(lines.slice(0, -1), [
+        ["warning", "Draw page warning:", "left at joint[2]: limited"],
+        ["error", "preparing scene"],
+        ["error", "Draw page console:", "incomplete pose"],
+        ["warning", "Draw page warning:", "right at joint[2]: limited"],
+      ]);
+    } finally {
+      warn.mockRestore();
+      error.mockRestore();
+    }
+  });
+
   test("closes a page when diagnostic registration fails before mounting", async () => {
     for (const at of ["crash", "pageerror", "console"]) {
       const fault = new Error(at);

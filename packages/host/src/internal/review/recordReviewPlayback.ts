@@ -4,12 +4,14 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 import type { AutoMovieHostCapture } from "../../capture/AutoMovieHostCapture";
+import type { IAutoMovieHostChromium } from "../../capture/IAutoMovieHostChromium";
 import type { AutoMovieHostReview } from "../../review/AutoMovieHostReview";
 import { planCaptureChromiumLaunch } from "../capture/planCaptureChromiumLaunch";
 import { checkInterruption } from "../command/checkInterruption";
 import { closeOnAbort } from "../command/closeOnAbort";
 import { PAGE_TIMEOUT_DEFAULT } from "../page/PAGE_TIMEOUT_DEFAULT";
 import { TIMER_LIMIT } from "../page/TIMER_LIMIT";
+import { reportPageConsole } from "../page/reportPageConsole";
 import { readPublicationTargetStat } from "../publication/readPublicationTargetStat";
 import { withPublication } from "../publication/withPublication";
 import { publishRenderAttempt } from "../render/publishRenderAttempt";
@@ -106,6 +108,9 @@ async function capturePlayback(
     signal?.throwIfAborted();
     const page: IRecordingPage = await browser.newPage();
     const errors: string[] = [];
+    page.on("console", (message: IAutoMovieHostChromium.IConsoleMessage): void =>
+      reportPageConsole("Recorded", message),
+    );
     await page.exposeFunction("__automovieMotionProgress", silence.hear);
     const failed: Promise<never> = new Promise((_resolve, reject): void => {
       page.on("pageerror", (error: Error): void => {
@@ -370,7 +375,7 @@ interface IRecordingBrowser {
 /** The page calls a recording makes. */
 interface IRecordingPage {
   readonly screencast: IRecordingScreencast;
-  on(event: "pageerror", listener: (error: Error) => void): unknown;
+  readonly on: IAutoMovieHostChromium.IPageEvents;
   exposeFunction(name: string, callback: () => void): Promise<unknown>;
   goto(url: string, options: IRecordingPageGotoOptions): Promise<unknown>;
   waitForFunction(

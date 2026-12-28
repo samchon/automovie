@@ -1,5 +1,6 @@
 import type { IAutoMoviePlayback } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { EventEmitter } from "node:events";
 import fsPromises, * as fs from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
@@ -77,6 +78,29 @@ describe("recordReviewPlayback", () => {
       // The playback never appears, so only the script error can settle the race.
       assert.equal(browser.closed(), 1);
       assert.deepEqual(browser.recorded, []);
+    });
+  });
+
+  test("keeps browser warnings separate from recorded script errors", async () => {
+    await withOutput(async (out) => {
+      const browser = recordingBrowser({
+        playback: playback([]), failOn: null, error: null,
+        messages: [["warning", "incomplete pose"], ["info", "loading"], ["error", "missing pose"]],
+      });
+      const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      try {
+        const result = await recordReviewPlayback({
+          chromium: browser.chromium, url: URL, seconds: 0, out, env: {},
+        });
+        assert.deepEqual(result.errors, []);
+        assert.deepEqual(warn.mock.calls, [["Recorded page warning:", "incomplete pose"]]);
+        assert.deepEqual(error.mock.calls, [["Recorded page console:", "missing pose"]]);
+        assert.equal(browser.closed(), 1);
+      } finally {
+        warn.mockRestore();
+        error.mockRestore();
+      }
     });
   });
 
@@ -306,10 +330,11 @@ function recordingBrowser(props: {
   error: Error | null;
   closeError?: Error;
   bytes?: string | null;
+  messages?: readonly [string, string][];
 }): { chromium: unknown; closed: () => number; recorded: unknown[] } {
   let closed: number = 0;
   const recorded: unknown[] = [];
-  const listeners: ((error: Error) => void)[] = [];
+  const events = new EventEmitter();
   let leave!: (error: Error) => void;
   const left: Promise<never> = new Promise<never>((_resolve, reject): void => {
     leave = reject;
@@ -317,13 +342,13 @@ function recordingBrowser(props: {
   left.catch((): undefined => undefined);
   const host: IAutoMoviePlayback.IHost = globalThis as IAutoMoviePlayback.IHost;
   const page = {
-    on: (_event: "pageerror", listener: (error: Error) => void): void => {
-      listeners.push(listener);
-    },
+    on: events.on.bind(events),
     exposeFunction: async (): Promise<void> => {},
     goto: async (): Promise<void> => {
       if (props.playback !== null) host.__automoviePlayback = props.playback;
-      if (props.failOn === "goto") for (const listener of listeners) listener(props.error!);
+      for (const [level, text] of props.messages ?? [])
+        events.emit("console", { type: () => level, text: () => text });
+      if (props.failOn === "goto") events.emit("pageerror", props.error);
     },
     waitForFunction: (run: () => boolean): Promise<void> =>
       run() ? Promise.resolve() : new Promise<never>(() => {}),
@@ -334,7 +359,7 @@ function recordingBrowser(props: {
       start: async (options: { path: string; size: unknown }): Promise<void> => {
         recorded.push(options);
         if (props.bytes !== null) await fs.writeFile(options.path, props.bytes ?? "recorded-webm");
-        if (props.failOn === "play") for (const listener of listeners) listener(props.error!);
+        if (props.failOn === "play") events.emit("pageerror", props.error);
       },
       stop: async (): Promise<void> => {
         recorded.push("stopped");
