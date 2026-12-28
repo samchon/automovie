@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { isSameFrame } from "../frame-moving/isSameFrame";
@@ -9,6 +12,7 @@ import type { ISettledContact } from "./ISettledContact";
 import type { IStandingContact } from "./IStandingContact";
 import type { RelationDirection } from "./RelationDirection";
 import type { RelationStatement } from "./RelationStatement";
+import { indexContacts } from "./indexContacts";
 import { listContactSpans } from "./listContactSpans";
 import { listDirections } from "./listDirections";
 import { placeContact } from "./placeContact";
@@ -66,99 +70,40 @@ export function placeContacts(
     if (place) settle(row, { place, heading: null });
     return place === null;
   });
-  if (open.length > 0) {
-    // Coordinate-compress all held and open endpoints into integer slots so open-interval
-    // overlap and exact-point overlap reduce to closed slot-range intersection:
-    // point [p, p] -> [2p, 2p], open span (l, r) -> [2l + 1, 2r - 1].
-    const raw: number[] = [];
-    for (const one of held) raw.push(one.span.from, one.span.to);
-    for (const row of open) raw.push(row.from, row.to);
-    raw.sort((a, b) => a - b);
-    const coords: number[] = [];
-    for (const value of raw)
-      if (coords.length === 0 || coords[coords.length - 1] !== value) coords.push(value);
-    const rank = new Map<number, number>();
-    for (let i = 0; i < coords.length; ++i) rank.set(coords[i]!, i);
-    const maxSlot: number = Math.max(0, 2 * coords.length - 2);
-    const treeSize: number = 4 * (maxSlot + 1);
-    const cover: (number[] | undefined)[] = new Array(treeSize);
-    const hasAny: (number[] | undefined)[] = new Array(treeSize);
-    const seen = new Int32Array(held.length + open.length);
-    let stamp = 0;
-
-    const slotRange = (from: number, to: number): readonly [number, number] | null => {
-      const l = rank.get(from);
-      const r = rank.get(to);
-      if (l === undefined || r === undefined || l > r) return null;
-      return l === r ? [2 * l, 2 * l] : [2 * l + 1, 2 * r - 1];
-    };
-    const insertHeld = (id: number, from: number, to: number): void => {
-      const range = slotRange(from, to);
-      if (range === null) return;
-      const [ql, qr] = range;
-      const add = (node: number, nl: number, nr: number): void => {
-        let anyList = hasAny[node];
-        if (anyList === undefined) {
-          anyList = [];
-          hasAny[node] = anyList;
-        }
-        anyList.push(id);
-        if (ql <= nl && nr <= qr) {
-          let covList = cover[node];
-          if (covList === undefined) {
-            covList = [];
-            cover[node] = covList;
-          }
-          covList.push(id);
-          return;
-        }
-        const mid = (nl + nr) >>> 1;
-        if (ql <= mid) add(2 * node, nl, mid);
-        if (qr > mid) add(2 * node + 1, mid + 1, nr);
-      };
-      add(1, 0, maxSlot);
-    };
-    const queryHeld = (from: number, to: number): readonly IStandingContact[] => {
-      const range = slotRange(from, to);
-      if (range === null) return [];
-      const [ql, qr] = range;
-      ++stamp;
-      const hits: number[] = [];
-      const collect = (list: readonly number[] | undefined): void => {
-        if (list === undefined) return;
-        for (let i = 0; i < list.length; ++i) {
-          const id = list[i]!;
-          if (seen[id] !== stamp) {
-            seen[id] = stamp;
-            hits.push(id);
-          }
-        }
-      };
-      const visit = (node: number, nl: number, nr: number): void => {
-        if (hasAny[node] === undefined) return;
-        collect(cover[node]);
-        if (ql <= nl && nr <= qr) {
-          collect(hasAny[node]);
-          return;
-        }
-        const mid = (nl + nr) >>> 1;
-        if (ql <= mid) visit(2 * node, nl, mid);
-        if (qr > mid) visit(2 * node + 1, mid + 1, nr);
-      };
-      visit(1, 0, maxSlot);
-      if (hits.length > 1) hits.sort((a, b) => a - b);
-      return hits.map((id) => held[id]!.standing);
-    };
-
-    for (let i = 0; i < held.length; ++i) insertHeld(i, held[i]!.span.from, held[i]!.span.to);
-    for (const row of open) {
+  if (open.length === 1) {
+    // Fast path for a single open row: avoid endpoint sorting and index allocation.
+    const row = open[0]!;
+    const findings: StagedFinding[] = [];
+    const span: IContactSpan = row.spans[0]!;
+    const beside: IStandingContact[] = [];
+    for (let i = 0; i < held.length; ++i) {
+      const one = held[i]!;
+      if (
+        (one.span.from < row.to && row.from < one.span.to) ||
+        (one.span.from === row.from && one.span.to === row.to)
+      )
+        beside.push(one.standing);
+    }
+    settle(row, placeContact(props, span, beside, findings));
+    told.push(...findings.map((one) => [span.statement, one] as const));
+  } else if (open.length > 1) {
+    const endpoints: number[] = [];
+    for (const one of held) endpoints.push(one.span.from, one.span.to);
+    for (const row of open) endpoints.push(row.from, row.to);
+    const index = indexContacts(endpoints, held.length + open.length - 1);
+    for (let i = 0; i < held.length; ++i)
+      index.insert(i, held[i]!.span.from, held[i]!.span.to);
+    for (let rowIndex = 0; rowIndex < open.length; ++rowIndex) {
+      const row = open[rowIndex]!;
       const findings: StagedFinding[] = [];
       const span: IContactSpan = row.spans[0]!;
       // Two that only follow each other share one second and no time.
-      const beside: readonly IStandingContact[] = queryHeld(row.from, row.to);
+      const hits: readonly number[] = index.query(row.from, row.to);
+      const beside: readonly IStandingContact[] = hits.map((id) => held[id]!.standing);
       const beforeCount = held.length;
       settle(row, placeContact(props, span, beside, findings));
-      if (held.length > beforeCount) insertHeld(beforeCount, row.from, row.to);
+      if (rowIndex + 1 < open.length && held.length > beforeCount)
+        index.insert(beforeCount, row.from, row.to);
       told.push(...findings.map((one) => [span.statement, one] as const));
     }
   }
@@ -176,12 +121,20 @@ export function placeContacts(
   /** Join what goes on under another statement, in the order of the first statement of each row. */
   function joinRows(all: readonly IContactSpan[]): readonly IRow[] {
     const joined: { spans: IContactSpan[]; first: number }[] = [];
-    const ending = new Map<number, number[]>();
+    // Bucket rows ending at a second by frame signature and meet mode so mutually
+    // incompatible tips do not force quadratic goesOn comparisons at shared instants.
+    const ending = new Map<string, number[]>();
+    const signatureOf = (statement: number): string => {
+      const entry = statements[statement]!;
+      const [a, b] = entry.frames;
+      return `${frameSignature(a!)}|${frameSignature(b!)}|${(entry.statement as RelationStatement).meet}`;
+    };
     for (const span of all) {
-      // Only a row ending here can continue. The first created row wins,
-      // even if an older row was extended after a younger one was made.
+      const sig = signatureOf(span.statement);
+      // Only a row ending here with matching frame signature can continue. The first created
+      // row wins, even if an older row was extended after a younger one was made.
       let index = joined.length;
-      for (const candidate of ending.get(span.from) ?? [])
+      for (const candidate of ending.get(`${span.from}|${sig}`) ?? [])
         if (candidate < index && goesOn(joined[candidate]!.spans.at(-1)!, span))
           index = candidate;
       if (index === joined.length) joined.push({ spans: [], first: span.statement });
@@ -189,9 +142,10 @@ export function placeContacts(
       row.spans.push(span);
       row.first = Math.min(row.first, span.statement);
       if (span.from === span.to) continue;
-      const previous = ending.get(span.to);
+      const endKey = `${span.to}|${sig}`;
+      const previous = ending.get(endKey);
       if (previous) previous.push(index);
-      else ending.set(span.to, [index]);
+      else ending.set(endKey, [index]);
     }
     return joined.sort((a, b) => a.first - b.first).map(({ spans }) => ({
       spans, from: spans[0]!.from, to: spans.at(-1)!.to,
@@ -228,6 +182,17 @@ interface IRow {
   /** Seconds from the begin of its first one to the end of its last one. */
   readonly from: number;
   readonly to: number;
+}
+
+/** Coarse equality key compatible with `isSameFrame` for bucketing join candidates. */
+function frameSignature(frame: IAutoMovieResolvedFrame): string {
+  if (frame.type === "fixed") {
+    const { position: p, rotation: r } = frame.transform;
+    return `F:${frame.body}:${frame.link}:${frame.site}:${p.x}:${p.y}:${p.z}:${r.x}:${r.y}:${r.z}:${r.w}`;
+  }
+  if (frame.type === "derived")
+    return `D:${frame.rule.type}:${frame.bodies.join(",")}:${frame.of.length}`;
+  return frame.type;
 }
 
 /** Something that stands, with the seconds in which it does. */
