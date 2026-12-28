@@ -4,7 +4,13 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareDoorPartParams,
+  declareDoorPart,
+} from "../../../internal/architecture-parts/declareDoorPart";
 
 import { CREATE_DOOR_MEASURES_HARDWARE } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_HARDWARE";
 import { CREATE_DOOR_MEASURES_KINDS } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_KINDS";
@@ -450,4 +456,18 @@ export namespace AutoMovieArchetypeDoor {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Parameters for declaring a framed hinged or sliding door as a reusable part. */
+  export type IPartParams = IDeclareDoorPartParams;
+
+  /**
+   * Declare a framed hinged or sliding door as a composable part with coupled
+   * latch/deadbolt mechanisms and hand contact sites. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for raised panels and turned hardware.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareDoorPart(params);
+  }
 }

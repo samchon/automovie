@@ -4,7 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareGatePartParams,
+  declareGatePart,
+} from "../../../internal/architecture-parts/declareGatePart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
@@ -203,4 +209,18 @@ export namespace AutoMovieArchetypeGate {
     turnstile: { mass: 60 },
     speedGate: { wing: 0.02, mass: 150 },
   } as const;
+
+  /** Parameters for declaring a turnstile or speed gate as a reusable part. */
+  export type IPartParams = IDeclareGatePartParams;
+
+  /**
+   * Declare a tripod turnstile or two-cabinet speed gate as a composable part
+   * with `release` control, `passage` and `top` sites. Pass `detail: "high"` on
+   * `AutoMovieArchetypePart.use(...)` for profiled cabinets, arms and posts.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareGatePart(params);
+  }
 }

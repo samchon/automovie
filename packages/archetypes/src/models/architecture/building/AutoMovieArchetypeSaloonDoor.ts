@@ -4,7 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
+
+import {
+  type IDeclareSaloonDoorPartParams,
+  declareSaloonDoorPart,
+} from "../../../internal/architecture-parts/declareSaloonDoorPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SALOON_DOOR_BANDS } from "../../../internal/building-openings/SALOON_DOOR_BANDS";
@@ -168,4 +174,19 @@ export namespace AutoMovieArchetypeSaloonDoor {
 
   /** Reference floor clearance and mass in metres and kilograms. */
   export const REFERENCE = { gap: 0.4572, mass: 8 } as const;
+
+  /** Parameters for declaring paired saloon doors as a reusable part. */
+  export type IPartParams = IDeclareSaloonDoorPartParams;
+
+  /**
+   * Declare paired swinging saloon doors as a composable part with opposite-signed
+   * `leftLeaf`/`rightLeaf` hinges, spring return, `leftPush`/`rightPush` sites and
+   * clear `passage`. Pass `detail: "high"` on `AutoMovieArchetypePart.use(...)`
+   * for framed recessed panels.
+   */
+  export function part(
+    params: IPartParams = {},
+  ): IAutoMoviePartAssembly {
+    return declareSaloonDoorPart(params);
+  }
 }
