@@ -90,7 +90,7 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
       [0 * 2 + 1, { first: 0, second: 1, near: 0.02, rule }],
     ]);
     let hasCalls: number = 0;
-    let valuesCalls: number = 0;
+    let keysCalls: number = 0;
     const crosses: ReadonlyMap<number, ILooseCross> = {
       get size() {
         return rawCrosses.size;
@@ -104,11 +104,11 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
       },
       forEach: rawCrosses.forEach.bind(rawCrosses),
       entries: rawCrosses.entries.bind(rawCrosses),
-      keys: rawCrosses.keys.bind(rawCrosses),
-      values() {
-        ++valuesCalls;
-        return rawCrosses.values();
+      keys() {
+        ++keysCalls;
+        return rawCrosses.keys();
       },
+      values: rawCrosses.values.bind(rawCrosses),
       [Symbol.iterator]: rawCrosses[Symbol.iterator].bind(rawCrosses),
     };
     const searchCache: ILooseMeshSpan["searchCache"] = {
@@ -145,13 +145,13 @@ describe("loose-simulation optimization guards (LM4, LC5, LC10, LC11, LC14, LC19
     );
 
     const first = searchMeshes(fakeCase, { crosses, searchCache }, places, 0.02);
-    // O(|crosses|) cold setup iterates declared values once with 0 O(N^2) crosses.has probes.
+    // O(|crosses|) cold setup iterates declared keys once with 0 O(N^2) crosses.has probes.
     assert.equal(hasCalls, 0);
-    assert.equal(valuesCalls, 1);
+    assert.equal(keysCalls, 1);
     assert.ok(first.corners.length > 0);
     const second = searchMeshes(fakeCase, { crosses, searchCache }, places, 0.02);
     assert.equal(hasCalls, 0);
-    assert.equal(valuesCalls, 1, `expected 0 crosses.values calls on cached rebuild, got ${valuesCalls - 1}`);
+    assert.equal(keysCalls, 1, `expected 0 crosses.keys calls on cached rebuild, got ${keysCalls - 1}`);
     assert.deepEqual(second.corners, first.corners);
     assert.deepEqual(second.edges, first.edges);
 

@@ -79,9 +79,9 @@ export function searchMeshes(
   } else {
     partners = Array.from({ length: matterCount }, () => []);
     asks = Array.from({ length: matterCount }, () => false);
-    for (const cross of crosses.values()) {
-      const m1: number = cross.first;
-      const m2: number = cross.second;
+    for (const key of crosses.keys()) {
+      const m1: number = Math.floor(key / matterCount);
+      const m2: number = key - m1 * matterCount;
       if (m1 < 0 || m1 >= matterCount || m2 < Math.max(m1, cordCount) || m2 >= matterCount)
         continue;
       asks[m1] = true;
