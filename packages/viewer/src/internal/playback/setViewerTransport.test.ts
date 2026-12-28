@@ -11,6 +11,27 @@ import { setViewerTransportInterval } from "./setViewerTransportInterval";
 import { tickViewerTransport } from "./tickViewerTransport";
 
 describe("setViewerTransport", (): void => {
+  test("admits a single snapshot of a changing grid rate", (): void => {
+    const driven: IDrivenViewerTransport = driveViewerTransport();
+    let reads: number = 0;
+    setViewerTransport(driven.state, {
+      grid: {
+        origin: 0,
+        get rate() {
+          return ++reads === 1
+            ? { numerator: 24, denominator: 1 }
+            : { numerator: 30000, denominator: 1001 };
+        },
+      },
+    });
+    assert.deepEqual(driven.state.clock.transport.grid, {
+      origin: 0,
+      rate: { numerator: 24, denominator: 1 },
+    });
+    assert.equal(reads, 1);
+    assert.deepEqual(driven.placed, []);
+  });
+
   test("continues at a new rate from the second it had reached", async (): Promise<void> => {
     const driven: IDrivenViewerTransport = driveViewerTransport({
       settings: { grid: null },

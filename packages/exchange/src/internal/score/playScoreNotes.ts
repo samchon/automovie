@@ -41,15 +41,13 @@ export function playScoreNotes(
     };
   const nearest = (tick: number): number => Math.round(tick * scale) / scale;
   const drafts: IScoreDraft[] = notes.map((note): IScoreDraft => ({ ...note }));
+  const { at, seconds } = prepareScoreTempoMap(ticks, tempos);
   playGraceNotes(
     drafts,
     ticks,
-    (tick): number =>
-      tempos.filter((tempo): boolean => tempo.tick <= tick).at(-1)
-        ?.secondsPerQuarter ?? DEFAULT_QUARTER,
+    (tick): number => at(tick)?.secondsPerQuarter ?? DEFAULT_QUARTER,
     tell("graceNote"),
   );
-  const { seconds } = prepareScoreTempoMap(ticks, tempos);
   return {
     scale,
     notes: playOrnaments(drafts, ticks, tell("ornament"))

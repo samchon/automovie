@@ -63,6 +63,42 @@ test("answers from the first sample and changes a flat loss into a gain alone", 
   assert.ok(flat.every((value, n): boolean => Math.abs(value - 0.25 * (signal[n] ?? 0)) < 1e-12));
 });
 
+test("prepareSoundAbsorption takes the key and filter from one snapshot of each band", (): void => {
+  for (const count of [4, 8]) {
+    const absorb = prepareSoundAbsorption();
+    const signal: Float64Array = Float64Array.of(1, -0.5);
+    const plain: IAutoMovieProductionSoundEvent.IPropagation = {
+      profile: "outdoors",
+      arrivalFrame: 0,
+      arrivalTimeSeconds: 0,
+      distanceGain: 1,
+      highFrequencyGain: null,
+      boundary: "carried-across-cut",
+      bandGains: Array.from({ length: count }, (_, i) => ({
+        hz: 100 * (i + 1),
+        gain: 1 / (i + 2),
+      })),
+    };
+    const expected: Float64Array = absorbSound(signal, plain, RATE);
+    for (let call: number = 0; call < 2; ++call) {
+      const reads = plain.bandGains!.map(() => ({ hz: 0, gain: 0 }));
+      const actual: Float64Array = absorb(signal, {
+        ...plain,
+        bandGains: plain.bandGains!.map(({ hz, gain }, i) => ({
+          get hz(): number {
+            return ++reads[i]!.hz === 1 ? hz : 2 * hz;
+          },
+          get gain(): number {
+            return ++reads[i]!.gain === 1 ? gain : 0;
+          },
+        })),
+      }, RATE);
+      for (const seen of reads) assert.deepEqual(seen, { hz: 1, gain: 1 });
+      assert.deepEqual(actual, expected);
+    }
+  }
+});
+
 test("prepareSoundAbsorption reuses exact-match band kernels and rebuilds on 1-ULP, -0, or rate changes", (): void => {
   const base: IFourier = prepareFourier(2 * MINIMUM_PHASE_RING);
   let fftCalls: number = 0;

@@ -1435,17 +1435,21 @@ describe("renderProductionSound", (): void => {
       values: readonly (readonly [number, number])[],
     ): {
       readonly bands: { hz: number; gain: number }[];
-      readonly reads: () => number;
+      readonly reads: () => readonly [number, number];
     } {
-      let count: number = 0;
+      let frequencies: number = 0;
+      let gains: number = 0;
       const bands: { hz: number; gain: number }[] = values.map(([hz, gain]) => ({
-        hz,
+        get hz(): number {
+          ++frequencies;
+          return hz;
+        },
         get gain(): number {
-          ++count;
+          ++gains;
           return gain;
         },
       }));
-      return { bands, reads: (): number => count };
+      return { bands, reads: (): [number, number] => [frequencies, gains] };
     }
     const baseEvent: IAutoMovieProductionSoundEvent = {
       id: "e1",
@@ -1529,14 +1533,12 @@ describe("renderProductionSound", (): void => {
     const first = renderProductionSound({ plan, assets });
     // same-room absorbs once (not twice for pcm + bus).
     assert.equal(sameRoomPropReads, 1);
-    // b1 (first direct event, miss): 1 key read + 1 bandDecibels read per band = 4.
-    assert.equal(b1.reads(), 4);
-    // b2 (same-room event reuses b1's kernel during rooms.mix, hit): 1 key read per band only = 2.
-    assert.equal(b2.reads(), 2);
-    // b3 (1-ULP positive control): rebuilds kernel = 4.
-    assert.equal(b3.reads(), 4);
+    // One frequency and gain per band on a miss, a hit and a 1-ULP change.
+    assert.deepEqual(b1.reads(), [2, 2]);
+    assert.deepEqual(b2.reads(), [2, 2]);
+    assert.deepEqual(b3.reads(), [2, 2]);
     // trimmed-at-segment same-room event skips absorption completely = 0.
-    assert.equal(bTrimmed.reads(), 0);
+    assert.deepEqual(bTrimmed.reads(), [0, 0]);
 
     // Stateless across requests: a second render rebuilds fresh with bit-identical output.
     const bRepeat = trackedBands([[500, 0.5], [4000, 0.25]]);
@@ -1552,7 +1554,7 @@ describe("renderProductionSound", (): void => {
       },
       assets,
     });
-    assert.equal(bRepeat.reads(), 4);
+    assert.deepEqual(bRepeat.reads(), [2, 2]);
     assert.equal(first.pcm.length, second.pcm.length);
     for (let i: number = 0; i < first.pcm.length; ++i)
       assert.ok(Object.is(first.pcm[i], second.pcm[i]), `pcm[${i}]`);

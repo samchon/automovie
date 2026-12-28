@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionSoundEvent } from "@automovie/interface";
 
 import type { IFourier } from "../sound-spectrum/IFourier";
@@ -9,10 +8,10 @@ import { finalizeMinimumPhaseFilter } from "../sound-spectrum/finalizeMinimumPha
 import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { prepareMinimumPhaseFilter } from "../sound-spectrum/prepareMinimumPhaseFilter";
 import { prepareMinimumPhaseSpectrum } from "../sound-spectrum/prepareMinimumPhaseSpectrum";
+import { MINIMUM_BAND_GAIN } from "./MINIMUM_BAND_GAIN";
 import { absorbSound } from "./absorbSound";
-
-/** Matches the linear gain floor in `bandDecibels` (`-200 dB`). */
-const MINIMUM_BAND_GAIN: number = 1e-10;
+import { bandGainDecibels } from "./bandGainDecibels";
+import { interpolateBandDecibels } from "./interpolateBandDecibels";
 
 /**
  * Relative tolerance (`1e-12`) for verifying that two unclamped band-level
@@ -26,27 +25,6 @@ interface IProportionalBase {
   readonly levels: Float64Array;
   readonly pivot: number;
   readonly spectrum: IMinimumPhaseSpectrum;
-}
-
-/** Build the log-frequency decibel interpolator from already-read frequencies and levels. */
-function interpolateBandDecibels(
-  frequencies: Float64Array,
-  levels: Float64Array,
-): (hz: number) => number {
-  const count: number = frequencies.length;
-  const places: Float64Array = new Float64Array(count);
-  for (let i: number = 0; i < count; ++i)
-    places[i] = AutoMovieGeometryMath.log(frequencies[i]!) / Math.LN2;
-  return (hz: number): number => {
-    const place: number = AutoMovieGeometryMath.log(hz) / Math.LN2;
-    let next: number = 0;
-    while (next < count && places[next]! < place) ++next;
-    if (next === 0) return levels[0]!;
-    if (next === count) return levels[count - 1]!;
-    const share: number =
-      (place - places[next - 1]!) / (places[next]! - places[next - 1]!);
-    return levels[next - 1]! + share * (levels[next]! - levels[next - 1]!);
-  };
 }
 
 /**
@@ -77,20 +55,6 @@ export function prepareSoundAbsorption(
     return `${bitsInt[0]!}:${bitsInt[1]!}`;
   }
 
-  function kernelKey(
-    sampleRate: number,
-    bands: readonly { readonly hz: number; readonly gain: number }[],
-  ): string {
-    const parts: string[] = new Array<string>(1 + 2 * bands.length);
-    parts[0] = encodeFloat(sampleRate);
-    for (let i: number = 0; i < bands.length; ++i) {
-      const band: { readonly hz: number; readonly gain: number } = bands[i]!;
-      parts[1 + 2 * i] = encodeFloat(band.hz);
-      parts[2 + 2 * i] = encodeFloat(band.gain);
-    }
-    return parts.join(",");
-  }
-
   function proportionalScale(
     levels: Float64Array,
     base: IProportionalBase,
@@ -118,29 +82,33 @@ export function prepareSoundAbsorption(
     if (!bands) return absorbSound(samples, propagation, sampleRate);
     if (sharedFourier === undefined)
       sharedFourier = prepareFourier(2 * MINIMUM_PHASE_RING);
-    const key: string = kernelKey(sampleRate, bands);
+    // Snapshot once so the filter uses the same values as its exact key.
+    const count: number = bands.length;
+    const frequencies: Float64Array = new Float64Array(count);
+    const levels: Float64Array = new Float64Array(count);
+    const parts: string[] = new Array<string>(1 + 2 * count);
+    parts[0] = encodeFloat(sampleRate);
+    for (let i: number = 0; i < count; ++i) {
+      const { hz, gain } = bands[i]!;
+      frequencies[i] = hz;
+      levels[i] = gain;
+      parts[1 + 2 * i] = encodeFloat(hz);
+      parts[2 + 2 * i] = encodeFloat(gain);
+    }
+    const key: string = parts.join(",");
     let filter: IMinimumPhaseFilter | undefined = kernels.get(key);
     if (filter === undefined) {
-      // Read each band once on cache miss to build layout key, unclamped check,
-      // pivot and decibel levels in a single pass.
-      const count: number = bands.length;
-      const frequencies: Float64Array = new Float64Array(count);
-      const levels: Float64Array = new Float64Array(count);
+      // Convert the saved gains to decibels only on a miss.
       const hzParts: string[] = new Array<string>(1 + count);
-      hzParts[0] = encodeFloat(sampleRate);
+      hzParts[0] = parts[0]!;
       let unclamped: boolean = count > 0;
       let pivot: number = -1;
       let largest: number = 0;
       for (let i: number = 0; i < count; ++i) {
-        const band: { readonly hz: number; readonly gain: number } = bands[i]!;
-        const hz: number = band.hz;
-        const gain: number = band.gain;
-        frequencies[i] = hz;
-        hzParts[1 + i] = encodeFloat(hz);
+        hzParts[i + 1] = parts[1 + 2 * i]!;
+        const gain: number = levels[i]!;
         if (gain <= MINIMUM_BAND_GAIN) unclamped = false;
-        const level: number =
-          (20 * AutoMovieGeometryMath.log(Math.max(gain, MINIMUM_BAND_GAIN))) /
-          Math.LN10;
+        const level: number = bandGainDecibels(gain);
         levels[i] = level;
         const size: number = Math.abs(level);
         if (size > largest) {

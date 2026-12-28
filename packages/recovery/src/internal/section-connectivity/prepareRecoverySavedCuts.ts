@@ -31,23 +31,25 @@ import { bindRecoverySavedSectionCuts } from "./bindRecoverySavedSectionCuts";
  * @param heights One height per vertex.
  * @param frame The sweep frame at height zero.
  * @param ordered Whether the curves keep their source segments in order.
+ * @param baseIndex Index of these faces and heights when also querying slabs.
  */
 export function prepareRecoverySavedCuts(
   prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult,
   heights: readonly number[],
   frame: IAutoMoviePlaneFrame,
   ordered: boolean = false,
+  baseIndex?: IAutoMovieRecoveryScalarIndex.ICreateResult,
 ): (
   saved: IAutoMovieRecoverySavedSection,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
 ) => { bound: IAutoMovieRecoverySavedSectionCutsBinding.IResult; contours: IAutoMovieMeshPlaneContour[] } {
-  const inPlane: Cutter = prepare(heights);
+  const inPlane: Cutter = prepare(heights, baseIndex);
   let beside: Cutter | undefined;
-  function prepare(chart: readonly number[]): Cutter {
-    const index: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
-      prepared.mesh.triangles,
-      chart,
-    );
+  function prepare(
+    chart: readonly number[],
+    index: IAutoMovieRecoveryScalarIndex.ICreateResult =
+      createRecoveryScalarIndex(prepared.mesh.triangles, chart),
+  ): Cutter {
     const cut: ReturnType<typeof prepareCutExact> = prepareCutExact(
       prepared.mesh,
       chart,

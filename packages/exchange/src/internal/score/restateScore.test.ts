@@ -3,6 +3,9 @@ import { describe, test } from "vitest";
 import type { IAutoMovieScore } from "@automovie/interface";
 
 import type { IKeyedScoreReading } from "./IKeyedScoreReading";
+import type { IScoreDraft } from "./IScoreDraft";
+import { playGraceNotes } from "./playGraceNotes";
+import { playScoreNotes } from "./playScoreNotes";
 import { restateScore } from "./restateScore";
 
 /** One written note of a height at an onset, which lasts two ticks. */
@@ -14,6 +17,58 @@ function note(pitch: number, onset: number, seconds: IAutoMovieScore.INote["seco
 }
 
 describe("restateScore", (): void => {
+  test("skips the pace lookup for explicit grace timing", (): void => {
+    const drafts: IScoreDraft[] = [
+      { ...note(60, 0, null), grace: { "steal-time-following": "25" } },
+      { ...note(60, 0, null) },
+    ];
+    let reads: number = 0;
+    const reasons: string[] = [];
+    playGraceNotes(drafts, 960, () => {
+      ++reads;
+      return 0.5;
+    }, (_, reason) => { reasons.push(reason); });
+    assert.deepEqual(reasons, []);
+    assert.deepEqual(drafts.map(({ onset, duration }) => [onset, duration]), [
+      [0, 0.5], [0.5, 1.5],
+    ]);
+    assert.equal(reads, 0);
+  });
+
+  test("shares one tempo map across short grace runs at tempo changes", (): void => {
+    for (const count of [8, 16]) {
+      const reads: number[] = Array<number>(count).fill(0);
+      const score: IAutoMovieScore = {
+        format: "midi", clock: { type: "quarter", ticks: 960 },
+        tempos: reads.map((_, i) => ({
+          get tick(): number {
+            ++reads[i]!;
+            return 960 * i;
+          },
+          secondsPerQuarter: i % 2 === 0 ? 0.5 : 1,
+          second: Math.floor(i / 2) * 1.5 + (i % 2) * 0.5,
+        })),
+        notes: reads.flatMap((_, i): IAutoMovieScore.INote[] => [
+          { ...note(60, 960 * i, null), grace: { slash: "yes" }, duration: 0 },
+          { ...note(60, 960 * i, null), duration: 960 },
+        ]),
+        meters: [], bars: [], played: [], beats: [], unsupported: [],
+      };
+      const findings: IAutoMovieScore["unsupported"][number][] = [];
+      const played = playScoreNotes(score, findings);
+      assert.equal(played.scale, 1);
+      assert.equal(played.notes.length, 2 * count);
+      assert.deepEqual(findings.map(({ kind, tick }) => [kind, tick]),
+        reads.map((_, i) => ["graceNote", i * 960]));
+      for (const [i, seen] of reads.entries()) {
+        const grace = played.notes[2 * i]!;
+        assert.equal(grace.duration, i % 2 === 0 ? 134 : 67);
+        assert.equal(grace.onset, i === 0 ? 0 : i * 960 - grace.duration);
+        assert.ok(seen <= 1, `${seen} reads at tempo ${i}`);
+      }
+    }
+  });
+
   test("restates ticks of a time code on quarter notes of one second without rounding", (): void => {
     // Three ticks in 1001/1000 seconds. Tick 6 falls on 2.002 s.
     const score: IKeyedScoreReading = restateScore({

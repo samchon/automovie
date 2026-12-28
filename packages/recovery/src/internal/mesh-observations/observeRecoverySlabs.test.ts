@@ -46,6 +46,33 @@ describe("observeRecoverySlabs", (): void => {
     slabPairs: [],
   };
 
+  test("indexes faces outside the saved cut only once for both slab and contour queries", (): void => {
+    for (const count of [8, 16]) {
+      const reads: number[] = Array<number>(count).fill(0);
+      const faces = reads.map((_, i: number): [number, number, number] => {
+        const face: [number, number, number] = [4, 5, 6];
+        Object.defineProperty(face, 0, {
+          get(): number {
+            ++reads[i]!;
+            return 4;
+          },
+        });
+        return face;
+      });
+      const measured: IAutoMovieRecoverySlabsInput = {
+        ...input,
+        verticesMm: [...input.verticesMm, [0, 0, 5], [1, 0, 5], [0, 1, 5]],
+        triangles: [...input.triangles, ...faces],
+      };
+      const result = observeRecoverySlabs(measured);
+      assert.ok(result.success);
+      assert.deepEqual(result, observeRecoverySlabs(input));
+      // Selection, incidence and cut admission read one corner each. The
+      // interval index checks that address and reads its height once.
+      for (const seen of reads) assert.ok(seen <= 5, `${seen} corner reads`);
+    }
+  });
+
   test("binds every saved section to its fresh cut and reports each phase", (): void => {
     const phases: string[] = [];
     const result = observeRecoverySlabs(input, {

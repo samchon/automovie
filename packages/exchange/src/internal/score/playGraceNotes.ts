@@ -60,25 +60,7 @@ export function playGraceNotes(
       const own: number = longest(after);
       const last: number = longest(before);
       let free: number = last;
-      if (before.length === 0) {
-        let sounding: number = 0;
-        for (const [note, start] of written)
-          if (start < onset) sounding = Math.max(sounding, end(note));
-        free = Math.max(0, onset - sounding);
-      }
-      const early: boolean = free > 0;
-      // Half of a sounding note stays with it. A rest can be filled whole.
-      const room: number = early
-        ? before.length === 0
-          ? free
-          : free / 2
-        : own === 0
-          ? Infinity
-          : own / 2;
-      const short: number = Math.min(
-        (SHORT_SECONDS / pace(onset)) * ticks,
-        room / steps.length,
-      );
+      let short: number | undefined;
 
       const lead: IStep[] = [];
       const follow: IStep[] = [];
@@ -107,6 +89,23 @@ export function playGraceNotes(
           open =
             `the file states no time for a grace note; it takes ${dotted ? "two thirds" : "half"} of the note after it`;
         } else {
+          if (short === undefined) {
+            if (before.length === 0) {
+              let sounding: number = 0;
+              for (const [note, start] of written)
+                if (start < onset) sounding = Math.max(sounding, end(note));
+              free = Math.max(0, onset - sounding);
+            }
+            // Half of a sounding note stays with it. A rest can be filled whole.
+            const room: number = free > 0
+              ? before.length === 0 ? free : free / 2
+              : own === 0 ? Infinity : own / 2;
+            short = Math.min(
+              (SHORT_SECONDS / pace(onset)) * ticks,
+              room / steps.length,
+            );
+          }
+          const early: boolean = free > 0;
           (early ? lead : follow).push({ notes: step, length: short });
           open =
             `the file states no time for a grace note; it is played short, ${early ? "before" : "on"} the beat`;
