@@ -10,13 +10,26 @@ import { compare as compareCanonicalPhase64 } from "../engineCanonicalBoundary64
 import { local as canonicalLocal64 } from "../engineCanonicalBoundary64/local";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
 import { prepareAtlasChart64 } from "./prepareAtlasChart64";
 import { settleAtlasSteps64 } from "./settleAtlasSteps64";
+
+/** Binary search the first index in sorted `phases` with `compare(phases[i], target) >= 0`. */
+function lowerBoundPhase(
+  phases: readonly IAutoMovieCanonicalBoundaryPhase64[],
+  target: IAutoMovieCanonicalBoundaryPhase64,
+): number {
+  let lo: number = 0;
+  let hi: number = phases.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (compareCanonicalPhase64(phases[mid]!, target) < 0) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
 
 /**
  * Tessellate a parametric atlas with shared boundary samples.
@@ -119,17 +132,25 @@ export function tessellateParametricAtlas64(
         });
       });
       patch.edges.forEach((edge, side) => {
-        const phases =
-          requests.get(edge.authority) ?? new Map<string, PhaseRequest>();
-        const locals = originalLocals.get(edge) ?? new Map<string, number>();
+        let phases = requests.get(edge.authority);
+        if (phases === undefined) {
+          phases = new Map<string, PhaseRequest>();
+          requests.set(edge.authority, phases);
+        }
+        let locals = originalLocals.get(edge);
+        if (locals === undefined) {
+          locals = new Map<string, number>();
+          originalLocals.set(edge, locals);
+        }
         for (const { local, phase } of authored[side]!) {
           locals.set(phase.key, local);
-          const owners = phases.get(phase.key)?.owners ?? new Set<string>();
-          owners.add(patch.id);
-          phases.set(phase.key, { phase, owners });
+          const existing = phases.get(phase.key);
+          if (existing === undefined) {
+            phases.set(phase.key, { phase, owners: new Set([patch.id]) });
+          } else {
+            existing.owners.add(patch.id);
+          }
         }
-        originalLocals.set(edge, locals);
-        requests.set(edge.authority, phases);
       });
     } catch (error) {
       rejected.set(patch.id, [
@@ -149,8 +170,7 @@ export function tessellateParametricAtlas64(
     skin: null,
     physicalVertices: { sources: [], vertices: [] },
   };
-  const physical: Map<string, IAtlasIdentifiedPoint> =
-    new Map();
+  const physical: Map<string, IAtlasIdentifiedPoint> = new Map();
   const counts: ITessellateParametricAtlas64Counts = {
     patches: 0,
     omittedPatches: 0,
@@ -164,85 +184,77 @@ export function tessellateParametricAtlas64(
     "Parametric lattice: field approximation, G1 continuity, immersion and intersection freedom remain unqualified",
   ];
   const retainedPatches: string[] = [];
-  const schedules: Map<string, Phase[]> = new Map(
-    [...requests].map(
-      ([id, values]: [string, Map<string, PhaseRequest>]): [
-        string,
-        Phase[],
-      ] => [
-        id,
-        Array.from(values.values(), ({ phase }) => phase).sort(compareCanonicalPhase64),
-      ],
-    ),
-  );
+  const schedules: Map<string, Phase[]> = new Map();
+  for (const [id, values] of requests) {
+    schedules.set(
+      id,
+      Array.from(values.values(), ({ phase }) => phase).sort(
+        compareCanonicalPhase64,
+      ),
+    );
+  }
   const canonical: Map<string, AutoMovieVector3Tuple> = new Map();
   const conflicts: Set<string> = new Set();
   const incidents: Map<string, Set<string>> = new Map();
 
-  interface IPlansEntryItemItem {
+  interface IPlansEntryItem {
     t: number;
     phase: Phase;
     sample: BoundarySample;
   }
-  const plans: Map<string, IPlansEntryItemItem[][]> = new Map();
+  const plans: Map<string, IPlansEntryItem[][]> = new Map();
   for (const patch of props.patches) {
     if (rejected.has(patch.id)) continue;
     try {
-      interface ISideItem {
-        t: number;
-        phase: Phase;
-        sample: BoundarySample;
-      }
-      const sides: ISideItem[][] = patch.edges.map(
-        (
-          edge: Patch["edges"][number],
-          sideIndex: number,
-        ): { t: number; phase: Phase; sample: BoundarySample }[] => {
-          const low: Phase = canonicalPhase64(0, 1, Math.min(edge.start, edge.end)),
-            high: Phase = canonicalPhase64(0, 1, Math.max(edge.start, edge.end));
-          const phases: Phase[] = schedules
-            .get(edge.authority)!
-            .filter(
-              (q: Phase): boolean =>
-                compareCanonicalPhase64(q, low) >= 0 && compareCanonicalPhase64(q, high) <= 0,
+      const sides: IPlansEntryItem[][] = patch.edges.map(
+        (edge: Patch["edges"][number], sideIndex: number): IPlansEntryItem[] => {
+          const low: Phase = canonicalPhase64(
+              0,
+              1,
+              Math.min(edge.start, edge.end),
+            ),
+            high: Phase = canonicalPhase64(
+              0,
+              1,
+              Math.max(edge.start, edge.end),
             );
+          const schedule: Phase[] = schedules.get(edge.authority)!;
+          const startIdx: number = lowerBoundPhase(schedule, low);
+          const phases: Phase[] = [];
+          for (let k: number = startIdx; k < schedule.length; ++k) {
+            const q: Phase = schedule[k]!;
+            if (compareCanonicalPhase64(q, high) > 0) break;
+            phases.push(q);
+          }
           if (edge.start > edge.end) phases.reverse();
 
-          interface IPlanItem {
-            t: number;
-            phase: Phase;
-            sample: BoundarySample;
-          }
-          const plan: IPlanItem[] = phases.map(
-            (
-              phase: Phase,
-            ): { t: number; phase: Phase; sample: BoundarySample } => {
-              const { key, point }: BoundarySample = edge.sample(phase);
-              if (!key.trim())
-                throw new Error("A named canonical point is required");
-              const sample: BoundarySample = { key, point: clone64(point) };
-              const own: number | undefined = originalLocals
-                .get(edge)!
-                .get(phase.key);
-              const t: number =
-                own ??
-                (edge.localize === undefined
-                  ? canonicalLocal64(edge.start, edge.end, phase)
-                  : edge.localize(phase));
-              if (t < 0 || t > 1)
-                throw new Error(
-                  "Boundary inverse leaves its local restriction",
-                );
-              return { t, phase, sample };
-            },
-          );
-          for (let index: number = 1; index < plan.length; ++index) {
-            const previous: (typeof plan)[number] = plan[index - 1]!,
-              current: (typeof plan)[number] = plan[index]!;
-            if (current.t <= previous.t)
+          const ownLocals = originalLocals.get(edge)!;
+          const plan: IPlansEntryItem[] = new Array(phases.length);
+          for (let pi: number = 0; pi < phases.length; ++pi) {
+            const phase: Phase = phases[pi]!;
+            const { key, point }: BoundarySample = edge.sample(phase);
+            if (!key.trim())
+              throw new Error("A named canonical point is required");
+            const sample: BoundarySample = { key, point: clone64(point) };
+            const own: number | undefined = ownLocals.get(phase.key);
+            const t: number =
+              own ??
+              (edge.localize === undefined
+                ? canonicalLocal64(edge.start, edge.end, phase)
+                : edge.localize(phase));
+            if (t < 0 || t > 1)
               throw new Error(
-                `Boundary inverse does not preserve the scheduled direction: ${JSON.stringify({ authority: edge.authority, side: sideIndex, start: edge.start, end: edge.end, previous: { phase: previous.phase, local: previous.t, authored: originalLocals.get(edge)!.has(previous.phase.key) }, current: { phase: current.phase, local: current.t, authored: originalLocals.get(edge)!.has(current.phase.key) } })}`,
+                "Boundary inverse leaves its local restriction",
               );
+            const item: IPlansEntryItem = { t, phase, sample };
+            if (pi > 0) {
+              const previous: IPlansEntryItem = plan[pi - 1]!;
+              if (item.t <= previous.t)
+                throw new Error(
+                  `Boundary inverse does not preserve the scheduled direction: ${JSON.stringify({ authority: edge.authority, side: sideIndex, start: edge.start, end: edge.end, previous: { phase: previous.phase, local: previous.t, authored: ownLocals.has(previous.phase.key) }, current: { phase: item.phase, local: item.t, authored: ownLocals.has(item.phase.key) } })}`,
+                );
+            }
+            plan[pi] = item;
           }
           return plan;
         },
@@ -272,11 +284,18 @@ export function tessellateParametricAtlas64(
           sample.key,
         );
         if (previous === undefined) canonical.set(sample.key, sample.point);
-        else if (previous.some((value, axis) => value !== sample.point[axis]))
+        else if (
+          previous[0] !== sample.point[0] ||
+          previous[1] !== sample.point[1] ||
+          previous[2] !== sample.point[2]
+        )
           conflicts.add(sample.key);
-        const owners: Set<string> = incidents.get(sample.key) ?? new Set();
+        let owners: Set<string> | undefined = incidents.get(sample.key);
+        if (owners === undefined) {
+          owners = new Set();
+          incidents.set(sample.key, owners);
+        }
         owners.add(patch.id);
-        incidents.set(sample.key, owners);
       }
   }
   for (const key of conflicts)
@@ -308,120 +327,153 @@ export function tessellateParametricAtlas64(
         diagnostics.push(
           `${patch.id}: ${stepsU} by ${stepsV} intervals leave the middles of their chords ${deviationMm} mm from the chart${kept ? "" : ", more than permitted, since the render vertex budget ends the division"}`,
         );
-      interface ITessellateParametricAtlas64SideItem {
-        t: number;
-        phase: Phase;
-        sample: BoundarySample;
+      const sides: IPlansEntryItem[][] = plans.get(patch.id)!;
+      // O(1) boundary lookup by local parameter `t` per side instead of linear .find().
+      const sideByT: Map<number, BoundarySample>[] = [
+        new Map(),
+        new Map(),
+        new Map(),
+        new Map(),
+      ];
+      for (let s: number = 0; s < 4; ++s) {
+        const list = sides[s]!;
+        const map = sideByT[s]!;
+        for (let k: number = 0; k < list.length; ++k)
+          map.set(list[k]!.t, list[k]!.sample);
       }
-      const sides: ITessellateParametricAtlas64SideItem[][] = plans.get(
-        patch.id,
-      )!;
+      const side0 = sides[0]!;
+      const side1 = sides[1]!;
+      const side2 = sides[2]!;
+      const side3 = sides[3]!;
+      // Advance monotonic cursors along sorted boundary schedules in O(steps + S) total.
+      let c0: number = 0;
+      let c1: number = 0;
+      let c2: number = 0;
+      let c3: number = 0;
       const local: Map<string, number> = new Map();
-      const polygon: UV[][] = [];
-      for (let y: number = 0; y < stepsV; ++y)
+      const polygon: UV[][] = new Array(stepsU * stepsV);
+      let polyIdx: number = 0;
+      let extraFanCentres: number = 0;
+      for (let y: number = 0; y < stepsV; ++y) {
+        const v0: number = y / stepsV;
+        const v1: number = (y + 1) / stepsV;
+        const atBottom: boolean = y === 0;
+        const atTop: boolean = y + 1 === stepsV;
+        // Pre-slice side1 and side3 ranges for this row `y` once.
+        let r1Start: number = c1;
+        while (r1Start < side1.length && side1[r1Start]!.t <= v0) ++r1Start;
+        let r1End: number = r1Start;
+        while (r1End < side1.length && side1[r1End]!.t < v1) ++r1End;
+        c1 = r1End;
+        let r3Start: number = c3;
+        while (r3Start < side3.length && side3[r3Start]!.t <= v0) ++r3Start;
+        let r3End: number = r3Start;
+        while (r3End < side3.length && side3[r3End]!.t < v1) ++r3End;
+        c3 = r3End;
+
         for (let x: number = 0; x < stepsU; ++x) {
-          const u0: number = x / stepsU,
-            u1: number = (x + 1) / stepsU;
-          const v0: number = y / stepsV,
-            v1: number = (y + 1) / stepsV;
+          const u0: number = x / stepsU;
+          const u1: number = (x + 1) / stepsU;
           const vertices: UV[] = [[u0, v0]];
-          if (y === 0)
-            vertices.push(
-              ...sides[0]!
-                .filter((q: { t: number }): boolean => q.t > u0 && q.t < u1)
-                .map((q: { t: number }): UV => [q.t, v0]),
-            );
+          if (atBottom) {
+            while (c0 < side0.length && side0[c0]!.t <= u0) ++c0;
+            while (c0 < side0.length && side0[c0]!.t < u1) {
+              vertices.push([side0[c0]!.t, v0]);
+              ++c0;
+            }
+          }
           vertices.push([u1, v0]);
-          if (x + 1 === stepsU)
-            vertices.push(
-              ...sides[1]!
-                .filter((q: { t: number }): boolean => q.t > v0 && q.t < v1)
-                .map((q: { t: number }): UV => [u1, q.t]),
-            );
+          if (x + 1 === stepsU) {
+            for (let k: number = r1Start; k < r1End; ++k)
+              vertices.push([u1, side1[k]!.t]);
+          }
           vertices.push([u1, v1]);
-          if (y + 1 === stepsV)
-            vertices.push(
-              ...sides[2]!
-                .filter((q: { t: number }): boolean => q.t > u0 && q.t < u1)
-                .slice()
-                .reverse()
-                .map((q: { t: number }): UV => [q.t, v1]),
-            );
+          if (atTop) {
+            while (c2 < side2.length && side2[c2]!.t <= u0) ++c2;
+            const s2Start: number = c2;
+            while (c2 < side2.length && side2[c2]!.t < u1) ++c2;
+            for (let k: number = c2 - 1; k >= s2Start; --k)
+              vertices.push([side2[k]!.t, v1]);
+          }
           vertices.push([u0, v1]);
-          if (x === 0)
-            vertices.push(
-              ...sides[3]!
-                .filter((q: { t: number }): boolean => q.t > v0 && q.t < v1)
-                .slice()
-                .reverse()
-                .map((q: { t: number }): UV => [u0, q.t]),
-            );
-          polygon.push(vertices);
+          if (x === 0) {
+            for (let k: number = r3End - 1; k >= r3Start; --k)
+              vertices.push([u0, side3[k]!.t]);
+          }
+          if (vertices.length > 4) ++extraFanCentres;
+          polygon[polyIdx++] = vertices;
         }
+      }
       // Each side's schedule repeats its own steps + 1 lattice samples; only
       // the samples beyond them, such as a finer neighbour's seam points, add
       // vertices.
       const estimate: number =
         (stepsU + 1) * (stepsV + 1) +
-        polygon.filter((p: UV[]): boolean => p.length > 4).length +
-        sides.reduce(
-          (sum: number, side: unknown[], index: number): number =>
-            sum +
-            side.length -
-            ((index % 2 === 0 ? stepsU : stepsV) + 1),
-          0,
-        );
+        extraFanCentres +
+        (side0.length - (stepsU + 1)) +
+        (side1.length - (stepsV + 1)) +
+        (side2.length - (stepsU + 1)) +
+        (side3.length - (stepsV + 1));
       if (counts.vertices + estimate > props.maxVertices)
         throw new Error("Render vertex budget would be exceeded");
       const triangles: number[] = [];
-      for (const p of polygon) {
-        const ids: number[] = p.map(([u, v]: UV): number => vertex(u, v));
-        if (p.length === 4)
-          triangles.push(ids[0]!, ids[1]!, ids[2]!, ids[0]!, ids[2]!, ids[3]!);
-        else {
-          const centre: UV = p.reduce(
-            (sum: UV, uv: UV): UV => [
-              sum[0] + uv[0] / p.length,
-              sum[1] + uv[1] / p.length,
-            ],
-            [0, 0],
-          );
-          const id: number = vertex(...centre);
-          for (let i: number = 0; i < ids.length; ++i)
-            triangles.push(id, ids[i]!, ids[(i + 1) % ids.length]!);
+      for (let pi: number = 0; pi < polygon.length; ++pi) {
+        const p: UV[] = polygon[pi]!;
+        const plen: number = p.length;
+        if (plen === 4) {
+          const i0: number = vertex(p[0]![0], p[0]![1]);
+          const i1: number = vertex(p[1]![0], p[1]![1]);
+          const i2: number = vertex(p[2]![0], p[2]![1]);
+          const i3: number = vertex(p[3]![0], p[3]![1]);
+          triangles.push(i0, i1, i2, i0, i2, i3);
+        } else {
+          const ids: number[] = new Array<number>(plen);
+          let cu: number = 0;
+          let cv: number = 0;
+          for (let k: number = 0; k < plen; ++k) {
+            const uv = p[k]!;
+            ids[k] = vertex(uv[0], uv[1]);
+            cu += uv[0] / plen;
+            cv += uv[1] / plen;
+          }
+          const id: number = vertex(cu, cv);
+          for (let k: number = 0; k < plen; ++k)
+            triangles.push(id, ids[k]!, ids[k + 1 === plen ? 0 : k + 1]!);
         }
       }
       const firstTriangle: number = counts.triangles;
       for (let index: number = 0; index < triangles.length; index += 3) {
-        const ids: number[] = triangles.slice(index, index + 3);
-        const p: AutoMovieVector3Tuple[] = ids.map(
-          (id: number): AutoMovieVector3Tuple =>
-            positions.slice(3 * id, 3 * id + 3) as AutoMovieVector3Tuple,
-        );
-        const a: AutoMovieVector3Tuple = sub64(p[1]!, p[0]!),
-          b: AutoMovieVector3Tuple = sub64(p[2]!, p[0]!);
-        const scaleA: number = Math.max(...a.map(Math.abs)),
-          scaleB: number = Math.max(...b.map(Math.abs));
-        const aa: AutoMovieVector3Tuple =
-          scaleA === 0
-            ? [0, 0, 0]
-            : (a.map(
-                (value: number): number => value / scaleA,
-              ) as AutoMovieVector3Tuple);
-        const bb: AutoMovieVector3Tuple =
-          scaleB === 0
-            ? [0, 0, 0]
-            : (b.map(
-                (value: number): number => value / scaleB,
-              ) as AutoMovieVector3Tuple);
+        const i0: number = triangles[index]!;
+        const i1: number = triangles[index + 1]!;
+        const i2: number = triangles[index + 2]!;
+        const o0: number = 3 * i0;
+        const o1: number = 3 * i1;
+        const o2: number = 3 * i2;
+        const p0x: number = positions[o0]!;
+        const p0y: number = positions[o0 + 1]!;
+        const p0z: number = positions[o0 + 2]!;
+        const ax: number = positions[o1]! - p0x;
+        const ay: number = positions[o1 + 1]! - p0y;
+        const az: number = positions[o1 + 2]! - p0z;
+        const bx: number = positions[o2]! - p0x;
+        const by: number = positions[o2 + 1]! - p0y;
+        const bz: number = positions[o2 + 2]! - p0z;
+        const scaleA: number = Math.max(Math.abs(ax), Math.abs(ay), Math.abs(az));
+        const scaleB: number = Math.max(Math.abs(bx), Math.abs(by), Math.abs(bz));
+        const aax: number = scaleA === 0 ? 0 : ax / scaleA;
+        const aay: number = scaleA === 0 ? 0 : ay / scaleA;
+        const aaz: number = scaleA === 0 ? 0 : az / scaleA;
+        const bbx: number = scaleB === 0 ? 0 : bx / scaleB;
+        const bby: number = scaleB === 0 ? 0 : by / scaleB;
+        const bbz: number = scaleB === 0 ? 0 : bz / scaleB;
         const area: number = hypotBinary64(
-          aa[1] * bb[2] - aa[2] * bb[1],
-          aa[2] * bb[0] - aa[0] * bb[2],
-          aa[0] * bb[1] - aa[1] * bb[0],
+          aay * bbz - aaz * bby,
+          aaz * bbx - aax * bbz,
+          aax * bby - aay * bbx,
         );
         if (area === 0) ++counts.zeroAreaTriangles;
         else {
-          indices.push(...ids);
+          indices.push(i0, i1, i2);
           ++counts.triangles;
         }
       }
@@ -449,26 +501,18 @@ export function tessellateParametricAtlas64(
           v === 0 ? 0 : u === 1 ? 1 : v === 1 ? 2 : u === 0 ? 3 : -1;
         if (side >= 0) {
           const t: number = side % 2 === 0 ? u : v;
-
-          interface IRequest {
-            t: number;
-            phase: Phase;
-            sample: BoundarySample;
-          }
-          const request: IRequest | undefined = sides[side]!.find(
-            (q: { t: number }): boolean => q.t === t,
-          );
-          if (request === undefined)
+          const sample: BoundarySample | undefined = sideByT[side]!.get(t);
+          if (sample === undefined)
             throw new Error("Missing declared boundary phase");
-          const sample: BoundarySample = request.sample;
           key = sample.key;
           point = sample.point;
         }
-        const held: IAtlasIdentifiedPoint | undefined =
-          physical.get(key);
+        const held: IAtlasIdentifiedPoint | undefined = physical.get(key);
         if (
           held !== undefined &&
-          held.point.some((q: number, k: number): boolean => q !== point[k])
+          (held.point[0] !== point[0] ||
+            held.point[1] !== point[1] ||
+            held.point[2] !== point[2])
         )
           throw new Error(`Inconsistent canonical point ${key}`);
         const source: IAtlasIdentifiedPoint = held ?? {
@@ -483,39 +527,61 @@ export function tessellateParametricAtlas64(
             id: source.id,
           });
         }
-        const scaleU: number = Math.max(...jet.du.map(Math.abs)),
-          scaleV: number = Math.max(...jet.dv.map(Math.abs));
-        const du: AutoMovieVector3Tuple =
-          scaleU === 0
-            ? [0, 0, 0]
-            : (jet.du.map(
-                (value: number): number => value / scaleU,
-              ) as AutoMovieVector3Tuple);
-        const dv: AutoMovieVector3Tuple =
-          scaleV === 0
-            ? [0, 0, 0]
-            : (jet.dv.map(
-                (value: number): number => value / scaleV,
-              ) as AutoMovieVector3Tuple);
-        const normal: AutoMovieVector3Tuple = [
-          du[1] * dv[2] - du[2] * dv[1],
-          du[2] * dv[0] - du[0] * dv[2],
-          du[0] * dv[1] - du[1] * dv[0],
-        ];
-        let length: number = hypotBinary64(normal[0], normal[1], normal[2]);
+        const rawDu = jet.du;
+        const rawDv = jet.dv;
+        const du0: number = rawDu[0];
+        const du1: number = rawDu[1];
+        const du2: number = rawDu[2];
+        const dv0: number = rawDv[0];
+        const dv1: number = rawDv[1];
+        const dv2: number = rawDv[2];
+        const scaleU: number = Math.max(
+          Math.abs(du0),
+          Math.abs(du1),
+          Math.abs(du2),
+        );
+        const scaleV: number = Math.max(
+          Math.abs(dv0),
+          Math.abs(dv1),
+          Math.abs(dv2),
+        );
+        const dux: number = scaleU === 0 ? 0 : du0 / scaleU;
+        const duy: number = scaleU === 0 ? 0 : du1 / scaleU;
+        const duz: number = scaleU === 0 ? 0 : du2 / scaleU;
+        const dvx: number = scaleV === 0 ? 0 : dv0 / scaleV;
+        const dvy: number = scaleV === 0 ? 0 : dv1 / scaleV;
+        const dvz: number = scaleV === 0 ? 0 : dv2 / scaleV;
+        let nx: number = duy * dvz - duz * dvy;
+        let ny: number = duz * dvx - dux * dvz;
+        let nz: number = dux * dvy - duy * dvx;
+        let length: number = hypotBinary64(nx, ny, nz);
         if (length === 0) ++counts.singularNormals;
         if (length === 0 && jet.normalLimit !== undefined) {
-          const scale: number = Math.max(...jet.normalLimit.map(Math.abs));
+          const lim = jet.normalLimit;
+          const lx: number = lim[0];
+          const ly: number = lim[1];
+          const lz: number = lim[2];
+          const scale: number = Math.max(Math.abs(lx), Math.abs(ly), Math.abs(lz));
           if (scale > 0) {
-            for (let axis: number = 0; axis < 3; ++axis)
-              normal[axis] = jet.normalLimit[axis]! / scale;
-            length = hypotBinary64(normal[0], normal[1], normal[2]);
+            nx = lx / scale;
+            ny = ly / scale;
+            nz = lz / scale;
+            length = hypotBinary64(nx, ny, nz);
             ++counts.limitingNormals;
           }
         }
         const id: number = counts.vertices++;
-        positions.push(...scale64(source.point, 0.001));
-        normals.push(...(length > 0 ? scale64(normal, 1 / length) : [0, 0, 0]));
+        positions.push(
+          source.point[0] * 0.001,
+          source.point[1] * 0.001,
+          source.point[2] * 0.001,
+        );
+        if (length > 0) {
+          const invLen: number = 1 / length;
+          normals.push(nx * invLen, ny * invLen, nz * invLen);
+        } else {
+          normals.push(0, 0, 0);
+        }
         uvs.push(u, v);
         mesh.physicalVertices!.vertices.push(source.id);
         local.set(localKey, id);

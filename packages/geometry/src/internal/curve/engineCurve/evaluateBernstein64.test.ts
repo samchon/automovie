@@ -156,4 +156,45 @@ describe("evaluateBernstein64", () => {
     } as IAutoMovieBernsteinCurvePiece64;
     assert.throws(() => evaluateBernstein64(steep, 0.25), /must remain finite/);
   });
+
+  test("reads each Bernstein control once using single-pass de Casteljau value and derivative (NM11)", () => {
+    let controlReads: number = 0;
+    const rawControls: readonly [number, number, number][] = [
+      [0, 1, -2],
+      [1, 3, 0],
+      [2, -1, 4],
+      [3, 2, 1],
+    ];
+    const trackedControls = new Proxy(rawControls, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) controlReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const piece: IAutoMovieBernsteinCurvePiece64 = {
+      primitive: "polynomialBezier",
+      degree: 3,
+      controls: trackedControls,
+    };
+    const res = evaluateBernstein64(piece, 0.4);
+    // Exact cubic value & derivative at t = 0.4.
+    const t: number = 0.4;
+    const s: number = 1 - t;
+    for (let k: number = 0; k < 3; ++k) {
+      const c0 = rawControls[0]![k]!;
+      const c1 = rawControls[1]![k]!;
+      const c2 = rawControls[2]![k]!;
+      const c3 = rawControls[3]![k]!;
+      const expectedP =
+        s * s * s * c0 + 3 * s * s * t * c1 + 3 * s * t * t * c2 + t * t * t * c3;
+      const expectedD =
+        3 * (s * s * (c1 - c0) + 2 * s * t * (c2 - c1) + t * t * (c3 - c2));
+      assert.ok(Math.abs(res.point[k]! - expectedP) <= 1e-13, `p[${k}]`);
+      assert.ok(Math.abs(res.derivative[k]! - expectedD) <= 1e-13, `d[${k}]`);
+    }
+    assert.ok(
+      controlReads <= 4,
+      `expected <= 4 control tuple reads, got ${controlReads}`,
+    );
+  });
 });

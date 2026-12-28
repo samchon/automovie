@@ -1,5 +1,4 @@
 import {
-  type AutoMovieCubicBezierControls3,
   type AutoMovieVector3Tuple,
   type IAutoMovieAnalyticOvalCurve64,
   type IAutoMovieBernsteinCurvePiece64,
@@ -9,10 +8,12 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { cosBinary64, sinBinary64 } from "../../binary64/binary64Operations";
-import { locateSpan } from "../../sorted-search/locateSpan";
+import { writeSineCosine } from "../../binary64/binary64Operations";
 import { assertCurve64 } from "./assertCurve64";
 import { evaluateBernstein64 } from "./evaluateBernstein64";
+
+// Synchronous 2-slot trig scratch (no callbacks; overwritten on every call).
+const TRIG_SCRATCH: Float64Array = new Float64Array(2);
 
 /**
  * Evaluate a curve point and tangent at a phase of its declared chart.
@@ -30,81 +31,98 @@ export function evaluateCurve64(
   assertCurve64(curve);
   if (curve.type === "analyticOval") {
     if (parameter > 1) throw new Error("An analytic oval uses one turn");
-    // Bound inside the narrowed branch, so the hoisted readers below see the
-    // oval variant.
     const oval: IAutoMovieAnalyticOvalCurve64 = curve;
     const angle: number = 2 * Math.PI * parameter;
-    const cos: number = cosBinary64(angle);
-    const sin: number = sinBinary64(angle);
-    function at(k: 0 | 1 | 2): number {
-      return (
-        oval.center[k] +
-        oval.radiusU * cos * oval.u[k] +
-        oval.radiusV * sin * oval.v[k]
-      );
-    }
-    function turn(k: 0 | 1 | 2): number {
-      return (
-        2 *
-        Math.PI *
-        (-oval.radiusU * sin * oval.u[k] + oval.radiusV * cos * oval.v[k])
-      );
-    }
-    const point: AutoMovieVector3Tuple = [at(0), at(1), at(2)];
-    const tangent: AutoMovieVector3Tuple = [turn(0), turn(1), turn(2)];
+    writeSineCosine(angle, TRIG_SCRATCH, 0);
+    const sin: number = TRIG_SCRATCH[0]!;
+    const cos: number = TRIG_SCRATCH[1]!;
+    const rc: number = oval.radiusU * cos;
+    const rs: number = oval.radiusV * sin;
+    const trc: number = -oval.radiusU * sin;
+    const trs: number = oval.radiusV * cos;
+    const twoPi: number = 2 * Math.PI;
+    const point: AutoMovieVector3Tuple = [
+      oval.center[0] + rc * oval.u[0] + rs * oval.v[0],
+      oval.center[1] + rc * oval.u[1] + rs * oval.v[1],
+      oval.center[2] + rc * oval.u[2] + rs * oval.v[2],
+    ];
+    const tangent: AutoMovieVector3Tuple = [
+      twoPi * (trc * oval.u[0] + trs * oval.v[0]),
+      twoPi * (trc * oval.u[1] + trs * oval.v[1]),
+      twoPi * (trc * oval.u[2] + trs * oval.v[2]),
+    ];
     // Detects overflow of this code's own oval evaluation, not an invalid
     // input.
     if (
-      point.some(AutoMovieGeometryMath.overflowsBinary64) ||
-      tangent.some(AutoMovieGeometryMath.overflowsBinary64)
+      AutoMovieGeometryMath.overflowsBinary64(point[0]) ||
+      AutoMovieGeometryMath.overflowsBinary64(point[1]) ||
+      AutoMovieGeometryMath.overflowsBinary64(point[2]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[0]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[1]) ||
+      AutoMovieGeometryMath.overflowsBinary64(tangent[2])
     )
       throw new Error("Analytic oval point and tangent must remain finite");
     return { point, tangentPerParameter: tangent };
   }
-  const pieces: readonly IAutoMovieBernsteinCurvePiece64[] =
-    curve.type === "cubicBezier"
-      ? curve.spans.map(
-          (
-            s: AutoMovieCubicBezierControls3,
-          ): IAutoMovieBernsteinCurvePiece64 => ({
-            primitive: "polynomialBezier",
-            degree: 3,
-            controls: s,
-          }),
-        )
-      : curve.pieces;
-  const cumulative: number[] = [0];
-  for (const width of curve.phaseIntervals)
-    cumulative.push(cumulative.at(-1)! + width);
-  const total: number = cumulative.at(-1)!;
-  if (
-    pieces.length === 0 ||
-    cumulative.length !== pieces.length + 1 ||
-    parameter > total ||
-    curve.phaseIntervals.some(
-      (w: number, i: number): boolean =>
-        w <= 0 || cumulative[i + 1]! <= cumulative[i]!,
-    )
-  )
+
+  const intervals: readonly number[] = curve.phaseIntervals;
+  const pieceCount: number =
+    curve.type === "cubicBezier" ? curve.spans.length : curve.pieces.length;
+  if (pieceCount === 0 || intervals.length !== pieceCount)
     throw new Error("Unresolved parameter partition");
-  const index: number = locateSpan(cumulative, parameter);
-  const width: number = curve.phaseIntervals[index]!;
-  const t: number =
-    parameter === total ? 1 : (parameter - cumulative[index]!) / width;
+
+  // Locate the span in a single cumulative pass without building a full pieces array.
+  let sum: number = 0;
+  let index: number = -1;
+  let spanStart: number = 0;
+  for (let i: number = 0; i < pieceCount; ++i) {
+    const w: number = intervals[i]!;
+    const next: number = sum + w;
+    if (w <= 0 || next <= sum) throw new Error("Unresolved parameter partition");
+    if (index < 0 && parameter < next) {
+      index = i;
+      spanStart = sum;
+    }
+    sum = next;
+  }
+  const total: number = sum;
+  if (parameter > total) throw new Error("Unresolved parameter partition");
+  if (index < 0) {
+    index = pieceCount - 1;
+    spanStart = total - intervals[index]!;
+  }
+  const width: number = intervals[index]!;
+  const t: number = parameter === total ? 1 : (parameter - spanStart) / width;
+  const piece: IAutoMovieBernsteinCurvePiece64 =
+    curve.type === "cubicBezier"
+      ? {
+          primitive: "polynomialBezier",
+          degree: 3,
+          controls: curve.spans[index]!,
+        }
+      : curve.pieces[index]!;
   const evaluated: IAutoMovieEvaluateBernstein64.IResult = evaluateBernstein64(
-    pieces[index]!,
+    piece,
     t,
   );
-  const tangent: AutoMovieVector3Tuple = [
-    evaluated.derivative[0] / width,
-    evaluated.derivative[1] / width,
-    evaluated.derivative[2] / width,
-  ];
+  const dx: number = evaluated.derivative[0];
+  const dy: number = evaluated.derivative[1];
+  const dz: number = evaluated.derivative[2];
+  const tx: number = dx / width;
+  const ty: number = dy / width;
+  const tz: number = dz / width;
   // Detects overflow of this code's own phase scaling, not an invalid input.
-  if (tangent.some(AutoMovieGeometryMath.overflowsBinary64))
+  if (
+    AutoMovieGeometryMath.overflowsBinary64(tx) ||
+    AutoMovieGeometryMath.overflowsBinary64(ty) ||
+    AutoMovieGeometryMath.overflowsBinary64(tz)
+  )
     throw new Error("Curve tangent per parameter must remain finite");
-  for (const k of [0, 1, 2] as const)
-    if (evaluated.derivative[k] !== 0 && tangent[k] === 0)
-      throw new Error("Unresolved physical parameter derivative underflow");
-  return { point: evaluated.point, tangentPerParameter: tangent };
+  if (
+    (dx !== 0 && tx === 0) ||
+    (dy !== 0 && ty === 0) ||
+    (dz !== 0 && tz === 0)
+  )
+    throw new Error("Unresolved physical parameter derivative underflow");
+  return { point: evaluated.point, tangentPerParameter: [tx, ty, tz] };
 }

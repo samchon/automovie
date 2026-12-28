@@ -86,4 +86,31 @@ describe("settleAtlasSteps64", (): void => {
     };
     assert.throws(() => settleAtlasSteps64(patch, 100), /finite/);
   });
+
+  test("reads each chord endpoint coordinate once without per-point map(Math.abs) (NM69)", (): void => {
+    let pointElementReads: number = 0;
+    let pointCount: number = 0;
+    const base: Patch = quarter({ deviationMm: 2 }, 1);
+    const tracked: Patch = {
+      ...base,
+      evaluate: (u, v) => {
+        const jet = base.evaluate(u, v);
+        pointCount += 1;
+        const point = new Proxy(jet.point, {
+          get(target, prop, receiver) {
+            if (prop === "0" || prop === "1" || prop === "2") pointElementReads += 1;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        return { ...jet, point };
+      },
+    };
+    const lattice = settleAtlasSteps64(tracked, 100_000);
+    assert.equal(lattice.kept, true);
+    // Each interior chord endpoint is read once for `off` + `largest` and once as `previous`: <= 6 reads/point (vs 9+ with .map(Math.abs)).
+    assert.ok(
+      pointElementReads <= 6 * pointCount,
+      `expected <= ${6 * pointCount} coordinate reads for ${pointCount} evaluated points, got ${pointElementReads}`,
+    );
+  });
 });

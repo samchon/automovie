@@ -97,4 +97,23 @@ describe("prepareBicubicAtlasBoundary64", () => {
       /A patch side requires one valid oriented canonical binding/,
     );
   });
+
+  test("reads each boundary authority control ID once instead of cloning and mapping twice (NM9)", () => {
+    let idReads: number = 0;
+    const trackedIds = new Proxy([0, 1, 2, 3] as [number, number, number, number], {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) idReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const out = prepareBicubicAtlasBoundary64(
+      { ...input, boundaryAuthorities: [{ id: "edge", controlIds: trackedIds }] },
+      ATLAS_SIDES,
+    );
+    assert.equal(out.conflicts.size, 0);
+    assert.ok(
+      idReads <= 4,
+      `expected <= 4 authority controlId reads, got ${idReads}`,
+    );
+  });
 });

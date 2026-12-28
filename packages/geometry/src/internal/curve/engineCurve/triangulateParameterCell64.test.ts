@@ -50,4 +50,26 @@ describe("triangulateParameterCell64", () => {
       /Counterclockwise monotone/,
     );
   });
+
+  test("reads each coordinate pair once while partitioning sides in a single pass (NM6)", () => {
+    const boundary: [number, number][] = [];
+    for (let i: number = 0; i <= 10; ++i) boundary.push([i / 10, 0]);
+    for (let i: number = 1; i <= 10; ++i) boundary.push([1, i / 10]);
+    for (let i: number = 9; i >= 0; --i) boundary.push([i / 10, 1]);
+    for (let i: number = 9; i >= 1; --i) boundary.push([0, i / 10]);
+    let coordReads: number = 0;
+    const triangles = triangulateParameterCell64(boundary, (pt) =>
+      new Proxy(pt, {
+        get(target, prop, receiver) {
+          if (prop === "0" || prop === "1") coordReads += 1;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    );
+    assert.equal(triangles.length, boundary.length - 2);
+    assert.ok(
+      coordReads <= 2 * boundary.length,
+      `expected <= ${2 * boundary.length} uv element reads, got ${coordReads}`,
+    );
+  });
 });

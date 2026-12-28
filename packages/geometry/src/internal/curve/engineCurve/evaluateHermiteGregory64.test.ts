@@ -44,4 +44,20 @@ describe("evaluateHermiteGregory64", () => {
     assert.throws(() => evaluateHermiteGregory64(saddle.slice(0, 3), 0.5, 0.5), /Four compatible boundary jet fields/);
     assert.throws(() => evaluateHermiteGregory64(saddle, -0.1, 0.5), /Four compatible boundary jet fields/);
   });
+
+  test("reuses boundary jets at corners without duplicate edge evaluations (NM14)", () => {
+    let calls: number = 0;
+    const counted: IAutoMovieEvaluateHermiteGregory64.Boundary[] = saddle.map(
+      (fn) => (t: number) => {
+        calls += 1;
+        return fn(t);
+      },
+    );
+    const r = evaluateHermiteGregory64(counted, 1, 1);
+    close(r.point, [1, 1, 1]);
+    close(r.du, [1, 0, 1]);
+    close(r.dv, [0, 1, 1]);
+    // At corner (1, 1), atU and atV coincide with corner jets: <= 8 edge calls instead of 12.
+    assert.ok(calls <= 8, `expected <= 8 boundary calls at corner, got ${calls}`);
+  });
 });

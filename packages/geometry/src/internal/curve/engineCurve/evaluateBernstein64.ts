@@ -8,6 +8,24 @@ import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMa
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IBernsteinSample } from "./IBernsteinSample";
 
+// Reused synchronous scratch arrays (no callbacks; overwritten on every call).
+let SCRATCH_CAP: number = 16;
+let SCRATCH_X: Float64Array = new Float64Array(SCRATCH_CAP);
+let SCRATCH_Y: Float64Array = new Float64Array(SCRATCH_CAP);
+let SCRATCH_Z: Float64Array = new Float64Array(SCRATCH_CAP);
+let SCRATCH_WORK: Float64Array = new Float64Array(SCRATCH_CAP);
+let SCRATCH_NORM: Float64Array = new Float64Array(SCRATCH_CAP);
+
+function ensureScratch(length: number): void {
+  if (length <= SCRATCH_CAP) return;
+  while (SCRATCH_CAP < length) SCRATCH_CAP *= 2;
+  SCRATCH_X = new Float64Array(SCRATCH_CAP);
+  SCRATCH_Y = new Float64Array(SCRATCH_CAP);
+  SCRATCH_Z = new Float64Array(SCRATCH_CAP);
+  SCRATCH_WORK = new Float64Array(SCRATCH_CAP);
+  SCRATCH_NORM = new Float64Array(SCRATCH_CAP);
+}
+
 /**
  * Evaluate a Bernstein piece and its local derivative at `t` in `[0, 1]`.
  *
@@ -20,10 +38,8 @@ export function evaluateBernstein64(
   t: number,
 ): IAutoMovieEvaluateBernstein64.IResult {
   if (
-    !(t >= 0 &&
-    t <= 1) ||
-    !(piece.degree >=
-    0) ||
+    !(t >= 0 && t <= 1) ||
+    !(piece.degree >= 0) ||
     !Number.isInteger(piece.degree)
   )
     throw new Error("Invalid Bernstein degree or local parameter");
@@ -31,7 +47,8 @@ export function evaluateBernstein64(
     piece.primitive === "polynomialBezier"
       ? piece.controls
       : piece.homogeneousNumerator;
-  if (controls.length !== piece.degree + 1)
+  const count: number = piece.degree + 1;
+  if (controls.length !== count)
     throw new Error("Declared degree disagrees with complete coefficients");
   if (
     piece.parameterDomain !== undefined &&
@@ -40,22 +57,34 @@ export function evaluateBernstein64(
     throw new Error("Only normalized local domain [0,1] is supported");
   if (piece.qInterval !== undefined && piece.qInterval[1] <= piece.qInterval[0])
     throw new Error("Invalid physical path interval");
+
+  ensureScratch(count);
+  for (let i: number = 0; i < count; ++i) {
+    const c: Readonly<AutoMovieVector3Tuple> = controls[i]!;
+    SCRATCH_X[i] = c[0];
+    SCRATCH_Y[i] = c[1];
+    SCRATCH_Z[i] = c[2];
+  }
+
   if (piece.primitive !== "polynomialBezier") {
     const weights: readonly number[] = piece.weights;
-    if (weights.length !== controls.length)
+    if (weights.length !== count)
       throw new Error("Complete positive Bernstein denominator required");
-    for (const weight of weights)
-      if (!(weight > 0))
+    for (let i: number = 0; i < count; ++i)
+      if (!(weights[i]! > 0))
         throw new Error("Complete positive Bernstein denominator required");
     if (piece.controls !== undefined) {
       const cache: readonly Readonly<AutoMovieVector3Tuple>[] = piece.controls;
-      if (cache.length !== controls.length)
+      if (cache.length !== count)
         throw new Error("Derived rational control cache count mismatch");
-      for (let i: number = 0; i < controls.length; i++) {
+      for (let i: number = 0; i < count; i++) {
+        const w: number = weights[i]!;
+        const aliasPt: Readonly<AutoMovieVector3Tuple> = cache[i]!;
         for (let k: number = 0; k < 3; k++) {
-          const numerator: number = controls[i]![k]!;
-          const actual: number = numerator / weights[i]!;
-          const alias: number = cache[i]![k]!;
+          const numerator: number =
+            k === 0 ? SCRATCH_X[i]! : k === 1 ? SCRATCH_Y[i]! : SCRATCH_Z[i]!;
+          const actual: number = numerator / w;
+          const alias: number = aliasPt[k]!;
           // An overflowed or underflowed quotient cannot confirm the cache.
           if (
             Math.abs(actual) === Infinity ||
@@ -84,58 +113,91 @@ export function evaluateBernstein64(
     )
       throw new Error("A unit axis required");
   }
+
   /**
-   * Read the de Casteljau value, or Infinity once a step overflows.
-   *
-   * Each step is tested before it can meet another infinity.
+   * Single-pass de Casteljau computing both value and derivative from the
+   * penultimate level `(w0, w1)`: `B(t) = w0 + t (w1 - w0)` and
+   * `B'(t) = degree * (w1 - w0)`. Returns `undefined` if any step overflows.
    */
-  function casteljau(a: readonly number[]): number {
-    if (t === 0) return a[0]!;
-    if (t === 1) return a[a.length - 1]!;
-    const work: number[] = [...a];
-    for (let n: number = work.length - 1; n > 0; n--)
-      for (let i: number = 0; i < n; i++) {
-        work[i] = work[i]! + t * (work[i + 1]! - work[i]!);
+  function singlePass(
+    coefficients: ArrayLike<number>,
+    len: number,
+  ): IBernsteinSample | undefined {
+    if (len === 1) return { point: coefficients[0]!, derivative: 0 };
+    const degree: number = len - 1;
+    if (t === 0) {
+      const a0: number = coefficients[0]!;
+      const diff: number = coefficients[1]! - a0;
+      const deriv: number = degree * diff;
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(diff) ||
+        AutoMovieGeometryMath.overflowsBinary64(deriv)
+      )
+        return undefined;
+      return { point: a0, derivative: deriv };
+    }
+    if (t === 1) {
+      const aLast: number = coefficients[degree]!;
+      const diff: number = aLast - coefficients[degree - 1]!;
+      const deriv: number = degree * diff;
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(diff) ||
+        AutoMovieGeometryMath.overflowsBinary64(deriv)
+      )
+        return undefined;
+      return { point: aLast, derivative: deriv };
+    }
+    for (let i: number = 0; i < len; ++i) SCRATCH_WORK[i] = coefficients[i]!;
+    for (let n: number = degree; n > 1; --n) {
+      for (let i: number = 0; i < n; ++i) {
+        const next: number =
+          SCRATCH_WORK[i]! + t * (SCRATCH_WORK[i + 1]! - SCRATCH_WORK[i]!);
         // Detects overflow of this code's own step, not an invalid input.
-        if (AutoMovieGeometryMath.overflowsBinary64(work[i]!)) return Infinity;
+        if (AutoMovieGeometryMath.overflowsBinary64(next)) return undefined;
+        SCRATCH_WORK[i] = next;
       }
-    return work[0]!;
-  }
-  function difference(a: readonly number[]): number[] {
-    return a.length === 1
-      ? [0]
-      : a
-          .slice(1)
-          .map((x: number, i: number): number => (a.length - 1) * (x - a[i]!));
-  }
-  function sample(coefficients: readonly number[]): IBernsteinSample {
-    const point: number = casteljau(coefficients);
-    const differences: number[] = difference(coefficients);
-    // Overflow of this code's own differences or evaluation, never an invalid
-    // input, selects the rescaled retry.
-    const derivative: number = differences.some(
-      AutoMovieGeometryMath.overflowsBinary64,
+    }
+    const w0: number = SCRATCH_WORK[0]!;
+    const w1: number = SCRATCH_WORK[1]!;
+    const diff: number = w1 - w0;
+    const point: number = w0 + t * diff;
+    const derivative: number = degree * diff;
+    if (
+      AutoMovieGeometryMath.overflowsBinary64(diff) ||
+      AutoMovieGeometryMath.overflowsBinary64(point) ||
+      AutoMovieGeometryMath.overflowsBinary64(derivative)
     )
-      ? Infinity
-      : casteljau(differences);
-    if (point !== Infinity && derivative !== Infinity)
-      return { point, derivative };
+      return undefined;
+    return { point, derivative };
+  }
+
+  function sample(
+    coefficients: ArrayLike<number>,
+    len: number,
+  ): IBernsteinSample {
+    ensureScratch(len);
+    const direct: IBernsteinSample | undefined = singlePass(coefficients, len);
+    if (direct !== undefined) return direct;
     // Both evaluation and differentiation are homogeneous in the
     // coefficients. Retry only arithmetic outside the ordinary range.
     let scale: number = 0;
-    for (const coefficient of coefficients)
-      scale = Math.max(scale, Math.abs(coefficient));
-    const normalized: number[] = coefficients.map(
-      (coefficient: number): number => coefficient / scale,
-    );
+    for (let i: number = 0; i < len; ++i) {
+      const a: number = Math.abs(coefficients[i]!);
+      if (a > scale) scale = a;
+    }
+    if (scale === 0) return { point: 0, derivative: 0 };
+    for (let i: number = 0; i < len; ++i)
+      SCRATCH_NORM[i] = coefficients[i]! / scale;
+    const scaled: IBernsteinSample = singlePass(SCRATCH_NORM, len) ?? {
+      point: Infinity,
+      derivative: Infinity,
+    };
     return {
-      point: point !== Infinity ? point : scale * casteljau(normalized),
-      derivative:
-        derivative !== Infinity
-          ? derivative
-          : scale * casteljau(difference(normalized)),
+      point: scale * scaled.point,
+      derivative: scale * scaled.derivative,
     };
   }
+
   function product(a: number, b: number): number {
     const result: number = a * b;
     if (a !== 0 && b !== 0 && result === 0)
@@ -148,18 +210,19 @@ export function evaluateBernstein64(
       throw new Error("Unresolved quotient underflow");
     return result;
   }
-  const p: AutoMovieVector3Tuple = [0, 0, 0];
-  const d: AutoMovieVector3Tuple = [0, 0, 0];
-  for (const k of [0, 1, 2] as const) {
-    const coefficients: readonly number[] = controls.map(
-      (control: Readonly<AutoMovieVector3Tuple>): number => control[k],
-    );
-    const evaluated: IBernsteinSample = sample(coefficients);
-    p[k] = evaluated.point;
-    d[k] = evaluated.derivative;
-  }
+
+  const sx: IBernsteinSample = sample(SCRATCH_X, count);
+  const sy: IBernsteinSample = sample(SCRATCH_Y, count);
+  const sz: IBernsteinSample = sample(SCRATCH_Z, count);
+  const p: AutoMovieVector3Tuple = [sx.point, sy.point, sz.point];
+  const d: AutoMovieVector3Tuple = [
+    sx.derivative,
+    sy.derivative,
+    sz.derivative,
+  ];
+
   if (piece.primitive !== "polynomialBezier") {
-    const denominator: IBernsteinSample = sample(piece.weights);
+    const denominator: IBernsteinSample = sample(piece.weights, count);
     const q: number = denominator.point;
     const dq: number = denominator.derivative;
     // The upper bound detects overflow of this code's own denominator, not an
@@ -191,21 +254,30 @@ export function evaluateBernstein64(
   }
   if (piece.primitive === "rationalPlanePolynomialAxisBezier") {
     const { axis }: { axis: Readonly<AutoMovieVector3Tuple> } = piece;
-    const along: IBernsteinSample = sample(piece.axisControls);
+    const along: IBernsteinSample = sample(
+      piece.axisControls,
+      piece.axisControls.length,
+    );
     // Replace the component along the axis and leave the others as they are.
     const point: number =
       along.point - (p[0] * axis[0] + p[1] * axis[1] + p[2] * axis[2]);
     const derivative: number =
       along.derivative - (d[0] * axis[0] + d[1] * axis[1] + d[2] * axis[2]);
-    for (const k of [0, 1, 2] as const) {
-      p[k] += point * axis[k];
-      d[k] += derivative * axis[k];
-    }
+    p[0] += point * axis[0];
+    p[1] += point * axis[1];
+    p[2] += point * axis[2];
+    d[0] += derivative * axis[0];
+    d[1] += derivative * axis[1];
+    d[2] += derivative * axis[2];
   }
   // Detects overflow of this code's own evaluation, not an invalid input.
   if (
-    p.some(AutoMovieGeometryMath.overflowsBinary64) ||
-    d.some(AutoMovieGeometryMath.overflowsBinary64)
+    AutoMovieGeometryMath.overflowsBinary64(p[0]) ||
+    AutoMovieGeometryMath.overflowsBinary64(p[1]) ||
+    AutoMovieGeometryMath.overflowsBinary64(p[2]) ||
+    AutoMovieGeometryMath.overflowsBinary64(d[0]) ||
+    AutoMovieGeometryMath.overflowsBinary64(d[1]) ||
+    AutoMovieGeometryMath.overflowsBinary64(d[2])
   )
     throw new Error("Bernstein point and derivative must remain finite");
   return { point: p, derivative: d };

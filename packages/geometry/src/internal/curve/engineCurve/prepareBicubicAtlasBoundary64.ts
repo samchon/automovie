@@ -26,25 +26,27 @@ export function prepareBicubicAtlasBoundary64(
   sides: readonly (readonly number[])[],
 ): IAutoMoviePrepareBicubicAtlasBoundary64.IResult {
   const curves: Map<string, AutoMovieBernsteinPolynomial64> = new Map();
+  const controlCount: number = input.controlsMm.length;
   for (const authority of input.boundaryAuthorities ?? []) {
+    const cids = authority.controlIds;
     if (
       !authority.id.trim() ||
       curves.has(authority.id) ||
-      authority.controlIds.length !== 4 ||
-      Array.from(
-        { length: 4 },
-        (_: unknown, k: number): number => authority.controlIds[k]!,
-      ).some((id: number): boolean => id < 0 || id >= input.controlsMm.length)
+      cids.length !== 4
     )
       throw new Error(
         "A canonical cubic requires one name and four valid controls",
       );
-    curves.set(
-      authority.id,
-      authority.controlIds.map((id: number): AutoMovieVector3Tuple =>
-        clone64(input.controlsMm[id]!),
-      ),
-    );
+    const pts: AutoMovieBernsteinPolynomial64 = new Array(4);
+    for (let k: number = 0; k < 4; ++k) {
+      const id: number = cids[k]!;
+      if (id < 0 || id >= controlCount)
+        throw new Error(
+          "A canonical cubic requires one name and four valid controls",
+        );
+      pts[k] = clone64(input.controlsMm[id]!);
+    }
+    curves.set(authority.id, pts);
   }
   const explicit: Map<
       string,
@@ -52,29 +54,35 @@ export function prepareBicubicAtlasBoundary64(
     > = new Map(),
     groups: Map<string, PrepareBicubicAtlasBoundary64Use[]> = new Map(),
     uses: Map<string, PrepareBicubicAtlasBoundary64Use> = new Map();
-  for (const patch of input.patches)
+  for (const patch of input.patches) {
+    const pcids = patch.controlIds;
     for (let side: number = 0; side < 4; side++) {
-      const ids: number[] = sides[side]!.map(
-        (slot: number): number => patch.controlIds[slot]!,
-      );
-      let reverse: boolean = false;
-      for (let k: number = 0; k < 4; k++)
-        if (ids[k] !== ids[3 - k]) {
-          reverse = ids[k]! > ids[3 - k]!;
-          break;
-        }
-      const key: string = (reverse ? [...ids].reverse() : ids).join(","),
-        use: PrepareBicubicAtlasBoundary64Use = {
-          patch: patch.id,
-          side: side as 0 | 1 | 2 | 3,
-          ids,
-          reverse,
-        };
-      const group: PrepareBicubicAtlasBoundary64Use[] = groups.get(key) ?? [];
+      const slots = sides[side]!;
+      const id0: number = pcids[slots[0]!]!;
+      const id1: number = pcids[slots[1]!]!;
+      const id2: number = pcids[slots[2]!]!;
+      const id3: number = pcids[slots[3]!]!;
+      const ids: number[] = [id0, id1, id2, id3];
+      const reverse: boolean =
+        id0 !== id3 ? id0 > id3 : id1 !== id2 ? id1 > id2 : false;
+      const key: string = reverse
+        ? `${id3},${id2},${id1},${id0}`
+        : `${id0},${id1},${id2},${id3}`;
+      const use: PrepareBicubicAtlasBoundary64Use = {
+        patch: patch.id,
+        side: side as 0 | 1 | 2 | 3,
+        ids,
+        reverse,
+      };
+      let group: PrepareBicubicAtlasBoundary64Use[] | undefined = groups.get(key);
+      if (group === undefined) {
+        group = [];
+        groups.set(key, group);
+      }
       group.push(use);
-      groups.set(key, group);
       uses.set(`${patch.id}:${side}`, use);
     }
+  }
   const aliases: Map<string, string> = new Map();
   function root(key: string): string {
     let current: string = key;
@@ -97,7 +105,10 @@ export function prepareBicubicAtlasBoundary64(
       use: PrepareBicubicAtlasBoundary64Use | undefined = uses.get(key);
     if (
       !use ||
-      ![0, 1, 2, 3].includes(binding.side) ||
+      (binding.side !== 0 &&
+        binding.side !== 1 &&
+        binding.side !== 2 &&
+        binding.side !== 3) ||
       !curves.has(binding.authority) ||
       !binding.normalFan.trim() ||
       explicit.has(key)
@@ -106,10 +117,10 @@ export function prepareBicubicAtlasBoundary64(
         "A patch side requires one valid oriented canonical binding",
       );
     const first: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
-      binding.start,
-      binding.end,
-      0,
-    ),
+        binding.start,
+        binding.end,
+        0,
+      ),
       last: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
         binding.start,
         binding.end,
@@ -119,11 +130,12 @@ export function prepareBicubicAtlasBoundary64(
     const controls: AutoMovieBernsteinPolynomial64 = curves.get(
       binding.authority,
     )!;
-    const net: AutoMovieBernsteinPolynomial64 = AutoMovieGeometryBernsteinSubdivision64.restrict(
-      controls,
-      Math.min(binding.start, binding.end),
-      Math.max(binding.start, binding.end),
-    );
+    const net: AutoMovieBernsteinPolynomial64 =
+      AutoMovieGeometryBernsteinSubdivision64.restrict(
+        controls,
+        Math.min(binding.start, binding.end),
+        Math.max(binding.start, binding.end),
+      );
     if (binding.start > binding.end) net.reverse();
     net[0] = AutoMovieGeometryBernsteinAlgebra64.value(controls, first.value);
     net[3] = AutoMovieGeometryBernsteinAlgebra64.value(controls, last.value);
@@ -145,54 +157,65 @@ export function prepareBicubicAtlasBoundary64(
     ownCurves: Map<string, readonly number[]> = new Map(),
     diagnostics: Map<string, string[]> = new Map();
   for (const [tuple, group] of groups) {
-    const declared: IPrepareBicubicAtlasBoundary64DeclaredItem[] =
-      group.flatMap(
-        (
-          use: PrepareBicubicAtlasBoundary64Use,
-        ): {
-          binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding;
-          start: number;
-          end: number;
-        }[] => {
-          const binding:
-            | IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding
-            | undefined = explicit.get(`${use.patch}:${use.side}`);
-          return binding
-            ? [
-                {
-                  binding,
-                  start: use.reverse ? binding.end : binding.start,
-                  end: use.reverse ? binding.start : binding.end,
-                },
-              ]
-            : [];
-        },
+    const declared: IPrepareBicubicAtlasBoundary64DeclaredItem[] = [];
+    for (let gi: number = 0; gi < group.length; ++gi) {
+      const use = group[gi]!;
+      const binding = explicit.get(`${use.patch}:${use.side}`);
+      if (binding !== undefined)
+        declared.push({
+          binding,
+          start: use.reverse ? binding.end : binding.start,
+          end: use.reverse ? binding.start : binding.end,
+        });
+    }
+    if (declared.length > 1)
+      declared.sort(
+        (a: (typeof declared)[number], b: (typeof declared)[number]): number =>
+          a.binding.authority < b.binding.authority
+            ? -1
+            : a.binding.authority > b.binding.authority
+              ? 1
+              : a.start - b.start || a.end - b.end,
       );
-    declared.sort(
-      (a: (typeof declared)[number], b: (typeof declared)[number]): number =>
-        a.binding.authority < b.binding.authority
-          ? -1
-          : a.binding.authority > b.binding.authority
-            ? 1
-            : a.start - b.start || a.end - b.end,
-    );
     const stated: (typeof declared)[number] | undefined = declared[0];
     // A stated curve may already hold the name of a side's own curve.
     let authority: string = stated?.binding.authority ?? tuple;
     if (!stated) {
       while (curves.has(authority)) authority = `~${authority}`;
       const { ids, reverse }: PrepareBicubicAtlasBoundary64Use = group[0]!;
-      ownCurves.set(authority, reverse ? [...ids].reverse() : ids);
+      ownCurves.set(
+        authority,
+        reverse ? [ids[3]!, ids[2]!, ids[1]!, ids[0]!] : ids,
+      );
     }
     const start: number = stated?.start ?? 0,
       end: number = stated?.end ?? 1;
-    const distinct: boolean = declared.some(
-      (candidate: (typeof declared)[number]): boolean =>
+    let distinct: boolean = false;
+    for (let di: number = 1; di < declared.length; ++di) {
+      const candidate = declared[di]!;
+      if (
         candidate.binding.authority !== authority ||
         candidate.start !== start ||
-        candidate.end !== end,
+        candidate.end !== end
+      ) {
+        distinct = true;
+        break;
+      }
+    }
+    const phaseStart: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+      start,
+      end,
+      0,
     );
-    for (const use of group) {
+    const phaseEnd: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
+      start,
+      end,
+      1,
+    );
+    const authStartKey: string = `authority:${authority}:${phaseStart.key}`;
+    const authEndKey: string = `authority:${authority}:${phaseEnd.key}`;
+    for (let gi: number = 0; gi < group.length; ++gi) {
+      const use = group[gi]!;
       const key: string = `${use.patch}:${use.side}`;
       bindings.set(
         key,
@@ -206,23 +229,23 @@ export function prepareBicubicAtlasBoundary64(
         },
       );
       if (distinct) {
-        const messages: string[] = diagnostics.get(use.patch) ?? [];
+        let messages: string[] | undefined = diagnostics.get(use.patch);
+        if (messages === undefined) {
+          messages = [];
+          diagnostics.set(use.patch, messages);
+        }
         messages.push(
           "canonical-relation-unqualified: shared complete-edge coefficients have different authoritative intervals; consistent fields remain available, but inter-authority polygonal conformity is unverified",
         );
-        diagnostics.set(use.patch, messages);
       }
-      for (const endpoint of [0, 1]) {
-        const phase: IAutoMovieCanonicalBoundaryPhase64 = canonicalPhase64(
-          start,
-          end,
-          use.reverse ? 1 - endpoint : endpoint,
-        );
-        unite(
-          `control:${use.ids[endpoint === 0 ? 0 : 3]}`,
-          `authority:${authority}:${phase.key}`,
-        );
-      }
+      unite(
+        `control:${use.ids[0]}`,
+        use.reverse ? authEndKey : authStartKey,
+      );
+      unite(
+        `control:${use.ids[3]}`,
+        use.reverse ? authStartKey : authEndKey,
+      );
     }
   }
   const positions: Map<string, AutoMovieVector3Tuple> = new Map(),
@@ -232,9 +255,9 @@ export function prepareBicubicAtlasBoundary64(
       previous: AutoMovieVector3Tuple | undefined = positions.get(key);
     if (
       previous &&
-      constraint.point.some(
-        (value: number, axis: number): boolean => value !== previous[axis],
-      )
+      (constraint.point[0] !== previous[0] ||
+        constraint.point[1] !== previous[1] ||
+        constraint.point[2] !== previous[2])
     )
       conflicts.add(key);
     else positions.set(key, constraint.point);
@@ -245,7 +268,9 @@ export function prepareBicubicAtlasBoundary64(
       authority,
       ids.map(
         (id: number): AutoMovieVector3Tuple =>
-          clone64((positions.get(root(`control:${id}`)) ?? input.controlsMm[id])!),
+          clone64(
+            (positions.get(root(`control:${id}`)) ?? input.controlsMm[id])!,
+          ),
       ),
     );
   function canonicalPoint(
@@ -255,10 +280,11 @@ export function prepareBicubicAtlasBoundary64(
     const key: string = root(`authority:${authority}:${phase.key}`),
       previous: AutoMovieVector3Tuple | undefined = positions.get(key);
     if (previous) return previous;
-    const point: AutoMovieVector3Tuple = AutoMovieGeometryBernsteinAlgebra64.value(
-      curves.get(authority)!,
-      phase.value,
-    );
+    const point: AutoMovieVector3Tuple =
+      AutoMovieGeometryBernsteinAlgebra64.value(
+        curves.get(authority)!,
+        phase.value,
+      );
     positions.set(key, point);
     return point;
   }

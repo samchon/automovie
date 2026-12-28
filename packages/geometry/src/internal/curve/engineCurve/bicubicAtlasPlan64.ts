@@ -14,6 +14,7 @@ import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivative
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
+import { splitBicubicGridHalf64 } from "./splitBicubicGridHalf64";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.
@@ -41,6 +42,7 @@ export function bicubicAtlasPlan64(
       "A physical domain, positive tolerance and atlas budgets are required",
     );
   const names: Set<string> = new Set();
+  const controlCount: number = input.controlsMm.length;
   for (const patch of input.patches) {
     if (
       !patch.id.trim() ||
@@ -53,7 +55,7 @@ export function bicubicAtlasPlan64(
     names.add(patch.id);
     for (let i: number = 0; i < 16; i++) {
       const id: number = patch.controlIds[i]!;
-      if (id < 0 || id >= input.controlsMm.length)
+      if (id < 0 || id >= controlCount)
         throw new Error("A patch control ID must index the declared registry");
     }
   }
@@ -77,26 +79,24 @@ export function bicubicAtlasPlan64(
       patch: IAutoMovieBicubicAtlas64.IPatch,
       p: number,
     ): IAutoMovieBicubicAtlas64.IPlan => {
-      const grid: AutoMovieBernsteinGrid64 = Array.from(
-        { length: 4 },
-        (_: unknown, r: number): AutoMovieBernsteinPolynomial64 =>
-          Array.from(
-            { length: 4 },
-            (_unused: unknown, c: number): AutoMovieVector3Tuple => {
-              const id: number = patch.controlIds[r * 4 + c]!,
-                constructed: AutoMovieVector3Tuple | undefined =
-                  canonicalPositions.get(root(`control:${id}`));
-              return constructed === undefined
-                ? clone64(input.controlsMm[id]!)
-                : clone64(constructed);
-            },
-          ),
-      );
-      if (
-        patch.controlIds.some((id: number): boolean =>
-          conflicts.has(root(`control:${id}`)),
-        )
-      )
+      let hasConflict: boolean = false;
+      const grid: AutoMovieBernsteinGrid64 = new Array(4);
+      for (let r: number = 0; r < 4; ++r) {
+        const row: AutoMovieBernsteinPolynomial64 = new Array(4);
+        for (let c: number = 0; c < 4; ++c) {
+          const id: number = patch.controlIds[r * 4 + c]!;
+          const key: string = root(`control:${id}`);
+          if (conflicts.has(key)) hasConflict = true;
+          const constructed: AutoMovieVector3Tuple | undefined =
+            canonicalPositions.get(key);
+          row[c] =
+            constructed === undefined
+              ? clone64(input.controlsMm[id]!)
+              : clone64(constructed);
+        }
+        grid[r] = row;
+      }
+      if (hasConflict)
         return {
           grid,
           cells: [],
@@ -107,11 +107,12 @@ export function bicubicAtlasPlan64(
       for (let side: number = 0; side < 4; side++) {
         const binding: IAutoMovieBicubicAtlasTessellation64.IBoundaryBinding =
           bindings.get(`${patch.id}:${side}`)!;
-        const net: AutoMovieBernsteinPolynomial64 = AutoMovieGeometryBernsteinSubdivision64.restrict(
-          curves.get(binding.authority)!,
-          Math.min(binding.start, binding.end),
-          Math.max(binding.start, binding.end),
-        );
+        const net: AutoMovieBernsteinPolynomial64 =
+          AutoMovieGeometryBernsteinSubdivision64.restrict(
+            curves.get(binding.authority)!,
+            Math.min(binding.start, binding.end),
+            Math.max(binding.start, binding.end),
+          );
         if (binding.start > binding.end) net.reverse();
         net[0] = canonicalPoint(
           binding.authority,
@@ -121,9 +122,10 @@ export function bicubicAtlasPlan64(
           binding.authority,
           canonicalPhase64(binding.start, binding.end, 1),
         );
+        const sideSlots = SIDES[side]!;
         for (let k: number = 0; k < 4; k++) {
-          const slot: number = SIDES[side]![k]!;
-          grid[Math.floor(slot / 4)]![slot % 4] = net[k]!;
+          const slot: number = sideSlots[k]!;
+          grid[slot >> 2]![slot & 3] = net[k]!;
         }
       }
       const cells: IAutoMovieBicubicAtlas64.ICell[] = [],
@@ -134,7 +136,9 @@ export function bicubicAtlasPlan64(
           cells,
           diagnostics: ["resource-unprocessed: no atlas root cell slot"],
         };
-      const stack: IAutoMovieBicubicAtlas64.ICell[] = [{ u0: 0, u1: 1, v0: 0, v1: 1, grid, error: 0 }];
+      const stack: IAutoMovieBicubicAtlas64.ICell[] = [
+        { u0: 0, u1: 1, v0: 0, v1: 1, grid, error: 0 },
+      ];
       while (stack.length) {
         const cell: IAutoMovieBicubicAtlas64.ICell = stack.pop()!;
         try {
@@ -168,65 +172,20 @@ export function bicubicAtlasPlan64(
               : middle <= cell.v0 || middle >= cell.v1
           )
             throw new Error("unrepresentable subdivision chart");
-          const a: AutoMovieBernsteinGrid64 = [],
-            z: AutoMovieBernsteinGrid64 = [];
-          if (alongU)
-            for (const row of cell.grid) {
-              const parts: [
-                AutoMovieBernsteinPolynomial64,
-                AutoMovieBernsteinPolynomial64,
-              ] = AutoMovieGeometryBernsteinSubdivision64.split(row, 0.5);
-              a.push(parts[0]);
-              z.push(parts[1]);
-            }
-          else {
-            const columns: [
-              AutoMovieBernsteinPolynomial64,
-              AutoMovieBernsteinPolynomial64,
-            ][] = [0, 1, 2, 3].map(
-              (
-                c: number,
-              ): [
-                AutoMovieBernsteinPolynomial64,
-                AutoMovieBernsteinPolynomial64,
-              ] =>
-                AutoMovieGeometryBernsteinSubdivision64.split(
-                  cell.grid.map(
-                    (
-                      row: AutoMovieBernsteinPolynomial64,
-                    ): AutoMovieVector3Tuple => row[c]!,
-                  ),
-                  0.5,
-                ),
-            );
-            for (let r: number = 0; r < 4; r++) {
-              a.push(
-                columns.map(
-                  (
-                    x: [
-                      AutoMovieBernsteinPolynomial64,
-                      AutoMovieBernsteinPolynomial64,
-                    ],
-                  ): AutoMovieVector3Tuple => x[0][r]!,
-                ),
-              );
-              z.push(
-                columns.map(
-                  (
-                    x: [
-                      AutoMovieBernsteinPolynomial64,
-                      AutoMovieBernsteinPolynomial64,
-                    ],
-                  ): AutoMovieVector3Tuple => x[1][r]!,
-                ),
-              );
-            }
-          }
+          const [a, z]: [AutoMovieBernsteinGrid64, AutoMovieBernsteinGrid64] =
+            splitBicubicGridHalf64(cell.grid, alongU);
           allocated++;
-          stack.push(
-            { ...cell, grid: z, ...(alongU ? { u0: middle } : { v0: middle }) },
-            { ...cell, grid: a, ...(alongU ? { u1: middle } : { v1: middle }) },
-          );
+          if (alongU) {
+            stack.push(
+              { u0: middle, u1: cell.u1, v0: cell.v0, v1: cell.v1, grid: z, error: 0 },
+              { u0: cell.u0, u1: middle, v0: cell.v0, v1: cell.v1, grid: a, error: 0 },
+            );
+          } else {
+            stack.push(
+              { u0: cell.u0, u1: cell.u1, v0: middle, v1: cell.v1, grid: z, error: 0 },
+              { u0: cell.u0, u1: cell.u1, v0: cell.v0, v1: middle, grid: a, error: 0 },
+            );
+          }
         } catch (error) {
           diagnostics.push(
             `arithmetic-unprocessed: cell [${cell.u0},${cell.u1}]x[${cell.v0},${cell.v1}]: ${error instanceof Error ? error.message : "unresolved"}`,

@@ -1,7 +1,5 @@
 import {
   type AutoMovieBernsteinGrid64,
-  type AutoMovieBernsteinPolynomial64,
-  type AutoMovieVector3Tuple,
   type IAutoMovieLocalHermiteField64,
   type IAutoMovieLocalHermiteStream64,
   type IAutoMoviePlanLocalHermite64,
@@ -9,9 +7,9 @@ import {
   type IAutoMoviePlanLocalHermite64Plan,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometryLocalHermiteField64 } from "../../../geometry/curve/AutoMovieGeometryLocalHermiteField64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
+import { splitBicubicGridHalf64 } from "./splitBicubicGridHalf64";
 
 /**
  * Prepare a physical-station Hermite field and its interval planner.
@@ -36,31 +34,31 @@ export function planLocalHermite64(
     throw new Error(
       "Named physical domain, positive tolerance and resource budgets required",
     );
-  const field: IAutoMovieLocalHermiteField64.IPrepared = AutoMovieGeometryLocalHermiteField64.prepare(
-    input.stations,
-    input.paths,
-    input.stationInterpolation ?? "quadratic",
-  );
+  const field: IAutoMovieLocalHermiteField64.IPrepared =
+    AutoMovieGeometryLocalHermiteField64.prepare(
+      input.stations,
+      input.paths,
+      input.stationInterpolation ?? "quadratic",
+    );
   function plan(interval: number): IAutoMoviePlanLocalHermite64Plan {
     if (interval >= input.paths.length - 1) return { cells: [], leaves: [] };
     try {
       const cells: IAutoMovieLocalHermiteField64.ICell[] =
           field.interval(interval),
         leaves: IAutoMoviePlanLocalHermite64Leaf[] = [];
-      const stack: IAutoMoviePlanLocalHermite64Leaf[] = cells
-        .map(
-          (
-            cell: IAutoMovieLocalHermiteField64.ICell,
-            k: number,
-          ): IAutoMoviePlanLocalHermite64Leaf => ({
-            ...cell,
-            t0: 0,
-            t1: 1,
-            error: 0,
-            patch: `${input.name}.interval.${interval}.cell.${k}`,
-          }),
-        )
-        .reverse();
+      const stack: IAutoMoviePlanLocalHermite64Leaf[] = new Array(cells.length);
+      for (let k: number = 0; k < cells.length; ++k) {
+        const cell: IAutoMovieLocalHermiteField64.ICell = cells[k]!;
+        stack[cells.length - 1 - k] = {
+          u0: cell.u0,
+          u1: cell.u1,
+          grid: cell.grid,
+          t0: 0,
+          t1: 1,
+          error: 0,
+          patch: `${input.name}.interval.${interval}.cell.${k}`,
+        };
+      }
       while (stack.length) {
         if (stack.length + leaves.length > input.maxCellsPerInterval)
           return {
@@ -89,64 +87,51 @@ export function planLocalHermite64(
           throw new Error(
             "collapsed-subdivision: unresolvable subdivision chart",
           );
-        const a: AutoMovieBernsteinGrid64 = [],
-          z: AutoMovieBernsteinGrid64 = [];
-        if (alongU)
-          for (const row of cell.grid) {
-            const pieces: [
-              AutoMovieBernsteinPolynomial64,
-              AutoMovieBernsteinPolynomial64,
-            ] = AutoMovieGeometryBernsteinSubdivision64.split(row, 0.5);
-            a.push(pieces[0]);
-            z.push(pieces[1]);
-          }
-        else {
-          const columns: [
-            AutoMovieBernsteinPolynomial64,
-            AutoMovieBernsteinPolynomial64,
-          ][] = [0, 1, 2, 3].map(
-            (
-              c: number,
-            ): [
-              AutoMovieBernsteinPolynomial64,
-              AutoMovieBernsteinPolynomial64,
-            ] =>
-              AutoMovieGeometryBernsteinSubdivision64.split(
-                cell.grid.map(
-                  (
-                    row: AutoMovieBernsteinPolynomial64,
-                  ): AutoMovieVector3Tuple => row[c]!,
-                ),
-                0.5,
-              ),
+        const [a, z]: [AutoMovieBernsteinGrid64, AutoMovieBernsteinGrid64] =
+          splitBicubicGridHalf64(cell.grid, alongU);
+        if (alongU) {
+          stack.push(
+            {
+              u0: middle,
+              u1: cell.u1,
+              t0: cell.t0,
+              t1: cell.t1,
+              grid: z,
+              error: 0,
+              patch: cell.patch,
+            },
+            {
+              u0: cell.u0,
+              u1: middle,
+              t0: cell.t0,
+              t1: cell.t1,
+              grid: a,
+              error: 0,
+              patch: cell.patch,
+            },
           );
-          for (let r: number = 0; r < 4; r++) {
-            a.push(
-              columns.map(
-                (
-                  p: [
-                    AutoMovieBernsteinPolynomial64,
-                    AutoMovieBernsteinPolynomial64,
-                  ],
-                ): AutoMovieVector3Tuple => p[0][r]!,
-              ),
-            );
-            z.push(
-              columns.map(
-                (
-                  p: [
-                    AutoMovieBernsteinPolynomial64,
-                    AutoMovieBernsteinPolynomial64,
-                  ],
-                ): AutoMovieVector3Tuple => p[1][r]!,
-              ),
-            );
-          }
+        } else {
+          stack.push(
+            {
+              u0: cell.u0,
+              u1: cell.u1,
+              t0: middle,
+              t1: cell.t1,
+              grid: z,
+              error: 0,
+              patch: cell.patch,
+            },
+            {
+              u0: cell.u0,
+              u1: cell.u1,
+              t0: cell.t0,
+              t1: middle,
+              grid: a,
+              error: 0,
+              patch: cell.patch,
+            },
+          );
         }
-        stack.push(
-          { ...cell, grid: z, ...(alongU ? { u0: middle } : { t0: middle }) },
-          { ...cell, grid: a, ...(alongU ? { u1: middle } : { t1: middle }) },
-        );
       }
       return { cells, leaves };
     } catch (error) {

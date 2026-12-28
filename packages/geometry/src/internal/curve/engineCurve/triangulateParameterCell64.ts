@@ -9,66 +9,82 @@ export function triangulateParameterCell64<T>(
   boundary: readonly T[],
   coordinates: (point: T) => readonly [number, number],
 ): [T, T, T][] {
-  const points: TriangulateParameterCell64Point<T>[] = [];
+  const count: number = boundary.length;
+  const points: TriangulateParameterCell64Point<T>[] = new Array(count);
   let u0: number = Infinity,
     u1: number = -Infinity,
     v0: number = Infinity,
     v1: number = -Infinity;
-  for (const value of boundary) {
+  for (let idx: number = 0; idx < count; ++idx) {
+    const value: T = boundary[idx]!;
     const uv: readonly [number, number] = coordinates(value);
-    points.push({ value, u: uv[0], v: uv[1] });
-    u0 = Math.min(u0, uv[0]);
-    u1 = Math.max(u1, uv[0]);
-    v0 = Math.min(v0, uv[1]);
-    v1 = Math.max(v1, uv[1]);
+    const u: number = uv[0];
+    const v: number = uv[1];
+    points[idx] = { value, u, v };
+    if (u < u0) u0 = u;
+    if (u > u1) u1 = u;
+    if (v < v0) v0 = v;
+    if (v > v1) v1 = v;
   }
-  if (
-    points.length < 4 ||
-    !(u0 < u1) ||
-    !(v0 < v1) ||
-    points.some(
-      (p: TriangulateParameterCell64Point<T>): boolean =>
-        p.u !== u0 && p.u !== u1 && p.v !== v0 && p.v !== v1,
-    )
-  )
+  if (count < 4 || !(u0 < u1) || !(v0 < v1))
     throw new Error("A nonempty rectangular parameter perimeter required");
-  const bottom: TriangulateParameterCell64Point<T>[] = points.filter(
-    (p: TriangulateParameterCell64Point<T>): boolean => p.v === v0,
-  );
-  const top: TriangulateParameterCell64Point<T>[] = points
-    .filter((p: TriangulateParameterCell64Point<T>): boolean => p.v === v1)
-    .reverse();
-  const sides: TriangulateParameterCell64Point<T>[][] = [
-    points
-      .filter((p: TriangulateParameterCell64Point<T>): boolean => p.u === u0 && p.v > v0 && p.v < v1)
-      .reverse(),
-    points.filter((p: TriangulateParameterCell64Point<T>): boolean => p.u === u1 && p.v > v0 && p.v < v1),
-  ];
+
+  // Partition perimeter points into bottom, top, left, right in a single pass.
+  const bottom: TriangulateParameterCell64Point<T>[] = [];
+  const top: TriangulateParameterCell64Point<T>[] = [];
+  const leftSide: TriangulateParameterCell64Point<T>[] = [];
+  const rightSide: TriangulateParameterCell64Point<T>[] = [];
+  for (let idx: number = 0; idx < count; ++idx) {
+    const p: TriangulateParameterCell64Point<T> = points[idx]!;
+    if (p.v === v0) {
+      bottom.push(p);
+    } else if (p.v === v1) {
+      top.push(p);
+    } else if (p.u === u0) {
+      leftSide.push(p);
+    } else if (p.u === u1) {
+      rightSide.push(p);
+    } else {
+      throw new Error("A nonempty rectangular parameter perimeter required");
+    }
+  }
+  top.reverse();
+  leftSide.reverse();
+
   if (
-    [bottom, top].some(
-      (row: TriangulateParameterCell64Point<T>[]): boolean =>
-        row.length < 2 ||
-        row[0]!.u !== u0 ||
-        row.at(-1)!.u !== u1 ||
-        row.some(
-          (p: TriangulateParameterCell64Point<T>, i: number): boolean => i > 0 && row[i - 1]!.u > p.u,
-        ),
-    ) ||
-    sides.some((row: TriangulateParameterCell64Point<T>[]): boolean =>
-      row.some(
-        (p: TriangulateParameterCell64Point<T>, i: number): boolean => i > 0 && row[i - 1]!.v > p.v,
-      ),
-    )
+    bottom.length < 2 ||
+    bottom[0]!.u !== u0 ||
+    bottom[bottom.length - 1]!.u !== u1 ||
+    top.length < 2 ||
+    top[0]!.u !== u0 ||
+    top[top.length - 1]!.u !== u1
   )
     throw new Error("Counterclockwise monotone rectangle sides required");
-  const triangles: [TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>][] = [];
+  for (let k: number = 1; k < bottom.length; ++k)
+    if (bottom[k - 1]!.u > bottom[k]!.u)
+      throw new Error("Counterclockwise monotone rectangle sides required");
+  for (let k: number = 1; k < top.length; ++k)
+    if (top[k - 1]!.u > top[k]!.u)
+      throw new Error("Counterclockwise monotone rectangle sides required");
+  for (let k: number = 1; k < leftSide.length; ++k)
+    if (leftSide[k - 1]!.v > leftSide[k]!.v)
+      throw new Error("Counterclockwise monotone rectangle sides required");
+  for (let k: number = 1; k < rightSide.length; ++k)
+    if (rightSide[k - 1]!.v > rightSide[k]!.v)
+      throw new Error("Counterclockwise monotone rectangle sides required");
+
+  type Tri = [
+    TriangulateParameterCell64Point<T>,
+    TriangulateParameterCell64Point<T>,
+    TriangulateParameterCell64Point<T>,
+  ];
+  const triangles: Tri[] = [];
   let i: number = 0,
     j: number = 0;
-  while (i + 1 < bottom.length || j + 1 < top.length) {
-    if (
-      j + 1 === top.length ||
-      (i + 1 < bottom.length && bottom[i + 1]!.u <= top[j + 1]!.u)
-    ) {
+  const bottomLast: number = bottom.length - 1;
+  const topLast: number = top.length - 1;
+  while (i < bottomLast || j < topLast) {
+    if (j === topLast || (i < bottomLast && bottom[i + 1]!.u <= top[j + 1]!.u)) {
       triangles.push([bottom[i]!, bottom[i + 1]!, top[j]!]);
       i++;
     } else {
@@ -76,40 +92,46 @@ export function triangulateParameterCell64<T>(
       j++;
     }
   }
+
   for (let side: number = 0; side < 2; side++) {
-    const inner: TriangulateParameterCell64Point<T>[] = sides[side]!,
-      u: number = side === 0 ? u0 : u1;
-    if (!inner.length) continue;
+    const inner: TriangulateParameterCell64Point<T>[] =
+      side === 0 ? leftSide : rightSide;
+    const innerLen: number = inner.length;
+    if (innerLen === 0) continue;
+    const u: number = side === 0 ? u0 : u1;
     let found: boolean = false;
-    for (let f: number = 0; f < triangles.length && !found; f++)
-      for (let k: number = 0; k < 3 && !found; k++) {
-        const triangle: [TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>] = triangles[f]!,
-          a: TriangulateParameterCell64Point<T> = triangle[k]!,
-          b: TriangulateParameterCell64Point<T> = triangle[(k + 1) % 3]!,
-          c: TriangulateParameterCell64Point<T> = triangle[(k + 2) % 3]!;
+    for (let f: number = 0; f < triangles.length && !found; f++) {
+      const triangle: Tri = triangles[f]!;
+      for (let k: number = 0; k < 3; k++) {
+        const a: TriangulateParameterCell64Point<T> = triangle[k]!,
+          b: TriangulateParameterCell64Point<T> = triangle[k === 2 ? 0 : k + 1]!,
+          c: TriangulateParameterCell64Point<T> = triangle[k === 0 ? 2 : k - 1]!;
         // Rounded-coincident corner samples can create a degenerate triangle on
         // this side. Split the actual rectangle edge, not that zero-area record.
         if (a.u !== u || b.u !== u || a.v === b.v || c.u === u) continue;
-        const chain: TriangulateParameterCell64Point<T>[] = [
-          a,
-          ...(a.v < b.v ? inner : [...inner].reverse()),
-          b,
-        ];
-        triangles[f] = [chain[0]!, chain[1]!, c];
-        for (let n: number = 1; n + 1 < chain.length; n++)
-          triangles.push([chain[n]!, chain[n + 1]!, c]);
+        if (a.v < b.v) {
+          triangles[f] = [a, inner[0]!, c];
+          for (let n: number = 0; n + 1 < innerLen; ++n)
+            triangles.push([inner[n]!, inner[n + 1]!, c]);
+          triangles.push([inner[innerLen - 1]!, b, c]);
+        } else {
+          triangles[f] = [a, inner[innerLen - 1]!, c];
+          for (let n: number = innerLen - 1; n > 0; --n)
+            triangles.push([inner[n]!, inner[n - 1]!, c]);
+          triangles.push([inner[0]!, b, c]);
+        }
         found = true;
+        break;
       }
+    }
     if (!found)
       throw new Error("An exterior rectangle edge could not be resolved");
   }
-  return triangles.map(
-    (
-      triangle: [TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>, TriangulateParameterCell64Point<T>],
-    ): [T, T, T] => [
-      triangle[0].value,
-      triangle[1].value,
-      triangle[2].value,
-    ],
-  );
+
+  const out: [T, T, T][] = new Array(triangles.length);
+  for (let f: number = 0; f < triangles.length; ++f) {
+    const tri: Tri = triangles[f]!;
+    out[f] = [tri[0].value, tri[1].value, tri[2].value];
+  }
+  return out;
 }
