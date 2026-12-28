@@ -19,7 +19,7 @@ export const measureScene: IAutoMovieCompilerInspection["scene"] = (
   request,
   exclusions,
 ) => {
-  const { seconds, allowances = [], refinement, tolerance = 0 } = request;
+  const { seconds, allowances = [], refinement, tolerance } = request;
   // Each part of a pair brings one half, so any two together have the tolerance once, wherever they stand.
   const margin: number = tolerance / 2;
   const depths = activeAllowances(allowances, seconds);
