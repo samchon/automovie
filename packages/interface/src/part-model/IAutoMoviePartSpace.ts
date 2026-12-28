@@ -1,9 +1,14 @@
 import type { IAutoMovieCompilerLocation } from "../compiler/IAutoMovieCompilerLocation";
 import type { IAutoMovieEnvironmentCarrier } from "../environment/declaration/IAutoMovieEnvironmentCarrier";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment/declaration/IAutoMovieEnvironmentDeclaration";
+import type { IAutoMovieEnvironmentEntry } from "../environment/declaration/IAutoMovieEnvironmentEntry";
+import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
 import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 import type { IAutoMoviePartOpening } from "./IAutoMoviePartOpening";
 import type { IAutoMoviePartPlacement } from "./IAutoMoviePartPlacement";
+import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 
 /**
  * Reusable spatial composition of an optional environment layout, placed part occurrences,
@@ -36,6 +41,25 @@ export interface IAutoMoviePartSpace {
   /** Named child spaces instantiated in this space's local frame. Absent or empty declares none. */
   readonly children?: readonly IAutoMoviePartSpace.IChild[];
 
+  /**
+   * Public ports exported by this space, keyed by literal port name.
+   * Absent exposes no named ports; inner anchor paths into a port-less child
+   * space continue to resolve.
+   */
+  readonly ports?: Readonly<Record<string, IAutoMoviePartSpace.IPort>>;
+
+  /** Explicit deterministic seed overriding the enclosing stream for this space's draw. */
+  readonly seed?: number;
+
+  /** Explicit named quantity overrides in their declared units. */
+  readonly values?: Readonly<Record<string, number>>;
+
+  /** Unit-bearing dimensional draw and constraints owned by this space. */
+  readonly draw?: IAutoMovieModelDraw;
+
+  /** Typed expressions binding local named quantities from an enclosing space draw. */
+  readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
+
   /** Authored source location carried for diagnostics. */
   readonly location?: IAutoMovieCompilerLocation;
 }
@@ -63,9 +87,42 @@ export namespace IAutoMoviePartSpace {
     }[];
   }
 
+  /** Public port exported by a space, publishing one own anchor with its connection role. */
+  export interface IPort {
+    /**
+     * Own anchor path inside this space addressed by this public port
+     * (layout entry anchor, placed part port, or child space port/anchor).
+     */
+    readonly anchor: readonly [string, ...string[]];
+
+    /**
+     * Accepted connection direction: incoming (`"base"`), outgoing (`"support"`),
+     * or `"both"`. Placement `on` targets read `"support"` or `"both"`; `by`
+     * targets read `"base"` or `"both"`.
+     */
+    readonly accepts: IAutoMoviePartPort["accepts"];
+
+    /** Authored source location carried for diagnostics. */
+    readonly location?: IAutoMovieCompilerLocation;
+  }
+
+  /**
+   * Layout declaration whose numeric frame and entry sizes, outlines, spans and
+   * offsets accept expressions bound to enclosing space quantities, while `seed`,
+   * `choices`, `couplings`, `lightSets`, `location` and nested compiler
+   * declarations or part uses keep their own types.
+   */
+  export type Layout = Omit<IAutoMovieEnvironmentDeclaration, "frame" | "entries" | "space"> & {
+    readonly frame?: IAutoMovieModelDeclaration.IBind<IAutoMovieRigidTransform, string>;
+    readonly entries: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieEnvironmentEntry, string>[];
+  };
+
   /** One named child space occurrence positioned in its parent space's local frame. */
   export interface IChild {
-    /** Literal child name unique among sibling children, prefixed onto nested placement and opening paths. */
+    /**
+     * Literal child name unique among sibling children, prefixed onto nested
+     * placement and opening paths and used to key this child's draw stream.
+     */
     readonly name: string;
 
     /** Child-to-parent rigid frame by quaternion, facing vectors or Euler turns. */
@@ -73,6 +130,15 @@ export namespace IAutoMoviePartSpace {
 
     /** Nested space declaration instantiated at `frame`. */
     readonly space: IAutoMoviePartSpace;
+
+    /** Explicit deterministic seed overriding the enclosing stream for this child occurrence. */
+    readonly seed?: number;
+
+    /** Explicit named quantity overrides supplied to the child space in their declared units. */
+    readonly values?: Readonly<Record<string, number>>;
+
+    /** Typed expressions binding child space named quantities from the enclosing space draw. */
+    readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
 
     /** Authored source location carried for diagnostics. */
     readonly location?: IAutoMovieCompilerLocation;

@@ -5,6 +5,7 @@ import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDr
 import type { IAutoMoviePart } from "./IAutoMoviePart";
 import type { IAutoMoviePartCopy } from "./IAutoMoviePartCopy";
 import type { IAutoMoviePartCourse } from "./IAutoMoviePartCourse";
+import type { IAutoMoviePartSlot } from "./IAutoMoviePartSlot";
 
 /**
  * One instantiation of an inline part or registered part-model reference.
@@ -57,4 +58,12 @@ export interface IAutoMoviePartUse {
    * remain outward. Absent, unreflected.
    */
   readonly mirror?: "x" | "y" | "z";
+
+  /**
+   * Optional slot capability demand (authored by the receiving slot) and explicit
+   * name map (authored by the caller filling the slot). Supplied models satisfy
+   * slot demands through an {@link IAutoMoviePartImport}. Absent, no slot check
+   * or remapping applies.
+   */
+  readonly slot?: IAutoMoviePartSlot;
 }

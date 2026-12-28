@@ -38,6 +38,7 @@ export type * from "./IAutoMoviePartRef";
 export type * from "./IAutoMoviePartScene";
 export type * from "./IAutoMoviePartSeam";
 export type * from "./IAutoMoviePartSeamPolicy";
+export type * from "./IAutoMoviePartSlot";
 export type * from "./IAutoMoviePartSpace";
 export type * from "./IAutoMoviePartSurface";
 export type * from "./IAutoMoviePartUndecided";

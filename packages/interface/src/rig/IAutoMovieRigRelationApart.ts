@@ -1,6 +1,7 @@
 /**
- * Two groups keep a distance, for example a wheel from its guard, or a boom from
- * what carries it.
+ * Two groups keep a distance, or distinct copies of one repeated use keep a
+ * distance from one another when that repeated use appears in both {@link a}
+ * and {@link b}.
  */
 export interface IAutoMovieRigRelationApart {
   /** The variant. */

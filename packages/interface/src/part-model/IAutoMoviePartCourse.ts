@@ -21,10 +21,12 @@ export interface IAutoMoviePartCourse {
 
   /**
    * Number of occurrences generated along the course. Required on `"circle"`; optional on
-   * `"line"`, `"oval"` and `"path"` when {@link spacing} determines the count.
+   * `"line"`, `"oval"` and `"path"` when {@link spacing} determines the count. Zero builds
+   * no occurrence without a finding; negative, fractional or oversized counts build none
+   * and report one finding at the count.
    *
    * @type uint32
-   * @minimum 1
+   * @minimum 0
    */
   readonly count?: number;
 

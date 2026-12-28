@@ -237,7 +237,12 @@ export namespace IAutoMovieModelDeclaration {
    * A value with a mismatched unit or an unresolved shared dimension is left out with a finding.
    */
   export type IBind<Value, Dimension extends string> =
-    Value extends (IAutoMovieCompilerNode & { readonly type: IAutoMovieDeclaration["type"] | "reference" }) | IAutoMovieMeshGeometry | IAutoMovieCompilerLocation | ArrayBufferView
+    Value extends
+      | (IAutoMovieCompilerNode & { readonly type: IAutoMovieDeclaration["type"] | "reference" })
+      | { readonly part: { readonly type: "leaf" | "frame" | "import" | "assembly" | "reference" } }
+      | IAutoMovieMeshGeometry
+      | IAutoMovieCompilerLocation
+      | ArrayBufferView
       ? Value
       : Value extends number
         ? number extends Value
