@@ -1,11 +1,12 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test, vi } from "vitest";
+import { test } from "vitest";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { guideHumanTrunk } from "./guideHumanTrunk";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 test("a level waist and chest chord shares the turn towards the notch over both intervals", () => {
   const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
@@ -66,24 +67,104 @@ test("the trunk meets both sides of the waist tangentially and reads each slope 
   }
 });
 
+test("upper trunk queries skip seat supports and a lower query prepares them once", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    hip: { crotch: 0, seat: 1, highHip: 2, waist: 3, end: 5 },
+    stations: [
+      { ...station, place: 0 }, { ...station, place: 3, section: "waist" }, { ...station, place: 4, section: "chest" },
+      { ...station, place: 5, corner: "front" }, { ...station, place: 5.5, corner: "behind" },
+    ],
+    reach: { from: 0, root: 0, to: 7, tip: 6, depth: 0 }, swellings: {},
+  };
+  const counts = [16, 32].map((n) => {
+    let reads = 0;
+    const skin: IHumanLimbSkin = {
+      middle: () => [0, 0],
+      radius: (place) => {
+        if (place <= 2) ++reads;
+        return 120 + place;
+      },
+    };
+    const drawn = guideHumanTrunk(skin, form, frame, 0, false);
+    for (let i = 0; i < n; ++i) assert.deepEqual(drawn.middle(3 + i / n), [0, 0]);
+    const upper = reads;
+    // With the rear support at -120 - place the correction at half span is 0.5 * 0.5².
+    assert.ok(Math.abs(drawn.middle(1.5)[1] - 0.125) < 1e-9);
+    const first = reads;
+    for (let i = 1; i < n; ++i) drawn.middle(1 + i / n);
+    assert.ok(first > 0 && first <= 4 * 90);
+    return [upper, reads - first];
+  });
+  assert.deepEqual(counts, [[0, 0], [0, 0]]);
+});
+
+test("the two median tangents leave the waist tape level with at most one reading of the half section", () => {
+  const frame = frameHumanLimb([[0, 0, 0], [0, 100, 0]], [0, 0, 1]);
+  const station = { girth: {}, front: 0, side: 0, ratio: 1, square: 0 };
+  const form: IHumanLimbForm = {
+    hip: { crotch: -3, seat: -2, highHip: -1, waist: 0, end: 2 },
+    stations: [
+      { ...station, place: -1 }, { ...station, place: 0, section: "waist", median: { behind: -120 } },
+      { ...station, place: 2, section: "chest" },
+      { ...station, place: 3, corner: "front" }, { ...station, place: 3.5, corner: "behind" },
+    ],
+    reach: { from: -1, root: -1, to: 5, tip: 4, depth: 0 }, swellings: {},
+  };
+  for (const ratio of [1, 0.8]) for (const count of [72, 144]) {
+    let reads = 0;
+    const skin: IHumanLimbSkin = {
+      middle: () => [0, 0],
+      radius: (place, turn) => {
+        if (place === 0) ++reads;
+        const angle = turn * Math.PI / 180;
+        return place <= 2 ? 120 / M.hypot(M.sin(angle), ratio * M.cos(angle)) : 60;
+      },
+    };
+    const drawn = guideHumanTrunk(skin, form, frame, 0, false);
+    // Both guides have read their own point on the waist. A neck or chest query needs nothing else.
+    drawn.radius(2, 45);
+    assert.equal(reads, 2);
+    const tape = (place: number) => tapeHumanPoints(Array.from({ length: count }, (_, i) => {
+      const turn = 360 * i / count;
+      const angle = turn * Math.PI / 180;
+      const radius = drawn.radius(place, turn);
+      return [radius * M.cos(angle), radius * M.sin(angle)] as const;
+    }));
+    const step = 1e-5;
+    const slope = (tape(step) - tape(-step)) / (2 * step);
+    // A twentieth of a millimetre per bone is 0.001 mm across the fit's 0.02-bone sampling interval.
+    assert.ok(Math.abs(slope) < 0.05, `${ratio}, ${count} rays: ${slope} mm per bone`);
+    assert.ok(reads <= 2 + 37, String(reads));
+    const once = reads;
+    for (let i = 1; i < count; ++i) drawn.radius(-i / count, 45);
+    assert.equal(reads, once);
+  }
+});
+
 test("a deep chest keeps the caliper on both sides of the sternum without searching for a new curve", () => {
   const mark: IHumanLimbForm.ISwelling = { place: 2, direction: 90, tissue: "fold", width: 20, height: 0.3, above: 0.28, below: 0.5 };
-  const exp = vi.spyOn(M, "exp");
-  try {
-    for (const count of [8, 16]) {
-      exp.mockClear();
-      for (let i = 0; i < count; ++i)
-        assert.equal(guideHumanTrunk.sternum(mark, [0, 0, 165], [0, 150, 154 + i], [0, 300, 86], 160, 400), mark);
-      assert.equal(exp.mock.calls.length, 0);
-      for (let i = 0; i < count; ++i) {
-        const fitted = guideHumanTrunk.sternum(mark, [0, 0, 400], [0, 150, 410 + i], [0, 300, 90], 280, 420);
-        assert.equal(fitted.height, 1);
-        assert.ok(Math.abs(fitted.width * Math.PI / 180 * 280 - 42) < 1e-10);
-      }
-      assert.equal(exp.mock.calls.length, count);
+  for (const count of [8, 16]) {
+    let depths = 0;
+    const notch = (z: number) => new Proxy<[number, number, number]>([0, 300, z], {
+      get(target, key, receiver) {
+        if (key === "2") ++depths;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    for (let i = 0; i < count; ++i)
+      assert.equal(guideHumanTrunk.sternum(mark, [0, 0, 165], [0, 150, 154 + i], notch(86), 160, 400), mark);
+    // Only the upper secant needs the depth. A second reading would
+    // enter the tangent integral even for a feasible parabola.
+    assert.equal(depths, count);
+    depths = 0;
+    for (let i = 0; i < count; ++i) {
+      const fitted = guideHumanTrunk.sternum(mark, [0, 0, 400], [0, 150, 410 + i], notch(90), 280, 420);
+      assert.equal(fitted.height, 1);
+      assert.ok(Math.abs(fitted.width * Math.PI / 180 * 280 - 42) < 1e-10);
     }
-  } finally {
-    exp.mockRestore();
+    assert.equal(depths, 2 * count);
   }
 });
 

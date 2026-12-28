@@ -1,14 +1,10 @@
 import { AutoMovieGeometryIllinois, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
-import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
-import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { layHumanBack } from "./layHumanBack";
-import { layHumanTrunk } from "./layHumanTrunk";
 
 /** An upright spine, so that a place is a height. */
 const HEIGHT: number = 500;
@@ -141,22 +137,5 @@ describe("layHumanBack", (): void => {
     // Closed-form quadratic intersection calls frame(place) once per queried place (4 reads), vs Illinois root (20+ reads).
     assert.equal(frameReads, 4);
     assert.ok(samples.every((z) => z < 0 && z > -200), `${samples.join(", ")}`);
-  });
-
-  test("solves the back arc once per trunk across neck laying and trunk guidance", (): void => {
-    const base: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(HUMAN_TEST_PEOPLE.averageMan.params);
-    const joints = humanCanonicalJointsOf(HUMAN_TEST_PEOPLE.averageMan.params);
-    let backReads: number = 0;
-    const counted: IAutoMovieHumanBodyMeasures = {
-      ...base,
-      get backNeckToWaist(): number {
-        ++backReads;
-        return base.backNeckToWaist;
-      },
-    };
-    const trunk = layHumanTrunk(joints, counted);
-    assert.ok(trunk.tube.at(2, -90)[2] < 0);
-    // Solving the back arc once in layHumanTrunk and sharing it across layHumanNeckBase and guideHumanTrunk reads backNeckToWaist once.
-    assert.equal(backReads, 1);
   });
 });

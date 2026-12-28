@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryIllinois, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { afterAll, describe, test, vi } from "vitest";
 
 import { F1_PARAMETERS } from "../../../executable/F1_PARAMETERS";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
@@ -324,13 +324,42 @@ function tellEffort(name: string, effort: NonNullable<IHumanTrunk["effort"]>): v
 describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = humanCanonicalJointsOf(params);
-  let laid: { readonly trunk: IHumanTrunk; readonly whole: IHumanLimbTube } | undefined;
+  let backReads = 0;
+  let depthReads = 0;
+  const counted = name === "averageMan" ? {
+    ...body,
+    get backNeckToWaist() {
+      ++backReads;
+      return body.backNeckToWaist;
+    },
+  } : body;
+  let laid: { readonly trunk: IHumanTrunk; readonly whole: IHumanLimbTube; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } | undefined;
   const fit = ({ way }: IHumanTrunk, form: IHumanLimbForm): IHumanLimbTube =>
     prepareHumanLimbTube(form, way, [0, 0, 1], body, undefined, undefined, true);
   const lay = (): NonNullable<typeof laid> => {
     if (!laid) {
-      const trunk: IHumanTrunk = layHumanTrunk(joints, body);
-      laid = { trunk, whole: fit(trunk, trunk.form) };
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const trunk = layHumanTrunk(joints, counted, notes);
+      // Observe first use before another test can ask for the same arm.
+      if (counted !== body) {
+        const side = vi.spyOn(trunk.tube, "at");
+        try {
+          const depths = trunk.form.shoulder!.depths!;
+          depthReads = side.mock.calls.length;
+          for (const count of [2, 4]) for (let i = 0; i < count; ++i) assert.equal(trunk.form.shoulder!.depths, depths);
+          assert.equal(side.mock.calls.length, depthReads);
+        } finally {
+          side.mockRestore();
+        }
+      }
+      let whole: IHumanLimbTube | undefined;
+      laid = {
+        trunk, notes,
+        get whole() {
+          whole ??= fit(trunk, trunk.form);
+          return whole;
+        },
+      };
     }
     return laid;
   };
@@ -348,10 +377,18 @@ describe.each(PEOPLE)("layHumanTrunk of %s", (name, params): void => {
     return shoulder;
   };
 
+  if (name === "averageMan") test("solves the back arc once per trunk across neck laying and trunk guidance", () => {
+    const { trunk } = lay();
+    assert.ok(trunk.tube.at(2, -90)[2] < 0);
+    assert.equal(backReads, 1);
+    assert.ok(depthReads > 0 && depthReads <= trunk.form.stations.length, String(depthReads));
+    const ridge = trunk.form.stations.find(({ level, also }) => level === "sideNeck" || also === "sideNeck")!;
+    assert.equal(trunk.form.shoulder!.depths!.at(-1)![1], trunk.neck.at(ridge.place - trunk.way.length + 2, 0)[2]);
+  });
+
   // Tapes a calliper apart are told. The girth under the breasts was off by some millimetres when its rib swung.
   test("has the tape under the breasts", (): void => {
-    const notes: IAutoMovieConstructionDiagnostic[] = [];
-    layHumanTrunk(joints, body, notes);
+    const { notes } = lay();
     assert.deepEqual(notes.filter(({ detail }) => detail.includes("underbust")), []);
   });
 

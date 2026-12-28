@@ -42,8 +42,16 @@ export namespace findHumanNeckSide {
     base = false,
   ): ISide | undefined {
     const read = (turn: number): ISide | undefined => {
+      // Illinois reads both ends before it can accept the lower one.
+      // Every other accepted point is its last sample, including at the limit.
+      let first: AutoMovieVector3Tuple | undefined;
+      let last: AutoMovieVector3Tuple | undefined;
       const place = AutoMovieGeometryIllinois.root(
-        (p) => at(p, turn)[1] - sideNeck,
+        (p) => {
+          last = at(p, turn);
+          if (p === low) first = last;
+          return last[1] - sideNeck;
+        },
         low,
         high,
         LEVEL,
@@ -51,29 +59,31 @@ export namespace findHumanNeckSide {
       );
       return place === null
         ? undefined
-        : { place, turn, point: at(place, turn) };
+        : { place, turn, point: place === low ? first! : last! };
     };
-    const samples: (ISide | undefined)[] = [];
+    const samples: (ISide | undefined)[] | undefined = base ? [] : undefined;
     let best: ISide | undefined;
-    let index = 0;
+    let previous: ISide | undefined;
+    let before: ISide | undefined;
+    let after: ISide | undefined;
     for (let turn = TURN - 90; turn < 90; turn += TURN) {
       const one = read(turn);
       if (one && one.point[0] > (best?.point[0] ?? 0)) {
         best = one;
-        index = samples.length;
-      }
-      samples.push(one);
+        before = previous;
+      } else if (best && previous === best) after = one;
+      previous = one;
+      samples?.push(one);
     }
     if (!best) return undefined;
-    const before = index ? samples[index - 1] : read(-90);
-    const after = index + 1 < samples.length ? samples[index + 1] : read(90);
+    if (best.turn === TURN - 90) before = read(-90);
+    if (best.turn === 90 - TURN) after = read(90);
     if (!before || !after) return best;
     const bend = before.point[0] - 2 * best.point[0] + after.point[0];
-    const refined = bend < 0
-      ? read(best.turn + TURN * (before.point[0] - after.point[0]) / (2 * bend))
-      : undefined;
+    const turn = bend < 0 ? best.turn + TURN * (before.point[0] - after.point[0]) / (2 * bend) : best.turn;
+    const refined = turn === best.turn ? undefined : read(turn);
     const top = refined && refined.point[0] > best.point[0] ? refined : best;
-    if (!base) return top;
+    if (!samples) return top;
     // The base tape rests across the flat, whereas the bust tape starts at
     // the outermost point. Reuse the height intersections on either side.
     const inner = top.point[0] - FLAT;

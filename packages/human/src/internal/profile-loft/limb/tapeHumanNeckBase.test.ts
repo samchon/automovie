@@ -35,6 +35,43 @@ function near(drawn: number, expected: number): void {
 }
 
 describe("tapeHumanNeckBase", (): void => {
+  test("the side finder keeps the accepted height sample and never traces a zero refinement twice", () => {
+    const counts = [2, 4].map((n) => {
+      let reads = 0;
+      for (let i = 0; i < n; ++i) {
+        const at = neck();
+        const range = { ...BETWEEN, sideNeck: SIDE + i };
+        const side = findHumanNeckSide.locate((place, turn) => {
+          ++reads;
+          return at(place, turn);
+        }, range, i % 2 === 1);
+        assert.ok(side);
+        assert.ok(Math.abs(side.point[0] - RADIUS) < 1e-9 && Math.abs(side.point[2]) < 1e-9);
+        assert.equal(side.turn, 0);
+        assert.equal(side.place, range.sideNeck);
+      }
+      return reads;
+    });
+    // On a cylinder the 59 interior bearings each need the two ends and one exact linear crossing.
+    assert.ok(counts.every((reads, i) => reads <= (2 << i) * 59 * 3), String(counts));
+  });
+
+  test("side samples on either limit keep their own point and a missing neighbour blocks refinement", () => {
+    for (const sideNeck of [BETWEEN.low, BETWEEN.high]) {
+      let reads = 0;
+      const at = neck();
+      const end = findHumanNeckSide.locate((place, turn) => {
+        ++reads;
+        return at(place, turn);
+      }, { ...BETWEEN, sideNeck });
+      assert.deepEqual(end, { turn: 0, place: sideNeck, point: at(sideNeck, 0) });
+      assert.equal(reads, 2 * 59);
+    }
+    const missed = findHumanNeckSide.locate((place, turn) =>
+      [50 - (turn - 1) ** 2, turn === 3 ? SIDE + 1 : place, turn], { ...BETWEEN, sideNeck: SIDE });
+    assert.deepEqual(missed, { point: [49, SIDE, 0], place: SIDE, turn: 0 });
+  });
+
   test("the base rests across the flat while the upright tape starts on the outermost point", () => {
     const at = (place: number, turn: number): AutoMovieVector3Tuple =>
       [50 - Math.abs(turn) / (turn < 0 ? 12 : 24), place - turn / 4, turn];
@@ -119,7 +156,7 @@ test("warm-starts each ray from the previous crossing and falls back on a discon
   };
   const level = measure(neck(), SIDE);
   near(level.girth!, 2 * Math.PI * RADIUS);
-  // On a level neck every extrapolated ray in tapeHumanNeckBase accepts on the first sample (60 rays + side/back lookup = 301, vs ~540 cold).
+  // On a level neck every extrapolated ray in tapeHumanNeckBase accepts on the first sample.
   assert.ok(level.reads <= 310, `level reads=${level.reads}`);
   // Positive control: an inclined neck with a non-linear warp breaks the linear guess and requires bracketed solves.
   const base = neck();

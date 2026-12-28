@@ -39,13 +39,35 @@ test("the next bust stays between the nearest place with a longer tape and the n
     stations: [[0, 1], [3, 1], [4, 0.4], [6, 0.4]].map(([place, share]) => ({ place: place!, girth: { chestCircumference: share! }, ratio: 1, square: 0, side: 0, front: 0 })),
     swellings: {},
   }, way, [0, 0, 1], { chestCircumference: 900 } as Parameters<typeof prepareHumanLimbTube>[3]);
-  const lay = (asked: number, before?: Parameters<typeof layHumanBust>[4]) => layHumanBust(form, way, { form, tube }, {
+  let back = 0;
+  const counted = { ...tube, at: (place: number, turn: number): AutoMovieVector3Tuple => {
+    if (turn === -90) ++back;
+    return tube.at(place, turn);
+  } };
+  const lay = (asked: number, before?: Parameters<typeof layHumanBust>[4]) => layHumanBust(form, way, { form, tube: counted }, {
     sex: "female", bustPointWidth: 180, sideNeckPointHeight: 450, sideNeckToBustPoint: asked,
   }, before);
   const { place, drawn } = lay(1)!;
+  // Only an initial prediction moves the tape over a sampled back.
+  assert.ok(back > 0 && back <= 49);
   // The latest reading alone says that a tape hardly changes with its place, and would send the bust far past the shorter tape.
   const next = lay(drawn - 5, [{ place: place + 0.05, drawn: drawn - 6 }, { place: place - 0.4, drawn: drawn + 0.5 }])!.next!;
   assert.ok(next.breast!.place > place && next.breast!.place < place + 0.05, `${next.breast!.place} from ${place}`);
+  const work = [2, 4].map((count) => {
+    back = 0;
+    for (let i = 0; i < count; ++i) {
+      const met = lay(drawn)!;
+      assert.equal(met.drawn, drawn);
+      assert.equal(met.next, null);
+      const secant = lay(drawn - 5, [{ place: place - 0.05, drawn: drawn + 10 }])!;
+      assert.equal(secant.drawn, drawn);
+      assert.ok(Math.abs(secant.next!.breast!.place - place - 0.025) < 1e-9);
+      const bracket = lay(drawn - 5, [{ place: place + 0.05, drawn: drawn - 6 }])!;
+      assert.equal(bracket.next!.breast!.place, next.breast!.place);
+    }
+    return back;
+  });
+  assert.deepEqual(work, [0, 0]);
 });
 
 test("tracing the upright bust tape plane stops at derived skin accuracy in bounded skin reads", (): void => {

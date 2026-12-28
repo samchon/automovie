@@ -138,16 +138,19 @@ export function fitHumanLimb(
     form.swellings,
     swellings,
   );
-  const muscles: readonly shapeHumanLimb.ILift[] = shapeHumanLimb.prepareLifts(
-    Object.fromEntries(
-      Object.entries(form.swellings).filter(([, { besideRibs }]) => besideRibs),
-    ),
-    swellings,
-  );
+  // The paired entries already have their reflected direction and height.
+  // A limb without a rib calliper never needs the subset.
+  // Select once per fit in drawing order, as in humanLab Morph.limit
+  // (ndr3svt/humanLab, addcc638d108, site/js/morph.js).
+  let muscles: readonly shapeHumanLimb.ILift[] | undefined;
+  const besideRibs = (): readonly shapeHumanLimb.ILift[] => {
+    muscles ??= lifts.filter(([mark, height]) => height !== 0 && "besideRibs" in mark && mark.besideRibs === true);
+    return muscles;
+  };
   // The shortest tape goes round an ellipse of the breadth and the depth, the muscles beside it and the two foremost points. Where the
   // person's is shorter still, no chest has all of them, and a search for one comes to rest far from each.
   const short: boolean = !!(chest && breast && form.breast && breast.width < chest[0] &&
-    tapeBox(chest, breast.width, form.breast.place, muscles) > breast.girth);
+    tapeBox(chest, breast.width, form.breast.place, besideRibs()) > breast.girth);
   let estimatedBack: number | undefined;
   if (chest && breast && ribs >= 0) {
     // Start with room under the tape. A bare cage already wider than the tape has no projection to differentiate.
@@ -220,7 +223,7 @@ export function fitHumanLimb(
     radii: Float64Array,
     place: number,
     span: typeof spanBetweenRays | typeof spanHumanSkin,
-  ): number => span(bareHumanRibs(radii, place, muscles), 0);
+  ): number => span(bareHumanRibs(radii, place, besideRibs()), 0);
   // The lower the point hangs, the longer its way up to where the breast has run out of the chest wall, at the level of the notch.
   const notch: number | undefined = form.stations.find(({ level }) => level === "suprasternale")?.place;
   const base: IHumanLimbForm["breast"] = breast && form.breast &&
@@ -334,14 +337,15 @@ export function fitHumanLimb(
         share,
       ) => tapeHumanSkin(sampleSection(cut, place + share * least))) : []));
       const error: number = girths[i]! - drawn;
-      misses.push(weigh(owns[i] ?? Object.keys(girth).join(" with "), place, girths[i]!, drawn, TOLERANCE));
+      const measure = owns[i] ?? girth;
+      misses.push(weigh(measure, place, girths[i]!, drawn, TOLERANCE));
       // The waist is the least section between the crest and the ribs. The marks beside it would take that to another height, so its sides lean against them.
       if (
         section === "waist" && girths[i]! < Math.min(girths[i - 1] ?? 0, girths[i + 1] ?? 0)
       ) {
         const [below, above]: [number, number] = [tapeHumanSkin(sampleSection(cut, place - LEVEL)), tapeHumanSkin(sampleSection(cut, place + LEVEL))];
         const rise: number = (above - below) / (2 * LEVEL);
-        misses.push({ measure: owns[i] ?? Object.keys(girth).join(" with "), place, asked: girths[i]!, drawn: Math.min(below, above), off: Math.abs(rise) / LEAN, yields: false });
+        misses.push({ measure, place, asked: girths[i]!, drawn: Math.min(below, above), off: Math.abs(rise) / LEAN, yields: false });
         next.stations[i] = { ...next.stations[i]!, lean: (stations[i]!.lean ?? 0) - rise / Math.PI };
       }
       if (!own) {
@@ -364,9 +368,10 @@ export function fitHumanLimb(
     let mound: IHumanMound | undefined;
     if (breast && base) {
       const { place } = base;
+      const section = sampleSection(cut, place);
       const filled: ReturnType<typeof fillHumanBust> = fillHumanBust(
         cut,
-        sampleSection(cut, place),
+        section,
         base,
         breast,
         state.height,
@@ -389,7 +394,7 @@ export function fitHumanLimb(
         (turn) => raiseHumanBust(cut.radius(place, turn), filled.mound, turn, 0)), CALLIPER, true));
       if (chest && ribs >= 0) {
         misses.push(
-          weigh(CHEST[0], place, chest[0], spanRibs(sampleSection(cut, place), place, spanHumanSkin), CALLIPER, true),
+          weigh(CHEST[0], place, chest[0], spanRibs(section, place, spanHumanSkin), CALLIPER, true),
           weigh(CHEST[1], place, chest[1], spanHumanSkin(drawn, 90), CALLIPER, true),
         );
         const own: IHumanLimbForm.IStation = stations[ribs]!;
@@ -639,16 +644,10 @@ export function fitHumanLimb(
     const own: IHumanLimbSkin = fitHumanLimb(form, { girths, owns, swellings, sections, chest, breast }, miss);
     return { ...own, rest: { ...own.rest!, rounds: own.rest!.rounds + trials, trials: own.rest!.trials + chests } };
   }
-  // One size that two stations ask for is told once, where the skin is farther from it.
-  const told: Map<string, IMiss> = new Map();
-  for (const one of best!.misses) {
-    const key: string = `${one.measure} ${one.asked}`;
-    if (one.off > Math.max(1, told.get(key)?.off ?? 0)) told.set(key, one);
-  }
   const { radii, stations }: IState = best!.state;
   if (miss) for (
     const { measure, place, asked, drawn, yields } of
-    told.values()
+    findings(best!.misses)
   ) {
     const i: number = ribs >= 0 && place === base?.place
       ? ribs
@@ -674,12 +673,16 @@ export function fitHumanLimb(
       `Trial ${selected}/${trials} (${best!.rank.settled ? "settled" : "limit"}), ${mode}, rank ${best!.rank.total}, movement ${movement} callipers.${corners}`
       + section);
   }
-  const skin: IHumanLimbSkin = shapeHumanLimb({ ...form, stations }, radii, swellings, best!.mound, lifts);
-  const bare: shapeHumanLimb.ISkin = shapeHumanLimb({ ...form, stations }, radii, swellings, undefined, lifts);
+  const fitted = { ...form, stations };
+  const skin = shapeHumanLimb(fitted, radii, swellings, best!.mound, lifts);
+  let bare = best!.mound ? undefined : skin;
   return {
     ...skin,
     ...(best!.mound && { mound: best!.mound }),
-    ribs: (place) => spanRibs(bare.sample(place).radii, place, spanHumanSkin),
+    ribs: (place) => {
+      bare ??= shapeHumanLimb(fitted, radii, swellings, undefined, lifts);
+      return spanRibs(bare.sample(place).radii, place, spanHumanSkin);
+    },
     rest: { ...best!.state, relief, rounds: trials, trials: chests, missed },
   };
 }
@@ -1121,8 +1124,20 @@ function interpolateIntermediateSections(
   }
 }
 
+/** Resolve compound tape names only for reported misses in the chosen fit. */
+function findings(misses: readonly IMiss[]): Iterable<IMiss & { measure: string }> {
+  const told = new Map<string, IMiss & { measure: string }>();
+  for (const one of misses) {
+    if (!(one.off > 1)) continue;
+    const measure = typeof one.measure === "string" ? one.measure : Object.keys(one.measure).join(" with ");
+    const key = `${measure} ${one.asked}`;
+    if (one.off > (told.get(key)?.off ?? 0)) told.set(key, { ...one, measure });
+  }
+  return told.values();
+}
+
 function weigh(
-  measure: string,
+  measure: IMiss["measure"],
   place: number,
   asked: number,
   drawn: number,
@@ -1150,7 +1165,7 @@ interface IState {
 
 /** One measure against its skin. */
 interface IMiss {
-  readonly measure: string;
+  readonly measure: string | IHumanLimbForm.IStation["girth"];
   readonly place: number;
   readonly asked: number;
   readonly drawn: number;

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryIllinois,
   AutoMovieGeometryMath as M,
+  AutoMovieGeometryPlanarHull,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -46,6 +47,13 @@ export function guideHumanTrunk(
   const from = stations[first]!.place;
   if (chest === undefined || waist === undefined || from > notch) return skin;
 
+  // Only a fitted minimum needs its tape slope preserved. Leave the
+  // two adjacent measured sections and both median curves untouched.
+  const level = hip && from <= hip.highHip && waist > hip.highHip &&
+    (body?.waistCircumference === undefined || body.underbustCircumference === undefined ||
+      body.waistCircumference < body.underbustCircumference);
+  const rib = level ? stations.find((s) => !s.alone && s.place > waist)?.place ?? chest : waist;
+  let balance: readonly [front: number, back: number] | undefined;
   const guide = (sign: number, corner: number, places: readonly number[]) => {
     const direction: number = sign * 90;
     const distance = (place: number): number => skin.middle(place)[1] +
@@ -76,6 +84,7 @@ export function guideHumanTrunk(
           );
     let last: number | undefined;
     let lift: number = 0;
+    let returned: number | undefined;
     let slope: number | undefined;
     const offset = (place: number): number => {
       if (place === corner || place === tip) return 0;
@@ -130,8 +139,19 @@ export function guideHumanTrunk(
       if (last !== place) {
         last = place;
         lift = sign * offset(place);
+        returned = undefined;
       }
-      return lift * M.exp(-off * off);
+      if (lift === 0) return 0;
+      const raised = lift * M.exp(-off * off);
+      if (!level || place >= rib || off === 0) return raised;
+      if (returned === undefined) {
+        balance ??= waistBalance(skin, waist);
+        const t = Math.max(0, (place - waist) / (rib - waist));
+        returned = lift * balance[sign > 0 ? 0 : 1] * (1 - t * t * (3 - 2 * t));
+      }
+      const u = Math.abs(off) / 4;
+      const wing = u * (1 - u);
+      return raised - returned * wing * wing;
     };
   };
   const front = guide(
@@ -159,6 +179,48 @@ export function guideHumanTrunk(
 type Frame = ReturnType<typeof frameHumanLimb>;
 
 type Point = AutoMovieVector3Tuple;
+
+const waistHull = AutoMovieGeometryPlanarHull.prepareVertices("x", "z");
+
+/**
+ * Moving a vertex along a ray changes the tape by the projections of
+ * its two incident unit edges onto that ray. Only hull vertices count.
+ * Balance each median's Gaussian against a quartic with zero value and
+ * slope at the median and both ends. Use the drawing's five-degree grid
+ * once. The reflected side closes the tape across the spinal hollow.
+ */
+function waistBalance(skin: IHumanLimbSkin, waist: number): readonly [number, number] {
+  type Ray = { x: number; z: number; side: number; front: number; turn: number };
+  const rays: Ray[] = [];
+  for (let turn = -90; turn <= 90; turn += 5) {
+    const { cos: side, sin: front } = HUMAN_TAPE_DIRECTIONS[(360 + turn) % 360]!;
+    const radius = skin.radius(waist, turn);
+    const x = radius * side;
+    const z = radius * front;
+    rays.push({ x, z, side, front, turn });
+    if (Math.abs(turn) < 90) rays.push({ x: -x, z, side: -side, front, turn });
+  }
+  const ring = waistHull(rays);
+  const front = { lift: 0, wing: 0 };
+  const back = { lift: 0, wing: 0 };
+  for (let i = 0; i < ring.length; ++i) {
+    const point = ring[i]!;
+    const off = (90 - Math.abs(point.turn)) / HUMAN_MEDIAN_CORNER.width;
+    if (off >= 4) continue;
+    const projection = (other: Ray): number => {
+      const x = point.x - other.x;
+      const z = point.z - other.z;
+      return (x * point.side + z * point.front) / M.hypot(x, z);
+    };
+    const slope = projection(ring[(i + 1) % ring.length]!) + projection(ring[(i + ring.length - 1) % ring.length]!);
+    const weight = point.turn > 0 ? front : back;
+    const u = off / 4;
+    const wing = u * (1 - u);
+    weight.lift += slope * M.exp(-off * off);
+    weight.wing += slope * wing * wing;
+  }
+  return [front.wing > 0 ? front.lift / front.wing : 0, back.wing > 0 ? back.lift / back.wing : 0];
+}
 
 export namespace guideHumanTrunk {
   /**
@@ -202,6 +264,17 @@ export namespace guideHumanTrunk {
 function seatOf(skin: IHumanLimbSkin, { seat, highHip, crotch }: IHumanLimbForm.IHip, frame: Frame): IHumanLimbSkin["middle"] {
   const span = highHip - seat;
   if (span <= 0 || seat <= crotch) return skin.middle;
+  let shift: ((place: number) => number) | undefined;
+  return (place) => {
+    const point = skin.middle(place);
+    if (place <= crotch || place >= highHip || place === seat) return point;
+    shift ??= seatShift(skin, frame, seat, span, crotch);
+    return [point[0], point[1] + shift(place) / frame(place).front[2]];
+  };
+}
+
+/** The neck and bust fits never read a section between the two hip landmarks. */
+function seatShift(skin: IHumanLimbSkin, frame: Frame, seat: number, span: number, crotch: number): (place: number) => number {
   const support = (t: number): number => {
     const place = seat + t * span;
     const { origin, front } = frame(place);
@@ -226,13 +299,10 @@ function seatOf(skin: IHumanLimbSkin, { seat, highHip, crotch }: IHumanLimbForm.
     lift = Math.max(lift, (target - current) / (t * t * weight));
   }
   return (place) => {
-    const point = skin.middle(place);
-    if (place <= crotch || place >= highHip || place === seat) return point;
     const t = (place - seat) / span;
     const u = t < 0 ? (seat - place) / (seat - crotch) : t;
     const rest = 1 - u;
-    const shift = (lift * Math.max(0, t) - slope) * t * (rest * rest);
-    return [point[0], point[1] + shift / frame(place).front[2]];
+    return (lift * Math.max(0, t) - slope) * t * (rest * rest);
   };
 }
 

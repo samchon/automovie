@@ -33,6 +33,97 @@ const near = (actual: number, expected: number, tolerance: number): void =>
   assert.ok(Math.abs(actual - expected) <= tolerance, `${actual} is not ${expected}`);
 const at = (skin: IHumanLimbSkin, place: number) => (direction: number): number => skin.radius(place, direction);
 
+test("a limb with no report and no rib request prepares only the dressed section", () => {
+  const work = [4, 8].map((count) => {
+    // The tape consists of 360 chords of a 50 mm circle.
+    const girth = 360 * 100 * AutoMovieGeometryMath.sin(Math.PI / 360);
+    const sizes = { girths: Array<number>(count).fill(girth), swellings: { flank: 0 } };
+    let keys = 0;
+    let ends = 0;
+    let marks = 0;
+    const form: IHumanLimbForm = {
+      stations: Array.from({ length: count }, (_, i) => station(i, {
+        ratio: 1,
+        girth: new Proxy({ waistCircumference: 1 }, {
+          ownKeys: (source) => {
+            ++keys;
+            return Reflect.ownKeys(source);
+          },
+        }),
+      })),
+      reach: { from: 0, root: 0, to: count - 1, depth: 0, get round() {
+        ++ends;
+        return undefined;
+      } },
+      swellings: { flank: { ...FORM.swellings.muscle!, besideRibs: true } },
+    };
+    const skin = fitHumanLimb(form, { ...sizes, swellings: { get flank() {
+      ++marks;
+      return 0;
+    } } });
+    const initial = [keys, ends, marks];
+    const told: Told[] = [];
+    const control = fitHumanLimb(form, sizes, (...entry) => told.push(entry));
+    assert.deepEqual(told, []);
+    for (let i = 0; i < count; ++i) {
+      near(tapeHumanSkin(at(skin, i)), girth, 0.01);
+      assert.equal(skin.radius(i, 45), control.radius(i, 45));
+      near(skin.ribs!(i), 2 * skin.radius(i, 0), 1e-9);
+    }
+    return initial;
+  });
+  // Opening the ends for trials and restoring them for the final skin need one read each.
+  // The bare section is already the same skin. Its paired muscle has one stated height.
+  assert.deepEqual(work, [[0, 2, 1], [0, 2, 1]]);
+});
+
+test("rib readings share only the live marks of one fit across a change and undo", () => {
+  const work = [2, 4].map((count) => {
+    let reads = 0;
+    const samples = [true, false, true].map((paired) => {
+      const mark = { place: 1, direction: 0, height: 0, above: 0.5, below: 0.5, width: 20 };
+      const form: IHumanLimbForm = {
+        stations: [0, 1, 2].map((place) => station(place, { ratio: 1 })),
+        reach: { from: 0, root: 0, to: 2, depth: 0 },
+        swellings: {
+          flank: { ...mark, ...(paired && { paired: true as const }), besideRibs: true },
+          rear: { ...mark, direction: 180, besideRibs: true },
+          kept: { ...mark, direction: 10 },
+        },
+      };
+      const told: Told[] = [];
+      const skin = fitHumanLimb(form, {
+        girths: [312, 336, 312],
+        swellings: {
+          get flank() {
+            ++reads;
+            return 3;
+          },
+          get rear() {
+            ++reads;
+            return 2;
+          },
+          kept: 1,
+        },
+      }, (...entry) => told.push(entry));
+      const expected = spanHumanSkin((angle) => {
+        const lift = (turn: number, height: number): number => {
+          const across = AutoMovieGeometryMath.shortestDegrees(angle - turn) / mark.width;
+          return height * AutoMovieGeometryMath.exp(-across * across);
+        };
+        return skin.radius(1, angle) - lift(0, 3) - (paired ? lift(180, 3) : 0) - lift(180, 2);
+      }, 0);
+      for (let i = 0; i < count; ++i) near(skin.ribs!(1), expected, 1e-9);
+      assert.deepEqual(told, []);
+      return expected;
+    });
+    assert.notEqual(samples[0], samples[1]);
+    assert.equal(samples[0], samples[2]);
+    return reads;
+  });
+  assert.deepEqual(work, [6, 6]);
+});
+
 test("only the fitted deltoid that crosses the shoulder line moves inward", (): void => {
   // A round arm of radius 50 clears a shoulder line 55 mm from the bone.
   // The peak of the deltoid projects through the line even after the

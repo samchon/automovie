@@ -155,9 +155,25 @@ function withShoulderDepths(
 ): IHumanLimbForm {
   const { shoulder } = form;
   if (!shoulder) return form;
-  const base = shoulder.base ?? body.acromialHeight;
+  let depths: IHumanLimbForm.IShoulder["depths"];
+  return {
+    ...form,
+    shoulder: {
+      ...shoulder,
+      get depths() {
+        depths ??= shoulderDepths(form.stations, tube, body, shoulder.base ?? body.acromialHeight);
+        return depths;
+      },
+    },
+  };
+}
+
+/** Only a fitted arm needs the forward coordinate of the trunk at each shoulder level. */
+function shoulderDepths(
+  stations: IHumanLimbForm["stations"], tube: IHumanLimbTube, body: IMeasures, base: number,
+): readonly (readonly [number, number])[] {
   const depths: [number, number][] = [[base, humanAcromionForward(body)]];
-  for (const station of form.stations) {
+  for (const station of stations) {
     if (station.alone && station.alone !== "side") continue;
     const end = station.level === "sideNeck" || station.also === "sideNeck";
     if (end) {
@@ -169,7 +185,7 @@ function withShoulderDepths(
     if (up > depths.at(-1)![0] && up < body.sideNeckPointHeight)
       depths.push([up, ahead]);
   }
-  return { ...form, shoulder: { ...shoulder, depths } };
+  return depths;
 }
 
 type IMeasures = IHumanGirths

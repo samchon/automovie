@@ -128,37 +128,20 @@ export function layHumanBust(
     const point: AutoMovieVector3Tuple = Object.is(met, lastTurn) ? lastPoint : at(place, met);
     if (point[1] < neck[1] && point[1] > apex[1]) skin.push(point);
   }
-  const back: AutoMovieVector3Tuple[] = Array.from(
-    { length: SECTIONS + 1 },
-    (_, i) => at(waist + (reach.tip! - waist) * i / SECTIONS, -90),
-  );
-  /** How far forward the back lies at a height. */
-  const backAt = (height: number): number => {
-    const next: number = back.findIndex(([, y]) => y > height);
-    if (next < 1) return back.at(next)![2];
-    const [[, y, z], [, up, on]] = [back[next - 1]!, back[next]!];
-    return z + (on - z) * (height - y) / (up - y);
-  };
-  const top: number = at(low, 90)[1];
-  const original: readonly number[] = skin.map(([, y]) => backAt(y));
-  /** Length of the tape with the bust farther up by a rise. */
-  const tape = (rise: number): number => {
-    const points: AutoMovieVector3Tuple[] = skin.map(([x, y, z], i) => {
-      // Nothing moves above the notch.
-      const height: number = y < top ? y + rise * (top - y) / (top - apex[1]) : y;
-      return V.sub([x, height, z + (height === y ? original[i]! : backAt(height)) - original[i]!], neck);
-    });
-    const [side, deep, fore]: AutoMovieVector3Tuple = points[0]!;
+  const length = (point: (i: number) => AutoMovieVector3Tuple): number => {
+    const [side, deep, fore] = point(0);
     const out: number = Math.sqrt(side * side + fore * fore);
     // The tape spans the hollows behind its straight way.
-    const over: [number, number][] = points.slice(1).map((
-      [x, y, z],
-    ): [number, number] => [(x * side + z * fore) / out, y])
-      .filter(([along, up]) => up < 0 && up > deep && along * deep < out * up);
-    return tapeHumanPoints([[0, 0], [out, deep], ...over]) -
-      Math.sqrt(out * out + deep * deep);
+    const points: [number, number][] = [[0, 0], [out, deep]];
+    for (let i = 1; i < skin.length; ++i) {
+      const [x, y, z] = point(i);
+      if (y >= 0 || y <= deep) continue;
+      const along = (x * side + z * fore) / out;
+      if (along * deep < out * y) points.push([along, y]);
+    }
+    return tapeHumanPoints(points) - Math.sqrt(out * out + deep * deep);
   };
-  const drawn: number = tape(0);
+  const drawn = length((i) => V.sub(skin[i]!, neck));
   if (Math.abs(drawn - asked) <= TAPE)
     return { place: from, drawn, turn, side, next: null };
   // What lies below the waist stays, and the notch lies on the person already.
@@ -173,9 +156,14 @@ export function layHumanBust(
   });
   // The higher the bust, the shorter its tape. Between the nearest place whose tape is too long and the nearest one whose tape
   // is too short the person's own lies, and a step past either of them would lose it.
-  const readings: readonly Pick<IBust, "place" | "drawn">[] = [...before, { place: from, drawn }];
-  const long = readings.filter((one) => one.drawn > asked).sort((a, b) => b.place - a.place)[0];
-  const short = readings.filter((one) => one.drawn < asked).sort((a, b) => a.place - b.place)[0];
+  type Reading = Pick<IBust, "place" | "drawn">;
+  let long: Reading | undefined;
+  let short: Reading | undefined;
+  for (let i = 0; i <= before.length; ++i) {
+    const one = before[i] ?? { place: from, drawn };
+    if (one.drawn > asked && (!long || one.place > long.place)) long = one;
+    if (one.drawn < asked && (!short || one.place < short.place)) short = one;
+  }
   if (long && short && long.place < short.place) {
     // An end that stays while the other one creeps would stop the search, so each step leaves a tenth of the way on both sides.
     const share: number = Math.max(0.1, Math.min(0.9, (long.drawn - asked) / (long.drawn - short.drawn)));
@@ -184,11 +172,31 @@ export function layHumanBust(
   const earlier: Pick<IBust, "place" | "drawn"> | undefined = before.at(-1);
   if (earlier && (drawn - earlier.drawn) * (from - earlier.place) < 0)
     return move(Math.max(lowest, Math.min(highest, from + (asked - drawn) * (from - earlier.place) / (drawn - earlier.drawn))));
+  // Only the first prediction slides the chest up and down the back.
+  const back = Array.from({ length: SECTIONS + 1 }, (_, i) => at(waist + (reach.tip! - waist) * i / SECTIONS, -90));
+  const backAt = (height: number): number => {
+    const next = back.findIndex(([, y]) => y > height);
+    if (next < 1) return back.at(next)![2];
+    const [[, y, z], [, up, on]] = [back[next - 1]!, back[next]!];
+    return z + (on - z) * (height - y) / (up - y);
+  };
+  const top = at(low, 90)[1];
+  const original = skin.map(([, y]) => y < top ? backAt(y) : 0);
+  const tape = (rise: number): number => rise === 0 ? drawn : length((i) => {
+    const [x, y, z] = skin[i]!;
+    if (y >= top) return V.sub(skin[i]!, neck);
+    const up = y + rise * (top - y) / (top - apex[1]);
+    return V.sub([x, up, z + backAt(up) - original[i]!], neck);
+  });
   const height: number = frame(from).origin[1];
   const riseTo = (place: number): number => frame(place).origin[1] - height;
   const [least, most]: [number, number] = [riseTo(lowest), riseTo(highest)];
-  const rise: number = AutoMovieGeometryIllinois.root((one) => tape(one) - asked, least, most, TAPE / 10, ROUNDS) ??
-    (asked < tape(most) ? most : least);
+  let upper: number | undefined;
+  const rise: number = AutoMovieGeometryIllinois.root((one) => {
+    const value = tape(one);
+    if (one === most) upper = value;
+    return value - asked;
+  }, least, most, TAPE / 10, ROUNDS) ?? (asked < (upper ?? tape(most)) ? most : least);
   return move(placeHumanHeight(way, height + rise));
 }
 /** Sections from the bust point up over the side neck point on which the tape finds the skin. The collar bone is hardly broader than two steps. */
