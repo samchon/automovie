@@ -24,10 +24,12 @@ const MODELS: IPartModelSource = {
   outline: () => ({ cyclic: false, draws: false }),
 };
 
+const CUBE_FRAME = { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const };
+
 function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePartSpace["places"][number] {
   return {
     name,
-    frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+    frame: CUBE_FRAME,
     use: { part: { type: "reference", target: "part-model", id: "cube" }, ...use },
   };
 }
@@ -35,7 +37,7 @@ function cube(name: string, use: Partial<IAutoMoviePartUse> = {}): IAutoMoviePar
 describe("bindPartSpace AC26", () => {
   test.each([8, 16])("binds %i keyed root copies before resolving references or drawing", (count) => {
     const copies = Array.from({ length: count }, (_, i) => ({
-      key: "key/" + i, frame: cube("").frame, values: { size: i + 1 }, seed: 10 + i,
+      key: "key/" + i, frame: CUBE_FRAME, values: { size: i + 1 }, seed: 10 + i,
     }));
     const seen: string[] = [];
     const bound = bindPartSpace({
@@ -43,7 +45,7 @@ describe("bindPartSpace AC26", () => {
       places: [
         cube("row", { copies, values: { size: 90 } }),
         cube("empty", { copies: [] }),
-        cube("bad", { copies: [{ key: "x", frame: cube("").frame, seed: 0.5 }] }),
+        cube("bad", { copies: [{ key: "x", frame: CUBE_FRAME, seed: 0.5 }] }),
       ],
     }, {
       resolve(id) { seen.push(id); return CUBE; },
