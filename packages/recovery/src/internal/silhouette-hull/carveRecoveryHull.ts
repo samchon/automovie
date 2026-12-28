@@ -158,16 +158,39 @@ export function carveRecoveryHull(
     extent[2]! / cells[2]!,
   ];
   const [nx, ny, nz]: number[] = cells.map((n: number): number => n + 2);
+  const low0: number = low[0];
+  const low1: number = low[1];
+  const low2: number = low[2];
+  const high0: number = high[0];
+  const high1: number = high[1];
+  const high2: number = high[2];
+  const sx: number = spacing[0];
+  const sy: number = spacing[1];
+  const sz: number = spacing[2];
+  // Precompute all 7 non-zero cube edge lengths once from `spacing` instead of
+  // calling `hypot` for every surface vertex.
+  const edgeLengths: Float64Array = Float64Array.of(
+    0,
+    sx,
+    sy,
+    AutoMovieGeometryMath.hypot(sx, sy),
+    sz,
+    AutoMovieGeometryMath.hypot(sx, sz),
+    AutoMovieGeometryMath.hypot(sy, sz),
+    AutoMovieGeometryMath.hypot(sx, sy, sz),
+  );
   function place(i: number, j: number, k: number): AutoMovieVector3Tuple {
     return [
-      low[0] + (i - 0.5) * spacing[0],
-      low[1] + (j - 0.5) * spacing[1],
-      low[2] + (k - 0.5) * spacing[2],
+      low0 + (i - 0.5) * sx,
+      low1 + (j - 0.5) * sy,
+      low2 + (k - 0.5) * sz,
     ];
   }
   function holds(point: Readonly<AutoMovieVector3Tuple>): boolean {
     if (
-      point.some((x: number, axis: number): boolean => x < low[axis]! || x > high[axis]!)
+      point[0] < low0 || point[0] > high0 ||
+      point[1] < low1 || point[1] > high1 ||
+      point[2] < low2 || point[2] > high2
     )
       return false;
     let seen: boolean = false;
@@ -179,6 +202,7 @@ export function carveRecoveryHull(
     }
     return seen;
   }
+  const probe: AutoMovieVector3Tuple = [0, 0, 0];
   const cancellation: IRecoveryCancellation = {
     probe: options.cancelled,
     requested: false,
@@ -249,12 +273,18 @@ export function carveRecoveryHull(
       }
       return;
     }
-    for (let j: number = top; j <= bottom; ++j)
+    const pz: number = low2 + (k - 0.5) * sz;
+    probe[2] = pz;
+    for (let j: number = top; j <= bottom; ++j) {
+      probe[1] = low1 + (j - 0.5) * sy;
+      const row: number = nx! * (j + ny! * k);
       for (let i: number = left; i <= right; ++i) {
-        if (!holds(place(i, j, k))) continue;
-        filled[i + nx! * (j + ny! * k)] = 1;
+        probe[0] = low0 + (i - 0.5) * sx;
+        if (!holds(probe)) continue;
+        filled[row + i] = 1;
         if (touchesBox(i, i, j, j, k)) bounded = false;
       }
+    }
   }
   for (let k: number = 1; k < nz! - 1; ++k) {
     if (pollRecoveryCancellation(cancellation))
@@ -286,39 +316,48 @@ export function carveRecoveryHull(
         ny! * (k +
         (start >>
         2)));
-    const key: number = 8 * at + (inner ^ outer);
+    const mask: number = inner ^ outer;
+    const key: number = 8 * at + mask;
     const old: number | undefined = known.get(key);
     if (old !== undefined) return old;
-    function corner(bits: number): AutoMovieVector3Tuple {
-      return place(i + (bits & 1), j + ((bits >> 1) & 1), k + (bits >> 2));
-    }
-    let from: AutoMovieVector3Tuple = corner(inner);
-    let to: AutoMovieVector3Tuple = corner(outer);
-    function halve(): AutoMovieVector3Tuple {
-      return [
-        (from[0] + to[0]) / 2,
-        (from[1] + to[1]) / 2,
-        (from[2] + to[2]) / 2,
-      ];
-    }
-    let point: AutoMovieVector3Tuple = halve();
-    let length: number = AutoMovieGeometryMath.hypot(
-      to[0] - from[0],
-      to[1] - from[1],
-      to[2] - from[2],
-    );
+    let fx: number = low0 + (i + (inner & 1) - 0.5) * sx;
+    let fy: number = low1 + (j + ((inner >> 1) & 1) - 0.5) * sy;
+    let fz: number = low2 + (k + (inner >> 2) - 0.5) * sz;
+    let tx: number = low0 + (i + (outer & 1) - 0.5) * sx;
+    let ty: number = low1 + (j + ((outer >> 1) & 1) - 0.5) * sy;
+    let tz: number = low2 + (k + (outer >> 2) - 0.5) * sz;
+    let mx: number = (fx + tx) / 2;
+    let my: number = (fy + ty) / 2;
+    let mz: number = (fz + tz) / 2;
+    const point: AutoMovieVector3Tuple = [mx, my, mz];
+    let length: number = edgeLengths[mask]!;
     while (
       length > input.toleranceMm &&
-      point.some((x: number, axis: number): boolean => x !== from[axis] && x !== to[axis])
+      ((mx !== fx && mx !== tx) ||
+        (my !== fy && my !== ty) ||
+        (mz !== fz && mz !== tz))
     ) {
-      if (holds(point)) from = point;
-      else to = point;
-      point = halve();
+      if (holds(point)) {
+        fx = mx;
+        fy = my;
+        fz = mz;
+      } else {
+        tx = mx;
+        ty = my;
+        tz = mz;
+      }
+      mx = (fx + tx) / 2;
+      my = (fy + ty) / 2;
+      mz = (fz + tz) / 2;
+      point[0] = mx;
+      point[1] = my;
+      point[2] = mz;
       length /= 2;
     }
     known.set(key, vertices.length);
     return vertices.push(point) - 1;
   }
+  const inside: boolean[] = new Array<boolean>(8);
   for (let k: number = 0; k < nz! - 1; ++k) {
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled while closing the surface"]);
@@ -340,10 +379,8 @@ export function carveRecoveryHull(
           )
             mask |= 1 << bits;
         if (mask === 0 || mask === 255) continue;
-        const inside: boolean[] = Array.from(
-          { length: 8 },
-          (_, bit) => (mask & (1 << bit)) !== 0,
-        );
+        for (let bit: number = 0; bit < 8; ++bit)
+          inside[bit] = (mask & (1 << bit)) !== 0;
         AutoMovieGeometryMeshBuildingOperations.cutTetrahedralCell(
           inside,
           (a, b, c): void => {

@@ -104,6 +104,108 @@ export function decideRecoveryConicError(
     return Math.min(to, Math.max(from, u));
   }
 
+  /**
+   * Certify that the polynomial source `S(s) = (x(s), y(s))` stays inside the
+   * conic's apex cone and advances monotonically along apex rays across `[0, 1]`.
+   * When certified, no midpoint subdivision could reject `radial`, so a tighter
+   * same-degree Bernstein rational bound is sound without extra splits.
+   */
+  function monotoneInApexCone(
+    sx: readonly number[],
+    sy: readonly number[],
+  ): boolean {
+    const degree: number = sx.length - 1;
+    if (degree < 1 || degree > 12) return false;
+    if (area === 0) {
+      for (let j: number = 0; j < degree; ++j) {
+        const dot: number =
+          (sx[j + 1]! - sx[j]!) * y[0] + (sy[j + 1]! - sy[j]!) * y[1];
+        if (dot < 0) return false;
+      }
+      return true;
+    }
+    const b0: number[] = new Array<number>(degree + 1);
+    const b2: number[] = new Array<number>(degree + 1);
+    for (let j: number = 0; j <= degree; ++j) {
+      const dx: number = sx[j]! - p[0];
+      const dy: number = sy[j]! - p[1];
+      const v1: number = crossRecoveryConicDirections([dx, dy], y) / area;
+      const v2: number = crossRecoveryConicDirections(x, [dx, dy]) / area;
+      const v0: number = 1 - v1 - v2;
+      if (v0 < 0 || v2 < 0 || v0 + v2 <= 0) return false;
+      b0[j] = v0;
+      b2[j] = v2;
+    }
+    // Check Bernstein coefficients of (b2' * b0 - b0' * b2) / d of degree 2d - 1.
+    const prodDegree: number = 2 * degree - 1;
+    for (let k: number = 0; k <= prodDegree; ++k) {
+      let sum: number = 0;
+      let mag: number = 0;
+      const rMin: number = Math.max(0, k - degree);
+      const rMax: number = Math.min(degree - 1, k);
+      for (let r: number = rMin; r <= rMax; ++r) {
+        const j: number = k - r;
+        const c: number = binomial(degree - 1, r) * binomial(degree, j);
+        const termA: number = (b2[r + 1]! - b2[r]!) * b0[j]!;
+        const termB: number = (b0[r + 1]! - b0[r]!) * b2[j]!;
+        sum += c * (termA - termB);
+        mag += c * (Math.abs(termA) + Math.abs(termB));
+      }
+      if (sum < 16 * Number.EPSILON * mag) return false;
+    }
+    return true;
+  }
+
+  /**
+   * Same-degree Bernstein upper bound on `sup_{s in [0,1]} ||S(s) - N(s)/W(s)||`
+   * using `max_k ||(W*S - N)_k|| / W_k` with outward binary64 rounding.
+   */
+  function bernsteinRationalBound(part: IConicErrorPart): number {
+    const degree: number = part.x.length - 1;
+    if (degree < 1 || degree > 12 || part.w.length !== 3) return Infinity;
+    const w0: number = part.w[0]!;
+    const w1: number = part.w[1]!;
+    const w2: number = part.w[2]!;
+    if (
+      w0 !== w0 || w1 !== w1 || w2 !== w2 ||
+      w0 <= 0 || w1 <= 0 || w2 <= 0
+    )
+      return Infinity;
+    const m: number = degree + 2;
+    let worst: number = 0;
+    for (let k: number = 0; k <= m; ++k) {
+      let dx: number = 0;
+      let dy: number = 0;
+      let wk: number = 0;
+      let magX: number = 0;
+      let magY: number = 0;
+      const denom: number = binomial(m, k);
+      const iMin: number = Math.max(0, k - degree);
+      const iMax: number = Math.min(2, k);
+      for (let i: number = iMin; i <= iMax; ++i) {
+        const j: number = k - i;
+        const c: number = ((i === 1 ? 2 : 1) * binomial(degree, j)) / denom;
+        const wi: number = part.w[i]!;
+        const wx: number = wi * part.x[j]!;
+        const wy: number = wi * part.y[j]!;
+        const cxi: number = part.cx[i]!;
+        const cyi: number = part.cy[i]!;
+        dx += c * (wx - cxi);
+        dy += c * (wy - cyi);
+        wk += c * wi;
+        magX += c * (Math.abs(wx) + Math.abs(cxi));
+        magY += c * (Math.abs(wy) + Math.abs(cyi));
+      }
+      if (wk <= 0) return Infinity;
+      const err: number =
+        (AutoMovieGeometryMath.hypot(dx, dy) +
+          16 * Number.EPSILON * (magX + magY)) /
+        (wk * (1 - 16 * Number.EPSILON));
+      if (err > worst) worst = err;
+    }
+    return worst;
+  }
+
   function cell(part: IConicErrorPart): IConicErrorCell {
     const c: Readonly<AutoMovieVector2Tuple>[] = part.w.map(
       (w: number, i: number): Readonly<AutoMovieVector2Tuple> => [
@@ -121,10 +223,15 @@ export function decideRecoveryConicError(
       separate(s[0]!, c[0]!),
       separate(s.at(-1)!, c.at(-1)!),
     );
+    const chordBound: number =
+      sample + measureRecoveryChordDepth(s) + measureRecoveryChordDepth(c);
+    const tightBound: number = monotoneInApexCone(part.x, part.y)
+      ? Math.max(sample, Math.min(chordBound, bernsteinRationalBound(part)))
+      : chordBound;
     return {
       ...part,
       sample,
-      bound: sample + measureRecoveryChordDepth(s) + measureRecoveryChordDepth(c),
+      bound: tightBound,
     };
   }
 
@@ -296,3 +403,12 @@ interface IConicErrorCell extends IConicErrorPart, IRecoveryErrorCell {}
 
 /** Cap Gauss-Newton projection steps per conic sample. */
 const MAX_PROJECT_STEPS: number = 8;
+
+/** Exact binomial coefficient `C(n, k)` for small non-negative integers `n <= 24`. */
+function binomial(n: number, k: number): number {
+  const m: number = Math.min(k, n - k);
+  let value: number = 1;
+  for (let i: number = 1; i <= m; ++i)
+    value = (value * (n - m + i)) / i;
+  return value;
+}
