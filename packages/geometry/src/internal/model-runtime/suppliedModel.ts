@@ -64,7 +64,9 @@ export function suppliedModel(
     );
     for (const name of folded.frames.keys()) {
       const link: string = folded.carrier(name)!;
-      if (link !== root) links.set(name, link);
+      // An unassigned drawing rides the root even if its id is also
+      // the name of a moving link. Explicit body membership wins below.
+      if (link !== root && !used.has(name)) links.set(name, link);
     }
     for (
       const { link, parts: own, shapes, body: physical } of
@@ -87,16 +89,20 @@ export function suppliedModel(
       }
     }
   }
-  for (const site of entity?.sites ?? []) {
-    if (affordances.some((a) => a.id === site.id)) continue;
-    const frame: IAutoMovieTransform = folded!.frames.get(site.link)!;
-    const rides: string | undefined = links.get(site.link);
-    affordances.push({
-      ...site.affordance,
-      id: site.id,
-      frame: compose(frame, site.affordance.frame),
-      ...(rides ? { rides } : {}),
-    });
+  if (entity?.sites.length) {
+    const named = new Set<string>();
+    for (const entry of affordances) named.add(entry.id);
+    for (const site of entity.sites) {
+      if (named.has(site.id)) continue;
+      named.add(site.id);
+      const frame: IAutoMovieTransform = folded!.frames.get(site.link)!;
+      affordances.push({
+        ...site.affordance,
+        id: site.id,
+        frame: compose(frame, site.affordance.frame),
+        ...(site.link !== root ? { rides: site.link } : {}),
+      });
+    }
   }
   const model: IAutoMovieCompiledModel = {
     id,

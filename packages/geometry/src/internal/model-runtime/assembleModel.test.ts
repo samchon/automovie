@@ -732,6 +732,43 @@ test("a rig-only fixed link publishes its contact body in the same frame as its 
   assert.equal(modelProduct(suppliedModel(scene), { type: "body" }), null);
 });
 
+test("supplied sites use their link even when a root part has its name", () => {
+  const { scene } = compile(panel);
+  const frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
+  const entity: IAutoMovieSuppliedEntity = {
+    id: "frame", root: { id: "base", frame },
+    joints: [{ parent: "base", child: "leaf", frame, motion: { type: "axes", axes: [{
+      id: "spin", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: null, rest: 0,
+    }] } }],
+    bodies: [{ link: "base", body: null, shapes: [], parts: ["leaf"] }],
+    sites: [{ id: "grip", link: "leaf", affordance: { id: "grip", frame: identity(), extent: null } }],
+  };
+  const record = suppliedModel({ ...scene, entity, affordances: [] });
+  assert.equal(record.links.leaf, undefined);
+  assert.equal(record.model.affordances[0]!.rides, "leaf");
+});
+
+test("supplied site membership reads each stated affordance once while preserving its priority", () => {
+  const { scene } = compile(panel);
+  const counts = [8, 16].map((n) => {
+    let probes = 0;
+    const affordances = Array.from({ length: n }, (_, i) => ({
+      get id() { ++probes; return String(i); }, frame: identity(), extent: null,
+    }));
+    const frame = { position: { x: 0, y: 0, z: 0 }, rotation: identity().rotation };
+    const result = suppliedModel({ ...scene, affordances, entity: {
+      id: "frame", root: { id: "base", frame }, joints: [], bodies: [],
+      sites: Array.from({ length: n }, (_, i) => ({
+        id: String(2 * i), link: "base", affordance: { id: String(2 * i), frame: identity(), extent: null },
+      })),
+    } });
+    assert.equal(result.model.affordances.length, n + n / 2);
+    assert.equal(result.model.affordances[0], affordances[0]);
+    return probes;
+  });
+  assert.deepEqual(counts, [8, 16]);
+});
+
 test("the links of a supplied entity come in any order, and one that cannot move rides the one before it", (): void => {
   const { scene } = compile(panel);
   const at = (x: number, y: number = 0) => ({ position: { x, y, z: 0 }, rotation: identity().rotation });
