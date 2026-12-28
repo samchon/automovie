@@ -266,9 +266,24 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
   }
   assert.ok(maxErr < 1e-13, `maxErr=${maxErr}`);
 
-  // 48 -> 96 kHz has phases 0 and 1/2: mirroring halves kernelWeight reads
-  // (from 143*2 = 286 down to 72*2 = 144 entries on a sufficient buffer)
-  // while keeping bit-exact output against direct per-sample convolution.
+  // Startup table size is tracked separately from per-call reads:
+  // RESAMPLE_KERNEL holds 12 * 512 + 1 = 6145 entries initialized once at module load.
+  assert.equal(RESAMPLE_KERNEL.length, RESAMPLE_ZERO_CROSSINGS * density + 1);
+
+  // Previous direct-table kernel built with Math.sin(Math.PI * u) on the same 512-per-crossing grid.
+  const prevDirectKernel: Float64Array = new Float64Array(RESAMPLE_KERNEL.length);
+  prevDirectKernel[0] = 1;
+  for (let index: number = 1; index < prevDirectKernel.length; ++index) {
+    const u: number = index / density;
+    const sinc: number = Math.sin(Math.PI * u) / (Math.PI * u);
+    const ratio: number = u / RESAMPLE_ZERO_CROSSINGS;
+    prevDirectKernel[index] =
+      (sinc * i0(beta * Math.sqrt(Math.max(0, 1 - ratio * ratio)))) / norm;
+  }
+
+  // 48 -> 96 kHz has phases 0 and 1/2: mirroring halves per-call kernelWeight reads
+  // (from 143*2 = 286 down to 72*2 = 144 entries on a 128-sample buffer)
+  // while keeping bit-exact output against unmirrored per-sample convolution on the same table.
   const source: Float32Array = Float32Array.from({ length: 128 }, (_, i): number =>
     Math.fround(0.5 * Math.sin(i * 0.31) - 0.25 * Math.cos(i * 0.17)),
   );
@@ -286,9 +301,29 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
     trackedKernel,
   )[0]!;
   assert.ok(symReads <= 144, `expected <= 144 mirrored kernel reads, got ${symReads}`);
-  // Direct unmirrored reference at 48 -> 96 kHz (scale = 0.9, reach = 14).
+
+  // Unmirrored reference on the same 128-sample 48 -> 96 kHz buffer reads 286 table entries
+  // (failing the <= 144 mirrored budget) while producing bit-identical PCM.
+  let unmirroredReads: number = 0;
   const scale: number = 0.9;
   const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
+  const directPhaseReads = (k: Float64Array, fraction: number, firstOff: number, maxOff: number): Float64Array => {
+    const row: number[] = [];
+    for (let off: number = firstOff; off <= maxOff; ++off) {
+      const dist: number = Math.abs(fraction - off) * scale;
+      if (dist >= RESAMPLE_ZERO_CROSSINGS) continue;
+      const at: number = dist * density;
+      const entry: number = Math.floor(at);
+      const left: number = k[entry]!;
+      const right: number = k[entry + 1]!;
+      unmirroredReads += 2;
+      row.push(left + (at - entry) * (right - left));
+    }
+    return Float64Array.from(row);
+  };
+  directPhaseReads(RESAMPLE_KERNEL, 0, -reach, reach);
+  directPhaseReads(RESAMPLE_KERNEL, 0.5, -reach, reach);
+  assert.equal(unmirroredReads, 286, `expected 286 unmirrored reads, got ${unmirroredReads}`);
   for (let out: number = 0; out < doubled.length; ++out) {
     const centre: number = Math.floor(out / 2);
     const fraction: number = (out % 2) / 2;
@@ -309,8 +344,12 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
     assert.ok(Object.is(doubled[out], Math.fround(sum * scale)), `out[${out}]`);
   }
 
-  // Positive control: 48 -> 144 kHz has asymmetric phases 1/3 and 2/3, so those do not mirror,
-  // and its output matches an independent direct Kaiser-sinc oracle within 1 Float32 ULP (2e-7).
+  // Independent continuous (un-tabulated) Kaiser-sinc oracle.
+  // The 512-interval linear interpolation table has max interpolation error
+  // (1/8) * (1/512)^2 * |k''(0)| ~= 1.7e-6 per tap, well within half a 16-bit PCM LSB
+  // (1 / 65536 ~= 1.53e-5) and below the -80 dB Kaiser stopband (1e-4).
+  const CONTINUOUS_SIGNAL_BUDGET: number = 2e-6;
+  const TABLE_PARITY_ULP_BUDGET: number = 2 ** -24; // <= 1 Float32 ULP at unit full scale
   const directOracle = (src: Float32Array, fromRate: number, toRate: number): Float32Array => {
     const outLen: number = Math.round((src.length * toRate) / fromRate);
     const out: Float32Array = new Float32Array(outLen);
@@ -338,6 +377,7 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
     return out;
   };
 
+  // Positive control: 48 -> 144 kHz has asymmetric phases 1/3 and 2/3, so reads exceed mirrored 144.
   let asymReads: number = 0;
   const asymKernel = new Proxy(RESAMPLE_KERNEL, {
     get(target, key) {
@@ -347,24 +387,40 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
   });
   const tripled: Float32Array = resampleProductionChannels([source], 48_000, 144_000, asymKernel)[0]!;
   assert.ok(asymReads > symReads, `asymmetric reads ${asymReads} should exceed symmetric ${symReads}`);
+  const prevTripled: Float32Array = resampleProductionChannels([source], 48_000, 144_000, prevDirectKernel)[0]!;
   const expectedTripled: Float32Array = directOracle(source, 48_000, 144_000);
   assert.equal(tripled.length, expectedTripled.length);
-  for (let i: number = 0; i < tripled.length; ++i)
-    assert.ok(Math.abs(tripled[i]! - expectedTripled[i]!) <= 2e-6, `tripled[${i}]`);
+  for (let i: number = 0; i < tripled.length; ++i) {
+    assert.ok(Math.abs(tripled[i]! - prevTripled[i]!) <= TABLE_PARITY_ULP_BUDGET, `prevTripled[${i}]`);
+    assert.ok(Math.abs(tripled[i]! - expectedTripled[i]!) <= CONTINUOUS_SIGNAL_BUDGET, `tripled[${i}]`);
+  }
 
-  // Unit impulse at input 10 at 48 -> 96 kHz: output 0 sits at exact zero crossing distance 9.
+  // Unit impulse at input 10 at 48 -> 96 kHz: output 0 sits at integer zero crossing distance 9.
+  // The previous Math.sin(9*PI) table leaves a nonzero Float32 residual (~3.5e-17),
+  // whereas quarter-wave RESAMPLE_KERNEL supplies exact 0; the entire impulse matches within 1 ULP.
   const impulse = new Float32Array(32);
   impulse[10] = 1;
   const impulseOut = resampleProductionChannels([impulse], 48_000, 96_000, RESAMPLE_KERNEL)[0]!;
+  const prevImpulseOut = resampleProductionChannels([impulse], 48_000, 96_000, prevDirectKernel)[0]!;
+  const contImpulseOut = directOracle(impulse, 48_000, 96_000);
   assert.equal(impulseOut[0], 0);
+  assert.notEqual(prevImpulseOut[0], 0);
+  assert.ok(Math.abs(prevImpulseOut[0]!) < 1e-15, `prevImpulseOut[0]=${prevImpulseOut[0]}`);
   assert.equal(impulseOut[20], Math.fround(0.9));
+  for (let i: number = 0; i < impulseOut.length; ++i) {
+    assert.ok(Math.abs(impulseOut[i]! - prevImpulseOut[i]!) <= TABLE_PARITY_ULP_BUDGET, `prevImpulse[${i}]`);
+    assert.ok(Math.abs(impulseOut[i]! - contImpulseOut[i]!) <= CONTINUOUS_SIGNAL_BUDGET, `contImpulse[${i}]`);
+  }
 
   // Cropped rows missing partners (len=6), stereo, downsampling (96->48, 48->32), and N=128/256.
   const cropped: Float32Array = Float32Array.of(0.3, -0.4, 0.5, -0.2, 0.1, 0.6);
   const croppedOut = resampleProductionChannels([cropped], 48_000, 96_000, RESAMPLE_KERNEL)[0]!;
+  const prevCropped = resampleProductionChannels([cropped], 48_000, 96_000, prevDirectKernel)[0]!;
   const croppedRef = directOracle(cropped, 48_000, 96_000);
-  for (let i: number = 0; i < croppedOut.length; ++i)
-    assert.ok(Math.abs(croppedOut[i]! - croppedRef[i]!) <= 2e-6, `cropped[${i}]`);
+  for (let i: number = 0; i < croppedOut.length; ++i) {
+    assert.ok(Math.abs(croppedOut[i]! - prevCropped[i]!) <= TABLE_PARITY_ULP_BUDGET, `prevCropped[${i}]`);
+    assert.ok(Math.abs(croppedOut[i]! - croppedRef[i]!) <= CONTINUOUS_SIGNAL_BUDGET, `cropped[${i}]`);
+  }
 
   for (const [len, fromRate, toRate] of [
     [128, 96_000, 48_000],
@@ -385,13 +441,22 @@ test("RESAMPLE_KERNEL matches direct Kaiser-sinc within 1e-13 and mirrors symmet
       },
     });
     const stereo = resampleProductionChannels([left, right], fromRate, toRate, proxyN);
+    const prevStereo = resampleProductionChannels([left, right], fromRate, toRate, prevDirectKernel);
     if (fromRate === 48_000 && toRate === 96_000)
       assert.ok(readsN <= 144, `doubled length ${len} reads=${readsN}`);
     for (const [ch, chan] of [left, right].entries()) {
       const ref = directOracle(chan, fromRate, toRate);
       assert.equal(stereo[ch]!.length, ref.length);
-      for (let i: number = 0; i < ref.length; ++i)
-        assert.ok(Math.abs(stereo[ch]![i]! - ref[i]!) <= 2e-6, `${fromRate}->${toRate} ch=${ch}[${i}]`);
+      for (let i: number = 0; i < ref.length; ++i) {
+        assert.ok(
+          Math.abs(stereo[ch]![i]! - prevStereo[ch]![i]!) <= TABLE_PARITY_ULP_BUDGET,
+          `prev ${fromRate}->${toRate} ch=${ch}[${i}]`,
+        );
+        assert.ok(
+          Math.abs(stereo[ch]![i]! - ref[i]!) <= CONTINUOUS_SIGNAL_BUDGET,
+          `${fromRate}->${toRate} ch=${ch}[${i}]`,
+        );
+      }
     }
   }
 });
