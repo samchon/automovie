@@ -75,6 +75,7 @@ export function environmentLayout(
   const names: Map<string, IAutoMovieEnvironmentAnchor[]> = new Map();
   const placements: IAutoMovieEnvironment.IPlacement[] = [];
   const spaces: IAutoMovieEnvironment.ISpace[] = [];
+  const spaceIds = new Set<string>();
   const state: IEnvironmentState = {
     layout: { id: source.id, scope, placements, spaces, key: "" },
     anchors: [],
@@ -105,6 +106,7 @@ export function environmentLayout(
     "rotation",
   ]);
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
+  const fixedIds = new Map<IEnvironmentInput.IModel, ReadonlySet<string>>();
   const boxes: IModelBoxes = prepareModelBoxes();
   const builder: IEnvironmentBuilder = {
     ...boxes,
@@ -407,7 +409,7 @@ export function environmentLayout(
     patches: IEnvironmentState.IPatch[],
   ): void {
     const at = ["entries", path[0], "content"];
-    if (spaces.some((s) => s.id === id))
+    if (spaceIds.has(id))
       throw new EnvironmentFault(at, `Duplicate space ${id}`);
     const surfaces = new Set<string>();
     const kept = patches.filter(
@@ -415,9 +417,16 @@ export function environmentLayout(
     );
     if (kept.length < patches.length)
       report(new EnvironmentFault(at, `Duplicate surface in ${id}`));
+    spaceIds.add(id);
     spaces.push({ id, path, surfaces: [...surfaces] });
     state.patches.push(...kept);
     for (const patch of kept) state.collisions.push(groundShape(patch, digest));
+  }
+
+  function fixedParts(model: IEnvironmentInput.IModel): ReadonlySet<string> {
+    let known = fixedIds.get(model);
+    if (!known) fixedIds.set(model, known = new Set(model.fixed));
+    return known;
   }
 
   function place(
@@ -428,6 +437,7 @@ export function environmentLayout(
     things.set(id, { path, model });
     const anchored: boolean = !prop && !moving;
     const fixed: readonly string[] = anchored ? model.fixed : [];
+    const fixedSet: ReadonlySet<string> | undefined = anchored ? fixedParts(model) : undefined;
     const transform: IAutoMovieTransform = of(frame.position, frame.rotation);
     const extent = model.scene.parts.length ? boxes.extent(model) : null;
     const bounds: IAutoMovieWorldBounds | null = extent
@@ -471,10 +481,13 @@ export function environmentLayout(
       anchored,
       anchoredParts: fixed,
     });
-    for (const [part, shapes] of Object.entries(model.solids))
+    const { surfaces, material, substances } = model.publication.model;
+    for (const [part, shapes] of Object.entries(model.solids)) {
+      const partAnchored: boolean = fixedSet !== undefined && fixedSet.has(part);
+      const surface = surfaces[part] ?? material;
       for (const [index, shape] of shapes.entries())
-        state.collisions.push(environmentShape(id, part, index, frame, shape, fixed.includes(part),
-          model.publication.model.surfaces[part] ?? model.publication.model.material, model.publication.model.substances));
+        state.collisions.push(environmentShape(id, part, index, frame, shape, partAnchored, surface, substances));
+    }
     const scene = prop ? { ...model.scene, id } : model.scene;
     state.drawings.push({ placement: id, model: scene });
     if (prop) {
