@@ -222,13 +222,21 @@ describe("approximateRecoveryConicsAhn", (): void => {
     }
     assert.ok(nclose(previous, convex.domain.end, 0), "nonconic reaches final endpoint");
 
-    const repeated: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(convex, options);
-    assert.equal(repeated.success, fitted.success, "deterministic outcome");
-    assert.equal(repeated.value.coverage, fitted.value.coverage, "deterministic coverage");
-    assert.equal(repeated.value.arcs.length, fitted.value.arcs.length, "deterministic count");
-    assert.equal(repeated.value.queries, fitted.value.queries, "deterministic source queries");
-    for (const [i, arc] of repeated.value.arcs.entries())
-      assert.ok(nclose(arc.weight, fitted.value.arcs[i]!.weight, 0), "deterministic weights");
+    let attemptedCalls: number = 0;
+    const countedConvex: IAutoMoviePlanarCurveSource = {
+      ...convex,
+      evaluate: (t: number): Readonly<AutoMovieVector2Tuple> => {
+        ++attemptedCalls;
+        return convex.evaluate(t);
+      },
+      derivative: (t: number, order: 1 | 2 | 3 | 4 | 5): Readonly<AutoMovieVector2Tuple> => {
+        ++attemptedCalls;
+        return convex.derivative(t, order);
+      },
+    };
+    const repeated: IAutoMovieConicApproximation.IResult = approximateRecoveryConicsAhn(countedConvex, options);
+    assert.deepEqual(repeated, fitted, "exact deterministic replay across controls, domains, errors and warnings");
+    assert.equal(attemptedCalls, repeated.value.queries, "reported queries match independently counted callback calls");
     assert.equal(JSON.stringify(options), before, "options not mutated");
   });
 
@@ -355,6 +363,16 @@ describe("approximateRecoveryConicsAhn", (): void => {
     assert.ok(
       partial.value.arcs.length === 1 && nclose(partial.value.arcs[0]!.domain[0], 0, 1e-6) && nclose(partial.value.arcs[0]!.domain[1], 1, 1e-6),
       "partial fit retains only the moving interval",
+    );
+    assert.ok(partial.warnings !== undefined && partial.warnings.length === 2, "partial fit reports adaptation and unresolved interval warnings");
+    assert.deepEqual(
+      partial.warnings.map(({ kind }) => kind),
+      ["coverage", "coverage"],
+    );
+    assert.ok(
+      partial.warnings[1]!.reason ===
+        "1 unresolved source interval(s): inadmissible or nonregular tangent triangle; subdivision budget exhausted.",
+      `unexpected partial warning: ${partial.warnings[1]!.reason}`,
     );
   });
 

@@ -882,10 +882,64 @@ describe("observeRecoverySections", (): void => {
       assert.ok(coordReads <= count, `expected <= ${count} coordinate reads, got ${coordReads}`);
       // Each seed's coordinateMm is read at most twice (membership + map insertion), never per plane (N^2).
       assert.ok(seedCoordReads <= 3 * count, `expected <= ${3 * count} seed coordinate reads, got ${seedCoordReads}`);
+      // Verify every requested plane appears in exact order with its known right-triangle tetrahedron section
+      // (leg = 3 - y, area = (3 - y)^2 / 2, perimeter = (3 - y) * (2 + sqrt(2))) and seeded terminal ownership.
+      const requestedSections = observed.value.sections.slice(0, count);
+      assert.deepEqual(
+        requestedSections.map(({ coordinateMm }) => coordinateMm),
+        coords,
+      );
+      for (let i: number = 0; i < count; ++i) {
+        const sec = requestedSections[i]!;
+        assert.equal(sec.loops.length, 1, `plane ${i} should have 1 closed loop`);
+        const spans = sec.loops[0]!.curve.spans;
+        assert.ok(spans.length >= 3, `plane ${i} triangle needs >= 3 spans`);
+        let chordPerimeter: number = 0;
+        for (const span of spans) {
+          assert.ok(nclose(span.start[1], coords[i]!, 1e-12));
+          assert.ok(nclose(span.end[1], coords[i]!, 1e-12));
+          chordPerimeter += Math.hypot(
+            span.end[0] - span.start[0],
+            span.end[1] - span.start[1],
+            span.end[2] - span.start[2],
+          );
+        }
+        const leg: number = 3 - coords[i]!;
+        const expectedPerimeter: number = leg * (2 + Math.SQRT2);
+        assert.ok(
+          Math.abs(chordPerimeter - expectedPerimeter) < 0.05,
+          `plane ${i} perimeter=${chordPerimeter} vs ${expectedPerimeter}`,
+        );
+      }
+      assert.ok(observed.value.terminals !== undefined);
+      assert.equal(observed.value.terminals.length, count);
+      assert.deepEqual(
+        observed.value.terminals.map((term) => term.seed.coordinateMm),
+        coords,
+      );
+      assert.deepEqual(
+        observed.value.terminals.map((term) => term.seed.curveName),
+        requestedSections.map((sec) => sec.loops[0]!.curve.name),
+      );
+      // Full-scan negative control: unindexed per-plane seed scan reads N^2 seed coordinates (> 3*N at N=16).
+      let unindexedReads: number = 0;
+      const scanSeeds = coords.map((coordinateMm) => ({
+        get coordinateMm(): number {
+          ++unindexedReads;
+          return coordinateMm;
+        },
+      }));
+      for (const y of coords) {
+        const matched = scanSeeds.filter((s) => s.coordinateMm === y);
+        assert.equal(matched.length, 1);
+      }
+      assert.equal(unindexedReads, count * count);
+      if (count === 16) assert.ok(unindexedReads > 3 * count);
     }
 
     // An excluded seed at a coordinate later added as a derived terminal level (y = 3 apex, 0 loops)
-    // must receive only the unrequested-plane finding and never a second loopIndex error.
+    // must receive only the unrequested-plane finding, alongside an invalid loopIndex seed on y = 1.5,
+    // verifying complete ordered findings without filtering to a single path.
     const withExcludedDerived = observeRecoverySections(
       {
         name: "excluded-derived-seed",
@@ -902,22 +956,23 @@ describe("observeRecoverySections", (): void => {
         terminalSeeds: [
           { coordinateMm: 1.5, loopIndex: 0, direction: "increasing" },
           { coordinateMm: 3, loopIndex: 0 },
+          { coordinateMm: 1.5, loopIndex: 5 },
         ],
       },
       { curveFormat: "hermite" },
     );
     assert.ok(!withExcludedDerived.success && withExcludedDerived.type === "partial");
-    // Confirm the derived terminal plane y = 3 actually ran while the excluded seed received only one error.
+    // Confirm the derived terminal plane y = 3 actually ran while complete findings preserve exact order.
     assert.ok(
       withExcludedDerived.value!.sections.some(({ coordinateMm }) => coordinateMm === 3),
       "expected derived terminal plane at y = 3",
     );
-    const seedErrors = withExcludedDerived.errors.filter(({ path }) =>
-      path.startsWith("$input.terminalSeeds[1]"),
-    );
     assert.deepEqual(
-      seedErrors.map(({ path }) => path),
-      ["$input.terminalSeeds[1].coordinateMm"],
+      withExcludedDerived.errors.map(({ path }) => path),
+      [
+        "$input.terminalSeeds[1].coordinateMm",
+        "$input.terminalSeeds[2].loopIndex",
+      ],
     );
 
     // Negative zero plane coordinate normalizes to +0 matching Set deduplication semantics.
