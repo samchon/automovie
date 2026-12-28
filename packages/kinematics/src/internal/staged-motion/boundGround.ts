@@ -39,11 +39,27 @@ function heightsOf(
     case "graded": {
       const { relief, beds } = rule;
       return [
-        ...(relief.kind === "plane" ? planeHeights(relief, boundary) : [relief.mean - relief.amplitude, relief.mean + relief.amplitude]),
+        ...reliefHeights(relief, boundary),
         ...beds.flatMap(({ height, polygon }) => planeHeights(height, polygon)),
       ];
     }
   }
+}
+
+function reliefHeights(
+  relief: IAutoMovieHeightRule.IGraded["relief"],
+  boundary: readonly { readonly x: number; readonly z: number }[],
+): readonly number[] {
+  if (relief.kind === "plane") return planeHeights(relief, boundary);
+  if (relief.kind === "noise")
+    return [relief.mean - relief.amplitude, relief.mean + relief.amplitude];
+  const raw: number[] = [...planeHeights(relief.base, boundary)];
+  for (const line of relief.lines ?? []) raw.push(...line.heights);
+  if (relief.grid !== undefined) raw.push(...relief.grid.heights);
+  if (relief.noise === undefined) return raw;
+  const [low, high] = extent(raw);
+  const spread: number = Math.SQRT2 * Math.abs(relief.noise.amplitude);
+  return [low - spread, high + spread];
 }
 
 function planeHeights(
