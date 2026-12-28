@@ -1,4 +1,3 @@
-import { AutoMovieGeometrySingleRounding } from "@automovie/geometry";
 import type { IAutoMovieSceneCollision as Scene, IAutoMovieSubjectBox } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -6,6 +5,8 @@ import { test } from "vitest";
 import { measureScene } from "./measureScene";
 
 const zero = { x: 0, y: 0, z: 0 };
+/** Metres that every request states. */
+const tolerance: number = 1e-4;
 
 function part(id: string, x: number): Scene.IPart {
   const pose = { position: zero, rotation: { ...zero, w: 1 } };
@@ -36,16 +37,7 @@ function envelope(
   };
 }
 
-/** Single-precision box margin read from its single owner. */
-function boxMargin(box: IAutoMovieSubjectBox): number {
-  return AutoMovieGeometrySingleRounding.reach(
-    box.min.x, box.max.x,
-    box.min.y, box.max.y,
-    box.min.z, box.max.z,
-  );
-}
-
-/** Independent O(N^2) oracle for envelope pairs under the exact margin law. */
+/** Independent O(N^2) oracle for envelope pairs that are at most the tolerance apart. */
 function bruteEnvelopePairs(
   parts: readonly Scene.IPart[],
   exclusions?: ReadonlyMap<string, ReadonlySet<string>>,
@@ -54,21 +46,18 @@ function bruteEnvelopePairs(
   for (let i: number = 0; i < parts.length; ++i) {
     const a: Scene.IPart = parts[i]!;
     if (a.geometry?.kind !== "envelope") continue;
-    const am: number = boxMargin(a.geometry.bounds);
     for (let j: number = i + 1; j < parts.length; ++j) {
       const b: Scene.IPart = parts[j]!;
       if (b.geometry?.kind !== "envelope") continue;
       if (a.group && b.group && a.group.kind === b.group.kind && a.group.id === b.group.id) continue;
       const [first, second] = a.id < b.id ? [a.id, b.id] : [b.id, a.id];
       if (exclusions?.get(first)?.has(second) || exclusions?.get(second)?.has(first)) continue;
-      const bm: number = boxMargin(b.geometry.bounds);
-      const margin: number = am + bm;
       const ab: IAutoMovieSubjectBox = a.geometry.bounds;
       const bb: IAutoMovieSubjectBox = b.geometry.bounds;
       if (
-        ab.min.x <= bb.max.x + margin && bb.min.x <= ab.max.x + margin &&
-        ab.min.y <= bb.max.y + margin && bb.min.y <= ab.max.y + margin &&
-        ab.min.z <= bb.max.z + margin && bb.min.z <= ab.max.z + margin
+        ab.min.x <= bb.max.x + tolerance && bb.min.x <= ab.max.x + tolerance &&
+        ab.min.y <= bb.max.y + tolerance && bb.min.y <= ab.max.y + tolerance &&
+        ab.min.z <= bb.max.z + tolerance && bb.min.z <= ab.max.z + tolerance
       )
         pairs.push([first, second]);
     }
@@ -80,7 +69,7 @@ function bruteEnvelopePairs(
 
 test("budgeted comparisons and ordered witnesses are independent of declaration order", () => {
   const parts = [part("z", 1), part("b", 0.5), part("a", 0)];
-  const request = { seconds: 2, parts, maxComparisons: 3, allowances: [
+  const request = { seconds: 2, tolerance, parts, maxComparisons: 3,allowances: [
     { first: "b", second: "a", startSeconds: 0, endSeconds: 2, endInclusive: true, maxPenetration: 1.5 },
   ] };
   const result = measureScene(request);
@@ -103,20 +92,21 @@ test("prunes 400 disjoint groups on any axis in linear comparisons and preserves
       max[axis] = i * 2 + 0.5;
       return envelope(`box/${i}`, min, max);
     });
-    const result = measureScene({ seconds: 0, parts, maxComparisons: 1000 });
+    const result = measureScene({ seconds: 0, tolerance, parts, maxComparisons: 1000 });
     assert.equal(result.budgetExhausted, false);
     assert.deepEqual(result.findings, []);
     assert.equal(result.compared.groups, 399);
     assert.equal(result.compared.parts, 0);
 
     // Permuted input yields identical comparison counts and findings.
-    const reversed = measureScene({ seconds: 0, parts: [...parts].reverse(), maxComparisons: 1000 });
+    const reversed = measureScene({ seconds: 0, tolerance, parts: [...parts].reverse(), maxComparisons: 1000 });
     assert.deepEqual(reversed.compared, result.compared);
     assert.equal(reversed.budgetExhausted, false);
   }
 
   const zeroBudget = measureScene({
     seconds: 0,
+    tolerance,
     parts: [envelope("a", [0, 0, 0], [1, 1, 1]), envelope("b", [10, 0, 0], [11, 1, 1])],
     maxComparisons: 0,
   });
@@ -124,52 +114,36 @@ test("prunes 400 disjoint groups on any axis in linear comparisons and preserves
   assert.equal(zeroBudget.compared.groups, 0);
 });
 
-test("preserves conservative overlaps under asymmetric margins and extreme coordinates", () => {
-  // Small box [0, 1] has margin ~3.8e-6; huge box [1.01, 1e6] has margin ~3.81.
-  // The gap (0.01) exceeds small.margin but lies well inside the sum of both.
-  const small: Scene.IPart = envelope("small", [0, 0, 0], [1, 1, 1]);
-  const huge: Scene.IPart = envelope("huge", [1.01, 0, 0], [1e6, 1, 1]);
-  const far: Scene.IPart = envelope("far", [1e6 + 50, 0, 0], [1e6 + 51, 1, 1]);
-  const asymmetric = measureScene({ seconds: 0, parts: [small, huge, far], maxComparisons: 100 });
-  assert.equal(asymmetric.budgetExhausted, false);
-  assert.deepEqual(
-    asymmetric.findings.map(({ first, second }) => [first, second]),
-    [["huge", "small"]],
-  );
-
-  // Same asymmetric check on negative large coordinates and Y/Z axes.
-  const hugeY: Scene.IPart = envelope("huge-y", [0, -1e8, 0], [1, -1.5, 1]);
-  const smallY: Scene.IPart = envelope("small-y", [0, 0, 0], [1, 1, 1]);
-  const asymY = measureScene({ seconds: 0, parts: [smallY, hugeY], maxComparisons: 100 });
-  assert.deepEqual(
-    asymY.findings.map(({ first, second }) => [first, second]),
-    [["huge-y", "small-y"]],
-  );
-
-  // Just inside vs just outside the margin at coordinate scale 1e6.
-  const base: Scene.IPart = envelope("base", [1e6, 0, 0], [1e6 + 1, 1, 1]);
-  const margin: number = boxMargin((base.geometry as Extract<Scene.IPart["geometry"], { kind: "envelope" }>).bounds);
-  const inside: Scene.IPart = envelope("inside", [1e6 + 1 + margin * 0.5, 0, 0], [1e6 + 2 + margin * 0.5, 1, 1]);
-  const outside: Scene.IPart = envelope("outside", [1e6 + 1 + margin * 2.5, 0, 0], [1e6 + 2 + margin * 2.5, 1, 1]);
-  const boundary = measureScene({ seconds: 0, parts: [base, inside, outside], maxComparisons: 100 });
-  assert.deepEqual(
-    boundary.findings.map(({ first, second }) => [first, second]),
-    // The last two boxes are two base margins apart less their width, so they touch too.
-    [["base", "inside"], ["inside", "outside"]],
-  );
+test("one gap has one verdict wherever the parts stand and however large they are", () => {
+  const boxes = (at: number, size: number, gap: number): Scene.IPart[] => [
+    envelope("a", [at, 0, 0], [at + size, 1, 1]),
+    envelope("b", [at + size + gap, 0, 0], [at + size + gap + 1, 1, 1]),
+  ];
+  for (const at of [0, -1000, 1000])
+    for (const size of [0.01, 1, 1000]) {
+      const count = (gap: number, tolerance: number): number =>
+        measureScene({ seconds: 0, tolerance, parts: boxes(at, size, gap), maxComparisons: 100 }).findings.length;
+      const where: string = `${size} metres wide at ${at}`;
+      // Both parts bring the tolerance once together, so a gap of one and a half of it is one.
+      assert.deepEqual([0.9, 1.1, 1.5].map((share) => count(share * tolerance, tolerance)), [1, 0, 0], where);
+      // Nothing is added to what a request states.
+      assert.deepEqual([-1e-9, 1e-9].map((gap) => count(gap, 0)), [1, 0], where);
+    }
 });
 
-test("a gap counts by the size of the scene, for grains as for a town", () => {
-  const boxes = (size: number, gap: number): Scene.IPart[] => [
-    envelope("a", [0, 0, 0], [size, size, size]),
-    envelope("b", [size + gap, 0, 0], [2 * size + gap, size, size]),
-  ];
-  for (const size of [0.001, 1, 1000]) {
-    // The margins together are 3 * size * 2^-18, about 1.1e-5 of the size.
-    const apart = measureScene({ seconds: 0, parts: boxes(size, size * 2e-5), maxComparisons: 100 });
-    assert.deepEqual(apart.findings, [], `apart at ${size}`);
-    const close = measureScene({ seconds: 0, parts: boxes(size, size * 5e-6), maxComparisons: 100 });
-    assert.equal(close.findings.length, 1, `close at ${size}`);
+test("a depth is a candidate up to the tolerance, which widens no allowance", () => {
+  for (const at of [0, 1000]) {
+    const status = (depth: number, maxPenetration?: number): readonly string[] =>
+      measureScene({
+        seconds: 0, tolerance, maxComparisons: 100, parts: [part("a", at), part("b", at + 2 - depth)],
+        allowances: maxPenetration === undefined
+          ? []
+          : [{ first: "a", second: "b", startSeconds: 0, endSeconds: 1, endInclusive: true, maxPenetration }],
+      }).findings.map((one) => one.status);
+    assert.deepEqual([-1.1, -0.9, 0.9, 1.1].map((share) => status(share * tolerance)),
+      [[], ["candidate"], ["candidate"], ["confirmed"]], `at ${at}`);
+    // Allowed to be in each other by two tolerances, they are confirmed from there on, not from three.
+    assert.deepEqual([1.9, 2.1].map((share) => status(share * tolerance, 2 * tolerance)), [["permitted"], ["confirmed"]], `at ${at}`);
   }
 });
 
@@ -194,8 +168,8 @@ test("matches brute-force oracle across multi-group, region, exclusion and shuff
 
   const shuffled: Scene.IPart[] = parts.map((_, index) => parts[(index * 29 + 7) % parts.length]!);
   for (const refinement of [undefined, "region"] as const) {
-    const baseline = measureScene({ seconds: 0, parts, maxComparisons: 50_000, refinement }, exclusions);
-    const permuted = measureScene({ seconds: 0, parts: shuffled, maxComparisons: 50_000, refinement }, exclusions);
+    const baseline = measureScene({ seconds: 0, tolerance, parts, maxComparisons: 50_000, refinement }, exclusions);
+    const permuted = measureScene({ seconds: 0, tolerance, parts: shuffled, maxComparisons: 50_000, refinement }, exclusions);
     assert.equal(baseline.budgetExhausted, false);
     assert.deepEqual(baseline.findings.map(({ first, second }) => [first, second]), expected);
     assert.deepEqual(permuted.findings, baseline.findings);
@@ -213,12 +187,12 @@ test("prunes interleaved multi-part groups and regions with bipartite sweep", ()
     ),
   ];
   // Disjoint interleaved: O(M + N) comparisons (~99) instead of 2,500.
-  const partSweep = measureScene({ seconds: 0, parts, maxComparisons: 500 });
+  const partSweep = measureScene({ seconds: 0, tolerance, parts, maxComparisons: 500 });
   assert.equal(partSweep.budgetExhausted, false);
   assert.deepEqual(partSweep.findings, []);
   assert.ok(partSweep.compared.parts <= 150, `expected <= 150 part comparisons, got ${partSweep.compared.parts}`);
 
-  const regionSweep = measureScene({ seconds: 0, parts, maxComparisons: 500, refinement: "region" });
+  const regionSweep = measureScene({ seconds: 0, tolerance, parts, maxComparisons: 500, refinement: "region" });
   assert.equal(regionSweep.budgetExhausted, false);
   assert.deepEqual(regionSweep.findings, []);
   assert.ok(regionSweep.compared.regions <= 150, `expected <= 150 region comparisons, got ${regionSweep.compared.regions}`);
@@ -230,7 +204,7 @@ test("prunes interleaved multi-part groups and regions with bipartite sweep", ()
     ...parts.slice(76),
   ];
   for (const refinement of [undefined, "region"] as const) {
-    const hit = measureScene({ seconds: 0, parts: touching, maxComparisons: 500, refinement });
+    const hit = measureScene({ seconds: 0, tolerance, parts: touching, maxComparisons: 500, refinement });
     assert.equal(hit.budgetExhausted, false);
     assert.deepEqual(hit.findings.map(({ first, second }) => [first, second]), [["g1/25", "g2/25"]]);
   }
