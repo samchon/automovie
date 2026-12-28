@@ -30,23 +30,48 @@ export function packHumanSkinBoxes(
   );
   // Aim for a square container at slightly less than full use.
   const start: number = Math.max(Math.ceil(Math.sqrt(area / 0.95)), widest);
-  const spaces: ISpace[] = [{ x: 0, y: 0, w: start, h: Infinity }];
+  // A free rectangle narrower than every remaining chart can never fit.
+  // Keep its slot number for swap removal, but skip it during searches.
+  const minimum = new Float64Array(order.length + 1);
+  minimum[order.length] = Infinity;
+  for (let i: number = order.length - 1; i >= 0; --i)
+    minimum[i] = Math.min(minimum[i + 1]!, widths[order[i]!]!);
+  let length: number = 1;
+  let newest: ISpace | undefined = {
+    index: 0, previous: undefined, x: 0, y: 0, w: start, h: Infinity,
+  };
   let width: number = 0;
   let height: number = 0;
-  for (const box of order) {
+  for (let j: number = 0; j < order.length; ++j) {
+    const box: number = order[j]!;
     const w: number = widths[box]!;
     const h: number = heights[box]!;
-    // Later spaces are smaller, so look through them first.
-    for (let i: number = spaces.length - 1; i >= 0; --i) {
-      const space: ISpace = spaces[i]!;
-      if (w > space.w || h > space.h) continue;
+    let newer: ISpace | undefined;
+    for (let space: ISpace | undefined = newest; space; space = space.previous) {
+      if (space.w < minimum[j]!) {
+        if (newer) newer.previous = space.previous;
+        else newest = space.previous;
+        continue;
+      }
+      if (w > space.w || h > space.h) {
+        newer = space;
+        continue;
+      }
       places[2 * box] = space.x;
       places[2 * box + 1] = space.y;
       height = Math.max(height, space.y + h);
       width = Math.max(width, space.x + w);
       if (w === space.w && h === space.h) {
-        const last: ISpace = spaces.pop()!;
-        if (i < spaces.length) spaces[i] = last;
+        // Move the last logical slot here, even when it was discarded.
+        if (newest!.index === --length) {
+          const last: ISpace = newest!;
+          newest = last.previous;
+          space.x = last.x;
+          space.y = last.y;
+          space.w = last.w;
+          space.h = last.h;
+        } else if (newer) newer.previous = space.previous;
+        else newest = space.previous;
       } else if (h === space.h) {
         space.x += w;
         space.w -= w;
@@ -54,7 +79,17 @@ export function packHumanSkinBoxes(
         space.y += h;
         space.h -= h;
       } else {
-        spaces.push({ x: space.x + w, y: space.y, w: space.w - w, h });
+        const remaining: number = space.w - w;
+        if (remaining >= minimum[j + 1]!)
+          newest = {
+            index: length,
+            previous: newest,
+            x: space.x + w,
+            y: space.y,
+            w: remaining,
+            h,
+          };
+        ++length;
         space.y += h;
         space.h -= h;
       }
@@ -66,6 +101,8 @@ export function packHumanSkinBoxes(
 
 /** One empty rectangle of the container. */
 interface ISpace {
+  readonly index: number;
+  previous: ISpace | undefined;
   x: number;
   y: number;
   w: number;
