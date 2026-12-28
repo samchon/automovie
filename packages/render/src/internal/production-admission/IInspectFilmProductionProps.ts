@@ -45,6 +45,9 @@ export interface IInspectFilmProductionProps {
   /** What the last placement could not show of the bodies of a staged play. */
   bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
+  /** Findings from reading Film view environment draws and instances at placement. */
+  environmentDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
+
   /** Where the bodies of the staged play that is shown touch by a statement. */
   bodyAllowances?: (
     root: Object3D,

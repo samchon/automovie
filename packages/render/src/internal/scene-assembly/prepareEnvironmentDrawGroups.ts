@@ -9,6 +9,10 @@ import type { AutoMovieRenderTextureResolver } from "../../scene/material/AutoMo
 import type { IAutoMovieRenderModelInstance } from "../../scene/mesh/IAutoMovieRenderModelInstance";
 import type { IAutoMovieRenderPreparedModel } from "../../scene/mesh/IAutoMovieRenderPreparedModel";
 import { setDrawFault } from "../draw-faults/setDrawFault";
+import type { IImageProxy } from "../image-proxy/IImageProxy";
+import { prepareImageProxy } from "../image-proxy/prepareImageProxy";
+import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
+import { prepareCertifiedModelLod } from "../model-lod/prepareCertifiedModelLod";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { isMeshStandardMaterial } from "../three-kinds/isMeshStandardMaterial";
 import type { IEnvironmentDrawGroups } from "./IEnvironmentDrawGroups";
@@ -41,6 +45,16 @@ export function prepareEnvironmentDrawGroups(props: {
     model: IAutoMovieModel,
     resolveTexture?: AutoMovieRenderTextureResolver,
   ) => IAutoMovieRenderPreparedModel;
+  /** Optional `#8763` automatic picture-bounded LOD preparation for repeated template meshes. */
+  readonly lod?: {
+    readonly errors: readonly number[];
+    readonly minUses?: number;
+    readonly options?: ICertifiedModelLod.IAttachOptions;
+  };
+  /** Optional `#8764` cost-bounded image proxy preparation per mounted occurrence. */
+  readonly imageProxy?: (
+    occurrence: IEnvironmentDrawGroups.IOccurrence,
+  ) => Omit<IImageProxy.IPrepareProps, "original"> | undefined;
 }): IEnvironmentDrawGroups {
   const root: THREE.Group = new THREE.Group();
   root.name = "environment:draw-groups";
@@ -60,6 +74,8 @@ export function prepareEnvironmentDrawGroups(props: {
   const occurrences: Map<string, IEnvironmentDrawGroups.IOccurrence> = new Map();
   const sets: Map<string, THREE.Group> = new Map();
   const ownedMaterials: THREE.Material[] = [];
+  const ownedLods: ICertifiedModelLod[] = [];
+  const ownedProxies: IImageProxy[] = [];
   const buildTemplate = props.prepareTemplate ?? prepareSceneModel;
   const existingPaths: ReadonlySet<string> | undefined = props.existingPaths;
 
@@ -272,6 +288,49 @@ export function prepareEnvironmentDrawGroups(props: {
     }
   }
 
+  // 3. Optionally prepare shared `#8763` certified model LODs once per shared
+  //    template BufferGeometry across repeated occurrences, and attach `#8764`
+  //    cost-bounded image proxies when supplied.
+  if (props.lod !== undefined && occurrences.size > 0) {
+    const meshesByGeometry: Map<THREE.BufferGeometry, THREE.Mesh[]> = new Map();
+    for (const occurrence of occurrences.values()) {
+      occurrence.instance.model.object.traverse((child: THREE.Object3D): void => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const list: THREE.Mesh[] | undefined = meshesByGeometry.get(child.geometry);
+        if (list !== undefined) list.push(child);
+        else meshesByGeometry.set(child.geometry, [child]);
+      });
+    }
+    for (const [geometry, meshes] of meshesByGeometry) {
+      const preparedLod: ICertifiedModelLod = prepareCertifiedModelLod({
+        geometry,
+        errors: props.lod.errors,
+        expectedUses: meshes.length,
+        ...(props.lod.minUses === undefined ? {} : { minUses: props.lod.minUses }),
+      });
+      if (preparedLod.certifiedTiers > 0) {
+        ownedLods.push(preparedLod);
+        for (const mesh of meshes)
+          preparedLod.attach(mesh, props.lod.options);
+      } else {
+        preparedLod.dispose();
+      }
+    }
+  }
+
+  if (props.imageProxy !== undefined) {
+    for (const occurrence of occurrences.values()) {
+      const spec = props.imageProxy(occurrence);
+      if (spec === undefined) continue;
+      ownedProxies.push(
+        prepareImageProxy({
+          ...spec,
+          original: occurrence.group,
+        }),
+      );
+    }
+  }
+
   let disposed: boolean = false;
   return {
     root,
@@ -281,6 +340,10 @@ export function prepareEnvironmentDrawGroups(props: {
     dispose(): void {
       if (disposed) return;
       disposed = true;
+      for (const proxy of ownedProxies) proxy.dispose();
+      ownedProxies.length = 0;
+      for (const lod of ownedLods) lod.dispose();
+      ownedLods.length = 0;
       for (const occurrence of occurrences.values()) {
         occurrence.group.removeFromParent();
         occurrence.instance.dispose();

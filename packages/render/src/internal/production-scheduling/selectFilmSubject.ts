@@ -185,6 +185,7 @@ export function selectFilmSubject(
           ...(attentionDiagnostics === undefined ? {} : { attentionDiagnostics }),
           ...(playbackDiagnostics === undefined ? {} : { playbackDiagnostics }),
           ...(stagingDiagnostics === undefined ? {} : { stagingDiagnostics }),
+          ...(environmentDrawGroups === undefined ? {} : { environmentDiagnostics: environmentDrawGroups.diagnostics }),
           ...(bodies === undefined ? {} : { bodyDiagnostics: bodies.diagnostics, bodyAllowances: bodies.allowances }),
           sample,
         });

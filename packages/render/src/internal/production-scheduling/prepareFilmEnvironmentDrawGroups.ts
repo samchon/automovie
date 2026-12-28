@@ -1,11 +1,13 @@
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
+  IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
+import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IEnvironmentDrawGroups } from "../scene-assembly/IEnvironmentDrawGroups";
 import { prepareEnvironmentDrawGroups } from "../scene-assembly/prepareEnvironmentDrawGroups";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
@@ -35,12 +37,21 @@ export function prepareFilmEnvironmentDrawGroups(
       readonly entryId?: string;
     },
   ): void;
+  diagnostics(): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
   dispose(): void;
 } {
   const playAt: ReturnType<typeof preparePlacedPlay> =
     prepared ?? preparePlacedPlay(production, layout);
   const mountedByEntry: Map<string, IEnvironmentDrawGroups | null> = new Map();
   const managedRoots: Set<THREE.Object3D> = new Set();
+  const entryDiagnostics: Map<
+    string,
+    Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">
+  > = new Map();
+  let lastDiagnostics: Pick<
+    IAutoMovieInspectionDiagnostics,
+    "findings" | "coverage"
+  > = { findings: [], coverage: [] };
   let activeEntry: string | null = null;
   let disposed: boolean = false;
 
@@ -63,16 +74,29 @@ export function prepareFilmEnvironmentDrawGroups(
     entryId: string,
     seconds: number,
   ): IEnvironmentDrawGroups | null {
-    if (mountedByEntry.has(entryId))
+    if (mountedByEntry.has(entryId)) {
+      lastDiagnostics = entryDiagnostics.get(entryId) ?? {
+        findings: [],
+        coverage: [],
+      };
       return mountedByEntry.get(entryId) ?? null;
+    }
     if (typeof production.layer !== "function") {
       mountedByEntry.set(entryId, null);
+      lastDiagnostics = { findings: [], coverage: [] };
       return null;
     }
     const layerResult = production.layer(entryId, seconds);
+    const projected: Pick<
+      IAutoMovieInspectionDiagnostics,
+      "findings" | "coverage"
+    > = projectInspectionResult("environment-draw-groups", layerResult);
+    lastDiagnostics = projected;
     // Do not poison entry cache on a transient layer refusal so a later valid
-    // time in the same entry still mounts its environment draw groups.
+    // time in the same entry still mounts its environment draw groups, while
+    // preserving the refusal's findings for inspection diagnostics.
     if (!layerResult.success || layerResult.value === null) return null;
+    entryDiagnostics.set(entryId, projected);
     const view: IAutoMovieFilmView = layerResult.value.view;
     const draws: readonly IAutoMovieCompilerEnvironment.IDraw[] =
       view.draws ?? [];
@@ -126,12 +150,21 @@ export function prepareFilmEnvironmentDrawGroups(
         if (prev !== null && prev !== undefined) prev.root.visible = false;
       }
       activeEntry = entryId;
-      if (entryId === null) return;
+      if (entryId === null) {
+        lastDiagnostics = { findings: [], coverage: [] };
+        return;
+      }
       const current: IEnvironmentDrawGroups | null = ensureEntry(
         entryId,
         seconds,
       );
       if (current !== null) current.root.visible = true;
+    },
+    diagnostics(): Pick<
+      IAutoMovieInspectionDiagnostics,
+      "findings" | "coverage"
+    > {
+      return lastDiagnostics;
     },
     dispose(): void {
       if (disposed) return;
@@ -142,7 +175,9 @@ export function prepareFilmEnvironmentDrawGroups(
         groups.dispose();
       }
       mountedByEntry.clear();
+      entryDiagnostics.clear();
       managedRoots.clear();
+      lastDiagnostics = { findings: [], coverage: [] };
       activeEntry = null;
     },
   };

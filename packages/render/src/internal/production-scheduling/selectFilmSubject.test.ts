@@ -28,6 +28,7 @@ import { AutoMovieRenderFilm } from "../../film/AutoMovieRenderFilm";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
+import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
@@ -776,15 +777,13 @@ describe("selectFilmSubject", (): void => {
         rotation: { x: 0, y: 0, z: 0, w: 1 },
       },
       prototypes: [{ id: "pine", model: pubBlue }],
-      transforms: [
-        {
-          id: "plant-0",
-          prototype: "pine",
-          translation: { x: 0, y: 0, z: 0 },
-          rotation: { x: 0, y: 0, z: 0, w: 1 },
-          scale: { x: 1, y: 1, z: 1 },
-        },
-      ],
+      transforms: Array.from({ length: 4 }, (_, i) => ({
+        id: `plant-${i}`,
+        prototype: "pine",
+        translation: { x: -i * 1.5, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      })),
     };
 
     const plantedShotB: IAutoMovieCompilerEnvironment.IInstances = {
@@ -920,10 +919,50 @@ describe("selectFilmSubject", (): void => {
         (blue0.material as THREE.MeshStandardMaterial).color.toArray(),
       );
 
-      // Switching to shot-b: first seek hits transient refusal (hides shot-a, does not poison shot-b).
+      // Verify actual picking round trip on all 10 real shot addresses (6 red + 4 blue)
+      // through AutoMovieRenderInspection.pick: every occurrence resolves its exact authored address.
+      const tenAddresses: readonly string[] = [
+        ...Array.from({ length: 6 }, (_, i) => `terrain/grove/plant-${i}`),
+        ...Array.from({ length: 4 }, (_, i) => `terrain/north/plant-${i}`),
+      ];
+      mounted.scene.updateMatrixWorld(true);
+      const pickCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
+      for (const address of tenAddresses) {
+        const targetObj = nodeMatches(address)[0]!;
+        const box = new THREE.Box3().setFromObject(targetObj);
+        const center = box.getCenter(new THREE.Vector3());
+        pickCam.position.set(center.x, center.y, center.z + 5);
+        pickCam.lookAt(center);
+        pickCam.updateMatrixWorld(true);
+        const picked = AutoMovieRenderInspection.pick({
+          scene: mounted.scene,
+          camera: pickCam,
+          point: { u: 0.5, v: 0.5 },
+        });
+        assert.ok(picked.hits.length >= 1, `expected pick hit for ${address}`);
+        const nodeAttr = picked.hits[0]!.attributes.find((a) => a.id === "node");
+        assert.equal(nodeAttr?.value, address);
+      }
+
+      // Switching to shot-b: first seek hits transient refusal (hides shot-a, preserves
+      // refusal findings in inspectPlaced diagnostics, and does not poison shot-b).
       await mounted.seek(2.2);
       const rootA = mounted.scene.getObjectByName("environment:draw-groups:play-0");
       assert.ok(rootA !== undefined && rootA.visible === false);
+      const refusedDiag = mounted.inspectPlaced?.({
+        time: { filmTime: 2.2 },
+        scene: mounted.scene,
+        camera: mounted.camera,
+        width: 320,
+        height: 320,
+        mode: "capture",
+        collisions: "frame",
+      });
+      assert.ok(
+        refusedDiag?.findings.some(
+          (f) => f.check === "environment-draw-groups" && f.message.includes("transient refusal"),
+        ),
+      );
       // Next valid seek in shot-b mounts shot-b's shared path "terrain/grove/plant-0" with its own transform!
       await mounted.seek(2.5);
       const rootB = mounted.scene.getObjectByName("environment:draw-groups:play-1");
