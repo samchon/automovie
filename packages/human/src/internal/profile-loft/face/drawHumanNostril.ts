@@ -27,7 +27,8 @@ const PASSAGE: readonly IPlace[] = [
   { out: -0.25, back: 0, turn: 6, size: 0.91 },
   { out: -0.45, back: 0.08, turn: 24, size: 0.88 },
   { out: -0.68, back: 0.25, turn: 48, size: 0.78 },
-  { out: -0.88, back: 0.52, turn: 68, size: 0.66 },
+  { out: -0.82, back: 0.44, turn: 62, size: 0.7 },
+  { out: -0.94, back: 0.64, turn: 73, size: 0.62 },
   { out: -1.02, back: 0.85, turn: 80, size: 0.55 },
 ];
 const ENDS: Readonly<Record<"below" | "dome", Pick<IPlace, "out" | "back">>> = {
