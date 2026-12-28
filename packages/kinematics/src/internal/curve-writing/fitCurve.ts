@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieStagedCurve,
@@ -7,6 +10,7 @@ import type {
 
 import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IPasses } from "../leg-solving/IPasses";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFittedBefore } from "./IFittedBefore";
 import { writeMotionPiece } from "./writeMotionPiece";
 
@@ -53,7 +57,7 @@ const ROUNDING: number = Math.sqrt(Number.EPSILON);
  *
  * @param props.seconds Seconds at which the movement may bend, rising, with its begin and end.
  * @param props.read Reads it. At a second at which it bends both sides are asked.
- * @param props.tolerance Greatest error of each component.
+ * @param props.tolerance Greatest error of a value (absolute for a scalar, Euclidean distance for a place, half the shortest rotation angle in radians for an attitude).
  * @param props.rate Greatest error of the change of each component per second. Absent, only the values are compared.
  * @param props.change Greatest error of the change of that rate per second. Absent, it is not compared, and neither is
  *   it in a piece so short that the digits of the values say more than that.
@@ -93,6 +97,20 @@ export function fitCurve(props: {
   let writtenPieces: number = 0;
   let lastEnd: Float64Array | null = null;
   let unmet: number = 0;
+  const warnings: StagedFinding[] = [];
+  const sampleRead = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<INumbers> => {
+    const one: IAutoMovieStagingResult<INumbers> = read(second, side);
+    if (one.success) {
+      if (one.warnings?.length) warnings.push(...one.warnings);
+      return one;
+    }
+    return warnings.length > 0
+      ? { ...one, warnings: [...warnings, ...(one.warnings ?? [])] }
+      : one;
+  };
   // Single scratch buffer: fully consumed before recursive child calls.
   const piece: Float64Array = new Float64Array(stride);
   const write = (coefficients: Float64Array, end: number): void => {
@@ -182,7 +200,7 @@ export function fitCurve(props: {
         lookOffsets.push(length);
         continue;
       }
-      const one: IAutoMovieStagingResult<INumbers> = read(sampleTime, "right");
+      const one: IAutoMovieStagingResult<INumbers> = sampleRead(sampleTime, "right");
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
       lookOffsets.push(sampleTime - start);
@@ -215,9 +233,49 @@ export function fitCurve(props: {
     let worst: number = 0;
     const checkLook = (sample: INumbers, second: number): void => {
       const { values, rates } = sample;
-      for (let c: number = 0; c < width; ++c) {
-        const valueMiss: number = Math.abs(
-          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) - values[c]!,
+      if (kind === "place") {
+        let sumSq: number = 0;
+        for (let c: number = 0; c < 3; ++c) {
+          const diff: number =
+            AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * c, second) -
+            values[c]!;
+          sumSq += diff * diff;
+        }
+        const valueMiss: number = Math.sqrt(sumSq);
+        const valueRatio: number = tolerance > 0
+          ? valueMiss / tolerance
+          : valueMiss > 0
+            ? Infinity
+            : 0;
+        if (valueRatio > worst) worst = valueRatio;
+        if (most !== Infinity) {
+          let rateSq: number = 0;
+          for (let c: number = 0; c < 3; ++c) {
+            const diff: number =
+              AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) -
+              rates[c]!;
+            rateSq += diff * diff;
+          }
+          const rateMiss: number = Math.sqrt(rateSq);
+          const rateRatio: number = most > 0
+            ? rateMiss / most
+            : rateMiss > 0
+              ? Infinity
+              : 0;
+          if (rateRatio > worst) worst = rateRatio;
+        }
+        return;
+      }
+      if (kind === "attitude") {
+        const valueMiss: number = halfAngleBetween(
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, second),
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4, second),
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 8, second),
+          AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 12, second),
+          values[0]!,
+          values[1]!,
+          values[2]!,
+          values[3]!,
         );
         const valueRatio: number = tolerance > 0
           ? valueMiss / tolerance
@@ -226,9 +284,14 @@ export function fitCurve(props: {
             : 0;
         if (valueRatio > worst) worst = valueRatio;
         if (most !== Infinity) {
-          const rateMiss: number = Math.abs(
-            AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) - rates[c]!,
-          );
+          let rateSq: number = 0;
+          for (let c: number = 0; c < 4; ++c) {
+            const diff: number =
+              AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 4 * c, second) -
+              rates[c]!;
+            rateSq += diff * diff;
+          }
+          const rateMiss: number = Math.sqrt(rateSq);
           const rateRatio: number = most > 0
             ? rateMiss / most
             : rateMiss > 0
@@ -236,6 +299,27 @@ export function fitCurve(props: {
               : 0;
           if (rateRatio > worst) worst = rateRatio;
         }
+        return;
+      }
+      const valueMiss: number = Math.abs(
+        AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 0, second) - values[0]!,
+      );
+      const valueRatio: number = tolerance > 0
+        ? valueMiss / tolerance
+        : valueMiss > 0
+          ? Infinity
+          : 0;
+      if (valueRatio > worst) worst = valueRatio;
+      if (most !== Infinity) {
+        const rateMiss: number = Math.abs(
+          AutoMovieGeometryCubicPieceOperations.cubicRate(piece, 0, second) - rates[0]!,
+        );
+        const rateRatio: number = most > 0
+          ? rateMiss / most
+          : rateMiss > 0
+            ? Infinity
+            : 0;
+        if (rateRatio > worst) worst = rateRatio;
       }
     };
     for (let look: number = 0; look < looks.length; ++look)
@@ -243,7 +327,7 @@ export function fitCurve(props: {
     if (props.periodic && worst <= 1) {
       const sampleTime: number = start + OFF_GRID_SHARE * length;
       if (sampleTime > start && sampleTime < end) {
-        const extra: IAutoMovieStagingResult<INumbers> = read(sampleTime, "right");
+        const extra: IAutoMovieStagingResult<INumbers> = sampleRead(sampleTime, "right");
         if (!extra.success) return extra;
         checkLook(nearSide(kind, extra.value, from.values), sampleTime - start);
       }
@@ -253,12 +337,29 @@ export function fitCurve(props: {
     if (!canHalve) {
       // No strictly interior binary64 time exists to sample; treat a genuine endpoint jump
       // exceeding `tolerance` as unmet while allowing smooth ULP-width spans.
-      for (let c: number = 0; c < width; ++c) {
-        const jump: number = Math.abs(to.values[c]! - from.values[c]!);
-        const jumpRatio: number =
-          tolerance > 0 ? jump / tolerance : jump > 0 ? Infinity : 0;
-        if (jumpRatio > worst) worst = jumpRatio;
+      let jump: number;
+      if (kind === "place") {
+        const dx: number = to.values[0]! - from.values[0]!;
+        const dy: number = to.values[1]! - from.values[1]!;
+        const dz: number = to.values[2]! - from.values[2]!;
+        jump = Math.sqrt(dx * dx + dy * dy + dz * dz);
+      } else if (kind === "attitude") {
+        jump = halfAngleBetween(
+          from.values[0]!,
+          from.values[1]!,
+          from.values[2]!,
+          from.values[3]!,
+          to.values[0]!,
+          to.values[1]!,
+          to.values[2]!,
+          to.values[3]!,
+        );
+      } else {
+        jump = Math.abs(to.values[0]! - from.values[0]!);
       }
+      const jumpRatio: number =
+        tolerance > 0 ? jump / tolerance : jump > 0 ? Infinity : 0;
+      if (jumpRatio > worst) worst = jumpRatio;
     }
     const isMet: boolean = worst <= 1;
     const nextStreak: number =
@@ -316,9 +417,9 @@ export function fitCurve(props: {
     const start: number = seconds[index - 1]!;
     const end: number = seconds[index]!;
     if (end <= start || keep(start, end)) continue;
-    const from: IAutoMovieStagingResult<INumbers> = read(start, "right");
+    const from: IAutoMovieStagingResult<INumbers> = sampleRead(start, "right");
     if (!from.success) return from;
-    const to: IAutoMovieStagingResult<INumbers> = read(end, "left");
+    const to: IAutoMovieStagingResult<INumbers> = sampleRead(end, "left");
     if (!to.success) return to;
     const begin: INumbers = nearSide(
       kind,
@@ -349,6 +450,7 @@ export function fitCurve(props: {
         ? outCoeffs
         : outCoeffs.slice(0, stride * writtenPieces),
     },
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }
 
@@ -363,6 +465,42 @@ const STALL_DEPTH: number = 8;
 
 /** Maximum halvings allowed for an input knot span that starts at or below `shortest`. */
 const SHORTEST_HALVINGS: number = 4;
+
+/**
+ * Half of the shortest rotation angle between two quaternions after normalization, in radians.
+ * Uses `2 * asin(||uq - sign*up|| / 2)` so small angular errors retain full binary64 precision
+ * and antipodal signs `q` and `-q` measure identically.
+ */
+function halfAngleBetween(
+  q0: number,
+  q1: number,
+  q2: number,
+  q3: number,
+  p0: number,
+  p1: number,
+  p2: number,
+  p3: number,
+): number {
+  const qNorm: number = Math.sqrt(q0 * q0 + q1 * q1 + q2 * q2 + q3 * q3);
+  const pNorm: number = Math.sqrt(p0 * p0 + p1 * p1 + p2 * p2 + p3 * p3);
+  if (!(qNorm > 0 && pNorm > 0)) return qNorm === pNorm ? 0 : Infinity;
+  const uq0: number = q0 / qNorm;
+  const uq1: number = q1 / qNorm;
+  const uq2: number = q2 / qNorm;
+  const uq3: number = q3 / qNorm;
+  const up0: number = p0 / pNorm;
+  const up1: number = p1 / pNorm;
+  const up2: number = p2 / pNorm;
+  const up3: number = p3 / pNorm;
+  const sign: number = uq0 * up0 + uq1 * up1 + uq2 * up2 + uq3 * up3 < 0 ? -1 : 1;
+  const d0: number = uq0 - sign * up0;
+  const d1: number = uq1 - sign * up1;
+  const d2: number = uq2 - sign * up2;
+  const d3: number = uq3 - sign * up3;
+  return 2 * AutoMovieGeometryMath.asin(
+    Math.min(1, 0.5 * Math.sqrt(d0 * d0 + d1 * d1 + d2 * d2 + d3 * d3)),
+  );
+}
 
 /** Write an attitude on the side of another one, since both signs of all four numbers are one. */
 function nearSide(

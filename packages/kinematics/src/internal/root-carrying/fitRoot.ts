@@ -71,6 +71,7 @@ export function fitRoot(props: {
     return {
       success: true,
       value: relativeMotion(bearer, props.own(second, side, bearer, base)),
+      ...(frames.warnings?.length ? { warnings: frames.warnings } : {}),
     };
   };
 
@@ -94,13 +95,21 @@ export function fitRoot(props: {
   if (!curves.success) return curves;
   if (!props.terminal) return { ...curves, value: { ...curves.value, seconds } };
   const last = read(interval.end, "right");
-  if (!last.success) return last;
+  if (!last.success)
+    return curves.warnings?.length
+      ? { ...last, warnings: [...curves.warnings, ...(last.warnings ?? [])] }
+      : last;
+  const warnings = [
+    ...(curves.warnings ?? []),
+    ...(last.warnings ?? []),
+  ];
   return {
-    ...curves,
+    success: true,
     value: {
       seconds,
       place: { ...curves.value.place, terminal: last.value.place.values },
       attitude: { ...curves.value.attitude, terminal: last.value.attitude.values },
     },
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }

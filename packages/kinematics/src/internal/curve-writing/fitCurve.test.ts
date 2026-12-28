@@ -1,11 +1,13 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { stagingFinding } from "../finding-placing/stagingFinding";
 import type { IFittedBefore } from "./IFittedBefore";
 import { fitCurve } from "./fitCurve";
 import { fitTurning } from "./fitTurning";
@@ -530,6 +532,7 @@ describe("A curve of a movement that is known at every second", (): void => {
     // Periodic high-frequency wave: deferring the Math.SQRT2/4 probe until 1/2, 1/4, 3/4 pass
     // saves exactly one discarded read per split node (5L + 1 total reads instead of 6L - 1).
     let periodicReads = 0;
+    let periodicOffGridReads = 0;
     const periodic = fitCurve({
       kind: "scalar",
       seconds: [0, 1],
@@ -539,6 +542,8 @@ describe("A curve of a movement that is known at every second", (): void => {
       tell: ({ reason }) => assert.fail(reason),
       read: (t) => {
         ++periodicReads;
+        const scaled = t * 1024;
+        if (Math.abs(scaled - Math.round(scaled)) > 1e-9) ++periodicOffGridReads;
         const w = 6 * Math.PI;
         return {
           success: true,
@@ -557,31 +562,77 @@ describe("A curve of a movement that is known at every second", (): void => {
       5 * leaves + 1,
       `expected deferred periodic reads 5L+1=${5 * leaves + 1} (saving ${leaves - 1} split probes), got ${periodicReads}`,
     );
+    // Demand ZERO off-grid reads on already rejected parents: only the accepted leaves evaluate OFF_GRID_SHARE.
+    assert.equal(
+      periodicOffGridReads,
+      leaves,
+      `expected exactly ${leaves} leaf-only off-grid reads (zero on split parents), got ${periodicOffGridReads}`,
+    );
 
-    // Positive control: a resonant wave that vanishes at 0, 1/4, 1/2, 3/4, 1 is STILL caught by the
-    // deferred Math.SQRT2/4 probe when standard looks pass!
+    // Positive control: sin^2(4*pi*t) has ZERO values AND ZERO slopes at 0, 1/4, 1/2, 3/4, 1,
+    // so the endpoint Hermite is identically 0 and passes every standard look. Only the deferred
+    // Math.SQRT2/4 off-grid probe catches it; the periodic=false control must accept the flat zero cubic.
+    const sin2Read = (t: number) => {
+      const s = AutoMovieGeometryMath.sin(4 * Math.PI * t);
+      return {
+        success: true as const,
+        value: {
+          values: Float64Array.of(s * s),
+          rates: Float64Array.of(4 * Math.PI * AutoMovieGeometryMath.sin(8 * Math.PI * t)),
+        },
+      };
+    };
+    const resonantTimes: number[] = [];
     const resonant = fitCurve({
       kind: "scalar",
       seconds: [0, 1],
-      tolerance: 0.01,
+      tolerance: 0.005,
       periodic: true,
-      name: "Resonant periodic wave",
+      name: "Resonant sin^2 periodic wave",
       tell: ({ reason }) => assert.fail(reason),
       read: (t) => {
-        const w = 4 * Math.PI;
-        return {
-          success: true,
-          value: {
-            values: Float64Array.of(0.5 * AutoMovieGeometryMath.sin(w * t)),
-            rates: Float64Array.of(0.5 * w * AutoMovieGeometryMath.cos(w * t)),
-          },
-        };
+        resonantTimes.push(t);
+        return sin2Read(t);
       },
     });
     assert.equal(resonant.success, true);
-    assert.ok(resonant.value.times.length > 2, "deferred off-grid probe must still split resonant waves");
+    const firstOffGrid = resonantTimes.find((t) => {
+      const scaled = t * 1024;
+      return Math.abs(scaled - Math.round(scaled)) > 1e-9;
+    });
+    assert.ok(
+      firstOffGrid !== undefined && Math.abs(firstOffGrid - Math.SQRT2 / 4) <= 1e-12,
+      `expected first off-grid read at SQRT2/4, got ${firstOffGrid}`,
+    );
+    assert.ok(resonant.value.times.length > 2, "deferred off-grid probe must split sin^2(4*pi*t)");
+    const resonantOut = new Float64Array(1);
+    for (let i = 0; i <= 129; ++i) {
+      const t = i / 129;
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(resonant.value, t, "right", resonantOut);
+      const s = AutoMovieGeometryMath.sin(4 * Math.PI * t);
+      assert.ok(Math.abs(resonantOut[0]! - s * s) <= 0.005, `sin^2 err at ${t}`);
+    }
+    const noPeriodicTimes: number[] = [];
+    const noPeriodic = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.005,
+      periodic: false,
+      name: "Non-periodic sin^2 control",
+      tell: ({ reason }) => assert.fail(reason),
+      read: (t) => {
+        noPeriodicTimes.push(t);
+        return sin2Read(t);
+      },
+    });
+    assert.equal(noPeriodic.success, true);
+    assert.equal(noPeriodic.value.times.length, 2, "without periodic, zero-slope sin^2 accepts flat cubic");
+    assert.ok(
+      noPeriodicTimes.every((t) => Math.abs(t * 4 - Math.round(t * 4)) <= 1e-12),
+      "non-periodic control must perform zero off-grid reads",
+    );
 
-    // Local-extent 0.5% position and 0.5 deg rotation approximation policy experiment:
+    // Local-extent 0.5% position approximation policy experiment passing the ACTUAL 0.5% budget (no /sqrt(3)):
     // Local circular arc of characteristic radius E = 2.0 m offset by (+500, -300, +1000) from world origin.
     const extent = 2.0;
     const offset = [500, -300, 1000] as const;
@@ -610,27 +661,99 @@ describe("A curve of a movement that is known at every second", (): void => {
       assert.equal(curve.success, true);
       const out = new Float64Array(3);
       let maxErr = 0;
+      let withinPolicy = true;
       for (let i = 0; i <= 257; ++i) {
         const t = i / 257;
         AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve.value, t, "right", out);
         const a = 2 * Math.PI * t;
-        const dx = out[0]! - (offset[0] + extent * AutoMovieGeometryMath.cos(a));
-        const dy = out[1]! - (offset[1] + extent * AutoMovieGeometryMath.sin(a));
-        const dz = out[2]! - offset[2];
-        const err = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        const candPos = { x: out[0]!, y: out[1]!, z: out[2]! };
+        const exactPos = {
+          x: offset[0] + extent * AutoMovieGeometryMath.cos(a),
+          y: offset[1] + extent * AutoMovieGeometryMath.sin(a),
+          z: offset[2],
+        };
+        const err = AutoMovieGeometryTolerance.positionError(candPos, exactPos);
         if (err > maxErr) maxErr = err;
+        if (!AutoMovieGeometryTolerance.withinPosition(candPos, exactPos, extent))
+          withinPolicy = false;
       }
-      return { pieces: curve.value.times.length - 1, reads, maxErr };
+      return { pieces: curve.value.times.length - 1, reads, maxErr, withinPolicy };
     };
 
-    // 0.5% of local extent E = 2.0 m is 0.01 m; divide by sqrt(3) for 3D Euclidean composition bound.
-    const policyArc = fitArc((0.005 * extent) / Math.sqrt(3));
-    const strictArc = fitArc(0.001 / Math.sqrt(3));
-    assert.ok(policyArc.maxErr > 0 && policyArc.maxErr <= 0.005 * extent, `policy err ${policyArc.maxErr}`);
+    // 0.5% of local extent E = 2.0 m is 0.01 m passed directly as Euclidean tolerance.
+    const policyArc = fitArc(AutoMovieGeometryTolerance.positionTolerance(extent));
+    const strictArc = fitArc(0.001);
+    assert.equal(policyArc.withinPolicy, true, `policy err ${policyArc.maxErr}`);
+    assert.ok(policyArc.maxErr > 0, `expected nonzero approx err`);
     assert.ok(strictArc.maxErr <= 0.001, `strict err ${strictArc.maxErr}`);
     assert.ok(
       policyArc.reads < strictArc.reads && policyArc.pieces < strictArc.pieces,
       `expected policy fit (${policyArc.reads} reads, ${policyArc.pieces} pieces) < strict (${strictArc.reads}, ${strictArc.pieces})`,
+    );
+
+    // Direct fitCurve reader warning preservation on both success and partial failure:
+    const makeWarn = (reason: string) =>
+      stagingFinding({
+        kind: "undecided",
+        severity: "warning",
+        segments: [],
+        value: null,
+        expected: reason,
+        reason,
+        fix: reason,
+      });
+    const okWarn = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.1,
+      name: "Warning curve",
+      tell: () => assert.fail("unexpected tell"),
+      read: (t, side) => ({
+        success: true,
+        value: { values: Float64Array.of(t), rates: Float64Array.of(1) },
+        warnings: [makeWarn(`${side}@${t}`)],
+      }),
+    });
+    assert.equal(okWarn.success, true);
+    assert.deepEqual(
+      okWarn.warnings?.map(({ reason }) => reason),
+      ["right@0", "left@1", "right@0.5", "right@0.25", "right@0.75"],
+    );
+    const failWarn = fitCurve({
+      kind: "scalar",
+      seconds: [0, 1],
+      tolerance: 0.1,
+      name: "Failing warning curve",
+      tell: () => assert.fail("unexpected tell"),
+      read: (t, side) =>
+        t === 0.25
+          ? {
+              success: false,
+              value: null,
+              errors: [
+                stagingFinding({
+                  kind: "missing",
+                  severity: "error",
+                  segments: [],
+                  value: null,
+                  expected: "e",
+                  reason: "fail@0.25",
+                  fix: "e",
+                }),
+              ],
+              warnings: [makeWarn("warn-fail@0.25")],
+            }
+          : {
+              success: true,
+              value: { values: Float64Array.of(t), rates: Float64Array.of(1) },
+              warnings: [makeWarn(`${side}@${t}`)],
+            },
+    });
+    assert.equal(failWarn.success, false);
+    assert.deepEqual(failWarn.errors.map(({ reason }) => reason), ["fail@0.25"]);
+    assert.deepEqual(
+      failWarn.warnings?.map(({ reason }) => reason),
+      ["right@0", "left@1", "right@0.5", "warn-fail@0.25"],
     );
   });
 });

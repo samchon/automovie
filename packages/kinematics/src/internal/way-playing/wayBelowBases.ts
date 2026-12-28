@@ -78,7 +78,11 @@ export function wayBelowBases(
         side,
       );
       return placed.success
-        ? { success: true, value: relativeMotion(WORLD, placed.value[0]!) }
+        ? {
+            success: true,
+            value: relativeMotion(WORLD, placed.value[0]!),
+            ...(placed.warnings?.length ? { warnings: placed.warnings } : {}),
+          }
         : placed;
     },
     tolerance: staging.staging.tolerance,
@@ -86,7 +90,11 @@ export function wayBelowBases(
     tell: tellAt(passes, ["bodies", body]),
   });
   return curves.success
-    ? { success: true, value: { ...whole, ...curves.value } }
+    ? {
+        success: true,
+        value: { ...whole, ...curves.value },
+        ...(curves.warnings?.length ? { warnings: curves.warnings } : {}),
+      }
     : curves;
 }
 

@@ -198,5 +198,6 @@ function moveWay(
       place: wanted.value.place,
       attitude: attitude === null ? null : wanted.value.attitude,
     },
+    ...(wanted.warnings?.length ? { warnings: wanted.warnings } : {}),
   };
 }

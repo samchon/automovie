@@ -10,6 +10,7 @@ import type {
 import { relativeMotion } from "../frame-moving/relativeMotion";
 import type { IPasses } from "../leg-solving/IPasses";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IFittedBefore } from "./IFittedBefore";
 import type { IRootCurves } from "./IRootCurves";
 import { fitCurve } from "./fitCurve";
@@ -64,11 +65,14 @@ export function fitMotion(props: {
         place: standCurve("place", one.value.place.values, interval),
         attitude: standCurve("attitude", one.value.attitude.values, interval),
       },
+      ...(one.warnings?.length ? { warnings: one.warnings } : {}),
     };
   }
   const seconds: readonly number[] = secondsWithin(interval, props.bends);
-  // Share one FK evaluation per `(second, side)` across the place and attitude fits.
+  // Share one FK evaluation per `(second, side)` across the place and attitude fits,
+  // recording reader warnings once per cold sample in exact encounter order.
   const sampled: Map<string, ReturnType<typeof read>> = new Map();
+  const warnings: StagedFinding[] = [];
   const readShared = (
     second: number,
     side: AutoMovieCompilerSide,
@@ -77,6 +81,7 @@ export function fitMotion(props: {
     const hit: ReturnType<typeof read> | undefined = sampled.get(key);
     if (hit !== undefined) return hit;
     const one: ReturnType<typeof read> = read(second, side);
+    if (one.success && one.warnings?.length) warnings.push(...one.warnings);
     sampled.set(key, one);
     return one;
   };
@@ -98,13 +103,20 @@ export function fitMotion(props: {
       ...(before === undefined ? {} : { before: { ...before, curves: before.curves[kind] } }),
     });
   const place: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit("place");
-  if (!place.success) return place;
+  if (!place.success)
+    return warnings.length > 0
+      ? { ...place, warnings: [...warnings, ...(place.warnings ?? [])] }
+      : place;
   const attitude: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit(
     "attitude",
   );
-  if (!attitude.success) return attitude;
+  if (!attitude.success)
+    return warnings.length > 0
+      ? { ...attitude, warnings: [...warnings, ...(attitude.warnings ?? [])] }
+      : attitude;
   return {
     success: true,
     value: { place: place.value, attitude: attitude.value },
+    ...(warnings.length > 0 ? { warnings } : {}),
   };
 }

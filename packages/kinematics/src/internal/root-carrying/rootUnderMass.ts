@@ -289,5 +289,6 @@ export function rootUnderMass(
   return {
     success: true,
     value: { ...fitted.value, place: addCurves(centre, fitted.value.place) },
+    ...(fitted.warnings?.length ? { warnings: fitted.warnings } : {}),
   };
 }
