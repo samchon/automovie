@@ -44,6 +44,7 @@ export function reduceMesh(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
   error: number,
+  extraLocked?: Uint8Array,
 ): number[] {
   const count: number = positions.length / 3;
   const limit: number = error * error;
@@ -52,6 +53,11 @@ export function reduceMesh(
   const stars: number[][] = Array.from({ length: count }, () => []);
   for (const [i, v] of faces.entries()) stars[v]!.push(Math.floor(i / 3));
   const locked: Uint8Array = findOpenVertices(faces, count);
+  if (extraLocked) {
+    const limitLock: number = Math.min(count, extraLocked.length);
+    for (let v: number = 0; v < limitLock; ++v)
+      if (extraLocked[v]) locked[v] = 1;
+  }
   const quadrics: Float64Array = fillQuadrics(positions, faces, count);
 
   // The source's own faces, around each vertex.

@@ -273,3 +273,230 @@ test("hole-fill reduction removes the center vertex across d = 3, 6 and 12 and a
     );
   }
 });
+
+test("certifies geometric and projected mesh reduction separately with locked seams, flat zero-refinement, and unprofitable bypass (#8133)", () => {
+  // N and 2N planar sheets split across two material groups by a central crease seam.
+  for (const side of [4, 8] as const) {
+    const { positions, indices } = sheet(side);
+    const half: number = side / 2;
+    const faceCount: number = indices.length / 3;
+    const faceGroups: number[] = new Array<number>(faceCount);
+    for (let f: number = 0; f < faceCount; ++f) {
+      const a: number = indices[3 * f]!;
+      const b: number = indices[3 * f + 1]!;
+      const c: number = indices[3 * f + 2]!;
+      const meanX: number = (positions[3 * a]! + positions[3 * b]! + positions[3 * c]!) / 3;
+      faceGroups[f] = meanX < half ? 0 : 1;
+    }
+
+    // Unprofitable single-use control skips reduction cleanly with zero collapse work.
+    const unprofitable = AutoMovieGeometryMeshReduction.reduceCertified({
+      positions,
+      indices,
+      error: 1e-3,
+      faceGroups,
+      expectedUses: 1,
+      minUses: 2,
+    });
+    assert.equal(unprofitable.reduced, null);
+    assert.equal(unprofitable.certificate.certified, false);
+    assert.equal(unprofitable.certificate.reason, "unprofitable");
+    assert.equal(unprofitable.certificate.reducedTriangleCount, faceCount);
+    assert.equal(unprofitable.certificate.subdivisions, 0);
+
+    // Profitable multi-use source reduces flat interiors while locking borders and material seam.
+    const result = AutoMovieGeometryMeshReduction.reduceCertified({
+      positions,
+      indices,
+      error: 1e-3,
+      faceGroups,
+      expectedUses: 4,
+      minUses: 2,
+    });
+    assert.ok(result.reduced !== null);
+    assert.equal(result.certificate.certified, true);
+    assert.equal(result.certificate.reason, "certified");
+    assert.ok(result.certificate.twoSidedError <= 1e-12);
+    assert.equal(result.certificate.maxNormalAngleDegrees, 0);
+    // Flat planar interiors require zero certificate subdivisions even across N and 2N.
+    assert.equal(result.certificate.subdivisions, 0);
+    assert.ok(result.reduced.indices.length < indices.length);
+    const keptSet: ReadonlySet<number> = new Set(result.reduced.vertices);
+    for (let v: number = 0; v < positions.length / 3; ++v) {
+      const x: number = positions[3 * v]!;
+      const z: number = positions[3 * v + 2]!;
+      const isBorderOrSeam: boolean = x === 0 || x === side || z === 0 || z === side || x === half;
+      if (isBorderOrSeam) assert.ok(keptSet.has(v), `side=${side}: lost locked seam/border vertex ${v}`);
+    }
+    assert.equal(result.certificate.bounds.min.x, 0);
+    assert.equal(result.certificate.bounds.max.x, side);
+    assert.equal(result.certificate.bounds.min.z, 0);
+    assert.equal(result.certificate.bounds.max.z, side);
+  }
+
+  // Curved ball with an explicit locked contact vertex certifies two-sided geometric error separately from camera views.
+  const sphere = ball(10, 12, 24);
+  const contactVertex: number = 1 + 5 * 24 + 3;
+  const curved = AutoMovieGeometryMeshReduction.reduceCertified({
+    positions: sphere.positions,
+    indices: sphere.indices,
+    error: 0.25,
+    lockedVertices: [contactVertex],
+    expectedUses: 8,
+  });
+  assert.ok(curved.reduced !== null);
+  assert.equal(curved.certificate.certified, true);
+  assert.ok(curved.reduced.vertices.includes(contactVertex));
+  assert.ok(curved.reduced.indices.length < sphere.indices.length);
+  assert.ok(curved.certificate.twoSidedError > 0);
+  assert.ok(curved.certificate.twoSidedError <= 0.25);
+  assert.ok(curved.certificate.forwardError <= curved.certificate.twoSidedError);
+  assert.ok(curved.certificate.reverseError <= curved.certificate.twoSidedError);
+  assert.ok(farthest(sphere.positions, curved.reduced.vertices, curved.reduced.indices) <= curved.certificate.twoSidedError);
+
+  // Over-reduced mesh is rejected by independent geometric certification and projected check.
+  const overReduced = AutoMovieGeometryMeshReduction.reduce(sphere.positions, sphere.indices, 1.0);
+  const rejectedGeo = AutoMovieGeometryMeshReduction.certify(
+    sphere.positions,
+    sphere.indices,
+    overReduced,
+    0.25,
+    { lockedVertices: [contactVertex] },
+  );
+  assert.equal(rejectedGeo.certified, false);
+  const rejectedProj = AutoMovieGeometryMeshReduction.certifyProjectedError(rejectedGeo, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    maxPixelError: 100,
+  });
+  assert.equal(rejectedProj.certified, false);
+  assert.equal(rejectedProj.reason, "geometry_uncertified");
+
+  // Separate projected pixel error certification: near fails, far passes, telephoto at far fails, no-depth fails.
+  const near = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "perspective",
+    focalLengthX: 1000,
+    focalLengthY: 1000,
+    minDepth: 15,
+    maxExtentX: 10,
+    maxExtentY: 10,
+    maxPixelError: 0.5,
+  });
+  assert.equal(near.certified, false);
+  assert.equal(near.reason, "pixel_error_exceeded");
+  assert.ok(near.pixelError > 0.5);
+
+  const far = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "perspective",
+    focalLengthX: 1000,
+    focalLengthY: 1000,
+    minDepth: 1000,
+    maxExtentX: 10,
+    maxExtentY: 10,
+    maxPixelError: 0.5,
+  });
+  assert.equal(far.certified, true);
+  assert.equal(far.reason, "certified");
+  const expectedAxisBound: number =
+    1000 * curved.certificate.twoSidedError * (1 / 1000 + 10 / (1000 * 1000));
+  assert.ok(far.pixelErrorX >= expectedAxisBound);
+  assert.ok(far.pixelError <= 0.5);
+
+  // Telephoto lens at the same far distance still rejects reduction (never drop by distance alone).
+  const telephoto = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "perspective",
+    focalLengthX: 25000,
+    focalLengthY: 25000,
+    minDepth: 1000,
+    maxExtentX: 10,
+    maxExtentY: 10,
+    maxPixelError: 0.5,
+  });
+  assert.equal(telephoto.certified, false);
+  assert.equal(telephoto.reason, "pixel_error_exceeded");
+
+  // Near-plane crossing / missing positive depth bound always falls back to original geometry.
+  const noDepth = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "perspective",
+    focalLengthX: 1000,
+    focalLengthY: 1000,
+    minDepth: 0,
+    maxExtentX: 10,
+    maxExtentY: 10,
+    maxPixelError: 10,
+  });
+  assert.equal(noDepth.certified, false);
+  assert.equal(noDepth.reason, "no_depth_bound");
+
+  // Orthographic projection, deformation/lens margins, shading limit, silhouette change, and exact passes.
+  const orthoPass = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    maxPixelError: 0.5,
+  });
+  assert.equal(orthoPass.certified, true);
+
+  const deformedFail = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    deformationMargin: 0.5,
+    lensErrorPixels: 0.1,
+    maxPixelError: 0.5,
+  });
+  assert.equal(deformedFail.certified, false);
+  assert.equal(deformedFail.reason, "pixel_error_exceeded");
+
+  const shadingFail = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    maxPixelError: 10,
+    maxNormalAngleDegrees: 0.1,
+  });
+  assert.equal(shadingFail.certified, false);
+  assert.equal(shadingFail.reason, "shading_limit");
+
+  const silhouetteFail = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    maxPixelError: 10,
+    silhouetteOwnershipChanged: true,
+  });
+  assert.equal(silhouetteFail.certified, false);
+  assert.equal(silhouetteFail.reason, "silhouette_change");
+
+  const exactPass = AutoMovieGeometryMeshReduction.certifyProjectedError(curved.certificate, {
+    projection: "orthographic",
+    focalLengthX: 1,
+    focalLengthY: 1,
+    maxPixelError: 10,
+    requireExact: true,
+  });
+  assert.equal(exactPass.certified, false);
+  assert.equal(exactPass.reason, "exact_required");
+
+  // Invalidation digest changes on edit and restores identically on undo.
+  const editedPositions: number[] = sphere.positions.slice();
+  editedPositions[0]! += 0.01;
+  const edited = AutoMovieGeometryMeshReduction.reduceCertified({
+    positions: editedPositions,
+    indices: sphere.indices,
+    error: 0.25,
+    lockedVertices: [contactVertex],
+    expectedUses: 8,
+  });
+  assert.notEqual(edited.certificate.digest, curved.certificate.digest);
+  editedPositions[0] = sphere.positions[0]!;
+  const undone = AutoMovieGeometryMeshReduction.reduceCertified({
+    positions: editedPositions,
+    indices: sphere.indices,
+    error: 0.25,
+    lockedVertices: [contactVertex],
+    expectedUses: 8,
+  });
+  assert.equal(undone.certificate.digest, curved.certificate.digest);
+});
