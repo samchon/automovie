@@ -27,18 +27,18 @@ export function demandModel(
       demand: {
         ...demand,
         ...own,
-        ...(demand.ports && { ports: joinRoles(own.ports, demand.ports) }),
-        ...(demand.sites && { sites: joinRoles(own.sites, demand.sites) }),
-        ...(demand.controls && { controls: joinRoles(own.controls, demand.controls) }),
-        ...(demand.maxSize && { maxSize: joinBounds(own.maxSize, demand.maxSize) }),
+        ...(demand.ports && { ports: joinRoles(demand.ports, own.ports) }),
+        ...(demand.sites && { sites: joinRoles(demand.sites, own.sites) }),
+        ...(demand.controls && { controls: joinRoles(demand.controls, own.controls) }),
+        ...(demand.maxSize && { maxSize: joinBounds(demand.maxSize, own.maxSize) }),
       },
     },
   };
 }
 
 function joinRoles<Asked extends object>(
-  own: Readonly<Record<string, Asked>> = {},
   place: Readonly<Record<string, Asked>>,
+  own: Readonly<Record<string, Asked>> = {},
 ): Readonly<Record<string, Asked>> {
   return {
     ...own,
@@ -48,7 +48,7 @@ function joinRoles<Asked extends object>(
   };
 }
 
-function joinBounds(own: Bounds = {}, place: Bounds): Bounds {
+function joinBounds(place: Bounds, own: Bounds = {}): Bounds {
   const bounds: { -readonly [Axis in keyof Bounds]: Bounds[Axis] } = { ...own, ...place };
   for (const axis of ["x", "y", "z"] as const) {
     const [left, right] = [own[axis], place[axis]];
