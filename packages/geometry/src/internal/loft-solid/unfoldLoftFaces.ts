@@ -27,6 +27,8 @@ import { loftFaceMargin } from "./loftFaceMargin";
  * @reference [Freitag and Plassmann](https://ftp.mcs.anl.gov/pub/tech_reports/reports/P749.pdf): maximize the least signed area around a vertex.
  */
 export function unfoldLoftFaces(contour: {
+  /** Initial ordered scan, when the caller has already checked the contour. */
+  readonly turned?: readonly (readonly number[])[];
   readonly positions: number[];
   readonly normals: number[];
   readonly faces: readonly (readonly number[])[];
@@ -44,7 +46,7 @@ export function unfoldLoftFaces(contour: {
   const { positions, normals, faces, neighbors, creased, land, reflect } =
     contour;
   const count: number = neighbors.length;
-  let turned: readonly (readonly number[])[] = findTurnedLoftFaces(contour);
+  let turned: readonly (readonly number[])[] = contour.turned ?? findTurnedLoftFaces(contour);
   if (!turned.length) return;
   // A step also turns the normals of the creased corners of its faces.
   // Collect all faces that use such a normal, in their original order.

@@ -6,12 +6,14 @@ import { AutoMovieGeometryLoftAssembly as Assembly } from "../../geometry/solid/
 import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
 import { createSignedMeshQuery } from "../mesh-signed-query/createSignedMeshQuery";
 import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
 import type { ILoftSolid } from "./ILoftSolid";
 import { contourLoftComposition } from "./contourLoftComposition";
+import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { measureLoftRoom } from "./measureLoftRoom";
 import { placeBeyondLoft } from "./placeBeyondLoft";
@@ -304,16 +306,26 @@ test("no face lies turned over where cells of very different sizes meet, and the
 });
 
 /** Two balls that cross in a wide, a middle and a narrow circle, with cells alike and unlike beside it. */
-const CROSSINGS = (["union", "difference"] as const).flatMap((type) =>
-  [9, 13, 17].flatMap((apart) =>
-    ([[0.8, 0.8], [3, 0.8], [0.8, 3]] as const).map(([first, second]) => {
-      const one: ILoftSolid = ball(-apart / 2, first);
-      return {
-        name: `${type} ${apart} ${first}/${second}`, type, apart, one,
-        pair: [part("one", one), part("other", ball(apart / 2, second))],
-        centres: [[-apart / 2, 0, 0], [apart / 2, 0, 0]] as AutoMovieVector3Tuple[],
-      };
-    })));
+const CROSSINGS = [9, 13, 17].flatMap((apart) => {
+  const spheres = new Map<number, ILoftSolid>();
+  const sphere = (x: number, detail: number): ILoftSolid => {
+    const key = Math.sign(x) * detail;
+    const known = spheres.get(key);
+    if (known) return known;
+    const solid = ball(x, detail);
+    spheres.set(key, solid);
+    return solid;
+  };
+  return ([[0.8, 0.8], [3, 0.8], [0.8, 3]] as const).flatMap(([first, second]) => {
+    const one = sphere(-apart / 2, first);
+    const other = sphere(apart / 2, second);
+    return (["union", "difference"] as const).map((type) => ({
+      name: `${type} ${apart} ${first}/${second}`, type, apart, one,
+      pair: [part("one", one), part("other", other)],
+      centres: [[-apart / 2, 0, 0], [apart / 2, 0, 0]] as AutoMovieVector3Tuple[],
+    }));
+  });
+});
 
 /** Distances at which two balls meet almost back to back, in a circle of the radius 2.2 and 1, and at which they pass 0.1 apart. */
 const TOUCHES: readonly number[] = [19.5, 19.9, 20.1];
@@ -487,6 +499,33 @@ test("a translated narrow join keeps local edges and reflected charts on both si
     assert.ok(Math.abs(size - moved[k]!) < 0.2 * sketch.detail);
 });
 
+/** A distant grain alone would also have a closed skin and no turned triangles. */
+function checkGrid(mesh: ILoftMesh, primary: string, inside: AutoMovieVector3Tuple): void {
+  const { positions, indices, owners, parts } = mesh;
+  assert.ok(indices.some((id) => parts[owners[id]!] === primary), primary);
+  assert.equal(countDoubled(mesh), 0);
+  // Sum oriented solid angles from the actual triangles, independently of the
+  // loft field, its vertex normals and the reported count of turned faces.
+  const rays = new Float64Array(positions.length);
+  const turns = ([x, y, z]: AutoMovieVector3Tuple): number => {
+    for (let i = 0; i < positions.length; i += 3) {
+      const a = positions[i]! - x;
+      const b = positions[i + 1]! - y;
+      const c = positions[i + 2]! - z;
+      const length = Math.hypot(a, b, c);
+      rays[i] = a / length;
+      rays[i + 1] = b / length;
+      rays[i + 2] = c / length;
+    }
+    let angle = 0;
+    for (let i = 0; i < indices.length; i += 3)
+      angle += signedSolidAngleTriangle(rays, 3 * indices[i]!, 3 * indices[i + 1]!, 3 * indices[i + 2]!);
+    return angle / (4 * Math.PI);
+  };
+  assert.equal(Math.round(turns(inside)), 1);
+  assert.ok(Math.abs(turns([0, 0, -16])) < 0.5);
+}
+
 /**
  * Turned faces of a body on eight grids. A far grain is the finest and ends the box, so it alone sets the
  * grid: a step moves that by an eighth of a cell.
@@ -494,8 +533,9 @@ test("a translated narrow join keeps local edges and reflected charts on both si
 const turnedOnGrids = (...bodies: ILoftComposition[]): { readonly k: number; readonly count: number }[] =>
   Array.from({ length: 8 }, (_, k) => {
     const far: number = 14 + k * 0.36 / 4;
-    const { turned } = contourLoftComposition({ type: "union", radius: 0, children: [...bodies, part("grain", GRAIN, standAt(far, far, far))] });
-    return { k, ...turned };
+    const mesh = contourLoftComposition({ type: "union", radius: 0, children: [...bodies, part("grain", GRAIN, standAt(far, far, far))] });
+    checkGrid(mesh, "rod", [0, 0, 0]);
+    return { k, ...mesh.turned };
   }).filter(({ count }) => count > 0);
 
 test("a sharp plate leaves a rod without a turned face on either side of the crease", () => {
@@ -528,33 +568,34 @@ const THICK: ILoftSolid = bulb(CELL, 3, 6, 6);
 const COARSE_GRAIN: ILoftSolid = bulb(CELL, 1, 1, 1);
 
 for (const type of ["union", "difference"] as const)
-  test(`a ${type} of a rod and a plate turns no face over, whatever its round is in cells of the finest part`, () => {
-    assert.deepEqual([0, 1, 1.14, 2, 2.86, 3.5].flatMap((cells) => Array.from({ length: 8 }, (_, k) => {
+  test.each([0, 1, 1.14, 2, 2.86, 3.5])(`a ${type} of a rod and a plate turns no face over with a round of %s cells`, (cells) => {
+    assert.deepEqual(Array.from({ length: 8 }, (_, k) => {
       // The far grain ends the box, so a step moves the grid by an eighth of a cell.
       const far: number = 14 + k * CELL / 4;
-      const { turned } = contourLoftComposition({
+      const mesh = contourLoftComposition({
         type: "union", radius: 0, children: [
           { type, radius: cells * CELL, children: [part("plate", THICK), part("rod", THROUGH)] },
           part("grain", COARSE_GRAIN, standAt(far, far, far)),
         ],
       });
-      return { cells, k, ...turned };
-    }).filter(({ count }) => count > 0)), []);
+      checkGrid(mesh, "plate", [4.5, 0, 0]);
+      return { cells, k, ...mesh.turned };
+    }).filter(({ count }) => count > 0), []);
   });
 
 /** Widths of a round in cells, from none to one that its cells resolve. */
 const ROUNDS: readonly number[] = [0, 1, 2, 3.5];
 
 for (const cut of ROUNDS)
-  test(`a cut with a round of ${cut} cells across the seam of two bodies turns no face over`, () => {
+  test.each(ROUNDS)(`a cut with a round of ${cut} cells across a seam of %s cells turns no face over`, (seam) => {
     // The two bodies meet at an angle in a seam, and a third is taken away where the seam runs.
     const slant = (angle: number, x: number): ILoftFrame => {
       const [c, s] = [cosBinary64(angle), sinBinary64(angle)];
       return { axes: [[c, s, 0], [-s, c, 0], [0, 0, 1]], origin: [x, 0, 0] };
     };
-    assert.deepEqual(ROUNDS.flatMap((seam) => [0.35, 0.9].flatMap((angle) => [0, 3, 6].flatMap((k) => {
+    assert.deepEqual([0.35, 0.9].flatMap((angle) => [0, 3, 6].flatMap((k) => {
       const far: number = 14 + k * CELL / 4;
-      const { turned } = contourLoftComposition({
+      const mesh = contourLoftComposition({
         type: "union", radius: 0, children: [
           { type: "difference", radius: cut * CELL, children: [
             { type: "union", radius: seam * CELL, children: [part("one", THROUGH, slant(angle, 0)), part("other", THROUGH, slant(-angle, 0))] },
@@ -563,8 +604,9 @@ for (const cut of ROUNDS)
           part("grain", COARSE_GRAIN, standAt(far, far, far)),
         ],
       });
-      return turned.count ? [{ seam, angle, k, ...turned }] : [];
-    }))), []);
+      checkGrid(mesh, "one", [0, 0, -1]);
+      return mesh.turned.count ? [{ seam, angle, k, ...mesh.turned }] : [];
+    })), []);
   });
 
 /** The k-th number of an even spread over 0 to 1 of the i-th draw: multiples of the roots of primes. */
@@ -625,15 +667,24 @@ const tellFaces = (tree: ILoftComposition, { positions, normals, indices }: ILof
 /** Draws of 480 in which a wall thins out below a cell and no place of one vertex ends the fold there. */
 const THIN: readonly number[] = [57, 70, 114, 123, 150, 159, 190, 193, 201, 210, 237, 269];
 
+type Splinter = ReturnType<typeof drawThree> & { mesh: ILoftMesh };
+let splinter: Splinter | undefined;
+function drawSplinter(): Splinter {
+  if (splinter) return splinter;
+  const draw = drawThree(57);
+  splinter = { ...draw, mesh: contourLoftComposition(draw.tree) };
+  return splinter;
+}
+
 for (const symmetric of [false, true])
   test(`a wall that thins out below a cell turns no face over${symmetric ? ", nor does its reflection" : ""}`, () => {
     assert.deepEqual(THIN.flatMap((i) => {
-      const { told, tree: one } = drawThree(i);
+      const { told, tree: one } = !symmetric && i === 57 ? drawSplinter() : drawThree(i);
       const reflect = (node: ILoftComposition): ILoftComposition => node.type === "part"
         ? { ...node, frame: reflectLoftFrame(node.frame) }
         : { ...node, children: node.children.map(reflect) };
       const tree: ILoftComposition = symmetric ? { type: "union", radius: 0, children: [one, reflect(one)] } : one;
-      const mesh: ILoftMesh = contourLoftComposition(tree, symmetric);
+      const mesh: ILoftMesh = !symmetric && i === 57 ? drawSplinter().mesh : contourLoftComposition(tree, symmetric);
       const { positions, normals, indices, partners, owners, charts, turned } = mesh;
       // A vertex that leaves takes all that is written of it, and its partner with it.
       assert.deepEqual([normals.length, 3 * owners.length, 1.5 * charts.length], [positions.length, positions.length, positions.length]);
@@ -701,8 +752,7 @@ test("a fine body that enters a coarse cell between its edges, or lets it shrink
 });
 
 test("a splinter that a step of the grid brings and takes gets no face, and the mesh tells it", () => {
-  const { tree } = drawThree(57);
-  const { crumbs, turned }: ILoftMesh = contourLoftComposition(tree);
+  const { tree, mesh: { crumbs, turned } } = drawSplinter();
   assert.deepEqual([crumbs.count, turned.count], [1, 0]);
   assert.ok(Math.abs(readLoftComposition(tree, ...crumbs.at!)!.distance) < CELL / 10);
 });
@@ -799,6 +849,27 @@ test("rejects non-representable infinite grid extents immediately instead of loo
   // Positive control: ordinary finite solid contours cleanly.
   const finiteMesh: ILoftMesh = contourLoftComposition(part("finite", ball(0, 3)));
   assert.ok(finiteMesh.positions.length > 0);
+});
+
+test("findFinest stops at the grid unit without overlooking a hidden finer skin", () => {
+  const fine = part("fine", ball(0, 0.5));
+  let visits = 0;
+  const tail: ILoftComposition = {
+    type: "union", radius: 0,
+    get children(): readonly ILoftComposition[] {
+      ++visits;
+      return [fine];
+    },
+  };
+  const tree: ILoftComposition = {
+    type: "union", radius: 0, children: [part("coarse", ball(0, 2)), fine, tail],
+  };
+  const finest = (side: number, known: number): number =>
+    findFinestLoftDetail(tree, 10, 0, 0, side, Math.sqrt(3) * side / 2, known, 0.5, 1);
+  assert.equal(finest(2, 2), 0.5);
+  assert.equal(finest(2, 0.5), 0.5);
+  assert.equal(finest(0.5, 2), 2);
+  assert.equal(visits, 0);
 });
 
 test("findFinest skips unbounded root-0 retry when a coarse cell center lies deep inside a finer part", () => {

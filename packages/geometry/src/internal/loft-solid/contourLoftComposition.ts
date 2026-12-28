@@ -12,6 +12,7 @@ import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
 import { faceLoftCreases } from "./faceLoftCreases";
+import { findFinestLoftDetail } from "./findFinestLoftDetail";
 import { findLoftCrumbs } from "./findLoftCrumbs";
 import { findTurnedLoftFaces } from "./findTurnedLoftFaces";
 import { groupLoftSheets } from "./groupLoftSheets";
@@ -394,7 +395,7 @@ export function contourLoftComposition(
       }
     const parting: number = shaping > 1 ? COARSE.turning : COARSE.parting;
     if (near.type !== "part" && size * unit <= COARSE.flat * finest)
-      finest = findFinest(near, cx, cy, cz, size * unit, Math.sqrt(3) / 2 * size * unit, finest);
+      finest = findFinestLoftDetail(near, cx, cy, cz, size * unit, Math.sqrt(3) / 2 * size * unit, finest, unit, COARSE.turning);
     slopeInto(centre, slopeScratch);
     const fx: number = slopeScratch[0]!;
     const fy: number = slopeScratch[1]!;
@@ -1172,7 +1173,8 @@ export function contourLoftComposition(
   for (let id: number = 0; id < count; ++id)
     if (creased[id]) landed[id] = land(id);
   follow();
-  if (findTurnedLoftFaces({ positions, normals, faces }).length > 0) {
+  const turned = findTurnedLoftFaces({ positions, normals, faces });
+  if (turned.length > 0) {
     const neighbors: Set<number>[] = Array.from({ length: count }, (_, id) => {
       const set: Set<number> = new Set();
       const start: number = nbrOffsets[id]!;
@@ -1181,6 +1183,7 @@ export function contourLoftComposition(
       return set;
     });
     unfoldLoftFaces({
+      turned,
       positions,
       normals,
       faces,
@@ -1398,45 +1401,6 @@ const RIM: number = 0.05;
  * touches the surface, and in a cell that turns by 10 degrees it turns by half a degree on that way.
  */
 const CROSSED: number = 0.05;
-
-/**
- * Finest detail of the parts whose skin passes through a cell with this middle, or the given one if
- * none is finer. A fine part may enter a coarse cell between its edges and shape neither its middle
- * nor a crossing on its rim.
- *
- * @param reach Half of the cell's diagonal.
- */
-function findFinest(
-  node: ILoftComposition,
-  cx: number,
-  cy: number,
-  cz: number,
-  side: number,
-  reach: number,
-  finest: number,
-): number {
-  if (node.type !== "part") {
-    let least: number = finest;
-    for (let i: number = 0; i < node.children.length; ++i)
-      least = findFinest(node.children[i]!, cx, cy, cz, side, reach, least);
-    return least;
-  }
-  if (node.root === null) return finest;
-  const { detail } = node.solid;
-  if (detail >= finest || side <= COARSE.turning * detail) return finest;
-  // For a single part, no triangle within reach * (1 + 1e-12) + rise guarantees |distance| > reach
-  // even deep inside, skipping the unbounded root-0 retry.
-  const reading: ILoftComposition.IReading | null = readLoftComposition(
-    node,
-    cx,
-    cy,
-    cz,
-    reach * (1 + 1e-12),
-    undefined,
-    true,
-  );
-  return reading !== null && Math.abs(reading.distance) <= reach ? detail : finest;
-}
 
 /** Weight of the spring that holds a vertex, for each plane that pulls it. One twentieth leaves the planes to decide wherever they do. */
 const SPRING: number = 0.05;

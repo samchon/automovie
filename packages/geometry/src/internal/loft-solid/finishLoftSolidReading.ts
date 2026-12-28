@@ -26,6 +26,9 @@ export function finishLoftSolidReading(
   skipDeepInside: boolean = false,
 ): ILoftSolidReading | null {
   if (nearestInput === -2) return null;
+  // With no hit and no inside retry, only a caller collecting winding
+  // evidence can use the winding of this point.
+  if (nearestInput < 0 && skipDeepInside && windingOut === undefined) return null;
   const { solid, middle } = part;
   let nearest: number = nearestInput;
   let best: number = bestInput;

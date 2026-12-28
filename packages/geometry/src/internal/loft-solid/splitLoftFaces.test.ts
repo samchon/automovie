@@ -17,7 +17,16 @@ test("a quad splits along the diagonal whose triangles face their normals, thoug
 test("a quad that lies turned over whichever way it splits is told once, and a sound one beside it is not", () => {
   const normals: number[] = Array.from({ length: 4 }, () => [0, 0, 1]).flat();
   const back: readonly number[] = [3, 2, 1, 0];
-  const { indices, turned } = splitLoftFaces({ positions: SQUARE, normals, faces: [[0, 1, 2], back] });
+  let reads = 0;
+  const tracked = new Proxy(normals, {
+    get(target, key, receiver): unknown {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const { indices, turned } = splitLoftFaces({ positions: SQUARE, normals: tracked, faces: [[0, 1, 2], back] });
+  assert.deepEqual(indices, [0, 1, 2, 3, 2, 1, 3, 1, 0]);
+  assert.ok(reads <= 3 * (3 + 4), `read ${reads} normal components`);
   assert.equal(indices.length, 9);
   assert.deepEqual(turned, [back]);
 });

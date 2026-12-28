@@ -542,7 +542,15 @@ describe("pruneLoftComposition", () => {
       enumerable: true,
       configurable: true,
     });
-    const retryRead = readLoftSolid({ solid: trackedSolid, root: 0 }, 4, 0, 0, 1);
+    const inside = { solid: trackedSolid, root: 0 };
+    const winding = new Float64Array(2);
+    expect(readLoftSolid(inside, 4, 0, 0, 1, winding, true)).toBeNull();
+    expect(winding[1]).toBe(-1);
+    expect(winding[0]).toBeGreaterThan(0);
+    dipoleReads = 0;
+    expect(readLoftSolid(inside, 4, 0, 0, 1, undefined, true)).toBeNull();
+    expect(dipoleReads).toBe(0);
+    const retryRead = readLoftSolid(inside, 4, 0, 0, 1);
     assert(retryRead !== null && retryRead.distance < -8);
     expect(dipoleReads).toBeLessThanOrEqual(1);
 
