@@ -41,6 +41,36 @@ function bow(mouth: IHumanMouth): number[] {
 }
 
 describe("closeHumanLips", () => {
+  test("the omitted corner drop and tubercle each reach the contact, lip surface and slit independently", () => {
+    const draw = (input: Partial<IAutoMovieHumanMouth>) => {
+      const mouth = close(input);
+      return {
+        drop: below(mouth, 1),
+        inside: below(mouth, 0.4),
+        red: drawHumanLips({ front: HEAD.front, steep: () => 1 }, mouth),
+        slit: drawHumanLipSlit(mouth),
+      };
+    };
+    const original = draw({});
+    assert.ok(Math.abs(original.drop - 0.008 * WIDTH) < 1e-12);
+    assert.deepEqual(original, draw({ commissureDrop: 0.008 * WIDTH, tubercleHeight: 0.014 * WIDTH }));
+    for (const commissureDrop of [0.018 * WIDTH, 0]) {
+      const changed = draw({ commissureDrop });
+      assert.ok(Math.abs(changed.drop - commissureDrop) < 1e-12);
+      assert.notEqual(changed.inside, original.inside);
+      assert.notDeepEqual(changed.red, original.red);
+      assert.notDeepEqual(changed.slit, original.slit);
+    }
+    for (const tubercleHeight of [0.012 * WIDTH, 0]) {
+      const changed = draw({ tubercleHeight });
+      assert.equal(changed.drop, original.drop);
+      assert.notEqual(changed.inside, original.inside);
+      assert.notDeepEqual(changed.red, original.red);
+      assert.notDeepEqual(changed.slit, original.slit);
+    }
+    assert.deepEqual(draw({}), original);
+  });
+
   test.each([2, 4])("Prepare lip rims on demand and skip depth reads on stationary sealed points — leaves the upper rim unsampled for %i registrations and lower queries", (count) => {
     let heights = 0;
     const upper = new Proxy(HEAD.landmarks.labraleSuperius, {

@@ -82,17 +82,18 @@ export function openHumanLids(
   side: "left" | "right" = "left",
   notes?: IAutoMovieConstructionDiagnostic[],
 ): IHumanLidOpening {
+  const own = face.eyePair[side];
   const {
     palpebralFissureLength: length, palpebralFissureHeight: height,
     canthalTilt = TILT[sex === "female" ? 0 : 1],
-    creaseHeight = shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") *
-      length, creaseDepth = CREASE_DEPTH *
-      length,
-  } = face.eyePair[side];
+    creaseDepth = CREASE_DEPTH * length,
+  } = own;
   const rise: number = AutoMovieGeometryMath.tan(canthalTilt * Math.PI / 180);
   // An absent crease has no fold or support to sample. Its dormant height
   // must not widen the lid or move the junction on the brow.
-  const foldHeight: number = creaseDepth === 0 ? 0 : creaseHeight;
+  const foldHeight: number = creaseDepth === 0
+    ? 0
+    : own.creaseHeight ?? shareHumanHeadMean(sex, "lidCreaseHeight", "lidFissureLength") * length;
   const upward: number = Math.max(
     BREADTH.up * length,
     (foldHeight + OVER * length) / LAP,

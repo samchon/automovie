@@ -53,6 +53,83 @@ function dent(eye: Partial<IAutoMovieHumanEye>): (over: number) => number {
 }
 
 describe("openHumanLids", () => {
+  test("one horizontal fissure changes its own projected span without moving the opposite eye", () => {
+    const eye = (length: number) => ({ palpebralFissureLength: length, palpebralFissureHeight: 11, canthalTilt: 0 });
+    const pair = (left: number, right: number) => {
+      const face = { intercanthalWidth: 32, eyePair: { left: eye(left), right: eye(right) } };
+      return (["left", "right"] as const).map((side) => {
+        // Both eyes are built in the left frame before reflection.
+        const lid = openHumanLids([31, 1600, 80], "female", { face }, side);
+        const a = lid.margin(0, "upper");
+        const b = lid.margin(1, "upper");
+        const span = b[0] - a[0];
+        const chord = Math.hypot(span, b[1] - a[1], b[2] - a[2]);
+        assert.equal(a[0], -15);
+        assert.equal(a[1], b[1]);
+        assert.ok(chord > span);
+        assert.ok(Math.abs(span - 2 * lid.half[0]) < 1e-12);
+        assert.ok(Math.abs(chord - face.eyePair[side].palpebralFissureLength) < 1e-3);
+        return { a, b, span, lids: drawHumanLids(FLAT, lid), pocket: drawHumanEyePocket(lid) };
+      });
+    };
+    const base = pair(30, 30);
+    const one = pair(30, 28);
+    assert.deepEqual(base[0], base[1]);
+    assert.deepEqual(one[0], base[0]);
+    assert.notEqual(one[1]!.span, base[1]!.span);
+    assert.notDeepEqual(one[1]!.lids, base[1]!.lids);
+    assert.notDeepEqual(one[1]!.pocket, base[1]!.pocket);
+    assert.deepEqual(pair(28, 30), [one[1], one[0]]);
+    const balanced = pair(32, 28);
+    assert.deepEqual(balanced[1], one[1]);
+    assert.notEqual(balanced[0]!.span, base[0]!.span);
+    assert.deepEqual(pair(30, 30), base);
+  });
+
+  test("the omitted crease draws the calibrated pupil section independently of an explicit shallow or absent fold", () => {
+    const section = skin({}, false);
+    assert.deepEqual(section, skin({ creaseDepth: 0.052 * LENGTH }, false));
+    const shallow = skin({ creaseDepth: 0.0035 * LENGTH }, false);
+    const absent = skin({ creaseDepth: 0 }, false);
+    assert.notDeepEqual(section, shallow);
+    assert.notDeepEqual(section, absent);
+    assert.notDeepEqual(shallow, absent);
+    assert.deepEqual(skin({}, false), section);
+  });
+
+  test.each([16, 32])("skips dormant crease height across %i openings and reads each active height once", (count) => {
+    let reads = 0;
+    let depth = 0;
+    let height = 11;
+    const own: IAutoMovieHumanEye = {
+      palpebralFissureLength: LENGTH, palpebralFissureHeight: 11,
+      get creaseDepth() { return depth; },
+      get creaseHeight() { ++reads; return height; },
+    };
+    const measure = () => openHumanLids([31, 1600, 80], "female", {
+      face: { intercanthalWidth: 32, eyePair: { left: own, right: own } },
+    }, "right");
+    const plain = drawHumanLids(FLAT, open({ creaseDepth: 0 }));
+    for (let i = 0; i < count; ++i) {
+      const lid = measure();
+      assert.deepEqual(lid.crease, { height: 0, depth: 0 });
+      if (i === 0 || i === count - 1) assert.deepEqual(drawHumanLids(FLAT, lid), plain);
+    }
+    const dormant = reads;
+    depth = 1.5;
+    for (const active of [11, 3.2, 11]) {
+      height = active;
+      const lid = measure();
+      assert.deepEqual(lid.crease, { height, depth });
+      const drawn = drawHumanLids(FLAT, lid);
+      assert.notDeepEqual(drawn, plain);
+      assert.deepEqual(drawn, drawHumanLids(FLAT, open({ creaseDepth: depth, creaseHeight: height })));
+    }
+    depth = 0;
+    assert.deepEqual(drawHumanLids(FLAT, measure()), plain);
+    assert.deepEqual([dormant, reads - dormant], [0, 3]);
+  });
+
   test("both caruncle limits leave continuous wall sections between the sampled margins", () => {
     // At the first limit the turn exhausts its breadth before the
     // corneal dome. At the second the globe already reaches the corner.
