@@ -66,8 +66,8 @@ export namespace IAutoMovieModelCouplingFormula {
 
   /** Two terms put together. They are read as plain numbers, without their units. */
   export interface IArithmetic {
-    /** What is done with them. */
-    readonly type: IAutoMovieModelDeclaration.IArithmetic<string>["operator"];
+    /** A continuous table cannot represent the jump of a strict comparison. */
+    readonly type: Exclude<IAutoMovieModelDeclaration.IArithmetic<string>["operator"], ">">;
 
     /** The first one. */
     readonly left: ITerm;
