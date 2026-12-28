@@ -19,6 +19,7 @@ export function prepareHumanOutfitInspection(
   attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
   checkWearer: () => void = prepareHumanWearerBinding(prepared, instance).check,
   additional: readonly { readonly name: string }[] = [],
+  reference?: () => THREE.Mesh | undefined,
 ): {
   cover(report: IAutoMovieGarmentStretchFit.IReport | void, pose: string): void;
   check(): void;
@@ -92,7 +93,9 @@ export function prepareHumanOutfitInspection(
       // Check what the scene has finally selected for this camera.
       before.apply(scene, draw);
       const [renderer, , view] = draw;
-      if (!root.visible || renderer.clippingPlanes.length)
+      const probe: THREE.Mesh | undefined = reference?.();
+      const visible: boolean = probe === undefined ? root.visible : !root.visible && probe.visible && probe.parent === scene;
+      if (!visible || renderer.clippingPlanes.length)
         throw new Error("The subject is hidden or sectioned.");
       verify(view);
     } catch (error) {

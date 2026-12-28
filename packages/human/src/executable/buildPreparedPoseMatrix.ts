@@ -22,6 +22,7 @@ import { HUMAN_CAPTURE_CARTOON } from "./capture/HUMAN_CAPTURE_CARTOON";
 import type { HumanCaptureMatrixName } from "./capture/HUMAN_CAPTURE_POSES";
 import { HUMAN_CAPTURE_RASTER as RASTER } from "./capture/HUMAN_CAPTURE_RASTER";
 import { HUMAN_CAPTURE_SURVEYS } from "./capture/HUMAN_CAPTURE_SURVEYS";
+import type { IHumanCaptureActionScene } from "./capture/IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "./capture/IHumanCaptureFigure";
 import type { IHumanCaptureFinish } from "./capture/IHumanCaptureFinish";
 import type { IHumanCaptureGroup } from "./capture/IHumanCaptureGroup";
@@ -116,6 +117,8 @@ export function buildPreparedPoseMatrix(
     // Measure the bare figure, so a finished person keeps the shape's cameras.
     const { root, scene, camera, centre, size, light, response }: IHumanMatrixStage =
       createHumanMatrixStage(person, instance.model.object, { studio, form });
+    const sports: boolean = author.body.ageYears !== undefined && author.body.ageYears < 18;
+    if (sports) root.visible = false;
     const faults: Error[] = [];
     function checkFinish(): void {
       if (!faults.length) return;
@@ -126,8 +129,8 @@ export function buildPreparedPoseMatrix(
       person, prepared, instance, root, scene, camera, centre, size, light, dispose,
       raster: RASTER, touch: prepareHumanCaptureTouch(author),
       relaxed: prepareHumanCaptureStand(measures, prepared.restBones),
-      ...(studio && {
-        studio,
+      ...(studio && { studio }),
+      ...((studio || sports) && {
         follow(): void {
           finish?.update();
           checkFinish();
@@ -140,11 +143,15 @@ export function buildPreparedPoseMatrix(
     const underwear: Readonly<IAutoMovieHumanUnderwear> = author.appearance?.underwear ?? AutoMovieArchetypeUnderwear.SPORTS;
     const mannequin = (name: "underwear" | "report-dressed"): IMatrix => ({
       bare: true,
-      build: () => buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true }),
+      build: () => {
+        if (!sports)
+          return buildHumanUnderwearMatrix(figure, shots(name), prepareHumanUnderwearMount, underwear, { mannequin: true });
+        paintHumanCaptureClay(instance.model.object);
+        return outfit("hoodie", () => shots(name)).build();
+      },
     });
     // The wardrobe follows the person, including the clay comparison. Framing
     // only the face does not establish coverage in the rest of the scene.
-    const sports: boolean = author.body.ageYears !== undefined && author.body.ageYears < 18;
     function outfit(
       worn: HumanOutfit,
       pictures: () => readonly IHumanCaptureShot[] = () =>
@@ -156,7 +163,7 @@ export function buildPreparedPoseMatrix(
           figure,
           pictures(),
           measures,
-          worn,
+          sports ? "hoodie" : worn,
           author.head.circumference,
           readSource,
           fps,
@@ -169,7 +176,18 @@ export function buildPreparedPoseMatrix(
       return listHumanCaptureShots(survey.map(({ poses, of, from }): IHumanCaptureGroup =>
         ({ actions: poses.map(poseOf), of, ...(from && { from }) })));
     };
-    const contact: IMatrix = { build: () => buildHumanCaptureContactMatrix(figure) };
+    function diagnostic(
+      mount: (subject: IHumanCaptureFigure) => IHumanCaptureActionScene,
+      bare: boolean = false,
+    ): IMatrix {
+      return {
+        bare,
+        build: () => sports
+          ? buildHumanOutfitMatrix(figure, mount, measures, "hoodie", author.head.circumference, readSource)
+          : mount(figure),
+      };
+    }
+    const contact: IMatrix = diagnostic(buildHumanCaptureContactMatrix);
     const dressed = (required: boolean): IMatrix => ({
       bare: true,
       build: () => buildHumanDressedMatrix(figure, shots("dressed"), {
@@ -178,7 +196,11 @@ export function buildPreparedPoseMatrix(
         appearance: prepareHumanAppearanceMount,
         lashes: prepareHumanLashMount,
         garment: prepareHumanUnderwearMount,
-      }, author, required),
+      }, author, required || sports, sports
+        ? (subject, views, attachments) => buildHumanOutfitMatrix(
+          subject, views, measures, "hoodie", author.head.circumference, readSource, undefined, attachments,
+        )
+        : undefined),
     });
     const layered: Readonly<Partial<Record<HumanCaptureMatrixName, IMatrix>>> = {
       underwear: mannequin("underwear"),
@@ -197,9 +219,9 @@ export function buildPreparedPoseMatrix(
           return matrix;
         },
       },
-      "hair-matrix": { bare: true, build: () => buildHumanCaptureHairMatrix(figure, readSource) },
-      "lash-matrix": { bare: true, build: () => buildHumanCaptureLashMatrix(figure, readSource) },
-      "viseme-matrix": { build: () => buildHumanCaptureVisemeMatrix(figure) },
+      "hair-matrix": diagnostic((subject) => buildHumanCaptureHairMatrix(subject, readSource), true),
+      "lash-matrix": diagnostic((subject) => buildHumanCaptureLashMatrix(subject, readSource), true),
+      "viseme-matrix": diagnostic(buildHumanCaptureVisemeMatrix),
       "contact-matrix": contact,
       "contact-matrix-before": contact,
       head: sports ? outfit("hoodie", head) : {
@@ -233,7 +255,7 @@ export function buildPreparedPoseMatrix(
         author.appearance,
         { appearance: prepareHumanAppearanceMount, lashes: prepareHumanLashMount },
         readSource,
-        studio ? (error: Error): void => { faults.push(error); } : undefined,
+        studio || sports ? (error: Error): void => { faults.push(error); } : undefined,
       );
       checkFinish();
     }
@@ -245,7 +267,7 @@ export function buildPreparedPoseMatrix(
       seek: async (seconds: number): Promise<void> => {
         await matrix.seek(seconds);
         // The brows and lashes follow each placement.
-        if (!studio) finish?.update();
+        if (!studio && !sports) finish?.update();
       },
     };
   } catch (error) {

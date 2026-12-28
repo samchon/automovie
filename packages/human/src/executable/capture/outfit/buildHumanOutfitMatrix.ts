@@ -6,22 +6,20 @@ import type {
   IAutoMovieHumanBodyAnatomy,
   IAutoMovieModelProducts,
 } from "@automovie/interface";
+import type * as THREE from "three";
 
 import { AutoMovieHumanGarmentWearer } from "../../../generation/body/measurement/AutoMovieHumanGarmentWearer";
 import { takeHumanProduct } from "../../takeHumanProduct";
-import type { IHumanCaptureAction } from "../IHumanCaptureAction";
 import type { IHumanCaptureActionScene } from "../IHumanCaptureActionScene";
 import type { IHumanCaptureFigure } from "../IHumanCaptureFigure";
 import type { IHumanCaptureShot } from "../IHumanCaptureShot";
-import type { IHumanCaptureSurveyScene } from "../IHumanCaptureSurveyScene";
 import { buildHumanCaptureSurvey } from "../buildHumanCaptureSurvey";
 import { prepareHumanDrawSource } from "../prepareHumanDrawSource";
 import { tellHumanSkinStage } from "../tellHumanSkinStage";
 import type { IHumanUnderwearMount } from "../underwear/IHumanUnderwearMount";
 import { mountHumanDressingFit } from "../underwear/mountHumanDressingFit";
-import { prepareHumanOutfitInspection } from "../underwear/prepareHumanOutfitInspection";
-import { releaseHumanOutfit } from "../underwear/releaseHumanOutfit";
 import { type HumanOutfit, declareHumanOutfit } from "./declareHumanOutfit";
+import { guardHumanOutfitMatrix } from "./guardHumanOutfitMatrix";
 import { prepareHumanOutfitFinish } from "./prepareHumanOutfitFinish";
 
 /**
@@ -34,12 +32,13 @@ import { prepareHumanOutfitFinish } from "./prepareHumanOutfitFinish";
  */
 export function buildHumanOutfitMatrix(
   figure: IHumanCaptureFigure,
-  shots: readonly IHumanCaptureShot[],
+  shots: readonly IHumanCaptureShot[] | ((covered: IHumanCaptureFigure) => IHumanCaptureActionScene),
   anatomy: IAutoMovieHumanBodyAnatomy,
   outfit: HumanOutfit,
   headCircumference: number,
   readSource: ReturnType<typeof prepareHumanDrawSource> = prepareHumanDrawSource(),
   fps?: number,
+  attachments?: ReadonlyMap<THREE.Mesh, THREE.Object3D | null>,
 ): IHumanCaptureActionScene {
   const { person, prepared, instance, root }: IHumanCaptureFigure = figure;
   root.visible = false;
@@ -77,53 +76,14 @@ export function buildHumanOutfitMatrix(
   } finally {
     compiler.close();
   }
+  const names: string[] = finish.layers.map(({ name }: IAutoMovieGarmentStretchFit.ILayer): string => `${outfit}.${name}`);
   const garment: IHumanUnderwearMount = mountHumanDressingFit(
     prepared, instance, (): IAutoMovieGarmentStretchFit => finish, readSource, true, { prefix: outfit, shade: finish.shade },
   );
-  let inspection: ReturnType<typeof prepareHumanOutfitInspection> | undefined;
-  function release(): void {
-    releaseHumanOutfit([(): void => inspection?.dispose(), (): void => garment.dispose()]);
-  }
-  try {
-    const names: string[] = finish.layers.map(({ name }: IAutoMovieGarmentStretchFit.ILayer): string => `${outfit}.${name}`);
-    const guard: ReturnType<typeof prepareHumanOutfitInspection> =
-      prepareHumanOutfitInspection(figure, names, undefined, garment.checkWearer, finish.additional);
-    inspection = guard;
-    const survey: IHumanCaptureSurveyScene = buildHumanCaptureSurvey(figure, shots, {
-      ...(fps === undefined ? {} : { fps }),
-      onPoseFaults(faults: ReturnType<typeof instance.applyPose>): void {
-        throw new Error(`Unresolved pose for ${person} in the ${outfit}.`, { cause: faults });
-      },
-      onPlaced(action: IHumanCaptureAction): void {
-        guard.cover(garment.update(), action.name);
-      },
-    });
-    let disposed: boolean = false;
-    let generation: number = 0;
-    return {
-      ...survey,
-      async seek(seconds: number): Promise<void> {
-        if (disposed) throw new Error("Disposed outfit survey.");
-        root.visible = false;
-        const seeking: number = ++generation;
-        await survey.seek(seconds);
-        if (disposed || generation !== seeking) return;
-        guard.check();
-        root.visible = true;
-      },
-      dispose(): void {
-        if (disposed) return;
-        disposed = true;
-        root.visible = false;
-        releaseHumanOutfit([release, (): void => figure.dispose()]);
-      },
-    };
-  } catch (error) {
-    try {
-      release();
-    } catch (cleanup) {
-      throw new AggregateError([error, cleanup], "Outfit mount and cleanup failed.");
-    }
-    throw error;
-  }
+  return guardHumanOutfitMatrix(
+    figure, outfit, garment, names, finish.additional,
+    typeof shots === "function" ? shots : (covered) =>
+      buildHumanCaptureSurvey(covered, shots, fps === undefined ? {} : { fps }),
+    attachments,
+  );
 }

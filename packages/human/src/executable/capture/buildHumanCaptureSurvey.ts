@@ -59,6 +59,7 @@ export function buildHumanCaptureSurvey(
         root.updateMatrixWorld(true);
         if (faults.length !== 0) onPoseFaults?.(faults);
         onPlaced?.(action, performance.now() - start);
+        figure.checkPlacement?.(action, faults);
         figure.follow?.();
         placed = action;
       }

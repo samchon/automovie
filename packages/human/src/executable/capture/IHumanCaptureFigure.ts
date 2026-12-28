@@ -2,6 +2,7 @@ import type { IAutoMovieHumanPreparedSkin, IAutoMovieRigPose } from "@automovie/
 import type { IAutoMovieRenderModelInstance } from "@automovie/render";
 import type * as THREE from "three";
 
+import type { IHumanCaptureAction } from "./IHumanCaptureAction";
 import type { IHumanCaptureStand } from "./IHumanCaptureStand";
 import type { IHumanCaptureTouch } from "./IHumanCaptureTouch";
 import type { IHumanCaptureStudio } from "./portrait/IHumanCaptureStudio";
@@ -19,6 +20,12 @@ export interface IHumanCaptureFigure {
 
   /** Fixed comparison frame when several people must share the same camera and lights. */
   readonly studio?: IHumanCaptureStudio;
+
+  /** Validate a new placement before the action becomes reusable across views. */
+  readonly checkPlacement?: (action: IHumanCaptureAction, faults: ReturnType<IAutoMovieRenderModelInstance["applyPose"]>) => void;
+
+  /** A reference view shows only the light probe. Its wearer must remain hidden. */
+  readonly showReference?: (reference: THREE.Mesh | undefined) => void;
 
   /** Update the finish after a successful pose and fit, once across all its views. */
   readonly follow?: () => void;

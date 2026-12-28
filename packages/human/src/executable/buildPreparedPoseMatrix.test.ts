@@ -46,3 +46,59 @@ for (const pose of ["head", "mannequin", "survey"] as const)
       matrix.dispose();
     }, /wearer|girths/u);
   });
+
+for (const count of [16, 32])
+  test(`Require verified outfit coverage on every capture matrix route for ${count} failed cuts`, (): void => {
+    const routes = [
+      "head", "mannequin", "survey", "underwear", "report-dressed", "dressed", "style-outfit", "outfit",
+      "outfit-hoodie", "outfit-coat", "outfit-cartoon", "hair-matrix", "lash-matrix", "viseme-matrix",
+      "contact-matrix", "contact-matrix-before",
+    ] as const;
+    const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+    const escaped: string[] = [];
+    const bypassed: string[] = [];
+    let refused: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const pose = routes[i % routes.length]!;
+      const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+      let matrix: IAutoMovieRenderDrawScene;
+      try {
+        matrix = buildPreparedPoseMatrix(
+          "tube", pose, prepared, (): void => undefined,
+          { ...params, body: { ...params.body, ageYears: 17 } },
+          { survey: [{ poses: ["neutral"], of: ["face"], from: ["front"] }] },
+        );
+      } catch (error) {
+        if (error instanceof Error && /wearer|girths/u.test(error.message)) ++refused;
+        else bypassed.push(pose);
+        continue;
+      }
+      // No seek or draw. A returned scene is already a failure.
+      escaped.push(pose);
+      matrix.dispose();
+    }
+    assert.deepEqual({ escaped, bypassed, refused }, { escaped: [], bypassed: [], refused: count });
+  });
+
+for (const count of [16, 32])
+  test(`Require verified outfit coverage before mounting ${count} head diagnostics`, (): void => {
+    const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+    const diagnostics = ["hair-matrix", "lash-matrix", "viseme-matrix"] as const;
+    let refusals: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const prepared: IAutoMovieHumanPreparedSkin = bindHumanTube(false).skin;
+      let returned: IAutoMovieRenderDrawScene;
+      try {
+        returned = buildPreparedPoseMatrix(
+          "tube", diagnostics[i % diagnostics.length]!, prepared, (): void => undefined,
+          { ...params, body: { ...params.body, ageYears: 17 } },
+        );
+      } catch (error) {
+        assert.match(String(error), /wearer|girths/u);
+        ++refusals;
+        continue;
+      }
+      returned.dispose();
+    }
+    assert.equal(refusals, count);
+  });
