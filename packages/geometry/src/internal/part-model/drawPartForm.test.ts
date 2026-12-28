@@ -95,7 +95,9 @@ test("a caller that keeps forms and drawings gets the same model, builds each on
     const read = AutoMovieGeometryModel.realizePartAppearance(supplied.value, { drawingOf: drawings.read });
     assert.equal(drawn.success, sound);
     assert.deepEqual(read, drawn);
-    assert.deepEqual(drawings.counts, { asked: 3, built: 1 });
+    // Reuse a clean answer. A failed drawing is still asked at each of
+    // the three occurrences to retain its independent finding path.
+    assert.deepEqual(drawings.counts, { asked: sound ? 1 : 3, built: 1 });
 
     for (const { kept } of [forms, drawings])
       for (const [value, before] of kept.values()) assert.deepEqual(value, before);

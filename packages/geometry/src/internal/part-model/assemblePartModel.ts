@@ -104,6 +104,7 @@ import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
 import { partMatter } from "./partMatter";
 import { partSurface } from "./partSurface";
+import { prepareFormIdentity } from "./prepareFormIdentity";
 import { resolvePartCouplings } from "./resolvePartCouplings";
 import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
 import { stateAssemblyRig } from "./stateAssemblyRig";
@@ -143,8 +144,14 @@ export function assemblePartModel(
       readonly units: Readonly<Record<string, string>>;
       readonly form: IAutoMovieModelDrawing["form"];
     }>();
-    const formsCache: Map<string, readonly IModelForm[]> = new Map();
-    const formedCache = new Map<string, readonly IModelForm[]>();
+    const boundControls = new Map<NonNullable<IAutoMoviePartLeaf["form"]>, {
+      readonly values: Readonly<Record<string, number>>;
+      readonly units: Readonly<Record<string, string>>;
+      readonly form: IAutoMoviePartForm;
+    }>();
+    const identify = prepareFormIdentity();
+    const formsCache = new Map<number, readonly IModelForm[]>();
+    const formedCache = new Map<number, readonly IModelForm[]>();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
@@ -955,8 +962,13 @@ export function assemblePartModel(
         const boundForm: IAutoMoviePartForm | undefined = issues.attempt(
           "model.bind",
           [...sourcePath, "form"],
-          (): IAutoMoviePartForm =>
-            bindPartPayload<IAutoMoviePartForm>(leaf.form!, values, units, scope),
+          (): IAutoMoviePartForm => {
+            const prior = boundControls.get(leaf.form!);
+            if (prior && prior.values === values && prior.units === units) return prior.form;
+            const form = bindPartPayload<IAutoMoviePartForm>(leaf.form!, values, units, scope);
+            boundControls.set(leaf.form!, { values, units, form });
+            return form;
+          },
         );
         if (boundForm) {
           const formPath: readonly (string | number)[] = [...sourcePath, "form"];
@@ -1532,7 +1544,7 @@ export function assemblePartModel(
         path: readonly (string | number)[],
         physical: boolean,
       ): readonly IModelForm[] {
-        const key = JSON.stringify([physical, shape]);
+        const key = identify([physical, shape]);
         const cached = formsCache.get(key);
         if (cached) return cached;
         const result = (input.formsOf ?? modelForms)({ shape, physical });
@@ -1548,13 +1560,20 @@ export function assemblePartModel(
         forms: readonly IModelForm[],
       ): readonly IModelForm[] {
         const path = [...sourcePath, "form"];
+        const targets = new Map<number, IAutoMoviePartLeaf.Shape>();
         const forming: IAutoMovieModelForming = {
           id: form.control,
           part: leafName,
           by: { of: form.control },
-          rows: form.rows.map(({ at, shape }) => shape ? { at, shape } : { at }),
+          rows: form.rows.map(({ at, shape }) => {
+            if (!shape) return { at };
+            const id = identify(shape);
+            const prior = targets.get(id);
+            if (!prior) targets.set(id, shape);
+            return { at, shape: prior ?? shape };
+          }),
         };
-        const key = JSON.stringify([drawnOnly, shape, form.control, forming.rows]);
+        const key = identify([drawnOnly, shape, form.control, forming.rows]);
         let drawn = formedCache.get(key);
         if (!drawn) {
           const errors = issues.errors.length;

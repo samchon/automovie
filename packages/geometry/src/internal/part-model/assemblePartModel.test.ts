@@ -1823,6 +1823,106 @@ test("a fracture separates only the loose copies of a pattern", () => {
   }
 });
 
+test("shared leaf outlines and replacement drawings are prepared by content without rewriting their coordinates", () => {
+  const totals = [4, 8].map((count) => {
+    let written = 0;
+    let builds = 0;
+    let draws = 0;
+    const observe = <T extends object>(value: T): T => {
+      const size = JSON.stringify(value).length;
+      return Object.defineProperty(value, "toJSON", {
+        value() {
+          written += size;
+          return value;
+        },
+      });
+    };
+    const control = (depth: number, reverse: boolean): IAutoMoviePartLeaf => {
+      const outer = observe(Array.from({ length: 65 }, (_, i) => {
+        const x = (i - 32) / 32;
+        return reverse ? { y: x * x, x } : { x, y: x * x };
+      }));
+      const shape = { type: "extrusion" as const, outer, depth };
+      const base = block({});
+      return {
+        ...base, element: { ...base.element, shape },
+        drawing: observe(reverse
+          ? { type: "bevel" as const, height: 1, width: 2, inset: 0.01, depth }
+          : { type: "bevel" as const, width: 2, height: 1, depth, inset: 0.01 }),
+      };
+    };
+    const course = { shape: { type: "circle" as const }, count };
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "course", root: { part: {
+        type: "assembly", base: "base", joins: {}, uses: {
+          base: { part: { type: "frame", ports: {} } },
+          common: { part: control(1, false), course },
+          reflected: { part: control(1, true), mirror: "x", course },
+          edited: { part: control(2, false), course },
+        },
+      } },
+      formsOf: (request) => {
+        ++builds;
+        return AutoMovieGeometryModel.buildForms(request);
+      },
+    });
+    assert.ok(made.success, JSON.stringify(made.success ? null : made.errors));
+    const compiled = made.value;
+    const direct = AutoMovieGeometryModel.realizePartAppearance(compiled, { detail: "high" });
+    const injected = AutoMovieGeometryModel.realizePartAppearance(compiled, {
+      detail: "high",
+      drawingOf: (form) => {
+        ++draws;
+        return AutoMovieGeometryModel.drawForm(form);
+      },
+    });
+    assert.ok(direct.success && injected.success);
+    assert.deepEqual(injected, direct);
+    assert.equal(compiled.model.parts.length, 3 * count);
+    return [written, builds, draws];
+  });
+  assert.deepEqual(totals, [[0, 2, 2], [0, 2, 2]]);
+});
+
+test("a leaf form does not serialize a shared large outline at every knot or occurrence", () => {
+  const totals = [4, 8].map((count) => {
+    let written = 0;
+    const outer = Array.from({ length: 33 }, (_, i) => {
+      const x = (i - 16) / 16;
+      return { x, y: x * x };
+    });
+    const size = JSON.stringify(outer).length;
+    Object.defineProperty(outer, "toJSON", { value() {
+      written += size;
+      return outer;
+    } });
+    const shape = { type: "extrusion" as const, outer, depth: 1 };
+    const target = { ...shape, depth: 2 };
+    const base = block({});
+    const leaf: IAutoMoviePartLeaf = {
+      ...base, element: { ...base.element, shape },
+      form: { control: "stretch", rows: [{ at: 0 },
+        ...Array.from({ length: count }, (_, i) => ({ at: i + 1, shape: target }))] },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stretch", root: { part: {
+        type: "assembly", base: "base", joins: {}, uses: {
+          base: { part: { type: "frame", ports: {} } },
+          leaf: { part: leaf, course: { shape: { type: "circle" }, count } },
+        },
+      } },
+    });
+    assert.ok(made.success, JSON.stringify(made.success ? null : made.errors));
+    assert.equal(made.value.model.parts.length, count);
+    for (const { geometry } of made.value.model.parts) {
+      assert.equal(geometry.type, "mesh");
+      assert.equal(geometry.mesh.targets?.length, count);
+    }
+    return written;
+  });
+  assert.deepEqual(totals, [0, 0]);
+});
+
 test("expands use.course copies with single formsOf build and drives course travels", (): void => {
   const slatLeaf: IAutoMoviePartLeaf = {
     type: "leaf",

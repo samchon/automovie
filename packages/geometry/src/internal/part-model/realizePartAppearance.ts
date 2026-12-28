@@ -23,6 +23,7 @@ import { compose } from "../rigid-transforms/transform/compose";
 import type { IProvenSeam } from "./IProvenSeam";
 import { drawPartForm } from "./drawPartForm";
 import { drawPartSeams } from "./drawPartSeams";
+import { prepareFormIdentity } from "./prepareFormIdentity";
 import { provePartSeam } from "./provePartSeam";
 
 /**
@@ -78,7 +79,8 @@ export function realizePartAppearance(
       parts.map((part, index): [string, number] => [part.id, index]),
     );
     const effectiveDetailByKey: Map<string, "low" | "high"> = new Map();
-    const drawingMeshCache: Map<string, IAutoMovieMesh> = new Map();
+    const identify = prepareFormIdentity();
+    const drawingMeshCache = new Map<number, IAutoMovieMesh>();
     // A finish can follow the generating outline as well as the measured box.
     // Share only successful drawings, so failures retain their occurrence paths.
     const finishes = new Map<
@@ -214,21 +216,13 @@ export function realizePartAppearance(
             boxes.set(key, mesh);
             return mesh;
           }
-          let baseMesh: IAutoMovieMesh;
-          if (options?.drawingOf !== undefined) {
-            baseMesh = issues.take(options.drawingOf(drawingForm), drawingPath);
-          } else {
-            const cacheKey: string = JSON.stringify(drawingForm);
-            const cached: IAutoMovieMesh | undefined = drawingMeshCache.get(cacheKey);
-            if (cached !== undefined) {
-              baseMesh = cached;
-            } else {
-              const built = drawPartForm(drawingForm);
-              baseMesh = issues.take(built, drawingPath);
-              if (built.success && !built.warnings?.length) {
-                drawingMeshCache.set(cacheKey, baseMesh);
-              }
-            }
+          const key = identify(drawingForm);
+          let baseMesh = drawingMeshCache.get(key);
+          if (!baseMesh) {
+            const built = (options?.drawingOf ?? drawPartForm)(drawingForm);
+            baseMesh = issues.take(built, drawingPath);
+            if (built.success && !built.warnings?.length)
+              drawingMeshCache.set(key, baseMesh);
           }
           if (occ.mirror !== undefined) {
             const [sx, sy, sz] = occ.mirror;
