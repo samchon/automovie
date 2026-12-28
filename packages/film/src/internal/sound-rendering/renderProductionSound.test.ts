@@ -17,11 +17,14 @@ import { phonemesToVisemes } from "../dialogue-visemes/phonemesToVisemes";
 import { createLoudnessMeter } from "../loudness-metering/createLoudnessMeter";
 import { measureIntegratedLoudness } from "../loudness-metering/measureIntegratedLoudness";
 import { deriveSoundPropagation } from "../sound-propagation/deriveSoundPropagation";
+import { MINIMUM_PHASE_RING } from "../sound-spectrum/MINIMUM_PHASE_RING";
+import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { createInteriorAcousticTestInputs } from "../test/engine/audio/createInteriorAcousticTestInputs";
 import { createProductionSoundAssetTestInputs } from "../test/engine/audio/createProductionSoundAssetTestInputs";
 import { createSoundPropagationTestInputs } from "../test/engine/audio/createSoundPropagationTestInputs";
 import { test12ValuesClose } from "../test/engine/test12ValuesClose";
 import { requireProductionSoundMix as renderProductionSound } from "../test/engine/audio/requireProductionSoundMix";
+import { mixProductionSound } from "./mixProductionSound";
 import { renderProductionSound as soundOutcome } from "./renderProductionSound";
 
 describe("renderProductionSound", (): void => {
@@ -1539,6 +1542,34 @@ describe("renderProductionSound", (): void => {
     assert.deepEqual(b3.reads(), [2, 2]);
     // trimmed-at-segment same-room event skips absorption completely = 0.
     assert.deepEqual(bTrimmed.reads(), [0, 0]);
+
+    // Each click takes one forward and one inverse transform to apply a
+    // kernel. Only a new key should also pay the four transforms to build it.
+    const fourier = prepareFourier(2 * MINIMUM_PHASE_RING);
+    function transforms(events: IAutoMovieProductionSoundEvent[]): number {
+      let calls: number = 0;
+      const result = mixProductionSound({ plan: { ...plan, events }, assets }, {
+        size: fourier.size,
+        forward(re, im): void { ++calls; fourier.forward(re, im); },
+        inverse(re, im): void { ++calls; fourier.inverse(re, im); },
+      });
+      assert.ok(result.success);
+      assert.ok(result.value.pcm.some((value) => value !== 0));
+      return calls;
+    }
+    const event = (i: number, changed: boolean): IAutoMovieProductionSoundEvent => ({
+      ...baseEvent, id: `hit-${i}`, frame: i,
+      propagation: { ...baseProp, arrivalFrame: i, bandGains: [
+        { hz: 500, gain: changed ? nextFloat64(0.5) : 0.5 }, { hz: 4000, gain: 0.25 },
+      ] },
+    });
+    for (const count of [2, 4]) {
+      const equal = Array.from({ length: count }, (_, i) => event(i, false));
+      const shared = transforms(equal);
+      const changed = transforms([...equal.slice(1), event(0, true)]);
+      assert.ok(shared > 0 && shared <= 4 + 2 * count, `${count} clicks used ${shared} transforms`);
+      assert.ok(changed > shared && changed <= 8 + 2 * count);
+    }
 
     // Stateless across requests: a second render rebuilds fresh with bit-identical output.
     const bRepeat = trackedBands([[500, 0.5], [4000, 0.25]]);

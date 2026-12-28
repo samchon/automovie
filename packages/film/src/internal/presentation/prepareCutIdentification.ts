@@ -55,7 +55,9 @@ export function prepareCutIdentification(
   let maxLive: number = -1;
   for (let i: number = 0; i < count; ++i) {
     const e: IEntry = entries[i]!;
-    if (e.activeEnd > maxEnd) maxEnd = e.activeEnd;
+    // A hard end is decided by its live frame alone. Comparing its rounded
+    // seconds as well can bring the preceding cut into an exact-frame query.
+    if (e.activeEnd !== e.end && e.activeEnd > maxEnd) maxEnd = e.activeEnd;
     if (e.liveFrames[1] > maxLive) maxLive = e.liveFrames[1];
     maxActiveEndPrefix[i] = maxEnd;
     maxLiveEndPrefix[i] = maxLive;

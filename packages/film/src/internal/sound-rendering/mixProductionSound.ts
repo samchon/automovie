@@ -23,6 +23,7 @@ import { prepareSoundAbsorption } from "../sound-propagation/prepareSoundAbsorpt
 import type { ISoundRooms } from "../sound-rooms/ISoundRooms";
 import { prepareSoundRooms } from "../sound-rooms/prepareSoundRooms";
 import { roomOfEvent } from "../sound-rooms/roomOfEvent";
+import type { IFourier } from "../sound-spectrum/IFourier";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { preparePlacedGains } from "../spatial-sound/preparePlacedGains";
 import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
@@ -60,6 +61,7 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  */
 export function mixProductionSound(
   props: IAutoMovieRenderProductionSound.IProps,
+  fourier?: IFourier,
 ): IAutoMovieResult<IMixedProductionSound, IAutoMovieConstraintError> {
   const errors: IAutoMovieConstraintError[] = [];
   const warnings: IAutoMovieConstraintError[] = [
@@ -209,7 +211,7 @@ export function mixProductionSound(
     ? law.referenceMeters
     : 1;
   const absorb: ReturnType<typeof prepareSoundAbsorption> =
-    prepareSoundAbsorption();
+    prepareSoundAbsorption(fourier);
   const passThrough = (samples: Float64Array): Float64Array => samples;
   /** The sound of one source, made once for its direct way, its echoes and its room. */
   function signalOf(event: IAutoMovieProductionSoundEvent): Float64Array {
