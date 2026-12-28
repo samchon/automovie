@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 
 import { REACH_CHANNEL } from "./REACH_CHANNEL.ts";
+import { landingSolve } from "./landingSolve.ts";
 import { markSites } from "./markSites.ts";
 
 /**
@@ -28,7 +29,9 @@ export function markReach() {
       code.replace(site, "reachProbe.publish({ " + fields + " });\n" + site,
         "Unexpected reach site in " + file);
     if (file === root + "span-correcting/solveSpan.ts") {
-      assert.equal(code.find("solveSecond(").length, 2, "Unexpected correction sites");
+      const landing = landingSolve(code);
+      assert.equal(code.find("solveSecond(").length, landing ? 3 : 2, "Unexpected correction sites");
+      if (landing) before(landing, 'kind: "rated", second, target: targetAt.has(second)');
       const [rated, knot] = ["rated", "knot"].map((kind) =>
         before("const " + kind + ": IAutoMovieStagingResult<ISolvedKnot> = solveSecond(",
           'kind: "' + kind + '", second, target: target !== undefined'));

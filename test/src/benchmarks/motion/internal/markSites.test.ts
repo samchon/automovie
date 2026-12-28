@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { test } from "vitest";
 
 import { markCast } from "./markCast.ts";
@@ -13,6 +15,41 @@ const movement = "packages/kinematics/src/internal/";
 const cast = movement + "span-correcting/correctSpans.ts";
 const touch = "packages/geometry/src/internal/solid-travel/firstTouch.ts";
 const arrangement = "packages/render/src/internal/formation-instancing/writePopulationArrangement.ts";
+
+test("counted operations cover the actual landing rate before the regular target lookup", () => {
+  const source = (file: string) => readFileSync(resolve(__dirname, "../../../../..", file), "utf8");
+  const file = movement + "span-correcting/solveSpan.ts";
+  const span = source(file);
+  const landing = "const rated = solveSecond(";
+  assert.equal(span.split(landing).length, 2);
+  for (const create of [markCast, markReach]) {
+    for (const invalid of [span.replace(landing, "const rated = skip("), span + landing,
+      span.replace("if (landing && second === cut)", "if (other)")])
+      assert.throws(() => create().instrument(file, invalid));
+  }
+
+  const castMarker = markCast();
+  const check = movement + "span-correcting/correctSpans.ts";
+  const rounds = movement + "leg-solving/runRounds.ts";
+  assert.equal(castMarker.instrument(file, span).split("castKnot(solveSecond)").length, 4);
+  assert.equal(castMarker.instrument(check, source(check)).split("castCheck(checkMovement)").length, 2);
+  assert.equal(castMarker.instrument(rounds, source(rounds)).split("castRenewal(rounds)").length, 2);
+  assert.deepEqual(castMarker.finish(), { renewals: true });
+
+  const reach = markReach();
+  const marked = reach.instrument(file, span);
+  const lookup = marked.indexOf("const target: IPosedTarget");
+  assert.ok(lookup > 0);
+  assert.match(marked.slice(0, lookup), /kind: "rated", second, target: targetAt\.has\(second\)/u);
+  assert.equal(marked.slice(lookup).split("target: target !== undefined").length, 3);
+  for (const [path, kind] of [["target-solving/poseTarget.ts", "target"], ["joint-keeping/takeOver.ts", "fade"]]) {
+    const owner = movement + path;
+    assert.equal(reach.instrument(owner, source(owner)).split('kind: "' + kind + '"').length, 2);
+  }
+  const entry = "packages/compiler/src/index.ts";
+  reach.instrument(entry, source(entry));
+  assert.deepEqual(reach.finish(), { reach: true });
+});
 
 test("counted operations edit each original site once at either input size", () => {
   for (const size of [8, 16]) {

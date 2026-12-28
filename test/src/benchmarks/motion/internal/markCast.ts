@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { landingSolve } from "./landingSolve.ts";
 import { markSites } from "./markSites.ts";
 
 /**
@@ -15,8 +16,9 @@ export function markCast() {
     if (!file.startsWith(root)) return source;
     const relative = file.slice(root.length);
     assert(!files.has(file), "Duplicate cast source " + file);
-    const calls = (callee: string, name: string, expected: number): string => {
+    const calls = (callee: string, name: string): string => {
       const code = markSites(source);
+      const expected = callee === "checkMovement" ? 1 : landingSolve(code) ? 3 : 2;
       assert(!code.has(name), "Already marked " + file);
       code.replace("= " + callee + "(", "= " + name + "(" + callee + ")(",
         "Unexpected " + callee + " sites in " + file, expected);
@@ -26,9 +28,9 @@ export function markCast() {
     };
     switch (relative) {
       case "span-correcting/correctSpans.ts":
-        return calls("checkMovement", "castCheck", 1);
+        return calls("checkMovement", "castCheck");
       case "span-correcting/solveSpan.ts":
-        return calls("solveSecond", "castKnot", 2);
+        return calls("solveSecond", "castKnot");
       case "leg-solving/runRounds.ts": {
         const renew = "if (best.isRenewed !== true) ++rounds;";
         const code = markSites(source);
