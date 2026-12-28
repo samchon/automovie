@@ -4,6 +4,7 @@ import type {
   IAutoMovieStagingGoal,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeasure,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { windowOf } from "./windowOf";
@@ -14,7 +15,7 @@ export function measured(
   when: IAutoMovieInstantReference | IAutoMovieStagingInterval,
   measure: IAutoMovieStagingMeasure,
   within: IAutoMovieStagingBound,
-  tolerance?: number,
+  tolerance?: IAutoMovieStagingNumber,
 ): Omit<IAutoMovieStagingGoal, "location"> {
   return {
     type: "goal",

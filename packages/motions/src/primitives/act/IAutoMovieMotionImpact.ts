@@ -62,6 +62,6 @@ export namespace IAutoMovieMotionImpact {
      *
      * @exclusiveMinimum 0
      */
-    readonly tolerance: number;
+    readonly tolerance: IAutoMovieStagingNumber;
   }
 }

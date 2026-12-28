@@ -4,6 +4,7 @@ import type {
   IAutoMovieDirections,
   IAutoMovieFrameReference,
   IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
@@ -60,7 +61,7 @@ export namespace AutoMovieMotionClosing {
      *
      * @minimum 0
      */
-    readonly depth: number;
+    readonly depth: IAutoMovieStagingNumber;
 
     /** How long the hold lasts for which they close. `null`, to the end of the staging. */
     readonly lasts: AutoMovieMotionWhen | null;
@@ -121,7 +122,7 @@ export namespace AutoMovieMotionClosing {
        *
        * @exclusiveMinimum 0
        */
-      readonly spread: number;
+      readonly spread: IAutoMovieStagingNumber;
     }
   }
 

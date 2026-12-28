@@ -1,6 +1,7 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
@@ -46,7 +47,7 @@ export interface IAutoMovieStagingAimFrame {
    *
    * @exclusiveMinimum 0
    */
-  readonly speedTolerance?: number;
+  readonly speedTolerance?: IAutoMovieStagingNumber;
 
   /**
    * Greatest error of a wanted turning speed, degrees per second. Required with
@@ -54,7 +55,7 @@ export interface IAutoMovieStagingAimFrame {
    *
    * @exclusiveMinimum 0
    */
-  readonly turnTolerance?: number;
+  readonly turnTolerance?: IAutoMovieStagingNumber;
 }
 export namespace IAutoMovieStagingAimFrame {
   /** A stated count or a supplemental goal for the complete turns between two headings. */

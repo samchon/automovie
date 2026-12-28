@@ -7,6 +7,7 @@ import type {
   IAutoMovieStagingCycle,
   IAutoMovieStagingGroup,
   IAutoMovieStagingKeys,
+  IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
   IAutoMovieStagingTolerance,
   IAutoMovieStagingValue,
@@ -184,7 +185,7 @@ export namespace AutoMovieMotionPosture {
        *
        * @minimum 0
        */
-      readonly ramp?: number;
+      readonly ramp?: IAutoMovieStagingNumber;
     }
 
     /** Values at a share of the pass. */

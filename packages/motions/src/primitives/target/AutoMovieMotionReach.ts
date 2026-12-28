@@ -11,6 +11,7 @@ import type {
   IAutoMovieStagingGroup,
   IAutoMovieStagingInterval,
   IAutoMovieStagingMeetingClear,
+  IAutoMovieStagingNumber,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -315,7 +316,7 @@ export namespace AutoMovieMotionReach {
      *
      * @minimum 0
      */
-    readonly within: number;
+    readonly within: IAutoMovieStagingNumber;
 
     /** When it points there, counted from the begin. */
     readonly arrives: AutoMovieMotionWhen;
@@ -389,7 +390,7 @@ export namespace AutoMovieMotionReach {
      *
      * @minimum 0
      */
-    readonly margin: number;
+    readonly margin: IAutoMovieStagingNumber;
 
     /** Which of them goes out of the way. Absent, what the engine finds cheaper. */
     readonly yields?: IAutoMovieStagingMeetingClear["yields"];

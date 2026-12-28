@@ -42,6 +42,6 @@ export namespace IAutoMovieMotionPlacing {
      *
      * @exclusiveMinimum 0
      */
-    readonly angle: number;
+    readonly angle: IAutoMovieStagingNumber;
   }
 }

@@ -33,7 +33,7 @@ export interface IAutoMovieStagingRelationEdge {
    *
    * @exclusiveMinimum 0
    */
-  readonly speedTolerance?: number;
+  readonly speedTolerance?: IAutoMovieStagingNumber;
 
   /**
    * Coordinates that stand firm at that impact, so that more of the body's mass is

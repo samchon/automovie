@@ -208,7 +208,9 @@ describe("Reading without what cannot be read", (): void => {
     assert.ok(answer.success);
     const [, goal] = answer.value.staging.statements;
     // A hundredth of five metres a second.
-    assert.ok(goal?.type === "goal" && goal.aim.type === "frame" && Math.abs(goal.aim.speedTolerance! - 0.05) < 1e-4);
+    assert.ok(goal?.type === "goal" && goal.aim.type === "frame");
+    const { speedTolerance } = goal.aim;
+    assert.ok(typeof speedTolerance === "number" && Math.abs(speedTolerance - 0.05) < 1e-4);
     assert.deepEqual(answer.warnings?.map(({ kind, segments }) => [kind, segments]), [["missing", ["statements", 1, "aim", "speedTolerance"]]]);
   });
 

@@ -18,7 +18,7 @@ export interface IAutoMovieMotionBend {
    *
    * @exclusiveMinimum 0
    */
-  readonly spread?: number;
+  readonly spread?: IAutoMovieStagingNumber;
 
   /** Its rank among the wishes. Absent, that of a goal. */
   readonly rank?: AutoMovieStagingRank;
