@@ -100,39 +100,54 @@ describe("prepareGarmentDistance closed/open surface queries, touch threshold, a
       }
       return { positions, indices };
     };
-    /** Numbers of binary64 that are laid out while something runs. */
-    const countLaid = (run: () => void): number => {
-      const own: Float64ArrayConstructor = globalThis.Float64Array;
-      let laid: number = 0;
-      globalThis.Float64Array = new Proxy(own, {
-        construct: (target, given, made) => {
-          const array: Float64Array = Reflect.construct(target, given, made);
-          if (typeof given[0] === "number") laid += array.length;
-          return array;
-        },
-      });
-      try {
-        run();
-      } finally {
-        globalThis.Float64Array = own;
+    /** Count reads of vertex coordinates directly on a plain positions array. */
+    const withReadCounter = (
+      raw: readonly number[],
+    ): { readonly positions: number[]; readonly count: () => number; readonly reset: () => void } => {
+      let reads: number = 0;
+      const positions: number[] = new Array<number>(raw.length);
+      for (let i: number = 0; i < raw.length; ++i) {
+        const value: number = raw[i]!;
+        Object.defineProperty(positions, i, {
+          enumerable: true,
+          get: () => {
+            ++reads;
+            return value;
+          },
+        });
       }
-      return laid;
+      return {
+        positions,
+        count: () => reads,
+        reset: () => {
+          reads = 0;
+        },
+      };
     };
     const probes: readonly (readonly [number, number, number])[] = [[0, 0, 0.9], [0.3, -0.8, 0.2], [0, 1.2, 0], [1.1, 0, 0.2], [0, 0.5, -0.5]];
     for (const isOpen of [false, true]) {
       const surface = drum(isOpen);
-      const mesh = {
-        positions: Float64Array.from(surface.positions), indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
-      } as unknown as IAutoMovieMesh;
       const { createMeshWindingQuery } = AutoMovieGeometryMeshInspectionOperations;
+      const counter = withReadCounter(surface.positions);
+      const mesh = {
+        positions: counter.positions, indices: Uint32Array.from(surface.indices), normals: null, uvs: null, skin: null,
+      } as unknown as IAutoMovieMesh;
+      counter.reset();
+      createMeshWindingQuery(mesh, true);
+      const classifyReads: number = counter.count();
+      counter.reset();
       const sums = createMeshWindingQuery(mesh);
-      const read = prepareGarmentDistance(surface, isOpen)[garmentProbe]!;
+      const fullReads: number = counter.count();
+      if (isOpen) assert.equal(classifyReads, fullReads);
+      else assert.ok(classifyReads < fullReads, `${classifyReads} reads instead of ${fullReads}`);
+
+      const tracked = withReadCounter(surface.positions);
+      const read = prepareGarmentDistance({ positions: tracked.positions, indices: surface.indices }, isOpen)[garmentProbe]!;
       const inward = probes.map((probe) => read(probe)).find(({ signedDistance }) => signedDistance < 0)!;
-      const laid: number = countLaid(() => { inward.resolveGap(); });
-      const [side, whole] = [countLaid(() => { createMeshWindingQuery(mesh, true); }), countLaid(() => { createMeshWindingQuery(mesh); })];
-      if (isOpen) assert.equal(side, whole);
-      else assert.ok(side < whole, `${side} numbers instead of ${whole}`);
-      assert.ok(laid >= side && laid - side < 64, `${laid} numbers for the side, which takes ${side}`);
+      tracked.reset();
+      inward.resolveGap();
+      const resolveReads: number = tracked.count();
+      assert.equal(resolveReads, classifyReads, `resolveGap reads ${resolveReads} must match classify-only winding ${classifyReads}`);
       for (const probe of probes) {
         const at = read(probe);
         assert.equal(at.resolveGap() < 0, at.signedDistance < 0 && sums(probe).inside);

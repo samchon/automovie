@@ -1,5 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { isSeparatedAlongDirection } from "./isSeparatedAlongDirection";
 import { proveApart } from "./proveApart";
 import { tightInclusionTolerances } from "./tightInclusionTolerances";
 
@@ -22,6 +23,8 @@ export function isCornerApartFromFace(
   tolerance: number = 1e-6,
   boxes: number = 256,
 ): boolean {
+  if (boxes > 0 && isSeparatedAlongDirection(begin, end, true, separation))
+    return true;
   return proveApart(
     [...begin, ...end],
     separation,

@@ -897,11 +897,11 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     }
     // 3. Verify cylinderSides terminates cleanly on a non-decreasing floor (spread <= 0).
     let calls: number = 0;
-    const floored = cylinderSides((n) => {
+    const floored = cylinderSides(1, 0, (n) => {
       ++calls;
       return Math.max(1e-12, 1 / (n * n));
-    }, 0);
-    assert.ok(calls < 100, `cylinderSides must terminate when excess stops decreasing (calls=${calls})`);
+    });
+    assert.ok(calls <= 3, `cylinderSides must terminate when excess stops decreasing (calls=${calls})`);
     assert.equal(floored.excess, 1e-12);
   });
 });

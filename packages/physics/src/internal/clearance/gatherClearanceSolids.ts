@@ -31,19 +31,13 @@ export function gatherClearanceSolids(
     if (solid.kind !== "cylinder")
       return { type: "convex", solid, corners: cores[link]![number]!, spread: 0 };
     const { sides, excess } = spread === undefined
-      ? { sides: CYLINDER_SIDES, excess: out(CYLINDER_SIDES) }
-      : cylinderSides(out, spread);
+      ? { sides: CYLINDER_SIDES, excess: cylinderSpread(solid.radius, CYLINDER_SIDES) }
+      : cylinderSides(solid.radius, spread);
     return {
       type: "convex",
       solid,
       corners: sides === CYLINDER_SIDES ? cores[link]![number]! : encloseCylinder(solid, sides),
       spread: excess,
     };
-
-    function out(count: number): number {
-      return solid.kind === "cylinder"
-        ? cylinderSpread(solid.radius, count)
-        : 0;
-    }
   });
 }

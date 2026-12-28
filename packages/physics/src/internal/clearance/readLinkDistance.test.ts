@@ -28,14 +28,15 @@ test("the least even prism is found on both sides of a spread boundary", () => {
     const edge = out(count);
     for (const limit of [AutoMovieGeometryMath.adjacentFloat64(edge, false), edge, AutoMovieGeometryMath.adjacentFloat64(edge, true)]) {
       const seen = new Set<number>();
-      const actual = cylinderSides((sides) => {
+      const actual = cylinderSides(1, limit, (sides) => {
         assert.ok(!seen.has(sides));
         seen.add(sides);
         return out(sides);
-      }, limit);
+      });
       const expected = limit < edge ? count + 2 : count;
       assert.deepEqual(actual, { sides: expected, excess: out(expected) });
-      assert.ok(seen.size <= 17);
+      // A formula gives the count, and its neighbours decide the rounding. A search asks up to 17 prisms.
+      assert.ok(seen.size <= 3, `${seen.size} prisms for ${expected} sides`);
       const part = prepareClearancePart(bodies.value, 0, 8 * limit);
       const solid = part.solids[0]!;
       assert.ok(solid.type === "convex");
