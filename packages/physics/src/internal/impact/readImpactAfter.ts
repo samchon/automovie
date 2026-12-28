@@ -19,29 +19,42 @@ export function readImpactAfter(
   origin: Vector,
 ): AutoMoviePhysicsImpact.IAfter {
   const [{ origin: own, linear, angular }] = source.links;
-  const rates: Float64Array = (prepared?.rates ?? readFreedomRates(source)).slice();
+  if (prepared === null) {
+    if (source.freedoms.length === 0)
+      return { linear, angular, rates: new Float64Array(0) };
+    const rates: Float64Array = readFreedomRates(source);
+    for (let freedom: number = 0; freedom < rates.length; ++freedom)
+      if (source.freedoms[freedom]!.turns)
+        rates[freedom] = Math3.degrees(rates[freedom]!);
+    return { linear, angular, rates };
+  }
+  const rates: Float64Array = prepared.rates.slice();
   let turned: Vector = V.create();
   let moved: Vector = V.create();
+  let still: boolean = true;
   for (
-    const [at, { freedom, turn, way }] of
-    (prepared?.movements ?? []).entries()
+    let at: number = 0;
+    at < prepared.movements.length;
+    ++at
   ) {
-    const change: number = prepared?.change[at] ?? 0;
+    const change: number = prepared.change[at]!;
+    if (change === 0) continue;
+    still = false;
+    const { freedom, turn, way } = prepared.movements[at]!;
     if (freedom >= 0) rates[freedom] += change;
     else {
       turned = V.addScaled(turned, turn, change);
       moved = V.addScaled(moved, way, change);
     }
   }
-  const still: boolean = !(prepared?.change.some((change) => change !== 0) ??
-    false);
+  for (let freedom: number = 0; freedom < rates.length; ++freedom)
+    if (source.freedoms[freedom]!.turns)
+      rates[freedom] = Math3.degrees(rates[freedom]!);
   return {
     linear: still
       ? linear
       : V.add(linear, V.add(moved, V.cross(turned, V.subtract(own, origin)))),
     angular: still ? angular : V.addScaled(angular, turned, Math3.degrees(1)),
-    rates: rates.map((rate, freedom) => (source.freedoms[freedom].turns
-      ? Math3.degrees(rate)
-      : rate)),
+    rates,
   };
 }

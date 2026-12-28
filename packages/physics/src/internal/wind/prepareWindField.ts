@@ -16,7 +16,8 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * Bind shear and seeded gusts before sampling the wind.
  *
  * Shear follows NREL/TP-5000-60429, Eq. 4-2. The gusts of {@link drawGusts} move
- * with the mean, by Taylor advection.
+ * with the mean, by Taylor advection. Wave parameters are packed into flat typed
+ * arrays and time-shifted phases are reused across samples at the same second.
  *
  * @param wind A wind that `readWind` has read.
  */
@@ -30,37 +31,65 @@ export function prepareWindField(wind: IAutoMovieWind): IPreparedWindField {
     speed > 0 && gusts !== undefined && gusts.intensity > 0
       ? drawGusts(gusts)
       : [];
-  const direction: IAutoMovieVector3 = speed > 0
-    ? Vector.scale(mean, 1 / speed)
-    : { x: 0, y: 0, z: 0 };
+  const count: number = waves.length;
+  const amplitudes: Float64Array = new Float64Array(count);
+  const wavenumbers: Float64Array = new Float64Array(count);
+  const rates: Float64Array = new Float64Array(count);
+  const phases: Float64Array = new Float64Array(count);
+  const timePhases: Float64Array = new Float64Array(count);
+  let peak: number = speed;
+  for (let i: number = 0; i < count; ++i) {
+    const wave: IGustWave = waves[i]!;
+    const k: number = wave.number / length;
+    amplitudes[i] = wave.amplitude;
+    wavenumbers[i] = k;
+    rates[i] = speed * k;
+    phases[i] = wave.phase;
+    peak += speed * wave.amplitude;
+  }
+  const direction: IAutoMovieVector3 =
+    speed > 0 ? Vector.scale(mean, 1 / speed) : { x: 0, y: 0, z: 0 };
+  const dirX: number = direction.x;
+  const dirY: number = direction.y;
+  const dirZ: number = direction.z;
+  let hasCachedT: boolean = false;
+  let cachedT: number = 0;
   const meanAt = (y: number): IAutoMovieVector3 =>
     exponent === 0
-      ? { ...mean }
+      ? { x: mean.x, y: mean.y, z: mean.z }
       : Vector.scale(mean, powBinary64(Math.max(0, y) / height, exponent));
   return {
     ...(wind.density === undefined ? {} : { density: wind.density }),
-    peak: speed > 0 && exponent > 0
-      ? Infinity
-      : waves.reduce((sum, { amplitude }) => sum + speed * amplitude, speed),
+    wind,
+    peak: speed > 0 && exponent > 0 ? Infinity : peak,
     at: (point, t) => {
       const local: IAutoMovieVector3 = meanAt(point.y);
-      if (waves.length === 0) return local;
-      const distance: number = (Vector.dot(direction, point) - speed * t) / length;
+      if (count === 0) return local;
+      if (!hasCachedT || t !== cachedT) {
+        hasCachedT = true;
+        cachedT = t;
+        for (let i: number = 0; i < count; ++i)
+          timePhases[i] = phases[i]! - rates[i]! * t;
+      }
+      const along: number = dirX * point.x + dirY * point.y + dirZ * point.z;
       let gust: number = 1;
-      for (const { amplitude, number, phase } of waves)
-        gust += amplitude * AutoMovieGeometryMath.cos(number * distance + phase);
-      return Vector.scale(local, gust);
+      for (let i: number = 0; i < count; ++i)
+        gust +=
+          amplitudes[i]! *
+          AutoMovieGeometryMath.cos(wavenumbers[i]! * along + timePhases[i]!);
+      return { x: local.x * gust, y: local.y * gust, z: local.z * gust };
     },
     [windSpectrum]: (point) => {
-      const along: number = Vector.dot(direction, point) / length;
-      return {
-        mean: meanAt(point.y),
-        harmonics: waves.map(({ amplitude, number, phase }) => ({
-          amplitude,
-          rate: (speed * number) / length,
-          phase: number * along + phase,
-        })),
-      };
+      const along: number = dirX * point.x + dirY * point.y + dirZ * point.z;
+      const harmonics: { readonly amplitude: number; readonly rate: number; readonly phase: number }[] =
+        new Array(count);
+      for (let i: number = 0; i < count; ++i)
+        harmonics[i] = {
+          amplitude: amplitudes[i]!,
+          rate: rates[i]!,
+          phase: wavenumbers[i]! * along + phases[i]!,
+        };
+      return { mean: meanAt(point.y), harmonics };
     },
   };
 }

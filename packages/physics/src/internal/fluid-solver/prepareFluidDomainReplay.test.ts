@@ -173,3 +173,96 @@ test("solves each step once and none before it is asked, isolates buffers, and c
     assert.deepEqual(st.depth, [0, 0]);
   }
 });
+
+test("sparse puddle visits cells independent of grid size, rests after source ends, and wakes on future source", () => {
+  const makePuddle = (size: number): { domain: IAutoMovieFluidDomain; bedReads: () => number } => {
+    const cells: number = size * size;
+    const rawBed: number[] = new Array<number>(cells).fill(0);
+    const depth: number[] = new Array<number>(cells).fill(0);
+    const mid: number = size >> 1;
+    depth[mid * size + mid] = 0.4;
+    depth[mid * size + mid + 1] = 0.2;
+    let reads: number = 0;
+    const bed: number[] = new Proxy(rawBed, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const domain: IAutoMovieFluidDomain = {
+      version: 1,
+      id: `puddle-${size}`,
+      units: "meter",
+      grid: { columns: size, rows: size, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+      solver: {
+        fixedStepDuration: 0.0625,
+        gravity: 8,
+        drag: 1,
+        dryDepth: 0,
+        referenceDepth: 1,
+        maxSteps: 20,
+      },
+      boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+      bed,
+      depth,
+      solid: new Array<boolean>(cells).fill(false),
+      sources: [],
+      drains: [],
+      emitters: [],
+    };
+    return { domain, bedReads: () => reads };
+  };
+
+  const small = makePuddle(12);
+  const large = makePuddle(48);
+  const stateSmall: IAutoMovieFluidState = prepareFluidDomainReplay(small.domain)(4);
+  const stateLarge: IAutoMovieFluidState = prepareFluidDomainReplay(large.domain)(4);
+  assert.equal(stateSmall.volume, stateLarge.volume);
+  // Sparse frontier reads the exact same number of bed cells on 48x48 as on 12x12 (dense 48x48 would read > 18,000).
+  assert.equal(large.bedReads(), small.bedReads());
+  assert.ok(large.bedReads() < 1_000, `expected < 1000 bed reads on 48x48 sparse puddle, got ${large.bedReads()}`);
+
+  // Ended source: closed basin settles once the source ends and skips remaining steps.
+  const endedBase: IAutoMovieFluidDomain = {
+    version: 1,
+    id: "ended-source",
+    units: "meter",
+    grid: { columns: 1, rows: 1, cellX: 1, cellZ: 1, origin: { x: 0, y: 0, z: 0 } },
+    solver: {
+      fixedStepDuration: 0.125,
+      gravity: 8,
+      drag: 1,
+      dryDepth: 0,
+      referenceDepth: 1,
+      maxSteps: 200,
+    },
+    boundaries: { xMin: "wall", xMax: "wall", zMin: "wall", zMax: "wall" },
+    bed: [0],
+    depth: [0],
+    solid: [false],
+    sources: [{ id: "tap", column: 0, row: 0, flowRate: 0.5, start: 0, end: 0.25 }],
+    drains: [],
+    emitters: [],
+  };
+  const ended = observe(endedBase, 200);
+  const endedState: IAutoMovieFluidState = ended.read(200);
+  assert.equal(endedState.sourceVolume, 0.125);
+  assert.equal(endedState.depth[0], 0.125);
+  assert.ok(ended.updates() <= 4, `expected <= 4 steps after source ended, got ${ended.updates()}`);
+
+  // Positive control: a second source starting later at t = 12.5 s (tick 100) still wakes the replay.
+  const waking = observe(
+    {
+      ...endedBase,
+      sources: [
+        ...endedBase.sources,
+        { id: "late", column: 0, row: 0, flowRate: 1, start: 12.5, end: 12.75 },
+      ],
+    },
+    200,
+  );
+  const wakeState: IAutoMovieFluidState = waking.read(200);
+  assert.equal(wakeState.sourceVolume, 0.375);
+  assert.equal(wakeState.depth[0], 0.375);
+  assert.ok(waking.updates() <= 10, `expected <= 10 steps with idle jump + late wake, got ${waking.updates()}`);
+});

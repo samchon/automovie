@@ -6,6 +6,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
+import type { IClearanceReader } from "../clearance/IClearanceReader";
+import { prepareClearanceReader } from "../clearance/prepareClearanceReader";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { assumeMass } from "../influence/assumeMass";
 import { readInner } from "../loose-simulation/readInner";
@@ -105,6 +107,14 @@ export function prepareFlightCase(
     && Vector.distance(only.transform.position, centre) <= ROUNDING * only.radius;
   const greatest: number = Math.max(xx, yy, zz);
   const { links, read } = prepareLinks(report, given, solids);
+  const gapReader: IClearanceReader | null =
+    links !== null ? prepareClearanceReader(links) : null;
+  let gapPlaces: Float64Array | null = null;
+  if (links !== null) {
+    gapPlaces = new Float64Array(7 * (solids.length + 1));
+    for (let link: number = 0; link <= solids.length; ++link)
+      gapPlaces[7 * link + 6] = 1;
+  }
   return {
     report,
     number: given.body,
@@ -115,6 +125,8 @@ export function prepareFlightCase(
     outside: reader,
     solids,
     links,
+    gapReader,
+    gapPlaces,
     meets: [...solids.keys()].filter(
       (solid) => read[solid] && (solids[solid].response !== null || solids[solid].resists !== null),
     ),

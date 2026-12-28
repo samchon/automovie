@@ -20,5 +20,19 @@ export interface IFluidReplay extends IFluidCheckpoint {
     readonly sourceCell: Float64Array;
     readonly drainCell: Float64Array;
     readonly scale: Float64Array;
+    readonly activeCells: Int32Array;
+    readonly touchedCells: Int32Array;
+    readonly touchedX: Int32Array;
+    readonly touchedZ: Int32Array;
+    readonly dirtySource: Int32Array;
+    readonly dirtyDrain: Int32Array;
+    readonly cellStamp: Uint32Array;
+    readonly xFaceStamp: Uint32Array;
+    readonly zFaceStamp: Uint32Array;
+    readonly sourceStamp: Uint32Array;
+    readonly drainStamp: Uint32Array;
+    activeCount: number;
+    workStep: number;
+    stamp: number;
   };
 }

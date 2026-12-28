@@ -50,3 +50,30 @@ test("a wall falls from each side of the rim and from none between two triangles
     assert.ok(Math.abs(round / 2 - 4 * cells) < 1e-9, `${round / 2} of ${4 * cells}`);
   }
 });
+
+test("prunes rim segments by 2D bounds instead of testing every rim against every boundary edge", (): void => {
+  const n: number = 64;
+  let rimPointReads: number = 0;
+  const rawBoundary: IAutoMovieEnvironmentPlanPoint[] = Array.from({ length: n }, (_, i) => {
+    const angle: number = (2 * Math.PI * i) / n;
+    return { x: 4 + 3.5 * Math.cos(angle), z: 4 + 3.5 * Math.sin(angle) };
+  });
+  const trackedBoundary: IAutoMovieEnvironmentPlanPoint[] = rawBoundary.map((pt) => ({
+    get x(): number {
+      ++rimPointReads;
+      return pt.x;
+    },
+    z: pt.z,
+  }));
+  const built = buildGroundTree(ground(8, trackedBoundary));
+  assert.ok(built !== null);
+  const all = trianglesOf(built.tree);
+  const area = ([a, b, c]: readonly (readonly number[])[]): number =>
+    ((b![0]! - a![0]!) * (c![2]! - a![2]!) - (b![2]! - a![2]!) * (c![0]! - a![0]!)) / 2;
+  const walls = all.filter((one) => area(one) === 0);
+  // Every boundary edge of the 64-gon has two wall triangles.
+  assert.ok(walls.length >= 2 * n, `expected >= ${2 * n} wall triangles, got ${walls.length}`);
+  // Boundary vertices are read only during tessellation, area check, and once when building the sorted rim table
+  // (<= 10 reads/vertex = 640), never O(edges * n) (> 8,000 reads).
+  assert.ok(rimPointReads <= 10 * n, `expected <= ${10 * n} boundary x reads, got ${rimPointReads}`);
+});

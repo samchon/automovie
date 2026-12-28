@@ -1,3 +1,7 @@
+import {
+  AutoMovieGeometryPrimitiveMeshingOperations,
+  AutoMovieGeometryVectorsOperations,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type {
@@ -194,5 +198,47 @@ test("covers every wet cell to its outer edges, including singleton axes", (): v
       min: { x: 0, y: 1.5, z: 0 },
       max: { x: 2 * columns, y: 1.5, z: 2 * rows },
     });
+  }
+});
+
+test("direct grid normals match general vertexNormals on sloped partial-wet mesh with solid pier", (): void => {
+  const columns: number = 6;
+  const rows: number = 6;
+  const cells: number = columns * rows;
+  const bed: number[] = Array.from({ length: cells }, (_, i) => {
+    const r: number = Math.floor(i / columns);
+    const c: number = i % columns;
+    return 0.1 * c + 0.05 * r + 0.03 * ((c * r) % 4);
+  });
+  const solid: boolean[] = new Array<boolean>(cells).fill(false);
+  solid[14] = true;
+  solid[15] = true;
+  const depth: number[] = Array.from({ length: cells }, (_, i) => {
+    if (solid[i]) return 0;
+    const r: number = Math.floor(i / columns);
+    const c: number = i % columns;
+    return r === 0 && c === 0 ? 0 : 0.25 + 0.08 * ((c + 2 * r) % 5);
+  });
+  const domain: IAutoMovieFluidDomain = fluidDomain({
+    id: "sloped-parity",
+    grid: { columns, rows, cellX: 0.75, cellZ: 0.5, origin: { x: -1, y: 0.5, z: 2 } },
+    solver: { fixedStepDuration: 0.015625, gravity: 9.81, drag: 0.2, dryDepth: 0.01, referenceDepth: 1, maxSteps: 100 },
+    bed,
+    depth,
+    solid,
+  });
+  const state: IAutoMovieFluidState = simulateFluidDomain(domain, 4);
+  const surface: IAutoMovieFluidSurface = fluidSurfaceGeometry({ domain, state });
+  const expected: number[] = AutoMovieGeometryPrimitiveMeshingOperations.vertexNormals(
+    surface.mesh.positions,
+    surface.mesh.indices!,
+    AutoMovieGeometryVectorsOperations.UP,
+  );
+  assert.equal(surface.mesh.normals!.length, expected.length);
+  for (let i: number = 0; i < expected.length; ++i) {
+    assert.ok(
+      Math.abs(surface.mesh.normals![i]! - expected[i]!) <= 1e-12,
+      `normal[${i}] mismatch: ${surface.mesh.normals![i]} vs ${expected[i]}`,
+    );
   }
 });

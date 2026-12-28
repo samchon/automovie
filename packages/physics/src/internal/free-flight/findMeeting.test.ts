@@ -11,9 +11,12 @@ import { createFindingReport } from "../findings/createFindingReport";
 import type { IFlightCase } from "./IFlightCase";
 import type { IFlightWay } from "./IFlightWay";
 import { findMeeting } from "./findMeeting";
+import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
 import { prepareFlightCase } from "./prepareFlightCase";
+import { readGap } from "./readGap";
 import { readPull } from "./readPull";
+import { writeRoot } from "./writeRoot";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const STILL = { x: 0, y: 0, z: 0, w: 1 };
@@ -243,5 +246,45 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     assert.ok(pull.length > 0 && pull.length < 1 / 48);
     // 1 initial read + 1 full-step check + 1 aimed probe = 3 reads (blind halving requires >= 5 reads to reach < 1/48).
     assert.ok(forceReads <= 3, `expected <= 3 outside.read calls, got ${forceReads}`);
+  });
+
+  test("readGap reuses the prepared clearance reader and places only the queried solid (W49)", (): void => {
+    const farCount: number = 15;
+    let farReads: number = 0;
+    const solids: AutoMoviePhysicsFlight.ISolid[] = [
+      makePlate({ x: 0, y: -0.5, z: 0 }, { x: 2, y: 0.5, z: 2 }),
+      ...Array.from({ length: farCount }, (_, i) => {
+        const s = makePlate({ x: 20 + i * 5, y: 0, z: 0 }, { x: 0.5, y: 0.5, z: 0.5 });
+        return {
+          ...s,
+          get place() {
+            ++farReads;
+            return s.place;
+          },
+        };
+      }),
+    ];
+    const props: AutoMoviePhysicsFlight.IProps = {
+      body: makeBall(0.1, 1),
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0, end: 1 },
+      start: { place: { x: 0, y: 1, z: 0 }, attitude: STILL, velocity: ZERO, turning: ZERO },
+      wishes: [],
+      outside: null,
+      solids,
+    };
+    const report = createFindingReport("test.readGap");
+    const flightCase: IFlightCase = prepareFlightCase(report, props, 0, 1);
+    assert.ok(flightCase.gapReader && flightCase.gapPlaces);
+    const state: Float64Array = Float64Array.of(0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const move = holdRoot(writeRoot(flightCase.body, 0.25, state, 1), 0.25);
+    farReads = 0;
+    for (let k: number = 0; k < 10; ++k) {
+      const touch = readGap(flightCase, move, 0, 0.25);
+      // Ball of radius 0.1 at y=1 above top of box at y=0 => gap = 0.9.
+      assert.ok(Math.abs(touch.gap - 0.9) < 1e-6, `expected 0.9, got ${touch.gap}`);
+    }
+    assert.equal(farReads, 0, "readGap must not touch unqueried solids");
   });
 });

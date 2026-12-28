@@ -21,6 +21,7 @@ export function eliminateRows(
   rights: Float64Array,
   size: number,
   count: number,
+  pivotedOut?: Uint8Array,
 ): IEliminatedRows {
   const scale: Float64Array = Float64Array.from({ length: size }, (_, row) => {
     const own: number = matrix[row * size + row];
@@ -54,6 +55,10 @@ export function eliminateRows(
     if (row < 0) break;
     openRows.delete(row);
     openColumns.delete(column);
+    if (pivotedOut) {
+      pivotedOut[row] = 1;
+      pivotedOut[column] = 1;
+    }
     rows.push(row);
     columns.push(column);
     for (const i of openRows) {

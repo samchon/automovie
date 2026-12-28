@@ -102,6 +102,26 @@ describe("prepareWindField", () => {
     for (let t: number = 0; t < 10; ++t) activeField.at(POINT, t);
     assert.equal(seedReads, afterPrepare, "no further seed draws during wind reads");
   });
+
+  it("matches direct sampling in any point/time order when caching per-second gust phases", () => {
+    const fieldA = prepare({ mean: MEAN, shear: SHEAR, gusts: GUSTS });
+    const fieldB = prepare({ mean: MEAN, shear: SHEAR, gusts: GUSTS });
+    const points: IAutoMovieVector3[] = Array.from({ length: 16 }, (_, i) => ({
+      x: i * 1.3 - 4,
+      y: 0.5 + (i % 5) * 0.8,
+      z: -i * 0.7 + 2,
+    }));
+    const times: readonly number[] = [0, 1.25, 3.5];
+    for (const t of times) {
+      for (const p of points) {
+        // fieldA samples all points at the same t (cache hit), fieldB alternates t (cache miss).
+        fieldB.at(POINT, t + 100);
+        const a = fieldA.at(p, t);
+        const b = fieldB.at(p, t);
+        assert.ok(distance(a, b) <= 1e-14, `wind mismatch at t=${t}: ${distance(a, b)}`);
+      }
+    }
+  });
 });
 
 const MEAN: IAutoMovieVector3 = { x: 3, y: 0, z: -4 };

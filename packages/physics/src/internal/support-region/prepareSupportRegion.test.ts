@@ -521,4 +521,52 @@ describe("prepareSupportRegion", () => {
     verify(contacts, warmFirst, REST);
     verify(contacts, warmAfter, REST);
   });
+
+  test("coplanar single-normal contacts inside every friction cone return the projected hull with zero simplex reads", () => {
+    const n: number = 24;
+    let normalReads: number = 0;
+    const contacts: Contact[] = Array.from({ length: n }, (_, i) => {
+      const angle: number = (2 * Math.PI * i) / n;
+      return bare(
+        V.create(0.2 * Math.cos(angle), 0, 0.2 * Math.sin(angle)),
+        {
+          get x(): number {
+            ++normalReads;
+            return 0;
+          },
+          y: 1,
+          z: 0,
+        },
+        0.6,
+      );
+    });
+    const props: Balance.ISupportRegionProps = { contacts, tolerance: TOLERANCE };
+    const regionReader = Balance.prepareSupportRegion(props);
+    const outlineReader = Balance.prepareSupportOutline(props);
+
+    // Inside-cone vertical and tilted forces take the direct hull path: 0 normal reads during outline evaluation!
+    for (const acc of [REST, V.create(2.0, 0, 1.0)]) {
+      const force: Vector = demanded(acc);
+      normalReads = 0;
+      const outline = outlineReader(force);
+      assert.ok(outline.success);
+      assert.equal(normalReads, 0, `expected 0 simplex normal reads on coplanar hull, got ${normalReads}`);
+      assert.equal(outline.corners.length, n);
+      assert.equal(outline.edges.length, n);
+
+      normalReads = 0;
+      const full = regionReader(force);
+      assert.ok(full.success);
+      // Only limit(proof) reads each bearing's normal once per edge: n * n.
+      assert.equal(normalReads, full.edges.length * n);
+      verify(contacts, full, acc);
+    }
+
+    // Positive control: acceleration outside the friction cone (tan = 10 / 9.80665 > 0.6) falls back to simplex and refuses.
+    normalReads = 0;
+    const outside = regionReader(demanded(V.create(10, 0, 0)));
+    assert.equal(outside.success, false);
+    assert.ok(normalReads > 0, "out-of-cone force must run the simplex search");
+    assert.ok(separates(contacts, outside.limit, REST, V.create(10, 0, 0)));
+  });
 });

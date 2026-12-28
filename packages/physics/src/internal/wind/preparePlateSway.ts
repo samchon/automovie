@@ -7,6 +7,7 @@ import type { IAutoMovieVector3, IAutoMovieWind } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 import type { IBeamResponse } from "./IBeamResponse";
+import type { IPreparedWindField } from "./IPreparedWindField";
 import type { IWindFinding } from "./IWindFinding";
 import type { IWindSpectrum } from "./IWindSpectrum";
 import { measureBeam } from "./measureBeam";
@@ -22,17 +23,24 @@ const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
  * place to numbers a plate's place completes: the mean at the shear's height,
  * and each gust's wavenumber along the wind with its phase at the origin and the
  * mode's gain and lag added.
+ *
+ * Accepts either a raw {@link IAutoMovieWind} or an already-prepared wind field
+ * so multiple beams in the same wind share one prepared gust spectrum.
  */
 export function preparePlateSway(
   beam: AutoMoviePhysicsWind.IBeam,
-  stated: IAutoMovieWind,
+  stated: IAutoMovieWind | IPreparedWindField,
   told: IWindFinding[],
 ): AutoMoviePhysicsWind.IPlates {
-  const wind: IAutoMovieWind = readWind(stated, told);
-  const shaped: IBeamResponse = measureBeam(beam, told, wind.density);
+  const prepared: IPreparedWindField =
+    "at" in stated ? stated : prepareWindField(readWind(stated, told));
+  const wind: IAutoMovieWind =
+    prepared.wind ?? ("mean" in stated ? stated : { mean: prepared.at(ORIGIN, 0) });
+  const shaped: IBeamResponse = measureBeam(beam, told, prepared.density ?? wind.density);
   const shear: IAutoMovieWind.IShear | null =
     wind.shear === undefined || wind.shear.exponent === 0 ? null : wind.shear;
-  const spectrum: IWindSpectrum = prepareWindField(wind)[windSpectrum]!(ORIGIN);
+  const spectrum: IWindSpectrum =
+    prepared[windSpectrum]?.(ORIGIN) ?? { mean: wind.mean, harmonics: [] };
   const { mean } = wind;
   const speed: number = Vector.length(mean);
   const slope: number = shaped.loadToSlope / shaped.taper;

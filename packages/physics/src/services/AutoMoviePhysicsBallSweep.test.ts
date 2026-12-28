@@ -5,6 +5,7 @@ import { test } from "vitest";
 import { AutoMoviePhysicsBallSweep } from "./AutoMoviePhysicsBallSweep";
 import { AutoMoviePhysicsClearance } from "./AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
+import { prepareLooseSweepObstacles } from "../internal/clearance/prepareLooseSweepObstacles";
 
 function boxSolid(id: string, half: number): IAutoMovieRigSolid {
   return {
@@ -406,4 +407,45 @@ test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bou
   const hitRes = hitSweep({ from: { x: 0, y: 0, z: 0 }, to: { x: 3, y: 0, z: 0 }, probe });
   assert.equal(hitRes.type, "hit");
   assert.equal(hitRes.obstacle, "dyn3");
+});
+
+test("prepareLooseSweepObstacles prunes distant triangles via BVH and matches exact closest distance", (): void => {
+  const cols: number = 20;
+  const rows: number = 20;
+  const rawPoints: number[] = [];
+  for (let r: number = 0; r <= rows; ++r)
+    for (let c: number = 0; c <= cols; ++c)
+      rawPoints.push(c, 0, r);
+  const cells: number[] = [];
+  const stride: number = cols + 1;
+  for (let r: number = 0; r < rows; ++r)
+    for (let c: number = 0; c < cols; ++c) {
+      const sw: number = r * stride + c;
+      cells.push(sw, sw + 1, sw + stride, sw + 1, sw + stride + 1, sw + stride);
+    }
+  let pointReads: number = 0;
+  const trackedPoints: Float32Array = new Proxy(Float32Array.from(rawPoints), {
+    get(target, prop) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++pointReads;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const obstacles = prepareLooseSweepObstacles(
+    [{
+      id: "sheet",
+      corners: 3,
+      cells: Uint32Array.from(cells),
+      radius: 0.05,
+      points: trackedPoints,
+    }],
+    { from: { x: 0, y: 0.1, z: 0 }, to: { x: 20, y: 0.1, z: 20 }, ball: 0.1 },
+  );
+  assert.equal(obstacles.length, 1);
+  pointReads = 0;
+  const dist: number = obstacles[0]!.distance({ x: 10.25, y: 0.35, z: 10.25 });
+  // Exact distance to y=0 plane minus (ball 0.1 + radius 0.05) = 0.20.
+  assert.ok(Math.abs(dist - 0.2) < 1e-6, `expected 0.2, got ${dist}`);
+  // 800 triangles would need 800 * 9 = 7,200 point reads under a linear scan; BVH prunes > 85%.
+  assert.ok(pointReads < 800, `expected < 800 point reads with BVH, got ${pointReads}`);
 });

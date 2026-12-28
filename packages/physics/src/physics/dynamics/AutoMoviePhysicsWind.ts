@@ -246,7 +246,7 @@ export namespace AutoMoviePhysicsWind {
    */
   export function plates(
     beam: IBeam,
-    wind: IAutoMovieWind,
+    wind: IAutoMovieWind | IField,
   ): IAutoMovieResult<IPlates, IAutoMovieGeometryKernelError<RefusalKind>> {
     const told: IWindFinding[] = [];
     return answerWind(preparePlateSway(beam, wind, told), told);
