@@ -570,7 +570,7 @@ test("a stated rise before a short reach leaves room to descend under gravity", 
   }, [null], () => [], [[]]);
   const top = track.read(0.5, "right").place.y;
   const landed = track.read(0.6, "left").place.y;
-  assert.ok(top > 0.8 && top - landed <= world.fall * 0.1 ** 2 / 6, `drop from ${top} to ${landed}`);
+  assert.ok(top > 0.8 && top - landed <= world.fall * (0.1 * 0.1) / 6, `drop from ${top} to ${landed}`);
   assert.ok(Math.abs(landed - 0.8) <= 1e-12);
 });
 
@@ -651,4 +651,45 @@ test("a held mass aims across idle phases without revisiting every wish and join
     for (let i = 0; i <= count; ++i)
       assert.equal(track.read(i, "left").place.x, i / count);
   }
+});
+
+test("a zero-gravity mass returns to its stated height after lowering while positive gravity still brakes", (): void => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const up = { x: 0, y: 1, z: 0 };
+  const still = { place: zero, rate: zero };
+  const level = { seconds: [], read: () => still };
+  const run = (fall: number, duration: number) => {
+    const world = {
+      frame: prepareLevelFrame(up),
+      gravity: { x: 0, y: -fall, z: 0 },
+      fall,
+      tolerance: 1e-4,
+      near: 1e-12,
+      fine: 1e-12,
+      close: 1e-6,
+    };
+    const course: IMassCourse = {
+      base: null,
+      start: { place: { x: 0, y: 0.45, z: 0 }, rate: zero },
+      end: null,
+      wants: [
+        { second: 0.6, rank: 0, weight: 1, along: [{ direction: up, place: 0.4275 }] },
+        { second: 0.6 + duration, rank: 0, weight: 1, along: [{ direction: up, place: 0.45 }] },
+      ],
+      stretches: [{
+        begin: 0, end: 2.6, holders: [], law: "borne", pushes: [], joins: [],
+        source: {
+          phase: 0, interval: { start: 0, end: 2.6 }, mass: 20, contacts: [SOLE], applied: [], inner: null,
+        },
+      }],
+    };
+    return layMassTrack(course, world, () => still, level, [null], () => [], [[]]);
+  };
+  // Without gravity there is no weight-braking cap, so the return meets 0.45 exactly.
+  const zeroG = run(0, 0.6);
+  assert.ok(Math.abs(zeroG.read(0.6, "left").place.y - 0.4275) <= 1e-12);
+  assert.ok(Math.abs(zeroG.read(1.2, "left").place.y - 0.45) <= 1e-12, String(zeroG.read(1.2, "left").place.y));
+  // Positive control: under gravity over a short 0.05 s rise, braking still caps the rise.
+  const braked = run(9.81, 0.05);
+  assert.ok(braked.read(0.65, "left").place.y < 0.44, String(braked.read(0.65, "left").place.y));
 });

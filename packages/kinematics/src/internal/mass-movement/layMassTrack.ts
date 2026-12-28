@@ -403,7 +403,7 @@ export function layMassTrack(
     // A requested height needs room both to brake after an earlier
     // reach and to descend under gravity before the next one.
     let pulled = asked;
-    if (wished && level && !base && !isDriven(key - 1)) {
+    if (wished && level && !base && !isDriven(key - 1) && fall > 0) {
       const before = key - 1;
       if (temporary.has(seconds[before]!)) pulled = lower(before, key, asked);
       else {
@@ -503,24 +503,26 @@ export function layMassTrack(
    * in time.
    */
   function lower(key: number, next: number, place: Vector): Vector {
-    if (!level || base) return place;
-    const [begun, ended]: readonly [IMassPoint, Vector] = [
-      carriedAt(key, seconds[key]!, "right"),
-      carriedAt(key, seconds[next]!, "left").place,
-    ];
-    const rate: number = leaves[key] ? leaves[key]!.y - begun.rate.y : 0;
-    // One that its chains stop goes on from there at rest.
-    const time: number = seconds[next]! - seconds[key]!;
-    const stopped: number | null = rate < 0
-      ? sinkTime(key, seconds[key]!, rate, goes[key]!.y)
-      : null;
-    const taken: number = stopped !== null && stopped < time ? stopped : time;
-    // Recovery from a temporary low point also needs time to brake.
-    // From rest the same cubic bound holds in reverse.
-    const rests: number = rate < 0 || (rate === 0 && temporary.has(seconds[key]!))
-      ? goes[key]!.y + ended.y - begun.place.y + (rate * taken) / 3 + fallOver(key, taken < time ? time - taken : time)
-      : Infinity;
-    return { ...place, y: Math.min(place.y, rests, caps[next]!) };
+    if (level && !base && fall > 0) {
+      const [begun, ended]: readonly [IMassPoint, Vector] = [
+        carriedAt(key, seconds[key]!, "right"),
+        carriedAt(key, seconds[next]!, "left").place,
+      ];
+      const rate: number = leaves[key] ? leaves[key]!.y - begun.rate.y : 0;
+      // One that its chains stop goes on from there at rest.
+      const time: number = seconds[next]! - seconds[key]!;
+      const stopped: number | null = rate < 0
+        ? sinkTime(key, seconds[key]!, rate, goes[key]!.y)
+        : null;
+      const taken: number = stopped !== null && stopped < time ? stopped : time;
+      // Recovery from a temporary low point also needs time to brake.
+      // From rest the same cubic bound holds in reverse.
+      const rests: number = rate < 0 || (rate === 0 && temporary.has(seconds[key]!))
+        ? goes[key]!.y + ended.y - begun.place.y + (rate * taken) / 3 + fallOver(key, taken < time ? time - taken : time)
+        : Infinity;
+      return { ...place, y: Math.min(place.y, rests, caps[next]!) };
+    }
+    return place;
   }
 
   /** The greatest height at each key from which the mass still gets under all that its reach allows later. */
@@ -539,7 +541,11 @@ export function layMassTrack(
       const joined: boolean = Boolean(entered[key]?.joins.length);
       if (!joined)
         found[key] =
-          Math.min(found[key]!, reachAt(key, key, "right"), later - shift + fallOver(key));
+          Math.min(
+            found[key]!,
+            reachAt(key, key, "right"),
+            fall > 0 ? later - shift + fallOver(key) : Infinity,
+          );
     }
     return found;
   }
