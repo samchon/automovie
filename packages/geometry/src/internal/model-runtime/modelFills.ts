@@ -91,6 +91,8 @@ export function modelFills(
       }
     }
     if (issues.errors.length !== before) return [];
+    const amount = mass ?? density;
+    if (amount === undefined) return [];
     const field = mass !== undefined ? "mass" : "density";
     const path = ["outputs", weighed.index, "to", field];
     const part = partsById.get(id);
@@ -98,7 +100,7 @@ export function modelFills(
     if (!prepared) {
       issues.tell("model.output", "range", path,
         `What lies in ${id} weighs nothing here, because it needs a closed room and a ${field} of at least 0.`,
-        mass ?? density!);
+        amount);
       return [];
     }
     if (mass !== undefined && share === 0) {
@@ -108,10 +110,10 @@ export function modelFills(
       return [];
     }
     const { room, up, translation, rotation } = prepared;
-    const fullMass: number = mass !== undefined ? mass / share : room.volume * density!;
+    const fullMass: number = mass !== undefined ? mass / share : room.volume * amount;
     if (!Number.isFinite(fullMass)) {
       issues.tell("model.output", "range", path,
-        `What lies in ${id} cannot derive a finite full mass.`, mass ?? density!);
+        `What lies in ${id} cannot derive a finite full mass.`, amount);
       return [];
     }
     const place = preparePoint({ position: translation, rotation });
