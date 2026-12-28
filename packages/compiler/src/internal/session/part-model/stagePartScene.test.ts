@@ -1326,7 +1326,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
                       },
                       a: { bodies: ["plate"] },
                       b: { bodies: ["shelf"] },
-                      law: { type: "free" as const },
+                      law: { type: "pass" as const },
                     },
                     {
                       type: "meeting" as const,
@@ -1338,7 +1338,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
                       },
                       a: { bodies: ["plate"] },
                       b: { bodies: ["candle"] },
-                      law: { type: "free" as const },
+                      law: { type: "pass" as const },
                     },
                   ]
                 : []),

@@ -3434,11 +3434,14 @@ test("moves the solid and ports of a form", () => {
         value: null,
         errors: [
           {
-            domain: "geometry",
+            domain: "compiler",
             producer: "model.form",
             kind: "range",
             severity: "error",
+            path: "",
             segments: ["shape"],
+            sources: [],
+            iterations: [],
             value: null,
             expected: "valid intermediate solid",
             reason: "Injected intermediate shape failure.",

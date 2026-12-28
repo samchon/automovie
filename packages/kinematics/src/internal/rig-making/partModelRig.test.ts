@@ -341,7 +341,7 @@ describe("partModelRig", (): void => {
             exists: [{ start: 0, end: 1.5 }],
             still: Float64Array.from(candleRig.coordinates.map((c) => c.rest)),
             placements: [{
-              type: "world" as const,
+              type: "free" as const,
               interval: { start: 0, end: 1.5 },
               place: 0,
               attitude: 1,
@@ -355,7 +355,7 @@ describe("partModelRig", (): void => {
             exists: [{ start: 0, end: 1.5 }],
             still: Float64Array.from(resolvedShelf.value!.coordinates.map((c) => c.rest)),
             placements: [{
-              type: "world" as const,
+              type: "free" as const,
               interval: { start: 0, end: 1.5 },
               place: 2,
               attitude: 1,
