@@ -576,8 +576,13 @@ describe("partModelProvider fills, lines and beams", () => {
     }
   });
 
-  test("forwards compiled lines and beams products from part-model declarations", () => {
-    const compiler = new AutoMovieCompiler();
+  test.each([8, 16])("forwards compiled lines and beams products from part-model declarations through %i span reads", (n) => {
+    const events: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute" || type === "service") events.push(name);
+      },
+    });
     try {
       const farBlock: IAutoMoviePartLeaf = {
         ...BLOCK,
@@ -628,6 +633,32 @@ describe("partModelProvider fills, lines and beams", () => {
       assert.equal(lines.value.length, 1);
       assert.equal(lines.value[0]!.radius, 0.005);
       assert.deepEqual(beams.value, {});
+
+      const ref = { target: "part-model", id: "pulley" } as const;
+      const options = { tables: ["span"], sites: [] } as const;
+      const original = compiler.model.prepare(ref, options);
+      const publication = compiler.model.compile(ref);
+      assert.ok(original.success && publication.success);
+      assert.deepEqual(publication.value.model.spans, lines.value);
+      const published = compiler.model.prepare(publication.value, options);
+      assert.ok(published.success);
+      const before = events.length;
+      const request = { type: "span", line: "cord", state: { slide: [0] } } as const;
+      for (let i = 0; i < n; ++i) {
+        const value = i % 2 ? 0 : 0.25;
+        const ask = { ...request, state: { slide: [value] } };
+        const direct: IAutoMovieModelReader.IBatch<[typeof ask]>[0] = original.value.read(ask);
+        assert.deepEqual(direct, published.value.read(ask));
+        assert.ok(direct.success);
+        const { from, to, length } = direct.value.span;
+        assert.deepEqual(from, { x: 0, y: 0.2, z: 0 });
+        assert.equal(to.x, 0.6);
+        assert.ok(nclose(length, value ? 0.65 : 0.6, 1e-12));
+      }
+      assert.equal(events.length, before);
+      const missing = original.value.read({ ...request, line: "absent" });
+      assert.ok(!missing.success);
+      assert.deepEqual(missing, published.value.read({ ...request, line: "absent" }));
       const freedoms = compiler.model.product(
         { type: "reference", target: "part-model", id: "pulley" },
         { type: "freedoms" },
