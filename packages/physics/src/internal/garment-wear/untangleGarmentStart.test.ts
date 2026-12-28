@@ -256,6 +256,42 @@ test("a local crossing reads other panels once and carries a nearby point throug
   assert.deepEqual(reads, [0, 0]);
 });
 
+test("Refit affected garment faces and prove topology reuse across poses", () => {
+  const costs: number[] = [];
+  function trace(count: number) {
+    const local = [0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0.25, -0.125, 0.25, 0.25, 0.125, 0.5, 0.25, 0.125];
+    const far = Array.from({ length: count }, (_, i) => [3 + i, 0, 0, 3 + i, 1, 0, 3 + i, 0, 1]).flat();
+    const source = Float64Array.of(...local, ...far);
+    const faces = Array.from({ length: source.length / 3 }, (_, i) => i);
+    let rounds = 0;
+    let reads = 0;
+    const points = new Proxy(source, {
+      get(target, key) {
+        if (rounds === 1 && typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= local.length) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const result = untangleGarmentStart({
+      points, faces, thickness: 0.001,
+      clear() {
+        ++rounds;
+        // Only one endpoint is allowed to leave its original position.
+        source.set(local.slice(0, 9));
+        source.set(local.slice(12), 12);
+      },
+    });
+    assert.ok(rounds > 1);
+    assert.deepEqual(Array.from(source.slice(local.length)), far);
+    // Each far coordinate is compared and retained once. It contributes
+    // to no new face box and no closest-feature check in this round.
+    if (count) costs.push(reads);
+    return { result, rounds, positions: source.slice(0, local.length) };
+  }
+  const baseline = trace(0);
+  for (const count of [8, 16]) assert.deepEqual(trace(count), baseline);
+  assert.deepEqual(costs, [2 * 9 * 8, 2 * 9 * 16]);
+});
+
 test("a held crossing near a triangle rim agrees with the supplied pose check at every scale", (): void => {
   for (const scale of [1 / 8, 1, 8])
     for (const y of [-1 / 128, 0, 1 / 128, 1 / 4]) {

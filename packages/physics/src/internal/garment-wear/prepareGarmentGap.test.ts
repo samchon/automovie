@@ -400,6 +400,31 @@ function countedSurface(source: IAutoMovieGarmentSolver.ISurface) {
   };
 }
 
+test.each([8, 16])("Refit affected garment faces and prove topology reuse across poses at %i reads", (count) => {
+  const inner = box(1);
+  const read = prepareGarmentGap({ inner, solid: true });
+  const patch = sheet(0.2, () => 0.5);
+  const indices = Array.from(patch.indices);
+  const thickness = { base: 0.002, faces: Array.from({ length: indices.length / 3 }, () => 0.002) };
+  const tracked = countedSurface({ ...patch, indices });
+  for (let i = 0; i < count; ++i) {
+    if (i === 1 || i === 2) indices.reverse();
+    const positions = Array.from(patch.positions, (v, k) => k % 3 === 2 ? v + i / 128 : v);
+    const outer = { positions, indices, thickness };
+    const cold = measureGarmentGap({ outer, inner, solid: true });
+    near(cold.distance, -0.501 + i / 128);
+    assert.deepEqual(read({ ...outer, indices: tracked.surface.indices }), cold);
+    assert.deepEqual(read({ ...tracked.surface, thickness }), measureGarmentGap({
+      outer: { ...patch, indices, thickness }, inner, solid: true,
+    }));
+  }
+  // The first call reads only the tracked indices. Check a complete
+  // snapshot too, where the query and the local half thickness share it.
+  const same = countedSurface(patch);
+  for (let i = 0; i < count; ++i) read({ ...same.surface, thickness });
+  same.expectCopies(count);
+});
+
 test("one snapshot serves open, crossed and enclosed pieces in either order", (): void => {
   const crossing = {
     positions: [-0.2, 0, 1.05, 0.2, 0, 1.05, 0, 0, 0.95],

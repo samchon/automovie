@@ -13,6 +13,8 @@ import { findBoxes } from "../loose-simulation/findBoxes";
 import { measureOnChart } from "../loose-simulation/measureOnChart";
 import { refitBoxTree } from "../loose-simulation/refitBoxTree";
 import { shareNearest } from "../loose-simulation/shareNearest";
+import type { IGarmentStartIncident } from "./IGarmentStartIncident";
+import { buildGarmentStartIncident } from "./buildGarmentStartIncident";
 
 const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 
@@ -27,6 +29,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
  *
  * @param points `XYZ` triples per particle, moved in place.
  * @param faces Particle triples.
+ * @param incident Existing face rows for the same topology, if available.
  * @param charts Flat pieces before sewing, for the same material distances as in the subsequent contact solve.
  * @param thickness Metres that the cloth keeps from itself.
  * @param clear Move the particles that a round moved back out of the body.
@@ -38,6 +41,7 @@ const { closestPointOnTriangle } = AutoMovieGeometryTriangleGeometryOperations;
 export function untangleGarmentStart(props: {
   points: Float64Array;
   faces: readonly number[];
+  incident?: IGarmentStartIncident;
   charts?: () => ILooseCharts;
   thickness: number;
   clear: (moved: ReadonlySet<number>) => void;
@@ -72,8 +76,10 @@ export function untangleGarmentStart(props: {
   /** Metres that a crossing edge and face move apart in one round, twice the distance they keep as in the source. */
   const travel: number = 2 * wide;
   const margins: readonly number[] = triangles.map(() => 0);
-  let boxes: Float64Array = boundPoints([points], triangles, margins);
+  const boxes = boundPoints([points], triangles, margins);
   const tree: IBoxTree = buildBoxTree(boxes);
+  let incident = props.incident;
+  let hierarchy: { leaves: Int32Array; parents: Int32Array } | undefined;
   /** Visit the faces whose boxes come as near to that of some particles, where the last `readFresh` found everything. */
   function near(
     particles: readonly number[],
@@ -162,7 +168,7 @@ export function untangleGarmentStart(props: {
 
   /** Mark particles that have moved since the last round and fit the boxes to them. */
   function readFresh(previous: Float64Array): void {
-    let changed: number = 0;
+    const changed: number[] = [];
     const size = rows?.length ?? count;
     for (let row = 0; row < size; ++row) {
       const i = rows?.[row] ?? row;
@@ -171,12 +177,51 @@ export function untangleGarmentStart(props: {
         points[base] !== previous[3 * row] ||
         points[base + 1] !== previous[3 * row + 1] ||
         points[base + 2] !== previous[3 * row + 2];
-      if (freshFlags[i]) ++changed;
+      if (freshFlags[i]) changed.push(i);
     }
-    all = changed === size;
-    if (!changed) return;
-    boxes = boundPoints([points], triangles, margins);
-    refitBoxTree(tree, boxes);
+    all = changed.length === size;
+    if (!changed.length) return;
+    if (all || tree.nexts.length === 1) {
+      boundPoints([points], triangles, margins, boxes);
+      refitBoxTree(tree, boxes);
+      return;
+    }
+    // Corrections can move neighbours via the clearance callback. Use
+    // the actual changed coordinates, including those outside its input.
+    incident ??= buildGarmentStartIncident(faces, count);
+    const dirty = new Set<number>();
+    for (const i of changed)
+      for (let at = incident.offsets[i]!; at < incident.offsets[i + 1]!; ++at)
+        dirty.add(incident.faces[at]!);
+    if (!dirty.size) return;
+    const selected = [...dirty];
+    boundPoints([points], triangles, margins, boxes, selected);
+    if (dirty.size === triangles.length) {
+      refitBoxTree(tree, boxes);
+      return;
+    }
+    if (!hierarchy) {
+      const { nexts, order, firsts, counts } = tree;
+      const leaves = new Int32Array(order.length);
+      const parents = new Int32Array(nexts.length);
+      parents[0] = -1;
+      for (let node = 0; node < nexts.length; ++node) {
+        const first = firsts[node]!;
+        if (first < 0) {
+          for (let child = node + 1; child < nexts[node]!; child = nexts[child]!)
+            parents[child] = node;
+        } else {
+          for (let at = first; at < first + counts[node]!; ++at)
+            leaves[order[at]!] = node;
+        }
+      }
+      hierarchy = { leaves, parents };
+    }
+    const nodes = new Set<number>();
+    for (const face of selected)
+      for (let node = hierarchy.leaves[face]!; node >= 0 && !nodes.has(node); node = hierarchy.parents[node]!)
+        nodes.add(node);
+    refitBoxTree(tree, boxes, [...nodes].sort((a, b) => a - b));
   }
   /** Move an edge and a face that cross toward the end of their crossing. */
   function shorten(fresh: readonly boolean[]): (readonly number[])[] {

@@ -4,6 +4,7 @@ import type {
   IAutoMovieGeometryError,
 } from "@automovie/interface";
 
+import { findOverlaps } from "../loose-simulation/findOverlaps";
 import { measureDoubleArea } from "../loose-simulation/measureDoubleArea";
 import { prepareOverlaps } from "../loose-simulation/prepareOverlaps";
 import { prepareWearerObstacle } from "./prepareWearerObstacle";
@@ -40,8 +41,8 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
   );
   const triangles: Uint32Array = Uint32Array.from(indices);
   let inspect: ReturnType<typeof prepareOverlaps> | undefined;
-  function prepare(rest: Float64Array): ReturnType<typeof prepareOverlaps> {
-    return prepareOverlaps(requestGarment(
+  function request(rest: Float64Array): ReturnType<typeof requestGarment> {
+    return requestGarment(
       {
         type: "sheet",
         id: fabric.id,
@@ -62,7 +63,7 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
       [],
       { x: 0, y: 0, z: 0 },
       fabric.friction,
-    ));
+    );
   }
 
   // A lost face changes the set of candidate edges. A sheet with no mass or
@@ -82,8 +83,8 @@ export const prepareGarmentClearance: IAutoMovieGarmentSolver["prepareClearance"
     value: (pose): readonly IAutoMovieGeometryError[] | null => {
       const rest = pose.subarray(0, 3 * count);
       const findings = intact(rest)
-        ? (inspect ??= prepare(rest.slice()))(rest)
-        : prepare(rest.slice())();
+        ? (inspect ??= prepareOverlaps(request(rest.slice())))(rest)
+        : findOverlaps(request(rest.slice()));
       const errors: readonly IAutoMovieGeometryError[] = findings.flatMap(({ reason, value, expected, fix }) =>
         refuseGeometry("measurement", reason, { path: "cloth", value, expected, fix }).errors,
       );
