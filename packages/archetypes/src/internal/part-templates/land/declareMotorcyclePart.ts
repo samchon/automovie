@@ -160,6 +160,7 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
       ? [0, minus(headFoot[1], form.lamps.underShield), frontEnd]
       : [0, minus(bars[1], form.lamps.underBar), plus(bars[2], grip)],
     [0, minus(seatHeight, times(0.5, seatThickness)), minus(seated, times(0.5, seatDepth))],
+    board ? "body" : "steering",
   );
   const upward = facing("+y");
   const solids: Record<string, IPartSolid> = {
@@ -297,6 +298,9 @@ export function declareMotorcyclePart(params: Motorcycle.IPartParams): IAutoMovi
         wheel(rearAxle, rearRadius, size.tyreWidth, size.rimDiameter, REAR_TYRE),
       ),
     },
+    channels: lamps.channels,
+    lights: lamps.lights,
+    outputs: lamps.outputs,
     pairs: [
       ["leftGrip", "rightGrip"],
       ...(board

@@ -3,8 +3,10 @@ import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import type { IPartReading } from "../../../internal/test/archetypes/IPartReading";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { turnedAbout } from "../../../internal/test/archetypes/turnedAbout";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMotorcycle as Motorcycle } from "./AutoMovieArchetypeMotorcycle";
@@ -150,3 +152,32 @@ test("refuses a motorcycle whose steering lock is a length", (): void =>
 
 test("refuses a scooter whose pedestal leaves no floor for the feet", (): void =>
   refusePart(Motorcycle.part({ kind: "scooter", pedestal: 0.7 }), /positive/));
+
+test("mounts a steerable headlamp spot light and lamp lens outputs on a motorcycle", (): void => {
+  const fixture: IPartFixture = openPartFixture({
+    bike: Motorcycle.part({ kind: "motorcycle" }),
+    scooter: Motorcycle.part({ kind: "scooter" }),
+  });
+  try {
+    for (const id of ["bike", "scooter"] as const) {
+      const scene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id },
+          { type: "scene" },
+        ),
+      );
+      assert.equal(scene.lights?.length, 1, `${id}: headlamp spot light`);
+      assert.ok(
+        scene.outputs?.some(({ to }) => to.type === "light" && to.property === "emission"),
+        `${id}: headlamp light emission output`,
+      );
+      assert.ok(
+        (scene.outputs?.filter(({ to }) => to.type === "material" && to.property === "emission")
+          .length ?? 0) >= 6,
+        `${id}: head, tail/brake and four indicator lens outputs`,
+      );
+    }
+  } finally {
+    fixture.close();
+  }
+});

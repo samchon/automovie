@@ -327,7 +327,19 @@ export function declareDinghyPart(params: Dinghy.IPartParams = {}): IAutoMoviePa
       },
       ports: { jibClew: { at: [0, size.jibClewHeight, plus(mast, size.jibClewAhead)] } },
     };
-  return declareMechanismPart({ members, totalKg: size.mass, drawings });
+  return declareMechanismPart({
+    members,
+    lines: {
+      mainSheetReturn: {
+        from: { on: "boom", at: [0, gooseneck, minus(mast, boom)] },
+        to: { at: block },
+        radius: times(0.5, size.sheetDiameter),
+        material: "polyester",
+      },
+    },
+    totalKg: size.mass,
+    drawings,
+  });
 }
 
 /** The height of a mainsail, which is half the rectangle of its boom and its luff. */

@@ -1,9 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../../models/furniture/AutoMovieArchetypeRetailCheckout";
 import { quotient } from "../../authored-measures/quotient";
+import { PART_FRAMES } from "../PART_FRAMES";
 import type { IPartContact } from "../mechanism/IPartContact";
-import type { IPartMember } from "../mechanism/IPartMember";
+import type { IPartMechanism } from "../mechanism/IPartMechanism";
+import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { beamSolid } from "../mechanism/beamSolid";
@@ -12,6 +15,7 @@ import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
+import { following } from "../mechanism/following";
 import { heft } from "../mechanism/heft";
 import { leaning } from "../mechanism/leaning";
 import { ledgeContact } from "../mechanism/ledgeContact";
@@ -27,7 +31,10 @@ import { wireArc } from "../mechanism/wireArc";
 
 type Dimension = Exclude<RetailCheckout.Dimension, "mass" | "headBackWidth" | "headChamfer">;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
-type Members = Readonly<Record<string, IPartMember>> & Readonly<{ body: IPartMember }>;
+type Layout = Pick<IPartMechanism, "members" | "fixtures" | "couplings">;
+
+/** Pitch and raised height of the belt's moulded grip ribs, metres (estimated). */
+const BELT_RIB = { pitch: 0.1, height: 0.001 } as const;
 
 /** Declare a handheld barcode scanner, or a checkout counter with a running belt. */
 export function declareRetailCheckoutPart(
@@ -37,14 +44,14 @@ export function declareRetailCheckoutPart(
   const { mass: usual, ...reference } = RetailCheckout.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
   return declareMechanismPart({
-    members: kind === "barcodeScanner" ? scanner(size) : counter(size, slats),
+    ...(kind === "barcodeScanner" ? scanner(size) : counter(size, slats)),
     totalKg: mass ?? usual,
     drawings,
   });
 }
 
 /** A head on a leaning pistol grip, whose trigger is pressed back toward the grip. */
-function scanner(size: Size): Members {
+function scanner(size: Size): Layout {
   const { headWidth, headHeight, headDepth, handleLean, footHeight, windowWidth, windowHeight } =
     size;
   const neck: PartMeasure = plus(footHeight, size.handleLength);
@@ -68,9 +75,10 @@ function scanner(size: Size): Members {
     plus(root[2], times(0.5, triggerDepth)),
   ];
   return {
-    body: {
-      solids: {
-        foot: tubeSolid("abs", [foot, 0], footHeight, [0, 0, lean], heft(0.02)),
+    members: {
+      body: {
+        solids: {
+          foot: tubeSolid("abs", [foot, 0], footHeight, [0, 0, lean], heft(0.02)),
         handle: beamSolid(
           "abs",
           [size.handleWidth, size.handleDepth],
@@ -127,15 +135,17 @@ function scanner(size: Size): Members {
         triggerPush: padContact([size.triggerWidth, triggerHeight], finger, facing("+z")),
       },
     },
+    },
   };
 }
 
 /**
  * A body on a recessed plinth, with the belt, the scanner glass and the packing area along its top.
  *
- * `run` carries the places `slat0` and on along the upper side of the belt toward `+X`.
+ * `run` drives the belt's moulded grip ribs around the oval course and carries `slat0` and on
+ * along the upper side of the belt toward `+X`.
  */
-function counter(size: Size, slats: number): Members {
+function counter(size: Size, slats: number): Layout {
   const { length, depth, height, toeKick, toeRecess, beltLength, beltWidth, ledgeDepth } = size;
   const x: PartMeasure = times(0.5, length);
   const z: PartMeasure = times(0.5, depth);
@@ -145,6 +155,11 @@ function counter(size: Size, slats: number): Members {
   const glass: PartMeasure = minus(x, size.packingLength);
   const head: PartMeasure = minus(glass, size.scannerLength);
   const tail: PartMeasure = minus(head, beltLength);
+  const beltRadius: PartMeasure = times(0.5, size.beltThickness);
+  const beltLap: PartMeasure = plus(
+    times(2, minus(beltLength, size.beltThickness)),
+    times(Math.PI, size.beltThickness),
+  );
   const wire: PartMeasure = times(0.5, size.wireDiameter);
   const hook: PartMeasure = minus(under, size.baggingRadius, wire);
   const straight: PartMeasure = minus(size.baggingReach, size.baggingRadius);
@@ -155,80 +170,152 @@ function counter(size: Size, slats: number): Members {
       [plus(tail, times((index + 0.5) / slats, beltLength)), height, 0],
       facing("+y"),
     );
-  return {
-    body: {
-      solids: {
-        plinth: blockSolid(
-          "pine",
-          [minus(toeRecess, x), 0, minus(toeRecess, z)],
-          [minus(x, toeRecess), toeKick, minus(z, toeRecess)],
-          heft(8),
-        ),
-        body: blockSolid("pine", [times(-1, x), toeKick, times(-1, z)], [x, under, z], heft(50)),
-        top: blockSolid("pine", [times(-1, x), under, times(-1, z)], [x, plate, z], heft(18)),
-        belt: blockSolid(
-          "rubber",
-          [tail, minus(height, size.beltThickness), times(-0.5, beltWidth)],
-          [head, height, times(0.5, beltWidth)],
-          heft(4),
-        ),
-        scannerBed: blockSolid(
-          "glass",
-          [head, plate, times(-0.5, size.scannerWidth)],
-          [glass, height, times(0.5, size.scannerWidth)],
-          heft(1),
-        ),
-        ledge: blockSolid(
-          "pine",
-          [times(-1, x), minus(under, size.ledgeThickness), z],
-          [x, under, plus(z, ledgeDepth)],
-          heft(4),
-        ),
-        hook: tubeSolid("steel", [wire, 0], straight, [x, hook, 0], {
-          turn: facing("+x"),
-          ...heft(0.1),
+
+  const ribPart: IAutoMoviePartAssembly = A.assemble({
+    base: "mount",
+    uses: {
+      mount: A.use(
+        A.frame({
+          origin: {
+            frame: { xyz: [0.5 * BELT_RIB.height, 0, 0], xyzw: PART_FRAMES.IDENTITY },
+            accepts: "support",
+          },
         }),
-        hookCurl: wireArc(
-          "steel",
-          size.baggingRadius,
-          wire,
-          [plus(x, straight), plus(hook, size.baggingRadius), 0],
-          facing("+z", "+x"),
-          { from: 0, to: 90 },
-          heft(0.06),
-        ),
+      ),
+      body: A.use(
+        A.leaf({
+          element: {
+            shape: {
+              type: "box",
+              width: BELT_RIB.height,
+              height: beltWidth,
+              depth: beltRadius,
+            },
+            material: "rubber",
+            ...MATERIAL_FINISH.rubber,
+            weight: { type: "drawing" },
+          },
+          ports: {
+            origin: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
+          },
+        }),
+      ),
+    },
+    joins: { rib: A.fixed(A.ref("mount", "origin"), A.ref("body", "origin")) },
+  });
+
+  const beltCourse: IAutoMoviePartAssembly = A.assemble({
+    base: "anchor",
+    uses: {
+      anchor: A.use(
+        A.frame({
+          base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
+        }),
+      ),
+      rib: A.use(ribPart, {
+        course: {
+          shape: { type: "oval", radius: beltRadius, lap: beltLap },
+          spacing: { most: BELT_RIB.pitch },
+          travels: { by: "run", step: BELT_RIB.pitch, closed: true },
+        },
+      }),
+    },
+    joins: {},
+    ports: { base: A.ref("anchor", "base") },
+    controls: { run: { channel: "run" } },
+    rig: {
+      channels: [{ id: "run", unit: "m", range: { least: 0, most: beltLength }, rest: 0 }],
+    },
+  });
+
+  return {
+    members: {
+      body: {
+        solids: {
+          plinth: blockSolid(
+            "pine",
+            [minus(toeRecess, x), 0, minus(toeRecess, z)],
+            [minus(x, toeRecess), toeKick, minus(z, toeRecess)],
+            heft(8),
+          ),
+          body: blockSolid("pine", [times(-1, x), toeKick, times(-1, z)], [x, under, z], heft(50)),
+          top: blockSolid("pine", [times(-1, x), under, times(-1, z)], [x, plate, z], heft(18)),
+          belt: blockSolid(
+            "rubber",
+            [tail, minus(height, size.beltThickness), times(-0.5, beltWidth)],
+            [head, height, times(0.5, beltWidth)],
+            heft(4),
+          ),
+          scannerBed: blockSolid(
+            "glass",
+            [head, plate, times(-0.5, size.scannerWidth)],
+            [glass, height, times(0.5, size.scannerWidth)],
+            heft(1),
+          ),
+          ledge: blockSolid(
+            "pine",
+            [times(-1, x), minus(under, size.ledgeThickness), z],
+            [x, under, plus(z, ledgeDepth)],
+            heft(4),
+          ),
+          hook: tubeSolid("steel", [wire, 0], straight, [x, hook, 0], {
+            turn: facing("+x"),
+            ...heft(0.1),
+          }),
+          hookCurl: wireArc(
+            "steel",
+            size.baggingRadius,
+            wire,
+            [plus(x, straight), plus(hook, size.baggingRadius), 0],
+            facing("+z", "+x"),
+            { from: 0, to: 90 },
+            heft(0.06),
+          ),
+        },
+        sites: {
+          belt: padContact(
+            [beltLength, beltWidth],
+            [times(0.5, plus(tail, head)), height, 0],
+            facing("+y"),
+          ),
+          scannerTop: padContact(
+            [size.scannerLength, size.scannerWidth],
+            [times(0.5, plus(head, glass)), height, 0],
+            facing("+y"),
+          ),
+          baggingHook: edgeContact(
+            straight,
+            [plus(x, times(0.5, straight)), plus(hook, wire), 0],
+            facing("+y"),
+          ),
+          customerEdge: padContact(
+            [length, ledgeDepth],
+            [0, under, plus(z, times(0.5, ledgeDepth))],
+            facing("+y"),
+          ),
+        },
       },
-      sites: {
-        belt: padContact(
-          [beltLength, beltWidth],
-          [times(0.5, plus(tail, head)), height, 0],
-          facing("+y"),
-        ),
-        scannerTop: padContact(
-          [size.scannerLength, size.scannerWidth],
-          [times(0.5, plus(head, glass)), height, 0],
-          facing("+y"),
-        ),
-        baggingHook: edgeContact(
-          straight,
-          [plus(x, times(0.5, straight)), plus(hook, wire), 0],
-          facing("+y"),
-        ),
-        customerEdge: padContact(
-          [length, ledgeDepth],
-          [0, under, plus(z, times(0.5, ledgeDepth))],
-          facing("+y"),
-        ),
+      slatRun: {
+        joint: {
+          type: "slide",
+          at: [tail, height, 0],
+          turn: facing("+x"),
+          range: [0, beltLength],
+          drive: "follower",
+        },
+        sites: places,
       },
     },
-    run: {
-      joint: {
-        type: "slide",
-        at: [tail, height, 0],
-        turn: facing("+x"),
-        range: [0, beltLength],
+    fixtures: {
+      beltCourse: {
+        part: beltCourse,
+        by: {
+          at: [times(0.5, plus(tail, head)), minus(height, beltRadius), 0],
+          turn: facing("-z", "-y"),
+        },
+        controls: { run: "run" },
       },
-      sites: places,
     },
+    couplings: [following("slatRun", "run", 1)],
   };
 }

@@ -7,8 +7,11 @@ import type {
 
 import type { IDetailForm } from "../../detail-forms/IDetailForm";
 import type { IPartFixture } from "./IPartFixture";
+import type { IPartLight } from "./IPartLight";
+import type { IPartLine } from "./IPartLine";
 import type { IPartMember } from "./IPartMember";
 import type { IPartOutlet } from "./IPartOutlet";
+import type { IPartOutput } from "./IPartOutput";
 import type { IPartPlace } from "./IPartPlace";
 import type { PartMeasure } from "./PartMeasure";
 
@@ -32,6 +35,15 @@ export interface IPartMechanism {
 
   /** Openings out of which a liquid runs, each by one of the channels. */
   readonly outlets?: Readonly<Record<string, IPartOutlet>>;
+
+  /** Lights mounted on members of the mechanism, keyed by local light id. */
+  readonly lights?: Readonly<Record<string, IPartLight>>;
+
+  /** Live lines routed between moving member anchors, keyed by local line id. */
+  readonly lines?: Readonly<Record<string, IPartLine>>;
+
+  /** Look and light outputs driven by local channels. */
+  readonly outputs?: readonly IPartOutput[];
 
   /** What ties its coordinates to each other. */
   readonly couplings?: readonly IAutoMovieModelCoupling[];

@@ -255,7 +255,6 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
               ),
             },
           },
-          ...chain?.chain,
         },
         sites: { seat: seatContact([saddleWidth, saddleLength], nose) },
       },
@@ -298,6 +297,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
       },
       ...pedals,
     },
+    ...(chain === undefined ? {} : { fixtures: { chain: chain.fixture } }),
     // The places of `gears`, counted from 0. A single gear needs no choice.
     ...(gears.length < 2
       ? {}
@@ -310,6 +310,7 @@ export function declareBicyclePart(params: Bicycle.IPartParams = {}): IAutoMovie
       // Each pedal stays level as the crank turns.
       following("leftSpindle", "crank", -1),
       following("rightSpindle", "crank", -1),
+      ...(chain === undefined ? [] : [following("chainDrive", "crank", 1)]),
       ...gears.map((gear, place) => freewheel(gear, place, gears.length)),
     ],
     pairs: [

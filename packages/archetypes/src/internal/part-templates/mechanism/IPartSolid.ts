@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMoviePartLeaf } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartLeaf,
+} from "@automovie/interface";
 
 import type { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import type { PartPoint } from "./PartPoint";
@@ -21,6 +25,12 @@ export interface IPartSolid {
 
   /** How much of what is behind it the solid hides, from 0 to 1. Absent, as its bare material does. */
   readonly opacity?: number;
+
+  /** Microfacet roughness from 0 to 1. Absent, as its bare material does. */
+  readonly roughness?: number;
+
+  /** Linear emissive RGB radiance when switched on. Absent, non-emitting. */
+  readonly emissive?: IAutoMovieColor;
 
   /** What it weighs. Absent, its volume at the density of its material. */
   readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;

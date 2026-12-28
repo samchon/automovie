@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeTransitBus as TransitBus } from "./AutoMovieArchetypeTransitBus";
@@ -56,4 +59,27 @@ test("preserves physical mass, extent and contacts across low and high detail on
     return result;
   };
   assert.deepEqual(read("high"), read("low"));
+});
+
+test("mounts dual headlamp spot lights and lamp lens outputs on a transit bus", (): void => {
+  const fixture: IPartFixture = openPartFixture({ bus: TransitBus.part() });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "bus" },
+        { type: "scene" },
+      ),
+    );
+    assert.equal(scene.lights?.length, 2);
+    assert.equal(
+      scene.outputs?.filter(({ to }) => to.type === "light" && to.property === "emission").length,
+      2,
+    );
+    assert.ok(
+      (scene.outputs?.filter(({ to }) => to.type === "material" && to.property === "emission")
+        .length ?? 0) >= 10,
+    );
+  } finally {
+    fixture.close();
+  }
 });

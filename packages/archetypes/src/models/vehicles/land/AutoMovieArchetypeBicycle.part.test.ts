@@ -2,8 +2,10 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { turnedAbout } from "../../../internal/test/archetypes/turnedAbout";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBicycle as Bicycle } from "./AutoMovieArchetypeBicycle";
@@ -133,3 +135,19 @@ test("refuses a bicycle whose steering lock is a length", (): void =>
 
 test("refuses a bicycle whose saddle has no length", (): void =>
   refusePart(Bicycle.part({ saddleLength: 0 }), /positive|volume|flat|degenerate/i));
+
+test("carries closed-course chain links around the chainring and sprocket", (): void => {
+  const fixture: IPartFixture = openPartFixture({ bike: Bicycle.part() });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "bike" },
+        { type: "scene" },
+      ),
+    );
+    const links = scene.parts.filter((p) => p.id.startsWith("chain:link["));
+    assert.ok(links.length >= 50, `expected >= 50 closed-course chain links, got ${links.length}`);
+  } finally {
+    fixture.close();
+  }
+});

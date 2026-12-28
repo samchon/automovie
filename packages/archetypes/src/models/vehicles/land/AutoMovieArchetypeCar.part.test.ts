@@ -4,6 +4,7 @@ import { test } from "vitest";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCar as Car } from "./AutoMovieArchetypeCar";
 
@@ -78,4 +79,27 @@ test("omits reclining seat-back hinges when recline is zero and preserves low/hi
     return result;
   };
   assert.deepEqual(read("high"), read("low"));
+});
+
+test("mounts dual headlamp spot lights and look/light outputs on a car", (): void => {
+  const fixture: IPartFixture = openPartFixture({ sedan: Car.part({ kind: "sedan" }) });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "sedan" },
+        { type: "scene" },
+      ),
+    );
+    assert.equal(scene.lights?.length, 2);
+    assert.equal(
+      scene.outputs?.filter(({ to }) => to.type === "light" && to.property === "emission").length,
+      2,
+    );
+    assert.ok(
+      (scene.outputs?.filter(({ to }) => to.type === "material" && to.property === "emission")
+        .length ?? 0) >= 10,
+    );
+  } finally {
+    fixture.close();
+  }
 });

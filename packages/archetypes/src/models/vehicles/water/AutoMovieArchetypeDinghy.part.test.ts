@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDinghy as Dinghy } from "./AutoMovieArchetypeDinghy";
 
@@ -132,3 +135,18 @@ test("lays a dinghy's rig out by its length and by the area of its sail", (): vo
 
 test("refuses a dinghy whose daggerboard has no thickness", (): void =>
   refusePart(Dinghy.part({ boardThickness: 0 }), /positive/));
+
+test("routes a live mainsheet return line between the swinging boom and sheet block", (): void => {
+  const fixture: IPartFixture = openPartFixture({ dinghy: Dinghy.part() });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "dinghy" },
+        { type: "scene" },
+      ),
+    );
+    assert.ok(scene.parts.some((p) => p.id === "mainSheetReturn"));
+  } finally {
+    fixture.close();
+  }
+});

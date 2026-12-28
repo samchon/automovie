@@ -1,6 +1,5 @@
 import type {
   IAutoMovieModelCoupling,
-  IAutoMovieModelRig,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
@@ -37,16 +36,10 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { standingRail } from "../rail/standingRail";
 import { stopButton } from "../rail/stopButton";
+import { vehicleLamps } from "./vehicleLamps";
 
 const PANE = 0.008;
 const TUBE = 0.002;
-const LAMP_CHANNELS: readonly string[] = [
-  "headlamps",
-  "tailLamps",
-  "brakeLamps",
-  "indicatorLeft",
-  "indicatorRight",
-];
 
 /**
  * Declare a low-floor transit bus as a composable part standing at `Y = 0` under its centre,
@@ -565,16 +558,52 @@ function busPart(
     );
   }
 
-  const channels: NonNullable<IAutoMovieModelRig["channels"]> = LAMP_CHANNELS.map((id) => ({
-    id,
-    unit: "share",
-    range: { least: 0, most: 1 },
-    rest: 0,
-  }));
+  const { lamp } = build;
+  const lampX = (sign: 1 | -1): number => sign * (halfW - lamp.inset - 0.5 * lamp.width);
+  const lampY: number = build.skirt + lamp.above + 0.5 * lamp.height;
+  const indY: number = build.skirt + lamp.above + lamp.height + 0.5 * lamp.indicator;
+  const lit = vehicleLamps(lamp, {
+    heads: [
+      { name: "headlampLeft", solid: "headlampLeft", at: [lampX(1), lampY, halfL + 0.5 * lamp.depth] },
+      { name: "headlampRight", solid: "headlampRight", at: [lampX(-1), lampY, halfL + 0.5 * lamp.depth] },
+    ],
+    tails: [{ solid: "tailLampLeft" }, { solid: "tailLampRight" }],
+    leftIndicators: [{ solid: "frontIndicatorLeft" }, { solid: "rearIndicatorLeft" }],
+    rightIndicators: [{ solid: "frontIndicatorRight" }, { solid: "rearIndicatorRight" }],
+  });
+  for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
+    const x = lampX(sign);
+    solids[`headlamp${side}`] = boxSolid(
+      "abs",
+      [lamp.width, lamp.height, lamp.depth],
+      [x, lampY, halfL],
+      lit.finish.head,
+    );
+    solids[`frontIndicator${side}`] = boxSolid(
+      "abs",
+      [lamp.width, lamp.indicator, lamp.depth],
+      [x, indY, halfL],
+      lit.finish.indicator,
+    );
+    solids[`tailLamp${side}`] = boxSolid(
+      "abs",
+      [lamp.width, lamp.height, lamp.depth],
+      [x, lampY, -halfL],
+      lit.finish.tail,
+    );
+    solids[`rearIndicator${side}`] = boxSolid(
+      "abs",
+      [lamp.width, lamp.indicator, lamp.depth],
+      [x, indY, -halfL],
+      lit.finish.indicator,
+    );
+  }
 
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
-    channels,
+    channels: lit.channels,
+    lights: lit.lights,
+    outputs: lit.outputs,
     couplings,
     pairs: [
       ...sidePairs("SteeringGrip"),

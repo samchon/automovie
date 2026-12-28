@@ -1,6 +1,12 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeBicycle as Bicycle } from "../../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { quotient } from "../../authored-measures/quotient";
+import { PART_FRAMES } from "../PART_FRAMES";
+import type { IPartFixture } from "../mechanism/IPartFixture";
 import type { IPartSolid } from "../mechanism/IPartSolid";
+import { MATERIAL_FINISH } from "../mechanism/MATERIAL_FINISH";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { facing } from "../mechanism/facing";
@@ -10,15 +16,11 @@ import { product } from "../mechanism/product";
 import { tilted } from "../mechanism/tilted";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
-
-/** How many straight pieces the chain takes round either of its two wheels. */
-const PIECES: number = 8;
+import { turning } from "../mechanism/turning";
 
 /**
- * The chainring on the crank, the sprocket on the rear wheel and the chain over both.
- *
- * The chain lies on the frame as one closed cord and does not run: no declaration carries a surface
- * round a closed course yet.
+ * The chainring on the crank, the sprocket on the rear wheel, and a closed-course chain whose
+ * links advance by one pitch for each tooth of the chainring as the crank turns.
  *
  * @param gear The gear that the chain lies on.
  * @param build How the drive is made.
@@ -32,7 +34,11 @@ export function bicycleChain(
   bracket: PartPoint,
   axle: PartPoint,
   chainstay: PartMeasure,
-): Readonly<Record<"driving" | "driven" | "chain", Readonly<Record<string, IPartSolid>>>> {
+): Readonly<{
+  driving: Readonly<Record<string, IPartSolid>>;
+  driven: Readonly<Record<string, IPartSolid>>;
+  fixture: IPartFixture;
+}> {
   // A wheel of so many teeth has about that many pitches round it.
   const ring: number = (gear.chainring * build.pitch) / (2 * Math.PI);
   const sprocket: number = (gear.sprocket * build.pitch) / (2 * Math.PI);
@@ -48,22 +54,95 @@ export function bicycleChain(
     of: quotient(minus(bracket[1], axle[1]), chainstay),
   };
   const lean: PartMeasure = { function: "asin", of: quotient(ring - sprocket, chainstay) };
-  /** Round a wheel from upright over that way toward the front. */
-  const round = (
-    at: PartPoint,
-    radius: number,
-    from: PartMeasure,
-    sweep: PartMeasure,
-  ): readonly PartPoint[] =>
-    Array.from({ length: PIECES + 1 }, (_, piece): PartPoint => {
-      const angle: PartMeasure = minus(plus(from, times(piece / PIECES, sweep)), climb);
-      return [
-        at[0],
-        plus(at[1], product(radius, { function: "cos", of: angle })),
-        plus(at[2], product(radius, { function: "sin", of: angle })),
-      ];
-    });
-  const wrap: PartMeasure = plus(180, times(2, lean));
+  const run = { length: product(chainstay, { function: "cos", of: lean }) };
+  const behind = { radius: sprocket, turn: minus(90, lean) };
+  const start: PartPoint = [
+    axle[0],
+    minus(axle[1], product(sprocket, { function: "sin", of: climb })),
+    minus(axle[2], product(sprocket, { function: "cos", of: climb })),
+  ];
+
+  // One link oriented with pin-to-pin pitch along course +Z and width along course -Y.
+  const linkPart: IAutoMoviePartAssembly = A.assemble({
+    base: "mount",
+    uses: {
+      mount: A.use(
+        A.frame({
+          origin: { frame: { xyz: [0, 0, 0], xyzw: facing("+z", "+x") }, accepts: "support" },
+        }),
+      ),
+      body: A.use(
+        A.leaf({
+          element: {
+            shape: {
+              type: "extrusion",
+              outer: ([1, -1] as const).flatMap((sign) => [
+                {
+                  center: { x: 0, y: (sign * build.pitch) / 2 },
+                  radii: { x: build.link, y: build.link },
+                  from: sign > 0 ? 0 : 180,
+                  to: sign > 0 ? 180 : 360,
+                  segments: 6,
+                },
+                { x: -sign * build.waist * build.link, y: 0 },
+              ]),
+              depth: build.width,
+            },
+            material: "steel",
+            ...MATERIAL_FINISH.steel,
+            weight: { type: "drawing" },
+          },
+          ports: {
+            origin: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
+          },
+        }),
+      ),
+    },
+    joins: { link: A.fixed(A.ref("mount", "origin"), A.ref("body", "origin")) },
+  });
+
+  const coursePart: IAutoMoviePartAssembly = A.assemble({
+    base: "anchor",
+    uses: {
+      anchor: A.use(
+        A.frame({
+          base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
+          axis: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "support" },
+        }),
+      ),
+      driver: A.use(
+        A.frame({
+          base: { frame: { xyz: [0, 0, 0], xyzw: PART_FRAMES.IDENTITY }, accepts: "base" },
+        }),
+      ),
+      link: A.use(linkPart, {
+        course: {
+          shape: {
+            type: "path",
+            closed: true,
+            link: build.pitch,
+            pieces: [
+              behind,
+              run,
+              { radius: ring, turn: plus(180, times(2, lean)) },
+              run,
+              behind,
+            ],
+          },
+          spacing: { most: build.pitch },
+          travels: { by: "drive", step: 360 / gear.chainring, closed: true },
+        },
+      }),
+    },
+    joins: {
+      drive: A.hinge(A.ref("anchor", "axis"), A.ref("driver", "base"), "endless", {
+        drive: "follower",
+      }),
+    },
+    ports: { base: A.ref("anchor", "base") },
+    controls: { drive: { joint: "drive" } },
+  });
+
   return {
     driving: {
       chainring: plate(bracket, ring, build.ring * ring),
@@ -77,20 +156,10 @@ export function bicycleChain(
       ),
     },
     driven: { sprocket: plate(axle, sprocket, 0) },
-    chain: {
-      chain: {
-        material: "steel",
-        at: [0, 0, 0],
-        shape: {
-          type: "path",
-          radius: build.link,
-          closed: true,
-          points: [
-            ...round(bracket, ring, times(-1, lean), wrap),
-            ...round(axle, sprocket, plus(180, lean), minus(180, times(2, lean))),
-          ].map(([x, y, z]) => ({ x, y, z })),
-        },
-      },
+    fixture: {
+      part: coursePart,
+      by: { at: start, turn: turning("x", times(-1, climb), facing("+x", "+z")) },
+      controls: { chainDrive: "drive" },
     },
   };
 }

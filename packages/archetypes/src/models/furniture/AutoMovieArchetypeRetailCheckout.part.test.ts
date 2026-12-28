@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "./AutoMovieArchetypeRetailCheckout";
 
 test("presses the trigger of a barcode scanner back toward its grip", (): void =>
@@ -55,3 +58,19 @@ test("runs goods along the belt of a checkout counter", (): void =>
 
 test("refuses a checkout counter without a length of belt", (): void =>
   refusePart(RetailCheckout.part({ beltLength: 0 }), /positive/));
+
+test("carries belt grip ribs around the closed oval course as run advances", (): void => {
+  const fixture: IPartFixture = openPartFixture({ counter: RetailCheckout.part() });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "counter" },
+        { type: "scene" },
+      ),
+    );
+    const ribs = scene.parts.filter((p) => p.id.startsWith("beltCourse:rib["));
+    assert.ok(ribs.length >= 20, `expected >= 20 oval belt ribs, got ${ribs.length}`);
+  } finally {
+    fixture.close();
+  }
+});

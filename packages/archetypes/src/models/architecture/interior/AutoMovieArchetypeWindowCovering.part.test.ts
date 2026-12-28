@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeWindowCovering as Covering } from "./AutoMovieArchetypeWindowCovering";
 
 test("gathers the rings of a curtain evenly as its leading hems draw apart", (): void =>
@@ -81,3 +84,25 @@ test("tilts every slat of a blind with its wand", (): void =>
 
 test("refuses a blind too short for the stack of its slats", (): void =>
   refusePart(Covering.part({ kind: "blinds", drop: 0.1 }), /range/i));
+
+test("routes live lift and ladder cord lines between the blind's moving members", (): void => {
+  const fixture: IPartFixture = openPartFixture({ blind: Covering.part({ kind: "blinds" }) });
+  try {
+    const scene = requireArchetypeFixture(
+      fixture.compiler.model.product(
+        { type: "reference", target: "part-model", id: "blind" },
+        { type: "scene" },
+      ),
+    );
+    for (const id of [
+      "liftCord",
+      "ladderLeftFront",
+      "ladderLeftBack",
+      "ladderRightFront",
+      "ladderRightBack",
+    ])
+      assert.ok(scene.parts.some((p) => p.id === id), `missing live line ${id}`);
+  } finally {
+    fixture.close();
+  }
+});

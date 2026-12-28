@@ -3,6 +3,7 @@ import type { IAutoMovieModelCoupling, IAutoMoviePartAssembly } from "@automovie
 import { AutoMovieArchetypeWindowCovering as Covering } from "../../../models/architecture/interior/AutoMovieArchetypeWindowCovering";
 import { CURTAIN_BUILD } from "../../window-covering/CURTAIN_BUILD";
 import type { IPartContact } from "../mechanism/IPartContact";
+import type { IPartLine } from "../mechanism/IPartLine";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -237,19 +238,12 @@ function curtainPanel(params: Covering.ICurtainPanelPartParams): IAutoMoviePartA
   });
 }
 
-/** How far each length of the lift cord goes with the tassel, from the lock down. */
-const CORD = [
-  ["cordTop", 0],
-  ["cordMiddle", 0.5],
-  ["cordPull", 1],
-] as const;
-
 /**
  * A blind whose bottom bar picks the slats up one after another, the lowest first, until they lie
  * stacked below the head rail.
  *
- * Each ladder cord is a piece above every slat, which goes up with that slat, and the lift cord is
- * three lengths that slide along each other as the tassel is pulled down.
+ * Four live ladder cords span the head rail and bottom bar, and one live lift cord runs from the
+ * cord lock to the moving tassel.
  */
 function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
   const {
@@ -279,16 +273,6 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
   const travel: PartMeasure = times(slatCount + 1, rise);
 
   const cord: PartMeasure = times(0.5, size.cordDiameter);
-  const rungs = (y: PartMeasure): IPartSolid =>
-    tubeSolid("nylon", [times(ladderCord, cord), 0], step, [0, y, 0], {
-      copies: {
-        leftFront: [times(ladder, width), y, times(0.5, slatDepth)],
-        leftBack: [times(ladder, width), y, times(-0.5, slatDepth)],
-        rightFront: [times(-ladder, width), y, times(0.5, slatDepth)],
-        rightBack: [times(-ladder, width), y, times(-0.5, slatDepth)],
-      },
-      ...heft(0.0002),
-    });
   const board = (y: PartMeasure, height: PartMeasure, share: number): IPartSolid =>
     boxSolid("aluminium", [width, height, slatDepth], [0, y, 0], heft(share));
 
@@ -307,7 +291,6 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
         range: [0, times(slatCount - index, rise)],
         drive: "follower",
       },
-      solids: { ladder: rungs(y) },
     };
     members[slat] = {
       on: lifted,
@@ -341,16 +324,19 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
   const tasselTop: PartMeasure = minus(railFoot, cordLength);
   const tasselFoot: PartMeasure = minus(tasselTop, tasselLength);
   const bead: PartMeasure = times(0.5, size.tasselDiameter);
-  for (const [name, share] of CORD) {
-    const top: PartPoint = [times(-1, aside), tasselTop, front];
-    const solids: Record<string, IPartSolid> = {
-      cord: tubeSolid("nylon", [cord, 0], cordLength, top, heft(0.003)),
-    };
-    const sites: Record<string, IPartContact> = {};
-    if (share === 1) {
-      solids.tassel = {
+  const cordX: PartMeasure = times(-1, aside);
+  members.cordPull = {
+    joint: {
+      type: "slide",
+      at: [cordX, tasselTop, front],
+      turn: facing("-y"),
+      range: [0, travel],
+      drive: "follower",
+    },
+    solids: {
+      tassel: {
         material: "abs",
-        at: [top[0], tasselFoot, front],
+        at: [cordX, tasselFoot, front],
         shape: {
           type: "tube",
           stations: tassel.map(({ at, width: wide }) => ({
@@ -360,29 +346,41 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
           })),
         },
         ...heft(0.005),
-      };
-      sites.liftCord = gripContact(
+      },
+    },
+    sites: {
+      liftCord: gripContact(
         tasselLength,
         bead,
-        [top[0], plus(tasselFoot, times(0.5, tasselLength)), front],
+        [cordX, plus(tasselFoot, times(0.5, tasselLength)), front],
         facing("+z", "+y"),
-      );
-    }
-    members[name] = {
-      joint:
-        share === 0
-          ? undefined
-          : {
-              type: "slide",
-              at: top,
-              turn: facing("-y"),
-              range: [0, times(share, travel)],
-              drive: "follower",
-            },
-      solids,
-      sites,
+      ),
+    },
+  };
+  couplings.push(following("cordPull", "lift", 1));
+
+  const lines: Record<string, IPartLine> = {
+    liftCord: {
+      from: { at: [cordX, railFoot, front] },
+      to: { on: "cordPull", at: [cordX, tasselTop, front] },
+      radius: cord,
+      material: "nylon",
+    },
+  };
+  for (const [label, side, edge] of [
+    ["ladderLeftFront", 1, 1],
+    ["ladderLeftBack", 1, -1],
+    ["ladderRightFront", -1, 1],
+    ["ladderRightBack", -1, -1],
+  ] as const) {
+    const x: PartMeasure = times(side * ladder, width);
+    const z: PartMeasure = times(0.5 * edge, slatDepth);
+    lines[label] = {
+      from: { at: [x, railFoot, z] },
+      to: { on: "lift", at: [x, barTop, z] },
+      radius: times(ladderCord, cord),
+      material: "nylon",
     };
-    if (share !== 0) couplings.push(following(name, "lift", share));
   }
   return declareMechanismPart({
     members: {
@@ -395,14 +393,13 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
             heft(0.7),
           ),
           tilter: boxed(aside),
-          cordLock: boxed(times(-1, aside)),
+          cordLock: boxed(cordX),
         },
       },
       lift: {
         joint: { type: "slide", at: [0, barTop, 0], turn: facing("+y"), range: [0, travel] },
         solids: {
           bar: board(minus(barTop, times(0.5, bottomHeight)), bottomHeight, 0.5),
-          ladder: rungs(barTop),
         },
         sites: {
           bottomBar: padContact(
@@ -439,6 +436,7 @@ function blinds(params: Covering.IBlindsPartParams): IAutoMoviePartAssembly {
       },
       ...members,
     },
+    lines,
     couplings,
     totalKg: mass,
     drawings,

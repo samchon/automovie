@@ -47,18 +47,11 @@ import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
+import { vehicleLamps } from "./vehicleLamps";
 
 type Dimension = Car.Dimension;
 type Size = Readonly<Record<Dimension, PartMeasure>>;
 type Paint = Readonly<Record<Car.Colored, string>>;
-
-const LAMP_CHANNELS: readonly string[] = [
-  "headlamps",
-  "tailLamps",
-  "brakeLamps",
-  "indicatorLeft",
-  "indicatorRight",
-];
 
 /** Default specimen baseline where a read model or class leaves a figure open. */
 const BASE_FALLBACK: Readonly<Partial<Record<Dimension, number>>> = {
@@ -340,8 +333,60 @@ function carAssembly(
 
   const members: Record<string, IPartMember> = {};
   const couplings: IAutoMovieModelCoupling[] = [];
-  const channels: NonNullable<IAutoMovieModelRig["channels"]>[number][] =
-    LAMP_CHANNELS.map(releasing);
+  const { margin, proud, head: headLamp, front: frontInd, rear: rearLamp } = build.lamps;
+  const lampRoom: PartMeasure = minus(bonnetY, S.bumperTop);
+  const noseY: PartMeasure = plus(S.bumperTop, times(0.5, lampRoom));
+  const headH: PartMeasure = times(headLamp.height, lampRoom);
+  const frontLensZ: PartMeasure = plus(frontZ, 0.5 * proud);
+  const frontBeamZ: PartMeasure = plus(frontZ, proud);
+  const rearLensZ: PartMeasure = minus(rearZ, 0.5 * proud);
+  const rearTailY: PartMeasure = minus(beltY, rearLamp.below + 0.5 * rearLamp.height);
+  const rearIndY: PartMeasure = minus(
+    beltY,
+    rearLamp.below + rearLamp.height + 0.5 * rearLamp.indicator,
+  );
+  const headX = (sign: 1 | -1): PartMeasure =>
+    times(sign, minus(halfW, margin + frontInd + 0.5 * headLamp.width));
+  const frontIndX = (sign: 1 | -1): PartMeasure =>
+    times(sign, minus(halfW, margin + 0.5 * frontInd));
+  const rearLampX = (sign: 1 | -1): PartMeasure =>
+    times(sign, minus(halfW, margin + 0.5 * rearLamp.width));
+  const lit = vehicleLamps(build.lamps, {
+    heads: [
+      { name: "headlampLeft", solid: "headlampLeft", at: [headX(1), noseY, frontBeamZ] },
+      { name: "headlampRight", solid: "headlampRight", at: [headX(-1), noseY, frontBeamZ] },
+    ],
+    tails: [{ solid: "tailLampLeft" }, { solid: "tailLampRight" }],
+    leftIndicators: [{ solid: "frontIndicatorLeft" }, { solid: "rearIndicatorLeft" }],
+    rightIndicators: [{ solid: "frontIndicatorRight" }, { solid: "rearIndicatorRight" }],
+  });
+  for (const [side, sign] of [["Left", 1], ["Right", -1]] as const) {
+    solids[`headlamp${side}`] = boxSolid(
+      "abs",
+      [headLamp.width, headH, proud],
+      [headX(sign), noseY, frontLensZ],
+      lit.finish.head,
+    );
+    solids[`frontIndicator${side}`] = boxSolid(
+      "abs",
+      [frontInd, headH, proud],
+      [frontIndX(sign), noseY, frontLensZ],
+      lit.finish.indicator,
+    );
+    solids[`tailLamp${side}`] = boxSolid(
+      "abs",
+      [rearLamp.width, rearLamp.height, proud],
+      [rearLampX(sign), rearTailY, rearLensZ],
+      lit.finish.tail,
+    );
+    solids[`rearIndicator${side}`] = boxSolid(
+      "abs",
+      [rearLamp.width, rearLamp.indicator, proud],
+      [rearLampX(sign), rearIndY, rearLensZ],
+      lit.finish.indicator,
+    );
+  }
+  const channels: NonNullable<IAutoMovieModelRig["channels"]>[number][] = [...lit.channels];
   const addRelease = (id: string): void => {
     channels.push(releasing(id));
   };
@@ -922,6 +967,8 @@ function carAssembly(
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
     channels,
+    lights: lit.lights,
+    outputs: lit.outputs,
     couplings,
     pairs: [
       ...sidePairs("SteeringGrip"),

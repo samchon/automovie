@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePartAssembly,
+  IAutoMoviePartOutput,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
@@ -90,6 +91,8 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
             ...MATERIAL_FINISH[solid.material],
             ...(solid.color === undefined ? {} : { color: solid.color }),
             ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
+            ...(solid.roughness === undefined ? {} : { roughness: solid.roughness }),
+            ...(solid.emissive === undefined ? {} : { emissive: solid.emissive }),
             weight: solid.weight ?? {
               type: "density",
               kgPerM3: MATERIAL_DENSITIES[solid.material],
@@ -145,7 +148,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     }
   }
 
-  const outputs: NonNullable<IAutoMoviePartAssembly["outputs"]>[number][] = [];
+  const outputs: IAutoMoviePartOutput[] = [];
   for (const [name, outlet] of Object.entries(thing.outlets ?? {})) {
     const { on = "body", by, flow, speed, falls, material } = outlet;
     // A stand-in, of which only the place and the material are read.
@@ -162,6 +165,55 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     frames[on]![`${name}Outlet`] = port(outlet);
     joins[name] = A.fixed(A.ref(on, `${name}Outlet`), A.ref(name, "origin"));
     outputs.push({ channel: by, factor: flow, to: { type: "stream", part: name, speed, falls } });
+  }
+
+  const lights: Record<string, NonNullable<IAutoMoviePartAssembly["lights"]>[string]> = {};
+  for (const [name, { on = "body", light, ...place }] of Object.entries(thing.lights ?? {})) {
+    const anchor: string = `light-${name}`;
+    frames[on]![anchor] = port(place);
+    lights[name] = { ...light, at: A.ref(on, anchor) };
+  }
+
+  const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
+  for (const [name, { from, to, ...rest }] of Object.entries(thing.lines ?? {})) {
+    const fromOwner: string = from.on ?? "body";
+    const toOwner: string = to.on ?? "body";
+    const fromPort: string = `line-${name}-from`;
+    const toPort: string = `line-${name}-to`;
+    frames[fromOwner]![fromPort] = port({ at: from.at });
+    frames[toOwner]![toPort] = port({ at: to.at });
+    lines[name] = {
+      ...rest,
+      from: { at: A.ref(fromOwner, fromPort) },
+      to: { at: A.ref(toOwner, toPort) },
+    };
+  }
+
+  for (const entry of thing.outputs ?? []) {
+    const base = {
+      channel: entry.channel,
+      factor: entry.factor ?? 1,
+      ...(entry.rest === undefined ? {} : { rest: entry.rest }),
+    };
+    if (entry.type === "look") {
+      outputs.push({
+        ...base,
+        to: {
+          type: "look",
+          part: `${entry.on ?? "body"}-${entry.solid}`,
+          property: entry.property,
+        },
+      });
+    } else {
+      outputs.push({
+        ...base,
+        to: {
+          type: "light",
+          light: entry.light,
+          property: entry.property,
+        },
+      });
+    }
   }
 
   for (const name of Object.keys(thing.members))
@@ -194,7 +246,11 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
         : { symmetries: sidesAlike(thing.pairs, "x", (thing.opposed ?? []).map((of) => ({ of }))) }),
     },
     ...(thing.guides === undefined ? {} : { guides: thing.guides }),
-    ...(outputs.length === 0 ? {} : { outputs }),
+    ...(Object.keys(lights).length === 0 ? {} : { lights }),
+    ...(Object.keys(lines).length === 0 ? {} : { lines }),
+    ...(outputs.length === 0
+      ? {}
+      : { outputs: outputs as unknown as NonNullable<IAutoMoviePartAssembly["outputs"]> }),
     ...(thing.totalKg === undefined ? {} : { totalKg: thing.totalKg }),
   });
 }
