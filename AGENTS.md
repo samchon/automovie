@@ -40,7 +40,7 @@ Stay honest.
 - Name the commit and check run behind each completion claim.
 - Report an unverified result as unverified.
 - Never deviate from a user order or skill on your own judgment. Change a [prescribed method](.agents/skills/development/workflow.md#prescribed-methods) only after a completed round disproves it, and report the contrary result.
-- Never weaken a test, visual or physical quality gate, lint rule or monitor to pass a check, such as by widening a test's span or tolerance. Record any tolerance change with justification in the commit body.
+- Never weaken a test, tolerance, visual or physical quality gate, lint rule or monitor to pass a check. If a test demands more precision than the picture requires, derive a new [tolerance](.agents/skills/optimization/solving.md#tolerance) independently of the failing result. Preserve regression inputs and exact requirements. Verify accuracy and reduced work together. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
 Directors, writers and reviewers inspect the work firsthand and reject every defect or unnatural detail, however small.

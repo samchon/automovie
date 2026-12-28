@@ -34,7 +34,7 @@ Require exact agreement for exact contracts, repeated runs and optimizations tha
 
 Test each optimization through the consumer's path. Check the result, ordered findings and a deterministic upper bound on work derived from the input and requested result. Verify that the bound rejects restored unnecessary work and allows cheaper algorithms.
 
-Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never substitute a test implementation or judge cost by elapsed time. Never widen tolerances, raise timeouts or weaken gates to pass.
+Count reads, probes, evaluations, cache hits or allocated bytes at an existing boundary, such as a getter or typed reader. Never substitute a test implementation or judge cost by elapsed time. Never raise a timeout to pass.
 
 Where the operation selects inputs, count visits per input. Require zero executions for work the request must skip and a positive count after a change requires it. For [reuse](../../optimization/reuse.md#test), count recomputations across requests and edits.
 
