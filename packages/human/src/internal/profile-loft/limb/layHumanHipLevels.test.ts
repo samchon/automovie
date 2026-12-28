@@ -7,6 +7,7 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { humanHipHeightsOf } from "./humanHipHeightsOf";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 
 /** A trunk that leans forward from hips at 850 mm, with bones of different lengths. */
@@ -18,6 +19,28 @@ const heightOf = (place: number): number => frameHumanLimb(WAY, [0, 0, 1])(place
 const first: IHumanLimbForm.IHip = HUMAN_TRUNK_FORM.hip!;
 const laid: IHumanLimbForm = layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, HEIGHTS)!;
 const own: IHumanLimbForm.IHip = laid.hip!;
+
+test.each([4, 8])("the first impossible level stops the next survey reads for %d hips", (count): void => {
+  let missing = 0;
+  let inverted = 0;
+  for (let i = 0; i < count; ++i) {
+    assert.equal(humanHipHeightsOf(66, {
+      buttockHeight: 825,
+      get waistHeight() {
+        ++missing;
+        return 1055;
+      },
+    }), null);
+    assert.equal(layHumanHipLevels(HUMAN_TRUNK_FORM, WAY, {
+      ...HEIGHTS, seat: HEIGHTS.crotch - i,
+      get waist() {
+        ++inverted;
+        return HEIGHTS.waist;
+      },
+    }), null);
+  }
+  assert.deepEqual([missing, inverted], [0, 0]);
+});
 
 test("the trunk has the crotch, the seat, the high hip and the waist at the person's heights", (): void => {
   for (const level of ["crotch", "seat", "highHip", "waist"] as const)

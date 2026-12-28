@@ -58,23 +58,32 @@ export function layHumanThigh(
     return [left, height, thigh.at(place, 0)[2]];
   };
   const [left, , ahead]: AutoMovieVector3Tuple = middle(seat);
+  // All bearings at a level start from the same point. Only the seat
+  // and the level used for its tangent recur across the whole drawing.
+  const tops = new Map<number, AutoMovieVector3Tuple>();
+  const sections = new Map<number, { origin: AutoMovieVector3Tuple; place: number | null }>();
   const half = (
     place: number,
     turn: number,
-    clear: number = clearAt(place),
+    clear?: number,
   ): AutoMovieVector3Tuple => {
-    const origin: AutoMovieVector3Tuple = [
-      left,
-      thigh.frame(place).origin[1],
-      ahead,
-    ];
+    const top = place === seat ? tops.get(turn) : undefined;
+    if (top) return top;
+    let fixed = sections.get(place);
+    if (!fixed) {
+      const origin: AutoMovieVector3Tuple = [left, thigh.frame(place).origin[1], ahead];
+      fixed = { origin, place: trunk.placeOf(origin) };
+      if (place === seat || place === seat - NEAR) sections.set(place, fixed);
+    }
+    const { origin } = fixed;
     const { out, skin, wall }: ReturnType<typeof reachHumanHalf> = reachHumanHalf(
       trunk,
       origin,
-      clear,
+      clear ?? Math.max(apart, plane(origin[1])),
       turn,
+      fixed,
     );
-    return V.add(
+    const point = V.add(
       origin,
       V.scale(
         out,
@@ -85,6 +94,8 @@ export function layHumanThigh(
         ),
       ),
     );
+    if (place === seat) tops.set(turn, point);
+    return point;
   };
   const samples = new Map<number, AutoMovieVector3Tuple>();
   const atTape = (turn: number): AutoMovieVector3Tuple => {
@@ -92,6 +103,15 @@ export function layHumanThigh(
     if (known) return known;
     const point = thigh.at(tape, turn);
     samples.set(turn, point);
+    return point;
+  };
+  // The same sample also sets the slope of the skin just beyond the tape.
+  const neighbours = new Map<number, AutoMovieVector3Tuple>();
+  const besideTape = (turn: number): AutoMovieVector3Tuple => {
+    const known = neighbours.get(turn);
+    if (known) return known;
+    const point = thigh.at(tape + NEAR, turn);
+    neighbours.set(turn, point);
     return point;
   };
   let meet: ReturnType<typeof prepareHumanRing>;
@@ -116,9 +136,21 @@ export function layHumanThigh(
     const known = slopes.get(turn);
     if (known) return known;
     const seam = meet(turn);
+    // Where the fold begins to hold the back, its foot rises over the tape and
+    // meets this curve inside the interval. The outer tangent has gone there.
+    const loose = 1 - U.smoothstepBetween(
+      0,
+      runHumanFold.BACK[0],
+      (ahead - seam[2]) / (ahead - fold.seat.back),
+    );
+    if (loose === 0) {
+      const zero = [0, 0] as const;
+      slopes.set(turn, zero);
+      return zero;
+    }
     const top = half(seat, turn);
     const end = thigh.at(free, turn);
-    const next = thigh.at(tape + NEAR, turn);
+    const next = besideTape(turn);
     const own = atTape(turn);
     const delta = (axis: 0 | 2): number => {
       const before = (seam[axis] - top[axis]) / run;
@@ -131,13 +163,6 @@ export function layHumanThigh(
     };
     const x = atTape(90)[0];
     const z = atTape(0)[2];
-    // Where the fold begins to hold the back, its foot rises over the tape and
-    // meets this curve inside the interval. The outer tangent has gone there.
-    const loose = 1 - U.smoothstepBetween(
-      0,
-      runHumanFold.BACK[0],
-      (ahead - seam[2]) / (ahead - fold.seat.back),
-    );
     const change = [
       delta(0) * weight(own[0] - x, atTape(180)[0] - x) * loose,
       delta(2) * weight(own[2] - z, atTape(90)[2] - z) * loose,
@@ -145,25 +170,27 @@ export function layHumanThigh(
     slopes.set(turn, change);
     return change;
   };
-  const between = (place: number, turn: number): AutoMovieVector3Tuple => {
+  // All columns of this row use the same two Hermite basis functions.
+  // Only the displacement and tangent are interpolated. The free thigh
+  // and the side of the parting plane are read at the requested place.
+  const rowAt = (place: number): IRow => {
+    const { origin } = thigh.frame(place);
+    const clear = Math.max(apart, plane(origin[1]));
     const t = (place - tape) / span;
-    const point = V.add(
-      place === tape ? atTape(turn) : thigh.at(place, turn),
-      V.scale(moreAt(turn), 1 - U.smoothstepBetween(0, 1, t)),
-    );
-    if (place <= tape || run <= 0) return point;
-    const [side, front] = slopeAt(turn);
-    // The Hermite tangent term vanishes at both tapes and leaves the free
-    // slope intact. Its square weight meets the sides with zero slope too.
-    const way = (place - tape) * (1 - t) * (1 - t);
-    return [
-      point[0] + side * way,
-      point[1],
-      point[2] + front * way,
-    ];
+    const weight = 1 - U.smoothstepBetween(0, 1, t);
+    const way = place > tape && run > 0 ? (place - tape) * (1 - t) * (1 - t) : 0;
+    const between = (turn: number): AutoMovieVector3Tuple => {
+      const skin = place === tape ? atTape(turn) : place === tape + NEAR ? besideTape(turn) : thigh.at(place, turn);
+      const point = V.add(skin, V.scale(moreAt(turn), weight));
+      if (place <= tape || run <= 0) return point;
+      const [side, front] = slopeAt(turn);
+      return [point[0] + side * way, point[1], point[2] + front * way];
+    };
+    return { place, clear, bone: origin[0], between };
   };
-  let level: number | undefined;
-  let past: number = 0;
+  let current: IRow | undefined;
+  let atBoundary: IRow | undefined;
+  let pastBoundary: IRow | undefined;
   let inmost: number = 0;
   // Only a point between the seat and the free thigh needs the outline.
   // The floor of the trunk uses the fitted clearance without any such point.
@@ -180,20 +207,32 @@ export function layHumanThigh(
     inmost = (AutoMovieGeometryMath.atan2(z - ahead, left - x) * 180 / Math.PI + 360) % 360;
   };
   const below = (place: number, turn: number): AutoMovieVector3Tuple => {
-    const point: AutoMovieVector3Tuple = between(place, turn);
-    const clear: number = clearAt(place);
-    if (place !== level) {
-      level = place;
-      past = 0;
+    // Each ray leaving the hip needs the same two rows at the fold.
+    // Keep those and the current drawing row only.
+    let row: IRow;
+    if (place === tape) {
+      atBoundary ??= rowAt(place);
+      row = atBoundary;
+    } else if (place === tape + NEAR) {
+      pastBoundary ??= rowAt(place);
+      row = pastBoundary;
+    } else {
+      if (current?.place !== place) current = rowAt(place);
+      row = current;
+    }
+    const { clear, bone, between } = row;
+    const point = between(turn);
+    if (row.past === undefined) {
+      let past = 0;
       const check = (one: number): void => {
-        const x: number = one === turn ? point[0] : between(place, one)[0];
+        const x: number = one === turn ? point[0] : between(one)[0];
         past = Math.max(past, clear - x);
       };
       for (const one of ROUND) check(one);
       if (!ROUND.includes(inmost)) check(inmost);
+      row.past = past;
     }
-    const [bone]: AutoMovieVector3Tuple = thigh.frame(place).origin;
-    const excess = Math.max(past, clear - point[0]);
+    const excess = Math.max(row.past, clear - point[0]);
     if (excess === 0 || point[0] >= bone) return point;
     const [own, wall]: [number, number] = [bone - point[0], bone - clear];
     // Cut off at once, only the innermost line would follow the plane out of the tape, and the skin beside it would turn there.
@@ -294,4 +333,13 @@ const APART: number = 0.25;
 interface IWay extends ReturnType<typeof bendHumanThigh> {
   /** Where the fold lies on the leg. */
   readonly foot: number;
+}
+
+/** One level of the free thigh with its interpolated displacement and clearance at the parting plane. */
+interface IRow {
+  readonly place: number;
+  readonly clear: number;
+  readonly bone: number;
+  readonly between: (turn: number) => AutoMovieVector3Tuple;
+  past?: number;
 }

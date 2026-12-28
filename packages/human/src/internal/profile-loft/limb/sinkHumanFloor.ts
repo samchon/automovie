@@ -29,8 +29,8 @@ const RUN: number = 0.48;
  * Lead the lower end of the trunk from the seat into one thigh.
  *
  * At the seat both thighs are the two halves of the trunk. Below it the skin of the hip is that of the thighs, and the
- * trunk is only the floor of the pelvis between them. That floor keeps its line at the middle, where it closes from the
- * front over the crotch to the back. Beside the middle it goes into the thigh, towards the femur, until it lies deeper
+ * trunk is only the floor of the pelvis between them. Where it projects in front of both thighs, it follows their
+ * descent before it closes over the crotch. Beside the middle it goes into the thigh, towards the femur, until it lies deeper
  * than the two are joined. An end that stays nearer to the skin shows through the join as a step round the hip.
  *
  * @param clear Way from the middle of the body to the thigh at its tape.
@@ -45,26 +45,44 @@ export function sinkHumanFloor(
     frame(1).origin[1],
   ];
   // The floor reaches into the thigh as far as the two are joined, or it would hang between them as a blade.
-  const floor: number = clear + JOIN * girdle;
+  const join: number = JOIN * girdle;
+  const floor: number = clear + join;
   let level: number | undefined;
   let left: number = 0;
   let ahead: number = 0;
+  let front: number = 0;
+  let descent: number = 0;
+  let follow: number = 0;
   let ring: (readonly [number, number])[] = [];
+  const carry = (z: number): number => z > front ? z - follow * (z - front) : z;
   return (point) => {
     const [x, height, z]: AutoMovieVector3Tuple = point;
-    const share: number = U.smoothstepBetween(0, RUN * girdle, seat - height) *
-      U.smoothstepBetween(floor, 2 * floor, x);
-    if (share === 0) return point;
+    if (height >= seat) return point;
     if (height !== level) {
       level = height;
+      const drop: number = seat - height;
+      descent = U.smoothstepBetween(0, RUN * girdle, drop);
+      // ESTIMATE: the middle starts down as soon as it leaves the seat.
+      // Take half its share in the first third of a join, then the rest
+      // as the thigh comes under it. One long easing leaves a ledge on
+      // a deep hip. Taking it all at once makes a short hip turn too soon.
+      const depth = drop / join;
+      const start = depth < 0.35
+        ? U.smoothstepBetween(0, 0.3, depth)
+        : 1 + U.smoothstepBetween(0.35, 0.75, depth);
+      follow = Math.min(1, 0.6 + 0.12 * depth) * (start / 2);
       const place: number = (height - hip) / (knee - hip);
-      left = at(place, 90)[0];
-      ahead = at(place, 0)[2];
+      [left, , front] = at(place, 90);
+      // The foremost column moves round the thigh on the way to the fold.
       ring = ROUND.map((turn) => {
         const [aside, , fore]: AutoMovieVector3Tuple = at(place, turn);
+        front = Math.max(front, fore);
         return [aside, fore];
       });
+      ahead = ring[0]![1];
     }
+    const share: number = descent * U.smoothstepBetween(floor, 2 * floor, x);
+    if (share === 0) return z > front ? [x, height, carry(z)] : point;
     const [across, along]: [number, number] = [x - left, z - ahead];
     const way: number = AutoMovieGeometryMath.hypot(across, along);
     const [skinX, , skinZ]: AutoMovieVector3Tuple = meetHumanRing(
@@ -81,6 +99,6 @@ export function sinkHumanFloor(
     );
     if (way <= deep) return point;
     const kept: number = 1 - share * (1 - deep / way);
-    return [left + across * kept, height, ahead + along * kept];
+    return [left + across * kept, height, carry(ahead + along * kept)];
   };
 }

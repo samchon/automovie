@@ -51,6 +51,74 @@ function foldTowards(turn: number): readonly [number, number] {
 /** Tape round a fold, on the points that size it. */
 const tapeOf = (section: IHumanFold): number => tapeHumanPoints(Array.from({ length: 42 }, (_, i) => section.at(360 * i / 42)));
 
+test.each([8, 16])("the thigh shares its cubic weights and the tangent section across %d front rays", (count): void => {
+  const reads: number[] = [];
+  const measured: IHumanLimbTube = {
+    ...own,
+    at(place, turn) {
+      if (place === TAPE + 1e-3) reads.push(turn);
+      return own.at(place, turn);
+    },
+  };
+  let levels = 0;
+  const middle = own.frame((TAPE + FREE) / 2).origin[1];
+  const surface = layHumanThigh(measured, trunk, fold, [SEAT, TAPE, FREE], (height) => {
+    if (height === middle) ++levels;
+    return CLEAR;
+  });
+  const rays = Array.from({ length: count }, (_, i) => 80.5 + i);
+  const places = [TAPE / 2, TAPE, TAPE + (FREE - TAPE) / 2, FREE];
+  const expected = places.map((place) => rays.map((turn) => thigh.at(place, turn)));
+  assert.equal(reads.length, 0);
+  const actual = places.map((place) => rays.map((turn) => surface.at(place, turn)));
+  assert.deepEqual(actual, expected);
+  // One level for the cubic row. The tangent needs at most 24 plane
+  // probes and one innermost point besides the requested rays.
+  assert.deepEqual([levels, reads.length <= 25 + count], [1, true], JSON.stringify({ levels, reads: reads.length }));
+});
+
+test.each([8, 16])("the thigh locates a common bone once and the wall once on each of %d rays", (count): void => {
+  let bone = 0;
+  let wall = 0;
+  const fitted = shapeHumanFold({
+    ...trunk,
+    over(point, place, contact) {
+      if (point[0] === 95 && point[2] === 0) ++bone;
+      if (Math.abs(point[0] - CLEAR) < 1e-10) ++wall;
+      return trunk.over(point, place, contact);
+    },
+  }, [95, 850, 0], CLEAR, 100, 560);
+  const preparation = wall;
+  for (let i = 0; i < count; ++i) {
+    const turn = 60.5 + i / 4;
+    assert.deepEqual(fitted.at(turn), fold.at(turn));
+  }
+  assert.deepEqual([bone, wall - preparation], [1, count]);
+});
+
+test.each([8, 16])("the fold and its %d rays locate each fixed trunk section once", (count): void => {
+  const heights: number[] = [];
+  const measured: IHumanLimbTube = {
+    ...trunk,
+    placeOf(point) {
+      heights.push(point[1]);
+      return trunk.placeOf(point);
+    },
+  };
+  const fitted = shapeHumanFold(measured, [95, 850, 0], CLEAR, 100, 560);
+  for (let i = 0; i < count; ++i) assert.deepEqual(fitted.at(i + 0.5), fold.at(i + 0.5));
+  const projections = heights.length;
+  heights.length = 0;
+  const surface = layHumanThigh(own, measured, fitted, [SEAT, TAPE, FREE], () => CLEAR);
+  assert.deepEqual(surface.at(FREE, 90), own.at(FREE, 90));
+  assert.equal(heights.length, 0);
+  for (const place of [SEAT, TAPE / 2, TAPE + 0.05, SEAT])
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(surface.at(place, i + 90), thigh.at(place, i + 90));
+  // The seat and the neighbouring section above it determine all tangents.
+  assert.deepEqual([projections, heights.length, new Set(heights).size], [1, 2, 2]);
+});
+
 test("the thigh is the half of the trunk at the seat", (): void => {
   const [right, , ahead]: AutoMovieVector3Tuple = trunk.at(1.5, 0);
   // The outer half of the directions meets no parting plane.
