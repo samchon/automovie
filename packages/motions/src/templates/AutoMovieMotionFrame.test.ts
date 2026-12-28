@@ -1,7 +1,19 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AUTO_MOVIE_MOTION_UNSTATED, AutoMovieMotionFrame } from "..";
+import { STAGE_START } from "../internal/test/staging/STAGE_START";
+import { assertNear } from "../internal/test/staging/assertNear";
+import { checkVaried } from "../internal/test/staging/checkVaried";
+import { distanceOf } from "../internal/test/staging/distanceOf";
+import { placeBox } from "../internal/test/staging/placeBox";
+import { useStageCompiler } from "../internal/test/staging/useStageCompiler";
+import {
+  AUTO_MOVIE_MOTION_UNSTATED,
+  AutoMovieMotionContact,
+  AutoMovieMotionFrame,
+} from "..";
+
+useStageCompiler();
 
 describe("The places and moments of an act", (): void => {
   test("a site has the name that the rig of its own body has for it", (): void => {
@@ -47,5 +59,66 @@ describe("The places and moments of an act", (): void => {
     const { root, ...lists } = AUTO_MOVIE_MOTION_UNSTATED;
     assert.equal(root, null);
     assert.deepEqual(lists, { bearings: [], balanced: [], named: [], joints: [], free: [] });
+  });
+
+  test("frame and moment references compose into a played action that varies under a manner", (): void => {
+    const padAt = (who: checkVaried.Who) => checkVaried.placed(who, { x: 0, y: 0.9, z: 0.6 });
+    const zero = { type: "held" as const, value: 0 };
+    const fixed = { x: zero, y: zero, z: zero, turnX: zero, turnY: zero, turnZ: zero };
+    checkVaried({
+      seconds: 2.4,
+      gravity: 0,
+      props: (["named", "beside"] as const).map((who) =>
+        placeBox({ id: `${who}Pad`, half: { x: 0.05, y: 0.05, z: 0.05 }, mass: null, at: padAt(who) }),
+      ),
+      body: (who) => placeBox({ id: who, half: { x: 0.04, y: 0.04, z: 0.04 }, mass: 0.5, at: checkVaried.placed(who, { x: 0, y: 1.25, z: 0.6 }) }),
+      numbers: {
+        arrives: checkVaried.span(0.6, "begin", "contact"),
+        hold: checkVaried.span(0.3, "contact", "end"),
+      },
+      act: (who, { arrives, hold }) => {
+        const actId: string = checkVaried.actOf(who);
+        const start = AutoMovieMotionFrame.moment(STAGE_START.id);
+        const pad = AutoMovieMotionFrame.held(AutoMovieMotionFrame.on(`${who}Pad`), start);
+        const target = AutoMovieMotionFrame.beside(pad, { y: 0.05 }, AutoMovieMotionFrame.turned("y", 90));
+        const reached = AutoMovieMotionFrame.moment(`${actId}/end`);
+        return [
+          AutoMovieMotionContact.hold({
+            id: actId,
+            from: start,
+            a: AutoMovieMotionFrame.facing(target),
+            b: AutoMovieMotionFrame.on(who, "top"),
+            hold: fixed,
+            arrives,
+            lasts: AutoMovieMotionFrame.moment(`${actId}/contact`, hold),
+            stance: AUTO_MOVIE_MOTION_UNSTATED,
+          }),
+          AutoMovieMotionContact.rest({
+            id: `${who} rests`,
+            from: reached,
+            a: target,
+            b: AutoMovieMotionFrame.on(who, "top"),
+            hold: AutoMovieMotionFrame.kept(reached),
+            lasts: AutoMovieMotionFrame.moment(`${actId}/end`, 0.2),
+            stance: AUTO_MOVIE_MOTION_UNSTATED,
+          }),
+        ];
+      },
+      holds: (played, who) => {
+        const contact: number = checkVaried.secondOf(played, who, "contact");
+        const end: number = checkVaried.secondOf(played, who, "end");
+        const restEnd: number = played.second(`${who} rests/end`);
+        const expected = { ...padAt(who), y: padAt(who).y + 0.05 };
+        assertNear(restEnd - end, 0.2, `${who} outside-of rest stays 0.2 s`, 0.002);
+        assertNear(distanceOf(played.frame(who, "top", contact).position, expected), 0, `${who} reaches pad`, 0.002);
+        assertNear(distanceOf(played.frame(who, "top", end + 0.1).position, expected), 0, `${who} stays held on pad`, 0.002);
+        // `facing` opposes +Y (half-turn about +Z) after `turned("y", 90)`: top +Y points -Y and top +Z points ±X.
+        const { x, y, z, w } = played.frame(who, "top", contact).rotation;
+        const topUpY = 1 - 2 * (x * x + z * z);
+        const topAheadX = 2 * (x * z + w * y);
+        assertNear(topUpY, -1, `${who} facing opposes +Y`, 0.02);
+        assertNear(Math.abs(topAheadX), 1, `${who} turned 90 deg about +Y`, 0.02);
+      },
+    });
   });
 });

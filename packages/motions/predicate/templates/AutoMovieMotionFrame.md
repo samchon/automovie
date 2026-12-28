@@ -14,9 +14,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes for plain ids, omitted sites, named sites and `names` maps, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes for plain ids, omitted sites, named sites and `names` maps, and `"frame and moment references compose into a played action that varies under a manner"` plays `on` through the public SDK (`AutoMovieMotionContact.hold` / `rest`) under `checkVaried` (seed repeat/differ, table values, required pose holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.beside
 
@@ -34,9 +34,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes with translational shifts and rotations, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes with translational shifts and rotations, and `"frame and moment references compose into a played action that varies under a manner"` plays `beside` through the public SDK verifying the shifted target position under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.turned
 
@@ -54,9 +54,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes via `beside`, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks declaration shapes via `beside`, and `"frame and moment references compose into a played action that varies under a manner"` plays `turned("y", 90)` through the public SDK verifying the 90-degree rotation of the body under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.facing
 
@@ -74,9 +74,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks the opposing quaternion shape, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks the opposing quaternion shape, and `"frame and moment references compose into a played action that varies under a manner"` plays `facing` through the public SDK verifying the body's `+Y` opposes the target's `+Y` under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.held
 
@@ -94,9 +94,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks the held frame reference shape, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks the held frame reference shape, and `"frame and moment references compose into a played action that varies under a manner"` plays `held` through the public SDK verifying the frozen pad reference under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.moment
 
@@ -114,9 +114,9 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks the instant reference shape with and without an offset, but does not yet play a composed action through the public SDK or verify manner seed/table variation (e.g. drawn/tabled offset) and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks the instant reference shape with and without an offset, and `"frame and moment references compose into a played action that varies under a manner"` plays `moment` through the public SDK with a drawn/tabled `offset` under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/AutoMovieMotionFrame.ts#AutoMovieMotionFrame.kept
 
@@ -134,6 +134,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`src/templates/AutoMovieMotionFrame.test.ts` checks the six direction keys bind `{ type: "kept", at }`, but does not yet play a composed action through the public SDK or verify manner seed/table variation and outside-`of` isolation.
+`src/templates/AutoMovieMotionFrame.test.ts` checks the six direction keys bind `{ type: "kept", at }`, and `"frame and moment references compose into a played action that varies under a manner"` plays `kept` in `AutoMovieMotionContact.rest` through the public SDK verifying the held pose continues unchanged under `checkVaried` (seed repeat/differ, table values, required holds, and outside-`of` isolation).
 
-- satisfied: false
+- satisfied: true
