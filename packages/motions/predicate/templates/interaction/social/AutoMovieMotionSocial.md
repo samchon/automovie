@@ -82,7 +82,7 @@ Heights, times and meeting places are stated by the author; the function adds no
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK. That case and six others of the jump of two bodies are red in CI on `34c2cd1e2b1`: kinematics loads and unloads the legs beside a flight faster than their joints go (`knee0`/`knee1` acceleration exceeded at landing), and the bodies part while they should press. No passing manner test yet until kinematics fixes the two-body jump.
+`AutoMovieMotionSocial.test.ts` plays `chestBump` covering `share: 0.5` and `share: 0.4`, `turns`, finite `lasts` and `lasts: null`, and multiple meetings through the SDK. That case and six others of the jump of two bodies are red in CI on `34c2cd1e2b1`: kinematics loads and unloads the legs beside a flight faster than their joints go (`knee0`/`knee1` acceleration exceeded at landing), and the bodies part while they should press. In CI job 161700063547 on `b21a7ccde6f` cases of the two-body jump in that file, the `chestBump` case among them, still failed. No passing manner test yet until kinematics fixes the two-body jump.
 
 - satisfied: false
 

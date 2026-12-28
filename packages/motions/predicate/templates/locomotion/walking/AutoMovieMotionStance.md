@@ -36,7 +36,7 @@ The lifted foot passes half way at a chosen height as data of the action. Each f
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` reads the declaration of `into` for the order of its beats and the parts of the feet that bear at each, with both feet that go and with one. "a stance is taken foot by foot, with the hips lowered over it" in `AutoMovieMotionStance.bodies.test.ts` plays the whole stance and is red in CI on `34c2cd1e2b1`: the friction exceeds its bound from 1.35 s, where a foot misses its place by 3.3 mm.
+`AutoMovieMotionStance.test.ts` reads the declaration of `into` for the order of its beats and the parts of the feet that bear at each, with both feet that go and with one. "a stance is taken foot by foot, with the hips lowered over it" in `AutoMovieMotionStance.bodies.test.ts` plays the whole stance and is red in CI on `34c2cd1e2b1`: the friction exceeds its bound from 1.35 s, where a foot misses its place by 3.3 mm. The case still failed in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false
 
@@ -56,7 +56,7 @@ One course declares the loading, the passing, the planting and the weight coming
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` reads the declaration of `step` for the order and the seconds of its beats and the parts of the feet that bear at each. "a step lifts the foot over the ground and sinks onto it" in `AutoMovieMotionStance.bodies.test.ts` plays the whole step and is red in CI on `34c2cd1e2b1`.
+`AutoMovieMotionStance.test.ts` reads the declaration of `step` for the order and the seconds of its beats and the parts of the feet that bear at each. "a step lifts the foot over the ground and sinks onto it" in `AutoMovieMotionStance.bodies.test.ts` plays the whole step and is red in CI on `34c2cd1e2b1`. It still failed in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false
 
@@ -76,6 +76,6 @@ The beats are authored data of the action with authored overrides. `AutoMovieMot
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStance.test.ts` reads the declaration for `toes` and `sole`: the order and the seconds of the beats and the parts of the feet that bear. The case of the taps in `AutoMovieMotionStance.bodies.test.ts` plays both ways. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at the first lift the toes miss their greatest acceleration, and the support is missed at 0.8 s.
+`AutoMovieMotionStance.test.ts` reads the declaration for `toes` and `sole`: the order and the seconds of the beats and the parts of the feet that bear. The case of the taps in `AutoMovieMotionStance.bodies.test.ts` plays both ways. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at the first lift the toes miss their greatest acceleration, and the support is missed at 0.8 s. The case still failed in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false

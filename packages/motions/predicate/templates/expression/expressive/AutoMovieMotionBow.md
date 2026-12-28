@@ -38,6 +38,6 @@
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionBow.test.ts` reads from the declaration that the foot behind bears on its toes while the hips are low, and that it comes home. "a curtsy sinks over a foot behind, and brings that foot home" in `AutoMovieMotionBow.bodies.test.ts` plays the whole curtsy of a person. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at `placed` a knee and the toes miss their greatest acceleration, and the support is missed until 0.1 s.
+`AutoMovieMotionBow.test.ts` reads from the declaration that the foot behind bears on its toes while the hips are low, and that it comes home. "a curtsy sinks over a foot behind, and brings that foot home" in `AutoMovieMotionBow.bodies.test.ts` plays the whole curtsy of a person. It is green in CI on `34c2cd1e2b1` and red on the engine since then: at `placed` a knee and the toes miss their greatest acceleration, and the support is missed until 0.1 s. The case still failed in CI job 161700063547 on `b21a7ccde6f`.
 
 - satisfied: false
