@@ -1,14 +1,18 @@
 import * as THREE from "three";
 
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
 
 /**
- * Plan conservative visibility for one camera view and pass without ever
- * dropping visible geometry by distance (#8762).
+ * Plan conservative visibility for one camera view or precomputed frustum and
+ * pass without ever dropping visible geometry by distance (#8762).
  *
  * - Perspective, telephoto, orthographic, cropped and near-plane-crossing views
- *   all derive frustum planes solely from `projectionMatrix * matrixWorldInverse`.
+ *   all derive frustum planes solely from `camera.projectionMatrix` (never
+ *   calling `updateProjectionMatrix()`, so custom cropped projections stay
+ *   unchanged) combined with `updateWorldPlacement(camera)` (honoring moved
+ *   parents).
  * - Unknown, missing or non-finite bounds always draw (`beauty: true`).
  * - Probe, reflection, panorama and shadow passes never discard off-camera
  *   contributors by main-camera frustum alone.
@@ -17,7 +21,7 @@ import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan"
  *   and conservative depth are explicitly certified.
  */
 export function planConservativeVisibility(
-  camera: THREE.Camera,
+  view: THREE.Camera | THREE.Frustum,
   pass: IConservativeVisibilityPlan.PassKind,
   candidates: readonly IConservativeVisibilityPlan.ICandidate[],
 ): IConservativeVisibilityPlan {
@@ -25,22 +29,23 @@ export function planConservativeVisibility(
     pass === "probe" ||
     pass === "reflection" ||
     pass === "shadow" ||
-    camera instanceof PanoramaCamera;
+    view instanceof PanoramaCamera;
 
   let frustum: THREE.Frustum | undefined;
   if (!requireAll) {
-    camera.updateMatrixWorld(true);
-    if (
-      camera instanceof THREE.PerspectiveCamera ||
-      camera instanceof THREE.OrthographicCamera
-    ) {
-      camera.updateProjectionMatrix();
+    if (view instanceof THREE.Frustum) {
+      frustum = view;
+    } else {
+      updateWorldPlacement(view);
+      const inverseWorld: THREE.Matrix4 = new THREE.Matrix4()
+        .copy(view.matrixWorld)
+        .invert();
+      const matrix: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+        view.projectionMatrix,
+        inverseWorld,
+      );
+      frustum = new THREE.Frustum().setFromProjectionMatrix(matrix);
     }
-    const matrix: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
-      camera.projectionMatrix,
-      camera.matrixWorldInverse,
-    );
-    frustum = new THREE.Frustum().setFromProjectionMatrix(matrix);
   }
 
   const scratchSphere: THREE.Sphere = new THREE.Sphere();

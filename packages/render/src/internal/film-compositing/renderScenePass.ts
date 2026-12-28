@@ -13,6 +13,8 @@ import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { findRenderPass } from "../render-passes/findRenderPass";
 import { readPassTraits } from "../render-passes/readPassTraits";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
+import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { readSceneMedia } from "../volumetric-lighting/readSceneMedia";
 import type { IRenderScenePassImplementationPriorShadows } from "./IRenderScenePassImplementationPriorShadows";
 import { drawBeautyScene } from "./drawBeautyScene";
@@ -87,12 +89,22 @@ export function renderScenePass(
       pass,
       passes === undefined ? {} : { passes },
     );
-    // Structural passes ignore a medium, as they ignore fog.
+    // Structural passes ignore a medium, as they ignore fog. Plan conservative
+    // visibility for any population batch hidden by a prior view so a second
+    // camera view or structural pass sees visible batches and restores prior
+    // state on return or failure (#8762).
     function draw(view: THREE.Camera): void {
-      if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
-      else if (readSceneMedia(scene).length !== 0)
-        drawSceneMedium(renderer, scene, view);
-      else drawBeautyScene(renderer, scene, view);
+      const overrides = collectPopulationVisibilityOverrides(
+        scene,
+        view,
+        lit ? "beauty" : "structural",
+      );
+      withScopedVisibility(overrides, (): void => {
+        if (!lit) drawStructuralScene(renderer, scene, view, pass, passes);
+        else if (readSceneMedia(scene).length !== 0)
+          drawSceneMedium(renderer, scene, view);
+        else drawBeautyScene(renderer, scene, view);
+      });
     }
     if (camera instanceof PanoramaCamera)
       drawPanorama(

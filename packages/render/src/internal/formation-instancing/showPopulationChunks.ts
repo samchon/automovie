@@ -3,6 +3,7 @@ import type { IAutoMovieCompiledFormationLod } from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderPopulationStats } from "../../scene/formation/IAutoMovieRenderPopulationStats";
+import { planConservativeVisibility } from "../visibility/planConservativeVisibility";
 import { INSTANCE_PRECISION } from "./INSTANCE_PRECISION";
 import type { IPopulationChunk } from "./IPopulationChunk";
 import { boundPopulationMesh } from "./boundPopulationMesh";
@@ -21,8 +22,13 @@ export function showPopulationChunks(
   view: ReturnType<typeof preparePopulationView>,
   stats: IAutoMovieRenderPopulationStats,
 ): void {
-  const sphere: THREE.Sphere = new THREE.Sphere();
   const scale: number = populationStretch(root.matrixWorld.elements);
+  const preparedChunks: {
+    readonly chunk: IPopulationChunk;
+    readonly spread: number;
+    readonly sphere: THREE.Sphere;
+    readonly castShadow: boolean;
+  }[] = [];
   for (const chunk of chunks) {
     const { center, radius, exceptionRadius, padding, batches }: IPopulationChunk = chunk;
     // Culling follows the Float32 translations in the instance matrices.
@@ -32,12 +38,38 @@ export function showPopulationChunks(
     const reach: number = Math.max(radius, exceptionRadius);
     const spread: number = reach + (center.manhattanLength() + reach) * INSTANCE_PRECISION.relative +
       INSTANCE_PRECISION.subnormal;
-    sphere.center.copy(center).applyMatrix4(root.matrixWorld);
-    sphere.radius = (spread + padding) * scale;
-    const shown: boolean = frustum.intersectsSphere(sphere);
+    const chunkSphere: THREE.Sphere = new THREE.Sphere(
+      center.clone().applyMatrix4(root.matrixWorld),
+      (spread + padding) * scale,
+    );
+    let castShadow: boolean = false;
+    for (const batch of batches) {
+      for (const mesh of batch.tiers.values()) {
+        if (mesh.castShadow) {
+          castShadow = true;
+          break;
+        }
+      }
+      if (castShadow) break;
+    }
+    preparedChunks.push({ chunk, spread, sphere: chunkSphere, castShadow });
+  }
+  const visibilityPlan = planConservativeVisibility(
+    frustum,
+    "beauty",
+    preparedChunks.map(({ sphere: chunkSphere, castShadow }, index) => ({
+      id: `chunk:${index}`,
+      bounds: chunkSphere,
+      castShadow,
+    })),
+  );
+  for (let index: number = 0; index < preparedChunks.length; ++index) {
+    const { chunk, spread, sphere: chunkSphere } = preparedChunks[index]!;
+    const { batches }: IPopulationChunk = chunk;
+    const shown: boolean = visibilityPlan.decisions[index]!.beauty;
     const measureChunk:
       | ((radius: number) => ReturnType<typeof view>)
-      | undefined = shown ? view.at(sphere.center, spread * scale) : undefined;
+      | undefined = shown ? view.at(chunkSphere.center, spread * scale) : undefined;
     for (const batch of batches) {
       const drawn: number = batch.count - batch.removed;
       stats.removed += batch.removed;

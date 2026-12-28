@@ -1,14 +1,19 @@
+import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { describe, test } from "vitest";
 
+import { AutoMovieRenderScenePass } from "../../scene/viewer/AutoMovieRenderScenePass";
+import { buildPopulation } from "../formation-instancing/buildPopulation";
+import { preparePopulationView } from "../formation-instancing/preparePopulationView";
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import { createModel } from "../test/engine/createModel";
 import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
 import { planConservativeVisibility } from "./planConservativeVisibility";
 import { withScopedVisibility } from "./withScopedVisibility";
 
 describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void => {
-  test("never drops far visible large geometry in telephoto, orthographic, cropped, near-crossing or deformed views", (): void => {
+  test("never drops far visible large geometry in telephoto, orthographic, cropped, near-crossing or deformed views and keeps camera projection unchanged", (): void => {
     // 200 m tower standing 5 km away in a narrow 10-degree telephoto lens (far = 10 km):
     // distance-only culling would drop it, conservative frustum visibility keeps it visible.
     const telephoto: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(10, 16 / 9, 0.5, 10_000);
@@ -72,6 +77,30 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
     assert.equal(plan.shadowOnly, 1);
     assert.equal(plan.culled, 1);
 
+    // Custom cropped projectionMatrix (makePerspective) must stay bit-for-bit unchanged
+    // AND a moved parent above the camera must shift the world frustum accurately.
+    const rigParent: THREE.Group = new THREE.Group();
+    const cropped: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(50, 1, 0.5, 500);
+    // Asymmetric right-half crop written directly to projectionMatrix (no updateProjectionMatrix!).
+    cropped.projectionMatrix.makePerspective(0.05, 0.5, 0.5, -0.5, 0.5, 500);
+    const savedProjection: number[] = [...cropped.projectionMatrix.elements];
+    rigParent.add(cropped);
+    rigParent.position.set(100, 0, 0);
+    const cropPlan = planConservativeVisibility(cropped, "beauty", [
+      // At world x = 105, z = -10: inside the right-half crop under moved parent at x = 100.
+      { id: "in-right-crop", bounds: new THREE.Sphere(new THREE.Vector3(105, 0, -10), 0.5) },
+      // At world x = 95, z = -10: on the left side excluded by the right-half crop.
+      { id: "left-of-crop", bounds: new THREE.Sphere(new THREE.Vector3(95, 0, -10), 0.5) },
+    ]);
+    assert.deepEqual([...cropped.projectionMatrix.elements], savedProjection);
+    assert.deepEqual(
+      cropPlan.decisions.map(({ id, beauty }) => [id, beauty]),
+      [["in-right-crop", true], ["left-of-crop", false]],
+    );
+    // preparePopulationView must also keep custom cropped projectionMatrix unchanged.
+    preparePopulationView(cropped, 720);
+    assert.deepEqual([...cropped.projectionMatrix.elements], savedProjection);
+
     // Orthographic camera keeps far-depth objects inside its volume.
     const ortho: THREE.OrthographicCamera = new THREE.OrthographicCamera(-50, 50, 50, -50, 0.1, 10_000);
     ortho.position.set(0, 0, 0);
@@ -97,7 +126,7 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
     }
   });
 
-  test("refuses incomplete opaque occlusion and restores scoped visibility even on draw failure", (): void => {
+  test("refuses incomplete opaque occlusion, restores scoped visibility on failure, and shows hidden populations to a second view through public renderScenePass", (): void => {
     const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
     cam.position.set(0, 0, 5);
     cam.lookAt(0, 0, 0);
@@ -138,6 +167,60 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
         });
       }, /draw failed/);
       assert.deepEqual(objects.map((m) => [m.visible, m.frustumCulled]), prior);
+    }
+
+    // Real public consumer test via AutoMovieRenderScenePass.render:
+    // Camera A looks away so population chunk is hidden (visible === false).
+    // Rendering the same scene through second view Camera B sees the population visible,
+    // and after renderScenePass returns, Camera A's hidden visibility is restored intact.
+    const compiled = AutoMovieGeometryPopulationRuntime.materializeCompiledPopulation({
+      projectionRadii: new Map([["box", 0.5]]),
+      population: {
+        id: "crates",
+        model: "box",
+        count: 1,
+        anchor: { x: 0, y: 0, z: -10 },
+        facingDeg: 0,
+        seed: 7,
+        layout: { kind: "grid", rows: 1, columns: 1, spacing: { x: 2, z: 2 } },
+        variation: { scale: { min: 1, max: 1 }, traits: [], palette: ["#ffffff"] },
+      },
+    });
+    const runtimeModel = compiled.prototypes[0]!.lod[0]!.runtimeModel;
+    const built = buildPopulation({
+      population: compiled,
+      models: new Map([[runtimeModel, { ...createModel(null), id: runtimeModel }]]),
+    });
+    assert.ok(built.success);
+    try {
+      const scene = new THREE.Scene();
+      scene.add(built.value.object);
+      const [mesh] = built.value.object.children as THREE.InstancedMesh[];
+      const cameraA = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      cameraA.rotation.y = Math.PI;
+      built.value.update(cameraA, 720);
+      assert.equal(mesh!.visible, false);
+
+      const cameraB = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      cameraB.position.set(0, 0, 0);
+      cameraB.lookAt(0, 0, -10);
+      let visibleDuringSecondView: boolean = false;
+      const renderer = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(renderedScene: THREE.Scene): void {
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj === mesh) visibleDuringSecondView = true;
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(renderer, scene, cameraB, null, "beauty");
+      assert.equal(visibleDuringSecondView, true);
+      assert.equal(mesh!.visible, false);
+    } finally {
+      built.value.dispose();
     }
   });
 });

@@ -26,7 +26,8 @@ export function preparePopulationView(
     spread?: number,
   ) => (radius: number) => Pick<IAutoMovieFormationLodInput, "projectedPixels">;
 } {
-  camera.updateProjectionMatrix();
+  // Read `camera.projectionMatrix` without mutating it so custom cropped or
+  // off-axis projections remain exact.
   const { elements }: THREE.Matrix4 = camera.projectionMatrix;
   // The fourth row divides by the depth in a perspective only.
   const perspective: boolean = elements[11] !== 0;

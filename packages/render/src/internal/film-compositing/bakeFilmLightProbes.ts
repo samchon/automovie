@@ -15,6 +15,7 @@ import { setDrawFault } from "../draw-faults/setDrawFault";
 import { keepShadows } from "../environment-lighting/keepShadows";
 import { withoutShadowMaps } from "../environment-lighting/withoutShadowMaps";
 import { withSceneLightPatterns } from "../light-kinds/withSceneLightPatterns";
+import { collectPopulationVisibilityOverrides } from "../visibility/collectPopulationVisibilityOverrides";
 import { withScopedVisibility } from "../visibility/withScopedVisibility";
 import { FACES } from "./FACES";
 import type { IBakeFilmProbesImplementationPrior } from "./IBakeFilmProbesImplementationPrior";
@@ -202,37 +203,11 @@ export function bakeFilmLightProbes(
       // Restore one deterministic tier for any population batch hidden by a
       // prior view frustum cull so probes capture off-camera bounce light,
       // then restore exact prior visibility when the probe bake ends (#8762).
-      const probeOverrides: {
-        readonly object: THREE.Object3D;
-        readonly visible: boolean;
-        readonly frustumCulled?: boolean;
-      }[] = [];
-      const populationBatches: Map<string, THREE.Object3D[]> = new Map();
-      scene.traverse((object: THREE.Object3D): void => {
-        if (
-          object.userData.automovieSlots === undefined ||
-          object.userData.automoviePrototype === undefined
-        )
-          return;
-        const parts: string[] = object.name.split(":");
-        const batchKey: string =
-          parts.length >= 4
-            ? `${parts[0]}:${parts[1]}:${parts[2]}:${parts.slice(4).join(":")}`
-            : object.name;
-        const list = populationBatches.get(batchKey);
-        if (list !== undefined) list.push(object);
-        else populationBatches.set(batchKey, [object]);
-      });
-      for (const tiers of populationBatches.values()) {
-        if (tiers.some((tier): boolean => tier.visible)) continue;
-        const first = tiers[0];
-        if (first !== undefined)
-          probeOverrides.push({
-            object: first,
-            visible: true,
-            frustumCulled: false,
-          });
-      }
+      const probeOverrides = collectPopulationVisibilityOverrides(
+        scene,
+        camera,
+        "probe",
+      );
       withScopedVisibility(probeOverrides, (): void => {
         withFrozenSceneMatrices(scene, (): void => {
           const surfaces: readonly IProbeSurface[] = collectProbeSurfaces(
