@@ -39,7 +39,10 @@ export namespace watchHost {
   export type Owner =
     | typeof Math
     | typeof Number
+    | typeof Array.prototype
     | typeof DataView.prototype
+    | typeof Float64Array.prototype
+    | typeof Map.prototype
     | typeof Set.prototype;
 
   /** What an act answered and asked. */

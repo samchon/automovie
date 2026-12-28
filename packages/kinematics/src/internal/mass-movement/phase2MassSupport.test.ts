@@ -1,11 +1,10 @@
-import {
-  AutoMovieGeometrySparseQuadratic as Quadratic,
-  AutoMovieGeometryVector3 as V,
-} from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import { countPrograms } from "../test/countPrograms";
+import { watchSupportSolver } from "../test/watchSupportSolver";
 import type { IBearingQuestion } from "./IBearingQuestion";
 import { findBoundedFeasiblePlace } from "./findBoundedFeasiblePlace";
 import { measureBoundedSupport } from "./measureBoundedSupport";
@@ -58,50 +57,33 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
     };
 
     // 1. Multi-level vertical frictionless capped support uses 0 LPs and matches measureBoundedSupport exactly.
-    let lpCalls: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          ++lpCalls;
-          return prepared.solve(req);
-        },
-      };
-    });
-    let flatRegion;
-    try {
-      flatRegion = measureFlatSupport(question);
-      assert.equal(lpCalls, 0, "multi-level vertical frictionless outline must execute 0 LPs");
-      assert.ok(flatRegion !== undefined && flatRegion.bears === true);
+    const { value: flatRegion, programs: flatLps } = countPrograms(() => measureFlatSupport(question));
+    assert.equal(flatLps, 0, "multi-level vertical frictionless outline must execute 0 LPs");
+    assert.ok(flatRegion !== undefined && flatRegion.bears === true);
 
-      // Also verify prepareBearingReader uses 0 LPs on this multi-level frictionless vertical load.
+    // Also verify prepareBearingReader uses 0 LPs on this multi-level frictionless vertical load.
+    const { value: [resIn, resOut], programs: readLps } = countPrograms(() => {
       const reader = prepareBearingReader(
         [lowFloor, highStep],
         { x: 0, y: -9.81, z: 0 },
         1e-4,
       );
-      const resIn = reader.read(
+      const read = (x: number) => reader.read(
         { force: { x: 0, y: 200, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
-        { x: 0.1, y: 0.8, z: 0 },
+        { x, y: 0.8, z: 0 },
         true,
       );
-      const resOut = reader.read(
-        { force: { x: 0, y: 200, z: 0 }, moment: { x: 0, y: 0, z: 0 } },
-        { x: 0.9, y: 0.8, z: 0 },
-        true,
-      );
-      assert.equal(resIn.success, true);
-      assert.equal(resOut.success, true);
-      assert.equal(lpCalls, 0, "prepareBearingReader must execute 0 LPs via multi-level measureFlatSupport");
-      assert.ok(resIn.value > 0);
-      assert.ok(resOut.value < 0);
-    } finally {
-      spy.mockRestore();
-    }
+      return [read(0.1), read(0.9)] as const;
+    });
+    assert.equal(resIn.success, true);
+    assert.equal(resOut.success, true);
+    assert.equal(readLps, 0, "prepareBearingReader must execute 0 LPs via multi-level measureFlatSupport");
+    assert.ok(resIn.value > 0);
+    assert.ok(resOut.value < 0);
 
     // Exact parity against measureBoundedSupport across interior, boundary, and exterior test points.
-    const refRegion = measureBoundedSupport(question, 1e-6, false);
+    const { value: refRegion, programs: refLps } = countPrograms(() => measureBoundedSupport(question, 1e-6, false));
+    assert.ok(refLps > 0, "the reference is told by programs");
     assert.ok(refRegion !== undefined && refRegion.bears === true);
     for (const pt of [
       { x: 0.1, z: 0 },
@@ -111,7 +93,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       { x: 0.9, z: 0.3 },
       { x: -0.8, z: -0.4 },
     ]) {
-      const rFlat: number = measureRegionReserve(flatRegion!, pt, 1e-6).reserve;
+      const rFlat: number = measureRegionReserve(flatRegion, pt, 1e-6).reserve;
       const rRef: number = measureRegionReserve(refRegion, pt, 1e-6).reserve;
       assert.ok(
         Math.abs(rFlat - rRef) <= 1e-6,
@@ -257,23 +239,10 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
     const refRegion = measureBoundedSupport(question, 1e-6, false);
     assert.ok(refRegion !== undefined && refRegion.bears === true);
 
-    let clarabelSolves: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          ++clarabelSolves;
-          return prepared.solve(req);
-        },
-      };
-    });
+    const solver = prepareBoundedSupportSolver();
 
-    try {
-      const solver = prepareBoundedSupportSolver();
-
-      // 1. 10 consecutive interior points -> 1 cold Clarabel solve + 9 certified active-set hits!
-      clarabelSolves = 0;
+    // 1. 10 consecutive interior points -> 1 cold Clarabel solve + 9 certified active-set hits!
+    const interior = countPrograms(() => {
       for (let i: number = 0; i < 10; ++i) {
         const pt = { x: -0.05 + 0.02 * i, z: -0.08 + 0.015 * i };
         const proj = solver.project(question, pt);
@@ -282,57 +251,34 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         const ref = measureRegionReserve(refRegion, pt, 1e-6).reserve;
         assert.ok(ref >= -1e-6, `expected interior point ${i} to have ref >= 0, got ${ref}`);
       }
-      assert.equal(
-        clarabelSolves,
-        1,
-        `expected 1 cold Clarabel solve + 9 active-set interior hits, got ${clarabelSolves}`,
-      );
+    });
+    assert.equal(interior.programs, 1, "expected 1 cold Clarabel solve + 9 active-set interior hits");
 
-      // 2. Transition to +x exterior face and slide along it for 10 steps -> 1 Clarabel solve + 9 active-set hits!
-      clarabelSolves = 0;
-      for (let i: number = 0; i < 10; ++i) {
-        const pt = { x: 1.2 + 0.05 * i, z: -0.1 + 0.02 * i };
-        const proj = solver.project(question, pt);
-        assert.equal(proj.type, "certified");
-        const ref = measureRegionReserve(refRegion, pt, 1e-6).reserve;
-        assert.ok(
-          Math.abs(proj.reserve - ref) <= 1e-6,
-          `exterior +x step ${i}: active=${proj.reserve} vs ref=${ref}`,
-        );
-      }
-      assert.equal(
-        clarabelSolves,
-        1,
-        `expected 1 Clarabel solve on +x face entry + 9 active-set exterior hits, got ${clarabelSolves}`,
-      );
-
-      // 3. Transition to +z exterior face -> fails active-set check, falls back to Clarabel once, then hits!
-      clarabelSolves = 0;
-      for (let i: number = 0; i < 5; ++i) {
-        const pt = { x: 0.05 + 0.02 * i, z: 1.0 + 0.05 * i };
-        const proj = solver.project(question, pt);
-        assert.equal(proj.type, "certified");
-        const ref = measureRegionReserve(refRegion, pt, 1e-6).reserve;
-        assert.ok(
-          Math.abs(proj.reserve - ref) <= 1e-6,
-          `exterior +z step ${i}: active=${proj.reserve} vs ref=${ref}`,
-        );
-      }
-      assert.equal(
-        clarabelSolves,
-        1,
-        `expected 1 Clarabel fallback on active-side change + 4 active-set hits, got ${clarabelSolves}`,
-      );
-
-      // 4. Separate solver preparation shares zero cross-preparation state.
-      clarabelSolves = 0;
-      const solver2 = prepareBoundedSupportSolver();
-      const freshProj = solver2.project(question, { x: 0.05, z: 1.0 });
-      assert.equal(freshProj.type, "certified");
-      assert.equal(clarabelSolves, 1);
-    } finally {
-      spy.mockRestore();
+    // 2. Transition to +x exterior face and slide along it for 10 steps -> 1 Clarabel solve + 9 active-set hits!
+    // 3. Transition to +z exterior face -> fails active-set check, falls back to Clarabel once, then hits!
+    for (const [face, steps, place] of [
+      ["+x", 10, (i: number) => ({ x: 1.2 + 0.05 * i, z: -0.1 + 0.02 * i })],
+      ["+z", 5, (i: number) => ({ x: 0.05 + 0.02 * i, z: 1.0 + 0.05 * i })],
+    ] as const) {
+      const exterior = countPrograms(() => {
+        for (let i: number = 0; i < steps; ++i) {
+          const pt = place(i);
+          const proj = solver.project(question, pt);
+          assert.equal(proj.type, "certified");
+          const ref = measureRegionReserve(refRegion, pt, 1e-6).reserve;
+          assert.ok(
+            Math.abs(proj.reserve - ref) <= 1e-6,
+            `exterior ${face} step ${i}: active=${proj.reserve} vs ref=${ref}`,
+          );
+        }
+      });
+      assert.equal(exterior.programs, 1, `expected 1 Clarabel solve on ${face} face entry and hits after it`);
     }
+
+    // 4. Separate solver preparation shares zero cross-preparation state.
+    const fresh = countPrograms(() => prepareBoundedSupportSolver().project(question, { x: 0.05, z: 1.0 }));
+    assert.equal(fresh.value.type, "certified");
+    assert.equal(fresh.programs, 1);
   });
 
   test("active-set QP preserves exact parity and deterministic fallback across multilevel frictional, sliding, capped/pulled, rank-deficient collinear, grazing, and contradictory cases", (): void => {
@@ -600,46 +546,28 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       near: 1e-9,
     };
     const grazingSolver = prepareBoundedSupportSolver();
-    let grazingClarabelSolves: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const grazingSpy = vi
-      .spyOn(Quadratic, "prepare")
-      .mockImplementation((args) => {
-        const prepared = origPrepare(args);
-        return {
-          solve: (req) => {
-            ++grazingClarabelSolves;
-            return prepared.solve(req);
-          },
-        };
-      });
-    try {
-      // Prime exterior active basis on +x edge first, then query grazing point 3e-5 m outside +x edge.
-      const primed = grazingSolver.project(grazingQuestion, { x: 8.0, z: 0 });
-      assert.equal(primed.type, "certified");
-      assert.equal(grazingClarabelSolves, 1);
-      // Confirm active-set hits on a clearly outside point on the same +x edge (0 extra Clarabel solves).
-      const clearHit = grazingSolver.project(grazingQuestion, { x: 7.5, z: 0.2 });
-      assert.equal(clearHit.type, "certified");
-      assert.equal(grazingClarabelSolves, 1);
-      // Borderline grazing point (`3e-5 < clearOutside ≈ 7.07e-5`) MUST fail active-set gate and fall back to Clarabel.
-      const grazing = grazingSolver.project(grazingQuestion, {
-        x: 5 + 3e-5,
-        z: 0,
-      });
-      assert.equal(
-        grazingClarabelSolves,
-        2,
-        "borderline grazing point must fail active-set fast path and fall back to Clarabel",
-      );
-      assert.ok(
-        grazing.type === "fallback" ||
-          (grazing.type === "certified" && grazing.reserve < 0),
-        `unexpected grazing outcome: ${JSON.stringify(grazing)}`,
-      );
-    } finally {
-      grazingSpy.mockRestore();
-    }
+    const project = (x: number, z: number) =>
+      countPrograms(() => grazingSolver.project(grazingQuestion, { x, z }));
+    // Prime exterior active basis on +x edge first, then query grazing point 3e-5 m outside +x edge.
+    const primed = project(8.0, 0);
+    assert.equal(primed.value.type, "certified");
+    assert.equal(primed.programs, 1);
+    // Confirm active-set hits on a clearly outside point on the same +x edge (0 extra Clarabel solves).
+    const clearHit = project(7.5, 0.2);
+    assert.equal(clearHit.value.type, "certified");
+    assert.equal(clearHit.programs, 0);
+    // Borderline grazing point (`3e-5 < clearOutside ≈ 7.07e-5`) MUST fail active-set gate and fall back to Clarabel.
+    const { value: grazing, programs: grazingSolves } = project(5 + 3e-5, 0);
+    assert.equal(
+      grazingSolves,
+      1,
+      "borderline grazing point must fail active-set fast path and fall back to Clarabel",
+    );
+    assert.ok(
+      grazing.type === "fallback" ||
+        (grazing.type === "certified" && grazing.reserve < 0),
+      `unexpected grazing outcome: ${JSON.stringify(grazing)}`,
+    );
   });
 
   test("Astra audit soundness regressions: near-singular Fz active-set, clipped [-1, 4001] box expansion, and strict near zero band at x = 4001.00003", (): void => {
@@ -1481,18 +1409,7 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         },
       ] as const;
 
-      let lpCalls: number = 0;
-      const origPrepare = Quadratic.prepare.bind(Quadratic);
-      const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-        const prepared = origPrepare(args);
-        return {
-          solve: (req) => {
-            ++lpCalls;
-            return prepared.solve(req);
-          },
-        };
-      });
-      try {
+      const { programs: lpCalls } = countPrograms(() => {
         const solver = prepareBoundedSupportSolver();
         const reader = prepareBearingReader(contacts, gravity, 1e-3 * scale, solver);
         for (const sample of feasibleLoads) {
@@ -1504,14 +1421,12 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
           assert.equal(fast.success, true);
           assert.ok(fast.value >= 0, `scale=${scale} feasible sample must return >= 0, got ${fast.value}`);
         }
-        assert.equal(
-          lpCalls,
-          0,
-          `scale=${scale} multi-level feasible samples must execute 0 Clarabel LPs, got ${lpCalls}`,
-        );
-      } finally {
-        spy.mockRestore();
-      }
+      });
+      assert.equal(
+        lpCalls,
+        0,
+        `scale=${scale} multi-level feasible samples must execute 0 Clarabel LPs, got ${lpCalls}`,
+      );
 
       // Verify exact agreement with independent exact reader on every feasible AND infeasible sample.
       const exactReader = prepareBearingReader(contacts, gravity, 1e-3 * scale);
@@ -1620,81 +1535,57 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
       moment: { x: 0, y: 0, z: 0 },
     };
 
-    let projectionSolves: number = 0;
-    let directionSolves: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          const isProjection: boolean =
-            req.hessian.value.length >= 2 &&
-            req.hessian.value[0] === 1 &&
-            req.hessian.value[1] === 1;
-          if (isProjection) ++projectionSolves;
-          else ++directionSolves;
-          return prepared.solve(req);
-        },
-      };
-    });
-
-    try {
-      const solver = prepareBoundedSupportSolver();
+    // 8 consecutive interior points across the bridged region -> 1 Clarabel projection + 7 active-set hits, 0 directional fallback LPs!
+    const { solver, take } = watchSupportSolver();
+    const interior = countPrograms(() => {
       const reader = prepareBearingReader(contacts, gravity, 1e-3, solver);
-
-      // 8 consecutive interior points across the bridged region -> 1 Clarabel projection + 7 active-set hits, 0 directional fallback LPs!
       for (let i: number = 0; i < 8; ++i) {
         const res = reader.read(load, { x: -0.04 + 0.01 * i, y: 0.8, z: 0.12 + 0.02 * i }, false);
         assert.equal(res.success, true);
         assert.equal(res.value, 0, `interior step ${i} must certify 0`);
       }
-      assert.equal(
-        directionSolves,
-        0,
-        `16-corner limited interior must never fall back to directional outline, got ${directionSolves}`,
-      );
-      assert.equal(
-        projectionSolves,
-        1,
-        `16-corner limited interior must reuse 5-check active-set after 1 Clarabel solve, got ${projectionSolves}`,
-      );
+    });
+    assert.deepEqual(
+      take(),
+      { feasible: 0, project: 1, search: 0 },
+      "16-corner limited interior must reuse 5-check active-set after 1 Clarabel solve and never outline",
+    );
+    assert.equal(interior.programs, 1);
 
-      // 24 frictional corners (n = 74) with a sliding foot contact and 16 unloaded corners:
-      // loaded-corner interior projection freezes unloaded corners at exact 0 -> 1 Clarabel solve, 0 outlines!
-      projectionSolves = 0;
-      directionSolves = 0;
-      const farCorners = Array.from({ length: 16 }, (_, idx) => ({
-        x: -0.4 + 0.05 * (idx % 8),
-        y: 0,
-        z: 0.9 + 0.05 * Math.floor(idx / 8),
-      }));
-      const slidingContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
-        {
-          relation: 0,
-          corners: cornersFloor,
-          habit: null,
-          normal: { x: 0, y: 1, z: 0 },
-          friction: 0.62,
-          most: null,
-          pull: 0,
-          share: null,
-          force: null,
-        },
-        {
-          relation: 1,
-          corners: farCorners,
-          habit: null,
-          normal: { x: 0, y: 1, z: 0 },
-          friction: 0.62,
-          most: null,
-          pull: 0,
-          share: null,
-          force: null,
-          slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.5 },
-        },
-      ];
-      const slideSolver = prepareBoundedSupportSolver();
-      const slideReader = prepareBearingReader(slidingContacts, gravity, 1e-3, slideSolver);
+    // 24 frictional corners (n = 74) with a sliding foot contact and 16 unloaded corners:
+    // the interior is told by its rays without any program, 0 outlines!
+    const farCorners = Array.from({ length: 16 }, (_, idx) => ({
+      x: -0.4 + 0.05 * (idx % 8),
+      y: 0,
+      z: 0.9 + 0.05 * Math.floor(idx / 8),
+    }));
+    const slidingContacts: readonly AutoMovieKinematicsMassSupport.IContact[] = [
+      {
+        relation: 0,
+        corners: cornersFloor,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+      },
+      {
+        relation: 1,
+        corners: farCorners,
+        habit: null,
+        normal: { x: 0, y: 1, z: 0 },
+        friction: 0.62,
+        most: null,
+        pull: 0,
+        share: null,
+        force: null,
+        slides: { against: { x: -1, y: 0, z: 0 }, friction: 0.5 },
+      },
+    ];
+    const sliding = countPrograms(() => {
+      const slideReader = prepareBearingReader(slidingContacts, gravity, 1e-3, prepareBoundedSupportSolver());
       for (let i: number = 0; i < 6; ++i) {
         const res = slideReader.read(
           { force: { x: 5 + 0.5 * i, y: 700, z: -2 }, moment: { x: 0, y: 0, z: 0 } },
@@ -1704,15 +1595,8 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         assert.equal(res.success, true);
         assert.equal(res.value, 0, `24-corner sliding step ${i} must certify 0`);
       }
-      assert.equal(directionSolves, 0, "24-corner sliding interior must never fall back to directional outline");
-      assert.equal(
-        projectionSolves,
-        0,
-        `24-corner sliding interior is told by its rays without a program, got ${projectionSolves}`,
-      );
-    } finally {
-      spy.mockRestore();
-    }
+    });
+    assert.equal(sliding.programs, 0, "24-corner sliding interior is told by its rays without a program");
   });
 
   test("Astra cache/order-independence and 2-point closed-form witness: exact vs approx isolation, warm/reversed/shuffled parity, and 0-LP 2-point certification", (): void => {
@@ -1864,44 +1748,29 @@ describe("Phase 2 mass-movement solver upgrades: multi-level vertical flat suppo
         force: null,
       },
     ];
-    let twoPtLps: number = 0;
-    const origPrepare = Quadratic.prepare.bind(Quadratic);
-    const spy = vi.spyOn(Quadratic, "prepare").mockImplementation((args) => {
-      const prepared = origPrepare(args);
-      return {
-        solve: (req) => {
-          ++twoPtLps;
-          return prepared.solve(req);
-        },
-      };
-    });
-    try {
-      const reader = prepareBearingReader(
-        twoPointContacts,
-        gravity,
-        1e-3,
-        prepareBoundedSupportSolver(),
-      );
-      // Coplanar feasible load through the midpoint between the two tilted points -> 0 Clarabel LPs!
-      const ok = reader.read(
-        { force: { x: 10, y: 200, z: 0 }, moment: zero },
-        { x: 0, y: 0.15, z: 0 },
-        false,
-      );
-      assert.equal(ok.success, true);
-      assert.equal(ok.value, 0);
-      assert.equal(twoPtLps, 0, `2-point feasible load must execute 0 Clarabel LPs, got ${twoPtLps}`);
+    const reader = prepareBearingReader(
+      twoPointContacts,
+      gravity,
+      1e-3,
+      prepareBoundedSupportSolver(),
+    );
+    // Coplanar feasible load through the midpoint between the two tilted points -> 0 Clarabel LPs!
+    const { value: ok, programs: twoPtLps } = countPrograms(() => reader.read(
+      { force: { x: 10, y: 200, z: 0 }, moment: zero },
+      { x: 0, y: 0.15, z: 0 },
+      false,
+    ));
+    assert.equal(ok.success, true);
+    assert.equal(ok.value, 0);
+    assert.equal(twoPtLps, 0, `2-point feasible load must execute 0 Clarabel LPs, got ${twoPtLps}`);
 
-      // Out-of-plane moment along d = (0.8, 0.3, 0): M · d != 0 is impossible for 2 point forces -> < 0!
-      const bad = reader.read(
-        { force: { x: 0, y: 200, z: 0 }, moment: { x: 50, y: 0, z: 0 } },
-        { x: 0, y: 0.15, z: 0 },
-        false,
-      );
-      assert.equal(bad.success, true);
-      assert.ok(bad.value < 0, `infeasible 2-point moment must return < 0, got ${bad.value}`);
-    } finally {
-      spy.mockRestore();
-    }
+    // Out-of-plane moment along d = (0.8, 0.3, 0): M · d != 0 is impossible for 2 point forces -> < 0!
+    const bad = reader.read(
+      { force: { x: 0, y: 200, z: 0 }, moment: { x: 50, y: 0, z: 0 } },
+      { x: 0, y: 0.15, z: 0 },
+      false,
+    );
+    assert.equal(bad.success, true);
+    assert.ok(bad.value < 0, `infeasible 2-point moment must return < 0, got ${bad.value}`);
   });
 });
