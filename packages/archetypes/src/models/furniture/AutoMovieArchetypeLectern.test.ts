@@ -10,6 +10,39 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeLectern } from "./AutoMovieArchetypeLectern";
 
+for (const detail of ["low", "high"] as const)
+  test(`closes the lectern cabinet against the reading slope in ${detail} detail`, () => {
+    const part = AutoMovieArchetypeLectern.part({
+      width: 0.64, height: 1.2, depth: 0.4, panel: 0.02, slab: 0.025, slope: 20,
+    });
+    const fixture = openPartFixture({ desk: { part, detail } });
+    try {
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("desk"));
+      const angle = Math.PI / 9;
+      const rear = 1.2 - 0.025 * Math.cos(angle);
+      const run = 0.4 * Math.cos(angle);
+      for (const [id, start, end] of [
+        ["sideLeft", 0, run], ["sideRight", 0, run],
+        ["front", run - 0.02, run], ["back", 0, 0.02],
+      ] as const) {
+        const panel = appearance.parts.find((piece) => piece.id.endsWith(`body-${id}`));
+        assert.ok(panel?.geometry.type === "mesh", id);
+        const p = panel.geometry.mesh.positions;
+        for (const along of [start, end]) {
+          let top = -Infinity;
+          for (let i = 0; i < p.length; i += 3) {
+            const z = p[i + 2]! + (panel.transform?.translation.z ?? 0);
+            if (Math.abs(z + run / 2 - along) < 1e-6)
+              top = Math.max(top, p[i + 1]! + (panel.transform?.translation.y ?? 0));
+          }
+          assertNear(top, rear - along * Math.tan(angle), `${id} at ${along}`);
+        }
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
 for (const params of [
   { mass: 22, width: 0.58, height: 1.16, depth: 0.4, slope: 15, slab: 0.02 },
   { mass: 30, width: 0.72, height: 1.3, depth: 0.46, slope: 25, slab: 0.025 },

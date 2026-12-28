@@ -1,9 +1,9 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeLectern as Lectern } from "../../../models/furniture/AutoMovieArchetypeLectern";
+import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
-import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
@@ -18,7 +18,7 @@ import { times } from "../mechanism/times";
 /**
  * Declare a hollow cabinet under a reading surface that falls toward the speaker.
  *
- * Its sides end level with the lower edge of the surface, and the back reaches the upper one.
+ * The four cabinet panels are cut to the same slope as the underside of the reading board.
  */
 export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMoviePartAssembly {
   const { mass, drawings, ...stated } = params;
@@ -45,29 +45,41 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
     plus(plus(times(-1, z), along(down, cosine)), along(out, sine)),
   ];
   const turn = tilted("x", slope);
+  const fall: PartMeasure = along(panel, { function: "tan", of: slope });
+  const rear: PartMeasure = times(-1, z);
+  const right: PartMeasure = times(-1, x);
+  const insideLeft: PartMeasure = minus(x, panel);
+  const insideRight: PartMeasure = plus(right, panel);
+  const board = (
+    lo: PartMeasure,
+    hi: PartMeasure,
+    from: PartMeasure,
+    to: PartMeasure,
+    high: PartMeasure,
+    low: PartMeasure,
+    share: number,
+  ): IPartSolid => ({
+    material: "oak",
+    at: [0, 0, 0],
+    ...heft(share),
+    shape: {
+      type: "loft",
+      outer: [
+        [{ x: lo, y: 0, z: from }, { x: hi, y: 0, z: from },
+          { x: hi, y: high, z: from }, { x: lo, y: high, z: from }],
+        [{ x: lo, y: 0, z: to }, { x: hi, y: 0, z: to },
+          { x: hi, y: low, z: to }, { x: lo, y: low, z: to }],
+      ],
+    },
+  });
   return declareMechanismPart({
     members: {
       body: {
         solids: {
-          sideLeft: blockSolid("oak", [minus(x, panel), 0, times(-1, z)], [x, front, z], heft(4)),
-          sideRight: blockSolid(
-            "oak",
-            [times(-1, x), 0, times(-1, z)],
-            [plus(times(-1, x), panel), front, z],
-            heft(4),
-          ),
-          back: blockSolid(
-            "oak",
-            [minus(panel, x), 0, times(-1, z)],
-            [minus(x, panel), back, plus(times(-1, z), panel)],
-            heft(6),
-          ),
-          front: blockSolid(
-            "oak",
-            [minus(panel, x), 0, minus(z, panel)],
-            [minus(x, panel), front, z],
-            heft(5),
-          ),
+          sideLeft: board(insideLeft, x, rear, z, back, front, 4),
+          sideRight: board(right, insideRight, rear, z, back, front, 4),
+          back: board(insideRight, insideLeft, rear, plus(rear, panel), back, minus(back, fall), 6),
+          front: board(insideRight, insideLeft, minus(z, panel), z, plus(front, fall), front, 5),
           surface: boxSolid(
             "oak",
             [width, slab, depth],
