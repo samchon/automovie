@@ -1,3 +1,6 @@
+import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import type { IAutoMovieStagedSamplePresent } from "@automovie/interface";
+
 import type { IPlayedActs } from "./IPlayedActs";
 
 /**
@@ -36,10 +39,41 @@ export function traceBearings(
       times.add(end);
     }
   }
+  // A held root can be still while the individual links move the centre of mass.
+  const rig = motion.bodies[index]?.rig;
+  const transfer = first?.name === "support" && first.interval.end > first.interval.start ? first.interval : undefined;
+  const masses = transfer && rig ? new Map(rig.rig.links.map(({ id, mass }) => [id, mass])) : undefined;
+  const parts = masses && rig ? rig.links.flatMap(({ id }, link) => {
+    const mass = masses.get(id);
+    return mass && mass.mass > 0 ? [{ id, link, ...mass }] : [];
+  }) : [];
+  const weigh = (state: IAutoMovieStagedSamplePresent) => {
+    const { frames, velocities } = state;
+    if (!velocities || !parts.length) return undefined;
+    let total = 0, height = 0, speed = 0;
+    const links = parts.map(({ id, link, centre, mass }) => {
+      const at = 7 * link, rate = 6 * link;
+      const offset = AutoMovieGeometryRigidTransform.prepareDirection({
+        position: { x: 0, y: 0, z: 0 },
+        rotation: { x: frames[at + 3]!, y: frames[at + 4]!, z: frames[at + 5]!, w: frames[at + 6]! },
+      })(centre);
+      const y = frames[at + 1]! + offset.y;
+      // The link origin moves, and the offset sweeps about it in world axes.
+      const vy = velocities[rate + 1]! + (velocities[rate + 5]! * offset.x - velocities[rate + 3]! * offset.z) / AutoMovieGeometryRotationOperations.RAD2DEG;
+      total += mass;
+      height += y * mass;
+      speed += vy * mass;
+      return { id, mass, y, vy };
+    });
+    return { total, y: height / total, vy: speed / total, links };
+  };
+  const weighed = new Map<number, ReturnType<typeof weigh>>();
   const samples = Array.from(times, (second) => (["left", "right"] as const).map((side) => {
     const sample = reader.read({ second, side, rates: true });
     const found = sample.bodies[index];
     if (found?.type !== "present") return { second, side, absent: true };
+    if (transfer && ((second === transfer.start && side === "right") || (second === transfer.end && side === "left")))
+      weighed.set(second, weigh(found));
     const at = pose(body, sample);
     return {
       second, side, root: at(null).position, velocity: found.velocities?.slice(0, 6),
@@ -52,6 +86,23 @@ export function traceBearings(
           ? [statement.path.join("/")] : []),
     };
   }));
+  const pressure = () => {
+    if (!transfer || !parts.length) return undefined;
+    const { start, end } = transfer;
+    const a = weighed.get(start), b = weighed.get(end);
+    if (!a || !b) return undefined;
+    const middle = reader.read({ second: (start + end) / 2, side: "right", rates: true }).bodies[index];
+    const mid = middle?.type === "present" ? weigh(middle) : undefined;
+    const changes = a.links.map(({ id, mass, y, vy }, i) => {
+      const last = b.links[i]!;
+      return { id, mass, delta: mass * (last.vy - vy), residual: mass * ((last.y - y) / (end - start) - (vy + last.vy) / 2) };
+    });
+    const greatest = (field: "delta" | "residual") => changes.reduce((best, one) => Math.abs(one[field]) > Math.abs(best[field]) ? one : best);
+    return {
+      mass: a.total, samples: [a, mid, b].map((one) => one && [one.y, one.vy]),
+      momentum: greatest("delta"), secant: greatest("residual"),
+    };
+  };
   // Compare a local reversal with the whole supporting movement. Sample
   // only the requested joints and reuse the same compiled reader.
   const support = containing.find(({ path }) => path === first?.name);
@@ -107,7 +158,7 @@ export function traceBearings(
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    earliest: missed[0], first, containing, changesOfPose, axes, sides, travel,
+    earliest: missed[0], first, pressure: pressure(), containing, changesOfPose, axes, sides, travel,
     coordinates: motion.bodies[index]?.rig.coordinates.map(({ of, axis }) => [of, axis]),
     samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),

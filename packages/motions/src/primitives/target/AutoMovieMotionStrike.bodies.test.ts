@@ -399,7 +399,7 @@ describe("One blow on bodies of every kind", (): void => {
           free: [settled("trunk", during({ type: "instant", id: "kick/begin" }, { type: "instant", id: "kick/turn" }), root)],
         }),
       ],
-    }, (one) => traceBearings(one, "horse", stands, ["hindquarters", "rightHindCannon"]));
+    }, (one) => traceBearings(one, "horse", [...stands, "leftHind"], ["hindquarters", "rightHindCannon"]));
     const contact = 0.8 + shifts;
     const start = played.pose("horse", 0);
     const hit = played.pose("horse", contact);
@@ -407,6 +407,40 @@ describe("One blow on bodies of every kind", (): void => {
     for (const end of stands) assertNear(distanceOf(hit(end).position, start(end).position), 0, `${end} stands`);
     assertNear((played.frame("horse", "leftHind", contact - 0.0005).position.z - played.frame("horse", "leftHind", contact + 0.0005).position.z) / 0.001, 4, "speed", 0.3);
   }
+});
+
+// Exercise the failure diagnostic independently of the horse solver. An unmoving
+// four-foot walker has all its mass at the trunk, with no vertical impulse.
+test.each([8, 16])("Isolate the four hoof support failure before the strike target is evaluated, %i intervals", (count) => {
+  const { played } = drawActs({
+    seconds: 1, gravity: 0, bodies: [placeWalker({ id: "walker", legs: 4, height: 0.52, speed: 0 })], statements: [],
+  });
+  const body = played.motion.bodies[0]!;
+  let reads = 0;
+  const links = body.rig.rig.links.map((link) => ({ ...link, get mass() { ++reads; return link.mass; } }));
+  const motion = { ...played.motion, bodies: [{ ...body, rig: { ...body.rig, rig: { ...body.rig.rig, links } } }] };
+  traceBearings({ ...played, motion }, "walker", []);
+  assert.equal(reads, 0);
+  for (let i = 0; i < count; ++i) {
+    const interval = { start: i / count, end: (i + 1) / count };
+    const trace = traceBearings({
+      ...played, motion, report: {
+        ...played.report, limits: [{
+          limit: { type: "limit", body: "walker", part: "root", field: "support", limit: { unit: "m", value: 0 } },
+          answer: {
+            worst: interval.start, part: null, interval,
+            outcome: { type: "nearest", remains: { unit: "m", value: -0.01 }, against: [] },
+          },
+        }],
+      },
+    }, "walker", ["foot0", "foot1", "foot2", "foot3"]);
+    const { pressure } = JSON.parse(trace);
+    assert.equal(pressure?.mass, 20);
+    assert.deepEqual(pressure.samples, [[0.52, 0], [0.52, 0], [0.52, 0]]);
+    assert.equal(pressure.momentum.delta, 0);
+    assert.equal(pressure.secant.residual, 0);
+  }
+  assert.equal(reads, count * links.length);
 });
 
 describe("What the touch of a blow does", (): void => {
