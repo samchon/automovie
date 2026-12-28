@@ -95,9 +95,9 @@ export function sketchHumanFoot(
         : standing,
     };
   };
-  // The section takes the breadth square to its bone, and the survey square to the foot. What the survey reads too much on the laid skin is
-  // asked of the section too little. Both change nearly alike, so one correction is enough. It states the proportion of this one section, so
-  // the fit starts from the other ones as they rest and has only the tape of the heel left to meet.
+  // The section is square to its bone, the survey square to the foot. Apply
+  // the relative error of the drawn breadth to the stated section. Keep the
+  // other fitted sections for the second pass.
   const told: IAutoMovieConstructionDiagnostic[] = [];
   const first: IFoot = lay(footForm, told);
   let foot: IHumanLimbTube = first.tube;
@@ -114,15 +114,15 @@ export function sketchHumanFoot(
   }
   const taken: boolean = body.heelBreadth !== undefined && at >= 0 && first.rest !== undefined &&
     !told.some(({ detail }) => detail.startsWith("heelBreadth"));
-  const heelBreadth: number | null = taken ? readHumanHeel(foot, joints) : null;
-  if (heelBreadth !== null) {
+  const heelTape = taken ? readHumanHeel(foot, joints, TURNS) : null;
+  if (heelTape) {
     told.length = 0;
     const { ratio, rest } = broadenHeel(
       footForm,
       sizes,
       first.rest!,
       at,
-      body.heelBreadth! - heelBreadth,
+      (body.heelBreadth! - heelTape.breadth) * body.heelBreadth! / heelTape.breadth,
     );
     const second: IFoot = lay(
       { ...footForm, stations: footForm.stations.map((station, i) => (i === at ? { ...station, ratio, calipers: undefined } : station)) },
@@ -202,8 +202,8 @@ export function sketchHumanFoot(
       }
       return foot.at(place, turn + share * BALL_OFFSETS[(turn % 180) / 10]!);
     };
-  parts.foot =
-    { ...drawHumanTube({ reach: foot.reach, at: atFoot }, TURNS, footStep, footDetail, atFoot, tapes), half: ankle.girdle };
+  const sketch = drawHumanTube({ reach: foot.reach, at: atFoot }, TURNS, footStep, footDetail, atFoot, tapes);
+  parts.foot = { ...(heelTape?.align(sketch, atFoot, tapes) ?? sketch), half: ankle.girdle };
   return { sole: foot, parts, rounds, fitRounds };
 }
 

@@ -4,7 +4,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 /** Greatest breadth on the level jaws behind the ankle. Rows give across, height and forward in millimetres. */
 export function spanHumanHeel(
   row: (i: number) => readonly AutoMovieVector3Tuple[], last: number, low: number, high: number,
-): number | null {
+): { breadth: number; height: number } | null {
   const levels = Array.from({ length: LEVELS + 1 }, (_, step) => ({
     height: low + (high - low) * step / LEVELS,
     inner: Infinity,
@@ -55,10 +55,14 @@ export function spanHumanHeel(
     }
     previous = current;
   }
-  let most: number | null = null;
-  for (const { inner, outer } of levels)
-    if (outer > inner) most = Math.max(most ?? 0, outer - inner);
-  return most;
+  let breadth = 0;
+  let height = low;
+  for (const level of levels)
+    if (level.outer - level.inner > breadth) {
+      breadth = level.outer - level.inner;
+      height = level.height;
+    }
+  return breadth > 0 ? { breadth, height } : null;
 }
 
 function cross(cut: AutoMovieVector3Tuple[], a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple, level: number): void {

@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { spanHumanHeel } from "./spanHumanHeel";
 
@@ -18,7 +19,11 @@ import { spanHumanHeel } from "./spanHumanHeel";
  */
 export function readHumanHeel(
   foot: Pick<IHumanLimbTube, "at" | "reach">, joints: Readonly<Record<string, AutoMovieVector3Tuple>>,
-): number | null {
+  turns: readonly number[],
+): {
+  breadth: number;
+  align(sketch: IHumanSkinSketch, at: IHumanLimbTube["at"], tapes: readonly number[]): IHumanSkinSketch;
+} | null {
   const { between: [low, high] } = HUMAN_MEASURE_RANGES.heelBreadth({ joints });
   const ankle: AutoMovieVector3Tuple = low.point;
   const [x, , z]: AutoMovieVector3Tuple = V.sub(HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints }).point, ankle);
@@ -28,15 +33,67 @@ export function readHumanHeel(
   const { from, to } = foot.reach;
   const end = Math.min(BEHIND, to);
   /** Each point of the skin: across the foot, up, and ahead of the ankle. */
+  const project = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+    const off = V.sub(point, ankle);
+    return [V.dot(off, across), point[1], V.dot(off, ahead)];
+  };
   const row = (i: number): AutoMovieVector3Tuple[] => {
     const place = from + (end - from) * i / PLACES;
-    return Array.from({ length: TURNS }, (_, j) => {
-      const point = foot.at(place, 360 * j / TURNS);
-      const off = V.sub(point, ankle);
-      return [V.dot(off, across), point[1], V.dot(off, ahead)];
-    });
+    return turns.map((turn) => project(foot.at(place, turn)));
   };
-  return spanHumanHeel(row, PLACES, low.point[1], high.point[1]);
+  const first = spanHumanHeel(row, PLACES, low.point[1], high.point[1]);
+  if (!first) return null;
+  return {
+    breadth: first.breadth,
+    align(sketch, at, tapes) {
+      // The medial jaw can end on the ankle plane between two rows.
+      // Seat the nearer free row at that crossing on the fitted surface.
+      // Keep both end caps and every declared tape where they were.
+      const { places, rows } = sketch;
+      if (!places) return sketch;
+      const stop = places.findIndex((place) => place >= end);
+      const heel = rows.slice(0, stop < 0 ? rows.length : stop + 1)
+        .map((points) => points.map(project));
+      const widest = spanHumanHeel((i) => heel[i]!, heel.length - 1, low.point[1], high.point[1]);
+      if (!widest) return sketch;
+      let before: number | undefined;
+      for (const [i, points] of heel.entries()) {
+        const after = medial(points, widest.height);
+        if (before !== undefined && before < 0 && after !== undefined && after >= 0) {
+          const weight = -before / (after - before);
+          const index = weight < 0.5 ? i - 1 : i;
+          if (index === 0 || index === rows.length - 1 || tapes.includes(places[index]!)) break;
+          const place = places[i - 1]! + weight * (places[i]! - places[i - 1]!);
+          const next = places.slice();
+          const drawn = rows.slice();
+          next[index] = place;
+          drawn[index] = turns.map((turn) => at(place, turn));
+          return { ...sketch, rows: drawn, places: next };
+        }
+        before = after;
+      }
+      return sketch;
+    },
+  };
+}
+
+/** Signed advance of the inside of a level section past the ankle plane. */
+function medial(points: readonly AutoMovieVector3Tuple[], height: number): number | undefined {
+  let inner = Infinity;
+  let ahead: number | undefined;
+  let a = points.at(-1)!;
+  for (const b of points) {
+    if (a[1] < height !== b[1] < height) {
+      const t = (height - a[1]) / (b[1] - a[1]);
+      const side = a[0] + t * (b[0] - a[0]);
+      if (side < inner) {
+        inner = side;
+        ahead = a[2] + t * (b[2] - a[2]);
+      }
+    }
+    a = b;
+  }
+  return ahead;
 }
 
 /**
@@ -44,6 +101,5 @@ export function readHumanHeel(
  * degrees of upright, and the skin above the bone is lower than its length.
  */
 const BEHIND: number = 0.4;
-/** Intervals along the heel and round it, about 4 mm on an adult. */
+/** Intervals along the heel, about 4 mm on an adult. Use the drawing's own bearings. */
 const PLACES: number = 28;
-const TURNS: number = 72;

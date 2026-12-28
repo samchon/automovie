@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@a
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -167,13 +168,16 @@ test.each([1, 2])("the heel caliper cuts no edges ahead of the ankle on %d feet"
     leftFoot: [0, 60, 0], leftHalluxProximal: [-35, 20, 140], leftToe5Proximal: [35, 20, 140],
   };
   // A round section reaches its full width at the upper jaw level.
+  let probes = 0;
+  const turns = Array.from({ length: 36 }, (_, i) => 10 * i);
   const heel = (offset: number) => readHumanHeel({
     reach: { from: 0, to: 1, root: 0, depth: 0 },
     at: (place, turn) => {
+      ++probes;
       const angle = turn * Math.PI / 180;
       return [30 * M.cos(angle), 30 + 30 * M.sin(angle), offset + 100 * place];
     },
-  }, joints);
+  }, joints, turns);
   let reads = 0;
   const row = (i: number) => Array.from({ length: 72 }, (_, j): AutoMovieVector3Tuple => {
     const point: AutoMovieVector3Tuple = [0, 30 + 30 * M.sin(j * Math.PI / 36), 1 + i];
@@ -186,15 +190,54 @@ test.each([1, 2])("the heel caliper cuts no edges ahead of the ankle on %d feet"
   for (let i = 0; i < count; ++i) {
     assert.equal(heel(1 + i), null);
     assert.equal(spanHumanHeel(row, 28, 0, 60), null);
-    assert.ok(Math.abs(heel(-19 - i)! - 60) < 0.01);
+    assert.ok(Math.abs(heel(-19 - i)!.breadth - 60) < 0.01);
   }
+  assert.equal(probes, 2 * count * 29 * turns.length);
   assert.equal(reads, 0);
   const behind = (i: number) => row(i).map((point) => {
     point[2] *= -1;
     return point;
   });
-  assert.ok(Math.abs(spanHumanHeel(behind, 28, 0, 60)! - 60) < 0.01);
+  assert.ok(Math.abs(spanHumanHeel(behind, 28, 0, 60)!.breadth - 60) < 0.01);
   assert.ok(reads > 0);
+});
+
+test.each([1, 2])("the heel aligns one free row and preserves taped and capped rows for %d sizes", (count) => {
+  const turns = Array.from({ length: 36 }, (_, i) => 10 * i);
+  for (let size = 1; size <= count; ++size) {
+    const joints: Record<string, AutoMovieVector3Tuple> = {
+      leftFoot: [0, 60 * size, 0],
+      leftHalluxProximal: [-35 * size, 20 * size, 140 * size],
+      leftToe5Proximal: [35 * size, 20 * size, 140 * size],
+    };
+    const at = (place: number, angle: number): AutoMovieVector3Tuple => [
+      30 * size * M.cos(angle * Math.PI / 180),
+      30 * size * (1 + M.sin(angle * Math.PI / 180)),
+      (100 * place - 19) * size,
+    ];
+    const heel = readHumanHeel({ at, reach: { from: 0, to: 1, root: 0, depth: 0 } }, joints, turns);
+    assert.ok(heel);
+    const places = [0, 0.1, 0.2, 0.3, 0.4];
+    const rows = places.map((place) => turns.map((angle) => at(place, angle)));
+    const sketch = { places, rows, detail: 1 };
+    let reads = 0;
+    const measure = (place: number, angle: number): AutoMovieVector3Tuple => {
+      ++reads;
+      return at(place, angle);
+    };
+    assert.equal(heel.align(sketch, measure, [0.2]), sketch);
+    assert.equal(reads, 0);
+    const aligned = heel.align(sketch, measure, []);
+    assert.equal(reads, turns.length);
+    assert.deepEqual(aligned.places, [0, 0.1, 0.19, 0.3, 0.4]);
+    assert.equal(aligned.rows.length, rows.length);
+    for (const [i, row] of aligned.rows.entries()) {
+      if (i === 2) assert.ok(row.every((point) => point[2] === 0));
+      else assert.equal(row, rows[i]);
+    }
+    assert.equal(sketch.places[2], 0.2);
+    assert.equal(rows[2]![0]![2], size);
+  }
 });
 
 test("an oblique ray at the instep counts millimetres from the carried surface", () => {
@@ -308,7 +351,7 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
       return Math.max(...ways) - Math.min(...ways);
     }));
     // The bound of the whole survey.
-    assert.ok(Math.abs(breadth - body.heelBreadth) <= Math.max(2, 0.005 * body.heelBreadth), `${breadth.toFixed(1)} for ${body.heelBreadth.toFixed(1)}`);
+    assert.ok(within.size(breadth, body.heelBreadth), `${breadth.toFixed(1)} for ${body.heelBreadth.toFixed(1)}`);
   },
 );
 
