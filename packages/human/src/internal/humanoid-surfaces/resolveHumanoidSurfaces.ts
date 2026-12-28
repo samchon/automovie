@@ -8,6 +8,7 @@ import type {
 
 import { HUMAN_SURFACE_REGION_LIST } from "../humanoid-rom/HUMAN_SURFACE_REGION_LIST";
 import { HUMAN_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMAN_SURFACE_REGION_TABLE";
+import type { IHumanoidSurfaceRegion } from "../humanoid-rom/IHumanoidSurfaceRegion";
 import { HUMAN_JOINT_TABLE } from "../model/HUMAN_JOINT_TABLE";
 import type { IHumanoidSurfaceFrame } from "./IHumanoidSurfaceFrame";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
@@ -25,9 +26,6 @@ import { resolveHumanoidSurfaceTwin } from "./resolveHumanoidSurfaceTwin";
 
 const prepareLerp = AutoMovieGeometryVector3.prepareLerp;
 
-/** Tolerance for sagittal mirror equality of rest transforms and collider shapes, metres / radians. */
-const MIRROR_TOL: number = 1e-6;
-
 /**
  * Find every region of a body in the frame of the bone that carries it.
  *
@@ -41,8 +39,10 @@ export function resolveHumanoidSurfaces(
   missing?: (region: string, error: unknown) => void,
   observeTrace?: (bone: string) => void,
 ): Record<string, IHumanoidSurfaceFrame> {
+  let tied: boolean = false;
   const tools: IHumanoidSurfaceRayTools =
-    prepareHumanoidSurfaceRayTools(rest, profile);
+    prepareHumanoidSurfaceRayTools(rest, profile, () => { tied = true; });
+  const ties = new Set<string>();
   const { at, bounds, local, station }: IHumanoidSurfaceRayTools = tools;
   const exit: IHumanoidSurfaceRayTools["exit"] = observeTrace === undefined
     ? tools.exit
@@ -60,6 +60,23 @@ export function resolveHumanoidSurfaces(
     profile.segments.map((x: IHumanoidSurfaceSegment): string => x.bone),
   );
   const mirrored: ReadonlySet<string> = findMirroredBones(rest, profile);
+  // Reflection can exchange two children of a median bone. If both win
+  // at the same distance, their order decides the normal. Trace that twin
+  // independently. Sided bones must have corresponding neighbours in order.
+  const paired = new Map<string, boolean>();
+  function pairedRay(bone: string): boolean {
+    if (!mirrored.has(bone)) return false;
+    const known = paired.get(bone);
+    if (known !== undefined) return known;
+    const twin = opposite(bone);
+    const a = tools.neighbors(bone);
+    const b = tools.neighbors(twin);
+    const ok = a.length === b.length && a.every((name, i) =>
+      mirrored.has(name) && (bone === twin ? b.includes(opposite(name)) : opposite(name) === b[i]));
+    paired.set(bone, ok);
+    paired.set(twin, ok);
+    return ok;
+  }
   const regions: Record<string, IHumanoidSurfaceFrame> = {};
 
   // Build bidirectional twin map so whichever side appears second in natural order
@@ -80,9 +97,13 @@ export function resolveHumanoidSurfaces(
       const toward: string = definition.station.toward;
       if (
         otherDef !== undefined &&
-        mirrored.has(bone) &&
+        !ties.has(otherName) &&
+        pairedRay(bone) &&
+        sameStation(definition.station, otherDef.station) &&
+        (definition.beside === undefined ? otherDef.beside === undefined :
+          otherDef.beside !== undefined && definition.beside.share === otherDef.beside.share &&
+          isXMirrorVec(definition.beside.toward, otherDef.beside.toward)) &&
         (toward === "centre" || mirrored.has(toward)) &&
-        mirroredNeighbors(bone, mirrored, segmentBones) &&
         isXMirrorVec(definition.direction, otherDef.direction)
       ) {
         regions[region] = resolveHumanoidSurfaceMirrored(regions[otherName]!);
@@ -95,11 +116,13 @@ export function resolveHumanoidSurfaces(
         station(definition.station),
         (o, d) => exit(bone, o, d),
       );
+      tied = false;
       const hit: IHumanoidSurfaceRayTools.ISurfacePoint = surface(
         bone,
         ray.origin,
         ray.direction,
       );
+      if (tied) ties.add(region);
       regions[region] = local(bone, hit.point, hit.normal);
     } catch (error) {
       if (!missing) throw error;
@@ -126,9 +149,8 @@ export function resolveHumanoidSurfaces(
       if (
         Side === "Right" &&
         regions.palmLeft !== undefined &&
-        mirrored.has("rightHand") &&
-        mirrored.has("rightMiddleProximal") &&
-        mirroredNeighbors("rightHand", mirrored, segmentBones)
+        pairedRay("rightHand") &&
+        mirrored.has("rightMiddleProximal")
       ) {
         regions.palmRight = resolveHumanoidSurfaceMirrored(regions.palmLeft);
       } else {
@@ -156,9 +178,7 @@ export function resolveHumanoidSurfaces(
         regions.heelRight = resolveHumanoidSurfaceMirrored(regions.heelLeft);
       } else {
         const foot = bounds(bone("Foot"));
-        const front = profile.segments.some(
-          (x: IHumanoidSurfaceSegment): boolean => x.bone === bone("Toes"),
-        )
+        const front = segmentBones.has(bone("Toes"))
           ? bounds(bone("Toes"))
           : foot;
         const under = (z: number): IHumanoidSurfaceFrame =>
@@ -178,7 +198,7 @@ export function resolveHumanoidSurfaces(
   }
   Object.assign(
     regions,
-    humanoidDigitSurfaces({ at, local, surface }, profile, missing, mirrored),
+    humanoidDigitSurfaces({ at, local, surface }, profile, missing, mirrored, pairedRay),
   );
   // Each region's extent about its point.
   const radii: Record<string, number> =
@@ -208,30 +228,25 @@ export function resolveHumanoidSurfaces(
   return regions;
 }
 
-function isXMirrorVec(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
-  return (
-    Math.abs(a.x + b.x) <= MIRROR_TOL &&
-    Math.abs(a.y - b.y) <= MIRROR_TOL &&
-    Math.abs(a.z - b.z) <= MIRROR_TOL
-  );
+function opposite(bone: string): string {
+  return HUMAN_JOINT_TABLE.get(bone)?.mirror ?? bone;
 }
 
-function isXMirrorQuat(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-): boolean {
-  const direct: boolean =
-    Math.abs(a.x - b.x) <= MIRROR_TOL &&
-    Math.abs(-a.y - b.y) <= MIRROR_TOL &&
-    Math.abs(-a.z - b.z) <= MIRROR_TOL &&
-    Math.abs(a.w - b.w) <= MIRROR_TOL;
-  if (direct) return true;
-  return (
-    Math.abs(-a.x - b.x) <= MIRROR_TOL &&
-    Math.abs(a.y - b.y) <= MIRROR_TOL &&
-    Math.abs(a.z - b.z) <= MIRROR_TOL &&
-    Math.abs(-a.w - b.w) <= MIRROR_TOL
-  );
+function sameStation(a: IHumanoidSurfaceRegion.IOrigin, b: IHumanoidSurfaceRegion.IOrigin): boolean {
+  if (opposite(a.bone) !== b.bone || opposite(a.toward) !== b.toward) return false;
+  return a.type === "station"
+    ? b.type === "station" && a.share === b.share && a.frontTangent === b.frontTangent
+    : b.type === "level" && a.level === b.level && a.localShare === b.localShare;
+}
+
+function isXMirrorVec(a: IAutoMovieVector3, b: IAutoMovieVector3): boolean {
+  return a.x === -b.x && a.y === b.y && a.z === b.z;
+}
+
+function isXMirrorQuat(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): boolean {
+  // Both signs of a quaternion describe the same rotation.
+  return (a.x === b.x && a.y === -b.y && a.z === -b.z && a.w === b.w) ||
+    (a.x === -b.x && a.y === b.y && a.z === b.z && a.w === -b.w);
 }
 
 function isXMirrorTransform(
@@ -249,39 +264,48 @@ function isXMirrorShape(
     return false;
   switch (a.kind) {
     case "sphere":
-      return Math.abs(a.radius - (b as typeof a).radius) <= MIRROR_TOL;
+      return a.radius === (b as typeof a).radius;
     case "capsule": {
       const other = b as typeof a;
       return (
-        Math.abs(a.radius - other.radius) <= MIRROR_TOL &&
-        Math.abs(a.halfLength - other.halfLength) <= MIRROR_TOL
+        a.radius === other.radius &&
+        a.halfLength === other.halfLength
       );
     }
     case "box": {
       const other = b as typeof a;
       return (
-        Math.abs(a.halfExtents.x - other.halfExtents.x) <= MIRROR_TOL &&
-        Math.abs(a.halfExtents.y - other.halfExtents.y) <= MIRROR_TOL &&
-        Math.abs(a.halfExtents.z - other.halfExtents.z) <= MIRROR_TOL
+        a.halfExtents.x === other.halfExtents.x &&
+        a.halfExtents.y === other.halfExtents.y &&
+        a.halfExtents.z === other.halfExtents.z
       );
     }
     case "hull": {
       const other = b as typeof a;
       if (a.points.length !== other.points.length) return false;
-      const cmp = (p: IAutoMovieVector3, q: IAutoMovieVector3): number =>
-        p.x - q.x || p.y - q.y || p.z - q.z;
-      const leftPts: IAutoMovieVector3[] = a.points
-        .map((p): IAutoMovieVector3 => ({ x: -p.x, y: p.y, z: p.z }))
-        .sort(cmp);
-      const rightPts: IAutoMovieVector3[] = [...other.points].sort(cmp);
-      for (let i: number = 0; i < leftPts.length; ++i)
-        if (
-          Math.abs(leftPts[i]!.x - rightPts[i]!.x) > MIRROR_TOL ||
-          Math.abs(leftPts[i]!.y - rightPts[i]!.y) > MIRROR_TOL ||
-          Math.abs(leftPts[i]!.z - rightPts[i]!.z) > MIRROR_TOL
-        )
-          return false;
-      return true;
+      // The signed offsets and the order of the normal sum both matter
+      // when a profile supplies its supporting planes.
+      const first = a.hull?.faces;
+      const second = other.hull?.faces;
+      if (first || second) {
+        if (!first || !second || first.length !== second.length) return false;
+        for (let i: number = 0; i < first.length; ++i)
+          if (first[i]!.offset !== second[i]!.offset ||
+            !isXMirrorVec(first[i]!.normal, second[i]!.normal)) return false;
+      }
+      const counts = new Map<string, number>();
+      for (const { x, y, z } of a.points) {
+        const key = `${-x},${y},${z}`;
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+      for (const { x, y, z } of other.points) {
+        const key = `${x},${y},${z}`;
+        const count = counts.get(key);
+        if (count === undefined) return false;
+        if (count === 1) counts.delete(key);
+        else counts.set(key, count - 1);
+      }
+      return !counts.size;
     }
   }
 }
@@ -295,7 +319,8 @@ function findMirroredBones(
     if (!byBone.has(segment.bone)) byBone.set(segment.bone, segment);
   const mirrored: Set<string> = new Set();
   for (const [bone, segment] of byBone.entries()) {
-    const twin: string = HUMAN_JOINT_TABLE.get(bone)?.mirror ?? bone;
+    const twin: string = opposite(bone);
+    if (bone > twin) continue;
     const otherSegment = byBone.get(twin);
     const restA = rest.get(bone);
     const restB = rest.get(twin);
@@ -313,21 +338,10 @@ function findMirroredBones(
         break;
       }
     }
-    if (ok) mirrored.add(bone);
+    if (ok) {
+      mirrored.add(bone);
+      mirrored.add(twin);
+    }
   }
   return mirrored;
-}
-
-function mirroredNeighbors(
-  bone: string,
-  mirrored: ReadonlySet<string>,
-  segmentBones: ReadonlySet<string>,
-): boolean {
-  const record = HUMAN_JOINT_TABLE.get(bone);
-  if (record?.parent && segmentBones.has(record.parent) && !mirrored.has(record.parent))
-    return false;
-  for (const [other, info] of HUMAN_JOINT_TABLE.entries())
-    if (info.parent === bone && segmentBones.has(other) && !mirrored.has(other))
-      return false;
-  return true;
 }

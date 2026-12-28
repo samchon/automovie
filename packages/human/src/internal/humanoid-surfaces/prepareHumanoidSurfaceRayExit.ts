@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryConvexHullOperations,
-  AutoMovieGeometryPolynomialRootsOperations,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometrySurfaceLineOperations,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -17,12 +17,10 @@ import { SURFACE_BOUNDARY } from "./SURFACE_BOUNDARY";
 import { prepareHumanoidSurfaceSphereExit } from "./prepareHumanoidSurfaceSphereExit";
 
 const buildPhysicalHullFaces = AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces;
-const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const multiply = AutoMovieGeometryQuaternion.multiply;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
 const add = AutoMovieGeometryVector3.add;
-const dot = AutoMovieGeometryVector3.dot;
 const scale = AutoMovieGeometryVector3.scale;
 const subtract = AutoMovieGeometryVector3.subtract;
 
@@ -62,28 +60,15 @@ export function prepareHumanoidSurfaceRayExit(
       b,
       shape.radius,
     );
+    // A nearly axial ray can still leave the finite side before the cap.
+    // Geometry intersects the full line. Retain the skin's closed-cap allowance.
+    const line = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine({
+      ...shape, transform: { position: centre, rotation },
+    });
+    if (!line.success) throw new Error("Missing capsule surface.", { cause: line.errors });
     return (origin: IAutoMovieVector3, d: IAutoMovieVector3): number => {
-      let far: number = Math.max(exitA(origin, d), exitB(origin, d));
-
-      // The cylinder: the ray's component across the axis meets the radius.
-      const oc: IAutoMovieVector3 = subtract(origin, a);
-      const dp: IAutoMovieVector3 = subtract(d, scale(axis, dot(d, axis)));
-      const op: IAutoMovieVector3 = subtract(oc, scale(axis, dot(oc, axis)));
-      const qa: number = dot(dp, dp);
-      if (qa > 1e-12) {
-        const roots: readonly number[] = quadraticRoots(
-          qa,
-          2 * dot(op, dp),
-          dot(op, op) - shape.radius * shape.radius,
-        );
-        if (roots.length > 0) {
-          const t: number = Math.max(...roots);
-          const along: number = dot(add(oc, scale(d, t)), axis);
-          if (along >= 0 && along <= 2 * shape.halfLength)
-            far = Math.max(far, t);
-        }
-      }
-      return far;
+      const hits = line.value.crossings(origin, d, -Infinity);
+      return Math.max(hits.at(-1)?.distance ?? -Infinity, exitA(origin, d), exitB(origin, d));
     };
   }
   const inverse: IAutoMovieQuaternion =
