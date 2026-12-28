@@ -37,6 +37,8 @@ export namespace IEnvironmentInput {
 
   export interface ILayout {
     readonly path: readonly string[];
+    /** Already includes the layout's own frame. Changes no local entry selection. */
+    readonly frame?: IAutoMovieRigidTransform;
     readonly input: IEnvironmentInput;
   }
 

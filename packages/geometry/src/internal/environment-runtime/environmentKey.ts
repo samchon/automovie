@@ -13,7 +13,9 @@ export function environmentKey(
 ): object {
   return { source, scope, unavailable, models: nameTree(models),
     ...(parts && { parts: parts.map(({ model, ...rest }) => ({ ...rest, model: nameModel(model) })) }),
-    ...(layouts && { layouts: layouts.map(({ path, input }) => ({ path, input: input.key ?? environmentKey(input) })) }),
+    ...(layouts && { layouts: layouts.map(({ path, frame, input }) => ({
+      path, frame, input: input.key ?? environmentKey(input),
+    })) }),
   };
 }
 

@@ -7,6 +7,7 @@ import { createCachedModelHarness } from "../test/model/createCachedModelHarness
 import { digestTestContent } from "../test/model/digestTestContent";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { environmentFrame } from "./environmentFrame";
+import { environmentKey } from "./environmentKey";
 import { environmentLayout } from "./environmentLayout";
 import { readEnvironmentSpace } from "./readEnvironmentSpace";
 
@@ -31,10 +32,19 @@ test("a cut layout and a jointed installation retain the same literal child path
       assert.ok(result.success);
       return { success: true, value: result.value };
     },
-    (source) => ({ success: true, value: { source, models: { next: new Map() }, scope: [] } }),
+    (source) => {
+      assert.equal(source.frame, undefined);
+      return { success: true, value: { source, models: { next: new Map() }, scope: [] } };
+    },
     errors, []);
   assert.equal(calls, 1);
   assert.deepEqual(errors, []);
+  const child = included.layouts![0]!;
+  const root = { scope: [], models: { next: new Map() },
+    source: { type: "environment" as const, id: "yard", entries: [] } };
+  const moved = { ...child, frame: environmentFrame({ x: 20, y: 0, z: 0 }) };
+  assert.notEqual(digestTestContent(environmentKey({ ...root, layouts: [child] })),
+    digestTestContent(environmentKey({ ...root, layouts: [moved] })));
   const state = environmentLayout({
     ...included, scope: [], models: { next: new Map() },
     source: { type: "environment", id: "yard", frame: environmentFrame({ x: 3, y: 0, z: 0 }), entries: [] },

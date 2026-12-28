@@ -57,11 +57,13 @@ export function readEnvironmentSpace(
     if (activeStatic) add(path, worldFrame, compiled, false);
   for (const { path, modelWorldFrame, compiled, replaced } of placed.value.openings)
     if (!replaced) add(path, modelWorldFrame, compiled, true);
-  for (const { path, layout } of placed.value.layouts) {
+  // A move changes the world composition, not the selection or bindings
+  // of the entries in this child. Keep it out of the tracked source.
+  for (const { path, layout: { frame, ...layout } } of placed.value.layouts) {
     const result = readLayout(layout);
     if (!result.success) errors.push(...result.errors);
     if (result.warnings) warnings.push(...result.warnings);
-    if (result.value) layouts.push({ path, input: result.value });
+    if (result.value) layouts.push({ path, frame, input: result.value });
   }
   return { parts, layouts };
 

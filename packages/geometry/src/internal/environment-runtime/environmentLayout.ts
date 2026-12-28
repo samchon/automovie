@@ -161,9 +161,9 @@ export function environmentLayout(
       node.value = frame;
       anchors.push({ path, frame });
     };
-    for (const { path, input } of layouts ?? []) {
+    for (const { path, frame, input } of layouts ?? []) {
       const child = environmentLayout({
-        ...input, source: { ...input.source, frame: world(input.source.frame ?? environmentFrame()) },
+        ...input, source: { ...input.source, frame: frame ? world(frame) : root },
       }, digest, (fault) => report(new EnvironmentFault(
         ["space", ...path, "layout", ...fault.segments], fault.message, fault.feasible, fault.fix,
         fault.measured, fault.origin, fault.told,
