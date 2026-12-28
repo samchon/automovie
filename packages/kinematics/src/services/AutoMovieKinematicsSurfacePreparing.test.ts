@@ -253,7 +253,7 @@ describe("The solids of a rig that its reader holds", (): void => {
     }
   });
 
-  test("point, patch and line link sites reuse held gap bodies and match uncached meetRound", (): void => {
+  test("point, patch and line link sites stay out of IGaps and match uncached meetRound", (): void => {
     const surfaceRig: IAutoMovieRig = {
       type: "rig",
       id: "link-sites",
@@ -301,16 +301,8 @@ describe("The solids of a rig that its reader holds", (): void => {
       const on = resolved.rig.sites![siteIndex]!.on;
       assert.ok(on.type === "link");
       const siteFrame: IAutoMovieResolvedFrameFixed = { type: "fixed", body: 1, link: 0, site: siteIndex, transform: on.frame };
-
-      // Repeated prepareTouchSide calls reuse the exact cached ISurfaceGapBody without re-preparing.
-      const first = prepareTouchSide({ rig: resolved, gaps: () => siteGaps }, siteFrame);
-      const second = prepareTouchSide({ rig: resolved, gaps: () => siteGaps }, siteFrame);
-      assert.ok(first !== null && second !== null);
-      assert.equal(second.body, first.body, `${label}: second call must reuse cached gap body`);
-
-      // Pairing with a round wheel reuses the same cached body and matches uncached meetRound.
       const wheelFrame: IAutoMovieResolvedFrameFixed = { ...treadOf(1), body: 0 };
-      const cachedPair = pairSurfaces(
+      const heldPair = pairSurfaces(
         { bodies: [{ rig: rigs[1]!, fixed: true, gaps: () => wheelGaps }, { rig: resolved, fixed: false, gaps: () => siteGaps }] },
         wheelFrame,
         siteFrame,
@@ -320,11 +312,11 @@ describe("The solids of a rig that its reader holds", (): void => {
         wheelFrame,
         siteFrame,
       );
-      assert.equal(cachedPair.type, "round");
-      assert.equal(plainPair.type, "round");
-      if (cachedPair.touch !== null && plainPair.touch !== null) {
-        assert.equal(cachedPair.touch.over.body, first.body, `${label}: pairSurfaces must hold cached gap body`);
-        assert.deepEqual(meetRound(cachedPair.touch, cachedPair.over, pose), meetRound(plainPair.touch, plainPair.over, pose));
+      assert.equal(heldPair.type, "round", `${label}: expected round pair`);
+      assert.equal(plainPair.type, "round", `${label}: expected plain round pair`);
+      if (heldPair.touch !== null && plainPair.touch !== null) {
+        assert.equal(heldPair.touch.under.body, wheelGaps.get("tyre"), `${label}: solid side reuses held IGaps body`);
+        assert.deepEqual(meetRound(heldPair.touch, heldPair.over, pose), meetRound(plainPair.touch, plainPair.over, pose));
       }
     }
   });

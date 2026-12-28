@@ -17,6 +17,7 @@ import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IRollingPlan } from "./IRollingPlan";
 import { holdOf } from "./holdOf";
+import { buildRollingIndex } from "./isRolled";
 
 /**
  * Decide for each relation that rolls what leads and what follows, before anything moves.
@@ -165,10 +166,12 @@ export function leadsOfRolling(timed: ITimed): IRollingPlan {
       taken: takenFrom(stating, sections, body, leads),
     });
   }
+  const written: readonly IRollingPlan.IWritten[] = layers.flatMap((layer) => writtenBy(timed, layer));
   return {
     layers,
     led,
-    written: layers.flatMap((layer) => writtenBy(timed, layer)),
+    written,
+    ...(layers.length > 0 && written.length > 0 ? { index: buildRollingIndex(layers, written) } : {}),
   };
 }
 type ILead = AutoMovieKinematicsSurfaceRolling.ILead;
