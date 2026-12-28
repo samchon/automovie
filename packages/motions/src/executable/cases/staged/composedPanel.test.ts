@@ -7,7 +7,6 @@ import {
 } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
-import { AutoMovieGeometryModel, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
 import type {
   IAutoMovieError,
   IAutoMoviePart,
@@ -18,12 +17,12 @@ import type {
   IAutoMovieResult,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying, AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieMotionControl, AutoMovieMotionVariation } from "../../../index";
-import { onPart } from "../../../internal/statement/onPart";
-import { drawActs } from "../../../internal/test/staging/drawActs";
+import { here } from "../../../internal/test/here";
 
 function requireValue<T, F>(
   answer: IAutoMovieResult<T, IAutoMovieError, F>,
@@ -643,6 +642,7 @@ test("keeps fixed and released occurrences distinct", (): void => {
         : tyreBody],
       bindings: [],
       attachments: [AutoMovieMotionControl.attach({
+        location: here(),
         from: { type: "instant", id: "cue/variable/begin" },
         to: open ? null : { type: "instant", id: "cue/variable/end" },
         support: { body: "hubBody", port: supportPort },
@@ -686,7 +686,9 @@ test("keeps fixed and released occurrences distinct", (): void => {
     };
     const bad = scene("missingMount", 0, true);
     if (bad.success) bad.value.close();
-    assert.ok(!bad.success && bad.errors.some(({ reason }) => reason.includes("missingMount")), JSON.stringify(bad));
+    assert.ok(!bad.success && bad.errors.some(({ kind, reason }) => kind === "reference" && reason.includes("missingMount")), JSON.stringify(bad));
+    assert.equal(bad.value, null);
+    assert.ok(!Object.hasOwn(bad, "motion"));
     for (const [level, end, open] of [[0, 1, false], [1, 1.5, false], [1, 1.5, true]] as const) {
       const reader = requireValue(scene("mount", level, open));
       try {
@@ -744,34 +746,31 @@ test("keeps fixed and released occurrences distinct", (): void => {
           : locked.errors.map(({ kind, reason }) => ({ kind, reason })),
       }));
     assert.equal(locked.value, null);
-    // A rejected scene cannot hand out a live reader. Use the same models,
-    // inputs and exported port frames for staging's nearest-motion result.
-    const attachment = rigid.attachments[0]!;
-    const endpoint = (model: IAutoMoviePartModel, { body, port }: typeof attachment.base) => {
-      const compiled = requireValue(AutoMovieGeometryModel.assemblePart(model));
-      const { link, frame } = compiled.ports[port]!;
-      const from = onPart(body, link === compiled.rootLink ? undefined : link);
-      const by = { position: frame.translation, rotation: frame.rotation };
-      return { type: "offset", from, by } as const;
-    };
-    const mount = endpoint(hubOnly, attachment.support);
-    const seat = endpoint(looseTyre, attachment.base);
-    const { played, errors } = drawActs({
-      declarations: [hubOnly, looseTyre], seconds: rigid.seconds, bodies: rigid.bodies,
-      gravity: -rigid.gravity!.y,
-      statements: [...rigid.statements, {
-        type: "relation", id: "blocked", during: attachment.during,
-        a: mount, b: seat, meet: "frames", lead: 1,
-      }],
-    });
-    assert.ok(errors.some(({ kind, reason }) => kind === "missed" && reason.includes("blocked")), JSON.stringify(errors));
-    for (const second of [0, 0.5, 1]) {
-      const height = ({ from, by }: typeof mount) => AutoMovieGeometryRigidTransform.prepareCompose(
-        played.frame(from.body, from.frame ?? null, second, second === 1 ? "left" : "right"),
-      )(by).position.y;
-      assert.ok(nclose(height(mount), 0.03, 0.001));
-      assert.ok(nclose(height(seat) - height(mount), 0.02, 0.001));
+    // Inspect the motion that failed in this scene. Recreating the attachment
+    // as a separate relation would test a different request.
+    const nearest = locked.motion;
+    assert.ok(nearest, "the same failure carries the compiled motion");
+    const index = nearest.relations.findIndex(({ statement }) => locked.errors.some(
+      (error) => error.kind === "missed" && error.reason.includes(statement.path.join("/")),
+    ));
+    const relation = nearest.relations[index];
+    assert.ok(relation, JSON.stringify(locked.errors));
+    const source = rigid.attachments[0]!.location;
+    assert.ok(source);
+    assert.ok(locked.errors.some((error) => error.kind === "missed" && error.domain === "compiler" &&
+      error.reason.includes(relation.statement.path.join("/")) &&
+      error.sources.some(({ file, line, column }) => file === source.file && line === source.line && column === source.column)), JSON.stringify(locked.errors));
+    const reader = requireValue(AutoMovieKinematicsMotionPlaying.prepare({ motion: nearest }));
+    for (const [second, side] of [[0, "right"], [0.5, "right"], [1, "left"]] as const) {
+      const sample = reader.read({ second, side });
+      assert.ok(Array.from(sample.relations).includes(index));
+      const support = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.a);
+      const base = AutoMovieKinematicsStagedSampling.sidePlace(nearest, sample, relation.b);
+      assert.ok(support && base);
+      assert.ok(nclose(support.y, 0.03, 0.001));
+      assert.ok(nclose(base.y - support.y, 0.02, 0.001));
     }
+    assert.ok(!Array.from(reader.read({ second: 1, side: "right" }).relations).includes(index));
     for (const { end, y, speed, gravity } of flights) {
       // The released tyre rests on the flange under downward gravity. Under
       // upward gravity its bore clears the pilot and the tyre departs from rest.
