@@ -88,6 +88,20 @@ export function coreHumanHair(
     { length: mixed ? 7 : 6 },
     (): Float32Array => new Float32Array(size),
   );
+  const invCell: number = 1 / cell;
+  const ox0: number = origin[0]!;
+  const oy0: number = origin[1]!;
+  const oz0: number = origin[2]!;
+  const wGrid: number = w!;
+  const hGrid: number = h!;
+  const dGrid: number = d!;
+  const f0: Float32Array = fields[0]!;
+  const f1: Float32Array = fields[1]!;
+  const f2: Float32Array = fields[2]!;
+  const f3: Float32Array = fields[3]!;
+  const f4: Float32Array = fields[4]!;
+  const f5: Float32Array = fields[5]!;
+  const f6: Float32Array | undefined = fields[6];
   const arc: Float64Array = new Float64Array(points);
   let reach: number = 0;
   for (const hair of hairs) {
@@ -97,17 +111,20 @@ export function coreHumanHair(
         arc[k -
         1]! + AutoMovieGeometryMath.hypot(way[at]! - way[at - 3]!, way[at + 1]! - way[at - 2]!, way[at + 2]! - way[at - 1]!);
     }
-    reach += arc[points - 1]! / hairs.length;
+    const hairLen: number = arc[points - 1]!;
+    reach += hairLen / hairs.length;
+    const isLoose: boolean = mixed && locks!.tied[hair] !== 1;
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
-      const step: number[] = [0, 1, 2].map(
-        (axis: number): number => way[at + axis]! - way[at - 3 + axis]!,
-      );
+      const px0: number = way[at - 3]!;
+      const py0: number = way[at - 2]!;
+      const pz0: number = way[at - 1]!;
+      const sx: number = way[at]! - px0;
+      const sy: number = way[at + 1]! - py0;
+      const sz: number = way[at + 2]! - pz0;
       const parts: number = Math.max(
         1,
-        Math.ceil(
-          2 * AutoMovieGeometryMath.hypot(step[0]!, step[1]!, step[2]!) / cell,
-        ),
+        Math.ceil(2 * AutoMovieGeometryMath.hypot(sx, sy, sz) * invCell),
       );
       const along: number = k / (points - 1);
       const weight: number = weigh(
@@ -121,26 +138,25 @@ export function coreHumanHair(
         blend,
         along,
       );
+      const wTone0: number = weight * tone * dye[0];
+      const wTone1: number = weight * tone * dye[1];
+      const wTone2: number = weight * tone * dye[2];
+      const arcPrev: number = arc[k - 1]!;
+      const arcDelta: number = arc[k]! - arcPrev;
       for (let part: number = 0; part < parts; ++part) {
         const t: number = (part + 0.5) / parts;
-        const x: number = Math.round(
-          (way[at - 3]! + t * step[0]! - origin[0]!) / cell,
-        );
-        const y: number = Math.round(
-          (way[at - 2]! + t * step[1]! - origin[1]!) / cell,
-        );
-        const z: number = Math.round(
-          (way[at - 1]! + t * step[2]! - origin[2]!) / cell,
-        );
-        const to: number = x + w! * (y + h! * z);
-        fields[0]![to]! += weight;
-        for (let c: number = 0; c < 3; ++c)
-          fields[1 +
-          c]![to]! += weight * tone * dye[c]!;
-        const place: number = arc[k - 1]! + t * (arc[k]! - arc[k - 1]!);
-        fields[4]![to]! += weight * (arc[points - 1]! - place);
-        fields[5]![to]! += weight * place;
-        if (mixed && locks!.tied[hair] !== 1) fields[6]![to]! += weight;
+        const x: number = Math.round((px0 + t * sx - ox0) * invCell);
+        const y: number = Math.round((py0 + t * sy - oy0) * invCell);
+        const z: number = Math.round((pz0 + t * sz - oz0) * invCell);
+        const to: number = x + wGrid * (y + hGrid * z);
+        f0[to]! += weight;
+        f1[to]! += wTone0;
+        f2[to]! += wTone1;
+        f3[to]! += wTone2;
+        const place: number = arcPrev + t * arcDelta;
+        f4[to]! += weight * (hairLen - place);
+        f5[to]! += weight * place;
+        if (isLoose) f6![to]! += weight;
       }
     }
   }
@@ -284,7 +300,7 @@ export function coreHumanHair(
       kept.push(twin);
     });
   }
-  const grid: Map<string, number[]> = indexHem(places);
+  const grid: Map<number, number[]> = indexHem(places);
   const shown: number[] = places.map((_: unknown, i: number): number =>
     hem(places, grid, i, tips[i]!, reach) * U.smoothstepBetween(0, Math.min(ENTRY, reach / 4), reach * runs[i]!));
   const double = (values: readonly number[]): number[] => [
@@ -331,62 +347,62 @@ export function coreHumanHair(
    */
   function sink(): void {
     const wide: number = 3 * cell;
+    const invWideSq: number = 1 / (wide * wide);
+    const maxDistSq: number = DEEP * DEEP + wide * wide;
     const range: number = Math.max(3, Math.ceil(DEEP / cell));
     for (let i: number = 0; i < count; ++i) {
+      const p3: number = 3 * i;
+      const px: number = positions[p3]!;
+      const py: number = positions[p3 + 1]!;
+      const pz: number = positions[p3 + 2]!;
       const away: AutoMovieVector3Tuple = faceHumanHair(
-        positions[3 * i]! - centre[0],
-        positions[3 * i + 1]! - centre[1],
-        positions[3 * i + 2]! - centre[2],
+        px - centre[0],
+        py - centre[1],
+        pz - centre[2],
       );
-      const own: number = U.smoothstepBetween(0, 0.5, away.reduce((
-        sum: number,
-        value: number,
-        axis: number,
-      ): number =>
-        sum + value * normals[3 * i + axis]!, 0));
-      const mean: number[] = away.map(
-        (value: number, axis: number): number => value + own * (normals[3 * i + axis]! - value),
+      const nx: number = normals[p3]!;
+      const ny: number = normals[p3 + 1]!;
+      const nz: number = normals[p3 + 2]!;
+      const own: number = U.smoothstepBetween(
+        0, 0.5, away[0] * nx + away[1] * ny + away[2] * nz,
       );
-      const meanNorm: number = AutoMovieGeometryMath.hypot(
-        mean[0]!,
-        mean[1]!,
-        mean[2]!,
-      );
-      const face: number[] = mean.map(
-        (value: number): number => value / meanNorm,
-      );
-      const [cx, cy, cz]: number[] = origin.map(
-        (from: number, axis: number): number =>
-          Math.round((positions[3 * i + axis]! - from) / cell),
-      );
+      const mx: number = away[0] + own * (nx - away[0]);
+      const my: number = away[1] + own * (ny - away[1]);
+      const mz: number = away[2] + own * (nz - away[2]);
+      const invNorm: number = 1 / AutoMovieGeometryMath.hypot(mx, my, mz);
+      const fx: number = mx * invNorm;
+      const fy: number = my * invNorm;
+      const fz: number = mz * invNorm;
+      const cx: number = Math.round((px - ox0) * invCell);
+      const cy: number = Math.round((py - oy0) * invCell);
+      const cz: number = Math.round((pz - oz0) * invCell);
+      const zMin: number = Math.max(0, cz - range);
+      const zMax: number = Math.min(dGrid - 1, cz + range);
+      const yMin: number = Math.max(0, cy - range);
+      const yMax: number = Math.min(hGrid - 1, cy + range);
+      const xMin: number = Math.max(0, cx - range);
+      const xMax: number = Math.min(wGrid - 1, cx + range);
       let sum: number = 0;
       let norm: number = 0;
-      for (
-        let z: number = Math.max(0, cz! - range);
-        z <= Math.min(d! - 1, cz! + range);
-        ++z
-      )
-        for (
-          let y: number = Math.max(0, cy! - range);
-          y <= Math.min(h! - 1, cy! + range);
-          ++y
-        )
-          for (
-            let x: number = Math.max(0, cx! - range);
-            x <= Math.min(w! - 1, cx! + range);
-            ++x
-          ) {
-            const hair: number = hung[x + w! * (y + h! * z)]!;
+      for (let z: number = zMin; z <= zMax; ++z) {
+        const oz: number = oz0 + cell * z - pz;
+        const ozSq: number = oz * oz;
+        const zOff: number = hGrid * z;
+        for (let y: number = yMin; y <= yMax; ++y) {
+          const oy: number = oy0 + cell * y - py;
+          const oyzSq: number = oy * oy + ozSq;
+          if (oyzSq > maxDistSq) continue;
+          const yOff: number = wGrid * (y + zOff);
+          for (let x: number = xMin; x <= xMax; ++x) {
+            const hair: number = hung[x + yOff]!;
             if (hair === 0) continue;
-            const ox: number = origin[0]! + cell * x - positions[3 * i]!;
-            const oy: number = origin[1]! + cell * y - positions[3 * i + 1]!;
-            const oz: number = origin[2]! + cell * z - positions[3 * i + 2]!;
-            const out: number = ox * face[0]! + oy * face[1]! + oz * face[2]!;
-            const aside: number = (ox * ox + oy * oy + oz * oz -
-              out * out) /
-              (wide *
-              wide);
-            if (Math.abs(out) > DEEP || aside >= 1) continue;
+            const ox: number = ox0 + cell * x - px;
+            const distSq: number = ox * ox + oyzSq;
+            if (distSq > maxDistSq) continue;
+            const out: number = ox * fx + oy * fy + oz * fz;
+            if (Math.abs(out) > DEEP) continue;
+            const aside: number = (distSq - out * out) * invWideSq;
+            if (aside >= 1) continue;
             const rem: number = 1 - aside;
             const weight: number = hair *
               AutoMovieGeometryMath.exp(out / OUTER) *
@@ -395,27 +411,29 @@ export function coreHumanHair(
             sum += weight * out;
             norm += weight;
           }
+        }
+      }
       if (norm !== 0) {
         const step: number = Math.min(0, Math.max(-2 * cell, sum / norm)) -
           GAP * U.smoothstepBetween(0, 0.12, runs[i]!);
-        for (let axis: number = 0; axis < 3; ++axis)
-          positions[3 * i +
-          axis]! += step * face[axis]!;
+        positions[p3] = px + step * fx;
+        positions[p3 + 1] = py + step * fy;
+        positions[p3 + 2] = pz + step * fz;
       }
       // Keep the visible outer cranial core strictly above the skull shell so short hair
       // never sinks inside the scalp and exposes bald skin windows.
       if (skullFloor !== undefined && own > 0) {
-        const rx: number = positions[3 * i]! - centre[0];
-        const ry: number = positions[3 * i + 1]! - centre[1];
-        const rz: number = positions[3 * i + 2]! - centre[2];
+        const rx: number = positions[p3]! - centre[0];
+        const ry: number = positions[p3 + 1]! - centre[1];
+        const rz: number = positions[p3 + 2]! - centre[2];
         if (ry / HEAD_RADIUS >= -0.35) {
           const curR: number = AutoMovieGeometryMath.hypot(rx, ry, rz);
           const minR: number = skullFloor(rx, ry, rz);
           if (curR > 1e-6 && curR < minR) {
             const lift: number = minR / curR;
-            positions[3 * i] = centre[0] + rx * lift;
-            positions[3 * i + 1] = centre[1] + ry * lift;
-            positions[3 * i + 2] = centre[2] + rz * lift;
+            positions[p3] = centre[0] + rx * lift;
+            positions[p3 + 1] = centre[1] + ry * lift;
+            positions[p3 + 2] = centre[2] + rz * lift;
           }
         }
       }
@@ -431,26 +449,24 @@ export function coreHumanHair(
     let apart: number = 0;
     for (let k: number = 1; k <= last; ++k) {
       const at: number = 3 * (points * hair + k);
-      const face: AutoMovieVector3Tuple = faceHumanHair(
-        way[at]! - centre[0],
-        way[at + 1]! - centre[1],
-        way[at + 2]! - centre[2],
+      const wx: number = way[at]!;
+      const wy: number = way[at + 1]!;
+      const wz: number = way[at + 2]!;
+      const [fx, fy, fz]: AutoMovieVector3Tuple = faceHumanHair(
+        wx - centre[0],
+        wy - centre[1],
+        wz - centre[2],
       );
       // Hair under the mass is inside, so the way out of the head is searched to its end.
       let closed: boolean = false;
       for (let off: number = -APART; !closed; off += cell) {
-        const cells: number[] = face.map(
-          (value: number, axis: number): number =>
-            Math.round((way[at + axis]! + off * value - origin[axis]!) / cell),
-        );
-        if (
-          cells.some((value: number, axis: number): boolean => value < 0 || value >= [w!, h!, d!][axis]!)
-        )
-          break;
-        closed =
-          density[cells[0]! +
-          w! * (cells[1]! +
-          h! * cells[2]!)]! >= threshold;
+        const cx: number = Math.round((wx + off * fx - ox0) * invCell);
+        if (cx < 0 || cx >= wGrid) break;
+        const cy: number = Math.round((wy + off * fy - oy0) * invCell);
+        if (cy < 0 || cy >= hGrid) break;
+        const cz: number = Math.round((wz + off * fz - oz0) * invCell);
+        if (cz < 0 || cz >= dGrid) break;
+        closed = density[cx + wGrid * (cy + hGrid * cz)]! >= threshold;
       }
       if (!closed) ++apart;
     }
@@ -460,8 +476,45 @@ export function coreHumanHair(
 
 /** Density that only a quarter of the cells with hair pass, zero where none has any. */
 function usual(density: Float32Array): number {
-  const occupied: Float32Array = density.filter((value: number): boolean => value > 1e-6).sort();
-  return occupied[Math.floor(0.753 * occupied.length)] ?? 0;
+  let count: number = 0;
+  for (let i: number = 0; i < density.length; ++i)
+    if (density[i]! > 1e-6) ++count;
+  if (count === 0) return 0;
+  const occupied: Float32Array = new Float32Array(count);
+  let write: number = 0;
+  for (let i: number = 0; i < density.length; ++i) {
+    const v: number = density[i]!;
+    if (v > 1e-6) occupied[write++] = v;
+  }
+  const target: number = Math.floor(0.753 * count);
+  let left: number = 0;
+  let right: number = count - 1;
+  while (left < right) {
+    const mid: number = (left + right) >>> 1;
+    const pivot: number = medianOfThree(occupied[left]!, occupied[mid]!, occupied[right]!);
+    let i: number = left;
+    let j: number = right;
+    while (i <= j) {
+      while (occupied[i]! < pivot) ++i;
+      while (occupied[j]! > pivot) --j;
+      if (i <= j) {
+        const tmp: number = occupied[i]!;
+        occupied[i] = occupied[j]!;
+        occupied[j] = tmp;
+        ++i;
+        --j;
+      }
+    }
+    if (target <= j) right = j;
+    else if (target >= i) left = i;
+    else break;
+  }
+  return occupied[target]!;
+}
+
+function medianOfThree(a: number, b: number, c: number): number {
+  if (a < b) return b < c ? b : a < c ? c : a;
+  return a < c ? a : b < c ? c : b;
 }
 
 /** Weight of a piece of hair, by its place from the middle of the head and along itself. */
@@ -530,14 +583,14 @@ function smooth(
   return normals;
 }
 
-/** Bin every corner into horizontal 55 mm cells so `hem` scans only its 3x3 neighbourhood. */
+/** Bin every corner into horizontal 55 mm cells keyed by packed integers so `hem` scans only its 3x3 neighbourhood. */
 function indexHem(
   places: readonly AutoMovieVector3Tuple[],
-): Map<string, number[]> {
-  const grid: Map<string, number[]> = new Map();
+): Map<number, number[]> {
+  const grid: Map<number, number[]> = new Map();
   for (let i: number = 0; i < places.length; ++i) {
     const [x, , z]: AutoMovieVector3Tuple = places[i]!;
-    const key: string = `${Math.floor(x / HEM_SPAN)},${Math.floor(z / HEM_SPAN)}`;
+    const key: number = packHemCell(Math.floor(x / HEM_SPAN), Math.floor(z / HEM_SPAN));
     let bucket: number[] | undefined = grid.get(key);
     if (bucket === undefined) {
       bucket = [];
@@ -547,6 +600,13 @@ function indexHem(
   }
   return grid;
 }
+
+function packHemCell(cx: number, cz: number): number {
+  return (cx + HEM_CELL_BIAS) * HEM_CELL_STRIDE + (cz + HEM_CELL_BIAS);
+}
+
+const HEM_CELL_BIAS: number = 16384;
+const HEM_CELL_STRIDE: number = 32768;
 
 /**
  * How much of the core shows at a corner, less toward the hem. One shorter lock near it
@@ -561,7 +621,7 @@ function indexHem(
  */
 function hem(
   places: readonly AutoMovieVector3Tuple[],
-  grid: ReadonlyMap<string, readonly number[]>,
+  grid: ReadonlyMap<number, readonly number[]>,
   i: number,
   tip: number,
   reach: number,
@@ -575,7 +635,7 @@ function hem(
   for (let dz: number = -1; dz <= 1; ++dz)
     for (let dx: number = -1; dx <= 1; ++dx) {
       const bucket: readonly number[] | undefined = grid.get(
-        `${cx + dx},${cz + dz}`,
+        packHemCell(cx + dx, cz + dz),
       );
       if (bucket === undefined) continue;
       for (let b: number = 0; b < bucket.length; ++b) {

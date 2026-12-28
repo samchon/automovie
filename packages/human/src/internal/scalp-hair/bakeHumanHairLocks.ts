@@ -163,10 +163,18 @@ export function bakeHumanHairLocks(
       (_: unknown, i: number): number =>
         encodeHumanSrgb(light(BARE, Math.floor(i / 3)) * mean[i % 3]!),
     );
+    let backRow: number = 1;
     for (let row: number = 0; row < h; ++row) {
       const t: number = (row + 0.5) / h;
+      while (backRow < card.along.length - 1 && card.along[backRow]! < t) ++backRow;
+      const mid0: number = (card.rails[3 * card.columns * backRow]! +
+        card.rails[3 * card.columns * (backRow + 1) - 3]!) / 2 - centre[0];
+      const mid2: number = (card.rails[3 * card.columns * backRow + 2]! +
+        card.rails[3 * card.columns * (backRow + 1) - 1]!) / 2 - centre[2];
+      const backShare: number = U.smoothstepBetween(0.004, 0.073, -(mid0 + 0.01)) *
+        (1 - U.smoothstepBetween(0.055, 0.125, Math.abs(mid2)));
       const rim: number = (0.19 -
-        0.1 * back(card, t)) *
+        0.1 * backShare) *
         (0.65 +
         0.35 * U.smoothstepBetween(0, 0.15, t));
       const entered: number = 0.42 + 0.58 * U.smoothstepBetween(0, entry, t);
@@ -251,25 +259,6 @@ export function bakeHumanHairLocks(
         );
       }
     }
-  }
-
-  /** How far a strip lies behind the head and near its middle plane, at a share of its length. */
-  function back(
-    { rails, along, columns }: IHumanHairLockCard,
-    v: number,
-  ): number {
-    let row: number = 1;
-    while (row < along.length - 1 && along[row]! < v) ++row;
-    const middle = (axis: number): number =>
-      (rails[3 * columns * row +
-        axis]! +
-        rails[3 * columns * (row +
-        1) - 3 +
-        axis]!) / 2 -
-        centre[axis]!;
-    return U.smoothstepBetween(0.004, 0.073, -(middle(0) + 0.01)) *
-      (1 -
-      U.smoothstepBetween(0.055, 0.125, Math.abs(middle(2))));
   }
 
   /** Put a hair on the rows that its strip kept: where it lies across, and half the strip's width there. */

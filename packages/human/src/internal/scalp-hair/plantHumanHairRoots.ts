@@ -86,11 +86,30 @@ export function plantHumanHairRoots(
   const outward: number[] = [];
   const edges: number[] = [];
   const keys: number[] = [];
+  const place: AutoMovieVector3Tuple = [0, 0, 0];
   for (let f: number = 0; f < faces.length; ++f) {
     const i: number = faces[f]!;
-    const a: number = indices[i]!;
-    const b: number = indices[i + 1]!;
-    const c: number = indices[i + 2]!;
+    const a: number = 3 * indices[i]!;
+    const b: number = 3 * indices[i + 1]!;
+    const c: number = 3 * indices[i + 2]!;
+    const ax: number = positions[a]!;
+    const ay: number = positions[a + 1]!;
+    const az: number = positions[a + 2]!;
+    const bx: number = positions[b]!;
+    const by: number = positions[b + 1]!;
+    const bz: number = positions[b + 2]!;
+    const cx: number = positions[c]!;
+    const cy: number = positions[c + 1]!;
+    const cz: number = positions[c + 2]!;
+    const nax: number = normals[a]!;
+    const nay: number = normals[a + 1]!;
+    const naz: number = normals[a + 2]!;
+    const nbx: number = normals[b]!;
+    const nby: number = normals[b + 1]!;
+    const nbz: number = normals[b + 2]!;
+    const ncx: number = normals[c]!;
+    const ncy: number = normals[c + 1]!;
+    const ncz: number = normals[c + 2]!;
     const random: IHumanHairRandom = createHumanHairRandom(
       Math.imul(i / 3 + 1, GOLDEN) ^ Math.imul(seed, GOLDEN),
     );
@@ -101,32 +120,22 @@ export function plantHumanHairRoots(
       const r: number = Math.sqrt((k + random.next()) / count);
       const s: number = r * random.next();
       const keep: number = random.next();
-      const place: AutoMovieVector3Tuple = [0, 0, 0];
-      for (let axis: number = 0; axis < 3; ++axis)
-        place[axis] =
-          (1 -
-            r) * positions[3 * a +
-            axis]! + (r -
-            s) * positions[3 * b +
-            axis]! + s * positions[3 * c +
-            axis]!;
+      const wa: number = 1 - r;
+      const wb: number = r - s;
+      const px: number = wa * ax + wb * bx + s * cx;
+      const py: number = wa * ay + wb * by + s * cy;
+      const pz: number = wa * az + wb * bz + s * cz;
+      place[0] = px;
+      place[1] = py;
+      place[2] = pz;
       const edge: number = hairline(place);
       if (keep >= U.smoothstepBetween(-REACH, SOFT, edge)) continue;
-      places.push(...place);
-      const n: number[] = [0, 0, 0];
-      for (let axis: number = 0; axis < 3; ++axis) {
-        n[axis] =
-          (1 -
-            r) * normals[3 * a +
-            axis]! + (r -
-            s) * normals[3 * b +
-            axis]! + s * normals[3 * c +
-            axis]!;
-      }
-      const size: number = Math.sqrt(
-        n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!,
-      );
-      outward.push(n[0]! / size, n[1]! / size, n[2]! / size);
+      places.push(px, py, pz);
+      const nx: number = wa * nax + wb * nbx + s * ncx;
+      const ny: number = wa * nay + wb * nby + s * ncy;
+      const nz: number = wa * naz + wb * nbz + s * ncz;
+      const size: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
+      outward.push(nx / size, ny / size, nz / size);
       edges.push(edge);
       keys.push(random.key());
     }
