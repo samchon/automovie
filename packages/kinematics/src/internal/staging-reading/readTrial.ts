@@ -9,6 +9,7 @@ import type { IReadingTrial } from "./IReadingTrial";
 import { boundTracks } from "./boundTracks";
 import { boundWays } from "./boundWays";
 import { listStatements } from "./listStatements";
+import { partRelations } from "./partRelations";
 import { readEntries } from "./readEntries";
 
 /**
@@ -58,6 +59,7 @@ export function readTrial(
       },
     },
   );
+  partRelations(trial, reading.entries.length);
   const read: readonly IAutoMovieResolvedStatement[] = readEntries(
     trial,
     reading.entries.length,

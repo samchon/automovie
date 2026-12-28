@@ -52,6 +52,8 @@ function boundPlainly(reading: IReading): void {
       field: Reading.ReadingPath,
     ): number => findMoment(reading, entry, reference, [...segments, ...field]);
     if (node.type === "group" || node.type === "manner") continue;
+    // The first part of a cut relation speaks for all of them.
+    if (entry.part !== undefined && entry.part.whole.entries[0] !== entry) continue;
     if (node.type === "instant") {
       node.bounds?.forEach(({ after, least, most }, index: number): void =>
         addDuration(
@@ -77,9 +79,16 @@ function boundPlainly(reading: IReading): void {
       });
     } else {
       const [from, to] = (["begin", "end"] as const).map((side): number =>
-        momentOf({ type: "own", entry, side }, []),
+        momentOf({ type: "whole", entry, side }, []),
       );
       addDuration(reading, address, from!, to!, 0);
+      if (node.type !== "relation") continue;
+      node.except?.forEach((one, index: number): void => {
+        const over: number = one.to === null
+          ? 1
+          : momentOf(one.to, ["except", index, "to"]);
+        addDuration(reading, address, momentOf(one.from, ["except", index, "from"]), over, 0);
+      });
     }
   }
   if (staging.end !== undefined)

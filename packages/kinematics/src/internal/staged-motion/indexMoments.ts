@@ -22,6 +22,8 @@ export function indexMoments(motion: IAutoMovieStagedMotion) {
 
   const note = ({ path, passes }: IAutoMovieStagingAddress): boolean => {
     if (passes.length === 0) return true;
+    // Nothing outside a cycle can name what stands beside its passes.
+    if (passes.some((pass): boolean => pass < 0)) return false;
     const cycle = path[0]!;
     if (outside.has(cycle) || path.length < 2) return false;
     last.set(cycle, Math.max(last.get(cycle) ?? 0, passes[0]!));

@@ -1,5 +1,7 @@
 import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
+import { memberLists } from "./memberLists";
+
 /**
  * Number the goals, ways and lists of keys in the order of the text, by their place in it.
  *
@@ -25,7 +27,8 @@ export function rankOrdinals(
         node.members.forEach((
         member,
         number: number,
-      ): void => walk(member.statements, `${own}.members.${number}.statements`));
+      ): void => memberLists(member).forEach(({ field, statements: held }): void =>
+        walk(held, `${own}.members.${number}.${field}`)));
       if (node.type === "choice")
         node.groups.forEach((
         group,

@@ -3,6 +3,7 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import { frameBodyIds } from "./frameBodyIds";
+import { isLaterPass } from "./isLaterPass";
 import { listNodes } from "./listNodes";
 
 /**
@@ -36,9 +37,7 @@ export function checkPlaced(
       node.root !== undefined &&
       node.root.in === undefined &&
       known.has(node.body) === false &&
-      address.passes.every((
-      pass: number,
-    ): boolean => pass === 0)
+      address.passes.some(isLaterPass) === false
     )
       Reading.addFinding(report, {
         kind: "missing", segments: [...segments, "root", "in"], expected: "The frame in which the places are stated",

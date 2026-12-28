@@ -4,7 +4,7 @@ import type { IReadingOrder } from "./IReadingOrder";
 import { findCallers } from "./findCallers";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
-import { leastDistances } from "./leastDistances";
+import { isBefore } from "./isBefore";
 import { momentFields } from "./momentFields";
 import { readOrder } from "./readOrder";
 
@@ -28,11 +28,11 @@ export function isInForce(
       : edge(entry, "begin");
   const shared: ReadonlySet<IReadingEntry> = new Set(findCallers(entry));
   const answers: readonly (boolean | null)[] = [
-    isBefore(edge(manner, "begin"), begin),
-    isBefore(begin, edge(manner, "end")),
+    isBefore(order, edge(manner, "begin"), begin),
+    isBefore(order, begin, edge(manner, "end")),
     ...findCallers(manner).filter((caller): boolean => shared.has(caller) === false).map((
       caller,
-    ): boolean | null => isBefore(begin, findStop(order.reading, caller))),
+    ): boolean | null => isBefore(order, begin, findStop(order.reading, caller))),
   ];
   return answers.includes(false) ? false : answers.includes(null) ? null : true;
 
@@ -51,28 +51,5 @@ export function isInForce(
     return moment === null
       ? 1
       : findMoment(order.reading, one, moment, [...segments, ...field]);
-  }
-
-  /** Whether one moment is not after another one. */
-  function isBefore(first: number, second: number): boolean | null {
-    if (
-      first < 0 ||
-      second < 0 ||
-      first === second ||
-      distanceOf(first, second) >= 0
-    )
-      return true;
-    return distanceOf(second, first) > 0 ? false : null;
-  }
-
-  function distanceOf(from: number, to: number): number {
-    const { reading: { moments, durations }, distances } = order;
-    const known: Float64Array | undefined = distances.get(from);
-    // An edge that nobody named before makes a moment, and then the ways have to be found again.
-    const found: Float64Array = known?.length === moments.length
-      ? known
-      : leastDistances(moments, durations, from);
-    distances.set(from, found);
-    return found[to]!;
   }
 }

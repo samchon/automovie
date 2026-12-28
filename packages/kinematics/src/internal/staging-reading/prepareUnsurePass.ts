@@ -1,6 +1,7 @@
 import type { IAutoMovieStagingAddress } from "@automovie/interface";
 
 import type { IReadingEntry } from "./IReadingEntry";
+import { isLaterPass } from "./isLaterPass";
 
 /** Tell whether something belongs to a later pass of a cycle of which nobody knows yet how often it runs. */
 export function prepareUnsurePass(
@@ -32,7 +33,7 @@ export function prepareUnsurePass(
       let prefix = path.passes;
       if (!prefix) continue;
       for (const pass of address.passes) {
-        if (prefix.open && pass > 0) return true;
+        if (prefix.open && isLaterPass(pass)) return true;
         prefix = prefix.next.get(pass);
         if (!prefix) break;
       }

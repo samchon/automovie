@@ -9,6 +9,7 @@ import type { IReading } from "./IReading";
 import type { IReadingAround } from "./IReadingAround";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
+import { BESIDE_PASSES } from "./BESIDE_PASSES";
 import { addMoment } from "./addMoment";
 import { drawGroup } from "./drawGroup";
 import { isLateChoice } from "./isLateChoice";
@@ -213,26 +214,63 @@ export function listStatements(
           "begin",
         ),
     );
-    entry.cycle = { entry, passes: entry.inside, begins, phase };
+    const opened: IReadingScope[] = [];
+    entry.cycle = { entry, passes: opened, begins, phase };
     for (let pass: number = 0; pass < passes; ++pass) {
       const own: IReadingScope = open(entry, pass);
-      node.members.forEach(
-        (
-          { phase: later, statements, symmetries = [] },
-          member: number,
-        ): void => {
-          walk(statements, [...segments, "members", member, "statements"], {
-            address: { path: address.path, passes: [...address.passes, pass] },
-            phase: later,
-            symmetries: [...symmetries, ...entry.symmetries],
-            scope: own,
-          });
-        },
+      opened.push(own);
+      listMembers(entry, node.members, own);
+    }
+    if (passes === 0) return;
+    // A member that begins with the first pass or ends with the cycle has no time beside its passes.
+    listBeside("before", ({ phase: later }): boolean => later > 0);
+    if (node.until.type === "passes" || node.until.pass !== "cut")
+      listBeside("after", ({ phase: later }): boolean => later < phase);
+
+    function listBeside(
+      beside: "before" | "after",
+      hasTime: (member: IAutoMovieStagingCycle.IMember) => boolean,
+    ): void {
+      const isStated = (member: IAutoMovieStagingCycle.IMember): boolean =>
+        member[beside] !== undefined && hasTime(member);
+      if (node.members.some(isStated) === false) return;
+      listMembers(
+        entry,
+        node.members,
+        open(entry, beside === "before" ? 0 : passes - 1, beside),
+        isStated,
       );
     }
   }
 
-  function open(entry: IReadingEntry, pass: number): IReadingScope {
+  /** List what the members of a cycle state in one pass, or beside the passes. */
+  function listMembers(
+    { segments, address, symmetries: outer }: IReadingEntry,
+    members: readonly IAutoMovieStagingCycle.IMember[],
+    scope: IReadingScope,
+    counts: (member: IAutoMovieStagingCycle.IMember) => boolean = (): boolean => true,
+  ): void {
+    const { beside, pass } = scope;
+    const field: "statements" | "before" | "after" = beside ?? "statements";
+    members.forEach((member, index: number): void => {
+      if (counts(member) === false) return;
+      walk(member[field] ?? [], [...segments, "members", index, field], {
+        address: {
+          path: address.path,
+          passes: [...address.passes, beside === undefined ? pass : BESIDE_PASSES[beside]],
+        },
+        phase: member.phase,
+        symmetries: [...(member.symmetries ?? []), ...outer],
+        scope,
+      });
+    });
+  }
+
+  function open(
+    entry: IReadingEntry,
+    pass: number,
+    beside?: "before" | "after",
+  ): IReadingScope {
     const scope: IReadingScope = {
       parent: entry.scope,
       holder: entry,
@@ -243,6 +281,7 @@ export function listStatements(
       entries: new Map(),
       cycle: entry.cycle,
       pass,
+      ...(beside && { beside }),
     };
     entry.inside.push(scope);
     return scope;

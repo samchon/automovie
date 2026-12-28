@@ -17,6 +17,9 @@ const LISTS: ReadonlySet<string | number | undefined> = new Set([
   "patches",
   "lays",
   "costs",
+  "except",
+  "before",
+  "after",
 ]);
 
 /**

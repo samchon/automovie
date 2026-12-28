@@ -4,7 +4,7 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { findEntry } from "./findEntry";
 
-/** The numbers of all occurrences that an id of a statement, a group or a cycle means. */
+/** The numbers of all occurrences that an id of a statement, a group or a cycle means, with all parts of a cut relation. */
 export function findStatements(
   reading: IReading,
   { scope }: Pick<IReadingEntry, "scope">,
@@ -18,7 +18,8 @@ export function findStatements(
     id,
   )?.entry;
   if (found === undefined) return [];
-  if (found.number >= 0) return [found.number];
+  if (found.number >= 0)
+    return (found.part?.whole.entries ?? [found]).map(({ number }): number => number);
   if (reading.members?.size !== reading.numbered.length) {
     const groups = new Map<IReadingEntry, IReadingEntry[]>();
     for (const one of reading.entries) {

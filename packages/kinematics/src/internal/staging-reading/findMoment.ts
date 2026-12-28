@@ -39,7 +39,7 @@ export function findMoment(
   return findResolved(
     reading,
     reader,
-    stated.type === "own" ? stated : readMoment(stated),
+    "entry" in stated ? stated : readMoment(stated),
     segments,
   );
 }
@@ -51,8 +51,10 @@ function findResolved(
   segments: Reading.ReadingPath,
 ): number {
   const { report } = reading;
-  if (reference.type === "own")
-    return edgeMoment(reference.entry, reference.side);
+  if ("entry" in reference)
+    return reference.type === "own"
+      ? partEdge(reference.entry, reference.side)
+      : edgeMoment(reference.entry, reference.side);
   if (reference.type === "between") {
     if (reference.passed === "cycle") {
       const { from, to, share } = reference;
@@ -71,7 +73,7 @@ function findResolved(
         if (owner === null) return -1;
         const { cycle } = owner.entry;
         const here: IPassAround | null = cycle && passAround(cycle);
-        if (cycle && here) {
+        if (cycle && here && here.beside === undefined) {
           const whole: number = Math.floor(share);
           const index: number = here.pass + whole;
           const boundary = (pass: number): number => pass > cycle.passes.length
@@ -173,36 +175,96 @@ function findResolved(
     if (node.type === "choice" && side === "end") return entry.moment;
     if (node.type === "cycle") {
       if (entry.cycle === null) return -1;
-      const here: IPassAround | null = passAround(entry.cycle);
-      return here === null
-        ? cycleEdge(entry.cycle, side)
-        : passMoment(
-            entry.cycle,
-            here.pass + (side === "begin" ? 0 : 1),
-            here.phase,
-          );
+      const { cycle } = entry;
+      const here: IPassAround | null = passAround(cycle);
+      if (here === null) return cycleEdge(cycle, side);
+      const { pass, phase, beside } = here;
+      if (beside === "before")
+        return side === "begin" ? beginOf(cycle, 0) : passMoment(cycle, 0, phase);
+      if (beside === "after")
+        return side === "begin"
+          ? passMoment(cycle, cycle.passes.length, phase)
+          : cycleEdge(cycle, "end");
+      return passMoment(cycle, pass + (side === "begin" ? 0 : 1), phase);
     }
     const stated = momentFields(node);
-    const [name, own] = stated[side === "begin" ? 0 : 1];
-    const named: number = own === null
-      ? 1
-      : guard(
-          ownMomentKey(entry.address, name.join(".")),
-          node.id,
-          (): number =>
-            findMoment(reading, entry, own, [...entry.segments, ...name]),
-        );
+    const own: IAutoMovieInstantReference | null = stated[side === "begin" ? 0 : 1][1];
+    const named: number = statedEdge(entry, side);
     const late: boolean = node.type === "choice" && isLateChoice(node);
     if (named < 0 || (late === false &&
       findCallers(entry).length === 0))
       return named;
+    if (entry.part !== undefined) {
+      // The first and the last part of a cut relation own its edges.
+      const { entries } = entry.part.whole;
+      if (side === "end") return tiedMoment(entries.at(-1)!, side, named);
+      const { from, empty } = entries[0]!.part!;
+      return from === null && !empty
+        ? tiedMoment(entries[0]!, side, named)
+        : named;
+    }
     // What is called off must not take the moment of another statement with it.
-    const one: "begin" | "end" = own !== null && stated[0][1] === stated[1][1]
-      ? "begin"
-      : side;
-    return derive(ownMomentKey(entry.address, one), segments, (): number => {
-      const moment: number = addMoment(reading, entry.address, one);
-      addDuration(reading, entry.address, named, moment, 0, 0);
+    return tiedMoment(
+      entry,
+      own !== null && stated[0][1] === stated[1][1] ? "begin" : side,
+      named,
+    );
+  }
+
+  /** The begin or the end of one part of a relation, and the edge itself for all that is not cut. */
+  function partEdge(entry: IReadingEntry, side: "begin" | "end"): number {
+    const { part, node, segments: own } = entry;
+    if (part === undefined || node.type !== "relation")
+      return edgeMoment(entry, side);
+    const { from, to, empty } = part;
+    const index: number | null = side === "begin" ? from : to;
+    const isNone: boolean = empty && side === "begin";
+    if (index === null && isNone === false)
+      return edgeMoment(part.whole.entries[0]!, side);
+    const field: "from" | "to" = side === "begin" ? "to" : "from";
+    const stated: IAutoMovieInstantReference | null = index === null
+      ? null
+      : node.except![index]![field];
+    const named: number = isNone
+      ? statedEdge(entry, "end")
+      : stated === null
+        ? 1
+        : guard(
+            ownMomentKey(entry.address, `except.${index}.${field}`),
+            node.id,
+            (): number =>
+              findMoment(reading, entry, stated, [...own, "except", index!, field]),
+          );
+    // A part without a time owns its begin, so that it never holds for an instant.
+    return named < 0 || (isNone === false && findCallers(entry).length === 0)
+      ? named
+      : tiedMoment(entry, side, named);
+  }
+
+  /** The moment that the author names as the begin or the end of a statement. */
+  function statedEdge(entry: IReadingEntry, side: "begin" | "end"): number {
+    const [name, own] = momentFields(
+      entry.node as Parameters<typeof momentFields>[0],
+    )[side === "begin" ? 0 : 1];
+    return own === null
+      ? 1
+      : guard(
+          ownMomentKey(entry.address, name.join(".")),
+          entry.node.id,
+          (): number =>
+            findMoment(reading, entry, own, [...entry.segments, ...name]),
+        );
+  }
+
+  /** A moment that an occurrence owns, at the second of the one that the author named. */
+  function tiedMoment(
+    { address }: IReadingEntry,
+    side: "begin" | "end",
+    named: number,
+  ): number {
+    return derive(ownMomentKey(address, side), segments, (): number => {
+      const moment: number = addMoment(reading, address, side);
+      addDuration(reading, address, named, moment, 0, 0);
       reading.named.set(moment, named);
       return moment;
     });
@@ -256,7 +318,8 @@ function findResolved(
       at !== null;
       at = at.parent
     ) {
-      if (at.cycle === cycle) return { pass: at.pass, phase };
+      if (at.cycle === cycle)
+        return { pass: at.pass, phase, beside: at.beside };
       if (at.holder !== null) ({ phase } = at.holder);
     }
     return null;
@@ -341,4 +404,5 @@ function findResolved(
 interface IPassAround {
   readonly pass: number;
   readonly phase: number;
+  readonly beside: IReadingScope["beside"];
 }

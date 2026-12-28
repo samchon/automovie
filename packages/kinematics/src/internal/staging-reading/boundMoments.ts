@@ -9,6 +9,7 @@ import type { IReadingEntry } from "./IReadingEntry";
 import type { IReadingScope } from "./IReadingScope";
 import { addDuration } from "./addDuration";
 import { choiceMoment } from "./choiceMoment";
+import { isLaterPass } from "./isLaterPass";
 import { statementBodyIds } from "./statementBodyIds";
 import { tieMoments } from "./tieMoments";
 
@@ -86,7 +87,7 @@ export function boundMoments(
       if (atPath.passes !== null) {
         let atPass: IOpenPassTrie | undefined = atPath.passes;
         for (let j: number = 0; j < passes.length; ++j) {
-          if (atPass.open && passes[j]! > 0) return true;
+          if (atPass.open && isLaterPass(passes[j]!)) return true;
           atPass = atPass.children.get(passes[j]!);
           if (atPass === undefined) break;
         }
@@ -127,8 +128,9 @@ export function boundMoments(
   ): void {
     for (let i: number = 0; i < scopes.length; ++i) {
       for (const inner of scopes[i]!.entries.values()) {
-        if (inner.number >= 0) {
-          const { from, to } = statements[inner.number]!;
+        for (const { number } of inner.part?.whole.entries ?? [inner]) {
+          if (number < 0) continue;
+          const { from, to } = statements[number]!;
           // A condition may ask about what was before, and a manner changes nothing by itself.
           if (inner.node.type !== "condition" && inner.node.type !== "manner")
             addDuration(reading, address, begin, from, 0);

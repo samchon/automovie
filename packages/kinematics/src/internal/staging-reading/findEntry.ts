@@ -68,7 +68,7 @@ export function findEntry(
       });
       return null;
     }
-    const passes: readonly IReadingScope[] | undefined = cycles[0]?.inside;
+    const passes: readonly IReadingScope[] | undefined = cycles[0]?.cycle?.passes;
     if (passes === undefined) return lost("a statement of a cycle in reach");
     const number: number = pass < 0 ? passes.length + pass : pass;
     const found: IReadingScope | undefined = passes[number];
@@ -117,12 +117,12 @@ export function findEntry(
     way.push(at.holder!.node.id);
     at = at.parent;
   }
-  if (at.cycle === null) {
+  if (at.cycle === null || at.beside !== undefined) {
     refusePass(
       "later",
       later,
       "A statement of a cycle around the reader",
-      `"${name}" stands in no cycle.`,
+      `"${name}" stands in no ${at.cycle === null ? "cycle" : `pass, but ${at.beside} all of them`}.`,
       "Remove later.",
     );
     return null;
@@ -225,7 +225,9 @@ function childNames(
   if (scope.children) return scope.children;
   const names = new Map<string, IReadingEntry[]>();
   for (const entry of scope.entries.values()) {
-    const first = entry.inside[0];
+    const first = entry.cycle === null
+      ? entry.inside[0]
+      : entry.cycle.passes[0];
     if (!first) continue;
     for (const id of first.entries.keys()) {
       let cycles = names.get(id);

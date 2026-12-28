@@ -3,6 +3,8 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
+import { memberLists } from "../staging-reading/memberLists";
+
 /** Body ids whose scene can affect a gap, or null when no body can be ruled out. */
 export function drawnBodies(
   staging: IAutoMovieStaging,
@@ -30,7 +32,7 @@ export function drawnBodies(
         return true;
       else if (
         statement.type === "cycle" &&
-        statement.members.some((one) => all(one.statements))
+        statement.members.flatMap(memberLists).some((one) => all(one.statements))
       )
         return true;
     }

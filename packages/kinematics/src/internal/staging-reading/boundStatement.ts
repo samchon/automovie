@@ -10,6 +10,7 @@ import type { INamedParts } from "./INamedParts";
 import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
+import type { IReadingPart } from "./IReadingPart";
 import type { IReadingScope } from "./IReadingScope";
 import type { PlainStatement } from "./PlainStatement";
 import { addDuration } from "./addDuration";
@@ -34,7 +35,9 @@ export function boundStatement(
   }
   const single: boolean = "when" in statement &&
     statement.when.type === "moment";
-  if (single === false && statement.type !== "replace") {
+  const { node, part } = entry;
+  if (part !== undefined) boundPart(part);
+  else if (single === false && statement.type !== "replace") {
     const least: number = Math.max(time, rampOf(statement));
     // One key alone takes no time.
     if (statement.type !== "keys" || from !== to || rampOf(statement) > time)
@@ -49,11 +52,42 @@ export function boundStatement(
     const { keys, ...rest } = statement;
     listTracks(keys);
     boundRows(rest, []);
-  } else boundRows(statement, []);
+  } else if (part === undefined || part.whole.entries[0] === entry)
+    boundRows(statement, []);
   if (statement.type === "goal")
     boundApproach(statement.approach as IAutoMovieStagingApproach | undefined, to, ["approach"]);
   if (statement.type === "relation")
     boundApproach(statement.begin?.approach as IAutoMovieStagingApproach | undefined, from, ["begin", "approach"]);
+
+  /**
+   * Bound the time of a relation and of its exclusions once, and each part by itself. A part
+   * takes the time in which it grows and fades only where the text tells that it has a time, because
+   * exclusions that meet leave none.
+   */
+  function boundPart({ whole, from: after, to: before, ordered }: IReadingPart): void {
+    const except = node.type === "relation" ? (node.except ?? []) : [];
+    const exclusionEdge = (index: number, field: "from" | "to"): number => {
+      const stated: IAutoMovieInstantReference | null = except[index]![field];
+      return stated === null ? 1 : momentOf(stated, ["except", index, field]);
+    };
+    const [begin, end] = (["begin", "end"] as const).map((side): number =>
+      momentOf({ type: "whole", entry, side }, []),
+    ) as [number, number];
+    if (whole.entries[0] === entry) {
+      bound(begin, end, isWholeStaging(reading, begin, end) ? 0 : time);
+      except.forEach((_, index: number): void => {
+        const over: number = exclusionEdge(index, "to");
+        const first: number = exclusionEdge(index, "from");
+        if (first !== over) bound(first, over, time);
+        if (index > 0) bound(exclusionEdge(index - 1, "to"), over, 0);
+      });
+    }
+    // What the text does not place outside the relation lies within it.
+    if (after !== null) bound(begin, exclusionEdge(after, "to"), 0);
+    if (before !== null) bound(exclusionEdge(before, "from"), end, 0);
+    const ramp: number = rampOf(statement);
+    if (ordered && ramp > 0) bound(from, to, Math.max(time, ramp));
+  }
 
   function boundInstant(
     { bounds, at }: Extract<PlainStatement, { readonly type: "instant" }>,

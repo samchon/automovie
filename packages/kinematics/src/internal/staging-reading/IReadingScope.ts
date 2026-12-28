@@ -21,6 +21,12 @@ export interface IReadingScope {
   /** The cycle whose pass it is, or `null`. */
   readonly cycle: IReadingCycle | null;
 
-  /** Number of that pass, 0 without a cycle. */
+  /**
+   * Number of that pass, 0 without a cycle. Beside the passes it is the one whose places count:
+   * the first one before them and the last one after them.
+   */
   readonly pass: number;
+
+  /** Whether it is the time before the first or after the last pass. Absent for all else. */
+  readonly beside?: "before" | "after";
 }

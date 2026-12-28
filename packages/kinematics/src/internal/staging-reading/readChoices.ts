@@ -46,9 +46,8 @@ export function readChoices(
       group: number,
     ) => visit(group)) }];
     if (
-      isLateChoice(node) === false && address.passes.every((
-      pass: number,
-    ): boolean => pass === 0)
+      isLateChoice(node) === false &&
+      address.passes.some((pass: number): boolean => pass > 0) === false
     )
       node.groups.forEach(({ id }, group: number): void => {
         const taken: string | undefined = inside[0]?.entries.values().next().value?.address.path[address.path.length];

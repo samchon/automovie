@@ -3,14 +3,21 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-/** Consume a choice's group name before looking inside that group. Passes share one declaration. */
+import { listsOfPass } from "../staging-reading/listsOfPass";
+
+/**
+ * Consume a choice's group name before looking inside that group. Passes share one declaration, and
+ * what stands beside them has one of its own.
+ */
 export function findDeclaration(
   statements: readonly IAutoMovieStagingStatement[],
-  { path }: IAutoMovieStagingAddress,
+  { path, passes }: IAutoMovieStagingAddress,
 ): { readonly at: readonly (string | number)[]; readonly node?: IAutoMovieStagingStatement } {
   const at: (string | number)[] = [];
   let lists: readonly (readonly IAutoMovieStagingStatement[])[] = [statements];
+  let field: ReturnType<typeof listsOfPass>["field"] = "statements";
   let node: IAutoMovieStagingStatement | undefined;
+  let cycles: number = 0;
   for (let i: number = 0; i < path.length; ++i) {
     let item: number = -1;
     let member: number = 0;
@@ -20,12 +27,13 @@ export function findDeclaration(
     }
     if (item < 0) return { at };
     if (node?.type === "cycle") at.push("members", member);
-    at.push("statements", item);
+    at.push(field, item);
+    field = "statements";
     node = lists[member]![item]!;
     if (i + 1 === path.length) return { node, at };
     if (node.type === "group") lists = [node.statements];
     else if (node.type === "cycle")
-      lists = node.members.map((one) => one.statements);
+      ({ field, lists } = listsOfPass(node, passes[cycles++]));
     else if (node.type === "choice") {
       ++i;
       const group: number = node.groups.findIndex((one) => one.id === path[i]);

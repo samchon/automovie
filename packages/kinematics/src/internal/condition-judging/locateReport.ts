@@ -41,8 +41,7 @@ export function locateReport(
   const declaredAt = findDeclared(staging.statements, generates);
   let counts: Map<IAutoMovieStagingIntervalTracks, number> | undefined;
   for (const [index, entry] of report.statements.entries()) {
-    const { path } = entry.statement;
-    const declared: IAutoMovieStagingStatement | null = declaredAt(path);
+    const declared: IAutoMovieStagingStatement | null = declaredAt(entry.statement);
     if (declared !== null) {
       const { location: _former, ...told } = entry;
       const location: IAutoMovieStagingStatement["location"] = props.locationOf === undefined
@@ -69,6 +68,9 @@ export function locateReport(
     rest: readonly string[],
   ): boolean {
     const id: string = rest.at(-1)!;
+    // The part of a relation behind an exclusion has the number of that exclusion, from 1.
+    if (statement.type === "relation" && rest.length === 1)
+      return /^[1-9][0-9]*$/u.test(id) && Number(id) <= (statement.except?.length ?? 0);
     if (
       statement.type === "meeting" &&
       (statement.law.type === "stick" ||

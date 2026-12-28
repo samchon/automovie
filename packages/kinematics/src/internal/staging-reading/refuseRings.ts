@@ -19,6 +19,7 @@ import { isLateChoice } from "./isLateChoice";
 import { leastDistances } from "./leastDistances";
 import { listAtoms } from "./listAtoms";
 import { listHeldUses } from "./listHeldUses";
+import { partsOfStatement } from "./partsOfStatement";
 import { prepareSources } from "./prepareSources";
 
 /**
@@ -172,8 +173,12 @@ export function refuseRings(
     needs: number[],
   ): void {
     question.statements.forEach((number: number): void => {
-      const { from, to } = statementOf(part, number);
-      needs.push(nodeOf(part, from), nodeOf(part, to));
+      const own = number < statements.length ? statements : part.statements;
+      const offset: number = own === statements ? 0 : statements.length;
+      for (const at of partsOfStatement(own, number - offset)) {
+        const { from, to } = own[at]!;
+        needs.push(nodeOf(part, from), nodeOf(part, to));
+      }
     });
     for (const atom of listAtoms(question))
       if (atom.type === "moment" && atom.owner["type"] === "travel")

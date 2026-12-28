@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { addressKey } from "../staging-reading/addressKey";
+import { listsOfPass } from "../staging-reading/listsOfPass";
 import { readGroupTimings } from "./readGroupTimings";
 
 /**
@@ -58,8 +59,7 @@ function holdersOf(
       inside = node.statements;
     } else if (node.type === "cycle") {
       hold(depth);
-      ++cycles;
-      inside = node.members.flatMap((member) => member.statements);
+      inside = listsOfPass(node, passes[cycles++]).lists.flat();
     } else if (node.type === "choice") {
       hold(depth);
       const taken: string = path[depth]!;

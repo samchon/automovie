@@ -56,6 +56,8 @@ export function mapStatement<Statement extends { readonly type: string }>(
     place: Reading.ReadingPath,
     owners: readonly Fields[],
   ): unknown {
+    // An exclusion without an end lasts as long as its relation.
+    if (field.type === "moment" && value === null) return value;
     if (field.type === "list")
       return (value as readonly unknown[]).map((
         entry: unknown,
