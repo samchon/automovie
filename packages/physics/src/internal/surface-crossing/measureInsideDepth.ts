@@ -7,26 +7,23 @@ import type { ICrossingDepth } from "./ICrossingDepth";
 import type { ICrossingDirection } from "./ICrossingDirection";
 import { describeCrossingPlace } from "./describeCrossingPlace";
 import { findStrictestPlace } from "./findStrictestPlace";
-import { measureToCrossingTriangle } from "./measureToCrossingTriangle";
 import { noteCrossingDepth } from "./noteCrossingDepth";
 import { placeOnCrossingEdge } from "./placeOnCrossingEdge";
+import { reachBesideTriangle } from "./reachBesideTriangle";
 import { readCrossingLabel } from "./readCrossingLabel";
 
 /**
  * Measure how deep the vertices and edges of one surface lie inside a closed one.
  *
  * A region lies on one side as a whole, so one vertex off the surface tells it for all. The
- * depth of a point is its distance from the surface. Along an edge it is measured in the middle
- * and bounded from above: by no more than half the edge beyond that, and by the greater distance
- * of its two ends from any one triangle, because the distance from a convex shape is convex along
- * a line. An edge is halved until the bound lies within the least that any place along it admits,
- * or no such place is asked, or a place beyond is found, or the halves are too short to matter,
- * which leaves the pair open.
+ * depth of a point is its distance from the surface. Along an edge it is measured in the middle,
+ * and the triangle found there bounds it for as long as the edge stays beside that triangle,
+ * within the least that any place along it admits. What lies on both sides of that part is asked
+ * in turn, until nothing is left, or no place there is asked, or a place beyond is found, or a
+ * part is too short to matter, which leaves the pair open.
  *
  * @reference C. Ericson, "Real-Time Collision Detection", 2005, section 5.1.5, the point of a
  *   triangle nearest to a point
- * @reference S. Boyd and L. Vandenberghe, "Convex Optimization", 2004, section 3.2.5, the
- *   distance to a convex set is convex
  *
  * @returns Whether the budget lasted.
  */
@@ -113,16 +110,27 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
       (bx - ax) * (bx - ax) + (by - ay) * (by - ay) + (bz - az) * (bz - az),
     );
     const touch: number = record.tolerance - record.error;
-    function bound(triangle: number, from: number, to: number): number {
-      return Math.max(
-        measureToCrossingTriangle(holder, triangle, placeOnCrossingEdge(mover, edge, from), weights),
-        measureToCrossingTriangle(holder, triangle, placeOnCrossingEdge(mover, edge, to), weights),
+    /** Up to which share the edge stays within a depth of one triangle, or `from` where it does not. */
+    function clear(triangle: number, from: number, to: number, depth: number): number {
+      const reach: number | null = reachBesideTriangle(
+        holder,
+        triangle,
+        placeOnCrossingEdge(mover, edge, from),
+        placeOnCrossingEdge(mover, edge, to),
+        depth,
+        weights,
       );
+      return reach === 1 ? to : from + (reach ?? 0) * (to - from);
     }
-    for (const vertex of [low, high]) {
-      const triangle: number | undefined = beside.get(vertex);
-      if (triangle !== undefined && bound(triangle, start, end) <= law.least + touch) return true;
-    }
+    const [besideLow, besideHigh] = [beside.get(low), beside.get(high)];
+    /** What the triangles beside the two vertices leave open. */
+    const first: number =
+      besideLow === undefined ? start : clear(besideLow, start, end, law.least + touch);
+    const last: number =
+      besideHigh === undefined || first >= end
+        ? end
+        : clear(besideHigh, end, start, law.least + touch);
+    if (first >= last) return true;
     let sided: boolean = false;
     // The label changes in the middle, so each part of the edge is asked by its own.
     const open: [number, number][] =
@@ -131,17 +139,31 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         : [[start, end]];
     while (open.length !== 0 && record.worst === null) {
       const [from, to]: [number, number] = open.pop()!;
+      if (to <= first || from >= last) continue;
       const middle: number = (from + to) / 2;
       const point: [number, number, number] = placeOnCrossingEdge(mover, edge, middle);
-      const near = search(point, Math.max(0, touch));
+      // A triangle within half of the touch leaves room to go on beside it.
+      const near = search(point, Math.max(0, touch) / 2);
       if (budget.left < 0) return false;
       const half: number = ((to - from) / 2) * length;
-      const upper: number = Math.min(near.distance + half, bound(near.triangle, from, to));
-      if (upper <= law.least + touch) continue;
+      /** The parts on both sides that a depth beside the triangle at hand leaves open. */
+      const leave = (depth: number): readonly [number, number][] => {
+        const [back, on]: readonly number[] = [
+          clear(near.triangle, middle, from, depth), clear(near.triangle, middle, to, depth),
+        ];
+        return [
+          ...(on! < Math.min(to, last) ? [[on!, to] as [number, number]] : []),
+          ...(back! > Math.max(from, first) ? [[from, back!] as [number, number]] : []),
+        ];
+      };
+      let rest: readonly [number, number][] = leave(law.least + touch);
+      if (rest.length === 0) continue;
       const own: number | null = labels === null ? null : labels[middle <= 0.5 ? low : high]!;
       const along: ICrossingDepth | null = findStrictestPlace(direction, point, near, own, half);
       if (budget.left < 0) return false;
-      if (along === null || upper <= along.allowed + touch) continue;
+      if (along === null) continue;
+      if (along.allowed > law.least) rest = leave(along.allowed + touch);
+      if (rest.length === 0) continue;
       if (!sided && near.distance > record.error) {
         // The part never changes its side, so one place off the surface tells it.
         if (!isInside(point)) return true;
@@ -156,7 +178,7 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
         if (here !== null) noteCrossingDepth(record, here);
       }
       if (half <= record.tolerance / FINEST) record.open = true;
-      else open.push([middle, to], [from, middle]);
+      else open.push(...rest);
     }
     return true;
   }
@@ -181,5 +203,5 @@ export function measureInsideDepth(direction: ICrossingDirection): boolean {
   return true;
 }
 
-/** An edge is halved down to this share of the tolerance, 1. */
+/** An edge is parted down to this share of the tolerance, 1. */
 const FINEST: number = 64;

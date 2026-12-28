@@ -452,6 +452,102 @@ describe("AutoMoviePhysicsSurfaceCrossing.judge", () => {
       }
   });
 
+  /** A closed ground of cells along x, 2 m wide and with these heights at their borders. */
+  function terrain(heights: readonly number[], step: number): Part {
+    const cells: number = heights.length - 1;
+    const cell = (i: number): number[] => {
+      const [t, s, b, d]: readonly number[] = [4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3];
+      const [u, v, e, f]: readonly number[] = [t! + 4, s! + 4, b! + 4, d! + 4];
+      return [
+        t!, s!, v!, t!, v!, u!, b!, f!, d!, b!, e!, f!, s!, d!, f!, s!, f!, v!, t!, e!, b!, t!, u!, e!,
+      ];
+    };
+    const end: number = 4 * cells;
+    return {
+      positions: heights.flatMap((height: number, i: number): number[] => [
+        i * step, height, -1, i * step, height, 1, i * step, -5, -1, i * step, -5, 1,
+      ]),
+      indices: [
+        ...Array.from({ length: cells }, (_, i: number): number[] => cell(i)).flat(),
+        0, 2, 3, 0, 3, 1, end, end + 3, end + 2, end, end + 1, end + 3,
+      ],
+      closed: true,
+      error: 0,
+    };
+  }
+
+  test("proves a long edge near a finely divided surface with a search for each cell, at any tolerance", () => {
+    // A post at the end makes the boxes share more than the tolerance.
+    const ground = place(terrain([...Array.from({ length: 41 }, () => 0), 1], 0.25), [0, 0, 0]);
+    const tests = (tolerance: number, low: number): number => {
+      const verdict = judge({
+        a: { surface: place(box([0.1, 0, -0.1], [9.9, 0.5, 0.1]), [0, -low, 0]) },
+        b: { surface: ground },
+        tolerance,
+        budget: PLENTY,
+      });
+      assert.equal(verdict.type, low > tolerance ? "beyond" : "clear");
+      return verdict.tests;
+    };
+    const coarse: number = tests(1e-2, 0.5e-2);
+    // The pairs of near triangles are counted as well: both sides of the bar cross every cell.
+    assert.ok(coarse < 30 * 41, `${coarse} tests`);
+    for (const tolerance of [1e-3, 1e-5, 1e-7]) {
+      const fine: number = tests(tolerance, tolerance / 2);
+      assert.ok(fine <= coarse + 41, `${fine} tests at ${tolerance}, ${coarse} at 0.01`);
+      tests(tolerance, 2 * tolerance);
+    }
+  });
+
+  test("finds the depth along an edge as the distance from the ground tells it", () => {
+    const tolerance: number = 0.01;
+    const step: number = 0.25;
+    let seed: number = 1;
+    const random = (): number => (seed = (seed * 48271) % 2147483647) / 2147483647;
+    const told: Record<string, number> = { clear: 0, beyond: 0 };
+    for (let round: number = 0; round < 60; ++round) {
+      // Mostly level, with a few hills that differ in height.
+      const heights: number[] = Array.from({ length: 41 }, (): number =>
+        random() < 0.97 ? 0 : 0.02 * random(),
+      );
+      const low: number = 0.008 * random();
+      /** From a place at the height of the edge to the ground, in the plane of the blade. */
+      const depthAt = (x: number): number => {
+        const cell: number = Math.min(39, Math.floor(x / step));
+        const surface: number =
+          heights[cell]! + (heights[cell + 1]! - heights[cell]!) * (x / step - cell);
+        if (surface <= -low) return 0;
+        let nearest: number = Infinity;
+        for (let i: number = 0; i < 40; ++i) {
+          const [dx, dy]: readonly number[] = [step, heights[i + 1]! - heights[i]!];
+          const [px, py]: readonly number[] = [x - i * step, -low - heights[i]!];
+          const share: number = Math.min(
+            1, Math.max(0, (px! * dx! + py! * dy!) / (dx! * dx! + dy! * dy!)),
+          );
+          const [ox, oy]: readonly number[] = [px! - share * dx!, py! - share * dy!];
+          nearest = Math.min(nearest, Math.sqrt(ox! * ox! + oy! * oy!));
+        }
+        return nearest;
+      };
+      let deepest: number = 0;
+      for (let i: number = 0; i <= 4_000; ++i)
+        deepest = Math.max(deepest, depthAt(0.1 + (9.8 * i) / 4_000));
+      // The samples miss half of their distance at most. The blade is too thin for the ground.
+      if (Math.abs(deepest - tolerance) < 0.00125) continue;
+      const verdict = judge({
+        a: { surface: place(box([0.1, 0, -0.009], [9.9, 0.5, 0.009]), [0, -low, 0]) },
+        b: { surface: place(terrain(heights, step), [0, 0, 0]) },
+        tolerance,
+        budget: PLENTY,
+      });
+      assert.equal(verdict.type, deepest > tolerance ? "beyond" : "clear", `round ${round}`);
+      if (verdict.type === "beyond")
+        assert.ok(verdict.depth > tolerance && verdict.depth <= deepest + 0.00125);
+      ++told[verdict.type]!;
+    }
+    assert.ok(told["clear"]! >= 15 && told["beyond"]! >= 15, JSON.stringify(told));
+  });
+
   test("works on the triangles of a shape once for all of its places", () => {
     let reads: number = 0;
     const indices: ArrayLike<number> = new Proxy(Array.from(SMALL.indices), {
