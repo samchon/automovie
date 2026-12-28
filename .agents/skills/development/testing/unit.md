@@ -28,6 +28,8 @@ Cover distinct decisions, boundaries and interactions. Omit redundant combinatio
 
 Derive expectations independently by hand, from a closed form, invariant or conservation law, or from a published reference. Check approximation error against the [tolerance](../../optimization/solving.md#tolerance), never by deep equality. Check the required quality in the final result. Keep regression inputs and independent assertions when correcting a tolerance.
 
+For spatial approximations, test errors just below, at and just above each limit. Check equivalent orientations, invariance under a common translation and zero reference sizes. Show a nonzero error within tolerance and [count the work saved](#work-count-guards) on the same input.
+
 Require exact agreement for exact contracts, repeated runs and unchanged calculations, including after skips, reuse, repacking or stage moves. Compare unchanged floating-point results with `Object.is`.
 
 ## Work-count guards

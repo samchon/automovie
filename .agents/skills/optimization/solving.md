@@ -30,13 +30,22 @@
 
 ## Tolerance
 
-- Honor exact requirements and stated limits. For approximations, set the tolerance in the final result's units before choosing a method or writing tests. Derive any missing limit from the intended use and scale or an established engine under equivalent conditions.
-- For visual approximations, allow differences viewers cannot discern in matched views at the closest intended scale, at rest and in motion.
-- Never treat compression settings as visibility thresholds. [Unity 6000.0's recorder](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0/Editor/Mono/Animation/GameObjectRecorder.bindings.cs#L28-L36) defaults to [key reduction tolerances](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Animations.CurveFilterOptions.html) of 0.5% relative to the original position, scale and float curves and 0.5° for rotation.
-- Name the reference for each percentage. A 0.5% error in projected length is 0.5 px at 100 px and 5 px at 1000 px. Use absolute displacement near zero or when the ratio depends on the origin.
-- Compare projected positions at delivery resolution. Rotating a tip in the image plane about a pivot 200 px away moves it about 1.75 px at 0.5° and 3.49 px at 1°.
-- Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding.
-- Replace an unjustified test threshold with the derived tolerance. Never choose a tolerance to fit a failing result.
+<!-- @reference [Unity 6000.0 recorder](https://github.com/Unity-Technologies/UnityCsReference/blob/6000.0/Editor/Mono/Animation/GameObjectRecorder.bindings.cs#L28-L36) [key reduction settings](https://docs.unity3d.com/6000.0/Documentation/ScriptReference/Animations.CurveFilterOptions.html) use 0.5% for position, scale and float curves and 0.5° for rotation. -->
+
+Set tolerances before choosing a method or writing tests. Apply these limits once to the final composed result. Accept errors at or below the limit and reject larger errors.
+
+| Approximation | Error | Limit |
+| --- | --- | --- |
+| Rotation | Shortest angle between orientations, including twist | 0.5° |
+| Position | Length of the displacement in a common local frame | 0.5% of the relevant reference extent |
+| Size | Absolute difference | 0.5% of the reference size's magnitude |
+
+- Compare directions alone only when twist is unconstrained. Equivalent orientations have zero error.
+- Choose the extent from the reference geometry before optimizing. Never derive it from world coordinates or distance to the origin.
+- For a zero reference, use a positive characteristic extent of the feature or its owner. Document the extent and use it across consumers. Report a missing reference if none is justified.
+- Honor explicit constraints, exact requirements, events, decisions and physical checks independently. Derive missing limits for other quantities from their intended use and scale or an established engine under equivalent conditions.
+- Allocate the error across stages, accounting for amplification by transforms, accumulation over steps, resampling and rounding. A 0.5° rotation moves a tip 200 mm from the axis by about 1.75 mm. This exceeds the 1 mm position limit for a 200 mm reference extent.
+- Replace an unjustified test threshold with the applicable tolerance. Never choose a tolerance to fit a failing result.
 - Minimize work within the tolerance. Require no precision beyond each stage's share for solving, checking and time subdivision.
 - A miss within the tolerance splits nothing, starts no round and is no finding.
 - After a full correction pass, the largest miss must shrink or stay equal with fewer ties. Fix a stall without lowering the round limit.

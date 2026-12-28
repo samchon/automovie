@@ -2,7 +2,7 @@
 
 <!-- @reference Root unit test expectations and optimization tolerances. -->
 
-Test new and affected production logic with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Before testing a visual approximation, set a limit on accumulated error that viewers cannot discern in the closest intended view, at rest and in motion. Never fit a tolerance to a failing result.
+Test new and affected production logic with small typed inputs. Derive expectations from intended behavior or independent references. Preserve exact requirements. Check the final composed result against the SDK's effective tolerances and the production's explicit constraints. Never fit a tolerance to a failing result.
 
 - Check scripted outcomes across seeds and state hashes across repeated runs.
 - Test custom models and their bands under [construction](../3d-modeling/crafting/construction.md#tests).

@@ -33,5 +33,5 @@ description: Defines kinematics ownership, exclusions, target boundaries, purity
 ## Algorithmic strategy
 
 - Trace [demand](../compiler/SKILL.md#track-the-reads) across the staging. Never simulate force, balance or momentum to reproduce a prescribed path, cycle or base motion.
-- [Solve](../solving/SKILL.md#poses) only the joints and instants that miss their targets. Stop at the [declared tolerance](../solving/tolerances.md).
+- [Solve](../solving/SKILL.md#poses) only for free joints and instants needed to correct unmet constraints. Stop at the [effective tolerance](../solving/tolerances.md).
 - Prepare the curves and indexes before playback. [Verify](../verification/SKILL.md) edit reuse and time queries through compiled readers.

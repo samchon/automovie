@@ -4,7 +4,7 @@
 
 Determine [demand](#demand) and [accuracy](solving.md#tolerance) first. Skip work that affects no picture, sound, requested result, effect or check.
 
-1. Declare a path, cycle, constraint or base motion with a target. Keep the requested pose or motion wherever it meets the target. Correct only the parts and instants that miss, staying as close as possible to the base.
+1. Declare a path, cycle, constraint or base motion with a target. Change only the parts and instants needed to correct unmet constraints. Stay as close as possible to the requested pose or motion.
 2. Evaluate a closed form where its conditions hold.
 3. Solve only the remaining unknowns, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
 4. Simulate only responses these methods cannot show, limited to the affected parts and times. If only final rest matters, solve for it.
