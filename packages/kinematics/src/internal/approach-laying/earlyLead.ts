@@ -1,11 +1,10 @@
-import { FINEST } from "./FINEST";
 import type { IUnitStep } from "./IUnitStep";
 import { readTerm } from "./readTerm";
-import { solveBracket } from "./solveBracket";
+import { shareOfDone } from "./shareOfDone";
 
 /**
  * Seconds by which the next movement begins before the target, so that it does not use up
- * the way to it.
+ * the way to it, in closed form.
  *
  * @param step The step of the next movement.
  * @param share The share at which it meets its own target.
@@ -20,13 +19,12 @@ export function earlyLead(
   stated: number,
   ratio: number,
 ): number {
+  if (stated === 0 || ratio <= 0) return stated;
   const [met] = readTerm(step, share, "left");
-  const residual = (lead: number): number =>
-    (ratio * readTerm(step, (share * lead) / (gap + lead), "left")[0]) / met -
-    MOST_DONE;
-  return stated === 0 || residual(stated) <= 0
-    ? stated
-    : solveBracket(residual, 0, stated, FINEST * gap, "lower");
+  const atStated: number = readTerm(step, (share * stated) / (gap + stated), "left")[0];
+  if (ratio * atStated <= MOST_DONE * met) return stated;
+  const at: number = shareOfDone(step, (MOST_DONE * met) / ratio);
+  return Math.min(stated, Math.max(0, (at * gap) / (share - at)));
 }
 
 /**

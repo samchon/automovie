@@ -44,11 +44,14 @@ test.each([32, 64])("%i spline equations need only a band even when a pivot move
       return Reflect.get(target, key, receiver);
     },
   }));
-  const result = solveSizes(measured, right(), 2);
+  const input = right();
+  const buffers = new Set(input);
+  const result = solveSizes(measured, input, 2);
   assert.deepEqual(result, expected);
   assert.ok(reads > 0);
   assert.ok(reads < 32 * count, `${reads} coefficient reads`);
   assert.ok(typeof result !== "number");
+  assert.ok(result.every((row) => buffers.has(row)), "solveSizes must reduce right-hand sides in place");
   for (const [i, row] of rows.entries())
     for (const [c, value] of [i, 1 - i].entries()) {
       const computed = row.reduce<number>((sum, factor, j) => sum + factor * result[j]![c]!, 0);
