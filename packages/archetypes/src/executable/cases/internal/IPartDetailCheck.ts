@@ -42,7 +42,7 @@ export namespace IPartDetailCheck {
     /** Total triangles across all mesh parts. */
     readonly triangleCount: number;
 
-    /** Deterministic digest over part geometry, transforms and materials. */
+    /** Deterministic digest over part geometry and transforms (excluding material-only changes). */
     readonly digest: string;
   }
 
@@ -55,6 +55,7 @@ export namespace IPartDetailCheck {
       | "mass-mismatch"
       | "joints-mismatch"
       | "sites-mismatch"
+      | "solids-mismatch"
       | "equal-detail"
       | "stale-same-detail-reason";
 

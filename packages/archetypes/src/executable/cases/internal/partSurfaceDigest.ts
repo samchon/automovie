@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelPart,
   IAutoMoviePrimitiveShape,
@@ -9,12 +8,12 @@ import type {
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 
 /**
- * Compute a cheap, deterministic geometry digest of a compiled model's drawn
+ * Compute a deterministic geometry digest of a compiled model's drawn
  * surfaces without producing any picture.
  *
- * Part and material identifiers (which may carry the registered model id) are
- * excluded so identical geometry drawn under `"low"` and `"high"` yields the
- * exact same digest.
+ * Part identifiers and materials are excluded so a material-only or
+ * color-only change never counts as geometric detail, while every vertex
+ * position and triangle index contributes to the digest.
  */
 export function partSurfaceDigest(
   model: IAutoMovieModel,
@@ -24,13 +23,9 @@ export function partSurfaceDigest(
   let vertexCount: number = 0;
   let triangleCount: number = 0;
 
-  const materials: Map<string, IAutoMovieMaterial> = new Map(
-    model.materials.map((m) => [m.id, m]),
-  );
-
   const partSignatures: string[] = [];
   for (const part of model.parts) {
-    const sig: IPartSig = hashPart(part, materials);
+    const sig: IPartSig = hashPart(part);
     primitiveCount += sig.primitiveCount;
     meshCount += sig.meshCount;
     vertexCount += sig.vertexCount;
@@ -100,44 +95,31 @@ function mixTransform(state: IHashState, t: IAutoMovieTransform | null): void {
   mixNum(state, t.translation.x);
   mixNum(state, t.translation.y);
   mixNum(state, t.translation.z);
-  mixNum(state, t.rotation.x);
-  mixNum(state, t.rotation.y);
-  mixNum(state, t.rotation.z);
-  mixNum(state, t.rotation.w);
+  // Canonicalize quaternion sign so q and -q produce identical transforms.
+  const flip: number =
+    t.rotation.w < 0 ||
+    (t.rotation.w === 0 &&
+      (t.rotation.x < 0 ||
+        (t.rotation.x === 0 &&
+          (t.rotation.y < 0 || (t.rotation.y === 0 && t.rotation.z < 0)))))
+      ? -1
+      : 1;
+  mixNum(state, t.rotation.x * flip);
+  mixNum(state, t.rotation.y * flip);
+  mixNum(state, t.rotation.z * flip);
+  mixNum(state, t.rotation.w * flip);
   mixNum(state, t.scale.x);
   mixNum(state, t.scale.y);
   mixNum(state, t.scale.z);
-}
-
-function mixMaterial(
-  state: IHashState,
-  material: IAutoMovieMaterial | undefined,
-): void {
-  if (material === undefined) {
-    mixInt(state, 0);
-    return;
-  }
-  mixInt(state, 1);
-  const { id: _ignored, name: _ignoredName, ...rest } = material;
-  void _ignored;
-  void _ignoredName;
-  mixStr(state, JSON.stringify(rest));
 }
 
 function mixPrimitive(state: IHashState, shape: IAutoMoviePrimitiveShape): void {
   mixStr(state, JSON.stringify(shape));
 }
 
-function hashPart(
-  part: IAutoMovieModelPart,
-  materials: ReadonlyMap<string, IAutoMovieMaterial>,
-): IPartSig {
+function hashPart(part: IAutoMovieModelPart): IPartSig {
   const state: IHashState = createHash();
   mixTransform(state, part.transform);
-  mixMaterial(
-    state,
-    part.material === null ? undefined : materials.get(part.material),
-  );
   const geom = part.geometry;
   mixStr(state, geom.type);
 
@@ -159,10 +141,15 @@ function hashPart(
         : Math.floor(vertexCount / 3);
     mixInt(state, vertexCount);
     mixInt(state, triangleCount);
-    const step: number = Math.max(1, Math.floor(positions.length / 96));
-    for (let i: number = 0; i < positions.length; i += step)
+    for (let i: number = 0; i < positions.length; i++)
       mixNum(state, positions[i]!);
-    if (positions.length > 0) mixNum(state, positions[positions.length - 1]!);
+    if (indices !== null) {
+      mixInt(state, indices.length);
+      for (let i: number = 0; i < indices.length; i++)
+        mixInt(state, indices[i]!);
+    } else {
+      mixInt(state, -1);
+    }
   } else {
     mixStr(state, JSON.stringify(geom));
   }

@@ -11,9 +11,15 @@ const EXTRA_PART_KEYS: ReadonlySet<string> = new Set([
   "models/architecture/building/AutoMovieArchetypePanel.ts#AutoMovieArchetypePanel.doubleSwing",
   "models/architecture/interior/AutoMovieArchetypeMixer.ts#AutoMovieArchetypeMixer.compose",
   "models/vehicles/land/AutoMovieArchetypeWheelModule.ts#AutoMovieArchetypeWheelModule.compose",
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWheel",
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partFastener",
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partWrench",
+  "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partJack",
+  "models/vehicles/rail/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
 ]);
 
-/** Minimal explicit inputs for part builders that require parameters beyond a discriminant. */
+/** Minimal explicit inputs for part builders that require parameters beyond a single discriminant. */
 const REQUIRED_PART_INPUTS: Readonly<Record<string, () => unknown>> = {
   "models/animals/domestic/AutoMovieArchetypeQuadrupedBody.ts#AutoMovieArchetypeQuadrupedBody.part":
     () => ({ withersHeight: 1.5, girth: 1.8, massKg: 450 }),
@@ -24,6 +30,9 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => unknown>> = {
 /**
  * Collect every committed part family recorded in `archetypeInventory.json`
  * through the package's public root exports.
+ *
+ * Missing exports or methods emit a failing subject rather than being skipped,
+ * and a selected variant build is never retried with `fn()` on exception.
  */
 export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubject[] {
   const { inventory } = readArchetypeMigration();
@@ -42,11 +51,27 @@ export function collectCommittedPartFamilies(): readonly IPartDetailCheck.ISubje
     if (!isModelPart && !EXTRA_PART_KEYS.has(key)) continue;
 
     const ownerNs: unknown = root[entry.exportName];
-    if (typeof ownerNs !== "object" || ownerNs === null) continue;
-    const fn: unknown = (ownerNs as Readonly<Record<string, unknown>>)[
-      entry.method
-    ];
-    if (typeof fn !== "function") continue;
+    const fn: unknown =
+      typeof ownerNs === "object" && ownerNs !== null
+        ? (ownerNs as Readonly<Record<string, unknown>>)[entry.method]
+        : undefined;
+
+    if (typeof fn !== "function") {
+      subjects.push({
+        key,
+        owner: entry.owner,
+        target: entry.target,
+        ...(entry.sameDetailReason === undefined
+          ? {}
+          : { sameDetailReason: entry.sameDetailReason }),
+        build: (): IAutoMoviePart => {
+          throw new Error(
+            `Missing public export ${entry.exportName}.${entry.method} for ${key}`,
+          );
+        },
+      });
+      continue;
+    }
 
     subjects.push({
       key,
@@ -72,21 +97,18 @@ function invokePart(
   entry: IArchetypeMigrationEntry,
 ): IAutoMoviePart {
   const explicit: (() => unknown) | undefined = REQUIRED_PART_INPUTS[key];
-  if (explicit !== undefined) return fn(explicit());
+  if (explicit !== undefined) return assertPart(key, fn(explicit()));
 
   const discriminant: Record<string, string | boolean> =
     pickDiscriminant(entry.variants);
-  if (Object.keys(discriminant).length > 0) {
-    try {
-      const part: IAutoMoviePart = fn(discriminant);
-      if (isPart(part)) return part;
-    } catch {
-      // Fall through to zero-argument default when the discriminant field is optional or paired.
-    }
-  }
-  const part: IAutoMoviePart = fn();
-  if (isPart(part)) return part;
-  return fn(discriminant);
+  if (Object.keys(discriminant).length > 0)
+    return assertPart(key, fn(discriminant));
+  return assertPart(key, fn());
+}
+
+function assertPart(key: string, value: unknown): IAutoMoviePart {
+  if (isPart(value)) return value;
+  throw new Error(`Expected IAutoMoviePart from ${key}, got ${typeof value}`);
 }
 
 function pickDiscriminant(

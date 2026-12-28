@@ -113,6 +113,7 @@ const disc = {
 } as const;
 const thrown = {
   kind: "men",
+  diameter: 0.12,
   handleDiameter: 0.012,
   handleWidth: 0.11,
   wireDiameter: 0.003,
@@ -413,7 +414,6 @@ const MOVED: Readonly<Record<string, () => Moved>> = {
   hammerThrow: () => [
     HammerThrow.create({ location, ...thrown }, 1),
     HammerThrow.part(thrown),
-    { renamed: { head: "tip" } },
   ],
   javelin: () => [Javelin.create({ location, ...spear }, 1), Javelin.part(spear)],
   relayBaton: () => [
@@ -484,6 +484,25 @@ test.each(Object.keys(MOVED))("the part keeps the places of the old %s", (name):
   assert.deepEqual(strays, []);
   // A recorded correction that no longer shows is a stale record.
   assert.deepEqual(Object.keys(corrected).filter((id) => !differing.includes(id)), []);
+});
+
+test("hammerThrow part preserves both head at sphere centre and tip on the floor", (): void => {
+  const byId = new Map(
+    places(Part.model("hammerThrow-sites", Part.use(HammerThrow.part(thrown)))).map(
+      (place) => [place.id, place],
+    ),
+  );
+  const head = byId.get("head");
+  const tip = byId.get("tip");
+  assert.ok(head !== undefined, "missing head site");
+  assert.ok(tip !== undefined, "missing tip site");
+  assert.ok(Math.abs(tip.frame.translation.y) <= DISTANCE, `tip y=${tip.frame.translation.y}`);
+  assert.ok(
+    Math.abs(head.frame.translation.y - thrown.diameter / 2) <= DISTANCE,
+    `head y=${head.frame.translation.y}`,
+  );
+  assert.ok(Math.abs(head.frame.translation.x) <= DISTANCE && Math.abs(head.frame.translation.z) <= DISTANCE);
+  assert.ok(Math.abs(tip.frame.translation.x) <= DISTANCE && Math.abs(tip.frame.translation.z) <= DISTANCE);
 });
 
 /** Metres and degrees within which both ways put a place, for the rounding of both. */

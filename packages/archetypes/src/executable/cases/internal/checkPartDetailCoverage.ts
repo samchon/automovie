@@ -1,27 +1,25 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieModel,
-  IAutoMovieModelPlace,
   IAutoMoviePart,
   IAutoMoviePartModel,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
+import { comparePartPhysics } from "./comparePartPhysics";
 import { partSurfaceDigest } from "./partSurfaceDigest";
 
 /** Number of part families compiled per bounded compiler session batch. */
 const BATCH_SIZE: number = 100;
 
-/** Tolerance for comparing mass (kg) and center-of-mass / site coordinates (m). */
-const EPS: number = 1e-6;
-
 /**
  * Assemble each part family once and verify both `"low"` and `"high"` detail
- * modes: equal mass, joints and sites, plus a differing drawn surface unless
- * `sameDetailReason` justifies why nothing more exists.
+ * modes: equal mass/inertia, joints, sites and colliders, valid appearances,
+ * plus a differing drawn geometry unless `sameDetailReason` justifies why
+ * nothing more exists.
  */
 export function checkPartDetailCoverage(
   subjects: readonly IPartDetailCheck.ISubject[],
@@ -103,6 +101,8 @@ export function checkPartDetailCoverage(
         let highJoints;
         let lowSites;
         let highSites;
+        let lowSolids;
+        let highSolids;
         let lowApp;
         let highApp;
         try {
@@ -112,6 +112,8 @@ export function checkPartDetailCoverage(
           highJoints = compiler.model.product(highRef, { type: "joints" });
           lowSites = compiler.model.product(lowRef, { type: "affordances" });
           highSites = compiler.model.product(highRef, { type: "affordances" });
+          lowSolids = compiler.model.product(lowRef, { type: "solids" });
+          highSolids = compiler.model.product(highRef, { type: "solids" });
           lowApp = compiler.parts.appearance(lowId);
           highApp = compiler.parts.appearance(highId);
         } catch (error) {
@@ -132,6 +134,10 @@ export function checkPartDetailCoverage(
           !highJoints.success ||
           !lowSites.success ||
           !highSites.success ||
+          !lowSolids.success ||
+          !highSolids.success ||
+          !lowApp.success ||
+          !highApp.success ||
           lowApp.value === null ||
           highApp.value === null
         ) {
@@ -142,6 +148,8 @@ export function checkPartDetailCoverage(
             highJoints,
             lowSites,
             highSites,
+            lowSolids,
+            highSolids,
             lowApp,
             highApp,
           ]
@@ -157,47 +165,21 @@ export function checkPartDetailCoverage(
           continue;
         }
 
-        const massErr: string | null = compareProperties(
-          lowProps.value,
-          highProps.value,
-        );
-        if (massErr !== null) {
-          findings.push({
-            kind: "mass-mismatch",
+        findings.push(
+          ...comparePartPhysics({
             key: subject.key,
             owner: subject.owner,
             target: subject.target,
-            detail: massErr,
-          });
-        }
-
-        const jointsErr: string | null = compareJoints(
-          lowJoints.value,
-          highJoints.value,
+            lowProps: lowProps.value,
+            highProps: highProps.value,
+            lowJoints: lowJoints.value,
+            highJoints: highJoints.value,
+            lowSites: lowSites.value,
+            highSites: highSites.value,
+            lowSolids: normalizeSolids(lowSolids.value, lowId),
+            highSolids: normalizeSolids(highSolids.value, highId),
+          }),
         );
-        if (jointsErr !== null) {
-          findings.push({
-            kind: "joints-mismatch",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: jointsErr,
-          });
-        }
-
-        const sitesErr: string | null = compareSites(
-          lowSites.value,
-          highSites.value,
-        );
-        if (sitesErr !== null) {
-          findings.push({
-            kind: "sites-mismatch",
-            key: subject.key,
-            owner: subject.owner,
-            target: subject.target,
-            detail: sitesErr,
-          });
-        }
 
         const lowDigest: IPartDetailCheck.ISurfaceDigest = partSurfaceDigest(
           lowApp.value as IAutoMovieModel,
@@ -247,62 +229,34 @@ export function checkPartDetailCoverage(
     justifiedEqual,
     unjustifiedEqual,
     findings: findings.sort((a, b) =>
-      a.key < b.key ? -1 : a.key > b.key ? 1 : a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0,
+      a.key < b.key
+        ? -1
+        : a.key > b.key
+          ? 1
+          : a.kind < b.kind
+            ? -1
+            : a.kind > b.kind
+              ? 1
+              : 0,
     ),
   };
 }
 
-function compareProperties(
-  low: { readonly mass: number; readonly centerOfMass: { readonly x: number; readonly y: number; readonly z: number } } | null,
-  high: { readonly mass: number; readonly centerOfMass: { readonly x: number; readonly y: number; readonly z: number } } | null,
-): string | null {
-  if (low === null && high === null) return null;
-  if (low === null || high === null)
-    return `mass null mismatch: low=${low === null ? "null" : low.mass}, high=${high === null ? "null" : high.mass}`;
-  if (!nclose(low.mass, high.mass, EPS))
-    return `mass differs: low=${low.mass} vs high=${high.mass}`;
-  if (
-    !nclose(low.centerOfMass.x, high.centerOfMass.x, EPS) ||
-    !nclose(low.centerOfMass.y, high.centerOfMass.y, EPS) ||
-    !nclose(low.centerOfMass.z, high.centerOfMass.z, EPS)
-  )
-    return `centerOfMass differs: low=(${low.centerOfMass.x},${low.centerOfMass.y},${low.centerOfMass.z}) vs high=(${high.centerOfMass.x},${high.centerOfMass.y},${high.centerOfMass.z})`;
-  return null;
-}
-
-function compareJoints(
-  low: readonly { readonly id: string; readonly kind: string }[],
-  high: readonly { readonly id: string; readonly kind: string }[],
-): string | null {
-  if (low.length !== high.length)
-    return `joint count differs: low=${low.length} vs high=${high.length}`;
-  for (let i: number = 0; i < low.length; i++) {
-    if (low[i]!.id !== high[i]!.id || low[i]!.kind !== high[i]!.kind)
-      return `joint[${i}] differs: low=${low[i]!.id}:${low[i]!.kind} vs high=${high[i]!.id}:${high[i]!.kind}`;
+function normalizeSolids(
+  solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>,
+  modelId: string,
+): Record<string, readonly IAutoMoviePhysicalShape[]> {
+  const out: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
+  for (const [key, shapes] of Object.entries(solids)) {
+    const normalized: string =
+      key === modelId
+        ? "$root"
+        : key.startsWith(`${modelId}/`)
+          ? key.slice(modelId.length + 1)
+          : key.startsWith(`${modelId}:`)
+            ? key.slice(modelId.length + 1)
+            : key;
+    out[normalized] = shapes;
   }
-  return null;
-}
-
-function compareSites(
-  low: readonly IAutoMovieModelPlace[],
-  high: readonly IAutoMovieModelPlace[],
-): string | null {
-  if (low.length !== high.length)
-    return `site count differs: low=${low.length} vs high=${high.length}`;
-  const lowSorted = [...low].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const highSorted = [...high].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  for (let i: number = 0; i < lowSorted.length; i++) {
-    const a: IAutoMovieModelPlace = lowSorted[i]!;
-    const b: IAutoMovieModelPlace = highSorted[i]!;
-    if (a.id !== b.id) return `site[${i}] id differs: low=${a.id} vs high=${b.id}`;
-    const ta = a.frame.translation;
-    const tb = b.frame.translation;
-    if (
-      !nclose(ta.x, tb.x, EPS) ||
-      !nclose(ta.y, tb.y, EPS) ||
-      !nclose(ta.z, tb.z, EPS)
-    )
-      return `site ${a.id} translation differs: low=(${ta.x},${ta.y},${ta.z}) vs high=(${tb.x},${tb.y},${tb.z})`;
-  }
-  return null;
+  return out;
 }
