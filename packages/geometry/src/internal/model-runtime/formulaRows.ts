@@ -30,7 +30,25 @@ export function formulaRows(
   );
   const miss: number = within ?? farthest * SHARE;
   const rows: IJointLaw.IRow[] = [seams[0]!];
-  for (const seam of seams.slice(1)) go(seam, HALVINGS);
+  for (const seam of seams.slice(1)) {
+    const parts: IPart[] = [{ to: seam, middle: between(rows.at(-1)!, seam), halvings: HALVINGS }];
+    for (let part: IPart | undefined = parts.pop(); part; part = parts.pop()) {
+      const from: IJointLaw.IRow = rows.at(-1)!;
+      const { to, middle, halvings } = part;
+      if (halvings > 0) {
+        // The quarters of a part are the middles of its halves.
+        const [before, after] = [between(from, middle), between(middle, to)];
+        if ([before, middle, after].some((row, index) => missOf(row, from, to, QUARTERS[index]!) > miss)) {
+          parts.push(
+            { to, middle: after, halvings: halvings - 1 },
+            { to: middle, middle: before, halvings: halvings - 1 },
+          );
+          continue;
+        }
+      }
+      rows.push(to);
+    }
+  }
   const bends: IJointLaw.IRow[] = [];
   for (const [index, row] of rows.entries()) {
     const [last, next] = [bends.at(-1), rows[index + 1]];
@@ -46,19 +64,17 @@ export function formulaRows(
   }
   return bends;
 
-  function go(to: IJointLaw.IRow, halvings: number): void {
-    const from: IJointLaw.IRow = rows.at(-1)!;
-    const inner: readonly IJointLaw.IRow[] = QUARTERS.map((share) =>
-      read(from.leader + share * (to.leader - from.leader)),
-    );
-    if (
-      halvings > 0 &&
-      inner.some((row, index) => missOf(row, from, to, QUARTERS[index]!) > miss)
-    ) {
-      go(inner[1]!, halvings - 1);
-      go(to, halvings - 1);
-    } else rows.push(to);
+  /** The row in the middle of two others. */
+  function between(from: IJointLaw.IRow, to: IJointLaw.IRow): IJointLaw.IRow {
+    return read(from.leader + 0.5 * (to.leader - from.leader));
   }
+}
+
+/** A part of the range that still waits, from the last row to its end. */
+interface IPart {
+  readonly to: IJointLaw.IRow;
+  readonly middle: IJointLaw.IRow;
+  readonly halvings: number;
 }
 
 /** How far a row lies from the straight way between two others, at its share of that way. */

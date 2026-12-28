@@ -67,6 +67,25 @@ test("the rows lie no farther from the formula than stated, with fewer rows wher
   assert.ok(counts[0]! < counts[1]! && counts[1]! < counts[2]!);
 });
 
+test("a formula is read four times for each part, however often its parts are halved", (): void => {
+  for (const within of [0.1, 0.001, 0.00001]) {
+    let readings: number = 0;
+    // The type of the outer term is read once for each value of the formula.
+    const counted: Term = {
+      get type(): "atan" {
+        ++readings;
+        return "atan";
+      },
+      of: (steered as { readonly of: Term }).of,
+    };
+    const rows = formulaRows({ value: counted, within }, [-40, 40]);
+    assert.deepEqual(rows, formulaRows({ value: steered, within }, [-40, 40]));
+    const parts: number = rows.length - 1;
+    // Both quarters of every part that was looked at are new, and so are the ends and the middles of the first eight.
+    assert.ok(readings <= 4 * parts + 1, `${readings} readings for ${parts} parts`);
+  }
+});
+
 test("a straight formula has a row at its ends and at rest alone", (): void => {
   const value: Term = { type: "*", left: 2, right: "leader" };
   assert.deepEqual(formulaRows({ value }, [-1, 3]), [-1, 0, 3].map((leader) => ({ leader, follower: 2 * leader })));

@@ -1,70 +1,120 @@
 import type { IClosure } from "./IClosure";
+import { findDeadCentre } from "./findDeadCentre";
 import { restsDead } from "./restsDead";
 
 /**
  * Follow one joint of a closed loop over the range of the other one, from rest to both ends.
  *
- * Newton's method finds the followed joint in small steps, each from where the one before
- * points, so it stays on the side on which it rests. A step is halved while the search does
- * not close in, the joint goes farther than `most`, or the straight way between the two rows
- * leaves the loop open by more than `within`. Where no small step closes in either, the
- * loop stands at a dead centre or out of reach, and the rows of that side end.
+ * Each step starts where the one before points, so the followed joint stays on the side on which
+ * it rests. The straight way between two rows leaves the loop open by the square of the step, so
+ * what one step leaves open tells how long the next one, or a second trial, may be. Where a step
+ * finds no place that closes the loop, the dead centre ahead is solved for itself and becomes the
+ * last row of that side. A side also ends where steps of any length fail.
  */
 export function closureRows(loop: IClosure): IClosure.IResult {
-  const { miss, ends, within, met, most, probe } = loop;
+  const { miss, ends, within, met, most } = loop;
   if (restsDead(loop)) return { rows: [[0, 0]], stops: [0] };
   const rows: IClosure.Row[] = [];
   const stops: number[] = [];
+  const resting: number = slopeAt(0, 0);
   for (const [side, end] of ends.entries()) {
     const way: IClosure.Row[] = [[0, 0]];
-    let on: boolean = true;
-    for (let i: number = 1; on && end && i <= STEPS; ++i)
-      on = go(way, end * (i / STEPS), HALVINGS);
-    if (!on) stops.push(way.at(-1)![0]);
+    const longest: number = Math.abs(end) / STEPS;
+    let step: number = longest;
+    let slope: number = resting;
+    let dead: IClosure.Row | null = null;
+    while (way.at(-1)![0] !== (dead ? dead[0] : end)) {
+      const from: IClosure.Row = way.at(-1)!;
+      const last: IClosure.Row | undefined = way.at(-2);
+      const left: number = (dead ? dead[0] : end) - from[0];
+      const parts: number = Math.ceil(Math.abs(left) / step);
+      const tried: number = Math.abs(left) / parts;
+      const goal: number = parts > 1 ? from[0] + left / parts : dead ? dead[0] : end;
+      const rate: number = last ? (from[1] - last[1]) / (from[0] - last[0]) : 0;
+      const found: ISettled | null = parts === 1 && dead
+        ? { followed: dead[1], slope }
+        : settle(goal, from[1] + rate * (goal - from[0]), slope);
+      const open: number = found && Math.abs(found.followed - from[1]) <= most
+        ? openBetween(from, [goal, found.followed])
+        : NaN;
+      if (found && open <= within) {
+        way.push([goal, found.followed]);
+        ({ slope } = found);
+        step = Math.min(longest, tried * stretchOf(open));
+        continue;
+      }
+      if (Number.isNaN(open) && !dead) {
+        dead = findDeadCentre(loop, from, goal);
+        if (dead) continue;
+      }
+      step = tried * (Number.isNaN(open) ? 0.5 : stretchOf(open));
+      if (step < longest * LEAST) {
+        dead = from;
+        break;
+      }
+    }
+    if (dead) stops.push(way.at(-1)![0]);
     if (side) rows.push(...way.slice(1));
     else rows.push(...way.reverse());
   }
   return { rows, stops };
 
-  /** Go on to a place, and tell whether the loop could be closed as far as that. */
-  function go(way: IClosure.Row[], to: number, halvings: number): boolean {
-    const [from, start] = way.at(-1)!;
-    const last: IClosure.Row | undefined = way.at(-2);
-    const rate: number = last ? (start - last[1]) / (from - last[0]) : 0;
-    const found: number | null = settle(to, start + rate * (to - from));
-    if (found !== null && Math.abs(found - start) <= most && [0.25, 0.5, 0.75].every((
-      part,
-    ) =>
-      Math.abs(miss(from + part * (to - from), start + part * (found - start))) <= within)) {
-      way.push([to, found]);
-      return true;
-    }
-    return halvings > 0 &&
-      go(way, from + (to - from) / 2, halvings - 1) &&
-      go(way, to, halvings - 1);
+  /** How many times as long a step may be that leaves the loop open by just less than `within`. */
+  function stretchOf(open: number): number {
+    return Math.min(2, Math.max(0.1, 0.9 * Math.sqrt(within / open)));
   }
 
-  /** Where the followed joint closes the loop, or null where the search does not close in. */
-  function settle(driver: number, near: number): number | null {
+  /** The most that the loop opens on the straight way between two rows. */
+  function openBetween([from, start]: IClosure.Row, [to, end]: IClosure.Row): number {
+    return Math.max(...QUARTERS.map((part) =>
+      Math.abs(miss(from + part * (to - from), start + part * (end - start)))));
+  }
+
+  /** How the distance changes with the followed joint. */
+  function slopeAt(driver: number, followed: number): number {
+    const { probe } = loop;
+    return (miss(driver, followed + probe) - miss(driver, followed - probe)) / (2 * probe);
+  }
+
+  /**
+   * Where the followed joint closes the loop, or null where the search does not close in.
+   *
+   * The secant of the last two readings aims each step, first the slope at the row before. The
+   * slope is read at the place itself only where that one does not close in.
+   */
+  function settle(driver: number, near: number, before: number): ISettled | null {
     let followed: number = near;
+    let slope: number = before;
     let wrong: number = miss(driver, followed);
-    for (let step: number = 0; wrong && step < STEPS; ++step) {
-      const slope: number = (miss(driver, followed + probe) -
-        miss(driver, followed - probe)) /
-        (2 *
-        probe);
+    let read: boolean = false;
+    for (let round: number = 0; Math.abs(wrong) > met; ++round) {
+      if (round === ROUNDS) return null;
       const next: number = followed - wrong / slope;
       const left: number = miss(driver, next);
-      if (!(Math.abs(left) < Math.abs(wrong))) break;
-      followed = next;
-      wrong = left;
+      if (Math.abs(left) < Math.abs(wrong)) {
+        slope = (left - wrong) / (next - followed);
+        [followed, wrong, read] = [next, left, false];
+      } else if (read) return null;
+      else [slope, read] = [slopeAt(driver, followed), true];
     }
-    return Math.abs(wrong) <= met ? followed : null;
+    return Number.isNaN(wrong) ? null : { followed, slope };
   }
 }
 
-/** Steps from rest to one end, and at most of the search in each. */
+/** A place that closes the loop, and how the distance changes with the followed joint there. */
+interface ISettled {
+  readonly followed: number;
+  readonly slope: number;
+}
+
+/** Steps from rest to one end at least. */
 const STEPS: number = 32;
 
-/** How often a step is halved before its start counts as a dead centre. */
-const HALVINGS: number = 40;
+/** Readings after which a search does not close in. */
+const ROUNDS: number = 32;
+
+/** The places of a step that are compared with the closed loop. */
+const QUARTERS: readonly number[] = [0.25, 0.5, 0.75];
+
+/** Share of the longest step below which a side ends, since no step from there closes the loop. */
+const LEAST: number = 1 / 1_099_511_627_776;
