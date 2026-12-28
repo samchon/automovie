@@ -62,30 +62,36 @@ export function modelFills(
       const tell = (field: "share" | "repose" | "density" | "mass", reason: string): void =>
         issues.tell("model.output", "range", ["outputs", index, "to", field],
           `What lies in ${id} ${reason}`, to[field]!);
-      if (!Number.isFinite(to.share) || to.share < 0 || to.share > 1)
+      if (to.share >= 0 && to.share <= 1) {
+        if (to.share !== share)
+          tell("share", "states conflicting resting shares across its channels.");
+      } else
         tell("share", "needs a resting share between 0 and 1 to weigh its contents.");
-      else if (to.share !== share)
-        tell("share", "states conflicting resting shares across its channels.");
       if (to.repose !== undefined) {
-        if (!Number.isFinite(to.repose) || to.repose < 0 || to.repose > 90)
+        if (to.repose >= 0 && to.repose <= 90) {
+          if (repose !== undefined && to.repose !== repose)
+            tell("repose", "states conflicting angles of repose across its channels.");
+        } else
           tell("repose", "needs an angle of repose between 0 and 90 degrees.");
-        else if (repose !== undefined && to.repose !== repose)
-          tell("repose", "states conflicting angles of repose across its channels.");
         repose ??= to.repose;
       }
       if (to.density !== undefined) {
-        if (!Number.isFinite(to.density) || to.density < 0)
+        // Density must be nonnegative and bounded.
+        if (to.density >= 0 && to.density < Infinity) {
+          if (density !== undefined && to.density !== density)
+            tell("density", "states conflicting densities across its channels.");
+        } else
           tell("density", "weighs nothing here, because it needs a closed room and a density of at least 0.");
-        else if (density !== undefined && to.density !== density)
-          tell("density", "states conflicting densities across its channels.");
         if (mass !== undefined) tell("density", "cannot state both density and mass.");
         density ??= to.density;
       }
       if (to.mass !== undefined) {
-        if (!Number.isFinite(to.mass) || to.mass < 0)
+        // Mass must be nonnegative and bounded.
+        if (to.mass >= 0 && to.mass < Infinity) {
+          if (mass !== undefined && to.mass !== mass)
+            tell("mass", "states conflicting masses across its channels.");
+        } else
           tell("mass", "weighs nothing here, because it needs a closed room and a mass of at least 0.");
-        else if (mass !== undefined && to.mass !== mass)
-          tell("mass", "states conflicting masses across its channels.");
         if (density !== undefined) tell("mass", "cannot state both density and mass.");
         mass ??= to.mass;
       }
@@ -111,7 +117,10 @@ export function modelFills(
     }
     const { room, up, translation, rotation } = prepared;
     const fullMass: number = mass !== undefined ? mass / share : room.volume * amount;
-    if (!Number.isFinite(fullMass)) {
+    // Dividing mass by share or scaling volume can overflow binary64.
+    if (fullMass >= 0 && fullMass < Infinity) {
+      // Bounded full mass.
+    } else {
       issues.tell("model.output", "range", path,
         `What lies in ${id} cannot derive a finite full mass.`, amount);
       return [];

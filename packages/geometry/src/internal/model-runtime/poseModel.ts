@@ -46,6 +46,8 @@ export function poseModel(
   const atRest: IModelPose = {
     parts: model.parts,
     affordances: model.affordances,
+    part: (index) => model.parts[index]!,
+    site: (index) => model.affordances[index]!,
     span: restLines?.span ?? missing,
     warnings: restLines?.warnings,
     joint: (id) => rest.get(id)!,

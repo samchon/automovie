@@ -131,6 +131,119 @@ test("deferred mass keeps link-local moments through reference chains without wo
   assert.deepEqual(runs, [0, 0]);
 });
 
+test("Prove deferred mass skips world contributions in public part assembly", () => {
+  for (const n of [4, 8]) {
+    // Asymmetric translated box at x = 0.5 m, dimensions 0.6 x 0.4 x 0.2 m, mass 2 kg,
+    // plus (n - 1) unit cubes of 1 kg along +X at x = 1..n-1 m.
+    const asym: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.6, height: 0.4, depth: 0.2 },
+        weight: { type: "measured", kg: 2 },
+        color: "#808080",
+        roughness: 0.5,
+      },
+      ports: { pin: port(-0.5, 0, 0) },
+    };
+    const root: IAutoMoviePartAssembly = {
+      type: "assembly",
+      base: "anchor",
+      uses: {
+        anchor: { part: block({ mount: port(0, 0, 0) }) },
+        wing: { part: asym },
+        copies: {
+          part: block({}),
+          copies: Array.from({ length: n - 2 }, (_, i) => ({
+            key: `c${i}`,
+            frame: { xyz: [i + 1, 0, 0], xyzw: [0, 0, 0, 1] },
+          })),
+        },
+      },
+      joins: {
+        swing: {
+          type: "hinge",
+          from: { use: "anchor", name: "mount" },
+          to: { use: "wing", name: "pin" },
+          range: [-90, 90],
+        },
+      },
+      controls: { swing: { joint: "swing" } },
+    };
+
+    const pending = AutoMovieGeometryModel.assemblePart({ id: `proof-${n}`, root: { part: root }, mass: "omit" });
+    const full = AutoMovieGeometryModel.assemblePart({ id: `proof-${n}`, root: { part: root } });
+    assert.ok(pending.success && full.success && pending.value.deferredMass);
+    assert.equal(pending.value.deferredMass.length, n);
+    assert.equal(Object.keys(pending.value.moments).length, 0);
+    assert.equal(pending.value.scene.body, null);
+
+    // Instrument local center, inertia and principal rotation on deferredMass.
+    let centerReads: number = 0;
+    let rotationReads: number = 0;
+    let inertiaReads: number = 0;
+    const trackedDeferred = pending.value.deferredMass.map((item) => ({
+      ...item,
+      localCom: {
+        ...item.localCom,
+        get x() { ++centerReads; return item.localCom.x; },
+      },
+      inertia: {
+        ...item.inertia,
+        get x() { ++inertiaReads; return item.inertia.x; },
+      },
+      localInertiaRotation: {
+        ...item.localInertiaRotation,
+        get x() { ++rotationReads; return item.localInertiaRotation.x; },
+      },
+    }));
+    const trackedPending = { ...pending.value, deferredMass: trackedDeferred };
+
+    // Hand-derived total mass and center of mass:
+    // anchor: 1 kg at x=0; wing: 2 kg at x=0.5; copies c0..c(n-3): 1 kg each at x=1..(n-2).
+    const expectedMass: number = 1 + 2 + (n - 2);
+    const expectedSumX: number = 2 * 0.5 + ((n - 2) * (n - 1)) / 2;
+    const expectedComX: number = expectedSumX / expectedMass;
+
+    // Cold body-only finish computes exact scene.body with ZERO principal rotations or inertia reads.
+    const bodyOnly = AutoMovieGeometryModel.finishPartMass(trackedPending, "body");
+    assert.ok(bodyOnly.scene.body?.centerOfMass);
+    assert.equal(bodyOnly.scene.body.mass, expectedMass);
+    assert.ok(nclose(bodyOnly.scene.body.centerOfMass.x, expectedComX, 1e-12));
+    assert.ok(bodyOnly.deferredMass !== undefined);
+    assert.equal(rotationReads, 0);
+    assert.equal(inertiaReads, 0);
+    assert.ok(centerReads >= n);
+
+    // Warm repeated body-only call performs zero additional work and returns the same object.
+    const readsBeforeWarm: number = centerReads;
+    const warmBody = AutoMovieGeometryModel.finishPartMass(bodyOnly, "body");
+    assert.equal(warmBody, bodyOnly);
+    assert.equal(centerReads, readsBeforeWarm);
+    assert.equal(rotationReads, 0);
+    assert.equal(inertiaReads, 0);
+
+    // Positive control: full finish reads rotations and inertia tensors and matches hand parallel-axis theorem.
+    const finished = AutoMovieGeometryModel.finishPartMass(bodyOnly);
+    assert.equal(finished.deferredMass, undefined);
+    assert.ok(rotationReads >= n);
+    assert.ok(inertiaReads >= n);
+    assert.deepEqual(finished, full.value);
+    assert.ok(finished.model.properties !== null);
+    // Independent parallel-axis theorem check for I_zz about total center of mass (all y = z = 0):
+    // Box of mass m, width w, height h: I_zz_local = m*(w^2 + h^2)/12; shifted by m*(x - cx)^2.
+    const boxIzz = (m: number, w: number, h: number, x: number): number =>
+      (m * (w * w + h * h)) / 12 + m * (x - expectedComX) * (x - expectedComX);
+    let expectedIzz: number = boxIzz(1, 0.2, 0.2, 0) + boxIzz(2, 0.6, 0.4, 0.5);
+    for (let i: number = 0; i < n - 2; ++i) expectedIzz += boxIzz(1, 0.2, 0.2, i + 1);
+    assert.ok(nclose(finished.model.properties.inertia.zz, expectedIzz, 1e-12));
+
+    // Warm repeat on finished input does zero additional work.
+    const rotAfterFull: number = rotationReads;
+    assert.equal(AutoMovieGeometryModel.finishPartMass(finished), finished);
+    assert.equal(rotationReads, rotAfterFull);
+  }
+});
+
 test("density stock reads box dimensions without constructing a second form", () => {
   for (const count of [8, 16]) {
     let built = 0;

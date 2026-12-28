@@ -82,4 +82,56 @@ describe("modelGap", () => {
     assert.deepEqual(places.map((place) => [...place]), [0, 1, 2].map((x) => [x, 0, 0, 0, 0, 0, 1]));
     assert.equal(hulls, 1);
   });
+
+  it("Place only named model parts and reuse fixed rooms and forms", () => {
+    for (const count of [8, 16]) {
+      const parts = Array.from({ length: count }, (_, i) => ({
+        id: `p_${i}`,
+        shape: { type: "box" as const, width: 0.4, height: 0.2, depth: 0.3 },
+      }));
+      const connections = Array.from({ length: count }, (_, i) => ({
+        parent: { part: null, offset: { x: i * 1.0 } },
+        child: { part: `p_${i}` },
+      }));
+      const joints = Array.from({ length: count }, (_, i) => ({
+        id: `j_${i}`,
+        kind: "slider" as const,
+        at: { part: null },
+        carries: [`p_${i}`],
+        travel: 1,
+        reverse: 1,
+      }));
+      const base: IModelRecord = assembleTestModel({
+        id: `gap-${count}`, family: "gap", name: `gap-${count}`, stands: false,
+        dimensions: {}, provenance: { models: {}, bands: {}, figures: {}, units: {} },
+        parts, connections, joints, sites: [], materials: [], images: [], fragments: [], lines: [],
+        physics: { mass: count, material: "wood" },
+      });
+      const posedIds: Set<string> = new Set();
+      const tracked: IModelRecord = {
+        ...base,
+        links: new Proxy(base.links, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string") posedIds.add(prop);
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      };
+      const expectedReader = modelReader(base, { tables: ["gap"], sites: [] });
+      const trackedReader = modelReader(tracked, { tables: ["gap"], sites: [] });
+      const state = { j_0: [0.1] };
+      const expected = expectedReader.read({ type: "gap", state, from: ["p_0"], to: ["p_1"] });
+      const actual = trackedReader.read({ type: "gap", state, from: ["p_0"], to: ["p_1"] });
+      assert.ok(expected.success && actual.success);
+      assert.ok(Math.abs(actual.value.metres - 0.5) < 1e-9, `expected 0.5 m gap, got ${actual.value.metres}`);
+      assert.deepEqual(actual.value, expected.value);
+      assert.deepEqual([...posedIds].sort(), ["p_0", "p_1"]);
+
+      // Positive control: querying p_2 adds only p_2, leaving p_3..p_{count-1} untouched.
+      const movedTwo = trackedReader.read({ type: "gap", state, from: ["p_0"], to: ["p_2"] });
+      assert.ok(movedTwo.success);
+      assert.ok(Math.abs(movedTwo.value.metres - 1.5) < 1e-9, `expected 1.5 m gap, got ${movedTwo.value.metres}`);
+      assert.deepEqual([...posedIds].sort(), ["p_0", "p_1", "p_2"]);
+    }
+  });
 });

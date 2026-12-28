@@ -19,7 +19,10 @@ export function prepareFillRoom(
     Uint32Array.from({ length: positions.length / 3 }, (_, index) => index);
   if (!isClosedOrientedMesh(positions, indices)) return null;
   const room = fillVessel({ positions, indices });
-  if (!room || !(room.volume > 0) || !Number.isFinite(room.volume)) return null;
+  // Vessel volume must be strictly positive and bounded.
+  if (room && room.volume > 0 && room.volume < Infinity) {
+    // Closed positive volume.
+  } else return null;
   const { translation, rotation } = transform ?? identity();
   const up = rotateVector(inverse(rotation), { x: 0, y: 1, z: 0 });
   return { room, positions, indices, translation, rotation, up };

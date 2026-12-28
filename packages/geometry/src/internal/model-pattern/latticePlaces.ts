@@ -21,14 +21,22 @@ export function latticePlaces(
 ): IAutoMovieVector3[] {
   if (!shifts.length)
     throw new RangeError("A lattice that moves its rows needs at least one shift");
-  if (![step.x, step.y, step.z, row.x, row.y, row.z].every(Number.isFinite) ||
-      !shifts.every(Number.isFinite))
+  // Reject infinite lattice steps or shifts before multiplying coordinates.
+  if (
+    [step.x, step.y, step.z, row.x, row.y, row.z].every((v: number): boolean => Math.abs(v) < Infinity) &&
+    shifts.every((v: number): boolean => Math.abs(v) < Infinity)
+  ) {
+    // Bounded steps and shifts.
+  } else
     throw new RangeError("A lattice needs finite steps and shifts");
   let rows: readonly [number, number];
   let columns: (shift: number) => readonly [number, number];
   if ("outline" in fill) {
     const determinant: number = step.x * row.y - step.y * row.x;
-    if (determinant === 0 || !Number.isFinite(determinant))
+    // Step-by-row determinant can overflow binary64.
+    if (determinant !== 0 && Math.abs(determinant) < Infinity) {
+      // Non-degenerate lattice basis.
+    } else
       throw new RangeError("Rows that cover an area lie side by side, so the step and the row differ in direction");
     const span = (
       read: (p: IAutoMovieVector2) => number,
@@ -70,9 +78,11 @@ export function latticePlaces(
       const x: number = t * step.x + r * row.x;
       const y: number = t * step.y + r * row.y;
       const z: number = t * step.z + r * row.z;
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z))
+      // Lattice coordinate products and sums can overflow binary64.
+      if (Math.abs(x) < Infinity && Math.abs(y) < Infinity && Math.abs(z) < Infinity)
+        places.push({ x, y, z });
+      else
         throw new RangeError("Lattice positions must be finite");
-      places.push({ x, y, z });
     }
   }
   return places;

@@ -25,7 +25,10 @@ export function rootsViewPolynomial(coefficients: readonly number[]): number[] {
   let next: readonly number[] = coefficients;
   for (;;) {
     const scale: number = Math.max(...next.map(Math.abs));
-    if (!(scale > 0)) break;
+    // Zero or overflowed polynomial coefficients cannot be scaled.
+    if (scale > 0 && scale < Infinity) {
+      // Admissible positive scale.
+    } else break;
     const row: number[] = next.map((v: number): number => v / scale);
     while (row.length > 1 && row[row.length - 1] === 0) row.pop();
     if (row.length <= 1) break;

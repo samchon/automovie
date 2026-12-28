@@ -901,4 +901,46 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
     assert.equal(fullAffordancesRead, 0, `expected 0 full affordances reads, got ${fullAffordancesRead}`);
     assert.equal(fullPartsRead, 0, `expected 0 full parts reads, got ${fullPartsRead}`);
   });
+
+  test("solids, extent and crossings select named parts before posing unrelated links", (): void => {
+    for (const count of [8, 16]) {
+      const base: IModelRecord = buildWalkwayRecord(count);
+      const posedIds: Set<string> = new Set();
+      const tracked: IModelRecord = {
+        ...base,
+        links: new Proxy(base.links, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string") posedIds.add(prop);
+            return Reflect.get(target, prop, receiver);
+          },
+        }),
+      };
+      const expectedReader = modelReader(base, { tables: ["solids", "extent", "crossings"], sites: [] });
+      const trackedReader = modelReader(tracked, { tables: ["solids", "extent", "crossings"], sites: [] });
+      const moved = { travel_0: [0.25] };
+
+      const expectedOne = expectedReader.read({ type: "solids", state: moved, parts: ["pallet_0"] });
+      const actualOne = trackedReader.read({ type: "solids", state: moved, parts: ["pallet_0"] });
+      assert.ok(expectedOne.success && actualOne.success);
+      assert.deepEqual(actualOne.value, expectedOne.value);
+      assert.deepEqual([...posedIds], ["pallet_0"]);
+
+      const expectedExtent = expectedReader.read({
+        type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 },
+      });
+      const actualExtent = trackedReader.read({
+        type: "extent", state: moved, parts: ["pallet_0"], along: { x: 1, y: 0, z: 0 },
+      });
+      assert.ok(expectedExtent.success && actualExtent.success);
+      assert.deepEqual(actualExtent.value, expectedExtent.value);
+      assert.deepEqual([...posedIds], ["pallet_0"]);
+
+      // Positive control: requesting a second part poses exactly both parts, leaving 2..N-1 untouched.
+      const expectedTwo = expectedReader.read({ type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] });
+      const actualTwo = trackedReader.read({ type: "solids", state: moved, parts: ["pallet_0", "pallet_1"] });
+      assert.ok(expectedTwo.success && actualTwo.success);
+      assert.deepEqual(actualTwo.value, expectedTwo.value);
+      assert.deepEqual([...posedIds].sort(), ["pallet_0", "pallet_1"]);
+    }
+  });
 });

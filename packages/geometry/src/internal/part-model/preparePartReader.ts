@@ -90,26 +90,151 @@ export function preparePartReader(
   }
 
   const jointById: Map<string, IAutoMovieModelProducts.IJoint> = new Map();
-  const restCoordEntries: [string, number][] = [];
+  const restCoords: Map<string, number> = new Map();
   for (const joint of compiled.joints) {
     jointById.set(joint.id, joint);
-    restCoordEntries.push([joint.id, compiled.jointHomes[joint.id] ?? 0]);
+    restCoords.set(joint.id, compiled.jointHomes[joint.id] ?? 0);
   }
   for (const [id, channel] of Object.entries(compiled.channels))
-    restCoordEntries.push([id, channel.rest]);
-  const preparedLaws: readonly IPreparedLaw[] = compiled.laws.map(prepareLaw);
+    restCoords.set(id, channel.rest);
+  const compiledLaws: (IPreparedLaw | undefined)[] = new Array<IPreparedLaw | undefined>(
+    compiled.laws.length,
+  );
+  let lawsByTarget: Map<string, number[]> | undefined;
+  let lawsByLeader: Map<string, number[]> | undefined;
   const turnY = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const requestedControlSet: ReadonlySet<string> = seenControls;
+  const poseTargets: Set<string> = new Set();
+  for (const portName of requestedPorts)
+    addLinkAncestors(compiled.ports[portName]!.link, poseTargets);
+  for (const ctrlName of requestedControls)
+    poseTargets.add(compiled.controls[ctrlName]!.target);
+
+  function addLinkAncestors(linkId: string, out: Set<string>): void {
+    let cur: string | null = linkId;
+    while (cur !== null && cur !== compiled.rootLink && !out.has(cur)) {
+      if (jointById.has(cur)) out.add(cur);
+      cur = compiled.linkParents[cur] ?? null;
+    }
+  }
+
+  function ensureLawsByTarget(): ReadonlyMap<string, readonly number[]> {
+    if (!lawsByTarget) {
+      lawsByTarget = new Map();
+      for (let i: number = 0; i < compiled.laws.length; ++i) {
+        const id: string = compiled.laws[i]!.id;
+        const list: number[] | undefined = lawsByTarget.get(id);
+        if (list) list.push(i);
+        else lawsByTarget.set(id, [i]);
+      }
+    }
+    return lawsByTarget;
+  }
+
+  function ensureLawsByLeader(): ReadonlyMap<string, readonly number[]> {
+    if (!lawsByLeader) {
+      lawsByLeader = new Map();
+      for (let i: number = 0; i < compiled.laws.length; ++i) {
+        for (const term of compiled.laws[i]!.terms) {
+          addLeader(term.id, i);
+          if (term.times !== undefined) addLeader(term.times, i);
+        }
+      }
+    }
+    return lawsByLeader;
+
+    function addLeader(leaderId: string, lawIndex: number): void {
+      const list: number[] | undefined = lawsByLeader!.get(leaderId);
+      if (list) {
+        if (list[list.length - 1] !== lawIndex) list.push(lawIndex);
+      } else lawsByLeader!.set(leaderId, [lawIndex]);
+    }
+  }
+
+  function collectActiveLaws(
+    needed: ReadonlySet<string>,
+    commanded: ReadonlySet<string>,
+    withLatches: boolean,
+  ): readonly number[] {
+    if (compiled.laws.length === 0) return [];
+    const byTarget = ensureLawsByTarget();
+    const active: Set<number> = new Set();
+    const seenTargets: Set<string> = new Set();
+    const backQueue: string[] = [];
+    const enqueueTarget = (id: string): void => {
+      if (seenTargets.has(id)) return;
+      seenTargets.add(id);
+      backQueue.push(id);
+    };
+    for (const id of needed) enqueueTarget(id);
+    for (const id of commanded) enqueueTarget(id);
+    const seenLatches: Set<number> = new Set();
+    const pullLatchesFor = (targetId: string): void => {
+      if (!withLatches || compiled.latches.length === 0) return;
+      for (let i: number = 0; i < compiled.latches.length; ++i) {
+        if (seenLatches.has(i)) continue;
+        const latch = compiled.latches[i]!;
+        if (latch.locked === targetId) {
+          seenLatches.add(i);
+          enqueueTarget(latch.by);
+        }
+      }
+    };
+    const drainBackward = (): void => {
+      while (backQueue.length > 0) {
+        const target: string = backQueue.pop()!;
+        pullLatchesFor(target);
+        const indices = byTarget.get(target);
+        if (!indices) continue;
+        for (const idx of indices) {
+          if (active.has(idx)) continue;
+          active.add(idx);
+          for (const term of compiled.laws[idx]!.terms) {
+            enqueueTarget(term.id);
+            if (term.times !== undefined) enqueueTarget(term.times);
+          }
+        }
+      }
+    };
+    drainBackward();
+    if (commanded.size > 0) {
+      const byLeader = ensureLawsByLeader();
+      const seenForward: Set<string> = new Set();
+      const fwdQueue: string[] = [];
+      const enqueueForward = (id: string): void => {
+        if (seenForward.has(id)) return;
+        seenForward.add(id);
+        fwdQueue.push(id);
+      };
+      for (const id of commanded) enqueueForward(id);
+      while (fwdQueue.length > 0) {
+        const leader: string = fwdQueue.pop()!;
+        const indices = byLeader.get(leader);
+        if (!indices) continue;
+        for (const idx of indices) {
+          const target: string = compiled.laws[idx]!.id;
+          enqueueTarget(target);
+          enqueueForward(target);
+        }
+      }
+      drainBackward();
+    }
+    if (active.size <= 1) return [...active];
+    return [...active].sort((a, b) => a - b);
+  }
 
   // Pose-only readers never need the solids or their inverse rest frames.
   let solidEntries: ReturnType<typeof prepareSolids> | undefined;
+  let solidTargets: Set<string> | undefined;
   function prepareSolids() {
     const invRestByLink: Map<string, IAutoMovieTransform> = new Map();
-    return Object.entries(compiled.solids).map(([partId, shapes]) => {
+    const targets: Set<string> = new Set();
+    const entries = Object.entries(compiled.solids).map(([partId, shapes]) => {
       const link: string = compiled.links[partId] ?? compiled.rootLink;
       if (link === compiled.rootLink) {
         return { link, isRoot: true, invRestLink: null, shapes };
       }
+      addLinkAncestors(link, targets);
       let invRestLink: IAutoMovieTransform | undefined = invRestByLink.get(link);
       if (invRestLink === undefined) {
         invRestLink = invertRigid(compiled.linkFrames[link] ?? identity());
@@ -117,6 +242,8 @@ export function preparePartReader(
       }
       return { link, isRoot: false, invRestLink, shapes };
     });
+    solidTargets = targets;
+    return entries;
   }
 
   // Index once on first demand. A drive never carries the fixed root.
@@ -185,8 +312,9 @@ export function preparePartReader(
         const coords: Map<string, number> = resolveCoordinates(
           values,
           requestedControlSet,
+          poseTargets,
           told,
-          from && resolveCoordinates(from, requestedControlSet, new ModelIssues()),
+          from && resolveCoordinates(from, requestedControlSet, poseTargets, new ModelIssues()),
         );
         const linkCache: Map<string, IAutoMovieTransform> = new Map();
         const outPorts: Record<string, IAutoMoviePartFrame> = {};
@@ -206,7 +334,7 @@ export function preparePartReader(
         for (const ctrlName of requestedControls) {
           const ctrl: IAutoMovieGeometryPartCompiled.IControl =
             compiled.controls[ctrlName]!;
-          outValues[ctrlName] = coords.get(ctrl.target) ?? ctrl.home;
+          outValues[ctrlName] = readCoord(coords, ctrl.target, ctrl.home);
         }
         return { ports: outPorts, values: outValues };
       });
@@ -218,7 +346,9 @@ export function preparePartReader(
     ): IAutoMovieTransform | null {
       if (!Object.hasOwn(compiled.linkFrames, link)) return null;
       const told: ModelIssues = new ModelIssues();
-      const coords: Map<string, number> = resolveCoordinates(values, null, told);
+      const needed: Set<string> = new Set();
+      addLinkAncestors(link, needed);
+      const coords: Map<string, number> = resolveCoordinates(values, null, needed, told);
       return evalLink(link, coords, new Map());
     },
 
@@ -232,9 +362,11 @@ export function preparePartReader(
       return modelResult(
         "model.reader",
         (told: ModelIssues): readonly IAutoMoviePhysicalShape[] => {
+          solidEntries ??= prepareSolids();
           const coords: Map<string, number> = resolveCoordinates(
             values,
             null,
+            solidTargets!,
             told,
           );
           const linkCache: Map<string, IAutoMovieTransform> = new Map();
@@ -405,13 +537,24 @@ export function preparePartReader(
 
   return { success: true, value: reader };
 
+  function readCoord(
+    coords: ReadonlyMap<string, number>,
+    id: string,
+    fallback: number = 0,
+  ): number {
+    const known: number | undefined = coords.get(id);
+    if (known !== undefined) return known;
+    return restCoords.get(id) ?? fallback;
+  }
+
   function resolveCoordinates(
     supplied: Readonly<Record<string, number>>,
     allowedControls: ReadonlySet<string> | null,
+    neededTargets: ReadonlySet<string>,
     told: ModelIssues,
     before?: ReadonlyMap<string, number>,
   ): Map<string, number> {
-    const coords: Map<string, number> = new Map(restCoordEntries);
+    const coords: Map<string, number> = new Map();
 
     const writtenTargets: Map<string, string> = new Map();
     const commanded: Set<string> = new Set();
@@ -488,18 +631,23 @@ export function preparePartReader(
       commanded.add(ctrl.target);
     }
 
+    const activeLaws: readonly number[] = collectActiveLaws(
+      neededTargets,
+      commanded,
+      before !== undefined,
+    );
     const locks: readonly ILock[] = before
-      ? listLocks(coords, commanded, before)
+      ? listLocks(coords, commanded, before, activeLaws)
       : [];
     for (const { latch, present } of locks) {
-      const asked: number = coords.get(latch.locked)!;
+      const asked: number = readCoord(coords, latch.locked);
       coords.set(latch.locked, present);
       if (commanded.has(latch.locked) && !isRounding(asked, present))
         tellLocked(latch, writtenTargets.get(latch.locked)!, asked, present);
     }
-    followLaws(coords, commanded, writtenTargets, told);
+    followLaws(coords, commanded, writtenTargets, told, activeLaws);
     for (const { latch, present } of locks) {
-      const value: number = coords.get(latch.locked)!;
+      const value: number = readCoord(coords, latch.locked);
       if (!isRounding(value, present))
         tellLocked(latch, latch.locked, value, present);
     }
@@ -526,33 +674,37 @@ export function preparePartReader(
     asked: ReadonlyMap<string, number>,
     commanded: ReadonlySet<string>,
     before: ReadonlyMap<string, number>,
+    activeLaws: readonly number[],
   ): readonly ILock[] {
     if (compiled.latches.length === 0) return [];
     // Another coordinate may move what frees a latch.
     const after: Map<string, number> = new Map(asked);
-    followLaws(after, commanded, new Map(), new ModelIssues());
+    followLaws(after, commanded, new Map(), new ModelIssues(), activeLaws);
     return compiled.latches.flatMap((latch) =>
       [before, after].some((coords) => {
-        const gate: number = coords.get(latch.by)!;
+        const gate: number = readCoord(coords, latch.by);
         return gate >= latch.free[0] && gate <= latch.free[1];
       })
         ? []
-        : [{ latch, present: before.get(latch.locked)! }],
+        : [{ latch, present: readCoord(before, latch.locked) }],
     );
   }
 
-  /** Lay the couplings over the coordinates, each leader before its followers. */
+  /** Lay the reachable couplings over the coordinates, each leader before its followers. */
   function followLaws(
     coords: Map<string, number>,
     commanded: ReadonlySet<string>,
     writtenTargets: ReadonlyMap<string, string>,
     told: ModelIssues,
+    activeLaws: readonly number[],
   ): void {
     /** The coordinates that a law has set, and leaves no room. */
     const held: Set<string> = new Set();
-    for (const law of preparedLaws) {
-      const asked: number = coords.get(law.id) ?? 0;
-      const [least, most] = law.evaluate(coords);
+    const read = (id: string): number => readCoord(coords, id);
+    for (const idx of activeLaws) {
+      const law: IPreparedLaw = (compiledLaws[idx] ??= prepareLaw(compiled.laws[idx]!));
+      const asked: number = readCoord(coords, law.id);
+      const [least, most] = law.evaluate(read);
       const value: number = Math.max(least, Math.min(most, asked));
       if (
         (held.has(law.id) || commanded.has(law.id)) &&
@@ -611,7 +763,7 @@ export function preparePartReader(
     }
     const baseFrame: IAutoMovieTransform = compose(parentTransform, joint.rest);
     const home: number = compiled.jointHomes[linkId] ?? 0;
-    const current: number = coords.get(linkId) ?? home;
+    const current: number = readCoord(coords, linkId, home);
     const delta: number = current - home;
     if (delta === 0) {
       cache.set(linkId, baseFrame);
@@ -633,7 +785,7 @@ interface IPreparedLaw {
 
   /** Least and greatest value that the law leaves its coordinate. */
   readonly evaluate: (
-    coords: ReadonlyMap<string, number>,
+    read: (id: string) => number,
   ) => readonly [least: number, most: number];
 }
 
@@ -651,17 +803,15 @@ function isRounding(asked: number, value: number): boolean {
 const ROUNDING: number = 1e-12;
 
 function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
-  const readers: readonly ((coords: ReadonlyMap<string, number>) => number)[] =
+  const readers: readonly ((read: (id: string) => number) => number)[] =
     law.terms.map((term) => {
       const base: (x: number) => number =
         term.type === "ratio"
           ? (x: number): number => x * term.ratio
           : prepareTableReader(term.table, term.repeats === true);
-      return (coords: ReadonlyMap<string, number>): number => {
-        const val: number = base(coords.get(term.id) ?? 0);
-        return term.times === undefined
-          ? val
-          : val * (coords.get(term.times) ?? 0);
+      return (read: (id: string) => number): number => {
+        const val: number = base(read(term.id));
+        return term.times === undefined ? val : val * read(term.times);
       };
     });
   const [least, most]: readonly [number | null, number | null] = law.slack ??
@@ -669,10 +819,10 @@ function prepareLaw(law: IAutoMovieGeometryPartCompiled.ILaw): IPreparedLaw {
   return {
     id: law.id,
     evaluate: (
-      coords: ReadonlyMap<string, number>,
+      read: (id: string) => number,
     ): readonly [number, number] => {
       let sum: number = 0;
-      for (const read of readers) sum += read(coords);
+      for (const readTerm of readers) sum += readTerm(read);
       return [
         least === null ? -Infinity : sum + least,
         most === null ? Infinity : sum + most,

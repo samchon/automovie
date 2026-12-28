@@ -65,11 +65,18 @@ export function prepareMeshFollow(
   null
 > {
   const { positions } = skin;
-  if (!(spacing > 0 && Number.isFinite(spacing)))
+  // Reject infinite or nonpositive lattice parameters before building the grid.
+  if (spacing > 0 && spacing < Infinity) {
+    // Valid positive spacing.
+  } else
     return refuseGeometry("mesh", "The lattice needs a finite positive spacing.", { path: "cell", value: spacing });
-  if (!(detour >= 0 && Number.isFinite(detour)))
+  if (detour >= 0 && detour < Infinity) {
+    // Valid nonnegative detour.
+  } else
     return refuseGeometry("mesh", "The allowed detour must be finite and nonnegative.", { path: "detour", value: detour });
-  if (!(radius >= 0 && Number.isFinite(radius)))
+  if (radius >= 0 && radius < Infinity) {
+    // Valid nonnegative search radius.
+  } else
     return refuseGeometry("mesh", "The search radius must be finite and nonnegative.", { path: "home", value: radius });
   const sheet = preparedSheet ?? prepareMeshSheet(skin.indices, positions.length / 3);
   if (sheet.nonmanifold !== undefined)

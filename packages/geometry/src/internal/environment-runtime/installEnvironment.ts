@@ -491,7 +491,7 @@ export function installEnvironment(
       if (rest.value === null)
         return dependent(rest.success ? [] : rest.errors);
       const reader = request.model.prepare(model, {
-        tables: ["solids", "pose"],
+        tables: grounds.length ? ["solids", "pose"] : ["solids"],
         sites: [],
       });
       if (reader.value === null)

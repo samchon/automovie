@@ -73,7 +73,7 @@ export function posedPoint(
   }
   const ids = "parts" in value ? value.parts : [value.center];
   const align = "parts" in value ? value.align : undefined;
-  const { min, max } = restExtent(posedParts(record, posed.parts, ids, tell));
+  const { min, max } = restExtent(posedParts(record, posed, ids, tell));
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const key of ["x", "y", "z"] as const)
     point[key] =

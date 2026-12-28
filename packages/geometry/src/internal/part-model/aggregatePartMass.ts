@@ -5,6 +5,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
@@ -25,12 +26,19 @@ export function aggregatePartMass(
   contributions: readonly IPartMassContribution[],
   linkFrames: ReadonlyMap<string, IAutoMovieTransform>,
   issues: ModelIssues,
+  options?: {
+    readonly includeLinks?: boolean;
+    readonly local?: ReadonlyMap<string, IAutoMovieGeometryPartCompiled.IMassItem>;
+  },
 ): {
   readonly masses: Readonly<Record<string, number>>;
   readonly moments: Readonly<Record<string, IAutoMovieCombinePhysicalMassProperties.IPart>>;
   readonly properties: IAutoMovieCompiledModel.IMassProperties | null;
   readonly linkProperties: Readonly<Record<string, IAutoMovieCompiledModel.IMassProperties>>;
 } {
+  const includeLinks: boolean = options?.includeLinks ?? true;
+  const localByPart: ReadonlyMap<string, IAutoMovieGeometryPartCompiled.IMassItem> | undefined =
+    options?.local;
   const ordered: readonly IPartMassContribution[] = [...contributions].sort(
     (a: IPartMassContribution, b: IPartMassContribution): number =>
       compareCodeUnits(a.partId, b.partId),
@@ -94,6 +102,23 @@ export function aggregatePartMass(
     };
     moments[item.partId] = row;
     allRows.push(row);
+
+    if (!includeLinks) continue;
+    const direct: IAutoMovieGeometryPartCompiled.IMassItem | undefined =
+      localByPart?.get(item.partId);
+    if (direct !== undefined && linkFrames.has(item.link)) {
+      const localRow: IAutoMovieCombinePhysicalMassProperties.IPart = {
+        mass: item.mass,
+        centerOfMass: direct.localCom,
+        inertia: item.inertia,
+        inertiaRotation: direct.localInertiaRotation,
+      };
+      const list: IAutoMovieCombinePhysicalMassProperties.IPart[] | undefined =
+        byLink.get(item.link);
+      if (list) list.push(localRow);
+      else byLink.set(item.link, [localRow]);
+      continue;
+    }
 
     let cachedInv = invByLink.get(item.link);
     if (cachedInv === undefined) {

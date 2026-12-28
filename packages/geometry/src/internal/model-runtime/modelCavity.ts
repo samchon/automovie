@@ -101,7 +101,7 @@ export function modelCavity(
     const obstacles: readonly IPlacedCore[] = posedCores(
       record,
       cores,
-      posed.parts,
+      posed,
       parts,
       lost,
     );

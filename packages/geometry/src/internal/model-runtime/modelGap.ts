@@ -20,8 +20,13 @@ import { touchDistance } from "./touchDistance";
  * them meet. A part that has nothing to measure is told and left out.
  */
 export function modelGap(
-  record: IModelRecord, cores: ReturnType<typeof prepareModelCores>, posed: ReturnType<ReturnType<typeof poseModel>>,
-  request: IAutoMovieModelGapRequest, issues: ModelIssues,
+  record: IModelRecord,
+  cores: ReturnType<typeof prepareModelCores>,
+  posed: ReturnType<ReturnType<typeof poseModel>>,
+  request: IAutoMovieModelGapRequest,
+  issues: ModelIssues,
+  partIndex?: ReadonlyMap<string, number>,
+  featureIndex?: ReadonlyMap<string, readonly string[]>,
 ): number {
   const from: readonly IPlacedCore[] = solids("from");
   const to: readonly IPlacedCore[] = solids("to");
@@ -44,14 +49,21 @@ export function modelGap(
 
   function solids(side: "from" | "to"): readonly IPlacedCore[] {
     const ids: readonly string[] = request[side];
-    return posedCores(record, cores, posed.parts, ids, (reason, id) =>
-      issues.tell(
-        "model.reader",
-        "reference",
-        ids.includes(id) ? [side, ids.indexOf(id)] : [side],
-        reason,
-        id,
-      ),
+    return posedCores(
+      record,
+      cores,
+      posed,
+      ids,
+      (reason, id) =>
+        issues.tell(
+          "model.reader",
+          "reference",
+          ids.includes(id) ? [side, ids.indexOf(id)] : [side],
+          reason,
+          id,
+        ),
+      partIndex,
+      featureIndex,
     );
   }
 }

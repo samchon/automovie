@@ -315,4 +315,127 @@ describe("preparePartReader", () => {
       `expected <= 12 linkFrame reads (once per moving link at prepare + driveInertia), got ${linkFrameReads}`,
     );
   });
+
+  test("compiles and evaluates only reachable coupling laws for requested ports and controls", () => {
+    for (const branchCount of [8, 16]) {
+      const uses: Record<string, { readonly part: IAutoMoviePartLeaf }> = {
+        base: { part: boxLeaf(0.4) },
+      };
+      const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+      const ports: Record<string, { readonly use: string; readonly name: string }> = {};
+      const controls: Record<string, { readonly joint: string }> = {};
+      const couplings: NonNullable<NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"]>[number][] = [];
+      for (let i: number = 0; i < branchCount; ++i) {
+        uses[`lead_${i}`] = { part: boxLeaf(0.1) };
+        uses[`follow_${i}`] = { part: boxLeaf(0.1) };
+        joins[`lead_${i}`] = {
+          type: "hinge",
+          from: { use: "base", name: "top" },
+          to: { use: `lead_${i}`, name: "base" },
+          range: [-90, 90],
+        };
+        joins[`follow_${i}`] = {
+          type: "hinge",
+          from: { use: `lead_${i}`, name: "top" },
+          to: { use: `follow_${i}`, name: "base" },
+          range: [-90, 90],
+          drive: "follower",
+        };
+        ports[`tip_${i}`] = { use: `follow_${i}`, name: "top" };
+        controls[`lead_${i}`] = { joint: `lead_${i}` };
+        controls[`follow_${i}`] = { joint: `follow_${i}` };
+        couplings.push({
+          type: "table",
+          id: `law_${i}`,
+          leader: { of: `lead_${i}` },
+          follower: { of: `follow_${i}` },
+          rows: [
+            { leader: -90, follower: -45 },
+            { leader: 0, follower: 0 },
+            { leader: 90, follower: 45 },
+          ],
+        });
+      }
+      const assembly: IAutoMoviePartAssembly = {
+        type: "assembly",
+        base: "base",
+        uses,
+        joins,
+        ports,
+        controls,
+        rig: { couplings },
+      };
+      const made = AutoMovieGeometryModel.assemblePart({ id: `branches-${branchCount}`, root: { part: assembly } });
+      assert.ok(made.success, JSON.stringify(made));
+      assert.equal(made.value.laws.length, branchCount);
+
+      const tableReads: number[] = new Array<number>(branchCount).fill(0);
+      const wrapLaws = (counts: number[]): IAutoMovieGeometryPartCompiled => ({
+        ...made.value,
+        laws: made.value.laws.map((law, idx) => ({
+          ...law,
+          terms: law.terms.map((term) =>
+            term.type === "table"
+              ? {
+                  ...term,
+                  get table() {
+                    counts[idx]! += 1;
+                    return term.table;
+                  },
+                }
+              : term,
+          ),
+        })),
+      });
+      const tracked: IAutoMovieGeometryPartCompiled = wrapLaws(tableReads);
+
+      const baselineOne = AutoMovieGeometryModel.preparePart(made.value, {
+        ports: ["tip_0"],
+        controls: ["lead_0", "follow_0"],
+      });
+      const readerOne = AutoMovieGeometryModel.preparePart(tracked, {
+        ports: ["tip_0"],
+        controls: ["lead_0", "follow_0"],
+      });
+      assert.ok(baselineOne.success && readerOne.success);
+      // Cold preparation must not compile unreachable laws.
+      assert.deepEqual(tableReads, new Array<number>(branchCount).fill(0));
+
+      for (const angle of [30, 60, 30]) {
+        const expectedPose: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+          baselineOne.value.pose({ lead_0: angle });
+        const actualPose: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+          readerOne.value.pose({ lead_0: angle });
+        assert.ok(expectedPose.success && actualPose.success);
+        assert.deepEqual(actualPose.value, expectedPose.value);
+        assert.equal(actualPose.value.values.follow_0, angle / 2);
+      }
+      // Exactly branch 0's law was compiled once; unrelated branches remain untouched.
+      assert.equal(tableReads[0], 1);
+      assert.deepEqual(tableReads.slice(1), new Array<number>(branchCount - 1).fill(0));
+
+      // linkFrame on branch 0 evaluates only branch 0's law.
+      const expectedFrame = baselineOne.value.linkFrame("follow_0", { lead_0: 40 });
+      const actualFrame = readerOne.value.linkFrame("follow_0", { lead_0: 40 });
+      assert.deepEqual(actualFrame, expectedFrame);
+      assert.deepEqual(tableReads.slice(1), new Array<number>(branchCount - 1).fill(0));
+
+      // Positive control: adding branch 1 raises compiled laws from 1 to 2, still 0 for 2..N-1.
+      const tableReadsTwo: number[] = new Array<number>(branchCount).fill(0);
+      const trackedTwo: IAutoMovieGeometryPartCompiled = wrapLaws(tableReadsTwo);
+      const readerTwo = AutoMovieGeometryModel.preparePart(trackedTwo, {
+        ports: ["tip_0", "tip_1"],
+        controls: ["lead_0", "lead_1", "follow_0", "follow_1"],
+      });
+      assert.ok(readerTwo.success);
+      const posedTwo: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+        readerTwo.value.pose({ lead_0: 30, lead_1: 50 });
+      assert.ok(posedTwo.success);
+      assert.equal(posedTwo.value.values.follow_0, 15);
+      assert.equal(posedTwo.value.values.follow_1, 25);
+      assert.equal(tableReadsTwo[0], 1);
+      assert.equal(tableReadsTwo[1], 1);
+      assert.deepEqual(tableReadsTwo.slice(2), new Array<number>(branchCount - 2).fill(0));
+    }
+  });
 });

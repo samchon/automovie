@@ -41,7 +41,10 @@ export function resolvePartWays(
       continue;
     }
     const course = carrierCourse(source);
-    if (!course || (course.length !== null && !(course.length > 0 && Number.isFinite(course.length)))) {
+    // Course length must be positive and bounded when finite.
+    if (course && (course.length === null || (course.length > 0 && course.length < Infinity))) {
+      // Valid course.
+    } else {
       tell("range", ["ways", index, "way"], "Expected a way of positive length.", id);
       continue;
     }
@@ -88,7 +91,10 @@ export function resolvePartWays(
     let max = course.length ?? 0;
     if ("direction" in source.way) {
       const { before = 0, after = 0 } = source.way;
-      if (!(before >= 0 && after >= 0 && Number.isFinite(before + after))) {
+      // Summing before and after extensions can overflow binary64.
+      if (before >= 0 && after >= 0 && before + after < Infinity) {
+        // Bounded extensions.
+      } else {
         tell("range", ["ways", index, "way"], "Expected finite, non-negative extensions.", id);
         continue;
       }
@@ -103,7 +109,10 @@ export function resolvePartWays(
       min -= before;
       max += after;
       if (min === max) max = min + 1;
-      if (!(max > min && Number.isFinite(max - min))) {
+      // Subtracting min from max can overflow binary64.
+      if (max > min && max - min < Infinity) {
+        // Bounded way span.
+      } else {
         tell("range", ["ways", index, "way"], "Expected a representable span.", id);
         continue;
       }
@@ -149,7 +158,8 @@ export function resolvePartWays(
 }
 
 function onWay(course: ICarrierCourse, at: number): boolean {
-  return Number.isFinite(at) && (course.length === null || (at >= 0 && at <= course.length));
+  // Position along an unbounded way must remain representable.
+  return Math.abs(at) < Infinity && (course.length === null || (at >= 0 && at <= course.length));
 }
 
 /** Compare equivalent quaternion signs in the same local frame, before any placement. */

@@ -132,20 +132,29 @@ export function modelAnchor(
               (shape.to.offset?.z ?? 0) - (shape.from.offset?.z ?? 0),
             );
     }
+    let centroid: IAutoMovieVector3 | undefined;
     for (const axis of ["x", "y", "z"] as const) {
       const select = anchor.align[axis];
       if (select === undefined) continue;
       if (select === "centroid") {
-        let total: number = 0;
-        for (const form of forms) {
-          const p: IAutoMovieVector3 = preparePoint({
-            position: form.frame.translation, rotation: form.frame.rotation,
-          })(form.centroid);
-          total += form.volume;
-          base[axis] += p[axis] * form.volume;
+        if (centroid === undefined) {
+          let total: number = 0;
+          let cx: number = 0;
+          let cy: number = 0;
+          let cz: number = 0;
+          for (const form of forms) {
+            const p: IAutoMovieVector3 = preparePoint({
+              position: form.frame.translation, rotation: form.frame.rotation,
+            })(form.centroid);
+            total += form.volume;
+            cx += p.x * form.volume;
+            cy += p.y * form.volume;
+            cz += p.z * form.volume;
+          }
+          if (!total) throw new RangeError("An alignment centroid needs a solid");
+          centroid = { x: cx / total, y: cy / total, z: cz / total };
         }
-        if (!total) throw new RangeError("An alignment centroid needs a solid");
-        base[axis] /= total;
+        base[axis] = centroid[axis];
       } else {
         const t: number = select === "min"
           ? 0

@@ -90,10 +90,10 @@ export function readEnvironmentSpace(
       } = request.model;
       if (!service[PUBLISH_PART])
         throw new Error("Missing installed model service");
-      // Publication exposes scene.body and physical products. A passage
-      // or static clearance query on the same space needs neither.
+      // Publication exposes scene.body and physical products, not per-link
+      // tensors. A passage or static clearance query on the same space needs neither.
       const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } =
-        finishPartMass(compiled);
+        finishPartMass(compiled, "model");
       const laws = statedLaws(joints, statedRig);
       // The model reader names only moving links. The rest belong to the fixed root.
       const record: IModelRecord = {

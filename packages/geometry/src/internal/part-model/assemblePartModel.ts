@@ -347,7 +347,12 @@ export function assemblePartModel(
       ? deferredPartIds(rootTree.massItems, linkFramesMap) : undefined;
     const { masses, moments, properties, linkProperties } = deferred || !rootTree.massItems.length
       ? { masses: {}, moments: {}, properties: null, linkProperties: {} }
-      : aggregatePartMass(placePartMass(rootTree.massItems, linkFramesMap), linkFramesMap, issues);
+      : aggregatePartMass(
+          placePartMass(rootTree.massItems, linkFramesMap),
+          linkFramesMap,
+          issues,
+          { local: new Map(rootTree.massItems.map((item) => [item.partId, item])) },
+        );
     const unweighed: string[] = [];
     const unknownMass: string[] = [];
     for (const item of rootTree.parts) {
@@ -2345,8 +2350,9 @@ export function assemblePartModel(
             const expanded = expandPartCourse(boundCourse, coursePath, issues);
             if (expanded) {
               const travelSpec = boundCourse.travels;
+              // Course travel step must be nonzero and bounded.
               const validTravel = travelSpec !== undefined && (travelSpec.step === "distance" ||
-                (Number.isFinite(travelSpec.step) && travelSpec.step !== 0));
+                (travelSpec.step !== 0 && Math.abs(travelSpec.step) < Infinity));
               if (travelSpec !== undefined && !validTravel) {
                 issues.tell(
                   "model.assembly",

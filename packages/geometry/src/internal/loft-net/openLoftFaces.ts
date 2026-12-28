@@ -54,12 +54,14 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
   const own: ReadonlyMap<number, number> = new Map(
     Array.from(thin.faces, (face, i) => [3 * face, thin.forms[i]!]),
   );
+  /** Sentinel outside the mean-ratio range [-1, 1] marking an unrated face. */
+  const UNRATED: number = 2;
   /** What each face has been rated since one of its corners was last put anywhere. */
-  const forms: Float64Array = new Float64Array(indices.length / 3).fill(NaN);
+  const forms: Float64Array = new Float64Array(indices.length / 3).fill(UNRATED);
   /** Mean ratio of a face. One that is as thin in the net itself counts as open. */
   const formOf = (face: number): number => {
     const known: number = forms[face / 3]!;
-    if (!Number.isNaN(known)) return known;
+    if (known !== UNRATED) return known;
     const rated: number = rateLoftFace(indices, positions, normals, face);
     const form: number = rated > 0 && rated >= KEPT * (own.get(face) ?? Infinity) ? 1 : rated;
     forms[face / 3] = form;
@@ -101,7 +103,7 @@ export function openLoftFaces({ indices, positions, normals, count, thin, land, 
     positions.set(point, 3 * id);
     normals.set(normal, 3 * id);
     for (let v: number = id; v < total; v += count) for (const face of around(v)) {
-      forms[face / 3] = NaN;
+      forms[face / 3] = UNRATED;
       touched.add(face);
     }
     if (total === count) return;

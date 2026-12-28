@@ -45,6 +45,7 @@ import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
 import { prepareModelCores } from "./prepareModelCores";
+import { selectModelPartIndices } from "./selectModelPartIndices";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
 
@@ -74,6 +75,14 @@ export function modelReader(
   for (let i: number = 0; i < record.model.parts.length; ++i) {
     const id: string = record.model.parts[i]!.id;
     if (!partIndex.has(id)) partIndex.set(id, i);
+  }
+  const featureIndex: Map<string, string[]> = new Map();
+  for (const { partId, source } of record.features) {
+    if (source.path.length !== 1) continue;
+    const root: string = source.path[0]!;
+    const list: string[] | undefined = featureIndex.get(root);
+    if (list) list.push(partId);
+    else featureIndex.set(root, [partId]);
   }
   const spanIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < record.model.spans.length; ++i) {
@@ -338,10 +347,12 @@ export function modelReader(
             type: "solids",
             solids: posedSolids(
               record,
-              posed.parts,
+              posed,
               request.parts,
               false,
               lost("parts"),
+              partIndex,
+              featureIndex,
             ),
           };
         case "siteExtent": {
@@ -384,7 +395,7 @@ export function modelReader(
         case "gap":
           return {
             type: "gap",
-            metres: modelGap(record, cores, posed, request, told),
+            metres: modelGap(record, cores, posed, request, told, partIndex, featureIndex),
           };
         case "distance":
         case "crossings": {
@@ -397,7 +408,7 @@ export function modelReader(
           );
           const to = posedPoint(record, posed, sites, request.to, lost("to"));
           if (request.type === "crossings") return { type: "crossings",
-            count: modelCrossings(posedParts(record, posed.parts, request.parts, lost("parts")), mesh, from, to) };
+            count: modelCrossings(posedParts(record, posed, request.parts, lost("parts"), partIndex, featureIndex), mesh, from, to) };
           const delta = subtract(to, from);
           const metres: number = request.along ? dot(delta, modelDirection(record, posed, sites,
             { type: "direction", state: resolved, from: request.along }, lost("along")).unit) : length(delta);
@@ -437,15 +448,17 @@ export function modelReader(
               "Directional support requires a unit axis, so the direction is taken at length one",
               length(request.along),
             );
-          const names = new Set(
-            posedParts(record, posed.parts, request.parts, lost("parts")).map(
-              (part) => part.id,
-            ),
+          const indices: readonly number[] = selectModelPartIndices(
+            record,
+            request.parts,
+            lost("parts"),
+            partIndex,
+            featureIndex,
           );
           let min: number = Infinity;
           let max: number = -Infinity;
-          for (const [i, part] of posed.parts.entries()) {
-            if (!names.delete(part.id)) continue;
+          for (const i of indices) {
+            const part: IAutoMovieModelPart = posed.part ? posed.part(i) : posed.parts[i]!;
             const frame: IAutoMovieTransform = part.transform ?? identity();
             let row = indexed.get(i);
             if (!row) {
