@@ -54,7 +54,7 @@ describe("A pistol in both hands", (): void => {
       // The left of a person is +X.
       assert.deepEqual(x.share.terms.map(({ factor }) => factor), [out], `${name} by the ${side} hand`);
       const [first, ...others] = by.rotation.turns ?? [];
-      assert.ok(first?.axis === "x" && others.length === 0 && typeof first.degrees === "object");
+      assert.ok(first?.axis === "x" && others.length === 0 && typeof first.degrees === "object" && first.degrees.type === "sum");
       // About +X a positive turn takes +Z, along which the barrel runs, down.
       const [{ value, factor }] = first.degrees.terms as readonly [{ value: number; factor: number }];
       assert.equal(Math.sign(value * factor), turn, `${name} pitches the muzzle`);

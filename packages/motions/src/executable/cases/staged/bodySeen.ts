@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieNumberSum, IAutoMovieStagingBound, IAutoMovieStagingCondition, IAutoMovieStagingInterval, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingBound, IAutoMovieStagingCondition, IAutoMovieStagingInterval, IAutoMovieStagingNumber, IAutoMovieVector3 } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { during } from "../../../internal/statement/during";
@@ -90,7 +90,7 @@ export namespace bodySeen {
     }
   }
 
-  function laterOf(offset: number | IAutoMovieNumberSum = 0): string {
+  function laterOf(offset: IAutoMovieStagingNumber = 0): string {
     return offset === 0 ? "" : ` and ${typeof offset === "number" ? offset : JSON.stringify(offset)}`;
   }
 }

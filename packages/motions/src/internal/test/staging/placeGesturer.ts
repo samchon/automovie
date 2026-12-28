@@ -83,7 +83,7 @@ export function placeGesturer(id: string, armScale: number = 1): IAutoMovieStagi
       joints: [...limbs, ...joints],
       ends,
       carriers: [{ link: "trunk", ends: ends.map(({ id }) => id) }],
-      channels: ["mouthSmile", "cheekSquint", "eyeSquint"].flatMap((name) =>
+      channels: ["mouthSmile", "cheekSquint", "eyeSquint", "eyeBlink"].flatMap((name) =>
         ["Left", "Right"].map((side) => ({ id: name + side, unit: "share" as const, rest: 0, range: { least: 0, most: 1 } }))),
       symmetries: [{
         id: "mirror", map: { type: "mirror", point: ORIGIN, normal: { ...ORIGIN, x: 1 } }, parts,
