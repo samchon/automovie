@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { declareServiceWrenchPart } from "../../../internal/part-templates/wheel-service/declareServiceWrenchPart";
 import { createWheelServiceWrench } from "../../../internal/wheel-service/createWheelServiceWrench";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -36,4 +40,12 @@ export namespace AutoMovieArchetypeLugWrench {
 
   /** Reference wrench mass in kilograms. */
   export const REFERENCE = { mass: 1.5 } as const;
+
+  /** Sizes, mass and high-detail forms that differ from the reference. */
+  export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
+
+  /** The same wrench as a part, whose port `drive` joins the `drive` of a fastener. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceWrenchPart(params);
+  }
 }

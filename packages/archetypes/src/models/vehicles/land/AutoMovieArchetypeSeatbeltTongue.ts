@@ -2,8 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareSeatbeltTonguePart } from "../../../internal/part-templates/wheel-service/declareSeatbeltTonguePart";
 import { SEATBELT_TONGUE_COLORS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_COLORS";
 import { SEATBELT_TONGUE_REFERENCE } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "../../../internal/seatbelt-tongue/SEATBELT_TONGUE_UNITS";
@@ -119,4 +122,18 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
    */
   export const REFERENCE: Readonly<Record<Dimension, number>> =
     SEATBELT_TONGUE_REFERENCE;
+
+  /** Sizes that differ from {@link REFERENCE}, each a number or a relation of drawn sizes. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** High-detail forms in the frames of the solids, by `body-plate` and `body-grip`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** The same tongue as a part, which joins a buckle by its port `tip` or a rest by `mouth`. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSeatbeltTonguePart(params);
+  }
 }

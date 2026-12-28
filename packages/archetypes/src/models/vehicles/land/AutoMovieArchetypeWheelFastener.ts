@@ -1,5 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
+import { declareServiceFastenerPart } from "../../../internal/part-templates/wheel-service/declareServiceFastenerPart";
 import { createWheelServiceFastener } from "../../../internal/wheel-service/createWheelServiceFastener";
 import type { AutoMovieArchetypeWheelService } from "./AutoMovieArchetypeWheelService";
 
@@ -35,4 +39,12 @@ export namespace AutoMovieArchetypeWheelFastener {
 
   /** Reference fastener mass in kilograms. */
   export const REFERENCE = { mass: 0.25 } as const;
+
+  /** Sizes, mass and high-detail forms that differ from the reference. */
+  export type IPartParams = AutoMovieArchetypeWheelService.IPartParams;
+
+  /** The same fastener as a part, whose port `mount` joins the `fastenerMount` of a hub. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareServiceFastenerPart(params);
+  }
 }
