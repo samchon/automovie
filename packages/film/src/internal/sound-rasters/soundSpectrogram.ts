@@ -63,7 +63,9 @@ export function soundSpectrogram(
   const fourier: IFourier = prepareFourier(windowSize);
   const real: Float64Array = new Float64Array(windowSize);
   const imaginary: Float64Array = new Float64Array(windowSize);
-  const levelValues: Float64Array = new Float64Array(129);
+  const binRed: Uint8Array = new Uint8Array(129);
+  const binGreen: Uint8Array = new Uint8Array(129);
+  const binBlue: Uint8Array = new Uint8Array(129);
   const levelStamp: Int32Array = new Int32Array(129);
   const rowBins: Int32Array = new Int32Array(height);
   for (let y: number = 0; y < height; ++y)
@@ -91,11 +93,8 @@ export function soundSpectrogram(
     const stamp: number = x + 1;
     for (let y: number = 0; y < height; ++y) {
       const bin: number = rowBins[y]!;
-      let level: number;
-      if (levelStamp[bin] === stamp) {
-        level = levelValues[bin]!;
-      } else {
-        level = clamp(
+      if (levelStamp[bin] !== stamp) {
+        const level: number = clamp(
           ((20 *
             AutoMovieGeometryMath.log(
               AutoMovieGeometryMath.hypot(real[bin]!, imaginary[bin]!) /
@@ -108,13 +107,12 @@ export function soundSpectrogram(
           0,
           1,
         );
-        levelValues[bin] = level;
+        binRed[bin] = Math.round(255 * level * level);
+        binGreen[bin] = Math.round(255 * Math.sqrt(level));
+        binBlue[bin] = Math.round(180 * (1 - level) + 50 * level);
         levelStamp[bin] = stamp;
       }
-      const red: number = Math.round(255 * level * level);
-      const green: number = Math.round(255 * Math.sqrt(level));
-      const blue: number = Math.round(180 * (1 - level) + 50 * level);
-      setPixel(rgba, width, x, y, red, green, blue);
+      setPixel(rgba, width, x, y, binRed[bin]!, binGreen[bin]!, binBlue[bin]!);
     }
   }
   return { width, height, rgba };

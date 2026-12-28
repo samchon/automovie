@@ -4,6 +4,7 @@ import { test } from "vitest";
 
 import { judgeExposure } from "./judgeExposure";
 import { measurePictureExposure } from "./measurePictureExposure";
+import { prepareExposureLookup } from "./prepareExposureLookup";
 
 type Pixel = readonly [number, number, number];
 
@@ -58,4 +59,51 @@ test("decides only with a limit and a picture of the second", (): void => {
   assert.equal(judge({ clipped: 1 }, 1 + 1 / 24), "undecided");
   assert.equal(judge({ clipped: 1 }, 1, "node:other"), "undecided");
   assert.deepEqual(judgeExposure({ target: "node:hero" }, 1), { result: "undecided" });
+});
+
+test("prepareExposureLookup indexes frames and subjects once and preserves first-match order", (): void => {
+  let frameSecondReads: number = 0;
+  const frameCount: number = 200;
+  const frames: NonNullable<IAutoMovieCompilerFilm.ICheck["exposure"]>["frames"] =
+    Array.from({ length: frameCount }, (_, i) => {
+      // Reverse order to prove sorting + first-match tie-breaking.
+      const second: number = (frameCount - 1 - i) / 24;
+      return {
+        get second(): number {
+          ++frameSecondReads;
+          return second;
+        },
+        subjects: [
+          { subject: "node:bg", pixels: 10, luminance: 0.1, clipped: 0, crushed: 0 },
+          {
+            subject: "node:hero",
+            pixels: 10,
+            luminance: i === 50 ? 0.9 : 0.2,
+            clipped: 0,
+            crushed: 0,
+          },
+        ],
+      };
+    });
+  const exposure: NonNullable<IAutoMovieCompilerFilm.ICheck["exposure"]> = {
+    limits: { luminance: [0.1, 0.5] },
+    frames,
+  };
+  const lookup = prepareExposureLookup(exposure);
+  assert.equal(frameSecondReads, frameCount);
+
+  for (let i: number = 0; i < frameCount; ++i) {
+    const second: number = i / 24;
+    const fast = judgeExposure({ target: "node:hero", exposure }, second, lookup);
+    const expected = i === frameCount - 1 - 50 ? "violated" : "passed";
+    assert.equal(fast.result, expected);
+  }
+  // Zero reads of raw frame.second after preparation.
+  assert.equal(frameSecondReads, frameCount);
+
+  // Positive control: querying a second outside the frames returns undecided.
+  assert.equal(
+    judgeExposure({ target: "node:hero", exposure }, 999, lookup).result,
+    "undecided",
+  );
 });

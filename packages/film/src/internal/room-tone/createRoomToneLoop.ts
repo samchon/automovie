@@ -30,6 +30,9 @@ export function createRoomToneLoop(props: {
 
   /** Samples that the bed needs. */
   length: number;
+
+  /** Precomputed filter slope for `(tilt, rate)` when already prepared by the caller. */
+  slope?: readonly IRoomToneSlope[];
 }): Float64Array {
   const { rate } = props;
   const size: number = Math.min(
@@ -39,11 +42,9 @@ export function createRoomToneLoop(props: {
   const fade: number = size < props.length
     ? Math.round(AUTOMOVIE_ROOM_TONE.crossfadeSeconds * rate)
     : 0;
-  const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(
-    props.tilt,
-    rate,
-    AUTOMOVIE_ROOM_TONE.bandsHz,
-  );
+  const slope: readonly IRoomToneSlope[] =
+    props.slope ??
+    prepareRoomToneSlope(props.tilt, rate, AUTOMOVIE_ROOM_TONE.bandsHz);
   const runIn: number = roomToneRunIn(slope);
   const noise: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(
     AutoMovieGeometryRandom.deriveSeed(String(props.seed), "room-tone"),
@@ -163,11 +164,25 @@ export function createRoomToneLoop(props: {
   }
 
   const loop: Float64Array = samples.slice(runIn, runIn + size);
-  for (let index: number = 0; index < fade; ++index) {
-    const angle: number = (Math.PI / 2) * ((index + 0.5) / fade);
-    loop[index] =
-      loop[index]! * AutoMovieGeometryMath.sin(angle) +
-      samples[runIn + size + index]! * AutoMovieGeometryMath.cos(angle);
+  if (fade > 0) {
+    const stepAngle: number = Math.PI / (2 * fade);
+    const stepCos: number = AutoMovieGeometryMath.cos(stepAngle);
+    const stepSin: number = AutoMovieGeometryMath.sin(stepAngle);
+    let fadeCos: number = 1;
+    let fadeSin: number = 0;
+    for (let index: number = 0; index < fade; ++index) {
+      if ((index & 1023) === 0) {
+        const angle: number = stepAngle * (index + 0.5);
+        fadeCos = AutoMovieGeometryMath.cos(angle);
+        fadeSin = AutoMovieGeometryMath.sin(angle);
+      }
+      loop[index] =
+        loop[index]! * fadeSin + samples[runIn + size + index]! * fadeCos;
+      const nextCos: number = fadeCos * stepCos - fadeSin * stepSin;
+      const nextSin: number = fadeSin * stepCos + fadeCos * stepSin;
+      fadeCos = nextCos;
+      fadeSin = nextSin;
+    }
   }
   let energy: number = 0;
   for (let index: number = 0; index < size; ++index) {

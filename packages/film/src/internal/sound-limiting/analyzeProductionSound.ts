@@ -28,27 +28,76 @@ export function analyzeProductionSound(
 ): IAutoMovieProductionSoundAnalysis {
   const { channels }: IAutoMovieProductionSoundPlan = plan;
   const sampleFrames: number = Math.floor(pcm.length / channels);
-  function loudest(frame: number): number {
-    let size: number = 0;
-    for (let at: number = frame *
-      channels; at < (frame +
-      1) * channels; ++at)
-      size = Math.max(size, Math.abs(pcm[at]!));
-    return size;
-  }
+  const radius: number = plan.events.length === 0
+    ? 0
+    : Math.max(1, clock.at(1));
+  const lastFrame: number = sampleFrames - 1;
+  const eventStates: {
+    readonly id: string;
+    readonly expected: number;
+    readonly start: number;
+    readonly end: number;
+    peakSample: number;
+    peakValue: number;
+  }[] = plan.events.map((event: IAutoMovieProductionSoundEvent) => {
+    const expectedFrame: number =
+      event.propagation?.boundary === "trimmed-at-segment"
+        ? event.frame
+        : (event.propagation?.arrivalFrame ?? event.frame);
+    const expected: number = clock.at(expectedFrame);
+    return {
+      id: event.id,
+      expected,
+      start: Math.max(0, expected - radius),
+      end: Math.min(lastFrame, expected + radius),
+      peakSample: expected,
+      peakValue: -1,
+    };
+  });
+  const orderedEvents: typeof eventStates = eventStates
+    .filter((entry): boolean => entry.start <= entry.end)
+    .sort((a, b): number => a.start - b.start);
+  const activeEvents: typeof eventStates = [];
+  let nextEvent: number = 0;
+
   let peak: number = 0;
   let clipping: number = 0;
   let longestSilence: number = 0;
   let silence: number = 0;
-  for (let frame: number = 0; frame < sampleFrames; ++frame) {
-    const maxSample: number = loudest(frame);
+  for (
+    let frame: number = 0, base: number = 0;
+    frame < sampleFrames;
+    ++frame, base += channels
+  ) {
+    let maxSample: number = 0;
+    for (let c: number = 0; c < channels; ++c) {
+      const magnitude: number = Math.abs(pcm[base + c]!);
+      if (magnitude > maxSample) maxSample = magnitude;
+      if (magnitude > 1) ++clipping;
+    }
     if (maxSample > peak) peak = maxSample;
-    if (maxSample > 1)
-      for (let at: number = frame * channels; at < (frame + 1) * channels; ++at)
-        if (Math.abs(pcm[at]!) > 1) ++clipping;
     if (maxSample < SILENCE_PEAK_FLOOR) {
       if (++silence > longestSilence) longestSilence = silence;
     } else silence = 0;
+
+    while (
+      nextEvent < orderedEvents.length &&
+      orderedEvents[nextEvent]!.start <= frame
+    ) {
+      activeEvents.push(orderedEvents[nextEvent]!);
+      ++nextEvent;
+    }
+    for (let i: number = activeEvents.length - 1; i >= 0; --i) {
+      const entry = activeEvents[i]!;
+      if (maxSample > entry.peakValue) {
+        entry.peakValue = maxSample;
+        entry.peakSample = frame;
+      }
+      if (frame >= entry.end) {
+        const tail = activeEvents.pop()!;
+        if (i < activeEvents.length) activeEvents[i] = tail;
+      }
+    }
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
@@ -59,9 +108,6 @@ export function analyzeProductionSound(
     meter.push(pcm);
     measured = meter.measure();
   }
-  const radius: number = plan.events.length === 0
-    ? 0
-    : Math.max(1, clock.at(1));
   const { numerator, denominator } = clock.frameRate;
   return {
     version: 2,
@@ -73,44 +119,24 @@ export function analyzeProductionSound(
     samplePeak: peak,
     clippingSamples: clipping,
     longestSilenceSeconds: longestSilence / plan.sampleRate,
-    eventAlignment: plan.events.map(
-      (
-        event: IAutoMovieProductionSoundEvent,
-      ): {
+    eventAlignment: eventStates.map(
+      (entry): {
         id: string;
         expectedSeconds: number;
         peakSeconds: number;
         errorFrames: number;
         passed: boolean;
       } => {
-        const expectedFrame: number =
-          event.propagation?.boundary === "trimmed-at-segment"
-            ? event.frame
-            : (event.propagation?.arrivalFrame ?? event.frame);
-        const expected: number = clock.at(expectedFrame);
-        let peakSample: number = expected;
-        let peakValue: number = -1;
-        for (
-          let sample: number = Math.max(0, expected - radius);
-          sample <= Math.min(sampleFrames - 1, expected + radius);
-          ++sample
-        ) {
-          const value: number = loudest(sample);
-          if (value > peakValue) {
-            peakValue = value;
-            peakSample = sample;
-          }
-        }
         const errorFrames: number =
-          (Math.abs(peakSample - expected) * numerator) /
+          (Math.abs(entry.peakSample - entry.expected) * numerator) /
           (plan.sampleRate * denominator);
         return {
-          id: event.id,
-          expectedSeconds: expected / plan.sampleRate,
-          peakSeconds: peakSample / plan.sampleRate,
+          id: entry.id,
+          expectedSeconds: entry.expected / plan.sampleRate,
+          peakSeconds: entry.peakSample / plan.sampleRate,
           errorFrames,
           passed:
-            peakValue > SILENCE_PEAK_FLOOR &&
+            entry.peakValue > SILENCE_PEAK_FLOOR &&
             errorFrames <= MAX_EVENT_ALIGNMENT_FRAMES,
         };
       },

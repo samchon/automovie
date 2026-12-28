@@ -19,6 +19,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import { localTime } from "../edit-clock/localTime";
 import { spanAt } from "../edit-clock/spanAt";
 import { spanSegments } from "../edit-clock/spanSegments";
+import { prepareExposureLookup } from "../exposure/prepareExposureLookup";
 import type { IShotReader } from "../reader/IShotReader";
 import { ProductionReader } from "../reader/ProductionReader";
 import { editInstant } from "../reader/editInstant";
@@ -167,10 +168,14 @@ export function inspectFilm(
     reader.binding.shot.clearance.type !== "push"
   )
     gather(found, reader.staged.links());
+  const exposureLookup: ReturnType<typeof prepareExposureLookup> | undefined =
+    check.check === "exposure" && check.exposure
+      ? prepareExposureLookup(check.exposure)
+      : undefined;
   for (const instant of times)
-    samples.push(inspectSample(check, reader, instant));
+    samples.push(inspectSample(check, reader, instant, exposureLookup));
   if (check.terminal) samples.push(inspectSample(check, reader,
-    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
+    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, exposureLookup));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(
       {

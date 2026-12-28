@@ -6,7 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ICameraSample } from "../camera/ICameraSample";
-import { picturePoint } from "../camera/picturePoint";
+import { preparePicturePoint } from "../camera/picturePoint";
 import { regionCentre } from "../camera/regionCentre";
 import { regionPoints } from "../camera/regionPoints";
 import type { ICutView } from "./ICutView";
@@ -20,6 +20,8 @@ export function cutView(
 ): ICutView {
   const view: Pick<IAutoMovieFilmView, "camera" | "projection"> | null =
     camera(second, side).value;
+  const project: ((point: IAutoMovieVector3) => IAutoMovieVector2 | null) | null =
+    view ? preparePicturePoint(view) : null;
   const sample: ICameraSample = staged.follow(second, side);
   function subject(id: string): ICutView.ISubject | null {
     const points: readonly IAutoMovieVector3[] | null = regionPoints(
@@ -27,18 +29,26 @@ export function cutView(
       sample,
       id,
     );
-    if (!view || !points) return null;
-    const seen: readonly IAutoMovieVector2[] = points.flatMap((
-      point,
-    ) => picturePoint(view, point) ?? []);
-    if (seen.length < points.length) return null;
-    const across: readonly number[] = seen.map(({ x }): number => x);
-    const down: readonly number[] = seen.map(({ y }): number => y);
+    if (!project || !points || points.length === 0) return null;
+    const first: IAutoMovieVector2 | null = project(points[0]!);
+    if (!first) return null;
+    let left: number = first.x;
+    let right: number = first.x;
+    let top: number = first.y;
+    let bottom: number = first.y;
+    for (let i: number = 1; i < points.length; ++i) {
+      const seen: IAutoMovieVector2 | null = project(points[i]!);
+      if (!seen) return null;
+      if (seen.x < left) left = seen.x;
+      if (seen.x > right) right = seen.x;
+      if (seen.y < top) top = seen.y;
+      if (seen.y > bottom) bottom = seen.y;
+    }
     return {
       centre: regionCentre(points)!,
-      left: Math.min(...across),
-      right: Math.max(...across),
-      height: Math.max(...down) - Math.min(...down),
+      left,
+      right,
+      height: bottom - top,
     };
   }
   return {

@@ -503,3 +503,57 @@ test("preparePlacement reuses prepared around geometry on static orbits and rebu
   assert.ok(ulp);
   assert.ok(leftWReads >= 2, `1-ULP centre reads=${leftWReads}`);
 });
+
+test("preparePlacement caches direct slerp parameters on static key pairs and rebuilds when rotation changes", (): void => {
+  const fixedA: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: { position: { x: 0, y: 1, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const fixedB: Extract<Placement, { type: "fixed" }> = {
+    type: "fixed",
+    frame: {
+      position: { x: 6, y: 1, z: 0 },
+      rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(90),
+    },
+  };
+  const directMove: Move = { type: "move", start: 1, end: 3, from: fixedA, to: fixedB };
+  const plan = preparePlacement(directMove, inputs, gate, 10, [10, 14]);
+  assert.ok(plan.success);
+
+  let rightYAngle: number = 90;
+  const rotAt = (deg: number) =>
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+  let calls: number = 0;
+  const customPlace: typeof placeCamera = (key) => {
+    const base = placeCamera(key);
+    if (!base) return null;
+    const isRight: boolean = calls++ % 2 === 1;
+    if (!isRight) return base;
+    return { position: base.position, rotation: rotAt(rightYAngle) };
+  };
+
+  // Cold miss + static hits should produce exact shortest-arc slerp angles.
+  const atQuarter = plan.value(sample(11.5, 0), NO_PARENT, customPlace)!;
+  const atHalf = plan.value(sample(12.0, 0), NO_PARENT, customPlace)!;
+  const atThreeQuarter = plan.value(sample(12.5, 0), NO_PARENT, customPlace)!;
+  for (const [cam, expectedDeg] of [
+    [atQuarter, 22.5],
+    [atHalf, 45],
+    [atThreeQuarter, 67.5],
+  ] as const) {
+    const expected = rotAt(expectedDeg);
+    assert.ok(
+      AutoMovieGeometryQuaternion.angleAfterNormalize(cam.rotation, expected) < 1e-12,
+    );
+  }
+
+  // Positive control: changing right endpoint rotation rebuilds slerp and changes orientation.
+  rightYAngle = 150;
+  const rebuilt = plan.value(sample(12.0, 0), NO_PARENT, customPlace)!;
+  assert.ok(
+    AutoMovieGeometryQuaternion.angleAfterNormalize(rebuilt.rotation, rotAt(75)) < 1e-12,
+  );
+  assert.ok(
+    AutoMovieGeometryQuaternion.angleAfterNormalize(rebuilt.rotation, atHalf.rotation) > 0.4,
+  );
+});

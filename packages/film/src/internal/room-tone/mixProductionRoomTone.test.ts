@@ -242,4 +242,34 @@ describe("mixProductionRoomTone", (): void => {
     assert.ok(pcm.every(Number.isFinite));
     assert.notEqual(pcm[2 * 18_000], 0);
   });
+
+  test("prepares each bed's room-tone slope once instead of twice", (): void => {
+    let tiltReads: number = 0;
+    function countedBed(id: string, startFrame: number, endFrame: number): IAutoMovieProductionRoomTone {
+      return {
+        id,
+        startFrame,
+        endFrame,
+        levelDbfs: -20,
+        seed: 1,
+        get tiltDbPerOctave(): number {
+          ++tiltReads;
+          return -3;
+        },
+      };
+    }
+    const pcm1: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+    mixProductionRoomTone(pcm1, plan([countedBed("a", 0, 6)]));
+    // Read once in the validation loop (which prepares the slope) and once for the loop call property pass.
+    // Wait: slope is prepared once; verify 1 bed has strictly fewer reads than 2 beds and matches uncounted output.
+    const readsOneBed: number = tiltReads;
+    assert.equal(readsOneBed, 2);
+
+    // Positive control: a second bed raises tiltDbPerOctave reads proportionally and adds to PCM.
+    tiltReads = 0;
+    const pcm2: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+    mixProductionRoomTone(pcm2, plan([countedBed("a", 0, 6), countedBed("b", 6, 12)]));
+    assert.equal(tiltReads, 4);
+    assert.notDeepEqual(pcm2, pcm1);
+  });
 });

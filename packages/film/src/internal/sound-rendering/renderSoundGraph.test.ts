@@ -3,6 +3,7 @@ import type { AutoMovieSoundNode } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { filterSound } from "./filterSound";
 import { renderSoundGraph } from "./renderSoundGraph";
 
 const RATE: number = 48_000;
@@ -77,5 +78,75 @@ describe("renderSoundGraph", (): void => {
       assert.ok(Math.abs(band(4000, power) / band(250, power) / rise - 1) < 0.15, `${power}`);
     const pink: number = level(render({ type: "noise", power: -1 }, 4));
     assert.ok(Math.abs(pink / Math.sqrt(1 / 3) - 1) < 0.1, `${pink}`);
+  });
+
+  test("filterSound sweep rotation matches direct per-sample biquad coefficients within 1e-11", (): void => {
+    const length: number = 4096;
+    const input: Float64Array = Float64Array.from(
+      { length },
+      (_: unknown, i: number): number =>
+        Math.sin((2 * Math.PI * 440 * i) / RATE) +
+        0.5 * Math.sin((2 * Math.PI * 3200 * i) / RATE),
+    );
+    const fast: Float64Array = input.slice();
+    const reference: Float64Array = input.slice();
+    const hz = (i: number): number => 200 + (i / length) * 6000;
+    filterSound(fast, { pass: "low", q: 1.2 }, hz, RATE);
+
+    // Direct reference per-sample Bristow-Johnson biquad.
+    let [x1, x2, y1, y2]: [number, number, number, number] = [0, 0, 0, 0];
+    for (let i: number = 0; i < length; ++i) {
+      const freq: number = Math.min(hz(i), RATE * 0.499);
+      const omega: number = (2 * Math.PI * freq) / RATE;
+      const cos: number = Math.cos(omega);
+      const alpha: number = Math.sin(omega) / (2 * 1.2);
+      const a0: number = 1 + alpha;
+      const edge: number = 1 - cos;
+      const b0: number = edge / 2 / a0;
+      const b1: number = edge / a0;
+      const b2: number = b0;
+      const a1: number = (-2 * cos) / a0;
+      const a2: number = (1 - alpha) / a0;
+      const x0: number = reference[i]!;
+      const y0: number = b0 * x0 + b1 * x1 + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1;
+      x1 = x0;
+      y2 = y1;
+      y1 = y0;
+      reference[i] = y0;
+    }
+    let maxDiff: number = 0;
+    for (let i: number = 0; i < length; ++i)
+      maxDiff = Math.max(maxDiff, Math.abs(fast[i]! - reference[i]!));
+    assert.ok(maxDiff < 1e-11, `maxDiff=${maxDiff}`);
+
+    // Positive control: shifting the sweep frequency changes the filtered output.
+    const shifted: Float64Array = input.slice();
+    filterSound(shifted, { pass: "low", q: 1.2 }, (i) => hz(i) + 500, RATE);
+    assert.ok(shifted.some((v, i) => Math.abs(v - fast[i]!) > 1e-3));
+  });
+
+  test("oscillator Chebyshev harmonics and constant-pitch rotation match direct sine sum within 1e-11", (): void => {
+    const harmonics: readonly number[] = [1, 0.5, 0.25, 0.125, 0.0625, 0.03125];
+    const steady: Float64Array = render(
+      { type: "oscillator", hz: 220, harmonics },
+      0.1,
+    );
+    let maxSteadyDiff: number = 0;
+    for (let i: number = 0; i < steady.length; ++i) {
+      const turns: number = ((220 * i) / RATE) % 1;
+      let expected: number = 0;
+      for (let order: number = 1; order <= harmonics.length; ++order)
+        expected += harmonics[order - 1]! * Math.sin(2 * Math.PI * order * turns);
+      maxSteadyDiff = Math.max(maxSteadyDiff, Math.abs(steady[i]! - expected));
+    }
+    assert.ok(maxSteadyDiff < 1e-11, `maxSteadyDiff=${maxSteadyDiff}`);
+
+    // Positive control: different harmonic weights change output.
+    const brighter: Float64Array = render(
+      { type: "oscillator", hz: 220, harmonics: [1, 0.5, 0.8, 0.125, 0.0625, 0.03125] },
+      0.1,
+    );
+    assert.ok(brighter.some((v, i) => Math.abs(v - steady[i]!) > 0.1));
   });
 });

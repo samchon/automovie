@@ -7,12 +7,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { axialDepth } from "../camera/axialDepth";
+import { prepareAxialDepth } from "../camera/axialDepth";
 import { blurDiameter } from "../camera/blurDiameter";
-import { picturePoint } from "../camera/picturePoint";
+import { preparePicturePoint } from "../camera/picturePoint";
 import { pixelSize } from "../camera/pixelSize";
 import { regionPoints } from "../camera/regionPoints";
 import { judgeExposure } from "../exposure/judgeExposure";
+import type { prepareExposureLookup } from "../exposure/prepareExposureLookup";
 import type { IShotReader } from "../reader/IShotReader";
 import type { ICameraLinks } from "../staged/ICameraLinks";
 import { namedBodies } from "../staged/namedBodies";
@@ -32,6 +33,7 @@ export function inspectSample(
   check: IAutoMovieCompilerFilm.ICheck,
   reader: IShotReader,
   instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
+  exposureLookup?: ReturnType<typeof prepareExposureLookup>,
 ): IAutoMovieCompilerFilm.ISample {
   const { filmSecond, productionSecond, origin } = instant;
   const side: AutoMovieCompilerSide = origin.type === "terminal"
@@ -48,7 +50,10 @@ export function inspectSample(
   const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
   if (check.check === "exposure")
-    return { ...sample, ...judgeExposure(check, productionSecond ?? filmSecond) };
+    return {
+      ...sample,
+      ...judgeExposure(check, productionSecond ?? filmSecond, exposureLookup),
+    };
   const region: typeof shot.subjects[number] | undefined = shot.subjects.find(
     (item): boolean => item.id === check.target,
   );
@@ -61,11 +66,9 @@ export function inspectSample(
       : null;
   if (!points?.length) return sample;
   if (check.check === "focus") {
+    const depthOf = prepareAxialDepth(view.camera);
     for (const point of points) {
-      const blur: number | null = blurDiameter(
-        view,
-        axialDepth(view.camera, point),
-      );
+      const blur: number | null = blurDiameter(view, depthOf(point));
       if (blur === null) return sample;
       if (blur > view.settings.circleOfConfusion)
         return { ...sample, result: "violated" };
@@ -76,26 +79,51 @@ export function inspectSample(
     if (!check.accuracy) return sample;
     const { height, pixels } = check.accuracy;
     // Nothing behind the camera shows an error.
-    const seen: boolean = points.map((point) => axialDepth(view.camera, point)).some((
-      depth,
-    ) =>
-      depth > 0 && staged.tolerance.distance > pixels * pixelSize(view, height, depth));
+    const depthOf = prepareAxialDepth(view.camera);
+    let seen: boolean = false;
+    for (const point of points) {
+      const depth: number = depthOf(point);
+      if (
+        depth > 0 &&
+        staged.tolerance.distance > pixels * pixelSize(view, height, depth)
+      ) {
+        seen = true;
+        break;
+      }
+    }
     return { ...sample, result: seen ? "violated" : "passed" };
   }
   if (check.check === "framing") {
+    const project = preparePicturePoint(view);
+    const hardZone = region?.hard;
+    const deadZone = region?.dead;
     let framed: number = 0;
     let passed: boolean = true;
     for (const point of points) {
       // A point behind the camera has no place in the picture.
-      const screen: IAutoMovieVector2 | null = picturePoint(view, point);
-      const [inside, hard, dead]: boolean[] =
-        [{ left: 0, top: 0, right: 1, bottom: 1 }, region?.hard, region?.dead].map(
-          (zone): boolean => !!screen && (!zone ||
-            screen.x >= zone.left && screen.x <= zone.right &&
-            screen.y >= zone.top && screen.y <= zone.bottom),
-        );
+      const screen: IAutoMovieVector2 | null = project(point);
+      const inside: boolean =
+        screen !== null &&
+        screen.x >= 0 &&
+        screen.x <= 1 &&
+        screen.y >= 0 &&
+        screen.y <= 1;
+      const hard: boolean =
+        screen !== null &&
+        (!hardZone ||
+          (screen.x >= hardZone.left &&
+            screen.x <= hardZone.right &&
+            screen.y >= hardZone.top &&
+            screen.y <= hardZone.bottom));
+      const dead: boolean =
+        screen !== null &&
+        (!deadZone ||
+          (screen.x >= deadZone.left &&
+            screen.x <= deadZone.right &&
+            screen.y >= deadZone.top &&
+            screen.y <= deadZone.bottom));
       if (inside) ++framed;
-      passed &&= !!inside && !!hard && !!dead;
+      passed &&= inside && hard && dead;
     }
     return {
       ...sample,

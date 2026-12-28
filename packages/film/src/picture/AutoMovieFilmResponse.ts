@@ -11,6 +11,7 @@ import { filmLensFromView } from "../internal/render/filmLensFromView";
 import { filmResponseMatrix } from "../internal/render/filmResponseMatrix";
 import { planFilmSamples } from "../internal/render/planFilmSamples";
 import { planckianWhite } from "../internal/render/planckianWhite";
+import { prepareFilmSamples } from "../internal/render/prepareFilmSamples";
 import { resolveFilmLens } from "../internal/render/resolveFilmLens";
 import { respondFilmColor } from "../internal/render/respondFilmColor";
 
@@ -142,6 +143,17 @@ export namespace AutoMovieFilmResponse {
     props: IAutoMoviePlanFilmSamples.IProps,
   ): IAutoMoviePlanFilmSamples.ISample[] {
     return planFilmSamples(props);
+  }
+
+  /**
+   * Prepare a reusable sub-frame sample planner for fixed `optics`, `fps` and
+   * `fovY`, computing the Hammersley permutation, concentric disk eye offsets
+   * and shutter offsets once so each output frame only shifts by `seconds`.
+   */
+  export function prepareAutoMovieFilmSamples(
+    props: Omit<IAutoMoviePlanFilmSamples.IProps, "seconds">,
+  ): (seconds: number) => IAutoMoviePlanFilmSamples.ISample[] {
+    return prepareFilmSamples(props);
   }
 
   /**

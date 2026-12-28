@@ -5,6 +5,8 @@ import type {
 
 import { readClock } from "./readClock";
 
+const STATELESS_CLOCK: IAutoMovieFilmFrameClock = readClock();
+
 /**
  * Map a film-frame boundary to an integer clock tick.
  *
@@ -16,7 +18,7 @@ export function productionFrameBoundaryToGridTick(
   props: IAutoMovieProductionFrameBoundaryToGridTick.IProps,
 ): number {
   const result: ReturnType<IAutoMovieFilmFrameClock["gridTick"]> =
-    readClock().gridTick(props);
+    STATELESS_CLOCK.gridTick(props);
   if (result.success) return result.value;
   throw new Error(`${result.errors[0]!.expected}. ${result.errors[0]!.reason}`);
 }

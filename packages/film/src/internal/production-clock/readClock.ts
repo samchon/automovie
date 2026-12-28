@@ -13,7 +13,7 @@ import { frameTime } from "../edit-clock/frameTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import type { IPreparedFrameClock } from "./IPreparedFrameClock";
 import { clockInputs } from "./clockInputs";
-import { exactFrameCount } from "./exactFrameCount";
+import { exactFrameCount, locateFrameCount } from "./exactFrameCount";
 import { frameBoundaryTick } from "./frameBoundaryTick";
 import { numericRate } from "./numericRate";
 import { prepareFrameClock } from "./prepareFrameClock";
@@ -208,12 +208,12 @@ export function readClock(): IAutoMovieFilmFrameClock {
         passed = 0;
         onBoundary = true;
       } else {
-        const exact: number | null = exactFrameCount(clock, elapsed);
-        if (exact !== null) {
-          passed = exact;
+        const located = locateFrameCount(clock, elapsed, "floor");
+        if (located.exact && located.frame !== null) {
+          passed = located.frame;
           onBoundary = true;
         } else {
-          const floored: number | null = exactFrameCount(clock, elapsed, "floor");
+          const floored: number | null = located.frame;
           if (floored === null)
             return result(errors, null, "seconds", seconds,
               "The time has no unique representable frame index.",

@@ -468,3 +468,72 @@ test("respondAutoMovieFilmColor applies picture looks, stops-indexed looks and A
   for (const ch of [0, 1, 2] as const)
     assert.ok(Math.abs(graded[ch] - expectedLuma) < 1e-12);
 });
+
+test("prepareAutoMovieFilmSamples computes aperture disk and shutter offsets once per plan with bit-for-bit parity", (): void => {
+  let samplesReads: number = 0;
+  let angleReads: number = 0;
+  let fNumberReads: number = 0;
+  const optics: IAutoMovieFilmOptics = {
+    ev100: 10,
+    toneMapping: "none",
+    get samples(): number {
+      ++samplesReads;
+      return 16;
+    },
+    shutter: {
+      get angle(): number {
+        ++angleReads;
+        return 180;
+      },
+    },
+    lens: {
+      focusDistance: 3,
+      get fNumber(): number {
+        ++fNumberReads;
+        return 2.8;
+      },
+    },
+  };
+  const planned = AutoMovieFilmResponse.prepareAutoMovieFilmSamples({
+    fps: 24,
+    fovY: 40,
+    optics,
+  });
+  const prepSamplesReads: number = samplesReads;
+  const prepAngleReads: number = angleReads;
+  const prepFNumberReads: number = fNumberReads;
+  assert.ok(prepSamplesReads >= 1 && prepAngleReads >= 1 && prepFNumberReads >= 1);
+
+  for (let frame: number = 0; frame < 50; ++frame) {
+    const seconds: number = frame / 24;
+    const fast = planned(seconds);
+    const direct = AutoMovieFilmResponse.planAutoMovieFilmSamples({
+      seconds,
+      fps: 24,
+      fovY: 40,
+      optics: {
+        ev100: 10,
+        toneMapping: "none",
+        samples: 16,
+        shutter: { angle: 180 },
+        lens: { focusDistance: 3, fNumber: 2.8 },
+      },
+    });
+    assert.equal(fast.length, direct.length);
+    for (let k: number = 0; k < fast.length; ++k) {
+      assert.ok(Object.is(fast[k]!.seconds, direct[k]!.seconds));
+      assert.equal(fast[k]!.point, direct[k]!.point);
+      assert.ok(Object.is(fast[k]!.eye!.x, direct[k]!.eye!.x));
+      assert.ok(Object.is(fast[k]!.eye!.y, direct[k]!.eye!.y));
+    }
+  }
+  assert.equal(samplesReads, prepSamplesReads);
+  assert.equal(angleReads, prepAngleReads);
+  assert.equal(fNumberReads, prepFNumberReads);
+
+  // Positive control: a different second shifts sample timestamps while keeping eyes identical.
+  const at1 = planned(1);
+  const at2 = planned(2);
+  assert.notEqual(at1[0]!.seconds, at2[0]!.seconds);
+  assert.deepEqual(at1[0]!.eye, at2[0]!.eye);
+});

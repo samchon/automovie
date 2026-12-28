@@ -310,6 +310,9 @@ export function preparePlacement(
     const cachedAround: (ICachedAround | undefined)[] = new Array<
       ICachedAround | undefined
     >(keys.length);
+    const cachedSlerp: (ICachedSlerp | undefined)[] = new Array<
+      ICachedSlerp | undefined
+    >(keys.length);
     const reader: IPlacementReader = Object.assign(
       (
         sample: ICameraSample,
@@ -403,9 +406,41 @@ export function preparePlacement(
           Math.abs(position.z) === Infinity
         )
           return null;
+        const lrx: number = left.rotation.x;
+        const lry: number = left.rotation.y;
+        const lrz: number = left.rotation.z;
+        const lrw: number = left.rotation.w;
+        const rrx: number = right.rotation.x;
+        const rry: number = right.rotation.y;
+        const rrz: number = right.rotation.z;
+        const rrw: number = right.rotation.w;
+        let slerpEntry: ICachedSlerp | undefined = cachedSlerp[from];
+        if (
+          slerpEntry === undefined ||
+          !Object.is(slerpEntry.lrx, lrx) ||
+          !Object.is(slerpEntry.lry, lry) ||
+          !Object.is(slerpEntry.lrz, lrz) ||
+          !Object.is(slerpEntry.lrw, lrw) ||
+          !Object.is(slerpEntry.rrx, rrx) ||
+          !Object.is(slerpEntry.rry, rry) ||
+          !Object.is(slerpEntry.rrz, rrz) ||
+          !Object.is(slerpEntry.rrw, rrw)
+        ) {
+          slerpEntry = prepareCachedSlerp(
+            lrx,
+            lry,
+            lrz,
+            lrw,
+            rrx,
+            rry,
+            rrz,
+            rrw,
+          );
+          cachedSlerp[from] = slerpEntry;
+        }
         return {
           position,
-          rotation: slerpQuaternion(left.rotation, right.rotation, share),
+          rotation: evaluateCachedSlerp(slerpEntry, share),
         };
       },
       {
@@ -460,37 +495,103 @@ export function preparePlacement(
  */
 const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
 
-/** Direct shortest-arc quaternion slerp without per-call closure allocation. */
-function slerpQuaternion(
-  a: IAutoMovieQuaternion,
-  b: IAutoMovieQuaternion,
-  ratio: number,
-): IAutoMovieQuaternion {
-  const cosine: number = a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+/** Precompute shortest-arc slerp parameters (`theta`, `sin(theta)`) once per endpoint rotation pair. */
+function prepareCachedSlerp(
+  lrx: number,
+  lry: number,
+  lrz: number,
+  lrw: number,
+  rrx: number,
+  rry: number,
+  rrz: number,
+  rrw: number,
+): ICachedSlerp {
+  const cosine: number = lrx * rrx + lry * rry + lrz * rrz + lrw * rrw;
   const sign: number = cosine < 0 ? -1 : 1;
-  const x: number = b.x * sign;
-  const y: number = b.y * sign;
-  const z: number = b.z * sign;
-  const w: number = b.w * sign;
+  const x: number = rrx * sign;
+  const y: number = rry * sign;
+  const z: number = rrz * sign;
+  const w: number = rrw * sign;
   const shortestCosine: number = cosine * sign;
   if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
-    return AutoMovieGeometryQuaternion.normalize({
-      x: a.x + (x - a.x) * ratio,
-      y: a.y + (y - a.y) * ratio,
-      z: a.z + (z - a.z) * ratio,
-      w: a.w + (w - a.w) * ratio,
-    });
+    return {
+      lrx,
+      lry,
+      lrz,
+      lrw,
+      rrx,
+      rry,
+      rrz,
+      rrw,
+      x,
+      y,
+      z,
+      w,
+      nlerp: true,
+      theta: 0,
+      sine: 1,
+    };
   }
   const theta: number = AutoMovieGeometryMath.acos(shortestCosine);
   const sine: number = AutoMovieGeometryMath.sin(theta);
-  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * theta) / sine;
-  const wb: number = AutoMovieGeometryMath.sin(ratio * theta) / sine;
+  return {
+    lrx,
+    lry,
+    lrz,
+    lrw,
+    rrx,
+    rry,
+    rrz,
+    rrw,
+    x,
+    y,
+    z,
+    w,
+    nlerp: false,
+    theta,
+    sine,
+  };
+}
+
+/** Evaluate a prepared shortest-arc slerp at `ratio` without repeating `acos` or `sin(theta)`. */
+function evaluateCachedSlerp(
+  entry: ICachedSlerp,
+  ratio: number,
+): IAutoMovieQuaternion {
+  if (entry.nlerp) {
+    return AutoMovieGeometryQuaternion.normalize({
+      x: entry.lrx + (entry.x - entry.lrx) * ratio,
+      y: entry.lry + (entry.y - entry.lry) * ratio,
+      z: entry.lrz + (entry.z - entry.lrz) * ratio,
+      w: entry.lrw + (entry.w - entry.lrw) * ratio,
+    });
+  }
+  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * entry.theta) / entry.sine;
+  const wb: number = AutoMovieGeometryMath.sin(ratio * entry.theta) / entry.sine;
   return AutoMovieGeometryQuaternion.normalize({
-    x: a.x * wa + x * wb,
-    y: a.y * wa + y * wb,
-    z: a.z * wa + z * wb,
-    w: a.w * wa + w * wb,
+    x: entry.lrx * wa + entry.x * wb,
+    y: entry.lry * wa + entry.y * wb,
+    z: entry.lrz * wa + entry.z * wb,
+    w: entry.lrw * wa + entry.w * wb,
   });
+}
+
+interface ICachedSlerp {
+  readonly lrx: number;
+  readonly lry: number;
+  readonly lrz: number;
+  readonly lrw: number;
+  readonly rrx: number;
+  readonly rry: number;
+  readonly rrz: number;
+  readonly rrw: number;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly w: number;
+  readonly nlerp: boolean;
+  readonly theta: number;
+  readonly sine: number;
 }
 
 interface ICachedAround {

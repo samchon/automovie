@@ -4,17 +4,16 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieProductionFrameRate,
   IAutoMovieProductionRoomTone,
   IAutoMovieProductionSoundPlan,
 } from "@automovie/interface";
 
-import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
-import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
+import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundStage } from "../spatial-sound/ISoundStage";
 import { prepareSoundStage } from "../spatial-sound/prepareSoundStage";
 import { AUTOMOVIE_ROOM_TONE } from "./AUTOMOVIE_ROOM_TONE";
+import type { IRoomToneSlope } from "./IRoomToneSlope";
 import { createRoomToneLoop } from "./createRoomToneLoop";
 import { prepareRoomToneSlope } from "./prepareRoomToneSlope";
 
@@ -74,6 +73,7 @@ export function mixProductionRoomTone(
   const bandsHz: readonly number[] = AUTOMOVIE_ROOM_TONE.bandsHz.filter(
     (hz: number): boolean => hz < rate / 2,
   );
+  const slopesByIndex: (readonly IRoomToneSlope[])[] = [];
   declared.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
     if (
       declared.some((
@@ -95,7 +95,13 @@ export function mixProductionRoomTone(
         "Correct the interval, the id or the crossfade.",
       );
     // The slope of any audible bed loses its last octave near half the rate.
-    const held: number = prepareRoomToneSlope(bed.tiltDbPerOctave, rate, bandsHz).length;
+    const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(
+      bed.tiltDbPerOctave,
+      rate,
+      bandsHz,
+    );
+    slopesByIndex.push(slope);
+    const held: number = slope.length;
     if (held < bandsHz.length - 1)
       warn(
         index, ".tiltDbPerOctave", bed.tiltDbPerOctave,
@@ -104,26 +110,24 @@ export function mixProductionRoomTone(
         "Give the bed a flatter tilt.",
       );
   });
-  const beds: IAutoMovieProductionRoomTone[] = declared
-    .map((bed: IAutoMovieProductionRoomTone): IAutoMovieProductionRoomTone => ({
-      ...bed,
-      startFrame: Math.max(0, bed.startFrame),
-      endFrame: Math.min(plan.totalFrames, bed.endFrame),
-    }))
-    .filter(
-      (bed: IAutoMovieProductionRoomTone): boolean =>
-        bed.startFrame < bed.endFrame,
-    );
+  const beds: {
+    readonly bed: IAutoMovieProductionRoomTone;
+    readonly slope: readonly IRoomToneSlope[];
+  }[] = [];
+  for (let index: number = 0; index < declared.length; ++index) {
+    const raw: IAutoMovieProductionRoomTone = declared[index]!;
+    const startFrame: number = Math.max(0, raw.startFrame);
+    const endFrame: number = Math.min(plan.totalFrames, raw.endFrame);
+    if (startFrame < endFrame)
+      beds.push({
+        bed: { ...raw, startFrame, endFrame },
+        slope: slopesByIndex[index]!,
+      });
+  }
 
-  const frameRate: IAutoMovieProductionFrameRate =
-    resolveProductionFrameRate(plan);
+  const clock = prepareSoundSampleClock(plan);
   function tick(frame: number): number {
-    return productionFrameBoundaryToGridTick({
-      frame,
-      frameRate,
-      ticksPerSecond: rate,
-      rounding: "nearest",
-    });
+    return clock.at(frame);
   }
   /** The ticks of the fade where a bed begins or ends, and may meet another. */
   function fadeTicks(
@@ -144,15 +148,13 @@ export function mixProductionRoomTone(
     );
   }
 
-  for (const bed of beds) {
+  for (const { bed, slope } of beds) {
     const before: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other: IAutoMovieProductionRoomTone): boolean =>
-        other.endFrame === bed.startFrame,
-    );
+      (other): boolean => other.bed.endFrame === bed.startFrame,
+    )?.bed;
     const after: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other: IAutoMovieProductionRoomTone): boolean =>
-        other.startFrame === bed.endFrame,
-    );
+      (other): boolean => other.bed.startFrame === bed.endFrame,
+    )?.bed;
     const start: number = tick(bed.startFrame);
     const end: number = tick(bed.endFrame);
     const rise: number = fadeTicks(bed, before);
@@ -167,6 +169,7 @@ export function mixProductionRoomTone(
       seed: bed.seed,
       rate,
       length: last - first,
+      slope,
     });
     const level: number = powBinary64(10, bed.levelDbfs / 20);
     const loopLength: number = loop.length;
@@ -174,20 +177,50 @@ export function mixProductionRoomTone(
     const steadyStart: number = Math.min(last, Math.max(first, fadeInEnd));
     const steadyEnd: number = Math.max(steadyStart, Math.min(last, fadeOut));
     const halfPi: number = Math.PI / 2;
+    const riseStep: number = halfPi / rise;
+    const riseCosStep: number = AutoMovieGeometryMath.cos(riseStep);
+    const riseSinStep: number = AutoMovieGeometryMath.sin(riseStep);
+    const fallStep: number = halfPi / fall;
+    const fallCosStep: number = AutoMovieGeometryMath.cos(fallStep);
+    const fallSinStep: number = AutoMovieGeometryMath.sin(fallStep);
     let loopIndex: number = 0;
 
     // Fade-in (and any overlapping fade-out on very short beds).
+    let inCos: number = 1;
+    let inSin: number = 0;
+    let outCos: number = 1;
+    let outSin: number = 0;
+    let outInitialized: boolean = false;
     for (let at: number = first; at < steadyStart; ++at) {
       let value: number = level * loop[loopIndex]!;
       if (++loopIndex === loopLength) loopIndex = 0;
-      if (at < fadeInEnd)
-        value *= AutoMovieGeometryMath.sin(
-          halfPi * ((at - fadeIn + 0.5) / rise),
-        );
-      if (at >= fadeOut)
-        value *= AutoMovieGeometryMath.cos(
-          halfPi * ((at - fadeOut + 0.5) / fall),
-        );
+      if (at < fadeInEnd) {
+        const offset: number = at - first;
+        if ((offset & 1023) === 0) {
+          const angle: number = riseStep * (at - fadeIn + 0.5);
+          inCos = AutoMovieGeometryMath.cos(angle);
+          inSin = AutoMovieGeometryMath.sin(angle);
+        }
+        value *= inSin;
+        const nextCos: number = inCos * riseCosStep - inSin * riseSinStep;
+        const nextSin: number = inSin * riseCosStep + inCos * riseSinStep;
+        inCos = nextCos;
+        inSin = nextSin;
+      }
+      if (at >= fadeOut) {
+        const outOffset: number = at - fadeOut;
+        if (!outInitialized || (outOffset & 1023) === 0) {
+          const angle: number = fallStep * (outOffset + 0.5);
+          outCos = AutoMovieGeometryMath.cos(angle);
+          outSin = AutoMovieGeometryMath.sin(angle);
+          outInitialized = true;
+        }
+        value *= outCos;
+        const nextCos: number = outCos * fallCosStep - outSin * fallSinStep;
+        const nextSin: number = outSin * fallCosStep + outCos * fallSinStep;
+        outCos = nextCos;
+        outSin = nextSin;
+      }
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
         pcm[base +
@@ -223,6 +256,9 @@ export function mixProductionRoomTone(
     }
 
     // Fade-out tail.
+    let tailOutCos: number = 1;
+    let tailOutSin: number = 0;
+    let tailOutInitialized: boolean = false;
     for (let at: number = steadyEnd; at < last; ++at) {
       let value: number = level * loop[loopIndex]!;
       if (++loopIndex === loopLength) loopIndex = 0;
@@ -230,10 +266,22 @@ export function mixProductionRoomTone(
         value *= AutoMovieGeometryMath.sin(
           halfPi * ((at - fadeIn + 0.5) / rise),
         );
-      if (at >= fadeOut)
-        value *= AutoMovieGeometryMath.cos(
-          halfPi * ((at - fadeOut + 0.5) / fall),
-        );
+      if (at >= fadeOut) {
+        const outOffset: number = at - fadeOut;
+        if (!tailOutInitialized || (outOffset & 1023) === 0) {
+          const angle: number = fallStep * (outOffset + 0.5);
+          tailOutCos = AutoMovieGeometryMath.cos(angle);
+          tailOutSin = AutoMovieGeometryMath.sin(angle);
+          tailOutInitialized = true;
+        }
+        value *= tailOutCos;
+        const nextCos: number =
+          tailOutCos * fallCosStep - tailOutSin * fallSinStep;
+        const nextSin: number =
+          tailOutSin * fallCosStep + tailOutCos * fallSinStep;
+        tailOutCos = nextCos;
+        tailOutSin = nextSin;
+      }
       const base: number = at * channels;
       for (let channel: number = 0; channel < channels; ++channel)
         pcm[base +

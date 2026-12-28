@@ -1,8 +1,5 @@
-import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
-
-import { productionFrameBoundaryToGridTick } from "../production-clock/productionFrameBoundaryToGridTick";
-import { resolveProductionFrameRate } from "../production-clock/resolveProductionFrameRate";
 import { scaleClockRatio } from "../production-clock/scaleClockRatio";
+import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import type { ISoundFrameClock } from "./ISoundFrameClock";
 
 export function speechEndFrame(
@@ -14,21 +11,14 @@ export function speechEndFrame(
     throw new Error(
       `A speech span needs a positive whole sample count, but the line has ${samples} samples.`,
     );
-  const frameRate: IAutoMovieProductionFrameRate =
-    resolveProductionFrameRate(clock);
-  const sampleRate: number = clock.sampleRate;
-  const start: number = productionFrameBoundaryToGridTick({
-    frame: startFrame,
-    frameRate,
-    ticksPerSecond: sampleRate,
-    rounding: "nearest",
-  });
+  const sampleClock = prepareSoundSampleClock(clock);
+  const start: number = sampleClock.at(startFrame);
   // Half ticks round forward. The first boundary rounding to at least
   // target is therefore the first at or beyond target minus half a tick.
   const target: bigint = BigInt(start) + BigInt(samples);
   const frame: number | null = scaleClockRatio(
-    (2n * target - 1n) * BigInt(frameRate.numerator),
-    2n * BigInt(frameRate.denominator) * BigInt(sampleRate),
+    (2n * target - 1n) * sampleClock.denominator,
+    2n * sampleClock.numerator,
     "ceiling",
   );
   if (frame === null)
