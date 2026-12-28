@@ -62,7 +62,8 @@ export function prepareHumanMixTargets(
   const expressions: string[] = [...channels].filter((name: string): boolean =>
     HUMAN_FACE_BASE_CHANNELS.has(name),
   );
-  if (expressions.length < 2) return [];
+  // The pair solver never combines two directions of the same jaw.
+  if (expressions.length < 2 || expressions.every((name) => name.startsWith(JAW))) return [];
   expressions.sort((a: string, b: string): number =>
     a < b ? -1 : a > b ? 1 : 0,
   );
@@ -144,7 +145,8 @@ export function prepareHumanMixTargets(
   let weigh: ReturnType<typeof RigPose.prepareShapeWeights>;
 
   function pose(names: readonly string[], placed?: IHumanPlacedRig): IPose {
-    return (read ??= prepare())(names, placed);
+    read ??= prepare();
+    return read(names, placed);
   }
 
   /** The posing of the skin under every target there is so far. */

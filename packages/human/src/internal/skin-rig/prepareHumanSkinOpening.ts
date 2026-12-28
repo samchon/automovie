@@ -85,7 +85,7 @@ export function prepareHumanSkinOpening(input: {
   for (let k: number = 0; k < raw.length; ++k)
     fan[write[raw[k]!]!++] = Math.floor(k / 3);
   // Reusable posed position scratch; open() writes only corners of its local triangles.
-  const posed: Float64Array = new Float64Array(positions.length);
+  let workspace: Float64Array | undefined;
   // Reusable stamp buffer to deduplicate visible faces across vertex fans in O(moved fan degree).
   const faceMark: Uint32Array = new Uint32Array(faceOf.length);
   let markStamp: number = 0;
@@ -256,6 +256,7 @@ export function prepareHumanSkinOpening(input: {
     ): Map<number, AutoMovieVector3Tuple> => {
       const turnedList: ArrayLike<number> =
         turnedTriangles ?? turned(mixed, parts, faces).triangles;
+      if (turnedList.length === 0) return new Map();
       const seeds: Set<number> = new Set();
       for (let i: number = 0; i < turnedList.length; ++i) {
         const t: number = turnedList[i]!;
@@ -276,7 +277,13 @@ export function prepareHumanSkinOpening(input: {
           for (let k: number = 0; k < 3; ++k) queue.add(table[3 * t + k]!);
         }
       }
+      if (free.size === 0) return new Map();
       const vertices: number[] = [...free.keys()];
+      const limit: number = Math.max(0, Math.floor(maxRounds ?? MAX_ROUNDS));
+      if (limit === 0)
+        return new Map(vertices.map((v): [number, AutoMovieVector3Tuple] => [v, [0, 0, 0]]));
+      workspace ??= new Float64Array(positions.length);
+      const posed: Float64Array = workspace;
       const triangles: number[] = [...local];
       const judged: Set<number> = new Set(Array.from(faces));
       const goals: number[] = triangles.map((t: number): number => {
@@ -295,10 +302,14 @@ export function prepareHumanSkinOpening(input: {
           const v: number = table[3 * t + k]!;
           const next: number = table[3 * t + (k + 1) % 3]!;
           const third: number = table[3 * t + (k + 2) % 3]!;
-          const vOff: number = 3 * v;
-          posed[vOff] = mixed[vOff]!;
-          posed[vOff + 1] = mixed[vOff + 1]!;
-          posed[vOff + 2] = mixed[vOff + 2]!;
+          // The neighbourhood still contains every unseen corner, including
+          // the held border. A vertex can belong to several local triangles.
+          if (queue.delete(v)) {
+            const vOff: number = 3 * v;
+            posed[vOff] = mixed[vOff]!;
+            posed[vOff + 1] = mixed[vOff + 1]!;
+            posed[vOff + 2] = mixed[vOff + 2]!;
+          }
           springs.from[3 * i + k] = free.get(v) ?? -1;
           springs.to[3 * i + k] = free.get(next) ?? -1;
           weights[3 * i + k] = Math.max(SLIGHT,
@@ -309,7 +320,6 @@ export function prepareHumanSkinOpening(input: {
       const opened: Uint8Array = new Uint8Array(triangles.length);
       let best: Float64Array = shift.slice();
       let lack: number = Infinity;
-      const limit: number = Math.max(0, Math.floor(maxRounds ?? MAX_ROUNDS));
       let edges: ReturnType<typeof prepareHumanSkinEdges> | undefined;
       for (let round: number = 0; round <= limit; ++round) {
         let [over, closed, lacking]: [boolean, boolean, number] = [false, false, 0];

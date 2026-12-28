@@ -432,6 +432,21 @@ describe("prepareHumanMixTargets", (): void => {
     }
   });
 
+  test.each([2, 4])("skips skinning %i jaw channels without a mixture", (count) => {
+    const names = ["jawForward", "jawLeft", "jawRight", "jawOpen"].slice(0, count);
+    const presses = Object.fromEntries(names.map((name, i) => [name, i ? [-1, 0.6] as const : [1, 0.7] as const]));
+    const work = { indices: 0, weights: 0, placed: [] as [number, number][] };
+    const { correctives } = correct(presses, [], work);
+    assert.deepEqual(correctives, []);
+    // A non-jaw channel enables a real correction. Removing it leaves
+    // exactly the same forbidden pairs, even after an active call.
+    const active = correct({ jawForward: [1, 0.7], mouthRollLower: [-1, 0.6] });
+    assert.deepEqual(active.correctives.map(drivers), [["jawForward", "mouthRollLower"]]);
+    assert.ok(Math.min(...gaps(...active.targets, ...active.correctives)) > 0);
+    assert.deepEqual(correct(presses, [], work, names.slice().reverse()).correctives, []);
+    assert.deepEqual(work, { indices: 0, weights: 0, placed: [] });
+  });
+
   test("asks nothing of two ways of one jaw", (): void => {
     assert.deepEqual(correct({ jawForward: [1, 0.7], jawLeft: [-1, 0.6] }).correctives, []);
   });

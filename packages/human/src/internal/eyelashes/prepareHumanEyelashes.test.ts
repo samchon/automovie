@@ -219,6 +219,48 @@ test("a number and a curl of one's own change both rows by the law's ratios", ()
   assert.deepEqual(refused.diagnostics.map(({ path }): string => path), ["$input.lashPair.left.perMm", "$input.lashPair.left.curlDeg"]);
 });
 
+test.each([2, 4])("reuses the drawn lid and joint for %i length edits without a fallback search", (count) => {
+  const { skin } = eyes();
+  const coordinates = Float64Array.from(skin.coordinates);
+  const stationSpans = Float64Array.from(skin.stationSpans);
+  // Only the left lid has a complete authored ring. The other side
+  // must still be recoverable from the pocket edge on first demand.
+  stationSpans[9] = LOOP;
+  for (let i = 0; i < LOOP; ++i)
+    coordinates[3 * (LOOP + i) + 1] = ((i + LOOP / 2) % LOOP) / LOOP;
+  const rest = { ...skin, coordinates, stationSpans };
+  let fallback = 0;
+  let joints = 0;
+  const boundaries = prepareHumanLidBoundaries(rest);
+  const read = prepareHumanEyelashes({
+    ...rest,
+    restBones: skin.restBones.map((bone) => ({
+      ...bone, get bone() {
+        ++joints;
+        return bone.bone;
+      },
+    })),
+  }, undefined, undefined, () => {
+    ++fallback;
+    return boundaries();
+  });
+  const noLashes = read(pair(0, 0));
+  assert.deepEqual(noLashes, { success: true, value: [] });
+  assert.deepEqual([fallback, joints], [0, 0]);
+  const check = (left: number, right: number) => {
+    const actual = read(pair(left, right));
+    const expected = prepareHumanEyelashes(rest)(pair(left, right));
+    assert.equal(actual.success, true);
+    assert.deepEqual(actual.value.map(roots), expected.value.map(roots));
+    assert.equal(actual.value.length, Number(left > 0) + Number(right > 0));
+  };
+  for (let i = 0; i < count; ++i) check(9 + i % 2, 0);
+  const drawn = { fallback, joints };
+  check(0, 10);
+  check(9, 11);
+  assert.deepEqual({ drawn, fallback, joints }, { drawn: { fallback: 0, joints: 1 }, fallback: 1, joints: 2 });
+});
+
 test("all lash rows share one search over the remote skin and retain the same anchors", (): void => {
   const { skin }: IEyes = eyes();
   const edges = prepareHumanLidBoundaries(skin);

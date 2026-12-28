@@ -66,6 +66,9 @@ export function prepareHumanEyelashes(
   const bodyMesh: IAutoMovieMesh = skin.bodyMesh;
   let surface: IHumanLashSurface | undefined;
   let margins: IHumanLidBoundaries["margins"] | undefined;
+  let recovered: IHumanLidBoundaries["margins"] | undefined;
+  const eyes: Partial<Record<"left" | "right", IAutoMovieResolvedBone>> = {};
+  let nextBone: number = 0;
   const left: ReturnType<typeof prepare> = prepare("left");
   const right: ReturnType<typeof prepare> = prepare("right");
   return (
@@ -195,20 +198,23 @@ export function prepareHumanEyelashes(
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
-      margins =
-        new Map([...edges().margins, ...traceHumanLidRing({ ...skinned, stationSpans: skin.stationSpans })]);
+      margins = traceHumanLidRing({ ...skinned, stationSpans: skin.stationSpans });
       if (profile) ++profile.margins;
     }
-    const lids: readonly [readonly number[], readonly number[]] | undefined =
-      margins.get(side === "right" ? 1 : -1);
-    const bone: IAutoMovieResolvedBone | undefined = skin.restBones.find(
-      (entry: IAutoMovieResolvedBone): boolean => {
-        const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(
-          entry.bone,
-        );
-        return record !== undefined && record.part === "Eye" && record.side === side;
-      },
-    );
+    const sign: number = side === "right" ? 1 : -1;
+    let lids: readonly [readonly number[], readonly number[]] | undefined = margins.get(sign);
+    if (!lids) {
+      recovered ??= edges().margins;
+      lids = recovered.get(sign);
+    }
+    // The first eye joint on each side belongs to this skin generation.
+    while (lids && !eyes[side] && nextBone < skin.restBones.length) {
+      const entry: IAutoMovieResolvedBone = skin.restBones[nextBone++]!;
+      const record: IHumanJointRecord | undefined = HUMAN_JOINT_TABLE.get(entry.bone);
+      if (record?.part === "Eye" && (record.side === "left" || record.side === "right"))
+        eyes[record.side] ??= entry;
+    }
+    const bone: IAutoMovieResolvedBone | undefined = eyes[side];
     if (lids === undefined || bone === undefined)
       return {
         success: false, diagnostics: [{

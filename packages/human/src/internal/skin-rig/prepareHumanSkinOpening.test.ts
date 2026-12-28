@@ -184,6 +184,59 @@ describe("prepareHumanSkinOpening", (): void => {
     assert.equal(opening.faces(NONE).length, 0);
   });
 
+  test.each([4, 8])("copies the corners shared by %i folded squares once before relaxation", (n) => {
+    const sheet = (span: number): number[] => Array.from({ length: n }, (_, i) => {
+      const z = 0.1 * i;
+      return [0, 0, z, span, 0, z, span, 0, z + 0.001, 0, 0, z + 0.001];
+    }).flat();
+    const indices = Array.from({ length: n }, (_, i) => [0, 2, 1, 0, 3, 2].map((v) => 4 * i + v)).flat();
+    const seen = new Uint8Array(4 * n).fill(1);
+    const input = { positions: sheet(0.001), indices, seen, held: new Uint8Array(4 * n) };
+    const opening = prepareHumanSkinOpening(input);
+    const faces = opening.faces(seen);
+    const halves: IHumanSkinOpening.IPair = [sheet(0.0004), sheet(0.0004)];
+    const fold = sheet(-0.0002);
+    const { triangles } = opening.inspectTurned(fold, halves, faces);
+    assert.equal(triangles.length, 2 * n);
+    let reads = 0;
+    const measured = new Proxy(fold, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const cold = prepareHumanSkinOpening(input).open(fold, halves, faces, 1);
+    const shifts = opening.open(measured, halves, faces, 1, triangles);
+    assert.deepEqual(shifts, cold);
+    assert.equal(shifts.size, 4 * n);
+    assert.ok([...shifts.values()].some((p) => p.some((x) => x !== 0)));
+    // One initial copy and at most one update after the single relaxation.
+    assert.ok(reads <= 2 * fold.length, String(reads));
+  });
+
+  test.each([2, 4])("a zero budget returns the same local support without reading %i supplied poses", (n) => {
+    const opening = prepare();
+    const faces = opening.faces(EVERY);
+    const triangles = opening.inspectTurned(mixed, parts, faces).triangles;
+    assert.ok(triangles.length > 0);
+    let reads = 0;
+    const measured = new Proxy(mixed, {
+      get(target, property, receiver) {
+        if (typeof property === "string" && /^\d+$/u.test(property)) ++reads;
+        return Reflect.get(target, property, receiver);
+      },
+    });
+    const solved = opening.open(measured, parts, faces, 1, triangles);
+    assert.ok(reads > 0 && [...solved.values()].some((p) => p.some((x) => x !== 0)));
+    reads = 0;
+    for (let i = 0; i < n; ++i) {
+      const zero = opening.open(measured, parts, faces, 0, triangles);
+      assert.deepEqual([...zero.keys()], [...solved.keys()]);
+      for (const shift of zero.values()) assert.deepEqual(shift, [0, 0, 0]);
+    }
+    assert.equal(reads, 0);
+  });
+
   test("honors the explicit iteration budget and returns the best iterate cleanly", (): void => {
     const opening: IHumanSkinOpening = prepare();
     const faces: Int32Array = opening.faces(EVERY);
