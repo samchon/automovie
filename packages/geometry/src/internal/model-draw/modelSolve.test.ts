@@ -46,7 +46,7 @@ test("the least of several solutions is taken", (): void => {
     measure: { operator: "*", left: X, right: { operator: "-", left: 3, right: X } }, value: 2, minimum: 0, maximum: 3,
   });
   assert.ok(result.success);
-  assert.ok(Math.abs(result.value.dimensions.x! - 1) <= 1e-12);
+  assert.ok(Math.abs(result.value.dimensions.x! - 1) <= 1e-9);
 });
 
 test("a value beyond the measure gives the size that comes nearest, with a finding", (): void => {
@@ -197,24 +197,95 @@ test("modelSolve solves exact wide-bracket affine laws without loss of precision
   assert.equal(nestedTiny.value.dimensions.x, powerOfTwo(1000));
 });
 
-test("modelSolve stops nonlinear root closing once residual satisfies measurement accuracy", (): void => {
-  let evalReads: number = 0;
-  const countedX = {
-    get dimension(): string {
-      ++evalReads;
-      return "x";
+test("modelSolve bounds the inverse variable to 1e-9 on flat slopes, refines steep residuals, and stops well-conditioned roots at 1e-9", (): void => {
+  // 1. Flat-slope witness: f(x) = 1 + 1e-8 * (x^3 - 2) = 1.
+  //    Measurement residual |f(x) - 1| <= 1e-9 holds across |x - cbrt(2)| <= ~2e-2, so residual-only
+  //    stopping (even at 2.5e-13) leaves |x - cbrt(2)| > 1e-7. Bounding the live bracket to 1e-9 keeps x exact to 1e-9.
+  const flat = solve({
+    measure: {
+      operator: "+",
+      left: 1,
+      right: {
+        operator: "*",
+        left: 1e-8,
+        right: {
+          operator: "-",
+          left: { operator: "*", left: { operator: "*", left: X, right: X }, right: X },
+          right: 2,
+        },
+      },
     },
-  };
-  // x^3 = 2 on [0, 3]: nonlinear root at 2^(1/3) ≈ 1.2599210498948732.
-  const cubic = solve({
-    measure: { operator: "*", left: { operator: "*", left: countedX, right: countedX }, right: countedX },
-    value: 2,
+    value: 1,
     minimum: 0,
     maximum: 3,
   });
-  assert.ok(cubic.success);
-  assert.ok(Math.abs(cubic.value.dimensions.x! - Math.cbrt(2)) <= 1e-12);
-  // 17 station scans (3 x-reads each = 51) + <= 6 Illinois closing trials (<= 18) -> <= 72 total x-reads.
-  // Without residual early exit, closing the lagging bracket endpoint to 1e-13 takes extra iterations.
-  assert.ok(evalReads <= 72, `expected <= 72 x-reads on cubic root, got ${evalReads}`);
+  assert.ok(flat.success);
+  assert.ok(
+    Math.abs(flat.value.dimensions.x! - Math.cbrt(2)) <= 1e-9,
+    `flat-slope inverse variable error ${Math.abs(flat.value.dimensions.x! - Math.cbrt(2))}`,
+  );
+
+  // 2. Steep-slope positive control: f(x) = 1 + (x - 1) / (1e-6 + max(x - 1, 1 - x)) = 1.
+  //    Bounded in [0, 2] so accuracy = 2e-9, yet slope at x = 1 is 1e6: a 1e-9 bracket leaves
+  //    |miss| ~ 1e-3 >> 2e-9, so continuation refines until |miss| <= accuracy (|x - 1| <= 2e-15).
+  const dx = { operator: "-", left: X, right: 1 } as const;
+  const negDx = { operator: "-", left: 1, right: X } as const;
+  const steep = solve({
+    measure: {
+      operator: "+",
+      left: 1,
+      right: {
+        operator: "/",
+        left: dx,
+        right: {
+          operator: "+",
+          left: 1e-6,
+          right: { operator: "max", left: dx, right: negDx },
+        },
+      },
+    },
+    value: 1,
+    minimum: 0,
+    maximum: 3,
+  });
+  assert.ok(steep.success);
+  assert.ok(Math.abs(steep.value.dimensions.x! - 1) <= 1e-12);
+
+  // 3. Well-conditioned nonlinear outline: stopping at 1e-9 bracket width avoids 1e-13 tail steps.
+  let outlineEvals: number = 0;
+  const hullInput: IAutoMovieModelDraw = {
+    family: "hull",
+    units: { half: "m", depth: "m", side: "m", round: "m" },
+    fixed: { depth: 1, side: 0.5, round: Math.PI + 3 },
+    limits: { half: { minimum: 0, maximum: "round", unit: "m", source: "A section is wider than nothing." } },
+    laws: {
+      half: {
+        type: "solve",
+        measure: {
+          outline: [
+            {
+              center: { x: 0, y: 0 },
+              radii: {
+                get x() {
+                  ++outlineEvals;
+                  return { dimension: "half" } as const;
+                },
+                y: { dimension: "depth" },
+              },
+              from: 180,
+              to: 360,
+            },
+            { x: { dimension: "half" }, y: { dimension: "side" } },
+            { x: { operator: "*", left: -1, right: { dimension: "half" } }, y: { dimension: "side" } },
+          ],
+        },
+        value: { dimension: "round" },
+      },
+    },
+  };
+  const hullRes = drawModel(hullInput);
+  assert.ok(hullRes.success);
+  assert.ok(Math.abs(hullRes.value.dimensions.half! - 1) <= 1e-9);
+  // 1 scan (outlineEntryMentions) + 17 stations + <= 5 Illinois steps to 1e-9 bracket <= 24.
+  assert.ok(outlineEvals <= 24, `expected <= 24 outline evaluations, got ${outlineEvals}`);
 });

@@ -281,3 +281,55 @@ test("lineTransmission reuses interval endpoints instead of rebuilding right vec
     `expected <= ${rows.length + 3} direction.x reads, got ${directionXReads} for ${rows.length} rows`,
   );
 });
+
+test("default linkage tolerance honors the 1e-5 m contract while explicit within tightens subdivision", (): void => {
+  // Projected rotary-to-slider linkage: pin at (0.02, 0) rotates 90 deg about +Z while slider keeps
+  // X-distance along +X, so f(theta) = 0.02 * (cos(theta) - 1) m. The first 1/32 interval (2.8125 deg)
+  // misses at its midpoint by ~6.02 um, which fits the declared 1e-5 m default without 3-part retry.
+  const buildProjected = (within?: number): IModelRecord =>
+    linkage(
+      { pin: [0.02, 0], block: [0.02, 0] },
+      [
+        hinge("arm", [0, 0], ["pin"], { travel: 90 }),
+        {
+          id: "slide",
+          kind: "slider",
+          at: { part: null, offset: { x: 0.02 } },
+          carries: ["block"],
+          rides: null,
+        },
+      ],
+      [
+        loop("slide", "arm", "block", "pin", {
+          along: { x: 1, y: 0, z: 0 },
+          ...(within !== undefined ? { within } : {}),
+        }),
+      ],
+    );
+  const maxMidpointMiss = (rows: readonly IJointLaw.IRow[]): number => {
+    let worst: number = 0;
+    for (let i: number = 1; i < rows.length; ++i) {
+      const a = rows[i - 1]!;
+      const b = rows[i]!;
+      const midDeg: number = 0.5 * (a.leader + b.leader);
+      const interp: number = 0.5 * (a.follower + b.follower);
+      const exact: number = 0.02 * (Math.cos((midDeg * Math.PI) / 180) - 1);
+      worst = Math.max(worst, Math.abs(interp - exact));
+    }
+    return worst;
+  };
+  const defaultRows = rowsOf(buildProjected(), "slide");
+  // Every published row is exact within 1e-12 m, and midpoint chord error stays within 1e-5 m.
+  for (const { leader, follower } of defaultRows) {
+    const exact: number = 0.02 * (Math.cos((leader * Math.PI) / 180) - 1);
+    assert.ok(nclose(follower, exact, 1e-12), `row at ${leader} deg off by ${follower - exact}`);
+  }
+  assert.ok(maxMidpointMiss(defaultRows) <= 1e-5, `default midpoint miss ${maxMidpointMiss(defaultRows)}`);
+  // Default 1e-5 m accepts all 32 base intervals without retrying into 3 subpieces (33 rows vs ~96 at 1e-6).
+  assert.equal(defaultRows.length, 33, `expected 33 default rows (32 base intervals), got ${defaultRows.length}`);
+
+  // Positive control: explicit within: 1e-6 still subdivides to honor the tighter caller bound.
+  const tightRows = rowsOf(buildProjected(1e-6), "slide");
+  assert.ok(tightRows.length > 60, `expected > 60 rows for explicit 1e-6, got ${tightRows.length}`);
+  assert.ok(maxMidpointMiss(tightRows) <= 1e-6, `explicit 1e-6 midpoint miss ${maxMidpointMiss(tightRows)}`);
+});

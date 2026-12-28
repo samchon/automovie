@@ -260,30 +260,76 @@ export function modelSolve(
 
   /** The size between two stations at which the miss changes its sign. */
   function close(a: IStation, b: IStation, limit: number): IStation | undefined {
-    const stopMiss: number =
-      0.25 * Math.min(limit, 1e-12 * Math.max(1, Math.abs(target.value)));
+    let lo: IStation = a;
+    let hi: IStation = b;
     let lastEval: IStation | undefined;
-    const search = bracketedRootSearch(
+    const recordBracket = (s: IStation): void => {
+      if (s.miss === 0) {
+        lo = s;
+        hi = s;
+      } else if (s.miss > 0 === lo.miss > 0) lo = s;
+      else hi = s;
+    };
+    const primary = bracketedRootSearch(
       (x: number): number | null => {
         if (x === a.at) return a.miss;
         if (x === b.at) return b.miss;
         const s: IStation | undefined = station(x);
         if (s !== undefined) {
           lastEval = s;
-          if (Math.abs(s.miss) <= stopMiss) return 0;
+          recordBracket(s);
         }
         return s?.miss ?? null;
       },
       a.at,
       b.at,
-      rootWidth(a.at, b.at),
+      minimumWidth(a.at, b.at),
       MAX_ROOT_ITERATIONS,
     );
-    const at: number = search.success ? search.value : search.value.at;
-    if (at === a.at) return a;
-    if (at === b.at) return b;
-    if (lastEval?.at === at) return lastEval;
-    return station(at);
+    const primaryAt: number = primary.success ? primary.value : primary.value.at;
+    let found: IStation | undefined =
+      primaryAt === a.at
+        ? a
+        : primaryAt === b.at
+          ? b
+          : lastEval?.at === primaryAt
+            ? lastEval
+            : station(primaryAt);
+    if (
+      found === undefined ||
+      Math.abs(found.miss) <= limit ||
+      lo.miss === 0 ||
+      hi.miss === 0 ||
+      lo.miss > 0 === hi.miss > 0
+    )
+      return found;
+    // Steep slope: the inverse variable is already enclosed to `ACCURACY`, so refine
+    // only the remaining narrow bracket until the measurement residual meets `limit`.
+    const fineWidth: number = rootWidth(lo.at, hi.at);
+    if (Math.abs(hi.at - lo.at) <= fineWidth) return found;
+    const startLo: IStation = lo;
+    const startHi: IStation = hi;
+    const refined = bracketedRootSearch(
+      (x: number): number | null => {
+        if (x === startLo.at) return startLo.miss;
+        if (x === startHi.at) return startHi.miss;
+        const s: IStation | undefined = station(x);
+        if (s !== undefined) {
+          lastEval = s;
+          if (Math.abs(s.miss) <= limit) return 0;
+        }
+        return s?.miss ?? null;
+      },
+      startLo.at,
+      startHi.at,
+      fineWidth,
+      MAX_ROOT_ITERATIONS,
+    );
+    const refinedAt: number = refined.success ? refined.value : refined.value.at;
+    if (refinedAt === startLo.at) return startLo;
+    if (refinedAt === startHi.at) return startHi;
+    if (lastEval?.at === refinedAt) return lastEval;
+    return station(refinedAt);
   }
 
   function resultWith(

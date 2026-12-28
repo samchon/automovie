@@ -338,8 +338,8 @@ interface ILayout extends Pick<Layout, "anchor"> {
   readonly input: Pick<Layout["input"], "lines">;
 }
 
-/** How far a loop may be open between two rows, metres. A micrometre keeps every joint on its contact. */
-const WITHIN: number = 1e-6;
+/** How far a loop may be open between two rows, metres, matching `IAutoMovieModelCouplingLinkage.within` default. */
+const WITHIN: number = 1e-5;
 
 /** The share of the size of a loop that counts as rounding: a few thousand roundings of its places. */
 const ROUNDING: number = 1e-12;
