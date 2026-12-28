@@ -1,6 +1,5 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/interface";
 import { AutoMovieKinematicsMotion } from "@automovie/kinematics";
-import { AutoMoviePhysicsInspection } from "@automovie/physics";
 
 import { measureContinuity } from "./measureContinuity";
 
@@ -9,14 +8,5 @@ import { measureContinuity } from "./measureContinuity";
  * physics. It reads no declaration, so every request gets the same operations.
  */
 export function installMotion(): () => IAutoMovieCompilerMotion {
-  const family: IAutoMovieCompilerMotion = Object.freeze({
-    ...AutoMovieKinematicsMotion.install()(),
-    audit: Object.freeze({
-      inspection: Object.freeze({
-        ...AutoMoviePhysicsInspection,
-        continuity: measureContinuity,
-      }),
-    }),
-  });
-  return () => family;
+  return AutoMovieKinematicsMotion.install(measureContinuity);
 }
