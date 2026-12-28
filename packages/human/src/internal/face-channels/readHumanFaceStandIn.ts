@@ -6,5 +6,5 @@ const ROWS: Readonly<Partial<Record<string, readonly (readonly [string, number])
 export function readHumanFaceStandIn(
   channel: string,
 ): readonly (readonly [string, number])[] | undefined {
-  return ROWS[channel];
+  return Object.hasOwn(ROWS, channel) ? ROWS[channel] : undefined;
 }

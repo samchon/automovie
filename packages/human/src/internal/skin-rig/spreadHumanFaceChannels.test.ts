@@ -18,6 +18,46 @@ function read(values: readonly IAutoMovieRigPose.IValue[], of: string): number {
 }
 
 describe("spreadHumanFaceChannels", (): void => {
+  test.each([16, 32])("Reject inherited face channel names before expanding stand ins across %i entries", (count) => {
+    const work = { names: 0, values: 0 };
+    const direct: IAutoMovieRigPose.IValue[] = Array.from({ length: count }, (_, i) => ({
+      coordinate: {
+        get of() {
+          ++work.names;
+          return i % 2 ? "mouthRollUpper" : "mouthRollLower";
+        },
+      },
+      get value() {
+        ++work.values;
+        return i / (2 * count);
+      },
+    }));
+    for (const name of ["constructor", "hasOwnProperty", "__proto__", "toString"]) {
+      const unknown = [{ coordinate: { of: name }, value: 0.5 }];
+      assert.equal(spreadHumanFaceChannels(unknown, () => false), unknown);
+    }
+    const present = (): boolean => true;
+    assert.equal(spreadHumanFaceChannels(direct, present), direct);
+    const idle = { ...work };
+    work.names = 0;
+    work.values = 0;
+    const mixed = spreadHumanFaceChannels([
+      { coordinate: { of: "lipSuckInward" }, value: 1 },
+      ...direct,
+      { coordinate: { of: "lipSuckInward" }, value: 0.25 },
+    ], ({ of }) => of !== "lipSuckInward");
+    assert.equal(mixed.length, count + 2);
+    direct.forEach((one, i) => assert.equal(mixed[i], one));
+    assert.deepEqual(mixed.slice(count), [
+      { coordinate: { of: "mouthRollLower" }, value: 0.25 + (count - 2) / (2 * count) },
+      { coordinate: { of: "mouthRollUpper" }, value: 0.25 + (count - 1) / (2 * count) },
+    ]);
+    const edited = { ...work };
+    assert.equal(spreadHumanFaceChannels(direct, present), direct);
+    assert.ok(idle.values === 0 && edited.names <= 2 * count && edited.values <= 2 &&
+      work.values === edited.values, JSON.stringify({ idle, edited, restored: work }));
+  });
+
   test("a channel that the face lacks plays on its neighbours, over what they show", (): void => {
     const [[first, share]] = NEIGHBOURS as readonly [readonly [string, number]];
     const spread = spreadHumanFaceChannels(

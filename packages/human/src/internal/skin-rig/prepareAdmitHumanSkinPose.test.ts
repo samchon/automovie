@@ -95,6 +95,23 @@ const brows = RigPose.prepareRigPoser({
   rig: { ...hinged.rig, channels: [{ id: "browInnerUp", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
 });
 
+test.each(["constructor", "toString", "__proto__", "hasOwnProperty"])(
+  "reports the unknown face channel %s after duplicates and clipping", (of): void => {
+    const { admit: pose } = prepareAdmitHumanSkinPose(brows);
+    const values = [
+      { coordinate: { of: "browInnerUpLeft" }, value: 0.1 },
+      { coordinate: { of }, value: 0.3 },
+      { coordinate: { of: "browInnerUp" }, value: -0.2 },
+      { coordinate: { of: "browInnerUpLeft" }, value: 1.5 },
+    ];
+    const { warnings, drawn } = pose({ root: null, values });
+    assert.deepEqual(warnings.map(({ value }) => value), [0.1, 1.5, -0.2, 0.3]);
+    assert.ok(warnings[3]!.reason.includes(`no "${of}"`));
+    assert.deepEqual(drawn.values.at(-1), { coordinate: { of: "browInnerUp" }, value: 0.5 });
+    assert.deepEqual(pose({ root: null, values: [values[0]!] }).warnings, []);
+  },
+);
+
 test.each([
   // The last of two values counts before it is shared out.
   { stated: [["browInnerUpLeft", 1], ["browInnerUpLeft", 0]], drawn: 0, told: [1] },
