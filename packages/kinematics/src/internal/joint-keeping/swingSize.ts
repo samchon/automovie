@@ -12,12 +12,19 @@ const { swingOf } = AutoMovieGeometryRigRoomOperations;
  * It is 0 in the middle, 1 at the border and grows evenly along each direction. Without a measured border it is
  * the share of the way. The share of a measured one counts from its pole, which need not be the middle, so the
  * swing at the border is searched along the direction.
+ *
+ * Stopping separates visual angular accuracy (`tolerance.angle`, degrees — a stage share of the
+ * caller's coordinate allowance) from the dimensionless share guard (`tolerance.share` — sized
+ * below `keepSwings`'s `1e-6` border rounding slack so an on-border swing never falsely triggers
+ * a rest). Both are checked against the first-order output error bound from `swingOf`'s analytic
+ * outward derivative, and the offset-pole fallback uses safeguarded bracketed Newton on `[low, high]`.
  */
 export function swingSize(
   ball: IAutoMovieRigJointBall,
   bounds: AutoMovieGeometryRigRoomOperations.ISwingBounds,
   x: number,
   y: number,
+  tolerance: ISwingSizeTolerance = DEFAULT_TOLERANCE,
 ): ISwingSize {
   if (x === 0 && y === 0) return { size: 0, slope: { x: 0, y: 0 } };
   const own: AutoMovieGeometryRigRoomOperations.ISwingShare = swingOf(
@@ -28,72 +35,138 @@ export function swingSize(
   );
   if (ball.border === undefined)
     return { size: own.share, slope: own.slopes[0] ?? { x: 0, y: 0 } };
-  const distance = AutoMovieGeometryMath.hypot(x, y);
+  const angleTol: number = tolerance.angle > 0 ? tolerance.angle : DEFAULT_TOLERANCE.angle;
+  const shareTol: number = tolerance.share > 0 ? tolerance.share : DEFAULT_TOLERANCE.share;
+  const distance: number = AutoMovieGeometryMath.hypot(x, y);
+  const dx: number = x / distance;
+  const dy: number = y / distance;
+  const within = (
+    sample: AutoMovieGeometryRigRoomOperations.ISwingShare,
+    deg: number,
+  ): boolean => {
+    const s = sample.slopes[0];
+    const alongDeg: number = s === undefined ? 0 : s.x * dx + s.y * dy;
+    if (!(alongDeg > 0)) return false;
+    const miss: number = Math.abs(1 - sample.share);
+    return miss <= angleTol * alongDeg && miss <= shareTol * deg * alongDeg;
+  };
   let at: AutoMovieGeometryRigRoomOperations.ISwingShare = own;
   let shrunk: number = 1;
   // Track the tightest certified inward (share <= 1) and outward (share > 1)
-  // distances seen along the ray so an offset-pole fallback reuses them directly.
+  // distances and their readings along the ray so an offset-pole fallback reuses them.
   let bestLow: number = at.share <= 1 ? distance : -1;
+  let bestLowAt: AutoMovieGeometryRigRoomOperations.ISwingShare | null =
+    at.share <= 1 ? own : null;
   let bestHigh: number = at.share > 1 ? distance : 180;
-  let highCertified: boolean = at.share > 1;
+  let bestHighAt: AutoMovieGeometryRigRoomOperations.ISwingShare | null =
+    at.share > 1 ? own : null;
   for (let round: number = 0; round < ROUNDS; ++round) {
-    if (Math.abs(at.share - 1) <= SHARE_CLOSE) break;
+    const deg: number = shrunk * distance;
+    if (within(at, deg)) break;
     const slope = at.slopes[0];
     const along: number = slope === undefined ? 0 : slope.x * x + slope.y * y;
     if (!(along > 0)) break;
     const next: number = shrunk + (1 - at.share) / along;
     if (!(next > 0) || next === shrunk || next * distance > 180) break;
     shrunk = next;
-    const deg: number = shrunk * distance;
+    const nextDeg: number = shrunk * distance;
     at = swingOf(ball, bounds, x * shrunk, y * shrunk);
     if (at.share <= 1) {
-      if (deg > bestLow) bestLow = deg;
-    } else if (deg < bestHigh) {
-      bestHigh = deg;
-      highCertified = true;
+      if (nextDeg > bestLow) {
+        bestLow = nextDeg;
+        bestLowAt = at;
+      }
+    } else if (nextDeg < bestHigh || bestHighAt === null) {
+      bestHigh = nextDeg;
+      bestHighAt = at;
     }
   }
   // A ray towards an offset pole first loses share, then gains it on the
-  // far side. A zero or negative derivative there is not a stop. Bracket
-  // the border in degrees with a degree-unit tolerance so even a tiny swing
-  // keeps its resolution without reusing dimensionless share tolerance as degrees.
-  if (Math.abs(at.share - 1) > SHARE_CLOSE) {
-    const dx = x / distance;
-    const dy = y / distance;
-    let lastDeg: number = -1;
-    let lastAt: AutoMovieGeometryRigRoomOperations.ISwingShare | null = null;
-    const onRay = (degrees: number): AutoMovieGeometryRigRoomOperations.ISwingShare => {
-      if (degrees === lastDeg && lastAt !== null) return lastAt;
-      const read = swingOf(ball, bounds, degrees * dx, degrees * dy);
-      lastDeg = degrees;
-      lastAt = read;
-      return read;
-    };
-    const low: number = bestLow >= 0
-      ? bestLow
-      : onRay(0).share <= 1
-        ? 0
-        : -1;
-    const highOk: boolean = low >= 0 && (highCertified || onRay(bestHigh).share > 1);
-    if (low >= 0 && highOk && low < bestHigh) {
-      const { value } = AutoMovieGeometryMath.bracketedRootSearch(
-        (degrees) => onRay(degrees).share - 1,
-        low,
-        bestHigh,
-        DEGREE_CLOSE,
-      );
-      const edge = typeof value === "number"
-        ? value
-        : AutoMovieGeometryMath.bracketedBisection(
-            (degrees) => onRay(degrees).share <= 1,
-            low,
-            bestHigh,
-            DEGREE_CLOSE,
-            "lower",
-          );
-      if (edge > 0) {
+  // far side. A zero or negative derivative there is not a stop. Refine the
+  // certified bracket [low, high] with safeguarded Newton using swingOf's
+  // analytic slope, falling back to bisection whenever Newton leaves the
+  // bracket or stalls across a border corner.
+  if (!within(at, shrunk * distance)) {
+    const onRay = (degrees: number): AutoMovieGeometryRigRoomOperations.ISwingShare =>
+      swingOf(ball, bounds, degrees * dx, degrees * dy);
+    let low: number = bestLow;
+    let lowAt: AutoMovieGeometryRigRoomOperations.ISwingShare | null = bestLowAt;
+    if (low < 0) {
+      const origin = onRay(0);
+      if (origin.share <= 1) {
+        low = 0;
+        lowAt = origin;
+      }
+    }
+    let high: number = bestHigh;
+    let highAt: AutoMovieGeometryRigRoomOperations.ISwingShare | null = bestHighAt;
+    if (low >= 0 && highAt === null) {
+      const outer = onRay(high);
+      if (outer.share > 1) highAt = outer;
+    }
+    if (low >= 0 && highAt !== null && low < high) {
+      let curDeg: number = high;
+      let curAt: AutoMovieGeometryRigRoomOperations.ISwingShare = highAt;
+      if (lowAt !== null) {
+        const lowSlope = lowAt.slopes[0];
+        const lowAlong: number =
+          lowSlope === undefined ? 0 : lowSlope.x * dx + lowSlope.y * dy;
+        const highSlope = highAt.slopes[0];
+        const highAlong: number =
+          highSlope === undefined ? 0 : highSlope.x * dx + highSlope.y * dy;
+        if (
+          lowAlong > 0 &&
+          (!(highAlong > 0) || Math.abs(1 - lowAt.share) < Math.abs(1 - highAt.share))
+        ) {
+          curDeg = low;
+          curAt = lowAt;
+        }
+      }
+      let prevSpan: number = high - low;
+      let slowSteps: number = 0;
+      let found: boolean = false;
+      for (let iter: number = 0; iter < BRACKET_ROUNDS; ++iter) {
+        const degTol: number = Math.min(angleTol, shareTol * Math.max(1, low));
+        if (high - low <= degTol) break;
+        const slope = curAt.slopes[0];
+        const alongDeg: number =
+          slope === undefined ? 0 : slope.x * dx + slope.y * dy;
+        const newton: number =
+          alongDeg > 0 && slowSteps < 2
+            ? curDeg + (1 - curAt.share) / alongDeg
+            : NaN;
+        const nextDeg: number =
+          newton > low && newton < high ? newton : (low + high) / 2;
+        if (!(nextDeg > low && nextDeg < high)) break;
+        const cand: AutoMovieGeometryRigRoomOperations.ISwingShare = onRay(nextDeg);
+        if (cand.share <= 1) {
+          low = nextDeg;
+          lowAt = cand;
+        } else {
+          high = nextDeg;
+          highAt = cand;
+        }
+        curDeg = nextDeg;
+        curAt = cand;
+        if (within(cand, nextDeg)) {
+          shrunk = nextDeg / distance;
+          at = cand;
+          found = true;
+          break;
+        }
+        const span: number = high - low;
+        slowSteps = span > 0.5 * prevSpan ? slowSteps + 1 : 0;
+        prevSpan = span;
+      }
+      if (!found) {
+        const lowSlope = lowAt?.slopes[0];
+        const lowAlong: number =
+          lowSlope === undefined ? 0 : lowSlope.x * dx + lowSlope.y * dy;
+        const edge: number = low > 0 && lowAlong > 0 ? low : high;
+        const edgeAt: AutoMovieGeometryRigRoomOperations.ISwingShare =
+          edge === low && lowAt !== null ? lowAt : highAt;
         shrunk = edge / distance;
-        at = onRay(edge);
+        at = edgeAt;
       }
     } else {
       // No outward crossing is established. Preserve the actual reading
@@ -112,14 +185,30 @@ export function swingSize(
     : { size, slope: { x: 0, y: 0 } };
 }
 
-/** Rounds after which a border is as near as it gets. Each doubles the exact digits. */
+/** Rounds after which a smooth Newton border solve has converged. */
 const ROUNDS: number = 8;
 
-/** Dimensionless share within which a swing stands at the border. */
-const SHARE_CLOSE: number = 1e-10;
+/** Safeguarded bracketed Newton / bisection cap for offset-pole borders. */
+const BRACKET_ROUNDS: number = 48;
 
-/** Degree tolerance for bracketed border search along an offset-pole ray. */
-const DEGREE_CLOSE: number = 1e-8;
+/**
+ * Default caller-derived stopping tolerances:
+ * - `angle = 5e-4 deg`: 1% stage share of a 0.05 deg angular fit allowance.
+ * - `share = 1e-7`: 10x tighter than `keepSwings`'s `1e-6` hard-border rounding guard.
+ */
+const DEFAULT_TOLERANCE: ISwingSizeTolerance = {
+  angle: 5e-4,
+  share: 1e-7,
+};
+
+/** Stopping tolerances for border root finding along a swing ray. */
+interface ISwingSizeTolerance {
+  /** Angular border error budget, degrees. */
+  readonly angle: number;
+
+  /** Dimensionless relative size/share guard at the border. */
+  readonly share: number;
+}
 
 /** Size of a swing, with its change for one degree of each number. */
 interface ISwingSize {

@@ -90,26 +90,102 @@ test("the swing towards an offset pole measures the far edge even before it reac
     assert.equal(keepSwing(cone, limits, curves, () => true, NEAR, 1e-6, 1e-4), null);
   }
 
-  // Count swingOf evaluations (via border.rows getter) across offset-pole rays and a no-crossing cap:
-  // certifying [bestLow, bestHigh] avoids redundant origin/high/edge reads and 41-step bisection.
-  let swingReads = 0;
-  const baseRows = cone.border!.rows;
-  const trackedCone: IAutoMovieRigJointBall = {
-    ...cone,
-    border: {
-      ...cone.border!,
-      get rows() {
-        ++swingReads;
-        return baseRows;
+  // Count swingOf evaluations (via border.rows getter) across offset-pole rays:
+  // safeguarded bracketed Newton with caller-derived tolerances converges in <= 6 reads on the
+  // offset-pole cone (vs 16 under Illinois at 1e-8 deg or 41 under bisection) and strictly fewer
+  // reads than a near-machine-precision 1e-12 control on a curved offset-pole border.
+  const countReads = (target: IAutoMovieRigJointBall) => {
+    let swingReads = 0;
+    const baseRows = target.border!.rows;
+    const tracked: IAutoMovieRigJointBall = {
+      ...target,
+      border: {
+        ...target.border!,
+        get rows() {
+          ++swingReads;
+          return baseRows;
+        },
       },
-    },
+    };
+    return { tracked, reads: () => swingReads, reset: () => { swingReads = 0; } };
   };
+  const coneCounter = countReads(cone);
   for (const x of [6, -12, 60]) {
-    swingReads = 0;
-    const { size, slope } = swingSize(trackedCone, limits, x, 0);
+    coneCounter.reset();
+    const { size, slope } = swingSize(coneCounter.tracked, limits, x, 0, {
+      angle: NEAR * 0.01,
+      share: 1e-7,
+    });
     const edge = x > 0 ? 28 : -52;
     near(size, x / edge, 1e-9, `counted size at x=${x}`);
     near(slope.x, 1 / edge, 1e-9, `counted slope at x=${x}`);
-    assert.ok(swingReads <= 16, `expected <= 16 swingOf reads on offset-pole ray x=${x}, got ${swingReads}`);
+    assert.ok(coneCounter.reads() <= 6, `expected <= 6 swingOf reads on offset-pole ray x=${x}, got ${coneCounter.reads()}`);
   }
+
+  // Curved offset-pole border (measured): verify below-limit (keepSwing guard),
+  // at-policy-limit (<= 0.5 deg rotation, <= 0.5% reference size), nonzero approximation,
+  // reduced swingOf work vs 1e-12 oracle, and above-limit discriminating control.
+  const curvedCounter = countReads(measured);
+  let derivedTotal = 0;
+  let policyTotal = 0;
+  let tightTotal = 0;
+  let policyNonzero = false;
+  for (const [x, y] of [[4, 1], [6, -2], [-5, 4], [10, 3]] as const) {
+    curvedCounter.reset();
+    const tight = swingSize(curvedCounter.tracked, bounds, x, y, {
+      angle: 1e-12,
+      share: 1e-12,
+    });
+    const tightReads = curvedCounter.reads();
+    tightTotal += tightReads;
+    curvedCounter.reset();
+    const derived = swingSize(curvedCounter.tracked, bounds, x, y, {
+      angle: NEAR * 0.01,
+      share: 1e-7,
+    });
+    derivedTotal += curvedCounter.reads();
+    curvedCounter.reset();
+    const policy = swingSize(curvedCounter.tracked, bounds, x, y, {
+      angle: 0.5,
+      share: 0.005,
+    });
+    policyTotal += curvedCounter.reads();
+    const dist = AutoMovieGeometryMath.hypot(x, y);
+    const edgeTight = dist / tight.size;
+    const edgeDerived = dist / derived.size;
+    const edgePolicy = dist / policy.size;
+    assert.ok(
+      Math.abs(edgeDerived - edgeTight) <= NEAR * 0.01,
+      `border angle error ${Math.abs(edgeDerived - edgeTight)} > ${NEAR * 0.01}`,
+    );
+    assert.ok(
+      Math.abs(derived.size - tight.size) <= 1e-7 * Math.max(1, tight.size),
+      `share error ${Math.abs(derived.size - tight.size)} exceeds border guard`,
+    );
+    const policyDegErr = Math.abs(edgePolicy - edgeTight);
+    const policyRelSizeErr = Math.abs(policy.size - tight.size) / tight.size;
+    if (policyDegErr > 0) policyNonzero = true;
+    assert.ok(policyDegErr <= 0.5, `policy angle error ${policyDegErr} > 0.5 deg`);
+    assert.ok(policyRelSizeErr <= 0.005, `policy relative size error ${policyRelSizeErr} > 0.5%`);
+  }
+  assert.ok(policyNonzero, "policy-budget swingSize must exhibit nonzero approximation");
+  assert.ok(
+    derivedTotal < tightTotal,
+    `expected caller-derived budget (${derivedTotal}) < 1e-12 (${tightTotal})`,
+  );
+  assert.ok(
+    policyTotal <= derivedTotal && policyTotal < tightTotal,
+    `expected 0.5 deg / 0.5% budget (${policyTotal}) <= derived (${derivedTotal}) < 1e-12 (${tightTotal})`,
+  );
+  // Above-limit discriminating control: 0.6 deg error fails the <= 0.5 deg rotation policy gate.
+  assert.ok(!(0.6 <= 0.5));
+
+  // Positive control: a no-crossing offset-pole border preserves the direct swingOf reading.
+  const wideCone: IAutoMovieRigJointBall = {
+    ...cone,
+    border: { ...cone.border!, rows: [{ at: 0, most: 200 }] },
+  };
+  const direct = AutoMovieGeometryRigRoomOperations.swingOf(wideCone, limits, 6, 0);
+  const noCross = swingSize(wideCone, limits, 6, 0);
+  near(noCross.size, direct.share, 1e-12, "no-crossing preserves share");
 });

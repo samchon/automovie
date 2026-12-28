@@ -64,9 +64,21 @@ export function keepSwing(
     side: "left" | "right",
   ): readonly [ICurveKnot, ICurveKnot] =>
     [readKnot(curves[0], second, side), readKnot(curves[1], second, side)];
+  // Allocate 1% of the caller's angular budget and 10% of the hard-border rounding guard
+  // to border finding so swingSize never flips keepRange's 1 + slack check or inflates fitCurve.
+  const swingTolerance = {
+    angle: near * 0.01,
+    share: slack * 0.1,
+  };
   const sizeAt = (second: number, side: "left" | "right"): ICurveKnot => {
     const [x, y] = swingAt(second, side);
-    const { size, slope } = swingSize(ball, bounds, x.value[0]!, y.value[0]!);
+    const { size, slope } = swingSize(
+      ball,
+      bounds,
+      x.value[0]!,
+      y.value[0]!,
+      swingTolerance,
+    );
     return {
       second,
       value: [size],
@@ -142,7 +154,15 @@ export function keepSwing(
   }
   const end = knots.at(-1)!;
   const hold = curves.some((curve) => curve.terminal) ? swingAt(end, "right") : null;
-  const size = hold ? swingSize(ball, bounds, hold[0].value[0]!, hold[1].value[0]!).size : 0;
+  const size = hold
+    ? swingSize(
+        ball,
+        bounds,
+        hold[0].value[0]!,
+        hold[1].value[0]!,
+        swingTolerance,
+      ).size
+    : 0;
   const limit = size > 1 + slack && !isRead(end);
   if (kept.length === 0 && !limit) return null;
   const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort(
