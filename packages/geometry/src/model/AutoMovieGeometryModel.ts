@@ -28,6 +28,7 @@ import { preparePartReader } from "../internal/part-model/preparePartReader";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
 import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
 import { scopePartAssembly as scopePartAssemblyInternal } from "../internal/part-model/scopePartAssembly";
+import { scopePartResult as scopePartResultInternal } from "../internal/part-model/scopePartResult";
 import type { IAutoMovieGeometryPartAppearanceOptions } from "./IAutoMovieGeometryPartAppearanceOptions";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
@@ -51,6 +52,9 @@ export namespace AutoMovieGeometryModel {
 
   /** Give a path-independent assembly a new root and provenance while sharing its local geometry. */
   export const scopePartAssembly = scopePartAssemblyInternal;
+
+  /** Place a settled result when its findings can be stated at the new root. */
+  export const scopePartResult = scopePartResultInternal;
 
   /**
    * Build the forms of one bound shape in its own frame, with their volume, centre and

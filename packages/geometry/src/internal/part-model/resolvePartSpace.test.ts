@@ -27,6 +27,63 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("scopes unstated leaf looks to each placement while leaving child names alone", () => {
+    const leaf = {
+      type: "leaf", ports: {},
+      element: { shape: { type: "box", width: 1, height: 1, depth: 1 }, weight: { type: "measured", kg: 1 }, material: "wood" },
+    } as const;
+    const assembly = { type: "assembly", base: "root", uses: { root: { part: leaf } }, joins: {} } as const;
+    for (const part of [leaf, assembly]) {
+      const root = { part };
+      const source = AutoMovieGeometryModel.assemblePart({ id: "root", root });
+      assert.ok(source.success);
+      assert.equal(source.warnings?.length, 2);
+      for (const id of ["side/root", "end"]) {
+        const result: ReturnType<typeof assemblePartModel> | undefined =
+          AutoMovieGeometryModel.scopePartResult(source, id);
+        assert.deepEqual(result, AutoMovieGeometryModel.assemblePart({ id, root }));
+        assert.ok(result?.success);
+        assert.equal(result.value.scene.parts[0]!.geometry, source.value.scene.parts[0]!.geometry);
+        if (part.type === "assembly") assert.equal(result.value.solids, source.value.solids);
+        else {
+          assert.deepEqual(Object.keys(result.value.solids), [id]);
+          assert.equal(result.value.solids[id]![0]!.transform, source.value.solids.root![0]!.transform);
+        }
+      }
+      assert.deepEqual(source.warnings?.map(({ value }) => value), ["root", "root"]);
+    }
+    const refused = AutoMovieGeometryModel.assemblePart({
+      id: "root", root: { part: { type: "reference", target: "part-model", id: "missing" } },
+    });
+    assert.ok(!refused.success);
+    assert.equal(AutoMovieGeometryModel.scopePartResult(refused, "end"), undefined);
+  });
+
+  it("rekeys each form and its contact when a patterned leaf changes root", () => {
+    const root = { part: {
+      type: "leaf", ports: {},
+      element: {
+        shape: {
+          type: "pattern", element: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          rule: { type: "lattice", step: { x: 1, y: 0, z: 0 }, row: { x: 0, y: 1, z: 0 },
+            fill: { rows: 1, columns: 3 } },
+        },
+        weight: { type: "measured", kg: 2 }, roughness: 0.5, color: "#808080",
+      },
+      sites: { top: {
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        surface: { type: "span", length: 0.2 },
+      } },
+    } } as const;
+    const source = AutoMovieGeometryModel.assemblePart({ id: "root", root });
+    assert.ok(source.success);
+    assert.equal(source.value.model.parts.length, 3);
+    assert.equal(source.value.contacts.length, 1);
+    const id = "inside/row";
+    assert.deepEqual(AutoMovieGeometryModel.scopePartResult(source, id),
+      AutoMovieGeometryModel.assemblePart({ id, root }));
+  });
+
   it("scopes a settled installation like a fresh assembly while sharing its shapes", () => {
     const root = saloonSpace("plan").openings![0]!.use;
     const original = AutoMovieGeometryModel.assemblePart({ id: "original", root });

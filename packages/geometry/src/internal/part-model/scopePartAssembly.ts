@@ -1,11 +1,14 @@
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 
-/** Place a previously compiled assembly under another space path. The assembly's
- * own keys and geometry stay local. Its provenance starts at the new root. */
+/** Place a previously compiled assembly under another space path. A root
+ * leaf takes its name from the placement. Names inside an assembly stay local. */
 export function scopePartAssembly(
   source: IAutoMovieGeometryPartCompiled,
   id: string,
 ): IAutoMovieGeometryPartCompiled {
+  const only = source.occurrences[0];
+  if (source.occurrences.length === 1 && only?.path.length === 1 && !only.imported && only.partIds.length)
+    source = nameLeaf(source, id);
   const path = (prior: readonly string[]): [string, ...string[]] => [id, ...prior.slice(1)];
   const scope = <T extends { readonly occurrence: readonly string[] }>(row: T): T =>
     ({ ...row, occurrence: path(row.occurrence) });
@@ -34,5 +37,47 @@ export function scopePartAssembly(
       b: seam.b && scope(seam.b),
     })),
     occurrences: source.occurrences.map((row) => ({ ...row, path: path(row.path) })),
+  };
+}
+
+/** Rename just the records keyed by a root leaf's forms, retaining their geometry and inertia. */
+function nameLeaf(
+  source: IAutoMovieGeometryPartCompiled,
+  id: string,
+): IAutoMovieGeometryPartCompiled {
+  const names = new Map<string, string>();
+  const parts = source.model.parts.map((part, index) => {
+    const key = source.model.parts.length === 1 ? id : JSON.stringify([id, index]);
+    names.set(part.id, key);
+    return { ...part, id: key, name: id };
+  });
+  const name = (prior: string): string => names.get(prior)!;
+  const table = <T>(rows: Readonly<Record<string, T>>): Record<string, T> =>
+    Object.fromEntries(Object.entries(rows).map(([key, row]) => [name(key), row]));
+  const masses = table(source.masses);
+  return {
+    ...source,
+    model: {
+      ...source.model,
+      parts,
+      masses,
+      cells: new Map(Array.from(source.model.cells, ([key, cell]) => [name(key), cell] as const)),
+      surfaces: table(source.model.surfaces),
+      yields: table(source.model.yields),
+    },
+    scene: { ...source.scene, parts },
+    masses,
+    moments: table(source.moments),
+    links: table(source.links),
+    solids: Object.fromEntries(Object.entries(source.solids).map(([key, shapes]) =>
+      [name(key), shapes.map((shape) => ({ ...shape, id: name(key) }))])),
+    fixedParts: source.fixedParts.map(name),
+    unweighed: source.unweighed.map(name),
+    ...(source.looseParts && { looseParts: source.looseParts.map(name) }),
+    features: source.features.map((row) => ({ ...row, partId: name(row.partId) })),
+    contacts: source.contacts.map((row) => ({ ...row, part: name(row.part) })),
+    boundaries: Object.fromEntries(Object.entries(source.boundaries).map(([key, row]) =>
+      [key, { ...row, partIds: row.partIds.map(name) }])),
+    occurrences: source.occurrences.map((row) => ({ ...row, partIds: row.partIds.map(name) })),
   };
 }

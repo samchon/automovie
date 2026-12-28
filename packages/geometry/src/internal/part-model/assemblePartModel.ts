@@ -103,6 +103,7 @@ import { resolvePartCouplings } from "./resolvePartCouplings";
 import { stateAssemblyCoupling } from "./stateAssemblyCoupling";
 import { stateAssemblyRig } from "./stateAssemblyRig";
 import { transformToPartFrame } from "./transformToPartFrame";
+import { unstatedPartLook } from "./unstatedPartLook";
 import { validatePartBand } from "./validatePartBand";
 import { validatePartGuide } from "./validatePartGuide";
 import { validatePartYield } from "./validatePartYield";
@@ -629,15 +630,7 @@ export function assemblePartModel(
     const materials: IAutoMovieMaterial[] = firstOfEach(rootTree.materials);
     const images: IAutoMovieImage[] = firstOfEach(rootTree.images);
     for (const [field, { path, names }] of unstatedLooks)
-      issues.warn(
-        "model.material",
-        "unsupported",
-        path,
-        `Neither the material nor the part states the ${field} of ${[...new Set(names)].join(", ")}. ` +
-          `Drawn with ${UNSTATED_LOOK[field]}, which is no measurement.`,
-        names[0]!,
-        `State the ${field} on the part.`,
-      );
+      issues.warnings.push(unstatedPartLook(field, path, names));
     const channelsRecord: Record<string, IAutoMovieGeometryPartCompiled.IChannel> =
       Object.fromEntries(rootTree.channels);
     const stated: IAutoMovieModelProducts.IStatedRig = publishStatedRig(
