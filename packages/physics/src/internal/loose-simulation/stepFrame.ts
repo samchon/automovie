@@ -4,6 +4,7 @@ import type { ILooseFault } from "./ILooseFault";
 import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseGrowth } from "./ILooseGrowth";
 import type { ILooseKnown } from "./ILooseKnown";
+import type { ILooseParting } from "./ILooseParting";
 import type { ILooseSample } from "./ILooseSample";
 import type { ILooseSevering } from "./ILooseSevering";
 import type { ILooseSpan } from "./ILooseSpan";
@@ -12,6 +13,7 @@ import type { ILooseStep } from "./ILooseStep";
 import type { ILooseWatch } from "./ILooseWatch";
 import { SAME as INSTANT } from "./SAME";
 import { SETTLED } from "./SETTLED";
+import { aimAtParting } from "./aimAtParting";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
@@ -94,11 +96,9 @@ export function stepFrame(
     end,
     settles,
   );
-  /** Length of the step in which a joint or a hold parts. */
-  const finest: number = Math.max(
-    whole.time,
-    (end - start) / (count * (1 << MAX_EVENT_SPLITS)),
-  );
+  /** Least length of a step that a crossing makes shorter, and length of the step in which a joint or a hold parts. */
+  const shortest: number = (end - start) / (count * (1 << MAX_EVENT_SPLITS));
+  const finest: number = Math.max(whole.time, shortest);
   /** Steps from one stored state to the next. */
   const stride: number = meshes ? Math.max(1, Math.floor(count / KEPT)) : 1;
   const steps: ILooseStep[] = [];
@@ -122,6 +122,10 @@ export function stepFrame(
   let begin: number = start;
   let splitInTurn: number = 0;
   let strikeSplits: number = 0;
+  /** What the step before put on a hold or a joint, over what that bears. */
+  let loaded: number = NaN;
+  /** The earliest known second of this turn at which one parts. */
+  let partsBy: ILooseParting | null = null;
   /** Index and duration of a TR-BDF2 first half-step awaiting its paired BDF-2 second half-step for momentum-exact load weighting. */
   let startupHalfIndex: number = -1;
   let startupHalfLength: number = 0;
@@ -249,37 +253,32 @@ export function stepFrame(
         }
       }
       if (read === null) {
-        const long: ILooseStep | null = stepLoose(
-          one,
-          span,
-          state,
-          begin,
-          stop,
-          false,
-          budget,
-        );
-        strikes = !settles &&
-          (long?.hits.some((hit) => hit.strikes) ?? false);
-        read = strikes && strikeSplits < MAX_STRIKE_SPLITS
-          ? (findStrike(one, span, state, begin, stop, budget) ?? long)
-          : long;
-        if (strikes && read && read.second < stop) ++strikeSplits;
+        const since: ILooseState = state;
+        const [now, held, woven]: [number, ILooseCase, ILooseSpan] = [begin, one, span];
+        /** Solids that strike push nothing where the strike is searched, and a step without a strike is the same either way. */
+        const solve = (to: number): ILooseStep | null =>
+          stepLoose(held, woven, since, now, to, !settles && strikeSplits < MAX_STRIKE_SPLITS, budget);
+        /** End a step at its strike, if it has one. */
+        const strike = (step: ILooseStep | null): ILooseStep | null => {
+          strikes = !settles && (step?.hits.some((hit) => hit.strikes) ?? false);
+          if (!strikes || strikeSplits >= MAX_STRIKE_SPLITS) return step;
+          const found: ILooseStep | null = findStrike(held, woven, since, now, step!.second, budget, step!) ??
+            (budget.left < 0 ? null : stepLoose(held, woven, since, now, step!.second, false, budget));
+          if (found && found.second < stop) ++strikeSplits;
+          return found;
+        };
+        read = strike(solve(partsBy === null ? stop : aimAtParting(begin, loaded, partsBy, finest)));
         const crosses: boolean = span.weave.crosses.size > 0;
         // A swept crossing can need a shorter step. A position residual
         // alone is reported below and never advances a different clock.
+        // What goes evenly goes as far as its distance in the length over that way.
         while (!strikes && read && !one.meshes && one.cords.length === 0 &&
-          read.way > 1 && splitInTurn < MAX_EVENT_SPLITS) {
-          const part: ILooseStep | null = stepLoose(
-            one,
-            span,
-            state,
-            begin,
-            (begin + read.second) / 2,
-            false,
-            budget,
+          read.way > 1 && read.length > shortest && splitInTurn < MAX_EVENT_SPLITS) {
+          const part: ILooseStep | null = solve(
+            begin +Math.max(shortest, (read.length * (1 - SAME)) / read.way),
           );
-          if (!part || part.hits.some((hit) => hit.strikes)) break;
-          read = part;
+          if (!part || (settles && part.hits.some((hit) => hit.strikes))) break;
+          read = strike(part);
           ++splitInTurn;
         }
         // The load that parts a joint or a hold is known at the end of a step alone, so the step in which it parts is as short as a second is told.
@@ -290,15 +289,12 @@ export function stepFrame(
           read.parted.length + read.dropped.length > 0 &&
           read.length > finest
         ) {
-          const part: ILooseStep | null = stepLoose(
-            one,
-            span,
-            state,
-            begin,
-            (begin + read.second) / 2,
-            false,
-            budget,
-          );
+          partsBy = {
+            second: read.second,
+            loaded: read.loaded ?? NaN,
+            isSlow: partsBy !== null && read.length > (partsBy.second - begin) / 2,
+          };
+          const part: ILooseStep | null = solve(aimAtParting(begin, loaded, partsBy, finest));
           if (
             !part ||
             part.left > distance ||
@@ -309,6 +305,12 @@ export function stepFrame(
           )
             break;
           read = part;
+        }
+        if (partsBy !== null && read) {
+          const open: number = partsBy.second - begin;
+          partsBy = read.parted.length + read.dropped.length > 0 || read.length >= open
+            ? null
+            : { ...partsBy, isSlow: read.length < open / 2 };
         }
       }
       // Split a substep where thin or fast cords would cross between two instants so writeLaps catches the touch.
@@ -524,10 +526,12 @@ export function stepFrame(
       state = { ...state, step: 0 };
     }
     begin = step.second;
+    loaded = step.loaded ?? NaN;
     if (begin === stop) {
       ++turn;
       splitInTurn = 0;
       strikeSplits = 0;
+      partsBy = null;
     }
     if (
       !settles &&
@@ -572,7 +576,7 @@ const KEPT: number = 4;
 /** Maximum impact-localization splits allowed within one nominal substep to bound Zeno/chatter cascades. */
 const MAX_STRIKE_SPLITS: number = 8;
 
-/** Halvings allowed to locate a crossing or a release within a step. */
+/** Shorter steps allowed to locate a crossing within a step, whose shortest is as many halvings of it. */
 const MAX_EVENT_SPLITS: number = 4;
 
 /** Derive substep count for `[start, end]` from physical CFL, contact/constraint activity, and tolerance. */

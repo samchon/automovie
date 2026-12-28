@@ -16,12 +16,15 @@ const LEAST: number = 1 / 1_048_576;
  *
  * In a small step two solids near each other evenly, so their distance at its begin and their depth at its end
  * tell the second of the touch. The step is made once more up to there, while nothing pushes that
- * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch. A step
- * that ends no deeper than the tolerance ends at the touch already and stays whole, so a run that is
- * made again up to a strike ends at that strike.
+ * was not in touch before. It aims at a depth of half of the tolerance, so that they do touch. Where the
+ * movement is curved the same line between the nearest two known seconds tells the next one, and the middle
+ * is taken only behind a trial that left more than half of the time between them (regula falsi with a
+ * safeguard). A step that ends no deeper than the tolerance ends at the touch already and stays whole, so
+ * a run that is made again up to a strike ends at that strike.
  *
  * @param end A second at which they overlap.
  * @param budget Operations that are left. They are counted down.
+ * @param whole The step up to `end` in which what strikes pushes nothing yet, where it is made already.
  * @returns The step, or `null` when it has no answer.
  */
 export function findStrike(
@@ -31,33 +34,27 @@ export function findStrike(
   second: number,
   end: number,
   budget: { left: number },
+  whole: ILooseStep | null = stepLoose(one, span, from, second, end, true, budget),
 ): ILooseStep | null {
-  const whole: ILooseStep | null = stepLoose(
-    one,
-    span,
-    from,
-    second,
-    end,
-    true,
-    budget,
-  );
   if (!whole) return null;
-  const depths: Map<ILooseHit["meet"], number> = new Map();
-  for (const { meet, sinks, strikes } of whole.hits)
-    if (strikes) depths.set(meet, Math.max(depths.get(meet) ?? 0, sinks));
-  const near: readonly ILooseGap[] = depths.size > 0
-    ? readMeetGaps(
-        one,
-        [...depths.keys()],
-        placeLooseLinks(one, from.places, from.rigids, second),
-      )
-    : [];
-  const share: number = near.reduce((least, { meet, gap }) => {
-    const depth: number = depths.get(meet)!;
-    return gap >= 0 && gap + depth > 0
-      ? Math.min(least, (gap + one.distance / 2) / (gap + depth))
-      : least;
-  }, 1);
+  const depthsOf = (step: ILooseStep): ReadonlyMap<ILooseHit["meet"], number> => {
+    const depths: Map<ILooseHit["meet"], number> = new Map();
+    for (const { meet, sinks, strikes } of step.hits)
+      if (strikes) depths.set(meet, Math.max(depths.get(meet) ?? 0, sinks));
+    return depths;
+  };
+  /** Depths at the earliest known second at which something strikes. */
+  let depths: ReadonlyMap<ILooseHit["meet"], number> = depthsOf(whole);
+  const struck: readonly ILooseHit["meet"][] = [...depths.keys()];
+  const gapsOf = (
+    { places, rigids }: Pick<ILooseState, "places" | "rigids">,
+    at: number,
+  ): readonly ILooseGap[] =>
+    struck.length > 0
+      ? readMeetGaps(one, struck, placeLooseLinks(one, places, rigids, at))
+      : [];
+  /** Distances of the same solids at the latest known second at which nothing strikes. */
+  let near: readonly ILooseGap[] = gapsOf(from, second);
   const maxSinks = (step: ILooseStep): number => {
     let most: number = 0;
     for (const { strikes, sinks } of step.hits)
@@ -71,7 +68,18 @@ export function findStrike(
   let high: number = 1;
   let best: ILooseStep = whole;
   let bestSinks: number = wholeSinks;
-  let trialShare: number = share < 1 ? Math.max(LEAST, share) : 0.5;
+  /** Whether the last trial left more than half of what was open, so that the next one takes the middle. */
+  let isSlow: boolean = false;
+  const aim = (): number => {
+    const share: number = near.reduce((least, { meet, gap }) => {
+      const depth: number = depths.get(meet) ?? 0;
+      return gap >= 0 && gap + depth > 0
+        ? Math.min(least, (gap + one.distance / 2) / (gap + depth))
+        : least;
+    }, 1);
+    return low + (high - low) * (share < 1 && !isSlow ? share : 0.5);
+  };
+  let trialShare: number = Math.max(LEAST, aim());
   for (let attempt: number = 0; attempt < MAX_REFINE; ++attempt) {
     const stop: number = second + trialShare * duration;
     if (stop <= second || stop >= end) break;
@@ -103,15 +111,19 @@ export function findStrike(
         best = read;
         bestSinks = readSinks;
       }
+      isSlow = trialShare - low > (high - low) / 2;
       high = trialShare;
-      const next: number = Math.max(LEAST, 0.5 * (low + high));
+      depths = depthsOf(read);
+      const next: number = Math.max(LEAST, aim());
       if (next >= high || high - low <= LEAST) break;
       trialShare = next;
     } else if (read === null) {
       break;
     } else {
+      isSlow = high - trialShare > (high - low) / 2;
       low = trialShare;
-      const next: number = 0.5 * (low + high);
+      near = gapsOf(read.state, stop);
+      const next: number = aim();
       if (next <= low || next >= high || high - low <= LEAST) break;
       trialShare = next;
     }

@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
 import { STATE } from "../free-flight/STATE";
 import { HELD } from "./HELD";
+import type { ILooseBreaks } from "./ILooseBreaks";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseHit } from "./ILooseHit";
 import type { ILooseLoad } from "./ILooseLoad";
@@ -576,6 +577,7 @@ export function stepLoose(
 
   /** Share of a load in this step that acts at least, since a push of one second lasts no longer than what counts as nothing. */
   const lasting: number = kicked ? length / one.time : 1;
+  let loaded: number = 0;
   const parted: readonly number[] = holds.flatMap((
     { breaks, directions, turns: whole, rows },
     hold,
@@ -590,19 +592,29 @@ export function stepLoose(
         force += square;
       else moment += square;
     }
-    return isBorne(breaks, [Math.sqrt(force), 0, 0], [Math.sqrt(moment), 0, 0])
-      ? []
-      : [hold];
+    [force, moment] = [Math.sqrt(force), Math.sqrt(moment)];
+    weigh(breaks, force, moment);
+    return isBorne(breaks, [force, 0, 0], [moment, 0, 0]) ? [] : [hold];
   });
   // What brings a joint together behind a jump of the speeds is no lasting load.
   const dropped: readonly number[] = from.jumped
     ? []
     : one.joints.flatMap(({ breaks, off }, joint) => {
+        if (off || breaks === null) return [];
         const load: Float64Array = borne.slice(HELD * joint, HELD * (joint + 1)).map(
           (value) => lasting * value,
         );
-        return off || isBorne(breaks, load, load.subarray(3)) ? [] : [joint];
+        weigh(breaks, sizeOfThree(load, 0), sizeOfThree(load, 3));
+        return isBorne(breaks, load, load.subarray(3)) ? [] : [joint];
       });
+  /** Keep the greatest load over what is borne. */
+  function weigh(breaks: ILooseBreaks, force: number, moment: number): void {
+    if (force > 0) loaded = Math.max(loaded, force / breaks.force);
+    if (moment > 0) loaded = Math.max(loaded, moment / breaks.moment);
+  }
+  function sizeOfThree(values: Float64Array, at: number): number {
+    return Math.sqrt(squared(values[at]!) + squared(values[at + 1]!) + squared(values[at + 2]!));
+  }
   const snapped: { readonly statement: number; readonly rigid: number }[] = [];
   for (const [rigid, outside] of span.outside.entries())
     for (const { type, statement, over } of outside?.limits ?? []) {
@@ -736,6 +748,7 @@ export function stepLoose(
     depth,
     parted,
     dropped,
+    loaded,
     snapped,
     loosened,
     freed,

@@ -354,6 +354,33 @@ describe("findStrike impact localization and conservation invariants", (): void 
     assert.ok(way >= GAP - 1e-9 && way <= GAP + DISTANCE + 1e-9, `after ${way} metres`);
   });
 
+  test.each([1e-5, 1e-6, 1e-7])("a strike on a curved way is found to %d m in few steps", (distance): void => {
+    // The box swings about its own middle, so its corner comes down on the other one faster and faster.
+    const half: readonly [number, number, number] = [0.1, 0.1, 0.1];
+    const [end, turn, gap]: readonly [number, number, number] = [0.05, 8, 0.004];
+    const props: AutoMoviePhysicsLooseSimulation.IProps = {
+      bodies: [crate(0, 1, half), crate(1, 1000, [1, 0.1, 1])], led: [], holds: [], contacts: [], changes: [], laws: [], gravity: zero,
+      tolerance: { distance, angle: 0.1, time: 0.001 }, interval: { start: 0, end },
+      start: [stateOf(0, [0, 0.2 + gap, 0], [0, 0, 0, 0, 0, turn]), stateOf(1, [0, 0, 0])], most: 1e9,
+    };
+    const one = prepareLoose(createFindingReport("findStrike-curved"), props);
+    const rigids: Float64Array = new Float64Array(2 * STATE);
+    rigids.set([0, 0.2 + gap, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, turn], 0);
+    rigids.set([0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], STATE);
+    const initial = createState(one, { places: new Float64Array(0), speeds: new Float64Array(0), rigids, turns: new Float64Array(0) }, 0, one.rest);
+    const span = prepareSpan(one, 0, end, initial);
+    const MANY: number = 1e9;
+    const [whole, search] = [{ left: MANY }, { left: MANY }];
+    assert.ok(stepLoose(one, span, initial, 0, end, true, whole) !== null);
+    const found = findStrike(one, span, initial, 0, end, search);
+    assert.ok(found !== null);
+    const sinks: number = Math.max(...found.hits.map((hit) => (hit.strikes ? hit.sinks : 0)));
+    assert.ok(sinks > 0 && sinks <= distance, `${sinks} m deep`);
+    // The whole step is one of them.
+    const steps: number = (MANY - search.left) / (MANY - whole.left);
+    assert.ok(steps < 4.5, `${steps} steps`);
+  });
+
   test.each([0.1, 0.5, 0.9])("a run that is made again up to a strike %d of the tolerance deep ends there and not before", (share): void => {
     const end: number = (GAP + share * DISTANCE) / SPEED;
     assert.equal(strikeNear()(end).second, end);

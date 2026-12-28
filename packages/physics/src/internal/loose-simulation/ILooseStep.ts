@@ -54,6 +54,9 @@ export interface ILooseStep {
   /** Numbers of the joints whose load exceeded their bound. */
   readonly dropped: readonly number[];
 
+  /** Greatest load of a hold or a joint over what it bears. Above 1 it parts. */
+  readonly loaded?: number;
+
   /** Ties of rigid bodies whose pull exceeded their bound, once for each statement. */
   readonly snapped: readonly { readonly statement: number; readonly rigid: number }[];
 
