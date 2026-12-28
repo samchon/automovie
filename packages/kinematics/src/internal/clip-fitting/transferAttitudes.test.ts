@@ -179,6 +179,8 @@ test.each([16, 32])("key reduction balances smooth misses and bounds skewed work
     assert.ok(visits <= 4 * count, String(visits));
   }
   // The error of Hermite interpolation of t^4 is (t-a)^2 (b-t)^2.
+  // Single-deletion irreducibility requires proving the (count / 8 - 1) unprobed equal-gap pairs
+  // once each (1-probe center exit) in addition to the (count - 1) split and leaf probes.
   let calls = 0;
   const keys = reduceClipKeys([0, count], (a, b, i) => {
     ++calls;
@@ -187,7 +189,7 @@ test.each([16, 32])("key reduction balances smooth misses and bounds skewed work
     return left * left * (right * right) / 16;
   });
   assert.deepEqual(keys, Array.from({ length: count / 4 + 1 }, (_, i) => 4 * i));
-  assert.equal(calls, count - 1);
+  assert.equal(calls, count - 1 + (count / 8 - 1));
 });
 
 test.each([16, 32])("key reduction skips turn proofs after a decisive miss on %i pieces", (count) => {

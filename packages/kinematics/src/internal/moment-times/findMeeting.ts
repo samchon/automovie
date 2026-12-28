@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { coverDistance } from "./coverDistance";
 import { isUnbounded } from "./isUnbounded";
@@ -20,18 +21,23 @@ import { undecidedMeeting } from "./undecidedMeeting";
  *
  * When the gap stands, only the opening and one later reading are needed.
  * Otherwise the gap and what can be covered are read at even steps, and also at each second at which
- * somebody leaves or could first arrive, since what is covered may jump there. Between the last
- * reading with a gap and the first without one, what is left is taken to fall evenly, and the
- * second at which that line reaches nothing is the answer.
+ * somebody leaves or could first arrive, since what is covered may jump there. Within the first
+ * sampled bracket `[before, second]` where the residual turns non-positive, bracketed Illinois
+ * regula falsi refines both concave and convex crossings to within `tolerance / 4` while
+ * guaranteeing a feasible reading (`residual <= 0`). A crossing that opens and closes strictly
+ * between two uncertified samples can still be missed unless `enclose` certifies the span.
  *
  * Where there is no meeting, the reading with the least distance left stands beside the finding.
+ * If an interior refinement probe fails after a feasible endpoint is already bracketed, the best
+ * readable feasible endpoint is returned beside the reader error and an undecided earliest-time
+ * diagnostic; an unreadable opening with no usable value returns `null`.
  */
 export function findMeeting(
   props: AutoMovieKinematicsMeetingTime.IProps,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting | null> {
   const { target, goers, interval, step, tolerance }: AutoMovieKinematicsMeetingTime.IProps = props;
-  const errors: ReturnType<typeof stagedFinding>[] = goers.flatMap(
-    (goer, index: number): ReturnType<typeof stagedFinding>[] =>
+  const errors: StagedFinding[] = goers.flatMap(
+    (goer, index: number): StagedFinding[] =>
       isUnbounded(goer)
         ? [
             stagedFinding("AutoMovieKinematicsMeetingTime.find", {
@@ -44,6 +50,22 @@ export function findMeeting(
           ]
         : [],
   );
+  const warnings: StagedFinding[] = [];
+  const readTarget = (second: number): ReturnType<typeof target> => {
+    const res = target(second);
+    if (res.warnings?.length) warnings.push(...res.warnings);
+    return res;
+  };
+  const answer = (
+    value: AutoMovieKinematicsMeetingTime.IMeeting | null,
+    extraErrors: readonly StagedFinding[] = [],
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.IMeeting, AutoMovieKinematicsMeetingTime.IMeeting | null> => {
+    const allErrors = extraErrors.length === 0 ? errors : [...errors, ...extraErrors];
+    const beside = warnings.length === 0 ? {} : { warnings };
+    return allErrors.length === 0 && value !== null
+      ? { success: true, value, ...beside }
+      : { success: false, value, errors: allErrors, ...beside };
+  };
 
   const origin: IAutoMovieVector3 = goers.length === 1
     ? goers[0].at
@@ -74,10 +96,10 @@ export function findMeeting(
     return bound > maxMeetingCover(goers, to, endSlack);
   };
   for (;;) {
-    const read: ReturnType<typeof target> = standing ?? target(second);
+    const read: ReturnType<typeof target> = standing ?? readTarget(second);
     if (props.standing && second > interval.start) standing = read;
     if (!read.success)
-      return { success: false, value: null, errors: [...errors, ...read.errors] };
+      return answer(null, read.errors);
     const { at, recedes }: AutoMovieKinematicsMeetingTime.ITarget = read.value;
     const gap: number = AutoMovieGeometryMath.hypot(
       at.x - origin.x,
@@ -119,32 +141,48 @@ export function findMeeting(
           : jumps || change === Infinity
             ? second
             : before.second + (second - before.second) * (before.left / change);
+      const unresolvedEarliest = (
+        lowSecond: number,
+        highSecond: number,
+      ): StagedFinding =>
+        stagedFinding("AutoMovieKinematicsMeetingTime.find", {
+          kind: "undecided",
+          value: [lowSecond, highSecond],
+          expected: "A readable target across the crossing bracket",
+          reason: `The target could not be read inside [${lowSecond} s, ${highSecond} s], so the earliest crossing is undecided. The feasible reading at ${highSecond} s is returned.`,
+          fix: "Ensure the target is readable throughout the interval.",
+        });
       let there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = props.standing || met === second
         ? read
-        : target(met);
-      if (!there.success)
-        return { success: false, value: null, errors: [...errors, ...there.errors] };
-      // Certify an interpolated moving-target crossing: if the gap is still positive at `met`,
-      // refine strictly inside the certified bracket [met, second] until the returned time meets the target.
-      if (!props.standing && met < second) {
+        : readTarget(met);
+      if (!there.success) {
+        return answer(
+          { second, at: read.value.at },
+          [...there.errors, unresolvedEarliest(before?.second ?? interval.start, second)],
+        );
+      }
+      // Refine any non-exact moving-target crossing inside the certified bracket:
+      // concave (`metLeft > 0`) refines [met, second]; convex (`metLeft < 0`) refines [before.second, met].
+      if (!props.standing && before !== null && met > before.second && met < second) {
         const leftAt = (
-          at: number,
+          sampleSecond: number,
           sample: AutoMovieKinematicsMeetingTime.ITarget,
         ): number =>
           AutoMovieGeometryMath.hypot(
             sample.at.x - origin.x,
             sample.at.y - origin.y,
             sample.at.z - origin.z,
-          ) - joinCovers(goers, at, sample.recedes);
-        let lowLeft: number = leftAt(met, there.value);
-        if (lowLeft > 0) {
-          let low: number = met;
-          let high: number = second;
-          let highLeft: number = left;
-          let highRead = read;
+          ) - joinCovers(goers, sampleSecond, sample.recedes);
+        const metLeft: number = leftAt(met, there.value);
+        if (metLeft !== 0) {
+          let low: number = metLeft > 0 ? met : before.second;
+          let lowLeft: number = metLeft > 0 ? metLeft : before.left;
+          let high: number = metLeft > 0 ? second : met;
+          let highLeft: number = metLeft > 0 ? left : metLeft;
+          let highRead = metLeft > 0 ? read : there;
           const limit: number = tolerance > 0
             ? tolerance / 4
-            : 1e-12 * Math.max(1, Math.abs(second));
+            : 1e-12 * Math.max(1, Math.abs(high));
           // Illinois regula falsi halves the stale side's weight when consecutive probes land
           // on the same side, collapsing both endpoints superlinearly into `high - low <= limit`.
           let lowWeight: number = 1;
@@ -159,9 +197,13 @@ export function findMeeting(
               : low + (high - low) / 2;
             if (!(low < probe && probe < high)) probe = low + (high - low) / 2;
             if (!(low < probe && probe < high)) break;
-            const probed = target(probe);
-            if (!probed.success)
-              return { success: false, value: null, errors: [...errors, ...probed.errors] };
+            const probed = readTarget(probe);
+            if (!probed.success) {
+              return answer(
+                { second: high, at: highRead.value.at },
+                [...probed.errors, unresolvedEarliest(low, high)],
+              );
+            }
             const probeLeft: number = leftAt(probe, probed.value);
             if (probeLeft <= 0) {
               high = probe;
@@ -193,13 +235,7 @@ export function findMeeting(
           there = highRead;
         }
       }
-      const value: AutoMovieKinematicsMeetingTime.IMeeting = {
-        second: met,
-        at: there.value.at,
-      };
-      return errors.length === 0
-        ? { success: true, value }
-        : { success: false, value, errors };
+      return answer({ second: met, at: there.value.at });
     }
     const rest: number = gap - Math.max(0, covered);
     if (nearest === null || rest < least)
@@ -208,7 +244,7 @@ export function findMeeting(
       const finding = uncertified && props.certify === true
         ? undecidedMeeting(props, nearest.second, least)
         : missedMeeting(props, nearest.second, least, recedes);
-      return { success: false, value: nearest, errors: [...errors, finding] };
+      return answer(nearest, [finding]);
     }
     if (!props.standing && props.enclose !== undefined) {
       if (interval.end > second && excludes(second, interval.end)) {
@@ -225,17 +261,15 @@ export function findMeeting(
       }
     }
     if (second + step <= second)
-      return {
-        success: false,
-        value: nearest,
-        errors: [...errors, stagedFinding("AutoMovieKinematicsMeetingTime.find", {
+      return answer(nearest, [
+        stagedFinding("AutoMovieKinematicsMeetingTime.find", {
           kind: "range",
           value: step,
           expected: "A step that advances the reading in seconds",
           reason: `Adding the step at ${second} s gives the same reading again.`,
           fix: "Increase the time step or move the time origin closer to the meeting.",
-        })],
-      };
+        }),
+      ]);
     while (cutCursor < cuts.length && cuts[cutCursor]! <= second) ++cutCursor;
     const nextCut: number = cutCursor < cuts.length ? cuts[cutCursor]! : interval.end;
     const nextSecond: number = Math.min(

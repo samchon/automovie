@@ -1,9 +1,10 @@
 import {
   AutoMovieGeometryMath as M,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationVectorOperations,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig } from "@automovie/interface";
+import type { IAutoMovieQuaternion, IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
@@ -165,6 +166,8 @@ export function keyClipPoses(
   }
   const rateDelta: Float64Array = new Float64Array(coordCount);
   const ctrlValues: Float64Array = new Float64Array(coordCount);
+  const ctrlRoot: Float64Array = new Float64Array(7);
+  const rotStepQuat: Float64Array = new Float64Array(4);
   /** The samples that were compared with joined poses, each with its sites. */
   const placed: Map<number, IClipBody> = new Map();
   const sampled = (at: number): IClipBody => {
@@ -177,6 +180,12 @@ export function keyClipPoses(
   const certAngleTol: number = tolerance.angle * (1 - 64 * Number.EPSILON);
 
   let root: ReturnType<typeof prepareClipRoot> | undefined;
+  let rootFromBuf: Float64Array | undefined;
+  let rootToBuf: Float64Array | undefined;
+  let rootQ0: IAutoMovieQuaternion | undefined;
+  let rootQ1: IAutoMovieQuaternion | undefined;
+  let rootQ0Rate: IAutoMovieQuaternion | undefined;
+  let rootQ1Rate: IAutoMovieQuaternion | undefined;
   let first = -1;
   let last = -1;
   const measure = (
@@ -198,15 +207,44 @@ export function keyClipPoses(
       const incomingTravel = rates[to]!.incomingTravel;
       const r = incomingTravel !== undefined ? incomingTravel : travel[to]!;
       const offset = (i: number) => read(a[i]!, l[i]!, b[i]!, r[i]!) - poses[at]!.root[i]!;
-      const delta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
+      const atIncoming = rates[at]!.incomingTravel;
+      const rightDelta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
         (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - travel[at]![i]!;
-      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
+      const leftDelta = (i: number) => 6 * u * (1 - u) * (b[i]! - a[i]!) / span +
+        (1 - u) * (1 - 3 * u) * l[i]! + u * (3 * u - 2) * r[i]! - (atIncoming !== undefined ? atIncoming[i]! : travel[at]![i]!);
+      const leftW = frames[at]!.time - frames[at - 1]!.time;
+      const rightW = frames[at + 1]!.time - frames[at]!.time;
       const distance = M.hypot(offset(0), offset(1), offset(2));
-      const channel = (distance + width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+      const rateErr = Math.max(
+        rightW * M.hypot(rightDelta(0), rightDelta(1), rightDelta(2)),
+        leftW * M.hypot(leftDelta(0), leftDelta(1), leftDelta(2)),
+      ) / 3;
+      const channel = (distance + rateErr) / halfDistTol;
       return { distance, angle: 0, channel };
     }
     if (!root || first !== from || last !== to) {
-      root = prepareClipRoot(poses[from]!, rates[from]!, poses[to]!, rates[to]!);
+      // Read endpoint root buffers once per (from, to) span and share them with root rate checks.
+      rootFromBuf = poses[from]!.root;
+      rootToBuf = poses[to]!.root;
+      const q0 = quaternionAt(rootFromBuf, 3);
+      const rawQ1 = quaternionAt(rootToBuf, 3);
+      const sign: number = Q.dot(q0, rawQ1) < 0 ? -1 : 1;
+      const q1: IAutoMovieQuaternion = {
+        x: sign * rawQ1.x,
+        y: sign * rawQ1.y,
+        z: sign * rawQ1.z,
+        w: sign * rawQ1.w,
+      };
+      rootQ0 = q0;
+      rootQ1 = q1;
+      rootQ0Rate = Q.multiply({ ...V.scale(vectorAt(rates[from]!.turning, 0), 0.5), w: 0 }, q0);
+      rootQ1Rate = Q.multiply({ ...V.scale(vectorAt(rates[to]!.turning, 0), 0.5), w: 0 }, q1);
+      root = prepareClipRoot(
+        { root: rootFromBuf, values: poses[from]!.values },
+        rates[from]!,
+        { root: rootToBuf, values: poses[to]!.values },
+        rates[to]!,
+      );
       first = from;
       last = to;
     }
@@ -223,6 +261,7 @@ export function keyClipPoses(
       root,
     );
     const ref: IClipPose = poses[at]!;
+    const refRoot: Float64Array = ref.root;
     const span: number = frames[to]!.time - start;
     const leftWidth: number = frames[at]!.time - frames[at - 1]!.time;
     const rightWidth: number = frames[at + 1]!.time - frames[at]!.time;
@@ -231,18 +270,68 @@ export function keyClipPoses(
     const chordBasis: number = 6 * u * (1 - u);
     const fromBasis: number = (1 - u) * (1 - 3 * u);
     const toBasis: number = u * (3 * u - 2);
+    // Compute exact merged-vs-reference root translational and rotational rate deltas at `at`.
+    const fromTravel: Float64Array = travel ? travel[from]! : rates[from]!.travel;
+    const toTravel: Float64Array = rates[to]!.incomingTravel ?? (travel ? travel[to]! : rates[to]!.travel);
+    const atTravel: Float64Array = travel ? travel[at]! : rates[at]!.travel;
+    const atIncomingTravel: Float64Array = rates[at]!.incomingTravel ?? atTravel;
+    const mergedPosSlopeX: number = span > 0
+      ? chordBasis * (rootToBuf![0]! - rootFromBuf![0]!) / span + fromBasis * fromTravel[0]! + toBasis * toTravel[0]!
+      : atTravel[0]!;
+    const mergedPosSlopeY: number = span > 0
+      ? chordBasis * (rootToBuf![1]! - rootFromBuf![1]!) / span + fromBasis * fromTravel[1]! + toBasis * toTravel[1]!
+      : atTravel[1]!;
+    const mergedPosSlopeZ: number = span > 0
+      ? chordBasis * (rootToBuf![2]! - rootFromBuf![2]!) / span + fromBasis * fromTravel[2]! + toBasis * toTravel[2]!
+      : atTravel[2]!;
+    const rootPosDx: number = span > 0 ? mergedPosSlopeX - atTravel[0]! : 0;
+    const rootPosDy: number = span > 0 ? mergedPosSlopeY - atTravel[1]! : 0;
+    const rootPosDz: number = span > 0 ? mergedPosSlopeZ - atTravel[2]! : 0;
+    const leftRootPosDx: number = span > 0 ? mergedPosSlopeX - atIncomingTravel[0]! : 0;
+    const leftRootPosDy: number = span > 0 ? mergedPosSlopeY - atIncomingTravel[1]! : 0;
+    const leftRootPosDz: number = span > 0 ? mergedPosSlopeZ - atIncomingTravel[2]! : 0;
+    const rightRootPosDeltaMag: number = M.hypot(rootPosDx, rootPosDy, rootPosDz);
+    const leftRootPosDeltaMag: number = atIncomingTravel === atTravel
+      ? rightRootPosDeltaMag
+      : M.hypot(leftRootPosDx, leftRootPosDy, leftRootPosDz);
+    const rootPosRateErr: number = Math.max(
+      rightWidth * rightRootPosDeltaMag,
+      leftWidth * leftRootPosDeltaMag,
+    ) / 3;
+    let rootAngDx: number = 0;
+    let rootAngDy: number = 0;
+    let rootAngDz: number = 0;
+    let rootAngDeltaRad: number = 0;
+    if (span > 0) {
+      const readQ = prepareClipInterpolation(span, frames[at]!.time - start);
+      const px: number = readQ(rootQ0!.x, rootQ0Rate!.x, rootQ1!.x, rootQ1Rate!.x);
+      const py: number = readQ(rootQ0!.y, rootQ0Rate!.y, rootQ1!.y, rootQ1Rate!.y);
+      const pz: number = readQ(rootQ0!.z, rootQ0Rate!.z, rootQ1!.z, rootQ1Rate!.z);
+      const pw: number = readQ(rootQ0!.w, rootQ0Rate!.w, rootQ1!.w, rootQ1Rate!.w);
+      const dpx: number = chordBasis * (rootQ1!.x - rootQ0!.x) / span + fromBasis * rootQ0Rate!.x + toBasis * rootQ1Rate!.x;
+      const dpy: number = chordBasis * (rootQ1!.y - rootQ0!.y) / span + fromBasis * rootQ0Rate!.y + toBasis * rootQ1Rate!.y;
+      const dpz: number = chordBasis * (rootQ1!.z - rootQ0!.z) / span + fromBasis * rootQ0Rate!.z + toBasis * rootQ1Rate!.z;
+      const dpw: number = chordBasis * (rootQ1!.w - rootQ0!.w) / span + fromBasis * rootQ0Rate!.w + toBasis * rootQ1Rate!.w;
+      const normSq: number = px * px + py * py + pz * pz + pw * pw;
+      const invScale: number = normSq > 0 ? 2 / normSq : 0;
+      // Exact world-frame angular velocity of q = p / |p|: 2 * Im(p' * conj(p)) / |p|^2.
+      const omegaX: number = invScale * (dpx * pw - dpw * px - dpy * pz + dpz * py);
+      const omegaY: number = invScale * (dpy * pw - dpw * py - dpz * px + dpx * pz);
+      const omegaZ: number = invScale * (dpz * pw - dpw * pz - dpx * py + dpy * px);
+      const refTurn: Float64Array = rates[at]!.turning;
+      rootAngDx = omegaX - refTurn[0]!;
+      rootAngDy = omegaY - refTurn[1]!;
+      rootAngDz = omegaZ - refTurn[2]!;
+      rootAngDeltaRad = M.hypot(rootAngDx, rootAngDy, rootAngDz);
+    }
     let channel: number = 0;
     if (travel || channels.length > 0) {
       if (travel) {
         // On either incident subinterval the difference of the two root
         // cubics is a cubic. Its inner Bernstein control is the endpoint
         // error plus one third of the width times the rate error.
-        const arrival = rates[to]!.incomingTravel ?? rates[to]!.travel;
-        const delta = (axis: number) =>
-          chordBasis * (poses[to]!.root[axis]! - poses[from]!.root[axis]!) / span +
-          fromBasis * travel[from]![axis]! + toBasis * arrival[axis]! - travel[at]![axis]!;
-        channel = (V.distance(vectorAt(pose.root, 0), vectorAt(ref.root, 0)) +
-          width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+        channel = (V.distance(vectorAt(pose.root, 0), vectorAt(refRoot, 0)) +
+          rootPosRateErr) / halfDistTol;
         if (channel > 1) return { distance: 0, angle: 0, channel };
       }
       for (let i: number = 0; i < channels.length; ++i) {
@@ -256,20 +345,22 @@ export function keyClipPoses(
       }
     }
     if (reachFromLink !== null) {
-      // Cheap sound Lipschitz upper bound for both discrete samples and continuous
-      // between-sample Bernstein control points before running full FK sweeps.
+      // Cheap sound Lipschitz upper bound combining root translation, root rotation,
+      // both root rate errors, and every articulated joint + joint rate error together.
       const rootDist: number = V.distance(
         vectorAt(pose.root, 0),
-        vectorAt(ref.root, 0),
+        vectorAt(refRoot, 0),
       );
       const rootAngleRad: number = Q.angle(
         quaternionAt(pose.root, 3),
-        quaternionAt(ref.root, 3),
+        quaternionAt(refRoot, 3),
       );
+      const rootContAngleRad: number = rootAngleRad + (width * rootAngDeltaRad) / 3;
+      const rootContPos: number = rootDist + rootPosRateErr;
       let sampleAngleDeg: number = M.degrees(rootAngleRad);
       let sampleDist: number = rootDist + rootAngleRad * rootReach;
-      let contAngleDeg: number = sampleAngleDeg;
-      let contDist: number = sampleDist;
+      let contAngleDeg: number = M.degrees(rootContAngleRad);
+      let contDist: number = rootContPos + rootContAngleRad * rootReach;
       if (contDist <= certDistTol && contAngleDeg <= certAngleTol) {
         for (let c: number = 0; c < coordCount; ++c) {
           if (coordHasLink[c] === 0) continue;
@@ -298,8 +389,8 @@ export function keyClipPoses(
     const sample = compareClipPoses(place(sweep(pose)), sampled(at));
     if (sample.distance > tolerance.distance || sample.angle > tolerance.angle)
       return { ...sample, channel };
-    if (linkedCoordCount > 0 && span > 0) {
-      let anyRateDelta: boolean = false;
+    if (span > 0) {
+      let anyRateDelta: boolean = rightRootPosDeltaMag > 0 || leftRootPosDeltaMag > 0 || rootAngDeltaRad > 0;
       for (let c: number = 0; c < coordCount; ++c) {
         if (coordHasLink[c] === 0) continue;
         const slope: number =
@@ -312,12 +403,44 @@ export function keyClipPoses(
       }
       if (anyRateDelta) {
         const refBody = sampled(at);
-        for (const signedStep of [rightWidth / 3, -leftWidth / 3]) {
+        const poseRootQ = quaternionAt(pose.root, 3);
+        for (const isRight of [true, false]) {
+          const signedStep: number = isRight ? rightWidth / 3 : -leftWidth / 3;
           if (signedStep === 0) continue;
+          const posDx: number = isRight ? rootPosDx : leftRootPosDx;
+          const posDy: number = isRight ? rootPosDy : leftRootPosDy;
+          const posDz: number = isRight ? rootPosDz : leftRootPosDz;
+          ctrlRoot[0] = pose.root[0]! + signedStep * posDx;
+          ctrlRoot[1] = pose.root[1]! + signedStep * posDy;
+          ctrlRoot[2] = pose.root[2]! + signedStep * posDz;
+          if (rootAngDeltaRad > 0) {
+            AutoMovieGeometryRotationVectorOperations.turnOfVector(
+              signedStep * rootAngDx,
+              signedStep * rootAngDy,
+              signedStep * rootAngDz,
+              rotStepQuat,
+              0,
+            );
+            const turned = Q.normalize(
+              Q.multiply(
+                { x: rotStepQuat[0]!, y: rotStepQuat[1]!, z: rotStepQuat[2]!, w: rotStepQuat[3]! },
+                poseRootQ,
+              ),
+            );
+            ctrlRoot[3] = turned.x;
+            ctrlRoot[4] = turned.y;
+            ctrlRoot[5] = turned.z;
+            ctrlRoot[6] = turned.w;
+          } else {
+            ctrlRoot[3] = pose.root[3]!;
+            ctrlRoot[4] = pose.root[4]!;
+            ctrlRoot[5] = pose.root[5]!;
+            ctrlRoot[6] = pose.root[6]!;
+          }
           for (let c: number = 0; c < coordCount; ++c)
             ctrlValues[c] = pose.values[c]! + (coordHasLink[c] === 1 ? signedStep * rateDelta[c]! : 0);
           followClipLeaders(rig, led, ctrlValues);
-          const ctrl = compareClipPoses(place(sweep({ root: pose.root, values: ctrlValues })), refBody);
+          const ctrl = compareClipPoses(place(sweep({ root: ctrlRoot, values: ctrlValues })), refBody);
           if (ctrl.distance > tolerance.distance || ctrl.angle > tolerance.angle)
             return {
               distance: Math.max(sample.distance, ctrl.distance),

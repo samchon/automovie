@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type { IAutoMovieClip, IAutoMovieRig, IAutoMovieTrack } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -13,7 +16,6 @@ import { declaredTravel } from "./declaredTravel";
 import { carryClipEnds } from "./carryClipEnds";
 import { fitClip } from "./fitClip";
 import { keyClipPoses } from "./keyClipPoses";
-import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { sweepClipPose } from "./sweepClipPose";
@@ -486,7 +488,6 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     const farOrigin = { position: { x: 1000, y: -500, z: 250 }, rotation: Q.identity() };
     const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: makeRig() }));
     const links = [{ id: "root", parent: null, rest: REST }];
-    const clip: IAutoMovieClip = { id: "policy-clip", name: null, duration: 4, loop: "none", tracks: [] };
     const map = {
       place: { in: { type: "world" as const }, root: farOrigin, turn: Q.identity() },
       pairs: [],
@@ -498,7 +499,7 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       scale: 1,
       pace: 1,
     };
-    const frames = [0, 1, 2, 3, 4].map((time) => ({
+    const makeFrames = (times: readonly number[]) => times.map((time) => ({
       time,
       jumps: false,
       places: new Float64Array(3),
@@ -506,94 +507,405 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       mirrors: new Float64Array(1),
       numbers: new Float64Array(),
     }));
-    // Smooth bump of amplitude `peakDeg` at t = 2 with zero endpoint angles and slopes at 0 and 4:
-    // values = [0, 0.25 * peakDeg, peakDeg, 0.25 * peakDeg, 0] gives:
-    // - at t = 2: diff = peakDeg, rate = 0, slope = 0 -> contAngle = peakDeg, contDist = peakDeg * pi/180 * 1.0
-    // - at t = 1, 3: diff = 0.25 * peakDeg, rate = ±0.5 * peakDeg, slope = 0 -> contAngle = (0.25 + 0.5/3) * peakDeg ≈ 0.4167 * peakDeg.
-    // Note: 0.28 deg moves a 1 m tip by 0.28 * pi/180 = 0.004887 m (0.4887% <= 0.5% of limbExtent)
-    // and sits in (0.5 * tol, 1.0 * tol] for policy tol = { distance: 0.005, angle: 0.5 }.
-    const runBump = (peakDeg: number, tolerance: { readonly distance: number; readonly angle: number; readonly time: number }) => {
-      const angles = [0, 0.25 * peakDeg, peakDeg, 0.25 * peakDeg, 0];
-      const poses = angles.map((deg) => ({
-        root: Float64Array.of(1000, -500, 250, 0, 0, 0, 1),
-        values: Float64Array.of(deg),
+    const evalCubic = (a: number, da: number, b: number, db: number, h: number, u: number): number => {
+      const u2 = u * u;
+      const u3 = u2 * u;
+      return (2 * u3 - 3 * u2 + 1) * a + (u3 - 2 * u2 + u) * h * da + (-2 * u3 + 3 * u2) * b + (u3 - u2) * h * db;
+    };
+    const zQuat = (deg: number): readonly [number, number, number, number] => {
+      const half = (deg * Math.PI) / 360;
+      return [0, 0, Math.sin(half), Math.cos(half)];
+    };
+    const evalPublishedQAngleDeg = (
+      q0: readonly [number, number, number, number],
+      w0Rad: number,
+      q1: readonly [number, number, number, number],
+      w1Rad: number,
+      h: number,
+      u: number,
+    ): number => {
+      // Independent normalized-cubic quaternion evaluator (matching joinClipTurns without calling production helpers).
+      const sign = q0[0] * q1[0] + q0[1] * q1[1] + q0[2] * q1[2] + q0[3] * q1[3] < 0 ? -1 : 1;
+      const e2 = sign * q1[2];
+      const e3 = sign * q1[3];
+      const dq0z = 0.5 * w0Rad * q0[3];
+      const dq0w = -0.5 * w0Rad * q0[2];
+      const dq1z = 0.5 * w1Rad * e3;
+      const dq1w = -0.5 * w1Rad * e2;
+      const pz = evalCubic(q0[2], dq0z, e2, dq1z, h, u);
+      const pw = evalCubic(q0[3], dq0w, e3, dq1w, h, u);
+      const norm = Math.sqrt(pz * pz + pw * pw);
+      return (2 * Math.atan2(pz / norm, pw / norm) * 180) / Math.PI;
+    };
+    // Exact analytic link-tip position and total angle for makeRig() (Z-turn arm hanging to (0, -L, 0)).
+    const analyticTip = (rx: number, ry: number, rz: number, rootDeg: number, jointDeg: number, L: number) => {
+      const totalRad = ((rootDeg + jointDeg) * Math.PI) / 180;
+      return {
+        x: rx + L * Math.sin(totalRad),
+        y: ry - L * Math.cos(totalRad),
+        z: rz,
+        angleDeg: rootDeg + jointDeg,
+      };
+    };
+    // Measure max error between an independent analytic source curve and the final published piecewise cubic
+    // across both sample instants AND off-grid Hermite extrema (solving cubic derivative roots + dense grid).
+    const measurePublishedVsSource = (
+      times: readonly number[],
+      result: ReturnType<typeof keyClipPoses>,
+      sourceAt: (t: number) => { readonly rx: number; readonly ry: number; readonly rz: number; readonly rootDeg: number; readonly jointDeg: number; readonly length: number },
+      lengthAtPublished: (segFrom: number, segTo: number, u: number) => number,
+      referenceExtent: number = limbExtent,
+    ): { readonly maxAngleDeg: number; readonly maxPosErr: number; readonly withinPolicy: boolean } => {
+      let maxAngleDeg = 0;
+      let maxPosErr = 0;
+      let withinPolicy = true;
+      for (let s = 0; s + 1 < result.kept.length; ++s) {
+        const a = result.kept[s]!;
+        const b = result.kept[s + 1]!;
+        const t0 = times[a]!;
+        const t1 = times[b]!;
+        const h = t1 - t0;
+        const pa = result.poses[a]!;
+        const pb = result.poses[b]!;
+        const ra = result.rates[a]!;
+        const rb = result.rates[b]!;
+        const q0: readonly [number, number, number, number] = [pa.root[3]!, pa.root[4]!, pa.root[5]!, pa.root[6]!];
+        const q1: readonly [number, number, number, number] = [pb.root[3]!, pb.root[4]!, pb.root[5]!, pb.root[6]!];
+        const arrival = rb.incomingTravel ?? rb.travel;
+        const sampleCount = 64;
+        for (let step = 0; step <= sampleCount; ++step) {
+          const u = step / sampleCount;
+          const t = t0 + u * h;
+          const rx = evalCubic(pa.root[0]!, ra.travel[0]!, pb.root[0]!, arrival[0]!, h, u);
+          const ry = evalCubic(pa.root[1]!, ra.travel[1]!, pb.root[1]!, arrival[1]!, h, u);
+          const rz = evalCubic(pa.root[2]!, ra.travel[2]!, pb.root[2]!, arrival[2]!, h, u);
+          const rootDeg = evalPublishedQAngleDeg(q0, ra.turning[2]!, q1, rb.turning[2]!, h, u);
+          const jointDeg = evalCubic(pa.values[0]!, ra.values[0]!, pb.values[0]!, rb.values[0]!, h, u);
+          const pubTip = analyticTip(rx, ry, rz, rootDeg, jointDeg, lengthAtPublished(a, b, u));
+          const src = sourceAt(t);
+          const refTip = analyticTip(src.rx, src.ry, src.rz, src.rootDeg, src.jointDeg, src.length);
+          const dx = pubTip.x - refTip.x;
+          const dy = pubTip.y - refTip.y;
+          const dz = pubTip.z - refTip.z;
+          const posErr = Math.sqrt(dx * dx + dy * dy + dz * dz);
+          const angErr = Math.abs(pubTip.angleDeg - refTip.angleDeg);
+          const [pqx, pqy, pqz, pqw] = zQuat(pubTip.angleDeg);
+          const [rqx, rqy, rqz, rqw] = zQuat(refTip.angleDeg);
+          if (
+            !AutoMovieGeometryTolerance.withinPosition(pubTip, refTip, referenceExtent) ||
+            !AutoMovieGeometryTolerance.withinRotation(
+              { x: pqx, y: pqy, z: pqz, w: pqw },
+              { x: rqx, y: rqy, z: rqz, w: rqw },
+            )
+          ) {
+            withinPolicy = false;
+          }
+          if (posErr > maxPosErr) maxPosErr = posErr;
+          if (angErr > maxAngleDeg) maxAngleDeg = angErr;
+        }
+      }
+      return { maxAngleDeg, maxPosErr, withinPolicy };
+    };
+
+    // Source curve: smooth C^1 bump peak * sin^2(pi * t / 4) on [0, 4] (exact analytic values & slopes).
+    // At t = [0, 1, 2, 3, 4], sin^2(pi*t/4) = [0, 0.5, 1, 0.5, 0]; with zero endpoint slopes,
+    // exact Hermite extremum of the difference on [0, 4] occurs at t = 2 with value `peak`.
+    const runBump = (
+      peakDeg: number,
+      peakRootX: number,
+      tolerance: { readonly distance: number; readonly angle: number; readonly time: number },
+      times: readonly number[] = [0, 1, 2, 3, 4],
+    ) => {
+      const duration = times.at(-1)!;
+      const bump = (t: number): number => {
+        const s = Math.sin((Math.PI * t) / duration);
+        return s * s * s * s; // sin^4(pi t / T): zero value and zero derivative at 0 and T, peak 1 at T/2, values [0, 0.25, 1, 0.25, 0] at quarters
+      };
+      const frames = makeFrames(times);
+      const poses = times.map((t) => ({
+        root: Float64Array.of(1000 + peakRootX * bump(t), -500, 250, 0, 0, 0, 1),
+        values: Float64Array.of(peakDeg * bump(t)),
       }));
-      let sweeps = 0;
+      let bodyAtCalls = 0;
+      let sweepCalls = 0;
+      const clip: IAutoMovieClip = { id: "policy-clip", name: null, duration, loop: "none", tracks: [] };
       const result = keyClipPoses(
         { body: "policy-clip", from: atMoment("start"), rig, links, clip, map, tolerance },
         frames,
         poses,
         (i) => {
-          ++sweeps;
+          ++bodyAtCalls;
           return sweepClipPose(rig, poses[i]!);
         },
         (pose) => {
-          ++sweeps;
+          ++sweepCalls;
           return sweepClipPose(rig, pose);
         },
-        [0, 4],
+        [0, times.length - 1],
       );
-      // Independent FK reference accuracy check across all samples against the kept piecewise cubic.
-      const placeBody = prepareClipBody(rig);
-      let maxAngleDeg = 0;
-      let maxPosErr = 0;
-      for (let i = 0; i < poses.length; ++i) {
-        const ref = sweepClipPose(rig, poses[i]!);
-        const refPlaced = placeBody(ref);
-        // Find kept segment containing sample i
-        let seg = 0;
-        while (seg + 1 < result.kept.length && result.kept[seg + 1]! < i) ++seg;
-        const a = result.kept[seg]!;
-        const b = result.kept[seg + 1]!;
-        const u = b === a ? 0 : (i - a) / (b - a);
-        const h00 = 2 * u * u * u - 3 * u * u + 1;
-        const h10 = (u * u * u - 2 * u * u + u) * (b - a);
-        const h01 = -2 * u * u * u + 3 * u * u;
-        const h11 = (u * u * u - u * u) * (b - a);
-        const approxDeg =
-          h00 * poses[a]!.values[0]! +
-          h10 * result.rates[a]!.values[0]! +
-          h01 * poses[b]!.values[0]! +
-          h11 * result.rates[b]!.values[0]!;
-        const approx = sweepClipPose(rig, { root: poses[i]!.root, values: Float64Array.of(approxDeg) });
-        const approxPlaced = placeBody(approx);
-        const dx = approxPlaced.sites[0]! - refPlaced.sites[0]!;
-        const dy = approxPlaced.sites[1]! - refPlaced.sites[1]!;
-        const dz = approxPlaced.sites[2]! - refPlaced.sites[2]!;
-        const tipDist = Math.sqrt(dx * dx + dy * dy + dz * dz);
-        const angDeg = (Q.angle(
-          { x: approx[10]!, y: approx[11]!, z: approx[12]!, w: approx[13]! },
-          { x: ref[10]!, y: ref[11]!, z: ref[12]!, w: ref[13]! },
-        ) * 180) / Math.PI;
-        if (tipDist > maxPosErr) maxPosErr = tipDist;
-        if (angDeg > maxAngleDeg) maxAngleDeg = angDeg;
-      }
-      return { kept: result.kept, sweeps, maxAngleDeg, maxPosErr };
+      const published = measurePublishedVsSource(
+        times,
+        result,
+        (t) => ({
+          rx: 1000 + peakRootX * bump(t),
+          ry: -500,
+          rz: 250,
+          rootDeg: 0,
+          jointDeg: peakDeg * bump(t),
+          length: limbExtent,
+        }),
+        () => limbExtent,
+      );
+      return {
+        kept: result.kept,
+        reportedDist: result.distance,
+        reportedAngle: result.angle,
+        bodyAtCalls,
+        sweepCalls,
+        ...published,
+      };
     };
 
     const policyTol = { distance: 0.005 * limbExtent, angle: 0.5, time: 0.001 };
-    // Below & near policy limit (0.28 deg -> 0.489% of L = 1 m, strictly inside (0.5*tol, 1.0*tol]):
-    // drops all interior keys with nonzero approximation and ZERO FK sweeps!
-    const within = runBump(0.28, policyTol);
+    // 1. Below & near policy limit (0.28 deg -> 0.489% of L = 1 m): drops interior keys with ZERO bodyAt and ZERO sweep calls.
+    const within = runBump(0.28, 0, policyTol);
     assert.deepEqual(within.kept, [0, 4]);
+    assert.equal(within.withinPolicy, true);
     assert.ok(within.maxAngleDeg > 0.25 && within.maxAngleDeg <= 0.5);
     assert.ok(within.maxPosErr > 0.004 && within.maxPosErr <= 0.005 * limbExtent);
-    assert.equal(within.sweeps, 0, `expected 0 FK sweeps when Lipschitz bound certifies <= policy tol, got ${within.sweeps}`);
+    assert.equal(within.bodyAtCalls, 0);
+    assert.equal(within.sweepCalls, 0);
+    // Reported error on Lipschitz fast path is the conservative upper bound (>= actual analytic error, <= tol).
+    assert.ok(within.reportedDist >= within.maxPosErr - 1e-12 && within.reportedDist <= policyTol.distance);
+    assert.ok(within.reportedAngle >= within.maxAngleDeg - 1e-12 && within.reportedAngle <= policyTol.angle);
 
-    // At rotation policy limit with larger distance budget (0.499 deg <= 0.5 deg): still 0 FK sweeps and nonzero approximation.
-    const atAngleLimit = runBump(0.499, { distance: 0.05, angle: 0.5, time: 0.001 });
-    assert.deepEqual(atAngleLimit.kept, [0, 4]);
-    assert.ok(atAngleLimit.maxAngleDeg > 0.49 && atAngleLimit.maxAngleDeg <= 0.5);
-    assert.equal(atAngleLimit.sweeps, 0);
+    // 2. Exact inclusive boundaries: just below, EXACTLY AT 0.5 deg / 0.5% (0.005 m), and just above.
+    const belowAngle = runBump(0.499, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
+    assert.deepEqual(belowAngle.kept, [0, 4]);
+    assert.equal(belowAngle.bodyAtCalls, 0);
+    assert.equal(belowAngle.sweepCalls, 0);
+    const exactAngle = runBump(0.5, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
+    assert.deepEqual(exactAngle.kept, [0, 4]);
+    assert.ok(Math.abs(exactAngle.maxAngleDeg - 0.5) < 1e-12);
+    const aboveAngle = runBump(0.501, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
+    assert.ok(aboveAngle.kept.includes(2));
+    assert.ok(aboveAngle.maxAngleDeg <= 0.5);
 
-    // Above policy limit (0.65 deg > 0.5 deg and 0.0113 m > 0.005 m): rejects merge and retains key 2.
-    const above = runBump(0.65, policyTol);
-    assert.ok(above.kept.includes(2), `expected > 0.5 deg bump to keep key 2, got ${above.kept.join(",")}`);
-    assert.ok(above.maxAngleDeg <= 0.5 && above.maxPosErr <= 0.005 * limbExtent);
+    const belowPos = runBump(0, 0.00499, policyTol);
+    assert.deepEqual(belowPos.kept, [0, 4]);
+    assert.equal(belowPos.bodyAtCalls, 0);
+    assert.equal(belowPos.sweepCalls, 0);
+    const exactPos = runBump(0, 0.005, policyTol);
+    assert.deepEqual(exactPos.kept, [0, 4]);
+    assert.equal(exactPos.withinPolicy, true);
+    assert.ok(Math.abs(exactPos.maxPosErr - 0.005) < 1e-12);
+    const abovePos = runBump(0, 0.00501, policyTol);
+    assert.ok(abovePos.kept.includes(2));
+    assert.ok(abovePos.maxPosErr <= 0.005);
 
-    // Explicit tighter user constraint (0.1 deg, 0.001 m) on the same 0.28 deg bump is strictly honored.
-    const strict = runBump(0.28, { distance: 0.001, angle: 0.1, time: 0.001 });
-    assert.ok(strict.kept.includes(2), `expected tighter user tolerance to keep key 2, got ${strict.kept.join(",")}`);
+    // 3. Explicit tighter user constraint (0.1 deg, 0.001 m) on the same 0.28 deg bump is strictly honored.
+    const strict = runBump(0.28, 0, { distance: 0.001, angle: 0.1, time: 0.001 });
+    assert.ok(strict.kept.includes(2));
     assert.ok(strict.maxAngleDeg <= 0.1 && strict.maxPosErr <= 0.001);
+
+    // 4. Opposed root + joint control: root translates +0.003 m while joint turns -0.1718873 deg (-0.003 m tip move),
+    // cancelling tip displacement to ~4.5e-6 m while base/part-0 translate +0.003 m and Lipschitz sums 0.006 m > 0.005 m.
+    // Must force FK fallback (bodyAt > 0, sweep > 0), accept [0, 4], and report exact FK distance (0.003 m, half the 0.006 m bound).
+    const opposed = runBump(-0.1718873385, 0.003, policyTol);
+    assert.deepEqual(opposed.kept, [0, 4]);
+    assert.equal(opposed.withinPolicy, true);
+    assert.ok(opposed.bodyAtCalls > 0 && opposed.sweepCalls > 0, "opposed control must fall back to FK");
+    assert.ok(Math.abs(opposed.reportedDist - 0.003) < 1e-9, `FK reported distance (${opposed.reportedDist}) must equal exact 0.003 m link shift (half the 0.006 m Lipschitz bound)`);
+    assert.ok(opposed.maxPosErr < 1e-4 && opposed.maxAngleDeg <= 0.5);
+
+    // 5. Aligned root rotation rate + joint rotation rate between samples on nonuniform times:
+    // On times = [0, 0.5, 1.0, 1.8, 2.0, 2.2, 3.0, 3.5, 4.0] with wave = [0, 0, 0, 0.16, 0, -0.16, 0, 0, 0]:
+    // - Endpoint values and 3-point slopes at 0 and 4 are identically 0, so the merged cubic on [0, 4] is 0.
+    // - At t = 1.8 (leftWidth = 0.8, rightWidth = 0.2), 3-point Lagrange slope is -0.60 deg/s per axis,
+    //   giving Bernstein inner control error (0.8 / 3) * 0.60 = 0.16 deg per axis on [1.0, 1.8].
+    // - Sampled error at every instant is at most 0.32 deg <= 0.5 deg.
+    // - Root alone (0.32 deg) and joint alone (0.32 deg) each stay <= 0.5 deg and collapse to [0, 8] with 0 sweeps.
+    // - Omitting root rotational rate would compute only 0.32 + 0.16 = 0.48 deg <= 0.5 deg and falsely collapse!
+    // - Combining root + joint rotational rates yields 0.32 + 0.16 + 0.16 = 0.64 deg > 0.5 deg and rejects [0, 8].
+    {
+      const times = [0, 0.5, 1.0, 1.8, 2.0, 2.2, 3.0, 3.5, 4.0];
+      const wave = [0, 0, 0, 0.16, 0, -0.16, 0, 0, 0];
+      const frames = makeFrames(times);
+      const runAligned = (rootScale: number, jointScale: number) => {
+        const poses = wave.map((w) => {
+          const [qx, qy, qz, qw] = zQuat(rootScale * w);
+          return { root: Float64Array.of(1000, -500, 250, qx, qy, qz, qw), values: Float64Array.of(jointScale * w) };
+        });
+        let bodyAtCalls = 0;
+        let sweepCalls = 0;
+        const clip: IAutoMovieClip = { id: "aligned-rates", name: null, duration: 4, loop: "none", tracks: [] };
+        const res = keyClipPoses(
+          { body: "aligned-rates", from: atMoment("start"), rig, links, clip, map, tolerance: { distance: 0.05, angle: 0.5, time: 0.001 } },
+          frames,
+          poses,
+          (i) => { ++bodyAtCalls; return sweepClipPose(rig, poses[i]!); },
+          (pose) => { ++sweepCalls; return sweepClipPose(rig, pose); },
+          [0, 8],
+        );
+        return { res, bodyAtCalls, sweepCalls };
+      };
+      const aligned = runAligned(1, 1);
+      assert.ok(aligned.res.kept.length > 2, `aligned root + joint rotational rate error (0.64 deg > 0.5 deg) must not collapse to [0, 8], got ${aligned.res.kept.join(",")}`);
+      const rootOnly = runAligned(1, 0);
+      assert.deepEqual(rootOnly.res.kept, [0, 8]);
+      assert.equal(rootOnly.bodyAtCalls, 0);
+      assert.equal(rootOnly.sweepCalls, 0);
+      const jointOnly = runAligned(0, 1);
+      assert.deepEqual(jointOnly.res.kept, [0, 8]);
+      assert.equal(jointOnly.bodyAtCalls, 0);
+      assert.equal(jointOnly.sweepCalls, 0);
+    }
+
+    // 6. Nonuniform time spacing ([0, 0.2, 1.2, 2.2, 2.4]): verifies asymmetric leftWidth/rightWidth rate bounds.
+    {
+      const nonUniformTimes = [0, 0.2, 1.2, 2.2, 2.4];
+      const nuWithin = runBump(0.2, 0, policyTol, nonUniformTimes);
+      assert.deepEqual(nuWithin.kept, [0, 4]);
+      assert.equal(nuWithin.bodyAtCalls, 0);
+      assert.equal(nuWithin.sweepCalls, 0);
+      assert.ok(nuWithin.maxAngleDeg > 0.19 && nuWithin.maxAngleDeg <= 0.5 && nuWithin.maxPosErr <= 0.005 * limbExtent);
+
+      const nuAbove = runBump(0.65, 0, policyTol, nonUniformTimes);
+      assert.ok(nuAbove.kept.includes(2));
+      assert.ok(nuAbove.maxAngleDeg <= 0.5 && nuAbove.maxPosErr <= 0.005 * limbExtent);
+    }
+
+    // 7. Incoming slope (`incoming` map) on root travel: a corner in incomingTravel at t = 2 (not in firm)
+    // creates a real Hermite excursion on [1, 2] even when root positions at [0, 1, 2, 3, 4] are all zero.
+    {
+      const times = [0, 1, 2, 3, 4];
+      const frames = makeFrames(times);
+      const poses = times.map(() => ({
+        root: Float64Array.of(1000, -500, 250, 0, 0, 0, 1),
+        values: Float64Array.of(0),
+      }));
+      const travel = times.map(() => Float64Array.of(0, 0, 0));
+      const incoming = new Map<number, Float64Array>([[2, Float64Array.of(0.06, 0, 0)]]);
+      const clip: IAutoMovieClip = { id: "incoming-slope", name: null, duration: 4, loop: "none", tracks: [] };
+      const withIncoming = keyClipPoses(
+        { body: "incoming-slope", from: atMoment("start"), rig, links, clip, map, tolerance: policyTol },
+        frames,
+        poses,
+        (i) => sweepClipPose(rig, poses[i]!),
+        (pose) => sweepClipPose(rig, pose),
+        [0, 4],
+        undefined,
+        undefined,
+        travel,
+        undefined,
+        undefined,
+        incoming,
+      );
+      assert.ok(withIncoming.kept.includes(2), `incoming slope corner at t=2 must retain key 2, got ${withIncoming.kept.join(",")}`);
+      // Control without incoming slope collapses to [0, 4].
+      const withoutIncoming = keyClipPoses(
+        { body: "incoming-slope", from: atMoment("start"), rig, links, clip, map, tolerance: policyTol },
+        frames,
+        poses,
+        (i) => sweepClipPose(rig, poses[i]!),
+        (pose) => sweepClipPose(rig, pose),
+        [0, 4],
+        undefined,
+        undefined,
+        travel,
+      );
+      assert.deepEqual(withoutIncoming.kept, [0, 4]);
+    }
+
+    // 8. Prismatic child (bounded fast path vs unbounded forced fallback) and offset site forcing fallback.
+    {
+      const makePrismaticRig = (bounded: boolean) => acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: createChain([0.5, 0.5], (j) => j === 0
+          ? { type: "axes", axes: [{ id: "turn", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: { least: -90, most: 90 }, rest: 0 }] }
+          : { type: "axes", axes: [{ id: "slide", motion: "slide", direction: { x: 0, y: -1, z: 0 }, range: bounded ? { least: -0.25, most: 0.25 } : null, rest: 0 }] }),
+      }));
+      const times = [0, 1, 2, 3, 4];
+      const frames = makeFrames(times);
+      const bump = (t: number): number => {
+        const s = Math.sin((Math.PI * t) / 4);
+        return s * s * s * s;
+      };
+      const poses = times.map((t) => ({
+        root: Float64Array.of(1000, -500, 250, 0, 0, 0, 1),
+        values: Float64Array.of(0.12 * bump(t), 0.001 * bump(t)),
+      }));
+      const clip: IAutoMovieClip = { id: "prismatic", name: null, duration: 4, loop: "none", tracks: [] };
+
+      const runPrismatic = (bounded: boolean) => {
+        const pRig = makePrismaticRig(bounded);
+        let bodyAtCalls = 0;
+        let sweepCalls = 0;
+        const res = keyClipPoses(
+          { body: "prismatic", from: atMoment("start"), rig: pRig, links, clip, map, tolerance: policyTol },
+          frames,
+          poses,
+          (i) => { ++bodyAtCalls; return sweepClipPose(pRig, poses[i]!); },
+          (pose) => { ++sweepCalls; return sweepClipPose(pRig, pose); },
+          [0, 4],
+        );
+        const pub = measurePublishedVsSource(
+          times,
+          res,
+          (t) => ({ rx: 1000, ry: -500, rz: 250, rootDeg: 0, jointDeg: 0.12 * bump(t), length: 1 + 0.001 * bump(t) }),
+          (a, b, u) => 1 + evalCubic(
+            poses[a]!.values[1]!, res.rates[a]!.values[1]!,
+            poses[b]!.values[1]!, res.rates[b]!.values[1]!,
+            times[b]! - times[a]!, u,
+          ),
+        );
+        return { kept: res.kept, bodyAtCalls, sweepCalls, ...pub };
+      };
+
+      // Bounded prismatic child: downstream reach = 0.5 + 0.5 + 0.25 = 1.25 m; 0.12 deg * 1.25 m + 0.001 m = 0.00362 m <= 0.005 m -> 0 FK calls!
+      const boundedRes = runPrismatic(true);
+      assert.deepEqual(boundedRes.kept, [0, 4]);
+      assert.equal(boundedRes.bodyAtCalls, 0);
+      assert.equal(boundedRes.sweepCalls, 0);
+      assert.ok(boundedRes.maxPosErr <= 0.005 && boundedRes.maxAngleDeg <= 0.5);
+
+      // Unbounded prismatic child: computeDownstreamReach returns null -> forces FK fallback (bodyAt > 0, sweep > 0) with identical keys.
+      const unboundedRes = runPrismatic(false);
+      assert.deepEqual(unboundedRes.kept, [0, 4]);
+      assert.ok(unboundedRes.bodyAtCalls > 0 && unboundedRes.sweepCalls > 0);
+      assert.ok(unboundedRes.maxPosErr <= 0.005 && unboundedRes.maxAngleDeg <= 0.5);
+
+      // Offset site along rotation axis Z at (0, 0, -4) on part-0:
+      // reach = 4.0 m so every interior sample exceeds Lipschitz (0.00727 m at t=1,3; 0.01745 m at t=2 > 0.005 m),
+      // forcing FK fallback on all 3 interior samples, while actual analytic displacement is 0.000 m and angle is 0.25 deg <= 0.5 deg!
+      const axialRigBase = makeRig();
+      const axialRig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({
+        rig: {
+          ...axialRigBase,
+          sites: [{
+            ...axialRigBase.sites![0]!,
+            on: { type: "link", id: "part-0", frame: { position: { x: 0, y: 0, z: -4 }, rotation: Q.identity() } },
+          }],
+        },
+      }));
+      const axialPoses = times.map((t) => ({
+        root: Float64Array.of(1000, -500, 250, 0, 0, 0, 1),
+        values: Float64Array.of(0.25 * bump(t)),
+      }));
+      let axialBodyAt = 0;
+      let axialSweep = 0;
+      const axialRes = keyClipPoses(
+        { body: "axial-site", from: atMoment("start"), rig: axialRig, links, clip, map, tolerance: policyTol },
+        frames,
+        axialPoses,
+        (i) => { ++axialBodyAt; return sweepClipPose(axialRig, axialPoses[i]!); },
+        (pose) => { ++axialSweep; return sweepClipPose(axialRig, pose); },
+        [0, 4],
+      );
+      assert.deepEqual(axialRes.kept, [0, 4]);
+      assert.equal(axialBodyAt, 3, "axial offset site must force FK fallback at all 3 interior samples");
+      assert.ok(axialSweep >= 3, "axial offset site must run FK sweeps");
+      assert.ok(axialRes.distance < 1e-12, `exact on-axis site displacement should be ~0, got ${axialRes.distance}`);
+      assert.ok(Math.abs(axialRes.angle - 0.25) < 1e-12);
+    }
   });
 });

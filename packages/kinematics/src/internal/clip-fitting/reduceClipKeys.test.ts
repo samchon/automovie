@@ -149,16 +149,45 @@ describe("Clip key reduction optimality, local irreducibility and work bounds", 
     assert.deepEqual(smooth, [0, count]);
     assert.equal(smoothProbes, count - 1);
 
-    // Symmetric quartic subdivision preserves the exact count - 1 probe gate (no equal-gap retries on nonzero leaves).
+    // Symmetric quartic subdivision proves single-deletion irreducibility on all unproved equal-gap pairs:
+    // exact probe count is (count - 1) split/leaf probes + (count / 8 - 1) 1-probe early exits in join,
+    // with zero duplicate pair probes and accepted-span probes scaling linearly N -> 2N.
     let quarticProbes = 0;
-    const quartic = reduceClipKeys([0, count], (a, b, i) => {
-      ++quarticProbes;
+    const pairProbes = new Map<string, number>();
+    const failedPairs = new Set<string>();
+    const quarticError = (a: number, b: number, i: number): number => {
       const left = i - a;
       const right = b - i;
       return (left * left * right * right) / 16;
+    };
+    const quartic = reduceClipKeys([0, count], (a, b, i) => {
+      ++quarticProbes;
+      const key = `${a}:${b}`;
+      pairProbes.set(key, (pairProbes.get(key) ?? 0) + 1);
+      const ratio = quarticError(a, b, i);
+      if (ratio > 1) failedPairs.add(key);
+      return ratio;
     });
     assert.deepEqual(quartic, Array.from({ length: count / 4 + 1 }, (_, i) => 4 * i));
-    assert.equal(quarticProbes, count - 1);
+    assert.equal(quarticProbes, count - 1 + (count / 8 - 1));
+    assert.equal(failedPairs.size, (count / 4 - 1) + (count / 8 - 1));
+    let earlyExits = 0;
+    let acceptedProbes = 0;
+    for (const [key, probes] of pairProbes) {
+      if (failedPairs.has(key)) {
+        if (probes === 1) ++earlyExits;
+      } else {
+        acceptedProbes += probes;
+      }
+    }
+    assert.equal(earlyExits, failedPairs.size, "every failed quartic pair must exit on its first probe");
+    assert.equal(acceptedProbes, (3 * count) / 4);
+    for (let k = 1; k + 1 < quartic.length; ++k) {
+      let fails = false;
+      for (let at = quartic[k - 1]! + 1; at < quartic[k + 1]!; ++at)
+        if (quarticError(quartic[k - 1]!, quartic[k + 1]!, at) > 1) fails = true;
+      assert.ok(fails, `surviving key ${quartic[k]} must be single-deletion irreducible`);
+    }
 
     // Alternating spikes force all keys to remain without duplicate join retries.
     let spikeProbes = 0;
@@ -249,12 +278,21 @@ describe("Clip key reduction optimality, local irreducibility and work bounds", 
       assert.equal(scaledCalls, count - 1 + (count / 8 - 1));
     }
 
-    // Documented boundary: when both equal-gap leaves saturate the tolerance ceiling (worst === 1),
-    // equal-gap merge is skipped to preserve the exact count - 1 lower bound on t^4 (transferAttitudes.test.ts).
+    // Saturated-leaf witness (tolerance = 0.1875): both halves [2, 4] and [4, 6] hit ratio === 1,
+    // yet [2, 6] fits samples 3, 4, 5 with zero error. Saturated leaves must not block proving (2, 6),
+    // so the sample-only callback matches optimalKeyCount === 4 and guarantees single-deletion irreducibility.
     const tightError = (from: number, to: number, at: number): number =>
       Math.abs(hermite(values[from]!, values[to]!, (at - from) / (to - from)) - values[at]!) / 0.1875;
     assert.equal(tightError(2, 4, 3), 1);
     assert.equal(tightError(4, 6, 5), 1);
-    assert.deepEqual(reduceClipKeys([0, 8], tightError), [0, 2, 4, 6, 8]);
+    assert.equal(optimalKeyCount([0, 8], tightError), 4);
+    const tightKept = reduceClipKeys([0, 8], tightError);
+    assert.deepEqual(tightKept, [0, 2, 6, 8]);
+    for (let k = 1; k + 1 < tightKept.length; ++k) {
+      let fails = false;
+      for (let at = tightKept[k - 1]! + 1; at < tightKept[k + 1]!; ++at)
+        if (tightError(tightKept[k - 1]!, tightKept[k + 1]!, at) > 1) fails = true;
+      assert.ok(fails, `key ${tightKept[k]} must remain single-deletion irreducible`);
+    }
   });
 });

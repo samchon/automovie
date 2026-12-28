@@ -1,8 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { stagedFinding } from "../internal/staged-motion/stagedFinding";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { missStaged } from "../internal/test/missStaged";
 import { refuseStaged } from "../internal/test/refuseStaged";
@@ -317,6 +321,11 @@ describe("The first meeting with a moving target", (): void => {
       return {
         second: met.second,
         at: met.at.x,
+        withinPolicyPos: AutoMovieGeometryTolerance.withinPosition(
+          met.at,
+          { x: exactAt, y: 0, z: 0 },
+          travelExtent,
+        ),
         reads,
         timeErr: met.second - exactRoot,
         posErr: Math.abs(met.at.x - exactAt),
@@ -330,22 +339,268 @@ describe("The first meeting with a moving target", (): void => {
     const tight = runCrossing(1e-7);
     assert.ok(coarse.residual <= 0, `returned time must be certified feasible, residual=${coarse.residual}`);
     assert.ok(coarse.timeErr >= -1e-12 && coarse.timeErr <= 0.001 / 4, `timeErr=${coarse.timeErr}`);
+    assert.equal(coarse.withinPolicyPos, true);
     assert.ok(coarse.posErr <= 0.005 * travelExtent, `posErr=${coarse.posErr}`);
     assert.ok(tight.residual <= 0 && tight.timeErr >= -1e-12 && tight.timeErr <= 1e-7 / 4, `tight timeErr=${tight.timeErr}`);
+    assert.ok(coarse.reads <= 16 && tight.reads <= 24, JSON.stringify({ coarseReads: coarse.reads, tightReads: tight.reads }));
     assert.ok(
       coarse.reads < tight.reads,
       `expected tolerance=0.001 reads (${coarse.reads}) < tight tolerance=1e-7 reads (${tight.reads})`,
     );
 
-    // Above-limit / infeasible control: target stays strictly beyond max cover by > 0.5% of travelExtent.
+    // Above-limit / infeasible control: target stays strictly beyond max cover by 0.02 m (> 0.5% of travelExtent).
+    // Verify nearest value, exact measured residual 0.02, certified vs undecided, and absolute read bounds.
+    let missReads = 0;
     const unreachable = AutoMovieKinematicsMeetingTime.find({
-      target: () => ({ success: true, value: { at: { x: 2.02, y: 0, z: 0 }, recedes: 0 } }),
+      target: () => {
+        ++missReads;
+        return { success: true, value: { at: { x: 2.02, y: 0, z: 0 }, recedes: 0 } };
+      },
       goers: [plain({ speed: 1 })],
       interval: { start: 0, end: 2 },
       step: 0.25,
       tolerance: 0.001,
     });
     assert.equal(unreachable.success, false);
+    assert.deepEqual(unreachable.value, { second: 2, at: { x: 2.02, y: 0, z: 0 } });
     assert.equal(unreachable.errors[0]?.kind, "missed");
+    assert.ok(Math.abs(Number(unreachable.errors[0]?.value) - 0.02) < 1e-12, String(unreachable.errors[0]?.value));
+    assert.equal(missReads, 9);
+
+    let undecidedReads = 0;
+    const undecidedMiss = AutoMovieKinematicsMeetingTime.find({
+      target: () => {
+        ++undecidedReads;
+        return { success: true, value: { at: { x: 2.02, y: 0, z: 0 }, recedes: 0 } };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 2 },
+      step: 0.25,
+      tolerance: 0.001,
+      certify: true,
+    });
+    assert.equal(undecidedMiss.success, false);
+    assert.deepEqual(undecidedMiss.value, { second: 2, at: { x: 2.02, y: 0, z: 0 } });
+    assert.equal(undecidedMiss.errors[0]?.kind, "undecided");
+    assert.ok(Math.abs(Number(undecidedMiss.errors[0]?.value) - 0.02) < 1e-12, String(undecidedMiss.errors[0]?.value));
+    assert.equal(undecidedReads, 9);
+
+    let certifiedReads = 0;
+    const certifiedMiss = AutoMovieKinematicsMeetingTime.find({
+      target: () => {
+        ++certifiedReads;
+        return { success: true, value: { at: { x: 2.02, y: 0, z: 0 }, recedes: 0 } };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 2 },
+      step: 0.25,
+      tolerance: 0.001,
+      certify: true,
+      enclose: () => 2.02,
+    });
+    assert.equal(certifiedMiss.success, false);
+    assert.deepEqual(certifiedMiss.value, { second: 2, at: { x: 2.02, y: 0, z: 0 } });
+    assert.equal(certifiedMiss.errors[0]?.kind, "missed");
+    assert.ok(Math.abs(Number(certifiedMiss.errors[0]?.value) - 0.02) < 1e-12, String(certifiedMiss.errors[0]?.value));
+    assert.equal(certifiedReads, 2);
+  });
+
+  test("refines convex moving-target crossings within tolerance/4 while distinguishing sampled bracket from global certification", (): void => {
+    // Convex counterexample: plain speed 1, recedes 0, x(t) = (1 - t)^2, step = 1 over [0, 1].
+    // Linear secant lands at t = 0.5 (feasible, residual = -0.25), while the exact earliest crossing
+    // is (3 - sqrt(5)) / 2 ≈ 0.38196601125.
+    const exactRoot = (3 - Math.sqrt(5)) / 2;
+    const exactAt = (1 - exactRoot) * (1 - exactRoot);
+    const runConvex = (tolerance: number) => {
+      let reads = 0;
+      const answer = AutoMovieKinematicsMeetingTime.find({
+        target: (second) => {
+          ++reads;
+          const d = 1 - second;
+          return { success: true, value: { at: { x: d * d, y: 0, z: 0 }, recedes: 0 } };
+        },
+        goers: [plain({ speed: 1 })],
+        interval: { start: 0, end: 1 },
+        step: 1,
+        tolerance,
+      });
+      const met = acceptStaged(answer);
+      const residual = met.at.x - met.second;
+      return {
+        second: met.second,
+        at: met.at.x,
+        withinPolicyPos: AutoMovieGeometryTolerance.withinPosition(
+          met.at,
+          { x: exactAt, y: 0, z: 0 },
+          1.0,
+        ),
+        reads,
+        timeErr: met.second - exactRoot,
+        posErr: Math.abs(met.at.x - exactAt),
+        residual,
+      };
+    };
+
+    const coarse = runConvex(0.001);
+    const tight = runConvex(1e-12);
+    assert.ok(coarse.residual <= 0, `expected feasible convex root, residual=${coarse.residual}`);
+    assert.ok(coarse.timeErr >= -1e-12 && coarse.timeErr <= 0.001 / 4, `convex timeErr=${coarse.timeErr}`);
+    assert.equal(coarse.withinPolicyPos, true);
+    assert.ok(coarse.posErr <= 0.005 * 1.0, `convex posErr=${coarse.posErr}`);
+    assert.ok(tight.residual <= 0 && tight.timeErr >= -1e-12 && tight.timeErr <= 1e-11, `tight convex timeErr=${tight.timeErr}`);
+    assert.ok(coarse.reads <= 12 && tight.reads <= 18, JSON.stringify({ coarseReads: coarse.reads, tightReads: tight.reads }));
+    assert.ok(coarse.reads < tight.reads, `expected coarse reads (${coarse.reads}) < tight reads (${tight.reads})`);
+
+    // Distinguish first-sampled bracket from globally certified first contact:
+    // x(t) = 0.2 + 4 * (t - 0.5)^2 is unreachable at t = 0 (1.2 > 0) and t = 1 (1.2 > 1),
+    // yet dips below speed-1 reach at t = 0.5 (0.2 < 0.5). With step = 1 and certify: true without enclose,
+    // the search reports undecided rather than falsely certifying a miss; with step = 0.5 it brackets the crossing.
+    const dipTarget: AutoMovieKinematicsMeetingTime.IReadTarget = (second) => {
+      const d = second - 0.5;
+      return { success: true, value: { at: { x: 0.2 + 4 * d * d, y: 0, z: 0 }, recedes: 0 } };
+    };
+    const coarseDip = AutoMovieKinematicsMeetingTime.find({
+      target: dipTarget,
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 0.001,
+      certify: true,
+    });
+    assert.equal(coarseDip.success, false);
+    assert.equal(coarseDip.errors[0]?.kind, "undecided");
+    const bracketedDip = acceptStaged(AutoMovieKinematicsMeetingTime.find({
+      target: dipTarget,
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 0.5,
+      tolerance: 0.001,
+    }));
+    assert.ok(bracketedDip.second > 0 && bracketedDip.second < 0.5, String(bracketedDip.second));
+    assert.ok(bracketedDip.at.x - bracketedDip.second <= 0);
+  });
+
+  test("preserves ordered target warnings on success and error, and returns the feasible bracket endpoint when an interior probe fails", (): void => {
+    const makeFinding = (kind: "range" | "missing", tag: string) =>
+      stagedFinding("target.read", {
+        kind,
+        value: tag,
+        expected: "a readable target",
+        reason: `diagnostic ${tag}`,
+        fix: "fix target",
+      });
+
+    // 1. Warnings are preserved in exact call order on success (including refinement probes).
+    const seenSuccess: number[] = [];
+    const okWithWarnings = AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        seenSuccess.push(second);
+        const d = 1 - second;
+        return {
+          success: true,
+          value: { at: { x: d * d, y: 0, z: 0 }, recedes: 0 },
+          warnings: [makeFinding("range", `ok@${seenSuccess.length}`)],
+        };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 0.001,
+    });
+    assert.equal(okWithWarnings.success, true);
+    assert.deepEqual(
+      okWithWarnings.warnings?.map(({ value }) => value),
+      seenSuccess.map((_, i) => `ok@${i + 1}`),
+    );
+
+    // 2. Warnings are preserved in exact call order on a missed target error.
+    let missCalls = 0;
+    const missWithWarnings = AutoMovieKinematicsMeetingTime.find({
+      target: () => {
+        ++missCalls;
+        return {
+          success: true,
+          value: { at: { x: 5, y: 0, z: 0 }, recedes: 0 },
+          warnings: [makeFinding("range", `miss@${missCalls}`)],
+        };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 0.5,
+      tolerance: 0.001,
+    });
+    assert.equal(missWithWarnings.success, false);
+    assert.equal(missWithWarnings.errors[0]?.kind, "missed");
+    assert.deepEqual(
+      missWithWarnings.warnings?.map(({ value }) => value),
+      ["miss@1", "miss@2", "miss@3"],
+    );
+
+    // 3. Bracket endpoints [0, 1] are readable (with warnings), while the interpolated interior probe fails:
+    // must return the feasible high endpoint (t = 1), exact ordered errors (reader error + undecided), and all warnings.
+    const interiorErr = makeFinding("missing", "interior-fail");
+    const interiorWarn = makeFinding("range", "w-interior");
+    const interiorFailed = AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        if (second === 0)
+          return { success: true, value: { at: { x: 1, y: 0, z: 0 }, recedes: 0 }, warnings: [makeFinding("range", "w-0")] };
+        if (second === 1)
+          return { success: true, value: { at: { x: 0, y: 0, z: 0 }, recedes: 0 }, warnings: [makeFinding("range", "w-1")] };
+        return { success: false, value: null, errors: [interiorErr], warnings: [interiorWarn] };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 0.001,
+    });
+    assert.equal(interiorFailed.success, false);
+    assert.deepEqual(interiorFailed.value, { second: 1, at: { x: 0, y: 0, z: 0 } });
+    assert.equal(interiorFailed.errors.length, 2);
+    assert.deepEqual(interiorFailed.errors[0], interiorErr);
+    assert.equal(interiorFailed.errors[1]?.kind, "undecided");
+    assert.deepEqual(interiorFailed.errors[1]?.value, [0, 1]);
+    assert.deepEqual(interiorFailed.warnings?.map(({ value }) => value), ["w-0", "w-1", "w-interior"]);
+
+    // 4. Tighter feasible endpoint from first convex secant (t = 0.5) is returned when a later refinement probe fails.
+    const refineErr = makeFinding("missing", "refine-fail");
+    const refineFailed = AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        if (second === 0 || second === 1 || second === 0.5) {
+          const d = 1 - second;
+          return {
+            success: true,
+            value: { at: { x: d * d, y: 0, z: 0 }, recedes: 0 },
+            warnings: [makeFinding("range", `w-${second}`)],
+          };
+        }
+        return { success: false, value: null, errors: [refineErr], warnings: [makeFinding("range", "w-probe")] };
+      },
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 0.001,
+    });
+    assert.equal(refineFailed.success, false);
+    assert.deepEqual(refineFailed.value, { second: 0.5, at: { x: 0.25, y: 0, z: 0 } });
+    assert.equal(refineFailed.errors.length, 2);
+    assert.deepEqual(refineFailed.errors[0], refineErr);
+    assert.equal(refineFailed.errors[1]?.kind, "undecided");
+    assert.deepEqual(refineFailed.errors[1]?.value, [0, 0.5]);
+    assert.deepEqual(refineFailed.warnings?.map(({ value }) => value), ["w-0", "w-1", "w-0.5", "w-probe"]);
+
+    // 5. Contrast with an unreadable opening: no usable value exists, so value is null alongside errors and warnings.
+    const openingErr = makeFinding("missing", "opening-fail");
+    const openingWarn = makeFinding("range", "w-opening");
+    const unreadableOpening = AutoMovieKinematicsMeetingTime.find({
+      target: () => ({ success: false, value: null, errors: [openingErr], warnings: [openingWarn] }),
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: 1 },
+      step: 1,
+      tolerance: 0.001,
+    });
+    assert.equal(unreadableOpening.success, false);
+    assert.equal(unreadableOpening.value, null);
+    assert.deepEqual(unreadableOpening.errors, [openingErr]);
+    assert.deepEqual(unreadableOpening.warnings, [openingWarn]);
   });
 });
