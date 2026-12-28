@@ -185,6 +185,49 @@ describe("One coordinate through its bases", (): void => {
     }
   };
 
+  test.each([8, 16])("a keyed base keeps both sides of %i consecutive steps", (count) => {
+    each((value, lay) => {
+      let reads = 0;
+      const keys: IPlainBase["keys"] = Array.from({ length: count + 1 }, (_, second) => {
+        const after = value(second, 0)[0]!;
+        if (!second) return [second, [after]];
+        const key = {
+          ...after,
+          get incoming() {
+            ++reads;
+            return { value: second - 1, rate: 0 };
+          },
+        };
+        return [second, [key]];
+      });
+      const curve = only(lay(value(0, 0), [{ from: 0, to: count, keys }], count));
+      assert.equal(curve.times.length, count + 1);
+      for (let i = 1; i <= count; ++i) {
+        assert.deepEqual(at(curve, i - 0.0005), [i - 1, 0]);
+        assert.deepEqual(at(curve, i, "left"), [i - 1, 0]);
+        assert.deepEqual(at(curve, i), [i, 0]);
+      }
+      assert.deepEqual(at(curve, count + 1), [count, 0]);
+      assert.ok(reads >= count && reads <= 2 * count, String(reads));
+    });
+  });
+
+  test("a step carries independent tangents and holds its final outgoing value", () => {
+    each((value, lay) => {
+      const cut = { ...value(7, -2)[0]!, incoming: { value: 1, rate: 1 } };
+      const last = { ...value(9, 0)[0]!, incoming: { value: 5, rate: -2 } };
+      const curve = only(lay(value(0, 1), [{
+        from: 0, to: 2, keys: [[0, value(0, 1)], [1, [cut]], [2, [last]]],
+      }], 3));
+      assert.deepEqual(at(curve, 0.5), [0.5, 1]);
+      assert.deepEqual(at(curve, 1, "left"), [1, 1]);
+      assert.deepEqual(at(curve, 1), [7, -2]);
+      assert.deepEqual(at(curve, 1.5), [6, -2]);
+      assert.deepEqual(at(curve, 2, "left"), [5, -2]);
+      assert.deepEqual(at(curve, 2.5), [9, 0]);
+    });
+  });
+
   test("a rate that is left at the end runs out within the acceleration of the rig, or in the time of the last piece", (): void => {
     each((value, lay, { acceleration }) => {
       const curve = only(lay(value(0, 0), [{ from: 0, to: 2, keys: [[0, value(0, 0)], [2, value(10, 8)]] }], 9));

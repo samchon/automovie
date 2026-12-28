@@ -50,5 +50,6 @@ export function chainCurves(
     if (kind === "attitude")
       duration = curve.times.at(-1)! - curve.times.at(-2)!;
   }
-  return { kind, width, times, coefficients };
+  const { terminal } = curves.at(-1)!;
+  return { kind, width, times, coefficients, ...(terminal && { terminal }) };
 }

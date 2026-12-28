@@ -56,7 +56,10 @@ export function unrollCurve(
     from) *
     pieces] =
     AutoMovieGeometryCubicPieceOperations.curveKnotSecond(own, pieces, to - 1);
-  const value = { kind, width, times, coefficients };
+  const terminal = to === count && curve.terminal
+    ? curve.terminal.map((value, axis) => value + (count - 1) * rise[axis]!)
+    : undefined;
+  const value = { kind, width, times, coefficients, ...(terminal && { terminal }) };
   // Two passes straddling a cut and one guard pass on each side cover neighbouring short spans.
   if (to - from <= 4) recent?.set(curve, { from, to, value });
   return value;

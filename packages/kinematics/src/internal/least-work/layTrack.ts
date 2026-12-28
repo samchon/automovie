@@ -181,7 +181,7 @@ export function layTrack(
     if (jumps && parts.length === 0 && state !== null && start > state.second)
       parts.push(knotCurve(kind, [{ ...state, rate: state.rate.map(zero) }, { second: start, value: state.value, rate: state.rate.map(zero) }]));
     parts.push(carried);
-    state = readKnot(carried, until, "left");
+    state = readKnot(carried, until, carried.terminal ? "right" : "left");
     // Behind its last key a base has come to rest or is about to. Before it, it is cut. A
     // frame lets go of what was stated in it.
     going =

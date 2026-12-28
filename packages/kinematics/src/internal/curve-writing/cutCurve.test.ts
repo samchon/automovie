@@ -3,11 +3,28 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { unrollPieces } from "../motion-addition/unrollPieces";
 import { trackCurve } from "../staged-motion/trackCurve";
+import { coverTime } from "./coverTime";
 import { cutCurve } from "./cutCurve";
 import { overwriteCurve } from "./overwriteCurve";
 
 describe("Cutting repeated and bounded curves", (): void => {
+  test.each([4, 8])("only the last of %i passes takes the terminal step", (count) => {
+    const curve: IAutoMovieStagedCurve = {
+      kind: "scalar", width: 1, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(1, 2, 0, 0), terminal: Float64Array.of(7),
+      repeats: { count, rise: Float64Array.of(2) },
+    };
+    const before = cutCurve(curve, 0.5, count - 0.5);
+    assert.equal(before.terminal, undefined);
+    for (const whole of [unrollPieces(curve), cutCurve(curve, 0.5, count), coverTime(curve, { start: 0, end: count + 1 })]) {
+      assert.equal(coverTime.valuesAt(whole, count - 1, "right")[0], 2 * count - 1);
+      assert.equal(coverTime.valuesAt(whole, count, "left")[0], 2 * count + 1);
+      assert.equal(coverTime.valuesAt(whole, count, "right")[0], 2 * count + 5);
+      assert.equal(coverTime.valuesAt(whole, count + 1, "right")[0], 2 * count + 5);
+    }
+  });
   test("cutCurve unrolls repeating curves cleanly across pass boundaries and stays trackable", (): void => {
     const repeated: IAutoMovieStagedCurve = {
       kind: "scalar",

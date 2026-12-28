@@ -79,5 +79,6 @@ export function cutCurve(
     width,
     times: outTimes,
     coefficients,
+    ...(to === times[last] && curve.terminal && { terminal: curve.terminal }),
   };
 }

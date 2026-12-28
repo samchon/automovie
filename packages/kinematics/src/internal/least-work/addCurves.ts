@@ -81,7 +81,14 @@ export function addCurves(
         coefficients[at + 2] = original;
     }
   }
-  return { kind: first.kind, width: first.width, times, coefficients };
+  if (!first.terminal && !second.terminal)
+    return { kind: first.kind, width, times, coefficients };
+  const terminal = new Float64Array(width);
+  const other = new Float64Array(width);
+  Cubic.readStagedCurve(first, times[pieces]!, "right", terminal);
+  Cubic.readStagedCurve(second, times[pieces]!, "right", other);
+  for (let c = 0; c < width; ++c) terminal[c] = terminal[c]! + other[c]!;
+  return { kind: first.kind, width, times, coefficients, terminal };
 }
 
 function createCursor(curve: IAutoMovieStagedCurve): {
@@ -104,7 +111,7 @@ function createCursor(curve: IAutoMovieStagedCurve): {
     const lastSpan: number = times[srcPieces]! - times[srcPieces - 1]!;
     for (let c: number = 0; c < width; ++c) {
       endValues[c] =
-        Cubic.cubicValue(coefficients, 4 * (width * (srcPieces - 1) + c), lastSpan) +
+        (curve.terminal?.[c] ?? Cubic.cubicValue(coefficients, 4 * (width * (srcPieces - 1) + c), lastSpan)) +
         (passes - 1) * (rise?.[c] ?? 0);
     }
     return endValues;

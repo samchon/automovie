@@ -9,6 +9,15 @@ import { correctCurve } from "./correctCurve";
 import { foldCurve } from "./foldCurve";
 import { foldMotion } from "./foldMotion";
 
+test.each([1, -1])("a moving step of sign %i survives a large offset", (sign) => {
+  const origin = 2 ** 42;
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(origin, 1, 0, 0, origin + 1 + sign, 1, 0, 0),
+  };
+  assert.deepEqual(foldCurve(curve), curve);
+});
+
 test.each([32, 64])("folding %i corrections copies only their spans and the gaps between them", (count) => {
   const interval = { start: 0, end: 1 };
   const curve: IAutoMovieStagedCurve = {

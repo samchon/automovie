@@ -34,6 +34,8 @@ function follows(before: IBaseUse, after: IBaseUse): boolean {
     before.interval.end === after.interval.start &&
     last.second === after.interval.start &&
     first.second === after.interval.start &&
+    !first.incoming &&
+    !last.incoming &&
     last.rate === null &&
     first.rate === null &&
     last.value.every((value: number, c: number): boolean => value === first.value[c])

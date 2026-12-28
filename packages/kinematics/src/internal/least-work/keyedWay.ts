@@ -4,6 +4,7 @@ import type { IBaseKey } from "./IBaseKey";
 import type { ICurveKnot } from "./ICurveKnot";
 import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
+import { chainCurves } from "./chainCurves";
 import { keyedRates } from "./keyedRates";
 import { knotCurve } from "./knotCurve";
 
@@ -18,6 +19,35 @@ export function keyedWay(
   from: readonly number[],
   write?: IKeyedCurves,
   name: string = "",
+): IPacedWay {
+  // End a spline on the left side of each jump. Its tangent system must
+  // not see a single key from the following run or vice versa.
+  const parts: IAutoMovieStagedCurve[] = [];
+  let begin = 0;
+  for (let index = 1; index < keys.length; ++index) {
+    const { incoming, second } = keys[index]!;
+    if (!incoming) continue;
+    const run = [...keys.slice(begin, index), { second, ...incoming }];
+    parts.push(joinKeys(kind, run, begin === 0 ? from : from.map(() => 0), write, name + "/" + begin).way!);
+    begin = index;
+  }
+  if (!begin) return joinKeys(kind, keys, from, write, name);
+  const tail = joinKeys(kind, keys.slice(begin), from.map(() => 0), write, name + "/" + begin);
+  if (tail.way) parts.push(tail.way);
+  const way = chainCurves(parts);
+  return {
+    way: tail.way ? way : { ...way, terminal: Float64Array.from(tail.end.value) },
+    end: tail.end,
+    last: keys.at(-1)!.second - keys.at(-2)!.second,
+  };
+}
+
+function joinKeys(
+  kind: IAutoMovieStagedCurve["kind"],
+  keys: readonly IBaseKey[],
+  from: readonly number[],
+  write: IKeyedCurves | undefined,
+  name: string,
 ): IPacedWay {
   const seconds: number[] = keys.map(({ second }: IBaseKey): number => second);
   const rates: number[][] = keys[0]!.value.map(

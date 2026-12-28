@@ -116,7 +116,7 @@ export function readBases(
     const named = new Map<number, { readonly keys: IBaseKey[]; share: number }>();
     let next: number = 0;
     for (const [index, key] of statement.keys.entries())
-      for (const { value, rate } of key.values) {
+      for (const { value, rate, incoming } of key.values) {
         const use = one.coordinates[next++]!;
         if (seconds[index] === Infinity) continue;
         const parted = divideValue(rig, use, value, rate ?? null);
@@ -131,6 +131,12 @@ export function readBases(
         const divided = typeof parted === "string"
           ? divideEvenly(rig, use, value, rate ?? null)
           : parted;
+        // A comfort can change its active parts across the jump. Divide
+        // both sides independently, with the same fallback as above.
+        const left = incoming && divideValue(rig, use, incoming.value, incoming.rate);
+        const before = typeof left === "string"
+          ? divideEvenly(rig, use, incoming!.value, incoming!.rate)
+          : left;
         for (const [part, coordinate] of use.coordinates.entries()) {
           const share: number = use.coordinates.length === 1
             ? 1
@@ -140,6 +146,7 @@ export function readBases(
             second: seconds[index]!,
             value: [divided.values[part]!],
             rate: divided.rates === null ? null : [divided.rates[part]!],
+            ...(before && { incoming: { value: [before.values[part]!], rate: [before.rates![part]!] } }),
           });
           list.share = Math.max(list.share, share);
           named.set(coordinate, list);

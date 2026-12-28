@@ -44,5 +44,6 @@ export function chainCurves(
     piece += part.times.length - 1;
     at += part.coefficients.length;
   }
-  return { ...parts[0]!, times, coefficients };
+  // Only the final right limit survives the join.
+  return { ...parts.at(-1)!, times, coefficients };
 }
