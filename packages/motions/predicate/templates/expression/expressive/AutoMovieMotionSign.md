@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive`; the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a structural lowering that `AutoMovieMotionSign.test.ts` checks. Broken: the builder expands one stroke for each pass and accumulates the share that is left of each pose, compares stroke counts to expand kept fingers, and compares pass counts to pick the oscillating keys (`strokesOf`, `keptShapes`, `periodicHand` and `bent` in `AutoMovieMotionSign.ts:424-805`). Repair: a general hold-until-replaced law for keys.
+`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive`; the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a structural lowering that `AutoMovieMotionSign.test.ts` checks. Broken: the builder expands one stroke for each pass and accumulates the share that is left of each pose, compares stroke counts to expand kept fingers, and compares pass counts to pick the oscillating keys (`strokesOf`, `keptShapes`, `periodicHand` and `bent` in `AutoMovieMotionSign.ts:424-805`). With `keep` other than 1, each return copies the factor list, so the keys of one bend hold a number of factors that grows with the square of `passes`. Repair: a general hold-until-replaced law for keys.
 
 - satisfied: false
 
