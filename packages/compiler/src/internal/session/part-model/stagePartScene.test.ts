@@ -1,15 +1,25 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerStaging,
+  IAutoMoviePartLeaf,
   IAutoMoviePartModel,
   IAutoMoviePartScene,
   IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStagingDemand,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsLinkTravel,
+  AutoMovieKinematicsMotionPlaying,
+} from "@automovie/kinematics";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+  AutoMoviePhysicsContentsWeighing,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { saloonModel } from "../../test/saloonRooms";
@@ -1152,5 +1162,462 @@ describe("stagePartScene request validation without discarded pose-reader builds
     const moved = rootReader.value.read({ second: 1, side: "left", rates: false }).bodies[0];
     assert.ok(moved?.type === "present");
     assert.ok(nclose(moved.values[0]!, 20, 1e-3), `Published control root must move inner arm to 20 deg, got ${moved.values[0]}`);
+  });
+
+  test("supports a plate on a form at half and at the end", () => {
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const candleShape = (height: number) => ({
+      type: "extrusion" as const,
+      depth: 0.04,
+      outer: [
+        { x: -0.02, y: 0 },
+        { x: 0.02, y: 0 },
+        { x: 0.02, y: height },
+        { x: -0.02, y: height },
+      ],
+    });
+    const candleModel = (
+      id: string,
+      follows?: { readonly solid: true; readonly ports: true; readonly mass: "kept" | "volume" },
+    ): IAutoMoviePartModel => ({
+      type: "part-model",
+      id,
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: candleShape(0.2),
+            weight: { type: "measured", kg: 0.8 },
+            color: "#f5efe0",
+            roughness: 0.6,
+          },
+          ports: {
+            bottom: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+            top: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          },
+          sites: {
+            top: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+          },
+          form: {
+            control: "burn",
+            ...(follows ? { follows } : {}),
+            rows: [
+              { at: 0 },
+              {
+                at: 1,
+                shape: candleShape(0.05),
+                ports: { top: [0, 0.05, 0] },
+                sites: { top: [0, 0.05, 0] },
+              },
+            ],
+          },
+        } satisfies IAutoMoviePartLeaf,
+      },
+    });
+    const plateModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "plate",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: candleShape(0.02),
+            weight: { type: "measured", kg: 0.2 },
+            color: "#d0d0d0",
+            roughness: 0.3,
+          },
+          ports: {
+            bottom: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          },
+        },
+      },
+    };
+    const shelfModel: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "shelf",
+      root: {
+        part: {
+          type: "leaf",
+          element: {
+            shape: { type: "box", width: 0.04, height: 0.06, depth: 0.04 },
+            weight: { type: "measured", kg: 1 },
+            color: "#666666",
+            roughness: 0.5,
+          },
+          ports: {
+            base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+          },
+        },
+      },
+    };
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(
+      compiler.parts.replace([
+        candleModel("candle-vol", { solid: true, ports: true, mass: "volume" }),
+        candleModel("candle-kept", { solid: true, ports: true, mass: "kept" }),
+        candleModel("candle-static", undefined),
+        candleModel("candle-unread", { solid: true, ports: true, mass: "volume" }),
+        plateModel,
+        shelfModel,
+      ]).success,
+    );
+
+    const runScene = (candleId: string, withClearance: boolean) => {
+      const scene: IAutoMoviePartScene = {
+        space: { type: "space", id: "room", places: [] },
+        bodies: [
+          {
+            id: "candle",
+            fixed: true,
+            rig: { type: "reference", target: "part-model", id: candleId },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+          },
+          {
+            id: "plate",
+            rig: { type: "reference", target: "part-model", id: "plate" },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0.2, z: 0 }, rotation: still } },
+          },
+          {
+            id: "shelf",
+            fixed: true,
+            rig: { type: "reference", target: "part-model", id: "shelf" },
+            start: { in: { type: "world" }, place: { position: { x: 0, y: 0.19, z: 0 }, rotation: still } },
+          },
+          {
+            id: "unread",
+            fixed: true,
+            rig: { type: "reference", target: "part-model", id: "candle-unread" },
+            start: { in: { type: "world" }, place: { position: { x: 5, y: 0, z: 0 }, rotation: still } },
+          },
+        ],
+        body: "candle",
+        seconds: 1.5,
+        clearance: withClearance ? { margin: 0, tolerance: 0.001 } : null,
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bindings: [],
+        request: { ports: ["top"], controls: ["burn"] },
+        statements: [
+          {
+            type: "group",
+            id: "burn-cue",
+            statements: [
+              { type: "instant", id: "start", at: { type: "second", second: 0 } },
+              { type: "instant", id: "end", at: { type: "second", second: 1.5 } },
+              {
+                type: "keys",
+                id: "burn-keys",
+                body: "candle",
+                pace: { type: "keyed" },
+                keys: [
+                  { at: { type: "instant", id: "start" }, values: [{ of: "burn", value: 0, rate: 1 / 1.5 }] },
+                  { at: { type: "instant", id: "end" }, values: [{ of: "burn", value: 1, rate: 1 / 1.5 }] },
+                ],
+              },
+              ...(withClearance
+                ? [
+                    {
+                      type: "meeting" as const,
+                      id: "ignore-plate",
+                      during: {
+                        type: "interval" as const,
+                        from: { type: "instant" as const, id: "start" },
+                        to: { type: "instant" as const, id: "end" },
+                      },
+                      a: { parts: [{ body: "plate" }] },
+                      b: { parts: [{ body: "shelf" }] },
+                      law: { type: "free" as const },
+                    },
+                    {
+                      type: "meeting" as const,
+                      id: "ignore-plate-candle",
+                      during: {
+                        type: "interval" as const,
+                        from: { type: "instant" as const, id: "start" },
+                        to: { type: "instant" as const, id: "end" },
+                      },
+                      a: { parts: [{ body: "plate" }] },
+                      b: { parts: [{ body: "candle" }] },
+                      law: { type: "free" as const },
+                    },
+                  ]
+                : []),
+            ],
+          },
+        ],
+        attachments: [
+          {
+            during: {
+              type: "interval",
+              from: { type: "instant", id: "burn-cue/start" },
+              to: { type: "instant", id: "burn-cue/end" },
+            },
+            support: { body: "candle", port: "top" },
+            base: { body: "plate", port: "bottom" },
+          },
+        ],
+      };
+      return compiler.parts.scene(scene);
+    };
+
+    // 1. Staged port, support and plate underside heights across all four rows (200, 160, 125, 50 mm).
+    const play = runScene("candle-vol", false);
+    assert.ok(play.success, JSON.stringify(play.success ? null : play.errors));
+    try {
+      const stagedRows: readonly (readonly [second: number, expectedY: number, expectedControl: number])[] = [
+        [0, 0.2, 0],
+        [0.4, 0.16, 4 / 15],
+        [0.75, 0.125, 0.5],
+        [1.5, 0.05, 1],
+      ];
+      for (const [second, expectedY, expectedControl] of stagedRows) {
+        const pose = play.value.sample(second);
+        assert.ok(pose.success, JSON.stringify(pose));
+        assert.ok(nclose(pose.value.values["burn"]!, expectedControl, 1e-9));
+        assert.ok(nclose(pose.value.ports["top"]!.xyz[1], expectedY, 1e-6), `port y at ${second}s`);
+        const plateWorld = play.value.world("plate", second);
+        assert.ok(plateWorld.success, JSON.stringify(plateWorld));
+        assert.ok(nclose(plateWorld.value.frame.xyz[1], expectedY, 1e-6), `plate y at ${second}s`);
+      }
+    } finally {
+      play.value.close();
+    }
+
+    // 2. Full staged clearance + work proof (unread form builds 0 solids, overlap ends at 0.4 s within bracket).
+    const origPrepare = AutoMovieGeometryModel.prepareRigFormEvaluator;
+    const builtBySolid = new Map<string, number>();
+    const prepSpy = vi.spyOn(AutoMovieGeometryModel, "prepareRigFormEvaluator").mockImplementation(
+      (restSolids, forms, opts) =>
+        origPrepare(restSolids, forms, {
+          ...opts,
+          buildForms: (props) => {
+            const id = forms[0]?.solidId ?? "";
+            builtBySolid.set(id, (builtBySolid.get(id) ?? 0) + 1);
+            return AutoMovieGeometryModel.buildForms(props);
+          },
+        }),
+    );
+    try {
+
+    // Compile the staged clearance directly through compiler.staging.compile to inspect the exact clearance report.
+    const stagedClearance = (candleId: string) =>
+      compiler.staging.compile({
+        staging: {
+          type: "staging",
+          id: `f18-${candleId}`,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.81, z: 0 },
+          clearance: { margin: 0, tolerance: 0.0001 },
+          end: { type: "instant", id: "end" },
+          bodies: [
+            {
+              id: "candle",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: candleId },
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+            },
+            {
+              id: "shelf",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: "shelf" },
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0.19, z: 0 }, rotation: still } },
+            },
+            {
+              id: "unread",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: "candle-unread" },
+              start: { in: { type: "world" }, place: { position: { x: 5, y: 0, z: 0 }, rotation: still } },
+            },
+          ],
+          statements: [
+            { type: "instant", id: "start", at: { type: "second", second: 0 } },
+            { type: "instant", id: "end", at: { type: "second", second: 1.5 } },
+            {
+              type: "keys",
+              id: "burn-keys",
+              body: "candle",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "start" }, values: [{ of: "burn", value: 0, rate: 1 / 1.5 }] },
+                { at: { type: "instant", id: "end" }, values: [{ of: "burn", value: 1, rate: 1 / 1.5 }] },
+              ],
+            },
+          ],
+        },
+      });
+
+    const volCompiledStage = stagedClearance("candle-vol");
+    assert.ok(volCompiledStage.value !== null);
+    const candleShelf = volCompiledStage.value.report.pairs.filter(
+      (p) =>
+        (p.a === "candle" && p.b === "shelf") ||
+        (p.a === "shelf" && p.b === "candle"),
+    );
+    assert.ok(candleShelf.length >= 1, JSON.stringify(volCompiledStage.value.report.pairs));
+    const breach = candleShelf.find((p) => p.answer.outcome.type === "nearest");
+    assert.ok(breach !== undefined, JSON.stringify(candleShelf));
+    assert.ok(nclose(breach.answer.interval.start, 0, 1e-6));
+    assert.ok(Math.abs(breach.answer.interval.end - 0.4) <= 0.002, `overlap end ${breach.answer.interval.end}`);
+    assert.ok(nclose(breach.least!.value, -0.04, 1e-4), `worst overlap ${breach.least?.value}`);
+    assert.equal(builtBySolid.get("candle-unread") ?? 0, 0, "unread changing form must build zero second solids");
+    assert.ok((builtBySolid.get("candle-vol") ?? 0) > 0, "queried changing form must build solids on demand");
+
+    // Verify 35 mm clear at 0.75 s and 110 mm clear at 1.5 s from the staged burning scene.
+    const stagedSegment = (
+      candleId: string,
+      fromBurn: number,
+      toBurn: number,
+      margin: number,
+    ) =>
+      compiler.staging.compile({
+        staging: {
+          type: "staging",
+          id: `f18-gap-${candleId}-${fromBurn}-${toBurn}-${margin}`,
+          tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+          gravity: { x: 0, y: -9.81, z: 0 },
+          clearance: { margin, tolerance: 0.0001 },
+          end: { type: "instant", id: "end" },
+          bodies: [
+            {
+              id: "candle",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: candleId },
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+            },
+            {
+              id: "shelf",
+              fixed: true,
+              rig: { type: "reference", target: "part-model", id: "shelf" },
+              start: { in: { type: "world" }, place: { position: { x: 0, y: 0.19, z: 0 }, rotation: still } },
+            },
+          ],
+          statements: [
+            { type: "instant", id: "start", at: { type: "second", second: 0 } },
+            { type: "instant", id: "end", at: { type: "second", second: 0.75 } },
+            {
+              type: "keys",
+              id: "burn-keys",
+              body: "candle",
+              pace: { type: "keyed" },
+              keys: [
+                {
+                  at: { type: "instant", id: "start" },
+                  values: [{ of: "burn", value: fromBurn, rate: (toBurn - fromBurn) / 0.75 }],
+                },
+                {
+                  at: { type: "instant", id: "end" },
+                  values: [{ of: "burn", value: toBurn, rate: (toBurn - fromBurn) / 0.75 }],
+                },
+              ],
+            },
+          ],
+        },
+      });
+    // From half (control 0.5 -> 0.75 s, 35 mm gap) to end (control 1 -> 1.5 s, 110 mm gap):
+    const halfClear = stagedSegment("candle-vol", 0.5, 1, 0.034);
+    assert.ok(halfClear.value !== null, JSON.stringify(halfClear));
+    assert.equal(halfClear.value.report.pairs.length, 0, "candle must be clear by 35 mm from 0.75 s onward");
+    const halfAbove = stagedSegment("candle-vol", 0.5, 1, 0.036);
+    assert.ok(halfAbove.value !== null, JSON.stringify(halfAbove));
+    assert.equal(halfAbove.value.report.pairs.length, 1, JSON.stringify(halfAbove.value.report.pairs));
+    assert.ok(nclose(halfAbove.value.report.pairs[0]!.least!.value, 0.035, 1e-4));
+
+    // At the end (t = 1.5 s, control = 1, height 50 mm, 110 mm below shelf) and repeat-second reuse proof
+    // read directly from the staged motion via Kinematics link travel + Physics clearance proof:
+    const motionTravel = AutoMovieKinematicsLinkTravel.prepare({
+      movement: { type: "motion", motion: volCompiledStage.value.motion },
+      bodies: Int32Array.of(0, 1),
+      interval: { start: 0, end: 1.5 },
+    });
+    assert.ok(motionTravel.success && motionTravel.value.shapes !== undefined);
+    const prepBodies = AutoMoviePhysicsClearancePreparing.prepare({
+      links: motionTravel.value.links,
+    });
+    assert.ok(prepBodies.success);
+    const proveMotion = AutoMoviePhysicsClearanceProof.prepare()(prepBodies.value);
+    const candleLink = motionTravel.value.first[0]!;
+    const shelfLink = motionTravel.value.first[1]!;
+    const proveAt = (second: number, gap: number) => {
+      const res = proveMotion({
+        pairs: [{ type: "apart", a: candleLink, b: shelfLink, gap }],
+        domain: [{ from: second, to: second }],
+        place: motionTravel.value.place,
+        vary: motionTravel.value.vary,
+        bend: motionTravel.value.bend,
+        slack: 1e-6,
+        resolution: Float64Array.of(0.001),
+        until: "whole",
+        most: 16,
+        shapes: motionTravel.value.shapes,
+      });
+      assert.ok(res.success);
+      return res.value[0]!;
+    };
+    assert.equal(proveAt(1.5, 0.11).type, "clear");
+    assert.ok(nclose(proveAt(1.5, 0.111).spans[0]!.worst!.distance, 0.11, 1e-6));
+    assert.equal(proveAt(0.75, 0.035).type, "clear");
+    const buildsBeforeRepeat = builtBySolid.get("candle-vol") ?? 0;
+    assert.equal(proveAt(0.75, 0.035).type, "clear");
+    assert.equal(
+      builtBySolid.get("candle-vol") ?? 0,
+      buildsBeforeRepeat,
+      "asking the same second again must build zero additional solids",
+    );
+    assert.equal(builtBySolid.get("candle-unread") ?? 0, 0);
+
+    // Verify staged mass of candle-vol (5/8 at 0.75 s, 1/4 at 1.5 s) vs candle-kept (constant 0.8 kg).
+    const readCandleMass = (motion: IAutoMovieStagedMotion, second: number): number => {
+      const candleBody = motion.bodies[0]!;
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion, bodies: Int32Array.of(0) });
+      assert.ok(reader.success);
+      const sample = reader.value.read({ second, side: second >= 1.5 ? "left" : "right", rates: false }).bodies[0];
+      assert.ok(sample?.type === "present");
+      const masses = candleBody.rig.links.map(
+        (l) => candleBody.rig.rig.links.find((d) => d.id === l.id)!.mass!,
+      );
+      return AutoMoviePhysicsContentsWeighing.weigh({
+        rig: candleBody.rig,
+        masses,
+        read: (coord) => sample.values[coord]!,
+      })[0]!.mass;
+    };
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 0), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 0.75), 0.5, 1e-9));
+    assert.ok(nclose(readCandleMass(volCompiledStage.value.motion, 1.5), 0.2, 1e-9));
+
+    const keptStage = stagedClearance("candle-kept");
+    assert.ok(keptStage.value !== null);
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, 0), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, 0.75), 0.8, 1e-9));
+    assert.ok(nclose(readCandleMass(keptStage.value.motion, 1.5), 0.8, 1e-9));
+
+    // 3. Negative control: without `follows`, port/plate stay at 200 mm and overlap stays 40 mm through 1.5 s.
+    const staticPlay = runScene("candle-static", false);
+    assert.ok(staticPlay.success, JSON.stringify(staticPlay.success ? null : staticPlay.errors));
+    try {
+      for (const second of [0, 0.4, 0.75, 1.5]) {
+        const pose = staticPlay.value.sample(second);
+        assert.ok(pose.success);
+        assert.ok(nclose(pose.value.ports["top"]!.xyz[1], 0.2, 1e-6));
+        const plateWorld = staticPlay.value.world("plate", second);
+        assert.ok(plateWorld.success);
+        assert.ok(nclose(plateWorld.value.frame.xyz[1], 0.2, 1e-6));
+      }
+    } finally {
+      staticPlay.value.close();
+    }
+    const staticStage = stagedClearance("candle-static");
+    assert.ok(staticStage.value !== null);
+    const staticBreach = staticStage.value.report.pairs.find(
+      (p) =>
+        ((p.a === "candle" && p.b === "shelf") || (p.a === "shelf" && p.b === "candle")) &&
+        p.answer.outcome.type === "nearest",
+    );
+    assert.ok(staticBreach !== undefined);
+    assert.ok(nclose(staticBreach.answer.interval.end, 1.5, 1e-6), `static overlap must last to 1.5 s, got ${staticBreach.answer.interval.end}`);
+    assert.ok(nclose(staticBreach.least!.value, -0.04, 1e-4));
+    } finally {
+      prepSpy.mockRestore();
+    }
   });
 });

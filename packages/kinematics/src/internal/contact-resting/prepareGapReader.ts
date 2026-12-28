@@ -1,14 +1,16 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedBody,
   IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedSet,
+  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsClearance,
-  type AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearancePreparing,
   type AutoMoviePhysicsClearanceReading,
 } from "@automovie/physics";
 
@@ -37,7 +39,44 @@ export function prepareGapReader(
     ({ rig }): number => (count += rig.links.length) - rig.links.length,
   );
   const readers: Map<number, AutoMoviePhysicsClearance.Reader> = new Map<number, AutoMoviePhysicsClearance.Reader>();
+  const formEvaluators: Map<
+    number,
+    {
+      readonly channels: ReadonlyMap<string, number>;
+      readonly evaluate: (readChannel: (id: string) => number) => readonly IAutoMovieRigSolid[];
+    } | null
+  > = new Map();
+  const dynamicReaders: WeakMap<
+    readonly IAutoMovieRigSolid[],
+    WeakMap<readonly IAutoMovieRigSolid[], AutoMoviePhysicsClearance.Reader>
+  > = new WeakMap();
   const places: Float64Array = new Float64Array(14);
+
+  function evaluatorFor(part: IPart) {
+    const slot: number = begins[part.body]! + part.link;
+    if (formEvaluators.has(slot)) return formEvaluators.get(slot)!;
+    const { rig } = staging.bodies[part.body]!;
+    const linkId: string = rig.links[part.link]!.id;
+    const declared = rig.rig.links.find((l) => l.id === linkId);
+    if (!declared?.forms?.length) {
+      formEvaluators.set(slot, null);
+      return null;
+    }
+    const channels = new Map<string, number>();
+    for (let c: number = 0; c < rig.coordinates.length; ++c) {
+      const coord = rig.coordinates[c]!;
+      if (coord.link < 0) channels.set(coord.of, c);
+    }
+    const entry = {
+      channels,
+      evaluate: AutoMovieGeometryModel.prepareRigFormEvaluator(
+        declared.solids,
+        declared.forms,
+      ),
+    };
+    formEvaluators.set(slot, entry);
+    return entry;
+  }
   return (
     a: IPart,
     b: IPart,
@@ -85,6 +124,50 @@ export function prepareGapReader(
         places.set(frames.subarray(7 * a.link, 7 * a.link + 7), 0);
       if (one.body === b.body)
         places.set(frames.subarray(7 * b.link, 7 * b.link + 7), 7);
+    }
+    const evalA = evaluatorFor(a);
+    const evalB = evaluatorFor(b);
+    if (evalA !== null || evalB !== null) {
+      const poseByBody = new Map(posed.map((one) => [one.body, one] as const));
+      const solidsOf = (
+        part: IPart,
+        ev: typeof evalA,
+      ): readonly IAutoMovieRigSolid[] => {
+        if (ev === null) {
+          const { rig } = staging.bodies[part.body]!;
+          const linkId = rig.links[part.link]!.id;
+          return rig.rig.links.find((l) => l.id === linkId)?.solids ?? [];
+        }
+        const values = poseByBody.get(part.body)?.values;
+        return ev.evaluate((ch) => {
+          const idx = ev.channels.get(ch);
+          return idx !== undefined && values !== undefined
+            ? values[idx]!
+            : 0;
+        });
+      };
+      const solidsA = solidsOf(a, evalA);
+      const solidsB = solidsOf(b, evalB);
+      let byB = dynamicReaders.get(solidsA);
+      if (byB === undefined) {
+        byB = new WeakMap();
+        dynamicReaders.set(solidsA, byB);
+      }
+      let dynRead = byB.get(solidsB);
+      if (dynRead === undefined) {
+        const prep = AutoMoviePhysicsClearancePreparing.prepare({
+          links: [
+            { parent: -1, line: null, solids: solidsA },
+            { parent: -1, line: null, solids: solidsB },
+          ],
+        });
+        dynRead = AutoMoviePhysicsClearance.prepare({
+          bodies: prep.value,
+          pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+        });
+        byB.set(solidsB, dynRead);
+      }
+      return dynRead(places).value[0] ?? null;
     }
     const key: number = (((statement ??
       -1) +

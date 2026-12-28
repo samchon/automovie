@@ -20,6 +20,7 @@ import { heldCurves } from "./heldCurves";
 import { numberLinks } from "./numberLinks";
 import { placeBody } from "./placeBody";
 import { pointsAt } from "./pointsAt";
+import { prepareFormShapes } from "./prepareFormShapes";
 import { solvedCurves } from "./solvedCurves";
 import { stagedFinding } from "./stagedFinding";
 import { trackCurve } from "./trackCurve";
@@ -132,6 +133,11 @@ export function prepareTravel(
   const grids = new Map<string, Pick<ICurveTrack, "knots" | "span">>();
   const bodies: readonly ITravelBody[] = order.map((body) => {
     const { rig, curves, first: offset } = indexBody(body);
+    const formChannels: Set<string> = new Set();
+    for (const link of rig.rig.links) {
+      if (!link.forms?.length) continue;
+      for (const form of link.forms) formChannels.add(form.channel);
+    }
     return {
       rig,
       curves,
@@ -139,7 +145,10 @@ export function prepareTravel(
       place: trackCurve(curves.place, interval, grids),
       attitude: trackCurve(curves.attitude, interval, grids),
       coordinates: curves.coordinates.map(
-        (curve, index) => (curve && rig.coordinates[index]!.link >= 0
+        (curve, index) => (curve && (
+          rig.coordinates[index]!.link >= 0 ||
+          formChannels.has(rig.coordinates[index]!.of)
+        )
           ? trackCurve(curve, interval, grids)
           : null),
       ),
@@ -163,6 +172,7 @@ export function prepareTravel(
     ],
   );
   const place = preparePlacing(bodies);
+  const shapes = prepareFormShapes(bodies, start, end);
   const jumps: readonly ITrackJump[] = tracks.flatMap(trackJumps);
   const travel: AutoMovieKinematicsLinkTravel.ITravel = {
     links: numberLinks(bodies, first),
@@ -177,6 +187,7 @@ export function prepareTravel(
       place(at[0]!, start < end && at[0]! >= end ? "left" : "right", out),
     vary: (from, to, out) => varyLinks(bodies, from[0]!, to[0]!, out),
     bend: (from, to, out) => bendLinks(bodies, from, to, out),
+    ...(shapes !== undefined && { shapes }),
   };
   if (need !== "units") return answerWith(travel, errors);
   return answerWith<IUnitTravel>(

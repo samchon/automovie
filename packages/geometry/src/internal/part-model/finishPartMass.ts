@@ -91,8 +91,10 @@ export function finishPartMass(
     if (!properties || issues.errors.length)
       throw new Error("Deferred mass must have passed the assembly range and uniqueness checks");
     // Retain `deferredMass` so a subsequent `"full"` call can complete `linkProperties`.
+    const finishedForms = finishFormMasses(compiled.forms, masses);
     return {
       ...compiled,
+      ...(finishedForms !== undefined ? { forms: finishedForms } : {}),
       masses,
       moments,
       linkProperties,
@@ -161,8 +163,10 @@ export function finishPartMass(
   );
   if (!properties || issues.errors.length)
     throw new Error("Deferred mass must have passed the assembly range and uniqueness checks");
+  const finishedForms = finishFormMasses(rest.forms, masses);
   return {
     ...rest,
+    ...(finishedForms !== undefined ? { forms: finishedForms } : {}),
     masses,
     moments,
     linkProperties,
@@ -187,4 +191,22 @@ export function finishPartMass(
       },
     },
   };
+}
+
+function finishFormMasses(
+  forms: IAutoMovieGeometryPartCompiled["forms"],
+  masses: Readonly<Record<string, number>>,
+): IAutoMovieGeometryPartCompiled["forms"] {
+  if (!forms?.length) return forms;
+  return forms.map((entry): IAutoMovieGeometryPartCompiled.IForm => {
+    const ids = entry.form.replace;
+    if (ids.length === 0 || !ids.every((pid) => Object.hasOwn(masses, pid)))
+      return entry;
+    let sum: number = 0;
+    for (const pid of ids) sum += masses[pid]!;
+    return {
+      ...entry,
+      form: { ...entry.form, restMass: sum },
+    };
+  });
 }

@@ -81,6 +81,16 @@ function nameLeaf(
       cells: item.cells.map((cell) => ({ ...cell, partId: name(cell.partId) })),
     })) }),
     ...(source.looseParts && { looseParts: source.looseParts.map(name) }),
+    ...(source.forms && {
+      forms: source.forms.map((entry) => ({
+        ...entry,
+        form: {
+          ...entry.form,
+          solidId: names.get(entry.form.solidId) ?? entry.form.solidId,
+          replace: entry.form.replace.map((pid) => names.get(pid) ?? pid),
+        },
+      })),
+    }),
     features: source.features.map((row) => ({ ...row, partId: name(row.partId) })),
     contacts: source.contacts.map((row) => ({ ...row, part: name(row.part) })),
     boundaries: Object.fromEntries(Object.entries(source.boundaries).map(([key, row]) =>

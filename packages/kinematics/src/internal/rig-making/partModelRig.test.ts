@@ -1,10 +1,13 @@
 import { nclose } from "@automovie/config";
 import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
+import { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof, AutoMoviePhysicsContentsWeighing } from "@automovie/physics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
+import { admitRig } from "../staging-reading/admitRig";
 import { partModelRig } from "./partModelRig";
 
 const CUBE: IAutoMoviePartLeaf = {
@@ -187,5 +190,245 @@ describe("partModelRig", (): void => {
     const looseCords = (made.value.loose ?? []).filter((one) => one.type === "cord");
     assert.equal(looseCords.length, 0);
     assert.ok((made.warnings ?? []).some((w) => w.reason.includes("line") || w.reason.includes("cord")));
+  });
+
+  test("carries the solid of a form at each second", (): void => {
+    const candleShape = (height: number) => ({
+      type: "extrusion" as const,
+      depth: 0.04,
+      outer: [
+        { x: -0.02, y: 0 },
+        { x: 0.02, y: 0 },
+        { x: 0.02, y: height },
+        { x: -0.02, y: height },
+      ],
+    });
+    const makeCandle = (
+      follows?: { readonly solid: true; readonly ports: true; readonly mass: "kept" | "volume" },
+    ): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: candleShape(0.2),
+        weight: { type: "measured", kg: 0.8 },
+        color: "#f5efe0",
+        roughness: 0.6,
+      },
+      ports: {
+        bottom: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        top: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+      form: {
+        control: "burn",
+        ...(follows ? { follows } : {}),
+        rows: [
+          { at: 0 },
+          { at: 1, shape: candleShape(0.05), ports: { top: [0, 0.05, 0] } },
+        ],
+      },
+    });
+    const shelfLeaf: IAutoMoviePartLeaf = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.04, height: 0.06, depth: 0.04 },
+        weight: { type: "measured", kg: 1 },
+        color: "#666666",
+        roughness: 0.5,
+      },
+      ports: {
+        base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    };
+
+    const volCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "candle-vol",
+      root: { part: makeCandle({ solid: true, ports: true, mass: "volume" }) },
+    });
+    const keptCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "candle-kept",
+      root: { part: makeCandle({ solid: true, ports: true, mass: "kept" }) },
+    });
+    const staticCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "candle-static",
+      root: { part: makeCandle(undefined) },
+    });
+    const shelfCompiled = AutoMovieGeometryModel.assemblePart({
+      id: "shelf",
+      root: { part: shelfLeaf },
+    });
+    assert.ok(volCompiled.success && keptCompiled.success && staticCompiled.success && shelfCompiled.success);
+
+    const volRig = partModelRig(volCompiled.value);
+    const keptRig = partModelRig(keptCompiled.value);
+    const staticRig = partModelRig(staticCompiled.value);
+    const shelfRig = partModelRig(shelfCompiled.value);
+    assert.ok(volRig.success && keptRig.success && staticRig.success && shelfRig.success);
+    assert.equal(volRig.value.links[0]!.forms?.length, 1);
+    assert.equal(staticRig.value.links[0]!.forms, undefined);
+
+    const resolvedVol = admitRig(volRig.value);
+    const resolvedKept = admitRig(keptRig.value);
+    const resolvedStatic = admitRig(staticRig.value);
+    const resolvedShelf = admitRig(shelfRig.value);
+    assert.ok(resolvedVol.success && resolvedVol.value !== null);
+    assert.ok(resolvedKept.success && resolvedKept.value !== null);
+    assert.ok(resolvedStatic.success && resolvedStatic.value !== null);
+    assert.ok(resolvedShelf.success && resolvedShelf.value !== null);
+
+    // Volume mass rule gives 5/8 at control 0.5 and 1/4 at control 1; kept rule holds 0.8 kg at every row.
+    const weighAt = (
+      rig: NonNullable<typeof resolvedVol.value>,
+      control: number,
+    ): number => {
+      const burnIdx = rig.coordinates.findIndex((c) => c.of === "burn");
+      assert.ok(burnIdx >= 0);
+      const masses = rig.links.map((l) => rig.rig.links.find((d) => d.id === l.id)!.mass!);
+      const weighed = AutoMoviePhysicsContentsWeighing.weigh({
+        rig,
+        masses,
+        read: (coord) => (coord === burnIdx ? control : rig.coordinates[coord]!.rest),
+      });
+      return weighed[0]!.mass;
+    };
+    assert.ok(nclose(weighAt(resolvedVol.value, 0), 0.8, 1e-12));
+    assert.ok(nclose(weighAt(resolvedVol.value, 0.5), 0.5, 1e-12));
+    assert.ok(nclose(weighAt(resolvedVol.value, 1), 0.2, 1e-12));
+    assert.ok(nclose(weighAt(resolvedKept.value, 0), 0.8, 1e-12));
+    assert.ok(nclose(weighAt(resolvedKept.value, 0.5), 0.8, 1e-12));
+    assert.ok(nclose(weighAt(resolvedKept.value, 1), 0.8, 1e-12));
+
+    // Build a 1.5 s motion burning the candle evenly from 0 to 1, with the shelf lower face at y = 0.16 m.
+    const makeMotion = (candleRig: NonNullable<typeof resolvedVol.value>) => {
+      const burnIdx = candleRig.coordinates.findIndex((c) => c.of === "burn");
+      const slideIdx = candleRig.coordinates.findIndex((c) => c.link > 0);
+      const stillPlace = (y: number) => ({
+        width: 3,
+        times: Float64Array.of(0, 1.5),
+        coefficients: Float64Array.of(0, 0, 0, 0, y, 0, 0, 0, 0, 0, 0, 0),
+      });
+      const stillQuat = {
+        width: 4,
+        times: Float64Array.of(0, 1.5),
+        coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
+      };
+      const burnCurve = {
+        width: 1,
+        times: Float64Array.of(0, 1.5),
+        coefficients: Float64Array.of(0, 1 / 1.5, 0, 0),
+      };
+      const slideCurve = {
+        width: 1,
+        times: Float64Array.of(0, 1.5),
+        coefficients: Float64Array.of(0, -0.15 / 1.5, 0, 0),
+      };
+      const curves = [stillPlace(0), stillQuat, stillPlace(0.19), burnCurve, slideCurve];
+      const candleCoords: number[] = candleRig.coordinates.map((_, i) =>
+        i === burnIdx ? 3 : i === slideIdx ? 4 : -1,
+      );
+      return {
+        type: "staged-motion" as const,
+        staging: "candle-test",
+        digest: "candle-test",
+        interval: { start: 0, end: 1.5 },
+        curves,
+        bodies: [
+          {
+            id: "candle",
+            rig: candleRig,
+            exists: [{ start: 0, end: 1.5 }],
+            still: Float64Array.from(candleRig.coordinates.map((c) => c.rest)),
+            placements: [{
+              type: "world" as const,
+              interval: { start: 0, end: 1.5 },
+              place: 0,
+              attitude: 1,
+            }],
+            coordinates: Int32Array.from(candleCoords),
+            loose: [],
+          },
+          {
+            id: "shelf",
+            rig: resolvedShelf.value!,
+            exists: [{ start: 0, end: 1.5 }],
+            still: Float64Array.from(resolvedShelf.value!.coordinates.map((c) => c.rest)),
+            placements: [{
+              type: "world" as const,
+              interval: { start: 0, end: 1.5 },
+              place: 2,
+              attitude: 1,
+            }],
+            coordinates: new Int32Array(resolvedShelf.value!.coordinates.length).fill(-1),
+            loose: [],
+          },
+        ],
+        orders: [{ interval: { start: 0, end: 1.5 }, bodies: Int32Array.of(0, 1) }],
+        relations: [],
+        events: [],
+        instants: [],
+      };
+    };
+
+    const runTravel = (candleRig: NonNullable<typeof resolvedVol.value>) => {
+      const motion = makeMotion(candleRig);
+      const travel = AutoMovieKinematicsLinkTravel.prepare({
+        movement: { type: "motion", motion },
+        bodies: Int32Array.of(0, 1),
+        interval: { start: 0, end: 1.5 },
+      });
+      assert.ok(travel.success, JSON.stringify(travel));
+      const prep = AutoMoviePhysicsClearancePreparing.prepare({ links: travel.value.links });
+      assert.ok(prep.success);
+      const candleLink = travel.value.first[0]!;
+      const shelfLink = travel.value.first[1]!;
+      const prove = AutoMoviePhysicsClearanceProof.prepare()(prep.value);
+      return { travel: travel.value, prove, candleLink, shelfLink };
+    };
+
+    const dynamic = runTravel(resolvedVol.value);
+    assert.ok(dynamic.travel.shapes !== undefined);
+    // Repeat query at the same second reuses the exact same immutable solid array reference.
+    const atHalfA = dynamic.travel.shapes.solids(dynamic.candleLink, Float64Array.of(0.75));
+    const atHalfB = dynamic.travel.shapes.solids(dynamic.candleLink, Float64Array.of(0.75));
+    assert.ok(atHalfA !== null && atHalfA === atHalfB);
+
+    const probe = (
+      ctx: ReturnType<typeof runTravel>,
+      from: number,
+      to: number,
+      gap: number = 0,
+    ) => {
+      const res = ctx.prove({
+        pairs: [{ type: "apart", a: ctx.candleLink, b: ctx.shelfLink, gap }],
+        domain: [{ from, to }],
+        place: ctx.travel.place,
+        vary: ctx.travel.vary,
+        bend: ctx.travel.bend,
+        slack: 1e-6,
+        resolution: Float64Array.of(0.001),
+        until: "whole",
+        most: 256,
+        ...(ctx.travel.shapes && { shapes: ctx.travel.shapes }),
+      });
+      assert.ok(res.success, JSON.stringify(res));
+      return res.value[0]!;
+    };
+
+    // Dynamic form: -40 mm at 0 s, overlap ends at 0.4 s within bracket, +35 mm at 0.75 s, +110 mm at 1.5 s.
+    const whole = probe(dynamic, 0, 1.5, 0);
+    assert.equal(whole.type, "below");
+    assert.equal(whole.spans.length, 1);
+    assert.ok(nclose(whole.spans[0]!.from[0]!, 0, 1e-6));
+    assert.ok(Math.abs(whole.spans[0]!.to[0]! - 0.4) <= 0.001 + 1e-9, `overlap end ${whole.spans[0]!.to[0]}`);
+    assert.ok(nclose(whole.spans[0]!.worst!.distance, -0.04, 1e-6));
+    assert.ok(nclose(probe(dynamic, 0.75, 0.75, 0.036).spans[0]!.worst!.distance, 0.035, 1e-6));
+    assert.ok(nclose(probe(dynamic, 1.5, 1.5, 0.111).spans[0]!.worst!.distance, 0.11, 1e-6));
+
+    // Negative control (without follows): stays -40 mm inside the shelf across every row.
+    const rest = runTravel(resolvedStatic.value);
+    assert.equal(rest.travel.shapes, undefined);
+    for (const second of [0, 0.4, 0.75, 1.5]) {
+      const ans = probe(rest, second, second, 0);
+      assert.equal(ans.type, "below");
+      assert.ok(nclose(ans.spans[0]!.worst!.distance, -0.04, 1e-6));
+    }
   });
 });

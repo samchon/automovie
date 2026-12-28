@@ -12,6 +12,7 @@ import type {
   IAutoMoviePartSeamPolicy,
   IAutoMoviePartSurface,
   IAutoMoviePhysicalShape,
+  IAutoMovieRigForm,
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -139,6 +140,9 @@ export interface IAutoMovieGeometryPartCompiled {
 
   /** Stated rig data forwarded to downstream kinematics and physics consumers. */
   readonly statedRig: IAutoMovieModelProducts.IStatedRig | null;
+
+  /** Changing solid descriptors from leaf forms with `follows`, keyed by owning link. */
+  readonly forms?: readonly IAutoMovieGeometryPartCompiled.IForm[];
 
   /**
    * Record of each material that the parts, the sites and the bands name, by its identifier.
@@ -517,4 +521,13 @@ export namespace IAutoMovieGeometryPartCompiled {
 
   /** Posed frame representation in public tuple form. */
   export type PartFrame = IAutoMoviePartFrame;
+
+  /** Changing solid descriptor attached to one compiled link. */
+  export interface IForm {
+    /** Owning link identifier in the compiled model. */
+    readonly link: string;
+
+    /** Changing solid descriptor in the owning link's frame. */
+    readonly form: IAutoMovieRigForm;
+  }
 }

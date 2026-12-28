@@ -11,6 +11,7 @@ import type {
 import { checkHull } from "./checkHull";
 import { checkMesh } from "./checkMesh";
 import { checkRigContents } from "./checkRigContents";
+import { checkRigForms } from "./checkRigForms";
 import { checkRigMass } from "./checkRigMass";
 import { refuseMaterial } from "./refuseMaterial";
 
@@ -21,13 +22,15 @@ export function checkRigLinks(
 ): void {
   const { rig, names, links, places } = layout;
   rig.links.forEach((
-    { mass, contents, solids, drawn, flow },
+    { mass, contents, solids, drawn, flow, forms },
     link: number,
   ): void => {
     if (mass) checkRigMass(report, ["links", link, "mass"], mass);
     contents?.forEach((room, index: number): void =>
       checkRigContents(layout, report, ["links", link, "contents", index], room),
     );
+    if (forms?.length)
+      checkRigForms(layout, report, ["links", link, "forms"], forms);
     solids.forEach((solid, index: number): void =>
       checkSolid(solid, link, ["links", link, "solids", index]),
     );

@@ -43,6 +43,7 @@ export function provePairs<Pair extends Pick<AutoMoviePhysicsClearanceProof.IPai
         resolution: Float64Array.of(resolution),
         until: "whole",
         most,
+        ...(props.shapes !== undefined && { shapes: props.shapes }),
       }).value;
       for (const [i, pair] of pairs.entries()) {
         const answer: AutoMoviePhysicsClearanceProof.IAnswer = answers[i]!;
@@ -88,6 +89,7 @@ interface IProps<Pair> {
   readonly place: AutoMoviePhysicsClearanceProof.Place;
   readonly vary: AutoMoviePhysicsClearanceProof.Vary;
   readonly bend: AutoMoviePhysicsClearanceProof.Bend;
+  readonly shapes?: AutoMoviePhysicsClearanceProof.IShapes;
 }
 
 /** What is known of the pairs. */

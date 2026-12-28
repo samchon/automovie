@@ -82,6 +82,7 @@ export function partModelRig(
     statedRig: compiled.statedRig,
     homes: compiled.jointHomes,
     bands: compiled.bands,
+    ...(compiled.forms && { forms: compiled.forms }),
   });
   const controls = Object.entries(compiled.controls);
   const value = controls.length === 0 ? made.value : {

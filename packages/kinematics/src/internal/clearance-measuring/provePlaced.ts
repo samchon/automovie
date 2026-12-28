@@ -24,7 +24,7 @@ import type { IProvenPair } from "./IProvenPair";
  * @returns One entry for each pair in their order.
  */
 export function provePlaced(
-  { bodies, breaks, bend, knots, place, prove, slots, vary }: IPlacedUnits,
+  { bodies, breaks, bend, knots, place, prove, shapes, slots, vary }: IPlacedUnits,
   pairs: readonly IAskedPair[],
   { start, end }: IAutoMovieMotionInterval,
   time: number,
@@ -124,6 +124,7 @@ export function provePlaced(
         resolution: Float64Array.of(time),
         until: "each",
         most: mostPoses(interval, time),
+        ...(shapes !== undefined && { shapes }),
       });
       const proofFindings = findingsOf(proved);
       if (proofFindings.length > 0)
@@ -200,24 +201,55 @@ export function provePlaced(
     for (const group of pending.values())
       for (const { pair } of group)
         if (!numbers.has(pair)) numbers.set(pair, numbers.size);
-    const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs: [...numbers.keys()] });
+    const read = shapes === undefined
+      ? AutoMoviePhysicsClearance.prepare({ bodies, pairs: [...numbers.keys()] })
+      : null;
     for (const [second, group] of pending) {
-      place(second, "right", places);
-      const knotResult = read(places, undefined, group.map(({ pair }) => numbers.get(pair)!));
-      const knotFindings = findingsOf(knotResult);
-      if (knotFindings.length > 0)
-        recordFindings(
-          knotFindings,
-          (index) => group[index]?.entry,
-          group.map(({ entry }) => entry),
-        );
-      const readings = knotResult.value;
-      for (const [i, { breaches, index }] of group.entries()) {
-        const reading = readings[i];
-        const before = breaches[index]!;
-        if (reading?.exact && reading.distance < before.least)
-          breaches[index] =
-            { ...before, least: reading.distance, worst: second };
+      if (read !== null) {
+        place(second, "right", places);
+        const knotResult = read(places, undefined, group.map(({ pair }) => numbers.get(pair)!));
+        const knotFindings = findingsOf(knotResult);
+        if (knotFindings.length > 0)
+          recordFindings(
+            knotFindings,
+            (index) => group[index]?.entry,
+            group.map(({ entry }) => entry),
+          );
+        const readings = knotResult.value;
+        for (const [i, { breaches, index }] of group.entries()) {
+          const reading = readings[i];
+          const before = breaches[index]!;
+          if (reading?.exact && reading.distance < before.least)
+            breaches[index] =
+              { ...before, least: reading.distance, worst: second };
+        }
+      } else {
+        const knotRes = prove({
+          pairs: group.map(({ pair }) => pair),
+          domain: [{ from: second, to: second }],
+          place: (_at, out) => place(second, "right", out),
+          vary,
+          bend,
+          slack: group[0]!.entry.pair.law.slack,
+          resolution: Float64Array.of(time),
+          until: "whole",
+          most: 4,
+          shapes,
+        });
+        const knotFindings = findingsOf(knotRes);
+        if (knotFindings.length > 0)
+          recordFindings(
+            knotFindings,
+            (index) => group[index]?.entry,
+            group.map(({ entry }) => entry),
+          );
+        for (const [i, { breaches, index }] of group.entries()) {
+          const ans = knotRes.value[i];
+          const worst = ans?.spans[0]?.worst;
+          const before = breaches[index]!;
+          if (worst && worst.distance < before.least)
+            breaches[index] = { ...before, least: worst.distance, worst: second };
+        }
       }
     }
   }

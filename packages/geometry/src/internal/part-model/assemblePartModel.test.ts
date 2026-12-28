@@ -16,6 +16,7 @@ import { prepareRigPoser } from "../rig-pose/prepareRigPoser";
 import { modelTree } from "../rig-reading/modelTree";
 import { identity } from "../rigid-transforms/transform/identity";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
+import { measureFormRowTravel } from "./measureFormRowTravel";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -3139,4 +3140,379 @@ test("joins a part by a ball", () => {
   });
   assert.ok(!missingAxis.success);
   assert.ok(missingAxis.errors.some((e) => e.segments.includes("axis")));
+});
+
+test("moves the solid and ports of a form", () => {
+  const candleShape = (height: number) => ({
+    type: "extrusion" as const,
+    depth: 0.04,
+    outer: [
+      { x: -0.02, y: 0 },
+      { x: 0.02, y: 0 },
+      { x: 0.02, y: height },
+      { x: -0.02, y: height },
+    ],
+  });
+  const makeCandle = (
+    follows?: { readonly solid: true; readonly ports: true; readonly mass: "kept" | "volume" },
+  ): IAutoMoviePartLeaf => ({
+    type: "leaf",
+    element: {
+      shape: candleShape(0.2),
+      weight: { type: "measured", kg: 0.8 },
+      color: "#f5efe0",
+      roughness: 0.6,
+    },
+    ports: {
+      bottom: port(0, 0, 0),
+      top: port(0, 0.2, 0),
+    },
+    sites: {
+      top: { frame: { xyz: [0, 0.2, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } },
+    },
+    form: {
+      control: "burn",
+      ...(follows ? { follows } : {}),
+      rows: [
+        { at: 0 },
+        {
+          at: 1,
+          shape: candleShape(0.05),
+          ports: { top: [0, 0.05, 0] },
+          sites: { top: [0, 0.05, 0] },
+        },
+      ],
+    },
+  });
+  const plate: IAutoMoviePartLeaf = {
+    type: "leaf",
+    element: {
+      shape: candleShape(0.02),
+      weight: { type: "measured", kg: 0.2 },
+      color: "#cccccc",
+      roughness: 0.3,
+    },
+    ports: {
+      bottom: port(0, 0, 0),
+      rim: port(0, 0.02, 0),
+    },
+  };
+  const standAssembly = (
+    follows?: { readonly solid: true; readonly ports: true; readonly mass: "kept" | "volume" },
+  ): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "candle",
+    uses: {
+      candle: { part: makeCandle(follows) },
+      plate: { part: plate },
+    },
+    joins: {
+      seat: {
+        type: "fixed",
+        from: { use: "candle", name: "top" },
+        to: { use: "plate", name: "bottom" },
+      },
+    },
+    ports: {
+      top: { use: "candle", name: "top" },
+      plateBottom: { use: "plate", name: "bottom" },
+    },
+    controls: {
+      burn: { use: "candle", name: "burn" },
+    },
+  });
+
+  // Work at compile time: compiling a following form must build zero second physical solids.
+  let physicalBuilds = 0;
+  const volMade = AutoMovieGeometryModel.assemblePart({
+    id: "candle-vol",
+    root: { part: standAssembly({ solid: true, ports: true, mass: "volume" }) },
+    formsOf: (props) => {
+      if (props.physical) ++physicalBuilds;
+      return AutoMovieGeometryModel.buildForms(props);
+    },
+  });
+  assert.ok(volMade.success, JSON.stringify(volMade));
+  // Only the two rest shapes (candle + plate) built physically at compile time; zero extra form solids.
+  assert.equal(physicalBuilds, 2);
+  assert.equal(volMade.value.forms?.length, 1);
+
+  const keptMade = AutoMovieGeometryModel.assemblePart({
+    id: "candle-kept",
+    root: { part: standAssembly({ solid: true, ports: true, mass: "kept" }) },
+  });
+  assert.ok(keptMade.success, JSON.stringify(keptMade));
+  assert.equal(keptMade.value.forms?.length, 1);
+
+  const staticMade = AutoMovieGeometryModel.assemblePart({
+    id: "candle-static",
+    root: { part: standAssembly(undefined) },
+  });
+  assert.ok(staticMade.success, JSON.stringify(staticMade));
+  assert.equal(staticMade.value.forms, undefined);
+
+  // Moving port and joined plate follow the four staged rows: 200, 160, 125, 50 mm.
+  const poseRes = AutoMovieGeometryModel.preparePart(volMade.value, {
+    ports: ["top", "plateBottom"],
+    controls: ["burn"],
+  });
+  assert.ok(poseRes.success, JSON.stringify(poseRes));
+  const pose = poseRes.value;
+  const staticPoseRes = AutoMovieGeometryModel.preparePart(staticMade.value, {
+    ports: ["top", "plateBottom"],
+    controls: ["burn"],
+  });
+  assert.ok(staticPoseRes.success, JSON.stringify(staticPoseRes));
+  const staticPose = staticPoseRes.value;
+  const rows: readonly (readonly [control: number, height: number, massRatio: number])[] = [
+    [0, 0.2, 1],
+    [4 / 15, 0.16, 0.8],
+    [0.5, 0.125, 5 / 8],
+    [1, 0.05, 1 / 4],
+  ];
+  const volForm = volMade.value.forms![0]!.form;
+  const keptForm = keptMade.value.forms![0]!.form;
+  const topYOf = (solids: readonly { readonly kind: string; readonly points?: readonly { readonly y: number }[] }[]): number => {
+    let best = -Infinity;
+    for (const s of solids) {
+      if (s.kind === "hull" && s.points) {
+        for (const p of s.points) if (p.y > best) best = p.y;
+      }
+    }
+    return best;
+  };
+
+  for (const [control, expectedHeight, massRatio] of rows) {
+    const posed = pose.pose({ burn: control });
+    assert.ok(posed.success, JSON.stringify(posed));
+    assert.ok(nclose(posed.value.ports["top"]!.xyz[1], expectedHeight, 1e-12));
+    assert.ok(nclose(posed.value.ports["plateBottom"]!.xyz[1], expectedHeight, 1e-12));
+
+    const staticPosed = staticPose.pose({ burn: control });
+    assert.ok(staticPosed.success);
+    assert.ok(nclose(staticPosed.value.ports["top"]!.xyz[1], 0.2, 1e-12));
+    assert.ok(nclose(staticPosed.value.ports["plateBottom"]!.xyz[1], 0.2, 1e-12));
+
+    const evalVol = AutoMovieGeometryModel.evaluateRigForm(volForm, control);
+    assert.ok(nclose(topYOf(evalVol.solids), expectedHeight, 1e-12));
+    assert.ok(nclose(evalVol.mass!, 0.8 * massRatio, 1e-12));
+
+    const evalKept = AutoMovieGeometryModel.evaluateRigForm(keptForm, control);
+    assert.ok(nclose(topYOf(evalKept.solids), expectedHeight, 1e-12));
+    assert.ok(nclose(evalKept.mass!, 0.8, 1e-12));
+  }
+
+  // Lazy evaluator work proof: unread builds 0, each distinct control builds 1, repeat builds 0 and reuses reference.
+  let lazyBuilds = 0;
+  const evaluator = AutoMovieGeometryModel.prepareRigFormEvaluator(
+    volMade.value.solids[volForm.solidId] ?? [],
+    [volForm],
+    {
+      buildForms: (props) => {
+        ++lazyBuilds;
+        return AutoMovieGeometryModel.buildForms(props);
+      },
+    },
+  );
+  assert.equal(lazyBuilds, 0);
+  const sHalf1 = evaluator(() => 0.5);
+  assert.equal(lazyBuilds, 1);
+  const sHalf2 = evaluator(() => 0.5);
+  assert.equal(lazyBuilds, 1);
+  assert.equal(sHalf2, sHalf1);
+  const sEnd = evaluator(() => 1);
+  assert.equal(lazyBuilds, 2);
+  assert.notEqual(sEnd, sHalf1);
+
+  // Surface-travel bound over [0, 1] is 0.15 m * dv and 0 outside [0, 1].
+  assert.ok(nclose(AutoMovieGeometryModel.boundRigFormChange(volForm, 0, 1, 1), 0.15, 1e-12));
+  assert.equal(AutoMovieGeometryModel.boundRigFormChange(volForm, 1, 2, 1), 0);
+
+  // Refusal controls: unknown moving port name and rebasing onto a moving port both report findings.
+  const badPort = AutoMovieGeometryModel.assemblePart({
+    id: "candle-bad-port",
+    root: {
+      part: {
+        ...makeCandle({ solid: true, ports: true, mass: "volume" }),
+        form: {
+          control: "burn",
+          follows: { solid: true, ports: true, mass: "volume" },
+          rows: [
+            { at: 0 },
+            { at: 1, shape: candleShape(0.05), ports: { ghost: [0, 0.05, 0] } },
+          ],
+        },
+      },
+    },
+  });
+  assert.ok(!badPort.success);
+  assert.ok(badPort.errors.some((e) => e.segments.join(".").endsWith("form.rows.1.ports.ghost")));
+
+  const badReverse = AutoMovieGeometryModel.assemblePart({
+    id: "candle-reverse",
+    root: {
+      part: {
+        type: "assembly",
+        base: "plate",
+        uses: {
+          plate: { part: plate },
+          candle: { part: makeCandle({ solid: true, ports: true, mass: "volume" }) },
+        },
+        joins: {
+          seat: {
+            type: "fixed",
+            from: { use: "plate", name: "bottom" },
+            to: { use: "candle", name: "top" },
+          },
+        },
+      },
+    },
+  });
+  assert.ok(!badReverse.success);
+  assert.ok(badReverse.errors.some((e) => e.kind === "unsupported" && e.segments.includes("seat")));
+
+  // Analytic travel without drawn targets: capsule pole moves deltaRadius + deltaHeight/2 = 2 m,
+  // and extrusion hole displacement is bounded (mismatched holes decline to Infinity).
+  const capsuleTravels = measureFormRowTravel(
+    {
+      control: "grow",
+      follows: { solid: true, ports: true, mass: "volume" },
+      rows: [
+        { at: 0 },
+        { at: 1, shape: { type: "capsule", radius: 2, height: 3 } },
+      ],
+    },
+    { type: "capsule", radius: 1, height: 1 },
+    [],
+  );
+  assert.ok(nclose(capsuleTravels[0]!, 2, 1e-12), `capsule pole travel ${capsuleTravels[0]}`);
+
+  const holeSquare = (holeHalf: number) => ({
+    type: "extrusion" as const,
+    depth: 0.1,
+    outer: [{ x: -1, y: -1 }, { x: 1, y: -1 }, { x: 1, y: 1 }, { x: -1, y: 1 }],
+    holes: [[{ x: -holeHalf, y: -holeHalf }, { x: -holeHalf, y: holeHalf }, { x: holeHalf, y: holeHalf }, { x: holeHalf, y: -holeHalf }]],
+  });
+  const holeTravels = measureFormRowTravel(
+    {
+      control: "bore",
+      follows: { solid: true, ports: true, mass: "volume" },
+      rows: [{ at: 0 }, { at: 1, shape: holeSquare(0.6) }],
+    },
+    holeSquare(0.2),
+    [],
+  );
+  assert.ok(nclose(holeTravels[0]!, Math.hypot(0.4, 0.4), 1e-12), `hole travel ${holeTravels[0]}`);
+  const mismatchedHoles = measureFormRowTravel(
+    {
+      control: "bore",
+      follows: { solid: true, ports: true, mass: "volume" },
+      rows: [{ at: 0 }, { at: 1, shape: { ...holeSquare(0.6), holes: [] } }],
+    },
+    holeSquare(0.2),
+    [],
+  );
+  assert.equal(mismatchedHoles[0], Infinity);
+
+  // Failed intermediate build preserves findings and emits an invalid sentinel (never silently empty/clear).
+  const capturedFindings: number[] = [];
+  const failingEval = AutoMovieGeometryModel.prepareRigFormEvaluator(
+    [
+      ...(volMade.value.solids[volForm.solidId] ?? []),
+      {
+        kind: "box",
+        id: "sibling-static",
+        material: "",
+        halfExtents: { x: 0.01, y: 0.01, z: 0.01 },
+        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      },
+    ],
+    [volForm],
+    {
+      buildForms: () => ({
+        success: false,
+        value: null,
+        errors: [
+          {
+            domain: "geometry",
+            producer: "model.form",
+            kind: "range",
+            severity: "error",
+            segments: ["shape"],
+            value: null,
+            expected: "valid intermediate solid",
+            reason: "Injected intermediate shape failure.",
+            fix: "Supply valid row dimensions.",
+          },
+        ],
+      }),
+      onFindings: (rep) => capturedFindings.push(rep.errors.length),
+    },
+  );
+  const failedSolids = failingEval(() => 0.5);
+  assert.deepEqual(capturedFindings, [1]);
+  assert.ok(
+    failedSolids.some((s) => s.kind === "hull" && s.points.length === 0),
+    "failed intermediate build must emit invalid sentinel so sibling solids cannot certify clear",
+  );
+
+  // Bounded LRU cache evicts oldest entries when sampling beyond maxCached.
+  let lruBuilds = 0;
+  const boundedEval = AutoMovieGeometryModel.prepareRigFormEvaluator(
+    volMade.value.solids[volForm.solidId] ?? [],
+    [volForm],
+    {
+      maxCached: 2,
+      buildForms: (props) => {
+        ++lruBuilds;
+        return AutoMovieGeometryModel.buildForms(props);
+      },
+    },
+  );
+  boundedEval(() => 0.1);
+  boundedEval(() => 0.2);
+  boundedEval(() => 0.3);
+  assert.equal(lruBuilds, 3);
+  boundedEval(() => 0.3);
+  assert.equal(lruBuilds, 3);
+  boundedEval(() => 0.1);
+  assert.equal(lruBuilds, 4);
+
+  // Mirrored off-axis extrusion preserves exact reflected off-diagonal inertia sign.
+  const lShape = {
+    type: "extrusion" as const,
+    depth: 0.2,
+    outer: [
+      { x: 0, y: 0 },
+      { x: 0.4, y: 0 },
+      { x: 0.4, y: 0.1 },
+      { x: 0.1, y: 0.1 },
+      { x: 0.1, y: 0.3 },
+      { x: 0, y: 0.3 },
+    ],
+  };
+  const baseLForm = {
+    ...volForm,
+    rows: [
+      { at: 0, shape: lShape, travel: 0 },
+      { at: 1, shape: lShape, travel: 0 },
+    ],
+  };
+  const unmirroredMass = AutoMovieGeometryModel.measureFormRowMass(baseLForm, 0)!;
+  const mirroredMass = AutoMovieGeometryModel.measureFormRowMass(
+    { ...baseLForm, mirror: "x" },
+    0,
+  )!;
+  assert.ok(unmirroredMass && mirroredMass);
+  assert.ok(nclose(mirroredMass.centerOfMass.x, -unmirroredMass.centerOfMass.x, 1e-12));
+  assert.ok(nclose(mirroredMass.centerOfMass.y, unmirroredMass.centerOfMass.y, 1e-12));
+  // Rotating the +X principal axis by unmirrored vs X-mirrored rotation must flip X while keeping Y sign.
+  const rotX = (q: { readonly x: number; readonly y: number; readonly z: number; readonly w: number }) => ({
+    x: 1 - 2 * (q.y * q.y + q.z * q.z),
+    y: 2 * (q.x * q.y + q.w * q.z),
+  });
+  const a0 = rotX(unmirroredMass.inertiaRotation);
+  const aM = rotX(mirroredMass.inertiaRotation);
+  // Up to eigenvector sign flip +/-1, (aM.x, aM.y) is parallel to (-a0.x, a0.y).
+  assert.ok(Math.abs(aM.x * a0.y + aM.y * a0.x) < 1e-12, `off-axis principal flip failed: ${JSON.stringify([a0, aM])}`);
 });

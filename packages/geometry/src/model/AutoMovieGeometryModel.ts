@@ -21,13 +21,17 @@ import { modelReshape } from "../internal/model-runtime/modelReshape";
 import { modelResult } from "../internal/model-runtime/modelResult";
 import { restExtent as restExtentInternal } from "../internal/model-runtime/restExtent";
 import { assemblePartModel } from "../internal/part-model/assemblePartModel";
+import { boundRigFormChange as boundRigFormChangeInternal } from "../internal/part-model/boundRigFormChange";
 import { drawPartForm } from "../internal/part-model/drawPartForm";
+import { evaluateRigForm as evaluateRigFormInternal } from "../internal/part-model/evaluateRigForm";
 import { finishPartMass as finishMass } from "../internal/part-model/finishPartMass";
+import { measureFormRowMass as measureFormRowMassInternal } from "../internal/part-model/measureFormRowMass";
 import { evaluatePartExpression as evaluatePartExpressionInternal } from "../internal/part-model/evaluatePartExpression";
 import { evaluatePartOpeningPassage as evaluatePartOpeningPassageInternal } from "../internal/part-model/evaluatePartOpeningPassage";
 import { prepareOpeningBlockers as prepareBlockers } from "../internal/part-model/prepareOpeningBlockers";
 import { preparePartOpeningPassage as preparePassage } from "../internal/part-model/preparePartOpeningPassage";
 import { preparePartReader } from "../internal/part-model/preparePartReader";
+import { prepareRigFormEvaluator as prepareRigFormEvaluatorInternal } from "../internal/part-model/prepareRigFormEvaluator";
 import { realizePartAppearance as realizePartAppearanceInternal } from "../internal/part-model/realizePartAppearance";
 import { resolvePartSpace as resolvePartSpaceInternal } from "../internal/part-model/resolvePartSpace";
 import { scopePartAssembly as scopePartAssemblyInternal } from "../internal/part-model/scopePartAssembly";
@@ -45,6 +49,18 @@ export namespace AutoMovieGeometryModel {
 
   /** Add the physical products of an assembly whose input deferred mass. */
   export const finishPartMass = finishMass;
+
+  /** Evaluate a changing rig form at a single control value into physical solids and mass. */
+  export const evaluateRigForm = evaluateRigFormInternal;
+
+  /** Bound surface travel of a changing rig form over a channel span and total variation. */
+  export const boundRigFormChange = boundRigFormChangeInternal;
+
+  /** Prepare a lazy, memoized solid evaluator for a link carrying changing rig forms. */
+  export const prepareRigFormEvaluator = prepareRigFormEvaluatorInternal;
+
+  /** Compute link-local mass properties for one row of a changing rig form without building a solid. */
+  export const measureFormRowMass = measureFormRowMassInternal;
 
   /**
    * Compile a reusable part-model tree into immutable physical, kinematic and

@@ -35,4 +35,7 @@ export interface IPlacedUnits {
 
   /** Bound how fast it does. Infinity where a rate jumps on the way. */
   readonly bend: AutoMoviePhysicsClearanceProof.Bend;
+
+  /** Changing solids and surface-travel bounds for units driven by a form control. */
+  readonly shapes?: AutoMoviePhysicsClearanceProof.IShapes;
 }

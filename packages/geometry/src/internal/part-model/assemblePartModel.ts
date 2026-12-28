@@ -46,6 +46,7 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigChannel,
   IAutoMovieRigCoupling,
+  IAutoMovieRigForm,
   IAutoMovieRigJointBall,
   IAutoMovieRigMaterial,
   IAutoMovieRigidTransform,
@@ -106,6 +107,7 @@ import { evaluatePartExpression } from "./evaluatePartExpression";
 import { expandPartCourse } from "./expandPartCourse";
 import { finalizePartLine } from "./finalizePartLine";
 import { fitPartDrawings } from "./fitPartDrawings";
+import { measureFormRowTravel } from "./measureFormRowTravel";
 import { mirrorBallMotion } from "./mirrorBallMotion";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
 import { parseBallJoin } from "./parseBallJoin";
@@ -804,6 +806,39 @@ export function assemblePartModel(
       laws,
       latches,
       statedRig,
+      ...(rootTree.forms.length > 0
+        ? {
+            forms: rootTree.forms.map((f): IAutoMovieGeometryPartCompiled.IForm => {
+              let restMass: number | null = null;
+              if (
+                f.partIds.length > 0 &&
+                f.partIds.every((pid) => Object.hasOwn(masses, pid))
+              ) {
+                let sum: number = 0;
+                for (const pid of f.partIds) sum += masses[pid]!;
+                restMass = sum;
+              }
+              return {
+                link: f.link,
+                form: {
+                  channel: f.channel,
+                  replace: f.partIds,
+                  solidId: f.solidId,
+                  material: f.material,
+                  transform: {
+                    position: f.frameInLink.translation,
+                    rotation: f.frameInLink.rotation,
+                  },
+                  ...(f.mirror !== undefined ? { mirror: f.mirror } : {}),
+                  mass: f.mass,
+                  restMass,
+                  restVolume: f.restVolume,
+                  rows: f.rows,
+                },
+              };
+            }),
+          }
+        : {}),
       substances: namedSubstances([
         ...Object.values(surfaces),
         ...Object.values(solids).flatMap((shapes) =>
@@ -1374,6 +1409,32 @@ export function assemblePartModel(
             });
           }
         }
+        if (
+          formControl?.follows !== undefined &&
+          !drawnOnly &&
+          partIds.length > 0
+        ) {
+          const travels: readonly number[] = measureFormRowTravel(
+            formControl,
+            boundElement.shape,
+            drawn,
+          );
+          tree.forms.push({
+            link: tree.rootLink,
+            partIds,
+            solidId: partIds[0]!,
+            material: surface ?? "",
+            frameInLink: identity(),
+            channel: formControl.control,
+            mass: formControl.follows.mass,
+            restVolume: totalVolume,
+            rows: formControl.rows.map((row, k) => ({
+              at: row.at,
+              shape: row.shape ?? boundElement.shape,
+              travel: travels[k]!,
+            })),
+          });
+        }
         if (!drawnOnly && forms.length > 0 && totalVolume === 0)
           issues.tell(
             "model.mass",
@@ -1740,13 +1801,27 @@ export function assemblePartModel(
           tree.channels.set(id, { id, unit: "share", range: [0, 1], rest: 0 });
         for (const row of rig.couplings) tree.couplings.push({ row, path });
 
-        const used = new Set([tree.rootLink, ...tree.channels.keys(), ...tree.sites.keys()]);
+        const used = new Set([
+          tree.rootLink,
+          ...tree.links.keys(),
+          ...tree.channels.keys(),
+          ...tree.sites.keys(),
+          ...tree.ports.keys(),
+        ]);
         const moved = new Set<string>();
+        const movedPorts = new Set<string>();
         for (const [index, row] of form.rows.entries()) {
           for (const name of Object.keys(row.sites ?? {})) {
             if (tree.sites.has(name)) moved.add(name);
             else issues.tell("model.assembly", "reference", [...path, "rows", index, "sites", name],
               "The leaf has no site of this name.", name);
+          }
+          if (form.follows !== undefined) {
+            for (const name of Object.keys(row.ports ?? {})) {
+              if (tree.ports.has(name)) movedPorts.add(name);
+              else issues.tell("model.assembly", "reference", [...path, "rows", index, "ports", name],
+                "The leaf has no port of this name.", name);
+            }
           }
         }
         const still = form.rows.findIndex(({ shape }) => !shape);
@@ -1779,6 +1854,36 @@ export function assemblePartModel(
             });
           }
           tree.sites.set(name, { ...site, link: chain.mountLink, frame: chain.rootToMount });
+        }
+        for (const name of movedPorts) {
+          const port = tree.ports.get(name)!;
+          const places = form.rows.map(({ at, ports }) => {
+            const xyz = ports && Object.hasOwn(ports, name) ? ports[name] : undefined;
+            const frame = xyz
+              ? { ...port.frame, translation: { x: xyz[0], y: xyz[1], z: xyz[2] } }
+              : port.frame;
+            return { leader: at, frame };
+          });
+          const chain = buildPartFollowChain(
+            `${form.control}-port-${name}`, tree.rootLink, places, still, form.control, false,
+            path, (id) => allocateId(used, id),
+            (reason) => issues.tell("model.assembly", "unsupported", path, reason, name),
+          );
+          for (const joint of chain.joints) {
+            const { linkId, parent, restInParent, kind, unit, range, rows } = joint;
+            tree.links.set(linkId, {
+              parent, restInParent,
+              joint: { id: linkId, kind, unit, range, home: 0, drive: "follower", path },
+            });
+            tree.couplings.push({
+              row: {
+                type: "table", id: allocateId(used, `${linkId}#follows`),
+                leader: forming.by, follower: { of: linkId }, rows,
+              },
+              path,
+            });
+          }
+          tree.ports.set(name, { ...port, link: chain.mountLink, frame: chain.rootToMount });
         }
         return drawn;
       }
@@ -3231,6 +3336,16 @@ export function assemblePartModel(
           link: mapLink(anchor.link),
           portFrame: mapFrame(anchor.link, anchor.portFrame),
         });
+        for (const f of sub.forms) {
+          tree.forms.push({
+            ...f,
+            link: mapLink(f.link),
+            partIds: f.partIds.map((pid) => partIdMap.get(pid) ?? pid),
+            solidId: partIdMap.get(f.solidId) ?? f.solidId,
+            frameInLink: mapFrame(f.link, f.frameInLink),
+            channel: channelMap.get(f.channel) ?? f.channel,
+          });
+        }
         for (const lineSpec of sub.lines) {
           tree.lines.push({
             ...lineSpec,
@@ -4948,8 +5063,23 @@ interface ISubtree {
   readonly yields: Map<string, IAutoMovieModelYield>;
   /** Internal hold frames created by fixed joins fastening cords or sheets. */
   readonly yieldHolds: Map<string, ISubtreeYieldHold>;
+  /** Changing solid descriptors from leaf forms with `follows`. */
+  readonly forms: ISubtreeForm[];
   /** How it flies, where it is the root of the model. Absent, that is unknown. */
   flight?: Pick<IAutoMovieCompiledModel, "restitution" | "drag" | "contact">;
+}
+
+interface ISubtreeForm {
+  readonly link: string;
+  readonly partIds: readonly string[];
+  readonly solidId: string;
+  readonly material: string;
+  readonly frameInLink: IAutoMovieTransform;
+  readonly mirror?: "x" | "y" | "z";
+  readonly channel: string;
+  readonly mass: "kept" | "volume";
+  readonly restVolume: number;
+  readonly rows: readonly IAutoMovieRigForm.IRow[];
 }
 
 interface IStatedMaterial {
@@ -5052,6 +5182,7 @@ function emptySubtree(): ISubtree {
     rigMaterials: new Map(),
     yields: new Map(),
     yieldHolds: new Map(),
+    forms: [],
   };
 }
 
@@ -5475,6 +5606,24 @@ function subtreeFromCompiled(
     tree.lights.push({
       link: entry.link ?? rootLink,
       light: entry.light,
+    });
+  }
+  for (const entry of compiled.forms ?? []) {
+    tree.forms.push({
+      link: entry.link,
+      partIds: entry.form.replace,
+      solidId: entry.form.solidId,
+      material: entry.form.material,
+      frameInLink: {
+        translation: entry.form.transform.position,
+        rotation: entry.form.transform.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
+      ...(entry.form.mirror !== undefined ? { mirror: entry.form.mirror } : {}),
+      channel: entry.form.channel,
+      mass: entry.form.mass,
+      restVolume: entry.form.restVolume,
+      rows: entry.form.rows,
     });
   }
   const compiledEndToAnchor = (
@@ -6028,6 +6177,15 @@ function mirrorSubtree(
     });
   }
 
+  const forms: ISubtreeForm[] = sub.forms.map((f) => {
+    const { mirror: prevMirror, ...rest } = f;
+    return {
+      ...rest,
+      frameInLink: inLinkFrame(f.link, f.frameInLink),
+      ...(prevMirror === across ? {} : { mirror: across }),
+    };
+  });
+
   return {
     ...sub,
     stated: sub.stated.map((row) => row.symmetries === undefined ? row : {
@@ -6064,5 +6222,6 @@ function mirrorSubtree(
     lights,
     lines,
     yieldHolds,
+    forms,
   };
 }

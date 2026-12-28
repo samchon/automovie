@@ -168,16 +168,41 @@ export function boundMotion(
 function measureLinks(
   { rig, links }: IAutoMovieResolvedRig,
 ): { readonly sizes: readonly (readonly ISolidSize[])[]; readonly grounds: readonly (readonly [link: number, ground: IAutoMovieRigSolidGround])[] } {
-  const solids: ReadonlyMap<string, readonly IAutoMovieRigSolid[]> = new Map(
-    rig.links.map((link) => [link.id, link.solids]),
+  const byId: ReadonlyMap<string, (typeof rig.links)[number]> = new Map(
+    rig.links.map((link) => [link.id, link]),
   );
   return {
-    sizes: links.map(({ id }) => [
-      ORIGIN,
-      ...solids.get(id)!.flatMap((solid) => (solid.kind === "terrain" ? [] : [measureSolid(solid)])),
-    ]),
+    sizes: links.map(({ id }) => {
+      const link = byId.get(id)!;
+      let extraTravel: number = 0;
+      if (link.forms?.length) {
+        for (const form of link.forms) {
+          let sum: number = 0;
+          for (const row of form.rows) sum += row.travel;
+          if (sum > extraTravel) extraTravel = sum;
+        }
+      }
+      return [
+        ORIGIN,
+        ...link.solids.flatMap((solid) => {
+          if (solid.kind === "terrain") return [];
+          const measured: ISolidSize = measureSolid(solid);
+          if (extraTravel > 0) {
+            return [
+              {
+                ...measured,
+                radius: measured.radius + extraTravel,
+                lever: measured.lever + extraTravel,
+                arm: measured.arm + extraTravel,
+              },
+            ];
+          }
+          return [measured];
+        }),
+      ];
+    }),
     grounds: links.flatMap(({ id }, link) =>
-      solids.get(id)!.flatMap((solid) => (solid.kind === "terrain"
+      byId.get(id)!.solids.flatMap((solid) => (solid.kind === "terrain"
         ? [[link, solid] as const]
         : [])),
     ),

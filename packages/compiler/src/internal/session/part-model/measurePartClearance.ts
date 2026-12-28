@@ -205,7 +205,7 @@ function measure(
 
   /** Prove every pair over an interval. Returns whether the solids could be read. */
   function prove(
-    { links, first, place, vary, bend }: AutoMovieKinematicsLinkTravel.ITravel,
+    { links, first, place, vary, bend, shapes }: AutoMovieKinematicsLinkTravel.ITravel,
     interval: IAutoMovieMotionInterval,
   ): boolean {
     // Each thing that rests is one more link, which never moves.
@@ -255,6 +255,12 @@ function measure(
         bend(a, b, out);
         out.fill(0, 4 * still);
       },
+      ...(shapes !== undefined && {
+        shapes: {
+          solids: (link, at) => (link < still ? shapes.solids(link, at) : null),
+          change: (link, a, b) => (link < still ? shapes.change(link, a, b) : 0),
+        },
+      }),
     });
     least = Math.min(least, proven.least);
     for (const one of proven.rest) enter(one);
