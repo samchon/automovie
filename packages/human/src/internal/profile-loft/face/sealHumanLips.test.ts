@@ -169,6 +169,32 @@ describe("sealHumanLips", () => {
     assert.deepEqual(calls, { middle: points, front: points, behind: points });
   });
 
+  test("a wall spanning two millimetres clears the opposite knot within the seal budget", () => {
+    // A lower chord from -1 to +1 clears the centre of this parabola by
+    // 0.015 mm. The opposite upper wall has a vertex at the centre.
+    const level = (z: number) => 1500 + 0.015 * z * z;
+    for (const half of [20, 25, 30]) {
+      const mouth = {
+        ...MOUTH, half,
+        middle: (side: number) => level(side * half),
+        contact: (side: number) => [level(side * half), 140] as const,
+      };
+      const wall = (z: number, off: number) => [0.14, (level(z) + off) / 1000, z / 1000];
+      const points = Float64Array.from([
+        ...wall(0, 0.9), ...wall(-1, -0.9), ...wall(1, -0.9),
+        // Sweep from the flat wall through the rounded edge to unmoved skin.
+        ...Array.from({ length: 81 }, (_, i) => wall(0, i / 20)).flat(),
+      ]);
+      const analytic = points.slice();
+      sealHumanLips(mouth, analytic);
+      sealHumanLips(mouth, points, HUMAN_MOUTH_CLOSED);
+      const gap = 1000 * (points[1]! - (points[4]! + points[7]!) / 2);
+      assert.ok(gap > 0 && gap <= 2 * HUMAN_MOUTH_CLOSED, `${half} mm half width, ${gap} mm gap`);
+      for (let i = 1; i < points.length; i += 3)
+        assert.ok(1000 * Math.abs(points[i]! - analytic[i]!) <= HUMAN_MOUTH_CLOSED);
+    }
+  });
+
   test("brings both walls of the slit onto one line, each on its own side of it", () => {
     for (const side of [-15, 0, 15]) for (const behind of [-5, 0, 1.8, 3.6]) {
       const [upper, lower]: [number, number] = [sealed(0.9, behind, side), sealed(-0.9, behind, side)];

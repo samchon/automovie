@@ -25,9 +25,17 @@ export function sealHumanLips(
   // Opposite triangles can sample the same curve at different
   // abscissas. Their chords cross when flattened all the way onto
   // it. Keep a fraction of the original separation throughout the
-  // taper as well. No point travels farther than spread, so the
-  // difference from the analytic seal is bounded by clearance.
-  const travel: number = 1 - Math.min(1, Math.max(0, clearance / spread));
+  // taper as well. The moving strip is wider than the greatest
+  // displacement. Ignoring the small separation that stays,
+  // displacement divided by spread beyond the flat wall is
+  // (1 - t)² (1 - run + (2 - run) t), where t is the way along
+  // the taper. Its interior maximum also bounds the flat wall.
+  let travel = 1;
+  if (clearance > 0) {
+    const peak = run / (3 * (2 - run));
+    const displacement = spread * (1 - peak) * (1 - peak) * (1 - 2 * run / 3);
+    travel -= Math.min(1, clearance / displacement);
+  }
   for (let i: number = 0; i < positions.length; i += 3) {
     const side: number = Math.abs(1000 * positions[i + 2]!) / half;
     if (side >= 1) continue;
