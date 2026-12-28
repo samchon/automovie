@@ -28,7 +28,7 @@ import type { IPosedTarget } from "./IPosedTarget";
 import { arrivalRates } from "./arrivalRates";
 import { beforeLaunch } from "./beforeLaunch";
 import { earliestShare } from "./earliestShare";
-import { listArrivals } from "./listArrivals";
+import { indexArrivals, listArrivals } from "./listArrivals";
 import { listSliding } from "./listSliding";
 import { mixRates } from "./mixRates";
 import { productAtEnd } from "./productAtEnd";
@@ -69,6 +69,7 @@ export function fitRates(
   plans: readonly IApproachPlan[],
   index: number,
   based: readonly IAutoMovieResolvedPieces[] = [],
+  slots = indexArrivals(plans)(index),
 ): IAutoMovieStagingResult<IFitted> {
   const { pieces, added } = movement;
   const target: IPosedTarget = targets[index]!;
@@ -84,7 +85,7 @@ export function fitRates(
   if (!sliding.success) return sliding;
   const onward: IAutoMovieStagingResult<readonly IOnward[]> = hasStatedSpeed
     ? { success: true, value: [] }
-    : listOnward(timed, plans, index, second, based);
+    : listOnward(timed, slots.map(({ plan }) => plans[plan]!), index, second, based);
   if (!onward.success) return onward;
   if (
     !hasStatedSpeed &&
@@ -102,6 +103,7 @@ export function fitRates(
     targets,
     plans,
     index,
+    slots,
   );
   if (!found.success) return found;
   // What a way can end with bounds a speed that is asked, and not that of a frame that moves on.
@@ -232,46 +234,34 @@ export function fitRates(
       targets.map((one, at) => (at === index ? { ...one, knot: answer } : one)),
       plans,
       index,
+      slots,
     );
     if (!refreshed.success) return refreshed;
     settledArrivals = refreshed.value;
   }
 
   const led: IAutoMovieResolvedPose = lessAdded(added, answer.pose, second);
-  const later: IApproachPlan[] = [];
-  for (const plan of plans) {
-    const one: IArrival | undefined = settledArrivals.find(
-      ({ body, freedom }) => body === plan.body && freedom === plan.freedom,
-    );
-    const meet: IApproachPlan.IMeet | undefined = plan.meets.find(
-      (other) => other.target === index,
-    );
+  let later: IApproachPlan[] | undefined;
+  for (const [position, { plan: number, place }] of slots.entries()) {
+    const plan = plans[number]!;
+    const one = settledArrivals[position]!;
+    const meet = plan.meets[place]!;
     if (
-      one === undefined ||
-      meet === undefined ||
       meet.isBeginStated ||
       plan.stands ||
       plan.paced !== null
     ) {
       // The way takes the step that has given the bound of its speed.
-      later.push(
-        !hasStatedSpeed || one?.least === undefined || meet === undefined
-          ? plan
-          : {
-              ...plan,
-              meets: plan.meets.map((other) => (other === meet
-                ? { ...meet, time: { ...meet.time, least: one.least! } }
-                : other)),
-            },
-      );
+      if (hasStatedSpeed && one.least !== undefined) {
+        const meets = plan.meets.slice();
+        meets[place] = { ...meet, time: { ...meet.time, least: one.least } };
+        (later ??= plans.slice())[number] = { ...plan, meets };
+      }
       continue;
     }
     const way: number = lengthOfWay(one);
     const rate: number = rateAlong(led, one);
-    if (way === 0 || rate * one.seconds < EASED_PRODUCT * way) {
-      later.push(plan);
-      continue;
-    }
+    if (way === 0 || rate * one.seconds < EASED_PRODUCT * way) continue;
     const room = roomBehind(timed, answer.pose, one);
     const near = one.freedom === "root"
       ? 0
@@ -296,15 +286,12 @@ export function fitRates(
       plan.meets.every((item) => item.beside.length === 0)
       ? { begin: meet.time.begin, delayed: time.begin, room, near }
       : undefined;
-    later.push({
-      ...plan,
-      meets: plan.meets.map((other) => (other === meet
-        ? { ...meet, time, ...(delay && { delay }) }
-        : other)),
-    });
+    const meets = plan.meets.slice();
+    meets[place] = { ...meet, time, ...(delay && { delay }) };
+    (later ??= plans.slice())[number] = { ...plan, meets };
   }
   if (!isTouched)
-    return { success: true, value: { target: { ...target, knot: answer }, plans: later } };
+    return { success: true, value: { target: { ...target, knot: answer }, plans: later ?? plans } };
   const behind: IAutoMovieStagingResult<ISolvedKnot> = solve(
     timed,
     null,
@@ -321,7 +308,7 @@ export function fitRates(
     success: true,
     value: {
       target: { ...target, knot: { ...behind.value, before: answer.pose } },
-      plans: later,
+      plans: later ?? plans,
     },
   };
 }

@@ -20,6 +20,18 @@ import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
 import { earliestShare } from "./earliestShare";
 
+/** Locations stay valid when fitting changes the timing of a meet without reordering it. */
+export function indexArrivals(plans: readonly IApproachPlan[]) {
+  const byTarget = new Map<number, { plan: number; place: number }[]>();
+  for (const [plan, { meets }] of plans.entries())
+    for (const [place, { target }] of meets.entries()) {
+      let list = byTarget.get(target);
+      if (!list) byTarget.set(target, list = []);
+      if (list.at(-1)?.plan !== plan) list.push({ plan, place });
+    }
+  return (target: number) => byTarget.get(target) ?? [];
+}
+
 /**
  * Tell how far each freedom has come when a target is met, and in how many seconds.
  *
@@ -39,36 +51,33 @@ export function listArrivals(
   targets: readonly IPosedTarget[],
   plans: readonly IApproachPlan[],
   index: number,
+  slots = indexArrivals(plans)(index),
 ): IAutoMovieStagingResult<readonly IArrival[]> {
   const { second, knot }: IPosedTarget = targets[index]!;
   const led: IAutoMovieResolvedPose = lessAdded(added, knot.pose, second);
   const arrivals: IArrival[] = [];
-  for (const { body, freedom, start, stands, paced, meets } of plans) {
-    const place: number = meets.findIndex(({ target }) => target === index);
-    if (place === -1) continue;
+  const departures = new Map<number, Map<number, IAutoMovieResolvedPose.IBody>>();
+  const ends = new Map(led.bodies.map((one) => [one.body, one]));
+  const poses = new Map(knot.pose.bodies.map((one) => [one.body, one]));
+  for (const { plan, place } of slots) {
+    const { body, freedom, start, stands, paced, meets } = plans[plan]!;
     const { time, isBeginStated }: IApproachPlan.IMeet = meets[place]!;
     const before: number = place === 0
       ? start
       : targets[meets[place - 1]!.target]!.second;
-    const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes,
-      staging,
-      pieces,
-      bodies: [body],
-      second: before,
-      side: before === schedule.seconds[staging.bodies[body]!.from]
-        ? "right"
-        : "left",
-    });
-    if (!there.success) return there;
-    const from: IAutoMovieResolvedPose.IBody = lessAdded(
-      added,
-      there.value,
-      before,
-    ).bodies[0]!;
-    const to: IAutoMovieResolvedPose.IBody = led.bodies.find(
-      (one) => one.body === body,
-    )!;
+    let own = departures.get(body);
+    if (!own) departures.set(body, own = new Map());
+    let from = own.get(before);
+    if (!from) {
+      const there = readPose({
+        passes, staging, pieces, bodies: [body], second: before,
+        side: before === schedule.seconds[staging.bodies[body]!.from] ? "right" : "left",
+      });
+      if (!there.success) return there;
+      from = lessAdded(added, there.value, before).bodies[0]!;
+      own.set(before, from);
+    }
+    const to = ends.get(body)!;
     const seconds: number = second - (paced === null ? time.begin : before);
     if (freedom === "root") {
       const turn: Float64Array = directionsBetween(
@@ -98,9 +107,7 @@ export function listArrivals(
     const whole: number = to.values[freedom]! - from.values[freedom]!;
     let most: number | null = null;
     let least: number | null = null;
-    const value: number = knot.pose.bodies.find(
-      (one) => one.body === body,
-    )!.values[freedom]!;
+    const value = poses.get(body)!.values[freedom]!;
     const leaves: number | null = paced === null
       ? null
       : (from.rates?.[freedom] ?? 0);

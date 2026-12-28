@@ -71,14 +71,11 @@ export function planApproaches(
   /** What leads each part of a target. Each freedom asks for it again. */
   const leaders: Map<IPosedTarget, ReturnType<typeof partLeaders>> = new Map();
   const plans: IApproachPlan[] = [];
-  for (const [body, freedom] of freedomsOf(targets)) {
+  for (const { body, freedom, own } of freedomsOf(targets)) {
     const life: IAutoMovieMotionInterval = {
       start: seconds[staging.bodies[body]!.from]!,
       end: seconds[staging.bodies[body]!.to]!,
     };
-    const own: number[] = [];
-    for (let i: number = 0; i < targets.length; ++i)
-      if (isLaid(targets[i]!, body, freedom)) own.push(i);
     const keptSet: Set<number> = new Set();
     const keptBehindSet: Set<number> = new Set();
     const kept: number[] = [];
@@ -424,25 +421,19 @@ function holds(
     (freedom === "root" ? one.root : one.coordinates.includes(freedom));
 }
 
-function isLaid(
-  { laid }: IPosedTarget,
-  body: number,
-  freedom: "root" | number,
-): boolean {
-  return laid.some((one) => holds(one, body, freedom));
-}
-
-/** Every freedom that a target gives a value, each once. */
-function freedomsOf(
-  targets: readonly IPosedTarget[],
-): readonly (readonly [body: number, freedom: "root" | number])[] {
-  const found: Map<string, readonly [number, "root" | number]> = new Map();
-  for (const { laid } of targets)
+/** Each freedom in first-use order, with its target numbers in the order they occur. */
+function freedomsOf(targets: readonly IPosedTarget[]) {
+  const found = new Map<string, { body: number; freedom: "root" | number; own: number[] }>();
+  for (const [index, { laid }] of targets.entries())
     for (const { body, root, coordinates } of laid)
       for (
         const freedom of
         [...(root ? (["root"] as const) : []), ...coordinates]
-      )
-        found.set(`${body}/${freedom}`, [body, freedom]);
-  return [...found.values()];
+      ) {
+        const key = `${body}/${freedom}`;
+        const prior = found.get(key);
+        if (prior === undefined) found.set(key, { body, freedom, own: [index] });
+        else if (prior.own.at(-1) !== index) prior.own.push(index);
+      }
+  return found.values();
 }

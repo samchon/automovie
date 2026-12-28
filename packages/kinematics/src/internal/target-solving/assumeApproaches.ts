@@ -14,7 +14,7 @@ import { lengthOfWay } from "../way-playing/lengthOfWay";
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
 import type { IPosedTarget } from "./IPosedTarget";
-import { listArrivals } from "./listArrivals";
+import { indexArrivals, listArrivals } from "./listArrivals";
 import { speedAsked } from "./speedAsked";
 
 /**
@@ -34,17 +34,20 @@ export function assumeApproaches(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsStagingReporting.IAssumed[]> {
   const { passes, staging } = timed;
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
+  let lookup: ReturnType<typeof indexArrivals> | undefined;
   for (const [index, { second, statements, knot }] of targets.entries()) {
     if (
       statements.every((statement) => speedAsked(timed, statement, second) === null)
     )
       continue;
+    const slots = (lookup ??= indexArrivals(plans))(index);
     const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
       timed,
       movement,
       targets,
       plans,
       index,
+      slots,
     );
     if (!arrivals.success) return arrivals;
     const led: IAutoMovieResolvedPose = lessAdded(
@@ -65,17 +68,11 @@ export function assumeApproaches(
       groups.set(key, group);
       group.of.push(one);
     };
-    for (const one of arrivals.value) {
+    for (const [position, one] of arrivals.value.entries()) {
       // A row of keys states its begin and its share itself.
       if (one.paced !== null) continue;
-      const plan: IApproachPlan = plans.find(
-        ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some((
-          { target },
-        ) => target === index),
-      )!;
-      const { statement, time, isBeginStated }: IApproachPlan.IMeet = plan.meets.find(
-        ({ target }) => target === index,
-      )!;
+      const { plan, place } = slots[position]!;
+      const { statement, time, isBeginStated } = plans[plan]!.meets[place]!;
       const rate: number = rateAlong(led, one);
       const way: number = lengthOfWay(one);
       if (way === 0 || rate < 0) continue;

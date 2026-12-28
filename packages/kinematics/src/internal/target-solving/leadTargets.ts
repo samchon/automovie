@@ -25,6 +25,7 @@ import { carryPlaced } from "./carryPlaced";
 import { findTargets } from "./findTargets";
 import { fitRates } from "./fitRates";
 import { layApproaches } from "./layApproaches";
+import { indexArrivals } from "./listArrivals";
 import { planApproaches } from "./planApproaches";
 import { poseTarget } from "./poseTarget";
 import { prepareMovement } from "./prepareMovement";
@@ -281,10 +282,11 @@ export function leadTargets(
   }
 
   const fitted: IPosedTarget[] = [...targets];
+  const slots = indexArrivals(plans);
   for (const index of targets.keys()) {
     if (handedBack.has(index)) continue;
     const one = madeOr(
-      fitRates(timed, movement, targets, plans, index, start.pieces),
+      fitRates(timed, movement, targets, plans, index, start.pieces, slots(index)),
       {
         target: targets[index]!,
         plans,
