@@ -14,6 +14,7 @@ import { listClipSeconds } from "./listClipSeconds";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { settleClipLinks } from "./settleClipLinks";
 import { turnAbout } from "./turnAbout";
+import { writeClipStatements } from "./writeClipStatements";
 
 const x = { x: 1, y: 0, z: 0 };
 const axis = { x: 0, y: -1, z: 0 };
@@ -40,6 +41,56 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test("coordinate naming visits the rig once for both eight and sixteen emitted keys", () => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+    ...createChain([1, 1], (i) => i === 1 ? ball(90) : {
+      type: "axes", axes: [{ id: "bend", motion: "turn", direction: x, ...freedom }],
+    }),
+    channels: [{ id: "glow", unit: "1", range: null, rest: 0 }],
+  } }));
+  const names = rig.coordinates.map(({ of, axis }) =>
+    axis === null || rig.coordinates.filter((one) => one.of === of).length === 1 ? { of } : { of, axis });
+  assert.deepEqual(names[0], { of: "part-0" });
+  assert.deepEqual(names[4], { of: "glow" });
+  const moved = [4, 2, 0, 3, 1];
+  const counts: number[] = [];
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const coordinates = new Proxy(rig.coordinates, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const kept = Array.from({ length: count }, (_, i) => i);
+    const frames = kept.map((i) => ({
+      time: i / (count - 1), jumps: false, places: new Float64Array(), turns: new Float64Array(),
+      mirrors: new Float64Array(), numbers: new Float64Array(),
+    }));
+    const poses = kept.map((i) => ({
+      root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: Float64Array.of(i, 7, 2 * i, -i, 3 * i),
+    }));
+    const rates = kept.map(() => ({
+      travel: new Float64Array(3), turning: new Float64Array(3), values: Float64Array.of(1, 4, 2, -1, 3),
+    }));
+    const statements = writeClipStatements({ ...props, rig: { ...rig, coordinates } }, frames, [], [], [], [],
+      { kept, poses, rates, distance: 0, angle: 0 }, moved, 2);
+    const base = statements.find((s) => s.type === "base");
+    assert.ok(base?.type === "base");
+    assert.equal(base.keys.length, count);
+    for (const [i, key] of base.keys.entries())
+      assert.deepEqual(key.values, moved.filter((c) => i === 0 || c !== 1).map((c) => ({
+        ...names[c]!, value: poses[i]!.values[c]!, rate: c === 1 ? 0 : rates[i]!.values[c]! / 2,
+      })));
+    counts.push(reads);
+  }
+  assert.deepEqual(counts, [moved.length, moved.length]);
+});
 
 test("the fitted base and start obey the measured swing and twist at the clipped pose", () => {
   for (const [around, limit] of [[x, 10], [axis, 5]] as const) {

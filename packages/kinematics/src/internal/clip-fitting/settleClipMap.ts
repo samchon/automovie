@@ -11,6 +11,7 @@ import type { IClipOrigins } from "./IClipOrigins";
 import type { clipFinding } from "./clipFinding";
 import { findRigEnd } from "./findRigEnd";
 import { listClipChain } from "./listClipChain";
+import type { nameRigCoordinate } from "./nameRigCoordinate";
 import { settleClipContact } from "./settleClipContact";
 import { settleClipTurn } from "./settleClipTurn";
 import { settleRigValues } from "./settleRigValues";
@@ -33,6 +34,7 @@ export function settleClipMap(
   body: string,
   tolerance: IAutoMovieTolerance,
   tell: ClipFindingReport,
+  coordinateName: ReturnType<typeof nameRigCoordinate>,
 ): { readonly map: IAutoMovieClipMap; readonly origins: IClipOrigins } {
   const add = (
     kind: Told["kind"],
@@ -204,7 +206,7 @@ export function settleClipMap(
   });
 
   const { place } = map;
-  const values = place.values && settleRigValues(rig, body, place.values, tell);
+  const values = place.values && settleRigValues(rig, body, place.values, tell, coordinateName);
   const { carrier: _, ...rest } = map;
   return {
     map: {

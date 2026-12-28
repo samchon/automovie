@@ -80,9 +80,11 @@ export function fitClip(
   stated: AutoMovieKinematicsClipFitting.IProps,
 ): IAutoMovieStagingResult<IAutoMovieClipFit, IAutoMovieClipFit> {
   const findings: StagedFinding[] = [];
+  const coordinateName = nameRigCoordinate(stated.rig);
   const settled: ReturnType<typeof settleClipFit> = settleClipFit(
     stated,
     findings,
+    coordinateName,
   );
   const { clip, rig, tolerance } = settled.props;
   let { props, origins } = settled;
@@ -380,6 +382,7 @@ export function fitClip(
     keys,
     moved,
     pace,
+    coordinateName,
   );
   const names: Set<string> = new Set();
   const statements: IAutoMovieStagingStatement[] = [];
@@ -413,7 +416,7 @@ export function fitClip(
     omitted: listClipOmissions(props, links, transfer.lost),
     clipped: [...cut].sort(([one], [other]) => one - other).map(
       ([coordinate, { most, at }]) => ({
-        coordinate: nameRigCoordinate(rig, coordinate),
+        coordinate: coordinateName(coordinate),
         most,
         at,
       }),
@@ -461,7 +464,7 @@ export function fitClip(
     {
       statements,
       report,
-      start: startClipBody(props, transfer.poses[0]!, keys.rates[0]!, pace),
+      start: startClipBody(props, transfer.poses[0]!, keys.rates[0]!, pace, coordinateName),
     },
     findings,
   );

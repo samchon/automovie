@@ -10,7 +10,7 @@ import { vectorAt } from "../frame-reading/vectorAt";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import type { IClipPose } from "./IClipPose";
 import type { IClipPoseRate } from "./IClipPoseRate";
-import { nameRigCoordinate } from "./nameRigCoordinate";
+import type { nameRigCoordinate } from "./nameRigCoordinate";
 
 /**
  * How the body begins: the first pose with its rates.
@@ -23,6 +23,7 @@ export function startClipBody(
   { root, values }: IClipPose,
   rate: IClipPoseRate,
   pace: number,
+  coordinateName: ReturnType<typeof nameRigCoordinate>,
 ): IAutoMovieStagingBodyStart {
   const followers: ReadonlySet<number> = new Set(
     listLedCoordinates(rig).map(({ follower }) => follower),
@@ -35,7 +36,7 @@ export function startClipBody(
       const speed: number = rate.values[coordinate]! / pace;
       if (followers.has(coordinate) || (value === rest && speed === 0))
         return [];
-      return [{ ...nameRigCoordinate(rig, coordinate), value, rate: speed }];
+      return [{ ...coordinateName(coordinate), value, rate: speed }];
     }),
     ...(map.place.in.type === "world" && {
       velocity: {

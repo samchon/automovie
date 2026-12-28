@@ -6,7 +6,7 @@ import type {
 import { divideValue } from "../least-work/divideValue";
 import type { ClipFindingReport } from "./ClipFindingReport";
 import { findRigCoordinates } from "./findRigCoordinates";
-import { nameRigCoordinate } from "./nameRigCoordinate";
+import type { nameRigCoordinate } from "./nameRigCoordinate";
 import { readRigNumber } from "./readRigNumber";
 
 /**
@@ -22,6 +22,7 @@ export function settleRigValues(
   body: string,
   stated: readonly IAutoMovieStagingValue[],
   tell: ClipFindingReport,
+  coordinateName: ReturnType<typeof nameRigCoordinate>,
 ): readonly IAutoMovieStagingValue[] {
   return stated.flatMap((
     { of, axis, value },
@@ -51,7 +52,7 @@ export function settleRigValues(
       reason: `${divided} The value is laid in even parts.`, fix: "State the shares, or the comfort of each part.",
     }, "warning");
     return coordinates.map((coordinate, part) => ({
-      ...nameRigCoordinate(rig, coordinate),
+      ...coordinateName(coordinate),
       value: typeof divided === "string" ? whole / coordinates.length : divided.values[part]!,
     }));
   });

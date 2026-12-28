@@ -46,6 +46,7 @@ export function writeClipStatements(
   { kept, poses, rates }: IClipKeys,
   moved: readonly number[],
   pace: number,
+  coordinateName = nameRigCoordinate(rig),
 ): readonly IAutoMovieStagingStatement[] {
   const { location } = rig.rig;
   const baseOffset: number | null = from.offset === undefined
@@ -164,6 +165,7 @@ export function writeClipStatements(
       ({ values }) => Math.abs(values[coordinate]! - poses[0]!.values[coordinate]!) > CLIP_DEGENERATE,
     ),
   );
+  const active = new Set(live);
   const base: IAutoMovieStagingBase = {
     type: "base",
     location,
@@ -179,9 +181,9 @@ export function writeClipStatements(
             {
               at: instant(frames[index]!.time),
               values: named.map((coordinate) => ({
-                ...nameRigCoordinate(rig, coordinate),
+                ...coordinateName(coordinate),
                 value: poses[index]!.values[coordinate]!,
-                rate: live.includes(coordinate)
+                rate: active.has(coordinate)
                   ? rates[index]!.values[coordinate]! / pace
                   : 0,
               })),
