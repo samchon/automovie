@@ -10,6 +10,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { environmentSight } from "./environmentSight";
 
 const ID_ROT = { x: 0, y: 0, z: 0, w: 1 } as const;
@@ -409,8 +410,9 @@ describe("environmentSight D7", () => {
     assert.equal(zeroWorkRays, 0);
     assert.equal(zeroWorkOpenings, 0);
 
-    // Case F: Backdrop minimumViewingDistance reports exact breach interval and closest distance.
-    const backdropCheck = environmentSight.checkBackdropDistance({
+    // Case F: Backdrop minimumViewingDistance reports exact breach interval and closest distance,
+    // including segments whose endpoints both clear the limit while the interior enters the box.
+    const backdropCheck = AutoMovieGeometryEnvironment.checkBackdropDistance({
       bounds: { min: { x: -5, y: 0, z: 10 }, max: { x: 5, y: 4, z: 10.2 } },
       minimumViewingDistance: 4.0,
       samples: [
@@ -425,6 +427,29 @@ describe("environmentSight D7", () => {
     assert.equal(backdropCheck.breaches.length, 1);
     assert.ok(Math.abs(backdropCheck.breaches[0]!.start - 1.0) <= 1e-12);
     assert.ok(Math.abs(backdropCheck.breaches[0]!.end - 2.6) <= 1e-12);
+
+    // Exact interior-crossing case: box [-1, 1]^3, limit 1 m, linear (-3,0,0) -> (3,0,0) over [0, 1].
+    // Both endpoints sit 2 m away, yet the segment breaches on (1/6, 5/6) with exact minimum 0.
+    const interiorCross = AutoMovieGeometryEnvironment.checkBackdropDistance({
+      bounds: { min: { x: -1, y: -1, z: -1 }, max: { x: 1, y: 1, z: 1 } },
+      minimumViewingDistance: 1.0,
+      samples: [
+        { time: 0, position: { x: -3, y: 0, z: 0 } },
+        { time: 1, position: { x: 3, y: 0, z: 0 } },
+      ],
+    });
+    assert.equal(interiorCross.ok, false);
+    assert.ok(Math.abs(interiorCross.minimumDistance) <= 1e-12);
+    assert.equal(interiorCross.breaches.length, 1);
+    assert.ok(Math.abs(interiorCross.breaches[0]!.start - 1 / 6) <= 1e-12);
+    assert.ok(Math.abs(interiorCross.breaches[0]!.end - 5 / 6) <= 1e-12);
+    assert.ok(Math.abs(interiorCross.breaches[0]!.minimumDistance) <= 1e-12);
+
+    // Public entrypoint `evaluateSights` preserves zero-demand work.
+    assert.deepEqual(
+      AutoMovieGeometryEnvironment.evaluateSights({ demands: [], resolveRegion }),
+      [],
+    );
   });
 
   it("leaves a missed slit undecided", () => {
@@ -465,5 +490,79 @@ describe("environmentSight D7", () => {
     assert.ok(answers[0]!.bounds.max > 0);
     assert.equal(answers[0]!.verdict, "undecided");
     assert.notEqual(answers[0]!.verdict, "met");
+
+    // Second adversarial control: 16 thin 0.005 m opaque strips at z=1 aligned directly with
+    // the 16 ray columns toward a 2 m square target at z=2 from eye (0, 0, 0).
+    // Every center ray is blocked (share = 0), yet actual visibility is > 91%, so an "at-most" 10%
+    // demand MUST return "undecided" (never "met") because unsampled cell area is uncertified.
+    const strips: environmentSight.IObstacle[] = Array.from({ length: 16 }, (_, i) => {
+      const cx: number = (i + 0.5) / 16 - 0.5;
+      return makeBoxObstacle(
+        `strip-${i}`,
+        { x: cx - 0.0025, y: -2.0, z: 1.0 - 0.00005 },
+        { x: cx + 0.0025, y: 2.0, z: 1.0 + 0.00005 },
+      );
+    });
+    const stripRegions = new Map<string, environmentSight.IRegion>([
+      ["origin-eye", { spaceId: null, center: { x: 0, y: 0, z: 0 }, bounds: { min: { x: 0, y: 0, z: 0 }, max: { x: 0, y: 0, z: 0 } } }],
+      ["square-face", {
+        spaceId: null,
+        center: { x: 0, y: 0, z: 2 },
+        bounds: { min: { x: -1, y: -1, z: 2 }, max: { x: 1, y: 1, z: 2 } },
+        face: {
+          origin: { x: 0, y: 0, z: 2 },
+          uAxis: { x: 1, y: 0, z: 0 },
+          vAxis: { x: 0, y: 1, z: 0 },
+          width: 2,
+          height: 2,
+        },
+      }],
+    ]);
+    const stripAnswers = AutoMovieGeometryEnvironment.evaluateSights({
+      demands: [{
+        id: "ten-percent-max",
+        from: ["origin-eye"],
+        to: ["square-face"],
+        bound: "at-most",
+        share: 0.1,
+      }],
+      resolveRegion: (p) => stripRegions.get(p[0]) ?? null,
+      obstacles: strips,
+      gridSize: 16,
+    });
+    assert.equal(stripAnswers[0]!.share, 0);
+    assert.equal(stripAnswers[0]!.bounds.max, 1);
+    assert.equal(stripAnswers[0]!.proven, false);
+    assert.equal(stripAnswers[0]!.verdict, "undecided");
+    assert.notEqual(stripAnswers[0]!.verdict, "met");
+
+    // Third adversarial control: two separate portals (left and right) cover all 4 corners of
+    // the target while leaving a central vertical gap between them. Same-cone containment must
+    // refuse exactClear (bounds.min < 1) so the central gap cannot be falsely certified visible.
+    const rA = boxSpace("splitA", -4, 4, -2, 2, -2, 2);
+    const rB = boxSpace("splitB", -4, 4, -2, 2, 2, 6);
+    const leftPortal = zWallOpening("left-slot", "splitA", "splitB", 2, -1.0, 0, 1.4, 3.0);
+    const rightPortal = zWallOpening("right-slot", "splitA", "splitB", 2, 1.0, 0, 1.4, 3.0);
+    const splitLayer: IAutoMovieSpaceLayer = {
+      id: "split",
+      units: [{ id: "split", spaces: ["splitA", "splitB"] }],
+      spaces: [rA, rB],
+      boundaries: [leftPortal.boundary, rightPortal.boundary],
+      openings: [leftPortal.opening, rightPortal.opening],
+      connectors: [],
+      elements: [],
+    };
+    const splitRegions = new Map<string, environmentSight.IRegion>([
+      ["eyeA", makeRegion("splitA", { min: { x: -0.01, y: -0.01, z: -0.01 }, max: { x: 0.01, y: 0.01, z: 0.01 } })],
+      ["wideTarget", makeRegion("splitB", { min: { x: -2.0, y: -1.0, z: 4.0 }, max: { x: 2.0, y: 1.0, z: 4.1 } })],
+    ]);
+    const splitAnswers = AutoMovieGeometryEnvironment.evaluateSights({
+      demands: [{ id: "full-view", from: ["eyeA"], to: ["wideTarget"], bound: "at-least", share: 1.0 }],
+      layer: splitLayer,
+      resolveRegion: (p) => splitRegions.get(p[0]) ?? null,
+      gridSize: 16,
+    });
+    assert.ok(splitAnswers[0]!.bounds.min < 1, `Expected bounds.min < 1 with central wall pillar, got ${splitAnswers[0]!.bounds.min}`);
+    assert.notEqual(splitAnswers[0]!.verdict, "met");
   });
 });
