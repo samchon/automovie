@@ -9,6 +9,11 @@ import { shewchukNegate } from "./shewchuk/shewchukNegate";
 import { shewchukScale } from "./shewchuk/shewchukScale";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
+import {
+  rescaleDeterminant,
+  scaleByPowerOfTwo,
+  uniformPredicateShift,
+} from "./uniformPredicateScale";
 
 const ISP_ERR_BOUND_A: number = (16 +
   224 * SHEWCHUK_EPSILON) *
@@ -20,6 +25,10 @@ const ISP_ERR_BOUND_C: number =
 // keep every Stage A-D intermediate, error tail, and permanent normal and finite.
 const ISP_SAFE_MIN: number = powerOfTwo(-150);
 const ISP_SAFE_MAX: number = powerOfTwo(180);
+const ISP_FAST_PERM_MIN: number = powerOfTwo(-400);
+const ISP_FAST_PERM_MAX: number = powerOfTwo(900);
+const ISP_FAST_LIFT_MAX: number = powerOfTwo(360);
+const ISP_UNDERFLOW_SLACK: number = powerOfTwo(-520);
 
 /**
  * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
@@ -64,36 +73,6 @@ export function insphere(
   const bez: number = bz - ez;
   const cez: number = cz - ez;
   const dez: number = dz - ez;
-
-  if (
-    unsafeInsphereScalar(ax) || unsafeInsphereScalar(ay) || unsafeInsphereScalar(az) ||
-    unsafeInsphereScalar(bx) || unsafeInsphereScalar(by) || unsafeInsphereScalar(bz) ||
-    unsafeInsphereScalar(cx) || unsafeInsphereScalar(cy) || unsafeInsphereScalar(cz) ||
-    unsafeInsphereScalar(dx) || unsafeInsphereScalar(dy) || unsafeInsphereScalar(dz) ||
-    unsafeInsphereScalar(ex) || unsafeInsphereScalar(ey) || unsafeInsphereScalar(ez) ||
-    unsafeInsphereScalar(aex) || unsafeInsphereScalar(bex) || unsafeInsphereScalar(cex) || unsafeInsphereScalar(dex) ||
-    unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
-    unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
-  ) {
-    const exact = exactInsphereBigInt(
-      ax,
-      ay,
-      az,
-      bx,
-      by,
-      bz,
-      cx,
-      cy,
-      cz,
-      dx,
-      dy,
-      dz,
-      ex,
-      ey,
-      ez,
-    );
-    return dyadicDeterminantToBinary64(exact.det, exact.exponent);
-  }
 
   const aexbey: number = aex * bey;
   const bexaey: number = bex * aey;
@@ -149,6 +128,30 @@ export function insphere(
       aexceyplus * bezplus +
       aexbeyplus * cezplus) * dlift;
 
+  if (
+    permanent > ISP_FAST_PERM_MIN &&
+    permanent < ISP_FAST_PERM_MAX &&
+    alift + blift + clift + dlift < ISP_FAST_LIFT_MAX &&
+    aezplus + bezplus + cezplus + dezplus < ISP_SAFE_MAX
+  ) {
+    const errbound: number =
+      ISP_ERR_BOUND_A * permanent + ISP_UNDERFLOW_SLACK;
+    if (det > errbound || -det > errbound) return det;
+  }
+
+  if (
+    unsafeInsphereScalar(ax) || unsafeInsphereScalar(ay) || unsafeInsphereScalar(az) ||
+    unsafeInsphereScalar(bx) || unsafeInsphereScalar(by) || unsafeInsphereScalar(bz) ||
+    unsafeInsphereScalar(cx) || unsafeInsphereScalar(cy) || unsafeInsphereScalar(cz) ||
+    unsafeInsphereScalar(dx) || unsafeInsphereScalar(dy) || unsafeInsphereScalar(dz) ||
+    unsafeInsphereScalar(ex) || unsafeInsphereScalar(ey) || unsafeInsphereScalar(ez) ||
+    unsafeInsphereScalar(aex) || unsafeInsphereScalar(bex) || unsafeInsphereScalar(cex) || unsafeInsphereScalar(dex) ||
+    unsafeInsphereScalar(aey) || unsafeInsphereScalar(bey) || unsafeInsphereScalar(cey) || unsafeInsphereScalar(dey) ||
+    unsafeInsphereScalar(aez) || unsafeInsphereScalar(bez) || unsafeInsphereScalar(cez) || unsafeInsphereScalar(dez)
+  ) {
+    return insphereExtreme(ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez);
+  }
+
   // No product underflows here, so each exact term is zero, as with two equal points or
   // all points in a plane along two axes.
   if (permanent === 0) return 0;
@@ -174,6 +177,136 @@ export function insphere(
     ez,
     permanent,
   );
+}
+
+function insphereExtreme(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  let minNonZero: number = Infinity;
+  let maxAbs: number = 0;
+  for (const v of [ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz, ex, ey, ez]) {
+    const mag: number = v < 0 ? -v : v;
+    if (mag > 0) {
+      if (mag < minNonZero) minNonZero = mag;
+      if (mag > maxAbs) maxAbs = mag;
+    }
+  }
+  const shift: number | null = uniformPredicateShift(minNonZero, maxAbs, 95);
+  if (shift !== null) {
+    const sax: number = scaleByPowerOfTwo(ax, shift);
+    const say: number = scaleByPowerOfTwo(ay, shift);
+    const saz: number = scaleByPowerOfTwo(az, shift);
+    const sbx: number = scaleByPowerOfTwo(bx, shift);
+    const sby: number = scaleByPowerOfTwo(by, shift);
+    const sbz: number = scaleByPowerOfTwo(bz, shift);
+    const scx: number = scaleByPowerOfTwo(cx, shift);
+    const scy: number = scaleByPowerOfTwo(cy, shift);
+    const scz: number = scaleByPowerOfTwo(cz, shift);
+    const sdx: number = scaleByPowerOfTwo(dx, shift);
+    const sdy: number = scaleByPowerOfTwo(dy, shift);
+    const sdz: number = scaleByPowerOfTwo(dz, shift);
+    const sex: number = scaleByPowerOfTwo(ex, shift);
+    const sey: number = scaleByPowerOfTwo(ey, shift);
+    const sez: number = scaleByPowerOfTwo(ez, shift);
+    const aex: number = sax - sex;
+    const bex: number = sbx - sex;
+    const cex: number = scx - sex;
+    const dex: number = sdx - sex;
+    const aey: number = say - sey;
+    const bey: number = sby - sey;
+    const cey: number = scy - sey;
+    const dey: number = sdy - sey;
+    const aez: number = saz - sez;
+    const bez: number = sbz - sez;
+    const cez: number = scz - sez;
+    const dez: number = sdz - sez;
+    const aexbey: number = aex * bey;
+    const bexaey: number = bex * aey;
+    const ab: number = aexbey - bexaey;
+    const bexcey: number = bex * cey;
+    const cexbey: number = cex * bey;
+    const bc: number = bexcey - cexbey;
+    const cexdey: number = cex * dey;
+    const dexcey: number = dex * cey;
+    const cd: number = cexdey - dexcey;
+    const dexaey: number = dex * aey;
+    const aexdey: number = aex * dey;
+    const da: number = dexaey - aexdey;
+    const aexcey: number = aex * cey;
+    const cexaey: number = cex * aey;
+    const ac: number = aexcey - cexaey;
+    const bexdey: number = bex * dey;
+    const dexbey: number = dex * bey;
+    const bd: number = bexdey - dexbey;
+    const alift: number = aex * aex + aey * aey + aez * aez;
+    const blift: number = bex * bex + bey * bey + bez * bez;
+    const clift: number = cex * cex + cey * cey + cez * cez;
+    const dlift: number = dex * dex + dey * dey + dez * dez;
+    const det: number =
+      dlift * (aez * bc - bez * ac + cez * ab) -
+      clift * (dez * ab + aez * bd + bez * da) +
+      (blift * (cez * da + dez * ac + aez * cd) -
+        alift * (bez * cd - cez * bd + dez * bc));
+    const aezplus: number = Math.abs(aez);
+    const bezplus: number = Math.abs(bez);
+    const cezplus: number = Math.abs(cez);
+    const dezplus: number = Math.abs(dez);
+    const permanent: number =
+      ((Math.abs(cexdey) + Math.abs(dexcey)) * bezplus +
+        (Math.abs(bexdey) + Math.abs(dexbey)) * cezplus +
+        (Math.abs(bexcey) + Math.abs(cexbey)) * dezplus) * alift +
+      ((Math.abs(dexaey) + Math.abs(aexdey)) * cezplus +
+        (Math.abs(aexcey) + Math.abs(cexaey)) * dezplus +
+        (Math.abs(cexdey) + Math.abs(dexcey)) * aezplus) * blift +
+      ((Math.abs(aexbey) + Math.abs(bexaey)) * dezplus +
+        (Math.abs(bexdey) + Math.abs(dexbey)) * aezplus +
+        (Math.abs(dexaey) + Math.abs(aexdey)) * bezplus) * clift +
+      ((Math.abs(bexcey) + Math.abs(cexbey)) * aezplus +
+        (Math.abs(aexcey) + Math.abs(cexaey)) * bezplus +
+        (Math.abs(aexbey) + Math.abs(bexaey)) * cezplus) * dlift;
+    const errbound: number = ISP_ERR_BOUND_A * permanent;
+    const scaledDet: number =
+      permanent === 0
+        ? 0
+        : det > errbound || -det > errbound
+          ? det
+          : insphereAdapt(
+              sax, say, saz, sbx, sby, sbz, scx, scy, scz, sdx, sdy, sdz, sex, sey, sez, permanent,
+            );
+    return rescaleDeterminant(scaledDet, -5 * shift);
+  }
+  const exact = exactInsphereBigInt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    ex,
+    ey,
+    ez,
+  );
+  return dyadicDeterminantToBinary64(exact.det, exact.exponent);
 }
 
 function unsafeInsphereScalar(value: number): boolean {

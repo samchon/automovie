@@ -420,4 +420,38 @@ describe("Shewchuk adaptive-precision predicates", (): void => {
     assert.equal(insphere(s, 0, 0, 0, 0, 0, 0, s, 0, 0, 0, s, s, s, s), 0);
     assert.ok(insphere(s, 0, 0, 0, 0, 0, 0, s, 0, 0, 0, s, 2 * s, 0, 0) < 0);
   });
+
+  test("preserves exact incircle sign across extreme and mixed exponents without BigInt on uniform scale", (): void => {
+    for (const s of [1e100, 1e-100, powerOfTwo(300), powerOfTwo(-300), Number.MIN_VALUE * 4]) {
+      const inside: number = incircle(s, 0, 0, s, -s, 0, 0, 0);
+      const on: number = incircle(s, 0, 0, s, -s, 0, 0, -s);
+      const outside: number = incircle(s, 0, 0, s, -s, 0, 0, -2 * s);
+      assert.ok(inside > 0 && inside !== Infinity, `inside at ${s}: ${inside}`);
+      assert.equal(on, 0, `on at ${s}: ${on}`);
+      assert.ok(outside < 0 && outside !== -Infinity, `outside at ${s}: ${outside}`);
+    }
+    // Near-cocircular perturbation at 1e100 and 1e-100.
+    for (const s of [1e100, 1e-100]) {
+      assert.ok(incircle(s, 0, 0, s, -s, 0, 0, adjacentFloat64(-s, true)) > 0, `just inside at ${s}`);
+      assert.ok(incircle(s, 0, 0, s, -s, 0, 0, adjacentFloat64(-s, false)) < 0, `just outside at ${s}`);
+    }
+    // Mixed-exponent incircle counterexample (huge + tiny coordinates) falls back to exact BigInt.
+    const big: number = powerOfTwo(250);
+    const tiny: number = powerOfTwo(-250);
+    assert.equal(
+      signOf(incircle(big, 0, 0, big, -big, 0, tiny, tiny)),
+      exactIncircleSign(big, 0, 0, big, -big, 0, tiny, tiny),
+    );
+    // Uniform extreme scale uses exact power-of-two rescaling with 0 BigInt allocations across all three predicates.
+    for (const [name, run] of [
+      ["incircle at 1e100", () => incircle(1e100, 0, 0, 1e100, -1e100, 0, 0, 0)],
+      ["incircle at 1e-100", () => incircle(1e-100, 0, 0, 1e-100, -1e-100, 0, 0, 0)],
+      ["orient3d at 2^-600", () => orient3d(0, 0, 0, powerOfTwo(-600), 0, 0, 0, powerOfTwo(-600), 0, 0, 0, powerOfTwo(-600))],
+      ["insphere at 2^-250", () => insphere(0, 0, 0, powerOfTwo(-250), 0, 0, 0, powerOfTwo(-250), 0, 0, 0, powerOfTwo(-250), powerOfTwo(-252), powerOfTwo(-252), powerOfTwo(-252))],
+    ] as const) {
+      const counted = countExpansions(run);
+      assert.equal(counted.integers, 0, `${name}: integers=${counted.integers}`);
+      assert.ok(counted.value !== 0, `${name}: value=${counted.value}`);
+    }
+  });
 });

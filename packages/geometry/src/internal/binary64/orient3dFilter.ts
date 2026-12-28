@@ -6,6 +6,9 @@ const ERROR_BOUND: number = (7 + 56 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 // permanent, and error bound strictly normal and finite in binary64.
 const SAFE_MIN: number = powerOfTwo(-250);
 const SAFE_MAX: number = powerOfTwo(300);
+const FAST_PERM_MIN: number = powerOfTwo(-600);
+const FAST_PERM_MAX: number = powerOfTwo(900);
+const UNDERFLOW_SLACK: number = powerOfTwo(-768);
 
 /**
  * The first stage of `orient3d` alone: its determinant when plain arithmetic
@@ -48,16 +51,6 @@ export function orient3dFilter(
   const adz: number = az - dz;
   const bdz: number = bz - dz;
   const cdz: number = cz - dz;
-  if (
-    unsafeScalar(ax) || unsafeScalar(ay) || unsafeScalar(az) ||
-    unsafeScalar(bx) || unsafeScalar(by) || unsafeScalar(bz) ||
-    unsafeScalar(cx) || unsafeScalar(cy) || unsafeScalar(cz) ||
-    unsafeScalar(dx) || unsafeScalar(dy) || unsafeScalar(dz) ||
-    unsafeScalar(adx) || unsafeScalar(bdx) || unsafeScalar(cdx) ||
-    unsafeScalar(ady) || unsafeScalar(bdy) || unsafeScalar(cdy) ||
-    unsafeScalar(adz) || unsafeScalar(bdz) || unsafeScalar(cdz)
-  )
-    return 0;
   const bdxcdy: number = bdx * cdy;
   const cdxbdy: number = cdx * bdy;
   const cdxady: number = cdx * ady;
@@ -68,16 +61,37 @@ export function orient3dFilter(
     adz * (bdxcdy - cdxbdy) +
     bdz * (cdxady - adxcdy) +
     cdz * (adxbdy - bdxady);
-  const bound: number =
-    ERROR_BOUND *
-    ((Math.abs(bdxcdy) + Math.abs(cdxbdy)) * Math.abs(adz) +
-      (Math.abs(cdxady) + Math.abs(adxcdy)) * Math.abs(bdz) +
-      (Math.abs(adxbdy) + Math.abs(bdxady)) * Math.abs(cdz));
+  const adzplus: number = Math.abs(adz);
+  const bdzplus: number = Math.abs(bdz);
+  const cdzplus: number = Math.abs(cdz);
+  const permanent: number =
+    (Math.abs(bdxcdy) + Math.abs(cdxbdy)) * adzplus +
+    (Math.abs(cdxady) + Math.abs(adxcdy)) * bdzplus +
+    (Math.abs(adxbdy) + Math.abs(bdxady)) * cdzplus;
+  if (
+    permanent > FAST_PERM_MIN &&
+    permanent < FAST_PERM_MAX &&
+    adzplus + bdzplus + cdzplus < SAFE_MAX
+  ) {
+    const fastBound: number = ERROR_BOUND * permanent + UNDERFLOW_SLACK;
+    if (det > fastBound || -det > fastBound) return det;
+  }
+  if (
+    unsafeScalar(ax) || unsafeScalar(ay) || unsafeScalar(az) ||
+    unsafeScalar(bx) || unsafeScalar(by) || unsafeScalar(bz) ||
+    unsafeScalar(cx) || unsafeScalar(cy) || unsafeScalar(cz) ||
+    unsafeScalar(dx) || unsafeScalar(dy) || unsafeScalar(dz) ||
+    unsafeScalar(adx) || unsafeScalar(bdx) || unsafeScalar(cdx) ||
+    unsafeScalar(ady) || unsafeScalar(bdy) || unsafeScalar(cdy) ||
+    unsafeScalar(adz) || unsafeScalar(bdz) || unsafeScalar(cdz)
+  )
+    return 0;
+  const bound: number = ERROR_BOUND * permanent;
   return det > bound || -det > bound ? det : 0;
 }
 
 function unsafeScalar(value: number): boolean {
   if (value === 0) return false;
   const mag: number = value < 0 ? -value : value;
-  return !(mag >= SAFE_MIN && mag <= SAFE_MAX);
+  return mag < SAFE_MIN || mag > SAFE_MAX;
 }
