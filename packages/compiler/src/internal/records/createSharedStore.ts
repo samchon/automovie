@@ -63,9 +63,10 @@ export function createSharedStore(
   }
 
   function encodeFactory(value: unknown, active: Set<object>): string | undefined {
-    if (value === undefined) return undefined;
     if (value === null) return "null";
     switch (typeof value) {
+      case "undefined":
+        return undefined;
       case "boolean":
         return `b:${value}`;
       case "number":
@@ -106,8 +107,6 @@ export function createSharedStore(
         active.delete(value);
         return entries.length === 0 ? undefined : `{${entries.join(",")}}`;
       }
-      default:
-        return `p:${String(value)}`;
     }
   }
 
