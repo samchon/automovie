@@ -1,6 +1,5 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import type { IFourier } from "./IFourier";
+import { buildFourierTwiddles } from "./buildFourierTwiddles";
 
 /**
  * Prepare the iterative radix-2 decimation-in-time Fast Fourier Transform of
@@ -12,52 +11,7 @@ import type { IFourier } from "./IFourier";
 export function prepareFourier(length: number): IFourier {
   let size: number = 2;
   while (size < length) size *= 2;
-  const halfSize: number = size >> 1;
-  const cosine: Float64Array = new Float64Array(halfSize);
-  const sine: Float64Array = new Float64Array(halfSize);
-  // Build twiddles with exact cardinal/diagonal values and eighth-wave rotation
-  // recurrence (re-anchored every 1024 steps), cutting O(N) trig calls to O(N/8192).
-  cosine[0] = 1;
-  sine[0] = -0;
-  if (size >= 4) {
-    const quarter: number = size >> 2;
-    cosine[quarter] = 0;
-    sine[quarter] = -1;
-    if (size >= 8) {
-      const eighth: number = size >> 3;
-      cosine[eighth] = Math.SQRT1_2;
-      sine[eighth] = -Math.SQRT1_2;
-      cosine[quarter + eighth] = -Math.SQRT1_2;
-      sine[quarter + eighth] = -Math.SQRT1_2;
-      if (eighth > 1) {
-        const step: number = (2 * Math.PI) / size;
-        const stepCos: number = AutoMovieGeometryMath.cos(step);
-        const stepSin: number = AutoMovieGeometryMath.sin(step);
-        let c: number = 1;
-        let s: number = 0;
-        for (let k: number = 1; k < eighth; ++k) {
-          if ((k & 1023) === 0) {
-            const angle: number = step * k;
-            c = AutoMovieGeometryMath.cos(angle);
-            s = AutoMovieGeometryMath.sin(angle);
-          } else {
-            const nextC: number = c * stepCos - s * stepSin;
-            const nextS: number = s * stepCos + c * stepSin;
-            c = nextC;
-            s = nextS;
-          }
-          cosine[k] = c;
-          sine[k] = -s;
-          cosine[quarter - k] = s;
-          sine[quarter - k] = -c;
-          cosine[quarter + k] = -s;
-          sine[quarter + k] = -c;
-          cosine[halfSize - k] = -c;
-          sine[halfSize - k] = -s;
-        }
-      }
-    }
-  }
+  const { cosine, sine } = buildFourierTwiddles(size);
   // Precompute bit-reversal index pairs so each forward call runs scalar swaps
   // with zero temporary array allocations.
   const rawSwaps: Uint32Array = new Uint32Array(size);

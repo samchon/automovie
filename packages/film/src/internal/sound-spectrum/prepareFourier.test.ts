@@ -3,9 +3,12 @@ import { test } from "vitest";
 
 import type { IFourier } from "./IFourier";
 import { MINIMUM_PHASE_RING } from "./MINIMUM_PHASE_RING";
+import { buildFourierTwiddles } from "./buildFourierTwiddles";
 import { filterMinimumPhase } from "./filterMinimumPhase";
 import { prepareFourier } from "./prepareFourier";
 import { prepareMinimumPhaseFilter } from "./prepareMinimumPhaseFilter";
+import { buildHannWindow } from "../sound-rasters/buildHannWindow";
+import { soundSpectrogram } from "../sound-rasters/soundSpectrogram";
 
 test("equals the sum that defines it, at the next power of two, and undoes itself", (): void => {
   const fourier: IFourier = prepareFourier(13);
@@ -133,5 +136,229 @@ test("eighth-wave twiddle recurrence matches direct DFT across small and large p
     for (let n: number = 0; n < size; ++n)
       maxRt = Math.max(maxRt, Math.hypot(re[n]! - origRe[n]!, im[n]! - origIm[n]!));
     assert.ok(maxRt < 1e-12, `size=${size} roundtrip=${maxRt}`);
+  }
+});
+
+test("counts Fourier twiddle and Hann window trig work separately from setup/storage and verifies 16384/32768 downstream filters and final spectrogram RGBA", (): void => {
+  // 1. Count actual trig calls and storage for buildFourierTwiddles across sizes through 32768.
+  const expectedTrigPairs: ReadonlyArray<readonly [number, number]> = [
+    [2, 0],
+    [4, 0],
+    [8, 0],
+    [16, 2],
+    [256, 2],
+    [4096, 2],
+    [16384, 4],
+    [32768, 8],
+  ];
+  for (const [size, expectedTrig] of expectedTrigPairs) {
+    let trigCalls: number = 0;
+    const countedTrig = {
+      cos(x: number): number {
+        ++trigCalls;
+        return Math.cos(x);
+      },
+      sin(x: number): number {
+        ++trigCalls;
+        return Math.sin(x);
+      },
+    };
+    const { cosine, sine } = buildFourierTwiddles(size, countedTrig);
+    assert.equal(trigCalls, expectedTrig, `size=${size} trigCalls=${trigCalls}`);
+    assert.equal(cosine.byteLength + sine.byteLength, size * 8, `storage bytes for size=${size}`);
+
+    // Failing control: direct per-entry trigonometry evaluates size trig calls (2 * halfSize)
+    // while matching the same twiddle values within 1e-12, showing output equality alone misses excess work.
+    if (size === 16384 || size === 32768) {
+      let directTrig: number = 0;
+      const half: number = size >> 1;
+      let maxTwiddleErr: number = 0;
+      for (let k: number = 0; k < half; ++k) {
+        const angle: number = (-2 * Math.PI * k) / size;
+        const dc: number = Math.cos(angle);
+        const ds: number = Math.sin(angle);
+        directTrig += 2;
+        maxTwiddleErr = Math.max(
+          maxTwiddleErr,
+          Math.abs(cosine[k]! - dc),
+          Math.abs(sine[k]! - ds),
+        );
+      }
+      assert.equal(directTrig, size);
+      assert.ok(directTrig > expectedTrig * 1000, `direct ${directTrig} must exceed recurrence ${expectedTrig}`);
+      assert.ok(maxTwiddleErr < 1e-12, `size=${size} maxTwiddleErr=${maxTwiddleErr}`);
+    }
+  }
+
+  // 2. Downstream minimum-phase filter decisions at 16384 and 32768 match direct per-entry twiddle FFT.
+  const directFourier = (size: number): IFourier => {
+    const halfSize: number = size >> 1;
+    const cosT: Float64Array = new Float64Array(halfSize);
+    const sinT: Float64Array = new Float64Array(halfSize);
+    for (let k: number = 0; k < halfSize; ++k) {
+      const angle: number = (-2 * Math.PI * k) / size;
+      cosT[k] = Math.cos(angle);
+      sinT[k] = Math.sin(angle);
+    }
+    const forward = (re: Float64Array, im: Float64Array): void => {
+      for (let i: number = 1, j: number = 0; i < size; ++i) {
+        let bit: number = size >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i >= j) continue;
+        const tr: number = re[i]!;
+        re[i] = re[j]!;
+        re[j] = tr;
+        const ti: number = im[i]!;
+        im[i] = im[j]!;
+        im[j] = ti;
+      }
+      for (let half: number = 1; half < size; half *= 2) {
+        const span: number = 2 * half;
+        const step: number = size / span;
+        for (let start: number = 0; start < size; start += span)
+          for (let k: number = 0; k < half; ++k) {
+            const a: number = start + k;
+            const b: number = a + half;
+            const tw: number = k * step;
+            const c: number = cosT[tw]!;
+            const s: number = sinT[tw]!;
+            const x: number = re[b]! * c - im[b]! * s;
+            const y: number = re[b]! * s + im[b]! * c;
+            re[b] = re[a]! - x;
+            im[b] = im[a]! - y;
+            re[a] = re[a]! + x;
+            im[a] = im[a]! + y;
+          }
+      }
+    };
+    return {
+      size,
+      forward,
+      inverse: (re: Float64Array, im: Float64Array): void => {
+        forward(im, re);
+        for (let i: number = 0; i < size; ++i) {
+          re[i] = re[i]! / size;
+          im[i] = im[i]! / size;
+        }
+      },
+    };
+  };
+  const curve = (hz: number): number =>
+    hz <= 600 ? -0.5 : -0.5 - 10 * Math.min(1, (hz - 600) / 8000);
+  const pulseSignal: Float64Array = Float64Array.from({ length: 64 }, (_, i): number =>
+    Math.sin(0.4 * i) * Math.exp(-i / 20),
+  );
+  for (const size of [16384, 32768]) {
+    const fastOut: Float64Array = prepareMinimumPhaseFilter(curve, 48_000, prepareFourier(size)).apply(pulseSignal);
+    const directOut: Float64Array = prepareMinimumPhaseFilter(curve, 48_000, directFourier(size)).apply(pulseSignal);
+    assert.equal(fastOut.length, directOut.length);
+    let maxFilterErr: number = 0;
+    for (let i: number = 0; i < fastOut.length; ++i)
+      maxFilterErr = Math.max(maxFilterErr, Math.abs(fastOut[i]! - directOut[i]!));
+    assert.ok(maxFilterErr < 1e-11, `downstream filter size=${size} maxErr=${maxFilterErr}`);
+  }
+
+  // 3. Hann window trig counts, exact endpoints, and final soundSpectrogram RGBA:
+  //    empty PCM, one-tap window, clipped window, full 256-tap window, and threshold-adjacent RGBA.
+  const countHann = (firstOffset: number, windowLength: number): { readonly window: Float64Array; readonly trigCalls: number } => {
+    let trigCalls: number = 0;
+    const window: Float64Array = buildHannWindow(firstOffset, windowLength, 255, {
+      cos(x: number): number {
+        ++trigCalls;
+        return Math.cos(x);
+      },
+      sin(x: number): number {
+        ++trigCalls;
+        return Math.sin(x);
+      },
+    });
+    return { window, trigCalls };
+  };
+  // One-tap window: 0 trig calls at endpoints 0 and 255, 1 trig call at interior tap 128 (never 4).
+  assert.deepEqual([countHann(0, 1).trigCalls, countHann(0, 1).window[0]], [0, 0]);
+  assert.deepEqual([countHann(255, 1).trigCalls, countHann(255, 1).window[0]], [0, 0]);
+  const oneTap = countHann(128, 1);
+  assert.equal(oneTap.trigCalls, 1);
+  assert.ok(Math.abs(oneTap.window[0]! - (0.5 - 0.5 * Math.cos((2 * Math.PI * 128) / 255))) < 1e-15);
+  // Clipped multi-tap window: 4 trig calls vs windowLength direct calls.
+  const clipped = countHann(120, 20);
+  assert.equal(clipped.trigCalls, 4);
+  for (let i: number = 0; i < 20; ++i) {
+    const ref: number = 0.5 - 0.5 * Math.cos((2 * Math.PI * (120 + i)) / 255);
+    assert.ok(Math.abs(clipped.window[i]! - ref) < 1e-13, `clipped[${i}]`);
+  }
+  // Full 256-tap window: 2 trig calls vs 256 direct cos calls, exact zero at both endpoints 0 and 255.
+  const full256 = countHann(0, 256);
+  assert.equal(full256.trigCalls, 2);
+  assert.ok(Object.is(full256.window[0], 0));
+  assert.ok(Object.is(full256.window[255], 0));
+  for (let i: number = 1; i < 255; ++i) {
+    const ref: number = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / 255);
+    assert.ok(Math.abs(full256.window[i]! - ref) < 1e-12, `full256[${i}]`);
+  }
+
+  // Independent direct-trig reference spectrogram for RGBA verification.
+  const directSpectrogramRgba = (pcm: Float32Array, width: number, height: number, channels: number): Uint8Array => {
+    const rgba: Uint8Array = new Uint8Array(width * height * 4);
+    const frames: number = pcm.length / channels;
+    if (frames === 0) {
+      for (let i: number = 0; i < rgba.length; i += 4) {
+        rgba[i + 2] = 180;
+        rgba[i + 3] = 255;
+      }
+      return rgba;
+    }
+    for (let x: number = 0; x < width; ++x) {
+      const center: number = Math.floor((frames * x) / width);
+      const start: number = Math.max(0, 128 - center);
+      const end: number = Math.min(256, frames - center + 128);
+      const re: Float64Array = new Float64Array(256);
+      for (let tap: number = start; tap < end; ++tap) {
+        const sample: number = center + tap - 128;
+        let sum: number = 0;
+        for (let ch: number = 0; ch < channels; ++ch) sum += pcm[sample * channels + ch]!;
+        const w: number = tap === 0 || tap === 255 ? 0 : 0.5 - 0.5 * Math.cos((2 * Math.PI * tap) / 255);
+        re[tap] = (sum / channels) * w;
+      }
+      for (let y: number = 0; y < height; ++y) {
+        const bin: number = 1 + Math.floor(((height - 1 - y) * 127) / height);
+        let a: number = 0;
+        let b: number = 0;
+        for (let n: number = 0; n < 256; ++n) {
+          const phase: number = (-2 * Math.PI * bin * n) / 256;
+          a += re[n]! * Math.cos(phase);
+          b += re[n]! * Math.sin(phase);
+        }
+        const raw: number = (20 * Math.log10(Math.hypot(a, b) / 128 + 1e-7) + 100) / 100;
+        const level: number = Math.max(0, Math.min(1, raw));
+        const off: number = (y * width + x) * 4;
+        rgba[off] = Math.round(255 * level * level);
+        rgba[off + 1] = Math.round(255 * Math.sqrt(level));
+        rgba[off + 2] = Math.round(180 * (1 - level) + 50 * level);
+        rgba[off + 3] = 255;
+      }
+    }
+    return rgba;
+  };
+
+  // Empty PCM, one-frame (one-tap), short clipped (12 frames), and full 512-frame rasters match byte-for-byte.
+  assert.deepEqual(soundSpectrogram(new Float32Array(0), 4, 4, 2).rgba, directSpectrogramRgba(new Float32Array(0), 4, 4, 2));
+  const oneFrame = Float32Array.of(0.75, -0.25);
+  assert.deepEqual(soundSpectrogram(oneFrame, 4, 8, 2).rgba, directSpectrogramRgba(oneFrame, 4, 8, 2));
+  const clippedPcm = Float32Array.from({ length: 12 * 2 }, (_, i): number => Math.fround(0.4 * Math.sin(i * 0.7)));
+  assert.deepEqual(soundSpectrogram(clippedPcm, 4, 8, 2).rgba, directSpectrogramRgba(clippedPcm, 4, 8, 2));
+
+  // Threshold-adjacent RGBA: tone amplitude tuned just below and just above an 8-bit green rounding step.
+  for (const amp of [0.0085, 0.009, 0.25, 0.255]) {
+    const tone = Float32Array.from({ length: 512 * 2 }, (_, i): number => {
+      const f: number = Math.floor(i / 2);
+      return Math.fround(amp * Math.sin((2 * Math.PI * 16 * f) / 256));
+    });
+    assert.deepEqual(
+      soundSpectrogram(tone, 4, 16, 2).rgba,
+      directSpectrogramRgba(tone, 4, 16, 2),
+      `threshold-adjacent RGBA amp=${amp}`,
+    );
   }
 });

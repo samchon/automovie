@@ -6,6 +6,7 @@ import type { IFourier } from "../sound-spectrum/IFourier";
 import { prepareFourier } from "../sound-spectrum/prepareFourier";
 import { SOUND_EVIDENCE_RASTERS } from "./SOUND_EVIDENCE_RASTERS";
 import { assertRasterInput } from "./assertRasterInput";
+import { buildHannWindow } from "./buildHannWindow";
 
 const clamp = AutoMovieGeometryMath.clamp;
 
@@ -59,34 +60,11 @@ export function soundSpectrogram(
   const firstOffset: number = Math.max(0, halfWindow - lastCenter);
   const endOffset: number = Math.min(windowSize, frames + halfWindow);
   const windowLength: number = endOffset - firstOffset;
-  const window: Float64Array = new Float64Array(windowLength);
-  if (windowLength === 1) {
-    const pos: number = firstOffset;
-    window[0] =
-      pos === 0 || pos === HANN_PERIOD_SAMPLES
-        ? 0
-        : 0.5 - 0.5 * AutoMovieGeometryMath.cos((2 * Math.PI * pos) / HANN_PERIOD_SAMPLES);
-  } else if (windowLength > 1) {
-    const step: number = (2 * Math.PI) / HANN_PERIOD_SAMPLES;
-    const stepCos: number = AutoMovieGeometryMath.cos(step);
-    const stepSin: number = AutoMovieGeometryMath.sin(step);
-    let c: number =
-      firstOffset === 0
-        ? 1
-        : AutoMovieGeometryMath.cos(firstOffset * step);
-    let s: number =
-      firstOffset === 0
-        ? 0
-        : AutoMovieGeometryMath.sin(firstOffset * step);
-    for (let tap: number = 0; tap < windowLength; ++tap) {
-      const pos: number = firstOffset + tap;
-      window[tap] = pos === 0 || pos === HANN_PERIOD_SAMPLES ? 0 : 0.5 - 0.5 * c;
-      const nextC: number = c * stepCos - s * stepSin;
-      const nextS: number = s * stepCos + c * stepSin;
-      c = nextC;
-      s = nextS;
-    }
-  }
+  const window: Float64Array = buildHannWindow(
+    firstOffset,
+    windowLength,
+    HANN_PERIOD_SAMPLES,
+  );
   const fourier: IFourier = prepareFourier(windowSize);
   const real: Float64Array = new Float64Array(windowSize);
   const imaginary: Float64Array = new Float64Array(windowSize);
