@@ -1,14 +1,23 @@
+import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseMeshOrder } from "./ILooseMeshOrder";
 import type { ILooseMeshShape } from "./ILooseMeshShape";
 import type { ILooseMeshes } from "./ILooseMeshes";
 import type { ILooseSweep } from "./ILooseSweep";
 import type { IMissScratch } from "./IMissScratch";
+import { createState } from "./createState";
 import { createStrained } from "./createStrained";
+import { findCellFault } from "./findCellFault";
+import { layStart } from "./layStart";
 import { missMeshes } from "./missMeshes";
 import { orderMesh } from "./orderMesh";
+import { prepareLoose } from "./prepareLoose";
+import { prepareSpan } from "./prepareSpan";
+import { stepFrame } from "./stepFrame";
+import { tellFaults } from "./tellFaults";
 
 describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guards", (): void => {
   const emptyF64: Float64Array = new Float64Array(0);
@@ -118,6 +127,102 @@ describe("missMeshes pure-shear, all-held, inverted-tet, and scratch reuse guard
       true,
     );
     assert.ok(missAllHeld > 0.15, `expected nonzero miss on all-held stretched inextensible face, got ${missAllHeld}`);
+  });
+
+  test("reports a transient cell inversion", () => {
+    const dt = 1 / 1024;
+    const interval = { start: 0, end: 3 * dt };
+    const still = (kind: IAutoMovieStagedCurve["kind"], values: number[]): IAutoMovieStagedCurve => ({
+      kind, width: values.length as 3 | 4, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
+    });
+    const attitude = still("attitude", [0, 0, 0, 1]);
+    const place = still("place", [0, 0, 0]);
+    const seen: string[] = [];
+    for (const count of [2, 4]) {
+      const cells = Array.from({ length: count }, (_, i) => i);
+      const rest = Float64Array.from(cells.flatMap((i) => {
+        const x = 3 * i;
+        return [x, 0, 0, x + 1, 0, 0, x, 1, 0, x, 0, 1];
+      }));
+      const rig: IAutoMovieResolvedRig = {
+        rig: {
+          type: "rig", id: "foam", links: [{ id: "root", mass: null, solids: [] }],
+          materials: [{ id: "foam" }],
+          loose: [{
+            type: "volume", id: "block", material: "foam", density: 300,
+            // Incompressible material leaves a volume residual under prescribed stretch.
+            stiffness: 1000, contraction: 0.5, rest,
+            fixed: [{ link: "root", points: Uint32Array.from({ length: 4 * count }, (_, i) => i) }],
+            // The last tetrahedron has negative orientation at rest.
+            tetrahedra: Uint32Array.from(cells.flatMap((i) => {
+              const p = 4 * i;
+              return i === count - 1 ? [p, p + 2, p + 1, p + 3] : [p, p + 1, p + 2, p + 3];
+            })),
+          }],
+        },
+        digest: "foam", links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+      const base = prepareLoose(createFindingReport("cells"), {
+        bodies: [{ body: 0, rig, loose: [0], shape: [], pieces: {
+          body: 0, interval, holder: -1, place, attitude, coordinates: [], still: new Float64Array(0),
+        } }],
+        led: [], holds: [], contacts: [], changes: [], laws: [], start: [], interval,
+        gravity: { x: 0, y: 0, z: 0 }, tolerance: { distance: 0.001, angle: 0.1, time: 0.001 }, most: 1e9,
+      });
+      const volumes = base.meshes!.volumes;
+      const broken = base.rest.slice();
+      broken[broken.length - 1] = Number.NaN;
+      assert.match(findCellFault(volumes, broken, 2, dt)!.reason, /nonfinite/);
+      for (const positions of [base.rest, broken, base.rest]) {
+        let reads = 0;
+        const sampled = new Proxy(positions, {
+          get(source, key) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+            return Reflect.get(source, key, source);
+          },
+        });
+        const fault = findCellFault(volumes, sampled, 2, dt);
+        assert.equal(fault === null, positions === base.rest);
+        assert.equal(reads, 12 * count);
+      }
+      for (const height of [2, -1, 0, 2]) {
+        // Stretch first so an earlier residual suppresses later residuals.
+        // Move through the base on step two and return exactly to rest on step three.
+        const offsets = [0, 1, height - 1, 0];
+        const lift = {
+          ...place,
+          times: Float64Array.of(0, dt, 2 * dt, 3 * dt),
+          coefficients: Float64Array.from(offsets.slice(0, 3).flatMap((z, i) =>
+            [0, 0, 0, 0, 0, 0, 0, 0, z, (offsets[i + 1]! - z) / dt, 0, 0])),
+        };
+        const report = createFindingReport("cells");
+        const one = {
+          ...base, report,
+          movers: [...base.movers, { body: 1, link: 0, move: { place: lift, attitude } }],
+          ties: base.ties.map((tie) => tie.point + 1 === 4 * count
+            ? { ...tie, mover: base.movers.length } : tie),
+        };
+        const state = createState(one, layStart(one, 0), 0, one.rest);
+        const span = prepareSpan(one, 0, interval.end, state);
+        const frame = stepFrame(one, span, state, 0, interval.end, false, { left: 1e9 });
+        assert.ok(frame);
+        assert.equal(frame.steps.length, 3);
+        assert.equal(frame.states[2]!.places.at(-1), height);
+        assert.equal(frame.state.places.at(-1), 1);
+        assert.ok(frame.steps[0]!.missed > one.distance);
+        assert.equal(frame.steps[1]!.missed, 0);
+        tellFaults(one, [frame], interval.end);
+        const reasons = report.findings.map(({ reason }) => reason).filter((s) => s.includes("tetrahedron"));
+        if (height > 0) assert.deepEqual(reasons, []);
+        else seen.push(reasons.join(" "));
+      }
+    }
+    for (const [i, reason] of seen.entries()) {
+      assert.match(reason, new RegExp("tetrahedron " + (i < 2 ? 1 : 3) + " .*step 2 .*" + 2 * dt));
+      assert.ok(reason.includes(i % 2 ? "collapsed" : "inverted"));
+    }
   });
 
   test("reports nonzero residual on an all-held inverted tetrahedron", (): void => {

@@ -24,6 +24,7 @@ export function prepareVolume(
 ): ILooseVolume {
   const { part: { body, loose }, mesh: { cells, parents }, rest } = matter;
   const sizes: Float64Array = new Float64Array(parents.length);
+  const orientations = new Int8Array(parents.length);
   const slopes: Float64Array = new Float64Array(12 * parents.length);
   for (let cell: number = 0; cell < parents.length; ++cell) {
     const [a, b, c, d]: readonly AutoMovieVector3Tuple[] = [0, 1, 2, 3].map(
@@ -44,6 +45,7 @@ export function prepareVolume(
     ];
     const six: number = dot(u, turns[0]);
     sizes[cell] = Math.abs(six) / 6;
+    if (Number.isFinite(six)) orientations[cell] = Math.sign(six);
     if (six === 0) continue;
     for (const [k, turn] of turns.entries())
       for (let axis: number = 0; axis < 3; ++axis) {
@@ -56,5 +58,5 @@ export function prepareVolume(
   );
   if (empty.length > 0)
     report.tell("range", [body, loose!, ...empty], "tetrahedra with a volume", `Tetrahedra ${empty.join(", ")} of volume "${volume.id}" of body ${body} have no volume at rest. They have no mass and resist nothing.`, "Leave them out, or keep their corners apart.");
-  return { ...matter, volume, sizes, slopes };
+  return { ...matter, volume, sizes, slopes, orientations };
 }

@@ -1,8 +1,14 @@
+import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createFindingReport } from "../findings/createFindingReport";
 import type { ILooseClose } from "./ILooseClose";
+import { createState } from "./createState";
+import { layStart } from "./layStart";
 import { limitMoves } from "./limitMoves";
+import { prepareLoose } from "./prepareLoose";
+import { runLoose } from "./runLoose";
 
 test("Stop mesh limiting when a pass changes no position", () => {
   const visits: number[] = [];
@@ -34,6 +40,82 @@ test("Stop mesh limiting when a pass changes no position", () => {
 });
 
 describe("limitMoves momentum, angular momentum, and passive non-pumping invariants", (): void => {
+  test("Establish whether a residual mesh crossing survives a production step", () => {
+    const interval = { start: 0, end: 1 / 1024 };
+    const gap = 1 / 1024;
+    const curve = (kind: IAutoMovieStagedCurve["kind"], values: number[], speed = 0): IAutoMovieStagedCurve => ({
+      kind, width: values.length as 3 | 4, times: Float64Array.of(0, 1),
+      coefficients: Float64Array.from(values.flatMap((v, i) => [v, i === 2 ? speed : 0, 0, 0])),
+    });
+    const failures: number[] = [];
+    for (const count of [8, 16]) {
+      for (const reverse of [false, true]) {
+        const layers = Array.from({ length: count }, (_, i) => reverse ? count - 1 - i : i);
+        for (const pinned of [true, false]) {
+          const report = createFindingReport("stack");
+          const one = prepareLoose(report, {
+            bodies: [...layers, count + 100].map((body) => {
+              const z = body * gap;
+              const led = !body || (pinned && body === count - 1);
+              const rig: IAutoMovieResolvedRig = {
+                rig: {
+                  type: "rig", id: String(body), links: [{ id: "root", mass: null, solids: [] }],
+                  materials: [{ id: "cloth" }],
+                  loose: [{
+                    type: "sheet", id: "layer", material: "cloth", density: 1,
+                    thickness: gap / 4, stretch: 1000, shear: 500, bend: 0, damping: 0,
+                    triangles: Uint32Array.of(0, 1, 2),
+                    rest: Float64Array.of(0, 0, z, 1, 0, z, 0, 1, z),
+                    fixed: led ? [{ link: "root", points: Uint32Array.of(0, 1, 2) }] : [],
+                  }],
+                },
+                digest: String(body), links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+                coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+              };
+              return { body, rig, loose: [0], shape: [], pieces: {
+                body, interval, holder: -1, coordinates: [], still: new Float64Array(0),
+                place: curve("place", [0, 0, 0], body === 0 ? 2 * count : 0),
+                attitude: curve("attitude", [0, 0, 0, 1]),
+              } };
+            }),
+            contacts: layers.filter((body) => body > 0).map((body) => ({
+              statement: body, during: interval,
+              a: [{ body: body - 1, link: null, loose: 0 }],
+              b: [{ body, link: null, loose: 0 }],
+              response: { type: "meets", friction: 0, restitution: 0 },
+              resists: null, breaks: null,
+            })),
+            led: [], holds: [], changes: [], laws: [], start: [], interval,
+            gravity: { x: 0, y: 0, z: 0 }, tolerance: { distance: gap / 8, angle: 0.1, time: 1e-6 }, most: 1e9,
+          });
+          const state = createState(one, layStart(one, 0), 0, one.rest);
+          const run = runLoose(one, state, false, { left: 1e9 });
+          const frame = run.spans[0]![0]!;
+          assert.equal(frame.steps.length, 1);
+          const end = frame.state.places;
+          const height = (layer: number, vertex: number) =>
+            end[9 * (reverse ? count - 1 - layer : layer) + 3 * vertex + 2]!;
+          let least = gap;
+          for (let v = 0; v < 3; ++v) {
+            assert.equal(height(0, v), 2 * count * gap);
+            if (pinned) assert.equal(height(count - 1, v), (count - 1) * gap);
+            for (let i = 1; i < count; ++i)
+              least = Math.min(least, height(i, v) - height(i - 1, v));
+          }
+          assert.deepEqual(end.subarray(9 * count), one.rest.subarray(9 * count));
+          if (least <= 0) {
+            assert.ok(frame.steps[0]!.way >= 1);
+            assert.ok(frame.fault?.passes);
+            assert.ok(report.findings.some(({ reason }) => reason.includes("times as far")));
+          }
+          if (pinned) assert.ok(least < 0);
+          else failures.push(least / gap);
+        }
+      }
+    }
+    assert.ok(failures.every((min) => min > 0), JSON.stringify(failures));
+  });
+
   test("conserves total linear momentum P, angular momentum L, and does not pump kinetic energy under common translation", (): void => {
     // 1 free point (0) at (0, 1, 0) vs 3 free triangle vertices (1, 2, 3) on y = 0 with centroid at (0, 0, 0).
     // Equal mass m = 2 (lightness = 0.5), gap = 1, up = (0, 1, 0), shares = [1, -1/3, -1/3, -1/3], still = null.

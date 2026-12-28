@@ -17,6 +17,7 @@ import { aimAtParting } from "./aimAtParting";
 import { blendPoints } from "./blendPoints";
 import { cutStep } from "./cutStep";
 import { dropJoints } from "./dropJoints";
+import { findCellFault } from "./findCellFault";
 import { findLapCrossing } from "./findLapCrossing";
 import { findStrike } from "./findStrike";
 import { flyIndependentRigids } from "./flyIndependentRigids";
@@ -118,6 +119,7 @@ export function stepFrame(
   let sinks: number = 0;
   let energy: number = settles ? readEnergy(one, from, start) : 0;
   let fault: ILooseFault | null = null;
+  let cellFault: ILooseFault | null = null;
   let passed: boolean = false;
   let begin: number = start;
   let splitInTurn: number = 0;
@@ -395,6 +397,10 @@ export function stepFrame(
         watch,
       } = sweepMeshes(one, span, state, step, begin, watch, budget, settles, fault === null));
       if (budget.left < 0) return null;
+      // Check accepted positions before the stored step drops them. A previous
+      // residual can suppress further strain measurements but cannot prove orientation.
+      if (one.meshes?.volumes.length)
+        cellFault ??= findCellFault(one.meshes.volumes, step.state.places, steps.length + 1, step.second);
       if (step.depth > own) sinks = Math.max(sinks, step.depth);
     }
     // What may have gone through another stays so, and what is left unmet the next steps meet.
@@ -570,6 +576,7 @@ export function stepFrame(
     depth: Math.max(depth, sinks) + lies,
     state,
     fault,
+    ...(cellFault ? { cellFault } : {}),
   };
 }
 

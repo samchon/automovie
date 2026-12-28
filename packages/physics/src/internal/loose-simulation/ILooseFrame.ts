@@ -50,4 +50,7 @@ export interface ILooseFrame {
 
   /** What its steps left by more than the tolerance, or `null`. */
   readonly fault: ILooseFault | null;
+
+  /** The first sampled cell failure survives later recovery and unrelated residuals. */
+  readonly cellFault?: ILooseFault;
 }
