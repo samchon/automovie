@@ -47,6 +47,8 @@ export function fitRoot(props: {
     within: IMoving,
   ) => IMoving;
   readonly bends: Iterable<number>;
+  /** The source states a distinct frame on the right of the last cut. */
+  readonly terminal?: boolean;
   readonly done: readonly IAutoMovieResolvedPieces[];
   readonly before?: IFittedBefore<IRootCurves>;
 }): IAutoMovieStagingResult<ILaidRoot> {
@@ -89,7 +91,16 @@ export function fitRoot(props: {
     tell: tellAt(timed.passes, ["bodies", body]),
     ...(props.before === undefined ? {} : { before: props.before }),
   });
-  return curves.success
-    ? { ...curves, value: { ...curves.value, seconds } }
-    : curves;
+  if (!curves.success) return curves;
+  if (!props.terminal) return { ...curves, value: { ...curves.value, seconds } };
+  const last = read(interval.end, "right");
+  if (!last.success) return last;
+  return {
+    ...curves,
+    value: {
+      seconds,
+      place: { ...curves.value.place, terminal: last.value.place.values },
+      attitude: { ...curves.value.attitude, terminal: last.value.attitude.values },
+    },
+  };
 }

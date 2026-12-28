@@ -13,9 +13,11 @@ import type { IWayTurn } from "./IWayTurn";
 import { MOST_PIECES } from "./MOST_PIECES";
 import { chainBounds } from "./chainBounds";
 import { curveBounds } from "./curveBounds";
+import { fitLongCubic } from "./fitLongCubic";
 import { leastLength } from "./leastLength";
 import { listWaySpans } from "./listWaySpans";
 import { multiplyBounds } from "./multiplyBounds";
+import { terminalOfWay } from "./terminalOfWay";
 
 /** A unit quaternion, or one of a frame that is not brought to unit length, with its rate. */
 interface ITurning {
@@ -110,10 +112,10 @@ export function turnWay(
       const most: number = bound[4] / 384;
       const least: number = leastFrame(pace, piece, from, to) *
         (held ? held.least : 1);
-      const count: number = least <= 0
+      const required: number = least <= 0
         ? Infinity
         : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
-      if (!(count >= 1)) return Infinity;
+      const count = required >= 1 ? required : Infinity;
       if (count + times.length > MOST_PIECES) return count + times.length;
       const interpolation = most / least / AutoMovieGeometryMath.pow(count, 4);
       let before: ITurning = product(factors, from);
@@ -122,7 +124,7 @@ export function turnWay(
           from + ((to - from) * part) / count,
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
-        if (!(low < high)) return Infinity;
+        if (low >= high) return Infinity;
         const after: ITurning = product(factors, high);
         const drift = Math.max(
           Math.abs(begin + low - begin - low),
@@ -135,16 +137,30 @@ export function turnWay(
           before = after;
           continue;
         }
-        times.push(begin + low);
         end = begin + high;
         const out: Float64Array = new Float64Array(16);
         const [a, b]: readonly [ReturnType<typeof listed>, ReturnType<typeof listed>] = [
           listed(before),
           listed(after),
         ];
+        const h = high - low;
+        if (h > 1 && 1 / h / h / h < Number.MIN_VALUE / Number.EPSILON) {
+          for (const c of COMPONENTS)
+            writeCubicPiece(out, 4 * c, 1, a.value[c]!, a.rate[c]! * h, b.value[c]!, b.rate[c]! * h);
+          const actual = fitLongCubic(out, begin + low, h,
+            (tolerance - loss) * least, times, coefficients);
+          if (loss + actual / least <= tolerance) {
+            error = Math.max(error, loss + actual / least);
+            before = after;
+            continue;
+          }
+          return Infinity;
+        }
+        times.push(begin + low);
         for (const c of COMPONENTS)
-          writeCubicPiece(out, 4 * c, high - low, a.value[c]!, a.rate[c]!, b.value[c]!, b.rate[c]!);
-        if (out.some((value) => !(Math.abs(value) < Infinity))) return Infinity;
+          writeCubicPiece(out, 4 * c, h, a.value[c]!, a.rate[c]!, b.value[c]!, b.rate[c]!);
+        // Converting the turn to seconds can overflow on a short clock.
+        if (out.some(AutoMovieGeometryMath.overflowsBinary64)) return Infinity;
         coefficients.push(...out);
         before = after;
       }
@@ -152,12 +168,14 @@ export function turnWay(
   }
   if (!times.length) return Infinity;
   times.push(end);
+  const terminal = finish();
   return {
     curve: {
       kind: "attitude",
       width: 4,
       times: Float64Array.from(times),
       coefficients: Float64Array.from(coefficients),
+      ...(terminal && { terminal }),
     },
     error,
   };
@@ -326,6 +344,30 @@ export function turnWay(
       read(high),
       curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2] * (high - low) * (high - low) / 8,
     );
+  }
+
+  function finish(): Float64Array | undefined {
+    const final = terminalOfWay(attitude, progress);
+    const last = progress.times.at(-1)!;
+    if (!final && !clocks.some((curve) => curve.terminal && last >= curve.times.at(-1)!))
+      return undefined;
+    const value = (curve: IAutoMovieStagedCurve, at: number): Float64Array => {
+      const out = new Float64Array(curve.width);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, at, "right", out);
+      return out;
+    };
+    const rotation = (v: Float64Array): IAutoMovieQuaternion =>
+      ({ x: v[0]!, y: v[1]!, z: v[2]!, w: v[3]! });
+    let result = rotation(final ?? value(attitude, value(progress, last)[0]!));
+    if (support) result = Q.multiply(rotation(value(support, last)), result);
+    for (const { axis, angle } of turns) {
+      const half = AutoMovieGeometryMath.radians(value(angle, last)[0]!) / 2;
+      const sine = AutoMovieGeometryMath.sin(half);
+      result = Q.multiply(result, {
+        x: axis.x * sine, y: axis.y * sine, z: axis.z * sine, w: AutoMovieGeometryMath.cos(half),
+      });
+    }
+    return Float64Array.of(result.x, result.y, result.z, result.w);
   }
 
   function product(factors: readonly IFactor[], second: number): ITurning {

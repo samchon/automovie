@@ -120,6 +120,8 @@ export function rootOnWay(props: {
     ...props,
     within: way.way.in,
     bends: way.bends,
+    terminal: [way.place, way.attitude].some((curve) =>
+      curve?.terminal !== undefined && curve.times.at(-1) === interval.end),
     own: (second, side, bearer, within) => {
       const led: IMoving = carryMotion(
         within,
