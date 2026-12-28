@@ -13,17 +13,18 @@ import { approachOf } from "../target-solving/approachOf";
  * or where a statement that lasts let the root go.
  *
  * @param except Number of a statement that does not count.
+ * @param reading Ordered declarations that may move this root when known by the caller.
  */
 export function isRootAsked(
   { staging, reads, schedule: { seconds } }: ITimed,
   body: number,
   interval: IAutoMovieMotionInterval,
   except: number,
-): boolean {
-  const reading: readonly number[] = [...staging.statements.keys()].filter(
+  reading: readonly number[] = [...staging.statements.keys()].filter(
     (number) =>
       reads.statements[number]!.may.some((one) => one.body === body && one.root),
-  );
+  ),
+): boolean {
   const lasting: readonly number[] = reading.flatMap((number) => {
     const { start, end }: IAutoMovieMotionInterval = statementInterval(
       staging,
