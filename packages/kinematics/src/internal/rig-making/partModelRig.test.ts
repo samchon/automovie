@@ -301,22 +301,26 @@ describe("partModelRig", (): void => {
       const burnIdx = candleRig.coordinates.findIndex((c) => c.of === "burn");
       const slideIdx = candleRig.coordinates.findIndex((c) => c.link > 0);
       const stillPlace = (y: number) => ({
-        width: 3,
+        kind: "place" as const,
+        width: 3 as const,
         times: Float64Array.of(0, 1.5),
         coefficients: Float64Array.of(0, 0, 0, 0, y, 0, 0, 0, 0, 0, 0, 0),
       });
       const stillQuat = {
-        width: 4,
+        kind: "attitude" as const,
+        width: 4 as const,
         times: Float64Array.of(0, 1.5),
         coefficients: Float64Array.of(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0),
       };
       const burnCurve = {
-        width: 1,
+        kind: "scalar" as const,
+        width: 1 as const,
         times: Float64Array.of(0, 1.5),
         coefficients: Float64Array.of(0, 1 / 1.5, 0, 0),
       };
       const slideCurve = {
-        width: 1,
+        kind: "scalar" as const,
+        width: 1 as const,
         times: Float64Array.of(0, 1.5),
         coefficients: Float64Array.of(0, -0.15 / 1.5, 0, 0),
       };

@@ -1324,8 +1324,8 @@ describe("stagePartScene request validation without discarded pose-reader builds
                         from: { type: "instant" as const, id: "start" },
                         to: { type: "instant" as const, id: "end" },
                       },
-                      a: { parts: [{ body: "plate" }] },
-                      b: { parts: [{ body: "shelf" }] },
+                      a: { bodies: ["plate"] },
+                      b: { bodies: ["shelf"] },
                       law: { type: "free" as const },
                     },
                     {
@@ -1336,8 +1336,8 @@ describe("stagePartScene request validation without discarded pose-reader builds
                         from: { type: "instant" as const, id: "start" },
                         to: { type: "instant" as const, id: "end" },
                       },
-                      a: { parts: [{ body: "plate" }] },
-                      b: { parts: [{ body: "candle" }] },
+                      a: { bodies: ["plate"] },
+                      b: { bodies: ["candle"] },
                       law: { type: "free" as const },
                     },
                   ]

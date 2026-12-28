@@ -1,7 +1,6 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedRig,
-  IAutoMovieRigSolid,
   IAutoMovieRigSolidGround,
   IAutoMovieStagedBound,
   IAutoMovieStagingResult,
