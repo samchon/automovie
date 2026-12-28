@@ -530,6 +530,25 @@ test("half of a body is carried, and its reflection stays exact", () => {
     assert.equal(positions[3 * net.count + i], i % 3 === 0 ? -positions[i]! : positions[i]);
 });
 
+test("a symmetric net remembers the join on the half with no fitted crossings", () => {
+  const side = ball(5, [6, 8, 0]);
+  const tree = union(1, part("body", ball(8, [0, 0, 0])), part("left", side), part("right", side, reflectLoftFrame(null)));
+  const mesh = contourLoftComposition(tree, true);
+  const net = prepareLoftSkinNet(mesh, tree, true);
+  const pairs = new Set<string>();
+  for (let i = 0; i < mesh.indices.length; i += 3) {
+    const owners = new Set(Array.from(mesh.indices.subarray(i, i + 3), (v) => mesh.owners[v]!));
+    if (owners.size > 1) pairs.add([...owners].sort().join(","));
+  }
+  assert.deepEqual(pairs, new Set(["0,1", "0,2"]));
+  assert.ok(net.crossings.length > 0 && net.crossings.every(({ on }) => on.every(({ part }) => part !== 2)));
+  // A different source measurement forces a fresh search even at the same positions.
+  const result = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, tree, mesh.positions, [5.001]);
+  // The flanks were close but shared no edge. They still need a fresh contour.
+  assert.deepEqual(result.added, [["left", "right"]]);
+  assert.equal(result.addedWitnesses[0]!.joined, false);
+});
+
 test("a bare target keeps a buried share at the same crossing as an explicit target", () => {
   const first = ball(6, [-5, 0, 0]);
   const holds = new Float64Array(first.positions.length / 3);

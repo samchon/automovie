@@ -52,11 +52,18 @@ export function findAddedLoftJoins(
   const spans = new Float64Array(count);
   const limits = new Float64Array(stands.length);
   const groups = stands.map((): number[] => []);
+  // A saved neighbour may merely have been close. Only an edge between
+  // owners proves a previous crossing. Read it from the whole source net:
+  // fitted crossings omit edges on the reflected half.
+  const joined = new Set<number>();
   for (let f = 0; f < indices.length; f += 3) {
     let size = 0;
     for (let j = 0; j < 3; ++j) {
-      size =
-        Math.max(size, edgeSquared(positions, indices[f + j]!, indices[f + (j + 1) % 3]!));
+      const a = indices[f + j]!;
+      const b = indices[f + (j + 1) % 3]!;
+      size = Math.max(size, edgeSquared(positions, a, b));
+      // A closed net visits both orientations of each edge.
+      if (owners[a]! < owners[b]!) joined.add(owners[a]! * stands.length + owners[b]!);
     }
     for (let j = 0; j < 3; ++j) {
       const id = indices[f + j]!;
@@ -84,11 +91,6 @@ export function findAddedLoftJoins(
     }
   }
   const hit = new Float64Array(3);
-  // A saved neighbour may merely have been close. Unless there was a
-  // crossing, its first intersection is still a change of the net.
-  const joined = new Set<number>();
-  for (const { on } of net.crossings) for (const a of on) for (const b of on)
-    if (a.part < b.part) joined.add(a.part * stands.length + b.part);
   const found = new Set<number>();
   const outside = new Set<number>();
   stands.forEach((part, other) => {
