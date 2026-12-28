@@ -3,6 +3,16 @@ import { expect, test } from "vitest";
 
 import { fadeHumanRelief } from "./fadeHumanRelief";
 
+// Independent of the stored powers and their interpolation. Sum the
+// positive series for exp(x) backwards to avoid cancellation. Through
+// x = 12.0625 its tail is bounded by x^65 / (65! (1 - x/66)) < 3e-21
+// before roundoff. The reciprocal gives the requested decay.
+function decay(power: number): number {
+  let sum = 1;
+  for (let k = 64; k > 0; --k) sum = 1 + power * sum / k;
+  return 1 / sum;
+}
+
 test("a stored fade is the exponential within a millionth, and nothing beyond its end", (): void => {
   for (let power: number = 0; power <= 12; power += 0.013)
     expect(Math.abs(fadeHumanRelief(power) / AutoMovieGeometryMath.exp(-power) - 1), `power ${power}`).toBeLessThan(1e-6);
@@ -23,7 +33,7 @@ test.each([16, 32, 48, 96])("Bound relief approximation error and skip pores on 
     for (const offset of [0.03125, 0.06249, 0.0625 - 1e-10, 0.0625, 0.0625 + 1e-10, 0.09375]) {
       const power = centre + offset;
       const actual = fadeHumanRelief(power);
-      const expected = Math.exp(-power);
+      const expected = decay(power);
       if (actual > last) ++rising;
       last = actual;
       worst = Math.max(worst, Math.abs(actual / expected - 1));
@@ -35,5 +45,5 @@ test.each([16, 32, 48, 96])("Bound relief approximation error and skip pores on 
     JSON.stringify({ rising, worst, accumulated, total })).toEqual({ rising: 0, worst: true, total: true });
   expect(fadeHumanRelief(12.0625 - 1e-10)).toBeGreaterThan(0);
   expect(fadeHumanRelief(12.0625)).toBe(0);
-  expect(Math.exp(-12.0625)).toBeLessThan(6.2e-6);
+  expect(decay(12.0625)).toBeLessThan(6.2e-6);
 });
