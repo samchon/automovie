@@ -1,6 +1,8 @@
 import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
-import { collectionKind } from "./inputs/collectionKind";
+import { bufferByteLength } from "./inputs/bufferByteLength";
+import { isMap } from "./inputs/isMap";
+import { isSet } from "./inputs/isSet";
 
 const TYPED_ARRAY_PROTO: object = Object.getPrototypeOf(Uint8Array.prototype);
 const TYPED_ARRAY_TAG: (() => string | undefined) | undefined =
@@ -17,15 +19,14 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  * its reachable byte size (buffers, strings, collections and object slots) so
  * session and shared-store capacities bound opaque records honestly.
  *
- * Report each owner with its known size, or without a size if it can be a
- * backing buffer. A reference costs eight bytes and a string two per code unit.
+ * Report each owner with its size. A reference costs eight bytes and a string two per code unit.
  * @reference [ECMA-262](https://tc39.es/ecma262/multipage/structured-data.html#sec-arraybuffer.isview): views reference a backing buffer.
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
     Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain" | "brands">>,
   root: unknown,
-  retain: (item: object, bytes?: number) => void,
+  retain: (item: object, bytes: number) => void,
 ): number {
   const seen: Set<object> = new Set();
   const stack: object[] = [];
@@ -82,20 +83,10 @@ export function inspectOpaque(
     }
     const view: ArrayBufferView | null = ArrayBuffer.isView(obj) ? obj : null;
     const array: boolean = Array.isArray(obj);
-    const kind = array || view || typeof obj === "function"
-      ? null
-      : collectionKind(obj, store.brands);
     const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
     let first: number = 0;
-    if (array) {
+    if (array || typeof obj === "function") {
       // Its parts are its properties.
-    } else if (kind === "map") {
-      for (const [k, v] of Map.prototype.entries.call(obj)) {
-        visit(k);
-        visit(v);
-      }
-    } else if (kind === "set") {
-      for (const v of Set.prototype.values.call(obj)) visit(v);
     } else if (view !== null) {
       const dataViewBuffer: ArrayBufferLike | null = readDataViewBuffer(view);
       if (dataViewBuffer !== null) {
@@ -112,12 +103,17 @@ export function inspectOpaque(
             ? TYPED_ARRAY_LENGTH.call(view)
             : ((view as { readonly length?: number }).length ?? 0);
       }
-    } else if (
-      kind === "buffer" ||
-      (typeof obj !== "function" &&
-      !isRecord(obj))
-    ) {
-      retain(obj);
+    } else if (isMap(obj, store.brands)) {
+      for (const [k, v] of Map.prototype.entries.call(obj)) {
+        visit(k);
+        visit(v);
+      }
+    } else if (isSet(obj, store.brands)) {
+      for (const v of Set.prototype.values.call(obj)) visit(v);
+    } else if (!store.brands || store.brands.isAnyArrayBuffer(obj) || !isRecord(obj)) {
+      // Reading the intrinsic length identifies the storage and measures it in one pass.
+      const length = bufferByteLength(obj);
+      if (length !== null) retain(obj, length);
     }
     for (let i: number = first; i < keys.length; ++i)
       if (!array || keys[i] !== "length") visitProperty(obj, keys[i]!);

@@ -21,10 +21,12 @@ const declare = (fields: object): IAutoMovieSequence => ({
 });
 
 /** Count how often a value is asked for a brand that it does not have, which throws. */
-function countRefusals(work: () => void): number {
+function countRefusals(work: () => void, shared?: { refusals: number }): number {
   let count: number = 0;
   const getters = ([[ArrayBuffer, "byteLength"], [Map, "size"], [Set, "size"]] as const).map(([{ prototype }, name]) =>
     Object.getOwnPropertyDescriptor(prototype, name)!.get!);
+  const sharedLength = Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")!.get!;
+  if (shared) getters.push(sharedLength);
   for (const getter of getters)
     Object.defineProperty(getter, "call", {
       configurable: true,
@@ -32,7 +34,8 @@ function countRefusals(work: () => void): number {
         try {
           return Reflect.apply(getter, value, []);
         } catch (error) {
-          ++count;
+          if (shared && getter === sharedLength) ++shared.refusals;
+          else ++count;
           throw error;
         }
       },
@@ -47,18 +50,21 @@ function countRefusals(work: () => void): number {
 
 test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
   const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
-  assert.equal(countRefusals(() => {
+  const shared = { refusals: 0 };
+  const ordinary = countRefusals(() => {
     const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
     assert.ok(staged.success);
     const root = [...staged.value.roots.values()][0]!;
     assert.equal(matchesRoot(root, plain()), true);
     assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
-  }), 0);
+  }, shared);
 
   // Another kind of object is asked, so the count does see it.
   assert.ok(countRefusals(() => {
     assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
+  assert.equal(ordinary, 0, JSON.stringify({ ordinary, shared }));
+  assert.equal(shared.refusals, 0);
 });
 
 test("the records and lists of an opaque answer are not asked whether they are a buffer", (): void => {
@@ -70,10 +76,17 @@ test("the records and lists of an opaque answer are not asked whether they are a
       value: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }], ...(input === "dated" && { on: new Date(0) }) })),
     }),
   });
-  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }), 0);
-  // Each date is another kind of object, so it is asked.
-  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 20);
-  db.close();
+  try {
+    const shared = { refusals: 0 };
+    const ordinary = countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }, shared);
+    // Run the positive control even when a plain record incurred a refusal.
+    const dated = countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); });
+    assert.equal(ordinary, 0, JSON.stringify({ ordinary, shared, dated }));
+    assert.equal(dated, 20);
+    assert.equal(shared.refusals, 0);
+  } finally {
+    db.close();
+  }
 });
 
 test("injected host brand tests and canonical field revision incur zero intrinsic getter refusals", (): void => {
@@ -132,6 +145,77 @@ test.each([8, 16])("the default reader classifies each of %i disguised maps once
     assert.deepEqual([built, reads - built], [count, count]);
   } finally {
     Reflect.deleteProperty(getter, "call");
+  }
+});
+
+test.each([8, 16])("an opaque answer reads the length of each of %i disguised buffers once", (count) => {
+  for (const brands of [undefined, types]) {
+    const db = createDatabase({ brands });
+    const buffers = Array.from({ length: count }, (_, i): object => {
+      const buffer = i % 2 ? new SharedArrayBuffer(i + 1) : new ArrayBuffer(i + 1);
+      Object.defineProperty(buffer, "byteLength", { value: 0, enumerable: true });
+      return Object.setPrototypeOf(buffer, i % 4 < 2 ? null : Object.prototype);
+    });
+    const ask = db.register<number, object, never>({
+      name: "test.maskedBuffers", opaque: true,
+      execute: () => ({ success: true, value: [buffers, buffers] }),
+    });
+    let reads = 0;
+    const getters = [ArrayBuffer, SharedArrayBuffer].map(({ prototype }) =>
+      Object.getOwnPropertyDescriptor(prototype, "byteLength")!.get!);
+    for (const getter of getters)
+      Object.defineProperty(getter, "call", {
+        configurable: true,
+        value: (item: object): unknown => {
+          const size: unknown = Reflect.apply(getter, item, []);
+          if (buffers.includes(item)) ++reads;
+          return size;
+        },
+      });
+    try {
+      const result = read(db, (context) => ask(context, { input: 1 }));
+      assert.ok(result.success);
+      assert.deepEqual(buffers.map((item) => db.store.charges.get(item)?.bytes), buffers.map((_, i) => i + 1));
+      assert.equal(reads, count);
+    } finally {
+      for (const getter of getters) Reflect.deleteProperty(getter, "call");
+      db.close();
+    }
+  }
+});
+
+test.each([8, 16])("%i in-place edits inside a masked map revise the field and preserve the old snapshot", (count) => {
+  for (const brands of [undefined, types]) {
+    const start = emptyForest(DECLARATION_KINDS, 1, brands);
+    const bytes = new Uint8Array(count);
+    const buffer = Object.setPrototypeOf(Object.assign(bytes.buffer, { x: 2 }), null);
+    const data = Object.setPrototypeOf(Object.assign(new Map([[1, buffer]]), { x: 2 }), Object.prototype);
+    const input = declare({ data });
+    const initial = stage(start, [input], 2);
+    assert.ok(initial.success);
+    const original = [...initial.value.roots.values()][0]!;
+    const digest = original.content;
+    let last = initial.value;
+    for (let i = 0; i < count; ++i) {
+      bytes[i] = i + 1;
+      const before = [...last.roots.values()][0]!;
+      assert.equal(matchesRoot(before, input, brands), false);
+      const updated = stage(last, { update: [input] }, 3 + i);
+      const cold = stage(start, [input], 3 + i);
+      assert.ok(updated.success && cold.success);
+      const current = [...updated.value.roots.values()][0]!;
+      const fresh = [...cold.value.roots.values()][0]!;
+      assert.notEqual(current.node.fields.get("data"), before.node.fields.get("data"));
+      assert.equal(current.node.fields.get("rate"), before.node.fields.get("rate"));
+      assert.notEqual(current.content, before.content);
+      assert.equal(current.content, fresh.content);
+      assert.deepEqual(current.node.data, fresh.node.data);
+      assert.deepEqual(current.node.data.data, new Map([[1, bytes.slice().buffer]]));
+      assert.equal(stage(updated.value, [input], 4 + i).value, updated.value);
+      last = updated.value;
+    }
+    assert.equal(original.content, digest);
+    assert.deepEqual(original.node.data.data, new Map([[1, new ArrayBuffer(count)]]));
   }
 });
 
