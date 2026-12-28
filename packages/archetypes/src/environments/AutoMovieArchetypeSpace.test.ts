@@ -1186,6 +1186,73 @@ test("reports an inconsistent stair connection and compiles after repair", () =>
   }
 });
 
+function stationRide(length: number, gauge: number, rest: number, count = 2) {
+  return AutoMovieArchetypeEnvironmentRide.trackedRideSpace({
+    id: "line",
+    path: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: length }] },
+    rail: { gauge, width: 0.125, height: 0.25, segments: 4 },
+    platform: {
+      width: 2, length: 3, thickness: 0.25,
+      finish: { color: "#bb8899", roughness: 0.75, material: "wood" },
+    },
+    stations: [
+      { id: "start", frame: frame(2, 0, 4), at: 4 },
+      { id: "end", frame: frame(2, 0, 12), at: 12 },
+    ],
+    cars: Array.from({ length: count }, (_, i) => ({
+      id: `car-${i}`, frame: frame(0, 0, 4 + 8 * i), rest: i === 0 ? rest : 4 + 8 * i,
+      location: { file: "ride.ts", line: 10 + i, column: 1 },
+    })),
+  });
+}
+
+for (const count of [8, 16])
+  test(`keeps a nested ride route and its stops with one default assembly for ${count} cars`, () => {
+    const ride = stationRide(8 * count, 1.25, 4, count);
+    assert.equal(ride.places.length, count + 2);
+    assert.equal(new Set(ride.places.slice(0, count).map(({ use }) => use.part)).size, 1);
+    assert.equal(ride.places[count]!.use, ride.places[count + 1]!.use);
+  });
+
+for (const [name, length, gauge, rest] of [
+  ["path", 24, 1.25, 4], ["gauge", 16, 1.5, 4], ["rest", 16, 1.25, 5],
+] as const)
+  test(`keeps a nested ride route and its stops after changing only ${name}`, () => {
+    const before = stationRide(16, 1.25, 4);
+    const after = stationRide(length, gauge, rest);
+    assert.deepEqual(after.places.map((p) => p.frame), before.places.map((p) => p.frame));
+    if (name === "rest")
+      assert.notDeepEqual(after.places[0]!.along, before.places[0]!.along);
+    else assert.notDeepEqual(after.ways, before.ways);
+  });
+
+test("keeps a nested ride route and its stops when each track parameter changes independently", () => {
+  const ride = stationRide(16, 1.25, 4);
+  const way = ride.ways?.[0];
+  assert.deepEqual([
+    way?.way !== undefined && "points" in way.way ? way.way.points[1]!.z : undefined,
+    way?.sections?.[0]?.outlines[1]?.[0]?.x,
+    ride.places[0]!.along?.rest,
+    way?.stops,
+  ], [16, 0.5625, 4, [
+    { id: "start", place: "stops/start", at: 4 },
+    { id: "end", place: "stops/end", at: 12 },
+  ]]);
+  const extended = stationRide(24, 1.25, 4);
+  const wider = stationRide(16, 1.5, 4);
+  const moved = stationRide(16, 1.25, 5);
+  assert.notDeepEqual(extended.ways?.[0]?.way, way?.way);
+  assert.deepEqual(extended.ways?.[0]?.sections, way?.sections);
+  assert.equal(wider.ways![0]!.sections![0]!.outlines[0]![1]!.x, -0.6875);
+  assert.deepEqual(wider.ways![0]!.way, way?.way);
+  assert.deepEqual(moved.places[0]!.along, { way: "track", rest: 5 });
+  assert.deepEqual(moved.places[0]!.frame, ride.places[0]!.frame);
+  const deck = ride.places[2]!.use.part;
+  assert.ok(deck.type === "leaf");
+  assert.equal(deck.element.color, "#bb8899");
+  assert.equal(deck.element.roughness, 0.75);
+});
+
 test("declares coasterCarPart and single-ownership trackedRideSpace inside a terrain space", () => {
   const compiler = new AutoMovieCompiler();
   try {

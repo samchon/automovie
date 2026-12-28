@@ -331,6 +331,9 @@ export namespace AutoMovieArchetypeEnvironmentRide {
     /** Literal station identifier, placed under `stops/<id>`. */
     readonly id: string;
 
+    /** Metres along the track where a car waits beside this platform. Omit for a deck alone. */
+    readonly at?: number;
+
     /** Platform center frame in the ride space's local frame. */
     readonly frame: IAutoMoviePartFrame;
 

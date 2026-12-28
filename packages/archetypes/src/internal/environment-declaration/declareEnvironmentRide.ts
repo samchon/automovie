@@ -2,12 +2,11 @@ import type {
   IAutoMovieEnvironmentCarrier,
   IAutoMovieEnvironmentCarrierStop,
   IAutoMovieEnvironmentModelSource,
-  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentRide } from "../../environments/AutoMovieArchetypeEnvironmentRide";
 import { RIDE_PLATFORM } from "./RIDE_PLATFORM";
-import { RIDE_RAIL } from "./RIDE_RAIL";
+import { declareRideSection } from "./declareRideSection";
 import { shareModels } from "./shareModels";
 
 /**
@@ -34,7 +33,6 @@ export function declareEnvironmentRide({
   const share: (
     model: IAutoMovieEnvironmentModelSource,
   ) => IAutoMovieEnvironmentModelSource = shareModels();
-  const { gauge, width, height, segments, finish } = { ...RIDE_RAIL, ...rail };
   const { length, width: depth, thickness, gap, finish: face } = {
     ...RIDE_PLATFORM,
     ...platform,
@@ -42,21 +40,7 @@ export function declareEnvironmentRide({
   return {
     type: "carrier",
     way: path,
-    sections: [
-      {
-        id: "track",
-        outlines: [-gauge / 2, gauge / 2].map(
-          (x): readonly IAutoMovieVector2[] => [
-            { x: x - width / 2, y: -height },
-            { x: x + width / 2, y: -height },
-            { x: x + width / 2, y: 0 },
-            { x: x - width / 2, y: 0 },
-          ],
-        ),
-        segments,
-        finish,
-      },
-    ],
+    sections: [declareRideSection(rail)],
     cars: cars.map((each) => ({
       id: each.id,
       model: share(each.model),
