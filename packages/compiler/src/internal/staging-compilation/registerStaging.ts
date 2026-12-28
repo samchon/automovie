@@ -143,7 +143,7 @@ export function registerStaging(
         };
       const { motion, timed } = value;
       const prepared: AutoMovieKinematicsLoadReading.IReader | null =
-        timed === undefined
+        timed === undefined || motion.relations.length === 0
           ? null
           : AutoMovieKinematicsLoadReading.prepare({
               ...timed,

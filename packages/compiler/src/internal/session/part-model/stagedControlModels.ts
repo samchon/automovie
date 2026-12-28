@@ -4,30 +4,45 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieStaging } from "@automov
 import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 
-/** One control table per referenced model in this pass. Rig reading places model failures at the body. */
+/** Read the controls only when a command or sample names one. Rig reading owns model failures. */
 export function stagedControlModels(
   context: IAutoMovieCompilerQueryContext,
   staging: IAutoMovieStaging,
   open: () => IPartModelQueries,
-  selected?: ReadonlySet<string>,
-): ReadonlyMap<string, IAutoMovieGeometryPartCompiled> {
-  const models = new Map<string, IAutoMovieGeometryPartCompiled>();
-  const known = new Map<string, IAutoMovieGeometryPartCompiled | null>();
-  for (const { id, rig } of staging.bodies) {
-    if (selected && !selected.has(id)) continue;
-    if (rig.type !== "reference" || rig.target !== "part-model") continue;
-    const { scope } = rig;
-    const key = scopedDeclarationKey(rig.id, scope ?? []);
-    let model = known.get(key);
-    if (model === undefined) {
-      const compiled = open().compile(context, {
-        id: rig.id,
-        ...(scope === undefined ? {} : { scope }),
-      }, "omit");
-      model = compiled.success ? compiled.value : null;
-      known.set(key, model);
+): Pick<ReadonlyMap<string, IAutoMovieGeometryPartCompiled>, "get"> | undefined {
+  if (!staging.bodies.some(({ rig }) => rig.type === "reference" && rig.target === "part-model"))
+    return undefined;
+  type Model = IAutoMovieGeometryPartCompiled | null;
+  let readers: Map<string, () => Model> | undefined;
+  return {
+    get(id) {
+      readers ??= index();
+      return readers.get(id)?.() ?? undefined;
+    },
+  };
+
+  function index(): Map<string, () => Model> {
+    const byBody = new Map<string, () => Model>();
+    const known = new Map<string, Model>();
+    for (const { id, rig } of staging.bodies) {
+      if (rig.type !== "reference" || rig.target !== "part-model") continue;
+      let answer: Model | undefined;
+      byBody.set(id, () => {
+        if (answer !== undefined) return answer;
+        const { scope } = rig;
+        const key = scopedDeclarationKey(rig.id, scope ?? []);
+        answer = known.get(key);
+        if (answer === undefined) {
+          const compiled = open().compile(context, {
+            id: rig.id,
+            ...(scope === undefined ? {} : { scope }),
+          }, "omit");
+          answer = compiled.success ? compiled.value : null;
+          known.set(key, answer);
+        }
+        return answer;
+      });
     }
-    if (model) models.set(id, model);
+    return byBody;
   }
-  return models;
 }

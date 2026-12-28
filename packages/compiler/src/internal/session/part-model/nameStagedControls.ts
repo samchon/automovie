@@ -21,7 +21,7 @@ import { finding } from "../../diagnostics/finding";
  */
 export function nameStagedControls<Value>(
   value: Value,
-  compiledByBody: ReadonlyMap<string, IAutoMovieGeometryPartCompiled>,
+  compiledByBody: Pick<ReadonlyMap<string, IAutoMovieGeometryPartCompiled>, "get">,
   errors: Pick<IAutoMovieCompilerFinding<"unsupported" | "reference">[], "push">,
   segments: readonly (string | number)[],
   body?: string,
@@ -43,7 +43,8 @@ export function nameStagedControls<Value>(
             : [record.location as IAutoMovieCompilerLocation],
         };
     let changed: Record<string, unknown> | undefined;
-    const compiled = inside.body === undefined
+    const compiled = inside.body === undefined ||
+      (typeof record.of !== "string" && !(Array.isArray(record.joints) && record.joints.length))
       ? undefined
       : compiledByBody.get(inside.body);
     for (const name of Object.keys(record)) {

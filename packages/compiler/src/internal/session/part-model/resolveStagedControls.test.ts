@@ -1,9 +1,13 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type { IAutoMovieStaging } from "@automovie/interface";
+import { AutoMovieKinematicsStagingPlaying, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
-import { saloonModel } from "../../test/saloonRooms";
+import { cubeModel, saloonModel } from "../../test/saloonRooms";
+import { createSession } from "../createSession";
+import { productionServices } from "../productionServices";
 
 const sample = (of: string, rate: number) => ({
   type: "coordinate-sampling" as const,
@@ -30,6 +34,56 @@ function stage(report: NonNullable<IAutoMovieStaging["report"]>): IAutoMovieStag
 }
 
 describe("public sampling of a part model", () => {
+  test.each([8, 16])("prepares a control only for the first requested sample at %i Hz", (rate) => {
+    using assembled = vi.spyOn(AutoMovieGeometryModel, "assemblePart");
+    using played = vi.spyOn(AutoMovieKinematicsStagingPlaying, "play");
+    using measured = vi.spyOn(AutoMovieKinematicsStagingReporting, "report");
+    let bindings = 0;
+    const counts = () => [assembled.mock.calls.length, played.mock.calls.length, measured.mock.calls.length, bindings];
+    const session = createSession({}, {
+      ...productionServices,
+      staging(registry, host) {
+        return productionServices.staging(registry, {
+          ...host,
+          openPartModelQueries(target) {
+            const queries = host.openPartModelQueries(target);
+            return {
+              ...queries,
+              compile(context, key, mass) {
+                if (mass === "omit") ++bindings;
+                return queries.compile(context, key, mass);
+              },
+            };
+          },
+        });
+      },
+    });
+    try {
+      const asks = [sample("left", rate), sample("right", rate)];
+      const first = stage(asks);
+      assert.ok(session.database.submit("", [saloonModel(), cubeModel("other", 0.1), first]).success);
+      const view = session.open("");
+      const key = { staging: first.id };
+      assert.deepEqual(counts(), [0, 0, 0, 0]);
+      const motion = view.staging.motion(key);
+      assert.ok(motion.success);
+      const cold = counts();
+      const report = view.staging.report(key);
+      assert.ok(report.success);
+      assert.deepEqual(report.value.asked, asks);
+      assert.deepEqual(report.value.samples?.map((row) => row.drift?.evaluatedSubframes), [rate, rate]);
+      const full = counts();
+      assert.ok(session.database.submit("", { update: [cubeModel("other", 0.8)] }).success);
+      assert.deepEqual(view.staging.report(key), report);
+      assert.deepEqual(view.staging.motion(key), motion);
+      // The rig and play are required once. Only the requested report needs the
+      // public control table, shared by both coordinates for this model.
+      assert.deepEqual([cold, full, counts()], [[1, 1, 0, 0], [1, 1, 1, 1], [1, 1, 1, 1]]);
+    } finally {
+      session.database.close();
+    }
+  });
+
   test.each([8, 16])("keeps authored indices and reuses playback at %i Hz", (rate) => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({

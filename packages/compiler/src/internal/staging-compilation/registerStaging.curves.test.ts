@@ -3,9 +3,16 @@ import type {
   IAutoMovieStagedSample,
   IAutoMovieStaging,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionPlaying as Playing } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsClearanceMeasuring,
+  AutoMovieKinematicsContactReading,
+  AutoMovieKinematicsLoadReading,
+  AutoMovieKinematicsMassSupport,
+  AutoMovieKinematicsMotionPlaying as Playing,
+  AutoMovieKinematicsSurfacePreparing,
+} from "@automovie/kinematics";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { createBarrierStaging } from "../test/createBarrierStaging";
@@ -39,10 +46,16 @@ function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
   let copies = 0;
   let bulk = 0;
   let pulls = 0;
+  const snapshots: Float64Array[] = [];
   const borrowed: number[] = [];
   const coefficients = new Proxy(curve.coefficients, {
     get(target, key) {
       ++pulls;
+      if (key === "slice") return (...args: Parameters<Float64Array["slice"]>) => {
+        const block = target.slice(...args);
+        snapshots.push(block);
+        return block;
+      };
       if (key === "subarray") return (start: number, end: number) => {
         borrowed.push(start, end);
         return target.subarray(start, end);
@@ -75,15 +88,16 @@ function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
   assert.ok(measured.success && clean.success);
   assert.deepEqual(measured.warnings, clean.warnings);
   assert.ok(copies > 0 && copies <= count + 2);
-  // Only isStill may inspect the coefficients before each piece is borrowed.
+  // Only isStill may inspect the coefficients before the solitary curve is copied.
   // Its first nonzero power belongs to the very first stroke.
   assert.ok(pulls <= count + 2, String(pulls));
   assert.ok(probes > 0 && probes <= 2 * count + 8);
-  // One key for the shared clock. Reads may never enumerate, borrow
-  // the buffer of, or copy the entire time array again.
-  assert.equal(bulk, 1);
+  // A solitary curve cannot have an interior knot collision with another clock.
+  assert.equal(bulk, 0);
   bulk = 0;
-  assert.deepEqual(borrowed, Array.from({ length: count }, (_, i) => [4 * i, 4 * (i + 1)]).flat());
+  assert.deepEqual(borrowed, []);
+  assert.deepEqual(snapshots, [curve.coefficients]);
+  assert.notEqual(snapshots[0]!.buffer, curve.coefficients.buffer);
   const before = copies;
   const prepared = pulls;
   return () => {
@@ -118,6 +132,45 @@ function trace(motion: IAutoMovieStagedMotion, count: number, angle: number) {
     }
   };
 }
+
+test.each([16, 32])("%i declared strokes have no physical preparations even on a cold request", (count) => {
+  using clearance = vi.spyOn(AutoMovieKinematicsClearanceMeasuring, "prepare");
+  using contacts = vi.spyOn(AutoMovieKinematicsContactReading, "read");
+  using support = vi.spyOn(AutoMovieKinematicsMassSupport, "measure");
+  using gaps = vi.spyOn(AutoMovieKinematicsSurfacePreparing, "gaps");
+  using lines = vi.spyOn(AutoMovieKinematicsSurfacePreparing, "lines");
+  using loads = vi.spyOn(AutoMovieKinematicsLoadReading, "prepare");
+  const actual = () => [clearance, contacts, support, gaps, lines, loads].map((spy) => spy.mock.calls.length);
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") runs.push(name);
+    },
+  });
+  const trial = strokes(count, 24);
+  const key = { staging: trial.id };
+  assert.ok(compiler.replace([trial]).success);
+  const installed = actual();
+  const first = compiler.staging.motion(key);
+  assert.ok(first.success);
+  assert.deepEqual(first.value.relations, []);
+  assert.equal(first.value.curves[first.value.bodies[0]!.coordinates[0]!]!.times.length, count + 1);
+  const cold = actual();
+  const absent = ["mass", "gaps", "clearances", "rigClearance", "poseSurfaces", "loadReader", "report"];
+  const unwanted = runs.filter((name) => absent.some((item) => name === "stagingCompilation." + item));
+  const reader = compiler.staging.prepareLoads(key);
+  assert.ok(reader.success);
+  for (const side of ["left", "right"] as const) for (const second of [count, 0.5, 1, 0.5]) {
+    assert.deepEqual(reader.value.read({ second, side }), []);
+    const selected = compiler.staging.loads({ ...key, second, side });
+    assert.ok(selected.success);
+    assert.deepEqual(selected.value, []);
+  }
+  assert.deepEqual(compiler.staging.motion(key), first);
+  // With no relation the load list has zero entries at every instant, on both sides of each cut.
+  const zero = [0, 0, 0, 0, 0, 0];
+  assert.deepEqual({ installed, cold, replay: actual(), unwanted }, { installed: zero, cold: zero, replay: zero, unwanted: [] });
+});
 
 test("declared strokes compile once without a pose or simulation and play by indexed lookup", () => {
   for (const count of [16, 32]) {

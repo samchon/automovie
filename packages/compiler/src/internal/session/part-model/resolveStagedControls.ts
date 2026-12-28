@@ -17,14 +17,20 @@ export function resolveStagedControls(
   open: () => IPartModelQueries,
 ): IAutoMovieStagingResult<IAutoMovieStaging> {
   const models = stagedControlModels(context, staging, open);
-  if (!models.size) return { success: true, value: staging };
+  if (!models) return { success: true, value: staging };
   const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
-  const bodies = staging.bodies.map((body, i) => {
+  let bodies: IAutoMovieStaging["bodies"][number][] | undefined;
+  for (const [i, body] of staging.bodies.entries()) {
     const start = nameStagedControls(body.start, models, errors, ["bodies", i, "start"], body.id);
-    return start === body.start ? body : { ...body, start };
-  });
+    if (start !== body.start) (bodies ??= [...staging.bodies])[i] = { ...body, start };
+  }
   const statements = nameStagedControls(staging.statements, models, errors, ["statements"]);
   return errors.length
     ? { success: false, value: null, errors: errors.map(toRelativePartFinding) }
-    : { success: true, value: { ...staging, bodies, statements } };
+    : {
+        success: true,
+        value: !bodies && statements === staging.statements
+          ? staging
+          : { ...staging, bodies: bodies ?? staging.bodies, statements },
+      };
 }

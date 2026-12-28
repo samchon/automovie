@@ -21,18 +21,14 @@ export function resolveStagedReport(
   readonly requests: readonly AutoMovieStagingReportPart[];
   restore(answer: Playing.IReported): Playing.IReported;
 } | undefined {
-  let selected: Set<string> | undefined;
-  for (const part of asked)
-    if (typeof part === "object" && part.type === "coordinate-sampling")
-      (selected ??= new Set()).add(part.coordinate.body);
-  if (!selected) return undefined;
-  const models = stagedControlModels(context, staging, open, selected);
-  if (!models.size) return undefined;
+  if (!asked.some((part) => typeof part === "object" && part.type === "coordinate-sampling")) return undefined;
+  const models = stagedControlModels(context, staging, open);
+  if (!models) return undefined;
   const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
   const requests: AutoMovieStagingReportPart[] = [];
   let indices: number[] | undefined;
   for (const [index, part] of asked.entries()) {
-    if (typeof part === "object" && part.type === "coordinate-sampling" && models.has(part.coordinate.body)) {
+    if (typeof part === "object" && part.type === "coordinate-sampling" && models.get(part.coordinate.body)) {
       const before = errors.length;
       const coordinate = nameStagedControls(part.coordinate, models, errors, ["report", index, "coordinate"]);
       if (errors.length > before) {
