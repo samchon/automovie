@@ -44,11 +44,11 @@ export const SPOT_LIGHT: ILightKind<IAutoMovieSpotLight, THREE.SpotLight> = {
     light.distance = declared.range;
     light.angle = (declared.coneAngle * Math.PI) / 180;
     light.penumbra = 1 - inner / declared.coneAngle;
-    writeLightPatternSpec(light, declared, light.angle);
+    const pattern = writeLightPatternSpec(light, declared, light.angle);
     const store: ILightPatternStore | undefined =
       patterns ?? readSceneLightPatterns(light);
     if (store !== undefined)
-      bindLightPattern(store, light, declared, light.angle);
+      bindLightPattern(store, light, pattern, light.angle);
   },
   caster: (light: THREE.SpotLight): THREE.SpotLight => light,
   frameShadow: (): boolean => false,

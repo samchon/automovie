@@ -21,12 +21,89 @@ import { bindLightPattern } from "./bindLightPattern";
 import { createLightPatternStore } from "./createLightPatternStore";
 import { installLightPatterns } from "./installLightPatterns";
 import { readLightPatternSpec } from "./readLightPatternSpec";
+import { syncSceneLightPatterns } from "./syncSceneLightPatterns";
 import { withLightPatternStore } from "./withLightPatternStore";
 import { withSceneLightPatterns } from "./withSceneLightPatterns";
 
 const pattern: IAutoMovieLightPattern = { distribution: { polar: [0, 180], shares: [[1, 0]] } };
 
 describe("bindLightPattern", (): void => {
+  test("skips fixed sample tables across writes and scene syncs until the inputs change", (): void => {
+    const store: ILightPatternStore = createLightPatternStore();
+    try {
+      const light: THREE.SpotLight = new THREE.SpotLight();
+      let reads: number = 0;
+      function tracked<T>(values: T[]): readonly T[] {
+        return new Proxy(Object.freeze(values), {
+          get(target, key): unknown {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key);
+          },
+        });
+      }
+      const red = Object.freeze({ r: 1, g: 0, b: 0, a: null, hex: null });
+      const distribution = {
+        polar: tracked([0, 180]),
+        azimuth: tracked([0, 90]),
+        shares: tracked([tracked([1, 0]), tracked([0.5])]),
+      };
+      const picture = { halfAngle: 45, columns: 2, colors: tracked([red, red, red, red]) };
+      const declared: IAutoMovieLightPattern = { distribution, picture };
+      const spec = { pattern: declared, reach: 1, baseDecay: 2 };
+      bindLightPattern(store, light, declared, 1);
+      const version: number = store.texture.version;
+      const faults = readDrawFaults(light);
+      assert.equal(faults.length, 1);
+      const counts: number[] = [];
+      for (const frames of [8, 16]) {
+        reads = 0;
+        for (let i: number = 0; i < frames; ++i) {
+          bindLightPattern(store, light, declared, 1);
+          syncSceneLightPatterns([{ light, spec }], store);
+        }
+        counts.push(reads);
+        assert.equal(store.texture.version, version);
+        assert.deepEqual(readDrawFaults(light), faults);
+      }
+      picture.halfAngle = 30;
+      reads = 0;
+      bindLightPattern(store, light, declared, 1);
+      assert.ok(reads > 0);
+      assert.equal(store.texture.version, version + 1);
+      distribution.shares = tracked([tracked([1, 0]), tracked([0.5, 1])]);
+      bindLightPattern(store, light, declared, 1);
+      assert.equal(store.texture.version, version + 2);
+      assert.deepEqual(readDrawFaults(light), []);
+      assert.deepEqual(counts, [0, 0]);
+    } finally {
+      store.dispose();
+    }
+  });
+
+  test("detects mutable rows and getter colors inside frozen containers", (): void => {
+    const store: ILightPatternStore = createLightPatternStore();
+    try {
+      const light: THREE.PointLight = new THREE.PointLight();
+      let red: number = 1;
+      const color = Object.freeze({ get r(): number { return red; }, g: 1, b: 1, a: null, hex: null });
+      const row: number[] = [1, 0];
+      const declared: IAutoMovieLightPattern = {
+        picture: { halfAngle: 45, columns: 1, colors: Object.freeze([color]) },
+        distribution: { polar: Object.freeze([0, 180]), shares: Object.freeze([row]) },
+      };
+      bindLightPattern(store, light, declared, 1);
+      const version: number = store.texture.version;
+      red = 0.5;
+      bindLightPattern(store, light, declared, 1);
+      assert.equal(store.texture.version, version + 1);
+      row[0] = 0.25;
+      bindLightPattern(store, light, declared, 1);
+      assert.equal(store.texture.version, version + 2);
+    } finally {
+      store.dispose();
+    }
+  });
+
   test("shares the light's own world matrix with its slot, and takes both back", (): void => {
     const store: ILightPatternStore = createLightPatternStore();
     try {

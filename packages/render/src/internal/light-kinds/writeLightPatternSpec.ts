@@ -18,20 +18,23 @@ import { sameLightPattern } from "./sameLightPattern";
  * Keeping pure plain data here (with zero store or light references and explicit
  * `"-0"` sentinels for negative zero) preserves declarations bit-accurately
  * across `Object3D.clone()` / `PointLight.copy()` / `SpotLight.copy()` while
- * runtime ownership remains isolated on a non-enumerable symbol.
+ * runtime ownership remains isolated on a non-enumerable symbol. Freeze
+ * only the copied samples so the store can borrow them across draws.
+ *
+ * @returns The recorded samples for the immediate bind, with signed zeros intact.
  */
 export function writeLightPatternSpec(
   light: THREE.PointLight | THREE.SpotLight,
   pattern: IAutoMovieLightPattern,
   reach: number,
-): void {
+): IAutoMovieLightPattern {
   const owner: ILightPatternOwner | undefined = readLightPatternOwner(light);
   const existing: ILightPatternSpec | undefined = readLightPatternSpec(light);
   if (pattern.distribution === undefined && pattern.picture === undefined) {
     if (owner !== undefined) owner.release();
     else if (existing !== undefined) light.decay = existing.baseDecay;
     delete light.userData[LIGHT_PATTERN_SPEC_KEY];
-    return;
+    return pattern;
   }
   const baseDecay: number =
     owner !== undefined
@@ -44,7 +47,7 @@ export function writeLightPatternSpec(
     existing !== undefined && Object.is(existing.reach, reach) && Object.is(existing.baseDecay, baseDecay) &&
     sameLightPattern(existing.pattern, pattern)
   )
-    return;
+    return existing.pattern;
   let hasNegZero: boolean = false;
   const encode = (value: number): JsonNumber => {
     if (Object.is(value, -0)) {
@@ -58,13 +61,14 @@ export function writeLightPatternSpec(
       ? {}
       : {
           distribution: {
-            polar: pattern.distribution.polar.map(encode),
+            polar: Object.freeze(Array.from(pattern.distribution.polar, encode)),
             ...(pattern.distribution.azimuth === undefined
               ? {}
-              : { azimuth: pattern.distribution.azimuth.map(encode) }),
-            shares: pattern.distribution.shares.map(
-              (row: readonly number[]): JsonNumber[] => row.map(encode),
-            ),
+              : { azimuth: Object.freeze(Array.from(pattern.distribution.azimuth, encode)) }),
+            shares: Object.freeze(Array.from(
+              pattern.distribution.shares,
+              (row: readonly number[]): readonly JsonNumber[] => Object.freeze(Array.from(row, encode)),
+            )),
           },
         }),
     ...(pattern.picture === undefined
@@ -73,15 +77,16 @@ export function writeLightPatternSpec(
           picture: {
             halfAngle: encode(pattern.picture.halfAngle),
             columns: pattern.picture.columns,
-            colors: pattern.picture.colors.map(
-              ({ r, g, b, a, hex }: IAutoMovieColor): Record<string, unknown> => ({
+            colors: Object.freeze(Array.from(
+              pattern.picture.colors,
+              ({ r, g, b, a, hex }: IAutoMovieColor): Record<string, unknown> => Object.freeze({
                 r: encode(r),
                 g: encode(g),
                 b: encode(b),
                 a,
                 hex,
               }),
-            ),
+            )),
           },
         }),
   };
@@ -93,6 +98,7 @@ export function writeLightPatternSpec(
     baseDecay: encodedBaseDecay,
     ...(hasNegZero ? { hasNegZero: true } : {}),
   };
+  return hasNegZero ? pattern : readLightPatternSpec(light)!.pattern;
 }
 
 type JsonNumber = number | "-0";

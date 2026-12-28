@@ -7,6 +7,28 @@ import { LIGHT_PATTERN_SPEC_KEY } from "./LIGHT_PATTERN_SPEC_KEY";
 import { readLightPatternSpec } from "./readLightPatternSpec";
 import { writeLightPatternSpec } from "./writeLightPatternSpec";
 
+test("lends fixed draw samples without freezing or aliasing authored data", (): void => {
+  const light: THREE.SpotLight = new THREE.SpotLight();
+  const pixel = { r: 1, g: 0, b: 0, a: null, hex: null };
+  const row: number[] = [1, 0];
+  const input: IAutoMovieLightPattern = {
+    distribution: { polar: [0, 180], azimuth: [0], shares: [row] },
+    picture: { halfAngle: 45, columns: 1, colors: [pixel] },
+  };
+  writeLightPatternSpec(light, input, 1);
+  const first: IAutoMovieLightPattern = readLightPatternSpec(light)!.pattern;
+  pixel.r = 0.5;
+  row[0] = 0.25;
+  assert.equal(first.picture!.colors[0]!.r, 1);
+  assert.equal(first.distribution!.shares[0]![0], 1);
+  writeLightPatternSpec(light, input, 1);
+  assert.deepEqual(readLightPatternSpec(light)!.pattern, input);
+  for (const table of [
+    first.picture!.colors, first.picture!.colors[0]!, first.distribution!.polar,
+    first.distribution!.azimuth!, first.distribution!.shares, first.distribution!.shares[0]!,
+  ]) assert.ok(Object.isFrozen(table));
+});
+
 test("a light keeps its record of a pattern until a number of it changes", (): void => {
   const light: THREE.SpotLight = new THREE.SpotLight();
   const color = { r: 1, g: 0, b: 0, a: null, hex: null };
