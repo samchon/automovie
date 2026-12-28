@@ -3,6 +3,7 @@ import type { IPhotoComparison, IPhotoMarks } from "@automovie/recovery/photo";
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
 import { LABELS } from "./photoMarks";
 import type { IPhotoSurfaceRequest, PhotoSurfaceResult } from "./photoSurface.worker";
 import type { IPreview } from "./resolvePhotoParameters";
@@ -56,8 +57,8 @@ export function PhotoComparison({ views, preview, stature }: IProps): ReactEleme
   }
   if (!preview) return null;
   const result = compareMarks(views, preview.measures, stature);
-  const problem = !result.success &&
-    <p role="alert">{result.errors.map((error) => error.fix).join(" ")}</p>;
+  const { text } = describeFindings(previewFindings(result));
+  const problem = text && <p role="alert">{text}</p>;
   if (!result.value?.length) return problem || null;
   const compared = typeof surface === "object" ? surface : null;
   return <details open>

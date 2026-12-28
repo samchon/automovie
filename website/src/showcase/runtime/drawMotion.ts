@@ -1,18 +1,21 @@
-import type { IAutoMovieErrorBase, IAutoMovieResult, IAutoMovieStagedBody } from "@automovie/interface";
+import type { IAutoMovieErrorBase, IAutoMovieStagedBody } from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import {
   AutoMovieRenderBody,
   AutoMovieRenderPreparedModel,
   AutoMovieRenderSceneResource,
+  type IAutoMovieRenderBody,
   type IAutoMovieRenderBodyBinding,
 } from "@automovie/render";
 import * as THREE from "three";
 
 import { lightSubject } from "../../stage/lightSubject";
 import type { IPreparedMotion } from "./IPreparedMotion";
+import { collectMotion, type Take } from "./collectMotion";
 
 /** One example as three.js objects that stand in the pose of any second. */
 export interface IDrawnMotion {
+  readonly findings: readonly IAutoMovieErrorBase[];
   readonly scene: THREE.Scene;
 
   /** Length of the example, seconds. */
@@ -31,16 +34,21 @@ export interface IDrawnMotion {
  * @param prepared What the build wrote.
  * @returns The drawn example at its first second.
  */
-export function drawMotion({ motion, drawings }: IPreparedMotion): IDrawnMotion {
+export function drawMotion(prepared: IPreparedMotion): IDrawnMotion {
+  return collectMotion((take, findings) => draw(prepared, take, findings), prepared.findings).value;
+}
+
+function draw({ motion, drawings }: IPreparedMotion, take: Take, findings: readonly IAutoMovieErrorBase[]): IDrawnMotion {
   const scene = new THREE.Scene();
   const release: (() => void)[] = [];
   function dispose(): void {
     AutoMovieRenderSceneResource.reportRetirement(release.splice(0).reverse());
   }
   try {
-    const reader = taken(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
+    const reader = take(AutoMovieKinematicsMotionPlaying.prepare({ motion }));
     const players = motion.bodies.map((body, index) => {
-      const binding = bind(body, drawings.get(body.id), release);
+      const drawing = drawings.get(body.id) ?? take(AutoMovieRenderBody.solids(body.rig));
+      const binding = bind(body, drawing, release);
       binding.object.name = body.id;
       scene.add(binding.object);
       return binding.prepare({
@@ -55,27 +63,19 @@ export function drawMotion({ motion, drawings }: IPreparedMotion): IDrawnMotion 
       players.forEach((player, i) => player.write(bodies[i]!, second, side));
     };
     place(0);
-    return { scene, duration: motion.interval.end, place, dispose };
+    return { scene, duration: motion.interval.end, place, dispose, findings };
   } catch (error) {
     dispose();
     throw error;
   }
 }
 
-/** The value of a result. The build has already played the example, so a missing one is a fault. */
-function taken<T, F>(result: IAutoMovieResult<T, IAutoMovieErrorBase, F>): NonNullable<T | F> {
-  if (result.value === null || result.value === undefined)
-    throw new Error(result.success ? "The example is empty." : result.errors.map(({ reason }) => reason).join("; "));
-  return result.value;
-}
-
-/** Bind one body to its model, or to its solids without one. */
+/** Bind one body to its model. */
 function bind(
   { rig }: IAutoMovieStagedBody,
-  drawing: IPreparedMotion.IDrawing | undefined,
+  { model, joints }: IPreparedMotion.IDrawing | IAutoMovieRenderBody.ISolids,
   release: (() => void)[],
 ): IAutoMovieRenderBodyBinding {
-  const { model, joints } = drawing ?? taken(AutoMovieRenderBody.solids(rig));
   const template = AutoMovieRenderPreparedModel.prepare(model);
   release.push(() => template.dispose());
   const instance = template.instantiate();

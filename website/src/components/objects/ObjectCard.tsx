@@ -15,6 +15,7 @@ import { loadGalleryCard } from "../../gallery/loadGalleryCard";
 import type { IGalleryCatalogue } from "../../gallery/structures/IGalleryCatalogue";
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { SharedStage } from "../../stage/SharedStage";
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
 
 /**
  * One archetype in the catalogue: the model drawn on the page's shared
@@ -40,15 +41,14 @@ export function ObjectCard(props: {
     string | null,
     Dispatch<SetStateAction<string | null>>,
   ] = useState<string | null>("Loading model…");
-  const [findings, setFindings]: [number, Dispatch<SetStateAction<number>>] =
-    useState<number>(0);
+  const [findings, setFindings] = useState("");
 
   useEffect((): (() => void) => {
     const preference: MediaQueryList = window.matchMedia(REDUCED_MOTION);
     let alive: boolean = true;
     let release: (() => void) | null = null;
     setNote("Loading model…");
-    setFindings(0);
+    setFindings("");
 
     // The model waits until the card comes near the window.
     let cancel: () => void = (): void => undefined;
@@ -62,10 +62,11 @@ export function ObjectCard(props: {
           loadGalleryCard(subject.id, subject.variants[0]?.id ?? ""),
       )
       .then((result): void => {
-        const errors = result.success ? [] : result.errors;
+        const { text, summary } = describeFindings(previewFindings(result));
         const card = result.value;
+        if (alive) setFindings(summary);
         if (card === null) {
-          if (alive) setNote(errors.map(({ reason }): string => reason).join("; "));
+          if (alive) setNote(text || "The model did not build.");
           return;
         }
         if (!alive || canvas.current === null) {
@@ -90,7 +91,6 @@ export function ObjectCard(props: {
         });
         card.turn(heading);
         setNote(null);
-        setFindings(errors.length);
         release = (): void => {
           unregister();
           card.dispose();
@@ -129,7 +129,7 @@ export function ObjectCard(props: {
         className="am-object-link"
       >
         <span className="am-object-view">
-          <canvas ref={canvas} aria-hidden="true" />
+          <canvas key={subject.id} ref={canvas} aria-hidden="true" />
           {note !== null ? (
             <span className="am-object-note" aria-hidden="true">
               {note}
@@ -145,9 +145,7 @@ export function ObjectCard(props: {
               .slice(0, 4)
               .map((v: { label: string }): string => v.label)
               .join(", ")}${subject.variants.length > 4 ? ", …" : ""}`}
-        {findings === 0
-          ? null
-          : `. Built with ${findings} ${findings === 1 ? "finding" : "findings"}`}
+        {findings && `. ${findings}`}
       </span>
     </li>
   );

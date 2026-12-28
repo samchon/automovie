@@ -1,3 +1,5 @@
+import type { IAutoMovieErrorBase } from "@automovie/interface";
+
 import { bakedFile } from "../../stage/bakedFile";
 import { type IMountedView, mountView } from "../../stage/mountView";
 import type { IPreparedMotion } from "../runtime/IPreparedMotion";
@@ -6,6 +8,7 @@ import { advanceMotionClock } from "./advanceMotionClock";
 
 /** One example on a canvas, playing or standing. */
 export interface IMotionView extends Omit<IMountedView, "redraw"> {
+  readonly findings: readonly IAutoMovieErrorBase[];
   /** Length of the example, seconds. */
   readonly duration: number;
 
@@ -33,7 +36,7 @@ export async function mountMotion(
   signal?.throwIfAborted();
   const prepared = await bakedFile.load<IPreparedMotion>("motions", id, signal);
   signal?.throwIfAborted();
-  const { scene, duration, place, dispose } = drawMotion(prepared);
+  const { scene, duration, place, dispose, findings } = drawMotion(prepared);
 
   let clock = 0;
   // drawMotion has already placed the opening frame.
@@ -63,6 +66,7 @@ export async function mountMotion(
     view.redraw();
   }
   return {
+    findings,
     duration,
     play: (on) => { playing = on; },
     seek,

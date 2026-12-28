@@ -5,6 +5,7 @@ import { type MouseEvent, type ReactElement, useEffect, useRef, useState } from 
 import { SITE_BASE } from "../../SITE_BASE";
 import { REDUCED_MOTION } from "../../stage/REDUCED_MOTION";
 import { SharedStage } from "../../stage/SharedStage";
+import { describeFindings } from "../../stage/previewFindings";
 import type { IMotion } from "../catalog/MOTIONS";
 import { followMotionCard } from "./followMotionCard";
 import type { IMotionView } from "./mountMotion";
@@ -25,6 +26,7 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
   const canvas = useRef<HTMLCanvasElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
+  const [summary, setSummary] = useState("");
 
   useEffect(() => {
     const element = canvas.current!;
@@ -44,6 +46,7 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
             throw error;
           }
           view = mounted;
+          setSummary(describeFindings(mounted.findings).summary);
           setState("ready");
         })
         .catch(() => {
@@ -82,6 +85,7 @@ export function MotionCard({ motion: { id, title, text, still }, open }: {
         </span>
         <span className="am-object-title">{title}</span>
         <span className={styles.text}>{text}</span>
+        {summary && <span className="am-object-facts">{summary}</span>}
       </a>
     </li>
   );

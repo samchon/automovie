@@ -153,6 +153,21 @@ test("an incomplete reference and reversed edges name their photo beside the mea
   }
 });
 
+test("photo preview keeps a survey warning once on resolution and replay", async () => {
+  const { head, body } = PHOTO_PEOPLE.f1;
+  const result = await resolvePhotoParameters({
+    baseline: { head, sex: body.anatomy.sex },
+    prior: { type: "mass", ageYears: 0, massKg: 64 },
+  });
+  if (typeof result === "string") assert.fail(result);
+  assert.ok(result.estimate);
+  const replay = await resolvePhotoParameters(result.author.identity, result.estimate.identity);
+  if (typeof replay === "string") assert.fail(replay);
+  assert.equal(replay.author.identity, result.author.identity);
+  for (const preview of [result, replay])
+    assert.equal(preview.problem?.match(/warning \$\.prior\.ageYears:/gu)?.length, 1);
+});
+
 test("compact conversion keeps photo heights and round-trips the edited Human document", async () => {
   const measured = await readMeasurements([sheet("front", front), sheet("side", side)], 1600);
   assert.ok("measurement" in measured);

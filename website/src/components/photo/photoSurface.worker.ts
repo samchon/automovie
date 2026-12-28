@@ -2,6 +2,8 @@ import { AutoMovieCompilerModel } from "@automovie/compiler";
 import { AutoMovieRecoveryHumanPhoto, type AutoMovieRecoveryPhoto } from "@automovie/recovery";
 import type { IAutoMovieHumanParameters } from "@automovie/interface";
 
+import { describeFindings, previewFindings } from "../../stage/previewFindings";
+
 export interface IPhotoSurfaceRequest {
   parameters: IAutoMovieHumanParameters;
   views: AutoMovieRecoveryPhoto.IPhotoMarks[];
@@ -10,7 +12,7 @@ export interface IPhotoSurfaceRequest {
 
 export interface IPhotoSurfaceComparison {
   rows: AutoMovieRecoveryPhoto.IPhotoComparison[];
-  /** Marks that were left out of the comparison. */
+  /** Findings from building the body and comparing the marks. */
   problem?: string;
 }
 
@@ -18,19 +20,18 @@ export type PhotoSurfaceResult = IPhotoSurfaceComparison | string;
 
 const compiler = new AutoMovieCompilerModel();
 
-/** Only the comparison rows leave this worker. */
+/** Only the comparison rows and their findings leave this worker. */
 function compare({ parameters, views, stature }: IPhotoSurfaceRequest): PhotoSurfaceResult {
   const body = compiler.product(
     { type: "human", id: "photo-subject", parameters },
     { type: "bodySections" },
   );
-  const fixes: string[] = body.success ? [] : body.errors.map((error) => error.fix);
-  if (body.value === null) return fixes.join(" ");
+  if (body.value === null)
+    return describeFindings(previewFindings(body)).text || "Could not regenerate the body.";
   const result = AutoMovieRecoveryHumanPhoto.compareSurface(views, body.value, stature);
-  if (!result.success) fixes.push(...result.errors.map((error) => error.fix));
-  const problem: string | undefined = fixes.length ? fixes.join(" ") : undefined;
-  if (!result.value?.length) return problem ?? "No marked rows intersect the regenerated surface.";
-  return { rows: result.value, problem };
+  const { text } = describeFindings(previewFindings(body, result));
+  if (!result.value?.length) return text || "No marked rows intersect the regenerated surface.";
+  return { rows: result.value, problem: text || undefined };
 }
 
 self.onmessage = (event: MessageEvent<IPhotoSurfaceRequest>): void => {

@@ -16,7 +16,7 @@ import type { IPreparedMotion } from "./IPreparedMotion";
 export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<typeof collectMotion<IPreparedMotion | null>> {
   const compiler = new AutoMovieCompiler();
   try {
-    return collectMotion((take): IPreparedMotion | null => {
+    return collectMotion((take, findings): IPreparedMotion | null => {
       const { declarations, staging } = declare(id, recipe);
       take(compiler.replace(declarations));
       const compiled = take(compiler.staging.compile({ staging }));
@@ -33,7 +33,7 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
         if (model !== null && joints !== null) drawings.set(id, { model, joints });
       }
       const motion = AutoMovieKinematicsMotionPlaying.whole(compiled);
-      return { motion, drawings, camera: recipe.camera };
+      return { motion, drawings, camera: recipe.camera, findings };
     });
   } finally {
     compiler.close();

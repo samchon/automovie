@@ -8,7 +8,7 @@ import {
   type IAutoMovieRenderInspectionHandle,
   type IAutoMovieRenderModelObject,
 } from "@automovie/render";
-import { AutoMovieViewer } from "@automovie/viewer";
+import type { AutoMovieViewer } from "@automovie/viewer";
 import * as THREE from "three";
 
 import type { IGalleryAdapter } from "../IGalleryAdapter";
@@ -68,11 +68,13 @@ export namespace GalleryStage {
    *
    * @param canvas The canvas.
    * @param labels The element over the canvas that holds the affordance ids.
+   * @param start The viewer's frame loop.
    * @returns The stage.
    */
   export function mount(
     canvas: HTMLCanvasElement,
     labels: HTMLElement,
+    start: (...args: Parameters<typeof AutoMovieViewer.mount>) => Pick<AutoMovieViewer.IHandle, "stop">,
   ): IGalleryAdapter.IStage {
     const scene: THREE.Scene = new THREE.Scene();
     lightSubject(scene);
@@ -116,7 +118,7 @@ export namespace GalleryStage {
     const tags: Map<string, ITag> = new Map();
     const projected: THREE.Vector3 = new THREE.Vector3();
 
-    const viewer: AutoMovieViewer.IHandle = AutoMovieViewer.mount(
+    const viewer = start(
       canvas,
       scene,
       camera,
@@ -244,10 +246,7 @@ export namespace GalleryStage {
 
       gridCell = ViewReach.cell(radius);
       const lines: number[] = ViewReach.floor(box, gridCell);
-      if (grid !== null) {
-        grid.removeFromParent();
-        grid.geometry.dispose();
-      }
+      removeGrid();
       grid = new THREE.LineSegments(
         new THREE.BufferGeometry().setAttribute(
           "position",
@@ -260,32 +259,42 @@ export namespace GalleryStage {
       scene.add(grid);
     }
 
+    function removeGrid(): void {
+      grid?.removeFromParent();
+      grid?.geometry.dispose();
+      grid = null;
+    }
+
     function clear(): void {
+      dirty = true;
       inspection?.restore();
       inspection = null;
       content?.object.removeFromParent();
       content?.release();
       content = null;
-      for (const { element } of tags.values()) element.remove();
+      labels.replaceChildren();
       tags.clear();
     }
 
-    return {
-      show: async (
-        request: IGalleryRequest,
-        reframe: boolean,
-      ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>> => {
-        // Let the page paint its busy state before the synchronous build.
-        await new Promise((resolve: (value: void) => void): void => {
-          setTimeout(resolve, 30);
-        });
-        const prepared: ReturnType<typeof archetype> = archetype(request);
+    let revision = 0;
+    async function show(
+      request: IGalleryRequest,
+      reframe: boolean,
+    ): Promise<IAutoMovieResult<IGalleryView, IAutoMovieError, IGalleryView | null>> {
+      const current = ++revision;
+      // Let the page paint its busy state before the synchronous build.
+      await new Promise<void>((resolve) => setTimeout(resolve, 30));
+      if (current !== revision) throw new DOMException("The request was superseded.", "AbortError");
+      clear();
+      try {
+        const prepared = archetype(request);
         let made: IArchetypeView;
         if (prepared.success) made = prepared.value;
         else if (prepared.value !== null) made = prepared.value;
-        else return { ...prepared, value: null };
-        clear();
-        dirty = true;
+        else {
+          removeGrid();
+          return { ...prepared, value: null };
+        }
         content = made.content;
         scene.add(content.object);
         content.object.updateMatrixWorld(true);
@@ -320,10 +329,19 @@ export namespace GalleryStage {
           }
         }
         return { ...prepared, value: { ...made.view, grid: gridCell } };
-      },
+      } catch (error) {
+        clear();
+        removeGrid();
+        throw error;
+      }
+    }
+
+    return {
+      show,
       orbit,
       view: whole,
       unmount: (): void => {
+        ++revision;
         themed.disconnect();
         canvas.removeEventListener("pointerdown", down);
         canvas.removeEventListener("pointermove", move);
@@ -331,7 +349,7 @@ export namespace GalleryStage {
         canvas.removeEventListener("pointercancel", up);
         canvas.removeEventListener("wheel", wheel);
         clear();
-        if (grid !== null) grid.geometry.dispose();
+        removeGrid();
         gridMaterial.dispose();
         viewer.stop();
       },
