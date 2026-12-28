@@ -114,8 +114,17 @@ test("binds the length of a table to a size of its use", (): void => {
   });
 });
 
-// Open until the part-model compile checks the unit of a bound frame or solid.
-test.todo("refuses a table whose length is bound to an angle");
+test("refuses a table whose length is bound to an angle", () => {
+  const source = { type: "estimate", reason: "angle of a folding panel" } as const;
+  const wrong = A.use(Table.part({ length: { dimension: "span" } }), {
+    draw: {
+      family: "hall",
+      units: { span: "degrees" },
+      bands: { span: AutoMovieArchetypeBand.value("degrees", 1.6, source) },
+    },
+  });
+  refusePart(wrong, /unit m, received degrees/);
+});
 
 test("refuses a pedestal narrower than its two boards", (): void =>
   refusePart(Table.part({ kind: "altar", pedestalWidth: 0.04 }), /positive/));

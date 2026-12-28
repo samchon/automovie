@@ -11,7 +11,9 @@ import { quantity } from "../../internal/authored-measures/quantity";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
+import { AutoMovieArchetypeBand } from "../core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeFireRing as FireRing } from "./AutoMovieArchetypeFireRing";
 import { AutoMovieArchetypeFlower as Flower } from "./AutoMovieArchetypeFlower";
@@ -397,9 +399,21 @@ test("takes the middle and both ends of every drawn size", () => {
   });
 });
 
-// A part session reads the unit of neither a band nor a drawn size yet, so a height in
-// kilograms passes for one in metres.
-test.todo("refuses a size of a tree in another unit");
+test("refuses a size of a tree in another unit", () => {
+  const wrong = A.use(Tree.part({ height: quantity("height") }), {
+    draw: {
+      family: "nature",
+      units: { height: "kg" },
+      bands: {
+        height: AutoMovieArchetypeBand.value("kg", 26, {
+          type: "estimate",
+          reason: "a mass bound as the height of the oak",
+        }),
+      },
+    },
+  });
+  refusePart(wrong, /unit m, received kg/);
+});
 
 test("colors every piece of a natural thing or a tent", () => {
   const own: string = "#0a141e";
