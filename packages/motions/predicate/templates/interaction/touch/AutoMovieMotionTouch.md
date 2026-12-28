@@ -16,9 +16,9 @@ It assembles the authored ends; nothing is computed.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `touch` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required contact and return met. A case states `bearings`, but no assertion reads what they hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `touch` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required contact and return met. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.highFive
 
@@ -38,9 +38,9 @@ It assembles the authored joins and places.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, and the finding for partners out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `highFive` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required meeting and return met. A case states `bearings`, but no assertion reads what they hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, and the finding for partners out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `highFive` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required meeting and return met. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/touch/AutoMovieMotionTouch.ts#AutoMovieMotionTouch.blownKiss
 
@@ -60,6 +60,6 @@ It assembles the authored parts.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null` and `returns: null` through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `blownKiss` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required touch, send and return met. A case states `bearings`, but no assertion reads what they hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null` and `returns: null` through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `blownKiss` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required touch, send and return met. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

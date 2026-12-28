@@ -60,9 +60,9 @@ The times, the answers and the returns are the author's, and the act changes nei
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a `stance` with `bearings` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a `stance` with `bearings` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.exchange
 

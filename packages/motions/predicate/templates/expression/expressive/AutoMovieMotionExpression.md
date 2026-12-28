@@ -60,7 +60,7 @@ Keys, pace, values and moments are inputs; `valuesOf` only translates names to c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExpression.test.ts` checks `play` declaration keys, `AutoMovieMotionExpression.bodies.test.ts` plays keyed postures with continuity across omitted channels, and `AutoMovieMotionExpressive.manner.test.ts` plays `play` under a manner with two seeds, two skill table values, outside-id preservation, and rest return checks. No `play` case states `symmetry`, `rank` or `tolerance`, so these inherited inputs have no observed effect.
+`AutoMovieMotionExpression.test.ts` checks `play` declaration keys, `AutoMovieMotionExpression.bodies.test.ts` plays keyed postures with continuity across omitted channels, and `AutoMovieMotionExpressive.manner.test.ts` plays `play` under a manner with two seeds, two skill table values, outside-id preservation, and rest return checks. "posture symmetry, rank and joint tolerance belong to the played keys only when stated" reads these inherited inputs on the declared keys and their absence when omitted.
 
-- satisfied: false
+- satisfied: true
 

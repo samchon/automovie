@@ -38,6 +38,6 @@ Trigger, times, drives, shots, kicks, springs and recovers are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and a `stance` with `bearings` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `shoot` under a manner with two seeds, two skill table values, outside-id preservation, and launch/flight checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionShooting.test.ts` plays `shoot` with `keeps`, `leaves` of type `speed`, `place`, and `null`, `grip` and `grip: null`, trigger, kicks, springs, recovers, and a `stance` with `bearings` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `shoot` under a manner with two seeds, two skill table values, outside-id preservation, and launch/flight checks. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

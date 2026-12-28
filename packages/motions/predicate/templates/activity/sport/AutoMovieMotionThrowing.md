@@ -38,6 +38,6 @@ Holds, times, give and stance are inputs, and where the thing flies is left to w
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionThrowing.test.ts` plays `catchObject` with `goes: null` and a `goes` course, `lasts: null` and finite `lasts`, `closes: null` and closing members, `gives` and `gives: null`, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFlying.manner.test.ts` plays `catchObject` under a manner with two seeds, two skill table values, outside-id preservation, and contact/hold checks. With the stated `stance`, the play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

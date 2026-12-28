@@ -16,6 +16,6 @@ Holds, pattern, times and stance are inputs, and the flights follow from them in
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and a `stance` with `bearings`, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK. `AutoMovieMotionExercises.manner.test.ts` plays `juggle` under a manner with two seeds, two skill table values, outside-id preservation, and flight height checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and a `stance` with `bearings`, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK. `AutoMovieMotionExercises.manner.test.ts` plays `juggle` under a manner with two seeds, two skill table values, outside-id preservation, and flight height checks. With the stated `stance`, the play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

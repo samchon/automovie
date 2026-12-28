@@ -16,9 +16,9 @@ Places, aims, works, waits and durations are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `present` under a manner with two seeds, two skill table values, outside-id preservation, and hold/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `present` under a manner with two seeds, two skill table values, outside-id preservation, and hold/return checks. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/everyday/tasks/AutoMovieMotionFace.ts#AutoMovieMotionFace.strikeMatch
 
@@ -38,6 +38,6 @@ Times, places and the shake are inputs; a `null` shake adds no time.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `strikeMatch` under a manner with two seeds, two skill table values, outside-id preservation, and slide/lit/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and a `stance` with `bearings` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `strikeMatch` under a manner with two seeds, two skill table values, outside-id preservation, and slide/lit/return checks. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

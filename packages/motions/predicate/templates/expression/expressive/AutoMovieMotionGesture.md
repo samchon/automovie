@@ -16,6 +16,6 @@ Places, shapes, shakes, times and aims are the author's; a `lasts` of 0 only sta
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionGesture.test.ts` plays strokes with places, shapes, shakes, aims, returns, joint-only strokes, and a stated `stance` with bearings through the SDK. `AutoMovieMotionExpressive.manner.test.ts` plays `gesture` under a manner with two seeds, two skill table values, outside-id preservation, and target/return checks. No assertion reads what the `bearings` hold, so the effect of `stance` is unobserved.
+`AutoMovieMotionGesture.test.ts` plays strokes with places, shapes, shakes, aims, returns, joint-only strokes, and a stated `stance` with bearings through the SDK. `AutoMovieMotionExpressive.manner.test.ts` plays `gesture` under a manner with two seeds, two skill table values, outside-id preservation, and target/return checks. With the stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
