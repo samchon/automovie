@@ -15,6 +15,7 @@ import { layHumanTurnCurves } from "./layHumanTurnCurves";
 import { leastHumanShift } from "./leastHumanShift";
 import { matchHumanShapes } from "./matchHumanShapes";
 import { nameHumanAcross } from "./nameHumanAcross";
+import { readHumanGain } from "./readHumanGain";
 import { nameHumanMixture } from "./nameHumanMixture";
 import { reflectHumanShape } from "./reflectHumanShape";
 import { weighHumanExpression } from "./weighHumanExpression";
@@ -189,7 +190,7 @@ export function prepareHumanMouthTargets(
   const across: ReadonlyMap<string, string> =
     partners === undefined
       ? new Map()
-      : nameAcross(input.face, seal, partners, leastShift, rimTolerance);
+      : nameAcross(input.face, seal, partners, leastShift, rimTolerance, input.gains);
   const solved: Map<string, IStored | undefined> = new Map();
   /** Reflect what the same work gave for the expressions of the other side, or do it. */
   function once(
@@ -518,6 +519,7 @@ function nameAcross(
   partners: Int32Array,
   least: number,
   gap: number,
+  gains: IHumanMouthTargetInput["gains"],
 ): Map<string, string> {
   const names: Map<string, string> = new Map();
   for (const list of [vertices, edges]) {
@@ -548,7 +550,8 @@ function nameAcross(
   for (const target of face) {
     const name: string = nameHumanAcross(target.name);
     const other: IAutoMovieMeshMorphTarget | undefined = byName.get(name);
-    if (other && matchHumanShapes(target, other, partners, least) &&
+    if (other && readHumanGain(gains, name) === readHumanGain(gains, target.name) &&
+      matchHumanShapes(target, other, partners, least) &&
       matchHumanShapes(atEdges(target), atEdges(other), partners, gap / 200)) names.set(target.name, name);
   }
   return names;

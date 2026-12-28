@@ -1,5 +1,5 @@
 import type { AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
-import type { IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type { IAutoMovieHumanFace, IAutoMovieMeshMorphTarget } from "@automovie/interface";
 
 import type { IHumanLipSeal } from "./IHumanLipSeal";
 
@@ -9,6 +9,9 @@ export interface IHumanMouthTargetInput {
   accuracy: number;
 
   seal: IHumanLipSeal;
+
+  /** Declared motion strengths, including subthreshold differences between sides. */
+  gains?: IAutoMovieHumanFace["gains"];
 
   /** The skin at rest, metres. */
   positions: ArrayLike<number>;

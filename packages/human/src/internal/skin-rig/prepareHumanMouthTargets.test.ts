@@ -170,11 +170,13 @@ describe("prepareHumanMouthTargets", (): void => {
     const solve = (
       across?: Int32Array,
       expressions: readonly IAutoMovieMeshMorphTarget[] = face,
+      gains?: Readonly<Record<string, number>>,
     ): { readonly targets: IAutoMovieMeshMorphTarget[]; readonly solved: number } => {
       let solved: number = 0;
       const targets: IAutoMovieMeshMorphTarget[] = prepareHumanMouthTargets({
         accuracy: HUMAN_SKIN_ACCURACY, seal, positions: SHEETS.positions, face: expressions,
         ...(across === undefined ? {} : { partners: across }),
+        ...(gains && { gains }),
         shape: (...given) => {
           ++solved;
           return shape(...given);
@@ -196,6 +198,17 @@ describe("prepareHumanMouthTargets", (): void => {
     const uneven: IAutoMovieMeshMorphTarget[] = face.map((target) => target.name.endsWith("Left")
       ? { ...target, positions: Array.from(target.positions, (shift: number): number => 0.99 * shift) } : target);
     assert.equal(solve(partners, uneven).solved, solve(undefined, uneven).solved);
+
+    // Even a difference below the dropped shift is deliberate when one side
+    // has its own gain. No solved expression may replace that side.
+    const gains = { pressLeft: 0.99999, raiseLeft: 0.99999, dropLeft: 0.99999 };
+    const slight = face.map((target) => target.name.endsWith("Left")
+      ? { ...target, positions: Array.from(target.positions, (v) => v * gains.pressLeft) }
+      : target);
+    const independent = solve(undefined, slight, gains);
+    const shared = solve(partners, slight, gains);
+    assert.equal(shared.solved, independent.solved);
+    assert.deepEqual(shared.targets, independent.targets);
   });
 
   test("leaves a pair alone whose crossing no one sees", (): void => {

@@ -36,12 +36,12 @@ import type { IHumanMouthLiningField } from "./IHumanMouthLiningField";
 import type { IHumanSkeleton } from "./IHumanSkeleton";
 import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanSkinStageObserver } from "./IHumanSkinStageObserver";
+import { applyHumanFaceGains } from "./applyHumanFaceGains";
 import { quantizeSkinWeightRowU16 } from "./archive/quantizeSkinWeightRowU16";
 import { deriveHumanJawSlides } from "./deriveHumanJawSlides";
 import { fillHumanMouthLining } from "./fillHumanMouthLining";
 import { identifyHumanBodyRows } from "./identifyHumanBodyRows";
 import { leastHumanShift } from "./leastHumanShift";
-import { matchHumanShapes } from "./matchHumanShapes";
 import { pairHumanSides } from "./pairHumanSides";
 import { prepareHumanJawPose } from "./prepareHumanJawPose";
 import { prepareHumanJawRedistribution } from "./prepareHumanJawRedistribution";
@@ -54,7 +54,6 @@ import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import type { prepareHumanTargetShape } from "./prepareHumanTargetShape";
 import { readHumanGain } from "./readHumanGain";
 import { readHumanMouthRimSides } from "./readHumanMouthRimSides";
-import { reflectHumanShape } from "./reflectHumanShape";
 import { splitHumanMouthLining } from "./splitHumanMouthLining";
 import { stateHumanSkinRig } from "./stateHumanSkinRig";
 
@@ -320,26 +319,8 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  // Each motion goes as far as this person's own strength of it.
-  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-    const gain: number = readHumanGain(gains, target.name);
-    if (gain !== 1)
-      carried[i] = { ...target, positions: Array.from(target.positions, (
-        shift: number,
-      ): number => gain * shift) };
-  });
-  // The weights of two sides that are reflections differ by the last steps of their solve. The motions
-  // of these sides are made reflections to the last digit, so that what follows is solved for one.
   const partners: Int32Array = sharedPartners ?? pairHumanSides(positions, indices);
-  carried.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
-    const right: IAutoMovieMeshMorphTarget | undefined = target.name.endsWith("Left")
-      ? carried.find(({ name }): boolean => name === target.name.replace(/Left$/u, "Right"))
-      : undefined;
-    if (
-      right !== undefined && matchHumanShapes(right, target, partners, leastHumanShift(accuracy))
-    )
-      carried[i] = { ...target, ...reflectHumanShape(right, partners) };
-  });
+  applyHumanFaceGains(carried, gains, partners, leastHumanShift(accuracy));
   const moving: ReadonlySet<string> = new Set([
     ...carried.map(({ name }): string => name),
     ...listHumanLidShares().flatMap(([name]): string[] => [`${name}Left`, `${name}Right`]),
@@ -390,7 +371,10 @@ export function prepareHumanFaceSkin(
           rig: lids,
           skin: skinPoser,
           positions,
-          partners,
+          // A lid's declared travel can differ by less than the skin cutoff.
+          partners: !gains || listHumanLidShares().every(([name]) =>
+            readHumanGain(gains, name + "Left") === readHumanGain(gains, name + "Right"),
+          ) ? partners : undefined,
           palette,
           boneIndices,
           weights,
@@ -510,6 +494,7 @@ export function prepareHumanFaceSkin(
         seal,
         positions,
         partners,
+        gains,
         face,
         shape,
         ...(opening === undefined || full === undefined ? {} : {
