@@ -24,6 +24,20 @@ export function listStagedContacts(
     interval: IAutoMovieMotionInterval,
   ) => IAutoMovieProductionReader.IProjection | null,
 ): readonly IStagedContact[] {
+  const bodies: Map<string, IAutoMovieStagedBody> = new Map();
+  const margins: Map<string, number> = new Map();
+  let next: number = 0;
+  function margin(id: string): number {
+    const known: number | undefined = margins.get(id);
+    if (known !== undefined) return known;
+    while (!bodies.has(id) && next < motion.bodies.length) {
+      const body: IAutoMovieStagedBody = motion.bodies[next++]!;
+      if (!bodies.has(body.id)) bodies.set(body.id, body);
+    }
+    const value: number = standOut(bodies.get(id));
+    margins.set(id, value);
+    return value;
+  }
   return report.pairs.flatMap((
     { a, b, meeting, least, answer: { interval, outcome } },
   ): readonly IStagedContact[] => {
@@ -32,7 +46,7 @@ export function listStagedContacts(
     if (!seen) return [];
     const { start, end, endInclusive }: IAutoMovieProductionReader.IProjection = seen;
     // The pair names no links, so the one that stands out most speaks for its body.
-    const drawn: number = standOut(motion.bodies, a) + standOut(motion.bodies, b);
+    const drawn: number = margin(a) + margin(b);
     return [{ a, b, depth: -(least?.value ?? 0), drawn, start, end, endInclusive }];
   });
 }
@@ -41,10 +55,7 @@ export function listStagedContacts(
  * How far a body is drawn outside of its solids at most, metres. A link that does not
  * state it excuses nothing, so what is drawn too deep there stays a finding.
  */
-function standOut(bodies: readonly IAutoMovieStagedBody[], id: string): number {
-  const body: IAutoMovieStagedBody | undefined = bodies.find(
-    (one): boolean => one.id === id,
-  );
+function standOut(body: IAutoMovieStagedBody | undefined): number {
   return Math.max(
     0,
     ...(body?.rig.rig.links ?? []).map(({ solids, drawn }): number =>

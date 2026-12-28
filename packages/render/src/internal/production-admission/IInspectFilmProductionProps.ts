@@ -48,6 +48,8 @@ export interface IInspectFilmProductionProps {
   /** Where the bodies of the staged play that is shown touch by a statement. */
   bodyAllowances?: (
     root: Object3D,
+    localSeconds?: number,
+    offset?: number,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /**

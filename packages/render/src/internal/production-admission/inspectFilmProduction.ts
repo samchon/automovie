@@ -95,9 +95,14 @@ export function inspectFilmProduction(
       bodyAllowances === undefined
         ? layers
         : layers.map((layer) => {
-            const touches: readonly IAutoMovieSceneCollision.IAllowance[] = bodyAllowances(
-              layer.root,
-            );
+            const touches: readonly IAutoMovieSceneCollision.IAllowance[] =
+              asked === "motion" || layer.sweeps?.length
+                ? bodyAllowances(layer.root)
+                : bodyAllowances(
+                    layer.root,
+                    layer.localSeconds,
+                    layer.localSeconds - sample.time.filmTime,
+                  );
             return touches.length === 0
               ? layer
               : {

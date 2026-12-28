@@ -12,11 +12,11 @@ import type { Object3D } from "three";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
-import type { IStagedContact } from "../production-admission/IStagedContact";
 import { STAGED_MARKS } from "../production-admission/STAGED_MARKS";
 import { collectStagedAllowances } from "../production-admission/collectStagedAllowances";
 import { listStagedContacts } from "../production-admission/listStagedContacts";
 import { listStagedMarks } from "../production-admission/listStagedMarks";
+import { prepareStagedContactWindows } from "../production-admission/prepareStagedContactWindows";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IFilmBodies } from "./IFilmBodies";
 import { listStagedPlays } from "./listStagedPlays";
@@ -44,7 +44,7 @@ export function prepareFilmBodies(
   );
   const indices: Map<string, Map<string, number>> = new Map();
   const plays: Map<string, Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>> = new Map();
-  const touches: Map<string, readonly IStagedContact[]> = new Map();
+  const touches: Map<string, ReturnType<typeof prepareStagedContactWindows>> = new Map();
   let shown: string | null = null;
   let staging: IAutoMovieFilmView.IStaged | null = null;
   let loads: ReturnType<IAutoMovieProductionReader["stagingLoads"]> | undefined;
@@ -62,14 +62,15 @@ export function prepareFilmBodies(
     if (!models) plays.set(entryId, models = bodiesOf(entryId));
     return models;
   }
-  function contactsOf(entryId: string): readonly IStagedContact[] {
-    let contacts: readonly IStagedContact[] | undefined = touches.get(entryId);
+  function contactsOf(entryId: string): ReturnType<typeof prepareStagedContactWindows> {
+    let contacts = touches.get(entryId);
     if (!contacts) {
       const { value: compiled }: ReturnType<IAutoMovieProductionReader["staging"]> = production.staging(
         entryId,
       );
-      touches.set(entryId, contacts = compiled ? listStagedContacts(compiled,
+      contacts = prepareStagedContactWindows(compiled ? listStagedContacts(compiled,
         (interval): IAutoMovieProductionReader.IProjection | null => production.project(entryId, interval).value) : []);
+      touches.set(entryId, contacts);
     }
     return contacts;
   }
@@ -163,10 +164,10 @@ export function prepareFilmBodies(
       };
     },
     diagnostics: (): Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> => diagnostics,
-    allowances: (root): readonly IAutoMovieSceneCollision.IAllowance[] => {
+    allowances: (root, localSeconds, offset): readonly IAutoMovieSceneCollision.IAllowance[] => {
       if (shown === null) return [];
       const entryId: string = shown;
-      return collectStagedAllowances(root, contactsOf(entryId), (
+      return collectStagedAllowances(root, contactsOf(entryId)(localSeconds, offset), (
         id,
       ): Object3D | undefined => objectOf(entryId, id));
     },

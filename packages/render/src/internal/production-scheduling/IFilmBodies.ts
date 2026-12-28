@@ -20,6 +20,8 @@ export interface IFilmBodies {
   /** Where the bodies of the shown play may touch below an object, on the clock of the film. */
   readonly allowances: (
     root: Object3D,
+    localSeconds?: number,
+    offset?: number,
   ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /** How far each bound actor stands in its open sound, as `IAutoMovieDrawnPass.voices`. */
