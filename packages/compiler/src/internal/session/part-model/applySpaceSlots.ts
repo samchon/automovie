@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelReader,
   IAutoMoviePartDeclaredFrame,
   IAutoMoviePartSlot,
@@ -192,19 +193,29 @@ export function applySpaceSlots(
 }
 
 /**
- * Compute the pure local rotation of an authored part frame when it does not require aim resolution.
- * Returns `undefined` when a `facing` frame references an aim target.
+ * Compute the pure local rotation of an authored part frame when all numeric components are
+ * already bound and it does not require aim resolution.
+ * Returns `undefined` when any component is an unbound expression or references an aim target.
  */
 function declaredFrameRotation(
-  frame: IAutoMoviePartDeclaredFrame,
+  frame: IAutoMovieModelDeclaration.IBind<IAutoMoviePartDeclaredFrame, string>,
 ): IAutoMovieQuaternion | undefined {
   if (!("type" in frame)) {
     const [x, y, z, w] = frame.xyzw;
+    if (
+      typeof x !== "number" ||
+      typeof y !== "number" ||
+      typeof z !== "number" ||
+      typeof w !== "number"
+    ) {
+      return undefined;
+    }
     return AutoMovieGeometryQuaternion.normalize({ x, y, z, w });
   }
   if (frame.type === "turns") {
     let q: IAutoMovieQuaternion = IDENTITY_ROTATION;
     for (const turn of frame.turns) {
+      if (typeof turn.degrees !== "number") return undefined;
       const axis: IAutoMovieVector3 =
         turn.axis === "x"
           ? { x: 1, y: 0, z: 0 }
@@ -218,20 +229,26 @@ function declaredFrameRotation(
     }
     return AutoMovieGeometryQuaternion.normalize(q);
   }
-  // Facing frame: only evaluate locally when both `out` and optional `along` are literal vectors.
+  // Facing frame: only evaluate locally when both `out` and optional `along` are literal numeric vectors.
   if ("to" in frame.out) return undefined;
   if (frame.along !== undefined && "to" in frame.along) return undefined;
-  const outVec: readonly [number, number, number] = frame.out;
-  const alongVec: readonly [number, number, number] = frame.along ?? [1, 0, 0];
-  const outLen: number = Math.hypot(outVec[0], outVec[1], outVec[2]);
-  const alongLen: number = Math.hypot(alongVec[0], alongVec[1], alongVec[2]);
+  const [ox, oy, oz] = frame.out;
+  if (typeof ox !== "number" || typeof oy !== "number" || typeof oz !== "number") {
+    return undefined;
+  }
+  const [axRaw, ayRaw, azRaw] = frame.along ?? [1, 0, 0];
+  if (typeof axRaw !== "number" || typeof ayRaw !== "number" || typeof azRaw !== "number") {
+    return undefined;
+  }
+  const outLen: number = Math.hypot(ox, oy, oz);
+  const alongLen: number = Math.hypot(axRaw, ayRaw, azRaw);
   if (!(outLen > 0) || !(alongLen > 0)) return undefined;
-  const yx: number = outVec[0] / outLen;
-  const yy: number = outVec[1] / outLen;
-  const yz: number = outVec[2] / outLen;
-  const ax: number = alongVec[0] / alongLen;
-  const ay: number = alongVec[1] / alongLen;
-  const az: number = alongVec[2] / alongLen;
+  const yx: number = ox / outLen;
+  const yy: number = oy / outLen;
+  const yz: number = oz / outLen;
+  const ax: number = axRaw / alongLen;
+  const ay: number = ayRaw / alongLen;
+  const az: number = azRaw / alongLen;
   const d: number = ax * yx + ay * yy + az * yz;
   const px: number = ax - d * yx;
   const py: number = ay - d * yy;

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryEnvironment } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModelReader,
@@ -15,7 +16,8 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 type Path = readonly (string | number)[];
 
 /**
- * Bind the seeds, draws and values of every part that a space places or installs.
+ * Bind the seeds, draws, named space quantities and values of every part that a space
+ * places or installs.
  *
  * A declared space is bound once. Its copies stay one object, as a registered model stands alike
  * wherever it is named, so whoever lays them out does the work of one.
@@ -24,12 +26,13 @@ export function bindPartSpace(
   space: IAutoMoviePartSpace,
   models: IPartModelSource,
 ): IBoundPartSpace {
-  const errors: Finding[] = [];
-  const warnings: Finding[] = [];
+  const quantityBound = AutoMovieGeometryEnvironment.bindPartSpaceQuantities(space);
+  const errors: Finding[] = [...quantityBound.errors];
+  const warnings: Finding[] = [...quantityBound.warnings];
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
   const placed: Map<string, IPlaced> = new Map();
-  const bound: IAutoMoviePartSpace = bindOwn(space, []).space;
-  enter(space, [], new Set());
+  const bound: IAutoMoviePartSpace = bindOwn(quantityBound.space, []).space;
+  enter(quantityBound.space, [], new Set());
   return {
     space: bound,
     errors,
