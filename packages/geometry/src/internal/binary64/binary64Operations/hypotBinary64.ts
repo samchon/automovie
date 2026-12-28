@@ -35,6 +35,9 @@ export function hypotBinary64(
   if (a === Infinity || b === Infinity || c === Infinity || d === Infinity)
     return Infinity;
   const scale: number = greatest < 1 ? UP : DOWN;
-  return Math.sqrt((x * scale) * (x * scale) + (y * scale) * (y * scale) +
-    ((z * scale) * (z * scale) + (w * scale) * (w * scale))) / scale;
+  const sx: number = x * scale;
+  const sy: number = y * scale;
+  const sz: number = z * scale;
+  const sw: number = w * scale;
+  return Math.sqrt(sx * sx + sy * sy + (sz * sz + sw * sw)) / scale;
 }

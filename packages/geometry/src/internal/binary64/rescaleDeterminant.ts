@@ -12,15 +12,21 @@ export function rescaleDeterminant(det: number, exponentShift: number): number {
   if (det === 0) return 0;
   const negative: boolean = det < 0;
   const absDet: number = negative ? -det : det;
-  if (exponentShift > 1023) return negative ? -Number.MAX_VALUE : Number.MAX_VALUE;
-  if (exponentShift < -1074) return negative ? -Number.MIN_VALUE : Number.MIN_VALUE;
+  // Total binary64 exponent span from Number.MIN_VALUE (2^-1074) to Number.MAX_VALUE (< 2^1024) is 2098.
+  if (exponentShift > 2098) return negative ? -Number.MAX_VALUE : Number.MAX_VALUE;
+  if (exponentShift < -2098) return negative ? -Number.MIN_VALUE : Number.MIN_VALUE;
   let scaled: number = absDet;
-  if (exponentShift > 512) {
-    scaled = scaled * POW2_512 * powerOfTwo(exponentShift - 512);
-  } else if (exponentShift < -512) {
-    scaled = scaled * POW2_NEG512 * powerOfTwo(exponentShift + 512);
-  } else {
-    scaled = scaled * powerOfTwo(exponentShift);
+  let remaining: number = exponentShift;
+  while (remaining > 512 && scaled < Infinity) {
+    scaled *= POW2_512;
+    remaining -= 512;
+  }
+  while (remaining < -512 && scaled > 0) {
+    scaled *= POW2_NEG512;
+    remaining += 512;
+  }
+  if (remaining !== 0 && scaled > 0 && scaled < Infinity) {
+    scaled *= powerOfTwo(remaining);
   }
   const magnitude: number =
     scaled === 0

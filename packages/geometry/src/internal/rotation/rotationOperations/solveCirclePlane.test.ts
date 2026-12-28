@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { powerOfTwo } from "../../binary64/binary64Operations/powerOfTwo";
 import { dot } from "../../vectors/vector3/dot";
 import { normalize } from "../../vectors/vector3/normalize";
 import { axisAngle } from "../quaternion/axisAngle";
@@ -50,5 +51,19 @@ describe("solveCirclePlane", () => {
     );
     assert.equal(rest.length, 0);
     assert.ok(Math.abs(turn! + Math.PI / 2) < 1e-12);
+  });
+
+  it("finds turns accurately when radius underflows binary64 squares", () => {
+    const tiny: number = powerOfTwo(-600);
+    const found: number[] = solveCirclePlane(
+      { x: 1, y: 0, z: 0 },
+      { x: tiny, y: 0, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      0,
+    );
+    assert.equal(found.length, 2);
+    const sorted: number[] = [...found].sort((a, b) => a - b);
+    assert.ok(Math.abs(sorted[0]! + Math.PI / 2) <= 1e-12);
+    assert.ok(Math.abs(sorted[1]! - Math.PI / 2) <= 1e-12);
   });
 });

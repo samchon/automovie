@@ -22,4 +22,12 @@ describe("fitsBinary64Product", () => {
   test("admits any factor against zero", () => {
     assert.equal(fitsBinary64Product(Number.MAX_VALUE, 0), true);
   });
+
+  test("refuses rounded quotient boundary MAX_VALUE / 3 times 3 that overflows binary64", () => {
+    const q: number = Number.MAX_VALUE / 3;
+    assert.equal(q * 3, Infinity);
+    assert.equal(fitsBinary64Product(q, 3), false);
+    assert.equal(fitsBinary64Product(3, q), false);
+    assert.equal(fitsBinary64Product(0, Infinity), true);
+  });
 });

@@ -24,5 +24,29 @@ test("keeps one speed on the shorter arc, however near its ends are", () => {
 });
 
 test("equal ends rest", () => {
-  assert.deepEqual(prepareArc(about(0.4), about(0.4))(0.5), about(0.4));
+  const start: IAutoMovieQuaternion = about(0.4);
+  const rest: IAutoMovieQuaternion = prepareArc(start, about(0.4))(0.5);
+  assert.deepEqual(rest, start);
+  assert.notEqual(rest, start);
+});
+
+test("snapshots endpoints once and isolates caller mutations", () => {
+  let reads: number = 0;
+  let ax: number = 0;
+  let ay: number = 0;
+  let az: number = 0;
+  let aw: number = 1;
+  const a: IAutoMovieQuaternion = {
+    get x(): number { ++reads; return ax; },
+    get y(): number { ++reads; return ay; },
+    get z(): number { ++reads; return az; },
+    get w(): number { ++reads; return aw; },
+  };
+  const b: IAutoMovieQuaternion = about(0.5);
+  const arc = prepareArc(a, b);
+  assert.equal(reads, 4);
+  ax = 99;
+  const mid: IAutoMovieQuaternion = arc(0.5);
+  assert.equal(reads, 4);
+  assert.ok(Math.abs(read(mid) - 0.25) <= 4 * Number.EPSILON);
 });

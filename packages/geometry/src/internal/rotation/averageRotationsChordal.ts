@@ -20,13 +20,19 @@ export function averageRotationsChordal(
   if (count === 0) return null;
   if (weights !== undefined && weights.length !== count) return null;
 
-  const M: Float64Array = new Float64Array(9);
-  let totalWeight: number = 0;
+  let maxWeight: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const w: number = weights === undefined ? 1 : weights[i]!;
     if (w < 0) return null;
-    if (w === 0) continue;
-    totalWeight += w;
+    if (w > maxWeight) maxWeight = w;
+  }
+  if (maxWeight <= 0) return null;
+
+  const M: Float64Array = new Float64Array(9);
+  for (let i: number = 0; i < count; ++i) {
+    const rawW: number = weights === undefined ? 1 : weights[i]!;
+    if (rawW === 0) continue;
+    const w: number = rawW / maxWeight;
     const q: IAutoMovieQuaternion = normalize(rotations[i]!);
     const xx = q.x * q.x, yy = q.y * q.y, zz = q.z * q.z;
     const xy = q.x * q.y, xz = q.x * q.z, yz = q.y * q.z;
@@ -41,5 +47,12 @@ export function averageRotationsChordal(
     M[7] = M[7]! + w * (2 * (yz + wx));
     M[8] = M[8]! + w * (1 - 2 * (xx + yy));
   }
-  return totalWeight <= 0 ? null : nearestRotation(M);
+  let maxEntry: number = 0;
+  for (let k: number = 0; k < 9; ++k) {
+    const abs: number = Math.abs(M[k]!);
+    if (abs > maxEntry) maxEntry = abs;
+  }
+  if (maxEntry <= 0) return null;
+  for (let k: number = 0; k < 9; ++k) M[k] = M[k]! / maxEntry;
+  return nearestRotation(M);
 }

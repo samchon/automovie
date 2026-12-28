@@ -60,4 +60,25 @@ describe("binary64SumProductsSign", () => {
     }
     assert.equal(signs.size, 3);
   });
+
+  test("short-circuits zero factors in exact fallback without reading suffix entries", () => {
+    let suffixReads: number = 0;
+    const makeZeroTerm = (tailLen: number): readonly number[] => {
+      const arr: number[] = [0];
+      for (let i: number = 1; i <= tailLen; ++i) {
+        Object.defineProperty(arr, i, {
+          get(): number {
+            ++suffixReads;
+            return 1.25;
+          },
+          enumerable: true,
+        });
+      }
+      return arr;
+    };
+    // Force exactSign fallback via cancelling 1e16 + 1 - 1e16 alongside a zero-headed term.
+    const sign = binary64SumProductsSign([[1e16], [1], [-1e16], makeZeroTerm(16)]);
+    assert.equal(sign, 1);
+    assert.equal(suffixReads, 0);
+  });
 });

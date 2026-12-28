@@ -16,8 +16,10 @@ export function normBinary64(values: ArrayLike<number>): number {
   const length: number = values.length;
   if (length === 0) return 0;
   if (length === 1) return Math.abs(values[0]!);
-  if (length <= 4)
-    return hypotBinary64(values[0]!, values[1]!, values[2], values[3]);
+  if (length === 2) return hypotBinary64(values[0]!, values[1]!);
+  if (length === 3) return hypotBinary64(values[0]!, values[1]!, values[2]!);
+  if (length === 4)
+    return hypotBinary64(values[0]!, values[1]!, values[2]!, values[3]!);
   let scale: number = 0;
   for (let i: number = 0; i < length; ++i) {
     const abs: number = Math.abs(values[i]!);

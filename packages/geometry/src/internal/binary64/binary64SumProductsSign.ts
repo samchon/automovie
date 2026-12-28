@@ -35,11 +35,12 @@ export function binary64SumProductsSign(
       factorIndex < factors.length;
       ++factorIndex
     ) {
-      if (factors[factorIndex] === 0) {
+      const factor: number = factors[factorIndex]!;
+      if (factor === 0) {
         product = 0;
         break;
       }
-      product *= factors[factorIndex]!;
+      product *= factor;
       // A smaller product may have lost bits to gradual underflow, which no
       // relative error bound covers.
       if (Math.abs(product) < MINIMUM_NORMAL_BINARY64) resolved = false;
@@ -61,6 +62,10 @@ function exactSign(terms: readonly (readonly number[])[]): -1 | 0 | 1 {
     let integer: bigint = 1n;
     let exponent: number = 0;
     for (const value of factors) {
+      if (value === 0) {
+        integer = 0n;
+        break;
+      }
       const factor: IAutoMovieBinary64Dyadic = decomposeFiniteBinary64(value);
       integer *= factor.significand;
       exponent += factor.exponent;
