@@ -32,10 +32,15 @@ export function prepareBandSplit(
   ) => readonly Float64Array[];
 } {
   const times: number[] = [];
+  const timeIndices: Map<number, number> = new Map();
   const cuts: { group: number; prior: number; filter: ReturnType<typeof crossover> }[] = [];
   function group(time: number): number {
-    const known = times.indexOf(time);
-    return known >= 0 ? known : times.push(time) - 1;
+    const known: number | undefined = timeIndices.get(time);
+    if (known !== undefined) return known;
+    const index: number = times.length;
+    times.push(time);
+    timeIndices.set(time, index);
+    return index;
   }
   let lowest = Infinity;
   let time = bands[0]!.reverberationTimeSeconds;

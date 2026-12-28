@@ -79,15 +79,28 @@ export function mixProductionRoomTone(
     readonly endFrame: number;
     readonly slope: readonly IRoomToneSlope[];
   }[] = [];
-  declared.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
+  const seenIds: Set<string> = new Set();
+  const slopes: Map<number, readonly IRoomToneSlope[]> = new Map();
+  let maxEnd: number = -Infinity;
+  for (let index: number = 0; index < declared.length; ++index) {
+    const bed: IAutoMovieProductionRoomTone = declared[index]!;
+    const id: string = bed.id;
+    const duplicateId: boolean = seenIds.has(id);
+    seenIds.add(id);
+    let overlaps: boolean = false;
+    if (!duplicateId && bed.startFrame < maxEnd) {
+      for (let at: number = 0; at < index; ++at) {
+        const other: IAutoMovieProductionRoomTone = declared[at]!;
+        if (other.startFrame < bed.endFrame && bed.startFrame < other.endFrame) {
+          overlaps = true;
+          break;
+        }
+      }
+    }
+    if (bed.endFrame > maxEnd) maxEnd = bed.endFrame;
     if (
-      declared.some((
-        other: IAutoMovieProductionRoomTone,
-        at: number,
-      ): boolean =>
-        at < index &&
-        (other.id === bed.id ||
-          (other.startFrame < bed.endFrame && bed.startFrame < other.endFrame))) ||
+      duplicateId ||
+      overlaps ||
       bed.startFrame < 0 ||
       bed.endFrame <= bed.startFrame ||
       bed.endFrame > plan.totalFrames ||
@@ -101,11 +114,11 @@ export function mixProductionRoomTone(
       );
     // The slope of any audible bed loses its last octave near half the rate.
     const tilt: number = bed.tiltDbPerOctave;
-    const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(
-      tilt,
-      rate,
-      bandsHz,
-    );
+    let slope: readonly IRoomToneSlope[] | undefined = slopes.get(tilt);
+    if (slope === undefined) {
+      slope = prepareRoomToneSlope(tilt, rate, bandsHz);
+      slopes.set(tilt, slope);
+    }
     const held: number = slope.length;
     if (held < bandsHz.length - 1)
       warn(
@@ -117,7 +130,7 @@ export function mixProductionRoomTone(
     const startFrame: number = Math.max(0, bed.startFrame);
     const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
     if (startFrame < endFrame) beds.push({ bed, startFrame, endFrame, slope });
-  });
+  }
 
   const clock = prepareSoundSampleClock(plan);
   function tick(frame: number): number {
@@ -142,13 +155,16 @@ export function mixProductionRoomTone(
     );
   }
 
+  const firstByEnd: Map<number, IAutoMovieProductionRoomTone> = new Map();
+  const firstByStart: Map<number, IAutoMovieProductionRoomTone> = new Map();
+  for (const { bed, startFrame, endFrame } of beds) {
+    if (!firstByEnd.has(endFrame)) firstByEnd.set(endFrame, bed);
+    if (!firstByStart.has(startFrame)) firstByStart.set(startFrame, bed);
+  }
+
   for (const { bed, startFrame, endFrame, slope } of beds) {
-    const before: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other): boolean => other.endFrame === startFrame,
-    )?.bed;
-    const after: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other): boolean => other.startFrame === endFrame,
-    )?.bed;
+    const before: IAutoMovieProductionRoomTone | undefined = firstByEnd.get(startFrame);
+    const after: IAutoMovieProductionRoomTone | undefined = firstByStart.get(endFrame);
     const start: number = tick(startFrame);
     const end: number = tick(endFrame);
     const rise: number = fadeTicks(bed, before);

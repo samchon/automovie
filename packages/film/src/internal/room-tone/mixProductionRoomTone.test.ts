@@ -288,4 +288,27 @@ describe("mixProductionRoomTone", (): void => {
     assert.deepEqual(pcm2, mix([bed({ endFrame: 6 }), bed({ id: "b", startFrame: 6 })]));
     assert.notDeepEqual(pcm2, pcm1);
   });
+
+  test("validates ordered room-tone beds and indexes neighbours linearly", (): void => {
+    for (const count of [8, 16]) {
+      let idReads: number = 0;
+      const beds: IAutoMovieProductionRoomTone[] = Array.from({ length: count }, (_, i) => ({
+        get id(): string {
+          ++idReads;
+          return `bed-${i}`;
+        },
+        startFrame: i * 2,
+        endFrame: i * 2 + 1,
+        levelDbfs: -24,
+        tiltDbPerOctave: -3,
+        seed: i + 1,
+      }));
+      const totalFrames: number = count * 2;
+      const pcm: Float32Array = new Float32Array((2 * totalFrames * RATE) / 24);
+      const warnings = mixProductionRoomTone(pcm, { ...plan(beds), totalFrames });
+      assert.deepEqual(warnings, []);
+      // O(N) id checks (1 read per bed in validation), never O(N^2) from declared.some.
+      assert.equal(idReads, count);
+    }
+  });
 });
