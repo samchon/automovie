@@ -7,6 +7,7 @@ const reference = {
   symbol: "h2",
   checklist: true,
   noEvidenceExclude: true,
+  requireSatisfied: true,
 } satisfies IEvidenceConfig["claims"][number]["reference"];
 
 const config = {

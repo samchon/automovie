@@ -239,8 +239,8 @@ catalogs:
       specifier: ^0.41.2
       version: 0.41.2
     '@wrtnlabs/evidence':
-      specifier: ^0.12.1
-      version: 0.12.1
+      specifier: ^0.13.0
+      version: 0.13.0
     ttsc:
       specifier: ^0.41.2
       version: 0.41.2
@@ -305,7 +305,7 @@ importers:
         version: 22.19.20
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
+        version: 0.13.0(ttsc@0.41.2(typescript@7.1.2))
       bumpp:
         specifier: catalog:utils
         version: 12.3.0
@@ -466,7 +466,7 @@ importers:
         version: 4.0.2
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
+        version: 0.13.0(ttsc@0.41.2(typescript@7.1.2))
       github-slugger:
         specifier: 2.0.0
         version: 2.0.0
@@ -542,7 +542,7 @@ importers:
         version: 7.29.7
       '@wrtnlabs/evidence':
         specifier: catalog:samchon
-        version: 0.12.1(ttsc@0.41.2(typescript@7.1.2))
+        version: 0.13.0(ttsc@0.41.2(typescript@7.1.2))
       mdast-util-from-markdown:
         specifier: 2.1.0
         version: 2.1.0(supports-color@8.1.1)
@@ -2894,14 +2894,8 @@ packages:
     peerDependencies:
       typescript: '*'
 
-  '@typia/interface@15.6.0':
-    resolution: {integrity: sha512-cmKyCtUn3ChNMK6f9ukrci/OEfmDfqr7Z4Dfn4H0+UCKy204quKbZ3KAoJmxYhLxtBCnXL4nxKPQih+Zz9j6Bw==}
-
   '@typia/interface@15.7.0':
     resolution: {integrity: sha512-5sory8tL0tlvcRYG3pCUCvBSveDSkaghCelW8dQAVTsuXX8IVgg4PivAh+LrSQM1Dn6MkbKOuqKYNbD7QUw/MA==}
-
-  '@typia/utils@15.6.0':
-    resolution: {integrity: sha512-hSJL9e3X+G4I7fopSw+Q6gGfDP2FPvjskwrerLv8BZfn3ibS7QD+jIBc8kfjQvWIFYxtSTIaASeoDSeBFvN+WA==}
 
   '@typia/utils@15.7.0':
     resolution: {integrity: sha512-FVhUpuZlz7PJ49iWf7JqFw+2fCvtgB98OgXEVsPU8ck5NklAT7zwK3WCr+7RIMkfu2JEXgjuifOJig71X+Urqw==}
@@ -2974,8 +2968,8 @@ packages:
   '@webgpu/types@0.1.38':
     resolution: {integrity: sha512-7LrhVKz2PRh+DD7+S+PVaFd5HxaWQvoMqBbsV9fNJO1pjUs1P8bM2vQVNfk+3URTqbuTI7gkXi0rfsN0IadoBA==}
 
-  '@wrtnlabs/evidence@0.12.1':
-    resolution: {integrity: sha512-0789jfj0IsuFr4s/e0fUK5/hQTb8PJJZ6FvDpNjFdnY37Xllp6K60JywaW9S8w3qq03ocLBrkR5t8t7tyiDEUA==}
+  '@wrtnlabs/evidence@0.13.0':
+    resolution: {integrity: sha512-1cfg1ta9d3waiQmG4pahkxrpR61TMyAKKfWku4BCS2w6VnsFDymzkQUkFmYjkKeObT4QsN7Kdyo9aEa9PGlLjQ==}
     hasBin: true
 
   '@xmldom/xmldom@0.9.12':
@@ -6393,13 +6387,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typia/interface@15.6.0': {}
-
   '@typia/interface@15.7.0': {}
-
-  '@typia/utils@15.6.0':
-    dependencies:
-      '@typia/interface': 15.6.0
 
   '@typia/utils@15.7.0':
     dependencies:
@@ -6510,11 +6498,11 @@ snapshots:
 
   '@webgpu/types@0.1.38': {}
 
-  '@wrtnlabs/evidence@0.12.1(ttsc@0.41.2(typescript@7.1.2))':
+  '@wrtnlabs/evidence@0.13.0(ttsc@0.41.2(typescript@7.1.2))':
     dependencies:
       '@prisma/prisma-schema-wasm': 7.10.0-2.d0368e25c88e68caa4d283b5f2d88d1b76ed9356
-      '@typia/interface': 15.6.0
-      '@typia/utils': 15.6.0
+      '@typia/interface': 15.7.0
+      '@typia/utils': 15.7.0
       tstl: 3.0.0
       typia: 15.7.0(ttsc@0.41.2(typescript@7.1.2))
       web-tree-sitter: 0.27.0

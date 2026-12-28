@@ -25,7 +25,6 @@
     "./node-target": "./src/bundle/nodeTarget.ts",
     "./packed-entry-errors": "./src/bundle/packedEntryErrors.ts",
     "./published-browser-modules": "./src/bundle/publishedBrowserModules.ts",
-    "./satisfied": "./src/evidence/checkSatisfiedLines.ts",
     "./sdk": "./src/sdk/checkSdk.ts",
     "./sdk-archive": "./src/sdk/sdkArchiveErrors.ts",
     "./source": "./src/vitest/runProgram.ts",

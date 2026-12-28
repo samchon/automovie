@@ -15,6 +15,7 @@ const config = {
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,
+        requireSatisfied: true,
       },
     },
   ],
