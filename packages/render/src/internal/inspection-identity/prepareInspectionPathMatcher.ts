@@ -18,26 +18,35 @@ export function prepareInspectionPathMatcher(
         path.split("/").some((name: string): boolean => test.test(name)));
   }
 
-  // One test per segment; `**` is handled by the table, not by a test.
+  // One test per segment; `**` is handled by the rolling 1D DP rows, not by a test.
   const segments: string[] = [...written, "**"];
+  const segmentCount: number = segments.length;
   const tests: (RegExp | null)[] = segments.map(compileSegment);
+  let nextRow: Uint8Array = new Uint8Array(segmentCount + 1);
+  let currRow: Uint8Array = new Uint8Array(segmentCount + 1);
   return (path: string): boolean => {
     const names: string[] = path === "" ? [] : path.split("/");
-    // reach[i][j]: names from i on are matched by segments from j on.
-    const reach: boolean[][] = Array.from(
-      { length: names.length + 1 },
-      (): boolean[] => new Array<boolean>(segments.length + 1).fill(false),
-    );
-    reach[names.length]![segments.length] = true;
-    for (let i: number = names.length; i >= 0; i--)
-      for (let j: number = segments.length - 1; j >= 0; j--) {
+    nextRow.fill(0);
+    nextRow[segmentCount] = 1;
+    for (let j: number = segmentCount - 1; j >= 0; --j)
+      nextRow[j] = tests[j] === null ? nextRow[j + 1]! : 0;
+    for (let i: number = names.length - 1; i >= 0; --i) {
+      currRow[segmentCount] = 0;
+      const name: string = names[i]!;
+      for (let j: number = segmentCount - 1; j >= 0; --j) {
         const test: RegExp | null = tests[j]!;
-        reach[i]![j] =
+        currRow[j] =
           test === null
-            ? reach[i]![j + 1]! || (i < names.length && reach[i + 1]![j]!)
-            : i < names.length && test.test(names[i]!) && reach[i + 1]![j + 1]!;
+            ? (currRow[j + 1]! | nextRow[j]!)
+            : nextRow[j + 1]! !== 0 && test.test(name)
+              ? 1
+              : 0;
       }
-    return reach[0]![0]!;
+      const swap: Uint8Array = nextRow;
+      nextRow = currRow;
+      currRow = swap;
+    }
+    return nextRow[0] === 1;
   };
 }
 

@@ -5,10 +5,15 @@ import type { IAutoMovieRenderInspectionMeasured } from "../../scene/inspection/
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import type { IMeasureInspectionEdgesProps } from "./IMeasureInspectionEdgesProps";
 
+const HASH_F64: Float64Array = new Float64Array(1);
+const HASH_I32: Int32Array = new Int32Array(HASH_F64.buffer);
+
 /**
  * Make a mesh-anchored mark from unique, nondegenerate triangle edges.
  *
- * Weld corners by stored positions. Refresh using current posed vertices.
+ * Weld corners by stored positions using a numeric bit-exact open-chained hash
+ * table (no per-vertex string keys or per-triangle array allocations). Refresh
+ * using current posed vertices.
  */
 export function measureInspectionEdges(
   props: IMeasureInspectionEdgesProps,
@@ -16,42 +21,64 @@ export function measureInspectionEdges(
   const mesh: THREE.Mesh = props.mesh;
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     mesh.geometry.getAttribute("position");
+  const vertexCount: number = position.count;
 
   // Weld: the first stored vertex at each position stands for every vertex there.
-  const welded: Map<string, number> = new Map<string, number>();
-  const corner: Int32Array = new Int32Array(position.count);
-  for (let i: number = 0; i < position.count; i++) {
-    const key: string = `${position.getX(i)},${position.getY(i)},${position.getZ(i)}`;
-    const first: number | undefined = welded.get(key);
-    if (first === undefined) welded.set(key, i);
-    corner[i] = first ?? i;
+  const corner: Int32Array = new Int32Array(vertexCount);
+  let capacity: number = 16;
+  while (capacity < vertexCount * 2) capacity <<= 1;
+  const mask: number = capacity - 1;
+  const buckets: Int32Array = new Int32Array(capacity).fill(-1);
+  const next: Int32Array = new Int32Array(vertexCount).fill(-1);
+  const ux: Float64Array = new Float64Array(vertexCount);
+  const uy: Float64Array = new Float64Array(vertexCount);
+  const uz: Float64Array = new Float64Array(vertexCount);
+
+  for (let i: number = 0; i < vertexCount; ++i) {
+    const x: number = position.getX(i) || 0;
+    const y: number = position.getY(i) || 0;
+    const z: number = position.getZ(i) || 0;
+    const slot: number = hashPoint(x, y, z) & mask;
+    let match: number = -1;
+    for (let probe: number = buckets[slot]!; probe !== -1; probe = next[probe]!) {
+      if (ux[probe] === x && uy[probe] === y && uz[probe] === z) {
+        match = probe;
+        break;
+      }
+    }
+    if (match !== -1) {
+      corner[i] = match;
+    } else {
+      ux[i] = x;
+      uy[i] = y;
+      uz[i] = z;
+      next[i] = buckets[slot]!;
+      buckets[slot] = i;
+      corner[i] = i;
+    }
   }
 
   // Each triangle side once, keyed by its welded ends.
   const index: THREE.BufferAttribute | null = mesh.geometry.getIndex();
-  const count: number = index === null ? position.count : index.count;
-  function at(k: number): number {
-    return corner[index === null ? k : index.getX(k)]!;
-  }
+  const count: number = index === null ? vertexCount : index.count;
   const seen: Set<number> = new Set<number>();
   const ends: number[] = [];
+  function addEdge(a: number, b: number): void {
+    if (a === b) return;
+    const lo: number = a < b ? a : b;
+    const hi: number = a < b ? b : a;
+    const key: number = lo * vertexCount + hi;
+    if (seen.has(key)) return;
+    seen.add(key);
+    ends.push(a, b);
+  }
   for (let k: number = 0; k + 2 < count; k += 3) {
-    // The triangle's three sides, each as its two welded corners.
-    const x: number = at(k);
-    const y: number = at(k + 1);
-    const z: number = at(k + 2);
-    const triangle: [number, number][] = [
-      [x, y],
-      [y, z],
-      [z, x],
-    ];
-    for (const [a, b] of triangle) {
-      if (a === b) continue;
-      const key: number = Math.min(a, b) * position.count + Math.max(a, b);
-      if (seen.has(key)) continue;
-      seen.add(key);
-      ends.push(a, b);
-    }
+    const x: number = corner[index === null ? k : index.getX(k)]!;
+    const y: number = corner[index === null ? k + 1 : index.getX(k + 1)]!;
+    const z: number = corner[index === null ? k + 2 : index.getX(k + 2)]!;
+    addEdge(x, y);
+    addEdge(y, z);
+    addEdge(z, x);
   }
 
   const points: number[] = new Array<number>(ends.length * 3).fill(0);
@@ -68,13 +95,24 @@ export function measureInspectionEdges(
     });
   const posed: THREE.Vector3 = new THREE.Vector3();
   function refresh(): void {
-    ends.forEach((vertex: number, k: number): void => {
-      mesh.getVertexPosition(vertex, posed);
-      points[k * 3] = posed.x;
-      points[k * 3 + 1] = posed.y;
-      points[k * 3 + 2] = posed.z;
-    });
+    for (let k: number = 0; k < ends.length; ++k) {
+      mesh.getVertexPosition(ends[k]!, posed);
+      const base: number = k * 3;
+      points[base] = posed.x;
+      points[base + 1] = posed.y;
+      points[base + 2] = posed.z;
+    }
   }
   refresh();
   return { anchor: mesh, marks, refresh };
+}
+
+function hashPoint(x: number, y: number, z: number): number {
+  HASH_F64[0] = x;
+  let h: number = Math.imul(HASH_I32[0]!, 374761393) ^ Math.imul(HASH_I32[1]!, 668265263);
+  HASH_F64[0] = y;
+  h = Math.imul(h ^ HASH_I32[0]!, 2246822519) ^ Math.imul(HASH_I32[1]!, 3266489917);
+  HASH_F64[0] = z;
+  h = Math.imul(h ^ HASH_I32[0]!, 374761393) ^ Math.imul(HASH_I32[1]!, 668265263);
+  return h ^ (h >>> 15);
 }

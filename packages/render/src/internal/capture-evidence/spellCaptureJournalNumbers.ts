@@ -10,19 +10,28 @@ export function spellCaptureJournalNumbers(
   content: object,
 ): CaptureJournalNumberSpelling[] {
   const spelled: CaptureJournalNumberSpelling[] = [];
-  function visit(value: unknown, at: (string | number)[]): void {
+  const path: (string | number)[] = [];
+  function visit(value: unknown): void {
     if (typeof value === "number") {
-      if (Object.is(value, -0)) spelled.push([at, "-0"]);
+      if (Object.is(value, -0)) spelled.push([path.slice(), "-0"]);
       else if (value === Infinity || value === -Infinity)
-        spelled.push([at, String(value)]);
-    } else if (Array.isArray(value))
-      value.forEach((item: unknown, index: number): void =>
-        visit(item, [...at, index]),
-      );
-    else if (value !== null && typeof value === "object")
-      for (const [key, item] of Object.entries(value))
-        visit(item, [...at, key]);
+        spelled.push([path.slice(), String(value)]);
+    } else if (Array.isArray(value)) {
+      for (let index: number = 0; index < value.length; ++index) {
+        path.push(index);
+        visit(value[index]);
+        path.pop();
+      }
+    } else if (value !== null && typeof value === "object") {
+      const record: Record<string, unknown> = value as Record<string, unknown>;
+      for (const key in record) {
+        if (!Object.prototype.hasOwnProperty.call(record, key)) continue;
+        path.push(key);
+        visit(record[key]);
+        path.pop();
+      }
+    }
   }
-  visit(content, []);
+  visit(content);
   return spelled;
 }
