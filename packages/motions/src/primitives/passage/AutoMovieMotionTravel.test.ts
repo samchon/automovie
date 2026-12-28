@@ -17,6 +17,7 @@ import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
+import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
@@ -79,6 +80,98 @@ const degreesOf = (radians: number): number => radians * 180 / Math.PI;
 const GROUND = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 describe("Bodies that travel, follow and are towed", (): void => {
+  test("the keyed hull tilts on all three axes while the other hull follows its diagonal", () => {
+    const bodies = ["marked", "along"].map((id, i) => placeBox({
+      id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, x: 4 * i },
+    }));
+    const played = playActs({
+      bodies, gravity: 0, seconds: 2,
+      statements: bodies.map(({ id }) => AutoMovieMotionTravel.go({
+        id: id + " travels", body: id, frame: onPart(id), from: STAGE_START, lasts: null,
+        marks: [{ at: 0 }, { at: 1, x: 3, z: 4, yaw: 41, pitch: 17, roll: -23 }, { at: 2, x: 6, z: 8 }],
+        faces: id === "marked" ? "keyed" : "along",
+      })),
+    });
+    const Q = AutoMovieGeometryQuaternion;
+    const expected = Q.multiply(rotatedBy("y", 41), Q.multiply(rotatedBy("x", -17), rotatedBy("z", -23)));
+    assertNear(Q.angle(played.frame("marked", null, 1).rotation, expected), 0, "yaw, pitch and roll", 0.5 * Q.DEG2RAD);
+    for (const second of [0.5, 1, 1.5]) {
+      const ahead = Q.rotateVector(played.frame("along", null, second).rotation, { ...ORIGIN, z: 1 });
+      assertNear(distanceOf(ahead, { x: 0.6, y: 0, z: 0.8 }), 0, "diagonal heading", 0.5 * Q.DEG2RAD);
+    }
+  });
+
+  test.each([
+    { locked: true, guided: false },
+    { locked: false, guided: true },
+    { locked: true, guided: true },
+  ])("the hitch turns the sledge unless it can pivot on its guide ($locked, $guided)", ({ locked, guided }) => {
+    const { played, errors } = drawActs({
+      gravity: 0, seconds: 2,
+      bodies: ["tractor", "sledge"].map((id, i) => placeBox({
+        id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, z: 0.5 * (1 - i) },
+      })),
+      statements: [
+        AutoMovieMotionTravel.go({
+          id: "turns", body: "tractor", from: STAGE_START, frame: onPart("tractor"), lasts: null,
+          marks: [{ at: 0 }, { at: 1, x: 0.3, z: 0.4, yaw: 36 }, { at: 2, x: 0.6, z: 0.8 }], faces: "keyed",
+        }),
+        AutoMovieMotionTravel.tow({
+          id: "draws", from: STAGE_START, lasts: null, at: onPart("sledge"),
+          by: { type: "offset", from: onPart("tractor"), by: { position: { ...ORIGIN, z: -0.5 }, rotation: STILL } },
+          hold: { turnY: locked ? bounded(0) : { type: "open" } },
+        }),
+        ...(guided ? [AutoMovieMotionContact.hold({
+          id: "guide", from: STAGE_START, lasts: null, a: worldAt(ORIGIN), b: onPart("sledge"), stance: UNSTATED,
+          hold: { x: { type: "open" }, y: { type: "open" }, z: { type: "open" } },
+        })] : []),
+      ],
+    });
+    if (locked && guided) {
+      assert.ok(errors.some(({ reason }) => reason.includes("turnY") && (reason.includes("guide/") || reason.includes("draws/"))), JSON.stringify(errors.map(({ reason }) => reason)));
+      return;
+    }
+    assert.deepEqual(errors.map(({ reason }) => reason), []);
+    const sledge = played.frame("sledge", null, 1);
+    const Q = AutoMovieGeometryQuaternion;
+    const heading = rotatedBy("y", 36);
+    const hitch = Q.rotateVector(heading, { ...ORIGIN, z: -0.5 });
+    assertNear(distanceOf(sledge.position, { x: 0.3 + hitch.x, y: 0, z: 0.9 + hitch.z }), 0, "turning hitch", 0.001);
+    assertNear(Q.angle(sledge.rotation, locked ? heading : STILL), 0, "sledge yaw", 0.5 * Q.DEG2RAD);
+  });
+
+  test.each([true, false])("a fixed follower stays 30 mm aside only when the hold allows it (%s)", (room) => {
+    const result = drawActs({
+      gravity: 0, seconds: 1,
+      bodies: [placeBox({ id: "fixed", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: null, at: { ...ORIGIN, x: 0.53 } })],
+      statements: [AutoMovieMotionTravel.follow({
+        id: "tracks", from: STAGE_START, lasts: 1, leader: worldAt(ORIGIN),
+        members: [{ frame: onPart("fixed"), aside: { x: 0.5 }, later: 0, hold: { x: bounded(room ? 0.05 : 0) } }],
+      })],
+    });
+    assertNear(result.played.frame("fixed", null, 0.5).position.x, 0.53, "fixed follower", 0.001);
+    if (room) assert.deepEqual(result.errors, []);
+    else assert.ok(result.errors.some(({ reason }) => reason.includes("tracks/") && reason.includes("0.03")));
+  });
+
+  test.each([0.001, 0.005])("travel judges the same fixed 4 mm miss at %s m", (distance) => {
+    const result = drawActs({
+      seconds: 1, gravity: 0,
+      // The flap can turn about its pivot. Its origin cannot translate
+      // relative to the hull, even when a path leads that joint.
+      bodies: [{ id: "fixed", rig: CRAFT, fixed: true, start: {
+        in: { type: "world" }, place: { position: ORIGIN, rotation: STILL },
+      } }],
+      statements: [AutoMovieMotionTravel.go({
+        id: "moves", body: "fixed", frame: onPart("fixed", "flap"), from: STAGE_START, lasts: null,
+        marks: [{ at: 0 }, { at: 1, z: 0.004 }], faces: "keyed", tolerance: { distance, angle: 0.5 },
+      })],
+    });
+    assertNear(result.played.frame("fixed", "flap", 1).position.z, 0, "pinned throughout", 1e-10);
+    if (distance > 0.004) assert.deepEqual(result.errors, []);
+    else assert.ok(result.errors.some(({ reason }) => reason.includes("moves/way/goes") && reason.includes("0.004")), JSON.stringify(result.errors.map(({ reason }) => reason)));
+  });
+
   test("each tread ends with its own act, even if the last mark or a named instant sets the end", () => {
     const rolls = { on: onPart("ground", "top"), treads: [onPart("cart", "roll"), onPart("trailer", "roll")] };
     const start = { id: "trip", from: STAGE_START, until: at("stop") };
@@ -150,8 +243,8 @@ describe("Bodies that travel, follow and are towed", (): void => {
         marks: [{ at: 0 }, { at: 1, z: 1 }, { at: 2, z: 2 }],
         faces: "along",
         tolerance: { distance: 0.01, angle: 1 },
-        turns: [{ joint: { of: "rotor" }, rate: 90, ramp: 0.5 }],
-        keys: [{ joint: { of: "flap" }, pace: { type: "eased" }, values: [[0, 0], [1, 30], [2, 0]] }],
+        turns: [{ joint: { of: "rotor", axis: "spin" }, rate: 90, ramp: 0.5 }],
+        keys: [{ joint: { of: "flap", axis: "pitch" }, pace: { type: "eased" }, values: [[0, 0], [1, 30], [2, 0]] }],
         beats: [{ joints: [{ of: "wingA", size: 20 }, { of: "wingB", size: 20 }], period: 0.4, trails: 0.1, ahead: 0.25, ramp: 0.1, from: 0.2, to: 1.8 }],
         lasts: null,
       })],
@@ -163,6 +256,10 @@ describe("Bodies that travel, follow and are towed", (): void => {
     assertNear(played.value("craft", "rotor", 1.4) - played.value("craft", "rotor", 0.6), 72, "rotor at its rate", 1.5);
     assertNear(played.value("craft", "rotor", 2.2), 135, "rotor stays at rest", 1.5);
     assertNear(played.value("craft", "flap", 1), 30, "keyed flap reached peak", 1);
+    // One quarter of an eased rise is near a tenth of its travel. A
+    // straight ramp would already have passed seven degrees.
+    assertNear(played.value("craft", "flap", 0.25, "pitch"), 3.10546875, "eased flap", 0.12);
+    assertNear(played.value("craft", "wingA", 0.25, "beat"), 10 * Math.SQRT1_2, "half the beat ramp", 0.5);
     // With trails = 0.1 s (quarter period of 0.4 s) and ahead = 0.25, wingA and wingB are shifted in phase inside [0.2, 1.8].
     assert.ok(Math.abs(played.value("craft", "wingA", 0.5) - played.value("craft", "wingB", 0.5)) > 5, "trails offsets wing beats");
     assertNear(played.value("craft", "wingA", 0.1), 0, "before beat from", 0.5);
