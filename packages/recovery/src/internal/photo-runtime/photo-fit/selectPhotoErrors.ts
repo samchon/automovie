@@ -11,18 +11,9 @@ import type { IPhotoFit } from "./IPhotoFit";
  * view alone, supports no estimate.
  */
 export function selectPhotoErrors(
-  fit: Pick<IPhotoFit, "controls" | "views" | "levels" | "errors">,
-  profile: readonly (number | null)[],
+  fit: Pick<IPhotoFit, "controls" | "errors">,
+  counts: ReadonlyMap<string, number>,
 ): IPhotoControlErrors | null {
-  const counts: Map<string, number> = new Map();
-  const stride: number = fit.levels.length;
-  for (const [i, view] of fit.views.entries()) {
-    let count: number = 0;
-    const end: number = Math.min(profile.length, (i + 1) * stride);
-    for (let j: number = i * stride; j < end; ++j)
-      if (profile[j] !== null) ++count;
-    counts.set(view, count);
-  }
   let best: IPhotoControlErrors | null = null;
   for (const row of fit.errors) {
     let total: number = 0;

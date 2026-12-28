@@ -58,19 +58,34 @@ function project(
   const projections: Map<string, Weights> = new Map();
   return inputs.map((row: (number | null)[]): number[] | null => {
     if (row.length !== model.mean.length) return null;
-    const errors: IPhotoControlErrors | null = selectPhotoErrors(fit, row);
-    if (errors === null) return null;
+    // Read each width once. Keep only observed columns and reuse their values
+    // for the standardized vector after the coverage test succeeds.
     const columns: number[] = [];
     const values: number[] = [];
-    for (const [j, x] of row.entries()) {
-      if (x === null) continue;
+    const counts = new Map<string, number>();
+    const stride = fit.levels.length;
+    for (const [i, view] of fit.views.entries()) {
+      const before = columns.length;
+      const end = (i + 1) * stride;
+      for (let j = i * stride; j < end; ++j) {
+        const x = row[j];
+        if (x === null) continue;
+        columns.push(j);
+        values.push(x!);
+      }
+      counts.set(view, columns.length - before);
+    }
+    const errors = selectPhotoErrors(fit, counts);
+    if (errors === null) return null;
+    for (let k = 0; k < columns.length; ++k) {
+      const j = columns[k]!;
+      const x = values[k]!;
       const width: number = Math.fround(x);
       const z: number = Math.fround((x - model.mean[j]!) / model.scale[j]!);
       // Detects float32 conversion or standardization overflow.
       if (width <= 0 || width === Infinity || Math.abs(z) === Infinity)
         return null;
-      columns.push(j);
-      values.push(z);
+      values[k] = z;
     }
     const key: string = columns.join();
     let weights: Weights | undefined = projections.get(key);

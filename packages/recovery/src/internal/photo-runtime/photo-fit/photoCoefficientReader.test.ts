@@ -80,7 +80,11 @@ it("selects profile coverage once without copying view slices", async () => {
     const file = {
       name: "layout.json.gz", bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"),
     };
-    const source = async () => bytes.buffer;
+    let loads = 0;
+    const source = async () => {
+      ++loads;
+      return bytes.buffer;
+    };
     let reads = 0;
     let slices = 0;
     const profile = new Proxy(new Array<number | null>(n).fill(0.5), {
@@ -92,11 +96,18 @@ it("selects profile coverage once without copying view slices", async () => {
     });
     const estimate = await estimatePhotoControls(profile, source, file);
     assert.deepEqual(estimate?.errors, [0.25]);
-    counts.push([reads, slices]);
+    const cold = reads;
+    const warm = await estimatePhotoControls(profile, source, file);
+    assert.deepEqual(warm, estimate);
+    const repeated = reads - cold;
     profile.fill(null, n / 2);
     assert.equal(await estimatePhotoControls(profile, source, file), null);
+    const rejected = reads - cold - repeated;
+    profile.fill(0.5, n / 2);
+    assert.deepEqual(await estimatePhotoControls(profile, source, file), estimate);
+    counts.push([cold, repeated, rejected, reads - cold - repeated - rejected, slices, loads]);
   }
-  assert.deepEqual(counts, [[16, 0], [32, 0]]);
+  assert.deepEqual(counts, [[8, 8, 8, 8, 0, 1], [16, 16, 16, 16, 0, 1]]);
 });
 
 it("shares an injected reader only while its model source is current", async () => {
