@@ -14,7 +14,7 @@ Shares of a pass become instants through `shareOf`, and `act` puts the moments a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach. The case of four ends that take turns fails in kinematics, and no small case plays `shift` or `beside`.
+`AutoMovieMotionPassage.test.ts` observes two to six ends, a stand past a pass, a hanging end, a limb ramp, `symmetries` of an end, and a missed statement for a place out of reach. The case of four ends that take turns fails in kinematics. `AutoMovieMotionPassage.manner.test.ts` plays `shift`, but no small Passage case passes a `beside` entry, `before`, `after` or `hangs: "pass"`.
 
 - satisfied: false
 
