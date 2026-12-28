@@ -29,6 +29,7 @@ export function restoreAnswer(
     archiveKey(query.name, version),
   );
   if (!bucket) return undefined;
+  request.digests ??= new WeakMap();
   for (let i: number = 0; i < bucket.length; ++i) {
     const row: IArchiveRow = bucket[i]!;
     if (!row.reads.every((read) => inputHolds(place.forest, read, request)))

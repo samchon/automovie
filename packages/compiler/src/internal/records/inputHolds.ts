@@ -50,9 +50,21 @@ export function inputHolds(
     read.mode === "presence"
       ? field && "present"
       : rest.length
-        ? Plain.digestPlainContent(item)
+        ? nestedDigest()
         : field?.digest;
   if (found !== read.digest) return false;
   if (remember && field !== undefined && "field" in read) read.field = field;
   return true;
+
+  function nestedDigest(): string {
+    if (!request.digests) return Plain.digestPlainContent(item);
+    let values = request.digests.get(node!);
+    if (!values) request.digests.set(node!, (values = new Map()));
+    const key = JSON.stringify(read.path);
+    const previous = values.get(key);
+    if (previous !== undefined) return previous;
+    const digest = Plain.digestPlainContent(item);
+    values.set(key, digest);
+    return digest;
+  }
 }

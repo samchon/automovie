@@ -7,8 +7,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
+import { box } from "../test/box";
 import { createStorage } from "../test/createStorage";
 import { query } from "../test/query";
 import { read } from "../test/read";
@@ -96,6 +97,41 @@ async function made(declarations: readonly IAutoMovieDeclaration[] = DECLARED, v
 }
 
 describe("A result that another process kept", (): void => {
+  test.each([4, 8])("restoring %i rows reads their shared path once and encodes only a new answer", async (count) => {
+    const storage = createStorage();
+    const run = async (length: number, mass: number) => {
+      const session = open([{ ...box(), parts: [{ ...box().parts[0]!, mass }] }]);
+      try {
+        const adjusted = query(session.db, "mass", (context, id) => {
+          const value = context.member("model", "box")!.child("parts")!.child(0)!.child("mass")!.value;
+          assert.ok(typeof value === "number");
+          return value + 1000 + Number(id);
+        });
+        return await session.keep(storage, () => read(session.db, (context) => {
+          let sum = 0;
+          for (let i = 0; i < length; ++i) sum += adjusted(context, String(i));
+          return sum;
+        }));
+      } finally {
+        session.db.close();
+      }
+    };
+    const sum = (n: number, mass: number) => n * (mass + 1000) + n * (n - 1) / 2;
+    accept(await run(count, 24.5), "rebuilt", sum(count, 24.5));
+    const writes = vi.spyOn(DataView.prototype, "setFloat64");
+    try {
+      accept(await run(count + 1, 24.5), "rebuilt", sum(count + 1, 24.5));
+      const answers = writes.mock.calls.filter(([, value]) => value >= 1024.5 && value <= 1024.5 + count).length;
+      // Once for the restored path and once for the new row's own read.
+      const paths = writes.mock.calls.filter(([at, value]) => at === 1 && value === 24.5).length;
+      assert.deepEqual({ answers, paths }, { answers: 1, paths: 2 });
+    } finally {
+      writes.mockRestore();
+    }
+    accept(await run(count + 1, 24.5), "restored", sum(count + 1, 24.5));
+    accept(await run(count + 1, 30), "rebuilt", sum(count + 1, 30));
+  });
+
   test("a replacement compares the observed generation and leaves a newer writer intact", async () => {
     const storage = await made();
     const [address, first] = [...storage.objects][0]!;

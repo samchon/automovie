@@ -35,6 +35,21 @@ const link = (to: IRecord, laid?: string): IRecordEdge => ({
 const idsOf = (reads: readonly IRead[] | null): readonly (string | undefined)[] | null =>
   reads && reads.map(({ id }) => id);
 
+test.each([128, 256])("a chain of %i additions keeps only direct reads at each level", (length) => {
+  const known: Map<IRecord, IBasis> = new Map();
+  let last = record(input("0"));
+  for (let i = 1; i < length; ++i) last = record(link(last), input(String(i)));
+  assert.deepEqual(idsOf(collectInputs(last, known)), Array.from({ length }, (_, i) => String(i)));
+  const retained = [...known.values()].reduce((sum, one) => sum + one.reads.size, 0);
+  assert.ok(retained <= 2 * length, String(retained));
+});
+
+test("a deep chain can be archived without consuming a call frame per dependency", () => {
+  let last = record(input("bottom"));
+  for (let i = 0; i < 12000; ++i) last = record(link(last));
+  assert.deepEqual(idsOf(collectInputs(last, new Map())), ["bottom"]);
+});
+
 test("answers that share what they rest on walk below it once", (): void => {
   for (const length of [5, 10]) {
     let looks: number = 0;

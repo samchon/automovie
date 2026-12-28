@@ -151,7 +151,7 @@ export async function keepResult<
     return { ...made, value: null, ...beside(made.warnings) };
 
   const surviving: readonly IArchiveRow[] = [...saved.values()].flat();
-  const known: ReadonlySet<string> = new Set(surviving.map(rowKey));
+  const known = new Map(surviving.map((row) => [rowKey(row), row.answer]));
   const isRestored: boolean =
     surviving.length === rows.length &&
     archive.asked.size > 0 &&
@@ -161,9 +161,9 @@ export async function keepResult<
     warn("The result asked the session for nothing that can be stored.");
   else if (!isRestored && isRead) {
     const bytes: Uint8Array = writeArchive(
-      [...archive.asked.values()].map((row) => ({
+      [...archive.asked].map(([key, row]) => ({
         ...row,
-        answer: Plain.encodePlainContent(row.answer).bytes,
+        answer: known.get(key) ?? Plain.encodePlainContent(row.answer).bytes,
       })),
     );
     const length: number = bytes.length;

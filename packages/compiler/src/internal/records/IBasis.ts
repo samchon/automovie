@@ -1,20 +1,14 @@
 import type { IEdge } from "./IEdge";
 import type { IRead } from "./IRead";
+import type { IRecord } from "./IRecord";
 
-/** Everything in the declarations that an answer rests on, as seen by whoever reads the answer. */
+/** Direct reads in execution order, shared without copying each descendant into every parent. */
 export interface IBasis {
-  /** What the record read itself when this was made. A record that ran again has another list. */
   readonly edges: readonly IEdge[];
 
-  /**
-   * Each place once, by its name. What stands in an inline declaration that a computation on the
-   * way added is left out.
-   */
-  readonly reads: ReadonlyMap<string, IRead>;
-
-  /** Whether a list of ids is among them, which no reader may ask for over a declaration of its own. */
-  readonly isIndexed: boolean;
-
-  /** Whether that happened on the way, so that no list of places can say what the answer rests on. */
-  readonly isOpen: boolean;
+  /** Named input reads, numbered child calls, or null for an index under an inline root. */
+  readonly reads: ReadonlyMap<
+    string | number,
+    IRead | null | { readonly record: IRecord; readonly roots: readonly string[] }
+  >;
 }
