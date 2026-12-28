@@ -153,7 +153,10 @@ export function markSessions() {
         // Borrowing and retention share this walk. Count even the first rejecting edge.
         const visit = "record.edges.every((edge) => ";
         const probe = count("records.edgesVisited");
-        if (file === compiler + "recordHolds.ts")
+        assert.equal(source.split(visit).length, 2, "Unexpected site in " + file + ": " + visit);
+        if (file === compiler + "recordHolds.ts" && source.includes(visit + "{"))
+          replace(visit + "{", visit + "{\n" + probe + ";");
+        else if (file === compiler + "recordHolds.ts")
           replace(visit + "!edge.inner.length", visit + "(" + probe + ", !edge.inner.length)");
         else
           replace(visit + '(edge.type === "input"', visit + "(" + probe + ', edge.type === "input"');

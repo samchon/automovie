@@ -88,9 +88,17 @@ test("session accounting charges nested reads only on a digest miss or an uncach
 test("session accounting includes each dependency considered before borrowing or retaining an answer", () => {
   const root = "packages/compiler/src/internal/records/";
   const live = source(root + "recordHolds.ts");
+  const block = "record.edges.every((edge) => {";
+  const measured = markSessions().instrument(root + "recordHolds.ts", live);
+  assert.equal(measured.split('name: "records.edgesVisited"').length, 2);
+  assert.match(measured, /record\.edges\.every\(\(edge\) => \{\s*ownerProbe\.publish\(\{ name: "records\.edgesVisited"[^\n]*\n\s*if \(edge\.inner\.length\)/u);
+  const legacy = 'record.edges.every((edge) => !edge.inner.length && (edge.type === "input"' +
+    ' ? inputHolds(forest, edge, selection, false) : recordHolds(edge.record, forest, tested, selection)))';
+  for (const invalid of [live.replace(block, ""), live + live, live + legacy])
+    assert.throws(() => markSessions().instrument(root + "recordHolds.ts", invalid), /Unexpected site/u);
   for (const [file, code] of [
-    ["recordHolds.ts", live],
-    ["keepOwned.ts", live.replace("!edge.inner.length && ", "")],
+    ["recordHolds.ts", legacy],
+    ["keepOwned.ts", legacy.replace("!edge.inner.length && ", "")],
   ] as const) {
     const site = "record.edges.every((edge) => ";
     const instrument = (text: string) => markSessions().instrument(root + file, text);
