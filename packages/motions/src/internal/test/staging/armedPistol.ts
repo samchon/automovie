@@ -64,6 +64,29 @@ export function tracePistol(played: Required<IPlayedActs>): string {
     });
     return [{ statement, interval, samples }];
   });
+  const shown = clock.find(({ name }) => name === "shown")?.second;
+  const arm = motion.bodies[person]?.rig.coordinates.flatMap(({ of, axis }, index) =>
+    /UpperArm|LowerArm|Hand$|waist|chest|neck|head|Eye$/.test(of) ? [{ of, axis, index }] : []) ?? [];
+  const times = new Set<number>();
+  if (shown != null) times.add(shown);
+  times.add(motion.interval.end);
+  for (const { statement, answers } of report.statements) {
+    if (statement.path.at(-1) !== "holds") continue;
+    for (const { worst, outcome } of answers) if (outcome.type !== "met") {
+      if (worst !== null) times.add(worst);
+    }
+  }
+  const arms = [...times].flatMap((second) => (["left", "right"] as const).map((side) => {
+    const sample = reader.read({ second, side, rates: true });
+    const state = sample.bodies[person];
+    if (state?.type !== "present") return { second, side, absent: true };
+    const at = played.pose("a", sample);
+    return {
+      second, side, values: arm.map(({ index }) => state.values[index]), rates: arm.map(({ index }) => state.rates?.[index]),
+      left: at("leftPalm").position, right: at("rightPalm").position,
+      grip: sample.bodies[gun]?.type === "present" ? played.pose("gun", sample)("grip").position : null,
+    };
+  }));
   const seam = launch === null || launch === undefined ? [] : (["left", "right"] as const).map((side) => {
     const sample = reader.read({ second: launch, side, rates: true });
     const state = sample.bodies[person];
@@ -87,7 +110,8 @@ export function tracePistol(played: Required<IPlayedActs>): string {
     return [{ of, axis, from, to, start, end }];
   });
   return JSON.stringify({
-    clock, outgoing, seam, grip, left: palms?.("leftPalm"), right: palms?.("rightPalm"),
+    clock, axes: arm.map(({ of, axis }) => of + "." + axis), arms,
+    outgoing, seam, grip, left: palms?.("leftPalm"), right: palms?.("rightPalm"),
     initial: grasp?.answers.filter(({ interval }) => interval.start === 0), holds,
     start: motion.bodies[gun]?.start?.root, placements: motion.bodies[gun]?.placements,
   }, (_, value: unknown) => typeof value === "number" ? String(value) : value);

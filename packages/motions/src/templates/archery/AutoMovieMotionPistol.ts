@@ -18,12 +18,14 @@ import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { UP } from "../../internal/statement/UP";
 import { after } from "../../internal/statement/after";
 import { bounded } from "../../internal/statement/bounded";
+import { during } from "../../internal/statement/during";
 import { held } from "../../internal/statement/held";
 import { labelled } from "../../internal/statement/labelled";
 import { leaning } from "../../internal/statement/leaning";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { sum } from "../../internal/statement/sum";
+import { wished } from "../../internal/statement/wished";
 import { FINGERS } from "../../internal/whole-body/FINGERS";
 import type { IFingers } from "../../internal/whole-body/IFingers";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
@@ -368,6 +370,13 @@ function raised(
       stays: until,
       stance: UNSTATED,
     }),
+    // Looking at a mark turns the head but need not put the eye on the
+    // original line. Keep its place through recovery without locking its
+    // direction. Only the sights leave the line during recoil.
+    ...(how === "aim" ? [wished("eyeLine", during(at("way/sights/arrival"), null), {
+      end: onPart(body, `${side}Eye`),
+      target: held(onPart(body, `${side}Eye`), given.stood ?? at("begin")),
+    }, at("begin"))] : []),
     ...(toward === undefined ? [] : attentionParts(body, toward).map((
       look,
       index,

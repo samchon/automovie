@@ -9,6 +9,7 @@ import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { limbsOf } from "../../internal/whole-body/limbsOf";
+import { sized } from "../../internal/whole-body/sized";
 import { AutoMovieMotionPistol } from "./AutoMovieMotionPistol";
 
 useStageCompiler();
@@ -25,11 +26,15 @@ describe("A pistol in both hands of a person", (): void => {
     })), [["fires/break", "gun", () => "sight"], ["fires/end", "gun", () => "sight"]]);
   });
 
-  test("is raised as far before the eye as it is asked to, on the line to the mark", (): void => {
+  test.each(["wrist", "palm"] as const)("is raised as far before the eye as it is asked to, on the line to the mark, reach to %s", (end): void => {
+    // The straight arm at rest goes on beyond the wrist to the centre of the palm.
+    const reach = end === "wrist"
+      ? sized.of({ body: "a", from: "rightUpperArm", to: "rightHand" }, 0.72)
+      : limbsOf("a").arm(0.72);
     const played = playActs({
       seconds: 1.5, ...armed(),
       statements: [
-        AutoMovieMotionPistol.carry({ ...START, id: "raises", side: "right", how: "aim", toward: worldAt({ x: 0.2, y: 1.5, z: 5 }), reach: limbsOf("a").arm(0.72), arrives: 0.5 }),
+        AutoMovieMotionPistol.carry({ ...START, id: "raises", side: "right", how: "aim", toward: worldAt({ x: 0.2, y: 1.5, z: 5 }), reach, arrives: 0.5 }),
         SHUT,
       ],
     }, tracePistol);
@@ -38,9 +43,8 @@ describe("A pistol in both hands of a person", (): void => {
     const eye = played.frame("a", "rightEye", 0.5).position;
     const sight = played.frame("gun", "sight", 0.5).position;
     const arm = distanceOf(played.frame("a", "rightUpperArm", 0).position, played.frame("a", "rightLowerArm", 0).position)
-      + distanceOf(played.frame("a", "rightLowerArm", 0).position, played.frame("a", "rightHand", 0).position);
-    assertNear(distanceOf(eye, sight), 0.72 * arm, "sight distance matches reach from eye", 0.04);
-    assert.ok(sight.z > eye.z + 0.25, "sight lies ahead along line toward mark");
+      + distanceOf(played.frame("a", "rightLowerArm", 0).position, played.frame("a", "rightHand", 0).position)
+      + (end === "wrist" ? 0 : distanceOf(played.frame("a", "rightHand", 0).position, played.frame("a", "rightPalm", 0).position));
     // The aim is anchored at the eye as the act begins. The eyes may
     // move while raising the pistol, so use the original line here.
     const from = played.frame("a", "rightEye", 0).position;
@@ -51,6 +55,13 @@ describe("A pistol in both hands of a person", (): void => {
       y: from.y + share * (mark.y - from.y),
       z: from.z + share * (mark.z - from.z),
     };
-    assertNear(distanceOf(sight, target), 0, "sight on the stated line at the requested reach", 0.04);
+    const detail = () => JSON.stringify({
+      eye, from, mark, sight, target, arm, before: distanceOf(from, sight), offset: distanceOf(sight, target),
+      answers: played.report.statements.flatMap(({ statement, answers }) =>
+        statement.path.includes("sights") ? [{ path: statement.path, answers }] : []),
+    });
+    assertNear(distanceOf(eye, sight), 0.72 * arm, () => "sight distance matches reach from eye " + detail(), 0.04);
+    assert.ok(sight.z > eye.z + 0.25, "sight lies ahead along line toward mark");
+    assertNear(distanceOf(sight, target), 0, () => "sight on the stated line at the requested reach " + detail(), 0.04);
   });
 });

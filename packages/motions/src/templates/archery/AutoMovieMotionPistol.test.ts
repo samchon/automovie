@@ -41,6 +41,13 @@ describe("A pistol in both hands", (): void => {
     const line = sightOf(aimed);
     assert.ok(line.from.type === "aimed");
     assert.deepEqual([line.from.from, line.from.axis, line.from.toward, line.shift], [free.from, { x: 0, y: 0, z: 1 }, mark, { z: 0.5 }]);
+    const eyeLine = findStatement(aimed, "way/eyeLine", "goal");
+    assert.ok(eyeLine.aim.type === "frame");
+    assert.deepEqual(eyeLine.aim.frame, onPart("a", `${side}Eye`));
+    assert.deepEqual(eyeLine.aim.in, free.from.place);
+    assert.ok(eyeLine.when.type === "interval");
+    assert.deepEqual(eyeLine.when.from, at("@Pistol/way/sights/arrival"));
+    assert.equal(eyeLine.when.to, null);
     const way = findStatement(aimed, "way", "group");
     assert.ok(way.statements.some(({ id }) => id === "looks0"), "the head looks at the mark");
     assert.equal(findStatement(carry(side, "aim"), "way", "group").statements.some(({ id }) => id === "looks0"), false);
@@ -48,7 +55,9 @@ describe("A pistol in both hands", (): void => {
 
   test("is carried ready on the side of the hand that shoots, with the muzzle up or down", (): void => {
     for (const [name, turn] of [["highReady", -1], ["lowReady", 1]] as const) for (const [side, out] of [["left", 1], ["right", -1]] as const) {
-      const { shift, by } = sightOf(carry(side, AutoMovieMotionPistol.READY_CARRIAGES[name]));
+      const ready = carry(side, AutoMovieMotionPistol.READY_CARRIAGES[name]);
+      assert.ok(!findStatement(ready, "way", "group").statements.some(({ id }) => id === "eyeLine"));
+      const { shift, by } = sightOf(ready);
       const x = shift?.x;
       assert.ok(typeof x === "object" && x.type === "length" && typeof x.share === "object" && x.share.type === "sum");
       // The left of a person is +X.
@@ -78,6 +87,10 @@ describe("A pistol in both hands", (): void => {
     const group = fire("right");
     assert.deepEqual(findStatement(group, "shown", "instant").bounds?.[0]?.after, at("@Pistol/way/sights/arrival"));
     assert.deepEqual((["break", "launch", "end"] as const).map((id) => findStatement(group, id, "instant").bounds?.[0]?.after), [at("@Pistol/way/fires/break"), at("@Pistol/way/fires/launch"), at("@Pistol/way/fires/end")]);
+    const eye = findStatement(group, "way/eyeLine", "goal");
+    assert.ok(eye.when.type === "interval");
+    assert.deepEqual(eye.when.from, at("@Pistol/way/sights/arrival"));
+    assert.equal(eye.when.to, null, "the eye keeps its line during recoil and recovery");
     // Nothing holds the pistol on the mark while it kicks.
     const sights = findStatement(group, "way/sights/way/arrives", "goal");
     assert.ok(sights.when.type === "interval" && sights.when.to?.type === "instant");
