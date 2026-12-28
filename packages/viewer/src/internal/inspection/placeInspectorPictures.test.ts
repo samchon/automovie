@@ -9,7 +9,7 @@ import {
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { createCutRecording } from "../test/viewer/createCutRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
@@ -156,70 +156,63 @@ describe("placeInspectorPictures", (): void => {
   }
 
   test("decides once which shots stand alone across every pass of a stack", async (): Promise<void> => {
-    const originalSome = Array.prototype.some;
-    let reads = 0;
-    let someCalls = 0;
     let planCalls = 0;
-    const someSpy = vi.spyOn(Array.prototype, "some").mockImplementation(function (
-      this: unknown[],
-      predicate: (value: unknown, index: number, array: unknown[]) => unknown,
-      thisArg?: unknown,
-    ): boolean {
-      ++someCalls;
-      return originalSome.call(this, (value, index, array): boolean => {
-        ++reads;
-        return Boolean(predicate.call(thisArg, value, index, array));
-      });
-    });
-    try {
-      const costs: number[] = [];
-      const scans: number[] = [];
-      for (const count of [8, 16]) {
-        const cut = film(null);
-        const crop = { left: 0, top: 0, right: 1, bottom: 1 };
-        const ids = Array.from({ length: count }, (_, i) => String(i));
-        for (const mode of ["opaque", "window", "fade", "opaque"] as const) {
-          const steps: string[] = [];
-          const pictures = ids.map(() => pictured(steps, "at=1&shade=mask"));
-          const shares = ids.map((entryId, i) => {
-            const weight = i === 0 ? (mode === "fade" ? 0.75 : 1)
-              : mode === "window" && i === 1 ? 0.5 : 0;
-            return {
-              layer: { type: "play" as const, entryId, view: {
-                shotId: i === 0 ? "shot:a" : "shot:b", shotSecond: 1,
-              } },
-              weight,
-              ...(i === 0 ? {} : { window: { crop, place: { ...crop, right: 0.5 }, cover: weight, matte: null } }),
-            };
-          });
-          cut.subject.production = {
-            ...cut.subject.production!,
-            entryIndex: (id) => Number(id),
-            plan: (productionSecond) => {
-              ++planCalls;
-              return { success: true, value: {
-                productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: shares },
-              } };
-            },
+    const shareReads: number[] = [];
+    const entryLookups: number[] = [];
+    for (const count of [8, 16]) {
+      const cut = film(null);
+      const crop = { left: 0, top: 0, right: 1, bottom: 1 };
+      const ids = Array.from({ length: count }, (_, i) => String(i));
+      // Evaluate opaque, window, fade, and a repeated frame on the same instance/scene.
+      for (const mode of ["opaque", "window", "fade", "opaque"] as const) {
+        const steps: string[] = [];
+        const pictures = ids.map(() => pictured(steps, "at=1&shade=mask"));
+        const rawShares = ids.map((entryId, i) => {
+          const weight = i === 0 ? (mode === "fade" ? 0.75 : 1)
+            : mode === "window" && i === 1 ? 0.5 : 0;
+          return {
+            layer: { type: "play" as const, entryId, view: {
+              shotId: i === 0 ? "shot:a" : "shot:b", shotSecond: 1,
+            } },
+            weight,
+            ...(i === 0 ? {} : { window: { crop, place: { ...crop, right: 0.5 }, cover: weight, matte: null } }),
           };
-          reads = 0;
-          someCalls = 0;
-          await place(cut, steps, 1, pictures, { compositor: null });
-          costs.push(reads);
-          scans.push(someCalls);
-          assert.deepEqual(pictures.map(({ picture }) => picture.alone),
-            new Array(count).fill(mode === "opaque" ? null : "shot:a"));
-          assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
-          assert.deepEqual(steps, []);
-        }
-        assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
+        });
+        let reads = 0;
+        let lookups = 0;
+        const trackedShares = new Proxy(rawShares, {
+          get(target, prop, receiver) {
+            if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        cut.subject.production = {
+          ...cut.subject.production!,
+          entryIndex: (id) => {
+            ++lookups;
+            return Number(id);
+          },
+          plan: (productionSecond) => {
+            ++planCalls;
+            return { success: true, value: {
+              productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: trackedShares },
+            } };
+          },
+        };
+        await place(cut, steps, 1, pictures, { compositor: null });
+        shareReads.push(reads);
+        entryLookups.push(lookups);
+        assert.deepEqual(pictures.map(({ picture }) => picture.alone),
+          new Array(count).fill(mode === "opaque" ? null : "shot:a"));
+        assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
+        assert.deepEqual(steps, []);
       }
-      assert.equal(planCalls, 8);
-      assert.deepEqual(scans, [1, 1, 0, 1, 1, 1, 0, 1]);
-      assert.deepEqual(costs, [8, 2, 0, 8, 16, 2, 0, 16]);
-    } finally {
-      someSpy.mockRestore();
+      assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
     }
+    assert.equal(planCalls, 8);
+    // Share reads and entry lookups grow strictly linearly in N (independent of picture count M = N).
+    assert.deepEqual(shareReads, [16, 16, 16, 16, 32, 32, 32, 32]);
+    assert.deepEqual(entryLookups, [8, 8, 8, 8, 16, 16, 16, 16]);
   });
 
   test("places the zero-weight live layer at a fade's midpoint and clears without a paint", async (): Promise<void> => {
