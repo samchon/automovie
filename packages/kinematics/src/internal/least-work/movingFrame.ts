@@ -23,6 +23,7 @@ import { firstLaid } from "./firstLaid";
 import { frameUnknowns } from "./frameUnknowns";
 import { joinedRelations } from "./joinedRelations";
 import { leafBodies } from "./leafBodies";
+import { movementIndex } from "./movementIndex";
 import { poseBody } from "./poseBody";
 import { readsMass } from "./readsMass";
 
@@ -48,8 +49,10 @@ export function movingFrame(
   if (typeof kept === "string") return { read: (): string => kept, knots: [] };
 
   const firstOf = firstLaid(pieces);
+  const index = movementIndex(ground);
+  const indexed = { ...ground, indexMovement: () => index };
   const late: readonly IDelayedPlace[] = innerFrames(frame, "delayed").map(
-    (one) => ({ frame: one, way: movingFrame(ground, one.of[0]!) }),
+    (one) => ({ frame: one, way: movingFrame(indexed, one.of[0]!) }),
   );
   const mass: boolean = readsMass(frame);
   // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
@@ -62,6 +65,7 @@ export function movingFrame(
     pieces,
     frameUnknowns(staging, frame).filter(({ body }) => bodies.has(body)),
     mass ? bodies : undefined,
+    index.holders,
   );
   return {
     knots: [
@@ -103,7 +107,7 @@ export function movingFrame(
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
       for (const body of mass ? leafBodies(relations, frame) : bodies) {
         if (body < 0 || links[body] !== undefined) continue;
-        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
+        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked, index.byBody);
         if (typeof pose === "string") return pose;
         const swept = AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: { velocities: true, mass } });
         if (!swept.success) return swept.errors[0]!.reason;

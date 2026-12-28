@@ -37,6 +37,7 @@ export function prepareProblemContent(
   props: AutoMovieKinematicsWorkSharing.IProps,
   problem: ISpanProblem,
   frame: IAutoMovieRigidTransform,
+  bases: ReadonlyMap<number, readonly IAutoMovieResolvedStatement[]>,
 ): (image: IProblemImage) => IWrittenProblem | null {
   const { staging, schedule } = props;
   const { span, bodies, statements } = problem;
@@ -162,15 +163,13 @@ export function prepareProblemContent(
         new Set(),
       ]),
     );
-    if (known.size === 0) return known;
-    for (const one of staging.statements) {
-      if (one.statement.type !== "base") continue;
-      const own: Set<number> | undefined = known.get(one.bodies[0]!);
-      if (own === undefined || !happens(one)) continue;
-      for (const atom of listAtoms(one))
-        if (atom.type === "coordinate" && atom.path[0] === "keys")
-          atom.use.coordinates.forEach((coordinate) => own.add(coordinate));
-    }
+    for (const [body, own] of known)
+      for (const one of bases.get(body) ?? []) {
+        if (!happens(one)) continue;
+        for (const atom of listAtoms(one))
+          if (atom.type === "coordinate" && atom.path[0] === "keys")
+            atom.use.coordinates.forEach((coordinate) => own.add(coordinate));
+      }
     return known;
   }
 

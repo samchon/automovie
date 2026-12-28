@@ -16,6 +16,7 @@ import type { IRigRequirement } from "./IRigRequirement";
 import type { KeptPart } from "./KeptPart";
 import { firstPart } from "./firstPart";
 import type { keepAnswers } from "./keepAnswers";
+import { movementIndex } from "./movementIndex";
 import { nameRequirements } from "./nameRequirements";
 import { prepareCheck } from "./prepareCheck";
 import type { prepareHeldReads } from "./prepareHeldReads";
@@ -60,14 +61,10 @@ export function findRequirements(
     );
     return measureContext;
   };
-  let byBody: IAutoMovieResolvedPieces[][] | undefined;
-  const piecesOf = (body: number): readonly IAutoMovieResolvedPieces[] => {
-    if (byBody === undefined) {
-      byBody = staging.bodies.map((): IAutoMovieResolvedPieces[] => []);
-      for (const one of pieces) byBody[one.body]!.push(one);
-    }
-    return byBody[body]!;
-  };
+  let index: ReturnType<typeof movementIndex> | undefined;
+  const indexed = { ...props, indexMovement: () => index ??= movementIndex(props) };
+  const piecesOf = (body: number): readonly IAutoMovieResolvedPieces[] =>
+    indexed.indexMovement().byBody.get(body) ?? [];
   const answer = (
     name: string,
     one: Omit<IRequirement, "test">,
@@ -113,7 +110,7 @@ export function findRequirements(
     },
     (number: number): readonly IFindings[] => {
       const prepared = statements[number];
-      return prepared === undefined || prepared === null ? [] : statementRequirements(props, number, prepared, held, draft, wantedOf, context).map(
+      return prepared === undefined || prepared === null ? [] : statementRequirements(indexed, number, prepared, held, draft, wantedOf, context).map(
         (one: IRequirement): IFindings => answer(nameOf(one), one, one.test),
       );
     },

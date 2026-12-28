@@ -15,7 +15,7 @@ import type { IMovementPart } from "./IMovementPart";
 import { carryingFrame } from "./carryingFrame";
 import { carriedRelations } from "./carriedRelations";
 import { cutSeconds } from "./cutSeconds";
-import { indexPiecesByBody } from "./indexPiecesByBody";
+import { movementIndex } from "./movementIndex";
 import { prepareWayCurves } from "./prepareWayCurves";
 import { readsMass } from "./readsMass";
 
@@ -44,8 +44,7 @@ export function movementParts(
     moments,
     (moment: number): number => schedule.seconds[moment]!,
   );
-  const byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]> =
-    indexPiecesByBody(pieces);
+  const { byBody } = movementIndex(props);
   const hasMass: boolean = frames.some(readsMass);
   const relevantPieces: readonly IAutoMovieResolvedPieces[] = hasMass
     ? pieces
