@@ -1349,7 +1349,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
       materials: [{
         id: "mat",
         name: "mat",
-        baseColor: { r: 0.7, g: 0.8, b: 0.9, hex: "#b3cce6" },
+        baseColor: { r: 0.7, g: 0.8, b: 0.9, a: 1, hex: "#b3cce6" },
         metallic: 0,
         roughness: 0.1,
         emissive: null,
