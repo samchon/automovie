@@ -3,12 +3,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import type { InstrumentDimension } from "../../internal/instrument-construction/InstrumentDimension";
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
+import { declareGuitarPart } from "../../internal/string-forms/declareGuitarPart";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
 import { GUITAR_COLORS } from "../../internal/stringed-instruments/GUITAR_COLORS";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -37,6 +39,42 @@ export namespace AutoMovieArchetypeGuitar {
     InstrumentDimension
   > {
     return createGuitarArchetype(params, seed);
+  }
+
+  /**
+   * A guitar as a composable part, at the sizes of {@link REFERENCE} and the published scale, nut
+   * and saddle of {@link BANDS} where the author states no other.
+   *
+   * It lies as {@link create} lays it, with the places and pegs of {@link Affordance}, where
+   * `string<n>` is framed on the string's own axis. The reference mass holds for these sizes with
+   * {@link BUILD}. Any other guitar weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    const { scale, nut, saddle } = INSTRUMENT_BANDS.guitar;
+    return declareGuitarPart(params, {
+      ...REFERENCE,
+      scale: scale!.value,
+      nut: nut!.value,
+      saddle: saddle!.value,
+    });
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, {@link BANDS} and {@link BUILD}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<Exclude<keyof typeof REFERENCE, "mass"> | "scale" | "nut" | "saddle", PartMeasure>
+      >
+    > {
+    /** The player it is strung for; right-handed when absent. */
+    readonly handed?: "right" | "left";
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the whole guitar, kilograms. */
+    readonly kg?: number;
   }
 
   /**

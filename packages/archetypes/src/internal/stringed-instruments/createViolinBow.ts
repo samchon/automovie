@@ -6,6 +6,7 @@ import type {
 import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
 import { touching } from "../contact-surfaces/touching";
 import { saggingBar } from "../rig-ties/saggingBar";
+import { VIOLIN_BOW_10_31 } from "./VIOLIN_BOW_10_31";
 import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
 
 /**
@@ -19,16 +20,13 @@ import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
  *
  * A stick with a stated give bends toward the hair as far as its channel says. The
  * hair stays straight.
- *
- * @reference [Birmingham City University, James Tubbs bow, catalogue 10.31](https://www.bcu.ac.uk/conservatoire/research/hic/the-collection/string-bow/10-31):
- *   the overall and the hair's length, the head's height and the mass.
  */
 export function createViolinBow(
   params: AutoMovieArchetypeViolinBow.IParams,
 ): IAutoMovieModelDeclaration<Affordance, never> {
-  const overall: number = params.length ?? 0.745;
-  const hair: number = params.hair ?? 0.649;
-  const head: number = params.head ?? 0.023;
+  const overall: number = params.length ?? VIOLIN_BOW_10_31.length;
+  const hair: number = params.hair ?? VIOLIN_BOW_10_31.hair;
+  const head: number = params.head ?? VIOLIN_BOW_10_31.head;
   const frog: number = overall - hair;
   const { radius, grip } = params;
   const paint = { ...VIOLIN_BOW_COLORS, ...params.colors };
@@ -123,7 +121,7 @@ export function createViolinBow(
       touch("hairFrog", "min"),
       touch("hairTip", "max"),
     ]),
-    physics: { mass: params.mass ?? 0.061, material: "composite", acoustic: "wood" },
+    physics: { mass: params.mass ?? VIOLIN_BOW_10_31.mass, material: "composite", acoustic: "wood" },
   };
 }
 
