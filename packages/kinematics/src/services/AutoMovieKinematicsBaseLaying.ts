@@ -9,6 +9,7 @@ import type { IKeyedCurves } from "../internal/least-work/IKeyedCurves";
 import { layBases } from "../internal/least-work/layBases";
 import { writeKeyed } from "../internal/least-work/writeKeyed";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
+import type { AutoMovieKinematicsMotionDemand } from "./AutoMovieKinematicsMotionDemand";
 
 /** Turn the declared base movements into curves. */
 export namespace AutoMovieKinematicsBaseLaying {
@@ -37,6 +38,12 @@ export namespace AutoMovieKinematicsBaseLaying {
      * Absent, none is known, and a base that names one is left out.
      */
     readonly tracks?: readonly AutoMovieKinematicsFrameReading.ITrack[];
+
+    /**
+     * What of the motion is read. Absent or `null`, every body is laid. When given, only
+     * demanded bodies and the bodies their root frames follow are laid.
+     */
+    readonly demand?: AutoMovieKinematicsMotionDemand.IDemand | null;
   }
 
   /**

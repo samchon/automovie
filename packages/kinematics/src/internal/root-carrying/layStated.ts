@@ -64,8 +64,13 @@ function layOver(
   carried: readonly IAutoMovieResolvedPieces[],
   tell: ((finding: IPasses.IFinding) => void) | null,
 ): Pick<IMovement, "stated" | "added"> {
-  const { passes, staging, schedule, tracks } = timed;
-  const based = passes.layBase(unit, { staging, schedule, carried, tracks });
+  const { passes, staging, schedule, tracks, demand } = timed;
+  const based = passes.layBase(
+    unit,
+    demand === undefined
+      ? { staging, schedule, carried, tracks }
+      : { staging, schedule, carried, tracks, demand },
+  );
   if (tell)
     findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
