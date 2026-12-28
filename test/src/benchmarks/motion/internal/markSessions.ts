@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 
+import { callersOf } from "./callersOf.ts";
 import { SESSION_CHANNEL } from "./SESSION_CHANNEL.ts";
 
 /** Observe values at their existing calls. Both versions must expose each marked site exactly once. */
@@ -340,13 +341,15 @@ export function markSessions() {
       case geometry + "exact-polynomials/encloseCubicLevel.ts":
         tally("const first: number = coefficients[offset + order]!;", "roots.level");
         // Beside every exact isolation stands whether its question is the first of its kind in the run.
+        // A question asked again counts under its callers, which own the lost answer.
         replace("const initial: IMotionKeyFraction = subtractMotionKeyFractions(",
           count("roots.exact") + ";\nconst asked = JSON.stringify([" +
           "[0, 1, 2, 3].map(power => coefficients[offset + power]), " +
           "seconds, level, order, measureOrder, bound && Array.from(bound)]);\n" +
           "if (!askedRoots.has(asked)) { askedRoots.add(asked); " + count("roots.first") + "; }\n" +
+          'else ownerProbe.publish({ name: "roots.again " + callersOf(new Error("asked again").stack), amount: 1, mode: "add" });\n' +
           "const initial: IMotionKeyFraction = subtractMotionKeyFractions(");
-        source += "\nconst askedRoots = new Set<string>();\n";
+        source += "\nconst askedRoots = new Set<string>();\n" + callersOf.toString() + "\n";
         break;
       case geometry + "cubic-piece/cubicRange.ts":
         tally("const c1: number = coefficients[offset + 1]!;", "ranges.all");
