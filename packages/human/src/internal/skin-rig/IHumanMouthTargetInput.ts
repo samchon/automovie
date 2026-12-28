@@ -45,15 +45,27 @@ export interface IHumanMouthTargetInput {
      * and `at` reads any posed vertex. `turnBack` carries a shift in the pose before
      * the skin's turn.
      */
-    pose(
-      flexion: number,
-      targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
-      subset?: Int32Array,
-    ): {
-      skin: Float64Array;
-      turnBack: (v: number, shift: readonly number[], out: number[]) => void;
-      ensure?: (moved: Iterable<number>) => void;
-      at?: (v: number, out: number[]) => void;
+    pose: {
+      (
+        flexion: number,
+        targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
+        subset?: Int32Array,
+      ): IPosed;
+      /**
+       * Bind a fixed set of vertices for repeated flexions. Each target keeps its
+       * sparse indices throughout this calculation. Its weight and deltas may vary.
+       */
+      prepare?(subset: Int32Array): (
+        flexion: number,
+        targets: readonly (readonly [target: IAutoMovieMeshMorphTarget, weight: number])[],
+      ) => IPosed;
     };
   };
+}
+
+interface IPosed {
+  skin: Float64Array;
+  turnBack: (v: number, shift: readonly number[], out: number[]) => void;
+  ensure?: (moved: Iterable<number>) => void;
+  at?: (v: number, out: number[]) => void;
 }
