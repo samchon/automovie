@@ -326,6 +326,7 @@ export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePart
           }
         : { body: { solids: { ...ground, ...solids }, sites }, ...members },
     pairs,
+    ...(form.base === "column" ? { opposed: ["swivel"] } : {}),
     totalKg: each === undefined ? undefined : each * places,
     drawings,
   });

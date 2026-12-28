@@ -202,7 +202,8 @@ export function declareStoragePart(params: Storage.IPartParams = {}): IAutoMovie
   return declareMechanismPart({
     members: { body: { solids, sites }, ...members },
     couplings,
-    pairs,
+    // A single door hinged on one jamb cannot open about the other jamb.
+    ...(form.front === "doors" && form.hinges !== "both" ? {} : { pairs }),
     totalKg: mass ?? empty,
     drawings,
   });

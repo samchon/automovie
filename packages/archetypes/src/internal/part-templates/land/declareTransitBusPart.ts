@@ -604,13 +604,17 @@ function busPart(
     lights: lit.lights,
     outputs: lit.outputs,
     couplings,
-    // Both grips belong to the same off-centre driving position.
-    opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
-    pairs: [
-      ["frontLeftSpin", "frontRightSpin"],
-      ["rearLeftSpin", "rearRightSpin"],
-      ["frontLeftWheel", "frontRightWheel"],
-    ],
+    // The optional rail and stop button are fitted to one side only.
+    ...(fittings === undefined
+      ? {
+          opposed: ["wheel", "frontLeftWheel", "frontRightWheel"],
+          pairs: [
+            ["frontLeftSpin", "frontRightSpin"],
+            ["rearLeftSpin", "rearRightSpin"],
+            ["frontLeftWheel", "frontRightWheel"],
+          ] as const,
+        }
+      : {}),
     totalKg: build.mass,
     ...(drawings === undefined ? {} : { drawings }),
   });

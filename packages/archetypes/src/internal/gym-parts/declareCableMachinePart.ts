@@ -536,8 +536,9 @@ export function declareCableMachinePart(
     }
     if (moves) symPairs.push(["leftCarriage", "rightCarriage"]);
     symFlips.push("leftSwing", "rightSwing", "leftTwist", "rightTwist");
-  } else if (hands !== undefined) {
-    symPairs.push(["leftGrip", "rightGrip"]);
+  } else {
+    symFlips.push("swing", "twist");
+    if (hands !== undefined) symPairs.push(["leftGrip", "rightGrip"]);
   }
   if (seat?.plates !== undefined) {
     symPairs.push(["leftFoot", "rightFoot"]);

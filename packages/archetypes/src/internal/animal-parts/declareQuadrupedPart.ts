@@ -18,7 +18,7 @@ import { measureQuadrupedFigure } from "./measureQuadrupedFigure";
  * trunk over the origin, `+Z` ahead and its left on `+X`.
  *
  * Each bone hangs on the one before it and is a public control and port of its name. A pose
- * with the values of both sides exchanged is the mirrored one.
+ * with the values of both sides exchanged mirrors a symmetrically equipped animal.
  */
 export function declareQuadrupedPart(
   input: IQuadrupedPartInput,
@@ -85,7 +85,7 @@ export function declareQuadrupedPart(
     bones,
     totalKg: input.massKg,
     rig: {
-      symmetries: [
+      symmetries: fittings.some((item) => item.asymmetric) ? undefined : [
         declareMirrorSymmetry(
           [...names].flatMap((left): [string, string][] => {
             const right: string = left.replace(/^left/, "right");

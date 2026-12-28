@@ -218,7 +218,7 @@ export function declareWoodenDummyPart(
                 ] as const)
               : []),
           ],
-          hasPlay ? ["armLeftSway", "armRightSway"] : [],
+          hasPlay ? ["armLeftSway", "armRightSway", "armMiddleSway"] : [],
         ),
       ],
     },

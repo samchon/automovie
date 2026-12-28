@@ -33,6 +33,7 @@ export function declareSideSaddleFittings(
   const [low, high] = [place(from.x, from.y, from.z), place(to.x, to.y, to.z)];
   return [
     {
+      asymmetric: true,
       on: {
         trunk: {
           solids: {
