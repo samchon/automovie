@@ -16,6 +16,8 @@ import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { borneAt } from "../../../internal/test/staging/borneAt";
+import { compileActs } from "../../../internal/test/staging/compileActs";
+import { placeBox } from "../../../internal/test/staging/placeBox";
 import { drawActs } from "../../../internal/test/staging/drawActs";
 import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
@@ -206,6 +208,30 @@ describe("Exercises by their names", (): void => {
       assert.deepEqual(period.terms.map(({ value }) => value), Array.from({ length: length / 4 }, (_, i) =>
         [changed && i === 0 ? 1.5 : 1, 0.2, 1.2, 0.3]).flat());
       assert.equal(act.statements.filter(({ id }) => /^effort\d+$/.test(id)).length, count);
+    }
+  });
+
+  test.each([8, 16])("a misspelt exercise position stays visible beside %i numbered timings", (count) => {
+    const body = placeBox({ id: "stand", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: 0, z: 0 } });
+    for (const missing of [false, true, false]) {
+      let reads = 0;
+      const seconds: Record<string, number> = { effort: 2 };
+      for (let i = 1; i <= count; ++i)
+        Object.defineProperty(seconds, `effort${i}`, { enumerable: true, get() { ++reads; return i / 16; } });
+      if (missing) seconds.lowr = 0.75;
+      const act = AutoMovieMotionExercise.exercise({ ...START, kind: "curl", expanded: true, count, seconds });
+      assert.equal(reads, count);
+      const when = secondsOf(act);
+      for (let i = 1; i <= count; ++i)
+        assertNear(when(`effort${i}`) - when(i === 1 ? "ready" : `rest${i - 1}`), i / 16, `effort${i}`, 1e-9);
+      // Ask for the timing references alone, without solving a body to find a spelling error.
+      const conditions = act.statements.filter((statement) => statement.type === "condition");
+      assert.equal(conditions.length, missing ? 1 : 0);
+      if (missing) {
+        const result = compileActs({ seconds: 1, bodies: [body], statements: [{ ...act, statements: [findStatement(act, "begin", "instant"), ...conditions] }] });
+        assert.ok(!result.success);
+        assert.ok(result.errors.some(({ reason, path }) => (reason + path).includes("lowr")), JSON.stringify(result.errors));
+      }
     }
   });
 

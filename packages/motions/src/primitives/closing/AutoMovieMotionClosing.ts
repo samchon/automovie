@@ -142,7 +142,8 @@ export namespace AutoMovieMotionClosing {
     ) => {
       const { moments, end } = lasts("closed", stays);
       const parts: IClose.IParting | null = end === null ? null : parting;
-      const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: parts.begins, factor: -1 }));
+      const begins = parts?.begins ?? 0;
+      const opening: ReturnType<typeof at> | null = parts === null ? null : at("end", sum({ value: begins, factor: -1 }));
       const held = opening === null ? keeping("closed", stays, end) : during(at("closed"), opening);
       // Entry and closure ask about the same solid. With a single member the
       // meeting asks about that exact set too. A stated pose needs no solids.
@@ -151,8 +152,32 @@ export namespace AutoMovieMotionClosing {
         bodies: sets.map(({ bodies }) => bodies[0]!),
         only: sets.map(({ only }) => only[0]!),
       };
+      // A delayed jaw must already touch when opening starts. Keep the same
+      // clock and goal window for members that arrive together.
+      let delayed: Map<number, ReturnType<typeof during>> | undefined;
+      const touching = (later: number) => {
+        if (later === 0) return windowOf(held);
+        if (end === null) return during(at("closed", later), null);
+        const known = delayed?.get(later);
+        if (known) return known;
+        const interval = during(at("closed", later), opening ?? end);
+        delayed ??= new Map();
+        delayed.set(later, interval);
+        return interval;
+      };
+      const closing = members.map(({ by, later, spread }, index): StatementDraft => ({
+        type: "goal", id: `closes${index}`, when: touching(later), by, roots: [], approach: { from: at("open") },
+        aim: { type: "measure", measure: { type: "clearance", a: sets[index]!, b: on }, within: { most: 0 }, tolerance: spread },
+      }));
+      const finish = moments[0];
+      const limits = delayed
+        ? Array.from(delayed.values(), ({ from }) => ({ after: from, least: begins }))
+        : parts === null ? undefined : [{ after: at("closed"), least: begins }];
       return {
-        moments: [comes("open", at("begin"), arrives), comes("closed", at("open"), closes), ...moments],
+        moments: [
+          comes("open", at("begin"), arrives), comes("closed", at("open"), closes),
+          ...(finish && limits ? [{ ...finish, bounds: [...(finish.bounds ?? []), ...limits] }] : moments),
+        ],
         way: [
           // Members stop at the thing, whose place its own holds decide. Behind the end each stops the other.
           ...(solids === undefined ? [] : [{
@@ -176,13 +201,7 @@ export namespace AutoMovieMotionClosing {
             bend: IAutoMovieMotionBend,
             index: number,
           ): StatementDraft => ({ ...valued(`opens${index}`, at("open"), bend), approach: { from: at("begin") } })),
-          ...members.map((
-            { by, later, spread }: IClose.IMember,
-            index: number,
-          ): StatementDraft => ({
-            type: "goal", id: `closes${index}`, when: later === 0 ? windowOf(held) : during(at("closed", later), opening ?? end), by, roots: [], approach: { from: at("open") },
-            aim: { type: "measure", measure: { type: "clearance", a: sets[index]!, b: on }, within: { most: 0 }, tolerance: spread },
-          })),
+          ...closing,
           ...stands.map((
             bend: IAutoMovieMotionBend,
             index: number,

@@ -4,9 +4,11 @@ import { describe, test } from "vitest";
 
 import { LEVEL } from "../../internal/statement/LEVEL";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
+import { at } from "../../internal/statement/at";
 import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { compileActs } from "../../internal/test/staging/compileActs";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
@@ -43,6 +45,30 @@ describe("Members that close and members that stand between others", (): void =>
 
   // The hold is never over, so a way to open says nothing about it.
   const never: AutoMovieMotionClosing.IClose.IParting = { begins: 0.4, solid: 0.2, bends: [{ coordinate: { body: "vice", of: "left" }, value: 0.09, spread: 0.001 }] };
+  test.each([8, 16])("a fixed hold must fit every delay and the opening of %i members", (count) => {
+    const block = placeBox({ id: "block", half: { x: 0.03, y: 0.05, z: 0.05 }, mass: null, at: ORIGIN });
+    for (const begins of [0, 0.25, 1.25]) {
+      for (const later of [0, 0.75, 1, 1.25, 0]) {
+        let reads = 0;
+        const grip = AutoMovieMotionClosing.close({
+          id: "grips", from: STAGE_START, on: { bodies: ["block"] }, arrives: 0, closes: 0, depth: 0.001, lasts: at("close"),
+          opens: never.bends, parts: begins === 0 ? null : { ...never, begins },
+          members: Array.from({ length: count }, (_, i) => ({
+            ...member(String(i), 0), get later() { ++reads; return i % 2 === 0 ? 0 : later; },
+          })),
+        });
+        assert.equal(reads, count);
+        // Compile the actual hold clock without movement. Mechanical limits cannot move either end.
+        const clock = { ...grip, statements: grip.statements.filter((one) => one.type === "instant") };
+        const result = compileActs({ seconds: 1, bodies: [block], statements: [clock] });
+        assert.equal(result.success, later + begins <= 1, JSON.stringify({ later, begins, errors: result.success ? [] : result.errors }));
+        if (!result.success) assert.ok(result.errors.some(({ reason, path }) => /grips/.test(reason + path)), JSON.stringify(result.errors));
+        const bounds = findStatement(grip, "end", "instant").bounds!;
+        assert.ok(bounds.length <= 3, "equal delays share a bound");
+      }
+    }
+  });
+
   test.each([0, 1, 8, 16])("prepare one solid set per closing member only when used, %i members", (count) => {
     for (const body of ["vice", "other", "vice"]) {
       let reads = 0;

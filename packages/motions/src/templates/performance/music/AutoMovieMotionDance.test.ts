@@ -10,6 +10,7 @@ import { voiceOf } from "../../../executable/cases/staged/voiceOf";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { onPart } from "../../../internal/statement/onPart";
 import { compileActs } from "../../../internal/test/staging/compileActs";
+import { drawActs } from "../../../internal/test/staging/drawActs";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { FINGERS } from "../../../internal/whole-body/FINGERS";
@@ -20,6 +21,43 @@ import { readSupports } from "../../../internal/test/staging/readSupports";
 import { AutoMovieMotionDance } from "./AutoMovieMotionDance";
 
 const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
+
+test.each([8, 16])("departures never precede the previous landing across %i dance steps", (count) => {
+  const floor = placeBox({ id: "floor", half: { x: 1, y: 0.05, z: 1 }, mass: null, at: { x: 0, y: 0, z: 0 } });
+  for (const air of [0.25, 0.5, 0.75, 0.25]) {
+    let reads = 0;
+    const step = (i: number): AutoMovieMotionDance.IStep => ({
+      name: `land${i}`, side: i % 2 ? "left" : "right", foot: {}, at: i * 0.5,
+      get air() { ++reads; return i === count ? air : 0.25; },
+    });
+    const dance = AutoMovieMotionDance.steps({
+      id: "dances", from: STAGE_START, body: "a", by: "leg", lift: 0.03, air: 0.2, closes: null,
+      steps: [step(1), ...Array.from({ length: count - 1 }, (_, i) => step(i + 2))],
+    });
+    assert.equal(reads, count);
+    const clock = { ...dance, statements: dance.statements.filter((one) => one.type === "instant") };
+    const { played, errors, warnings } = drawActs({ seconds: count, bodies: [floor], statements: [clock] });
+    const off = played.second(`dances/off land${count}`);
+    const last = played.second(`dances/land${count - 1}`);
+    assert.ok(off >= last, JSON.stringify({ last, off }));
+    assert.deepEqual(errors, []);
+    assert.equal(last, (count - 1) * 0.5);
+    if (air <= 0.5) {
+      assert.equal(off, count * 0.5 - air);
+      assert.deepEqual(warnings, []);
+    } else {
+      // Durations are wishes. The hard order holds and the exact unmet air time is reported.
+      assert.equal(off, last);
+      assert.deepEqual(warnings.map(({ kind, value }) => [kind, value]), [["missed", 0.25]]);
+      assert.ok(warnings[0]!.reason.includes(`dances/off land${count}`));
+      const beat = played.report.statements.find(({ statement }) => statement.path.join("/") === `dances/off land${count}`);
+      assert.deepEqual(beat?.answers.map(({ part, outcome }) => [part, outcome.type, "remains" in outcome ? outcome.remains : undefined]), [
+        [null, "met", { value: 0, unit: "s" }],
+        ["prefers", "nearest", { value: 0.25, unit: "s" }],
+      ]);
+    }
+  }
+});
 
 /** Finds a nested statement by id along a chain of groups. */
 function findStatement(group: IAutoMovieStagingGroup, ...path: readonly string[]): IAutoMovieStagingStatement {

@@ -117,7 +117,7 @@ export namespace AutoMovieMotionExercise {
       const who = { body, stood };
       const weights: readonly string[] = [...new Set(SIDES.flatMap((hand) => hands[hand] ?? []))];
       const bodies: readonly [string, ...string[]] = [bodyOf.id(body), ...weights];
-      const repeated: readonly IExerciseCourse.IPose[] = set?.turns.flatMap((
+      const repeated = set?.turns.flatMap((
         { positions },
       ) => positions) ?? [];
       const arms = armsOf(body, hands, [...goes.positions, ...repeated, ...(closes?.positions ?? [])]);
@@ -126,6 +126,15 @@ export namespace AutoMovieMotionExercise {
       const into = timed(goes.positions, seconds);
       const out = timed(closes?.positions ?? [], seconds);
       const [leaves, ...follow] = beatsOf(who, out, "begin", weights);
+      // Resolve the names over the entire course. A name from a different
+      // phase is not missing, and a numbered override needs its own turn.
+      const unused = seconds === undefined ? undefined : new Set(Object.keys(seconds));
+      if (unused?.size) {
+        for (const { name } of into) unused.delete(name);
+        for (const { name } of repeated) unused.delete(name);
+        for (const { name } of out) unused.delete(name);
+        if (cycle?.count === 1) for (const [name] of cycle.moments) unused.delete(name);
+      }
       /** The contacts and balances of a way. What ends where it begins is none. */
       const spans = (
         { contacts = [], balanced = [] }: Omit<IExerciseCourse.IWay, "positions">,
@@ -156,6 +165,13 @@ export namespace AutoMovieMotionExercise {
             { name },
           ) => after(name, at(`way/closes/${name}`), 0)),
           after("end", at(`way/${leaves !== undefined ? "closes" : cycle === null ? "goes" : "reps"}/end`), 0),
+          // Keep a reference to every requested position. Missing ones are
+          // reported by the staging reader without adding a pose or a beat.
+          ...(unused?.size ? Array.from(unused, (name, index) => ({
+            type: "condition" as const, id: `timing${index}`, required: true,
+            when: { type: "moment" as const, at: at(name) },
+            that: { type: "after" as const, moment: at("begin") },
+          })) : []),
         ],
         way: [
           AutoMovieMotionPassage.course({
