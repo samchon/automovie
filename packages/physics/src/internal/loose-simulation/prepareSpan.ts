@@ -204,7 +204,8 @@ function canonicalCouplingKey(couplings: readonly ILooseCoupling[]): string {
     const { points, rigids } = couplings[i]!;
     tokens[i] = `${points.join(",")}|${rigids.join(",")}`;
   }
-  if (tokens.length > 1) tokens.sort();
+  if (tokens.length > 1)
+    tokens.sort((a, b) => a < b ? -1 : a > b ? 1 : 0);
   let key: string = tokens[0]!;
   for (let i: number = 1; i < tokens.length; ++i) {
     const token: string = tokens[i]!;
