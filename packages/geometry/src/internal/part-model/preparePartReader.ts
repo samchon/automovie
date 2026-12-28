@@ -23,13 +23,15 @@ import { ModelIssues } from "../model-runtime/ModelIssues";
 import { modelResult } from "../model-runtime/modelResult";
 import { preparePhysicalInertiaTensor } from "../physical-inertia/preparePhysicalInertiaTensor";
 import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompose";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import { multiply } from "../rotation/quaternion/multiply";
 import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { add, dot, scale } from "../vectors/vector3";
 import { transformToPartFrame } from "./transformToPartFrame";
-import { finishPartMass } from "./finishPartMass";
 
 /**
  * Prepare a pure-geometry pose, solid and drive-inertia reader over a compiled part-model.
@@ -117,29 +119,57 @@ export function preparePartReader(
     });
   }
 
-  // Lazily index moments by link once on first driveInertia call.
-  let momentsByLink: Map<
-    string,
-    IAutoMovieCombinePhysicalMassProperties.IPart[]
-  > | null = null;
-  const getMomentsByLink = (): ReadonlyMap<
-    string,
-    readonly IAutoMovieCombinePhysicalMassProperties.IPart[]
-  > => {
-    if (momentsByLink === null) {
+  // Index once on first demand. A drive never carries the fixed root.
+  type Moment = IAutoMovieCombinePhysicalMassProperties.IPart;
+  type Local = IAutoMovieGeometryPartCompiled.IMassItem;
+  let momentsByLink: Map<string, Moment[]> | undefined;
+  let pending: Map<string, Local[]> | undefined;
+  function momentsOf(link: string): readonly Moment[] | undefined {
+    if (!momentsByLink) {
       momentsByLink = new Map();
-      for (const [partId, moment] of Object.entries(finishPartMass(compiled).moments)) {
-        const link: string = compiled.links[partId] ?? compiled.rootLink;
-        let list = momentsByLink.get(link);
-        if (!list) {
-          list = [];
-          momentsByLink.set(link, list);
+      if (compiled.deferredMass) {
+        pending = new Map();
+        for (const item of compiled.deferredMass) {
+          if (item.link === compiled.rootLink) continue;
+          const list = pending.get(item.link);
+          if (list) list.push(item);
+          else pending.set(item.link, [item]);
         }
-        list.push(moment);
+      } else {
+        for (const [id, moment] of Object.entries(compiled.moments)) {
+          const owner = compiled.links[id] ?? compiled.rootLink;
+          if (owner === compiled.rootLink) continue;
+          const list = momentsByLink.get(owner);
+          if (list) list.push(moment);
+          else momentsByLink.set(owner, [moment]);
+        }
       }
     }
-    return momentsByLink;
-  };
+    const items = pending?.get(link);
+    if (!items) return momentsByLink.get(link);
+    const frame = compiled.linkFrames[link] ?? identity();
+    const point = preparePoint({ position: frame.translation, rotation: frame.rotation });
+    // Match the published moments' code-unit insertion order and array-index
+    // enumeration order. Do not reorder the assembly's retained contributions.
+    const ordered: Record<string, Moment> = Object.create(null);
+    for (const item of items.sort((a, b) => compareCodeUnits(a.partId, b.partId))) {
+      let rotation: Moment["inertiaRotation"] | undefined;
+      ordered[item.partId] = {
+        mass: item.mass,
+        centerOfMass: point(item.localCom),
+        inertia: item.inertia,
+        // A slide needs only mass and center. A parent hinge may ask later.
+        get inertiaRotation() {
+          rotation ??= multiply(frame.rotation, item.localInertiaRotation);
+          return rotation;
+        },
+      };
+    }
+    const placed = Object.values(ordered);
+    pending?.delete(link);
+    momentsByLink.set(link, placed);
+    return placed;
+  }
 
   let loads: Map<string, IAutoMovieGeometryPartPoseReader.IDriveLoad> | undefined;
   const reader: IAutoMovieGeometryPartPoseReader = {
@@ -329,9 +359,8 @@ export function preparePartReader(
       const rows: IAutoMovieCombinePhysicalMassProperties.IPart[] = [];
       let mass: number = 0;
       let first: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-      const byLink = getMomentsByLink();
       for (const link of subtreeLinks) {
-        const list = byLink.get(link);
+        const list = momentsOf(link);
         if (!list) continue;
         for (const moment of list) {
           rows.push(moment);
