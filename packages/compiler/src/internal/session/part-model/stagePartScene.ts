@@ -20,7 +20,6 @@ import type { IDatabase } from "../../records/IDatabase";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { IPartModelQueries } from "./IPartModelQueries";
-import type { IPlayedOpening } from "./IPlayedOpening";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
 import { compileOpeningWalls } from "./compileOpeningWalls";
 import { createPartPlay } from "./createPartPlay";
@@ -253,7 +252,7 @@ export function stagePartScene(
   ];
   if (errors.length > 0 || moved.value === null) return failed(errors);
   const motion = moved.value;
-  let preparedOpenings: ReadonlyMap<string, IPlayedOpening> | undefined;
+  let clearance: IAutoMoviePartPlay["clearance"] | undefined;
   return {
     success: true,
     value: createPartPlay({
@@ -265,11 +264,7 @@ export function stagePartScene(
       request: input.request,
       attachmentMetadata: kept.attached.metadataById,
       checkClearance: (asked) =>
-        measurePartClearance(
-          motion,
-          (preparedOpenings ??= playedOpenings(placed, bodies, walls.fixed)),
-          asked,
-        ),
+        (clearance ??= measurePartClearance(motion, playedOpenings(placed, bodies, walls.fixed)))(asked),
     }),
     ...(warnings.length > 0 ? { warnings } : {}),
   };

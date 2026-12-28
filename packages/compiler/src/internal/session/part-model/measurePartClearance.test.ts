@@ -15,8 +15,10 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import { SLIDING_COMPILATION } from "../../test/SLIDING_COMPILATION";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import { createBlockRig } from "../../test/trial/createBlockRig";
+import { measurePartClearance } from "./measurePartClearance";
 
 const FIRST: readonly [string, ...string[]] = ["r0", ...SALOON];
 const SECOND: readonly [string, ...string[]] = ["r1", ...SALOON];
@@ -142,6 +144,33 @@ function session(
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
 
 describe("parts.scene AC26 openings and clearance", () => {
+  test.each([4, 8])("a play prepares each resting solid once across %i clearance questions", (count) => {
+    const rig = createBlockRig({
+      id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
+    });
+    const source = SLIDING_COMPILATION.motion;
+    const body = source.bodies[0]!;
+    const block = { ...rig, links: [{ ...rig.links[0]!, id: body.rig.links[0]!.id }] };
+    const motion = { ...source, bodies: [{ ...body, rig: { ...body.rig, rig: block } }] };
+    const solid = rig.links[0]!.solids[0]!;
+    assert.equal(solid.kind, "box");
+    const transform = { ...solid.transform, position: { x: 4, y: 0, z: 0 } };
+    let reads = 0;
+    const wall = { ...solid, get transform() { ++reads; return transform; } };
+    const rests = [{ id: "wall", solids: [wall] }];
+    const openings = new Map([FIRST, SECOND].map((path) =>
+      [JSON.stringify(path), { body: null, path, rests }] as const));
+    const ask = measurePartClearance(motion, openings);
+    const request = { ...ALL, bodies: ["block"], gap: 0.1 };
+    const first = ask(request);
+    assert.ok(first.success && first.value.type === "clear", JSON.stringify(first));
+    assert.ok(reads > 0);
+    const initial = reads;
+    for (let i = 0; i < count; ++i)
+      assert.deepEqual(ask({ ...request, path: i % 2 ? FIRST : SECOND }), first);
+    assert.equal(reads - initial, 0);
+  });
+
   test("a body that stands for an opening begins in it, and its other leaf rests", () => {
     const compiler: AutoMovieCompiler = session();
     try {

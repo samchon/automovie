@@ -33,6 +33,22 @@ import { tellOpenings } from "./tellOpenings";
 export function measurePartClearance(
   motion: IAutoMovieStagedMotion,
   openings: ReadonlyMap<string, IPlayedOpening>,
+): IAutoMoviePartPlay["clearance"] {
+  const numbers: ReadonlyMap<string, number> = new Map(
+    motion.bodies.map(({ id }, i) => [id, i]),
+  );
+  const prepareSolids = AutoMoviePhysicsClearancePreparing.prepareSelections();
+  const prepareProof = AutoMoviePhysicsClearanceProof.prepare();
+  return (input) => measure(motion, openings, numbers, prepareSolids, prepareProof, input);
+}
+
+/** Motion bounds and witnesses belong to one question. Solids stay with the playback. */
+function measure(
+  motion: IAutoMovieStagedMotion,
+  openings: ReadonlyMap<string, IPlayedOpening>,
+  numbers: ReadonlyMap<string, number>,
+  prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
+  prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>,
   input: IAutoMoviePartPlay.IClearanceInput,
 ): IAutoMovieResult<
   IAutoMoviePartClearance,
@@ -41,9 +57,6 @@ export function measurePartClearance(
 > {
   const { path, bodies, from, to, gap } = input;
   const opening: IPlayedOpening | undefined = openings.get(JSON.stringify(path));
-  const numbers: ReadonlyMap<string, number> = new Map(
-    motion.bodies.map(({ id }, i) => [id, i]),
-  );
   const refused: readonly IAutoMovieError[] = admit();
   if (opening === undefined || refused.length > 0)
     return { success: false, value: null, errors: refused };
@@ -54,8 +67,6 @@ export function measurePartClearance(
     ...travelers,
     ...(door === null ? [] : [numbers.get(door)!]),
   ];
-  const prepareSolids = AutoMoviePhysicsClearancePreparing.prepareSelections();
-  const prepareProof = AutoMoviePhysicsClearanceProof.prepare();
   const errors: IAutoMovieError[] = [];
   let least: number = Infinity;
   let blocked: Omit<IAutoMoviePartBlocked, "interval" | "shape"> | undefined;
