@@ -143,4 +143,78 @@ describe("tetrahedralizeDelaunay", () => {
         assert.equal(inside(mesh.points[i]!), false);
     }
   });
+
+  test("uses adjacency walk and cavity BFS instead of O(n^2) full scans and handles cospherical integer lattices", () => {
+    // 1. Exact cospherical 3x3x3 integer lattice (27 points, many cospherical 8-point cells):
+    // verifies zero-joggle cospherical expansion, positive orientation, empty circumspheres, and volume = 8.
+    const lattice: IAutoMovieVector3[] = [];
+    for (let k: number = 0; k < 3; ++k)
+      for (let j: number = 0; j < 3; ++j)
+        for (let i: number = 0; i < 3; ++i)
+          lattice.push({ x: i, y: j, z: k });
+    const latMesh = tetrahedralizeDelaunay(lattice);
+    let latVol6: number = 0;
+    for (const t of latMesh.tetrahedra) {
+      const a = latMesh.points[t[0]]!;
+      const b = latMesh.points[t[1]]!;
+      const c = latMesh.points[t[2]]!;
+      const d = latMesh.points[t[3]]!;
+      assert.ok(orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) < 0);
+      latVol6 += volume6(latMesh.points, t);
+      const inside = prepareDelaunayCircumscribesImplementation(latMesh.points, t);
+      for (let i: number = 0; i < latMesh.points.length; ++i)
+        assert.equal(inside(latMesh.points[i]!), false);
+    }
+    assert.ok(Math.abs(latVol6 / 6 - 8) <= 1e-11, `lattice volume ${latVol6 / 6}`);
+
+    // 2. Duplicate point is ignored cleanly without creating zero-volume tetrahedra.
+    const withDup = tetrahedralizeDelaunay([...cube, { x: 0, y: 0, z: 0 }, { x: 0.5, y: 0.5, z: 0.5 }]);
+    let dupVol6: number = 0;
+    for (const t of withDup.tetrahedra) dupVol6 += volume6(withDup.points, t);
+    assert.ok(Math.abs(dupVol6 / 6 - 1) <= 1e-11);
+
+    // 3. Work-count guard on 125-point perturbed grid: old O(n^2) scan runs >200,000 Math.abs predicate ops.
+    const cloud125: IAutoMovieVector3[] = [];
+    for (let k: number = 0; k < 5; ++k)
+      for (let j: number = 0; j < 5; ++j)
+        for (let i: number = 0; i < 5; ++i) {
+          const idx: number = k * 25 + j * 5 + i;
+          cloud125.push({
+            x: i + ((idx * 7) % 13) * 0.01,
+            y: j + ((idx * 11) % 17) * 0.01,
+            z: k + ((idx * 5) % 19) * 0.01,
+          });
+        }
+    const origAbs: (x: number) => number = Math.abs;
+    const origImul: (a: number, b: number) => number = Math.imul;
+    let absCalls: number = 0;
+    let imulCalls: number = 0;
+    Math.abs = (x: number): number => {
+      ++absCalls;
+      return origAbs(x);
+    };
+    Math.imul = (a: number, b: number): number => {
+      ++imulCalls;
+      return origImul(a, b);
+    };
+    let mesh125: ReturnType<typeof tetrahedralizeDelaunay>;
+    try {
+      mesh125 = tetrahedralizeDelaunay(cloud125);
+    } finally {
+      Math.abs = origAbs;
+      Math.imul = origImul;
+    }
+    assert.ok(mesh125.tetrahedra.length > 300);
+    for (const t of mesh125.tetrahedra) {
+      const a = mesh125.points[t[0]]!;
+      const b = mesh125.points[t[1]]!;
+      const c = mesh125.points[t[2]]!;
+      const d = mesh125.points[t[3]]!;
+      assert.ok(orient3d(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z, d.x, d.y, d.z) < 0);
+    }
+    assert.ok(
+      absCalls <= 85000 && imulCalls <= 20000,
+      `125-point cloud took absCalls=${absCalls}, imulCalls=${imulCalls}`,
+    );
+  });
 });
