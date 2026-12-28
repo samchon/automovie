@@ -51,6 +51,11 @@ export function fitHumanNeckTapes<T extends ITrial>(
     if (whole === 0 || a === 0) return result("singular");
     const rawWider: number = (a * base - c * girth) / whole;
     const pinned: boolean = now.end * rawWider > 0;
+    // At a breadth limit the base can only follow the neck. A smaller
+    // neck can shorten an impossible base tape at the cost of missing
+    // its own. Stop on the fitted neck while retaining the base miss.
+    if (pinned && Math.abs(girth) <= tape)
+      return { drawn: now, selected: now === best ? selected : trials, trials, stop: "stationary" };
     // A base that can go no farther leaves its tape as it is, and the neck has its own beside it.
     const rawSize: number = pinned ? girth / a : (d * girth - b * base) / whole;
     const span: number = pinned ? Math.abs(rawSize) : Math.max(Math.abs(rawSize), Math.abs(rawWider));
@@ -68,6 +73,8 @@ export function fitHumanNeckTapes<T extends ITrial>(
     // Judge it before deciding whether another secant can be formed.
     residual = farOf(next);
     if (residual <= tape) return result("met");
+    if (pinned && next.end === now.end && Math.abs(errorsOf(next)[0]) <= tape)
+      return { drawn: next, selected: trials, trials, stop: "stationary" };
     // The base can also cross the narrowing part of the neck. There
     // its two tape responses need not have the same signs as those of
     // a cylinder. After a rejected trial measure both columns at the
