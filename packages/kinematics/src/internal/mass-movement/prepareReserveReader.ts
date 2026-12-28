@@ -100,6 +100,7 @@ export function prepareReserveReader(
     staging,
     bodies,
     pieces,
+    moved && parts.every((one) => !one.still),
   );
   if (!prepared.success) return prepared;
   let weigh: ReturnType<typeof prepared.value> = prepared.value(part.start);
@@ -160,7 +161,8 @@ export function prepareReserveReader(
       weigh = prepared.value(part.start);
       known = [];
     }
-    const now: IAutoMovieStagingResult<readonly IMassPart[]> = weighAt(second);
+    const now: IAutoMovieStagingResult<readonly IMassPart[]> =
+      part === parts[0] && second === part.start ? listed : weighAt(second);
     if (!now.success) return now;
     const masses: readonly IMassPart[] = now.value;
     if (moved && !part.still) return askMoved(second, masses);
@@ -174,15 +176,15 @@ export function prepareReserveReader(
     const seconds: number = step.end - step.start;
     const middle: number = step.start + seconds / 2;
     let interior: Parameters<typeof readMassLoad>[6];
-    if (needsMassRates(seconds, begin.found.value.values, finish.found.value.values) &&
-        step.start < middle && middle < step.end) {
+    const short = needsMassRates(seconds, begin.found.value.values, finish.found.value.values);
+    if (short && step.start < middle && middle < step.end) {
       const inside = look(middle, masses);
       if (!inside.found.success) return inside.found;
       interior =
         { share: (middle - step.start) / seconds, rates: inside.found.value.rates };
       known = [begin, inside, finish];
     } else known = [begin, finish];
-    const { centre, ...own } = readMassLoad(
+    const { centre, mass, ...own } = readMassLoad(
       masses,
       gravity,
       begin.found.value,
@@ -190,11 +192,12 @@ export function prepareReserveReader(
       seconds,
       second === step.end,
       interior,
+      short,
     );
     const from: AutoMovieCompilerSide = second < part.end ? "right" : "left";
     return { success: true, value: {
       load: afterApplied(own, centre, second, from), centre,
-      mass: masses.reduce((sum, { mass }) => sum + mass, 0),
+      mass,
       ...(resting !== null
         ? { bearing: resting, bearers: still }
         : bearBy(placedAt(second, from))),

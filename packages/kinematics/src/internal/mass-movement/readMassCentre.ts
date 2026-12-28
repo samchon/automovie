@@ -23,14 +23,18 @@ export function readMassCentre(
   placing: IBodyPlacing,
 ): IAutoMovieStagingResult<{ readonly mass: number; readonly centre: Vector }> {
   const mass: number = parts.reduce((sum, one) => sum + one.mass, 0);
+  const sweeps = new Map<number, AutoMovieKinematicsTreeSweep.ISweep>();
   let centre: Vector = { x: 0, y: 0, z: 0 };
   for (const { body, link, mass: own, at } of parts) {
-    const placed: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = placing.now(
-      body,
-    );
-    if (!placed.success) return placed;
+    let sweep = sweeps.get(body);
+    if (sweep === undefined) {
+      const placed = placing.now(body);
+      if (!placed.success) return placed;
+      sweep = placed.value;
+      sweeps.set(body, sweep);
+    }
     const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(
-      placed.value.frames,
+      sweep.frames,
       link,
     );
     centre =

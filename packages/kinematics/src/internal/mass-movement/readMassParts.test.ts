@@ -19,6 +19,7 @@ import type { IMassLoad } from "./IMassLoad";
 import type { IMassPart } from "./IMassPart";
 import type { IMassReading } from "./IMassReading";
 import { readLinkFrame } from "./readLinkFrame";
+import { readMassCentre } from "./readMassCentre";
 import { readMassLoad } from "./readMassLoad";
 import { readMassParts } from "./readMassParts";
 import { refuseMass } from "./refuseMass";
@@ -266,6 +267,29 @@ describe("Post-V8 Rank #5 readMassParts and readMassLoad guards", (): void => {
         readMassLoad([mass], { x: 0, y: -9.81, z: 0 }, sample(1), sample(1 + 8 * duration + 64 * Number.EPSILON), duration, last, { share: 0.5, rates }).force,
         { x: 0, y: 20 * 9.81, z: 0 },
       );
+  });
+
+  test.each([8, 16])("a centre reads each of two bodies once across %i interleaved links", (size) => {
+    const sweeps = [makeSweep(size, 1), makeSweep(size, 2)];
+    const parts = Array.from({ length: size }, (_, link) => ({
+      body: link % 2, link, mass: 1, spread: { x: 0, y: 0, z: 0 },
+      at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }));
+    const calls: number[] = [];
+    const read: IBodyPlacing = {
+      now: (body) => {
+        calls.push(body);
+        return { success: true, value: sweeps[body]! };
+      },
+      begun: (body) => ({ success: true, value: sweeps[body]! }),
+    };
+    const result = readMassCentre(parts, read);
+    assert.ok(result.success);
+    assert.deepEqual(calls, [0, 1]);
+    const full = readMassParts(parts, read);
+    assert.ok(full.success);
+    const load = readMassLoad(parts, { x: 0, y: -1, z: 0 }, full.value, full.value, 0, false);
+    assert.deepEqual(result.value, { centre: load.centre, mass: size });
   });
 
   test("hoists placing.now to B lookups for B bodies regardless of part count, preserves first-failure order, streams bends without 12P allocation, and matches reference Object.is-identically", (): void => {

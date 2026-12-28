@@ -25,6 +25,7 @@ export function listMassParts(
   staging: IAutoMovieResolvedStaging,
   bodies: Int32Array,
   pieces: readonly IAutoMovieResolvedPieces[],
+  centresOnly = false,
 ): IAutoMovieStagingResult<(start: number) => Weigh> {
   const fixed: IMassPart[] = [];
   const vessels: IVessel[] = [];
@@ -39,7 +40,7 @@ export function listMassParts(
     ): number | undefined => contents?.length)
     )
       vessels.push({ body, rig, masses, before: fixed.length });
-    else append(fixed, body, masses);
+    else append(fixed, body, masses, centresOnly);
   }
   // A release persists. Record the earliest cut through each link or an
   // ancestor once, even when later placements repeat the same release.
@@ -95,6 +96,7 @@ export function listMassParts(
             masses,
             read: (coordinate: number): number => (values ??= valuesOf(body))[coordinate]!,
           }),
+          centresOnly,
         );
       }
       while (copied < fixed.length) parts.push(fixed[copied++]!);
@@ -121,20 +123,27 @@ function append(
   parts: IMassPart[],
   body: number,
   masses: readonly IAutoMovieRigMass[],
+  centresOnly: boolean,
 ): void {
-  for (
-    const [link, { mass, centre, moments: { x, y, z }, products }] of
-    masses.entries()
-  ) {
+  for (const [link, one] of masses.entries()) {
+    const { mass, centre } = one;
     if (mass === 0) continue;
-    const rows: number[][] = [
-      [x, products.z, products.y],
-      [products.z, y, products.x],
-      [products.y, products.x, z],
-    ];
+    if (centresOnly) {
+      parts.push({
+        body, link, mass,
+        at: { position: centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        spread: { x: 0, y: 0, z: 0 },
+      });
+      continue;
+    }
+    const { moments: { x, y, z }, products } = one;
     const turned: IAutoMoviePrincipalTensorFrame | null = x + y + z > 0
       ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
-          rows,
+          [
+            [x, products.z, products.y],
+            [products.z, y, products.x],
+            [products.y, products.x, z],
+          ],
         )
       : null;
     const half: number = (x + y + z) / 2;

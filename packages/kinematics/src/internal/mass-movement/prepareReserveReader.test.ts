@@ -398,6 +398,39 @@ describe("The support of a movement at single seconds", (): void => {
     }
   });
 
+  test.each([16, 32])("a driven centre skips the principal moments of %i moving links", (size) => {
+    const empty = point(1, ORIGIN.position);
+    const dry = chain(Array.from({ length: size }, (_, index) => ({
+      mass: empty,
+      joint: index === 0 ? undefined : {
+        motion: "turn" as const, direction: { x: 0, y: 1, z: 0 }, at: ORIGIN.position,
+      },
+    })), 1, 0.8);
+    const base = stand(dry, Array.from({ length: size - 1 }, () => [0, 1]), 1);
+    const body = base.staging.bodies[1]!;
+    let axes = 0;
+    const links = body.rig.rig.links.map((link) => ({
+      ...link,
+      mass: {
+        ...link.mass!,
+        get moments() { ++axes; return link.mass!.moments; },
+      },
+    }));
+    const watched = { ...body, rig: { ...body.rig, rig: { ...body.rig.rig, links } } };
+    const props = { ...base, staging: { ...base.staging, bodies: [base.staging.bodies[0]!, watched] } };
+    const contacts = acceptStaged(AutoMovieKinematicsContactReading.read(base));
+    const expected = acceptStaged(prepareReserveReader({ ...base, contacts, moved: true }));
+    const reader = acceptStaged(prepareReserveReader({ ...props, contacts, moved: true }));
+    for (const second of [0, 0.5, 1]) {
+      const side = second === 1 ? "left" : "right";
+      assert.deepEqual(reader.read(second, side), expected.read(second, side));
+    }
+    assert.equal(axes, 0);
+    const dynamic = acceptStaged(prepareReserveReader({ ...props, contacts }));
+    assert.ok(axes >= size);
+    assert.deepEqual(dynamic.read(0.5, "right"), prepare(base).read(0.5, "right"));
+  });
+
   test.each([32, 64])("a filling vessel beside %i dry links reads only its own coordinates for mass", (size: number): void => {
     const empty: IAutoMovieRigMass = point(1, ORIGIN.position);
     const dry: IAutoMovieRig = chain(Array.from({ length: size }, (_: unknown, index: number): Parameters<typeof chain>[0][number] => ({

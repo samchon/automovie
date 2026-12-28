@@ -33,7 +33,8 @@ export function readMassLoad(
   seconds: number,
   last: boolean,
   interior?: { readonly share: number; readonly rates: Float64Array },
-): IMassLoad & { readonly centre: Vector } {
+  short = needsMassRates(seconds, begin.values, finish.values),
+): IMassLoad & { readonly centre: Vector; readonly mass: number } {
   const count: number = parts.length;
   const values: Float64Array = last ? finish.values : begin.values;
   const beginValues: Float64Array = begin.values;
@@ -69,7 +70,6 @@ export function readMassLoad(
     cz += values[at + 2]! * share;
   }
 
-  const short = needsMassRates(seconds, beginValues, finishValues);
   const bend = (at: number): number => {
     if (seconds === 0) return 0;
     const leaves: number = beginRates[at]!;
@@ -186,6 +186,7 @@ export function readMassLoad(
       force: Math.max(shaking.x, shaking.y, shaking.z) * mass,
       moment: loose,
     },
+    mass,
     centre: { x: cx, y: cy, z: cz },
   };
 }
