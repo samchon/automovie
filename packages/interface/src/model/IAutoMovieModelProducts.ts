@@ -65,6 +65,9 @@ export interface IAutoMovieModelProducts extends IAutoMovieHumanProducts {
   /** Named contact points and unit outward normals at rest in model space. */
   readonly contacts: readonly IAutoMovieModelProducts.IContact[];
 
+  /** Sets of parts that a hit can break off, empty for an intact model. */
+  readonly fractures: IAutoMovieCompiledModel["fractures"];
+
   /** Rest affordances in model space. */
   readonly affordances: readonly IAutoMovieModelPlace[];
 

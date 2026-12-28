@@ -70,9 +70,11 @@ export namespace IAutoMoviePartCourse {
     /**
      * Coordinate increment (degrees for a hinge, metres for a slide, or channel units) over
      * which each occurrence advances to the next occurrence's place; nonzero. Negative values
-     * reverse travel direction.
+     * reverse travel direction. With `"distance"`, one unit of the coordinate
+     * advances each occurrence by one metre along the course, independently
+     * of how far apart the occurrences are.
      */
-    readonly step: number;
+    readonly step: number | "distance";
 
     /**
      * Loops the last occurrence back to the first when the course shape does not already
