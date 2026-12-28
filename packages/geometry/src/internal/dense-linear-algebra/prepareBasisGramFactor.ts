@@ -19,10 +19,11 @@ export function prepareBasisGramFactor(
 
   // Work on a mutable copy of the leading rows*cols block.
   const work: Float64Array = new Float64Array(rows * cols);
-  for (let i: number = 0; i < rows * cols; ++i) work[i] = basis[i]!;
+  work.set(basis.subarray(0, rows * cols));
 
   const limit: number = Math.min(rows, cols);
   const v: Float64Array = new Float64Array(rows);
+  const dots: Float64Array = new Float64Array(cols);
   for (let k: number = 0; k < limit; ++k) {
     let normSq: number = 0;
     for (let r: number = k; r < rows; ++r) {
@@ -45,12 +46,24 @@ export function prepareBasisGramFactor(
     const beta: number = 2 / vNormSq;
     work[k * cols + k] = alpha;
     for (let r: number = k + 1; r < rows; ++r) work[r * cols + k] = 0;
-    for (let j: number = k + 1; j < cols; ++j) {
-      let dot: number = 0;
-      for (let r: number = k; r < rows; ++r) dot += v[r]! * work[r * cols + j]!;
-      const factor: number = beta * dot;
-      for (let r: number = k; r < rows; ++r)
-        work[r * cols + j] = work[r * cols + j]! - factor * v[r]!;
+    if (k + 1 < cols) {
+      dots.fill(0, k + 1, cols);
+      for (let r: number = k; r < rows; ++r) {
+        const vr: number = v[r]!;
+        if (vr === 0) continue;
+        const rOff: number = r * cols;
+        for (let j: number = k + 1; j < cols; ++j)
+          dots[j] = dots[j]! + vr * work[rOff + j]!;
+      }
+      for (let j: number = k + 1; j < cols; ++j)
+        dots[j] = beta * dots[j]!;
+      for (let r: number = k; r < rows; ++r) {
+        const vr: number = v[r]!;
+        if (vr === 0) continue;
+        const rOff: number = r * cols;
+        for (let j: number = k + 1; j < cols; ++j)
+          work[rOff + j] = work[rOff + j]! - dots[j]! * vr;
+      }
     }
   }
 

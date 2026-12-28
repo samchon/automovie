@@ -44,6 +44,19 @@ describe("determinantMatrix3", () => {
       /outside binary64 range/,
     );
   });
+
+  test("reads each entry of a well-conditioned 3x3 matrix once on the fast filter path", () => {
+    const raw: number[] = [1, 2, 3, 0, 1, 4, 5, 6, 0];
+    let reads: number = 0;
+    const tracked: number[] = new Proxy(raw, {
+      get(target: number[], prop: string | symbol, receiver: unknown): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++reads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    assert.equal(determinantMatrix3(tracked), 1);
+    assert.equal(reads, 9);
+  });
 });
 
 function swapFirstRows(flat: readonly number[]): number[] {

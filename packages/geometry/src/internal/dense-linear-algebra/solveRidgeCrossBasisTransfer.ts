@@ -30,37 +30,43 @@ export function solveRidgeCrossBasisTransfer(
   )
     return null;
 
-  // Assemble symmetric normal matrix G = T^T T (targetCols x targetCols).
-  const G: number[][] = Array.from({ length: targetCols }, (): number[] =>
-    new Array<number>(targetCols).fill(0),
-  );
+  // Fuse G = T^T T (targetCols x targetCols) and B = T^T S (targetCols x sourceCols)
+  // in one row-major pass so each entry of target and source is read once.
+  const G: number[][] = new Array<number[]>(targetCols);
+  for (let i: number = 0; i < targetCols; ++i)
+    G[i] = new Array<number>(targetCols).fill(0);
+  const B: Float64Array = new Float64Array(targetCols * sourceCols);
+  const tRow: Float64Array = new Float64Array(targetCols);
   for (let r: number = 0; r < rows; ++r) {
     const tOff: number = r * targetCols;
+    const sOff: number = r * sourceCols;
+    for (let i: number = 0; i < targetCols; ++i)
+      tRow[i] = target[tOff + i]!;
     for (let i: number = 0; i < targetCols; ++i) {
-      const ti: number = target[tOff + i]!;
+      const ti: number = tRow[i]!;
       if (ti === 0) continue;
       const rowG: number[] = G[i]!;
       for (let j: number = i; j < targetCols; ++j)
-        rowG[j] = rowG[j]! + ti * target[tOff + j]!;
+        rowG[j] = rowG[j]! + ti * tRow[j]!;
+      const bOff: number = i * sourceCols;
+      for (let s: number = 0; s < sourceCols; ++s)
+        B[bOff + s] = B[bOff + s]! + ti * source[sOff + s]!;
     }
   }
-  for (let i: number = 0; i < targetCols; ++i)
-    for (let j: number = 0; j < i; ++j) G[i]![j] = G[j]![i]!;
+  for (let i: number = 0; i < targetCols; ++i) {
+    const rowG: number[] = G[i]!;
+    for (let j: number = 0; j < i; ++j) rowG[j] = G[j]![i]!;
+  }
 
-  const solve = prepareDenseCholesky(G, lambda);
+  const scratch: Float64Array = new Float64Array(targetCols * targetCols);
+  const solve = prepareDenseCholesky(G, lambda, scratch);
   if (solve === null) return null;
 
   const M: Float64Array = new Float64Array(targetCols * sourceCols);
   const rhs: number[] = new Array<number>(targetCols);
   for (let s: number = 0; s < sourceCols; ++s) {
-    rhs.fill(0);
-    for (let r: number = 0; r < rows; ++r) {
-      const sr: number = source[r * sourceCols + s]!;
-      if (sr === 0) continue;
-      const tOff: number = r * targetCols;
-      for (let i: number = 0; i < targetCols; ++i)
-        rhs[i] = rhs[i]! + target[tOff + i]! * sr;
-    }
+    for (let i: number = 0; i < targetCols; ++i)
+      rhs[i] = B[i * sourceCols + s]!;
     const col: number[] = solve(rhs);
     for (let i: number = 0; i < targetCols; ++i)
       M[i * sourceCols + s] = col[i]!;

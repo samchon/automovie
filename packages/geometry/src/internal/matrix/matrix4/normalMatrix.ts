@@ -27,8 +27,9 @@ export function normalMatrix(m: readonly number[]): number[] | null {
   const c21: number = m1 * m8 - m0 * m9;
   const c22: number = m0 * m5 - m1 * m4;
   const det: number = m0 * c00 + m4 * c01 + m8 * c02;
-  if (det === 0) return null;
+  if (det === 0 || Math.abs(det) === Infinity) return null;
   const inv: number = 1 / det;
+  if (Math.abs(inv) === Infinity) return null;
   const out: number[] = [
     c00 * inv,
     c01 * inv,
@@ -40,10 +41,7 @@ export function normalMatrix(m: readonly number[]): number[] | null {
     c21 * inv,
     c22 * inv,
   ];
-  // Determinant, its reciprocal, or a scaled cofactor can overflow binary64.
-  const bounded: boolean =
-    Math.abs(det) < Infinity &&
-    Math.abs(inv) < Infinity &&
-    out.every((value: number): boolean => Math.abs(value) < Infinity);
-  return bounded ? out : null;
+  for (let i: number = 0; i < 9; ++i)
+    if (Math.abs(out[i]!) === Infinity) return null;
+  return out;
 }

@@ -60,13 +60,13 @@ export function invert(m: readonly number[]): number[] | null {
   ];
   const det: number =
     n00 * out[0]! + n01 * out[1]! + n02 * out[2]! + n03 * out[3]!;
-  if (det === 0) return null;
+  if (det === 0 || Math.abs(det) === Infinity) return null;
   const inv: number = 1 / det;
-  const result: number[] = out.map((value: number): number => value * inv);
-  // Cofactors, their sum, and scaling by the reciprocal determinant can overflow binary64.
-  const bounded: boolean =
-    Math.abs(det) < Infinity &&
-    Math.abs(inv) < Infinity &&
-    result.every((value: number): boolean => Math.abs(value) < Infinity);
-  return bounded ? result : null;
+  if (Math.abs(inv) === Infinity) return null;
+  for (let i: number = 0; i < 16; ++i) {
+    const scaled: number = out[i]! * inv;
+    if (Math.abs(scaled) === Infinity) return null;
+    out[i] = scaled;
+  }
+  return out;
 }

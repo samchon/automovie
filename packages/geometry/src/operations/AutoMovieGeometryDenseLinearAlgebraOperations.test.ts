@@ -100,4 +100,48 @@ describe("AutoMovieGeometryDenseLinearAlgebraOperations", () => {
       }
     }
   });
+
+  it("fuses T^T T and T^T S in one pass over target without re-scanning per source column", () => {
+    const rows = 40;
+    const targetCols = 6;
+    const sourceCols = 8;
+    const rawT = new Float64Array(rows * targetCols);
+    const S = new Float64Array(rows * sourceCols);
+    for (let r = 0; r < rows; ++r) {
+      for (let c = 0; c < targetCols; ++c)
+        rawT[r * targetCols + c] = Math.sin((r + 1) * 0.17 + (c + 1) * 0.31);
+      for (let s = 0; s < sourceCols; ++s)
+        S[r * sourceCols + s] = Math.cos((r + 1) * 0.23 - (s + 1) * 0.19);
+    }
+    let targetReads = 0;
+    const trackedT = new Proxy(rawT, {
+      get(target: Float64Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && Number.isInteger(Number(prop))) ++targetReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const ref = AutoMovieGeometryDenseLinearAlgebraOperations.solveRidgeCrossBasisTransfer(
+      S,
+      rawT,
+      rows,
+      sourceCols,
+      targetCols,
+      0.1,
+    );
+    const got = AutoMovieGeometryDenseLinearAlgebraOperations.solveRidgeCrossBasisTransfer(
+      S,
+      trackedT,
+      rows,
+      sourceCols,
+      targetCols,
+      0.1,
+    );
+    expect(got).not.toBeNull();
+    expect(ref).not.toBeNull();
+    for (let i = 0; i < ref!.length; ++i)
+      expect(Math.abs(got![i]! - ref![i]!)).toBeLessThan(1e-12);
+    // Single fused row pass reads target at most rows * targetCols * (targetCols + 1) / 2 = 840 times,
+    // independent of sourceCols (unrepaired code reads target ~3000 times).
+    expect(targetReads).toBeLessThanOrEqual(rows * (targetCols * (targetCols + 1)) / 2);
+  });
 });
