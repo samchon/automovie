@@ -22,10 +22,13 @@ import { scopedDeclarationKey } from "../../records/scopedDeclarationKey";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import { bindReplacedSpaceCouplings } from "./bindReplacedSpaceCouplings";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
+import { collectSpaceControlLimits } from "./collectSpaceControlLimits";
 import { compileOpeningWalls } from "./compileOpeningWalls";
 import { createPartPlay } from "./createPartPlay";
 import { defaultPartSceneTolerance } from "./defaultPartSceneTolerance";
+import { evaluateSpaceControlLimits } from "./evaluateSpaceControlLimits";
 import { measurePartClearance } from "./measurePartClearance";
 import { playedOpenings } from "./playedOpenings";
 import { standForPlacement } from "./standForPlacement";
@@ -80,15 +83,22 @@ export function stagePartScene(
     revision: 0,
     placed: null,
     attached: { relations: [], metadataById: new Map() },
+    synthesizedCouplings: 0,
   };
   const compiledByBody: Map<string, IAutoMovieGeometryPartCompiled> = new Map();
   const rootLinkByBody: Map<string, string> = new Map();
   const warnings: IAutoMovieError[] = [];
+  const controlLimits = collectSpaceControlLimits(space);
+  const standsFor: ReadonlyMap<string, string> = new Map(
+    bodies.flatMap(({ id, replaces }) =>
+      replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
+    ),
+  );
   const barePose: boolean =
     !input.statements.length && !input.bindings.length && !input.attachments.length;
   const noClearance: boolean =
     input.clearance === null || input.clearance === undefined;
-  const mayPruneBare: boolean = barePose && noClearance;
+  const mayPruneBare: boolean = barePose && noClearance && controlLimits.length === 0;
   const stated = request.run<IAutoMovieStaging, string, IAutoMovieStaging | null>(
     shown.rig.type === "reference" && shown.rig.target === "part-model"
       ? { selection: { target: "part-model", id: shown.rig.id } }
@@ -240,6 +250,7 @@ export function stagePartScene(
         names.add(id);
         return id;
       };
+      const start = internalId("__part_scene_start");
       const end = internalId("__part_scene_end");
       const bindings = input.bindings.map(
         (one, i): IAutoMovieStagingGroup => ({
@@ -249,6 +260,24 @@ export function stagePartScene(
           bindings: one,
         }),
       );
+      const couplingFaults: IAutoMovieCompilerFinding[] = [];
+      const spaceCouplings = bindReplacedSpaceCouplings({
+        layouts: kept.placed.layouts,
+        standsFor,
+        compiledByBody,
+        explicitBindings: input.bindings,
+        startId: start,
+        internalId,
+        faults: couplingFaults,
+      });
+      kept.synthesizedCouplings = spaceCouplings.length;
+      if (couplingFaults.length > 0) {
+        errors.push(
+          ...couplingFaults.map((one) =>
+            toRelativePartFinding(one as IAutoMovieCompilerFinding<never>),
+          ),
+        );
+      }
       kept.attached = buildAttachmentRelations(input.attachments, compiledByBody, faults, internalId);
       const structuralFaultCount: number = faults.length;
       if (kept.placed.staticParts.length > 0 || kept.placed.layouts.length > 0)
@@ -306,6 +335,9 @@ export function stagePartScene(
         end: { type: "instant", id: end },
         bodies: standing,
         statements: [
+          ...(spaceCouplings.length > 0
+            ? [{ type: "instant" as const, id: start, at: { type: "second" as const, second: 0 } }]
+            : []),
           {
             type: "instant",
             id: end,
@@ -313,6 +345,7 @@ export function stagePartScene(
           },
           ...groups,
           ...bindings,
+          ...spaceCouplings,
           ...kept.attached.relations,
         ],
       };
@@ -336,10 +369,11 @@ export function stagePartScene(
   const reportFree: boolean =
     !input.statements.length &&
     !input.bindings.length &&
+    kept.synthesizedCouplings === 0 &&
     !kept.attached.relations.length &&
     noClearance;
   const bareOutputs =
-    reportFree && placed.openings.length === 0
+    reportFree && placed.openings.length === 0 && controlLimits.length === 0
       ? stated.value.bodies.map((body) => {
           if (body.id === target) return { body: target };
           const rootLink: string | undefined = rootLinkByBody.get(body.id);
@@ -357,23 +391,33 @@ export function stagePartScene(
       })
     : view.staging.compile({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
+  const motion =
+    moved.value === null
+      ? null
+      : "motion" in moved.value
+        ? moved.value.motion
+        : moved.value;
+  const limitErrors: readonly IAutoMovieError[] =
+    motion === null || controlLimits.length === 0
+      ? []
+      : evaluateSpaceControlLimits({
+          limits: controlLimits,
+          seconds,
+          motion,
+          placed,
+          standsFor,
+          compiledByBody,
+        });
   const errors: readonly IAutoMovieError[] = dedupeErrors([
     ...(stated.success ? [] : stated.errors),
     ...walls.errors,
     ...(moved.success ? [] : moved.errors),
+    ...limitErrors,
   ]);
   const uniqueWarnings: readonly IAutoMovieError[] = dedupeErrors(warnings);
-  if (moved.value === null) return failed(errors);
-  const motion = "motion" in moved.value ? moved.value.motion : moved.value;
+  if (motion === null) return failed(errors);
   // A missed demand or prior partial error still has drawable motion, but cannot certify a live play.
   if (!stated.success || !moved.success || errors.length > 0) return failed(errors, motion);
-  // Snapshot `path -> bodyId` replacement bindings now so mutating caller-owned
-  // `bodies` before the first `clearance()` call cannot alter the retained play.
-  const standsFor: ReadonlyMap<string, string> = new Map(
-    bodies.flatMap(({ id, replaces }) =>
-      replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
-    ),
-  );
   let clearance: IAutoMoviePartPlay["clearance"] | undefined;
   return {
     success: true,
@@ -442,4 +486,5 @@ interface IKept {
   revision: number;
   placed: IAutoMovieGeometryPartSpaceCompiled | null;
   attached: IBuiltAttachments;
+  synthesizedCouplings: number;
 }

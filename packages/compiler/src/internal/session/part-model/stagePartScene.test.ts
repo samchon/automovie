@@ -10,6 +10,7 @@ import type {
   IAutoMovieStagingDemand,
 } from "@automovie/interface";
 import {
+  AutoMovieKinematicsControlLimits,
   AutoMovieKinematicsLinkTravel,
   AutoMovieKinematicsMotionPlaying,
 } from "@automovie/kinematics";
@@ -1619,5 +1620,333 @@ describe("stagePartScene request validation without discarded pose-reader builds
     } finally {
       prepSpy.mockRestore();
     }
+  });
+
+  test("keeps a limit when bodies replace its doors", () => {
+    const doorPart = (id: string, homeDeg: number = 0): IAutoMoviePartModel => ({
+      type: "part-model",
+      id,
+      root: {
+        part: {
+          type: "assembly",
+          base: "frame",
+          uses: {
+            frame: {
+              part: {
+                type: "leaf",
+                element: { shape: { type: "box", width: 0.1, height: 2.0, depth: 0.1 }, weight: { type: "measured", kg: 5 } },
+                ports: { hinge: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+              },
+            },
+            leaf: {
+              part: {
+                type: "leaf",
+                element: { shape: { type: "box", width: 0.9, height: 2.0, depth: 0.05 }, weight: { type: "measured", kg: 15 } },
+                ports: { hinge: { frame: { xyz: [-0.45, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+              },
+            },
+          },
+          joins: {
+            swing: {
+              type: "hinge",
+              from: { use: "frame", name: "hinge" },
+              to: { use: "leaf", name: "hinge" },
+              range: [0, 90],
+              home: homeDeg,
+            },
+          },
+          controls: {
+            open: { joint: "swing" },
+          },
+        },
+      },
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([doorPart("door-closed", 0), doorPart("door-open", 90)]).success);
+
+    const still = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const airlockLimit = {
+      id: "airlock",
+      maxActive: 1,
+      members: [
+        { thing: ["doorA"] as [string, ...string[]], control: "open", active: [10, 90] as readonly [number, number] },
+        { thing: ["doorB"] as [string, ...string[]], control: "open", active: [10, 90] as readonly [number, number] },
+      ],
+    } as const;
+
+    const makeAirlockSpace = (opts: {
+      readonly withLimit: boolean;
+      readonly doorBHome?: "door-closed" | "door-open";
+      readonly withCoupling?: boolean;
+    }): IAutoMoviePartScene["space"] => ({
+      type: "space",
+      id: "airlock-space",
+      ...(opts.withLimit ? { controlLimits: [airlockLimit] } : {}),
+      ...(opts.withCoupling
+        ? {
+            layout: {
+              type: "environment",
+              id: "airlock-layout",
+              entries: [],
+              couplings: [{
+                type: "table",
+                leader: { thing: ["doorA"], joint: "open" },
+                follower: { thing: ["doorB"], joint: "open" },
+                rows: [{ leader: 0, follower: 0 }, { leader: 90, follower: 90 }],
+              }],
+            },
+          }
+        : {}),
+      places: [
+        {
+          name: "doorA",
+          frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: "door-closed" } },
+        },
+        {
+          name: "doorB",
+          frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: opts.doorBHome ?? "door-closed" } },
+        },
+      ],
+    });
+
+    const openStep = (
+      id: string,
+      body: string,
+      points: readonly (readonly [number, number])[],
+    ): IAutoMoviePartScene["statements"][number] => ({
+      type: "group",
+      id: `grp-${id}`,
+      statements: [
+        ...points.map(([t], idx) => ({
+          type: "instant" as const,
+          id: `${id}-t${idx}`,
+          at: { type: "second" as const, second: t },
+        })),
+        {
+          type: "keys",
+          id: `keys-${id}`,
+          body,
+          pace: { type: "keyed" },
+          keys: points.map(([_, deg], idx) => ({
+            at: { type: "instant" as const, id: `${id}-t${idx}` },
+            values: [{ of: "open", value: deg, rate: 0 }],
+          })),
+        },
+      ],
+    });
+
+    const baseBodies = (replaceB: boolean): IAutoMoviePartScene["bodies"] => [
+      {
+        id: "bodyA",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "door-closed" },
+        replaces: { path: ["doorA"], iterations: [] },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      },
+      ...(replaceB
+        ? [{
+            id: "bodyB",
+            fixed: true,
+            rig: { type: "reference" as const, target: "part-model" as const, id: "door-closed" },
+            replaces: { path: ["doorB"], iterations: [] },
+            start: { in: { type: "world" as const }, place: { position: { x: 2, y: 0, z: 0 }, rotation: still } },
+          }]
+        : []),
+    ];
+
+    // 1. Zero-work control: a place without any control limit does not invoke exclusiveControls.
+    using checkSpy = vi.spyOn(AutoMovieKinematicsControlLimits, "check");
+    const noLimitPlay = compiler.parts.scene({
+      space: makeAirlockSpace({ withLimit: false }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: baseBodies(true),
+      body: "bodyA",
+      seconds: 5,
+      bindings: [],
+      attachments: [],
+      statements: [openStep("a-nolim", "bodyA", [[0, 90], [5, 90]]), openStep("b-nolim", "bodyB", [[0, 90], [5, 90]])],
+      request: { ports: [], controls: ["open"] },
+    });
+    assert.ok(noLimitPlay.success, JSON.stringify(noLimitPlay.success ? null : noLimitPlay.errors));
+    noLimitPlay.value.close();
+    assert.equal(checkSpy.mock.calls.length, 0, "Place without controlLimits must do zero limit-check work");
+
+    // 2. Valid states (0, 0), (90, 0), (0, 90) degrees give zero findings.
+    for (const [aDeg, bDeg] of [[0, 0], [90, 0], [0, 90]] as const) {
+      const okPlay = compiler.parts.scene({
+        space: makeAirlockSpace({ withLimit: true }),
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bodies: baseBodies(true),
+        body: "bodyA",
+        seconds: 5,
+        bindings: [],
+        attachments: [],
+        statements: [
+          openStep(`a-${aDeg}-${bDeg}`, "bodyA", [[0, aDeg], [5, aDeg]]),
+          openStep(`b-${aDeg}-${bDeg}`, "bodyB", [[0, bDeg], [5, bDeg]]),
+        ],
+        request: { ports: [], controls: ["open"] },
+      });
+      assert.ok(okPlay.success, `(${aDeg}, ${bDeg}) must pass: ${JSON.stringify(okPlay.success ? null : okPlay.errors)}`);
+      okPlay.value.close();
+    }
+
+    // 3. Both doors replaced by bodies WITHOUT bindings and both open over [3, 4] s ->
+    //    one conflict finding reporting [3, 4], both active members, maxActive = 1, and drawable motion preserved.
+    const bothOverlap = compiler.parts.scene({
+      space: makeAirlockSpace({ withLimit: true }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: baseBodies(true),
+      body: "bodyA",
+      seconds: 5,
+      bindings: [],
+      attachments: [],
+      statements: [
+        // doorA stays open [0, 4], closes at 4 -> 5
+        {
+          type: "group",
+          id: "grp-a-ov",
+          statements: [
+            { type: "instant", id: "a0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "a4", at: { type: "second", second: 4 } },
+            { type: "instant", id: "a5", at: { type: "second", second: 5 } },
+            {
+              type: "keys",
+              id: "keys-a-ov",
+              body: "bodyA",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "a0" }, values: [{ of: "open", value: 90, rate: 0 }] },
+                { at: { type: "instant", id: "a4" }, values: [{ of: "open", value: 10, rate: -80 }] },
+                { at: { type: "instant", id: "a5" }, values: [{ of: "open", value: 0, rate: 0 }] },
+              ],
+            },
+          ],
+        },
+        // doorB opens from 2 -> 3 (crossing 10 deg at 3) and stays at 90 through 5
+        {
+          type: "group",
+          id: "grp-b-ov",
+          statements: [
+            { type: "instant", id: "b0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "b2", at: { type: "second", second: 2 } },
+            { type: "instant", id: "b3", at: { type: "second", second: 3 } },
+            { type: "instant", id: "b5", at: { type: "second", second: 5 } },
+            {
+              type: "keys",
+              id: "keys-b-ov",
+              body: "bodyB",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "b0" }, values: [{ of: "open", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "b2" }, values: [{ of: "open", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "b3" }, values: [{ of: "open", value: 10, rate: 80 }] },
+                { at: { type: "instant", id: "b5" }, values: [{ of: "open", value: 90, rate: 0 }] },
+              ],
+            },
+          ],
+        },
+      ],
+      request: { ports: [], controls: ["open"] },
+    });
+    assert.equal(bothOverlap.success, false);
+    assert.ok(bothOverlap.motion !== undefined, "Breached control limit must preserve drawable motion without moving doors");
+    assert.equal(bothOverlap.errors.length, 1, JSON.stringify(bothOverlap.errors));
+    const breachVal = bothOverlap.errors[0]!.value as readonly number[];
+    assert.ok(nclose(breachVal[0]!, 3, 1e-3), `Expected breach start 3, got ${breachVal[0]}`);
+    assert.ok(nclose(breachVal[1]!, 4, 1e-3), `Expected breach end 4, got ${breachVal[1]}`);
+    assert.equal(breachVal[2], 1);
+    assert.match(bothOverlap.errors[0]!.reason, /airlock/);
+    assert.match(bothOverlap.errors[0]!.reason, /doorA\.open/);
+    assert.match(bothOverlap.errors[0]!.reason, /doorB\.open/);
+
+    // 4. Only ONE door replaced (doorB remains static at home=90 deg): opening doorA over [3, 4] reports the same breach.
+    const oneReplaced = compiler.parts.scene({
+      space: makeAirlockSpace({ withLimit: true, doorBHome: "door-open" }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: baseBodies(false),
+      body: "bodyA",
+      seconds: 5,
+      bindings: [],
+      attachments: [],
+      statements: [
+        {
+          type: "group",
+          id: "grp-a-one",
+          statements: [
+            { type: "instant", id: "s0", at: { type: "second", second: 0 } },
+            { type: "instant", id: "s2", at: { type: "second", second: 2 } },
+            { type: "instant", id: "s3", at: { type: "second", second: 3 } },
+            { type: "instant", id: "s4", at: { type: "second", second: 4 } },
+            { type: "instant", id: "s5", at: { type: "second", second: 5 } },
+            {
+              type: "keys",
+              id: "keys-a-one",
+              body: "bodyA",
+              pace: { type: "keyed" },
+              keys: [
+                { at: { type: "instant", id: "s0" }, values: [{ of: "open", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "s2" }, values: [{ of: "open", value: 0, rate: 0 }] },
+                { at: { type: "instant", id: "s3" }, values: [{ of: "open", value: 10, rate: 60 }] },
+                { at: { type: "instant", id: "s4" }, values: [{ of: "open", value: 10, rate: -60 }] },
+                { at: { type: "instant", id: "s5" }, values: [{ of: "open", value: 0, rate: 0 }] },
+              ],
+            },
+          ],
+        },
+      ],
+      request: { ports: [], controls: ["open"] },
+    });
+    assert.equal(oneReplaced.success, false);
+    assert.ok(oneReplaced.motion !== undefined);
+    assert.equal(oneReplaced.errors.length, 1, JSON.stringify(oneReplaced.errors));
+    const oneVal = oneReplaced.errors[0]!.value as readonly number[];
+    assert.ok(nclose(oneVal[0]!, 3, 1e-3), `Expected start 3, got ${oneVal[0]}`);
+    assert.ok(nclose(oneVal[1]!, 4, 1e-3), `Expected end 4, got ${oneVal[1]}`);
+
+    // 5. Two doors joined by a layout coupling, both replaced by bodies WITHOUT explicit bindings:
+    //    driving doorA to 90 deg makes doorB follow to 90 deg automatically!
+    const coupledBoth = compiler.parts.scene({
+      space: makeAirlockSpace({ withLimit: false, withCoupling: true }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: baseBodies(true),
+      body: "bodyB",
+      seconds: 2,
+      bindings: [],
+      attachments: [],
+      statements: [openStep("a-coupled", "bodyA", [[0, 0], [2, 90]])],
+      request: { ports: [], controls: ["open"] },
+    });
+    assert.ok(coupledBoth.success, JSON.stringify(coupledBoth.success ? null : coupledBoth.errors));
+    try {
+      const bStart = coupledBoth.value.sample(0);
+      const bEnd = coupledBoth.value.sample(2);
+      assert.ok(bStart.success && bEnd.success);
+      assert.ok(nclose(bStart.value.values["open"]!, 0, 1e-3));
+      assert.ok(nclose(bEnd.value.values["open"]!, 90, 1e-3), `Expected coupled doorB to follow to 90 deg, got ${bEnd.value.values["open"]}`);
+    } finally {
+      coupledBoth.value.close();
+    }
+
+    // 6. Two doors joined by a layout coupling, only ONE replaced without bindings -> reports the lost coupling relation.
+    const coupledOne = compiler.parts.scene({
+      space: makeAirlockSpace({ withLimit: false, withCoupling: true }),
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: baseBodies(false),
+      body: "bodyA",
+      seconds: 2,
+      bindings: [],
+      attachments: [],
+      statements: [openStep("a-lost", "bodyA", [[0, 0], [2, 90]])],
+      request: { ports: [], controls: ["open"] },
+    });
+    assert.equal(coupledOne.success, false);
+    assert.ok(
+      coupledOne.errors.some((e) => e.kind === "conflict" && e.reason.includes("doorA.open") && e.reason.includes("doorB.open")),
+      JSON.stringify(coupledOne.errors),
+    );
   });
 });
