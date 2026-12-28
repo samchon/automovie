@@ -200,17 +200,41 @@ export function declareCoasterCarPart(
     },
   });
 
+  const halfWheel: number = wheelWidth / 2;
+  const webInset: number = halfWheel * 0.55;
+  const rimInner: number = build.bar + (wheelRadius - build.bar) * 0.72;
+  const hubOuter: number = build.bar + (wheelRadius - build.bar) * 0.34;
+  const treadEdge: number = wheelRadius * 0.97;
   const defaultWheelLeaf: IAutoMoviePartLeaf = A.leaf({
     element: {
       shape: {
         type: "tube",
         stations: [
-          { y: -wheelWidth / 2, outer: wheelRadius, inner: build.bar },
-          { y: wheelWidth / 2, outer: wheelRadius, inner: build.bar },
+          { y: -halfWheel, outer: wheelRadius, inner: build.bar },
+          { y: halfWheel, outer: wheelRadius, inner: build.bar },
         ],
       },
       material: "nylon",
       weight: weightOf(0.5),
+    },
+    drawing: {
+      type: "revolve",
+      profile: [
+        { x: build.bar, y: -halfWheel },
+        { x: hubOuter, y: -halfWheel },
+        { x: hubOuter, y: -webInset },
+        { x: rimInner, y: -webInset },
+        { x: rimInner, y: -halfWheel },
+        { x: treadEdge, y: -halfWheel },
+        { x: wheelRadius, y: -halfWheel * 0.8 },
+        { x: wheelRadius, y: halfWheel * 0.8 },
+        { x: treadEdge, y: halfWheel },
+        { x: rimInner, y: halfWheel },
+        { x: rimInner, y: webInset },
+        { x: hubOuter, y: webInset },
+        { x: hubOuter, y: halfWheel },
+        { x: build.bar, y: halfWheel },
+      ],
     },
     ports: {
       hub: spacePort(0, 0, 0, "base"),

@@ -31,6 +31,12 @@ export namespace IArchetypeMigrationEntry {
 
     /** Why the call has this outcome. */
     readonly reason: string;
+
+    /**
+     * Why `detail: "high"` draws the same surface as `detail: "low"`, when no
+     * finer geometric detail exists for this family.
+     */
+    readonly sameDetailReason?: string;
   }
 
   /** A call whose variants and uses survive under a destination. */
