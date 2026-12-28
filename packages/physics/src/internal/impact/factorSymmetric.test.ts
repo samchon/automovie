@@ -232,6 +232,7 @@ describe("impact optimization guards (W16, R9)", (): void => {
       const impact = resolveImpact({
         bodies: [hitBody],
         touches: [{
+          statement: 0,
           a: { body: -1, link: 0, answers: false },
           b: { body: 0, link: tip, answers: true },
           point: { x: (tip + 0.5) * 0.2, y: 0, z: 0 },
