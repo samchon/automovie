@@ -31,34 +31,36 @@ export function placeRests(
   step: number,
 ): IAutoMovieStagingResult<ITimed> {
   const { passes, schedule, steps } = read;
-  const isIn = (
+  /** Whether a relation begins in a step, asked of its bodies and its begin once for all steps. */
+  const beginsIn = (
     { frames, from }: IAutoMovieResolvedStatement,
-    { stretches }: ITimed["steps"][number],
-  ): boolean => {
+  ): (at: number) => boolean => {
     const bodies: readonly number[] = frames.slice(0, 2).flatMap(bodiesOfFrame);
     const begin: number = schedule.seconds[from]!;
-    return stretches.some(
+    return (at) => steps[at]!.stretches.some(
       (one) => bodies.includes(one.body) && schedule.seconds[one.from]! <= begin && begin <= schedule.seconds[one.to]!,
     );
   };
-  const isNow = (resolved: IAutoMovieResolvedStatement): boolean => isIn(
-    resolved,
-    steps[step]!,
-  );
+  const current: Set<number> = new Set();
   const turned: IAutoMovieStagingResult<ITimed> = settleTurns(
     read,
     movement.pieces,
-    read.staging.statements.flatMap((resolved, number) =>
+    read.staging.statements.flatMap((resolved, number) => {
+      if (resolved.statement.type !== "relation") return [];
+      const isIn: (at: number) => boolean = beginsIn(resolved);
+      if (!isIn(step)) return [];
+      current.add(number);
       // The first step that comes to a relation takes its turn, and the later ones find it taken.
-      resolved.statement.type === "relation" && steps.findIndex((one) => isIn(resolved, one)) === step ? [number] : [],
-    ),
+      for (let at: number = 0; at < step; ++at) if (isIn(at)) return [];
+      return [number];
+    }),
   );
   if (!turned.success) return turned;
   const timed: ITimed = turned.value;
   const { staging } = timed;
   const resting: ReadonlySet<number> = new Set(
     staging.statements.flatMap((resolved, number) =>
-      Object.values(holdOfStatement(resolved)).some((direction) => direction?.type === "rested") && isNow(resolved)
+      current.has(number) && Object.values(holdOfStatement(resolved)).some((direction) => direction?.type === "rested")
         ? [number]
         : [],
     ),
@@ -72,6 +74,10 @@ export function placeRests(
   findingsOf(locateFindings(staging, staging.statements, places)).forEach(
     (finding) => passes.tell(finding),
   );
+  const placed: Map<number, AutoMovieKinematicsContactPlacing.IPlace> = new Map();
+  for (const place of places.value)
+    if (resting.has(place.statement) && !placed.has(place.statement))
+      placed.set(place.statement, place);
   return {
     success: true,
     value: {
@@ -79,10 +85,8 @@ export function placeRests(
       staging: {
         ...staging,
         statements: staging.statements.map((resolved, number) => {
-          const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = places.value.find(
-            (one) => one.statement === number,
-          );
-          return place === undefined || !resting.has(number)
+          const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = placed.get(number);
+          return place === undefined
             ? resolved
             : holdRest(resolved, place.values);
         }),

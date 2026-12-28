@@ -57,7 +57,7 @@ export function findFirstTouch(props: {
     const gap: number | null = gapAt(at);
     if (gap === null) return null;
     if (gap > 0)
-      return zero === undefined ? halve(at, overlaps, gap, overlapsGap) : { second: zero, isOpen: false };
+      return zero === undefined ? close(at, overlaps, gap, overlapsGap) : { second: zero, isOpen: false };
     if (at === low) return { second: low, isOpen: true };
     if (gap === 0) zero = at;
     else {
@@ -67,7 +67,15 @@ export function findFirstTouch(props: {
     }
   }
 
-  function halve(
+  /**
+   * Close the bracket around the crossing.
+   *
+   * While it is wider than the time tolerance, each probe lies where the signed gaps foretell the crossing, a
+   * quarter of that tolerance towards the end that did not move last, so that two probes close a bracket around a
+   * foretold crossing. An end that stays twice counts half as much, as in the Illinois rule. Where three probes have
+   * not halved the bracket, the next one does, so four probes at most take the place of one halving.
+   */
+  function close(
     apart: number,
     together: number,
     gap: number,
@@ -78,35 +86,54 @@ export function findFirstTouch(props: {
     // A positive gap at a turn belongs to the preceding velocity on the left.
     // Use the closing piece itself for the incoming velocity of this impact.
     const atCut: boolean = props.cuts?.[index] === apart;
-    const span: number = Math.max(time, together - apart);
-    const ratio: number = span / time;
-    let needed: number = 1;
-    for (let p: number = 2; p < ratio && needed < HALVINGS; p *= 2) ++needed;
-    const maxHalvings: number = Math.min(HALVINGS, needed + 8);
+    let [openWeight, closedWeight]: [number, number] = [1, 1];
+    let moved: "left" | "right" | null = null;
+    /** Widths before each of the last three probes, the earliest one first. */
+    let widths: readonly number[] = [Infinity, Infinity, Infinity];
+    let narrowed: number = 0;
     let prevSpread: number | null = null;
     let stalled: number = 0;
-    for (
-      let count: number = 0;
-      count < maxHalvings &&
+    while (
+      narrowed < NARROWED &&
         (right - left > time ||
         open > distance ||
         (atCut &&
-        left === apart));
-      ++count
+        left === apart))
     ) {
-      // Once bracket width is within time tolerance, use a safeguarded secant step when
-      // closing speed is high (open > distance) and abort promptly on jump discontinuities.
-      const narrow: boolean = right - left <= time;
-      const share: number = narrow && closed !== null && open - closed > 0
-        ? Math.min(0.95, Math.max(0.05, open / (open - closed)))
-        : 0.5;
-      const middle: number = left + (right - left) * share;
+      const width: number = right - left;
+      const narrow: boolean = width <= time;
+      if (narrow) ++narrowed;
+      const isSlow: boolean = width > widths[0]! / 2;
+      widths = [...widths.slice(1), width];
+      let share: number = 0.5;
+      if (closed !== null && open - closed > 0) {
+        // Once bracket width is within time tolerance, use a safeguarded secant step when
+        // closing speed is high (open > distance) and abort promptly on jump discontinuities.
+        if (narrow)
+          share = Math.min(0.95, Math.max(0.05, open / (open - closed)));
+        else if (!isSlow) {
+          const beside: number = time / width / 4;
+          const foretold: number = (openWeight * open) / (openWeight * open - closedWeight * closed);
+          share = Math.min(
+            1 - beside,
+            Math.max(beside, foretold + (moved === "left" ? beside : moved === "right" ? -beside : 0)),
+          );
+        }
+      }
+      const middle: number = left + width * share;
       if (middle <= left || middle >= right) break;
       const between: number | null = gapAt(middle);
       if (between === null) return null;
       if (between === 0) return { second: middle, isOpen: false };
-      if (between > 0) [left, open] = [middle, between];
-      else [right, closed] = [middle, between];
+      if (between > 0) {
+        [left, open, openWeight] = [middle, between, 1];
+        if (moved === "left") closedWeight /= 2;
+        moved = "left";
+      } else {
+        [right, closed, closedWeight] = [middle, between, 1];
+        if (moved === "right") openWeight /= 2;
+        moved = "right";
+      }
       if (narrow && open > distance && closed !== null) {
         const spread: number = open - closed;
         if (prevSpread !== null && spread >= 0.9 * prevSpread) {
@@ -129,5 +156,5 @@ export function findFirstTouch(props: {
 /** Parts of the time before an overlap of which each is looked at once at least. */
 const PARTS: number = 16;
 
-/** Hard cap on bisection iterations so steep crossings converge without chasing float ulps. */
-const HALVINGS: number = 24;
+/** Probes at most within the time tolerance, so that steep crossings converge without chasing float ulps. */
+const NARROWED: number = 8;

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrameFixed,
@@ -93,7 +93,7 @@ export function stayOutside(
     return on === "a" ? y : -y;
   };
   const kept: IFoundTouch = { ...touch, outside: on };
-  let behind: number | null = null;
+  let behind: { readonly at: number; readonly by: number } | null = null;
   let from: number = second;
   const looks: readonly number[] = [...new Set([...cuts, ...overlaps])]
     .filter((one: number): boolean => one > second && one < end)
@@ -105,24 +105,24 @@ export function stayOutside(
         : from + ((to - from) * part) / PARTS;
       const now: number | null = outside(at);
       if (now === null) return kept;
-      if (now < 0) behind = at;
-      else if (behind !== null) return { ...kept, until: returns(behind, at) };
+      if (now < 0) behind = { at, by: now };
+      else if (behind !== null)
+        return {
+          ...kept,
+          // The way is back where it crosses the plane between both looks. Where nobody can tell, it counts as back.
+          until: AutoMovieGeometryMath.bracketedCrossing({
+            f: (between) => outside(between) ?? 0,
+            past: (value) => value >= 0,
+            low: behind.at,
+            high: at,
+            known: { low: behind.by, high: now },
+            tolerance: time,
+          }).high,
+        };
     }
     from = to;
   }
   return behind === null ? touch : kept;
-
-  /** The second at which the way is back, between one behind the plane and one before it. */
-  function returns(inside: number, back: number): number {
-    let [low, high]: [number, number] = [inside, back];
-    while (high - low > time) {
-      const middle: number = (low + high) / 2;
-      if (middle <= low || middle >= high) break;
-      if ((outside(middle) ?? 0) < 0) low = middle;
-      else high = middle;
-    }
-    return high;
-  }
 }
 
 /**

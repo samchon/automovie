@@ -227,6 +227,25 @@ test("a third body that moves far away costs the search for a touch nothing", ()
   assert.equal(three!.read, one!.read);
 });
 
+test("the second at which a way is back is found in a few looks instead of one for each halving", (): void => {
+  for (const drive of DRIVES) {
+    const { look, touches: [found] } = play(stageOf(drive), []);
+    let looks: number = 0;
+    const { next } = look((passes) => ({
+      ...passes,
+      placeFrames: (props) => {
+        ++looks;
+        return passes.placeFrames(props);
+      },
+    }));
+    assert.equal(next?.touches[0]?.until, found!.until);
+    // One of four looks at the way back crosses the plane, and 16 readings lead there. Halving that quarter down to the
+    // time tolerance takes 9 more.
+    assert.equal(Math.ceil(Math.log2(TURNS / 4 / TRIAL_SETTING.tolerance.time)), 9);
+    assert.ok(looks <= 16 + 4, `${looks} looks of ${drive.name}`);
+  }
+});
+
 test("whatever keeps a touch from being read is told at its second", (): void => {
   const { look, touches: [found] } = play(stageOf(DRIVES[1]!), []);
   const finding: IPasses.IFinding = stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A place", reason: "The frame has none.", fix: "None." });
