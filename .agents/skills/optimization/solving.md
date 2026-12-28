@@ -18,6 +18,7 @@
 
 - Split at jumps and changes of law. Check boundaries separately. On each continuous piece, isolate only roots that can affect the answer. Equal endpoint signs can hide a tangency or two crossings.
 - For first contact, check the initial gap. If an earlier span remains unresolved, report first contact as undecided.
+- When several conditions must hold together, intersect their feasible time intervals. Keep a shared endpoint only if every condition includes it. Recheck each original condition at the chosen time.
 - Keep each root enclosed during refinement and reuse evaluations. Stop when the bound on the output error meets the [tolerance](#tolerance). A small gap alone cannot bound the error in contact time.
 
 ## Linear systems
