@@ -45,15 +45,63 @@ const JOINS: Readonly<Record<string, readonly string[]>> = {
   foot: TOES,
 };
 
+/** Count faces spanning a pair of owners during the existing pass over the cut.
+ * Crossings stored for a symmetric net need only its independent side. A
+ * triangle on the reflected side can nevertheless span two actual owners.
+ */
+function joinsOnCut({ owners, parts, count }: Pick<AutoMovieGeometryLoftAssembly.INet, "owners" | "parts" | "count">) {
+  const pairs = new Map<number, { original: number; reflected: number; across: number }>();
+  const key = (a: number, b: number): number => Math.min(a, b) * parts.length + Math.max(a, b);
+  function record(a: number, b: number, side: "original" | "reflected" | "across"): void {
+    const pair = key(a, b);
+    let tally = pairs.get(pair);
+    if (!tally) {
+      tally = { original: 0, reflected: 0, across: 0 };
+      pairs.set(pair, tally);
+    }
+    ++tally[side];
+  }
+  return {
+    see(i: number, j: number, k: number): void {
+      const a = owners[i]!, b = owners[j]!, c = owners[k]!;
+      if (a === b && b === c) return;
+      const side = Math.max(i, j, k) < count ? "original" : Math.min(i, j, k) >= count ? "reflected" : "across";
+      if (a !== b) record(a, b, side);
+      if (c !== a && c !== b) {
+        record(a, c, side);
+        if (a !== b) record(b, c, side);
+      }
+    },
+    between: (a: number, b: number) => pairs.get(key(a, b)) ?? null,
+  };
+}
+
+test("the source face count distinguishes reflected joins from previously separated owners", () => {
+  const joins = joinsOnCut({
+    count: 4, owners: Int32Array.of(0, 0, 1, 1, 0, 0, 2, 2),
+    parts: ["trunk", "leg", "leg.right", "arm"],
+  });
+  joins.see(0, 1, 2);
+  joins.see(6, 5, 4);
+  joins.see(1, 5, 2);
+  joins.see(1, 3, 6);
+  assert.deepEqual(joins.between(0, 1), { original: 1, reflected: 0, across: 2 });
+  assert.deepEqual(joins.between(2, 0), { original: 0, reflected: 1, across: 1 });
+  assert.deepEqual(joins.between(2, 1), { original: 0, reflected: 0, across: 1 });
+  assert.equal(joins.between(1, 3), null);
+});
+
 /** Smallest angle of a triangle in degrees with its place, and the faces that lie against their normals, by the start of each. */
 function judge(
   { positions, normals }: Pick<AutoMovieGeometryLoftAssembly.IMesh, "positions" | "normals">, indices: Uint32Array,
+  see?: ReturnType<typeof joinsOnCut>["see"],
 ): { sharpest: number; at: AutoMovieVector3Tuple; turned: number[] } {
   let greatest: number = -1;
   let at: AutoMovieVector3Tuple = [0, 0, 0];
   const turned: number[] = [];
   for (let f: number = 0; f < indices.length; f += 3) {
     const ids: number[] = [indices[f]!, indices[f + 1]!, indices[f + 2]!];
+    see?.(ids[0]!, ids[1]!, ids[2]!);
     const [a, b, c] = ids.map((id) => read(positions, id)) as [AutoMovieVector3Tuple, AutoMovieVector3Tuple, AutoMovieVector3Tuple];
     for (const [p, q, r] of [[a, b, c], [b, c, a], [c, a, b]] as const) {
       const [u, v] = [V.sub(q, p), V.sub(r, p)];
@@ -125,7 +173,8 @@ describe("the net of an average woman fits her and other adults", () => {
       const { mesh, net } = AutoMovieGeometryLoftAssembly.prepareNet(tree, mirror);
       // The mesh and its net can share the same buffer. Keep the original triangle order independently.
       const indices: Uint32Array = mesh.indices.slice();
-      return { net, mesh, indices, reference: judge(mesh, indices) };
+      const joins = joinsOnCut(net);
+      return { net, mesh, indices, joins, reference: judge(mesh, indices, joins.see) };
     });
     test(`${join} from which the net is cut`, () => {
       const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
@@ -137,7 +186,7 @@ describe("the net of an average woman fits her and other adults", () => {
     });
     for (const [name, params] of Object.entries(WEARERS))
       test(`${join} of ${name}`, () => {
-        const { net, mesh, indices, reference } = cut(WEARERS.averageWoman!);
+        const { net, mesh, indices, reference, joins } = cut(WEARERS.averageWoman!);
         const own = compose(params);
         const landing = traceHumanNetLanding(net, mesh.positions);
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror, landing.trace);
@@ -209,7 +258,10 @@ describe("the net of an average woman fits her and other adults", () => {
               at: face && signed([...face.at]),
               corners: face && Array.from(indices.subarray(face.offset, face.offset + 3), (id) => signed(read(positions, id))),
             };
-            failures.push(`${label} (mm) ${JSON.stringify({ hit, change, path, distances })}`);
+            const sourceFaces = joins.between(hit.owner, hit.other);
+            if (hit.joined !== (sourceFaces !== null))
+              failures.push(`${label} disagrees with the original owner pairs on the full cut`);
+            failures.push(`${label} (mm) ${JSON.stringify({ hit, sourceFaces, change, path, distances })}`);
           };
           addedWitnesses.forEach((hit, i) => tell(hit, `first hit for candidate ${i}`, added[i]));
           outsideWitnesses.forEach((hit) => tell(hit, "outside the vertex radius"));
