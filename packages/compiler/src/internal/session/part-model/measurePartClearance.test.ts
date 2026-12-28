@@ -144,6 +144,61 @@ function session(
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
 
 describe("parts.scene AC26 openings and clearance", () => {
+  test.each([4, 8])("a rigid port carries an offset mass through %i world reads without solving again", (count) => {
+    const runs: string[] = [];
+    using live = session({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    using cold = session({ capacity: 0 });
+    const input = scene({
+      space: { type: "space", id: "bay", places: [] },
+      bodies: [
+        cube("crate", "crate", 14),
+        { id: "cup", rig: { type: "reference", target: "part-model", id: "cup" }, fixed: false },
+      ],
+      statements: [cross("crate", 16)],
+      body: "cup",
+      request: { ports: ["back"], controls: [] },
+      attachments: [{
+        during: {
+          type: "interval",
+          from: { type: "instant", id: "cross-crate/begin" },
+          to: { type: "instant", id: "cross-crate/finish" },
+        },
+        support: { body: "crate", port: "side" },
+        base: { body: "cup", port: "back" },
+      }],
+    });
+    const current = play(live, input);
+    try {
+      const baseline = play(cold, input);
+      try {
+        assert.ok(runs.length > 0);
+        runs.length = 0;
+        for (let i = 0; i < count; ++i) {
+          const second = 2 * i / (count - 1);
+          const world = current.world("cup", second);
+          assert.deepEqual(world, baseline.world("cup", second));
+          assert.ok(world.success);
+          assert.equal(world.value.support, "crate");
+          const [x, y, z] = world.value.frame.xyz;
+          // The crate's side is at 2.1 m. The cup's centre is another half width away.
+          assert.ok(nclose(x, 14 + 2 * second, 1e-6));
+          assert.ok(nclose(y, 1, 1e-6));
+          assert.ok(nclose(z, 2.075, 1e-6));
+          assert.ok(nclose(world.value.metresPerSecond[0], 2, 1e-6));
+        }
+        assert.deepEqual(runs, []);
+      } finally {
+        baseline.close();
+      }
+    } finally {
+      current.close();
+    }
+  });
+
   test.each([2, 4])("keeps the door assembly through %i changes of the replaced opening", (count) => {
     const runs: string[] = [];
     using live = session({
