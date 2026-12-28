@@ -33,15 +33,22 @@ export function compareFormationWork(base: IMotionRow, head: IMotionRow): string
       read("cpuMs");
       if (!playback) return;
       expect(name + "frames", record?.frames, frames);
-      expect(name + "budgetMs", record?.budgetMs, 1000 / Number(row.fps));
+      const budget = 1000 / Number(row.fps);
+      expect(name + "budgetMs", record?.budgetMs, budget);
       const missed = read("missedFrames");
       if (!Number.isSafeInteger(missed) || missed > frames) faults.push(name + "missedFrames outside playback");
       read("heapUsedBeforeBytes");
       read("heapUsedAfterBytes");
       let previous = 0;
-      for (const field of ["p50Ms", "p95Ms", "p99Ms", "maxMs"]) {
+      for (const [field, share] of [
+        ["p50Ms", 0.5], ["p95Ms", 0.95], ["p99Ms", 0.99], ["maxMs", 1],
+      ] as const) {
         const current = read(field);
         if (current < previous) faults.push(name + field + " out of order");
+        // A duration equal to the deadline belongs to the timely prefix of the sorted frames.
+        if (Number.isFinite(current) && Number.isSafeInteger(missed) && missed <= frames &&
+            (current > budget) !== (Math.ceil(frames * share) > frames - missed))
+          faults.push(name + "missedFrames contradicts " + field);
         previous = current;
       }
     };

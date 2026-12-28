@@ -273,10 +273,12 @@ test.each([
     assert.ok(row.deformationOutputHash);
     assert.notEqual(row.deformationInputHash, row.deformationOutputHash);
     for (const key of ["joint", "morph", "material", "unchangedPose", "particles"]) {
-      const sample = row[key] as { frames: number; budgetMs: number; missedFrames: number };
+      const sample = row[key] as { frames: number; budgetMs: number; missedFrames: number; maxMs: number };
       assert.equal(sample.frames, 181);
       assert.equal(sample.budgetMs, 1000 / 60);
+      assert.ok(Number.isSafeInteger(sample.missedFrames));
       assert.ok(sample.missedFrames >= 0 && sample.missedFrames <= sample.frames);
+      assert.equal(sample.missedFrames > 0, sample.maxMs > sample.budgetMs, key);
     }
   }
 });
