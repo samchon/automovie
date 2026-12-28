@@ -187,4 +187,132 @@ describe("B10 exclusive control limits", (): void => {
     assert.equal(n4.breaches, 4);
     assert.equal(n8.breaches, 8);
   });
+
+  test("honors repeats.rise, terminal holds, exact inclusive instant touches, and true jump gaps", (): void => {
+    const unitLimit: IAutoMovieEnvironmentControlLimit = {
+      id: "unit-pair",
+      maxActive: 1,
+      members: [
+        { thing: ["lock", "a"], control: "v", active: [1, 1] },
+        { thing: ["lock", "b"], control: "v", active: [1, 1] },
+      ],
+    };
+
+    // 1. repeats.rise: constant 0 on [0, 1) with count=2, rise=[1] is 0 on [0, 1) and 1 on [1, 2].
+    const risingRepeat: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0),
+      repeats: { count: 2, rise: Float64Array.of(1) },
+    };
+    const riseResult = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 2 },
+      read: (m) => (m.thing[1] === "a" ? risingRepeat : 1),
+    });
+    assert.equal(riseResult.breaches.length, 1);
+    assert.ok(Math.abs(riseResult.breaches[0]!.interval.start - 1) < 1e-12);
+    assert.ok(Math.abs(riseResult.breaches[0]!.interval.end - 2) < 1e-12);
+
+    // 2. terminal without repeat: constant 0 on [0, 1), terminal=[1] holds 1 at and past second 1.
+    const withTerminal: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 0, 0, 0),
+      terminal: Float64Array.of(1),
+    };
+    const termResult = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 2 },
+      read: (m) => (m.thing[1] === "a" ? withTerminal : 1),
+    });
+    assert.equal(termResult.breaches.length, 1);
+    assert.ok(Math.abs(termResult.breaches[0]!.interval.start - 1) < 1e-12);
+    assert.ok(Math.abs(termResult.breaches[0]!.interval.end - 2) < 1e-12);
+
+    // 3. Exact inclusive boundary touch: A(t)=t and B(t)=1-t both active in [0.5, 1] meet ONLY at t=0.5.
+    const meetLimit: IAutoMovieEnvironmentControlLimit = {
+      id: "crossing-instant",
+      maxActive: 1,
+      members: [
+        { thing: ["lock", "a"], control: "v", active: [0.5, 1] },
+        { thing: ["lock", "b"], control: "v", active: [0.5, 1] },
+      ],
+    };
+    const linearA: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0, 1, 0, 0),
+    };
+    const linearB: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(1, -1, 0, 0),
+    };
+    const meetResult = exclusiveControls({
+      limits: [meetLimit],
+      interval: { start: 0, end: 1 },
+      read: (m) => (m.thing[1] === "a" ? linearA : linearB),
+    });
+    assert.equal(meetResult.breaches.length, 1);
+    assert.ok(Math.abs(meetResult.breaches[0]!.interval.start - 0.5) < 1e-12);
+    assert.ok(Math.abs(meetResult.breaches[0]!.interval.end - 0.5) < 1e-12);
+
+    // 4. Isolated tangent touch: 1 - (t - 0.5)^2 = 0.75 + t - t^2 touches [1, 1] ONLY at t = 0.5.
+    const tangentPeak: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0.75, 1, -1, 0),
+    };
+    const tangentResult = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 1 },
+      read: (m) => (m.thing[1] === "a" ? tangentPeak : 1),
+    });
+    assert.equal(tangentResult.breaches.length, 1);
+    assert.ok(Math.abs(tangentResult.breaches[0]!.interval.start - 0.5) < 1e-12);
+    assert.ok(Math.abs(tangentResult.breaches[0]!.interval.end - 0.5) < 1e-12);
+
+    // 5. Independent control: 0.999 - (t - 0.5)^2 stays strictly below [1, 1] -> zero breaches.
+    const belowPeak: IAutoMovieStagedCurve = {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.of(0, 1),
+      coefficients: Float64Array.of(0.749, 1, -1, 0),
+    };
+    const belowResult = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 1 },
+      read: (m) => (m.thing[1] === "a" ? belowPeak : 1),
+    });
+    assert.deepEqual(belowResult.breaches, []);
+
+    // 6. True jump gap: A jumps 1 -> 0 -> 1 across [0, 1), [1, 2), [2, 3], preserving two separate
+    //    breaches [0, 1] (open at 1) and [2, 3], while right-sided cut at t=1 reads 0 (no overlap at 1).
+    const jumpA = stepCurve([[0, 1, 1], [1, 2, 0], [2, 3, 1]]);
+    const jumpB = stepCurve([[0, 3, 1]]);
+    const jumpResult = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 3 },
+      read: (m) => (m.thing[1] === "a" ? jumpA : jumpB),
+    });
+    assert.equal(jumpResult.breaches.length, 2);
+    assert.deepEqual(jumpResult.breaches[0]!.interval, { start: 0, end: 1 });
+    assert.deepEqual(jumpResult.breaches[1]!.interval, { start: 2, end: 3 });
+
+    // 7. Right-sided jump handoff: A is [0, 1) (reads 0 at t=1) and B is [1, 2] (reads 1 at t=1) -> zero breaches.
+    const handoffA = stepCurve([[0, 1, 1], [1, 2, 0]]);
+    const handoffB = stepCurve([[0, 1, 0], [1, 2, 1]]);
+    const handoffJump = exclusiveControls({
+      limits: [unitLimit],
+      interval: { start: 0, end: 2 },
+      read: (m) => (m.thing[1] === "a" ? handoffA : handoffB),
+    });
+    assert.deepEqual(handoffJump.breaches, []);
+  });
 });
