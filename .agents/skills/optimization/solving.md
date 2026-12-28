@@ -30,7 +30,8 @@
 
 ## Tolerance
 
-- Use the requested tolerance. Only if absent, derive it from what the consumer can show, such as one pixel in the closest view, or an established engine. Never require greater accuracy. Use the same tolerance for solving, checking and time subdivision. If later stages such as resampling add error, allocate each stage a share and check the final result against the whole.
+- Set the tolerance before optimizing or writing tests. Honor any limit the user or contract specifies. Otherwise derive it from the intended use and scale, such as the detail visible in the closest view, or from an established engine under equivalent conditions. An existing test threshold alone cannot justify a tolerance.
+- Minimize work within that tolerance. Never demand greater accuracy. Use the same tolerance for solving, checking and time subdivision. If errors accumulate, allocate each stage a share and check the final result against the whole.
 - A miss within the tolerance splits nothing, starts no round and is no finding.
 - Each correction loop must reduce its largest miss. If equal misses keep appearing, repair the method. Never lower the round limit to compensate.
 - Limit iterations to prevent hangs. On exhaustion return the best solution with its remaining error.

@@ -2,7 +2,7 @@
 
 ## Find the cause
 
-Prove every optimization with deterministic [work-count guards](../development/testing/unit.md#work-count-guards) and exact parity unit tests. Always count operations before adding a store or table or lowering precision; otherwise you may omit pre-change counting when removing work, moving it earlier or using an exact closed form. Run no local benchmark, profile or wall-clock timing on the development host unless the user explicitly orders one. Mark any performance claim without a work-count unit test as not proven. [Judge every change](#judge-the-change).
+Verify each optimization with unit tests of accuracy and deterministic [work counts](../development/testing/unit.md#work-count-guards). Always count operations before adding a store or table or lowering precision; otherwise you may omit pre-change counting when removing work, moving it earlier or using an exact closed form. Run no local benchmark, profile or wall-clock timing on the development host unless the user explicitly orders one. Mark any performance claim without a work-count unit test as not proven. [Judge every change](#judge-the-change).
 
 - Trace even fast or rarely used paths through their helpers. Include startup, a single lookup, early returns, failures and undo. Record any gaps.
 - Count calls, visits, allocations and distinct inputs at existing boundaries, including inside solvers. Trace results to their readers and count used and unused results separately.

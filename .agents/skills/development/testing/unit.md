@@ -26,7 +26,9 @@ Cover distinct decisions, boundaries and interactions. Omit redundant combinatio
 
 ## Expectations
 
-Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Compare a floating-point result with it within a stated tolerance, never by deep equality. Compare two runs of one calculation, or a pure optimization against its unoptimized baseline, with exact value or `Object.is` bit identity where the algebra is unchanged.
+Derive each expectation independently of the code under test, by hand, from a closed form, from an invariant or conservation law, or from a published reference. Check approximation error against the [tolerance](../../optimization/solving.md#tolerance), never by deep equality. When correcting a tolerance, keep the regression inputs and all independent assertions.
+
+Require exact agreement for exact contracts, repeated runs and optimizations that preserve the algebra. For unchanged floating-point calculations, check bit identity with `Object.is`.
 
 ## Work-count guards
 
