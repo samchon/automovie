@@ -44,16 +44,16 @@ describe("Clip-fitting optimization guards (C88-C94)", (): void => {
     assert.equal(calls.length, 0, `expected 0 Math.sqrt calls in squared-speed check, got ${calls.length}`);
   });
 
-  test("C88: exact speed ties and out-of-range tangential speeds need one box per linear key", (): void => {
+  test.each([1, 2])("C88: exact ties and fast tangential speeds need one box per %i-second linear key", (duration) => {
     for (const count of [8, 16]) {
       const times = Array.from({ length: count + 1 }, (_, i) => i);
       for (const speed of [5, 4.99]) {
         const values = times.flatMap((t) => [3 * t, 0, 4 * t]);
-        const pieces = [...contactPieces(times, values, "linear")];
+        const pieces = [...contactPieces(times.map((t) => t * duration), values, "linear")];
         let visits: number = 0;
         const unresolved: number[] = [];
         const spans = findContactSpans(
-          { type: "found", distance: 0, speed, gap: 0, least: 0 },
+          { type: "found", distance: 0, speed: speed / duration, gap: 0, least: 0 },
           pieces.map((piece) => ({
             ...piece,
             read: (start: number, end: number) => {
@@ -63,7 +63,7 @@ describe("Clip-fitting optimization guards (C88-C94)", (): void => {
           })), 1 / 1024, (start) => unresolved.push(start),
         );
         assert.deepEqual(unresolved, []);
-        assert.deepEqual(spans.map(({ start, end }) => [start, end]), speed === 5 ? [[0, count]] : []);
+        assert.deepEqual(spans.map(({ start, end }) => [start, end]), speed === 5 ? [[0, count * duration]] : []);
       }
     }
   });

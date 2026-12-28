@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryBinary64Operations as Binary,
+  AutoMovieGeometryMath as M,
   AutoMovieGeometryOutwardIntervalOperations as O,
 } from "@automovie/geometry";
 import type {
@@ -15,15 +16,19 @@ type Decision = "inside" | "outside" | "open";
 
 interface ISpan extends IAutoMovieMotionInterval {
   readonly arrives: number;
+  readonly begin: Range;
+  finish: Range;
   end: number;
   cutAfter: boolean;
 }
 
 /** Compare the full relative speed without squaring a large or tiny threshold. */
-function decide(bounds: Bounds, distance: number, speed: number): Decision {
+function decide(bounds: Bounds, distance: number, speed: number, affine?: boolean): Decision {
   if (bounds === null) return "open";
   const [height] = bounds;
   if (height[0] > distance || height[1] < -distance) return "outside";
+  if (affine === false) return "outside";
+  if (affine) return height[0] >= -distance && height[1] <= distance ? "inside" : "open";
   let count: number = 0;
   let slow: boolean = true;
   for (let i: number = 1; i < 4; ++i) {
@@ -55,6 +60,59 @@ function decide(bounds: Bounds, distance: number, speed: number): Decision {
   return slow && height[0] >= -distance && height[1] <= distance ? "inside" : "open";
 }
 
+/** Locate the edge used for duration decisions independently of the displayed clock. */
+function crossing(
+  piece: IContactPiece, lo: number, hi: number, entering: boolean, distance: number,
+  speed: number, at: (second: number) => Bounds,
+): Range {
+  const { start, affine, height, duration } = piece;
+  if (affine && affine.delta[1] !== 0) {
+    const dy = affine.delta[1]!;
+    const level = (dy > 0) === entering ? -distance : distance;
+    // Keep the unrounded numerator and denominator for comparing clock values.
+    const sign = (t: number) => Binary.binary64SumProductsSign([
+      [t, dy], [-start, dy], [affine.height, affine.duration], [-level, affine.duration],
+    ]);
+    const t = Math.min(hi, Math.max(lo, start + (level - affine.height) / dy * affine.duration));
+    const side = sign(t);
+    if (side === 0) return [t, t];
+    if (side !== undefined && Number.isFinite(t)) {
+      const up = (side < 0) === (dy > 0);
+      if (up ? t < hi : t > lo) {
+        const other = M.adjacentFloat64(t, up);
+        const across = sign(other);
+        if (across === 0) return [other, other];
+        if (across === -side) return up ? [t, other] : [other, t];
+      }
+    }
+  }
+  if (height && duration && height.length > 1) {
+    for (const t of [lo, hi, lo + (hi - lo) / 2]) {
+      const dt = t - start;
+      if (Binary.binary64SumProductsSign([[dt], [start], [-t]]) !== 0) continue;
+      const degree = height.length - 1;
+      const terms = height.map((v, i) => [v, ...Array<number>(i).fill(dt), ...Array<number>(degree - i).fill(duration)]);
+      for (const level of [-distance, distance]) {
+        if (Binary.binary64SumProductsSign([...terms, [-level, ...Array<number>(degree).fill(duration)]]) !== 0)
+          continue;
+        const sample = at(t);
+        if (!sample) continue;
+        const rate = sample[2];
+        if ((level < 0) === entering ? rate[0] <= 0 : rate[1] >= 0) continue;
+        if (decide([[level, level], sample[1], rate, sample[3]], distance, speed) === "inside")
+          return [t, t];
+      }
+    }
+  }
+  return [lo, hi];
+}
+
+/** Compare a difference without rounding the subtraction at a duration threshold. */
+function compare(a: number, b: number, threshold: number): number {
+  if (threshold === Infinity) return -1;
+  return Binary.binary64SumProductsSign([[a], [-b], [-threshold]]) ?? 0;
+}
+
 /**
  * Subdivide only inconclusive source intervals. Opposite witnesses locate
  * an edge to the clock tolerance. Equal witnesses cannot rule out a second
@@ -72,57 +130,82 @@ export function findContactSpans(
   for (const piece of pieces) {
     const { start, end, read, cut } = piece;
     if (cut) barrier = spans.length;
+    const line = piece.affine;
+    const sign = line && speed < Infinity ? Binary.binary64SumProductsSign([
+      ...line.delta.map((v) => [v, v]), [-speed, speed, line.duration, line.duration],
+    ]) : undefined;
+    const classify = (bounds: Bounds) => decide(bounds, distance, speed, sign === undefined ? undefined : sign <= 0);
     const samples: Map<number, Bounds> = new Map();
     const at = (second: number): Bounds => {
       if (!samples.has(second)) samples.set(second, read(second, second));
       return samples.get(second)!;
     };
-    const append = (from: number, to: number): void => {
-      if (from >= to) return;
-      const cutAfter: boolean = piece.cutAfter && to === end;
-      const last: ISpan | undefined = spans.at(-1);
-      if (last && spans.length > barrier && from - last.end <= gap) {
-        last.end = to;
-        last.cutAfter = cutAfter;
+    let from = start;
+    let begin: Range = [start, start];
+    const enter = (t: number, range: Range = [t, t]): void => {
+      from = t;
+      begin = range;
+    };
+    const append = (to: number, finish: Range = [to, to]): void => {
+      if (from >= to || begin[0] >= finish[1]) return;
+      if (begin[1] >= finish[0]) {
+        undecided(begin[0], finish[1]);
         return;
+      }
+      const cutAfter = piece.cutAfter && to === end;
+      const last = spans.at(-1);
+      if (last && spans.length > barrier) {
+        if (compare(begin[1], last.finish[0], gap) <= 0) {
+          last.end = to;
+          last.finish = finish;
+          last.cutAfter = cutAfter;
+          return;
+        }
+        if (compare(begin[0], last.finish[1], gap) <= 0)
+          undecided(last.finish[0], begin[1]);
       }
       const incoming: Bounds = from === start
         ? previous && !cut ? previous(from) : null
         : at(from);
       const normal: Range | undefined = incoming?.[2];
       const arrives: number = normal ? Math.max(0, -(normal[0] / 2 + normal[1] / 2)) : 0;
-      spans.push({ start: from, end: to, arrives, cutAfter });
+      spans.push({ start: from, end: to, begin, finish, arrives, cutAfter });
     };
     let open: number | undefined;
     let stopped: number | undefined;
     let broken: boolean = false;
     let stopEnd: number = end;
     let inside: boolean | undefined;
-    let from: number = start;
     const witness = (second: number, hit: boolean): void => {
       if (open !== undefined && broken) {
         // Neither a singular transform nor an exhausted search establishes
         // continuity. Keep both certified sides and report the entire gap.
         undecided(open, second);
-        if (inside) append(from, open);
+        if (inside) append(open);
         barrier = spans.length;
-        from = second;
+        enter(second);
         broken = false;
         open = undefined;
         stopped = undefined;
       } else if (open !== undefined) {
-        const prior: boolean = inside ?? (decide(at(start), distance, speed) === "inside");
+        const prior: boolean = inside ?? (classify(at(start)) === "inside");
         const lo: number = stopped ?? open;
         const hi: number = stopped === undefined ? second : stopEnd;
         const edge: number = lo + (hi - lo) / 2;
         if (stopped !== undefined || hit === prior || second - open > 2 * time)
           undecided(lo, hi);
-        if (prior && !hit) append(from, edge);
-        if (!prior && hit) from = edge;
+        if (prior !== hit) {
+          const root = crossing(piece, lo, hi, hit, distance, speed, at);
+          if (hit) enter(edge, root);
+          else append(edge, root);
+        } else if (inside === undefined) {
+          // Two endpoint hits with no certified interior cannot establish a hold.
+          enter(second);
+        }
         open = undefined;
         stopped = undefined;
-      } else if (inside === true && !hit) append(from, second);
-      else if (inside !== true && hit) from = second;
+      } else if (inside === true && !hit) append(second);
+      else if (inside !== true && hit) enter(second);
       inside = hit;
     };
     // A translation cubic has at most six height roots and four squared-speed
@@ -136,7 +219,7 @@ export function findContactSpans(
     while (pending.length) {
       const right: number = pending.pop()!;
       const bounds: Bounds = read(left, right);
-      const decision: Decision = decide(bounds, distance, speed);
+      const decision: Decision = classify(bounds);
       if (decision === "open") {
         const middle: number = left + (right - left) / 2;
         if (splits === undefined) {
@@ -159,9 +242,13 @@ export function findContactSpans(
       } else witness(left, decision === "inside");
       left = right;
     }
-    if (open !== undefined) witness(end, decide(at(end), distance, speed) === "inside");
-    if (inside) append(from, end);
+    if (open !== undefined) witness(end, classify(at(end)) === "inside");
+    if (inside) append(end);
     previous = at;
   }
-  return spans.filter(({ start, end }) => end - start >= least);
+  return spans.filter(({ begin, finish }) => {
+    if (compare(finish[0], begin[1], least) >= 0) return true;
+    if (compare(finish[1], begin[0], least) >= 0) undecided(begin[0], finish[1]);
+    return false;
+  });
 }

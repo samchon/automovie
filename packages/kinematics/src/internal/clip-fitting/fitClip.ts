@@ -41,7 +41,6 @@ import { keyClipPoses } from "./keyClipPoses";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
 import { listRigChain } from "./listRigChain";
-import { listTouchLinks } from "./listTouchLinks";
 import { measureClipArrival } from "./measureClipArrival";
 import { measureClipScale } from "./measureClipScale";
 import { nameRigCoordinate } from "./nameRigCoordinate";
@@ -50,6 +49,7 @@ import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
+import { prepareHoldSamples } from "./prepareHoldSamples";
 import { prepareTouchMotion } from "./prepareTouchMotion";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
@@ -59,6 +59,7 @@ import { startClipBody } from "./startClipBody";
 import { sweepClipLinks } from "./sweepClipLinks";
 import { sweepClipPose } from "./sweepClipPose";
 import { transferAttitudes } from "./transferAttitudes";
+import { visitTouchPlans } from "./visitTouchPlans";
 import { warnClipFit } from "./warnClipFit";
 import { writeClipStatements } from "./writeClipStatements";
 
@@ -201,33 +202,37 @@ export function fitClip(
     const frame: IClipFrame | undefined = first[lo];
     return frame && frame.time - second < half ? frame.time : second;
   };
-  const plans: Map<string, ReturnType<typeof listTouchLinks>> = new Map();
-  const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
+  const inferred: IClipSpan[][] = [];
+  const warnings: StagedFinding[][] = [];
+  visitTouchPlans(links, touches, (plan, contact) => {
+    const touch = touches[contact]!;
     const { when } = touch.entry;
-    if (when.type === "found") {
-      const key: string = `${touch.point.link}/${touch.support.link}`;
-      let plan: ReturnType<typeof listTouchLinks> | undefined = plans.get(key);
-      if (!plan) {
-        plan = listTouchLinks(links, touch);
-        plans.set(key, plan);
-      }
-      return findContactSpans(
+    if (when.type !== "found") return;
+    const notices: StagedFinding[] = [];
+    warnings[contact] = notices;
+    inferred[contact] = findContactSpans(
         when,
         prepareTouchMotion(plan, touch, clip.duration),
         tolerance.time,
         (before, after) => {
-          tell([clipFinding("warning", {
+          notices.push(clipFinding("warning", {
             kind: "undecided",
             segments: ["map", "contacts", contact, "when"],
             value: [before, after],
             expected: `A contact edge within ${tolerance.time} s`,
             reason: `The recording leaves contact unresolved between ${before} s and ${after} s at this clock precision.`,
             fix: "State the contact span explicitly if the edge must lie at a particular second.",
-          })]);
+          }));
         },
       ).map(({ start, end, arrives, cutAfter }): IClipSpan => ({
         contact, during: { start, end }, arrives, cutAfter,
       }));
+  });
+  const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
+    const { when } = touch.entry;
+    if (when.type === "found") {
+      tell(warnings[contact]!);
+      return inferred[contact]!;
     }
     const intervals: readonly IAutoMovieMotionInterval[] = when.spans;
     const least: number = tolerance.time;
@@ -289,15 +294,6 @@ export function fitClip(
   const holding: readonly IAutoMovieDirections[] = touches.map(
     ({ entry, site }) => entry.hold ?? rig.rig.sites!.find(({ id }) => id === site)!.holds ?? {},
   );
-  const holds: readonly IClipHold[] = fitContactPlaces(
-    touches,
-    spans,
-    frames,
-    (contact, index) =>
-      seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
-    holding,
-  );
-
   const edges: ReadonlySet<number> = new Set(
     spans.flatMap(({ during }) => [during.start, during.end]),
   );
@@ -357,6 +353,12 @@ export function fitClip(
     firm,
     contactSides,
     keyTimes,
+  );
+  const holds: readonly IClipHold[] = fitContactPlaces(
+    touches, spans, frames,
+    (contact, index) => seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
+    holding,
+    prepareHoldSamples(props, links, touches, frames, keys, scale),
   );
   const ways: readonly IClipWay[] = carryClipEnds(
     props,

@@ -15,6 +15,7 @@ import type { IClipTouch } from "./IClipTouch";
 import { groupClipSpans } from "./groupClipSpans";
 import { layClipSites } from "./layClipSites";
 import { meanClipTurn } from "./meanClipTurn";
+import type { prepareHoldSamples } from "./prepareHoldSamples";
 
 /**
  * One place for every span: the constant with the least squared distance from the
@@ -32,6 +33,7 @@ export function fitContactPlaces(
   frames: readonly IClipFrame[],
   seen: (contact: number, frame: number) => IAutoMovieRigidTransform,
   holds: readonly IAutoMovieDirections[],
+  interior?: ReturnType<typeof prepareHoldSamples>,
 ): readonly IClipHold[] {
   const found: IClipHold[] = [];
   const frameCount: number = frames.length;
@@ -56,6 +58,7 @@ export function fitContactPlaces(
       if (spans[span]!.cutAfter) --last;
       const ownList: ISample[] = [];
       const contact = spans[span]!.contact;
+      const integrate = interior && touches[contact]!.entry.when.type === "found";
       for (let frame: number = first; frame < last; ++frame) {
         const prevFrame: number = frame > first ? frame - 1 : frame;
         const nextFrame: number = frame + 1 < last ? frame + 1 : frame;
@@ -64,9 +67,17 @@ export function fitContactPlaces(
           span,
           position,
           rotation,
-          weight: (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2 +
+          weight: (integrate ? 0 : (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2) +
             (frame + 1 === last ? end - frames[frame]!.time : 0),
         };
+        if (integrate && frame > first) {
+          const previous = ownList.at(-1)!;
+          interior!(contact, prevFrame, previous, sample, (pose, weight) => {
+            const item: ISample = { span, position: pose.position, rotation: pose.rotation, weight };
+            ownList.push(item);
+            samples.push(item);
+          });
+        }
         ownList.push(sample);
         samples.push(sample);
       }

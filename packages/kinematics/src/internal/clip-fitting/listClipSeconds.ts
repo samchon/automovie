@@ -27,7 +27,10 @@ export function listClipSeconds(
     { time: clip.duration, firm: true },
   ];
   const arrivals: Set<number> = new Set();
-  for (const { times, values, interpolation } of tracks) {
+  const parents = new Set(links.filter((link) => link.used).map((link) => link.parent));
+  const terminal = new Set(links.flatMap((link, i) => !parents.has(i) && link.scale ? [link.scale] : []));
+  for (const track of tracks) {
+    const { times, values, interpolation, channel } = track;
     const width: number = values.length / times.length;
     times.forEach((time, key) => {
       if (time < 0 || time > clip.duration) return;
@@ -35,8 +38,12 @@ export function listClipSeconds(
       if (interpolation === "step" && key > 0) {
         const curBase: number = key * width;
         const prevBase: number = curBase - width;
+        const antipodal = channel.kind === "node" && channel.path === "rotation" &&
+          values.slice(curBase, curBase + width).every((x, c) => x === -values[prevBase + c]!);
+        const rigid = terminal.has(track) && !numbers.some((number) => number.track === track) &&
+          values.slice(curBase, curBase + width).every((x, c) => (x < 0) === (values[prevBase + c]! < 0));
         for (let c: number = 0; c < width; ++c) {
-          if (values[curBase + c] !== values[prevBase + c]) {
+          if (!antipodal && !rigid && values[curBase + c] !== values[prevBase + c]) {
             jumps = true;
             break;
           }

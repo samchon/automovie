@@ -7,6 +7,7 @@ import { listTouchLinks } from "./listTouchLinks";
 import { placeClipSpot } from "./placeClipSpot";
 import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareTouchMotion } from "./prepareTouchMotion";
+import { visitTouchPlans } from "./visitTouchPlans";
 
 describe("The links of a recording that a touch needs", (): void => {
   const STILL = { x: 0, y: 0, z: 0, w: 1 };
@@ -84,6 +85,114 @@ describe("The links of a recording that a touch needs", (): void => {
         assert.deepEqual(visits, [0, 0, 0, 0]);
       }
       assert.equal(reads, setup);
+    }
+  });
+
+  test("a repeated pair reads each source channel once for different site offsets", () => {
+    for (const count of [16, 32]) {
+      let reads = 0;
+      const values = new Proxy([0, 0, 0, 1, 0, 1, 0, 0], {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const moving: IClipLink = {
+        ...links[3]!, rotation: { channel: { kind: "node", node: "3", path: "rotation" },
+          times: [0, 1], interpolation: "linear", values },
+      };
+      const plan = listTouchLinks([...links.slice(0, 3), moving], { point: on(2), support: on(3) });
+      for (let i = 1; i <= count; ++i) {
+        const point = { link: 2, at: { ...on(2).at, position: { x: i, y: 0, z: 0 } } };
+        const [piece] = prepareTouchMotion(plan, { point, support: on(3) }, 1);
+        const v = piece!.read(0, 0)![3];
+        assert.ok(v[0] <= i * Math.PI && i * Math.PI <= v[1]);
+      }
+      assert.equal(reads, values.length);
+    }
+  });
+
+  test("one live plan at a time for chain prefixes and repeated pairs", () => {
+    for (const count of [16, 32]) {
+      const chain = Array.from({ length: count }, (_, i) => ({ ...links[0]!, id: String(i), parent: i - 1 }));
+      let reads = 0;
+      const watched = new Proxy(chain, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      const entry = { when: { type: "found" as const, distance: 0, speed: 1, least: 0, gap: 0 } };
+      const prefix = chain.map((_, i) => ({ point: on(i), support: on(-1), entry }));
+      const order: number[] = [];
+      let visits = 0;
+      visitTouchPlans(watched, [...prefix, prefix[0]!], (plan, contact) => {
+        const index = contact % count;
+        if (contact !== count) visits += index + 1;
+        // A future prefix may not be packed yet. Unique paths retain no channel table.
+        assert.equal(reads, visits);
+        assert.equal(plan.links.length, index + 1);
+        assert.equal(plan.curves !== undefined, index === 0);
+        order.push(contact);
+      });
+      assert.deepEqual(order, [0, count, ...prefix.slice(1).map((_, i) => i + 1)]);
+    }
+  });
+
+  test("a relative probe visits each packed local once with animated scale, mirror and independent turn", () => {
+    for (const count of [16, 32]) {
+      const source: IClipLink[] = [{
+        ...links[0]!, scale: { channel: { kind: "node", node: "0", path: "scale" },
+          times: [0, 1], interpolation: "linear", values: [-2, 1, 3, -3, 2, 3] },
+      }, ...Array.from({ length: count }, (_, i) => ({ ...links[1]!, id: `other-${i}` })), {
+        ...links[1]!, translation: { channel: { kind: "node", node: "1", path: "translation" },
+          times: [0, 1], interpolation: "linear", values: [1, 0, 0, 2, 2, 0] },
+      }, {
+        ...links[3]!, parent: -1, rotation: { channel: { kind: "node", node: "3", path: "rotation" },
+          times: [0, 1], interpolation: "linear", values: [0, 0, 0, 1, 0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+      }];
+      const touch = {
+        point: { link: count + 1, at: { position: { x: 0.5, y: 0.25, z: 0.25 }, rotation: STILL } },
+        support: { link: count + 2, at: { position: { x: 0.25, y: -0.125, z: 0 }, rotation: STILL } },
+      };
+      const plan = listTouchLinks(source, touch, false);
+      let locals = 0;
+      let visits = 0;
+      const packed = new Proxy(plan.links, {
+        get(target, key, receiver) {
+          if (key !== "map") return Reflect.get(target, key, receiver);
+          return (make: (link: IClipLink, i: number) => unknown) => {
+            const rows = target.map(make);
+            locals += rows.length;
+            return new Proxy(rows, {
+              get(entries, property, self) {
+                if (typeof property === "string" && /^\d+$/u.test(property)) ++visits;
+                return Reflect.get(entries, property, self);
+              },
+            });
+          };
+        },
+      });
+      const [piece] = prepareTouchMotion({ ...plan, links: packed }, touch, 1);
+      assert.equal(locals, 3);
+      for (const t of [0.75, 0, 0.5, 1]) {
+        visits = 0;
+        const bounds = piece!.read(t, t)!;
+        assert.equal(visits, 3);
+        const omega = Math.PI / 2;
+        const c = Math.cos(omega * t);
+        const s = Math.sin(omega * t);
+        const x = -(2 + t) * (1 + t) - 0.5;
+        const y = 2 * t * (1 + t) + 0.25;
+        const vx = -3 - 2 * t + omega * y;
+        const vy = 2 + 4 * t - omega * x;
+        const expected = [c * y - s * x + 0.125, c * vx + s * vy, c * vy - s * vx, 0];
+        expected.forEach((value, i) => {
+          const [lo, hi] = bounds[i]!;
+          assert.ok(lo <= value && value <= hi, `${t} axis ${i}: ${lo} <= ${value} <= ${hi}`);
+        });
+        assert.equal(locals, 3);
+      }
     }
   });
 

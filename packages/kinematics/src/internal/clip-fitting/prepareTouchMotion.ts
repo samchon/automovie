@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryOutwardIntervalOperations as O,
 } from "@automovie/geometry";
 import type {
@@ -10,13 +11,15 @@ import type {
 
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
+import type { IContactCurve as ICurve } from "./IContactCurve";
 import type { IContactPiece } from "./IContactPiece";
 import type { listTouchLinks } from "./listTouchLinks";
+import { placeClipSpot } from "./placeClipSpot";
+import { sweepClipLinks } from "./sweepClipLinks";
 
 type Range = O.IOutwardInterval;
 type Jet = readonly [value: Range, rate: Range];
 type Row = readonly Jet[];
-type Channel = (time: Range) => Row;
 type Polynomial = readonly Range[];
 type Plan = ReturnType<typeof listTouchLinks>;
 
@@ -57,6 +60,7 @@ function product(a: Range, b: Range): Range {
 }
 
 function quotient(a: Range, b: Range): Range {
+  if (a[0] === 0 && a[1] === 0) return ZERO;
   if (a === ZERO || b === ONE) return a;
   if (a[0] === a[1] && a[0] === b[0] && b[0] === b[1]) return ONE;
   return O.divideOutwardIntervals(a, b);
@@ -144,17 +148,30 @@ function sine(angle: Range, speed: Range): Jet {
   ];
 }
 
-interface ICurve {
-  readonly read: Channel;
-  readonly fixed: boolean;
-  readonly coefficients: readonly Polynomial[] | null;
-  readonly origin: number;
+/** Normalize key time before evaluating Hermite. Only its derivative has units per second. */
+function evaluateCurve(coefficients: readonly Polynomial[], elapsed: Range, span: Range): Row {
+  const u = quotient(elapsed, span);
+  return coefficients.map((c): Jet => {
+    const [value, rate] = polynomial(c, u);
+    return [value, quotient(rate, span)];
+  });
+}
+
+/** An enclosure outside binary64 is inconclusive, never evidence of absence. */
+function enclose<T>(read: () => T): T | null {
+  try {
+    return read();
+  } catch (error) {
+    if (error instanceof Error && error.name === "SolverRefusal" &&
+        "termination" in error && error.termination === "nonfinite") return null;
+    throw error;
+  }
 }
 
 /** Use the exact source segment, including its incoming and outgoing tangents. */
 function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve {
   const fixed = (row: Row): ICurve => ({
-    read: () => row, fixed: true, coefficients: row.map(([value]) => [value]), origin: 0,
+    read: () => row, fixed: true, coefficients: row.map(([value]) => [value]), origin: 0, duration: ONE,
   });
   if (track === null) return fixed(rest);
   const { interpolation, times, values } = track;
@@ -174,8 +191,8 @@ function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve 
     // Same normalized-chord switch as Geometry's prepareSlerp.
     if (Math.abs(dot) <= 0.9995) {
       const theta: Range = point(M.acos(Math.abs(dot)));
-      const rate: Range = quotient(theta, span);
       const read = (time: Range): Row => {
+        const rate: Range = quotient(theta, span);
         const angle: Range = product(sum(time, point(-origin)), rate);
         // The common denominator sin(theta) cancels in the normalized rotation.
         const left: Jet = sine(sum(theta, negate(angle)), negate(rate));
@@ -184,29 +201,26 @@ function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve 
           multiply(left, [point(component), ZERO]), multiply(right, [point(b[i]!), ZERO]),
         ));
       };
-      return { fixed: false, read, coefficients: null, origin };
+      return { fixed: false, read, coefficients: null, origin, duration: span };
     }
   }
   const coefficients: Polynomial[] = a.map((value, i): Polynomial => {
     const delta: Range = sum(point(b[i]!), point(-value));
-    const secant: Range = quotient(delta, span);
-    if (!cubic) return secant === ZERO ? [point(value)] : [point(value), secant];
-    const out: Range = point(values[base + width + i]!);
-    const incoming: Range = point(values[base + stride - width + i]!);
+    if (!cubic) return delta === ZERO ? [point(value)] : [point(value), delta];
+    const out = product(point(values[base + width + i]!), span);
+    const incoming = product(point(values[base + stride - width + i]!), span);
     if (delta === ZERO && out === ZERO && incoming === ZERO) return [point(value)];
-    const left: Range = sum(secant, negate(out));
-    const right: Range = sum(incoming, negate(secant));
-    const quadratic: Range = quotient(sum(sum(left, left), negate(right)), span);
-    const third: Range = quotient(quotient(sum(right, negate(left)), span), span);
+    const left = sum(delta, negate(out));
+    const right = sum(incoming, negate(delta));
+    const quadratic = sum(sum(left, left), negate(right));
+    const third = sum(right, negate(left));
+    if (third === ZERO && quadratic === ZERO) return [point(value), out];
     return [point(value), out, quadratic, third];
   });
   if (coefficients.every((row) => row.length === 1)) return fixed(constant(a));
   return {
-    fixed: false, coefficients, origin,
-    read: (time) => {
-      const elapsed: Range = sum(time, point(-origin));
-      return coefficients.map((row) => polynomial(row, elapsed));
-    },
+    fixed: false, coefficients, origin, duration: span,
+    read: (time) => evaluateCurve(coefficients, sum(time, point(-origin)), span),
   };
 }
 
@@ -326,32 +340,46 @@ export function* prepareTouchMotion(
   }
   const times: number[] = [...breaks].sort((a, b) => a - b);
   const channels: Map<IAutoMovieTrack, ICurve> = new Map();
+  let invalid = false;
   const segment = (track: IAutoMovieTrack | null, rest: Row, start: number): ICurve => {
     if (track === null) return curve(null, rest, -1);
     let index: number = cursors.get(track)!;
     while (index + 1 < track.times.length && track.times[index + 1]! <= start) ++index;
     if (index !== cursors.get(track) || !channels.has(track)) {
       cursors.set(track, index);
-      channels.set(track, curve(track, rest, index));
+      const cached = plan.curves?.get(track);
+      const value = cached?.get(index) ?? enclose(() => curve(track, rest, index));
+      if (!value) {
+        invalid = true;
+        return curve(null, rest, -1);
+      }
+      channels.set(track, value);
+      if (plan.curves && !cached) plan.curves.set(track, new Map([[index, value]]));
+      else if (cached) cached.set(index, value);
     }
     return channels.get(track)!;
   };
   let cut: boolean = false;
   for (let k: number = 1; k < times.length; ++k) {
+    invalid = false;
     const start: number = times[k - 1]!;
     const end: number = times[k]!;
-    const local: ILink[] = links.map((link: IClipLink, i: number): ILink => ({
+    const prepare = (at: number): ILink[] => links.map((link: IClipLink, i: number): ILink => ({
       parent: link.parent,
-      position: segment(active.has(i) ? link.translation : null, xyz(link.rest.translation), start),
-      rotation: segment(active.has(i) ? link.rotation : null, turn(link.rest.rotation), start),
-      scale: segment(link.scale, xyz(link.rest.scale), start),
+      position: segment(active.has(i) ? link.translation : null, xyz(link.rest.translation), at),
+      rotation: segment(active.has(i) ? link.rotation : null, turn(link.rest.rotation), at),
+      scale: segment(link.scale, xyz(link.rest.scale), at),
     }));
+    const local = prepare(start);
     const evaluate = (time: Range, degree: number | null): Row | null =>
-      relative(local, up, down, base, anchor, axes, time, degree);
+      enclose(() => relative(local, up, down, base, anchor, axes, time, degree));
     // Only constant linear maps preserve translation degree. Combine each
     // coefficient once, then all subdivisions use the same three cubics.
-    const simple: boolean = local.every(({ rotation, scale, position }) =>
-      rotation.fixed && scale.fixed && (position.fixed || position.origin === start));
+    const clock = local.find(({ position }) => !position.fixed)?.position;
+    const duration = clock?.duration ?? ONE;
+    const simple = !invalid && local.every(({ rotation, scale, position }) =>
+      rotation.fixed && scale.fixed && (position.fixed || (position.origin === start &&
+        position.duration[0] === duration[0] && position.duration[1] === duration[1])));
     const coefficients: Range[][] = [[], [], []];
     if (simple) {
       let count: number = 1;
@@ -359,14 +387,19 @@ export function* prepareTouchMotion(
         for (const row of position.coefficients!) count = Math.max(count, row.length);
       for (let degree: number = 0; degree < count; ++degree) {
         const row: Row | null = evaluate(point(start), degree);
-        if (row === null) break;
+        if (row === null) {
+          invalid = true;
+          break;
+        }
         row.forEach(([value], axis) => coefficients[axis]!.push(value));
       }
     }
+    const failed = invalid;
     const read: IContactPiece["read"] = (first, last) => {
+      if (failed) return null;
       const time: Range = [first, last];
       const row: Row | null = simple && coefficients[0]!.length
-        ? coefficients.map((c) => polynomial(c, sum(time, point(-start))))
+        ? enclose(() => evaluateCurve(coefficients, sum(time, point(-start)), duration))
         : evaluate(time, null);
       return row && [row[1]![0], row[0]![1], row[1]![1], row[2]![1]];
     };
@@ -378,9 +411,62 @@ export function* prepareTouchMotion(
       const after: Row = segment(track, before, end).read(point(end));
       if (before.some(([value], i) => value[0] !== after[i]![0][0])) cutAfter = true;
     }
+    if (cutAfter) {
+      // Evaluate both limits at the same clock. A different encoding, a
+      // leaf scale or a common movement need not change either relative frame.
+      const next = local.map((row, i) => {
+        const link = links[i]!;
+        const after = (track: IAutoMovieTrack | null, current: ICurve): ICurve =>
+          track?.interpolation === "step" ? channels.get(track) ?? current : current;
+        return {
+          parent: row.parent, position: after(link.translation, row.position),
+          rotation: after(link.rotation, row.rotation), scale: after(link.scale, row.scale),
+        };
+      });
+      const pose = (rows: ILink[]) => {
+        const frame = sweepClipLinks(links, (link) => {
+          const row = rows[indices.get(link)!]!;
+          const values = (channel: ICurve) => channel.read(point(end)).map(([v]) => v[0] / 2 + v[1] / 2);
+          const [x, y, z] = values(row.position);
+          const [a, b, c, w] = values(row.rotation);
+          const [sx, sy, sz] = values(row.scale);
+          return {
+            translation: { x: x!, y: y!, z: z! },
+            rotation: { x: a!, y: b!, z: c!, w: w! },
+            scale: { x: sx!, y: sy!, z: sz! },
+          };
+        });
+        const p = placeClipSpot(frame, { link: tip, at: touch.point.at });
+        const s = placeClipSpot(frame, { link: support, at: touch.support.at });
+        const back = Q.inverse(s.rotation);
+        return {
+          rotation: Q.multiply(back, p.rotation),
+          position: Q.rotateVector(back, {
+            x: p.position.x - s.position.x, y: p.position.y - s.position.y, z: p.position.z - s.position.z,
+          }),
+        };
+      };
+      const indices = new Map(links.map((link, i) => [link, i]));
+      const before = enclose(() => pose(local));
+      const after = enclose(() => pose(next));
+      if (!failed && !invalid && before && after) {
+        const a = before.rotation;
+        const b = after.rotation;
+        const same = (a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w) ||
+          (a.x === -b.x && a.y === -b.y && a.z === -b.z && a.w === -b.w);
+        cutAfter = !same || before.position.x !== after.position.x ||
+          before.position.y !== after.position.y || before.position.z !== after.position.z;
+      }
+    }
+    const affine = !failed && simple && coefficients[0]!.length === 2 && duration[0] === duration[1] &&
+      coefficients.every((row) => row[1]![0] === row[1]![1]) && coefficients[1]![0]![0] === coefficients[1]![0]![1]
+      ? { duration: duration[0], delta: coefficients.map((row) => row[1]![0]), height: coefficients[1]![0]![0] }
+      : undefined;
     yield {
-      start, end, cut, cutAfter,
-      fixed: simple && coefficients[0]!.length === 1, read,
+      start, end, cut, cutAfter, ...(affine && { affine }),
+      ...(!failed && simple && duration[0] === duration[1] && coefficients[1]!.every(([a, b]) => a === b)
+        ? { height: coefficients[1]!.map(([a]) => a), duration: duration[0] } : {}),
+      fixed: failed || (simple && coefficients[0]!.length === 1), read,
       leavesPlane: simple && coefficients[1]!.some(([lo, hi]) => lo > 0 || hi < 0),
     };
     cut = cutAfter;

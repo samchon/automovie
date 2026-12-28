@@ -772,6 +772,91 @@ describe("A recorded chain on a chain", (): void => {
       }
       assert.equal(reads, 0);
     });
+    const deck = [...source.links, { ...source.links[0]!, id: "deck", rest: {
+      ...source.links[0]!.rest, translation: ORIGIN.position,
+    } }];
+    const movingGround: IAutoMovieClipContact = {
+      ...ground, stands: null, support: { link: "deck", at: ORIGIN },
+      a: { type: "body", body: "deck", frame: "top" },
+    };
+    const step: IAutoMovieClip["tracks"][number] = {
+      ...source.clip.tracks[0]!, interpolation: "step", values: [0, 1, 0, 1, 1, 0, 1, 1, 0],
+    };
+    const sign: IAutoMovieClip["tracks"][number] = {
+      ...source.clip.tracks[1]!, interpolation: "step", values: [0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 0, -1],
+    };
+    const linear = (heights: number[]): IAutoMovieClip["tracks"][number] => ({
+      ...source.clip.tracks[0]!, values: heights.flatMap((h) => [0, h + 1, 0]),
+    });
+    test("an inferred edge in the jump bracket keeps the true cut and both one-sided rates", () => {
+      const result = fit([step, {
+        channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear",
+        times: [0, 1, 2], values: [0, -1, 0, 0, 0, 0, 0, 0, 0],
+      }], { ...movingGround, when: { type: "found", speed: 2, distance: 0.0004, gap: 0, least: 0 } }, deck);
+      const answer = check(result, [[0.9996, 1], [1, 2]], ["conflict"]);
+      const at = (t: number) => playClipFit(answer, rig, t)("base").position.x;
+      assert.equal(at(1.5), 1);
+      assert.deepEqual([at(0.5), at(0.999), at(1), at(1.25), at(2)], [0, 0, 1, 1, 1]);
+      assert.ok(result.success);
+      assert.deepEqual(result.warnings!.map(({ kind, segments, value }) => [kind, segments, value]),
+        [["conflict", ["clip"], [1, 0]]]);
+      assert.match(result.warnings![0]!.reason, /At 1 s/u);
+      const path = answer.statements.find((s) => s.type === "path");
+      assert.ok(path?.type === "path" && path.course.type === "points");
+      for (const key of path.course.points) assert.equal(key.velocity?.x, 0);
+    });
+    test("an affine speed tie over two seconds is invariant to a redundant key", () => {
+      for (const times of [[0, 2], [0, 1, 2]]) {
+        const track = { ...source.clip.tracks[0]!, times, values: times.flatMap((t) => [t / 2, 1, 0]) };
+        check(fit([track], { ...ground, when: {
+          type: "found", speed: 0.5, distance: 0, least: 0, gap: 0,
+        } }), [[0, 2]]);
+      }
+    });
+    test("a bounded cubic with a tiny first interval preserves the following hold", () => {
+      const tracks = curve((t) => [t === 0 ? 0 : 1, 0, 0, 0], [0, 1e-110, 2]);
+      const result = fit(tracks);
+      assert.ok(result.success);
+      assert.deepEqual(result.value.report.contacts[0]!.spans, [{ start: 1e-110, end: 2 }]);
+      assert.deepEqual(result.warnings?.map(({ kind, segments }) => [kind, segments]),
+        [["undecided", ["map", "contacts", 0, "when"]]]);
+    });
+    test.each([
+      { heights: [0, 1, 0], gap: 0.9995, least: 1.5 },
+      { heights: [0, 1, 0], gap: 0, least: 0.5001 },
+      { heights: [1.5, 0.5, 1.5], gap: 0, least: 0 },
+    ])("topology at $heights uses actual durations for gap $gap and least $least", ({ heights, gap, least }) => {
+      check(fit([linear(heights)], { ...ground, when: { type: "found", speed: 2, distance: 0.5, gap, least } }), []);
+    });
+    test("a quaternion sign step preserves the incoming normal speed", () => {
+      const answer = check(fit([linear([1, 0, 0]), sign], { ...ground, when: {
+        type: "found", speed: 0.5, distance: 0, gap: 0, least: 0,
+      } }), [[1, 2]]);
+      assert.equal(answer.report.contacts[0]!.arrives, 1);
+    });
+    test.each([sign, { ...step, channel: { kind: "node" as const, node: "link-0", path: "scale" as const },
+      values: [1, 1, 1, 2, 3, 4, 2, 3, 4] }])("a physically unchanged step on $channel.path leaves one hold", (track) => {
+      check(fit([linear([0, 0, 0]), track], { ...ground, when: {
+        type: "found", speed: 1, distance: 0, gap: 0, least: 1.5,
+      } }), [[0, 2]]);
+    });
+    test("equal steps on the point and support leave one relative hold", () => {
+      check(fit([step, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
+        values: [0, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround, when: {
+        type: "found", speed: 1, distance: 0, gap: 0, least: 1.5,
+      } }, deck), [[0, 2]], ["conflict"]);
+    });
+    test.each([{ times: [0, 1, 2] }, { times: [0, 0.5, 1, 2] }])("a rested slide includes the interior moment with $times", ({ times }) => {
+      const tracks = curve((t) => [(t - 0.5) * (t - 0.5), 0, 2 * t - 1, 0], times);
+      const answer = check(fit(tracks, { ...ground, hold: { x: { type: "rested" } } }), [[3 / 8, 5 / 8]]);
+      const { start, end } = answer.report.contacts[0]!.spans[0]!;
+      const a = start - 0.5;
+      const b = end - 0.5;
+      const mean = (a * a + a * b + b * b) / 3;
+      assert.ok(Math.abs(heldAt(relationsOf(answer)[0]!.hold, "x") - mean) < 1e-12);
+      assert.ok(Math.abs(answer.report.contacts[0]!.slide - Math.max(mean, a * a - mean, b * b - mean)) < 1e-12);
+    });
+
     test("a plant misses the midpoint and both quarters", (): void => {
       const tracks = curve((t) => [0, (t - 3 / 8) * (t - 3 / 8), 0, 2 * t - 3 / 4]);
       check(fit(tracks, { ...ground, when: {
@@ -824,6 +909,21 @@ describe("A recorded chain on a chain", (): void => {
       }, links, admit(createChain([0.5]))), [[0, 2]]);
       assert.ok(Math.abs(heldAt(relationsOf(result)[0]!.hold, "x") - 0.25) <= TOLERANCE.distance);
       assert.ok(result.report.contacts[0]!.slide <= TOLERANCE.distance);
+      const short = admit(createChain([0.5]));
+      const target = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, tracks }, links, rig: short, body: "chain",
+        from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([0.5], { carrier: "root", scale: 0.5, contacts: [{
+          ...movingGround, scale: 0.5, hold: { x: { type: "rested" }, z: { type: "rested" } },
+        }] }),
+      });
+      const aligned = check(target, [[0, 2]]);
+      const held = relationsOf(aligned)[0]!.hold;
+      for (const t of [1.375, 0.375, 1.875, 0.375]) {
+        const tip = playClipFit(aligned, short, t)("tip");
+        const local = Q.rotateVector(about(V.create(0, 1, 0), -90 * t), tip.position);
+        assert.ok(V.distance(local, V.create(heldAt(held, "x"), 0, heldAt(held, "z"))) <= TOLERANCE.distance);
+      }
     });
     test("a rotating support changes both normal distance and tangential speed", (): void => {
       const links = [...source.links, { ...source.links[0]!, id: "deck", rest: {
@@ -906,6 +1006,16 @@ describe("A recorded chain on a chain", (): void => {
     for (const t of [0.981, 0.017, 0.523, 0.123, 0.523]) {
       const pose = playClipFit(returned, source, t);
       const world = Q.multiply(root(t), local(t));
+      const forward = playClipFit(first, target, t);
+      const expectedPosition = V.add(origin.position, V.create(t / 2, t / 4, 0));
+      const inTarget = (q: IAutoMovieQuaternion) => Q.multiply(Q.multiply(axes, q), Q.inverse(axes));
+      const expectedBase = Q.multiply(inTarget(root(t)), origin.rotation);
+      const expectedPart = Q.multiply(inTarget(world), Q.multiply(origin.rotation, rest));
+      assert.ok(V.distance(forward("base").position, expectedPosition) <= TOLERANCE.distance);
+      assert.ok(apart(forward("base").rotation, expectedBase) <= TOLERANCE.angle);
+      assert.ok(apart(forward("part-0").rotation, expectedPart) <= TOLERANCE.angle);
+      assert.ok(V.distance(forward("tip").position, V.add(expectedPosition,
+        Q.rotateVector(expectedPart, V.create(0, -2, 0)))) <= TOLERANCE.distance);
       assert.ok(apart(pose("base").rotation, root(t)) <= TOLERANCE.angle);
       assert.ok(apart(pose("part-0").rotation, world) <= TOLERANCE.angle);
       assert.ok(V.distance(pose("base").position, position(t)) <= TOLERANCE.distance);

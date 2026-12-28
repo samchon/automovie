@@ -7,6 +7,15 @@ export interface IContactPiece {
   readonly start: number;
   readonly end: number;
   readonly fixed: boolean;
+  /** Exact power coefficients when both translation and its clock are representable. */
+  readonly height?: readonly number[];
+  readonly duration?: number;
+  /** Exact relative affine displacement and its clock, before dividing by time. */
+  readonly affine?: {
+    readonly delta: readonly number[];
+    readonly height: number;
+    readonly duration: number;
+  };
   /** A polynomial height with at least one demonstrably nonzero coefficient. */
   readonly leavesPlane: boolean;
   readonly cut: boolean;

@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 
 import { contactPieces } from "../test/clip-fitting/contactPieces";
 import type { IContactPiece } from "./IContactPiece";
+import { addClipSeconds } from "./addClipSeconds";
 import { findContactSpans } from "./findContactSpans";
 
 interface IEdge {
@@ -53,6 +54,30 @@ function edge(rising: boolean, time: number, recorded: boolean, jumps: boolean):
 }
 
 describe("Contact edges in a recorded clip", (): void => {
+  test("inserting two edges before adjacent cuts keeps jumps on the immediate predecessors", () => {
+    const read = (time: number, jumps: boolean) => ({
+      time, jumps, places: new Float64Array(), turns: new Float64Array(),
+      mirrors: new Float64Array(), numbers: new Float64Array(),
+    });
+    const frames = [read(0, true), read(1, true), read(2, false)];
+    const result = addClipSeconds(read, frames, [1.8, 0.1, 0.9, 1, 0.1, 1.2]);
+    assert.deepEqual(result.map(({ time, jumps }) => [time, jumps]), [
+      [0, false], [0.1, false], [0.9, true], [1, false], [1.2, false], [1.8, true], [2, false],
+    ]);
+    assert.deepEqual(frames.map(({ jumps }) => jumps), [true, true, false]);
+  });
+
+  test("topology uses proved cubic threshold times for least and gap", () => {
+    const pieces = [...contactPieces([0, 1], [0, -1, 0, 0, 0.25, 0, 0, -1, 0,
+      0, 1, 0, 0, 0.25, 0, 0, 1, 0], "cubicspline")];
+    for (const least of [0.25, 0.2501]) {
+      const spans = findContactSpans(
+        { type: "found", speed: 0.25, distance: 1 / 64, least, gap: 0 },
+        pieces, 1 / 1024, () => assert.fail("exact dyadic crossing"),
+      );
+      assert.equal(spans.length, least === 0.25 ? 1 : 0);
+    }
+  });
   test("exclusion needs one interval per source piece and subdivision stays local after an edit", (): void => {
     for (const count of [16, 32]) {
       const times = Array.from({ length: count + 1 }, (_, i) => i);
