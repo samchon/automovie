@@ -386,7 +386,7 @@ function tryExactCircle(
     const scaleXZ: number = Math.max(Math.abs(transform.scale.x), Math.abs(transform.scale.z));
     const r: number = shape.radius * scaleXZ;
     const worldCenter: IAutoMovieVector3 = toRoom(transform.translation);
-    if (cx === null) {
+    if (cx === null || cz === null) {
       cx = worldCenter.x;
       cz = worldCenter.z;
     } else if (hypotBinary64(worldCenter.x - cx, worldCenter.z - cz) > tol) {
