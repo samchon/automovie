@@ -146,6 +146,19 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
       const { rows } = layout().arm!;
       const middle: AutoMovieVector3Tuple = joints.leftUpperArm!;
+      // A point on an oblique root can pass its neighbour in depth,
+      // even with a continuous silhouette. Either diagonal may be cut.
+      const normal = (grid: typeof rows, i: number, k: number, j: number, l: number) => {
+        const from = grid[i]![k]!;
+        return V.cross(V.sub(grid[j]![k]!, from), V.sub(grid[i]![l]!, from));
+      };
+      for (const [i, row] of rows.entries()) for (const [k, point] of row.entries()) {
+        for (const j of [i - 1, i + 1]) if (rows[j]) for (const l of [(k + 1) % row.length, (k + row.length - 1) % row.length]) {
+          const raw = hand.arm.rows;
+          if (point[2] === raw[i]![k]![2] && row[l]![2] === raw[i]![l]![2] && rows[j]![k]![2] === raw[j]![k]![2]) continue;
+          assert.ok(V.dot(normal(raw, i, k, j, l), normal(rows, i, k, j, l)) > 0, `arm face at ${i}/${k} towards ${j}/${l}`);
+        }
+      }
       const groove = (k: number, sign: 1 | -1): number => {
         const course = rows.filter((row) => V.dot(V.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
           const point: AutoMovieVector3Tuple = row[k]!;

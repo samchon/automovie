@@ -1,6 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
+import { matchHumanSides } from "../matchHumanSides";
+import { reflectHumanJoints } from "../reflectHumanJoints";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
 import { seatHumanShoulder } from "./seatHumanShoulder";
@@ -17,18 +19,44 @@ export function joinHumanShoulders(
   trunk: IHumanTrunk, arms: readonly joinHumanShoulders.IArm[], body: seatHumanShoulder.IBody,
 ): { readonly trunk: shoulderHumanTrunk.IDrawn; readonly arms: readonly IHumanSkinSketch["rows"][] } {
   const apart = { trunk, arms: arms.map(({ rows }) => rows) };
+  const { axillaHeight, acromialHeight } = body;
+  if (axillaHeight === undefined || acromialHeight === undefined || acromialHeight <= axillaHeight ||
+    !arms.some(({ half }) => half !== undefined && half > 0)) return apart;
   const wall = readHumanShoulderWall(trunk);
   if (!wall) return apart;
-  const skins = arms.map(({ rows, joints, half }) => tautHumanShoulder(wall, rows, joints, body, half));
-  if (!skins[0]) return apart;
-  const wide = shoulderHumanTrunk(trunk, wall, skins[0]);
+  // A hand can change all the directions in which an arm is sampled.
+  // The seat of the shoulder depends only on the upper bones and the tape.
+  const radius = tautHumanShoulder.radius(body);
+  const skins: (tautHumanShoulder.ITaut | undefined)[] = [];
+  for (const { rows, joints, half } of arms) {
+    const shared = radius && half && half > 0 && skins[0] &&
+      BONES.every((name) => matchHumanSides(arms[0]!.joints[name], joints[name], "joint"));
+    skins.push(shared ? skins[0] : tautHumanShoulder(wall, rows, joints, body, half));
+  }
+  if (!skins.some(Boolean)) return apart;
+  const wide = shoulderHumanTrunk(trunk, wall, skins[0], arms.length > 1 ? skins[1] ?? null : undefined);
   return {
     trunk: wide.trunk,
-    arms: arms.map(({ rows, joints, half }, i) => (skins[i] ? seatHumanShoulder(rows, skins[i], wide.columns, joints, body, half!) : rows)),
+    arms: arms.map(({ rows, joints, half }, i) => {
+      const skin = skins[i];
+      return skin && rows.length ? seatHumanShoulder(rows, skin, i && wide.right ? wide.right : wide.columns, joints, body, half!) : rows;
+    }),
   };
 }
 
+const BONES = ["leftShoulder", "leftUpperArm", "leftLowerArm"] as const;
+
 export namespace joinHumanShoulders {
+  /** Lay the same shoulders on an isolated trunk without fitting a forearm, a wrist or a hand. */
+  export function standing(source: shoulderHumanTrunk.IDrawn, body: seatHumanShoulder.IBody): shoulderHumanTrunk.IDrawn {
+    const joints = source.shoulderJoints;
+    const half = tautHumanShoulder.radius(body);
+    if (!joints || !half || !("over" in source.tube) || !BONES.every((name) => joints[name])) return source;
+    const other = reflectHumanJoints(joints);
+    const sides = other && BONES.every((name) => other[name]) ? [joints, other] : [joints];
+    return joinHumanShoulders(source as IHumanTrunk, sides.map((own) => ({ rows: [], joints: own, half })), body).trunk;
+  }
+
   export interface IArm {
     readonly rows: IHumanSkinSketch["rows"];
     readonly joints: Readonly<Record<string, AutoMovieVector3Tuple>>;

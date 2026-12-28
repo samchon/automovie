@@ -21,6 +21,7 @@ export function readHumanShoulderWall({ tube, form }: Pick<IHumanTrunk, "tube" |
   const frames = places.map((place) => tube.frame(place));
   return {
     chest,
+    ...(form.shoulder && { shoulder: form.shoulder }),
     bust: tube.frame(Math.max(chest, form.breast?.place ?? chest)).origin[1],
     columns: TURNS.map((turn) => places.map((place, i) => readHumanShoulderWall.at(tube, frames[i]!, place, turn))),
   };
@@ -35,6 +36,8 @@ export namespace readHumanShoulderWall {
     readonly out: Point;
   }
   export interface IWall {
+    /** The line of the standing shoulder from the acromion to the side of the neck. */
+    readonly shoulder?: IHumanTrunk["form"]["shoulder"];
     /** Place of the chest, in bones. */
     readonly chest: number;
     /** Height of the tape over the bust. */

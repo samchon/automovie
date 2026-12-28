@@ -122,6 +122,7 @@ export function layHumanTrunk(
     return {
       form: withShoulderDepths(laid, tube, body),
       way,
+      shoulderJoints: joints,
       neck: { at: (place, direction) => tube.at(joint + place, direction) },
       tube,
       effort,

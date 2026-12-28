@@ -10,6 +10,8 @@ export interface IHumanTrunk {
   /** Points between which the places of the form are counted, in millimetres. */
   readonly way: readonly AutoMovieVector3Tuple[];
   readonly neck: IHumanNeck;
+  /** Shoulder and upper arm bones on which the trunk rests, even when it is drawn without the arms. */
+  readonly shoulderJoints?: Readonly<Record<string, AutoMovieVector3Tuple>>;
   /** Fitted endpoints of the tape from the side neck to the bust, in bones and degrees. */
   readonly bust?: { readonly turn: number; readonly side: { readonly place: number; readonly turn: number } };
   /** Its fitted skin. */

@@ -1,7 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { createHumanTestShoulder } from "../../test/skin-rig/createHumanTestShoulder";
 import { readHumanShoulderWall } from "./readHumanShoulderWall";
@@ -53,6 +53,79 @@ test("only the depth moves, and the ridge, the sides and all from the axillary t
     assert.deepEqual(point.slice(0, 2), own.slice(0, 2));
     if (k % 24 === 0 || own[1] >= 150 || own[1] <= 60) assert.deepEqual(point, own);
   }));
+});
+
+test("the inner cap fits beneath the clavicle while the outer shoulder stays on the acromion", () => {
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const measures = { ...body, biacromialBreadth: 200, axillaryArmCircumference: 2 * Math.PI * half };
+    const wall = readHumanShoulderWall(trunk)!;
+    const skin = tautHumanShoulder(wall, rows, joints, measures, half)!;
+    const { columns } = shoulderHumanTrunk(trunk, wall, skin);
+    const over = skin.over(columns);
+    const seated = seatHumanShoulder(rows, skin, columns, joints, measures, half);
+    const crown = seated[2 * factor]!;
+    for (const sign of [1, -1] as const) {
+      const k = (sign === 1 ? 6 : 42) * factor;
+      const point = crown[k]!;
+      assert.equal(point[1], body.acromialHeight);
+      assert.ok(sign * rows[2 * factor]![k]![2] > over(point, sign) + 5);
+      assert.ok(sign * point[2] < over(point, sign), String(point));
+    }
+    for (const [k, point] of crown.entries())
+      if (point[0] >= measures.biacromialBreadth / 2) assert.deepEqual(point, rows[2 * factor]![k]);
+  }
+});
+
+test("the cap meets the seam tangentially where the wall falls short of the arm", () => {
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const measures = { ...body, biacromialBreadth: 240, axillaryArmCircumference: 2 * Math.PI * half };
+    const wall = readHumanShoulderWall(trunk)!;
+    const skin = tautHumanShoulder(wall, rows, joints, measures, half)!;
+    // The shoulder tapers to the ridge before the deltoid. Move the
+    // join across the same point of the arm by a tenth of a millimetre.
+    const columns = wall.columns.map((column) => column.map((p) => p.skin));
+    const i = 4 * factor;
+    const k = 12 * factor;
+    const point = rows[i]![k]!;
+    const edge = skin.seam(point);
+    const over = skin.over(columns);
+    const seatAt = (offset: number) => seatHumanShoulder(rows, {
+      ...skin, seam: (p) => skin.seam(p) - edge + offset,
+    }, columns, joints, measures, half)[i]!;
+    const before = seatAt(-0.1);
+    const after = seatAt(0.1);
+    for (const sign of [1, -1] as const) {
+      const j = sign === 1 ? k : 3 * k;
+      assert.ok(sign * rows[i]![j]![2] > over(rows[i]![j]!, sign) + 5);
+      // The dive through a radius of 15 mm is quadratic at the seam.
+      const jump = Math.abs(before[j]![2] - after[j]![2]);
+      assert.ok(jump < 0.001, `${sign} at ${factor}: ${jump} mm`);
+    }
+  }
+});
+
+test("the seat reads the height above the axillary tape at most once per point", () => {
+  for (const factor of [1, 2]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const wall = readHumanShoulderWall(trunk)!;
+    const skin = tautHumanShoulder(wall, rows, joints, body, half)!;
+    const { columns } = shoulderHumanTrunk(trunk, wall, skin);
+    const dot = vi.spyOn(V, "dot");
+    const weight = vi.spyOn(skin, "weight");
+    try {
+      seatHumanShoulder(rows, skin, columns, joints, body, half);
+      // The fixture has a vertical humerus. Its tape faces straight down.
+      const count = dot.mock.calls.filter(([, axis]) => axis[0] === 0 && axis[1] === -1 && axis[2] === 0).length;
+      assert.ok(count > 0 && count <= rows.length * rows[0]!.length, String(count));
+      assert.ok(weight.mock.calls.length > 0);
+      for (const [point, above] of weight.mock.calls) assert.equal(above, point[1] - body.axillaHeight);
+    } finally {
+      weight.mockRestore();
+      dot.mockRestore();
+    }
+  }
 });
 
 test("the seat turns no face over", () => {

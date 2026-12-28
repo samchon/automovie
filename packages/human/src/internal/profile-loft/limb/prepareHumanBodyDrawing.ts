@@ -25,6 +25,7 @@ import type { IHumanTrunk } from "./IHumanTrunk";
 import { adaptHumanLegForm } from "./adaptHumanLegForm";
 import { broadenHumanElbow } from "./broadenHumanElbow";
 import { humanBodySketchScale } from "./humanBodySketchScale";
+import { joinHumanShoulders } from "./joinHumanShoulders";
 import { layHumanLimbOnTrunk } from "./layHumanLimbOnTrunk";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanThigh } from "./layHumanThigh";
@@ -181,8 +182,8 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     const { acrossBackShoulderWidth: across } = body;
     // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
     if (across !== undefined) {
-      const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, arm,
-        [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight) / arms.length, 0);
+      const drawn: number = arms.reduce((sum, arm, i) => sum + tapeHumanShoulders(rows, arm,
+        [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight, i ? -1 : 1) / arms.length, 0);
       if (Math.abs(drawn - across) > BACK_TAPE)
         noteHumanGirths(notes, "trunk")("acrossBackShoulderWidth", trunkForm.stations.find((
           { level },
@@ -242,10 +243,11 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     };
   };
   const torso: IDrawing["torso"] = (
-    { tube: trunk, form: trunkForm, bust },
+    source,
     leg,
     right,
   ) => {
+    const { tube: trunk, form: trunkForm, bust } = joinHumanShoulders.standing(source, body);
     // A straight line between two sketches would cut off the tapes of the waist, the chest and the breasts, and the angles in which
     // the throat meets the breastbone and the nape the back.
     const held: number[] = [
@@ -347,7 +349,7 @@ interface IDrawing {
     readonly leg: IHumanSkinSketch;
   };
   /** Above the crotch the rows are independent of the clearance between the legs. */
-  torso(trunk: Pick<shoulderHumanTrunk.IDrawn, "tube" | "form" | "bust">, leg?: IFitted, right?: IFitted): IHumanSkinSketch;
+  torso(trunk: shoulderHumanTrunk.IDrawn, leg?: IFitted, right?: IFitted): IHumanSkinSketch;
   /** Open leg rows through the first full station below the lowest hip cut. */
   thigh(leg: IFitted, low: number): IHumanSkinSketch | null;
   back(torso: ISketch, notes: Notes): void;
@@ -472,14 +474,17 @@ function drawTrunk(
   trunk: Drawn, detail: number, step: number, held: readonly number[], [floor, other]: readonly ReturnType<typeof sinkHumanFloor>[], bust?: IHumanTrunk["bust"],
 ): ISketch {
   const turns = trunkTurns(bust);
-  const { from, to, root } = trunk.reach;
+  const { from, to, root, tip } = trunk.reach;
+  // Space the closing rows by the skin after it has turned into the head.
+  const at = (place: number, turn: number): AutoMovieVector3Tuple => {
+    const point = trunk.at(place, turn);
+    return tip !== undefined && place > tip ? buryHumanEnd(trunk, place, turn, point, KEPT.trunk) : point;
+  };
   const rows: AutoMovieVector3Tuple[][] = [];
   const keep = (place: number, raw: AutoMovieVector3Tuple[]): void => {
     const half = (sink?: typeof floor): AutoMovieVector3Tuple[] => raw.map(
       (point, i) => {
-        const [x, y, z] = sink && place < root
-          ? sink(point)
-          : buryHumanEnd(trunk, place, turns[i]!, point, KEPT.trunk);
+        const [x, y, z] = place >= root ? point : sink ? sink(point) : buryHumanEnd(trunk, place, turns[i]!, point, KEPT.trunk);
         return [i === 0 || i === turns.length - 1 ? 0 : x, y, z];
       },
     );
@@ -490,14 +495,22 @@ function drawTrunk(
       ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z]),
     ]);
   };
-  const places = placeHumanSketches.across(
-    trunk,
-    turns,
-    step,
-    [from, to],
-    [root, ...held],
-    keep,
-  );
+  const split = trunk.separateAbove ?? to;
+  const tube = { reach: trunk.reach, at };
+  const places = placeHumanSketches.across(tube, turns, step, [from, split], [root, ...held], keep);
+  if (split < to) {
+    // Either shoulder may set the spacing. Both halves share the two median points.
+    const around = [...turns, ...turns.slice(1, -1).reverse().map((turn) => 180 - turn)];
+    const upper = placeHumanSketches.across(tube, around, step, [split, to], held, (place, row) => {
+      if (place === split && split > from) return;
+      for (const i of [0, turns.length - 1]) {
+        const [, y, z] = row[i]!;
+        row[i] = [0, y, z];
+      }
+      rows.push(row);
+    });
+    places.push(...upper.slice(1));
+  }
   // The floor closes at the crotch.
   const crotch: number | undefined = trunk.reach.round?.[0]?.to;
   return {
