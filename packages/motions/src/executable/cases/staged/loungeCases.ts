@@ -83,11 +83,10 @@ const SOFA: IPlace = { kind: "sofa", height: sofa.seatHeight!, ahead: 0.02 };
 const BESIDE: number = sofa.seatWidth! / 2;
 
 function chairOf({ kind, ahead }: IPlace): IPlacedModel {
-  const named = { location: here(), id: SEAT } as const;
   return placeModel({
     declaration: kind === "dining" ? partModel(SEAT, AutoMovieArchetypeSeat.part({ kind, mass: 15 }))
-      : kind === "sofa" ? AutoMovieArchetypeSeat.create({ ...named, kind, places: 2, mass: 20, squeeze: GIVES.seat }, 1)
-      : AutoMovieArchetypeSeat.create({ ...named, kind, mass: 15, squeeze: GIVES.seat }, 1),
+      : kind === "sofa" ? partModel(SEAT, AutoMovieArchetypeSeat.part({ kind, places: 2, mass: 20, squeeze: GIVES.seat }))
+      : partModel(SEAT, AutoMovieArchetypeSeat.part({ kind, mass: 15, squeeze: GIVES.seat })),
     at: { x: kind === "sofa" ? BESIDE : 0, y: 0, z: -ahead }, fixed: true,
   });
 }
@@ -276,7 +275,7 @@ function turnsOn(name: string, seconds: number, { swivel, recline, does }: { rea
   return companyCase(name, {
     seconds, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeSeat.create({ location: here(), id: SEAT, kind: "office", mass: 15, squeeze: GIVES.seat }, 1), at: ORIGIN, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: office.seatHeight! }),
+      placeModel({ declaration: partModel(SEAT, AutoMovieArchetypeSeat.part({ kind: "office", mass: 15, squeeze: GIVES.seat })), at: ORIGIN, fixed: true }), placeOnSeat({ person, seat: onPart(SEAT, "seat"), back: 0.24, sole: office.seatHeight! }),
     ],
     does: () => [
       placeOnSeat.stays(onPart(SEAT, "seat"), {}), AutoMovieMotionContact.bear({ id: "feet stand", location: here(), from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED, ends: toes(["left", "right"]) }),

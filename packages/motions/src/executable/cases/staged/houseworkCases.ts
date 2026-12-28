@@ -189,7 +189,7 @@ function tucksCorner(): IStagedCase {
   const [pushed, edge] = [at("brings hem/arrival3", 0.1), onPart("mattress", "frontRightGrip")];
   return companyCase("housework-tuck-corner", {
     seconds: 0.3 + 0.9 + 0.5 + 1.8 + 0.8 + 0.4,
-    things: () => [lying(AutoMovieArchetypeMattress.create({ location: here(), id: "mattress", sizes: "specimen", width: 2 * half.x, length: 2 * half.z, thickness, mass: 14, squeeze: GIVES.mattress, footLift: 0.125 }), { at: lies, facing: 180 })],
+    things: () => [lying(partModel("mattress", AutoMovieArchetypeMattress.part({ width: 2 * half.x, length: 2 * half.z, thickness, mass: 14, squeeze: GIVES.mattress, footLift: 0.125 })), { at: lies, facing: 180 })],
     boxes: [
       // The base of the bed is a plain box, narrower than the mattress, so a hand reaches below the edge.
       // The models of a bed have their own mattress as one piece with the base, which no hand can lift.
