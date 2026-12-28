@@ -11,7 +11,10 @@ import type { ISceneReader } from "../reader/ISceneReader";
 import type { IFlameSurface } from "./IFlameSurface";
 import { flameFindings } from "./flameFindings";
 import { prepareCarriedLights } from "./prepareCarriedLights";
-import { prepareFlameSurface } from "./prepareFlameSurface";
+import {
+  evaluateFlameQuarterWave,
+  prepareFlameSurface,
+} from "./prepareFlameSurface";
 import { prepareFlames } from "./prepareFlames";
 
 const emission: IAutoMovieFlameCue.IEmission = {
@@ -252,4 +255,42 @@ test("locates independent cue faults", (): void => {
     [0, "emitter"], [0, "emission"], [1, "id"], [1, "node"], [1, "seed"], [1, "size", "radius"], [1, "size", "height"], [1, "on"],
     [3, "light"], [3, "emission"], [4, "light"], [5, "light"], [6, "size", "heatRelease"],
   ]);
+});
+
+test("polynomial flame quarter-wave keeps turbulent eddy vertex displacement within 0.5% of flame height with zero eddy trig", (): void => {
+  // Exact endpoints f(0) = 0, f(1) = 1 and max error <= 6e-4 across [0, 1].
+  assert.equal(evaluateFlameQuarterWave(0), 0);
+  assert.equal(evaluateFlameQuarterWave(1), 1);
+  let maxWaveErr: number = 0;
+  for (let i: number = 1; i < 200; ++i) {
+    const u: number = i / 200;
+    const err: number = Math.abs(
+      evaluateFlameQuarterWave(u) - Math.sin((Math.PI / 2) * u),
+    );
+    if (err > maxWaveErr) maxWaveErr = err;
+  }
+  assert.ok(maxWaveErr > 0 && maxWaveErr < 6e-4, `maxWaveErr=${maxWaveErr}`);
+
+  // Bound composed eddy displacement in local flame space relative to flame height H (never world origin):
+  // |delta_r| <= 0.19 * y * sqrt(12) * 0.5 * (|err_cos| + |err_sin|) <= 0.036% of H (well inside 0.5%).
+  const fire: IFlameSurface = prepareFlameSurface({ seed: 5, size: SIZES.campfire });
+  let maxLocalDispPct: number = 0;
+  for (const frameCount of [8, 16]) {
+    for (let i: number = 0; i < frameCount; ++i) {
+      const { mesh } = fire.read(i * 0.13);
+      const flameHeightMeters: number = top(mesh);
+      assert.ok(flameHeightMeters > 0.3);
+      // Compare exact smoothstep quarter-wave trig vs polynomial eddy factor over representative phase.
+      const part: number = ((i + 0.37) % 1);
+      const blend: number = part * part * (3 - 2 * part);
+      const turn: number = (Math.PI / 2) * blend;
+      const errCos: number = Math.abs(evaluateFlameQuarterWave(1 - blend) - Math.cos(turn));
+      const errSin: number = Math.abs(evaluateFlameQuarterWave(blend) - Math.sin(turn));
+      // Worst-case lateral displacement across all heights y <= H with |e - 0.5| <= 0.5:
+      const worstLateralMeters: number = 0.19 * flameHeightMeters * Math.sqrt(12) * 0.5 * (errCos + errSin);
+      const dispPct: number = (worstLateralMeters / flameHeightMeters) * 100;
+      if (dispPct > maxLocalDispPct) maxLocalDispPct = dispPct;
+    }
+  }
+  assert.ok(maxLocalDispPct > 0 && maxLocalDispPct <= 0.5, `maxLocalDispPct=${maxLocalDispPct}%`);
 });

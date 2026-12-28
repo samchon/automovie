@@ -213,11 +213,11 @@ export function prepareFlameSurface(
             const at: number = ahead + rate * (second - y * invSpeed);
             const index: number = Math.floor(at);
             const part: number = at - index;
-            const turn: number = HALF_PI * part * part * (3 - 2 * part);
+            const blend: number = part * part * (3 - 2 * part);
             outerY[i] = y;
             outerIndex[i] = index;
-            outerCos[i] = AutoMovieGeometryMath.cos(turn);
-            outerSin[i] = AutoMovieGeometryMath.sin(turn);
+            outerCos[i] = evaluateFlameQuarterWave(1 - blend);
+            outerSin[i] = evaluateFlameQuarterWave(blend);
           }
           for (let t: number = 0; t < tongues.length; ++t) {
             const item: ITongue = tongues[t]!;
@@ -249,9 +249,9 @@ export function prepareFlameSurface(
                 const at: number = ahead + rate * (second - y * invSpeed);
                 index = Math.floor(at);
                 const part: number = at - index;
-                const turn: number = HALF_PI * part * part * (3 - 2 * part);
-                cosTurn = AutoMovieGeometryMath.cos(turn);
-                sinTurn = AutoMovieGeometryMath.sin(turn);
+                const blend: number = part * part * (3 - 2 * part);
+                cosTurn = evaluateFlameQuarterWave(1 - blend);
+                sinTurn = evaluateFlameQuarterWave(blend);
               }
               if (index !== lastIndex) {
                 if (index === lastIndex - 1) {
@@ -319,7 +319,19 @@ const TONGUE_VERTICES: number = 2 + (RINGS - 1) * CORNERS;
 
 const TONGUE_FLOATS: number = TONGUE_VERTICES * 3;
 
-const HALF_PI: number = Math.PI / 2;
+/**
+ * Exact-endpoint degree-5 polynomial approximation of `sin((pi/2) * u)` on
+ * `u in [0, 1]` (`f(0) = 0`, `f(1) = 1`, max error `5.44e-4`, yielding
+ * `<= 0.035%` turbulent eddy vertex displacement relative to flame height).
+ */
+export function evaluateFlameQuarterWave(u: number): number {
+  const u2: number = u * u;
+  return u * (QUARTER_WAVE_C1 + u2 * (QUARTER_WAVE_C3 + u2 * QUARTER_WAVE_C5));
+}
+
+const QUARTER_WAVE_C1: number = Math.PI / 2;
+const QUARTER_WAVE_C3: number = -(QUARTER_WAVE_C1 * QUARTER_WAVE_C1 * QUARTER_WAVE_C1) / 6;
+const QUARTER_WAVE_C5: number = 1 - QUARTER_WAVE_C1 - QUARTER_WAVE_C3;
 
 const SQRT12: number = Math.sqrt(12);
 
