@@ -336,6 +336,7 @@ export function approximateRecoveryConicsGhosh(
       { lower: left, upper: right },
       options.maximumDepth,
       uncertainty,
+      options.toleranceMm,
     );
     if (refined === undefined) return undefined;
     const rho: number = refined.rho;

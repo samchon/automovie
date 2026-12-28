@@ -36,6 +36,7 @@ export function balanceRecoveryGhoshApproximation(
   bounds: IAutoMovieGhoshConicApproximationBalance.IWeightBracket,
   maximumExchanges: number,
   roundoffMm: number,
+  toleranceMm?: number,
 ): IAutoMovieGhoshConicApproximationBalance.IValue | undefined {
   /**
    * A cached source point/normal already expressed in the tangent triangle.
@@ -218,11 +219,15 @@ export function balanceRecoveryGhoshApproximation(
     if (Math.max(el.maximum, er.maximum) > roundoffMm) {
       if (Math.sign(el.signedSum) * Math.sign(er.signedSum) > 0)
         return undefined;
+      const rhoTolerance: number =
+        toleranceMm !== undefined
+          ? Math.max(Number.EPSILON, Math.min(1e-8, toleranceMm / 1000))
+          : Math.max(Number.EPSILON, Math.min(1e-10, roundoffMm / 10));
       const found: IAutoMovieRootSearch["value"] = AutoMovieGeometryMath.bracketedRootSearch(
         (at: number): number | null => imbalance(at)?.signedSum ?? null,
         bounds.lower,
         bounds.upper,
-        Number.EPSILON,
+        rhoTolerance,
       ).value;
       if (typeof found === "number") rho = found;
       else if (found.type === "limit") rho = found.at;

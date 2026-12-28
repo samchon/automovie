@@ -33,4 +33,30 @@ describe("inscribeMetaball", (): void => {
     // The wall lies 0.01 from the axis, so a radius of 0.51 is the last allowed.
     assert.ok(loose > 0.01 && loose <= 0.51, `${loose}`);
   });
+
+  test("bounds shrinking iterations and exits when a step stops shrinking", (): void => {
+    let calls: number = 0;
+    // Adversarial surface whose nearest point shrinks radius by only 1e-4 per step
+    // (exceeding tolerance 1e-9 so an unbounded while(true) loop runs hundreds of steps).
+    const slow: Pick<IMetaballSurface, "nearest"> = {
+      nearest(center: Point): Point {
+        ++calls;
+        if (calls > 200) throw new Error("inscribeMetaball exceeded 200 unbounded iterations");
+        const r: number = 1 - center[0];
+        const nextR: number = r - 1e-4;
+        // Choose deepest point on the sphere of radius nextR centered at (1 - nextR, 0, 0)
+        // at angle so chord^2 / (-2 n.chord) = nextR.
+        const dx: number = -nextR;
+        const dy: number = nextR;
+        return [1 + dx, dy, 0];
+      },
+    };
+    const result: IMetaballSphere = inscribeMetaball(
+      slow,
+      { centroid: [1, 0, 0], normal: [1, 0, 0], thickness: 2 },
+      1e-9,
+    );
+    assert.ok(calls <= 65, `expected <= 65 calls, got ${calls}`);
+    assert.ok(result.size > 0 && result.size <= 1);
+  });
 });
