@@ -17,6 +17,22 @@ export namespace AutoMovieKinematicsMeetingTime {
     readonly standing?: boolean;
 
     /**
+     * Certified lower bound on the Euclidean gap over `[from, to]`, or `null` when `[from, to]`
+     * cannot be certified. When the lower bound strictly exceeds the maximum possible cover on
+     * `[from, to]`, that span is certified clear without stepping through its interior.
+     */
+    readonly enclose?: (from: number, to: number) => number | null;
+
+    /** Known interior cut or knot seconds to inspect and split certified bounds on. */
+    readonly cuts?: readonly number[];
+
+    /**
+     * When `true`, exhausting an uncertified moving subinterval reports `undecided` instead of
+     * `missed` while retaining the nearest sampled fallback in `value`.
+     */
+    readonly certify?: boolean;
+
+    /**
      * Who goes. One goes to the target, or two go to each other.
      *
      * @minItems 1

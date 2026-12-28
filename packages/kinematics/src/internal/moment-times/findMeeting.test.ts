@@ -104,4 +104,78 @@ describe("findMeeting crossing certification and standing breakpoints", (): void
     );
     assert.equal(err?.kind, "missed");
   });
+
+  test("distinguishes certified moving-target misses from undecided exhaustion while preserving nearest fallback", (): void => {
+    const step = 1 / 30;
+    // Narrow feasible window (0.4h, 0.6h) on an opaque moving target:
+    // with certify=true and no cuts, exhaustion reports undecided and keeps nearest fallback.
+    const narrow = (at: number): number => (at > 0.4 * step && at < 0.6 * step ? 0 : 2);
+    const uncertified = AutoMovieKinematicsMeetingTime.find({
+      target: (second) => ({ success: true, value: { at: { x: narrow(second), y: 0, z: 0 }, recedes: 0 } }),
+      goers: [plain({ speed: 1 })],
+      interval: { start: 0, end: step },
+      step,
+      tolerance: 1e-6,
+      certify: true,
+    });
+    assert.equal(uncertified.success, false);
+    assert.ok(uncertified.value !== null, "undecided exhaustion must preserve nearest fallback");
+    assert.equal(uncertified.errors[0]?.kind, "undecided");
+
+    // Supplying the cut at 0.5h finds the certified meeting.
+    const withCut = acceptStaged(
+      AutoMovieKinematicsMeetingTime.find({
+        target: (second) => ({ success: true, value: { at: { x: narrow(second), y: 0, z: 0 }, recedes: 0 } }),
+        goers: [plain({ speed: 1 })],
+        interval: { start: 0, end: step },
+        step,
+        tolerance: 1e-6,
+        cuts: [0.5 * step],
+        certify: true,
+      }),
+    );
+    assert.ok(withCut.second > 0.4 * step && withCut.second <= 0.5 * step);
+
+    // Certified moving-target exclusion via `enclose` across N and 2N durations:
+    // proves O(1) target reads independent of duration T, returns certified `missed` and keeps fallback.
+    for (const duration of [4, 8]) {
+      let reads = 0;
+      const certified = AutoMovieKinematicsMeetingTime.find({
+        target: (second) => {
+          ++reads;
+          return { success: true, value: { at: { x: 1, y: second, z: 0 }, recedes: 0 } };
+        },
+        enclose: () => 1,
+        goers: [plain({ speed: 0.1 })],
+        interval: { start: 0, end: duration },
+        step,
+        tolerance: 1e-4,
+        certify: true,
+      });
+      assert.equal(certified.success, false);
+      assert.ok(certified.value !== null && certified.value.second === 0);
+      assert.equal(certified.errors[0]?.kind, "missed");
+      assert.ok(reads <= 3, `expected O(1) <= 3 reads for certified miss over ${duration}s, got ${reads}`);
+    }
+
+    // Positive control: when `enclose` cannot rule out a crossing (0.2 <= maxCover=0.4),
+    // findMeeting steps through the interval and reports undecided with nearest fallback.
+    let steppedReads = 0;
+    const unexcluded = AutoMovieKinematicsMeetingTime.find({
+      target: (second) => {
+        ++steppedReads;
+        return { success: true, value: { at: { x: 1, y: second, z: 0 }, recedes: 0 } };
+      },
+      enclose: () => 0.2,
+      goers: [plain({ speed: 0.1 })],
+      interval: { start: 0, end: 4 },
+      step: 0.5,
+      tolerance: 1e-4,
+      certify: true,
+    });
+    assert.equal(unexcluded.success, false);
+    assert.ok(unexcluded.value !== null);
+    assert.equal(unexcluded.errors[0]?.kind, "undecided");
+    assert.ok(steppedReads >= 8, `expected stepping when enclosure does not exclude span, got ${steppedReads}`);
+  });
 });

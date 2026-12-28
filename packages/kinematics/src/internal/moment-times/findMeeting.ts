@@ -9,9 +9,11 @@ import { stagedFinding } from "../staged-motion/stagedFinding";
 import { coverDistance } from "./coverDistance";
 import { isUnbounded } from "./isUnbounded";
 import { joinCovers } from "./joinCovers";
+import { maxMeetingCover } from "./maxMeetingCover";
 import { missedMeeting } from "./missedMeeting";
 import { readyMeeting } from "./readyMeeting";
 import { standingMeeting } from "./standingMeeting";
+import { undecidedMeeting } from "./undecidedMeeting";
 
 /**
  * The first reading at which those who go can have covered the gap to a target.
@@ -57,6 +59,20 @@ export function findMeeting(
   let nearest: AutoMovieKinematicsMeetingTime.IMeeting | null = null;
   let least: number = Infinity;
   let standing: ReturnType<typeof target> | undefined;
+  let uncertified: boolean = false;
+  const cuts: readonly number[] = props.cuts === undefined || props.cuts.length === 0
+    ? []
+    : [...new Set(props.cuts)]
+        .filter((cut) => cut > interval.start && cut < interval.end)
+        .sort((a, b) => a - b);
+  let cutCursor: number = 0;
+  const excludes = (from: number, to: number): boolean => {
+    if (props.enclose === undefined) return false;
+    const bound = props.enclose(from, to);
+    if (bound === null) return false;
+    const endSlack = to === interval.end && tolerance > 0 ? tolerance / 4 : 0;
+    return bound > maxMeetingCover(goers, to, endSlack);
+  };
   for (;;) {
     const read: ReturnType<typeof target> = standing ?? target(second);
     if (props.standing && second > interval.start) standing = read;
@@ -169,8 +185,26 @@ export function findMeeting(
     const rest: number = gap - Math.max(0, covered);
     if (nearest === null || rest < least)
       [nearest, least] = [{ second, at }, rest];
-    if (second >= interval.end)
-      return { success: false, value: nearest, errors: [...errors, missedMeeting(props, nearest.second, least, recedes)] };
+    if (second >= interval.end) {
+      const finding = uncertified && props.certify === true
+        ? undecidedMeeting(props, nearest.second, least)
+        : missedMeeting(props, nearest.second, least, recedes);
+      return { success: false, value: nearest, errors: [...errors, finding] };
+    }
+    if (!props.standing && props.enclose !== undefined) {
+      if (interval.end > second && excludes(second, interval.end)) {
+        before = { second, left };
+        second = interval.end;
+        continue;
+      }
+      while (cutCursor < cuts.length && cuts[cutCursor]! <= second) ++cutCursor;
+      const windowEnd: number = cutCursor < cuts.length ? cuts[cutCursor]! : interval.end;
+      if (windowEnd > second && windowEnd < interval.end && excludes(second, windowEnd)) {
+        before = { second, left };
+        second = windowEnd;
+        continue;
+      }
+    }
     if (second + step <= second)
       return {
         success: false,
@@ -183,13 +217,19 @@ export function findMeeting(
           fix: "Increase the time step or move the time origin closer to the meeting.",
         })],
       };
-    before = { second, left };
-    second = Math.min(
+    while (cutCursor < cuts.length && cuts[cutCursor]! <= second) ++cutCursor;
+    const nextCut: number = cutCursor < cuts.length ? cuts[cutCursor]! : interval.end;
+    const nextSecond: number = Math.min(
       interval.end,
+      nextCut,
       props.standing ? interval.end : second + step,
       ...goers.flatMap((goer): readonly number[] => readyMeeting(goer, recedes)).map((
         jump: number,
       ): number => jump > second ? jump : Infinity),
     );
+    if (!props.standing && nextSecond > second && !excludes(second, nextSecond))
+      uncertified = true;
+    before = { second, left };
+    second = nextSecond;
   }
 }

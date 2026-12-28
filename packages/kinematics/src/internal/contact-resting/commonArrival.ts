@@ -2,6 +2,7 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime as Meeting } from "../../services/AutoMovieKinematicsMeetingTime";
 import { joinCovers } from "../moment-times/joinCovers";
+import { maxMeetingCover } from "../moment-times/maxMeetingCover";
 import { readyMeeting } from "../moment-times/readyMeeting";
 
 /**
@@ -77,11 +78,40 @@ export function commonArrival(
   }
 
   // On opaque moving targets, individual searches do not inspect schedule cuts.
-  // Check any cuts inside [start, first) before inspecting `first` so an earlier
-  // feasible cut is never missed when individual interpolation lands later (even at `end`).
-  const allBorders = [...new Set(cuts)]
+  // First check whether supplied interval enclosures certify exclusion across all
+  // cut-separated spans of [start, end] in O(K) without sampling their interiors.
+  const allBorders = [
+    ...new Set([
+      ...cuts,
+      ...questions.flatMap((question) => question.cuts ?? []),
+    ]),
+  ]
     .filter((at) => at > start && at < end)
     .sort((a, b) => a - b);
+  const excludesSpan = (from: number, to: number): boolean => {
+    const endSlack = to === end && tolerance > 0 ? tolerance / 4 : 0;
+    for (const question of questions) {
+      if (question.enclose === undefined) continue;
+      const leastGap = question.enclose(from, to);
+      if (leastGap !== null && leastGap > maxMeetingCover(question.goers, to, endSlack))
+        return true;
+    }
+    return false;
+  };
+  if (questions.some((question) => question.enclose !== undefined)) {
+    if (excludesSpan(start, end)) return { success: true, value: { type: "missed" } };
+    if (allBorders.length > 0) {
+      const spanEdges = [start, ...allBorders, end];
+      let allExcluded = true;
+      for (let i = 0; i + 1 < spanEdges.length; ++i) {
+        if (!excludesSpan(spanEdges[i]!, spanEdges[i + 1]!)) {
+          allExcluded = false;
+          break;
+        }
+      }
+      if (allExcluded) return { success: true, value: { type: "missed" } };
+    }
+  }
   let cursor = 0;
   let prevEarly = start;
   let checkedPrevEarly = false;

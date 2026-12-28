@@ -139,6 +139,26 @@ test("commonArrival distinguishes narrow moving overlap, certified standing excl
   const splitMiss = commonArrival([standingSplit(0.6), standingSplit(0)], 0, []);
   assert.deepEqual(splitMiss, { success: true, value: { type: "missed" } });
   assert.ok(splitReads <= 8, `expected O(G) <= 8 reads for piecewise standing miss, got ${splitReads}`);
+
+  // Certified moving-target conjunction via `enclose` across N and 2N durations:
+  // certifies missed in O(1) target reads instead of stepping and returning undecided.
+  for (const duration of [8, 16]) {
+    let enclosedReads = 0;
+    const boundedMoving = (leastGap: number): Meeting.IProps => ({
+      interval: { start: 0, end: duration },
+      step: 1 / 30,
+      tolerance: 1e-6,
+      goers: [{ ...goer, speed: 0.1 }],
+      enclose: () => leastGap,
+      target: () => {
+        ++enclosedReads;
+        return { success: true, value: { at: { ...origin, x: leastGap }, recedes: 0 } };
+      },
+    });
+    const certMiss = commonArrival([boundedMoving(duration), boundedMoving(0)], 0, []);
+    assert.deepEqual(certMiss, { success: true, value: { type: "missed" } });
+    assert.ok(enclosedReads <= 2, `expected O(1) <= 2 reads for certified moving miss over ${duration}s, got ${enclosedReads}`);
+  }
 });
 
 /** What the last statement asks for in the step of a body, with the movement before it. */

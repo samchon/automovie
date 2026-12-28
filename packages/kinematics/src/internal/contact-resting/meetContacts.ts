@@ -62,7 +62,11 @@ export function meetContacts(
       : framed;
     if (!answer.success)
       answer.errors.forEach((finding) => timed.passes.tell(finding));
-    if (answer.value === null) continue;
+    if (
+      answer.value === null ||
+      (!answer.success && answer.errors.some(({ kind }) => kind === "undecided"))
+    )
+      continue;
     const { from, to, least } = answer.value.bound;
     const missing: number = least - (seconds[to]! - seconds[from]!);
     // A reach starts with the time for its reference distance. The meeting can be closer.

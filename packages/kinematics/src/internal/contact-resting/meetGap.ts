@@ -85,6 +85,7 @@ export function meetGap(
   const origin = { x: 0, y: 0, z: 0 };
   const hardFindings: IPasses.IFinding[] = [];
   const missedFindings: IPasses.IFinding[] = [];
+  const undecidedFindings: IPasses.IFinding[] = [];
   const questions: AutoMovieKinematicsMeetingTime.IProps[] = [];
   let last: { readonly second: number; readonly limit: Limits["limit"] } | null = null;
   for (const unit of ["m", "deg"] as const) {
@@ -110,6 +111,8 @@ export function meetGap(
     const question: AutoMovieKinematicsMeetingTime.IProps = {
       interval,
       standing: gapAt.standing,
+      certify: true,
+      cuts: seconds,
       step: AutoMovieGeometryMotionSampling.FRAME_STEP,
       tolerance: tolerance.time,
       target: (second) => {
@@ -157,14 +160,16 @@ export function meetGap(
             : { ...error, segments: [] },
         );
         if (error.kind === "missed") missedFindings.push(placed);
+        else if (error.kind === "undecided") undecidedFindings.push(placed);
         else hardFindings.push(placed);
       }
     }
   }
   if (last === null) return { success: true, value: null };
   const findings: IPasses.IFinding[] = [...hardFindings];
-  if (hardFindings.length === 0 && (questions.length > 1 || (!gapAt.standing && missedFindings.length > 0))) {
-    const startAt = missedFindings.length > 0 ? interval.start : last.second;
+  const exhausted: boolean = missedFindings.length > 0 || undecidedFindings.length > 0;
+  if (hardFindings.length === 0 && questions.length > 1) {
+    const startAt = exhausted ? interval.start : last.second;
     const together = commonArrival(questions, startAt, seconds);
     if (!together.success) return together;
     if (together.value.type === "met")
@@ -185,19 +190,19 @@ export function meetGap(
         kind: "undecided",
         segments: [],
         value: last.second,
-        expected: questions.length > 1
-          ? "A single arrival satisfying both position and angle"
-          : `A meeting between ${interval.start} s and ${interval.end} s`,
-        reason: questions.length > 1
-          ? "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings."
-          : "No reading closed the moving gap, while the target may pass within reach between readings.",
+        expected: "A single arrival satisfying both position and angle",
+        reason: "The separate arrivals do not coincide and no common reading was verified, while a moving target may meet between readings.",
         fix: "Allow more time or add a key where the gap closes.",
       })));
       // An unverified opaque sample supplies no proved lower bound for retiming.
       return answerWith<IAskedDuration | null>(null, findings);
     }
+  } else if (hardFindings.length === 0 && undecidedFindings.length > 0) {
+    findings.push(...undecidedFindings);
+    // An unverified opaque sample supplies no proved lower bound for retiming.
+    return answerWith<IAskedDuration | null>(null, findings);
   } else {
-    findings.push(...missedFindings);
+    findings.push(...missedFindings, ...undecidedFindings);
   }
   return answerWith<IAskedDuration | null>(
     {
