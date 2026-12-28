@@ -38,6 +38,28 @@ describe("Seconds of all moments", (): void => {
   const gone = (seconds: Float64Array, which: readonly number[]): void =>
     assert.deepEqual([...seconds.keys()].filter((at) => seconds[at] === Infinity), which);
 
+  for (const [start, step] of [[0, 1e-110], [2 ** 42, 1 / 1024]] as const)
+    test.each([16, 32])(`a clock from ${start} keeps %i distinct ties and their end`, (count) => {
+      const moments = [moment(0), moment(), moment(0), ...Array.from({ length: count }, () => moment())];
+      const durations = [bound(3, 1, 0, 0)];
+      for (let i = 0; i < count; ++i) {
+        const at = start + (count - i) * step;
+        durations.push(bound(2, i + 3, at, at), bound(i + 3, 1, 0, Infinity));
+      }
+      let reads = 0;
+      const watched = durations.map((duration) => ({
+        ...duration,
+        get least() { ++reads; return duration.least; },
+      }));
+      const answer = solve(moments, watched);
+      if (start === 0) acceptStaged(answer);
+      else assert.deepEqual(missStaged(answer).errors.map(({ kind }) => kind), ["range"]);
+      const { seconds } = answer.value;
+      assert.equal(seconds[1], start + count * step);
+      for (let i = 0; i < count; ++i) assert.equal(seconds[i + 3], start + (count - i) * step);
+      assert.ok(reads >= count && reads <= 128 * count, String(reads));
+    });
+
   test("a preferred duration is met when the bounds allow it", (): void => {
     const { seconds, missed } = acceptStaged(solve(
       [moment(0), moment(), moment()], [bound(0, 2, 0.4, 3, 1.2), bound(2, 1, 0.5, Infinity)],
