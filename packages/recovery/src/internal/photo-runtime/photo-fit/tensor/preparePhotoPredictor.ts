@@ -1,5 +1,6 @@
 import type { IPhotoControlErrors } from "../IPhotoControlErrors";
 import type { IPhotoFit } from "../IPhotoFit";
+import type { IPhotoFitReader } from "../IPhotoFitReader";
 import { selectPhotoErrors } from "../selectPhotoErrors";
 import type { IPhotoModel } from "./IPhotoModel";
 import { solveWeights } from "./solveWeights";
@@ -7,7 +8,7 @@ import { solveWeights } from "./solveWeights";
 /** Retain only the projections of complete tested view sets, never a photo or its partial mask. */
 export function preparePhotoPredictor(
   fit: IPhotoFit,
-): (inputs: (number | null)[][]) => Promise<(number[] | null)[]> {
+): IPhotoFitReader["predict"] {
   const { model, levels, views, penalty } = fit;
   const complete: Map<string, number[]> = new Map(
     fit.errors.map((row: IPhotoControlErrors): [string, number[]] => {
@@ -19,7 +20,7 @@ export function preparePhotoPredictor(
     }),
   );
   const kept: Map<string, Weights> = new Map();
-  return (inputs: (number | null)[][]): Promise<(number[] | null)[]> =>
+  return (inputs, selected): Promise<(number[] | null)[]> =>
     Promise.resolve(
       project(fit, inputs, (key: string, columns: number[]): Weights => {
         if (!complete.has(key)) return projection(model, columns, penalty);
@@ -29,7 +30,7 @@ export function preparePhotoPredictor(
           kept.set(key, weights);
         }
         return weights;
-      }),
+      }, selected),
     );
 }
 
@@ -50,15 +51,15 @@ function project(
   fit: IPhotoFit,
   inputs: (number | null)[][],
   select: (key: string, columns: number[]) => Weights,
+  selected?: (errors: IPhotoControlErrors) => void,
 ): (number[] | null)[] {
   const { model, controls } = fit;
   const bias: number[] = model.intercept.map(Math.fround);
   const projections: Map<string, Weights> = new Map();
   return inputs.map((row: (number | null)[]): number[] | null => {
-    if (
-      row.length !== model.mean.length || selectPhotoErrors(fit, row) === null
-    )
-      return null;
+    if (row.length !== model.mean.length) return null;
+    const errors: IPhotoControlErrors | null = selectPhotoErrors(fit, row);
+    if (errors === null) return null;
     const columns: number[] = [];
     const values: number[] = [];
     for (const [j, x] of row.entries()) {
@@ -92,6 +93,7 @@ function project(
     // Detects float32 matMul accumulation overflow.
     if (!fitted.every((value: number): boolean => Math.abs(value) !== Infinity))
       return null;
+    selected?.(errors);
     return fitted.map((value: number, i: number): number =>
       Math.max(controls[i]!.minimum, Math.min(controls[i]!.maximum, value)));
   });

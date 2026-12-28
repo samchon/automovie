@@ -46,15 +46,14 @@ export function evaluatePhotoViewResiduals(
       ? measurePhotoOutline(
           camera,
           surface,
-          problem.topologies.find(({ indices }): boolean => indices === surface.indices)?.edges ??
-            listPhotoMeshEdges(surface.indices),
+          problem.topologies.get(surface.indices) ?? listPhotoMeshEdges(surface.indices),
           view.outline.points,
         )
       : null;
     if (gaps === null) return null;
-    const invDev: number = 1 / view.outline.deviationPx;
+    const deviation: number = view.outline.deviationPx;
     for (let i: number = 0; i < gaps.length; i++) {
-      const r: number = gaps[i]! * invDev;
+      const r: number = gaps[i]! / deviation;
       // Detect division overflow in normalized outline residuals.
       if (Math.abs(r) < Infinity) {
         residuals.push(r);

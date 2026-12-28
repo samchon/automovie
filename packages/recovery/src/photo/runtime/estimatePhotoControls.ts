@@ -5,7 +5,6 @@ import type { IPhotoControl } from "../../internal/photo-runtime/photo-fit/IPhot
 import type { IPhotoControlErrors } from "../../internal/photo-runtime/photo-fit/IPhotoControlErrors";
 import type { IPhotoFitReader } from "../../internal/photo-runtime/photo-fit/IPhotoFitReader";
 import { loadPhotoFit } from "../../internal/photo-runtime/photo-fit/loadPhotoFit";
-import { selectPhotoErrors } from "../../internal/photo-runtime/photo-fit/selectPhotoErrors";
 import type { IPhotoModelFile } from "../../internal/photo-runtime/photo-model/IPhotoModelFile";
 import type { PhotoModelLoader } from "./structures/PhotoModelLoader";
 
@@ -25,12 +24,14 @@ export async function estimatePhotoControls(
   file?: IPhotoModelFile,
 ): Promise<IPhotoControlEstimate | null> {
   const { fit, predict }: IPhotoFitReader = await loadPhotoFit(models, file);
-  const [controls] = await predict([profile]);
-  const errors: IPhotoControlErrors | null = selectPhotoErrors(fit, profile);
+  let errors: number[] | null = null;
+  const [controls] = await predict([profile], (row: IPhotoControlErrors): void => {
+    errors = row.values.slice();
+  });
   if (!controls || errors === null) return null;
   return {
     names: fit.controls.map(({ name }: IPhotoControl): string => name),
     controls,
-    errors: errors.values.slice(),
+    errors,
   };
 }

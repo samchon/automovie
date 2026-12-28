@@ -18,13 +18,22 @@ export function photoCoefficientReader<T>(
   ) => () => Promise<T>,
 ): (models?: string | PhotoModelLoader, file?: IPhotoModelFile) => Promise<T> {
   let source: string | PhotoModelLoader | undefined;
-  let digest: string | undefined;
+  let current: IPhotoModelFile | undefined;
   let reader: (() => Promise<T>) | undefined;
   return (
     models: string | PhotoModelLoader = "/models/photo",
-    file: IPhotoModelFile = pin,
+    requested: IPhotoModelFile = pin,
   ): Promise<T> => {
-    if (!reader || source !== models || digest !== file.sha256) {
+    const { name, bytes: length, sha256 } = requested;
+    if (
+      !reader ||
+      source !== models ||
+      current?.name !== name ||
+      current.bytes !== length ||
+      current.sha256 !== sha256
+    ) {
+      // The caller may edit its declaration while the loader is pending.
+      const file: IPhotoModelFile = { name, bytes: length, sha256 };
       reader = prepare(async (): Promise<ArrayBuffer> => {
         let bytes: ArrayBuffer;
         // Keep the verified bytes through decoding even when the host
@@ -45,7 +54,7 @@ export function photoCoefficientReader<T>(
         return bytes;
       }, file);
       source = models;
-      digest = file.sha256;
+      current = file;
     }
     return reader();
   };

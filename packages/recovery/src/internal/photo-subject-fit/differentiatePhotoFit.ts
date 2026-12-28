@@ -22,6 +22,7 @@ export function differentiatePhotoFit(
   problem: IPhotoFitProblem,
   state: IPhotoFitState,
   evaluation: IPhotoFitEvaluation,
+  unresolvedCameras: number[],
 ): number[][] {
   const { parameters } = problem.model;
   const h: number = AutoMovieGeometryMath.pow(Number.EPSILON, 1 / 3);
@@ -107,6 +108,8 @@ export function differentiatePhotoFit(
               apply(camera, delta),
               shape,
             );
+      if (lowRes === null && highRes === null && unresolvedCameras.at(-1) !== view)
+        unresolvedCameras.push(view);
       const lowAt: number = lowRes === null ? 0 : -delta;
       const highAt: number = highRes === null ? 0 : delta;
       const lowVals: readonly number[] = lowRes ?? baseSlice;

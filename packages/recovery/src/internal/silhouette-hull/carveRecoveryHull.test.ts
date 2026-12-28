@@ -63,6 +63,39 @@ describe("carveRecoveryHull", (): void => {
     return verticesMm.length - edges.size / 2 + triangles.length;
   }
 
+  test("Retain positive hull cell counts at tiny finite spacing", () => {
+    for (const count of [8, 16]) {
+      const views = Array.from({ length: count }, (_, i) => view(String(i), 0, 1, () => true));
+      for (const spacingMm of [1e-120, Number.MIN_VALUE]) {
+        const result = carveRecoveryHull({
+          ...input(views), spacingMm, minimumMm: [0, 0, 0], maximumMm: [1, 1, 1], maxSamples: 1000,
+        });
+        const shape = hull(result);
+        let samples = 1;
+        for (const step of shape.spacingMm) {
+          assert.ok(step > 0 && step < Infinity);
+          const cells = 1 / step;
+          assert.ok(cells >= 1 && Number.isInteger(cells));
+          samples *= cells + 2;
+        }
+        assert.ok(samples <= 1000);
+        assert.ok(shape.triangles.length > 0);
+        assert.equal(characteristic(shape), 2);
+        assert.ok(!result.success);
+        assert.deepEqual(result.errors.map(({ path }) => path), ["$input.maxSamples", "$input.maximumMm"]);
+      }
+    }
+  });
+
+  test("refuses a budget smaller than a padded cell", () => {
+    const result = carveRecoveryHull({
+      ...input([view("front", 0, 1, () => true)]), maxSamples: 26,
+    });
+    assert.ok(!result.success);
+    assert.ok(result.value === null);
+    assert.deepEqual(result.errors.map(({ path }) => path), ["$input.maxSamples"]);
+  });
+
   test("carves a box from three parallel views", (): void => {
     const box = (u: number, v: number): boolean => Math.abs(u) < 10 && Math.abs(v) < 10;
     const result = carveRecoveryHull(input([view("front", 0, 1, box), view("side", 2, 1, box), view("top", 0, 2, box)]));

@@ -127,16 +127,25 @@ export function fitPhotoSubject(
     RECOVERY_LEAST_SQUARES_RULES,
   );
   const { state, evaluation, model: factored, termination, iterations } = fit;
+  const design: IPhotoFitDesign = factored ?? factorPhotoFit(compared, state, evaluation);
+  for (const view of design.unresolvedCameras)
+    errors.push(refusePhotoInput(
+      `$input.views[${view}].camera`,
+      state.cameras[view],
+      "a finite residual on at least one side of each free camera coordinate",
+      "Check the camera, observations and their deviations or hold this camera fixed.",
+    ));
   const value: IPhotoSubjectFit = {
     values: [...state.values],
     parameters: describePhotoFit(
       compared.model.parameters,
       state.values,
-      factored ?? factorPhotoFit(compared, state, evaluation),
+      design,
     ),
     cameras: [...state.cameras],
     residuals: listPhotoFitResiduals(compared, evaluation),
-    converged: termination === "gradient" || termination === "step" || termination === "cost",
+    converged: design.unresolvedCameras.length === 0 &&
+      (termination === "gradient" || termination === "step" || termination === "cost"),
     iterations,
   };
   return errors.length === 0

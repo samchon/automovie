@@ -29,7 +29,8 @@ export function factorPhotoFit(
   evaluation: IPhotoFitEvaluation,
 ): IPhotoFitDesign {
   const { residuals, weights } = evaluation;
-  const columns: number[][] = differentiatePhotoFit(problem, state, evaluation);
+  const unresolvedCameras: number[] = [];
+  const columns: number[][] = differentiatePhotoFit(problem, state, evaluation, unresolvedCameras);
   const width: number = columns.length;
   const scales: number[] = [];
   const held: boolean[] = [];
@@ -107,6 +108,7 @@ export function factorPhotoFit(
   return {
     gradient,
     solve,
+    unresolvedCameras,
     held,
     scales,
     directions,

@@ -32,7 +32,7 @@ export function admitPhotoShapes(
     return found;
   }
   const shown: IPhotoSubjectView[] = [];
-  const topologies: IPhotoFitProblem.ITopology[] = [];
+  const topologies: Map<ArrayLike<number>, ReturnType<typeof listPhotoMeshEdges>> = new Map();
   for (const [i, { camera, landmarks = [], outline }] of views.entries()) {
     const shape: IPhotoSubjectModel.IShape | null = model.evaluate(values, i);
     if (shape === null) {
@@ -51,8 +51,7 @@ export function admitPhotoShapes(
       errors.push(refusePhotoInput(`$input.views[${i}].outline`, i, "a model with a surface", "Return the surface from evaluate."));
     if (outline && shape.surface) {
       const { indices } = shape.surface;
-      if (!topologies.some((one): boolean => one.indices === indices))
-        topologies.push({ indices, edges: listPhotoMeshEdges(indices) });
+      if (!topologies.has(indices)) topologies.set(indices, listPhotoMeshEdges(indices));
     }
     shown.push({
       camera,

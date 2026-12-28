@@ -2,6 +2,9 @@ import type { IRecoveryLeastSquaresModel } from "../least-squares/IRecoveryLeast
 
 /** Linearized problem whose undetermined directions are found and left alone. */
 export interface IPhotoFitDesign extends IRecoveryLeastSquaresModel<number[]> {
+  /** Views with a free coordinate that gave no finite difference on either side. */
+  readonly unresolvedCameras: readonly number[];
+
   /** Unknowns held at a limit that the slope pushes against. */
   readonly held: readonly boolean[];
 

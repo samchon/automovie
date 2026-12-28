@@ -177,6 +177,6 @@ export function admitPhotoFit(
     views: seen, lengths: measured, outlier, iterations,
     // Without a usable covariance the priors count one by one.
     prior: joint ?? preparePhotoFitPrior({ parameters, evaluate }) ?? [],
-    topologies: [],
+    topologies: new Map(),
   };
 }

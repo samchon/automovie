@@ -10,6 +10,95 @@ import { photoCoefficientReader } from "./photoCoefficientReader";
 import { shareCoefficients } from "./shareCoefficients";
 import { trainPhotoModel } from "./tensor/trainPhotoModel";
 
+it("Revalidate coefficient file identity and length on warm photo reads", async () => {
+  const pin = {
+    name: "layout", bytes: 1,
+    sha256: createHash("sha256").update(new Uint8Array(1)).digest("hex"),
+  };
+  const counts: number[] = [];
+  for (const size of [8, 16]) {
+    const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+    const names: string[] = [];
+    const source = async (name: string) => {
+      names.push(name);
+      return new ArrayBuffer(1);
+    };
+    const equal = await Promise.all(Array.from({ length: size }, () => load(source, { ...pin })));
+    assert.ok(equal.every((bytes) => bytes === equal[0]));
+    assert.deepEqual(names, ["layout"]);
+    names.length = 0;
+    for (let i = 0; i < size; ++i) await load(source, { ...pin, name: String(i) });
+    counts.push(names.length);
+  }
+  assert.deepEqual(counts, [8, 16]);
+});
+
+it("preserves a pending declaration and refuses the same faults cold and warm", async () => {
+  const pin = {
+    name: "layout", bytes: 1,
+    sha256: createHash("sha256").update(new Uint8Array(1)).digest("hex"),
+  };
+  const source = async (name: string) => {
+    if (name === "missing") throw new Error(name);
+    return new ArrayBuffer(1);
+  };
+  for (const warm of [false, true])
+    for (const patch of [{ name: "missing" }, { bytes: 2 }, { sha256: "0".repeat(64) }]) {
+      const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+      if (warm) await load(source);
+      await assert.rejects(load(source, { ...pin, ...patch }), /missing|do not match/u);
+      assert.equal((await load(source)).byteLength, 1);
+    }
+  const load = photoCoefficientReader<ArrayBuffer>(pin, shareCoefficients);
+  let attempts = 0;
+  const retry = async () => {
+    if (++attempts === 1) throw new Error("temporary");
+    return new ArrayBuffer(1);
+  };
+  await assert.rejects(load(retry), /temporary/u);
+  await load(retry);
+  assert.equal(attempts, 2);
+  const changed = { ...pin };
+  const pending = load(source, changed);
+  Object.assign(changed, { name: "absent", bytes: 3, sha256: "" });
+  assert.equal((await pending).byteLength, 1);
+  assert.equal(load(source, pin), pending);
+});
+
+it("selects profile coverage once without copying view slices", async () => {
+  const counts = [];
+  for (const n of [8, 16]) {
+    const controls = [{ name: "girth", minimum: 0.5, maximum: 2 }];
+    const model = await trainPhotoModel(
+      [new Array<number>(n).fill(0.25), new Array<number>(n).fill(0.75)], [[0.5], [1.5]], controls,
+    );
+    const bytes = new Uint8Array(gzipSync(JSON.stringify({
+      version: 2, stage: "preview", controls, views: ["front", "back"],
+      levels: Array.from({ length: n / 2 }, (_, i) => (i + 1) / n),
+      penalty: 1, model, errors: [{ views: ["front", "back"], values: [0.25] }],
+    })));
+    const file = {
+      name: "layout.json.gz", bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex"),
+    };
+    const source = async () => bytes.buffer;
+    let reads = 0;
+    let slices = 0;
+    const profile = new Proxy(new Array<number | null>(n).fill(0.5), {
+      get(target, key, receiver) {
+        if (key === "slice") ++slices;
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const estimate = await estimatePhotoControls(profile, source, file);
+    assert.deepEqual(estimate?.errors, [0.25]);
+    counts.push([reads, slices]);
+    profile.fill(null, n / 2);
+    assert.equal(await estimatePhotoControls(profile, source, file), null);
+  }
+  assert.deepEqual(counts, [[16, 0], [32, 0]]);
+});
+
 it("shares an injected reader only while its model source is current", async () => {
   const load = photoCoefficientReader<ArrayBuffer>({
     name: "face-v2.json.gz", bytes: 1,

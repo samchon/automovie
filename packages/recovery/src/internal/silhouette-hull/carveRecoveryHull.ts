@@ -66,7 +66,7 @@ export function carveRecoveryHull(
       ),
     );
   }
-  if (!extent.every((size: number): boolean => size > 0))
+  if (!extent.every((size: number): boolean => size > 0 && size < Infinity))
     record("$input.maximumMm", high, "A corner above the lower one on every axis.", "The box holds no space.");
   if (errors.length > 0)
     return { success: false, value: null, operator, type: "refused", errors };
@@ -120,22 +120,30 @@ export function carveRecoveryHull(
 
   // The outermost points lie half a step outside the box, so the body closes.
   function divide(step: number): number[] {
-    return extent.map((size: number): number => Math.ceil(size / step));
+    return extent.map((size: number): number => Math.max(1, Math.ceil(size / step)));
   }
   function count(cells: readonly number[]): number {
     return cells.reduce((all: number, n: number): number => all * (n + 2), 1);
   }
+  // One inner sample and two padding points per axis require at least 27.
+  if (input.maxSamples < 27) {
+    record("$input.maxSamples", input.maxSamples, "Room for one padded cell.",
+      "The hull requires at least 27 samples.");
+    return { success: false, value: null, operator, type: "refused", errors };
+  }
+  const longest: number = Math.max(...extent);
   let step: number = input.spacingMm;
   let cells: number[] = divide(step);
-  while (
-    count(cells) > input.maxSamples &&
-    cells.some((n: number): boolean => n > 1)
-  ) {
-    step *= Math.max(
-      1.01,
-      AutoMovieGeometryMath.pow(count(cells) / input.maxSamples, 1 / 3),
-    );
+  let total: number = count(cells);
+  while (total > input.maxSamples) {
+    // Even the longest axis has at most budget / 9 - 2 inner points.
+    // Recover a finite lower bound before taking a cube root of the excess.
+    const wider: number = total === Infinity
+      ? longest / (Math.floor(input.maxSamples / 9) - 2)
+      : step * Math.max(1.01, AutoMovieGeometryMath.pow(total / input.maxSamples, 1 / 3));
+    step = Math.min(longest, Math.max(step + Number.MIN_VALUE, wider));
     cells = divide(step);
+    total = count(cells);
   }
   if (step > input.spacingMm)
     record(

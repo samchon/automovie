@@ -67,8 +67,7 @@ export function evaluatePhotoFit(
         ? measurePhotoOutline(
             camera,
             surface,
-            problem.topologies.find(({ indices }): boolean => indices === surface.indices)?.edges ??
-              listPhotoMeshEdges(surface.indices),
+            problem.topologies.get(surface.indices) ?? listPhotoMeshEdges(surface.indices),
             view.outline.points,
           )
         : null;
