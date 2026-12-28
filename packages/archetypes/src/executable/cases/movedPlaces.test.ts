@@ -1,3 +1,4 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPlace,
@@ -34,6 +35,7 @@ import { AutoMovieArchetypeTablet as Tablet } from "../../models/props/instrumen
 import { AutoMovieArchetypeWatch as Watch } from "../../models/props/instrument/AutoMovieArchetypeWatch";
 import { AutoMovieArchetypeTable as Table } from "../../models/furniture/AutoMovieArchetypeTable";
 import { AutoMovieArchetypeKettlebell as Kettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
+import { AutoMovieArchetypeTrampoline as Trampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { AutoMovieArchetypeCymbal as Cymbal } from "../../models/music/AutoMovieArchetypeCymbal";
 import { AutoMovieArchetypeDrumKit as DrumKit } from "../../models/music/AutoMovieArchetypeDrumKit";
 import { AutoMovieArchetypeDrumstick as Drumstick } from "../../models/music/AutoMovieArchetypeDrumstick";
@@ -166,6 +168,89 @@ for (const [family, make] of [
     }
   });
 
+test("Preserve clear gaps and pitch in repeated assemblies by rejecting incomplete spring rows", () => {
+  for (const count of [-1, 0, 1, 2.5, NaN, Infinity, 0x100000000]) {
+    assert.throws(() => Trampoline.part({ springs: { side: count } }), RangeError);
+    assert.throws(() => Trampoline.part({ springs: { end: count } }), RangeError);
+  }
+  assert.equal(Object.keys(Trampoline.part().lines!).length, 72);
+  assert.equal(Object.keys(Trampoline.part({ springs: { side: 2, end: 2 } }).lines!).length, 8);
+});
+
+for (const side of [8, 16])
+  test(`Preserve clear gaps and pitch in repeated assemblies: ${side} springs follow each hem`, () => {
+    const end = side / 2;
+    const sizes = { height: 1, length: 4, width: 2, margin: 0.25, railRadius: 1 / 32 };
+    const radius = 1 / 128;
+    const literal = Trampoline.part({ ...sizes, springs: { side, end, radius } });
+    const bound = Trampoline.part({
+      ...sizes, width: { dimension: "across" }, length: { dimension: "along" },
+      springs: { side, end, radius: { dimension: "coil" } },
+    });
+    const fixture = openPartFixture({
+      literal,
+      bound: Part.use(bound, {
+        detail: "high",
+        draw: {
+          family: "springBed", units: { across: "m", along: "m", coil: "m" },
+          fixed: { across: 2, along: 4, coil: radius },
+        },
+      }),
+    });
+    try {
+      for (const id of ["literal", "bound"]) {
+        const source = { target: "part-model", id } as const;
+        const reader = requireArchetypeFixture(
+          fixture.compiler.model.prepare(source, { tables: ["span"], sites: [] }),
+        );
+        const publication = requireArchetypeFixture(fixture.compiler.model.compile(source));
+        const published = requireArchetypeFixture(
+          fixture.compiler.model.prepare(publication, { tables: ["span"], sites: [] }),
+        );
+        const scene = requireArchetypeFixture(fixture.compiler.model.product(source, { type: "scene" }));
+        const springs = scene.parts.filter(({ id }) => id.startsWith("spring-"));
+        assert.equal(springs.length, 2 * (side + end));
+        const spans = requireArchetypeFixture(fixture.compiler.model.product(source, { type: "lines" }));
+        const radii = new Map(spans.map((span) => [span.id, span.radius]));
+        assert.equal(spans.length, springs.length);
+        assert.equal(radii.size, springs.length);
+        for (const spring of springs) assert.equal(radii.get(spring.id), radius);
+        for (const [name, n, sign, lateral] of [
+          ["left", side, 1, true], ["right", side, -1, true],
+          ["front", end, 1, false], ["back", end, -1, false],
+        ] as const) {
+          const half = lateral ? 1 : 2;
+          for (let i = 0; i < n; ++i) {
+            const along = (2 * i / (n - 1) - 1) * (lateral ? 2 : 1);
+            const line = `spring-${name}-${i + 1}`;
+            assert.equal(radii.get(line), radius);
+            for (const dip of [0, 0.125, 0.25, 0]) {
+              const { span } = requireArchetypeFixture(reader.read({
+                type: "span", line, state: { dip: [dip] },
+              }));
+              assert.deepEqual(requireArchetypeFixture(published.read({
+                type: "span", line, state: { dip: [dip] },
+              })).span, span);
+              const inside = sign * (half - radius);
+              const outside = sign * (half + 7 / 32);
+              const axis = lateral ? "x" : "z";
+              const other = lateral ? "z" : "x";
+              assert.ok(Math.abs(span.from[other] - along) < 1e-12);
+              assert.ok(Math.abs(span.to[other] - along) < 1e-12);
+              assert.equal(span.from[axis], inside);
+              assert.equal(span.to[axis], outside);
+              assert.equal(span.from.y, 1 - dip);
+              assert.equal(span.to.y, 1);
+              assert.ok(Math.abs(span.length - Math.hypot(7 / 32 + radius, dip)) < 1e-12);
+            }
+          }
+        }
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
 test("Preserve clear gaps and pitch in repeated assemblies across a width edit and undo", () => {
   const part = Cell.part({
     width: { dimension: "bay" }, height: 2, diameter: 1 / 32,
@@ -191,6 +276,61 @@ test("Preserve clear gaps and pitch in repeated assemblies across a width edit a
   } finally {
     fixture.close();
   }
+});
+
+test("Preserve clear gaps and pitch in repeated assemblies without rebuilding forms for each bar and picket", () => {
+  const work = [8, 16].map((count) => {
+    let forms = 0;
+    let assemblies = 0;
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type !== "execute") return;
+        if (name === "partModel.forms") ++forms;
+        if (name === "partModel.compile") ++assemblies;
+      },
+    });
+    const spacing = 1 / 8;
+    const diameter = 1 / 32;
+    const inner = (count + 1) * spacing;
+    const fence = Barrier.part({ length: inner + 2 * diameter, spacing, tube: diameter });
+    const bars = Cell.part({ width: (count - 1) * spacing + diameter, diameter, spacing });
+    requireArchetypeFixture(compiler.parts.replace([
+      Part.model("fence", Part.use(fence)),
+      Part.model("bars", Part.use(bars)),
+    ]));
+    const grille = { target: "part-model", id: "bars" } as const;
+    const reader = requireArchetypeFixture(
+      compiler.parts.prepare("bars", {
+        ports: Array.from({ length: count }, (_, i) => `bar${i + 1}`),
+        controls: [],
+      }),
+    );
+    try {
+      const pickets = { target: "part-model", id: "fence" } as const;
+      for (let pass = 0; pass < 2; ++pass) {
+        const pose = requireArchetypeFixture(reader.pose({}));
+        const scene = requireArchetypeFixture(compiler.model.product(pickets, { type: "scene" }));
+        const xs = new Map<string, number>();
+        for (const part of scene.parts) {
+          const key = /\/(picket-\d+)/.exec(part.id)?.[1];
+          if (key !== undefined) xs.set(key, part.transform?.translation.x ?? 0);
+        }
+        assert.equal(xs.size, count);
+        for (let i = 1; i <= count; ++i) {
+          const x = i * spacing - inner / 2;
+          assert.equal(xs.get(`picket-${i}`), x);
+          assert.equal(pose.ports[`bar${i}`]!.xyz[0], x);
+        }
+        assert.equal(requireArchetypeFixture(compiler.model.product(grille, { type: "affordances" })).length, count);
+      }
+      assert.equal(assemblies, 2);
+      assert.ok(forms > 0);
+      return forms;
+    } finally {
+      reader.close();
+    }
+  });
+  assert.equal(work[1], work[0]);
 });
 
 test("Preserve clear gaps and pitch in repeated assemblies without preparing each occurrence", () => {

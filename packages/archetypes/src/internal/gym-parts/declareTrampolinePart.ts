@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
@@ -12,12 +13,12 @@ import { dressOf } from "../sport-parts/dressOf";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 import { TRAINING_DRESSES } from "../training-apparatus/TRAINING_DRESSES";
 import { TRAMPOLINE_BANDS } from "../training-apparatus/TRAMPOLINE_BANDS";
+import { TRAMPOLINE_SPRINGS } from "../training-apparatus/TRAMPOLINE_SPRINGS";
 
 type Measure = IStandingBodies.Measure;
 
 /**
- * A trampoline standing on four legs with four frame rails and a bed suspended on spring
- * webs that dips vertically by `dip`.
+ * A trampoline standing on four legs with a spring at each hook of the moving bed.
  */
 export function declareTrampolinePart(
   input: AutoMovieArchetypeTrampoline.IPartParams = {},
@@ -30,7 +31,12 @@ export function declareTrampolinePart(
   const bedThickness: Measure = input.bedThickness ?? 0.01;
   const dip: Measure = input.dip ?? M.less(height, bedThickness);
   const massKg: Measure = input.massKg ?? 125;
-  const springRadius: Measure = input.springs?.radius ?? 0.006;
+  const springRadius: Measure = input.springs?.radius ?? TRAMPOLINE_SPRINGS.radius;
+  const side = input.springs?.side ?? TRAMPOLINE_SPRINGS.side;
+  const end = input.springs?.end ?? TRAMPOLINE_SPRINGS.end;
+  if (!Number.isSafeInteger(side) || !Number.isSafeInteger(end) ||
+      side < 2 || end < 2 || 2 * (side + end) > 0xffffffff)
+    throw new RangeError("Spring counts must fit the assembly and include both corners of each hem.");
   const colors = { ...TRAINING_COLORS.trampoline, ...input.colors };
   const dress = (piece: string) => dressOf(TRAINING_DRESSES.trampoline, piece);
 
@@ -41,8 +47,6 @@ export function declareTrampolinePart(
   const frameZ: Measure = M.plus(halfL, inset);
   const negFrameX: Measure = M.times(-1, frameX);
   const negFrameZ: Measure = M.times(-1, frameZ);
-  const negHalfW: Measure = M.times(-1, halfW);
-  const negHalfL: Measure = M.times(-1, halfL);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {
     leg1: {
@@ -121,7 +125,7 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
     bedSites["rightHemEdge"] = {
-      at: [negHalfW, height, 0],
+      at: [M.times(-1, halfW), height, 0],
       turn: SITE_FRAMES.OUT_POS_Y_ALONG_POS_Z,
       surface: { type: "rectangle", width: length, depth: hemDepth },
     };
@@ -130,71 +134,48 @@ export function declareTrampolinePart(
       surface: { type: "rectangle", width, depth: hemDepth },
     };
     bedSites["backHemEdge"] = {
-      at: [0, height, negHalfL],
+      at: [0, height, M.times(-1, halfL)],
       surface: { type: "rectangle", width, depth: hemDepth },
     };
   }
 
-  const webs: Record<string, IStandingBodies.IWeb> = {
-    springsLeft: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [halfW, height, negHalfL] },
-          { on: "bed", at: [halfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [frameX, height, negHalfL] },
-          { on: "frame", at: [frameX, height, halfL] },
-        ],
-      ],
-    },
-    springsRight: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, negHalfL] },
-          { on: "bed", at: [negHalfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [negFrameX, height, negHalfL] },
-          { on: "frame", at: [negFrameX, height, halfL] },
-        ],
-      ],
-    },
-    springsFront: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, halfL] },
-          { on: "bed", at: [halfW, height, halfL] },
-        ],
-        [
-          { on: "frame", at: [negHalfW, height, frameZ] },
-          { on: "frame", at: [halfW, height, frameZ] },
-        ],
-      ],
-    },
-    springsBack: {
-      material: "steel",
-      color: colors.springs,
-      lines: [
-        [
-          { on: "bed", at: [negHalfW, height, negHalfL] },
-          { on: "bed", at: [halfW, height, negHalfL] },
-        ],
-        [
-          { on: "frame", at: [negHalfW, height, negFrameZ] },
-          { on: "frame", at: [halfW, height, negFrameZ] },
-        ],
-      ],
-    },
-  };
+  // Opposite hems share each station. Only the hooks on the bed descend with dip.
+  const lines: Record<string, NonNullable<IAutoMoviePartAssembly["lines"]>[string]> = {};
+  const bed = A.ref("bed", "top");
+  const rail = A.ref("frame", "base");
+  const coil = { material: "steel", color: colors.springs, radius: springRadius };
+  const left = M.less(halfW, springRadius);
+  const right = M.times(-1, left);
+  const front = M.less(halfL, springRadius);
+  const back = M.times(-1, front);
+  for (let i = 0; i < side; ++i) {
+    const z = M.times(2 * i / (side - 1) - 1, halfL);
+    lines[`spring-left-${i + 1}`] = {
+      ...coil,
+      from: { at: bed, offset: [left, 0, z] },
+      to: { at: rail, offset: [frameX, height, z] },
+    };
+    lines[`spring-right-${i + 1}`] = {
+      ...coil,
+      from: { at: bed, offset: [right, 0, z] },
+      to: { at: rail, offset: [negFrameX, height, z] },
+    };
+  }
+  for (let i = 0; i < end; ++i) {
+    const x = M.times(2 * i / (end - 1) - 1, halfW);
+    lines[`spring-front-${i + 1}`] = {
+      ...coil,
+      from: { at: bed, offset: [x, 0, front] },
+      to: { at: rail, offset: [x, height, frameZ] },
+    };
+    lines[`spring-back-${i + 1}`] = {
+      ...coil,
+      from: { at: bed, offset: [x, 0, back] },
+      to: { at: rail, offset: [x, height, negFrameZ] },
+    };
+  }
 
-  return declareStandingBodies({
+  const assembly = declareStandingBodies({
     base: "frame",
     bodies: {
       frame: { solids: frameSolids },
@@ -222,7 +203,7 @@ export function declareTrampolinePart(
         range: [0, dip],
       },
     },
-    webs,
     totalKg: massKg,
   });
+  return { ...assembly, lines };
 }

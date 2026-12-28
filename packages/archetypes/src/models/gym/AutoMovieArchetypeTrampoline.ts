@@ -146,8 +146,11 @@ export namespace AutoMovieArchetypeTrampoline {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly massKg?: PartMeasure;
     readonly springs?: Readonly<{
+      /** Along each side, including both corners. At least two, default 24. */
       readonly side?: number;
+      /** Across each end, including both corners. At least two, default 12. */
       readonly end?: number;
+      /** Radius of a coil in metres, default 0.006. */
       readonly radius?: PartMeasure;
     }>;
     readonly hemEdges?: boolean;
@@ -155,7 +158,7 @@ export namespace AutoMovieArchetypeTrampoline {
   }
 
   /**
-   * Declare a trampoline as one part with its bed suspended by spring webs inside a four-leg frame.
+   * Declare a trampoline with individual springs from the moving bed to the four fixed rails.
    *
    * Exposes `top`, `dip`, and optional hem edge sites.
    */
