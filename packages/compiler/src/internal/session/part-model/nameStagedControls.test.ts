@@ -106,6 +106,25 @@ describe("The public controls that a staging names", (): void => {
     assert.deepEqual(errors, []);
   });
 
+  test("have their place written out only for a finding", (): void => {
+    let written: number = 0;
+    const segments: (string | number)[] = ["statements"];
+    segments[Symbol.iterator] = (): ArrayIterator<string | number> => {
+      ++written;
+      return segments.values();
+    };
+    const keys = (of: string) =>
+      Array.from({ length: 40 }, (_, i) => ({ body: "door", keys: [{ values: [{ of, value: i }], points: [0, i, 1] }] }));
+    for (const [of, faults] of [["swing", 0], ["hatch", 40]] as const) {
+      written = 0;
+      const errors: IAutoMovieCompilerFinding[] = [];
+      nameStagedControls(keys(of), bodies, errors, segments);
+      assert.deepEqual([errors.length, written], [faults, faults]);
+      for (const [i, error] of errors.entries())
+        assert.deepEqual(error.segments, ["statements", i, "keys", 0, "values", 0, "of"]);
+    }
+  });
+
   test("that the model does not have or that follow another one are told at their place", (): void => {
     const [named, errors] = name([
       { body: "door", keys: [{ values: [{ of: "toString", value: 1 }, { of: "bolt", value: 1 }] }] },

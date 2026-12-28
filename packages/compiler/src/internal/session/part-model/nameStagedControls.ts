@@ -26,49 +26,48 @@ export function nameStagedControls<Value>(
   segments: readonly (string | number)[],
   body?: string,
 ): Value {
-  return walk(value, segments, { body, sources: [] }) as Value;
+  /** The way from the value to where the walk is. Only a finding copies it. */
+  const path: (string | number)[] = [];
+  return walk(value, { body, sources: [] }) as Value;
 
-  function walk(
-    item: unknown,
-    path: readonly (string | number)[],
-    around: IAround,
-  ): unknown {
+  function walk(item: unknown, around: IAround): unknown {
     if (item === null || typeof item !== "object") return item;
-    if (Array.isArray(item)) {
-      const own: readonly unknown[] = item.map((one: unknown, i: number) =>
-        walk(one, [...path, i], around),
-      );
-      return own.some((one, i) => one !== item[i]) ? own : item;
-    }
+    if (Array.isArray(item)) return walkList(item, (one) => walk(one, around));
     const record = item as Fields;
-    const inside: IAround = {
-      body: typeof record.body === "string" ? record.body : around.body,
-      sources: record.location === undefined
-        ? around.sources
-        : [record.location as IAutoMovieCompilerLocation],
-    };
+    const inside: IAround = typeof record.body !== "string" && record.location === undefined
+      ? around
+      : {
+          body: typeof record.body === "string" ? record.body : around.body,
+          sources: record.location === undefined
+            ? around.sources
+            : [record.location as IAutoMovieCompilerLocation],
+        };
     let changed: Record<string, unknown> | undefined;
     const compiled = inside.body === undefined
       ? undefined
       : compiledByBody.get(inside.body);
-    for (const [name, part] of Object.entries(record)) {
-      if (name === "location") continue;
+    for (const name of Object.keys(record)) {
+      const part: unknown = record[name];
+      if (name === "location" || part === null || typeof part !== "object") continue;
+      path.push(name);
       const own: unknown = name === "joints" && compiled !== undefined && Array.isArray(part)
-        ? part.map((joint: unknown, i: number) =>
+        ? walkList(part, (joint) =>
             typeof joint === "string"
-              ? (controlOf(compiled, joint, [...path, name, i], inside)?.target ?? joint)
-              : walk(joint, [...path, name, i], inside),
+              ? (controlOf(compiled, joint, inside)?.target ?? joint)
+              : walk(joint, inside),
           )
-        : walk(part, [...path, name], inside);
+        : walk(part, inside);
+      path.pop();
       if (own !== part) (changed ??= { ...record })[name] = own;
     }
     if (compiled === undefined || typeof record.of !== "string") return changed ?? item;
-    const control = controlOf(compiled, record.of, [...path, "of"], inside);
+    path.push("of");
+    const control = controlOf(compiled, record.of, inside);
     if (control !== undefined && "value" in record && !control.writable)
       errors.push(
         finding(
           "unsupported",
-          [...path, "of"],
+          [...segments, ...path],
           inside.sources,
           record.of,
           "A control that its body can be told",
@@ -76,6 +75,7 @@ export function nameStagedControls<Value>(
           "Give the value to the control that it follows.",
         ),
       );
+    path.pop();
     return control === undefined
       ? (changed ?? item)
       : {
@@ -87,17 +87,30 @@ export function nameStagedControls<Value>(
         };
   }
 
+  /** Read every item at its place. A list in which none changes stays the same object. */
+  function walkList(list: readonly unknown[], read: (item: unknown) => unknown): readonly unknown[] {
+    let changed: unknown[] | undefined;
+    for (const [i, item] of list.entries()) {
+      // A list of numbers, such as the points of a path, names nothing.
+      if (item === null || typeof item === "number") continue;
+      path.push(i);
+      const own: unknown = read(item);
+      path.pop();
+      if (own !== item) (changed ??= [...list])[i] = own;
+    }
+    return changed ?? list;
+  }
+
   function controlOf(
     compiled: IAutoMovieGeometryPartCompiled,
     name: string,
-    path: readonly (string | number)[],
     { body: owner, sources }: IAround,
   ): IAutoMovieGeometryPartCompiled.IControl | undefined {
     if (Object.hasOwn(compiled.controls, name)) return compiled.controls[name]!;
     errors.push(
       finding(
         "reference",
-        path,
+        [...segments, ...path],
         sources,
         name,
         "A public control of the body",

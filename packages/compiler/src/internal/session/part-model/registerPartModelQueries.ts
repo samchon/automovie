@@ -17,6 +17,7 @@ import type {
 
 import type { IBoundPartSpace } from "./IBoundPartSpace";
 import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IPartFacts } from "./IPartFacts";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import type { IPartModelSource } from "./IPartModelSource";
@@ -26,6 +27,7 @@ import type { IPartSpaceKey } from "./IPartSpaceKey";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
 import { outlinePartModel } from "./outlinePartModel";
+import { readPartFacts } from "./readPartFacts";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
 /**
@@ -145,12 +147,21 @@ export function registerPartModelQueries(
     },
   });
 
+  // The tree of a model is read once, however many models refer to it.
+  const factsQuery = registry.register<IPartModelKey, IPartFacts | null, Finding>({
+    name: "partModel.facts",
+    settled: true,
+    execute(context, { input: { id, scope } }) {
+      const root: IAutoMoviePartUse | null = rootOf(context, id, scope);
+      return { success: true, value: root && readPartFacts(root) };
+    },
+  });
   const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
     name: "partModel.outline",
     settled: true,
-    execute: (context, { input: { id, scope } }) => ({
+    execute: (context, { input }) => ({
       success: true,
-      value: outlinePartModel(id, (other) => rootOf(context, other, scope)),
+      value: outlinePartModel(input.id, (id) => factsQuery(context, { input: { ...input, id } }).value),
     }),
   });
 
@@ -214,15 +225,30 @@ export function registerPartModelQueries(
     const warnings: Relative[] = [];
     const known: Set<IAutoMovieGeometryPartCompiled | string> = new Set();
     const scoped: Pick<IPartModelKey, "scope"> = scope === undefined ? {} : { scope };
-    const resolve = (id: string): IAutoMoviePartUse | null => rootOf(context, id, scope);
+    // A tree names one model at many places, and each of them asks.
+    const roots: Map<string, IAutoMoviePartUse | null> = new Map();
+    const outlines: Map<string, IPartOutline> = new Map();
+    const resolve = (id: string): IAutoMoviePartUse | null => {
+      let root: IAutoMoviePartUse | null | undefined = roots.get(id);
+      if (root === undefined) {
+        root = rootOf(context, id, scope);
+        roots.set(id, root);
+      }
+      return root;
+    };
     return {
       told: { errors, warnings },
       models: {
         resolve,
         outline: (id) => {
-          const outline = outlineQuery(context, { input: { id, ...scoped } });
-          // Reading the declarations finds nothing wrong, so an answer without a value is none.
-          return outline.value ?? { cyclic: false, draws: false };
+          let outline: IPartOutline | undefined = outlines.get(id);
+          if (outline === undefined) {
+            // Reading the declarations finds nothing wrong, so an answer without a value is none.
+            outline = outlineQuery(context, { input: { id, ...scoped } }).value ??
+              { cyclic: false, draws: false };
+            outlines.set(id, outline);
+          }
+          return outline;
         },
       },
       readers: {

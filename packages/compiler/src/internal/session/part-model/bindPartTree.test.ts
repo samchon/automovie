@@ -5,12 +5,16 @@ import type {
   IAutoMovieModelDraw,
   IAutoMoviePartCopy,
   IAutoMoviePartLeaf,
+  IAutoMoviePartModel,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
+import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IPartModelSource } from "./IPartModelSource";
+import { bindPartTree } from "./bindPartTree";
 
 const source = { type: "estimate", reason: "test fixture" } as const;
 const METRES = { width: "m", height: "m" } as const;
@@ -278,6 +282,76 @@ describe("bindPartTree, the draw of a part", () => {
     // Nothing is chosen on this axis, so the test cannot hold.
     const lost: IAutoMoviePartUse = row({ post: post({ fixed: { width: 1, height: 1 } }), flag });
     assert.ok(read({ lost }, ["post"]).refused.includes("reference.root.part.uses.flag.when.axis"));
+  });
+
+  test("reads the declared tree of a model once, however long the chain that leads to it", () => {
+    const LENGTH: number = 8;
+    const model = (i: number, width: number): IAutoMoviePartModel => ({
+      type: "part-model",
+      id: `m${i}`,
+      root: i === LENGTH - 1 ? post({ bands: { width: band(width, 2 * width), height: band(1, 2) } }) : row({ next: refer(`m${i + 1}`) }),
+    });
+    const chain = (width: number): IAutoMoviePartModel[] => Array.from({ length: LENGTH }, (_, i) => model(i, width));
+    const runs: string[] = [];
+    const compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    const fresh = new AutoMovieCompiler({ capacity: 0 });
+    const made = (): readonly number[] => {
+      for (const id of ["m0", "m3"]) assert.deepEqual(compiler.parts.appearance(id), fresh.parts.appearance(id));
+      const names: readonly string[] = runs.splice(0);
+      return ["partModel.facts", "partModel.outline"].map((name) => names.filter((one) => one === name).length);
+    };
+    try {
+      for (const one of [compiler, fresh]) assert.ok(one.parts.replace(chain(1)).success);
+      // Every model but the first is referred to. A walk for each of them would read 28 trees.
+      assert.deepEqual(made(), [LENGTH - 1, LENGTH - 1]);
+      // Another band says nothing else of the model, so nobody outlines again.
+      for (const one of [compiler, fresh]) assert.ok(one.parts.update(model(LENGTH - 1, 3)).success);
+      assert.deepEqual(made(), [1, 0]);
+      const settled: IAutoMoviePartModel = { ...model(LENGTH - 1, 3), root: post({ fixed: { width: 1, height: 1 } }) };
+      for (const one of [compiler, fresh]) assert.ok(one.parts.update(settled).success);
+      assert.deepEqual(made(), [1, LENGTH - 1]);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
+
+  test("reads the joins of an assembly and what stands around it once", () => {
+    let joined: number = 0;
+    let read: number = 0;
+    const models: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const bind = (uses: number, levels: number): IBoundPartTree => {
+      joined = read = 0;
+      const names: readonly string[] = Array.from({ length: uses }, (_, i) => `u${i}`);
+      const rack = row(Object.fromEntries(names.map((name) => [name, post({}, { copies: copies("a", "b") })])));
+      assert.ok(rack.part.type === "assembly");
+      const joins = Object.fromEntries(names.map((name) => [name, {
+        type: "fixed" as const,
+        get from() {
+          ++joined;
+          return { use: "floor", name: "foot" };
+        },
+        to: { use: name, name: "foot", key: "b" },
+      }]));
+      let root: IAutoMoviePartUse = { ...rack, part: { ...rack.part, joins } };
+      for (let i: number = 0; i < levels; ++i) root = row({ inner: root });
+      const values = Object.defineProperty({}, "width", { enumerable: true, get: () => ++read && 1 });
+      return bindPartTree("rack", root, models, { values, units: METRES });
+    };
+    const once = bind(1, 0);
+    const [ways, reads] = [joined, read];
+    const many = bind(6, 0);
+    assert.equal(joined, 6 * ways);
+    // A copy with a frame and a join is told still, and one without a join is not.
+    assert.deepEqual([once, many].map(({ errors }) => errors.filter(({ kind }) => kind === "conflict").map(({ value }) => value)), [
+      ["b"], Array.from({ length: 6 }, () => "b"),
+    ]);
+    bind(1, 5);
+    assert.equal(read, reads);
   });
 
   test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {

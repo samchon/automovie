@@ -49,7 +49,7 @@ export function bindPartTree(
     use: root,
     path: [id],
     at: ["root"],
-    around: { values: given?.values ?? {}, units: given?.units ?? {}, choices: {}, seed: undefined },
+    around: { values: given?.values ?? {}, units: given?.units ?? {}, choices: {}, seed: () => undefined },
     given,
   });
   return { root: bound, copies, references, errors, warnings };
@@ -60,14 +60,18 @@ export function bindPartTree(
       use.part.type === "reference" ? models.resolve(use.part.id) : null;
     const stated: IStated = readStated(occurrence, target);
     const own: number | undefined = readSeed(occurrence);
-    const seed: number | undefined = own ??
-      (around.seed === undefined
-        ? undefined
-        : AutoMovieGeometryRandom.deriveNumericSeed(around.seed, ...path));
+    // Most occurrences draw nothing, so a seed is derived when it is first read.
+    let derived: number | undefined;
+    const seed = (): number | undefined => {
+      if (own !== undefined || derived !== undefined) return own ?? derived;
+      const outer: number | undefined = around.seed();
+      if (outer !== undefined) derived = AutoMovieGeometryRandom.deriveNumericSeed(outer, ...path);
+      return derived;
+    };
     let values: Readonly<Record<string, number>> = stated.values;
     let choices: Readonly<Record<string, string>> = around.choices;
     if (use.draw !== undefined) {
-      const drawn = resolvePartDraw(use.draw, seed, stated.values);
+      const drawn = resolvePartDraw(use.draw, seed(), stated.values);
       const placed = (finding: Finding): Finding => ({
         ...finding,
         segments: placeOf(finding.segments, stated.places) ?? [...at, "draw", ...finding.segments],
@@ -94,14 +98,14 @@ export function bindPartTree(
       const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail ?? target?.detail;
       return { part, ...(use.location && { location: use.location }), ...(detail && { detail }) };
     }
-    const within: IAround = {
-      values: { ...around.values, ...values },
-      units: { ...around.units, ...units },
-      choices,
-      seed,
-    };
+    // Only the uses of an assembly read what stands around them.
     const bound: IAutoMoviePartUse["part"] = part.type === "assembly"
-      ? bindAssembly(part, path, [...at, "part"], within)
+      ? bindAssembly(part, path, [...at, "part"], {
+          values: extend(around.values, values),
+          units: extend(around.units, units),
+          choices,
+          seed,
+        })
       : part;
     if (bound === part && use.draw === undefined && Object.keys(values).length === 0) return use;
     return {
@@ -121,14 +125,14 @@ export function bindPartTree(
       readonly values: Readonly<Record<string, number>>;
       readonly units: Units;
       readonly own: number | undefined;
-      readonly seed: number | undefined;
+      readonly seed: () => number | undefined;
     },
   ): Pick<IBoundPartTree.IReference, "given"> {
     const { cyclic, draws } = models.outline(model);
     // What contains itself is told by whoever compiles it, and has no sizes to give on.
     if (cyclic) return {};
     const seeded: boolean = target.seed !== undefined || target.draw?.seed !== undefined;
-    const lent: number | undefined = !draws ? undefined : seeded ? own : seed;
+    const lent: number | undefined = !draws ? undefined : seeded ? own : seed();
     if (Object.keys(values).length === 0 && lent === undefined) return {};
     return { given: { values, units, ...(lent !== undefined && { seed: lent }) } };
   }
@@ -206,6 +210,7 @@ export function bindPartTree(
     const uses: Record<string, IAutoMoviePartUse> = {};
     const absent: Set<string> = new Set();
     let changed: boolean = false;
+    let joined: ReadonlyMap<string, ReadonlySet<string | undefined>> | undefined;
     for (const [name, use] of Object.entries(assembly.uses)) {
       const place: Path = [...at, "uses", name];
       const stands: boolean = AutoMovieGeometryModel.holdsChoice(
@@ -219,7 +224,7 @@ export function bindPartTree(
       }
       const bound: IAutoMoviePartUse = use.copies === undefined
         ? bindUse({ use, path: [...path, name], at: place, around })
-        : bindCopies(assembly, name, use, use.copies, path, place, around);
+        : bindCopies((joined ??= joinedCopies(assembly)).get(name), name, use, use.copies, path, place, around);
       changed ||= bound !== use;
       setOwn(uses, name, bound);
     }
@@ -227,8 +232,9 @@ export function bindPartTree(
     return changed ? { ...assembly, uses } : assembly;
   }
 
+  /** @param joined Keys of the copies that a join names. Undefined among them stands for each copy. */
   function bindCopies(
-    assembly: IAutoMoviePartAssembly,
+    joined: ReadonlySet<string | undefined> | undefined,
     name: string,
     use: IAutoMoviePartUse,
     rows: readonly IAutoMoviePartCopy[],
@@ -236,9 +242,6 @@ export function bindPartTree(
     at: Path,
     around: IAround,
   ): IAutoMoviePartUse {
-    const joined: readonly IAutoMoviePartRef[] = Object.values(assembly.joins)
-      .flatMap((join) => [join.from, join.to])
-      .filter((ref) => ref.use === name);
     const first: Map<string, number> = new Map();
     const own: IAutoMoviePartCopy[] = [];
     for (const [i, copy] of rows.entries()) {
@@ -257,7 +260,7 @@ export function bindPartTree(
         continue;
       }
       first.set(copy.key, i);
-      if (copy.frame !== undefined && joined.some(({ key }) => key === undefined || key === copy.key))
+      if (copy.frame !== undefined && (joined?.has(undefined) || joined?.has(copy.key)))
         tell(errors, finding("conflict", [...place, "frame"], copy.key, "Either a copy frame or a structural join, not both",
           `Copy "${copy.key}" of "${name}" specifies both a copy frame and a structural join.`,
           "Remove the copy frame or disconnect the structural join for this occurrence."));
@@ -300,8 +303,8 @@ interface IAround {
   readonly units: Units;
   readonly choices: Readonly<Record<string, string>>;
 
-  /** The seed that its occurrences derive theirs from. */
-  readonly seed: number | undefined;
+  /** Read the seed that its occurrences derive theirs from. */
+  readonly seed: () => number | undefined;
 }
 
 interface IStated {
@@ -319,8 +322,31 @@ function placeOf(segments: Path, places: ReadonlyMap<string, Path>): Path | unde
     : undefined;
 }
 
+/** What stands in an assembly: what stands around it, and what it states itself. */
+function extend<Value>(
+  around: Readonly<Record<string, Value>>,
+  own: Readonly<Record<string, Value>>,
+): Readonly<Record<string, Value>> {
+  return Object.keys(own).length === 0 ? around : { ...around, ...own };
+}
+
 function unitOf(units: Units, name: string): AutoMovieModelUnit | undefined {
   return Object.hasOwn(units, name) ? units[name] : undefined;
+}
+
+/** The copies of each use that a join names, by the name of the use. */
+function joinedCopies({ joins }: IAutoMoviePartAssembly): ReadonlyMap<string, ReadonlySet<string | undefined>> {
+  const joined: Map<string, Set<string | undefined>> = new Map();
+  const note = ({ use, key }: IAutoMoviePartRef): void => {
+    const keys = joined.get(use);
+    if (keys === undefined) joined.set(use, new Set([key]));
+    else keys.add(key);
+  };
+  for (const { from, to } of Object.values(joins)) {
+    note(from);
+    note(to);
+  }
+  return joined;
 }
 
 /** Enter a use by its name, which may be any text. */

@@ -1,35 +1,35 @@
-import type { IAutoMoviePartUse } from "@automovie/interface";
-
+import type { IPartFacts } from "./IPartFacts";
 import type { IPartOutline } from "./IPartOutline";
 
-/** Tell of a registered part model whether it contains itself and whether a seed matters to it. */
+/**
+ * Tell of a registered part model whether it contains itself and whether a seed matters to it.
+ *
+ * @param factsOf What a declared model says by itself, or null where none has this id.
+ */
 export function outlinePartModel(
   id: string,
-  resolve: (id: string) => IAutoMoviePartUse | null,
+  factsOf: (id: string) => IPartFacts | null,
 ): IPartOutline {
   let cyclic: boolean = false;
   let draws: boolean = false;
-  // A use that is reached with the seed and without it is walked for each, and no more.
-  const seen: readonly [Set<IAutoMoviePartUse>, Set<IAutoMoviePartUse>] = [new Set(), new Set()];
-  const root: IAutoMoviePartUse | null = resolve(id);
-  if (root !== null) visit(root, true, true);
-  return { cyclic, draws };
-
-  /** @param open Whether the seed of the root reaches this use. */
-  function visit(use: IAutoMoviePartUse, open: boolean, first: boolean): void {
-    const reached: boolean = open &&
-      (first || (use.seed === undefined && use.draw?.seed === undefined));
-    const known: Set<IAutoMoviePartUse> = seen[reached ? 1 : 0];
-    if (known.has(use)) return;
-    known.add(use);
-    if (reached && (use.draw?.bands !== undefined || use.draw?.choices !== undefined))
-      draws = true;
-    if (use.part.type === "assembly")
-      for (const child of Object.values(use.part.uses)) visit(child, reached, false);
-    else if (use.part.type === "reference") {
-      if (use.part.id === id) cyclic = true;
-      const target: IAutoMoviePartUse | null = resolve(use.part.id);
-      if (target !== null) visit(target, reached, false);
+  /** The models that are left, with whether the seed of the root comes to their roots. */
+  const left: Map<string, boolean> = new Map([[id, true]]);
+  // A map gives what is set during its walk, so a model that the seed reaches later comes again.
+  for (const [model, given] of left) {
+    const facts: IPartFacts | null = factsOf(model);
+    if (facts === null) continue;
+    // The given seed takes the place of the one that the root has itself.
+    const open: boolean = given && (model === id || !facts.seeded);
+    draws ||= open && facts.draws;
+    for (const { id: next, reached } of facts.references) {
+      cyclic ||= next === id;
+      const known: boolean | undefined = left.get(next);
+      const goes: boolean = open && reached;
+      if (known === true || known === goes) continue;
+      left.delete(next);
+      left.set(next, goes);
     }
+    if (cyclic && draws) break;
   }
+  return { cyclic, draws };
 }
