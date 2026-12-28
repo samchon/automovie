@@ -14,13 +14,7 @@ export function declareRoomSpace(
     type: "space",
     id: input.id,
     ...(input.layout === undefined ? {} : { layout: input.layout }),
-    places: [
-      ...declareRoomPlacementSet({
-        pieces: input.pieces,
-        groups: input.groups,
-      }),
-      ...(input.places ?? []),
-    ],
+    places: declareRoomPlacementSet(input, input.places),
     ...(input.openings === undefined ? {} : { openings: input.openings }),
     ...(input.children === undefined ? {} : { children: input.children }),
     ...(input.location === undefined ? {} : { location: input.location }),

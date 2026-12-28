@@ -1253,6 +1253,94 @@ test("keeps a nested ride route and its stops when each track parameter changes 
   assert.equal(deck.element.roughness, 0.75);
 });
 
+test("keeps a nested ride route and its stops through public placement edits and undo", () => {
+  const compiler = new AutoMovieCompiler();
+  const read = (session: AutoMovieCompiler, length: number, gauge: number, layout: boolean) => {
+    const ride = stationRide(length, gauge, 4);
+    const space = AutoMovieArchetypeSpace.compose({
+      id: "grounds", places: [], children: [{
+        name: "line", frame: { xyz: [5, 3, 20], xyzw: [0, 1, 0, 0] },
+        space: layout ? { ...ride, layout: twoRoomLayout(2, 2.1) } : ride,
+      }],
+    });
+    const env = session.environment;
+    const environment = requireArchetypeFixture(env.compile({
+      type: "environment", id: "park", entries: [], space,
+    }));
+    const track = requireArchetypeFixture(env.track({ environment, path: ["line", "track"] }));
+    assert.equal(track.length, length);
+    assert.deepEqual({ ...track.rest }, { "car-0": 4, "car-1": 12 });
+    assert.deepEqual({ ...track.stops }, { start: 4, end: 12 });
+    assert.deepEqual(track.frame.position, { x: 5, y: 3, z: 20 });
+    const placements = new Map(environment.placements.map((p) => [JSON.stringify(p.path), p]));
+    const rails = placements.get(JSON.stringify(["line", "track", "track"]))?.bounds;
+    assert.ok(rails);
+    // World rotation reverses the local X and Z axes. The outer span is the gauge plus one rail width.
+    for (const [actual, expected] of [
+      [rails.min.x, 5 - (gauge + 0.125) / 2], [rails.max.x, 5 + (gauge + 0.125) / 2],
+      [rails.min.y, 2.75], [rails.max.y, 3], [rails.min.z, 20 - length], [rails.max.z, 20],
+    ] as const) assert.ok(nclose(actual, expected, 1e-9), `${actual} versus ${expected}`);
+    for (const [id, x, z] of [
+      ["car-0", 5, 16], ["car-1", 5, 8], ["stops/start", 3, 16], ["stops/end", 3, 8],
+    ] as const) {
+      const platform = placements.get(JSON.stringify(["line", id]));
+      assert.ok(platform?.model);
+      assert.deepEqual(platform.frame.position, { x, y: 3, z });
+    }
+    return { track, rails };
+  };
+  try {
+    const cold = read(compiler, 16, 1.25, false);
+    read(compiler, 24, 1.25, false);
+    const widened = read(compiler, 16, 1.5, true);
+    const fresh = new AutoMovieCompiler();
+    try {
+      assert.deepEqual(widened, read(fresh, 16, 1.5, true));
+    } finally {
+      fresh.close();
+    }
+    assert.deepEqual(read(compiler, 16, 1.25, false), cold);
+  } finally {
+    compiler.close();
+  }
+});
+
+test("keeps a nested ride route and its stops when only the lead car moves", () => {
+  const space = stationRide(16, 1.25, 4);
+  const parked = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({ space }));
+  const staged = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({
+    space, replacedPaths: [["car-0"]],
+  }));
+  assert.deepEqual(staged.replacedPaths, [["car-0"]]);
+  const [lead, other, start, end] = staged.occurrences;
+  assert.ok(lead?.replaced && other?.activeStatic && start?.activeStatic && end?.activeStatic);
+  assert.ok(start.compiled.sites.top && end.compiled.sites.top);
+  const remaining = parked.staticParts.filter(({ id }) => !id.startsWith('["car-0"]:'));
+  assert.equal(parked.staticParts.length - remaining.length, lead.compiled.scene.parts.length);
+  assert.deepEqual(staged.staticParts, remaining);
+  assert.deepEqual(staged.ways?.[0]?.track, parked.ways?.[0]?.track);
+});
+
+test("keeps a nested ride route and its stops and names an inconsistent car rest", () => {
+  const source = stationRide(16, 1.25, 5);
+  const result = AutoMovieGeometryModel.resolvePartSpace({ space: source });
+  assert.equal(result.success, false);
+  const conflict = result.errors.find((error) => error.kind === "conflict");
+  assert.deepEqual(conflict?.segments, ["places", 0, "along", "rest"]);
+  const compiler = new AutoMovieCompiler();
+  try {
+    const compiled = compiler.environment.compile({
+      type: "environment", id: "park", entries: [], space: source,
+    });
+    assert.equal(compiled.success, false);
+    const reported = compiled.errors.flatMap((error) => [error, ...(error.causes ?? [])])
+      .find((error) => error.kind === "conflict" && error.segments.at(-1) === "rest");
+    assert.deepEqual(reported?.sources, [{ file: "ride.ts", line: 10, column: 1 }]);
+  } finally {
+    compiler.close();
+  }
+});
+
 test("declares coasterCarPart and single-ownership trackedRideSpace inside a terrain space", () => {
   const compiler = new AutoMovieCompiler();
   try {
@@ -1433,6 +1521,68 @@ test("declares coasterCarPart and single-ownership trackedRideSpace inside a ter
   }
 });
 
+for (const count of [8, 16])
+  test(`resolves each keyed room placement without copying ${count} authored entries`, () => {
+    let reads = 0;
+    const copies = Array.from({ length: count }, (_, i) => ({
+      get key() { ++reads; return `case/${i}`; },
+      frame: frame(i, 0, 0), seed: 42 + i, detail: "low" as const,
+    }));
+    const part = block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") });
+    const groups = [{ name: "crate", frame: frame(3, 0, 1), part, copies }];
+    const kit = AutoMovieArchetypeEnvironmentFurnishing;
+    const set = kit.placementSet({ groups });
+    const room = kit.roomSpace({
+      id: "store", groups, pieces: [{ name: "west", part, frame: frame(-3, 0, 1) }],
+      places: [AutoMovieArchetypeSpace.placement("east", part, frame(3, 0, -1))],
+    });
+    assert.equal(reads, 0);
+    assert.equal(set[0]!.use.copies, copies);
+    assert.equal(room.places[1]!.use.copies, copies);
+    const made = requireArchetypeFixture(AutoMovieGeometryModel.resolvePartSpace({ space: room }));
+    assert.equal(made.occurrences.length, count + 2);
+    assert.deepEqual(made.occurrences[0]!.path, ["west"]);
+    assert.deepEqual(made.occurrences[count + 1]!.path, ["east"]);
+    for (let i = 0; i < count; ++i) {
+      const item = made.occurrences[i + 1]!;
+      assert.deepEqual(item.path, ["crate", `case/${i}`]);
+      assert.deepEqual(item.partFrame.xyz, [3 + i, 0, 1]);
+    }
+  });
+
+test("resolves each keyed room placement once and reports duplicate and missing keys", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const part = block(0.5, 0.5, 0.5, { base: port(0, 0, 0, "base") });
+    const rig = { type: "reference", target: "part-model", id: "crate" } as const;
+    requireArchetypeFixture(compiler.parts.replace([A.model(rig.id, A.use(part))]));
+    const room = (right: string) => AutoMovieArchetypeEnvironmentFurnishing.roomSpace({
+      id: "room", groups: [{
+        name: "stock", frame: frame(0, 0, 0), part,
+        copies: [{ key: "left", frame: frame(-1, 0, 0) }, { key: right, frame: frame(1, 0, 0) }],
+      }],
+    });
+    const doubled = AutoMovieGeometryModel.resolvePartSpace({ space: room("left") });
+    assert.equal(doubled.success, false);
+    assert.deepEqual(doubled.errors.map(({ kind, segments }) => [kind, ...segments]), [
+      ["duplicate", "places", 0, "use", "copies", 1, "key"],
+    ]);
+    assert.equal(doubled.value?.occurrences.length, 1);
+    const missing = compiler.parts.scene({
+      space: room("right"), body: "stock", seconds: 1, statements: [], bindings: [], attachments: [],
+      bodies: [{ id: "stock", fixed: true, rig, replaces: { path: ["stock", "centre"], iterations: [] } }],
+      request: { ports: ["base"], controls: [] },
+    });
+    if (missing.success) {
+      missing.value.close();
+      assert.fail("the centre key was never placed");
+    }
+    assert.ok(missing.errors.some((error) => error.kind === "reference" && error.value === "stock/centre"));
+  } finally {
+    compiler.close();
+  }
+});
+
 test("resolves each keyed room placement after rotating, editing, replacing and restoring a gym", () => {
   const piece = A.leaf({
     ...block(0.25, 0.5, 0.125, { base: port(0, 0, 0, "base") }),
@@ -1484,6 +1634,95 @@ test("resolves each keyed room placement after rotating, editing, replacing and 
     const cold = build(count, false, false);
     build(count, true, true);
     assert.deepEqual(build(count, false, false), cold);
+  }
+});
+
+test("resolves each keyed room placement with independent sites, drawings and world bounds", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const kit = AutoMovieArchetypeEnvironmentFurnishing;
+    const cube = A.leaf({
+      ...block(0.25, 0.25, 0.25, { base: port(0, 0, 0, "base") }),
+      sites: { top: { frame: frame(0, 0.125, 0), surface: { type: "round", radius: 0.1 } } },
+    });
+    const gym = kit.gymSpace({
+      id: "gym", stations: 2, aisle: 1, pitch: 4, reach: 0.75, benchWidth: 0.5,
+      bench: cube, dumbbell: cube,
+    });
+    const cafe = kit.cafeSpace({
+      id: "cafe", width: 12, depth: 8, aisle: 1, approach: 2.5, tables: 2, pitch: 4,
+      counterDepth: 1, tableWidth: 1, tableDepth: 1, chairOffset: 0.5,
+      seats: ["front", "back", "left", "right"], counter: cube, table: cube, chair: cube,
+    });
+    const office = kit.officeSpace({
+      id: "office", width: 8, depth: 12, aisle: 1, desks: 2, pitch: 4,
+      deskDepth: 1, chairOffset: 0.5, desk: cube, chair: cube, filing: cube, bookcase: cube,
+    });
+    const space = AutoMovieArchetypeSpace.compose({
+      id: "complex", places: [],
+      children: [gym, cafe, office].map((room, i) => ({
+        name: room.id, space: room, frame: { xyz: [20 * i, 3, 5], xyzw: [0, 1, 0, 0] },
+      })),
+    });
+    const env = compiler.environment;
+    const environment = requireArchetypeFixture(env.compile({
+      type: "environment", id: "rooms", entries: [], space,
+    }));
+    const drawings = requireArchetypeFixture(env.display(environment));
+    const drawn = new Set(drawings.map(({ placement }) => placement));
+    const placed = new Map(environment.placements.map((p) => [JSON.stringify(p.path), p]));
+    assert.equal(placed.size, 23);
+    assert.equal(drawn.size, 23);
+    for (const i of [1, 2]) {
+      const axis = i === 1 ? -2 : 2;
+      for (const [room, group, key, x, z] of [
+        ["gym", "bench", "station", -axis, 5],
+        ["gym", "dumbbell-left", "station", -axis - 1, 5],
+        ["gym", "dumbbell-right", "station", -axis + 1, 5],
+        ["cafe", "tables", "table", 20 - axis, 5],
+        ["cafe", "chairs-near", "table", 20 - axis, 4],
+        ["cafe", "chairs-far", "table", 20 - axis, 6],
+        ["cafe", "chairs-left", "table", 19 - axis, 5],
+        ["cafe", "chairs-right", "table", 21 - axis, 5],
+        ["office", "desks", "desk", 40, 5 - axis],
+        ["office", "chairs", "desk", 40, 4 - axis],
+      ] as const) {
+        const path = [room, group, `${key}-${i}`] as const;
+        const item = placed.get(JSON.stringify(path));
+        assert.ok(item?.bounds && drawn.has(item.id));
+        assert.deepEqual(item.bounds.min, { x: x - 0.125, y: 2.875, z: z - 0.125 });
+        assert.deepEqual(item.bounds.max, { x: x + 0.125, y: 3.125, z: z + 0.125 });
+        const top = requireArchetypeFixture(env.anchor({ environment, path: [...path, "top"] }));
+        assert.deepEqual(top.frame.position, { x, y: 3.125, z });
+      }
+    }
+  } finally {
+    compiler.close();
+  }
+});
+
+test("binds a replacement kitchen appliance and both counters to their explicit widths", () => {
+  const compiler = new AutoMovieCompiler();
+  try {
+    const module = (width: number) => block(width, 1, 0.5, { base: port(0, 0, 0, "base") });
+    for (const scale of [1, 2, 1]) {
+      const space = AutoMovieArchetypeEnvironmentFurnishing.kitchenSpace({
+        id: "kitchen", width: 8 * scale, depth: 4, runDepth: 0.5, counterHeight: 1,
+        refrigerator: module(1.5 * scale), refrigeratorWidth: 1.5 * scale,
+        counter: module(scale), counterWidth: scale, range: module(0.75 * scale),
+        rangeWidth: 0.75 * scale, sink: module(1.25 * scale), sinkWidth: 1.25 * scale,
+      });
+      const room = requireArchetypeFixture(compiler.environment.compile({
+        type: "environment", id: "run", entries: [], space,
+      }));
+      assert.deepEqual(room.placements.map(({ path, bounds }) =>
+        [path[0], bounds!.min.x / scale, bounds!.max.x / scale]), [
+        ["refrigerator", -4, -2.5], ["counter-1", -2.5, -1.5], ["range", -1.5, -0.75],
+        ["counter-2", -0.75, 0.25], ["sink", 0.25, 1.5],
+      ]);
+    }
+  } finally {
+    compiler.close();
   }
 });
 
