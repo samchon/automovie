@@ -174,5 +174,8 @@ export function declareKendoKotePart(
       },
     },
     totalKg: massKg,
+    ...(input.pressed !== undefined
+      ? { rig: { materials: [{ id: "fabric", pressed: input.pressed }] } }
+      : {}),
   });
 }

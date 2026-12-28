@@ -1,89 +1,89 @@
 import type {
-  IAutoMovieModelDeclaration,
-  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { publishedParts } from "../../../executable/cases/internal/publishedParts";
-import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeKendoDo } from "./AutoMovieArchetypeKendoDo";
 import { AutoMovieArchetypeKendoKote } from "./AutoMovieArchetypeKendoKote";
 import { AutoMovieArchetypeKendoMen } from "./AutoMovieArchetypeKendoMen";
 import { AutoMovieArchetypeKendoTare } from "./AutoMovieArchetypeKendoTare";
 
-type Padding = Omit<IAutoMovieModelYieldSqueeze, "type">;
-
 /** Authored indentation readings: no kendo padding was measured. */
-const PADDING: Padding = {
+const PADDING: IAutoMovieRigMaterial.IPressed = {
   area: 0.005,
-  readings: [
-    { load: 50, depth: 0.004 },
-    { load: 200, depth: 0.01 },
+  rows: [
+    { force: 50, depth: 0.004 },
+    { force: 200, depth: 0.01 },
   ],
   greatest: 0.014,
-  source: "Authored for this test.",
 };
 
+function collectLeafMaterials(part: IAutoMoviePart): (string | undefined)[] {
+  if (part.type === "leaf") return [part.element.material];
+  if (part.type === "frame") return [];
+  const out: (string | undefined)[] = [];
+  for (const use of Object.values(part.uses)) {
+    const target = "part" in use ? use.part : use.of.part;
+    const count = "copies" in use ? use.copies.length : 1;
+    const mats = collectLeafMaterials(target);
+    for (let i = 0; i < count; i += 1) out.push(...mats);
+  }
+  return out;
+}
+
 interface IKendoCase {
-  readonly create: (padding?: Padding) => IAutoMovieModelDeclaration;
-  readonly padded: readonly string[];
+  readonly part: (pressed?: IAutoMovieRigMaterial.IPressed) => IAutoMoviePartAssembly;
+  readonly paddedCount: number;
+  readonly rigidCount: number;
 }
 
 const PIECES: Readonly<Record<string, IKendoCase>> = {
   kendoDo: {
-    create: (padding) => AutoMovieArchetypeKendoDo.create({ ...SPORT_INPUTS.do, padding }),
-    padded: ["chest"],
+    part: (pressed) => AutoMovieArchetypeKendoDo.part({ pressed }),
+    paddedCount: 1,
+    rigidCount: 1,
   },
   kendoTare: {
-    create: (padding) => AutoMovieArchetypeKendoTare.create({ ...SPORT_INPUTS.tare, padding }),
-    padded: [
-      "belt",
-      "beltLeft",
-      "beltRight",
-      "leftFlap",
-      "middleFlap",
-      "rightFlap",
-      "rearLeftFlap",
-      "rearRightFlap",
-    ],
+    part: (pressed) => AutoMovieArchetypeKendoTare.part({ pressed }),
+    paddedCount: 8,
+    rigidCount: 0,
   },
   kendoKote: {
-    create: (padding) => AutoMovieArchetypeKendoKote.create({ ...SPORT_INPUTS.kote, padding }),
-    padded: ["cuff", "palm", "mitten", "tip", "thumb", "thumbTip"],
+    part: (pressed) => AutoMovieArchetypeKendoKote.part({ pressed }),
+    paddedCount: 6,
+    rigidCount: 0,
   },
   kendoMen: {
-    create: (padding) => AutoMovieArchetypeKendoMen.create({ ...SPORT_INPUTS.men, padding }),
-    padded: ["shell", "shoulderLeft", "shoulderRight", "throatFlap"],
+    part: (pressed) => AutoMovieArchetypeKendoMen.part({ pressed }),
+    paddedCount: 4,
+    rigidCount: 17,
   },
 };
 
 describe("kendo armour padding", (): void => {
-  for (const [name, { create, padded }] of Object.entries(PIECES)) {
-    test(`${name} yields on its padded parts only when padding is stated`, (): void => {
-      const plain = requireArchetypeFixture(compiler.model.compile(create(undefined)));
-      assert.deepEqual(
-        requireArchetypeFixture(compiler.model.product(plain, { type: "yields" })),
-        {},
-      );
+  for (const [name, { part, paddedCount, rigidCount }] of Object.entries(PIECES)) {
+    test(`${name} assigns pressed padding to fabric solids only when stated`, (): void => {
+      const plain = part(undefined);
+      assert.equal(plain.rig?.materials, undefined);
 
-      const cushioned = requireArchetypeFixture(compiler.model.compile(create(PADDING)));
-      const yields = requireArchetypeFixture(
-        compiler.model.product(cushioned, { type: "yields" }),
-      );
-      assert.deepEqual(
-        yields,
-        Object.fromEntries(
-          padded.flatMap((part) =>
-            publishedParts({ compiler, publication: cushioned }, part).map((id) => [
-              id,
-              { type: "squeeze", ...PADDING },
-            ]),
-          ),
-        ),
-      );
+      const cushioned = part(PADDING);
+      assert.deepEqual(cushioned.rig?.materials, [{ id: "fabric", pressed: PADDING }]);
+
+      const materials = collectLeafMaterials(cushioned);
+      const fabricCount = materials.filter((material) => material === "fabric").length;
+      assert.equal(fabricCount, paddedCount, `${name} padded fabric count`);
+      assert.equal(materials.length - fabricCount, rigidCount, `${name} rigid count`);
+
+      const fixture = openPartFixture({ plain, cushioned });
+      try {
+        assert.ok(fixture.weigh("cushioned").mass > 0, `${name} compiles`);
+      } finally {
+        fixture.close();
+      }
     });
   }
 });

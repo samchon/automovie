@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
@@ -159,6 +160,7 @@ export namespace AutoMovieArchetypeKendoMen {
     extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
     readonly bars?: number;
     readonly massKg?: PartMeasure;
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 

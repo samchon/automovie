@@ -143,5 +143,8 @@ export function declareKendoDoPart(
       },
     },
     totalKg: massKg,
+    ...(input.pressed !== undefined
+      ? { rig: { materials: [{ id: "fabric", pressed: input.pressed }] } }
+      : {}),
   });
 }

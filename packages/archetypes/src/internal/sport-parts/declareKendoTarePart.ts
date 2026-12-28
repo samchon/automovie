@@ -193,6 +193,9 @@ export function declareKendoTarePart(
         geared("hangRearLeft", "hangLeft"),
         geared("hangRearRight", "hangRight"),
       ],
+      ...(input.pressed !== undefined
+        ? { materials: [{ id: "fabric", pressed: input.pressed }] }
+        : {}),
     },
     totalKg: massKg,
   });

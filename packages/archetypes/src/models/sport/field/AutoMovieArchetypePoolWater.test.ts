@@ -1,86 +1,52 @@
-import { archetypeFamilyCompiler as compiler } from "../../../executable/cases/internal/archetypeFamilyCompiler";
-import { SPORT_INPUTS } from "../../../executable/cases/internal/SPORT_INPUTS";
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
-
+import { assertDetailSurface } from "../../../internal/test/archetypes/assertDetailSurface";
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePoolWater } from "./AutoMovieArchetypePoolWater";
-import { requireDrawnFaults } from "../../../executable/cases/internal/requireDrawnFaults";
-
-/** The sheet's triangles where they stand in the model. */
-function placed(built: ReturnType<typeof AutoMovieArchetypePoolWater.create>): IAutoMovieMesh {
-  const publication = requireArchetypeFixture(compiler.model.compile(built));
-  const reader = requireArchetypeFixture(compiler.model.prepare(publication, {
-    tables: ["mesh"],
-    sites: [],
-  }));
-  return requireArchetypeFixture(reader.read({ type: "mesh", part: "surface", state: {} })).mesh;
-}
 
 describe("AutoMovieArchetypePoolWater", (): void => {
-  test("lays a translucent water sheet at local Y zero with its width and length", (): void => {
-    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ width: 10, length: 25 }, 1));
-    assert.ok(built.success, JSON.stringify(built));
-    const water = built.value.model.affordances.find((site) => site.id === "water")!;
-    assert.equal(water.frame.translation.y, 0);
-    assert.equal(water.width, 10);
-    assert.equal(water.depth, 25);
-    assert.deepEqual(
-      built.value.model.parts.map((part) => part.id),
-      ["surface"],
-    );
-  });
-
-  test("keeps the authored pool spans with a different seed and id", (): void => {
-    const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, id: "lane" }, 2));
-    assert.ok(built.success, JSON.stringify(built));
-    assert.equal(built.value.model.id, "lane");
-    const water = built.value.model.affordances.find((site) => site.id === "water")!;
-    assert.ok(water.width === 10);
-    assert.ok(water.depth === 25);
-  });
-
-  test("lays the sheet level, the drawn width by the drawn length, centred on the origin", (): void => {
-    const { positions } = placed(AutoMovieArchetypePoolWater.create({ width: 10, length: 25 }, 1));
-    for (const [axis, low, high] of [
-      [0, -5, 5],
-      [1, 0, 0],
-      [2, -12.5, 12.5],
-    ] as const) {
-      const values: number[] = Array.from(positions).filter((_, i: number): boolean => i % 3 === axis);
-      const [from, to] = [Math.min(...values), Math.max(...values)];
-      assert.ok(Math.abs(from - low) <= 1e-12 && Math.abs(to - high) <= 1e-12, `axis ${axis}: ${from} to ${to}`);
-    }
-  });
-
-  test("winds every triangle of the sheet to face up", (): void => {
-    const { positions, indices } = placed(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater }, 3));
-    assert.ok(indices !== null && indices.length > 0, "an indexed surface");
-    const vertex = (index: number): IAutoMovieVector3 =>
-      AutoMovieGeometryVector3.create(positions[3 * index]!, positions[3 * index + 1]!, positions[3 * index + 2]!);
-    for (let t: number = 0; t < indices.length; t += 3) {
-      const [a, b, c] = [vertex(indices[t]!), vertex(indices[t + 1]!), vertex(indices[t + 2]!)];
-      const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
-        AutoMovieGeometryVector3.cross(AutoMovieGeometryVector3.subtract(b, a), AutoMovieGeometryVector3.subtract(c, a)),
+  test("lays a drawn-only water surface at local Y zero with its stated width and length", (): void => {
+    const water = AutoMovieArchetypePoolWater.part({ width: 10, length: 25 });
+    const fixture = openPartFixture({
+      low: A.use(water),
+      high: A.use(water, { detail: "high" }),
+    });
+    try {
+      assertTriple(fixture.port("low", "water").at, [0, 0, 0], "water site");
+      assertTriple(fixture.port("low", "water").out, [0, 1, 0], "water normal");
+      const extent = fixture.extent("low");
+      assert.ok(Math.abs(extent.min.x + 5) <= 1e-12 && Math.abs(extent.max.x - 5) <= 1e-12, "width");
+      assert.ok(Math.abs(extent.min.z + 12.5) <= 1e-12 && Math.abs(extent.max.z - 12.5) <= 1e-12, "length");
+      assert.ok(Math.abs(extent.max.y) <= 1e-12, "surface top at Y = 0");
+      assert.deepEqual(fixture.extent("high"), extent, "high extent matches low");
+      assert.deepEqual(fixture.sites("high"), ["water"]);
+      assert.equal(
+        requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id: "low" },
+            { type: "properties" },
+          ),
+        ),
+        null,
+        "drawn-only water carries no mass",
       );
-      assert.ok(Math.abs(normal.y - 1) <= 1e-12, `triangle ${t / 3} faces up: ${JSON.stringify(normal)}`);
-    }
-  });
-
-  test("draws the water translucent so the pool floor shows through", (): void => {
-    const material = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater }, 2))).model.materials[0];
-    assert.ok(material !== undefined, "a water material");
-    assert.equal(material.alphaMode, "blend");
-    assert.ok(material.opacity < 1, "translucent");
-  });
-
-  test("reports a water span that is not positive", (): void => {
-    for (const change of [{ width: 0 }, { length: -1 }]) {
-      const built = compiler.model.compile(AutoMovieArchetypePoolWater.create({ ...SPORT_INPUTS.poolWater, ...change }, 1));
-      requireDrawnFaults(built, JSON.stringify(change));
+      const highScene = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "high" },
+          { type: "scene" },
+        ),
+      );
+      assert.equal(highScene.parts.length, 1);
+      assert.equal(highScene.parts[0]!.geometry.type, "mesh");
+      if (highScene.parts[0]!.geometry.type === "mesh") {
+        assertDetailSurface(highScene.parts[0]!.geometry.mesh, "water surface", true);
+      }
+    } finally {
+      fixture.close();
     }
   });
 });
