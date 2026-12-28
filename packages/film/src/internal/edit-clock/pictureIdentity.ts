@@ -66,12 +66,15 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
   for (let i: number = 0; i < activeCount; ++i) windows[i] = null;
   let parts: number[] = weights;
   let hasWindow: boolean = false;
+  const layerSpans: ILayerSpan[] = new Array<ILayerSpan>(layers.length);
   const layerCovers: number[] = new Array<number>(layers.length);
   const layerParts: number[] = new Array<number>(layers.length);
   for (let l: number = 0; l < layers.length; ++l) {
     const slot: number = activeCount + l;
+    const layer: ILayerSpan = layers[l]!;
+    layerSpans[l] = layer;
     const { cover, window }: ReturnType<typeof layerCover> = layerCover(
-      layers[l]!,
+      layer,
       time,
     );
     layerCovers[l] = cover;
@@ -92,7 +95,9 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
       if (hasWindow) parts[slot] = cover;
     }
   }
-  // Backward suffix scaling computes exact O(A + L) layer weights and area parts
+  const activeInitial: number[] | null =
+    layers.length >= 2 ? weights.slice(0, activeCount) : null;
+  // Backward suffix scaling computes O(A + L) layer weights and area parts
   // in a single reverse pass instead of O(L^2) per-layer prefix rescaling.
   let weightSuffix: number = 1;
   let partSuffix: number = 1;
@@ -114,12 +119,47 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
       parts[i] = parts[i]! * partSuffix;
   }
   function spanAt(i: number): ISpan {
-    return i < activeCount ? active[i]! : layers[i - activeCount]!;
+    return i < activeCount ? active[i]! : layerSpans[i - activeCount]!;
   }
   // A clip over a gap is shown, however little it covers.
   let heaviest: number = layers.length && !active[0]!.entry.play ? 1 : central;
   for (let i: number = 0; i < totalCount; ++i)
     if (spanAt(i).entry.play && parts[i]! > parts[heaviest]!) heaviest = i;
+  // Reversing multiplication order can shift a product by O(L * eps). When any
+  // competing playable entry lies within the reversal rounding margin of the
+  // leader, resolve the discrete winner in exact forward layer order.
+  if (activeInitial !== null) {
+    const relTol: number = (4 * layers.length + 4) * Number.EPSILON;
+    const leader: number = parts[heaviest]!;
+    let ambiguous: boolean = relTol >= 0.25;
+    if (!ambiguous) {
+      const floor: number = leader * (1 - relTol);
+      for (let i: number = 0; i < totalCount; ++i) {
+        if (i === heaviest || !spanAt(i).entry.play) continue;
+        if (leader === 0 || parts[i]! >= floor) {
+          ambiguous = true;
+          break;
+        }
+      }
+    }
+    if (ambiguous) {
+      const exactParts: number[] = new Array<number>(totalCount);
+      for (let i: number = 0; i < activeCount; ++i)
+        exactParts[i] = activeInitial[i]!;
+      for (let l: number = 0; l < layers.length; ++l) {
+        const part: number = layerParts[l]!;
+        const keep: number = 1 - part;
+        const slot: number = activeCount + l;
+        for (let j: number = 0; j < slot; ++j)
+          exactParts[j] = exactParts[j]! * keep;
+        exactParts[slot] = part;
+      }
+      heaviest = layers.length && !active[0]!.entry.play ? 1 : central;
+      for (let i: number = 0; i < totalCount; ++i)
+        if (spanAt(i).entry.play && exactParts[i]! > exactParts[heaviest]!)
+          heaviest = i;
+    }
+  }
   function name(i: number): string | null {
     const { entry } = spanAt(i);
     return entry.play ? entry.entryId : null;

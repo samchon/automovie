@@ -240,10 +240,51 @@ test("edit-clock lookups bound reads logarithmically/linearly and preserve exact
       const c: number = 0.1 + (i % 4) * 0.05;
       expected = [...expected.map((w): number => w * (1 - c)), c];
     }
+    let expectedHeaviest: number = 0;
+    for (let i: number = 0; i < expected.length; ++i)
+      if (expected[i]! > expected[expectedHeaviest]!) expectedHeaviest = i;
+    const expectedShown: string =
+      expectedHeaviest === 0 ? "base" : `L${expectedHeaviest - 1}`;
+    assert.equal(fast.shown, expectedShown, `shown mismatch at n=${n}`);
     assert.equal(fast.weights.length, expected.length);
     for (let i: number = 0; i < expected.length; ++i)
       assert.ok(Math.abs(fast.weights[i]! - expected[i]!) < 1e-13, `n=${n}[${i}]`);
   }
+
+  // Reversal-rounding witness (#8270): forward product gives base 0.48728465955701389 < L2,
+  // whereas suffix product rounds base up to 0.48728465955701394 === L2. Discrete `shown` must stay L2.
+  const makeFullFrameLayers = (
+    ws: readonly number[],
+  ): NonNullable<Parameters<typeof pictureIdentity>[3]> =>
+    ws.map((w, i) => ({
+      entry: { entryId: `L${i}`, play: { shotId: `s${i}`, transition: null } },
+      start: exactSeconds(0),
+      end: exactSeconds(4),
+      activeStart: exactSeconds(0),
+      activeEnd: exactSeconds(4),
+      weights: [{ at: 0, weight: w }],
+    })) as unknown as NonNullable<Parameters<typeof pictureIdentity>[3]>;
+  const witnessW3: number = 0.48728465955701394;
+  const witnessLayers = makeFullFrameLayers([0.01, 0.04, witnessW3]);
+  for (const t of [0.5, 2.25, 0.5, 3.5]) {
+    const res = pictureIdentity([baseSpan], exactSeconds(t), false, witnessLayers);
+    assert.equal(res.shown, "L2", `witness shown at t=${t}`);
+    assert.equal(res.live, "base");
+  }
+  // Neighboring weights: strictly below tie selects base, strictly above selects L2, exact forward tie keeps base.
+  assert.equal(
+    pictureIdentity([baseSpan], exactSeconds(1), false, makeFullFrameLayers([0.01, 0.04, witnessW3 - 1e-15])).shown,
+    "base",
+  );
+  assert.equal(
+    pictureIdentity([baseSpan], exactSeconds(1), false, makeFullFrameLayers([0.01, 0.04, witnessW3 + 1e-15])).shown,
+    "L2",
+  );
+  // Exact forward tie: 1 * 0.5 * (1 - 1/3) = 1/3 === 1/3 -> strict comparison keeps base.
+  assert.equal(
+    pictureIdentity([baseSpan], exactSeconds(1), false, makeFullFrameLayers([0.5, 0.25, 0.375 / 1.375])).shown,
+    "base",
+  );
 
   // 4. speakerDirection matches unit spherical coordinates across elevations.
   for (const [azimuthDegrees, elevationDegrees] of [[30, 45], [-110, 0], [180, -30]] as const) {
