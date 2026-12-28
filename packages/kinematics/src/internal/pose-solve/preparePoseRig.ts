@@ -40,7 +40,13 @@ export function preparePoseRig(rig: IAutoMovieResolvedRig) {
     const cover = measureCover(rig, relation);
     const links = typeof cover === "string" ? [] : walkBetweenLinks(rig, cover.a, cover.b);
     let points: ReturnType<typeof coverPoints> | undefined;
-    return [{ relation, index, cover, links, points: () => points ??= coverPoints(rig, relation) }];
+    return [{
+      relation, index, cover, links,
+      points() {
+        points ??= coverPoints(rig, relation);
+        return points;
+      },
+    }];
   });
   let comforts: (IPoseProblem.IComfort | null | undefined)[] | undefined;
   return {
