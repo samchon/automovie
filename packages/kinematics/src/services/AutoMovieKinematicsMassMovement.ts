@@ -126,6 +126,9 @@ export namespace AutoMovieKinematicsMassMovement {
 
   /** The ball in which one chain to a contact keeps the centre of mass. */
   export interface IReach {
+    /** First link on this body's branch from the root. Contacts on one branch share it. */
+    readonly branch?: number;
+
     /** Middle of the ball over the phase, metres in the world: the centre of mass over a chain without length. */
     readonly middle: IAutoMovieStagedCurve;
 

@@ -162,6 +162,9 @@ describe("The chains between a root and its contacts", (): void => {
     // The soles hold their attitude. Between hip and ankle lie 0.375 and 0.5 m, and 30 of 70 kg are 0.5 m over the hips.
     const legs = reachesOf(standing(supportRig(), 1, 0, [["leftSole", 0.125, 0], ["rightSole", -0.125, 0]]));
     assert.equal(legs.length, 2);
+    const [left, right] = legs;
+    assert.ok(left && right && "branch" in left && "branch" in right);
+    assert.notEqual(left.branch, right.branch);
     assert.deepEqual(legs.map(({ bars }) => bars), [[0.375, 0.5], [0.375, 0.5]]);
     for (const { middle, span, folded, fixed } of legs) {
       near(span, 0.875, 1e-9, "Thigh and shank");

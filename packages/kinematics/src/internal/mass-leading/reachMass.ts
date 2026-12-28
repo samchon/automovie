@@ -156,6 +156,7 @@ export function reachMass(
       ? rigidBars(staging.bodies[body]!.rig, chain)
       : null;
     reaches.push({
+      branch: chain.branch,
       middle: middle.value,
       span: reach.value.most + added,
       ...(bars ? { bars } : {}),
@@ -188,6 +189,7 @@ export function reachMass(
       ? centreOf(own.link)
       : null;
     return {
+      branch: first ?? 0,
       to: hip
         ? { link: first!, transform: STILL }
         : { link: 0, transform: STILL },
@@ -286,6 +288,9 @@ function rigidBars(
 
 /** The part of a body whose length keeps its mass near a contact. */
 interface IChain {
+  /** First link on this path from the root, or the root itself. */
+  readonly branch: number;
+
   /** The centre of its last joint, or the place of contact where the attitude there is free. */
   readonly from: IAutoMovieResolvedRig.IFixed;
 

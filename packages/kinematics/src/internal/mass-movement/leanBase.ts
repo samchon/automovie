@@ -14,6 +14,7 @@ import type { IMassWorld } from "./IMassWorld";
 import { clampMassPlace } from "./clampMassPlace";
 import { listCurveKnots } from "./listCurveKnots";
 import { outlineMassRegion } from "./outlineMassRegion";
+import { prepareGroundLift } from "./prepareGroundLift";
 import { readInnerRate } from "./readInnerRate";
 import { readMassBase } from "./readMassBase";
 import { shiftLoads } from "./shiftLoads";
@@ -35,7 +36,7 @@ const AXES: readonly Vector[] = [
  * with `d'' = w² (d - a)` and `w² = (g + h'') / h`, which is a pendulum again. So the load is on the
  * supports at every second, and the mass begins to lean before they would lose it.
  *
- * It holds where all supports stay at rest, push upward and lie below the mass, and nothing pushes it
+ * It holds where all supports stay level or lift together, push upward and lie below the mass, and nothing pushes it
  * at once. A flight between such times belongs to them.
  *
  * @param burdens What other groups lay on this one, for a place of its centre.
@@ -63,6 +64,7 @@ export function leanBase(
   );
 
   /** Mean height of the supports, or `null` where a stretch is not led here. */
+  const lifts: NonNullable<ReturnType<typeof prepareGroundLift>>[] = [];
   const grounds: readonly (number | null)[] = stretches.map(readGround);
   let run: number = 0;
   for (let first: number = 0; first < stretches.length; ++first) {
@@ -82,20 +84,27 @@ export function leanBase(
   return found;
 
   function readGround(
-    { law, begin, end: until, holders, pushes, source: { contacts } }: IMassStretch,
+    stretch: IMassStretch,
+    index: number,
   ): number | null {
+    const { law, begin, end: until, holders, pushes, source: { contacts } } = stretch;
     if (law !== "borne" || holders.length || pushes.length || !contacts.length)
       return null;
     const heights: number[] = [];
     for (const { at: { normal, corners, pull }, moves } of contacts) {
-      if (moves || !normal || frame.enter(normal).y <= 0 || pull === Infinity)
+      if (moves && !lifts[index]) {
+        const lift = prepareGroundLift(stretch, frame);
+        if (!lift) return null;
+        lifts[index] = lift;
+      }
+      if (!normal || frame.enter(normal).y <= 0 || pull === Infinity)
         return null;
       heights.push(...corners.map((corner) => frame.enter(corner).y));
     }
     const top: number = Math.min(
       ...[begin, (begin + until) / 2, until].map((second) => baseAt(second, "left").place.y),
     );
-    return Math.max(...heights) < top
+    return Math.max(...heights) + (lifts[index]?.highest ?? 0) < top
       ? heights.reduce((sum, one) => sum + one, 0) / heights.length
       : null;
   }
@@ -140,16 +149,27 @@ export function leanBase(
         return [at(0), at(1)];
       }), from);
 
+    let cursor = 0;
     for (let index: number = first; index < after; ++index) {
-      const own: readonly number[] = [...pieces.keys()].filter(
-        (piece) => pieces[piece]!.stretch === index,
-      );
+      const firstPiece = cursor;
+      const seconds: number[] = [];
+      while (cursor < pieces.length && pieces[cursor]!.stretch === index) {
+        if (cursor > firstPiece) seconds.push(pieces[cursor]!.begin);
+        ++cursor;
+      }
       found[index] = {
         run: number,
-        seconds: own.slice(1).map((piece) => pieces[piece]!.begin),
+        seconds,
         read: (second, side) => {
-          const begun: number = own.filter((piece) => (side === "left" ? pieces[piece]!.begin < second : pieces[piece]!.begin <= second)).length;
-          const piece: number = own[Math.max(0, begun - 1)]!;
+          let low = 0;
+          let high = seconds.length;
+          while (low < high) {
+            const mid = (low + high) >>> 1;
+            if (side === "left" ? seconds[mid]! < second : seconds[mid]! <= second)
+              low = mid + 1;
+            else high = mid;
+          }
+          const piece = firstPiece + low;
           const { place, rate }: IMassPoint = way[piece]!(second - pieces[piece]!.begin);
           const beside: IMassPoint = baseAt(second, side);
           return { place: V.add(level(beside.place), place), rate: V.add(level(beside.rate), rate) };
@@ -248,7 +268,7 @@ export function leanBase(
     const borders: readonly number[] = [
       begin,
       ...sortSeconds(
-        [...listCurveKnots(base, begin + near, until - near), ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter((
+        [...(lifts[index]?.knots ?? []), ...listCurveKnots(base, begin + near, until - near), ...(inner ? listCurveKnots(inner, begin + near, until - near) : [])].filter((
           second,
         ) => second > begin + near && second < until - near),
         near,
@@ -289,7 +309,7 @@ export function leanBase(
     if (ground === null) return 0;
     const { place, change } = baseAt(second, side);
     return Math.sqrt(
-      Math.max(0, fall + change.y) / Math.max(close, place.y - ground),
+      Math.max(0, fall + change.y) / Math.max(close, place.y - ground - (lifts[index]?.read(second, side) ?? 0)),
     );
   }
 

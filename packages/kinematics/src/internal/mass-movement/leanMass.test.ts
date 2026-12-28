@@ -1,12 +1,13 @@
 import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { IMassCourse } from "./IMassCourse";
 import type { IMassLean } from "./IMassLean";
 import type { IMassPoint } from "./IMassPoint";
 import type { IMassWorld } from "./IMassWorld";
+import { leanBase } from "./leanBase";
 import { leanMass } from "./leanMass";
 import { prepareLevelFrame } from "./prepareLevelFrame";
 import { readMassCourses } from "./readMassCourses";
@@ -78,6 +79,106 @@ function makeCourse(inner: IAutoMovieStagedCurve): IMassCourse {
     base: null,
   };
 }
+
+test.each([8, 16])("%i new contacts on an existing chain keep the last stated balance", (count) => {
+  const middle: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 2), coefficients: new Float64Array(12),
+  };
+  const course = makeCourse(middle);
+  const stretch = course.stretches[0]!;
+  const pressure = (added: number) => {
+    const stretches = [0, 1].map((phase) => ({
+      ...stretch, begin: phase, end: phase + 1,
+      source: {
+        ...stretch.source, phase, interval: { start: phase, end: phase + 1 }, inner: null,
+        reaches: Array.from({ length: 1 + phase * added }, () => ({ middle, span: 2, fixed: true, branch: 1 })),
+      },
+    }));
+    return leanMass({
+      ...course, stretches, end: null,
+      wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.075 }] }],
+    }, makeWorld(), () => [])[1]!;
+  };
+  const planted = pressure(0);
+  const extra = pressure(count);
+  for (const t of [2, 1.5, 1, 1.75])
+    assert.deepEqual(extra.read(t, "left"), planted.read(t, "left"));
+});
+
+test.each([[8, 0], [16, 0], [8, 0.125], [16, 0.125]] as const)(
+  "%i readings on a steadily lifting deck at %s preserve relative height and pressure", (count, speed) => {
+  const world = makeWorld();
+  const inner: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12),
+  };
+  const course = makeCourse(inner);
+  const stretch = course.stretches[0]!;
+  const solve = (lift: number) => {
+    const interval = { start: 0, end: 1 };
+    const place = { ...inner, coefficients: Float64Array.of(0, 0, 0, 0, 0, lift, 0, 0, 0, 0, 0, 0) };
+    const moves = lift === 0 ? null : {
+      body: 1, interval, holder: -1, place, attitude: null, coordinates: [], still: new Float64Array(),
+    };
+    const path: IMassCourse = {
+      ...course, end: null,
+      stretches: [{ ...stretch, source: {
+        ...stretch.source, contacts: stretch.source.contacts.map((contact) => ({ ...contact, moves })),
+      } }],
+      wants: [{ second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: 0.05 }] }],
+    };
+    const base = { ...place, coefficients: place.coefficients.slice() };
+    base.coefficients[4] = 1;
+    base.coefficients[8] = 0.25;
+    let preparations = 0;
+    const burdens = () => { ++preparations; return []; };
+    const [led] = leanMass(path, world, burdens, {
+      seconds: [0, 1],
+      read: (second) => ({ place: { ...ZERO, y: 1 + lift * second }, rate: { ...ZERO, y: lift } }),
+    });
+    const [borne] = leanBase({ ...path, base }, base, world, burdens);
+    assert.ok(led && borne);
+    const before = preparations;
+    const answers: IMassPoint[][] = [];
+    const scans = vi.spyOn(Array.prototype, "filter");
+    try {
+      for (let i = count; i >= 0; --i) {
+        const t = i / count;
+        answers.push([led.read(t, "left"), borne.read(t, "right")]);
+      }
+      assert.equal(scans.mock.calls.length, 0);
+    } finally {
+      scans.mockRestore();
+    }
+    assert.ok(before > 0);
+    assert.equal(preparations, before);
+    return answers;
+  };
+  const up = solve(speed);
+  if (speed) {
+    const still = solve(0);
+    assert.deepEqual(up, still);
+    assert.deepEqual(solve(-speed), still);
+  }
+});
+
+test("a sideways excursion between equal deck positions cannot use the vertical lift", () => {
+  // x = t(t - 1/2)(t - 1) vanishes at both ends and the midpoint.
+  const place: IAutoMovieStagedCurve = {
+    kind: "place", width: 3, times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, 0.5, -1.5, 1, 0, 0.125, 0, 0, 0, 0, 0, 0),
+  };
+  const course = makeCourse(place);
+  const stretch = course.stretches[0]!;
+  const moves = {
+    body: 1, interval: stretch.source.interval, holder: -1, place,
+    attitude: null, coordinates: [], still: new Float64Array(),
+  };
+  const path = { ...course, stretches: [{
+    ...stretch, source: { ...stretch.source, contacts: stretch.source.contacts.map((one) => ({ ...one, moves })) },
+  }] };
+  assert.deepEqual(leanMass(path, makeWorld(), () => []), [null]);
+  assert.deepEqual(leanBase(path, place, makeWorld(), () => []), [null]);
+});
 
 test.each([0, -0.125, 0.125])("a support offset by %d preserves the attainable component of entry speed", (x) => {
   const base = makeCourse({

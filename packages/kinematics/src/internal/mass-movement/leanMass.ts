@@ -26,6 +26,7 @@ import { listCurveKnots } from "./listCurveKnots";
 import { measureRegionReserve } from "./measureRegionReserve";
 import { nearestOf } from "./nearestOf";
 import { outlineMassRegion } from "./outlineMassRegion";
+import { prepareGroundLift } from "./prepareGroundLift";
 import { pullMassPlace } from "./pullMassPlace";
 import { readInnerRate } from "./readInnerRate";
 import { readMassLeads } from "./readMassLeads";
@@ -92,7 +93,7 @@ const AXES: readonly Vector[] = [
  * As far as the supports allow, the load gives the mass the speed that it has at the begin, and brings it
  * to each place where it is wanted.
  *
- * It holds where all supports of a stretch stay at rest, push upward and lie below the mass. The
+ * It holds where all supports of a stretch stay at rest or lift together, push upward and lie below the mass. The
  * pendulum stands on their mean height. Where they lie apart in height by `d` under a mass at a
  * height `h` over that mean, a load at one of them asks for a lean that is another one by `d / 2h`
  * of itself. This is always less than the whole lean, which a way without one would miss.
@@ -133,6 +134,7 @@ export function leanMass(
     own.some((one) => one.level.length > 1),
   );
   // Heights over the ground, or 0 where a stretch is not led here.
+  const platforms: NonNullable<ReturnType<typeof prepareGroundLift>>[] = [];
   const heights: readonly number[] = stretches.map(readHeight);
   const lines: readonly (readonly [second: number, place: Vector])[] = listLines();
   /** Supports under the way itself, by stretch, side and second. Each is asked for by its clamp and by its checks. */
@@ -160,12 +162,17 @@ export function leanMass(
       return 0;
     const grounds: number[] = [];
     for (const { at: { normal, corners, pull }, moves } of contacts) {
-      if (moves || !normal || frame.enter(normal).y <= 0 || pull === Infinity)
+      if (moves && !platforms[index]) {
+        const lift = prepareGroundLift(stretches[index]!, frame);
+        if (!lift) return 0;
+        platforms[index] = lift;
+      }
+      if (!normal || frame.enter(normal).y <= 0 || pull === Infinity)
         return 0;
       grounds.push(...corners.map((corner) => frame.enter(corner).y));
     }
     const top: number = heightAt((begin + until) / 2);
-    return Math.max(...grounds) < top
+    return Math.max(...grounds) + (platforms[index]?.highest ?? 0) < top
       ? top - grounds.reduce((sum, one) => sum + one, 0) / grounds.length
       : 0;
   }
@@ -298,6 +305,7 @@ export function leanMass(
         ? listCuts(stretch, [
             ...nodes.get(index)!.map(([second]) => second),
             ...listLifts(stretch, speedOf(index)),
+            ...(platforms[index]?.knots ?? []),
           ])
         : [stretch.begin, stretch.end];
       for (const [part, begin] of cuts.slice(0, -1).entries()) {
@@ -960,6 +968,13 @@ export function leanMass(
     if (!reaches || reaches.length < 2 || lines.at(-1)![0] >= begin ||
       reaches.length <= (stretches[index - 1]?.source.reaches?.length ?? 0) ||
       reaches.some(({ fixed }) => !fixed)) return null;
+    // A second patch on a planted limb changes its pressure outline,
+    // but does not make another limb take a share of the final load.
+    const previous = stretches[index - 1]?.source.reaches;
+    if (previous && reaches.every(({ branch }) => branch !== undefined)) {
+      const planted = new Set(previous.filter(({ fixed }) => fixed).map(({ branch }) => branch));
+      if (reaches.every(({ branch }) => planted.has(branch))) return null;
+    }
     const region = regionOf(index, to, "left");
     const corners = (region?.habit ?? region?.whole)?.corners;
     if (!corners?.length) return null;
@@ -1122,10 +1137,12 @@ export function leanMass(
   /** How high the mass is over the ground of a stretch in the middle between two seconds. */
   function tallOver(index: number, begin: number, until: number): number {
     const mean: number = heights[index]!;
-    if (!rising) return mean;
+    const lift = platforms[index];
+    if (!rising && !lift) return mean;
     const { begin: from, end: to } = stretches[index]!;
-    const tall: number = mean + rising.read((begin + until) / 2, "left").place.y -
-      heightAt((from + to) / 2);
+    const mid = (begin + until) / 2;
+    const tall = mean + (rising ? rising.read(mid, "left").place.y : heightAt(mid)) -
+      heightAt((from + to) / 2) - (lift?.read(mid, "left") ?? 0);
     return tall > 0 ? tall : mean;
   }
 
