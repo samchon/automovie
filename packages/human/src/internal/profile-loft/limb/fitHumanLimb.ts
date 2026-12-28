@@ -17,6 +17,7 @@ import { raiseHumanBust } from "./raiseHumanBust";
 import { rankHumanLimbFit } from "./rankHumanLimbFit";
 import { settleHumanSizes } from "./settleHumanSizes";
 import { shapeHumanLimb } from "./shapeHumanLimb";
+import { spanHumanRays } from "./spanHumanRays";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
 import { tapeHumanPoints } from "./tapeHumanPoints";
@@ -213,12 +214,19 @@ export function fitHumanLimb(
   const clearOfCorners = (at: number): boolean =>
     (frontCorner === undefined || Math.abs(at - frontCorner) >= HUMAN_MEDIAN_CORNER.way) &&
     (behindCorner === undefined || Math.abs(at - behindCorner) >= HUMAN_MEDIAN_CORNER.way);
+  let repeated: ReturnType<typeof bareHumanRibs.prepare> | undefined;
   /** Breadth over the ribs of a section without its breasts. */
   const spanRibs = (
     radii: Float64Array,
     place: number,
-    span: typeof spanBetweenRays | typeof spanHumanSkin,
-  ): number => span(bareHumanRibs(radii, place, besideRibs()), 0);
+    span: (section: Float64Array, along: 0) => number,
+  ): number => {
+    const marks = besideRibs();
+    if (!marks.length) return span(radii, 0);
+    if (ribs < 0) return span(bareHumanRibs(radii, place, marks), 0);
+    repeated ??= bareHumanRibs.prepare(marks);
+    return repeated(radii, place, span);
+  };
   // The lower the point hangs, the longer its way up to where the breast has run out of the chest wall, at the level of the notch.
   const notch: number | undefined = form.stations.find(({ level }) => level === "suprasternale")?.place;
   const base: IHumanLimbForm["breast"] = breast && form.breast &&
@@ -468,8 +476,9 @@ export function fitHumanLimb(
             near,
           );
           near = filled;
-          const width: number = spanRibs(cage, place, spanBetweenRays);
-          const depth: number = spanBetweenRays(full, 90);
+          const width: number = spanRibs(cage, place, spanHumanRays);
+          const [acrossFull, depth] = spanHumanRays(full, "both");
+          const acrossCage = besideRibs().length ? spanHumanRays(cage, 0) : width;
           const square: number = form.stations[ribs]!.square;
           return [
             (tapeHumanSkin(full) - breast.girth) / (scale * FIRST),
@@ -480,7 +489,7 @@ export function fitHumanLimb(
             (tapeHumanSkin(cage) - girths[ribs]!) / (scale * CAGE.girth),
             // A tape too short for the box leaves no room for breasts that stand too far before the ribs.
             short ? 0 : (cage[90]! + cage[270]! - RIBS * chest[1]) / (scale * CAGE.depth),
-            (spanBetweenRays(full, 0) - spanBetweenRays(cage, 0)) / (scale * CAGE.beside),
+            (acrossFull - acrossCage) / (scale * CAGE.beside),
             (station.square - square) / CAGE.square, (station.squareAhead! - square) / CAGE.square,
           ];
         };
@@ -554,8 +563,8 @@ export function fitHumanLimb(
         const baseSkin: shapeHumanLimb.ISkin = shapeHumanLimb(
           { ...form, stations: baseTrial.stations, reach: open }, baseTrial.radii, swellings, undefined, lifts,
         );
-        const lower: number = spanRibs(sampleSection(baseSkin, low), low, spanBetweenRays);
-        const upper: number = spanRibs(sampleSection(baseSkin, high), high, spanBetweenRays);
+        const lower: number = spanRibs(sampleSection(baseSkin, low), low, spanHumanRays);
+        const upper: number = spanRibs(sampleSection(baseSkin, high), high, spanHumanRays);
         sampleSection(baseSkin, place);
         const ribTerms: shapeHumanLimb.ITerms | undefined = readings.get(place)?.terms;
         const baseDepth: number = 2 * baseTrial.radii[i]! * baseStation.ratio / (1 + baseStation.ratio);
@@ -576,10 +585,10 @@ export function fitHumanLimb(
             squareAhead + corners,
             ribTerms,
           );
-          const wide: number = spanRibs(section, place, spanBetweenRays);
           return [
             tapeHumanSkin(section) - girths[i]!,
-            upper <= lower ? -Infinity : wide - lower - (upper - lower) * (place - low) / (high - low),
+            upper <= lower ? -Infinity : spanRibs(section, place, spanHumanRays)
+              - lower - (upper - lower) * (place - low) / (high - low),
           ];
         };
       } else {
@@ -589,11 +598,13 @@ export function fitHumanLimb(
           const skin: shapeHumanLimb.ISkin = shapeHumanLimb(
             { ...form, stations: trial.stations, reach: open }, trial.radii, swellings, undefined, lifts,
           );
-          const [lower, wide, upper]: number[] = [low, place, high].map((one) =>
-            spanRibs(sampleSection(skin, one), one, spanBetweenRays));
+          const lower = spanRibs(sampleSection(skin, low), low, spanHumanRays);
+          const section = sampleSection(skin, place);
+          const upper = spanRibs(sampleSection(skin, high), high, spanHumanRays);
           return [
-            tapeHumanSkin(sampleSection(skin, place)) - girths[i]!,
-            upper! <= lower! ? -Infinity : wide! - lower! - (upper! - lower!) * (place - low) / (high - low),
+            tapeHumanSkin(section) - girths[i]!,
+            upper <= lower ? -Infinity : spanRibs(section, place, spanHumanRays)
+              - lower - (upper - lower) * (place - low) / (high - low),
           ];
         };
       }
@@ -626,6 +637,8 @@ export function fitHumanLimb(
     if (rank.settled) break;
     state = next;
   }
+  // Neither the independent retry nor later ad hoc tapes use the trial tables.
+  repeated = undefined;
   // A search by slopes can rest in a hollow where the chest misses what it can have. One that left the hollow of the earlier rest, and is
   // twice as far off there, is given up for the form's own. A chest that no ribs meet is as far off as before and stands.
   const missed: number = Math.max(0, ...best!.misses.map(({ off, yields }) => (yields ? off : 0)));
@@ -670,7 +683,7 @@ export function fitHumanLimb(
     ...(best!.mound && { mound: best!.mound }),
     ribs: (place) => {
       bare ??= shapeHumanLimb(fitted, radii, swellings, undefined, lifts);
-      return spanRibs(bare.sample(place).radii, place, spanHumanSkin);
+      return spanHumanSkin(bareHumanRibs(bare.sample(place).radii, place, besideRibs()), 0);
     },
     rest: { ...best!.state, rounds: trials, trials: chests, missed },
   };
@@ -930,40 +943,6 @@ function sampleStationDirect(
     radii[d] = r;
   }
   return radii;
-}
-
-/**
- * What a calliper reads of a section whose farthest points lie between two whole degrees.
- *
- * The farthest ray jumps from one degree to the next as the section changes. Its length has a corner there, over which a search by
- * slopes swings for ever. The top of the quartic through that ray and two on either side goes on without one. A parabola through
- * three still jumps by some thousandths of a millimetre there, and the search stands on that step.
- */
-function spanBetweenRays(radii: Float64Array, along: 0 | 90): number {
-  const count: number = radii.length;
-  const reach = (sign: 1 | -1): number => {
-    const way = (i: number): number => {
-      const { cos, sin } = HUMAN_TAPE_DIRECTIONS[i]!;
-      return sign * radii[i]! * (along === 0 ? cos : sin);
-    };
-    let far: number = 0;
-    for (let i: number = 1; i < count; ++i) if (way(i) > way(far)) far = i;
-    const [first, before, at, after, last]: number[] = [-2, -1, 0, 1, 2].map((off) => way((far + count + off) % count));
-    const rise: number = (after! - before!) / 2;
-    const bend: number = after! - 2 * at! + before!;
-    if (bend >= 0) return at!;
-    const third: number = (last! - first!) / 2 - 2 * rise;
-    const fourth: number = last! - 4 * after! + 6 * at! - 4 * before! + first!;
-    const [one, two]: [number, number] = [rise - third / 6, bend - fourth / 12];
-    let top: number = Math.max(-1, Math.min(1, -rise / bend));
-    for (let i: number = 0; i < 3; ++i) {
-      const turn: number = two + third * top + fourth * top * top / 2;
-      if (turn >= 0) break;
-      top = Math.max(-1, Math.min(1, top - (one + top * (two + top * (third / 2 + fourth * top / 6))) / turn));
-    }
-    return at! + top * (one + top * (two / 2 + top * (third / 6 + fourth * top / 24)));
-  };
-  return reach(1) + reach(-1);
 }
 
 /**

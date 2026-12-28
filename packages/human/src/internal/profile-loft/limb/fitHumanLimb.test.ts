@@ -7,8 +7,10 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
+import { bareHumanRibs } from "./bareHumanRibs";
 import { fitHumanLimb } from "./fitHumanLimb";
 import { shapeHumanLimb } from "./shapeHumanLimb";
+import { spanHumanRays } from "./spanHumanRays";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { tapeHumanSkin } from "./tapeHumanSkin";
 
@@ -77,6 +79,178 @@ test("a limb with no report and no rib request prepares only the dressed section
   // Opening the ends for trials and restoring them for the final skin need one read each.
   // The bare section is already the same skin. Its paired muscle has one stated height.
   assert.deepEqual(work, [[0, 2, 1], [0, 2, 1]]);
+});
+
+test("both chest callipers share a sweep and keep the first ray on ties", () => {
+  const work = [16, 32].map((n) => {
+    let reads = 0;
+    for (let i = 0; i < n; ++i) {
+      const radii = Float64Array.from({ length: 360 }, (_, j) => {
+        if (i % 4 === 0) return 100;
+        if (i % 4 === 1) return j === 359 ? 142 : 110;
+        if (i % 4 === 2) return j === 1 || j === 359 ? 140 : 110;
+        return 120 + (j * 7 + i) % 13;
+      });
+      const source = new Proxy(radii, {
+        get(target, key) {
+          if (key !== "length") ++reads;
+          return Reflect.get(target, key);
+        },
+      });
+      const expected = [extremes(radii, 0), extremes(radii, 90)];
+      assert.deepEqual(spanHumanRays(source, "both"), expected);
+      assert.equal(spanHumanRays(radii, 0), expected[0]);
+    }
+    return reads;
+  });
+  assert.deepEqual(work, [16 * 380, 32 * 380]);
+});
+
+/** Project every sample on each jaw separately before fitting the five-point quartic. */
+function extremes(radii: Float64Array, along: 0 | 90): number {
+  const reach = (sign: 1 | -1): number => {
+    const projections = radii.map((r, i) => {
+      const angle = i * Math.PI / 180;
+      return sign * r * (along === 0 ? AutoMovieGeometryMath.cos(angle) : AutoMovieGeometryMath.sin(angle));
+    });
+    const far = projections.indexOf(Math.max(...projections));
+    const value = (offset: number): number => projections[(far + offset + 360) % 360]!;
+    const at = value(0);
+    const rise = (value(1) - value(-1)) / 2;
+    const bend = value(1) - 2 * at + value(-1);
+    if (bend >= 0) return at;
+    const third = (value(2) - value(-2)) / 2 - 2 * rise;
+    const fourth = value(2) - 4 * value(1) + 6 * at - 4 * value(-1) + value(-2);
+    const one = rise - third / 6;
+    const two = bend - fourth / 12;
+    const bound = (x: number): number => Math.max(-1, Math.min(1, x));
+    let x = bound(-rise / bend);
+    for (let step = 0; step < 3; ++step) {
+      const derivative = one + x * (two + x * (third / 2 + fourth * x / 6));
+      const curvature = two + third * x + fourth * x * x / 2;
+      if (curvature >= 0) break;
+      x = bound(x - derivative / curvature);
+    }
+    return at + x * (one + x * (two / 2 + x * (third / 6 + fourth * x / 24)));
+  };
+  return reach(1) + reach(-1);
+}
+
+test("both rib readers omit the middle calliper only for an open bound", () => {
+  const counts = [false, true].map((wall) => [0.25, 1.4].map((ratio) => {
+    let preparations = 0;
+    const form: IHumanLimbForm = {
+      ...FORM,
+      breast: { ...FORM.breast!, fold: 0.25 },
+      reach: { ...FORM.reach, to: 2.8, ...(wall && { wall: [1000, 1000, 1000, 1000] }) },
+      stations: [
+        FORM.stations[0]!, station(1, { section: "waist", ratio }),
+        station(1.7, { median: { front: null, behind: -96 } }),
+        FORM.stations[2]!, station(2.7),
+      ],
+      swellings: {
+        flank: {
+          place: 0, direction: 0, besideRibs: true, height: 0, below: 0.49, width: 24,
+          get above() {
+            ++preparations;
+            return 0.25;
+          },
+        },
+      },
+    };
+    const { skin } = fit({
+      girths: [900, 730, 820, 797, 740], sections: {}, swellings: { flank: 4 },
+      chest: [265, 225], breast: { width: 160, girth: 850 },
+    }, form);
+    const count = preparations;
+    assert.equal(skin.ribs!(1) < skin.ribs!(2), ratio > 1);
+    near(tapeHumanSkin(at(skin, 1.7)), 820, 0.01);
+    return count;
+  }));
+  // Inverse box, waist and chest. Only a rising bound needs the fourth level.
+  assert.deepEqual(counts, [[3, 4], [3, 4]]);
+});
+
+test("rib deductions keep their order across changing radii and a height edit", () => {
+  for (const count of [16, 32]) {
+    const run = (height: number): number[] => {
+      let prepared = 0;
+      const mark = (direction: number): shapeHumanLimb.ILift => [{
+        place: 1, direction, above: 0.4, below: 0.3,
+        get width() {
+          ++prepared;
+          return 35;
+        },
+      }, height];
+      const read = bareHumanRibs.prepare([mark(13), mark(24)]);
+      const answers: number[] = [];
+      for (let k = 0; k < count; ++k) {
+        const place = k === count - 2 ? 0.75 : 1.3;
+        const along = (place - 1) / (place < 1 ? 0.4 : 0.3);
+        const input = Float64Array.from({ length: 360 }, (_, i) => 111 + (i + k) % 7);
+        const original = input.slice();
+        const expected = input.map((radius, i) => {
+          for (const direction of [13, 24]) {
+            const offset = AutoMovieGeometryMath.shortestDegrees(i - direction) / 35;
+            radius -= height * AutoMovieGeometryMath.exp(-along * along - offset * offset);
+          }
+          return radius;
+        });
+        answers.push(read(input, place, (section) => {
+          assert.deepEqual(section, expected);
+          return spanHumanSkin(section, 0);
+        }));
+        assert.deepEqual(input, original);
+        assert.equal(prepared, k < count - 2 ? 2 : 4);
+      }
+      return answers;
+    };
+    const baseline = run(3);
+    assert.notDeepEqual(run(4), baseline);
+    assert.deepEqual(run(3), baseline);
+  }
+});
+
+test("rib trials prepare each full angular deduction once besides the inverse box", () => {
+  const counts = [1, 2].map((n) => {
+    let preparations = 0;
+    // All fitted stations are at or above the marks. The ordinary skin
+    // reads only below at these places, the bare law reads both spreads.
+    const mark = (direction: number): IHumanLimbForm.ISwelling => ({
+      place: 0, direction, besideRibs: true, height: 0, width: 24,
+      get above() {
+        ++preparations;
+        return 0.25;
+      },
+      below: 0.49,
+    });
+    const form: IHumanLimbForm = {
+      ...FORM,
+      swellings: { left: mark(0), ...(n === 2 && { right: mark(180) }) },
+    };
+    const { skin, told } = fit({
+      girths: [900, 672, 797], chest: [265, 225],
+      breast: { width: 160, girth: 850 }, swellings: { left: 4, right: 3 },
+    }, form);
+    const count = preparations;
+    assert.ok(skin.rest!.trials > 2);
+    const state = skin.rest!;
+    const cage = shapeHumanLimb({ ...form, stations: state.stations }, state.radii, { left: 4, right: 3 });
+    const expected = spanHumanSkin((angle) => {
+      let value = cage.radius(2, angle);
+      for (let i = 0; i < n; ++i) {
+        const along = 2 / 0.49;
+        const across = AutoMovieGeometryMath.shortestDegrees(angle - 180 * i) / 24;
+        value -= (i === 0 ? 4 : 3) * AutoMovieGeometryMath.exp(-along * along - across * across);
+      }
+      return value;
+    }, 0);
+    assert.equal(skin.ribs!(2), expected);
+    assert.notEqual(expected, spanHumanSkin((angle) => cage.radius(2, angle), 0));
+    for (const [, , asked, actual] of told) assert.notEqual(actual, asked);
+    return count;
+  });
+  assert.deepEqual(counts, [2, 4]);
 });
 
 test("rib readings share only the live marks of one fit across a change and undo", () => {
