@@ -46,12 +46,32 @@ export function measureContinuity(
       const b: IAutoMovieTransform = input.after.transform;
       const distance: number = V.distance(a.translation, b.translation);
       const angle: number = Q.angleAfterNormalize(a.rotation, b.rotation);
-      if (input.maxDistance !== undefined && distance > input.maxDistance)
-        violations.push(placementError(path + ".distance", distance, "at most " + input.maxDistance,
-          distance - input.maxDistance));
-      if (input.maxAngle !== undefined && angle > input.maxAngle)
-        violations.push(placementError(path + ".angle", angle, "at most " + input.maxAngle,
-          angle - input.maxAngle));
+      if (input.maxDistance !== undefined) {
+        const withinDistance: boolean =
+          distance >= 0 && distance < Infinity && distance <= input.maxDistance;
+        if (!withinDistance)
+          violations.push(
+            placementError(
+              path + ".distance",
+              distance,
+              "at most " + input.maxDistance,
+              distance - input.maxDistance,
+            ),
+          );
+      }
+      if (input.maxAngle !== undefined) {
+        const withinAngle: boolean =
+          angle >= 0 && angle < Infinity && angle <= input.maxAngle;
+        if (!withinAngle)
+          violations.push(
+            placementError(
+              path + ".angle",
+              angle,
+              "at most " + input.maxAngle,
+              angle - input.maxAngle,
+            ),
+          );
+      }
       return {
         success: true,
         value: { type: "checked", violations, motion: { distance, angle } },
@@ -61,8 +81,24 @@ export function measureContinuity(
   return { success: true, value: { type: "checked", violations } };
 }
 
-/** Whether a transform has an attitude and flattens no axis. */
-function valid({ rotation: q, scale: s }: IAutoMovieTransform): boolean {
-  return AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w) > 0 &&
-    s.x !== 0 && s.y !== 0 && s.z !== 0;
+/** Whether a transform has finite placement, finite attitude and finite non-zero axis scales. */
+function valid({ translation: t, rotation: q, scale: s }: IAutoMovieTransform): boolean {
+  const qNorm: number = AutoMovieGeometryMath.hypot(q.x, q.y, q.z, q.w);
+  return (
+    Math.abs(t.x) < Infinity &&
+    Math.abs(t.y) < Infinity &&
+    Math.abs(t.z) < Infinity &&
+    Math.abs(q.x) < Infinity &&
+    Math.abs(q.y) < Infinity &&
+    Math.abs(q.z) < Infinity &&
+    Math.abs(q.w) < Infinity &&
+    qNorm > 0 &&
+    qNorm < Infinity &&
+    Math.abs(s.x) > 0 &&
+    Math.abs(s.x) < Infinity &&
+    Math.abs(s.y) > 0 &&
+    Math.abs(s.y) < Infinity &&
+    Math.abs(s.z) > 0 &&
+    Math.abs(s.z) < Infinity
+  );
 }

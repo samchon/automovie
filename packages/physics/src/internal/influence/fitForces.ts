@@ -250,8 +250,8 @@ function splitBySigns(
   const spans: ISpan[] = [];
   let cursor: number = start;
   for (let splits: number = 0; splits < MAX_SIGN_SPLITS; ++splits) {
+    if (cursor >= last) break;
     const length: number = end - cursor;
-    if (length < 2 * SIGN_SHORTEST) break;
     const marks: readonly number[] = [
       cursor,
       cursor + length / 4,
@@ -268,8 +268,9 @@ function splitBySigns(
       );
       if (
         found !== null &&
-        found[1] - cursor > SIGN_SHORTEST &&
-        end - found[1] > SIGN_SHORTEST &&
+        found[0] >= cursor &&
+        found[1] > cursor &&
+        found[1] < end &&
         (split === null || found[1] < split[1])
       )
         split = found;

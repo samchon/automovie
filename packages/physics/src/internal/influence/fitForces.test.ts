@@ -105,4 +105,20 @@ describe("fitForces", (): void => {
     for (let i: number = 0; i <= 200; ++i)
       assert.ok(Math.abs(valueAt(fit, i / 200) - peak(i / 200)) <= 0.5, `miss at t=${i / 200}`);
   });
+
+  test("isolates both crossings of a narrow edge-adjacent one-turn sign pulse without missing the force", (): void => {
+    const sign = (t: number): number => {
+      const u: number = (t - 0.25004) / 0.00002;
+      return 1 - u * u;
+    };
+    const own = counted((t) => (sign(t) > 0 ? 1 : 0));
+    const fit = fitForces(own.read, 3, [0, 1], (t) => [sign(t)], [1e-6]);
+    assert.equal(fit.miss, null);
+    assert.equal(fit.coefficients.length, 3);
+    assert.ok(Math.abs(fit.times[1]! - 0.25002) <= 1e-8, `rise at ${fit.times[1]}`);
+    assert.ok(Math.abs(fit.times[2]! - 0.25006) <= 1e-8, `fall at ${fit.times[2]}`);
+    assert.ok(Math.abs(valueAt(fit, 0.25004) - 1) <= 1e-6);
+    assert.ok(Math.abs(valueAt(fit, 0.25) - 0) <= 1e-6);
+    assert.ok(Math.abs(valueAt(fit, 0.26) - 0) <= 1e-6);
+  });
 });
