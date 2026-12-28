@@ -294,6 +294,23 @@ describe("Bodies that fall, lie, tip, strike and hang on loose joints", (): void
     near((right * y - up * x) / radius, 0, 0.2, "push along the wall");
   });
 
+  test("an ordinary support impact pins only the affected free root at its measured second", (): void => {
+    const result = simulate({
+      bodies: [crate(0, 1, [0.1, 0.1, 0.1]), crate(1, 1, [0.1, 0.1, 0.1])],
+      led: [plate()],
+      contacts: [answers(0.5)],
+      start: [at(0, [0, 0.1, 0]), at(1, [1, 5, 0])],
+      interval: { start: 0, end: 0.1 },
+    });
+    const hit = result.events.find(({ kind }) => kind === "impact");
+    assert.ok(hit && hit.second > 0 && hit.second < 0.1);
+    const [resting, falling] = result.pieces;
+    assert.ok(resting.place && resting.attitude && falling.place);
+    assert.ok(resting.place.times.includes(hit.second));
+    assert.ok(resting.attitude.times.includes(hit.second));
+    assert.deepEqual(falling.place.times, Float64Array.of(0, 0.1));
+  });
+
   test("a ball rebounds by the share that is stated", (): void => {
     const ball: IAutoMovieRigSolid = { kind: "sphere", id: "ball", material: "wood", radius: 0.05, transform: { position: zero, rotation: still } };
     const inertia: number = 0.4 * 0.3 * 0.05 * 0.05;

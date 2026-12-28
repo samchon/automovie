@@ -5,6 +5,7 @@ import type {
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
+import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import { STATE } from "../free-flight/STATE";
 import { writeRoot } from "../free-flight/writeRoot";
 import { listJumps } from "../influence/listJumps";
@@ -13,6 +14,7 @@ import type { ILooseFrame } from "./ILooseFrame";
 import type { ILooseSample } from "./ILooseSample";
 import { SAME } from "./SAME";
 import { fitRows } from "./fitRows";
+import { sampleState } from "./sampleState";
 import { squared } from "./squared";
 
 /** Share of the tolerance by which the stored cubics may miss the states between them. */
@@ -29,7 +31,19 @@ const SHARE: number = 1 / 10;
 export function storeRigids(
   { props: { bodies, interval }, rigids, shifts, joints, groups, distance, angle }: ILooseCase,
   frames: readonly ILooseFrame[],
+  events: readonly AutoMoviePhysicsLooseSimulation.IEvent[] = [],
 ): readonly IAutoMovieResolvedPieces[] {
+  const impacts = new Map<number, Set<number>>();
+  const instants: number[] = [];
+  for (const { kind, a, b, second } of events) {
+    if (kind !== "impact") continue;
+    if (instants.at(-1) !== second) instants.push(second);
+    for (const { body } of [a, b]) {
+      let own = impacts.get(body);
+      if (!own) impacts.set(body, own = new Set());
+      own.add(second);
+    }
+  }
   const jumps: readonly number[] = shifts.flatMap(({ move }) =>
     listJumps(move),
   );
@@ -45,14 +59,33 @@ export function storeRigids(
     ) => value === other.swings[k]);
   }
   // The first state of a frame is the last one of the frame before, unless something that leads jumps there.
+  let next: number = 0;
   const samples: readonly ILooseSample[] = frames.flatMap(
-    ({ states }, frame) => {
+    ({ states, steps, cases, end }, frame) => {
       const before: readonly ILooseSample[] = frame === 0
         ? []
         : frames[frame - 1].states;
-      return before.length > 0 && !parts(states[0].second) && repeats(before[before.length - 1], states[0])
-        ? states.slice(1)
-        : states;
+      const start: number = before.length > 0 && !parts(states[0].second) &&
+        repeats(before[before.length - 1], states[0]) ? 1 : 0;
+      // A frame with a mesh can omit intermediate steps from its display rows.
+      // Recover only the missing impact rows from its retained rigid states.
+      let at: number = start;
+      let step: number = 0;
+      let added: ILooseSample[] | undefined;
+      let copied: number = start;
+      while (next < instants.length && instants[next]! <= end) {
+        const second: number = instants[next++]!;
+        while (at < states.length && states[at]!.second < second) ++at;
+        if (states[at]?.second === second) continue;
+        while (step < steps.length && steps[step]!.second < second) ++step;
+        if (steps[step]?.second !== second) continue;
+        added ??= [];
+        for (; copied < at; ++copied) added.push(states[copied]!);
+        added.push(sampleState(cases[step]!, steps[step]!.state, second, "left"));
+      }
+      if (!added) return start === 0 ? states : states.slice(start);
+      for (; copied < states.length; ++copied) added.push(states[copied]!);
+      return added;
     },
   );
   const seconds: readonly number[] = samples.map(({ second }) => second);
@@ -143,7 +176,7 @@ export function storeRigids(
         square += squared(found[k] / size - row[k]);
       // The distance of two unit quaternions is half of the small angle between them.
       return 2 * Math.sqrt(square) <= SHARE * angle;
-    });
+    }, impacts.get(rigids[rigid].body));
     return {
       place: gather("place", 3, times, pieces, 0),
       attitude: gather("attitude", 4, times, pieces, 3),
@@ -173,6 +206,7 @@ export function storeRigids(
           seconds,
           rows,
           (found, row) => Math.abs(found[0] - row[0]) <= most,
+          impacts.get(body),
         );
         coordinates[coordinate] = gather("scalar", 1, times, pieces, 0);
       }

@@ -6,6 +6,25 @@ import { SAME } from "./SAME";
 import { fitRows } from "./fitRows";
 
 describe("Rigid rows at a change of speed", (): void => {
+  test("one impact row ends both neighbouring fits without probing through the impact", (): void => {
+    for (const count of [8, 16]) {
+      const seconds = Array.from({ length: count + 1 }, (_, i) => i / count);
+      const rows = seconds.map((second) => Float64Array.of(second, 1));
+      const impacts = new Set([0.25, 0.75]);
+      let probes: number = 0;
+      const { times, pieces } = fitRows(seconds, rows, (found, row) => {
+        ++probes;
+        return found[0] === row[0];
+      }, impacts);
+      assert.deepEqual(times, Float64Array.of(0, 0.25, 0.75, 1));
+      assert.ok(probes <= count - 3);
+      for (const [i, piece] of pieces.entries()) {
+        assert.equal(Cubic.cubicValue(piece, 0, 0), times[i]);
+        assert.equal(Cubic.cubicRate(piece, 0, 0), 1);
+      }
+    }
+  });
+
   test("a stationary prefix ends on the incoming row and every distinct interval remains readable", (): void => {
     for (const width of [0.125, 2 * SAME])
       for (const origin of [0, 0.8024038765061041, -7.125]) {

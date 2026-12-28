@@ -1,7 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 
-/** Seconds that are one. An impact leaves two rows of one second. */
-const SAME: number = 1 / 1_073_741_824;
+import { SAME } from "./SAME";
 
 /**
  * Lay as few cubics through computed rows as stay near all of them.
@@ -13,11 +12,13 @@ const SAME: number = 1 / 1_073_741_824;
  * @param seconds Second of each row, never falling.
  * @param rows Values and then rates of each second.
  * @param near Whether the numbers of a cubic are near those of a row.
+ * @param impacts Times of contacts that must remain knots even with a single sample.
  */
 export function fitRows(
   seconds: readonly number[],
   rows: readonly Float64Array[],
   near: (found: Float64Array, row: Float64Array) => boolean,
+  impacts?: ReadonlySet<number>,
 ): IFitted {
   const width: number = rows[0].length / 2;
   const times: number[] = [seconds[0]];
@@ -48,7 +49,8 @@ export function fitRows(
   }
   let first: number = 0;
   for (let row: number = 1; row <= rows.length; ++row) {
-    if (row < rows.length && seconds[row] - seconds[row - 1] > SAME) continue;
+    const distinct: boolean = row < rows.length && seconds[row] - seconds[row - 1] > SAME;
+    if (distinct && !impacts?.has(seconds[row - 1])) continue;
     // All rows from `first` to the one before belong to one smooth stretch.
     const open: [number, number][] = row - 1 > first ? [[first, row - 1]] : [];
     for (
@@ -66,7 +68,8 @@ export function fitRows(
       times.push(seconds[to]);
       pieces.push(piece);
     }
-    first = row;
+    // A single contact row serves both ends. Duplicate rows keep their own rates.
+    first = distinct ? row - 1 : row;
   }
   return { times: Float64Array.from(times), pieces };
 }

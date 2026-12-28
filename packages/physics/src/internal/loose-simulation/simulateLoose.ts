@@ -133,9 +133,10 @@ export function simulateLoose(
   const stored: readonly (readonly IAutoMovieStagedLoose[])[] = storeStates(one, aligned.spans, whole, joinGrowth(laid?.growth ?? null, aligned.growth))
     .map((blocks, matter) => blocks.map((block, number) => (number === blocks.length - 1 ? { ...block, ...endOf(end[matter]) } : block)));
   const still = carried.map((matter) => carryMatter(one, matter, state.rigids));
+  const contacts = collectEvents(one, frames);
   return answerWith<AutoMoviePhysicsLooseSimulation.ISimulated>(
     {
-      ...collectEvents(one, frames),
+      ...contacts,
       undamped,
       loose: bodies.map((_, index) => [
         ...stored.filter((_blocks, matter) => one.matters[matter].index === index).flat(),
@@ -143,7 +144,7 @@ export function simulateLoose(
           { block },
         ) => block),
       ]),
-      pieces: storeRigids(one, frames),
+      pieces: storeRigids(one, frames, contacts.events),
       ...collectLoads(one, frames),
       end: [...end, ...still.map(({ end }) => end)],
       depth: Math.max(...frames.map(({ depth }) => depth)),
