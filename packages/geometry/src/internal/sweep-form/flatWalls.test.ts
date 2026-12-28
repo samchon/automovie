@@ -80,4 +80,27 @@ describe("flatWalls", () => {
     assert.deepEqual(mesh.positions.slice(3 * 24, 3 * 25), [0.5, -0.5, 3]);
     assert.deepEqual(mesh.uvs!.slice(2 * 24, 2 * 25), [0, 3]);
   });
+
+  test("measures each interior ring's perimeter once across consecutive legs", () => {
+    const rawRings: ISweepMeshRing[] = Array.from({ length: 12 }, (_, k) => square(k, k));
+    let planReads: number = 0;
+    const countedRings: ISweepMeshRing[] = rawRings.map((ring) => ({
+      ...ring,
+      plan: {
+        ...ring.plan,
+        points: new Proxy(ring.plan.points, {
+          get: (target, key) => {
+            if (typeof key === "string" && key !== "length") ++planReads;
+            return Reflect.get(target, key, target) as unknown;
+          },
+        }),
+      },
+    }));
+    const mesh: IAutoMovieMesh = flatWalls(countedRings);
+    assert.equal(mesh.positions.length, 3 * 11 * 24);
+    assert.deepEqual(mesh.uvs!.slice(0, 12), [0, 1, 0, 0, 1, 0, 0, 1, 1, 0, 1, 1]);
+    assert.deepEqual(mesh.uvs!.slice(mesh.uvs!.length - 12), [3, 11, 3, 10, 4, 10, 3, 11, 4, 10, 4, 11]);
+    // Pre-fix measured both near and far rings on every leg (352 plan.points reads for 11 legs).
+    assert.ok(planReads <= 220, `expected <= 220 plan.points reads (single perimeter pass per ring), got ${planReads}`);
+  });
 });

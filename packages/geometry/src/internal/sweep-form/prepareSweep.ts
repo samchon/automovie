@@ -92,20 +92,20 @@ export function prepareSweep(
   for (const [k, { rotation }] of stations.entries()) {
     if (!rotation) continue;
     orientation.given[k] = 1;
-    orientation.rotations.set(
-      [rotation.x, rotation.y, rotation.z, rotation.w],
-      4 * k,
-    );
+    const base: number = 4 * k;
+    orientation.rotations[base] = rotation.x;
+    orientation.rotations[base + 1] = rotation.y;
+    orientation.rotations[base + 2] = rotation.z;
+    orientation.rotations[base + 3] = rotation.w;
   }
   orientation.update();
-  const marks: number[] = [...spine.points];
-  for (
-    const { at } of
-    [...stations, ...sweep.scale ?? [], ...joints?.stations ?? []]
-  )
-    // Shares of one place by two divisions differ in their last digits.
-    if (at > 0 && at < 1 && marks.every((mark) => Math.abs(mark - at) > 1e-12))
-      marks.push(at);
+  const extraMarks: number[] = [];
+  for (const { at } of stations) if (at > 0 && at < 1) extraMarks.push(at);
+  if (sweep.scale)
+    for (const { at } of sweep.scale) if (at > 0 && at < 1) extraMarks.push(at);
+  if (joints)
+    for (const { at } of joints.stations) if (at > 0 && at < 1) extraMarks.push(at);
+  const marks: number[] = mergeMarks(spine.points, extraMarks);
   const row: Float64Array = new Float64Array(12);
   const vector = (at: number): IAutoMovieVector3 => ({
     x: row[at]!,
@@ -117,7 +117,7 @@ export function prepareSweep(
     value: {
       length: spine.length,
       round: spine.round,
-      marks: marks.sort((a, b) => a - b),
+      marks,
       place: (at): ISweepPlace => {
         orientation.frame(at, row, 0);
         const frame = {
@@ -130,9 +130,13 @@ export function prepareSweep(
         const size: number = scale(at);
         return {
           frame,
-          loops: loops.map((loop) =>
-            loop(at).map(({ x, y }) => ({ x: x * size, y: y * size })),
-          ),
+          loops: loops.map((loop) => {
+            const pts: IAutoMovieVector2[] = loop(at);
+            if (size === 1) return pts;
+            for (let j: number = 0; j < pts.length; ++j)
+              pts[j] = { x: pts[j]!.x * size, y: pts[j]!.y * size };
+            return pts;
+          }),
           lift: ({ x, y }): IAutoMovieVector3 => {
             const flat: IAutoMovieVector3 = add(
               scaleVector(frame.x, x),
@@ -155,4 +159,38 @@ export function prepareSweep(
       },
     },
   };
+}
+
+/** Merge extra interior marks into sorted spine marks, skipping any within 1e-12 of an earlier kept mark. */
+function mergeMarks(
+  spineMarks: readonly number[],
+  extraMarks: number[],
+): number[] {
+  if (extraMarks.length === 0) return [...spineMarks];
+  extraMarks.sort((a, b) => a - b);
+  const merged: number[] = [];
+  let si: number = 0;
+  let ei: number = 0;
+  const sLen: number = spineMarks.length;
+  const eLen: number = extraMarks.length;
+  while (si < sLen && ei < eLen) {
+    const sv: number = spineMarks[si]!;
+    const ev: number = extraMarks[ei]!;
+    if (sv <= ev) {
+      merged.push(sv);
+      ++si;
+    } else {
+      // Shares of one place by two divisions differ in their last digits.
+      const prev: number = merged.length > 0 ? merged[merged.length - 1]! : -Infinity;
+      if (ev - prev > 1e-12 && sv - ev > 1e-12) merged.push(ev);
+      ++ei;
+    }
+  }
+  while (si < sLen) merged.push(spineMarks[si++]!);
+  while (ei < eLen) {
+    const ev: number = extraMarks[ei++]!;
+    const prev: number = merged.length > 0 ? merged[merged.length - 1]! : -Infinity;
+    if (ev - prev > 1e-12) merged.push(ev);
+  }
+  return merged;
 }

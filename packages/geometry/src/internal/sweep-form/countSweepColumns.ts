@@ -59,19 +59,19 @@ function readSides(
       const { x, y }: IAutoMovieSweepSection.IPoint = point(k / count);
       return { x, y, z: 0 };
     };
-    const corners: IAutoMovieVector3[] = Array.from(
-      { length: count + 2 },
-      (_, k) => at(k % count),
-    );
+    const p0: IAutoMovieVector3 = at(0);
+    const p1: IAutoMovieVector3 = at(1);
+    let from: IAutoMovieVector3 = p0;
+    let to: IAutoMovieVector3 = p1;
     for (let k: number = 0; k < count; ++k) {
-      const [from, to, beyond] = [
-        corners[k]!,
-        corners[k + 1]!,
-        corners[k + 2]!,
-      ];
-      miss = Math.max(miss, measureChordMiss(at(k + 0.5), from, to));
-      turn =
-        Math.max(turn, angleBetween(subtract(to, from), subtract(beyond, to)));
+      const beyond: IAutoMovieVector3 =
+        k + 2 === count ? p0 : k + 2 === count + 1 ? p1 : at(k + 2);
+      const chordMiss: number = measureChordMiss(at(k + 0.5), from, to);
+      if (chordMiss > miss) miss = chordMiss;
+      const bend: number = angleBetween(subtract(to, from), subtract(beyond, to));
+      if (bend > turn) turn = bend;
+      from = to;
+      to = beyond;
     }
   }
   return { miss, turn };
