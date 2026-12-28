@@ -1,4 +1,9 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHarmonicFieldOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometrySurfaceTreeOperations,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -12,6 +17,7 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import { deriveHumanJawRig } from "./deriveHumanJawRig";
 import { prepareHumanJawTargets } from "./prepareHumanJawTargets";
 import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
+import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
 
 describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s face", (_size, { mouth }): void => {
@@ -20,6 +26,129 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
   const y: number = mouth.stomion / 1000;
   const depth: number = mouth.lower / 1000;
   const corner: number = mouth.width / 1000;
+
+  test.each([8, 16])("detects an inverted inner strip with %i upper intervals", (count): void => {
+    // Each station runs from the rim through a free lining point to
+    // supported tissue. The lower lip has one extra interval. The last
+    // upper interval is thin, at the longer of the two corners.
+    const points: AutoMovieVector3Tuple[] = [];
+    const sides: number[] = [];
+    const near: number[] = [];
+    const strips: number[] = [];
+    const faces: number[] = [];
+    const incident = new Map<number, number[]>();
+    const left = -0.9 * corner;
+    const right = 1.1 * corner;
+    for (const sign of [1, -1]) {
+      const n = sign > 0 ? count : count + 1;
+      for (let i = 0; i <= n; ++i) {
+        const z = i === n - 1 ? right - 0.000125 : left + (right - left) * i / n;
+        const v = points.length;
+        for (const inset of [0, 0.0005, 0.001]) points.push([x - inset, y, z]);
+        sides.push(sign, 0, 0);
+        near.push(sign, sign, sign);
+        if (!i) continue;
+        const a = v - 3;
+        strips.push(a);
+        for (const p of [a + 1, v + 1]) {
+          const row = incident.get(p) ?? [];
+          row.push(a);
+          incident.set(p, row);
+        }
+        for (const k of [a, a + 1])
+          faces.push(k, k + 3, k + 1, k + 3, k + 4, k + 1);
+      }
+    }
+    const positions = points.flat();
+    const free = Uint8Array.from(points, (_, v) => Number(v % 3 === 1));
+    const field = AutoMovieGeometryHarmonicFieldOperations.prepareHarmonicField({
+      positions, indices: faces, free,
+    });
+    const bind = prepareHumanLipOpening(
+      mouth, Int8Array.from(sides), () => mouth.stomion, positions, free, () => {},
+      undefined, Int8Array.from(near),
+    );
+    const seal = prepareHumanLipSeal({
+      positions, indices: faces, rimSides: Int8Array.from(sides), lining: free,
+      upper: { red: mouth.upper / 1000, reach: (mouth.subnasale - mouth.stomion) / 1000 },
+      lower: { red: mouth.lower / 1000, reach: (mouth.stomion - mouth.menton[1]) / 1000 },
+    });
+    assert.ok(seal);
+    const cornerStrip = strips[count - 1]!;
+    const tip = cornerStrip + 4;
+    const rotate = ([u, v, w]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [w, u, v];
+    const rim = (row: AutoMovieVector3Tuple[]) => row.filter((_, v) => sides[v] !== 0);
+    function inspect(row: AutoMovieVector3Tuple[], affected: readonly number[]) {
+      const folded: number[] = [];
+      let visits = 0;
+      for (const i of affected) {
+        ++visits;
+        const a = row[i]!;
+        const b = row[i + 3]!;
+        const c = row[i + 1]!;
+        const d = row[i + 4]!;
+        // Transport the section frame with the rim and its backing.
+        // The free lining must not define its own reference normal.
+        const along = V.sub(b, a);
+        const normal = V.cross(along, V.sub(row[i + 2]!, a));
+        if (V.dot(normal, V.cross(along, V.sub(c, a))) <= 0 ||
+            V.dot(normal, V.cross(V.sub(d, b), V.sub(c, b))) <= 0)
+          folded.push(i);
+      }
+      return { folded, visits };
+    }
+    for (const share of [1, 0.13, 0.5, 0, 1]) {
+      const apply = bind({
+        channel: "jawOpen", flexion: 0, abduction: 0, twist: 0, rotation: [0, 0, 0, 1],
+        residual: [0, -2 * share * (mouth.upper + mouth.lower) / 1000, 0],
+        incisorShift: [0, 0, 0],
+      });
+      const soft = new Float64Array(positions.length);
+      points.forEach((p, v) => apply(v, p, p, soft));
+      const load = new Float64Array(3 * field.vertices.length);
+      const { row, vertex, weight } = field.boundary;
+      row.forEach((r, e) => {
+        for (let k = 0; k < 3; ++k) load[3 * r + k]! += weight[e]! * soft[3 * vertex[e]! + k]!;
+      });
+      const extension = field.solve(load, 3);
+      field.vertices.forEach((v, r) => soft.set(extension.subarray(3 * r, 3 * r + 3), 3 * v));
+      const posed = points.map((p, v) => V.add(p, [soft[3 * v]!, soft[3 * v + 1]!, soft[3 * v + 2]!]));
+      if (share === 0.13) {
+        // The PP jaw setting with half the closure, between two sounds.
+        const closure = new Float64Array(3 * seal.vertices.length);
+        seal.close(posed.flat(), closure);
+        assert.ok(closure.some((value) => value !== 0));
+        seal.vertices.forEach((v, i) => {
+          for (let k = 0; k < 3; ++k) posed[v]![k]! += 0.5 * closure[3 * i + k]!;
+        });
+      }
+      const inverted = posed.slice();
+      const end = posed[tip - 1]!;
+      inverted[tip] = V.add(end, V.sub(end, posed[tip + 1]!));
+      assert.deepEqual(rim(inverted), rim(posed));
+      for (const turn of [false, true]) {
+        const intact = turn ? posed.map(rotate) : posed;
+        const damaged = turn ? inverted.map(rotate) : inverted;
+        assert.deepEqual(inspect(intact, strips), { folded: [], visits: 2 * count + 1 });
+        assert.deepEqual(inspect(damaged, incident.get(tip)!), { folded: [cornerStrip], visits: 1 });
+        // A second sheet can pierce a correctly oriented face. Test the
+        // actual triangles when the projected sections overlap.
+        const a = intact[cornerStrip + 3]!;
+        const b = intact[tip]!;
+        const c = intact[cornerStrip + 1]!;
+        const centre = V.scale(V.add(V.add(a, b), c), 1 / 3);
+        const offset = V.scale(V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!, 0.0001);
+        const front = V.add(centre, offset);
+        const side = V.add(b, offset);
+        for (const crossing of [false, true]) {
+          const other = crossing ? V.sub(centre, offset) : V.add(a, offset);
+          assert.equal(AutoMovieGeometrySurfaceTreeOperations.crossTriangles(
+            [...a, ...b, ...c], 0, [...front, ...side, ...other], 0, new Float64Array(12),
+          ), crossing);
+        }
+      }
+    }
+  });
 
   test.each([0, 0.1])("each corner keeps its own half travel under rim refinement at asymmetry %s", (offset): void => {
     const gap: number = 2 * (mouth.upper + mouth.lower) / 1000;
