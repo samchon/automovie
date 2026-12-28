@@ -10,6 +10,7 @@ import { createChain } from "../test/clip-fitting/createChain";
 import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
+import { watchHost } from "../test/watchHost";
 import { boundClipTurns } from "./boundClipTurns";
 import { checkClipClock } from "./checkClipClock";
 import { guardClipTurns } from "./guardClipTurns";
@@ -54,6 +55,36 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test.each([16, 32])("turn refinement bounds one-sided winding rows over %i recorded attitudes", (count) => {
+  const times = Array.from({ length: count }, (_, i) => i / (count - 1));
+  const costs = [1, -1].map((sign) => {
+    const range = sign > 0 ? { least: -10000, most: Infinity } : { least: -Infinity, most: 10000 };
+    const props = request({
+      type: "axes",
+      axes: [x, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((direction, i) => ({
+        id: "axis-" + i, motion: "turn", direction, rest: 0, range: i ? null : range,
+      })),
+    }, {
+      channel: { kind: "node", node: "hand", path: "rotation" }, interpolation: "linear", times,
+      values: times.flatMap((_, i) => {
+        const half = -sign * i * Math.PI / 360;
+        return [Math.sin(half), 0, 0, Math.cos(half)];
+      }),
+    });
+    assert.deepEqual(readClipRange(props.rig, 0, () => null), range);
+    const work = watchHost(Map.prototype, "set", () =>
+      AutoMovieKinematicsClipFitting.fit({ ...props, map: { ...props.map, slides: [] } }));
+    const fit = acceptStaged(work.value);
+    assert.ok(fit.report.keys >= 2);
+    const rows = work.calls.filter(([, row]) => row && typeof row === "object" &&
+      "angles" in row && "jumps" in row && "before" in row);
+    const smooth = rows.filter(([, row]) => row && typeof row === "object" && "jumps" in row && row.jumps === 0);
+    return { rows: rows.length, smooth: smooth.length };
+  });
+  assert.ok(costs.every(({ rows, smooth }) =>
+    smooth >= 2 * count && rows <= 2 * smooth), JSON.stringify(costs));
+});
 
 test.each([16, 32])("key reduction skips turn proofs after a decisive miss on %i pieces", (count) => {
   const props = request(ball(90), {

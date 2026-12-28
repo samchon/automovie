@@ -30,14 +30,22 @@ export function* chooseAngleBranches(
     jumps: 0, outside: 0, change: 0,
   }));
   const values: number[] = [];
+  const limited = levels.some(({ wind, least, most }) =>
+    wind && (least === -Infinity) !== (most === Infinity));
+  let trial: ITrial | undefined;
+  let replay: ITrial | undefined;
   for (let second: number = 0; second < count; ++second) {
     const next = new Map<string, IChoice>();
-    let shared: readonly IClipAngles[] | undefined;
+    let shared: readonly IClipAngles[] | undefined = replay?.solved[second - replay.at - 1];
     for (const before of states) {
       const solutions: readonly IClipAngles[] = shared ?? solve(second, before.angles);
       // A closed solve is independent of the preceding angles. Its winding
       // windows still depend on them, even when its base angles are shared.
       if (!shared && solutions.every(({ open }) => !open.some((one) => one))) shared = solutions;
+      if (trial && !shared) {
+        trial.retry = true;
+        break;
+      }
       for (let i = 0; i < solutions.length; ++i) {
         const { angles, open } = solutions[i]!;
         for (let j = 0; j < levels.length; ++j) {
@@ -53,11 +61,36 @@ export function* chooseAngleBranches(
             values[j] = angle;
           }
         }
-        enumerate(next, before, levels, values, String(i), second === 0);
+        enumerate(next, before, levels, values, String(i), second === 0, trial);
       }
     }
     states = [...next.values()];
-    if (states.length !== 1 && second + 1 < count) continue;
+    const last = second + 1 === count;
+    // A one-sided limit can leave an extra winding at every frame. If
+    // the cheapest prefixes finish without another jump, no discarded
+    // prefix can catch them, even at a distant limit. Save the first
+    // split so we can restore the original order if this proof fails.
+    if (limited && !trial && !replay && !last && shared && states.length > shared.length) {
+      const jumps = states.reduce((low, one) => Math.min(low, one.jumps), Infinity);
+      if (states.some((one) => one.jumps > jumps))
+        trial = { at: second, states, jumps, solved: [], retry: false };
+    }
+    if (trial) {
+      if (shared && second > trial.at) trial.solved.push(shared);
+      const floor = trial.jumps;
+      states = states.filter((one) => one.jumps === floor);
+      if (!trial.retry && states.length && !last) continue;
+      // A removed predecessor may have inserted a key earlier. Resolve
+      // ties, open coordinates and unavoidable jumps in the full order.
+      if (trial.retry || !states.length || tied(states)) {
+        states = trial.states;
+        second = trial.at;
+        replay = trial;
+        trial = undefined;
+        continue;
+      }
+    }
+    if (states.length !== 1 && !last) continue;
     const winner: IState = states.length === 1 ? states[0]! :
       states.reduce((best, one) => isBetter(one, best) ? one : best);
     // No alternative can depend on these back pointers now. Reverse only
@@ -75,6 +108,20 @@ export function* chooseAngleBranches(
       first = first.before;
     }
   }
+}
+
+/** One ordered checkpoint and the closed solutions reusable on replay. */
+interface ITrial {
+  readonly at: number;
+  readonly states: readonly IState[];
+  readonly jumps: number;
+  readonly solved: (readonly IClipAngles[])[];
+  retry: boolean;
+}
+
+function tied(states: readonly IState[]): boolean {
+  const best = states.reduce((a, b) => isBetter(b, a) ? b : a);
+  return states.some((one) => one !== best && !isBetter(best, one));
 }
 
 /** The priorities, in decreasing order. */
@@ -109,7 +156,7 @@ interface ILevel extends IScore {
 /** Visit the Cartesian product in declaration order, last axis changing first. */
 function enumerate(
   next: Map<string, IChoice>, before: IState, levels: readonly ILevel[],
-  values: number[], solution: string, first: boolean,
+  values: number[], solution: string, first: boolean, trial: ITrial | undefined,
 ): void {
   let axis = 0;
   for (;;) {
@@ -133,6 +180,8 @@ function enumerate(
     const key = end?.key ?? solution;
     const score = end ?? before;
     const known = next.get(key);
+    if (trial && known && known.jumps === trial.jumps && score.jumps === trial.jumps &&
+      !isBetter(score, known) && !isBetter(known, score)) trial.retry = true;
     if (!known) {
       next.set(key, {
         angles: values.slice(), before,

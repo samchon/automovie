@@ -12,7 +12,9 @@ import { sweepClipPose } from "./sweepClipPose";
 /**
  * Place only the ancestor paths of standing sites. Split the paths at
  * branches and named sites, so an identical fraction of a shared path
- * has just one sweep. Each cached result holds only its last frame.
+ * has just one sweep. Until this reader is released, each shared path
+ * retains one seven-number terminal transform per interval and fraction.
+ * Later sites can revisit earlier intervals in any order.
  * Coordinates keep their admitted indices, including coupled leaders
  * outside the path. The scratch row is never part of a saved sample.
  */
@@ -111,9 +113,12 @@ export function prepareStandingHold(
       }
       if (compact.links.length > 1) root = sweepClipPose(compact, { root, values }).slice(-7);
       if (shared) {
-        const row = shared.get(index) ?? new Map<number, Float64Array>();
+        let row = shared.get(index);
+        if (!row) {
+          row = new Map();
+          shared.set(index, row);
+        }
         row.set(u, root);
-        shared.set(index, row);
       }
     }
     return root!;

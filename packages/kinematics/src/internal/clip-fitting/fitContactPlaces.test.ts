@@ -6,6 +6,7 @@ import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinemat
 import { acceptStaged } from "../test/acceptStaged";
 import { createChain } from "../test/clip-fitting/createChain";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
+import { watchHost } from "../test/watchHost";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
@@ -265,6 +266,34 @@ test.each([16, 32])("standing hold readers reuse three complete frames over %i s
   }
   assert.equal(retained.size, 3);
   assert.equal(visits, 12);
+});
+
+test.each([16, 32])("standing hold readers retain one terminal frame per fraction over %i intervals", (count) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+  const poses = Array.from({ length: count + 1 }, (_, x) => ({
+    root: Float64Array.of(x, 0, 0, 0, 0, 0, 1), values: new Float64Array(rig.coordinates.length),
+  }));
+  const rates = poses.map(() => ({
+    travel: Float64Array.of(1, 0, 0), turning: new Float64Array(3), values: new Float64Array(rig.coordinates.length),
+  }));
+  const read = prepareStandingHold(rig, [touch, touch], { poses, rates });
+  const saved: Float64Array[] = [];
+  const work = watchHost(Map.prototype, "set", () => {
+    for (let i = 0; i < count; ++i)
+      for (const u of [0.25, 0.5, 0.75]) saved.push(read(0, i, 1, u));
+    const reverse: Float64Array[] = [];
+    for (let i = count - 1; i >= 0; --i)
+      for (const u of [0.75, 0.5, 0.25]) reverse.push(read(0, i, 1, u));
+    return reverse;
+  });
+  assert.equal(new Set(saved).size, 3 * count);
+  saved.forEach((frame, i) => {
+    assert.equal(frame, work.value.at(-1 - i));
+    assert.equal(frame[0], Math.floor(i / 3) + (1 + i % 3) / 4);
+    assert.equal(frame.buffer.byteLength, 56);
+  });
+  assert.equal(work.calls.filter(([, entry]) => entry instanceof Float64Array).length, 3 * count);
+  assert.equal(work.calls.filter(([, entry]) => entry instanceof Map).length, count);
 });
 
 test.each([16, 32])("moving hold readers share a packed track across %i contacts", (count) => {

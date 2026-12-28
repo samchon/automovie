@@ -5,6 +5,84 @@ import { watchHost } from "../test/watchHost";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { listFullTurns } from "./listFullTurns";
 
+test.each([16, 32])("angle branch history bounds one-sided winding work at %i frames", (count) => {
+  const costs = [1, -1].map((sign) => {
+    let solves = 0;
+    const work = watchHost(Math, "round", () => watchHost(Map.prototype, "set", () =>
+      Array.from(chooseAngleBranches({
+        count, start: [0], winds: [true],
+        ranges: [sign > 0 ? { least: -10000, most: Infinity } : { least: -Infinity, most: 10000 }],
+        solve: (i) => {
+          ++solves;
+          return [-i, 180 - i].map((a) => ({ angles: [sign * a], open: [false] }));
+        },
+      }))));
+    assert.deepEqual(work.value.value, Array.from({ length: count }, (_, i) => [i ? -sign * i : 0]));
+    return { solves, transitions: work.calls.length, rows: work.value.calls.length };
+  });
+  assert.ok(costs.every(({ solves, transitions, rows }) =>
+    solves === count && transitions <= 4 * count && rows <= 4 * count), JSON.stringify(costs));
+});
+
+test("angle branch history matches exhaustive one-sided lifts through a late jump or limit", () => {
+  const drift = Array.from({ length: 6 }, (_, i) => [-i, 180 - i]);
+  for (const sign of [1, -1]) {
+    for (const rows of [drift, [...drift, [0], [150]], [[0, 350], [10], [-10]], [...drift, [90]]]) {
+      const limit = rows.length === 3 ? 0 : -1000;
+      const range = sign > 0 ? { least: limit, most: Infinity } : { least: -Infinity, most: -limit };
+      const chosen = Array.from(chooseAngleBranches({
+        count: rows.length, start: [0], ranges: [range], winds: [true],
+        solve: (i) => rows[i]!.map((a) => ({ angles: [a * sign], open: [false] })),
+      }));
+      // Enumerate every solution sequence. Scan full turns independently,
+      // breaking equal distances towards the greater angle.
+      let best = Infinity;
+      const visit = (i: number, before: number, score: number): void => {
+        if (i === rows.length) {
+          best = Math.min(best, score);
+          return;
+        }
+        for (const base of rows[i]!) {
+          let next = Infinity;
+          for (let k = -10; k <= 10; ++k) {
+            const angle = sign * base + 360 * k;
+            if (angle >= range.least && angle <= range.most &&
+              Math.abs(angle - before) <= Math.abs(next - before)) next = angle;
+          }
+          const change = Math.abs(next - before);
+          visit(i + 1, next, score + change + (i && change > 90 ? 10000 : 0));
+        }
+      };
+      visit(0, 0, 0);
+      // All candidates are feasible and at most eight steps of 360 degrees.
+      assert.equal(chosen.length, rows.length);
+      assert.equal(chosen.reduce((total, row, i) => {
+        const delta = Math.abs(row[0]! - (chosen[i - 1]?.[0] ?? 0));
+        assert.ok(row[0]! >= range.least && row[0]! <= range.most);
+        return total + delta + (i && delta > 90 ? 10000 : 0);
+      }, 0), best);
+    }
+  }
+});
+
+test("angle branch history preserves ties and open coordinates after one-sided drift", () => {
+  for (const open of [true, false]) {
+    const predecessors = new Set<number>();
+    const chosen = Array.from(chooseAngleBranches({
+      count: 5, start: [90], winds: [true], ranges: [{ least: -1000, most: Infinity }],
+      solve: (i, before) => {
+        if (open && i === 4) {
+          predecessors.add(before[0]!);
+          return [{ angles: before, open: [true] }];
+        }
+        return [-i, 180 - i].map((a) => ({ angles: [a], open: [false] }));
+      },
+    }));
+    assert.deepEqual(chosen, [[0], [-1], [-2], [-3], [open ? -3 : -4]]);
+    if (open) assert.deepEqual([...predecessors].sort((a, b) => a - b), [-3, 177, 357, 537, 717]);
+  }
+});
+
 test("an open axis keeps both windings until the following sample decides", () => {
   const ranges = [{ least: 0, most: 360 }];
   const chosen = Array.from(chooseAngleBranches({
