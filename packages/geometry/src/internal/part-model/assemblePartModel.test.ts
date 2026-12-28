@@ -1336,6 +1336,118 @@ test("tells a drawing without any part and compiles and poses the same model", (
   assert.ok(solid.success && AutoMovieGeometryModel.realizePartAppearance(solid.value).success);
 });
 
+test("density stock weighs a repeated piece once and keeps the envelope's inertia and collision geometry", () => {
+  const part = (weight: IAutoMoviePartLeaf.Weight): IAutoMoviePartLeaf => ({
+    ...block({ mount: port(0, 0, 0) }), element: { ...block({}).element, weight },
+  });
+  for (const count of [4, 8]) {
+    const expected = count / 32;
+    const shape = { type: "box" as const, width: 1/8, height: 1/16, depth: 1/32 };
+    let reads = 0;
+    const run = (weight: IAutoMoviePartLeaf.Weight) =>
+      AutoMovieGeometryModel.assemblePart({
+        id: "row", root: { part: {
+          type: "assembly", base: "array", totalKg: 2,
+          uses: {
+            array: { part: part(weight) },
+            base: { part: part({ type: "allocated" }) },
+          },
+          joins: { attach: {
+            type: "fixed", from: { use: "array", name: "mount" }, to: { use: "base", name: "mount" },
+          } },
+        } },
+        formsOf: (input) => {
+          if (input.shape.type === "box" && input.shape.width === 1/8) ++reads;
+          return AutoMovieGeometryModel.buildForms(input);
+        },
+      });
+    const measured = run({ type: "measured", kg: expected });
+    const dense = run({ type: "density", kgPerM3: 128, stock: { shape, count } });
+    assert.ok(measured.success && dense.success);
+    assert.deepEqual(dense.value.masses, { "array:array": expected, "base:base": 2 - expected });
+    assert.deepEqual(dense.value.moments, measured.value.moments);
+    assert.deepEqual(dense.value.solids, measured.value.solids);
+    assert.deepEqual(dense.value.model.parts, measured.value.model.parts);
+    assert.equal(reads, 1);
+  }
+});
+
+test("density stock reports invalid count and unusable piece independently at their declared paths", () => {
+  const own = block({});
+  for (const count of [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1]) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "piece", root: { part: { ...own, element: { ...own.element, weight: {
+        type: "density", kgPerM3: 800,
+        stock: { count, shape: { type: "box", width: 1, height: 0, depth: 1 } },
+      } } } },
+    });
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map(({ via, segments }) => [
+      ...(via ?? []).flatMap((hop) => hop.segments), ...segments,
+    ].join(".")), [
+      "root.element.weight.stock.count", "root.element.weight.stock.shape.height",
+    ]);
+    assert.deepEqual(made.value?.masses, {});
+  }
+});
+
+test("density stock follows nested mirrored bindings and shape edits without adding solids", () => {
+  const base = block({});
+  const unit: IAutoMoviePartLeaf = {
+    ...base, element: { ...base.element, weight: {
+      type: "density", kgPerM3: 128, stock: {
+        count: { dimension: "copies" },
+        shape: { type: "box", width: { dimension: "width" }, height: 1/16, depth: 1/32 },
+      },
+    } },
+  };
+  const inner: IAutoMoviePartAssembly = {
+    type: "assembly", base: "unit", joins: {}, uses: { unit: { part: unit } },
+  };
+  const frame = { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } as const;
+  for (const copies of [4, 8]) {
+    let builds = 0;
+    const make = (width: number) => AutoMovieGeometryModel.assemblePart({
+      id: "stock", bindings: { copies, width }, units: { width: "m" },
+      root: { part: { type: "assembly", base: "first", joins: {}, uses: {
+        first: { part: inner },
+        other: { part: inner, mirror: "x", copies: [{ key: "x", frame }] },
+        changed: { part: inner, values: { width: 1/4 }, copies: [{ key: "y", frame }] },
+      } } },
+      formsOf: (input) => {
+        ++builds;
+        return AutoMovieGeometryModel.buildForms(input);
+      },
+    });
+    const first = make(1/8);
+    const edited = make(1/4);
+    assert.ok(first.success && edited.success,
+      JSON.stringify([first.success ? null : first.errors, edited.success ? null : edited.errors]));
+    assert.deepEqual(Object.values(first.value.masses).sort((a,b) => a-b),
+      [copies/32, copies/32, copies/16]);
+    assert.deepEqual(Object.values(edited.value.masses), [copies/16, copies/16, copies/16]);
+    assert.deepEqual(Object.values(first.value.solids).map((list) => list.length), [1, 1, 1]);
+    assert.deepEqual(edited.value.solids, first.value.solids);
+    assert.equal(builds, 5);
+  }
+});
+
+test("density stock reports overflow and vanishing mass before publishing any cell", () => {
+  const own = block({});
+  for (const [kgPerM3, side] of [[Number.MAX_VALUE, 2], [Number.MIN_VALUE, 1/4]] as const) {
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "stock", root: { part: { ...own, element: { ...own.element, weight: {
+        type: "density", kgPerM3,
+        stock: { count: 2, shape: { type: "box", width: side, height: side, depth: side } },
+      } } } },
+    });
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map(({ segments }) => segments.join(".")), ["root.element.weight.kgPerM3"]);
+    assert.deepEqual(made.value?.masses, {});
+    assert.equal(made.value?.solids.stock?.length, 1);
+  }
+});
+
 test("scales volume-weighted allocated mass by relative density and supports density 0", (): void => {
   const leafWithWeight = (weight: IAutoMoviePartLeaf.Weight, hollow?: true): IAutoMoviePartLeaf => ({
     ...block({ base: port(0, 0, 0), top: port(0, 0.2, 0) }),

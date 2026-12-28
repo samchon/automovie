@@ -152,6 +152,7 @@ export function assemblePartModel(
     const identify = prepareFormIdentity();
     const formsCache = new Map<number, readonly IModelForm[]>();
     const formedCache = new Map<number, readonly IModelForm[]>();
+    const stockVolumes = new Map<readonly IModelForm[], number>();
     const unstatedLooks: Map<"color" | "roughness", IUnstatedLook> = new Map();
     const baseValues: Readonly<Record<string, number>> = input.bindings ?? {};
     const baseUnits: Readonly<Record<string, string>> = input.units ?? {};
@@ -1330,7 +1331,31 @@ export function assemblePartModel(
             );
           }
         } else if (weight.type === "density") {
-          if (hollow === true)
+          const stock = weight.stock;
+          let stockVolume: number | undefined;
+          if (stock) {
+            const path = [...elementPath, "weight", "stock"];
+            const valid = Number.isSafeInteger(stock.count) && stock.count > 0;
+            if (!valid)
+              issues.tell("model.mass", "range", [...path, "count"],
+                "A stock count must be a positive safe integer.", stock.count);
+            // Only the envelope supplies cells. Measure one piece regardless
+            // of the count and distribute its repeated mass like measured kg.
+            const before = issues.errors.length;
+            const pieces = buildForms(stock.shape, [...path, "shape"], true);
+            if (issues.errors.length === before) {
+              let volume = stockVolumes.get(pieces);
+              if (volume === undefined) {
+                volume = pieces.reduce((sum, piece) => sum + piece.volume, 0);
+                stockVolumes.set(pieces, volume);
+              }
+              if (!(volume > 0) || volume === Infinity)
+                issues.tell("model.mass", "range", [...path, "shape"],
+                  "A piece of stock must have a positive representable volume.", partName);
+              else if (valid) stockVolume = volume * stock.count;
+            }
+          }
+          if (hollow === true && !stock)
             issues.tell(
               "model.mass",
               "unsupported",
@@ -1339,8 +1364,19 @@ export function assemblePartModel(
               partName,
             );
           else if (weight.kgPerM3 > 0 && weight.kgPerM3 !== Infinity) {
+            let kilograms = stockVolume === undefined ? undefined : weight.kgPerM3 * stockVolume;
+            // Reject an unrepresentable total even when the envelope has no
+            // surviving cells, and avoid one duplicate finding per cell.
+            if (kilograms !== undefined && (!(kilograms > 0) || kilograms === Infinity)) {
+              issues.tell("model.mass", "range", [...elementPath, "weight", "kgPerM3"],
+                "The combined stock mass overflowed or vanished.", weight.kgPerM3);
+              kilograms = undefined;
+            }
             for (const cell of cellEntries) {
-              const cellMass: number = weight.kgPerM3 * cell.volume;
+              if (stock && kilograms === undefined) break;
+              const cellMass: number = kilograms === undefined
+                ? weight.kgPerM3 * cell.volume
+                : kilograms * (cell.volume / totalVolume);
               // Density * volume can overflow binary64 on huge shapes.
               if (cellMass > 0 && cellMass !== Infinity) {
                 tree.massItems.push({
