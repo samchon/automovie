@@ -9,7 +9,7 @@ import { fixShadowRole } from "../environment-lighting/fixShadowRole";
 import type { IBuildSurfaceGraphicKeyProps } from "./IBuildSurfaceGraphicKeyProps";
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceGraphicMesh } from "./ISurfaceGraphicMesh";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { SURFACE_GRAPHIC_ORDER } from "./SURFACE_GRAPHIC_ORDER";
@@ -18,7 +18,6 @@ import { buildCarriedSurfaceMeshes } from "./buildCarriedSurfaceMeshes";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
-import { cutSurfaceOutline } from "./cutSurfaceOutline";
 import { surfaceGraphicImageMesh } from "./surfaceGraphicImageMesh";
 import { surfaceGraphicMesh } from "./surfaceGraphicMesh";
 import { surfaceGraphicTextMesh } from "./surfaceGraphicTextMesh";
@@ -151,13 +150,10 @@ export function buildSurfaceGraphicKey(
   const sealOrder: number = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
   // Clip to the declared outline first, before laying on relief triangles.
   if (props.outline !== undefined) {
-    const outlineCells: readonly ISurfaceOutlineCell[] = cutSurfaceOutline(
-      props.outline,
-    );
     for (const child of layered) {
       const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
         child.geometry,
-        outlineCells,
+        props.outline,
       );
       owned.push(clipped);
       child.geometry = clipped;
@@ -170,7 +166,7 @@ export function buildSurfaceGraphicKey(
   >[] = [];
   const plainLayered: ISurfaceGraphicMesh[] = [];
   if (props.relief !== undefined) {
-    const reliefs: readonly (readonly ISurfaceOutlineCell[])[] = [
+    const reliefs: readonly ISurfaceClip[] = [
       props.relief,
       ...(props.extraReliefs ?? []),
     ];

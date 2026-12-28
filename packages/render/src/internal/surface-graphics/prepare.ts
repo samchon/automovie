@@ -39,10 +39,12 @@ import { isPerspectiveCamera } from "../three-kinds/isPerspectiveCamera";
 import type { ISurfaceGraphicFeed } from "./ISurfaceGraphicFeed";
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 import { SURFACE_GRAPHIC_OFFSET } from "./SURFACE_GRAPHIC_OFFSET";
 import { bindSurfaceGraphicReadingFrame } from "./bindSurfaceGraphicReadingFrame";
+import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 import { createSurfaceGraphicMaterial } from "./createSurfaceGraphicMaterial";
 import { decodeSurfaceFeedPatch } from "./decodeSurfaceFeedPatch";
@@ -322,13 +324,16 @@ export async function prepare(
       parent.add(root);
       roots.push(root);
       const unread: Set<string> = new Set();
-      const batches: (readonly ISurfaceOutlineCell[])[] = [];
-      const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
+      const outline: ISurfaceClip | undefined = surface.outline === undefined
+        ? undefined
+        : prepareSurfaceClip(cutSurfaceOutline(surface.outline));
+      const batches: ISurfaceClip[] = [];
+      const relief: ISurfaceClip | undefined = readSurfaceRelief(
         parent,
         root,
         surface.width!,
         surface.depth!,
-        surface.outline,
+        outline,
         {
           unread: (reason: string): void => void unread.add(reason),
           batches,
@@ -341,7 +346,7 @@ export async function prepare(
           message: `The graphic "${label}" stays a flat plane because the surface underneath could not be read (${[...unread].join(", ")}).`,
         });
       const rootWorld: THREE.Matrix4 = root.matrixWorld.clone();
-      const extraReliefs: readonly (readonly ISurfaceOutlineCell[])[] =
+      const extraReliefs: readonly ISurfaceClip[] =
         batches.slice(1);
       const sheets: ISurfaceGraphicSheet[] = [];
       const groups: THREE.Group[] = track.keys.map(
@@ -387,9 +392,7 @@ export async function prepare(
             feeds: meshes,
             width: surface.width!,
             depth: surface.depth!,
-            ...(surface.outline === undefined
-              ? {}
-              : { outline: surface.outline }),
+            ...(outline === undefined ? {} : { outline }),
             ...(relief === undefined
               ? {}
               : {
@@ -426,7 +429,7 @@ export async function prepare(
           return group;
         },
       );
-      if (relief !== undefined) followSurfaceGraphic(root, relief, sheets);
+      if (relief !== undefined) followSurfaceGraphic(root, relief.cells, sheets);
       keyGroups.push(groups);
       activeTracks.push(track);
     }

@@ -4,6 +4,8 @@ import { describe, test } from "vitest";
 import type { IAutoMovieColor, IAutoMovieFont, IAutoMovieSurfaceGraphic, IAutoMovieSurfaceGraphicLayer } from "@automovie/interface";
 import * as THREE from "three";
 
+import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { buildSurfaceGraphicKey } from "./buildSurfaceGraphicKey";
 
 const ORDER: number = -1_000_000;
@@ -23,7 +25,7 @@ function build(graphic: IAutoMovieSurfaceGraphic, image: THREE.Texture, outline?
     path: "$input.graphic",
     width: 2,
     depth: 1,
-    ...(outline === undefined ? {} : { outline }),
+    ...(outline === undefined ? {} : { outline: prepareSurfaceClip(cutSurfaceOutline(outline)) }),
     image: (): THREE.Texture => image,
     font: (id: string): IAutoMovieFont => {
       throw new Error(`font ${id}`);

@@ -1,5 +1,7 @@
+import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 import * as THREE from "three";
 
+import type { ISurfaceClip } from "./ISurfaceClip";
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
 import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
 import { signedTriangleArea2 } from "./signedTriangleArea2";
@@ -20,7 +22,7 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  * input is disposed.
  *
  * @param geometry A graphic mesh's geometry in the face frame, `y` ignored.
- * @param cells The surface's triangles, whose projections on the face do not
+ * @param clip The indexed surface triangles, whose projections on the face do not
  *   overlap.
  * @param anchors Receives where each vertex lies on the surface, for cells with a
  *   relief.
@@ -29,7 +31,7 @@ import { signedTriangleArea2 } from "./signedTriangleArea2";
  */
 export function clipSurfaceGraphicGeometry(
   geometry: THREE.BufferGeometry,
-  cells: readonly ISurfaceOutlineCell[],
+  clip: ISurfaceClip,
   anchors?: ISurfaceGraphicAnchor[],
 ): THREE.BufferGeometry {
   const names: string[] = Object.keys(geometry.attributes);
@@ -115,19 +117,8 @@ export function clipSurfaceGraphicGeometry(
     }
   }
 
-  // Precompute each cell's 2D bounding box once instead of per triangle × cell.
-  const cellCount: number = cells.length;
-  const cellMinX: Float64Array = new Float64Array(cellCount);
-  const cellMaxX: Float64Array = new Float64Array(cellCount);
-  const cellMinZ: Float64Array = new Float64Array(cellCount);
-  const cellMaxZ: Float64Array = new Float64Array(cellCount);
-  for (let c: number = 0; c < cellCount; ++c) {
-    const { a, b, c: d }: ISurfaceOutlineCell = cells[c]!;
-    cellMinX[c] = Math.min(a.x, b.x, d.x);
-    cellMaxX[c] = Math.max(a.x, b.x, d.x);
-    cellMinZ[c] = Math.min(a.y, b.y, d.y);
-    cellMaxZ[c] = Math.max(a.y, b.y, d.y);
-  }
+  const { tree, cells } = clip;
+  const hits: number[] = [];
 
   function clipAgainstEdge(
     polygon: number[][],
@@ -173,15 +164,31 @@ export function clipSurfaceGraphicGeometry(
     const highX: number = Math.max(x(v0), x(v1), x(v2));
     const lowZ: number = Math.min(z(v0), z(v1), z(v2));
     const highZ: number = Math.max(z(v0), z(v1), z(v2));
-    for (let ci: number = 0; ci < cellCount; ++ci) {
-      if (
-        cellMinX[ci]! > highX ||
-        cellMaxX[ci]! < lowX ||
-        cellMinZ[ci]! > highZ ||
-        cellMaxZ[ci]! < lowZ
-      )
-        continue;
-      const cell: ISurfaceOutlineCell = cells[ci]!;
+    function overlaps(low: number[], high: number[]): boolean {
+      return low[0]! <= highX && high[0]! >= lowX && low[2]! <= highZ && high[2]! >= lowZ;
+    }
+    function collect(node: IAutoMovieMeshQueryHierarchy<ISurfaceClip.IEntry>): void {
+      if (!overlaps(node.low, node.high)) return;
+      if (node.type === "branch") {
+        collect(node.left);
+        collect(node.right);
+      } else {
+        for (const entry of node.triangles)
+          if (overlaps(entry.low, entry.high)) hits.push(entry.index);
+      }
+    }
+    // A background quad usually spans the entire index. Its cells are
+    // already in draw order, so skip both the walk and the sort.
+    const whole: boolean = lowX <= tree.low[0]! && highX >= tree.high[0]! &&
+      lowZ <= tree.low[2]! && highZ >= tree.high[2]!;
+    if (!whole) {
+      hits.length = 0;
+      collect(tree);
+      hits.sort((a, b): number => a - b);
+    }
+    const length: number = whole ? cells.length : hits.length;
+    for (let ci: number = 0; ci < length; ++ci) {
+      const cell: ISurfaceOutlineCell = cells[whole ? ci : hits[ci]!]!;
       let polygon: number[][] = clipAgainstEdge(
         triangle,
         cell.a.x,

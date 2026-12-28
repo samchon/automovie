@@ -8,10 +8,12 @@ import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DE
 import { PosedSkinnedMesh } from "../skeletal-pose/PosedSkinnedMesh";
 import { createFormationClipLiteral } from "../test/render/createFormationClipLiteral";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
+import { cutSurfaceOutline } from "./cutSurfaceOutline";
+import { prepareSurfaceClip } from "./prepareSurfaceClip";
 import { readSurfaceRelief } from "./readSurfaceRelief";
 
 describe("readSurfaceRelief", (): void => {
@@ -26,7 +28,7 @@ describe("readSurfaceRelief", (): void => {
     source.add(root);
     return [source, root];
   }
-  function lay(cells: readonly ISurfaceOutlineCell[] | undefined, width: number, depth: number): THREE.BufferGeometry {
+  function lay(cells: ISurfaceClip | undefined, width: number, depth: number): THREE.BufferGeometry {
     assert.ok(cells !== undefined);
     return clipSurfaceGraphicGeometry(createSurfaceGraphicQuad(width, depth, SURFACE_GRAPHIC_FULL_BOX), cells);
   }
@@ -70,9 +72,9 @@ describe("readSurfaceRelief", (): void => {
     assert.equal(readSurfaceRelief(...prop(0.05, board()), 2.1, 1), undefined);
     assert.equal(readSurfaceRelief(...prop(0), 1, 1), undefined);
     // An outline inside the board is all that has to lie on it.
-    assert.notEqual(readSurfaceRelief(...prop(0.05, board()), 4, 1, [
+    assert.notEqual(readSurfaceRelief(...prop(0.05, board()), 4, 1, prepareSurfaceClip(cutSurfaceOutline([
       { x: -0.5, z: -0.5 }, { x: 0.5, z: -0.5 }, { x: 0.5, z: 0.5 }, { x: -0.5, z: 0.5 },
-    ]), undefined);
+    ]))), undefined);
   });
 
   test("reads a GPU-deformed skin and a crowd member mesh, and reports an unread custom shader", (): void => {
@@ -108,8 +110,8 @@ describe("readSurfaceRelief", (): void => {
     const crowd: THREE.InstancedMesh = new THREE.InstancedMesh(crowdGeo, new THREE.MeshBasicMaterial(), 3);
     crowd.userData.automovieSlots = [0, 1, 2];
     bindFormationClip(crowd, createFormationClipLiteral());
-    const batches: (readonly ISurfaceOutlineCell[])[] = [];
-    const relief: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(
+    const batches: ISurfaceClip[] = [];
+    const relief: ISurfaceClip | undefined = readSurfaceRelief(
       ...prop(0, crowd),
       1,
       0.5,

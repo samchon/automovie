@@ -7,8 +7,7 @@ import type * as THREE from "three";
 
 import type { ISurfaceGraphicResource } from "./ISurfaceGraphicResource";
 import type { ISurfaceGraphicSheet } from "./ISurfaceGraphicSheet";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
-import type { ISurfaceOutlinePoint } from "./ISurfaceOutlinePoint";
+import type { ISurfaceClip } from "./ISurfaceClip";
 
 /** What one surface graphic key is built from and where its meshes go. */
 export interface IBuildSurfaceGraphicKeyProps {
@@ -34,13 +33,13 @@ export interface IBuildSurfaceGraphicKeyProps {
    * The surface's outline in the frame's XZ plane, metres; absent, the whole
    * face rectangle.
    */
-  outline?: readonly ISurfaceOutlinePoint[];
+  outline?: ISurfaceClip;
 
   /** The drawn surface under the face; absent, the face is a plane of its own. */
-  relief?: readonly ISurfaceOutlineCell[];
+  relief?: ISurfaceClip;
 
   /** Additional matching crowd batches carrying the same face. */
-  extraReliefs?: readonly (readonly ISurfaceOutlineCell[])[];
+  extraReliefs?: readonly ISurfaceClip[];
 
   /** World matrix of the graphic root at rest, for GPU-carried overlays. */
   rootWorld?: THREE.Matrix4;

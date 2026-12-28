@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { describe, test, vi } from "vitest";
 
 import type { ISurfaceGraphicAnchor } from "./ISurfaceGraphicAnchor";
-import type { ISurfaceOutlineCell } from "./ISurfaceOutlineCell";
+import type { ISurfaceClip } from "./ISurfaceClip";
 import { SURFACE_GRAPHIC_FULL_BOX } from "./SURFACE_GRAPHIC_FULL_BOX";
 import { clipSurfaceGraphicGeometry } from "./clipSurfaceGraphicGeometry";
 import { createSurfaceGraphicQuad } from "./createSurfaceGraphicQuad";
@@ -23,13 +23,13 @@ function print(cloth: THREE.Mesh, key?: THREE.Object3D): IPrint {
   const root: THREE.Group = new THREE.Group();
   source.add(cloth, root);
   source.updateMatrixWorld(true);
-  const cells: readonly ISurfaceOutlineCell[] | undefined = readSurfaceRelief(source, root, 1, 0.5);
+  const cells: ISurfaceClip | undefined = readSurfaceRelief(source, root, 1, 0.5);
   assert.ok(cells !== undefined);
   const anchors: ISurfaceGraphicAnchor[] = [];
   const sheet: THREE.BufferGeometry = clipSurfaceGraphicGeometry(
     createSurfaceGraphicQuad(1, 0.5, SURFACE_GRAPHIC_FULL_BOX), cells, anchors,
   );
-  followSurfaceGraphic(root, cells, [{ geometry: sheet, anchors, ...(key === undefined ? {} : { key }) }]);
+  followSurfaceGraphic(root, cells.cells, [{ geometry: sheet, anchors, ...(key === undefined ? {} : { key }) }]);
   source.updateMatrixWorld(true);
   return { source, sheet };
 }
