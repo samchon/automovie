@@ -6,6 +6,7 @@ import {
 import type { IAutoMovieStagedMotion } from "@automovie/interface";
 import { mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
+import { types } from "node:util";
 
 import type { AutoMovieHostPhysics } from "../../physics/AutoMovieHostPhysics";
 import { checkInterruption } from "../command/checkInterruption";
@@ -39,7 +40,7 @@ export async function writeStagedSimulation(props: {
   await checkInterruption(signal);
   const errors: AutoMovieHostPhysics.IFinding[] = [];
   const warnings: AutoMovieHostPhysics.IFinding[] = [];
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
   let compiled: ReturnType<AutoMovieCompiler["staging"]["compile"]>;
   try {
     // The compiler keeps the sound declarations beside a wrong one, so the staging is compiled all the same.

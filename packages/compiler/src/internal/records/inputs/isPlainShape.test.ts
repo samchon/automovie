@@ -1,5 +1,6 @@
 import type { IAutoMovieSequence } from "@automovie/interface";
 import assert from "node:assert/strict";
+import { types } from "node:util";
 import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
@@ -45,21 +46,27 @@ function countRefusals(work: () => void): number {
 test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
   const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
   assert.equal(countRefusals(() => {
-    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1, types), [plain()], 2);
     assert.ok(staged.success);
     const root = [...staged.value.roots.values()][0]!;
-    assert.equal(matchesRoot(root, plain()), true);
-    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
+    assert.equal(matchesRoot(root, plain(), types), true);
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data), undefined, types), true);
   }), 0);
+
+  // Positive control: without injected host brand tests, plain records fall back to intrinsic getters.
+  assert.ok(countRefusals(() => {
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
+    assert.ok(staged.success);
+  }) > 0);
 
   // Another kind of object is asked, so the count does see it.
   assert.ok(countRefusals(() => {
-    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
+    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1, types), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
 });
 
 test("the records and lists of an opaque answer are not asked whether they are a buffer", (): void => {
-  const db = createDatabase();
+  const db = createDatabase({ brands: types });
   const ask = db.register<string, object, never>({
     name: "test.opaqueShapes", opaque: true,
     execute: (_context, { input }) => ({

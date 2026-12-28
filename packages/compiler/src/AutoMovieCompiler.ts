@@ -285,5 +285,18 @@ export declare namespace AutoMovieCompiler {
 
     /** Observe work independently of authored events. Omit for no telemetry. */
     readonly observe?: IAutoMovieCompilerExecution.Observe;
+
+    /**
+     * Optional host-supplied non-throwing internal-slot brand checks (for example
+     * `node:util`'s `types`). Omit in browser environments without host brand tests.
+     */
+    readonly brands?: IBrands;
+  }
+
+  /** Host-supplied non-throwing internal-slot brand checks. */
+  export interface IBrands {
+    isMap(item: object): boolean;
+    isSet(item: object): boolean;
+    isAnyArrayBuffer(item: object): boolean;
   }
 }

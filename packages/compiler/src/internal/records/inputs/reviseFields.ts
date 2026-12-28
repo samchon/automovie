@@ -1,6 +1,7 @@
 import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
 
 import type { comparePairs } from "../comparePairs";
+import type { IBrands } from "./IBrands";
 import type { IField } from "./IField";
 import type { IMember } from "./IMember";
 import { samePlainValue } from "./samePlainValue";
@@ -17,6 +18,7 @@ export function reviseFields(
   previous: IMember | undefined,
   data: Readonly<Record<string, unknown>>,
   equal: ReturnType<typeof comparePairs>,
+  brands?: IBrands,
 ): ReadonlyMap<string, IField> {
   const fields: Map<string, IField> = new Map();
   let kept: number = 0;
@@ -25,7 +27,7 @@ export function reviseFields(
     if (
       prior !== undefined &&
       Object.hasOwn(previous!.data, name) &&
-      samePlainValue(previous!.data[name], value, equal)
+      samePlainValue(previous!.data[name], value, equal, brands)
     ) {
       fields.set(name, prior);
       ++kept;

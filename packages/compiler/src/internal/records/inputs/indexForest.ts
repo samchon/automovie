@@ -47,6 +47,7 @@ export function indexForest(
     );
   return {
     kinds: previous.kinds,
+    ...(previous.brands && { brands: previous.brands }),
     stamp,
     changedAt: advanceDurability(previous.changedAt, changed, stamp, previous.kinds),
     revision: previous.revision + 1,

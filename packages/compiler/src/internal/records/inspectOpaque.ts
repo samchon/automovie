@@ -23,7 +23,7 @@ const DATA_VIEW_BUFFER: (() => ArrayBufferLike) | undefined =
  */
 export function inspectOpaque(
   store: Pick<IStore, "handles" | "kept"> &
-    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain">>,
+    Partial<Pick<IStore, "immutable" | "charges" | "verifiedPlain" | "brands">>,
   root: unknown,
   retain: (item: object, bytes?: number) => void,
 ): number {
@@ -84,7 +84,7 @@ export function inspectOpaque(
     const array: boolean = Array.isArray(obj);
     const kind = array || view || typeof obj === "function"
       ? null
-      : collectionKind(obj);
+      : collectionKind(obj, store.brands);
     const keys: readonly (string | symbol)[] = Reflect.ownKeys(obj);
     let first: number = 0;
     if (array) {

@@ -34,6 +34,7 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
     ...(props.observe && { observe: props.observe }),
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
+    ...(props.brands && { brands: props.brands }),
     queries: new Map(),
     handles: new WeakSet(),
     verifiedPlain: new WeakMap(),

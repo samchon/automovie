@@ -6,6 +6,7 @@ import {
 import type * as Esbuild from "esbuild";
 import { createRequire } from "node:module";
 import * as path from "node:path";
+import { types } from "node:util";
 
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
 import type { IMotionCompiler } from "./IMotionCompiler";
@@ -128,6 +129,7 @@ export function createMotionCompiler(props: {
             bytes!,
           );
           const compiler: AutoMovieCompiler = new SDK({
+            brands: types,
             identity: (entry: string): IAutoMovieCompilerStorage.IIdentity => ({
               productionDigest: production(entry),
               compilerDigest,

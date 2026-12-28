@@ -5,6 +5,7 @@ import type { IKept } from "./IKept";
 import type { IQuery } from "./IQuery";
 import type { IRecord } from "./IRecord";
 import type { ISharedStore } from "./ISharedStore";
+import type { IBrands } from "./inputs/IBrands";
 
 /** Everything that a session keeps between its requests. */
 export interface IStore {
@@ -17,6 +18,9 @@ export interface IStore {
 
   /** Optional compiler digest lookup for partitioning shared-store entries across bundle versions. */
   readonly codeVersion?: (entry: string) => string;
+
+  /** Optional host-injected brand tests for non-throwing plain-shape checks. */
+  readonly brands?: IBrands;
 
   readonly queries: Map<string, IQuery>;
 

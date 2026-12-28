@@ -1,3 +1,5 @@
+import type { IBrands } from "./IBrands";
+
 const MAP_SIZE = Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!;
 const SET_SIZE = Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!;
 const LENGTH = Object.getOwnPropertyDescriptor(
@@ -10,9 +12,18 @@ const SHARED = typeof SharedArrayBuffer === "undefined"
 
 /**
  * Read internal collection and buffer slots without host built-ins, even when a value has
- * no prototype or a shadowed field of its own.
+ * no prototype or a shadowed field of its own. Uses caller-injected brand checks when
+ * supplied so plain records need not throw intrinsic getters.
  */
-export function collectionKind(item: object): "map" | "set" | "buffer" | null {
+export function collectionKind(
+  item: object,
+  brands?: IBrands,
+): "map" | "set" | "buffer" | null {
+  if (brands !== undefined) {
+    if (brands.isMap(item)) return "map";
+    if (brands.isSet(item)) return "set";
+    return brands.isAnyArrayBuffer(item) ? "buffer" : null;
+  }
   if (accepts(MAP_SIZE, item)) return "map";
   if (accepts(SET_SIZE, item)) return "set";
   if (accepts(LENGTH, item) || (SHARED &&

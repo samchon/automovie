@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { comparePairs } from "../comparePairs";
+import type { IBrands } from "./IBrands";
 import type { IRoot } from "./IRoot";
 import { isMap } from "./isMap";
 import { isPlainShape } from "./isPlainShape";
@@ -24,6 +25,7 @@ import { sameBinary } from "./sameBinary";
 export function matchesRoot(
   existing: IRoot,
   candidate: IAutoMovieDeclaration,
+  brands?: IBrands,
 ): boolean {
   if (
     !existing.clean ||
@@ -42,11 +44,11 @@ export function matchesRoot(
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
     // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
-    if (!isPlainShape(raw) || !isPlainShape(saved)) {
-      const binary: boolean | null = sameBinary(raw, saved);
+    if (!isPlainShape(raw, brands) || !isPlainShape(saved, brands)) {
+      const binary: boolean | null = sameBinary(raw, saved, brands);
       if (binary !== null) return binary;
-      if (isMap(raw) || isMap(saved)) return isSameMap(raw, saved);
-      if (isSet(raw)) return false;
+      if (isMap(raw, brands) || isMap(saved, brands)) return isSameMap(raw, saved);
+      if (isSet(raw, brands)) return false;
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
       if (
@@ -99,7 +101,7 @@ export function matchesRoot(
   }
 
   function isSameMap(raw: object, saved: object): boolean {
-    if (!isMap(raw) || !isMap(saved) || existing.reorderedMap) return false;
+    if (!isMap(raw, brands) || !isMap(saved, brands) || existing.reorderedMap) return false;
     const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];

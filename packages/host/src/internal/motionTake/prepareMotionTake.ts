@@ -8,6 +8,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 import { realpath } from "node:fs/promises";
+import { types } from "node:util";
 import { isDeepStrictEqual } from "node:util";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
@@ -50,7 +51,7 @@ export async function prepareMotionTake(
     AutoMovieHostMotionTake.IOpenFallback | null
   >
 > {
-  const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+  const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
   try {
     return await prepare(compiler, props);
   } finally {

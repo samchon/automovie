@@ -11,6 +11,7 @@ import { finding } from "../../diagnostics/finding";
 import { comparePairs } from "../comparePairs";
 import { freezePlain } from "../freezePlain";
 import type { DeclarationKinds } from "./DeclarationKinds";
+import type { IBrands } from "./IBrands";
 import type { ICollection } from "./ICollection";
 import type { IDeclarationRows } from "./IDeclarationRows";
 import type { IMember } from "./IMember";
@@ -47,6 +48,7 @@ export function snapshotRoot(
   segments: readonly (string | number)[],
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
   told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
+  brands?: IBrands,
 ): IRoot {
   const beforeErrors: number = errors.length;
   const beforeTold: number = told.length;
@@ -110,8 +112,8 @@ export function snapshotRoot(
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
     // Nearly every value is a list or a record, so its shape is asked once for all brands.
-    const plain: boolean = isPlainShape(value);
-    if (!plain && (ArrayBuffer.isView(value) || isArrayBuffer(value)))
+    const plain: boolean = isPlainShape(value, brands);
+    if (!plain && (ArrayBuffer.isView(value) || isArrayBuffer(value, brands)))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
@@ -119,8 +121,8 @@ export function snapshotRoot(
     active.add(value);
     try {
       if (Array.isArray(value)) return copyList(value, held);
-      if (!plain && isMap(value)) return copyMap(value);
-      if (!plain && (isSet(value) || isUnsupportedObject(value)))
+      if (!plain && isMap(value, brands)) return copyMap(value);
+      if (!plain && (isSet(value, brands) || isUnsupportedObject(value)))
         return refuse(
           "unsupported",
           null,
@@ -457,6 +459,7 @@ export function snapshotRoot(
         previous.get(collection)?.members.get(owner.id),
         data,
         equal,
+        brands,
       ),
       immutable,
     };

@@ -27,4 +27,27 @@ test("identifies intrinsic collection and buffer slots without host built-ins or
   assert.equal(collectionKind(fakeMap), null);
   assert.equal(collectionKind(fakeSet), null);
   assert.equal(collectionKind(fakeBuf), null);
+
+  // Never reaches Node built-ins via process.getBuiltinModule.
+  const proc = globalThis.process as { getBuiltinModule?: unknown } | undefined;
+  const original = proc?.getBuiltinModule;
+  if (proc !== undefined && original !== undefined) {
+    Object.defineProperty(proc, "getBuiltinModule", {
+      configurable: true,
+      value(): never {
+        throw new Error("getBuiltinModule must not be called");
+      },
+    });
+  }
+  try {
+    assert.equal(collectionKind(new Map()), "map");
+    assert.equal(collectionKind({ a: 1 }), null);
+  } finally {
+    if (proc !== undefined && original !== undefined) {
+      Object.defineProperty(proc, "getBuiltinModule", {
+        configurable: true,
+        value: original,
+      });
+    }
+  }
 });

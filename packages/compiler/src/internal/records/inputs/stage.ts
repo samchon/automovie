@@ -53,7 +53,7 @@ export function stage(
         ? undefined
         : existing !== undefined &&
             existing.clean &&
-            matchesRoot(existing, candidate)
+            matchesRoot(existing, candidate, prior.brands)
           ? existing
           : snapshotRoot(
               prior.kinds,
@@ -62,6 +62,7 @@ export function stage(
               path,
               errors,
               told,
+              prior.brands,
             );
       const sound: boolean = errors.length === before;
       errors.push(...told.splice(0));

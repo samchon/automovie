@@ -1,3 +1,4 @@
+import type { IBrands } from "./IBrands";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isDetached } from "./isDetached";
 import { readView } from "./readView";
@@ -8,7 +9,11 @@ import { readView } from "./readView";
  * Views have to be of one type. Floats count by their value, so -0 differs from 0 and any two
  * NaN are the same. Bytes that were given away are the same as nothing.
  */
-export function sameBinary(a: object, b: object): boolean | null {
+export function sameBinary(
+  a: object,
+  b: object,
+  brands?: IBrands,
+): boolean | null {
   if (ArrayBuffer.isView(a) || ArrayBuffer.isView(b)) {
     if (!ArrayBuffer.isView(a) || !ArrayBuffer.isView(b)) return false;
     try {
@@ -47,8 +52,8 @@ export function sameBinary(a: object, b: object): boolean | null {
       return false;
     }
   }
-  const isBuffer: boolean = isArrayBuffer(a);
-  if (isBuffer !== isArrayBuffer(b)) return false;
+  const isBuffer: boolean = isArrayBuffer(a, brands);
+  if (isBuffer !== isArrayBuffer(b, brands)) return false;
   if (!isBuffer) return null;
   const [one, two] = [a as ArrayBuffer, b as ArrayBuffer];
   return !isDetached(one) &&

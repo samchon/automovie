@@ -6,6 +6,7 @@ import type { IStore } from "./IStore";
 import { charge } from "./charge";
 import { digestAnswer } from "./digestAnswer";
 import { equalValues } from "./equalValues";
+import type { IBrands } from "./inputs/IBrands";
 import { isPlainShape } from "./inputs/isPlainShape";
 import { inspectOpaque } from "./inspectOpaque";
 import { isMutable } from "./isMutable";
@@ -98,7 +99,7 @@ function equalObjects(query: IQuery, before: IAnswer, after: IAnswer): boolean {
 function ownOpaque(store: IStore, answer: IAnswer): IFresh {
   const owners: Map<object, number> = new Map();
   const measured: number = inspectOpaque(store, answer, (item, known) => {
-    const bytes: number | null = known ?? readBufferByteLength(item);
+    const bytes: number | null = known ?? readBufferByteLength(item, store.brands);
     if (bytes !== null) owners.set(item, bytes);
   });
   owners.set(answer, measured > 8 ? measured : 8);
@@ -106,8 +107,8 @@ function ownOpaque(store: IStore, answer: IAnswer): IFresh {
 }
 
 /** Read intrinsic byteLength across realms via ArrayBuffer/SharedArrayBuffer internal slots, ignoring shadowed own properties. */
-function readBufferByteLength(item: object): number | null {
-  if (isPlainShape(item)) return null;
+function readBufferByteLength(item: object, brands?: IBrands): number | null {
+  if (isPlainShape(item, brands)) return null;
   if (ARRAY_BUFFER_BYTE_LENGTH !== undefined) {
     try {
       return ARRAY_BUFFER_BYTE_LENGTH.call(item);

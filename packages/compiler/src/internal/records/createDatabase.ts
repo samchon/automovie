@@ -95,7 +95,7 @@ export function createDatabase(
     }
     let forest: IForest | undefined = entries.get(entry);
     if (!forest) {
-      forest = emptyForest(kinds, ++store.stamps);
+      forest = emptyForest(kinds, ++store.stamps, store.brands);
       entries.set(entry, forest);
     }
     return forest;
@@ -171,7 +171,7 @@ export function createDatabase(
       ? entries.get(source)
       : pins.get(source);
     return (base && matchLocalRoot(base, bound, local)) ??
-      snapshotRoot(kinds, new Map(), local, [], errors, told);
+      snapshotRoot(kinds, new Map(), local, [], errors, told, store.brands);
   }
 
   function bindRoots(
@@ -205,7 +205,7 @@ export function createDatabase(
       const outer: IRequest | undefined = active;
       const local: IRoot | undefined = site.local &&
         (matchLocalRoot(base, bound, site.local, outer?.frame?.forest) ??
-          snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told));
+          snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told, store.brands));
       if (errors.length)
         return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;

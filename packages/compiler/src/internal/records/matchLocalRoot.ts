@@ -22,12 +22,12 @@ export function matchLocalRoot(
   for (let i: number = bound.length - 1; i >= 0; --i) {
     const candidate: IRoot = bound[i]!;
     if (candidate.key !== key) continue;
-    return candidate.clean && matchesRoot(candidate, local)
+    return candidate.clean && matchesRoot(candidate, local, base.brands)
       ? candidate
       : undefined;
   }
   const existing: IRoot | undefined = base.roots.get(key);
-  if (existing !== undefined && existing.clean && matchesRoot(existing, local))
+  if (existing !== undefined && existing.clean && matchesRoot(existing, local, base.brands))
     return existing;
   // Walk existing overlays along `bound` so repeated `site.local` with unrelated bound
   // roots finds the exact live overlay `IRoot` laid on top of `bound`.
@@ -50,7 +50,7 @@ export function matchLocalRoot(
         cur !== undefined &&
         cur !== existing &&
         cur.clean &&
-        matchesRoot(cur, local)
+        matchesRoot(cur, local, base.brands)
       )
         return cur;
     }
@@ -60,7 +60,7 @@ export function matchLocalRoot(
         overlaid !== undefined &&
         overlaid !== existing &&
         overlaid.clean &&
-        matchesRoot(overlaid, local)
+        matchesRoot(overlaid, local, base.brands)
       )
         return overlaid;
     }

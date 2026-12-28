@@ -1,4 +1,5 @@
 import type { DeclarationKinds } from "./DeclarationKinds";
+import type { IBrands } from "./IBrands";
 import type { ICollection } from "./ICollection";
 import type { IRoot } from "./IRoot";
 
@@ -11,6 +12,9 @@ import type { IRoot } from "./IRoot";
 export interface IForest {
   /** The kinds that the session takes. */
   readonly kinds: DeclarationKinds;
+
+  /** Optional host-injected brand tests for non-throwing plain-shape checks. */
+  readonly brands?: IBrands;
 
   /** A number that no other forest of the session has. */
   readonly stamp: number;

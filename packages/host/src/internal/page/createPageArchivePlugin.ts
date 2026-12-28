@@ -17,6 +17,7 @@ import {
 } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
+import { types } from "node:util";
 import { pipeline } from "node:stream/promises";
 
 import { createProductionSdkReader } from "../production/imports/createProductionSdkReader";
@@ -433,7 +434,7 @@ export function createPageArchivePlugin(
         Object.keys(record).some((key: string): boolean => !RESOLVED_FIELDS.has(key))
       )
         return refuse(res, 400, "Expected a resolved preparation with its identity.");
-      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler();
+      const session: AutoMovieCompiler = compiler ??= new AutoMovieCompiler({ brands: types });
       const replace: boolean = record.replace === true;
       const { identity: program, bundle }: IPageArchiveProgram =
         await programOf(RESOLVED_ARCHIVE_ENTRY, replace);
