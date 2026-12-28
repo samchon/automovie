@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
+import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
 import { buildPolyhedron } from "./buildPolyhedron";
 
 const v = (x: number, y: number, z: number): IAutoMovieVector3 => ({ x, y, z });
@@ -86,5 +87,28 @@ describe("buildPolyhedron", (): void => {
       return v(Math.cos(angle), Math.sin(angle), 0);
     });
     assert.throws(() => buildPolyhedron([star]), /^Error: polyhedron face\[0\] must be convex$/);
+  });
+
+  test("checks convexity winding algebraically and carries edge lengths without recomputing them twice", (): void => {
+    const trig: Float64Array = new Float64Array(2);
+    const ngon: IAutoMovieVector3[] = Array.from({ length: 16 }, (_, k) => {
+      writeSineCosine((2 * Math.PI * k) / 16, trig, 0);
+      return v(trig[1]!, trig[0]!, 0);
+    });
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    let mesh: IAutoMovieMesh;
+    try {
+      mesh = buildPolyhedron([ngon]);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    assert.equal(mesh.indices!.length, 14 * 3);
+    // Old code computed length(incoming) + length(outgoing) twice per corner + planarity Math.sqrt(3) per corner (~70+ sqrts).
+    assert.ok(sqrtCalls <= 40, `expected <= 40 Math.sqrt calls for 16-gon face, got ${sqrtCalls}`);
   });
 });

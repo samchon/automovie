@@ -2,6 +2,7 @@ import type { IAutoMovieVector2 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { countArrayElements } from "../test/countArrayElements";
 import { roundedRectangleProfile } from "./roundedRectangleProfile";
 
 test("a corner of any size keeps its chords within the stated deviation and wastes none", (): void => {
@@ -54,4 +55,13 @@ test("takes as many chords as a program holds", (): void => {
   const input = { width: 4, height: 4, radius: 1 };
   assert.ok(roundedRectangleProfile({ ...input, deviation: 1e-8 }).length > 4 * 5_000);
   assert.throws(() => roundedRectangleProfile({ ...input, deviation: 1e-15 }), /a program holds 4294967296/);
+});
+
+test("checks adjacent chord separation directly without allocating weldPoints typed arrays", (): void => {
+  let ring: IAutoMovieVector2[] = [];
+  const elements: number = countArrayElements(() => {
+    ring = roundedRectangleProfile({ width: 4, height: 4, radius: 1, deviation: 1e-4 });
+  });
+  assert.ok(ring.length > 100);
+  assert.equal(elements, 0, `expected 0 typed-array elements without weldPoints, got ${elements}`);
 });

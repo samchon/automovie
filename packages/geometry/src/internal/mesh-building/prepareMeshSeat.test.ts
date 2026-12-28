@@ -112,4 +112,25 @@ describe("prepareMeshSeat", (): void => {
       { position: { x: 0, y: 0, z: 0 }, rotation: STILL },
     ), "skin"));
   });
+
+  test("precomputes surface bounds once so seating does not rescan surface positions per call", (): void => {
+    let surfaceReads: number = 0;
+    const trackedSurface: IAutoMovieMesh = {
+      ...ROOF,
+      positions: new Proxy(Array.from(ROOF.positions), {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++surfaceReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const seat = prepareMeshSeat(trackedSurface);
+    surfaceReads = 0;
+    const laid = seat(shape([[0, 0, 0], [3, 0, 0], [0, 0.5, 0]]), {
+      position: { x: 0, y: 0, z: 0 },
+      rotation: STILL,
+    });
+    assert.ok(laid !== null);
+    assert.equal(surfaceReads, 0, `expected 0 surface.positions reads during seat(), got ${surfaceReads}`);
+  });
 });

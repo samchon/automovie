@@ -51,3 +51,23 @@ test("a post drawn by a sweep has flat faces and a turned one a round wall under
     if (Math.abs(y) <= 1e-9) assert.ok(x * turned.positions[i]! + z * turned.positions[i + 2]! >= 1 - 1e-9);
   }
 });
+
+test("builds vertex stars and normal copies without Array.from per-vertex array allocations", () => {
+  const input: IAutoMovieMesh = strips(45);
+  const origFrom = Array.from;
+  let arrayFromCalls: number = 0;
+  Array.from = ((...args: Parameters<typeof Array.from>): unknown[] => {
+    ++arrayFromCalls;
+    return (origFrom as (...a: unknown[]) => unknown[]).apply(Array, args);
+  }) as typeof Array.from;
+  let sharp!: IAutoMovieMesh;
+  try {
+    sharp = creaseMesh(input);
+  } finally {
+    Array.from = origFrom;
+  }
+  assert.equal(arrayFromCalls, 0);
+  assert.equal(sharp.positions.length, 3 * 12);
+  assert.equal(sharp.uvs!.length, 2 * 12);
+  assert.equal(sharp.indices!.length, 18);
+});

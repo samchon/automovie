@@ -136,51 +136,68 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     const posLen: number = srcPositions.length;
     const count: number = posLen / 3;
     if (keepPhysical) {
-      const resolved = resolveMeshPhysicalVertices(mesh);
-      const pvVerts: (number | null)[] | undefined =
-        mesh.physicalVertices?.vertices;
-      const pvSources: IPhysicalSources = preparePhysicalSources(
-        mesh.physicalVertices?.sources ?? [],
-      );
-      for (let vertex: number = 0; vertex < count; ++vertex) {
-        const reference: number | null = pvVerts?.[vertex] ?? null;
-        if (reference === null) {
+      if (mesh.physicalVertices === undefined) {
+        for (let vertex: number = 0; vertex < count; ++vertex)
           physicalVertices.vertices[vertexBase + vertex] = null;
-          continue;
+      } else {
+        const resolved = resolveMeshPhysicalVertices(mesh);
+        const pvVerts: (number | null)[] = mesh.physicalVertices.vertices;
+        const pvSources: IPhysicalSources = preparePhysicalSources(
+          mesh.physicalVertices.sources,
+        );
+        for (let vertex: number = 0; vertex < count; ++vertex) {
+          const reference: number | null = pvVerts[vertex] ?? null;
+          if (reference === null) {
+            physicalVertices.vertices[vertexBase + vertex] = null;
+            continue;
+          }
+          const key: string = resolved.labels[resolved.vertices[vertex]!]!;
+          let target: number | undefined = sourceTable.get(key);
+          if (target === undefined) {
+            target = physicalVertices.sources.length;
+            sourceTable.set(key, target);
+            physicalVertices.sources.push(pvSources.at(reference));
+          }
+          physicalVertices.vertices[vertexBase + vertex] = target;
         }
-        const key: string = resolved.labels[resolved.vertices[vertex]!]!;
-        let target: number | undefined = sourceTable.get(key);
-        if (target === undefined) {
-          target = physicalVertices.sources.length;
-          sourceTable.set(key, target);
-          physicalVertices.sources.push(pvSources.at(reference));
-        }
-        physicalVertices.vertices[vertexBase + vertex] = target;
       }
     }
     const posOffset: number = vertexBase * 3;
-    for (let i: number = 0; i < posLen; ++i)
-      positions[posOffset + i] = srcPositions[i]!;
+    if (positions instanceof Float32Array) positions.set(srcPositions, posOffset);
+    else
+      for (let i: number = 0; i < posLen; ++i)
+        positions[posOffset + i] = srcPositions[i]!;
     if (keepNormals) {
       const srcNormals: ArrayLike<number> = mesh.normals!;
-      for (let i: number = 0; i < posLen; ++i)
-        normals[posOffset + i] = srcNormals[i]!;
+      if (normals instanceof Float32Array) normals.set(srcNormals, posOffset);
+      else
+        for (let i: number = 0; i < posLen; ++i)
+          normals[posOffset + i] = srcNormals[i]!;
     }
     if (keepUvs) {
       const srcUvs: ArrayLike<number> = mesh.uvs!;
       const uvOffset: number = vertexBase * 2;
       const uvLen: number = count * 2;
-      for (let i: number = 0; i < uvLen; ++i) uvs[uvOffset + i] = srcUvs[i]!;
+      if (uvs instanceof Float32Array) uvs.set(srcUvs, uvOffset);
+      else for (let i: number = 0; i < uvLen; ++i) uvs[uvOffset + i] = srcUvs[i]!;
     }
     for (let set: number = 0; set < moreSets; ++set) {
       const source: ArrayLike<number> = mesh.moreUvs![set]!;
-      for (let i: number = 0; i < source.length; ++i)
-        moreUvs[set]![vertexBase * 2 + i] = source[i]!;
+      const target = moreUvs[set]!;
+      const uvOffset: number = vertexBase * 2;
+      if (target instanceof Float32Array) target.set(source, uvOffset);
+      else
+        for (let i: number = 0; i < source.length; ++i)
+          target[uvOffset + i] = source[i]!;
     }
     if (keepColors) {
       const srcColors: ArrayLike<number> | undefined = mesh.colors;
       if (srcColors === undefined) {
-        for (let i: number = 0; i < posLen; ++i) colors[posOffset + i] = 1;
+        if (colors instanceof Float32Array)
+          colors.fill(1, posOffset, posOffset + posLen);
+        else for (let i: number = 0; i < posLen; ++i) colors[posOffset + i] = 1;
+      } else if (colors instanceof Float32Array) {
+        colors.set(srcColors, posOffset);
       } else {
         for (let i: number = 0; i < posLen; ++i)
           colors[posOffset + i] = srcColors[i]!;
@@ -189,8 +206,13 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
     if (keepRelief) {
       const srcRelief: ArrayLike<number> | undefined = mesh.reliefWeights;
       if (srcRelief === undefined) {
-        for (let i: number = 0; i < count; ++i)
-          reliefWeights[vertexBase + i] = 1;
+        if (reliefWeights instanceof Float32Array)
+          reliefWeights.fill(1, vertexBase, vertexBase + count);
+        else
+          for (let i: number = 0; i < count; ++i)
+            reliefWeights[vertexBase + i] = 1;
+      } else if (reliefWeights instanceof Float32Array) {
+        reliefWeights.set(srcRelief, vertexBase);
       } else {
         for (let i: number = 0; i < count; ++i)
           reliefWeights[vertexBase + i] = srcRelief[i]!;

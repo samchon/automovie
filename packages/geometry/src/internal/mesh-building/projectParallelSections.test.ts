@@ -164,4 +164,30 @@ describe("projectParallelSections", (): void => {
     assert.equal(resMore.firstAxis[0]!.length, 1);
     assert.ok(readsMore > coordReads);
   });
+
+  test("batch sorts and merges runs without per-crossing Array.splice shifts", (): void => {
+    const n: number = 100;
+    const raw: number[] = [];
+    const faces: number[][] = [];
+    for (let i: number = n - 1; i >= 0; --i) {
+      const x0: number = i * 2;
+      const base: number = raw.length / 3;
+      raw.push(x0, 0, 0, x0 + 1, 0, 0, x0 + 0.5, 1, 2);
+      faces.push([base, base + 1, base + 2]);
+    }
+    const origSplice = Array.prototype.splice;
+    let spliceCalls: number = 0;
+    Array.prototype.splice = function <T>(this: T[], ...args: unknown[]): T[] {
+      ++spliceCalls;
+      return origSplice.apply(this, args as [number, number]);
+    } as typeof Array.prototype.splice;
+    let res: ReturnType<typeof projectParallelSections>;
+    try {
+      res = projectParallelSections(raw, faces, [1], 2);
+    } finally {
+      Array.prototype.splice = origSplice;
+    }
+    assert.equal(res.firstAxis[0]!.length, n);
+    assert.equal(spliceCalls, 0, `expected 0 Array.splice calls, got ${spliceCalls}`);
+  });
 });

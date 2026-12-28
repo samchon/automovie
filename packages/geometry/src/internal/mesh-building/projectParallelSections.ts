@@ -62,6 +62,11 @@ export function projectParallelSections(
     if (face.length === 4) projectTriangle(face[0]!, face[2]!, face[3]!);
   }
 
+  for (let i: number = 0; i < cutCount; ++i) {
+    collapseRuns(firstAxis[i]!);
+    collapseRuns(secondAxis[i]!);
+  }
+
   return { firstAxis, secondAxis };
 
   function projectTriangle(a: number, b: number, c: number): void {
@@ -101,7 +106,7 @@ export function projectParallelSections(
 
       const xLow: number = vertices[low + axisA]!;
       const xFrom: number = vertices[from + axisA]!;
-      mergeRun(
+      pushRun(
         firstAxis[i]!,
         t === 1 ? vertices[high + axisA]! : xLow + t * (vertices[high + axisA]! - xLow),
         u === 1 ? vertices[to + axisA]! : xFrom + u * (vertices[to + axisA]! - xFrom),
@@ -109,7 +114,7 @@ export function projectParallelSections(
 
       const yLow: number = vertices[low + axisB]!;
       const yFrom: number = vertices[from + axisB]!;
-      mergeRun(
+      pushRun(
         secondAxis[i]!,
         t === 1 ? vertices[high + axisB]! : yLow + t * (vertices[high + axisB]! - yLow),
         u === 1 ? vertices[to + axisB]! : yFrom + u * (vertices[to + axisB]! - yFrom),
@@ -123,25 +128,28 @@ interface IRun {
   right: number;
 }
 
-function mergeRun(runs: IRun[], a: number, b: number): void {
+function pushRun(runs: IRun[], a: number, b: number): void {
   // Edge-plane crossing interpolation can overflow binary64 on extreme coordinates.
   if (Math.abs(a) === Infinity || Math.abs(b) === Infinity) {
     throw new RangeError("Non-finite section crossing.");
   }
   if (a === b) return;
-  const left: number = Math.min(a, b);
-  const right: number = Math.max(a, b);
-  let i: number = 0;
-  while (i < runs.length && runs[i]!.right < left) ++i;
-  const run: IRun | undefined = runs[i];
-  if (!run || right < run.left) {
-    runs.splice(i, 0, { left, right });
-    return;
+  runs.push(a < b ? { left: a, right: b } : { left: b, right: a });
+}
+
+function collapseRuns(runs: IRun[]): void {
+  if (runs.length <= 1) return;
+  runs.sort((a: IRun, b: IRun): number => a.left - b.left || a.right - b.right);
+  let write: number = 0;
+  let cur: IRun = runs[0]!;
+  for (let i: number = 1; i < runs.length; ++i) {
+    const next: IRun = runs[i]!;
+    if (next.left <= cur.right) {
+      if (next.right > cur.right) cur.right = next.right;
+    } else {
+      runs[++write] = next;
+      cur = next;
+    }
   }
-  run.left = Math.min(run.left, left);
-  run.right = Math.max(run.right, right);
-  while (i + 1 < runs.length && runs[i + 1]!.left <= run.right) {
-    run.right = Math.max(run.right, runs[i + 1]!.right);
-    runs.splice(i + 1, 1);
-  }
+  runs.length = write + 1;
 }

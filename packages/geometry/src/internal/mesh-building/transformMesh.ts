@@ -43,7 +43,6 @@ export function transformMesh(
     mesh,
     "mesh transform",
   );
-  if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
   const translation: IAutoMovieVector3 = transform.translation ?? {
     x: 0,
     y: 0,
@@ -72,58 +71,102 @@ export function transformMesh(
   const try_: number = translation.y;
   const trz: number = translation.z;
 
+  const isIdentityRotation: boolean = qx === 0 && qy === 0 && qz === 0;
+  // Precompute 3x3 rotation matrix once for all vertices and normals.
+  const x2: number = qx + qx;
+  const y2: number = qy + qy;
+  const z2: number = qz + qz;
+  const xx: number = qx * x2;
+  const yy: number = qy * y2;
+  const zz: number = qz * z2;
+  const xy: number = qx * y2;
+  const xz: number = qx * z2;
+  const yz: number = qy * z2;
+  const wx: number = qw * x2;
+  const wy: number = qw * y2;
+  const wz: number = qw * z2;
+  const r00: number = 1 - (yy + zz);
+  const r01: number = xy - wz;
+  const r02: number = xz + wy;
+  const r10: number = xy + wz;
+  const r11: number = 1 - (xx + zz);
+  const r12: number = yz - wx;
+  const r20: number = xz - wy;
+  const r21: number = yz + wx;
+  const r22: number = 1 - (xx + yy);
+
   const srcPositions: ArrayLike<number> = mesh.positions;
   const posLen: number = srcPositions.length;
   const positions: number[] | Float32Array = allocateStream(
     [mesh.positions],
     posLen,
   );
-  for (let index: number = 0; index < posLen; index += 3) {
-    const sx: number = srcPositions[index]! * scx;
-    const sy: number = srcPositions[index + 1]! * scy;
-    const sz: number = srcPositions[index + 2]! * scz;
-    // Detects overflow of this code's own scaling before the rotation's zero
-    // terms would turn it into an unreadable coordinate.
-    if (
-      Math.abs(sx) === Infinity ||
-      Math.abs(sy) === Infinity ||
-      Math.abs(sz) === Infinity
-    )
-      throw new Error("mesh transform positions must remain finite");
-    const tx: number = 2 * (qy * sz - qz * sy);
-    const ty: number = 2 * (qz * sx - qx * sz);
-    const tz: number = 2 * (qx * sy - qy * sx);
-    let rx: number = sx + qw * tx + (qy * tz - qz * ty);
-    let ry: number = sy + qw * ty + (qz * tx - qx * tz);
-    let rz: number = sz + qw * tz + (qx * ty - qy * tx);
-    const finiteRotated: boolean =
-      Math.abs(rx) < Infinity &&
-      Math.abs(ry) < Infinity &&
-      Math.abs(rz) < Infinity;
-    if (!finiteRotated) {
-      const recovered: IAutoMovieVector3 = rotateVector(rotation, {
-        x: sx,
-        y: sy,
-        z: sz,
-      });
-      rx = recovered.x;
-      ry = recovered.y;
-      rz = recovered.z;
+  if (isIdentityRotation) {
+    for (let index: number = 0; index < posLen; index += 3) {
+      const sx: number = srcPositions[index]! * scx;
+      const sy: number = srcPositions[index + 1]! * scy;
+      const sz: number = srcPositions[index + 2]! * scz;
+      const x: number = sx + trx;
+      const y: number = sy + try_;
+      const z: number = sz + trz;
+      positions[index] = x;
+      positions[index + 1] = y;
+      positions[index + 2] = z;
+      if (
+        !(
+          Math.abs(positions[index]!) < Infinity &&
+          Math.abs(positions[index + 1]!) < Infinity &&
+          Math.abs(positions[index + 2]!) < Infinity
+        )
+      ) {
+        throw new Error("mesh transform positions must remain finite");
+      }
     }
-    const x: number = rx + trx;
-    const y: number = ry + try_;
-    const z: number = rz + trz;
-    positions[index] = x;
-    positions[index + 1] = y;
-    positions[index + 2] = z;
-    // Detects overflow of this code's own placement in the numbers of the
-    // stream, not an invalid input.
-    const finitePlaced: boolean =
-      Math.abs(positions[index]!) < Infinity &&
-      Math.abs(positions[index + 1]!) < Infinity &&
-      Math.abs(positions[index + 2]!) < Infinity;
-    if (!finitePlaced)
-      throw new Error("mesh transform positions must remain finite");
+  } else {
+    for (let index: number = 0; index < posLen; index += 3) {
+      const sx: number = srcPositions[index]! * scx;
+      const sy: number = srcPositions[index + 1]! * scy;
+      const sz: number = srcPositions[index + 2]! * scz;
+      // Detects overflow of this code's own scaling before the rotation's zero
+      // terms would turn it into an unreadable coordinate.
+      if (
+        Math.abs(sx) === Infinity ||
+        Math.abs(sy) === Infinity ||
+        Math.abs(sz) === Infinity
+      )
+        throw new Error("mesh transform positions must remain finite");
+      let rx: number = r00 * sx + r01 * sy + r02 * sz;
+      let ry: number = r10 * sx + r11 * sy + r12 * sz;
+      let rz: number = r20 * sx + r21 * sy + r22 * sz;
+      if (
+        !(
+          Math.abs(rx) < Infinity &&
+          Math.abs(ry) < Infinity &&
+          Math.abs(rz) < Infinity
+        )
+      ) {
+        const recovered: IAutoMovieVector3 = rotateVector(rotation, {
+          x: sx,
+          y: sy,
+          z: sz,
+        });
+        rx = recovered.x;
+        ry = recovered.y;
+        rz = recovered.z;
+      }
+      positions[index] = rx + trx;
+      positions[index + 1] = ry + try_;
+      positions[index + 2] = rz + trz;
+      if (
+        !(
+          Math.abs(positions[index]!) < Infinity &&
+          Math.abs(positions[index + 1]!) < Infinity &&
+          Math.abs(positions[index + 2]!) < Infinity
+        )
+      ) {
+        throw new Error("mesh transform positions must remain finite");
+      }
+    }
   }
 
   const source: ArrayLike<number> = mesh.normals ?? [];
@@ -132,37 +175,49 @@ export function transformMesh(
     [mesh.normals],
     normLen,
   );
+  const uniformScale: boolean = scx === scy && scy === scz;
+  const uniformSign: number = scx < 0 ? -1 : 1;
   for (let index: number = 0; index < normLen; index += 3) {
     const nx0: number = source[index]!;
     const ny0: number = source[index + 1]!;
     const nz0: number = source[index + 2]!;
-    let ix: number = nx0 / scx;
-    let iy: number = ny0 / scy;
-    let iz: number = nz0 / scz;
-    // The first condition detects overflow of this code's own inverse scale,
-    // not an invalid input; the rest select the underflow recovery.
-    if (
-      Math.abs(ix) === Infinity ||
-      Math.abs(iy) === Infinity ||
-      Math.abs(iz) === Infinity ||
-      (nx0 !== 0 && Math.abs(ix) < MINIMUM_NORMAL_BINARY64) ||
-      (ny0 !== 0 && Math.abs(iy) < MINIMUM_NORMAL_BINARY64) ||
-      (nz0 !== 0 && Math.abs(iz) < MINIMUM_NORMAL_BINARY64)
-    ) {
-      const recovered: IAutoMovieVector3 = inverseScaleDirection(
-        { x: nx0, y: ny0, z: nz0 },
-        scale,
-      );
-      ix = recovered.x;
-      iy = recovered.y;
-      iz = recovered.z;
+    let ix: number;
+    let iy: number;
+    let iz: number;
+    if (uniformScale) {
+      ix = nx0 * uniformSign;
+      iy = ny0 * uniformSign;
+      iz = nz0 * uniformSign;
+    } else {
+      ix = nx0 / scx;
+      iy = ny0 / scy;
+      iz = nz0 / scz;
+      if (
+        Math.abs(ix) === Infinity ||
+        Math.abs(iy) === Infinity ||
+        Math.abs(iz) === Infinity ||
+        (nx0 !== 0 && Math.abs(ix) < MINIMUM_NORMAL_BINARY64) ||
+        (ny0 !== 0 && Math.abs(iy) < MINIMUM_NORMAL_BINARY64) ||
+        (nz0 !== 0 && Math.abs(iz) < MINIMUM_NORMAL_BINARY64)
+      ) {
+        const recovered: IAutoMovieVector3 = inverseScaleDirection(
+          { x: nx0, y: ny0, z: nz0 },
+          scale,
+        );
+        ix = recovered.x;
+        iy = recovered.y;
+        iz = recovered.z;
+      }
     }
-    const tx: number = 2 * (qy * iz - qz * iy);
-    const ty: number = 2 * (qz * ix - qx * iz);
-    const tz: number = 2 * (qx * iy - qy * ix);
-    const rx: number = ix + qw * tx + (qy * tz - qz * ty);
-    const ry: number = iy + qw * ty + (qz * tx - qx * tz);
-    const rz: number = iz + qw * tz + (qx * ty - qy * tx);
+    const rx: number = isIdentityRotation
+      ? ix
+      : r00 * ix + r01 * iy + r02 * iz;
+    const ry: number = isIdentityRotation
+      ? iy
+      : r10 * ix + r11 * iy + r12 * iz;
+    const rz: number = isIdentityRotation
+      ? iz
+      : r20 * ix + r21 * iy + r22 * iz;
     if (
       Math.abs(rx) < Infinity &&
       Math.abs(ry) < Infinity &&
@@ -193,16 +248,14 @@ export function transformMesh(
         Math.abs(fy) < Infinity &&
         Math.abs(fz) < Infinity
       ) {
-        normals[index] = fx;
-        normals[index + 1] = fy;
-        normals[index + 2] = fz;
+        normals[index] = fx === 0 ? 0 : fx;
+        normals[index + 1] = fy === 0 ? 0 : fy;
+        normals[index + 2] = fz === 0 ? 0 : fz;
         continue;
       }
     }
     const invVec: IAutoMovieVector3 = { x: ix, y: iy, z: iz };
     let turned: IAutoMovieVector3 = normalize(rotateVector(rotation, invVec));
-    // Both checks detect overflow of this code's own rotation, not an invalid
-    // input; the first retries from the prenormalized direction.
     if (!representableVector(turned))
       turned = normalize(rotateVector(rotation, normalize(invVec)));
     if (!representableVector(turned))

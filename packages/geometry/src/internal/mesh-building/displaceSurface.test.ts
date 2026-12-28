@@ -87,4 +87,48 @@ describe("displaceSurface", (): void => {
     assert.ok(!result.success);
     assert.deepEqual(result.errors.map(({ path, value }) => [path, value]), [["$input.surface.normals", [0]]]);
   });
+
+  test("skips quad area work when all four corner heights of a quad are zero", (): void => {
+    // 16-quad flat grid with all zero heights.
+    const positions: number[] = [];
+    const faces: number[] = [];
+    const normalFaces: number[] = [];
+    for (let j: number = 0; j <= 4; ++j)
+      for (let i: number = 0; i <= 4; ++i)
+        positions.push(i, j, 0);
+    for (let j: number = 0; j < 4; ++j)
+      for (let i: number = 0; i < 4; ++i) {
+        const a: number = j * 5 + i;
+        faces.push(a, a + 1, a + 6, a + 5);
+        normalFaces.push(0, 0, 0, 0);
+      }
+    const base: IAutoMovieSubdivisionSurface = {
+      positions,
+      limitPositions: positions.slice(),
+      faces,
+      normals: [0, 0, 1],
+      normalFaces,
+      uvs: null,
+      uvFaces: null,
+      parameters: [],
+    };
+    let faceReads: number = 0;
+    const tracked: IAutoMovieSubdivisionSurface = {
+      ...base,
+      faces: new Proxy(faces, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) ++faceReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      }),
+    };
+    const res = displaceSurface({
+      surface: tracked,
+      heights: new Array<number>(25).fill(0),
+    });
+    assert.equal(res.success, true);
+    assert.deepEqual(res.value.normals, [0, 0, 1]);
+    // 64 face corner reads for direction loop only (old code read faces again in quad area loop -> 128 reads).
+    assert.ok(faceReads <= 64, `expected <= 64 face reads when all heights are zero, got ${faceReads}`);
+  });
 });
