@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 
 import { lineCurve } from "../internal/curve-writing/lineCurve";
 import { standCurve } from "../internal/curve-writing/standCurve";
+import { addLaws } from "../internal/motion-addition/addLaws";
 import { drawChain } from "../internal/test/drawChain";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { placePart } from "../internal/test/placePart";
@@ -288,7 +289,7 @@ describe("Additions on frames over a finished movement", (): void => {
         coordinates: body === 0 ? [lineCurve("scalar", 0, 1, [0], [20]), null] : [],
       }));
       const statement: number = numbers.get("mix")!;
-      const added = AutoMovieKinematicsMotionAddition.add({
+      const added = addLaws({
         staging, schedule: { seconds, phases: [], missed: [] }, pieces, additions: Int32Array.of(statement),
         follows: [], tolerance: staging.staging.tolerance,
       });
