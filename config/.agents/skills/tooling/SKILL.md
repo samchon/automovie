@@ -32,8 +32,8 @@ After changing the runner, run one suite before and after editing a workspace so
 - Add a comparison helper here only when it is pure, used by more than one package and independent of any package's code.
 - Apply the same public entry contracts to source before emission and emitted declarations afterward. Reject any public name whose declaration is unpublished.
 
-## Predicate policy
+## Evidence policy
 
 Change a contract clause only on the user's order. Correct a statement to match the source as the [contracts](../../../../packages/compiler/.agents/skills/contracts/SKILL.md#statements) say, and never weaken it to pass.
 
-Write each statement in a `predicate/` document from the function's own implementation. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.
+Base each statement on the function's implementation. Write it in the declaration's JSDoc unless the package config selects separate evidence files. Copy or generate none, add no `@evidenceExclude`, and move or delete it with its function. After changing a function or helper, review the statement of every public function that reaches it.

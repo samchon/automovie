@@ -1,25 +1,25 @@
-# Render units
+# Render contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire call path, with every helper, type, table, shader, branch, constant and name, knows no action, body, body part or kind of object. Read what to draw from what its surface, scene or request declares, and draw every subject on one path. The same unchanged code serves a person, a horse and a machine.
+Draw every subject from its surface, scene and request. Take geometry, poses, optics, contacts and schedules from the compiler. Never rescue one picture with a shader, offset, light, pass or option. Leave physical verdicts to Physics and Compiler. Access files, processes and pages through injected hosts.
 
-Compute only drawing data. Take geometry, poses, optics, contacts and schedules from the compiler. Never add an offset, light, pass or option that rescues one picture.
+Replace subject-specific logic. Callers compose public APIs. Add algorithms and optimizations at their owner and update callers.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
+Trace demand through checks and findings. Prove zero unused work and exercise the required case. Justify escalation from formulas to solves to simulation. Count nested starts and group sizes before and after coupling.
 
-## Named method and scaling
+## Calculation, accuracy and efficiency
 
-Name the published optical, rendering, encoding or geometric method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes, resolutions and depths it holds for. State how the cost grows, and what the unit returns when a limit ends its work.
+Cite the optical, rendering, encoding or geometric method. State cost growth across sizes, resolutions and depths. Compare direct and sequential reads at equal inputs, time and seed, including both sides of cuts. Results must be independent of clocks, module caches and prior frames. Check drawing and mask identity, depth and occlusion against compiled scenes.
 
-## State, resources and findings
+Assign every GPU resource, buffer, listener and patch one owner. Preserve unchanged resources for their lifetime. Release or restore each once, even on failure. Count allocations, uploads, passes and releases across repeated frames, edits and interrupted captures.
 
-Let what one request draws depend on its inputs, second and seed alone, never on a clock, a module cache or the frame drawn before it. Name the owner of every GPU resource, texture, buffer, listener and patched object, and release or restore it once, on failure too.
+If the request cannot be met, draw the nearest feasible picture and report a fault. Report every omission, default or stale image. Refuse only unintelligible requests, missing GPUs, damaged files or capture folder conflicts. Test public exports across unrelated scenes, rigs, surfaces, shapes, sizes and formats.
 
-Draw what cannot be drawn as stated as near as it can be, and report it as a fault. Never drop a subject, substitute a default or keep a stale picture without saying so. Refuse only a request that cannot be understood, a missing GPU, a damaged file or a capture into another capture's folder. Reach files, processes and pages only through injected hosts.
+Justify constants, tolerances and limits by source, unit, scale and outcome. Explain absent results.
 
-## Promise on unrelated scenes
+Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) together on the same path and inputs. Check results and ordered findings independently. Bound error including rounding by the requested or observable tolerance.
 
-Compare direct and sequential reads at the same time, including both sides of cuts. Check drawing and mask identity, depth and occlusion against the compiled scene. Never infer a physical verdict from a GPU result. Count allocations, uploads, passes and releases on a repeated frame, an isolated change and an interrupted capture. Preserve unchanged resources for their declared lifetime.
+Compare [total work](../../../../../.agents/skills/optimization/work.md#method) including preparation and fallback. Show what simpler formulas or [approximations](../../../../../.agents/skills/optimization/accuracy.md#approximate) save or why they cost as much or miss tolerance. Test that ordinary inputs skip unnecessary precision.
 
-Test the promise through the public export on unrelated scenes, rigs, surfaces, shapes, sizes and formats. Name the tests and what they vary. For each result without a value, show why there is nothing to give.
+Prepare once per distinct input, share across readers and recompute only affected spans. Compare edits with fresh results. Count evaluations, copies and storage at N and 2N.

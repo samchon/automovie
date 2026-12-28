@@ -1,29 +1,27 @@
-# Kinematics services
+# Kinematics contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire call path, with every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. It works on joint hierarchies with limits and masses, frames, constraints with priorities and tolerances, contacts and attachments that begin and end, paths, time and dependencies. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
+Compile new motions on unrelated rigs through the same [general passes](../compiler/declarations.md#test-a-pass-for-generality). Keep action data in declarations. Derive poses and timing from rig limits, masses, frames, priorities, contacts, attachments, paths and clocks. Delegate physical laws to Physics.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. The work is complete only when a declaration written after it plays on the unchanged code, under the [generality test](../compiler/declarations.md#test-a-pass-for-generality).
+Use only Geometry and Physics public roots for implementation dependencies. Import no Human, `three` or `node:` code. Retain no mutable cache or `WeakMap` across requests.
 
-Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost. Never move the data of an action into a pass instead.
+Replace subject-specific logic. Callers compose public APIs. Add algorithms and optimizations at their owner and update callers.
 
-## Named method
+Trace demand through checks and findings. Prove zero unused work and exercise the required case. Justify escalation from formulas to solves to simulation. Count nested starts and group sizes before and after coupling.
 
-When the service computes a numerical, geometric, kinematic, scheduling or optimization result, name the published method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. When the service only indexes, locates, orders, cuts, formats or wires existing data without such a calculation, state its exact deterministic rule instead.
+## Calculation, accuracy and efficiency
 
-For every constant, tolerance and limit in the call path, state its origin, its unit and the scales it holds for. Derive every solver, stop and check tolerance from the declared staging or statement [tolerance](../solving/tolerances.md), with no fixed meter margin tied to one body size, and add no key, round or finding for a miss within that tolerance. State what the function returns when an iteration, split or search limit ends its work.
+Cite the computational method or state the deterministic rule for indexing, ordering, cutting, formatting or wiring. Derive keys, stops and checks from motion and the declared [tolerance](../solving/tolerances.md), independent of frame rate and body size. A miss within tolerance adds no key, round or finding.
 
-## Statelessness, least work and findings
+Check clocks, active constraints, forward kinematics and balance at knots, extrema and both sides of activation, impact and release, including one-sided rates. Distinguish success, nearest pose, proven conflict and undecided search. Localize faults to the offending entry. Report every drop, clip, clamp and unresolved part.
 
-Keep every call stateless across requests, with no module-level mutable cache or `WeakMap`, under [Store a result](../../../../../.agents/skills/optimization/reuse.md#decide). Import implementation code only from the public roots of `@automovie/physics` and `@automovie/geometry`, and import no `@automovie/human`, `three` or `node:` module.
+Test public services or staging on unrelated rigs or shapes, varying scale and orientation. Count spans, groups and solves after one target edit. Require zero preparation, search, solving or integration on repeated, reversed and random reads.
 
-Do only the work the request requires under [Choose the work](../../../../../.agents/skills/optimization/work.md#method): derive keys, splits and checks from the motion and its tolerance rather than an output frame rate, prune unaffected bodies or intervals before solving, and run no solve, search or integration inside a prepared playback reader. Keep results, ties and findings deterministic and independent of hash or completion order.
+Justify constants, tolerances and limits by source, unit, scale and outcome. Explain absent results.
 
-Isolate declaration faults to the statement or entry that holds them so the rest compiles, and report every dropped, clipped, clamped or unresolved part as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
+Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) together on the same path and inputs. Check results and ordered findings independently. Bound error including rounding by the requested or observable tolerance.
 
-Trace authored clocks, active constraints, forward kinematics and prepared reads. Delegate physical laws to Physics. Check knots, intervening extrema and both sides of activation, impact and release, including one-sided rates. Preserve the required [balance checks](../solving/tolerances.md#hold-balance). Distinguish a met target, the nearest attainable pose, a proven conflict and an undecided search. Count the spans, groups and solver starts affected by changing a single target.
+Compare [total work](../../../../../.agents/skills/optimization/work.md#method) including preparation and fallback. Show what simpler formulas or [approximations](../../../../../.agents/skills/optimization/accuracy.md#approximate) save or why they cost as much or miss tolerance. Test that ordinary inputs skip unnecessary precision.
 
-## Promise on unrelated rigs
-
-Test the promise through the exported service function or full staging compilation on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary, including scale and orientation changes when geometry or tolerances apply. For each result without a value, show why there is nothing to give.
+Prepare once per distinct input, share across readers and recompute only affected spans. Compare edits with fresh results. Count evaluations, copies and storage at N and 2N.

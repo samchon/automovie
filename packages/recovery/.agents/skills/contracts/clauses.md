@@ -2,16 +2,16 @@
 
 ## Named method and scale
 
-Name the published mathematical or photogrammetric method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. Name the unit and the source of every scale, as [measurement](../measurement/SKILL.md#scale) requires. State what the function returns when a limit ends its work.
+Cite the published mathematical or photogrammetric [method](../../../../../.agents/skills/development/foreign-source.md#method). Give each [scale](../measurement/SKILL.md#scale), constant, tolerance and limit its source and unit. State applicable sizes and the result at each limit.
 
 ## Findings and refusal
 
-Refuse a broken input, and a result that the arithmetic cannot represent, by a finding or a typed failure, never by a plausible number. Never record a default, an assumption or a fit as a measurement. Name beside the result what was left out, assumed or left undecided. For each result without a value, show why there is nothing to give.
+Reject damaged inputs and unrepresentable results with findings or typed failures. Never present defaults, assumptions or fits as measurements. Report omissions, assumptions and undecided cases beside the result. Explain every absent value.
 
 ## No hidden state or subject
 
-The arguments, the declarations they carry and the stated constants decide the result. No call keeps state for a later call except in an object that the caller holds. A part that serves any subject knows no action, body, body part or kind of object. A part whose public name states a subject reads that subject from a declaration that a caller can replace.
+Use only arguments, supplied declarations and stated constants. Retain state only in caller-held objects. Keep general operations independent of actions, bodies, body parts and object kinds. A subject named by the API must come from a replaceable declaration.
 
 ## Promise on unrelated inputs
 
-Test the promise through a public entry, the package root or `./photo`, on unrelated inputs, shapes, scales, poses and axes, against results whose answer is known. Assert a refusal or an undecided result as strictly as a success. Name the tests and what they vary.
+Cite tests through the package root or `./photo` varying inputs, shapes, scales, poses and axes. Check refusals, undecided cases and successes against known answers.

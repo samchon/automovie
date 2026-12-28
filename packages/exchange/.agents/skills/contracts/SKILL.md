@@ -1,8 +1,8 @@
 ---
 name: contracts
-description: Defines what every public decoder and writer must prove about its source.
+description: Checks public Exchange functions.
 ---
 
 # Exchange contracts
 
-Answer the [clauses](clauses.md) before writing a public function, and again after changing anything it reaches. Write its [statement](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) below `predicate/`.
+Apply the [clauses](clauses.md) to public functions. Write [statements](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) in `predicate/` and revisit them after changes.

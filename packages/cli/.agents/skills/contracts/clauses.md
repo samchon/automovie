@@ -2,16 +2,16 @@
 
 ## Complete scaffold and resolving instructions
 
-One version of this package and one set of arguments give the same files with the same text on every machine. Every relative link and heading anchor of the installed instructions resolves inside the installed tree, every page is reachable from `AGENTS.md`, every SDK package a page names is in the installed catalogs, and no source note, placeholder or fact about this repository remains. A reinstall keeps every file the user wrote or changed.
+The same version and arguments must install identical files across machines. Resolve all links and anchors inside the installation. Reach every page from `AGENTS.md` and list every cited SDK package in the installed catalogs. Remove source notes, placeholders and repository details. Preserve user additions and edits on reinstall.
 
 ## Deterministic commands and honest refusal
 
-The same tokens, working directory and files give the same request, output and exit status. The launcher handles only `create`, `add`, version and help, and forwards every other token unread and in order. Refuse an argument, name, folder, settings file or record the launcher cannot honor before writing anything, name what was refused and where it came from, and exit with a failure. Never report success for work not done.
+Equal tokens, working directories and files must yield identical requests, output and exit status. Handle only `create`, `add`, version and help. Forward other tokens unread and in order. Before writing, reject unsupported arguments, names, folders, settings or records with their source and a failing status. Report only completed work as successful.
 
 ## Explicit inputs and bounded effects
 
-Each operation reads only its arguments, the working directory, the files it names and this package, and keeps no module state that changes a later operation. It writes only below its target and in the workspace file it completes, leaves nothing behind that it did not report, and leaves no change for a request it refuses. Loading a command loads no module the command does not run.
+Read only arguments, the working directory, named files and this package. Load only modules the command runs. Keep no state affecting later calls. Write only to the target and its workspace file. Report every change and leave none on refusal.
 
 ## Public verification on unrelated layouts
 
-Test the promise through the public API or the installed executable on unrelated names, scripts, folder depths, workspace files and hosts, including refusals and failure paths. Name the tests and what they vary. CI runs on Linux; a change to paths, renames or folder names is also verified on Windows or reported as unverified.
+Cite public API or installed executable tests varying names, scripts, folder depths, workspace files and hosts, including refusals and failures. Verify path, rename and folder changes on Windows too or report them unverified.

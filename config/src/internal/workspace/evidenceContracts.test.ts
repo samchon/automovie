@@ -31,15 +31,7 @@ async function configuration(name: string): Promise<IEvidenceConfig> {
 const clauses: Record<string, string[]> = {
   models: ["Model compiler boundary", "No hidden calculation", "Feature promise test"],
   environments: ["Environment compiler boundary", "No hidden calculation", "Feature promise test"],
-  catalog: ["Declaration and composition coverage", "Variation and cost"],
-  work: ["Ownership and demand", "Reuse and preparation", "Calculation and accuracy", "Representation and proof"],
-  compiler: ["No subject knowledge", "Isolation, demand and boundaries", "Honest findings and public verification"],
-  geometry: ["No subject knowledge", "Named method", "Promise on unrelated rigs"],
-  kinematics: ["No subject knowledge", "Named method", "Statelessness, least work and findings", "Promise on unrelated rigs"],
-  physics: ["No subject knowledge", "Named method and scaling", "Request-scoped purity and determinism",
-    "Conservation, tolerance integrity and staged cost", "Promise across scales and unrelated inputs"],
-  film: ["No subject knowledge", "Named method", "Promise on unrelated rigs"],
-  render: ["No subject knowledge", "Named method and scaling", "State, resources and findings", "Promise on unrelated scenes"],
+  clauses: ["Ownership and demand", "Calculation, accuracy and efficiency"],
 };
 
 /** Resolve selected units to the file and symbol path a statement must address. */
@@ -73,27 +65,24 @@ test("the contract scopes include each public source once and have live checklis
       claim.type === "typescript" && claim.symbol === "function",
     ).map((claim) => ({
       source: new EvidenceFileGlob(claim.files),
-      evidence: new EvidenceFileGlob(claim.evidenceFiles!),
+      evidence: claim.evidenceFiles && new EvidenceFileGlob(claim.evidenceFiles),
     }));
-    const groups = config.claims.filter((claim) => claim.type === "markdown");
     const pages: string[] = name === "archetypes"
-      ? ["models", "environments", "catalog"]
-      : name === "film" ? ["clauses", "clauses", "work"] : ["clauses", "work"];
-    assert.deepEqual(config.claims.map((claim) => claim.symbol),
-      pages.map((page, index) => page === "catalog" || page === "work"
-        ? "file" : name === "film" && index === 1 ? "property" : "function"));
-    assert.equal(groups.length, 1, name);
-    assert.equal(groups[0]!.symbol, "file");
-    assert.deepEqual(groups[0]!.files, ["AGENTS.md"]);
-    assert.ok(fs.statSync(path.join(home, "AGENTS.md")).isFile());
+      ? ["models", "environments"]
+      : ["clauses"];
+    assert.deepEqual(
+      config.claims.map((claim) => claim.symbol),
+      name === "archetypes" ? ["function", "function"] : ["function"],
+      name,
+    );
     for (const [index, claim] of config.claims.entries()) {
       assert.notEqual(claim.disabled, true);
       assert.equal(claim.severity ?? config.severity ?? "error", "error");
-      if (claim.type === "typescript") {
-        assert.equal(claim.root, "src");
-        const glob = new EvidenceFileGlob(claim.files);
-        assert.ok(sources.some((file: string): boolean => glob.matches(file)), claim.name);
-      }
+      assert.equal(claim.type, "typescript");
+      assert.equal(claim.root, "src");
+      const glob = new EvidenceFileGlob(claim.files);
+      assert.ok(sources.some((file: string): boolean => glob.matches(file)), claim.name);
+      if (name !== "archetypes") assert.equal(claim.evidenceFiles, undefined);
       const refs = [claim.reference].flat();
       assert.equal(refs.length, 1);
       for (const ref of refs) {
@@ -101,13 +90,13 @@ test("the contract scopes include each public source once and have live checklis
         assert.ok(ref.checklist && ref.requireSatisfied && ref.noEvidenceExclude);
         assert.equal(ref.severity ?? "error", "error");
         const page: string = pages[index]!;
-        assert.equal(ref.root ?? ".", page === "work" && name !== "compiler" ? "../compiler" : ".");
+        assert.equal(ref.root ?? ".", ".");
         assert.deepEqual(ref.files, [`.agents/skills/contracts/${page}.md`]);
         for (const file of ref.files) {
           const body: string = fs.readFileSync(path.resolve(home, ref.root ?? ".", file), "utf8");
           assert.deepEqual(
             Array.from(body.matchAll(/^## (.+)$/gmu), (match) => match[1]),
-            clauses[page === "clauses" ? name : page],
+            clauses[page],
             name + "/" + file,
           );
         }
@@ -123,63 +112,71 @@ test("the contract scopes include each public source once and have live checklis
         continue;
       }
       assert.equal(selected.length, Number(publicFile), name + "/" + file);
-      if (publicFile) {
+      if (publicFile && name === "archetypes") {
         const mirror: string = "predicate/" + file.replace(/\.[cm]?tsx?$/u, ".md");
-        assert.ok(selected[0]!.evidence.matches(mirror), mirror);
+        assert.ok(selected[0]!.evidence?.matches(mirror), mirror);
       }
     }
   }
 });
 
-test("the checker separates package obligations from public calls and rejects missing or stale answers", async (): Promise<void> => {
-  const dir: string = fs.mkdtempSync(path.join(os.tmpdir(), "contract-scope-"));
-  function write(file: string, body: string): void {
-    const target: string = path.join(dir, file);
+test("the checker requires both answers once on each public function and method", async (): Promise<void> => {
+  const dir: string = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), "contract-scope-")));
+  const file: string = path.join(dir, "evidence.config.json");
+  const rules: string = ".agents/skills/contracts/clauses.md";
+  const source: string = "src/shapes/edge.ts";
+  function write(name: string, body: string): void {
+    const target: string = path.join(dir, name);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, body);
   }
-  const file: string = path.join(dir, "geometry/evidence.config.json");
-  const work: string = ".agents/skills/contracts/work.md";
-  const answer: string = "# AGENTS.md\n\n## @evidence " + work +
-    "#cost\n\nOnly the changed edge is visited.\n\n- satisfied: true\n";
+  const owner: string = "@evidence " + rules +
+    "#ownership-and-demand Only the requested edge is read. (satisfied: true)";
+  const cost: string = "@evidence " + rules +
+    "#calculation-accuracy-and-efficiency One read returns the expected length. (satisfied: true)";
+  const both: string = owner + "\n * " + cost;
+  function code(first: string, second: string): string {
+    return "export interface Reader {\n/**\n * " + first +
+      "\n */\nread(): number;\nlength: number;\n}\n/**\n * " + second +
+      "\n */\nexport function edge(reader: Reader): number { return reader.read(); }\n";
+  }
   try {
-    write("geometry/evidence.config.json", JSON.stringify(await configuration("geometry")));
-    write("geometry/AGENTS.md", "# Shapes\n");
-    write("geometry/src/shapes/edge.ts", "export function edge(): number { return 2; }");
-    write("geometry/.agents/skills/contracts/clauses.md", "# Rules\n\n## Shape\n");
-    write("compiler/" + work, "# Work\n\n## Cost\n");
-    write("geometry/predicate/shapes/edge.md", "# src/shapes/edge.ts#edge\n\n" +
-      "## @evidence .agents/skills/contracts/clauses.md#shape\n\nTwo endpoints.\n\n- satisfied: true\n");
-    async function check(text: string): Promise<IEvidenceCheckReport> {
-      write("geometry/predicate/work.md", text);
-      return EvidenceChecker.check(file);
-    }
-    const missingGroup = await EvidenceChecker.check(file);
-    assert.equal(missingGroup.exitCode, 1, JSON.stringify(missingGroup.diagnostics));
-    assert.ok(missingGroup.diagnostics.some((entry) => entry.code === "graph-checklist-missing"));
-    const valid = await check(answer);
-    assert.equal(valid.exitCode, 0, JSON.stringify(valid.diagnostics));
-    assert.equal(valid.counts.activeClaims, 2);
-    const empty = await check("");
-    assert.equal(empty.exitCode, 2);
-    assert.ok(empty.diagnostics.some((entry) => entry.code === "inventory-incomplete"));
-    for (const [invalid, code] of [
-      [answer.replace("true", "false"), "graph-unsatisfied"],
-      [answer.replace("- satisfied: true", ""), "graph-missing-satisfaction"],
-      [answer.replace("@evidence ", "@evidenceExclude "), "graph-forbidden-exclusion"],
+    write("evidence.config.json", JSON.stringify(await configuration("kinematics")));
+    const root: string = findWorkspaceRoot(process.cwd());
+    write(rules, fs.readFileSync(path.join(root, "packages/kinematics", rules), "utf8"));
+    write(source, code(both, both));
+    const { report, graphInput, graph } = await EvidenceChecker.analyze(file);
+    assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
+    assert.equal(report.counts.activeClaims, 1);
+    const claim = graphInput.claims[0]!;
+    assert.deepEqual(addresses(dir, claim), [source + "#Reader#read", source + "#edge"]);
+    assert.deepEqual(addresses(dir, claim.references[0]!), [
+      rules + "#calculation-accuracy-and-efficiency",
+      rules + "#ownership-and-demand",
+    ]);
+    assert.equal(graph.claims[0]!.obligations[0]!.edges.length, 4);
+    for (const [body, issue] of [
+      [code("", both), "graph-checklist-missing"],
+      [code(owner, both), "graph-checklist-missing"],
+      [code(both, cost), "graph-checklist-missing"],
+      [code(both, both + "\n * " + cost), "graph-duplicate-evidence"],
+      [code(both.replace("true", "false"), both), "graph-unsatisfied"],
+      [code(both, both.replace(cost, cost.replace("true", "false"))), "graph-unsatisfied"],
+      [code(both, both.replace(" (satisfied: true)", "")), "graph-missing-satisfaction"],
+      [code(both, both.replace("true", "maybe")), "graph-malformed-satisfaction"],
+      [code(both.replace("@evidence ", "@evidenceExclude "), both), "graph-forbidden-exclusion"],
+      [code(both, both.replace("#ownership-and-demand", "")), "graph-checklist-aggregate"],
     ] as const) {
-      const report = await check(invalid);
-      assert.equal(report.exitCode, 1, JSON.stringify(report.diagnostics));
-      assert.ok(report.diagnostics.some((entry) => entry.code === code), code);
+      write(source, body);
+      const broken: IEvidenceCheckReport = await EvidenceChecker.check(file);
+      assert.equal(broken.exitCode, 1, JSON.stringify(broken.diagnostics));
+      assert.ok(broken.diagnostics.some((entry) => entry.code === issue), JSON.stringify(broken.diagnostics));
     }
-    write("compiler/" + work, "# Work\n\n## Cost\n\n## Isolation\n");
-    const missing = await check(answer);
-    assert.equal(missing.exitCode, 1);
-    assert.deepEqual(missing.diagnostics.map((entry) => entry.code), ["graph-checklist-missing"]);
-    assert.match(missing.diagnostics[0]!.message, /isolation/u);
-    const stale = await check(answer.replace("# AGENTS.md", "# retired.md"));
-    assert.equal(stale.exitCode, 2, JSON.stringify(stale.diagnostics));
-    assert.ok(stale.diagnostics.some((entry) => entry.code === "evidence-files-owner"));
+    write(source, code(both, both));
+    write(rules, "# Missing clauses\n");
+    const empty: IEvidenceCheckReport = await EvidenceChecker.check(file);
+    assert.equal(empty.exitCode, 1);
+    assert.ok(empty.diagnostics.some((entry) => entry.code === "graph-empty-reference"));
   } finally {
     fs.rmSync(dir, { recursive: true });
   }
@@ -205,10 +202,6 @@ test("the catalog keeps both declaration roles and every callback on its own che
   const second: string = "# " + model + "#Maker.part\n\n" + answer;
   try {
     write("evidence.config.json", JSON.stringify(await configuration("archetypes")));
-    write("AGENTS.md", "# Components\n");
-    write(contracts + "catalog.md", "# Catalog\n\n## Roles\n");
-    write("predicate/catalog.md", "# AGENTS.md\n\n## @evidence " + contracts +
-      "catalog.md#roles\n\nA pin and a room.\n\n- satisfied: true\n");
     write(model, "export namespace Block { export function part(): void {} }\n" +
       "export interface Maker { part(): void; }\n");
     write(layout, "export namespace Zone { export function part(): void {} }\n");
@@ -221,14 +214,12 @@ test("the catalog keeps both declaration roles and every callback on its own che
       contracts + "environments.md#access\n\nThe door opens.\n\n- satisfied: true\n");
     const { report, graphInput } = await EvidenceChecker.analyze(config);
     assert.equal(report.exitCode, 0, JSON.stringify(report.diagnostics));
-    assert.equal(report.counts.activeClaims, 3);
-    const [models, spaces, catalog] = graphInput.claims;
+    assert.equal(report.counts.activeClaims, 2);
+    const [models, spaces] = graphInput.claims;
     assert.deepEqual(addresses(dir, models!), [model + "#Block#part", model + "#Maker#part"]);
     assert.deepEqual(addresses(dir, spaces!), [layout + "#Zone#part"]);
-    assert.deepEqual(addresses(dir, catalog!), ["AGENTS.md"]);
     assert.deepEqual(addresses(dir, models!.references[0]!), [rules + "#ports", rules + "#travel"]);
     assert.deepEqual(addresses(dir, spaces!.references[0]!), [contracts + "environments.md#access"]);
-    assert.deepEqual(addresses(dir, catalog!.references[0]!), [contracts + "catalog.md#roles"]);
     for (const [body, code] of [
       [first, "graph-checklist-missing"],
       [first.replace("#ports", "") + second, "graph-checklist-aggregate"],

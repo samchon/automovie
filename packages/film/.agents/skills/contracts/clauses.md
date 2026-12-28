@@ -1,19 +1,21 @@
-# Film services
+# Film contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire call path, with every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. The same unchanged code serves a person, a horse and a machine. Read from the declarations which feature carries an action, which contact sounds and which mouth speaks. Never find them by a joint's name or recognize an action from a pose. Name the inputs that decide the result and where each comes from: the rig, the declaration or the scene.
+Choose framing, light, cuts and sound from declarations and compiled motion. Use declared action features, contact sounds and speakers. Never infer them from joint names or poses. Leave physical queries and drawing to their owners. New declarations must work unchanged.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. The work is complete only when a declaration written after it plays on the unchanged code.
+Replace subject-specific logic. Callers compose public APIs. Add algorithms and optimizations at their owner and update callers.
 
-Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
+Trace demand through checks and findings. Prove zero unused work and exercise the required case. Justify escalation from formulas to solves to simulation. Count nested starts and group sizes before and after coupling.
 
-## Named method
+## Calculation, accuracy and efficiency
 
-Name the published method and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from. For each constant, tolerance and limit, state its origin, its unit and the sizes it holds for. State what the function returns when a limit ends its work.
+Cite the method and trace admission, camera, timing and delivery decisions to compiled inputs. Check exact rational clocks at fractional frame boundaries, both sides of cuts, the last sample and sound tails. Test moving occluders between samples. Count shots, alternatives and interval checks after a local edit. Test public calls on unrelated rigs or shapes, scales and axes.
 
-## Promise on unrelated rigs
+Justify constants, tolerances and limits by source, unit, scale and outcome. Explain absent results.
 
-Trace camera, admission, timing and delivery decisions to compiled inputs. Check the exact time mapping on both sides of cuts, fractional frame boundaries, the final sample and sound tails. Test visibility against moving occluders between samples. Count evaluated shots, alternatives and interval checks after a local edit. Keep framing decisions here and physical and drawing calculations with their owners.
+Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) together on the same path and inputs. Check results and ordered findings independently. Bound error including rounding by the requested or observable tolerance.
 
-Test the promise through the public SDK on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary. For each result without a value, show why there is nothing to give.
+Compare [total work](../../../../../.agents/skills/optimization/work.md#method) including preparation and fallback. Show what simpler formulas or [approximations](../../../../../.agents/skills/optimization/accuracy.md#approximate) save or why they cost as much or miss tolerance. Test that ordinary inputs skip unnecessary precision.
+
+Prepare once per distinct input, share across readers and recompute only affected spans. Compare edits with fresh results. Count evaluations, copies and storage at N and 2N.

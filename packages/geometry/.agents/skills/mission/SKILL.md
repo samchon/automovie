@@ -25,7 +25,7 @@ description: Defines geometry ownership, exclusions, target boundaries, stateles
 
 ## Boundaries and targets
 
-- Write every operation for any hierarchy or shape its input can describe under [no subject knowledge](../contracts/clauses.md#no-subject-knowledge). Never add a construction, threshold, substance entry or exception named for one model, body part or animal, such as a cut for one collar, a join for one ear or a distance found by trial on one mesh. Name shared material records by substance alone.
+- Write every operation for any hierarchy or shape its input can describe under [no subject knowledge](../contracts/clauses.md#ownership-and-demand). Never add a construction, threshold, substance entry or exception named for one model, body part or animal, such as a cut for one collar, a join for one ear or a distance found by trial on one mesh. Name shared material records by substance alone.
 - Distinguish target ownership from legacy placement: any remaining non-geometry utility (such as film shading, GPU pass planning or species-named material entries) is a migration target for its owning package, never a precedent for adding more here.
 - When a form fails, identify the geometric property that breaks the operation, such as tangent surfaces, a collapsed face or an open edge, and handle that property across every shape.
 - Expose reusable prepared spatial, loft, winding and skin query structures through the public package root so downstream packages never import `src/internal/`.

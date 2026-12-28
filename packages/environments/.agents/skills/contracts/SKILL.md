@@ -1,24 +1,12 @@
 ---
 name: contracts
-description: Tests the promises of place primitives and templates and records their verdicts.
+description: Tests place declarations and records the evidence.
 ---
 
 # Environment contracts
 
-A primitive keeps the clauses of [Primitives](primitives.md), and a template those of [Templates](templates.md).
+Test [primitives](primitives.md) and [templates](templates.md) through the public SDK in the smallest relevant place. Supply two test parts differing in size, names and shape.
 
-## Write a test case
+Derive distances, areas, counts and routes independently by hand, formula or invariant. Check numbers within the stated tolerance and ordered findings by kind and path. Reject a faulty control for its intended fault. For impossible requests check the nearest result and reported cause.
 
-Test the promised use through the public SDK on the smallest place that exercises it.
-
-- Fill the place with plain parts written in the test. Include two that share no size, inner name or shape.
-- Derive each expected distance, area, count or route by hand, from a closed form or from an invariant. Never copy a declared value or an earlier output.
-- Compare numbers within the tolerance that the case states, and findings in their order by kind and path.
-- Include a wrong declaration that the test must reject, such as a coordinate in place of the promised relation.
-- For an impossible request, check the nearest result beside the finding that names its cause.
-
-## State the verdict
-
-In this repository, give each public function a statement below `predicate/` with one `##` section for each clause of its page. Trace the source through its helpers and cite the test and what it measured. End a section with `- satisfied: true` only when the whole clause holds. Otherwise name the broken or unproven part, its location and the repair, and end with `- satisfied: false`.
-
-Repair the source, never the wording. The evidence check finds a missing or false statement but not a `true` that the source contradicts. Recheck the statement after changing anything the function reaches.
+In this repository, answer each clause under its public function in `predicate/` with a separate H2. Cite the implementation through helpers, test and measurement. End with `- satisfied: true` only after verifying the whole clause. Otherwise locate the gap, name the repair and write `- satisfied: false`. Recheck after dependency changes and fix the source.

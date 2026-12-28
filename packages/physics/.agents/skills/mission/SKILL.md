@@ -21,7 +21,7 @@ description: Defines physics ownership, exclusions, unified-solver targets, puri
 
 ## Boundaries and targets
 
-- State each law under [no subject knowledge](../contracts/clauses.md#no-subject-knowledge) over caller-supplied shapes, masses, joints, materials, contacts and loads, gravity included.
+- State each law under [no subject knowledge](../contracts/clauses.md#ownership-and-demand) over caller-supplied shapes, masses, joints, materials, contacts and loads, gravity included.
 - Give each kind of matter one solver: sheets, cords, volumes and rigid bodies. Wind and water only push on them, except closed-form damped-mode or pendulum lag for declared-lag motion. Reuse that one solver across carried sheets, free-flight impacts and coupled simulations; a garment, rope or wheel is data for it, never a second solver or formula of its own.
 - Distinguish target unification from legacy paths: any separate carry solver, undeclared friction default, fixed-metre margin or static skin binding still living here is a migration target (to the one sheet solver or to `@automovie/geometry`), never a capability to extend.
 - Never weaken a tolerance, break conservation or add a branch, option or tuned number for one archetype, garment, motion or prop. Take material values from the caller, [tolerances](../dynamics/SKILL.md#contact-and-clearance) from the request, and derive every other number from masses, lengths and time step.

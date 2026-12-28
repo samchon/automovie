@@ -1,39 +1,16 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-/** What every public render unit answers. */
-const reference = {
-  type: "markdown",
-  files: [".agents/skills/contracts/clauses.md"],
-  symbol: "h2",
-  checklist: true,
-  noEvidenceExclude: true,
-  requireSatisfied: true,
-} satisfies IEvidenceConfig["claims"][number]["reference"];
-
-/** Every public source module; internals are answered through their callers. */
-const files = ["**/*.ts", "!**/internal/**", "!**/*.test.ts"];
-
 export default {
   claims: [
     {
       name: "public render functions",
       type: "typescript",
       root: "src",
-      files,
+      files: ["**/*.ts", "!**/internal/**", "!**/*.test.ts"],
       symbol: "function",
-      evidenceFiles: ["predicate/**/*.md"],
-      reference,
-    },
-    {
-      name: "render work",
-      type: "markdown",
-      files: ["AGENTS.md"],
-      symbol: "file",
-      evidenceFiles: ["predicate/**/*.md"],
       reference: {
         type: "markdown",
-        root: "../compiler",
-        files: [".agents/skills/contracts/work.md"],
+        files: [".agents/skills/contracts/clauses.md"],
         symbol: "h2",
         checklist: true,
         noEvidenceExclude: true,

@@ -1,10 +1,8 @@
 ---
 name: contracts
-description: Defines what every film service must prove about its source.
+description: Checks public Film operations.
 ---
 
 # Film contracts
 
-Answer the [clauses](clauses.md) before writing a [service](../../../../compiler/.agents/skills/contracts/SKILL.md#services-and-facades), and again after changing anything it reaches. Write its [statement](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) below `predicate/`.
-
-Cover every selected public function, member and constant. Trace the consumers of exported data and callbacks through the [package work](../../../../compiler/.agents/skills/contracts/SKILL.md#package-work).
+Apply both [clauses](clauses.md) to each public function. Update its JSDoc [statements](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) when it or its dependencies change. Check callable fields and trace exported data through consumers.

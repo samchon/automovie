@@ -1,8 +1,8 @@
 ---
 name: contracts
-description: Defines what every public recovery function and constant must prove about its source.
+description: Checks public Recovery functions and constants.
 ---
 
 # Recovery contracts
 
-Answer the [clauses](clauses.md) before writing a public function or constant, and again after changing anything it reaches. Write its [statement](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) below `predicate/`.
+Apply the [clauses](clauses.md) to public functions and constants. Write [statements](../../../../compiler/.agents/skills/contracts/SKILL.md#statements) in `predicate/` and revisit them after changes.

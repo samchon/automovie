@@ -1,25 +1,25 @@
 # Compiler contracts
 
-## No subject knowledge
+## Ownership and demand
 
-The entire compiler-owned call path, including every helper, type, table, branch, constant and name, knows no action, body, body part or kind of object. Sessions, the database, dependency tracking, stores, archives and orchestrators treat every declaration and query alike by its declared inputs, recorded reads, result and findings. Name the inputs that decide the result and where each comes from: the declaration, the rig, the query input, the registry or session state, or the archive bytes.
+Resolve generators, bodies and products by registration. Trace decisions to declarations, rigs, queries, session state, registries or archive bytes. Delegate domain calculations and cite their contracts. Import no `node:` module.
 
-Code that grows with the number of motions, bodies or kinds of object shows a wrong design. Never list domain-owned generators, bodies or products in code; resolve them through owner registration.
+Defer registration, digests, drawing offsets and reports until requested. Count registrations and repeated report reads. Keep per-round differences out of persistent records.
 
-Delete a part that breaks this clause whole and write it new, whatever its size, users, tests or cost.
+Replace subject-specific logic. Callers compose public APIs. Add algorithms and optimizations at their owner and update callers.
 
-## Isolation, demand and boundaries
+Trace demand through checks and findings. Prove zero unused work and exercise the required case. Justify escalation from formulas to solves to simulation. Count nested starts and group sizes before and after coupling.
 
-Keep sessions, snapshots, pins and shared stores strictly isolated so retained readers keep their meaning across edits and new requests never reuse stale entries. Track every choice that decides what is read, including membership, order and ties, and keep the earlier change revision when recomputed values and findings match. Defer family registration, optional materialization such as drawn offsets or reports, and digesting until a request requires them, and keep ephemeral per-round diffs out of persistent records.
+## Calculation, accuracy and efficiency
 
-Keep domain calculations in implementation packages and cite their contracts instead of re-proving downstream solvers here. Name any non-trivial systems algorithm or format and the [work](../../../../../.agents/skills/development/foreign-source.md#method) it comes from; thin wrappers cite the service they delegate to. For each capacity, byte budget, layout offset or round limit, state its origin, its unit and what the function returns when the limit is reached.
+Isolate sessions, snapshots, pins and shared stores. Validate ownership before storing canonical values. Track membership, misses, order and ties. Keep the change revision when values and findings match. Count invalidations after source edits, repairs and finding-only changes. Require bit identity across fresh sessions, histories and key orders. Retained readers must preserve their answers across edits, eviction and close.
 
-Keep results bit-identical across session history and object key order, conserve archive bytes verbatim across store and restore without mutating caller inputs, and import no `node:` module in shipped source.
+Cite systems algorithms and formats. Reject excess before allocation. Count bytes read and copied. Preserve inputs and archive bytes. Test offset views, round trips, truncation, corruption, stale or incompatible data and budget refusal. Locate findings on nodes or bytes and retain usable results. Verify through the public SDK on unrelated declarations and rigs.
 
-Trace the validation and ownership of raw inputs before canonical values enter a shared store. Exercise a changed source, a repaired fault, a finding-only change and a retained reader across eviction and session close. Count deferred registrations, exact invalidations, bytes read and copied, and repeat reads of the same report. Reject over-budget input before allocation.
+Justify capacities, byte budgets, offsets and round limits by source, unit, scale and outcome. Explain absent results.
 
-## Honest findings and public verification
+Prove accuracy and [work bounds](../../../../../.agents/skills/development/testing/unit.md#work-count-guards) together on the same path and inputs. Check results and ordered findings independently. Bound error including rounding by the requested or observable tolerance.
 
-Report faults as findings on the authored node or byte offset they come from, hand on the best available value beside them, and never mask an error as zero or silent repair. Refuse damaged, incompatible or stale inputs cleanly, and for each `null` or empty result show why there is nothing to give.
+Compare [total work](../../../../../.agents/skills/optimization/work.md#method) including preparation and fallback. Show what simpler formulas or [approximations](../../../../../.agents/skills/optimization/accuracy.md#approximate) save or why they cost as much or miss tolerance. Test that ordinary inputs skip unnecessary precision.
 
-Verify the contract through the public SDK with deterministic work-count guards rather than wall-clock timers. Name the tests and what they vary: edit versus fresh-session equivalence, lazy registration and cache reuse, isolation across edits or eviction, unrelated rigs and declarations where the function compiles declarations, and round-trip byte parity, offset views, truncation, bit corruption and budget pre-rejection where it handles archives or codecs.
+Prepare once per distinct input, share across readers and recompute only affected spans. Compare edits with fresh results. Count evaluations, copies and storage at N and 2N.

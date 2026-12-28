@@ -1,20 +1,10 @@
 ---
 name: contracts
-description: Tests the observable promises of motion primitives and templates.
+description: Tests declared motion outcomes and records the evidence.
 ---
 
 # Motion contracts
 
-A primitive keeps the clauses of [Primitives](primitives.md), and a template those of [Templates](templates.md).
+Check [primitives](primitives.md) and [templates](templates.md) through independent effects at named moments. Read outcomes and misses from the compiler report at the staging tolerance. Never compute expected values in the test or require zero error. Supply specific bodies only as test inputs.
 
-## Write a test case
-
-State the promise as required conditions at named moments of the case's declaration, and read from the compiler's report what is met and by how much the rest is missed. The compiler already judges each goal and key, so promise only an independent effect, and compute no expected value in the test.
-
-Ask for the tolerance that the staging states, never for a zero error. Name a particular body only in a case, and pass it as an input.
-
-## State the verdict
-
-In this repository, each public function has a statement below `predicate/` with one `##` section for each clause of its page. End a section with `- satisfied: true` only when the source it reaches keeps the whole clause. Otherwise name the broken or unproven part, its place and the repair, and end with `- satisfied: false`.
-
-Repair the source, never the wording. `pnpm evidence` lists every open section but cannot detect a `true` that the source contradicts.
+In this repository, answer each clause under its public function in `predicate/` with a separate H2. End with `- satisfied: true` only after verifying the whole path. Otherwise locate the gap, name the repair and write `- satisfied: false`. Use `pnpm evidence` to find open sections. Check truth against source and fix the implementation.

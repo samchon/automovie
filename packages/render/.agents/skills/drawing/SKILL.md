@@ -10,7 +10,7 @@ description: Keeps every draw path on one derivation, places compiler frame samp
 For playback, seeking, capture and encoding, write the compiler's sample at the requested second to the scene. Read only the rig and sample, never an action or body part. For pose views, draw any rig's bones or, when requested, the named landmarks on each body whose rig or supply declares them.
 
 - When a placed pose is wrong, correct the declaration or the compiler service that produced it. Never offset, smooth or solve a pose here.
-- Let the picture of one request depend on its [inputs, second and seed](../contracts/clauses.md#state-resources-and-findings) alone, never on a clock or the frame drawn before it. Bound inspection work by deterministic comparison counts rather than wall-clock time, and report any pairs left unchecked.
+- Let the picture of one request depend on its [inputs, second and seed](../contracts/clauses.md#calculation-accuracy-and-efficiency) alone, never on a clock or the frame drawn before it. Bound inspection work by deterministic comparison counts rather than wall-clock time, and report any pairs left unchecked.
 - Take frame counts and seconds from one published grid. Use the encoded grid for captions, sequences and stills, the edited production grid for drawn video with cuts and the presentation grid for takes and timeline controls. Only the presentation grid includes the exact end.
 - Apply morph weights before posing. Read skin contacts and strain from the geometry service using both morphs and pose.
 - After writing bones or morph influences outside the pose writer, invalidate the pose of each affected skinned mesh.

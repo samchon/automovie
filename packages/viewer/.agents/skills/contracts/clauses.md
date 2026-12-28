@@ -2,16 +2,16 @@
 
 ## Playback fidelity
 
-Show, sound and record exactly what the caller and the compiler decided. A clock selects the second and never changes its motion, sound keeps the compiler's plan, and a picture, camera state or request leaves as it entered. Report only a second that was drawn. The same unchanged code serves any subject. For each chosen constant, tolerance and limit, state its origin, its unit and what happens where it ends.
+Preserve caller and compiler decisions for every subject. Select time without changing motion or sound plans. Pass pictures, camera state and requests through unchanged. Report only drawn times. Give each constant, tolerance and limit its origin, unit and effect at the boundary.
 
 ## Refusal and report
 
-Refuse an input the call cannot honour before changing anything, and say which input it was. Never replace it with another value unless the member's documentation names that rule. A failed producer, draw, sound or send keeps the last good state and reaches the caller: a throw, a finding, the snapshot's error or the given listener. A call that returns nothing shows why.
+Identify and refuse unsupported inputs before mutation. Substitute only as documented. Preserve the last good state on producer, drawing, sound or delivery failure. Notify the caller by exception, finding, snapshot error or supplied listener. Explain every absent result.
 
 ## Release and isolation
 
-Keep state in the instance, handle or arguments, never in a module value that two mounts or callers share. Release or stop whatever the call starts or opens, including what arrives after the release, and attempt every cleanup step when an earlier one throws. Leave the caller's arguments and borrowed objects as they were unless the documented effect changes them.
+Keep state in instances, handles or arguments, isolated across mounts and callers. Release every resource, including late arrivals. Attempt every cleanup even after an earlier failure. Preserve borrowed objects and arguments except for documented effects.
 
 ## Promise on unrelated inputs
 
-Test the promise through the public SDK on unrelated inputs: other cameras, scenes, cue sets, intervals, rates or sizes as the call reads them, and each refusal it documents. Name the tests and what they vary. A test of an internal helper does not prove what the public call does with it. Report a browser behaviour that no test drives as unverified.
+Cite public SDK tests varying the cameras, scenes, cues, intervals, rates or sizes the operation reads. Check every documented refusal. Report untested browser behavior as unverified.

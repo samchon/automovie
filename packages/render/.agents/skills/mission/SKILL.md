@@ -20,7 +20,7 @@ Compute only drawing data. When the compiler lacks a calculation, such as a cont
 
 ## Boundaries and targets
 
-- Draw every subject on one path under [no subject knowledge](../contracts/clauses.md#no-subject-knowledge), from the properties its surface declares. Hair, a leaf, water, a person or the marks of a drawn face need no path of their own. Offer the cartoon style to any subject.
+- Draw every subject on one path under [no subject knowledge](../contracts/clauses.md#ownership-and-demand), from the properties its surface declares. Hair, a leaf, water, a person or the marks of a drawn face need no path of their own. Offer the cartoon style to any subject.
 - Judge physical penetration and contact acceptance in binary64 at `@automovie/physics` or `@automovie/compiler` from declared physical tolerances. Display or GPU float32 rounding and mesh-vs-solid draw excess may produce drawing observations only, never physical error verdicts or widened penetration allowances.
 - Distinguish drawing-math unit tests from visual and GPU capability: report uninspected GPU passes, shadows, alpha, mipmaps and cartoon pictures as unverified until captured and seen, and migrate any remaining physical search logic to `@automovie/physics`.
 - Give a look, such as wet cloth or foam, by the [simplest](../../../../../.agents/skills/optimization/work.md#method) standard shading that shows it, never by simulating its cause.

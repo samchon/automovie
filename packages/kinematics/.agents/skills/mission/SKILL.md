@@ -23,7 +23,7 @@ description: Defines kinematics ownership, exclusions, target boundaries, purity
 
 ## Boundaries and targets
 
-- Compile every motion on every rig through the same general passes under [no subject knowledge](../contracts/clauses.md#no-subject-knowledge). Never add a pass, branch, constant, option or special case for one motion, body or fixture, such as a flight time for a jump, a foot rule for a walk or a weight that rescues one throw.
+- Compile every motion on every rig through the same general passes under [no subject knowledge](../contracts/clauses.md#ownership-and-demand). Never add a pass, branch, constant, option or special case for one motion, body or fixture, such as a flight time for a jump, a foot rule for a walk or a weight that rescues one throw.
 - Distinguish target ownership from legacy modules: physical effect playback (particles, fluids) belongs in `@automovie/physics`, general random samplers belong in `@automovie/geometry`, and cue binding belongs in `@automovie/film` or `@automovie/compiler`; treat any legacy runtime here as a migration target rather than expanding it.
 - When a motion plays wrongly, fix the missing general rule (such as reach, joint limits, contact, support bearing or clock agreement) for every rig, or [add an operation](../compiler/declarations.md#add-an-operation) declaring the outcome. When a declaration is physically impossible, return the nearest feasible motion with findings rather than weakening tolerances.
 - Isolate declaration faults so a fault costs at most the statement that holds it and the rest plays.

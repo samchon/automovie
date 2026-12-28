@@ -1,20 +1,14 @@
 ---
 name: contracts
-description: Defines what a model or environment must permit across authored variations.
+description: Tests archetype declarations and compositions and records the evidence.
 ---
 
 # Archetype contracts
 
-Read [Models](models.md) for every public function in `src/models/` and [Environments](environments.md) for every one in `src/environments/`. Check both the reusable declarations and what their compositions let the author do. Decide by the operation's published inputs and result. One file can offer both roles, and one operation can serve both. Check [catalog coverage](catalog.md) across the package.
+Apply [model](models.md) or [environment](environments.md) clauses by source directory. Check [catalog coverage](catalog.md) across public exports. Test every role the inputs and result offer, including reuse and composition together.
 
-## Write a test case
+Use the public SDK and exercise callbacks through consumers. Derive fit, motion or passage independently. Check numerical tolerance and ordered findings by kind and path. Reject a faulty control for its intended fault. Check the nearest result and offending input on impossible requests. Explain missing results.
 
-Test the promised use through the public SDK. Derive the expected fit, motion or passage independently from the requirement. Never copy declaration values or an old implementation's output. Compare numbers within a stated tolerance and findings in their order by kind and path. Include a wrong declaration, and check that the test rejects it for that fault. Exercise each option alone and in the combinations that change the use. Check nominal sizes, both ends, omitted inputs and explicit values including zero where meaningful. Repeat a seed, vary it, then fix one input and verify unrelated draws stay unchanged. For an impossible request check the nearest available result beside a finding that identifies the input. Explain any absence of a result.
+Vary options alone and in relevant combinations, nominal sizes, extremes, omissions and explicit zero where meaningful. Repeat and vary the seed. Fix one input and verify unrelated draws stay unchanged.
 
-## State the verdict
-
-In this repository `evidence.config.ts` selects functions, including interface methods, outside test files. Group their statements by source under `predicate/models/` or `predicate/environments/`. Give each selected address its own H1, such as `# src/models/core/AutoMovieArchetypePart.ts#AutoMovieArchetypePart.repeat`. For a callback, follow the implementation that consumes it and test the supplied behavior there. Give the catalog one `# AGENTS.md` in `predicate/catalog.md`.
-
-Under each H1 answer every H2 of its page separately, for example `## @evidence .agents/skills/contracts/models.md#feature-promise-test`. Cite the source path through helpers, the test and what it measured. Explain which branches apply. End a section with `- satisfied: true` only when the entire clause holds. Otherwise identify the broken or unproven part, its location and the repair, and end with `- satisfied: false`.
-
-Repair the source, never the wording. `pnpm evidence` reports up to 50 findings per page. Use `--page` for the rest. It cannot detect an incorrect verdict or a changed promise under the same address. Recheck the source, tests and callers at the revision under review.
+In this repository, group statements by source under `predicate/models/` or `predicate/environments/`. Give each public function or interface method a file-qualified H1 and each clause a separate `## @evidence` section with its address. Cite applicable paths through helpers, tests and measurements. End with `- satisfied: true` only for a proven clause. Otherwise locate the gap, name the repair and write `- satisfied: false`. Review every page of `pnpm evidence` with `--page`. Verify prose against current source, tests and callers. Fix the source.
