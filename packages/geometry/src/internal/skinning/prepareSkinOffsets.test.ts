@@ -154,6 +154,20 @@ function check(
   }
 }
 
+test("shuffled folds read each fallback bone name once before the rest pose exits", () => {
+  const place = prepareSkinOffsets(fan(), REST);
+  const counts = [8, 16].map((n) => {
+    let reads = 0;
+    const extra = Array.from({ length: n }, (_, i) => ({
+      ...REST[0]!, get bone() { ++reads; return String(i); },
+    }));
+    const offsets = place([...extra, ...REST, bones("z", 2)[1]!]);
+    assert.ok(offsets.every((value) => value === 0));
+    return reads;
+  });
+  assert.deepEqual(counts, [10, 18]);
+});
+
 describe("prepareSkinOffsets", (): void => {
   test("each pass takes the posed fold its share towards its neighbours' mean", (): void => {
     const forward: IAutoMovieMeshSkinCorrectives.IFold = {

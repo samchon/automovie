@@ -1,5 +1,6 @@
 import type {
   IAutoMovieMesh,
+  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -7,6 +8,7 @@ import type {
 import type { IBoneHeat as internalIBoneHeat } from "../internal/model-skin/IBoneHeat";
 import type { IBoneHeatInput as internalIBoneHeatInput } from "../internal/model-skin/IBoneHeatInput";
 import { meshBoneHeat as meshBoneHeatOwner } from "../internal/model-skin/meshBoneHeat";
+import { prepareBoneRotation as preparePoseLookup } from "../internal/skinning/prepareBoneRotation";
 import type { ILinkContactRequest as internalILinkContactRequest } from "../internal/skinning/ILinkContactRequest";
 import type { IPreparedFoldOffsets as internalIPreparedFoldOffsets } from "../internal/skinning/IPreparedFoldOffsets";
 import type { ISkinBone as internalISkinBone } from "../internal/skinning/ISkinBone";
@@ -34,6 +36,17 @@ import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {
+  /**
+   * Read world rotations from one unchanged pose. A matching index wins.
+   * On the first miss the reader indexes the first occurrence of each name,
+   * then uses that index on later misses. An absent name throws.
+   */
+  export function prepareBoneRotation(
+    posed: readonly IAutoMovieResolvedBone[],
+  ): (name: string, hintIndex: number) => IAutoMovieQuaternion {
+    return preparePoseLookup(posed);
+  }
+
   /** Prepare admitted mesh vertices and links at rest for skinning by posed links. */
   export function prepareSkinMesh(
     mesh: IAutoMovieMesh,

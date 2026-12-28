@@ -2,7 +2,6 @@ import type {
   IAutoMovieMesh,
   IAutoMovieMeshSkin,
   IAutoMovieMeshSkinCorrectives,
-  IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -13,6 +12,7 @@ import { inverse, multiply, rotateVector } from "../rotation/quaternion";
 import { smoothstep } from "../unit-step/smoothstep";
 import type { ISkinFoldTopology } from "./ISkinFoldTopology";
 import { prepareSkinBlend } from "./prepareSkinBlend";
+import { prepareBoneRotation } from "./prepareBoneRotation";
 import { restoreSkinOffset } from "./restoreSkinOffset";
 import { skinFoldIndices } from "./skinFoldIndices";
 
@@ -320,26 +320,7 @@ export function prepareSkinFolds(
   const gains: Float64Array = new Float64Array(foldCount);
 
   return (posed, offsets): void => {
-    let posedByName: Map<string, IAutoMovieResolvedBone> | null = null;
-    const resolveRotation = (
-      name: string,
-      hintIndex: number,
-    ): IAutoMovieQuaternion => {
-      const direct: IAutoMovieResolvedBone | undefined = posed[hintIndex];
-      if (direct !== undefined && direct.bone === name)
-        return direct.worldRotation;
-      if (posedByName === null) {
-        posedByName = new Map();
-        for (let b: number = 0; b < posed.length; ++b) {
-          const entry: IAutoMovieResolvedBone = posed[b]!;
-          if (!posedByName.has(entry.bone)) posedByName.set(entry.bone, entry);
-        }
-      }
-      const found: IAutoMovieResolvedBone | undefined = posedByName.get(name);
-      if (found === undefined)
-        throw new Error(`A skin's folds read "${name}", which the pose lacks.`);
-      return found.worldRotation;
-    };
+    const resolveRotation = prepareBoneRotation(posed);
 
     let anyGain: boolean = false;
     for (let k: number = 0; k < foldCount; ++k) {

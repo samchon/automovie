@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { composeRootPivot as composeRootPivotRigidTransform } from "../../internal/rigid-transforms/composeRootPivot";
+import { turnPlaced as rotatePacked } from "../../internal/surface-gap/turnPlaced";
 import {
   blend as blendRigidTransform,
   bone as boneRigidTransform,
@@ -36,6 +37,19 @@ import {
  * `InvertAndCompose`, and {@link prepareParent} is `X_WC * X_PC.inverse()` in its frame notation.
  */
 export namespace AutoMovieGeometryRigidTransform {
+  /**
+   * Rotate a direction out of a packed frame (1) or into it (-1).
+   * At the given offset, three position coordinates in metres precede the unit quaternion
+   * in x, y, z, w order. Translation has no effect. The first three entries
+   * of out receive the result and may overlap the placement.
+   */
+  export function turnPlaced(
+    placed: Float64Array, at: number, way: 1 | -1,
+    x: number, y: number, z: number, out: Float64Array,
+  ): void {
+    rotatePacked(placed, at, way, x, y, z, out);
+  }
+
   /**
    * Invert a frame: the frame of the parent read in this one, so
    * `prepareCompose(frame)(inverse(frame))` is the identity.
