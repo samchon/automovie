@@ -10,9 +10,9 @@ import type {
   IAutoMovieEffectSample,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
+import { AutoMoviePhysicsBallistic } from "@automovie/physics";
 
 import type { IEffectParticleState } from "./IEffectParticleState";
-import { effectLandingTime } from "./effectLandingTime";
 import { effectValueFromDomain } from "./effectValueFromDomain";
 import { prepareEffectDomain } from "./prepareEffectDomain";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
@@ -44,33 +44,24 @@ export function prepareEffectSample(
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
   const retainsStains: boolean = ballistic?.retainStains === true;
-  // Landing time is monotonically non-decreasing in initial height and vertical velocity for gravity >= 0.
   const windY: number = recipe.motion.wind.y + recipe.motion.rise;
   const spreadY: number = Math.abs(ballistic?.velocitySpread?.y ?? 0);
-  const canBoundLanding: boolean =
-    ballistic !== undefined && ballistic.gravity >= 0;
-  const minLanding: number = canBoundLanding
-    ? effectLandingTime(
+  const landingRange = ballistic?.retainStains === true && ballistic.gravity >= 0
+    ? AutoMoviePhysicsBallistic.landingRange(
         effect.bounds.min.y,
-        windY - spreadY,
-        ballistic!.floor,
-        ballistic!.gravity,
-      )
-    : 0;
-  const maxLanding: number = canBoundLanding
-    ? effectLandingTime(
         effect.bounds.max.y,
+        windY - spreadY,
         windY + spreadY,
-        ballistic!.floor,
-        ballistic!.gravity,
+        ballistic.floor,
+        ballistic.gravity,
       )
-    : Infinity;
+    : undefined;
   // Every particle lands strictly before its shortest lifetime, so every spawned particle lives forever.
   const alwaysPersists: boolean =
-    retainsStains && minimumLifetime > 0 && maxLanding < minimumLifetime;
+    landingRange !== undefined && minimumLifetime > 0 && landingRange.max < minimumLifetime;
   // No particle can land strictly before its longest lifetime, so no retained stain can ever form.
   const effectivelyRetainsStains: boolean =
-    retainsStains && !(canBoundLanding && minLanding >= maximumLifetime);
+    retainsStains && (landingRange === undefined || landingRange.min < maximumLifetime);
   const stateAt: ReturnType<typeof prepareEffectParticleState> =
     prepareEffectParticleState(effect);
   const minSize: number = recipe.particle.size.min;
@@ -232,23 +223,10 @@ export function prepareEffectSample(
       const rotation: IAutoMovieQuaternion | null = turn(state);
       particles.push({
         index,
-        position: {
-          x: initial.x + velocity.x * travel,
-          y: settled
-            ? ballistic!.floor
-            : initial.y +
-              velocity.y * travel -
-              0.5 * (ballistic?.gravity ?? 0) * (travel * travel),
-          z: initial.z + velocity.z * travel,
-        },
+        ...AutoMoviePhysicsBallistic.step(initial, velocity, travel, ballistic?.gravity ?? 0, settled ? ballistic?.floor : undefined),
         size: size * (settled ? (ballistic?.stainSizeMultiplier ?? 1) : 1),
         opacity,
         ageRatio,
-        velocity: settled ? { x: 0, y: 0, z: 0 } : {
-          x: velocity.x,
-          y: velocity.y - (ballistic?.gravity ?? 0) * travel,
-          z: velocity.z,
-        },
         ...(rotation === null ? {} : { rotation }),
       });
     }

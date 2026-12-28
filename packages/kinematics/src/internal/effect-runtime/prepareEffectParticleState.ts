@@ -6,10 +6,10 @@ import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectRecipe,
 } from "@automovie/interface";
+import { AutoMoviePhysicsBallistic } from "@automovie/physics";
 
 import type { IEffectParticleBlock } from "./IEffectParticleBlock";
 import type { IEffectParticleState } from "./IEffectParticleState";
-import { effectLandingTime } from "./effectLandingTime";
 import { effectParticleBlock } from "./effectParticleBlock";
 import { effectValueFromDomain } from "./effectValueFromDomain";
 import { prepareEffectDomain } from "./prepareEffectDomain";
@@ -135,7 +135,7 @@ export function prepareEffectParticleState(
       }
       landing = ballistic === undefined
         ? Infinity
-        : effectLandingTime(iy, vy, ballistic.floor, ballistic.gravity);
+        : AutoMoviePhysicsBallistic.landingTime(iy, vy, ballistic.floor, ballistic.gravity);
       if (block !== undefined) {
         block.posX[slot] = ix;
         block.posY[slot] = iy;

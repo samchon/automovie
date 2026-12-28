@@ -275,6 +275,24 @@ describe("Effect particles in the air", (): void => {
       assert.deepEqual(velocity, { x: 0, y: 0, z: 0 });
   });
 
+  test.each([8, 16])("a burst of %i without stains needs no landing range and lands once per particle", (burst) => {
+    const effect = thrown();
+    effect.recipe.emission.burst = burst;
+    let floors = 0;
+    effect.recipe.motion.ballistic = {
+      gravity: 9.80665,
+      get floor() { ++floors; return 0; },
+      retainStains: false,
+    };
+    const read = prepareEffectSample(effect);
+    assert.equal(floors, 0);
+    for (const second of [0.5, 2, 0.25, 0.5]) {
+      const { particles } = read(second);
+      assert.equal(particles.length, second === 2 ? 0 : burst);
+      assert.equal(floors, burst);
+    }
+  });
+
   test("a fast downward particle still starts above the floor", (): void => {
     for (const speed of [-1e9, -1e200]) {
       const effect = thrown();
