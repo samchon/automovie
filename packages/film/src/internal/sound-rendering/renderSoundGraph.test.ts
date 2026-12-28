@@ -227,6 +227,22 @@ describe("renderSoundGraph", (): void => {
         ],
         harmonics: [1, 0.25],
       },
+      {
+        name: "tiny-slope-to-hold-knot",
+        hz: [
+          { at: 0, value: 375 },
+          { at: 2 / RATE, value: 375 + 8e-11 },
+        ],
+        harmonics: [1],
+      },
+      {
+        name: "high-harmonic-sweep",
+        hz: [
+          { at: 0, value: 200 },
+          { at: 0.25, value: 1000 },
+        ],
+        harmonics: [1, 0.5, 0.25, 0.2, 0.15, 0.1, 0.08, 0.05],
+      },
     ];
     for (const c of cases) {
       const actual: Float64Array = render(

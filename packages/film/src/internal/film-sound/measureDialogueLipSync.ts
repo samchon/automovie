@@ -8,6 +8,7 @@ import { LIP_SYNC_WINDOW_SECONDS } from "../lip-sync/LIP_SYNC_WINDOW_SECONDS";
 import { lipSyncWindowFrames } from "../lip-sync/lipSyncWindowFrames";
 import { measureLipSyncLag } from "../lip-sync/measureLipSyncLag";
 import { dialogueFrameLevels } from "../sound-mixing/dialogueFrameLevels";
+import { prepareSoundSampleClock } from "../sound-rendering/prepareSoundSampleClock";
 import type { IBoundSpeaker } from "./IBoundSpeaker";
 import type { IMeasureDialogueLipSyncProps } from "./IMeasureDialogueLipSyncProps";
 import { bindDialogueSpeakers } from "./bindDialogueSpeakers";
@@ -32,13 +33,18 @@ export function measureDialogueLipSync(
     plan.fps,
     LIP_SYNC_WINDOW_SECONDS,
   );
+  let sampleClock: ReturnType<typeof prepareSoundSampleClock> | null = null;
   return lines.flatMap(
-    (
-      { line, samples }: IAutoMovieMixFilmSound.ILine,
-    ): IAutoMovieDialogueLipSync[] => {
+    (entry: IAutoMovieMixFilmSound.ILine): IAutoMovieDialogueLipSync[] => {
+      const { line } = entry;
       const bound: readonly IBoundSpeaker[] = bindDialogueSpeakers(line, speakers);
       if (bound.length === 0)
         return [{ line: line.id, actor: null, status: "unmeasured", reason: "speaker-not-bound" }];
+      // Preserve sample-clock and frame-boundary validation for bound lines
+      // without reading `entry.samples` until an actor is actually staged.
+      sampleClock ??= prepareSoundSampleClock(plan);
+      sampleClock.at(line.startFrame);
+      if (line.endFrame > line.startFrame) sampleClock.at(line.endFrame);
       let levels: Float64Array | null = null;
       return bound.map((
         { binding, startFrame, endFrame },
@@ -56,7 +62,7 @@ export function measureDialogueLipSync(
         }
         if (!staged)
           return { line: line.id, actor, status: "unmeasured", reason: "voice-not-staged" };
-        levels ??= dialogueFrameLevels(plan, line, samples);
+        levels ??= dialogueFrameLevels(plan, line, entry.samples);
         const level: number[] = new Array<number>(last - first);
         for (let frame: number = first; frame < last; ++frame)
           level[frame - first] = levels[frame - line.startFrame] ?? 0;

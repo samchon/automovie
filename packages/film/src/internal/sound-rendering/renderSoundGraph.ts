@@ -69,22 +69,55 @@ export function renderSoundGraph(
         }
         case "oscillator": {
           const samples: Float64Array = new Float64Array(length);
-          const hz: (index: number) => number = soundCurve(node.hz, sampleRate);
+          const curve = node.hz;
+          let segNext: number = 0;
+          const readHz = (
+            sampleIndex: number,
+          ): {
+            readonly hz: number;
+            readonly seg: number;
+            readonly slopePerSample: number;
+          } => {
+            if (typeof curve === "number")
+              return { hz: curve, seg: 0, slopePerSample: 0 };
+            const time: number = sampleIndex / sampleRate;
+            while (segNext < curve.length && curve[segNext]!.at <= time)
+              ++segNext;
+            const before = curve[Math.max(0, segNext - 1)]!;
+            const after = curve[segNext] ?? before;
+            const span: number = after.at - before.at;
+            if (span > 0) {
+              return {
+                hz:
+                  before.value +
+                  ((after.value - before.value) * (time - before.at)) / span,
+                seg: segNext,
+                slopePerSample:
+                  (after.value - before.value) / (span * sampleRate),
+              };
+            }
+            return { hz: before.value, seg: segNext, slopePerSample: 0 };
+          };
           const harmonics: readonly number[] = node.harmonics ?? [1];
           const harmonicCount: number = harmonics.length;
           const nyquist: number = sampleRate / 2;
           const twoPi: number = 2 * Math.PI;
+          const chirpAnchor: number = Math.max(
+            16,
+            Math.floor(128 / Math.max(1, harmonicCount)),
+          );
           let turns: number = 0;
-          let now: number = hz(0);
+          let cur = readHz(0);
+          let now: number = cur.hz;
+          let curSeg: number = cur.seg;
+          let curSlope: number = cur.slopePerSample;
           let c1: number = 1;
           let s1: number = 0;
           let stepTurns: number = -1;
           let stepCos: number = 1;
           let stepSin: number = 0;
           let hasStep: boolean = false;
-          let prevDeltaTurns: number = 0;
-          let hasPrevDelta: boolean = false;
-          let ddTurns: number = 0;
+          let chirpSeg: number = -1;
           let ddCos: number = 1;
           let ddSin: number = 0;
           let hasChirp: boolean = false;
@@ -110,13 +143,18 @@ export function renderSoundGraph(
               }
             }
             samples[index] = value;
-            const next: number = hz(index + 1);
+            const nxt = readHz(index + 1);
+            const next: number = nxt.hz;
             const deltaTurns: number = (now + next) / 2 / sampleRate;
             turns = (turns + deltaTurns) % 1;
+            const sameSegment: boolean = nxt.seg === curSeg;
             if (
-              sinceAnchor < OSCILLATOR_REANCHOR_INTERVAL &&
+              sameSegment &&
+              curSlope === 0 &&
+              next === now &&
               hasStep &&
-              deltaTurns === stepTurns
+              deltaTurns === stepTurns &&
+              sinceAnchor < OSCILLATOR_REANCHOR_INTERVAL
             ) {
               const nextC1: number = c1 * stepCos - s1 * stepSin;
               const nextS1: number = s1 * stepCos + c1 * stepSin;
@@ -124,11 +162,11 @@ export function renderSoundGraph(
               s1 = nextS1;
               ++sinceAnchor;
             } else if (
-              sinceAnchor < OSCILLATOR_CHIRP_REANCHOR_INTERVAL &&
+              sameSegment &&
+              curSlope !== 0 &&
               hasChirp &&
-              hasPrevDelta &&
-              Math.abs(deltaTurns - prevDeltaTurns - ddTurns) <=
-                OSCILLATOR_CHIRP_TOL
+              chirpSeg === curSeg &&
+              sinceAnchor < chirpAnchor
             ) {
               const nextStepCos: number = stepCos * ddCos - stepSin * ddSin;
               const nextStepSin: number = stepSin * ddCos + stepCos * ddSin;
@@ -144,7 +182,7 @@ export function renderSoundGraph(
               c1 = AutoMovieGeometryMath.cos(phase);
               s1 = AutoMovieGeometryMath.sin(phase);
               sinceAnchor = 0;
-              if (next === now && deltaTurns !== 0) {
+              if (sameSegment && curSlope === 0 && next === now && deltaTurns !== 0) {
                 if (!hasStep || deltaTurns !== stepTurns) {
                   const stepPhase: number = twoPi * deltaTurns;
                   stepTurns = deltaTurns;
@@ -153,34 +191,26 @@ export function renderSoundGraph(
                   hasStep = true;
                 }
                 hasChirp = false;
-              } else if (hasPrevDelta) {
-                const curDd: number = deltaTurns - prevDeltaTurns;
-                if (curDd !== 0) {
-                  const stepPhase: number = twoPi * deltaTurns;
-                  stepCos = AutoMovieGeometryMath.cos(stepPhase);
-                  stepSin = AutoMovieGeometryMath.sin(stepPhase);
-                  if (
-                    !hasChirp ||
-                    Math.abs(curDd - ddTurns) > OSCILLATOR_CHIRP_TOL
-                  ) {
-                    const ddPhase: number = twoPi * curDd;
-                    ddTurns = curDd;
-                    ddCos = AutoMovieGeometryMath.cos(ddPhase);
-                    ddSin = AutoMovieGeometryMath.sin(ddPhase);
-                  }
-                  hasChirp = true;
-                } else {
-                  hasChirp = false;
+              } else if (sameSegment && curSlope !== 0) {
+                const stepPhase: number = twoPi * deltaTurns;
+                stepCos = AutoMovieGeometryMath.cos(stepPhase);
+                stepSin = AutoMovieGeometryMath.sin(stepPhase);
+                if (!hasChirp || chirpSeg !== curSeg) {
+                  const ddPhase: number = twoPi * (curSlope / sampleRate);
+                  chirpSeg = curSeg;
+                  ddCos = AutoMovieGeometryMath.cos(ddPhase);
+                  ddSin = AutoMovieGeometryMath.sin(ddPhase);
                 }
+                hasChirp = true;
                 hasStep = false;
               } else {
                 hasStep = false;
                 hasChirp = false;
               }
             }
-            prevDeltaTurns = deltaTurns;
-            hasPrevDelta = true;
             now = next;
+            curSeg = nxt.seg;
+            curSlope = nxt.slopePerSample;
           }
           values.push(samples);
           break;
@@ -256,15 +286,3 @@ export function renderSoundGraph(
  * rotation so cumulative drift stays near `1e-13`.
  */
 const OSCILLATOR_REANCHOR_INTERVAL: number = 1024;
-
-/**
- * Re-anchor interval in samples for linear-chirp coupled phasor rotation so
- * quadratic phase drift stays well below `1e-11`.
- */
-const OSCILLATOR_CHIRP_REANCHOR_INTERVAL: number = 256;
-
-/**
- * Maximum binary64 deviation in second phase difference (turns / sample^2)
- * allowed before falling back to exact `cos`/`sin` evaluation.
- */
-const OSCILLATOR_CHIRP_TOL: number = 1e-15;

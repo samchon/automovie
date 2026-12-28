@@ -38,11 +38,12 @@ export function centralRange(
     let duplicateEnd: boolean = false;
     for (let i: number = 0; i < events.length; ++i) {
       const event: ISourceEvent = events[i]!;
-      if (event.id === trim.start) {
+      const id: string = event.id;
+      if (id === trim.start) {
         if (first === undefined) first = event;
         else duplicateStart = true;
       }
-      if (event.id === trim.end) {
+      if (id === trim.end) {
         if (last === undefined) last = event;
         else duplicateEnd = true;
       }

@@ -44,6 +44,13 @@ export function soundSpectrogram(
   assertRasterInput(pcm, width, height, "spectrogram", channels);
   const rgba: Uint8Array<ArrayBuffer> = new Uint8Array(width * height * 4);
   const frames: number = pcm.length / channels;
+  if (frames === 0) {
+    for (let i: number = 0; i < rgba.length; i += 4) {
+      rgba[i + 2] = 180;
+      rgba[i + 3] = 255;
+    }
+    return { width, height, rgba };
+  }
   const windowSize: number = STFT_WINDOW_SIZE;
   const halfWindow: number = windowSize / 2;
   // Every nonempty column includes its center tap. The first and last
@@ -53,7 +60,13 @@ export function soundSpectrogram(
   const endOffset: number = Math.min(windowSize, frames + halfWindow);
   const windowLength: number = endOffset - firstOffset;
   const window: Float64Array = new Float64Array(windowLength);
-  if (windowLength > 0) {
+  if (windowLength === 1) {
+    const pos: number = firstOffset;
+    window[0] =
+      pos === 0 || pos === HANN_PERIOD_SAMPLES
+        ? 0
+        : 0.5 - 0.5 * AutoMovieGeometryMath.cos((2 * Math.PI * pos) / HANN_PERIOD_SAMPLES);
+  } else if (windowLength > 1) {
     const step: number = (2 * Math.PI) / HANN_PERIOD_SAMPLES;
     const stepCos: number = AutoMovieGeometryMath.cos(step);
     const stepSin: number = AutoMovieGeometryMath.sin(step);
@@ -66,7 +79,8 @@ export function soundSpectrogram(
         ? 0
         : AutoMovieGeometryMath.sin(firstOffset * step);
     for (let tap: number = 0; tap < windowLength; ++tap) {
-      window[tap] = 0.5 - 0.5 * c;
+      const pos: number = firstOffset + tap;
+      window[tap] = pos === 0 || pos === HANN_PERIOD_SAMPLES ? 0 : 0.5 - 0.5 * c;
       const nextC: number = c * stepCos - s * stepSin;
       const nextS: number = s * stepCos + c * stepSin;
       c = nextC;
