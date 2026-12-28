@@ -137,6 +137,16 @@ export function compareArchetypeCatalogCoverage(props: {
     const allUses: Set<string> = new Set([...recordedUses, ...liveUses]);
     for (const each of liveUses)
       if (!recordedUses.has(each)) report("omitted-use", target, each);
+    // A destination may already serve this package through another method.
+    // That does not record the reader of this particular public call.
+    for (const entry of entries) {
+      const key = keyOf(entry);
+      for (const [owner, paths] of Object.entries(original.get(key)?.uses ?? {})) {
+        if (!recordedUses.has(owner)) continue;
+        for (const path of paths)
+          if (!entry.uses[owner]?.includes(path)) report("omitted-use", key, path);
+      }
+    }
     for (const each of variants)
       if (!destination.variants.includes(each))
         report("missing-variant", target, each);

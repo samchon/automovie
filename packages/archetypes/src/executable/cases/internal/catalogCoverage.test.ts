@@ -2,12 +2,16 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMoviePart,
+  IAutoMoviePartAssembly,
   IAutoMoviePartSpace,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as Part } from "../../../models/core/AutoMovieArchetypePart";
+import type { IArchetypeMigrationFixture } from "../IArchetypeMigrationFixture";
 import { archetypeMigrationFixtures } from "../archetypeMigrationFixtures";
 import type { IArchetypeCatalogCoverageReport } from "./IArchetypeCatalogCoverageReport";
 import type { IArchetypeMigrationDestination } from "./IArchetypeMigrationDestination";
@@ -19,6 +23,7 @@ import { compareArchetypeCatalogCoverage } from "./compareArchetypeCatalogCovera
 import { createArchetypeReach } from "./createArchetypeReach";
 import { createSourceLoader } from "./createSourceLoader";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
+import { indexArchetypeReaders } from "./indexArchetypeReaders";
 import { readArchetypeMigration } from "./readArchetypeMigration";
 import { readArchetypeSources } from "./readArchetypeSources";
 
@@ -74,7 +79,67 @@ function order(a: string, b: string): number {
   return a < b ? -1 : a > b ? 1 : 0;
 }
 
+/** Public controls can forward qualified child joints or operate a rig channel. */
+function assertFixtureBindings(
+  fixture: IArchetypeMigrationFixture,
+  part: IAutoMoviePartAssembly,
+  joints: readonly string[],
+): void {
+  const controls = fixture.expectedControls;
+  assert.ok(controls, fixture.id);
+  const channels = new Set(fixture.channels);
+  const owner = fixture.controlOwner;
+  const target = owner === undefined ? part : part.uses[owner]?.part;
+  assert.ok(target?.type === "assembly", fixture.id);
+  const physical = controls.filter((name) => !channels.has(name));
+  assert.deepEqual(
+    [...joints].sort(order),
+    physical.map((name) => owner === undefined ? name : `${owner}:${name}`).sort(order),
+    `Physical joints of ${fixture.id}`,
+  );
+  for (const name of controls) {
+    if (owner !== undefined)
+      assert.deepEqual(part.controls?.[name], { use: owner, name }, `${fixture.id}.${name}`);
+    assert.deepEqual(
+      target.controls?.[name],
+      channels.has(name) ? { channel: name } : { joint: name },
+      `Binding of ${fixture.id}.${name}`,
+    );
+  }
+}
+
 describe("archetype catalog migration coverage", (): void => {
+  test("rejects a lost alias, a wrong child target and an unexposed physical joint", () => {
+    const wheel = archetypeMigrationFixtures.find((fixture) => fixture.id === "wheel-module-composed");
+    assert.ok(wheel);
+    const part = wheel.create() as IAutoMoviePartAssembly;
+    const joints = ["hub:spin"];
+    assertFixtureBindings(wheel, part, joints);
+    assert.throws(() => assertFixtureBindings(wheel, { ...part, controls: {} }, joints), /wheel-module-composed.spin/);
+    assert.throws(() => assertFixtureBindings(wheel, {
+      ...part,
+      controls: { spin: Part.ref("wheel", "spin") },
+    }, joints), /wheel-module-composed.spin/);
+    assert.throws(() => assertFixtureBindings(wheel, part, [...joints, "wheel:spin"]), /Physical joints/);
+  });
+
+  test.each(READERS.filter((folder) => !folder.startsWith("packages/archetypes/")))(
+    "records each reader in %s on the exact method including grouped exports",
+    (folder) => {
+      const { inventory } = readArchetypeMigration();
+      const names = new Set(inventory.map(({ exportName }) => exportName));
+      const readers = indexArchetypeReaders(readArchetypeSources([folder]).readers, names);
+      const owner = folder.startsWith("packages/") ? folder.split("/")[1]! : folder.split("/")[0]!;
+      const missing: string[] = [];
+      for (const { exportName, method, uses } of inventory) {
+        if (method === null) continue;
+        for (const path of readers(exportName, method))
+          if (!uses[owner]?.includes(path)) missing.push(`${exportName}.${method} ${path}`);
+      }
+      assert.equal(missing.length, 0, missing.join("\n"));
+    },
+  );
+
   test("detects an omitted grouped export and missing variant", (): void => {
     const { graph } = getPublishedGraph();
     const { baseline, inventory, destinations } = readArchetypeMigration();
@@ -122,7 +187,7 @@ describe("archetype catalog migration coverage", (): void => {
         fixtures: archetypeMigrationFixtures,
       });
 
-    assert.deepEqual(report.findings, [
+    const groupedGaps = [
       {
         kind: "missing-variant",
         subject: missingVariantTarget,
@@ -133,6 +198,36 @@ describe("archetype catalog migration coverage", (): void => {
         subject: WHEEL_SERVICE_HUB_KEY,
         detail: null,
       },
+    ];
+    // The grouped partHub reader still serves motions after createHub disappears.
+    assert.deepEqual(report.findings, groupedGaps);
+    const path = "packages/motions/src/executable/cases/staged/utensilCases.ts";
+    const partHub = graph.entries.find((call) => keyOf(call) === WHEEL_SERVICE_PART_HUB_KEY);
+    assert.ok(partHub?.uses["motions"]?.includes(path));
+    const withoutReader = inventory.map((entry) =>
+      keyOf(entry) === WHEEL_SERVICE_PART_HUB_KEY ? { ...entry, uses: {} } : entry,
+    );
+    const omitted = compareArchetypeCatalogCoverage({
+      graph, baseline, inventory: withoutReader, destinations, fixtures: archetypeMigrationFixtures,
+    });
+    assert.deepEqual(omitted.findings, [
+      { kind: "omitted-use", subject: WHEEL_SERVICE_PART_HUB_KEY, detail: path },
+    ]);
+
+    // Remove the actual reader as well as the old call to leave motions unclaimed.
+    const unclaimed = compareArchetypeCatalogCoverage({
+      graph: {
+        entries: graph.entries.map((call) =>
+          keyOf(call) === WHEEL_SERVICE_PART_HUB_KEY ? { ...call, uses: {} } : call,
+        ),
+      },
+      baseline,
+      inventory: withoutReader.filter((entry) => keyOf(entry) !== WHEEL_SERVICE_HUB_KEY),
+      destinations: reducedDestinations,
+      fixtures: archetypeMigrationFixtures,
+    });
+    assert.deepEqual(unclaimed.findings, [
+      ...groupedGaps,
       {
         kind: "unclaimed-use",
         subject: "AC31:WheelHub",
@@ -673,12 +768,30 @@ describe("archetype catalog migration coverage", (): void => {
           ]
             .filter((id, index, all) => all.indexOf(id) === index)
             .sort(order);
-          actualControls = [
-            ...Object.keys(record.controls ?? {}),
-            ...compiledJointIds,
-          ]
-            .filter((id, index, all) => all.indexOf(id) === index)
-            .sort(order);
+          actualControls = Object.keys(record.controls ?? {}).sort(order);
+          if (record.type === "assembly")
+            assertFixtureBindings(fixture, produced as IAutoMoviePartAssembly, compiledJointIds);
+          else assert.deepEqual(compiledJointIds, []);
+          requireArchetypeFixture(compiler.parts.replace([partModel]));
+          const reader = requireArchetypeFixture(
+            compiler.parts.prepare(partModel.id, {
+              ports: Object.keys(record.ports ?? {}),
+              controls: actualControls,
+            }),
+          );
+          try {
+            const rest = requireArchetypeFixture(reader.pose({}));
+            assert.deepEqual(Object.keys(rest.values).sort(order), actualControls, fixture.id);
+            if (fixture.id === "wheel-module-composed") {
+              assertTriple(rest.ports["mark"]!.xyz, [0.3, 0.13, 0], "wheel at rest");
+              for (const spin of [90, 450]) {
+                const moved = requireArchetypeFixture(reader.pose({ spin }));
+                assertTriple(moved.ports["mark"]!.xyz, [0, 0.13, -0.3], `spin ${spin}`);
+              }
+            }
+          } finally {
+            reader.close();
+          }
           actualIds = [...actualContacts, ...actualControls]
             .filter((id, index, all) => all.indexOf(id) === index)
             .sort(order);

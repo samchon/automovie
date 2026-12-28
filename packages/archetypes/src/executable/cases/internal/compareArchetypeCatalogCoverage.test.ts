@@ -57,6 +57,31 @@ describe("compareArchetypeCatalogCoverage parity guards", (): void => {
     ...overrides,
   });
 
+  test("distinguishes a grouped reader from a sibling serving the same destination", () => {
+    const path = "packages/motions/src/hub.ts";
+    const uses = { motions: [path] };
+    const compare = (reader: boolean, recorded: boolean) => compareArchetypeCatalogCoverage({
+      graph: { entries: [published("create"), published("part", { uses: reader ? uses : {} })] },
+      baseline: { commit: "", calls: [] },
+      inventory: [entry("create"), entry("part", { uses: recorded ? uses : {} })],
+      destinations: [{ target, owner: "AC31", variants: ["default"], uses: ["motions"] }],
+      fixtures: [],
+    }).findings;
+    assert.deepEqual(compare(true, true), []);
+    assert.deepEqual(compare(true, false), [{ kind: "omitted-use", subject: target, detail: "motions" }]);
+    assert.deepEqual(compare(false, false), [{ kind: "unclaimed-use", subject: target, detail: "motions" }]);
+    const stale = compareArchetypeCatalogCoverage({
+      graph: { entries: [published("create"), published("part", { uses })] },
+      baseline: { commit: "", calls: [] },
+      inventory: [entry("create", { uses }), entry("part")],
+      destinations: [{ target, owner: "AC31", variants: ["default"], uses: ["motions"] }],
+      fixtures: [],
+    });
+    assert.deepEqual(stale.findings, [
+      { kind: "omitted-use", subject: `${baseModule}#${baseExport}.part`, detail: path },
+    ]);
+  });
+
   test("rejects unrecorded live external readers and preflights retiring symbols before deletion", (): void => {
     const createCall: IArchetypePublishedExport = published("create", {
       affordances: ["mount", "fastenerMount", "liftMount", "spin"],

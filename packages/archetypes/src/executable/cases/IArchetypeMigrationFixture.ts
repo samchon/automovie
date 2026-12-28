@@ -42,6 +42,12 @@ export interface IArchetypeMigrationFixture {
   /** Expected control/joint names separated from contacts, when checked by role. */
   readonly expectedControls?: readonly string[];
 
+  /** Child assembly publishing the joints and channels, if the public part forwards them. */
+  readonly controlOwner?: string;
+
+  /** Controls supplied by rig channels rather than physical joints. */
+  readonly channels?: readonly string[];
+
   /** Independent behavioral contract checked for this fixture. */
   readonly expectedBehavior: string;
 }
