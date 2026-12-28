@@ -34,14 +34,29 @@ export function fitContactPlaces(
   seen: (contact: number, frame: number) => IAutoMovieRigidTransform,
   holds: readonly IAutoMovieDirections[],
   interior?: ReturnType<typeof prepareHoldSamples>,
+  reused?: (original: number, contact: number) => void,
 ): readonly IClipHold[] {
   const found: IClipHold[] = [];
   const frameCount: number = frames.length;
   for (const group of groupClipSpans(touches, spans)) {
     const samplesBySpan: Map<number, ISample[]> = new Map();
-    const samples: ISample[] = [];
+    const paths = new Map<string, number>();
     for (const span of group) {
-      const { start, end } = spans[span]!.during;
+      const { during: { start, end }, contact, cutAfter: cut, seconds } = spans[span]!;
+      const touch = touches[contact]!;
+      // Keep one sequence of samples per trajectory. Each occurrence still
+      // contributes in its original order, including a site's own layout.
+      if (interior && group.length > 1) {
+        const path = JSON.stringify([start, end, cut, seconds, touch.point, touch.support,
+          touch.frame, touch.link, touch.entry.stands, touch.entry.scale]);
+        const original = paths.get(path);
+        if (original !== undefined) {
+          samplesBySpan.set(span, samplesBySpan.get(original)!);
+          reused?.(spans[original]!.contact, contact);
+          continue;
+        }
+        paths.set(path, span);
+      }
       // Binary-search the sorted frame timestamps for `[start, end]`.
       let low: number = 0;
       let high: number = frameCount;
@@ -56,9 +71,7 @@ export function fitContactPlaces(
       // The incoming side owns the final duration of a STEP. The sample
       // on the cut belongs to the next hold and cannot enter this mean.
       const ownList: ISample[] = [];
-      const contact = spans[span]!.contact;
-      const integrate = interior && touches[contact]!.entry.when.type === "found";
-      const cut = spans[span]!.cutAfter;
+      const integrate = !!interior;
       if (cut && !integrate) --last;
       const ratio = (spans[span]!.seconds ?? (end - start)) / (end - start);
       for (let frame: number = first; frame < last; ++frame) {
@@ -66,7 +79,6 @@ export function fitContactPlaces(
         const nextFrame: number = frame + 1 < last ? frame + 1 : frame;
         const { position, rotation } = seen(contact, frame);
         const sample: ISample = {
-          span,
           position,
           rotation,
           weight: (integrate ? 0 : (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2) +
@@ -75,57 +87,35 @@ export function fitContactPlaces(
         if (integrate && frame > first) {
           const previous = ownList.at(-1)!;
           interior!(contact, prevFrame, previous, sample, (pose, weight) => {
-            const item: ISample = { span, position: pose.position, rotation: pose.rotation, weight: weight * ratio };
+            const item: ISample = { position: pose.position, rotation: pose.rotation, weight: weight * ratio };
             ownList.push(item);
-            samples.push(item);
           });
         }
         if (cut && integrate && frame + 1 === last) continue;
         ownList.push(sample);
-        samples.push(sample);
       }
       samplesBySpan.set(span, ownList);
     }
     const layout: IClipLayout = layClipSites(
       group.map((span) => touches[spans[span]!.contact]!),
-      samples[0]!.rotation,
+      samplesBySpan.get(group[0]!)![0]!.rotation,
     );
-    const spanOrder: Map<number, number> = new Map(
-      group.map((span, order) => [span, order]),
-    );
-    const site = ({ span }: ISample): IAutoMovieVector3 =>
-      layout.places[spanOrder.get(span)!]!;
-
-    const whole: number = samples.reduce((sum, { weight }) => sum + weight, 0);
-    const mean = (read: (sample: ISample) => number): number => samples.reduce((
-      sum,
-      sample,
-    ) => sum + sample.weight * read(sample), 0) /
-      whole;
-    const x: number = mean((sample) => sample.position.x);
-    const z: number = mean((sample) => sample.position.z);
-    const ownX: number = mean((sample) => site(sample).x);
-    const ownZ: number = mean((sample) => site(sample).z);
-    let along: number = 0;
-    let across: number = 0;
-    for (const sample of samples) {
-      const { x: gx, z: gz } = site(sample);
-      const { position } = sample;
-      along +=
-        sample.weight * ((gx -
-        ownX) * (position.x -
-        x) +
-        (gz -
-        ownZ) * (position.z -
-        z));
-      across +=
-        sample.weight * ((gx -
-        ownX) * (position.z -
-        z) -
-        (gz -
-        ownZ) * (position.x -
-        x));
-    }
+    const sum = (read: (sample: ISample, site: IAutoMovieVector3) => number): number => {
+      let total = 0;
+      for (const [i, span] of group.entries())
+        for (const sample of samplesBySpan.get(span)!)
+          total += sample.weight * read(sample, layout.places[i]!);
+      return total;
+    };
+    const whole = sum(() => 1);
+    const x = sum((sample) => sample.position.x) / whole;
+    const z = sum((sample) => sample.position.z) / whole;
+    const ownX = sum((_, site) => site.x) / whole;
+    const ownZ = sum((_, site) => site.z) / whole;
+    const along = sum(({ position }, site) =>
+      (site.x - ownX) * (position.x - x) + (site.z - ownZ) * (position.z - z));
+    const across = sum(({ position }, site) =>
+      (site.x - ownX) * (position.z - z) - (site.z - ownZ) * (position.x - x));
     const angle: number = M.atan2(across, along);
 
     const cosine = M.cos(angle);
@@ -166,7 +156,6 @@ export function fitContactPlaces(
 
 /** One sample of one touch with its part of the time. */
 interface ISample {
-  readonly span: number;
   readonly position: IAutoMovieVector3;
   readonly rotation: IAutoMovieQuaternion;
   readonly weight: number;

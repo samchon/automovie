@@ -88,6 +88,31 @@ describe("The links of a recording that a touch needs", (): void => {
     }
   });
 
+  test.each([16, 32])("one partition reads the clock once for %i different site offsets", (count) => {
+    let visits = 0;
+    const times = new Proxy(Array.from({ length: count + 1 }, (_, i) => i), {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++visits;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const moving: IClipLink = {
+      ...links[0]!, translation: { channel: { kind: "node", node: "0", path: "translation" },
+        times, interpolation: "linear", values: times.flatMap((t) => [0, t, 0]) },
+    };
+    const plan = listTouchLinks([moving], { point: on(0), support: on(-1) });
+    visits = 0;
+    for (let i = 0; i < count; ++i) {
+      const point = { link: 0, at: { ...on(0).at, position: { x: 0, y: i, z: 0 } } };
+      const pieces = [...prepareTouchMotion(plan, { point, support: on(-1) }, count)];
+      assert.equal(pieces.length, count);
+      assert.deepEqual(pieces[i]!.read(i, i)![0], [2 * i, 2 * i]);
+    }
+    // One pass to partition, then two native endpoints per prepared segment.
+    assert.ok(visits > 0 && visits <= 3 * times.length, String(visits));
+    assert.equal(plan.curves!.get(moving.translation!)!.size, count);
+  });
+
   test("a repeated pair reads each source channel once for different site offsets", () => {
     for (const count of [16, 32]) {
       let reads = 0;

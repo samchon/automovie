@@ -13,6 +13,7 @@ import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipRate } from "./IClipRate";
 import type { IClipSecond } from "./IClipSecond";
+import { constantClipTrack } from "./constantClipTrack";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
@@ -45,6 +46,10 @@ export function sampleClip(
           i,
         ) => value !== rotation.values[i % 4]))),
     );
+  // The clock tolerance locates a transition. It cannot certify that
+  // the angular excursion within a short continuous piece is small.
+  const turns = links.some(({ used, rotation }) => used && rotation &&
+    rotation.interpolation !== "step" && !constantClipTrack(rotation));
   let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
     frame: read(time, jumps),
     middle: null,
@@ -70,7 +75,7 @@ export function sampleClip(
       const half: number = to ? (to.time - frame.time) / 2 : 0;
       const middle: number = frame.time + half;
       if (
-        !to || frame.jumps || half < error.time || middle <= frame.time || middle >= to.time
+        !to || frame.jumps || (!turns && half < error.time) || middle <= frame.time || middle >= to.time
       ) {
         stretch.dirty = false;
         next.push(stretch);

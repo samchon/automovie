@@ -97,6 +97,51 @@ describe("Contact edges in a recorded clip", (): void => {
     assert.deepEqual(spans.map(({ start, end }) => [start, end]), [[0, 2]]);
   });
 
+  test("clustered roots include a speed release before a monotone height crossing", () => {
+    const h = 1 / 1024;
+    const rows = [0, 1].flatMap((u) => {
+      const vx = 247 / 64 + 1.5 * u - 3 * u * u;
+      const x = h * u * (247 / 64 + 0.75 * u - u * u);
+      return [vx, 3, 0, x, 3 * h * u, 0, vx, 3, 0];
+    });
+    const pieces = [...contactPieces([0, h], rows, "cubicspline")];
+    for (const gap of [0, h / 4]) {
+      const spans = findContactSpans({ type: "found", speed: 5, distance: 1.5 * h, gap, least: gap * 2 },
+        pieces, h, () => assert.fail("ordered speed and distance roots"));
+      assert.deepEqual(spans.map(({ start, end }) => [start / h, end / h]),
+        gap ? [[0, 0.5]] : [[0, 0.125], [0.375, 0.5]]);
+    }
+  });
+
+  test("topology admits an exact least between nonrepresentable affine crossings", () => {
+    const spans = findContactSpans({ type: "found", speed: 3, distance: 0.75, gap: 0, least: 0.5 },
+      contactPieces([0, 1], [0, -1.25, 0, 0, 1.75, 0], "linear"), 1 / 1024, () => assert.fail("equal width"));
+    assert.equal(spans.length, 1);
+  });
+
+  test("three clustered roots at a clock edge retain both contacts", () => {
+    const time = 1 / 1024;
+    const values = [0, 1024].flatMap((u) => {
+      const a = u - 0.5;
+      const b = u - 0.625;
+      const c = u - 0.875;
+      const y = 1 + a * b * c / 2 ** 26;
+      const v = (a * b + b * c + a * c) / 2 ** 16;
+      return [0, v, 0, 0, y, 0, 0, v, 0];
+    });
+    const pieces = [...contactPieces([0, 1], values, "cubicspline")];
+    for (const [gap, least, count] of [[0, 0, 2], [time / 8, time * 0.75, 1], [0, time * 0.75, 0]] as const) {
+      const spans = findContactSpans({ type: "found", speed: 100, distance: 1, gap, least },
+        pieces, time, () => assert.fail("the three dyadic roots are distinct"));
+      assert.equal(spans.length, count, JSON.stringify(spans));
+      if (count === 2) {
+        assert.ok(spans[0]!.end < spans[1]!.start);
+        assert.deepEqual(spans.map(({ begin, finish }) => [begin[0], finish[1]]),
+          [[0, time / 2], [time * 0.625, time * 0.875]]);
+      }
+    }
+  });
+
   test("topology separates two gap allowances straddling an irrational cubic crossing", () => {
     const pieces = [...contactPieces([0, 1], [0, 1, 0, 0, 0, 0, 0, 1, 0,
       0, -1, 0, 0, 0, 0, 0, -1, 0], "cubicspline")];

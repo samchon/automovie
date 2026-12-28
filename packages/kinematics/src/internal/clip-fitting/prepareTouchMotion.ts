@@ -15,6 +15,7 @@ import type { IClipTouch } from "./IClipTouch";
 import type { IContactCurve as ICurve } from "./IContactCurve";
 import type { IContactPiece } from "./IContactPiece";
 import type { listTouchLinks } from "./listTouchLinks";
+import { partitionTouchTracks } from "./partitionTouchTracks";
 import { placeClipSpot } from "./placeClipSpot";
 import { sweepClipLinks } from "./sweepClipLinks";
 
@@ -222,8 +223,8 @@ function curve(track: IAutoMovieTrack | null, rest: Row, index: number): ICurve 
   const coefficients: Polynomial[] = a.map((value, i): Polynomial => {
     const delta: Range = sum(point(b[i]!), point(-value));
     if (!cubic) return delta === ZERO ? [point(value)] : [point(value), delta];
-    const out = product(point(values[base + width + i]!), span);
-    const incoming = product(point(values[base + stride - width + i]!), span);
+    const out = scaleTangent(values[base + width + i]!, span);
+    const incoming = scaleTangent(values[base + stride - width + i]!, span);
     if (delta === ZERO && out === ZERO && incoming === ZERO) return [point(value)];
     const left = sum(delta, negate(out));
     const right = sum(incoming, negate(delta));
@@ -333,33 +334,16 @@ export function* prepareTouchMotion(
   const base: Row = xyz(touch.point.at.position);
   const anchor: Row = xyz(touch.support.at.position);
   const axes: Row = turn(touch.support.at.rotation);
-  const breaks: Set<number> = new Set([0, duration]);
-  const steps: Map<number, IAutoMovieTrack[]> = new Map();
-  const cursors: Map<IAutoMovieTrack, number> = new Map();
-  for (const [i, link] of links.entries()) {
-    const tracks = active.has(i) ? [link.translation, link.rotation, link.scale] : [link.scale];
-    for (const track of tracks) {
-      if (!track || cursors.has(track)) continue;
-      cursors.set(track, -1);
-      const { times, interpolation } = track;
-      for (let j: number = 0; j < times.length; ++j) {
-        const second: number = times[j]!;
-        if (second <= 0 || second > duration) continue;
-        breaks.add(second);
-        if (interpolation !== "step" || j === 0) continue;
-        const at = steps.get(second) ?? [];
-        at.push(track);
-        steps.set(second, at);
-      }
-    }
-  }
-  const times: number[] = [...breaks].sort((a, b) => a - b);
+  const partition = plan.partition?.duration === duration ? plan.partition
+    : partitionTouchTracks(links, active, duration);
+  if (plan.curves) plan.partition = partition;
+  const { times, steps, updates } = partition;
+  const cursors = new Map<IAutoMovieTrack, number>();
   const channels: Map<IAutoMovieTrack, ICurve> = new Map();
   let invalid = false;
   const segment = (track: IAutoMovieTrack | null, rest: Row, start: number): ICurve => {
     if (track === null) return curve(null, rest, -1);
-    let index: number = cursors.get(track)!;
-    while (index + 1 < track.times.length && track.times[index + 1]! <= start) ++index;
+    const index = updates.get(start)?.get(track) ?? cursors.get(track) ?? -1;
     if (index !== cursors.get(track) || !channels.has(track)) {
       cursors.set(track, index);
       const cached = plan.curves?.get(track);
@@ -386,13 +370,25 @@ export function* prepareTouchMotion(
       scale: segment(link.scale, xyz(link.rest.scale), at),
     }));
     const local = prepare(start);
+    const clock = local.find(({ position }) => !position.fixed)?.position;
+    const different = clock && local.some(({ position }) => !position.fixed &&
+      (position.origin !== clock.origin || position.duration[0] !== clock.duration[0] ||
+       position.duration[1] !== clock.duration[1]));
+    // Rebase affine translations only when every new coefficient can be
+    // represented exactly. Otherwise keep the native interval evaluator.
+    if (different) {
+      for (const [i, row] of local.entries()) {
+        if (row.position.fixed) continue;
+        const position = rebase(row.position, start, end);
+        if (position) local[i] = { ...row, position };
+      }
+    }
     const evaluate = (time: Range, degree: number | null): Row | null =>
       enclose(() => relative(local, up, down, base, anchor, axes, time, degree));
     // Only constant linear maps preserve translation degree. Combine each
     // coefficient once, then all subdivisions use the same three cubics.
-    const clock = local.find(({ position }) => !position.fixed)?.position;
-    const origin = clock?.origin ?? start;
-    const duration = clock?.duration ?? ONE;
+    const origin = different ? start : clock?.origin ?? start;
+    const duration = different ? sum(point(end), point(-start)) : clock?.duration ?? ONE;
     const simple = !invalid && local.every(({ rotation, scale, position }) =>
       rotation.fixed && scale.fixed && (position.fixed || (position.origin === origin &&
         position.duration[0] === duration[0] && position.duration[1] === duration[1])));
@@ -439,18 +435,23 @@ export function* prepareTouchMotion(
           rotation: after(link.rotation, row.rotation), scale: after(link.scale, row.scale),
         };
       });
-      // The two branches start in the same axes. Cancel exactly equal
-      // translation steps there before adding either site's local offset.
-      const tipBase = up.at(-1);
-      const supportBase = down[0];
-      const common = tipBase !== undefined && supportBase !== undefined &&
-        equalShift(local[tipBase]!, next[tipBase]!, local[supportBase]!, next[supportBase]!);
+      // A pure translation step is a vector. Carry each change through
+      // the unchanged parent axes before adding offsets or world origins.
+      const shift = local.every((row, i) => row.rotation === next[i]!.rotation && row.scale === next[i]!.scale)
+        ? enclose(() => relative(local.map((row, i) => {
+          const after = next[i]!.position;
+          const before = row.position;
+          const delta = before === after ? [STILL, STILL, STILL] : after.read(point(end)).map((v, j) =>
+            add(v, negative(before.read(point(end))[j]!)));
+          return { ...row, position: { ...before, read: () => delta } };
+        }), up, down, [STILL, STILL, STILL], [STILL, STILL, STILL], axes, point(end), null))
+        : null;
       const pose = (rows: ILink[]) => {
         const frame = sweepClipLinks(links, (link) => {
           const i = indices.get(link)!;
           const row = rows[i]!;
           const values = (channel: ICurve) => channel.read(point(end)).map(([v]) => v[0] / 2 + v[1] / 2);
-          const [x, y, z] = values(common && (i === tipBase || i === supportBase) ? local[i]!.position : row.position);
+          const [x, y, z] = values(row.position);
           const [a, b, c, w] = values(row.rotation);
           const [sx, sy, sz] = values(row.scale);
           return {
@@ -470,8 +471,9 @@ export function* prepareTouchMotion(
         };
       };
       const indices = new Map(links.map((link, i) => [link, i]));
-      const before = enclose(() => pose(local));
-      const after = enclose(() => pose(next));
+      if (shift && !failed && !invalid) cutAfter = shift.some(([[lo, hi]]) => lo !== 0 || hi !== 0);
+      const before = shift ? null : enclose(() => pose(local));
+      const after = shift ? null : enclose(() => pose(next));
       if (!failed && !invalid && before && after) {
         const a = before.rotation;
         const b = after.rotation;
@@ -485,10 +487,23 @@ export function* prepareTouchMotion(
       coefficients.every((row) => row[1]![0] === row[1]![1]) && coefficients[1]![0]![0] === coefficients[1]![0]![1]
       ? { duration: duration[0], delta: coefficients.map((row) => row[1]![0]), height: coefficients[1]![0]![0] }
       : undefined;
+    const speedMonotone = (first: number, last: number): boolean => {
+      if (!simple || failed || coefficients[0]!.length !== 4) return false;
+      const u = quotient(sum([first, last], point(-origin)), duration);
+      let dot = ZERO;
+      for (const row of coefficients) {
+        const acceleration = sum(product(point(2), row[2]!), product(product(point(6), row[3]!), u));
+        dot = sum(dot, product(polynomial(row, u)[1], acceleration));
+      }
+      return dot[0] > 0 || dot[1] < 0;
+    };
     yield {
-      start, end, cut, cutAfter, origin, ...(affine && { affine }),
+      start, end, cut, cutAfter, origin, speedMonotone, ...(affine && { affine }),
       ...(!failed && simple && duration[0] === duration[1] && coefficients[1]!.every(([a, b]) => a === b)
         ? { height: coefficients[1]!.map(([a]) => a), duration: duration[0] } : {}),
+      ...(!failed && simple && duration[0] === duration[1] &&
+          coefficients.every((row) => row.every(([a, b]) => a === b))
+        ? { coefficients: coefficients.map((row) => row.map(([v]) => v)) } : {}),
       fixed: failed || (simple && coefficients[0]!.length === 1), read,
       leavesPlane: simple && coefficients[1]!.some(([lo, hi]) => lo > 0 || hi < 0),
     };
@@ -496,13 +511,33 @@ export function* prepareTouchMotion(
   }
 }
 
-/** Compare displacements before subtraction can round away their difference. */
-function equalShift(a: ILink, b: ILink, c: ILink, d: ILink): boolean {
-  const rows = [a, b, c, d].map(({ position }) => position);
-  if (!rows.every((row) => row.fixed)) return false;
-  for (let i = 0; i < 3; ++i) {
-    const terms = rows.map((row, j) => [(j === 0 || j === 3 ? 1 : -1) * row.coefficients![i]![0]![0]]);
-    if (Binary.binary64SumProductsSign(terms) !== 0) return false;
+/** Avoid rounding an exactly representable tangent out of the polynomial path. */
+function scaleTangent(value: number, span: Range): Range {
+  const productValue = value * span[0];
+  if (span[0] === span[1] && Number.isFinite(productValue) &&
+      Binary.binary64SumProductsSign([[value, span[0]], [-productValue]]) === 0) return point(productValue);
+  return product(point(value), span);
+}
+
+/** Clear the native denominator to certify both coefficients of the restricted line. */
+function rebase(source: ICurve, start: number, end: number): ICurve | undefined {
+  const d = source.duration[0];
+  if (!source.coefficients || d !== source.duration[1]) return undefined;
+  const coefficients: Polynomial[] = [];
+  for (const row of source.coefficients) {
+    if (row.length === 1) {
+      coefficients.push(row);
+      continue;
+    }
+    if (row.length !== 2 || row.some(([lo, hi]) => lo !== hi)) return undefined;
+    const a = row[0]![0];
+    const v = row[1]![0];
+    const b = a + v * ((start - source.origin) / d);
+    const w = v * ((end - start) / d);
+    if (!Number.isFinite(b) || !Number.isFinite(w) ||
+        Binary.binary64SumProductsSign([[a, d], [v, start], [-v, source.origin], [-b, d]]) !== 0 ||
+        Binary.binary64SumProductsSign([[v, end], [-v, start], [-w, d]]) !== 0) return undefined;
+    coefficients.push([point(b), point(w)]);
   }
-  return true;
+  return { ...source, coefficients, origin: start, duration: sum(point(end), point(-start)) };
 }

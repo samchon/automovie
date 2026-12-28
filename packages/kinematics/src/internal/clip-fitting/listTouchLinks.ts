@@ -3,12 +3,14 @@ import type { IAutoMovieTrack } from "@automovie/interface";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
 import type { IContactCurve } from "./IContactCurve";
+import type { partitionTouchTracks } from "./partitionTouchTracks";
 
 interface IPlan {
   readonly links: readonly IClipLink[];
   readonly point: number;
   readonly support: number;
   readonly curves?: Map<IAutoMovieTrack, Map<number, IContactCurve>>;
+  partition?: ReturnType<typeof partitionTouchTracks>;
 }
 
 /** Pack both ancestor paths in source order, leaving the world at −1. */

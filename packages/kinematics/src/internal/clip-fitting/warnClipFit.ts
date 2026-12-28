@@ -23,6 +23,7 @@ export function warnClipFit(
   bodies: readonly Float64Array[],
   spans: readonly IClipSpan[],
   holds: readonly IClipHold[],
+  estimates?: ReadonlySet<number>,
 ): readonly Finding[] {
   const findings: Finding[] = [];
   const place: ReturnType<typeof prepareClipBody> = prepareClipBody(rig);
@@ -50,7 +51,8 @@ export function warnClipFit(
       findings.push(clipFinding("warning", {
         kind: "conflict", segments: ["map", "contacts", contact, "when"], value: [slide, lift],
         expected: `A point that stays within ${tolerance.distance} m`,
-        reason: `From ${start} to ${end} s ${id} slides by ${slide} m and leaves its support by ${lift} m, and the relation holds it at one place.`,
+        reason: `From ${start} to ${end} s ${id} slides by ${slide} m and leaves its support by ${lift} m, and the relation holds it at one place.` +
+          (estimates?.has(contact) ? " The endpoint leaves the plane. The mean and extremes are sampled estimates because the motion between samples could not be bounded." : ""),
         fix: "Let the times be found, state two spans with the step between them, or open the direction in which it slides.",
       }));
     if (bent > tolerance.distance)

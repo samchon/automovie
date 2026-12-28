@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IContactPiece } from "./IContactPiece";
+import { classifyContactPolynomial } from "./classifyContactPolynomial";
 
 type Range = O.IOutwardInterval;
 type Bounds = ReturnType<IContactPiece["read"]>;
@@ -16,7 +17,7 @@ type Decision = "inside" | "outside" | "open";
 
 interface ISpan extends IAutoMovieMotionInterval {
   readonly arrives: number;
-  readonly begin: Range;
+  begin: Range;
   finish: Range;
   end: number;
   cutAfter: boolean;
@@ -63,9 +64,8 @@ function decide(bounds: Bounds, distance: number, speed: number, affine?: boolea
 /** Locate the edge used for duration decisions independently of the displayed clock. */
 function crossing(
   piece: IContactPiece, lo: number, hi: number, entering: boolean, distance: number,
-  speed: number, at: (second: number) => Bounds,
 ): Range {
-  const { origin: start = piece.start, affine, height, duration } = piece;
+  const { origin: start = piece.start, affine } = piece;
   if (affine && affine.delta[1] !== 0) {
     const dy = affine.delta[1]!;
     const level = (dy > 0) === entering ? -distance : distance;
@@ -83,53 +83,6 @@ function crossing(
         const across = sign(other);
         if (across === 0) return [other, other];
         if (across === -side) return up ? [t, other] : [other, t];
-      }
-    }
-  }
-  if (height && duration && height.length > 1) {
-    for (const t of [lo, hi, lo + (hi - lo) / 2]) {
-      const dt = t - start;
-      if (Binary.binary64SumProductsSign([[dt], [start], [-t]]) !== 0) continue;
-      const degree = height.length - 1;
-      const terms = height.map((v, i) => [v, ...new Array<number>(i).fill(dt), ...new Array<number>(degree - i).fill(duration)]);
-      for (const level of [-distance, distance]) {
-        if (Binary.binary64SumProductsSign([...terms, [-level, ...new Array<number>(degree).fill(duration)]]) !== 0)
-          continue;
-        const sample = at(t);
-        if (!sample) continue;
-        const rate = sample[2];
-        if ((level < 0) === entering ? rate[0] <= 0 : rate[1] >= 0) continue;
-        if (decide([[level, level], sample[1], rate, sample[3]], distance, speed) === "inside")
-          return [t, t];
-      }
-    }
-    // A monotone crossing with speed certified on the whole bracket has
-    // one height root. Narrow it independently of the displayed clock.
-    if (height.length > 2) {
-      const bounds = piece.read(lo, hi);
-      if (bounds && (bounds[2][0] > 0 || bounds[2][1] < 0) &&
-          decide(bounds, Infinity, speed) === "inside") {
-        const level = (bounds[2][0] > 0) === entering ? -distance : distance;
-        const sign = (t: number): number | undefined => {
-          const dt = t - start;
-          if (Binary.binary64SumProductsSign([[dt], [start], [-t]]) !== 0) return undefined;
-          const degree = height.length - 1;
-          const terms = height.map((v, i) =>
-            [v, ...new Array<number>(i).fill(dt), ...new Array<number>(degree - i).fill(duration)]);
-          return Binary.binary64SumProductsSign([...terms, [-level, ...new Array<number>(degree).fill(duration)]]);
-        };
-        const left = sign(lo);
-        if (left && sign(hi) === -left) {
-          for (;;) {
-            const mid = lo + (hi - lo) / 2;
-            if (mid === lo || mid === hi) break;
-            const side = sign(mid);
-            if (side === undefined) break;
-            if (side === 0) return [mid, mid];
-            if (side === left) lo = mid;
-            else hi = mid;
-          }
-        }
       }
     }
   }
@@ -154,6 +107,10 @@ export function findContactSpans(
   undecided: (before: number, after: number) => void,
 ): readonly ISpan[] {
   const spans: ISpan[] = [];
+  // Refine only the two edges whose uncertainty straddles a decision.
+  const refinements = new Map<Range, () => Range>();
+  const lines = new Map<Range, NonNullable<IContactPiece["affine"]>>();
+  const refine = (range: Range): Range => refinements.get(range)?.() ?? range;
   let previous: ((second: number) => Bounds) | undefined;
   let barrier: number = 0;
   let enteringSlope: number | undefined;
@@ -179,12 +136,20 @@ export function findContactSpans(
     const append = (to: number, finish: Range = [to, to]): void => {
       if (from >= to || begin[0] >= finish[1]) return;
       if (begin[1] >= finish[0]) {
+        begin = refine(begin);
+        finish = refine(finish);
+      }
+      if (begin[1] >= finish[0]) {
         undecided(begin[0], finish[1]);
         return;
       }
       const cutAfter = piece.cutAfter && to === end;
       const last = spans.at(-1);
       if (last && spans.length > barrier) {
+        if (compare(begin[1], last.finish[0], gap) > 0 && compare(begin[0], last.finish[1], gap) <= 0) {
+          begin = refine(begin);
+          last.finish = refine(last.finish);
+        }
         if (compare(begin[1], last.finish[0], gap) <= 0) {
           // A key inside one short monotone crossing splits the two
           // witnesses across pieces. Keep the same pair of roots as
@@ -238,15 +203,16 @@ export function findContactSpans(
         if (!prior && !hit && line && line.delta[1] !== 0 && sign !== undefined && sign <= 0) {
           // The whole crossing can fit inside a single clock interval. Two
           // ordered, disjoint level enclosures prove a positive duration.
-          const first = crossing(piece, open, second, true, distance, speed, at);
-          const last = crossing(piece, open, second, false, distance, speed, at);
+          const first = crossing(piece, open, second, true, distance);
+          const last = crossing(piece, open, second, false, distance);
           if (first[1] < last[0]) {
             enter(first[0] + (first[1] - first[0]) / 2, first);
             append(last[0] + (last[1] - last[0]) / 2, last);
           } else undecided(open, second);
         } else if (prior !== hit) {
           if (stopped !== undefined || second - open > 2 * time) undecided(lo, hi);
-          const root = crossing(piece, lo, hi, hit, distance, speed, at);
+          const root = crossing(piece, lo, hi, hit, distance);
+          if (line && (root[0] !== lo || root[1] !== hi)) lines.set(root, line);
           if (hit) enter(edge, root);
           else append(edge, root);
         } else {
@@ -271,20 +237,58 @@ export function findContactSpans(
     while (pending.length) {
       const right: number = pending.pop()!;
       const bounds: Bounds = read(left, right);
-      const decision: Decision = classify(bounds);
+      let decision: Decision = classify(bounds);
+      const exact = decision === "open" && right - left <= time && bounds
+        ? classifyContactPolynomial(piece, left, right, distance, speed) : undefined;
+      if (exact === "inside" || exact === "outside") decision = exact;
+      if (typeof exact === "object") {
+        // All but one predicate hold on this open interval. The remaining
+        // one has a unique interior root, independently of endpoint ties.
+        const lo = left;
+        const hi = right;
+        witness(lo, exact.before);
+        const middle = lo + (hi - lo) / 2;
+        const edge: Range = exact.sign(middle) === 0 ? [middle, middle] : [lo, hi];
+        if (edge[0] !== edge[1]) refinements.set(edge, () => {
+          let a = lo;
+          let b = hi;
+          for (;;) {
+            const t = a + (b - a) / 2;
+            if (t === a || t === b) break;
+            const side = exact.sign(t);
+            if (side === undefined) break;
+            if (!side) return [t, t];
+            if ((side < 0) === exact.before) a = t;
+            else b = t;
+          }
+          return [a, b];
+        });
+        if (exact.before) append(middle, edge);
+        else enter(middle, edge);
+        inside = !exact.before;
+        left = hi;
+        continue;
+      }
       if (decision === "open") {
         const middle: number = left + (right - left) / 2;
         if (splits === undefined) {
           let depth: number = 0;
           for (let width: number = end - start; width > time; width /= 2) ++depth;
-          splits = 2 * (6 + 4) * depth;
+          splits = 2 * (6 + 4) * Math.max(1, depth);
         }
-        if (!piece.fixed && right - left > time && middle > left && middle < right && splits > 0) {
+        if (!piece.fixed && (right - left > time || exact === "split") && middle > left && middle < right && splits > 0) {
           --splits;
           pending.push(right, middle);
           continue;
         }
-        if (bounds === null || (right - left > time && middle > left && middle < right))
+        // Opposite endpoint witnesses alone cannot distinguish one
+        // crossing from three. Certify the other gate throughout.
+        const monotone = bounds && (
+          ((bounds[2][0] > 0 || bounds[2][1] < 0) &&
+            (bounds[0][0] >= -distance || bounds[0][1] <= distance) &&
+            decide(bounds, Infinity, speed) === "inside") ||
+          (bounds[0][0] >= -distance && bounds[0][1] <= distance && piece.speedMonotone?.(left, right)));
+        if ((!line && !monotone) || exact === "split" || bounds === null || (right - left > time && middle > left && middle < right))
           broken = true;
         if (right - left > time && (stopped === undefined || inside === false)) {
           stopped = left;
@@ -298,7 +302,17 @@ export function findContactSpans(
     if (inside) append(end);
     previous = at;
   }
-  return spans.filter(({ begin, finish }) => {
+  return spans.filter((span) => {
+    let { begin, finish } = span;
+    if (compare(finish[0], begin[1], least) < 0 && compare(finish[1], begin[0], least) >= 0) {
+      const line = lines.get(begin);
+      if (line && line === lines.get(finish) && Number.isFinite(least) && Number.isFinite(distance)) {
+        const sign = Binary.binary64SumProductsSign([[2, distance, line.duration], [-least, Math.abs(line.delta[1]!)]]);
+        if (sign !== undefined) return sign >= 0;
+      }
+      span.begin = begin = refine(begin);
+      span.finish = finish = refine(finish);
+    }
     if (compare(finish[0], begin[1], least) >= 0) return true;
     if (compare(finish[1], begin[0], least) >= 0) undecided(begin[0], finish[1]);
     return false;

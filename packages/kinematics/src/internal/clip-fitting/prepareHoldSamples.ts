@@ -12,9 +12,11 @@ import type { IClipFrame } from "./IClipFrame";
 import type { IClipKeys } from "./IClipKeys";
 import type { IClipLink } from "./IClipLink";
 import type { IClipTouch } from "./IClipTouch";
+import { constantClipTrack } from "./constantClipTrack";
 import { joinClipPoses } from "./joinClipPoses";
 import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareMovingHold } from "./prepareMovingHold";
+import type { readCarrierTravel } from "./readCarrierTravel";
 import { seeRigTouch } from "./seeRigTouch";
 import { sweepClipPose } from "./sweepClipPose";
 
@@ -22,22 +24,28 @@ type Pose = IAutoMovieRigidTransform;
 type Emit = (pose: Pose, seconds: number) => void;
 
 /**
- * Integrate a found hold between adjacent samples. A translated rigid site
+ * Integrate a hold between adjacent samples. A translated rigid site
  * follows the root Hermite cubic exactly. A moving support also supplies
  * derivative bounds. Report a sampled estimate when neither is available.
  *
  * @reference [Simpson's rule](https://dlmf.nist.gov/3.5.ii) for integration through degree three.
  */
 export function prepareHoldSamples(
-  { rig, clip, tolerance }: AutoMovieKinematicsClipFitting.IProps,
+  { rig, clip, tolerance, map }: AutoMovieKinematicsClipFitting.IProps,
   links: readonly IClipLink[],
   touches: readonly IClipTouch[],
   frames: readonly IClipFrame[],
   { poses, rates }: IClipKeys,
   scale: number,
   uncertain?: (contact: number) => void,
+  carrier?: ReturnType<typeof readCarrierTravel>,
 ): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
   const moving = prepareMovingHold(clip, links, scale);
+  // Endpoint agreement cannot exclude a whole turn between the keys.
+  // Only take the rigid shortcut when the source supplies no such motion.
+  const rigid = carrier && !map.slides.length && !links.some(({ used, rotation, scale: size }) =>
+    used && [rotation, size].some((track) =>
+      track && track.interpolation !== "step" && !constantClipTrack(track)));
   let leaders: ReturnType<typeof orderClipLeaders> | undefined;
   return (contact, index, a, b, emit) => {
     const touch = touches[contact]!;
@@ -45,27 +53,34 @@ export function prepareHoldSamples(
     const start = frames[index]!.time;
     const duration = frames[index + 1]!.time - start;
     const jump = frames[index]!.jumps;
-    if (jump && stands) {
-      emit(a, duration);
-      return;
-    }
+    const end = frames[index + 1]!.time;
     const left = poses[index]!;
     const right = poses[index + 1]!;
     const l = rates[index]!;
     const r = rates[index + 1]!;
-    if (stands && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
+    if (stands && rigid && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
         l.turning.every((v) => v === 0) && r.turning.every((v) => v === 0) &&
-        left.values.every((v, i) => v === right.values[i] && l.values[i] === 0 && r.values[i] === 0)) {
+        left.values.every((v, i) => rig.coordinates[i]!.axis === null ||
+          (v === right.values[i] && l.values[i] === 0 && r.values[i] === 0))) {
+      if (carrier.step) {
+        emit(a, duration);
+        return;
+      }
       const back = Q.inverse(stands.rotation);
       const velocity = (v: Float64Array) => V.scale(Q.rotateVector(back, vectorAt(v, 0)), duration);
-      translated(a, b, velocity(l.travel), velocity(r.travel), duration, emit, tolerance.distance, () => uncertain?.(contact));
+      translated(a, b, velocity(carrier.read(start, 1)), velocity(carrier.read(end, -1)),
+        duration, emit, tolerance.distance, () => uncertain?.(contact));
       return;
     }
     const support = stands ? undefined : moving(touch, start);
-    const end = frames[index + 1]!.time;
     const second = (u: number) => u === 1 ? end : start + u * duration;
     if (support && jump) b = support.at(end, true);
     if (!support) uncertain?.(contact);
+    if (!support && jump) {
+      // No continuous pose interpolation is valid through an articulated cut.
+      emit(a, duration);
+      return;
+    }
     const read = (u: number): Pose => {
       if (stands) {
         leaders ??= orderClipLeaders(rig);

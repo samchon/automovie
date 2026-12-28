@@ -831,6 +831,102 @@ describe("A recorded chain on a chain", (): void => {
         }
       }
     });
+    test.each(["linear", "cubicspline"] as const)("clamped %s carrier tangents end on their own side", (interpolation) => {
+      const width = 1e-6;
+      for (const loop of ["none", "repeat"] as const) for (const tail of [false, true]) {
+        const times = tail ? [2 - width, 2] : [0, width];
+        const slope = (tail ? -1 : 1) / (times[1]! - times[0]!);
+        const track = {
+          ...step, interpolation, times,
+          values: (tail ? [1, 0] : [0, 1]).flatMap((x) => interpolation === "linear"
+            ? [x, 1, 0] : [slope, 0, 0, x, 1, 0, slope, 0, 0]),
+        };
+        const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+          clip: { ...source.clip, tracks: [track], loop }, links: source.links, rig, body: "chain",
+          from: { type: "instant", id: "start" }, tolerance: TOLERANCE, map: mapOf([1], { carrier: "root" }),
+        }));
+        const play = playClipFit(answer, rig);
+        for (const t of [0.001, 0.5, width / 4, width / 2, width, 1.5, 0.0015]) {
+          const actual = play(tail ? 2 - t : t)("base").position.x;
+          assert.ok(Math.abs(actual - Math.min(1, t / width)) < TOLERANCE.distance, `${loop}, ${tail}, ${t}: ${actual}`);
+        }
+      }
+    });
+    test("unequal affine clocks retain an inclusive relative speed tie", () => {
+      for (const times of [[0, 2], [0, 1, 2], [0, 0.5, 1, 2]]) {
+        const track = { ...linear([]), times: [0, 2], values: [0, 1, 0, 1, 1, 0] };
+        check(fit([track, {
+          channel: { kind: "node", node: "deck", path: "translation" }, interpolation: "linear",
+          times, values: times.flatMap((t) => [-t / 2, 0, 0]),
+        }], { ...movingGround, when: { type: "found", speed: 1, distance: 0, least: 1.5, gap: 0 } }, deck), [[0, 2]]);
+      }
+    });
+    test("nested point and support steps cancel before an offset is rounded", () => {
+      const fixed = deck.at(-1)!;
+      const links = [{ ...fixed, id: "left" }, { ...fixed, id: "right" },
+        { ...source.links[0]!, parent: "left" }, source.links[1]!, { ...fixed, parent: "right" }];
+      check(fit([step, { ...step, channel: { kind: "node", node: "deck", path: "translation" },
+        values: [0, 0, 0, 1, 0, 0, 1, 0, 0] }], { ...movingGround,
+        point: { ...ground.point, at: { ...ground.point.at, position: V.create(0.1, -1, 0) } },
+        when: { type: "found", speed: 1, distance: 0, gap: 0, least: 1.5 },
+      }, links), [[0, 2]], ["conflict"]);
+    });
+    test("an unrelated scalar cut preserves a moving site on a fixed surface", () => {
+      const duration = 1 / 1024;
+      const times = [0, duration];
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration, tracks: [
+          { ...linear([]), times, values: [0, 1, 0, 1, 1, 0] },
+          { ...sign, times, values: sign.values.slice(0, 8) },
+        ] }, links: source.links,
+        rig: admit({ ...createChain([1]), channels: [{ id: "glow", unit: "1", range: { least: 0, most: 10 }, rest: 1 }] }),
+        body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts: [{
+          ...ground, hold: { x: { type: "rested" } },
+          when: { type: "found", speed: 2048, distance: 0, gap: 0, least: 0 },
+        }], channels: [{ node: "link-0", path: "rotation", component: 3, to: "glow", factor: 1, offset: 1, error: 0.01 }] }),
+      }));
+      assert.ok(Math.abs(heldAt(relationsOf(answer)[0]!.hold, "x") - 0.5) < 1e-12);
+      assert.ok(Math.abs(answer.report.contacts[0]!.slide - 0.5) < 1e-12);
+    });
+    test.each(["found", "stated"] as const)("a hidden root turn reaches the %s hold and playback", (type) => {
+      // A stated interval must be at least the declared time tolerance.
+      const duration = type === "found" ? 1 / 1024 : TOLERANCE.time;
+      const tangent = 1 / (4 * duration);
+      const result = AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration, tracks: [{
+          channel: { kind: "node", node: "root", path: "rotation" }, interpolation: "cubicspline",
+          times: [0, duration], values: [0, 1].flatMap(() => [0, 0, tangent, 0, 0, 0, 0, 1, 0, 0, tangent, 0]),
+        }] }, links: source.links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root", contacts: [{
+          ...ground, hold: { x: { type: "rested" } }, when: type === "found"
+            ? { type, speed: 1e5, distance: 1, gap: 0, least: 0 }
+            : { type, spans: [{ start: 0, end: duration }] },
+        }] }),
+      });
+      assert.ok(result.success);
+      const z = 3 / 128;
+      const x = 2 * z / (1 + z * z);
+      const slide = result.value.report.contacts[0]!.slide;
+      assert.ok(slide >= x - TOLERANCE.distance, String(slide));
+      const play = playClipFit(result.value, rig);
+      for (const u of [0.25, 0.75, 0.5]) {
+        const w = u * (1 - u) * (1 - 2 * u) / 4;
+        assert.ok(Math.abs(play(duration * u)("tip").position.x - 2 * w / (1 + w * w)) <= TOLERANCE.distance);
+      }
+      assert.ok(result.warnings?.some(({ kind }) => kind === "undecided"));
+    });
+    test.each([16, 32])("constant cubic playback discards %i redundant intervals", (count) => {
+      const times = Array.from({ length: count + 1 }, (_, i) => i / 2048);
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: times.at(-1)!, tracks: curve(() => [0, 0, 0, 0], times) },
+        links: source.links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { carrier: "root" }),
+      }));
+      assert.equal(answer.report.keys, 2);
+      const play = playClipFit(answer, rig);
+      assert.deepEqual(play(times.at(-1)! / 3)("base").position, V.create(0, 1, 0));
+    });
     test("a sign partition keeps the native affine speed", () => {
       const track = { ...step, times: [0, 2], interpolation: "linear" as const, values: [0, 1, 0, 1, 1, 0] };
       check(fit([track, sign], { ...ground, when: {

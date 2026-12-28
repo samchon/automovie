@@ -111,6 +111,31 @@ test("contact fitting visits each recorded position once and keeps the held dire
   }
 });
 
+test.each([16, 32])("contact fitting visits two distinct moving paths for %i requests", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const frames = times.map((time) => ({
+    time, jumps: false, places: new Float64Array(), numbers: new Float64Array(),
+    turns: new Float64Array(), mirrors: new Float64Array(),
+  }));
+  const touches = times.map((_, i) => ({
+    ...touch, entry: { ...touch.entry, id: String(i), stands: null },
+    point: { ...touch.point, at: { ...touch.point.at, position: { x: i === 1 ? 1 : 0, y: 0, z: 0 } } },
+  }));
+  let samples = 0;
+  let pieces = 0;
+  const holds = fitContactPlaces(touches, touches.map((_, contact) => ({ contact, during })), frames,
+    (i) => { ++samples; return touches[i]!.point.at; }, touches.map(() => ({})),
+    (_, i, a, b, emit) => {
+      ++pieces;
+      const half = (times[i + 1]! - times[i]!) / 2;
+      emit(a, half);
+      emit(b, half);
+    });
+  assert.equal(holds.length, count + 1);
+  assert.ok(holds.every(({ place }) => Math.abs(place.x - 1 / (count + 1)) < 1e-12));
+  assert.deepEqual([samples, pieces], [2 * (count + 1), 2 * count]);
+});
+
 test("a long contact keeps both extremes without spreading the recording as arguments", () => {
   const count = 131072;
   const { answer, reads } = fit(count, {});

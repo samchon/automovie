@@ -9,6 +9,9 @@ export interface IContactPiece {
   readonly fixed: boolean;
   /** Exact power coefficients when both translation and its clock are representable. */
   readonly height?: readonly number[];
+  readonly coefficients?: readonly (readonly number[])[];
+  /** Strict monotonicity of squared speed when the coefficients themselves need intervals. */
+  readonly speedMonotone?: (a: number, b: number) => boolean;
   readonly origin?: number;
   readonly duration?: number;
   /** Exact relative affine displacement and its clock, before dividing by time. */

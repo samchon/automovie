@@ -55,7 +55,7 @@ export function keyClipPoses(
       contactSides?.get(index),
       keyTimes,
     );
-    if (!travel || (clip.loop === "repeat" && (index === 0 || index === frames.length - 1))) return rate;
+    if (!travel) return rate;
     return { ...rate, travel: travel[index]! };
   });
   const channels = map.channels.map(({ to, error }) => ({
@@ -113,6 +113,19 @@ export function keyClipPoses(
     );
     const ref: IClipPose = poses[at]!;
     let channel: number = 0;
+    if (travel) {
+      // On either incident subinterval the difference of the two root
+      // cubics is a cubic. Its inner Bernstein control is the endpoint
+      // error plus one third of the width times the rate error.
+      const span = frames[to]!.time - start;
+      const u = (frames[at]!.time - start) / span;
+      const width = Math.max(frames[at + 1]!.time - frames[at]!.time, frames[at]!.time - frames[at - 1]!.time);
+      const delta = (axis: number) =>
+        6 * u * (1 - u) * (poses[to]!.root[axis]! - poses[from]!.root[axis]!) / span +
+        (1 - u) * (1 - 3 * u) * travel[from]![axis]! + u * (3 * u - 2) * travel[to]![axis]! - travel[at]![axis]!;
+      channel = (V.distance(vectorAt(pose.root, 0), vectorAt(ref.root, 0)) +
+        width * M.hypot(delta(0), delta(1), delta(2)) / 3) / halfDistTol;
+    }
     for (let i: number = 0; i < channels.length; ++i) {
       const { coordinate, error } = channels[i]!;
       const err: number = Math.abs(pose.values[coordinate]! - ref.values[coordinate]!) /

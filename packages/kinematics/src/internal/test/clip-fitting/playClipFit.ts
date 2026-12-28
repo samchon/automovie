@@ -115,7 +115,8 @@ function join(keys: readonly IRow[], second: number): readonly number[] {
   const from: IRow = keys[after - 1]!;
   const piece: Float64Array = new Float64Array(4);
   return from.row.map((value, index) => {
-    Cubic.writeCubicPiece(piece, 0, to.time - from.time, value, from.rate[index]!, to.row[index]!, to.rate[index]!);
-    return Cubic.cubicValue(piece, 0, second - from.time);
+    const span = to.time - from.time;
+    Cubic.writeCubicPiece(piece, 0, 1, value, from.rate[index]! * span, to.row[index]!, to.rate[index]! * span);
+    return Cubic.cubicValue(piece, 0, (second - from.time) / span);
   });
 }

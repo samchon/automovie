@@ -14,6 +14,7 @@ import type {
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
+import { readWritten } from "../staging-reading/readWritten";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { answerWith } from "../staged-answers/answerWith";
 import type { ClipFrameReader } from "./ClipFrameReader";
@@ -207,10 +208,23 @@ export function fitClip(
   };
   const inferred: IClipSpan[][] = [];
   const warnings: StagedFinding[][] = [];
+  const searches = new Map<string, number>();
   visitTouchPlans(links, touches, (plan, contact) => {
     const touch = touches[contact]!;
     const { when } = touch.entry;
     if (when.type !== "found") return;
+    if (plan.curves) {
+      const query = JSON.stringify([touch.point, touch.support, when.speed, when.distance, when.gap, when.least]);
+      const earlier = searches.get(query);
+      if (earlier !== undefined) {
+        inferred[contact] = inferred[earlier]!.map((span) => ({ ...span, contact, during: { ...span.during } }));
+        warnings[contact] = warnings[earlier]!.map((finding) => ({
+          ...finding, segments: ["map", "contacts", contact, "when"],
+        }));
+        return;
+      }
+      searches.set(query, contact);
+    }
     const notices: StagedFinding[] = [];
     warnings[contact] = notices;
     inferred[contact] = findContactSpans(
@@ -254,12 +268,6 @@ export function fitClip(
       return { contact, during: to > from && to - from >= least ? { start: from, end: to } : during };
     });
   });
-  const frames: readonly IClipFrame[] = addClipSeconds(
-    readFrame,
-    first,
-    spans.flatMap(({ during }) => [during.start, during.end]),
-  );
-
   const borne: number | null = map.scale ?? measureClipScale(touches, spans);
   const scale: number = borne ?? size;
   if (borne === null)
@@ -269,6 +277,10 @@ export function fitClip(
       fix: "State the scale, or thresholds for a body of this size.",
     })]);
   const pace: number = map.pace ?? Math.sqrt(scale);
+  const carrier = readCarrierTravel(map, links, clip.duration, clip.loop === "repeat", scale, tolerance.distance);
+  const edges = new Set(spans.flatMap(({ during }) => [during.start, during.end]));
+  for (const t of carrier?.firm ?? []) edges.add(t);
+  const frames = addClipSeconds(readFrame, first, [...edges]);
 
   const transfer: IClipTransfer = transferAttitudes(
     props,
@@ -300,13 +312,9 @@ export function fitClip(
   const holding: readonly IAutoMovieDirections[] = touches.map(
     ({ entry, site }) => entry.hold ?? rig.rig.sites!.find(({ id }) => id === site)!.holds ?? {},
   );
-  const edges: ReadonlySet<number> = new Set(
-    spans.flatMap(({ during }) => [during.start, during.end]),
-  );
-  const travel = readCarrierTravel(map, links, frames, scale);
+  const travel = carrier && frames.map(({ time }) => carrier.read(time));
   const firm: readonly number[] = frames.flatMap(({ time, jumps }, index) =>
-    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps ||
-    (travel && Math.min(time - frames[index - 1]!.time, frames[index + 1]!.time - time) < tolerance.time)
+    index === 0 || index === frames.length - 1 || edges.has(time) || jumps || frames[index - 1]!.jumps
       ? [index]
       : [],
   );
@@ -363,15 +371,40 @@ export function fitClip(
     keyTimes,
     travel,
   );
+  const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
+  const instant = (index: number) => (offset ?? 0) + pace * frames[index]!.time;
+  if (carrier?.unresolved || keys.kept.some((i, k) => k > 0 && instant(i) <= instant(keys.kept[k - 1]!)))
+    tell([clipFinding("warning", {
+      kind: "undecided", segments: ["clip"], value: clip.duration,
+      expected: "Distinct instants for the fitted keys",
+      reason: "The staging clock cannot resolve a carrier velocity change within the requested distance.",
+      fix: "Move the start nearer zero or lengthen the shortest interval.",
+    })]);
   const estimated = new Set<number>();
   const holds: readonly IClipHold[] = fitContactPlaces(
     touches, spans, frames,
     (contact, index) => seeRigTouch(touches[contact]!, frames[index]!, bodies[index]!, scale),
     holding,
-    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact)),
+    prepareHoldSamples(props, links, touches, frames, keys, scale, (contact) => estimated.add(contact), carrier),
+    (first, contact) => { if (estimated.has(first)) estimated.add(contact); },
   );
+  const conflicts = new Set<number>();
   for (const contact of estimated) {
-    const { id } = touches[contact]!.entry;
+    const touch = touches[contact]!;
+    const { id, when } = touch.entry;
+    // A sampled endpoint outside the fixed plane already proves a
+    // conflict. Report its uncertain magnitude with that same finding.
+    if (when.type === "stated" && holding[contact]!.y?.type !== "rested" &&
+        byContact[contact]!.some((index) => {
+          const { start, end } = spans[index]!.during;
+          return [start, end].some((t) => {
+            const i = timeToFrame.get(t)!;
+            return Math.abs(seeRigTouch(touch, frames[i]!, bodies[i]!, scale).position.y) > tolerance.distance;
+          });
+        })) {
+      conflicts.add(contact);
+      continue;
+    }
     tell([clipFinding("warning", {
       kind: "undecided", segments: ["map", "contacts", contact, "when"],
       value: id, expected: `A hold determined within ${tolerance.distance} m`,
@@ -476,7 +509,7 @@ export function fitClip(
       ? { ...compareSeam(props, transfer.poses, sweep), time: 0 }
       : null,
   };
-  tell(warnClipFit(props, frames, bodies, spans, holds));
+  tell(warnClipFit(props, frames, bodies, spans, holds, conflicts));
   return answerWith<IAutoMovieClipFit>(
     {
       statements,

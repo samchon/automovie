@@ -42,6 +42,16 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
   };
 }
 
+test.each([16, 32])("redundant constant source keys need only the two ends at %i intervals", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / 2048);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "cubicspline", times, values: times.flatMap(() => [0, 0, 0, 1, 2, 3, 0, 0, 0]),
+  });
+  assert.deepEqual(listClipSeconds(props, prepareClipLinks(props), []),
+    [{ time: 0, jumps: false }, { time: 1, jumps: false }]);
+});
+
 test("coordinate naming visits the rig once for both eight and sixteen emitted keys", () => {
   const props = request(ball(90), {
     channel: { kind: "node", node: "hand", path: "rotation" },

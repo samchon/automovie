@@ -4,6 +4,7 @@ import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKin
 import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import type { IClipSecond } from "./IClipSecond";
+import { constantClipTrack } from "./constantClipTrack";
 
 /**
  * The seconds at which the recording says something: the keys of the tracks that are
@@ -36,6 +37,7 @@ export function listClipSeconds(
   const parents = new Set(links.filter((link) => link.used).map((link) => link.parent));
   const terminal = new Set(links.flatMap((link, i) => !parents.has(i) && link.scale ? [link.scale] : []));
   for (const track of tracks) {
+    if (track.interpolation === "cubicspline" && constantClipTrack(track)) continue;
     const { times, values, interpolation, channel } = track;
     const width: number = values.length / times.length;
     times.forEach((time, key) => {
