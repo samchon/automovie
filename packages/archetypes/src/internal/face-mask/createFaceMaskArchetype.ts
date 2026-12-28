@@ -21,6 +21,7 @@ import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
 import { FACE_MASK_FORMS } from "./FACE_MASK_FORMS";
 import { FACE_MASK_UNITS } from "./FACE_MASK_UNITS";
+import { maskLoopSpread } from "./maskLoopSpread";
 
 type Dimension = AutoMovieArchetypeFaceMask.Dimension;
 type Affordance = AutoMovieArchetypeFaceMask.Affordance;
@@ -114,14 +115,8 @@ export function createFaceMaskArchetype(
       shape: { type: "strut", radius, round: true, from: places[index]!, to },
       color,
     }));
-  // A cup's rim is an oval, narrower where the loops leave it.
-  function spread(share: number): number {
-    if (!cup) return 0.5;
-    const ordinate: number = 2 * share - 1;
-    return 0.5 * Math.sqrt(1 - ordinate * ordinate);
-  }
-  const high: number = spread(loops.upper);
-  const low: number = spread(loops.lower);
+  const high = maskLoopSpread(cup, loops.upper);
+  const low = maskLoopSpread(cup, loops.lower);
   function roots(sign: 1 | -1): readonly [Point, Point] {
     return [
       { x: scaled(sign * high, width), y: upper, z: 0 },

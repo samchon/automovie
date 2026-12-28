@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieArchetypeFaceMask } from "../../models/props/equipment/AutoMovieArchetypeFaceMask";
 import { MEASURE } from "../authored-measures/MEASURE";
 import type { IObjectPart } from "../object-parts/IObjectPart";
+import { MATTER_DENSITIES } from "../object-parts/MATTER_DENSITIES";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
@@ -15,6 +16,7 @@ import { tilted } from "../object-parts/tilted";
 import { FACE_MASK_BUILD } from "./FACE_MASK_BUILD";
 import { FACE_MASK_COLORS } from "./FACE_MASK_COLORS";
 import { FACE_MASK_FORMS } from "./FACE_MASK_FORMS";
+import { maskLoopSpread } from "./maskLoopSpread";
 
 type Measure = IObjectPart.Measure;
 
@@ -42,13 +44,8 @@ export function declareFaceMaskPart(
   const cup: boolean = form.shell === "cup";
   const seamed: boolean = form.shell === "seamed";
 
-  const spread = (share: number): number => {
-    if (!cup) return 0.5;
-    const ord: number = 2 * share - 1;
-    return 0.5 * Math.sqrt(1 - ord * ord);
-  };
-  const highShare: number = spread(build.loops.upper);
-  const lowShare: number = spread(build.loops.lower);
+  const highShare = maskLoopSpread(cup, build.loops.upper);
+  const lowShare = maskLoopSpread(cup, build.loops.lower);
 
   const front = (
     y: Measure,
@@ -138,31 +135,37 @@ export function declareFaceMaskPart(
     }
   }
 
-  for (const [id, sign] of [
-    ["loopLeft", 1],
-    ["loopRight", -1],
+  const cordDensity = MATTER_DENSITIES.fabric * build.cordDensity;
+  const backZ = times(-1, loopReach);
+  const leftHigh = cup ? times(highShare, width) : halfW;
+  const leftLow = cup ? times(lowShare, width) : halfW;
+  const rightHigh = cup ? times(-highShare, width) : west;
+  const rightLow = cup ? times(-lowShare, width) : west;
+  for (const [id, backX, highX, lowX] of [
+    ["loopLeft", halfW, leftHigh, leftLow],
+    ["loopRight", west, rightHigh, rightLow],
   ] as const) {
-    const backX: Measure = times(0.5 * sign, width);
-    const backZ: Measure = times(-1, loopReach);
     pieces[id] = {
       shape: {
         type: "path",
         radius: build.cord,
         round: true,
         points: [
-          { x: times(sign * highShare, width), y: upperY, z: 0 },
+          { x: highX, y: upperY, z: 0 },
           { x: backX, y: upperY, z: backZ },
           { x: backX, y: lowerY, z: backZ },
-          { x: times(sign * lowShare, width), y: lowerY, z: 0 },
+          { x: lowX, y: lowerY, z: 0 },
         ],
       },
       matter: "fabric",
+      kgPerM3: cordDensity,
       color: colors.loops,
       ...(params.elastic !== undefined ? { yields: { type: "cord", matter: params.elastic } } : {}),
     };
   }
 
   const loopMidY: Measure = times(0.5, plus(lowerY, upperY));
+  const loopLength = less(upperY, lowerY);
 
   return declareObjectPart({
     kg,
@@ -180,37 +183,37 @@ export function declareFaceMaskPart(
         matter: "fabric",
       },
       leftEarLoop: {
-        at: [halfW, loopMidY, times(-1, loopReach)],
+        at: [halfW, loopMidY, backZ],
         turn: OBJECT_TURNS.Y_TO_POS_X,
-        surface: { type: "span", length: less(upperY, lowerY), radius: build.cord },
+        surface: { type: "span", length: loopLength, radius: build.cord },
         matter: "fabric",
       },
       rightEarLoop: {
-        at: [west, loopMidY, times(-1, loopReach)],
+        at: [west, loopMidY, backZ],
         turn: OBJECT_TURNS.Y_TO_NEG_X,
-        surface: { type: "span", length: less(upperY, lowerY), radius: build.cord },
+        surface: { type: "span", length: loopLength, radius: build.cord },
         matter: "fabric",
       },
       leftLoopUpper: {
-        at: [times(highShare, width), upperY, 0],
+        at: [leftHigh, upperY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "fabric",
       },
       leftLoopLower: {
-        at: [times(lowShare, width), lowerY, 0],
+        at: [leftLow, lowerY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "fabric",
       },
       rightLoopUpper: {
-        at: [times(-highShare, width), upperY, 0],
+        at: [rightHigh, upperY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "fabric",
       },
       rightLoopLower: {
-        at: [times(-lowShare, width), lowerY, 0],
+        at: [rightLow, lowerY, 0],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
         surface: { type: "point" },
         matter: "fabric",
