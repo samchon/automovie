@@ -76,7 +76,8 @@ export function prepareRecoveryHullBlock(
     const right: number = Math.min(width - 1, Math.ceil(u1 - 0.5));
     const top: number = Math.max(0, Math.floor(v0 - 0.5));
     const bottom: number = Math.min(height - 1, Math.ceil(v1 - 0.5));
-    const table: Int32Array = (sums ??= integrate());
+    sums ??= integrate();
+    const table: Int32Array = sums;
     const sum: number =
       table[bottom * width + right]! -
       (left > 0 ? table[bottom * width + left - 1]! : 0) -
