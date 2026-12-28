@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import { circleArc } from "./circleArc";
 import { createEllipticLoftAtlas } from "./createEllipticLoftAtlas";
+import { selectCircleArc } from "./selectCircleArc";
 
 const span = (lowerY: number, upperY: number, radius: [number, number, number, number] = [1, 1, 1, 1]): IAutoMovieEllipticLoftSpan => ({
   interval: { lowerY, upperY },
@@ -49,6 +50,21 @@ describe("createEllipticLoftAtlas", (): void => {
       assert.deepEqual([geometry.patches.length, geometry.controls.length], [2 * arcs, 7 * 3 * arcs]);
       // Every section closes on its first control.
       assert.equal(geometry.patches[arcs - 1]!.controlIds[3], geometry.patches[0]!.controlIds[0]);
+    }
+  });
+
+  test("selects the exact arc count in constant evaluations instead of linear stepping", (): void => {
+    for (const permitted of [1e-3, 1e-6, 1e-9, 1e-12, Number.EPSILON / 2]) {
+      let calls: number = 0;
+      const chosen = selectCircleArc(permitted, () => ++calls);
+      let linearArcs: number = 1;
+      let linearArc = circleArc(linearArcs);
+      while (linearArc.miss > permitted) linearArc = circleArc(++linearArcs);
+      assert.equal(chosen.arcs, linearArcs, `permitted=${permitted}`);
+      assert.equal(chosen.arc.miss, linearArc.miss);
+      assert.ok(calls <= 3, `expected <= 3 circleArc evaluations for permitted=${permitted}, got ${calls}`);
+      if (permitted <= 1e-12)
+        assert.ok(linearArcs >= 15, `positive control: linear stepping needed ${linearArcs} evaluations`);
     }
   });
 

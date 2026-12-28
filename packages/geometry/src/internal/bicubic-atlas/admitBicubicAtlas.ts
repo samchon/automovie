@@ -91,6 +91,17 @@ export function admitBicubicAtlas(
       );
     }
   }
+  const controlCount: number = input.controls.length;
+  const hasInvalidControl = (
+    ids: ArrayLike<number>,
+    count: number,
+  ): boolean => {
+    for (let k: number = 0; k < count; ++k) {
+      const id: number = ids[k]!;
+      if (id < 0 || id >= controlCount || invalid.has(id)) return true;
+    }
+    return false;
+  };
   const names: Set<string> = new Set();
   for (let i: number = 0; i < input.patches.length; i++) {
     const patch: IAutoMovieBicubicAtlasGeometry["patches"][number] =
@@ -99,13 +110,7 @@ export function admitBicubicAtlas(
       !patch.id.trim() ||
       names.has(patch.id) ||
       patch.controlIds.length !== 16 ||
-      Array.from(
-        { length: 16 },
-        (_: unknown, k: number): number => patch.controlIds[k]!,
-      ).some(
-        (id: number): boolean =>
-          id < 0 || id >= input.controls.length || invalid.has(id),
-      )
+      hasInvalidControl(patch.controlIds, 16)
     ) {
       record(
         "error",
@@ -127,13 +132,7 @@ export function admitBicubicAtlas(
     if (
       !authority.id.trim() ||
       authorities.has(authority.id) ||
-      Array.from(
-        { length: 4 },
-        (_: unknown, k: number): number => authority.controlIds[k]!,
-      ).some(
-        (id: number): boolean =>
-          id < 0 || id >= input.controls.length || invalid.has(id),
-      )
+      hasInvalidControl(authority.controlIds, 4)
     ) {
       record(
         "error",

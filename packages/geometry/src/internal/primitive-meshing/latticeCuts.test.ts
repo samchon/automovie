@@ -19,5 +19,19 @@ describe("latticeCuts", () => {
   test("returns only the ends for a lattice outside the span and sorts a reversed lattice", () => {
     assert.deepEqual(latticeCuts(0, 1, 5, 1, 3), [0, 1]);
     assert.deepEqual(latticeCuts(0, 4, 3, -1, 3), [0, 1, 2, 3, 4]);
+    assert.deepEqual(latticeCuts(2, 2, 0, 1, 5), [2]);
+  });
+
+  test("restricts iteration analytically to lines inside the span instead of scanning all count lines", () => {
+    let steps: number = 0;
+    const cuts: number[] = latticeCuts(500_000.5, 500_003.5, 0, 1, 1_000_000, () => ++steps);
+    assert.deepEqual(cuts, [500_000.5, 500_001, 500_002, 500_003, 500_003.5]);
+    // Pre-fix scanned all 1_000_000 indices; analytic bounds visit only the 3 interior cuts.
+    assert.ok(steps <= 6, `expected <= 6 analytic lattice steps, got ${steps}`);
+
+    let revSteps: number = 0;
+    const revCuts: number[] = latticeCuts(10.5, 13.5, 1_000_000, -1, 1_000_000, () => ++revSteps);
+    assert.deepEqual(revCuts, [10.5, 11, 12, 13, 13.5]);
+    assert.ok(revSteps <= 6, `expected <= 6 analytic reversed lattice steps, got ${revSteps}`);
   });
 });

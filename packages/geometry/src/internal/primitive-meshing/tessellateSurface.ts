@@ -71,16 +71,27 @@ export function tessellateSurface(
   const rule: IAutoMovieHeightRule.IHeightfield = surface.height;
   const cells: IAutoMovieVector3[][] = [];
   for (const piece of pieces) {
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minZ: number = Infinity;
+    let maxZ: number = -Infinity;
+    for (let i: number = 0; i < piece.length; ++i) {
+      const point: IAutoMovieVector3 = piece[i]!;
+      if (point.x < minX) minX = point.x;
+      if (point.x > maxX) maxX = point.x;
+      if (point.z < minZ) minZ = point.z;
+      if (point.z > maxZ) maxZ = point.z;
+    }
     const xs: number[] = latticeCuts(
-      Math.min(...piece.map((point: IAutoMovieVector3): number => point.x)),
-      Math.max(...piece.map((point: IAutoMovieVector3): number => point.x)),
+      minX,
+      maxX,
       rule.originX,
       rule.spacingX,
       rule.columns,
     );
     const zs: number[] = latticeCuts(
-      Math.min(...piece.map((point: IAutoMovieVector3): number => point.z)),
-      Math.max(...piece.map((point: IAutoMovieVector3): number => point.z)),
+      minZ,
+      maxZ,
       rule.originZ,
       rule.spacingZ,
       rule.rows,

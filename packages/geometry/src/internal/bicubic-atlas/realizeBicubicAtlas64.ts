@@ -136,16 +136,21 @@ export function realizeBicubicAtlas64(
         );
         break;
       }
+      let invalidIndex: boolean = false;
+      for (let i: number = 0; i < chunk.indices.length; ++i) {
+        const index: number = chunk.indices[i]!;
+        if (index < 0 || index >= endVertex) {
+          invalidIndex = true;
+          break;
+        }
+      }
       if (
         chunk.vertexStart !== vertexCount ||
         chunk.positions.length !== chunk.normals.length ||
         addedVertices !== chunk.physicalVertexIds.length ||
         (triangleParameters !== undefined &&
           chunk.triangleParameters?.length !== chunk.indices.length * 2) ||
-        chunk.indices.some(
-          (index: number): boolean =>
-            index < 0 || index >= endVertex,
-        )
+        invalidIndex
       )
         throw new Error(
           "Atlas engine violated append-only shared mesh identity",
@@ -241,7 +246,7 @@ export function realizeBicubicAtlas64(
     // Streaming consumers may still refer to earlier suffixes, so compaction
     // belongs after generator completion/cancellation, never inside a chunk.
     const vertexCount: number = mesh.positions.length / 3,
-      remap: Float64Array = new Float64Array(vertexCount).fill(-1);
+      remap: Int32Array = new Int32Array(vertexCount).fill(-1);
     for (const index of mesh.indices!) remap[index] = 0;
     let retained: number = 0;
     for (let old: number = 0; old < vertexCount; old++)

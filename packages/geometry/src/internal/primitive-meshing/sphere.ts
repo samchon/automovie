@@ -1,6 +1,6 @@
 import type { IAutoMovieTessellation } from "@automovie/interface";
 
-import { cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import { writeSineCosine } from "../binary64/binary64Operations";
 import { circleDirections } from "./circleDirections";
 
 /** @reference [three.js](https://github.com/mrdoob/three.js): the triangles at the poles */
@@ -15,13 +15,13 @@ export function sphere(
   const indices: number[] = [];
   const intervals: number = rings + (bodyHeight > 0 ? 1 : 0);
   const directions = circleDirections(segments);
+  const trig: Float64Array = new Float64Array(2);
   for (let r: number = 0; r <= intervals; ++r) {
     const latitude: number = bodyHeight > 0 && r > rings / 2 ? r - 1 : r;
     const phi: number = (latitude / rings) * Math.PI;
-    const sinPhi: number = latitude === 0 || latitude === rings
-      ? 0
-      : sinBinary64(phi);
-    const cosPhi: number = cosBinary64(phi);
+    writeSineCosine(phi, trig, 0);
+    const sinPhi: number = latitude === 0 || latitude === rings ? 0 : trig[0]!;
+    const cosPhi: number = trig[1]!;
     const offset: number = r <= rings / 2 ? bodyHeight / 2 : -bodyHeight / 2;
     for (const [cosine, sine] of directions) {
       const nx: number = sinPhi * cosine;
