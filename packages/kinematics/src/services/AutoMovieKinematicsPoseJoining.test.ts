@@ -65,6 +65,27 @@ describe("Curves through solved poses", (): void => {
     assert.ok((coarse ?? 0) / (fine ?? 1) > 12 && (coarse ?? 0) / (fine ?? 1) < 20);
   });
 
+  test.each([16, 32])("a correction indexes %i pieces of another body once", (count) => {
+    const staging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));
+    let reads = 0;
+    const base: IAutoMovieResolvedPieces[] = Array.from({ length: count + 1 }, (_, i) => {
+      const body = i === count ? 1 : 0;
+      const rig = staging.bodies[body]!.rig;
+      return {
+        get body() { if (body === 0) ++reads; return body; },
+        interval: body ? { start: 0, end: 4 } : { start: 4 * i / count, end: 4 * (i + 1) / count },
+        holder: -1, place: null, attitude: null, still: Float64Array.from(rig.coordinates, (one) => one.rest),
+        coordinates: rig.coordinates.map((_, axis) => axis === BOOM ? {
+          kind: "scalar", width: 1, times: Float64Array.of(0, 4), coefficients: Float64Array.of(10, 0, 0, 0),
+        } : null),
+      };
+    });
+    const knots = Array.from({ length: count + 1 }, (_, i) => 4 * i / count);
+    const read = join(knots, () => 13, () => 0, { base });
+    for (const at of knots) assert.equal(read(at), 3);
+    assert.ok(reads >= count && reads <= 2 * count, String(reads));
+  });
+
   test("a correction grows out of the base and is nothing at its end", (): void => {
     const interval = { start: 0, end: 4 };
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged(EXCAVATOR_DIGS_STAGING));

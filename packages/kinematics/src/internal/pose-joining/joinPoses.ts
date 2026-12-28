@@ -58,6 +58,7 @@ export function joinPoses(
     told,
   );
 
+  const below = base ? findPieces.prepare(base) : null;
   const joined: IAutoMovieResolvedPieces[] = [];
   for (const unknown of unknowns) {
     const { id, rig } = staging.bodies[unknown.body]!;
@@ -76,7 +77,7 @@ export function joinPoses(
       [holder, relation] = [null, -1];
     }
 
-    const free: boolean = unknown.root && !hasAttitudeBelow(base, unknown.body);
+    const free: boolean = unknown.root && !hasAttitudeBelow(below?.byBody.get(unknown.body) ?? null, unknown.body);
     const states: IBodyKnot[] = [];
     let relative: Float64Array | undefined;
     let first: IAutoMovieResolvedPose.IBody | undefined;
@@ -95,6 +96,7 @@ export function joinPoses(
         ? subtractBase(
             after,
             props,
+            below,
             unknown,
             relation,
             knot.second,
@@ -104,7 +106,7 @@ export function joinPoses(
         : undefined;
       const left: IPoseState | null = shared ?? read(earlier);
       if (left)
-        subtractBase(left, props, unknown, relation, knot.second, "left", told, relative);
+        subtractBase(left, props, below, unknown, relation, knot.second, "left", told, relative);
       if (!after) continue;
       relative = start;
       const before: IPoseState = left ?? after;
@@ -165,7 +167,7 @@ export function joinPoses(
           if (still) coefficients[at] = start.values[from + c]!;
           else {
             const end: IPoseState = states[piece + 1]!.before;
-            if (base && kind === "scalar") {
+            if (below && kind === "scalar") {
               const axis = unknown.coordinates[from - ahead]!;
               const { least, most } = rig.coordinates[axis]!;
               const left = states[piece]!.from;
@@ -173,7 +175,7 @@ export function joinPoses(
               const value = left?.values[axis];
               if ((value === least || value === most) && left?.rates?.[axis] === 0 &&
                 right?.rates?.[axis] === 0 && Object.is(right.values[axis], value) &&
-                cancelBelow(coefficients, at, base, unknown.body, axis, value,
+                cancelBelow(coefficients, at, below, unknown.body, axis, value,
                   times[0]!, times[piece]!, times[piece + 1]!)) continue;
             }
             AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
@@ -227,7 +229,7 @@ interface IBodyKnot {
 function cancelBelow(
   out: Float64Array,
   offset: number,
-  base: readonly IAutoMovieResolvedPieces[],
+  base: ReturnType<typeof findPieces.prepare>,
   body: number,
   axis: number,
   value: number,
@@ -235,10 +237,10 @@ function cancelBelow(
   start: number,
   end: number,
 ): boolean {
-  const part = findPieces(base, body, start, "right");
+  const part = base.at(body, start, "right");
   const curve = part?.coordinates[axis];
   if (!part || !curve || curve.repeats || end > part.interval.end ||
-    findPieces(base, body, end, "left") !== part ||
+    base.at(body, end, "left") !== part ||
     start < curve.times[0]! || end > curve.times.at(-1)!) return false;
   // Folding cuts the base at the start of the correction before translating
   // it to the knot. A second translation need not give the same coefficients.

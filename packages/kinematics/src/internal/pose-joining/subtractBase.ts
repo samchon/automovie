@@ -9,14 +9,15 @@ import type {
 import type { AutoMovieKinematicsPoseJoining } from "../../services/AutoMovieKinematicsPoseJoining";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { IPoseState } from "./IPoseState";
-import { findPieces } from "./findPieces";
+import type { findPieces } from "./findPieces";
 import { subtractAttitude } from "./subtractAttitude";
 import { tellJoin } from "./tellJoin";
 
 /** Turn a local pose into a correction over the movement on one side of a knot. */
 export function subtractBase(
   state: IPoseState,
-  { staging, base }: AutoMovieKinematicsPoseJoining.IProps,
+  { staging }: AutoMovieKinematicsPoseJoining.IProps,
+  base: ReturnType<typeof findPieces.prepare> | null,
   unknown: IAutoMovieResolvedPart.IUnknown,
   relation: number,
   second: number,
@@ -28,8 +29,7 @@ export function subtractBase(
   const id: string = staging.bodies[unknown.body]!.id;
   const ahead: number = unknown.root ? 7 : 0;
   const width: number = state.values.length;
-  const under: IAutoMovieResolvedPieces | null = findPieces(
-    base,
+  const under: IAutoMovieResolvedPieces | null = base.at(
     unknown.body,
     second,
     side,
