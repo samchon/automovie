@@ -25,6 +25,7 @@ import { settleHumanFollows } from "../humanoid-rom/settleHumanFollows";
 import { humanSegmentLayout } from "../model/humanSegmentLayout";
 import { HUMAN_TEST_PEOPLE } from "../test/people/HUMAN_TEST_PEOPLE";
 import { FIGURE_REGIONS } from "./FIGURE_REGIONS";
+import { ROW_MISS } from "./ROW_MISS";
 import { figurePalms } from "./figurePalms";
 import { figureWarnings } from "./figureWarnings";
 import { regionSites } from "./regionSites";
@@ -206,6 +207,27 @@ describe("The rig of a person", (): void => {
       assert.ok(swing(flexion, least(flexion)) < swingDeg! + 0.1);
     }
     assert.ok(Math.abs(most(abductionFlexed!.flexion) - abductionFlexed!.max) < 0.1);
+  });
+
+  test.each([16, 32])("Certify hip cone rows at the singular endpoint of each joint range over %d poses", (count): void => {
+    for (const side of ["leftUpperLeg", "rightUpperLeg"] as const) {
+      const { motion } = rig.joints!.find(({ id }) => id === side)!;
+      assert.ok(motion.type === "axes");
+      const { rows } = motion.axes.find(({ id }) => id === "abduction")!.rangeBy!;
+      const start = 360 / Math.PI * Math.acos(Math.cos(Math.PI / 3) / Math.cos(Math.PI / 12));
+      for (const key of ["least", "most"] as const) {
+        const samples = rows.map((row) => [row.at, row[key]] as const);
+        const sign = key === "least" ? -1 : 1;
+        for (let i = 1; i <= count; ++i) {
+          const bend = 120 - (120 - start) * 2 ** -i;
+          const limit = between(samples, bend);
+          const exact = 360 / Math.PI * Math.acos(Math.cos(Math.PI / 3) / Math.cos(bend * Math.PI / 360));
+          assert.ok(Math.abs(limit - sign * exact) <= ROW_MISS, JSON.stringify({ side, bend, limit, exact }));
+          const swing = 360 / Math.PI * Math.acos(Math.cos(bend * Math.PI / 360) * Math.cos(limit * Math.PI / 360));
+          assert.ok(swing <= 120 + 1e-10);
+        }
+      }
+    }
   });
 
   test("a clinical value rises the way the clinic counts it, on both sides alike", (): void => {
