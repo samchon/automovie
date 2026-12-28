@@ -57,15 +57,21 @@ export function regionsOfGlyph(
     if (ring.length >= 3) rings.push(ring);
   }
 
-  if (
-    rings.some(
-      (ring: IAutoMovieVector2[], index: number): boolean =>
-        planarRingCrossingFailure(ring, "contour") !== null ||
-        rings
-          .slice(index + 1)
-          .some((other: IAutoMovieVector2[]): boolean => ringsMeet(ring, other)),
-    )
-  ) {
+  let crosses: boolean = false;
+  for (let index: number = 0; index < rings.length && !crosses; ++index) {
+    const ring: IAutoMovieVector2[] = rings[index]!;
+    if (planarRingCrossingFailure(ring, "contour") !== null) {
+      crosses = true;
+      break;
+    }
+    for (let j: number = index + 1; j < rings.length; ++j) {
+      if (ringsMeet(ring, rings[j]!)) {
+        crosses = true;
+        break;
+      }
+    }
+  }
+  if (crosses) {
     const joined: ReturnType<typeof boundCoveredRegions> = boundCoveredRegions(
       rings,
       rings.map((): number => 0),
@@ -93,22 +99,51 @@ export function regionsOfGlyph(
   }
 
   // Apart from each other, a ring bounds ink when it alone has ink on one side.
-  const areas: number[] = rings.map((ring: IAutoMovieVector2[]): number =>
-    measurePlanarArea(ring),
-  );
-  const outers: { area: number; region: IRegionsOfGlyphRegionsEntry }[] = [];
+  const ringCount: number = rings.length;
+  const areas: Float64Array = new Float64Array(ringCount);
+  const boxes: Float64Array = new Float64Array(4 * ringCount);
+  for (let i: number = 0; i < ringCount; ++i) {
+    const ring: IAutoMovieVector2[] = rings[i]!;
+    areas[i] = measurePlanarArea(ring);
+    let minX: number = Infinity;
+    let maxX: number = -Infinity;
+    let minY: number = Infinity;
+    let maxY: number = -Infinity;
+    for (let k: number = 0; k < ring.length; ++k) {
+      const p: IAutoMovieVector2 = ring[k]!;
+      if (p.x < minX) minX = p.x;
+      if (p.x > maxX) maxX = p.x;
+      if (p.y < minY) minY = p.y;
+      if (p.y > maxY) maxY = p.y;
+    }
+    const base: number = 4 * i;
+    boxes[base] = minX;
+    boxes[base + 1] = maxX;
+    boxes[base + 2] = minY;
+    boxes[base + 3] = maxY;
+  }
+  const outers: { area: number; index: number; region: IRegionsOfGlyphRegionsEntry }[] = [];
   const holes: IAutoMovieVector2[][] = [];
-  for (const [index, ring] of rings.entries()) {
-    const outside: number = rings.reduce(
-      (sum: number, other: IAutoMovieVector2[], at: number): number =>
-        at !== index && placeInRing(ring[0]!, other) > 0
-          ? sum + Math.sign(areas[at]!)
-          : sum,
-      0,
-    );
+  for (let index: number = 0; index < ringCount; ++index) {
+    const ring: IAutoMovieVector2[] = rings[index]!;
+    const p0: IAutoMovieVector2 = ring[0]!;
+    let outside: number = 0;
+    for (let at: number = 0; at < ringCount; ++at) {
+      if (at === index) continue;
+      const base: number = 4 * at;
+      if (
+        p0.x < boxes[base]! ||
+        p0.x > boxes[base + 1]! ||
+        p0.y < boxes[base + 2]! ||
+        p0.y > boxes[base + 3]!
+      )
+        continue;
+      if (placeInRing(p0, rings[at]!) > 0) outside += Math.sign(areas[at]!);
+    }
     if (outside === 0)
       outers.push({
         area: Math.abs(areas[index]!),
+        index,
         region: { outer: ring, holes: [] },
       });
     else if (outside + Math.sign(areas[index]!) === 0) holes.push(ring);
@@ -117,10 +152,25 @@ export function regionsOfGlyph(
   const bySize: typeof outers = [...outers].sort(
     (a, b): number => a.area - b.area,
   );
-  for (const hole of holes)
-    bySize
-      .find(({ region }): boolean => placeInRing(hole[0]!, region.outer) > 0)!
-      .region.holes.push(hole);
+  for (let h: number = 0; h < holes.length; ++h) {
+    const hole: IAutoMovieVector2[] = holes[h]!;
+    const p0: IAutoMovieVector2 = hole[0]!;
+    for (let o: number = 0; o < bySize.length; ++o) {
+      const entry = bySize[o]!;
+      const base: number = 4 * entry.index;
+      if (
+        p0.x < boxes[base]! ||
+        p0.x > boxes[base + 1]! ||
+        p0.y < boxes[base + 2]! ||
+        p0.y > boxes[base + 3]!
+      )
+        continue;
+      if (placeInRing(p0, entry.region.outer) > 0) {
+        entry.region.holes.push(hole);
+        break;
+      }
+    }
+  }
   return {
     success: true,
     value: outers.map(({ region }): IAutoMoviePlanarRegion => region),

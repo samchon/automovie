@@ -2,6 +2,7 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { cutBelow } from "./cutBelow";
 import { fillVessel } from "./fillVessel";
 import { measureBelow } from "./measureBelow";
 
@@ -199,5 +200,29 @@ describe("fillVessel.surfaces", (): void => {
     // Positive control: shifting the lip height changes the tilt angle.
     const angleB: number = room.tilts({ x: 0, y: 0, z: 1 }, { x: -0.5, y: 1, z: 0 })(0.5);
     assert.ok(Math.abs(angleA - angleB) > 1);
+  });
+
+  test("cutBelow skips triangles wholly above the cut plane with single coordinate reads per vertex", (): void => {
+    const raw: Float64Array = new Float64Array((indices.length / 3) * 9);
+    for (let i: number = 0; i < indices.length; ++i) {
+      const p: number = indices[i]!;
+      raw[3 * i] = positions[3 * p]!;
+      raw[3 * i + 1] = positions[3 * p + 1]!;
+      raw[3 * i + 2] = positions[3 * p + 2]!;
+    }
+    const ref = cutBelow(raw, [0, 1, 0], 0.5);
+    let reads: number = 0;
+    const counted = new Proxy(raw, {
+      get(target, key): unknown {
+        if (typeof key === "string" && Number.isInteger(Number(key))) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const got = cutBelow(counted, [0, 1, 0], 0.5);
+    assert.deepEqual(got.walls, ref.walls);
+    assert.deepEqual(got.lid, ref.lid);
+    // Pre-fix read each triangle's 9 coordinates twice (once per edge corner = 18 reads/triangle = 360 reads).
+    // Reading each triangle's 9 coordinates once takes exactly raw.length = 180 reads.
+    assert.ok(reads <= raw.length, `expected <= ${raw.length} coordinate reads, got ${reads}`);
   });
 });

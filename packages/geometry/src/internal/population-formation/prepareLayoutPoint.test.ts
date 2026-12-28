@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { prepareLayoutPoint } from "./prepareLayoutPoint";
+import { gridPlaces } from "./gridPlaces";
 
 /** The places of all members of one layout. */
 function places(
@@ -177,5 +178,38 @@ describe("prepareLayoutPoint", () => {
       transforms: [{ id: "first", translation: { x: 1, y: 2, z: 3 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } }],
     };
     assert.deepEqual(places(2, layout), [{ x: 1, y: 2, z: 3 }, null]);
+  });
+
+  test("gridPlaces evaluates outline membership once per base layer cell instead of repeating across layers", () => {
+    let spacingReads: number = 0;
+    const baseSpacing = { x: 1, y: 2, z: 1 };
+    const outline = [
+      { x: 0, z: 0 },
+      { x: 2, z: 2 },
+      { x: -2, z: 2 },
+    ];
+    const layout = {
+      kind: "grid" as const,
+      rows: 5,
+      columns: 7,
+      layers: 6,
+      get spacing() {
+        ++spacingReads;
+        return baseSpacing;
+      },
+      outline,
+    };
+    const got: number[] | null = gridPlaces(layout);
+    assert.ok(got !== null && got.length > 0);
+    // Base layer has 35 cells; 6 layers = 210 total indices.
+    // Pre-fix called gridPlace 210 times (210 spacing reads); evaluating the base layer once takes <= 36 reads.
+    assert.ok(spacingReads <= 40, `expected <= 40 spacing reads (1 base layer pass), got ${spacingReads}`);
+    // Verify every layer repeats the exact base-layer pattern shifted by rows * columns = 35.
+    const perLayer: number = 35;
+    const baseCount: number = got.length / 6;
+    assert.equal(got.length % 6, 0);
+    for (let layer: number = 1; layer < 6; ++layer)
+      for (let i: number = 0; i < baseCount; ++i)
+        assert.equal(got[layer * baseCount + i], got[i]! + layer * perLayer);
   });
 });
