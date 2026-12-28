@@ -1,3 +1,5 @@
+import type { MeshFollowVector } from "./MeshFollowVector";
+
 /** How the neutral skin carries one corner of the lattice round the bound points. */
 export interface IMeshBind {
   /** Skin rows of the face that holds the point of the skin nearest to the corner. */
@@ -10,5 +12,5 @@ export interface IMeshBind {
   readonly offset: IMeshBind.Vector;
 }
 export namespace IMeshBind {
-  export type Vector = readonly [number, number, number];
+  export type Vector = MeshFollowVector;
 }

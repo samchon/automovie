@@ -2,6 +2,7 @@ import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import { buildMeshQueryHierarchy } from "../mesh-query-hierarchy/buildMeshQueryHierarchy";
 import type { IMeshSheet } from "./IMeshSheet";
+import type { IMeshSheetEntry } from "./IMeshSheetEntry";
 
 /** Sort the faces of a sheet into boxes. */
 export function boxMeshSheet(
@@ -17,9 +18,7 @@ export function boxMeshSheet(
   return buildMeshQueryHierarchy(entries);
 }
 export namespace boxMeshSheet {
-  export interface IEntry extends IAutoMovieMeshQueryHierarchy.IEntry {
-    readonly face: number;
-  }
+  export type IEntry = IMeshSheetEntry;
 
   /** Box one face without intermediate array allocations. */
   export function face(

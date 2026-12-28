@@ -44,14 +44,8 @@ import { spreadMeshSheet } from "./spreadMeshSheet";
  */
 export function prepareMeshFollow(
   skin: IMeshSurface,
-  sheet: IMeshSheet = prepareMeshSheet(
-    skin.indices,
-    skin.positions.length / 3,
-  ),
-  root: IAutoMovieMeshQueryHierarchy<boxMeshSheet.IEntry> = boxMeshSheet(
-    sheet,
-    skin.positions,
-  ),
+  preparedSheet: IMeshSheet | undefined,
+  preparedRoot: IAutoMovieMeshQueryHierarchy<boxMeshSheet.IEntry> | undefined,
   { cell: spacing, detour, home: radius, subject = "bound points" }: {
     /** Name of what follows the surface in findings for the caller. */
     readonly subject?: string;
@@ -77,11 +71,13 @@ export function prepareMeshFollow(
     return refuseGeometry("mesh", "The allowed detour must be finite and nonnegative.", { path: "detour", value: detour });
   if (!(radius >= 0 && Number.isFinite(radius)))
     return refuseGeometry("mesh", "The search radius must be finite and nonnegative.", { path: "home", value: radius });
+  const sheet = preparedSheet ?? prepareMeshSheet(skin.indices, positions.length / 3);
   if (sheet.nonmanifold !== undefined)
     return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
       { path: "skin.indices", value: sheet.nonmanifold });
   if (!sheet.indices.length)
     return refuseGeometry("mesh", `The skin has no face that may carry ${subject}.`, { path: "skin.indices" });
+  const root = preparedRoot ?? boxMeshSheet(sheet, positions);
   const nearest = (point: Vector): IMeshPlace => findMeshPlace(
     root,
     sheet.indices,
