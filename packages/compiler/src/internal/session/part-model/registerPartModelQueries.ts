@@ -33,6 +33,7 @@ import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
+import { applySpaceSlots, createSlotExtentCache } from "./checkPartSlot";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
 import { readPartFacts } from "./readPartFacts";
@@ -384,26 +385,29 @@ export function registerPartModelQueries(
         copyAt: (path) => bound.copyAt(path),
       });
       const bound: IBoundPartSpace = bindPartSpace(space, models);
-      return joined(
-        AutoMovieGeometryModel.resolvePartSpace({
-          space: bound.space,
-          mass: "omit",
-          ...readers,
-          resolveCompiled: (id, [, ...inside], path) =>
-            readers.resolveCompiled(id, [JSON.stringify(path), ...inside]),
-          resolveCopy: ([, ...inside], path) =>
-            readers.resolveCopy([JSON.stringify(path), ...inside]),
-          assembleUse(root, path) {
-            if (!bound.independent(path)) return undefined;
-            const made = assembleUse(context, { input: root });
-            // A finding can quote the leaf's name. Geometry scopes it along
-            // with the provenance, or declines when it needs the original path.
-            return AutoMovieGeometryModel.scopePartResult(made, path.join("/"));
-          },
-          replacedPaths: replaced,
-        }),
-        [bound, told],
-      );
+      const resolved = AutoMovieGeometryModel.resolvePartSpace({
+        space: bound.space,
+        mass: "omit",
+        ...readers,
+        resolveCompiled: (id, [, ...inside], path) =>
+          readers.resolveCompiled(id, [JSON.stringify(path), ...inside]),
+        resolveCopy: ([, ...inside], path) =>
+          readers.resolveCopy([JSON.stringify(path), ...inside]),
+        assembleUse(root, path) {
+          if (!bound.independent(path)) return undefined;
+          const made = assembleUse(context, { input: root });
+          // A finding can quote the leaf's name. Geometry scopes it along
+          // with the provenance, or declines when it needs the original path.
+          return AutoMovieGeometryModel.scopePartResult(made, path.join("/"));
+        },
+        replacedPaths: replaced,
+      });
+      if (resolved.value === null) return joined(resolved, [bound, told]);
+      const slotted = applySpaceSlots(bound.space, resolved.value, createSlotExtentCache());
+      const nextResolved = slotted.compiled === resolved.value
+        ? resolved
+        : { ...resolved, value: slotted.compiled };
+      return joined(nextResolved, [bound, told, { errors: slotted.errors, warnings: [] }]);
     },
   });
 

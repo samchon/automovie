@@ -1,10 +1,13 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
+  IAutoMoviePart,
+  IAutoMoviePartModel,
   IAutoMoviePartScene,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
@@ -267,5 +270,359 @@ describe("bindPartSpace AC26", () => {
     const passage = compiler.parts.passage(withSlashPlace, ["r1", ...SALOON], { left: 90, right: -90 });
     assert.ok(passage.success, JSON.stringify(passage.success ? [] : passage.errors));
     assert.ok(passage.value.length > 0);
+  });
+
+  test("maps the names of a filling to its slot", () => {
+    const portAt = (x: number, y: number, z: number, accepts: "base" | "support" | "both" = "both") => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts,
+    });
+    const cameraPart: IAutoMoviePart = {
+      type: "assembly",
+      base: "body",
+      uses: {
+        body: {
+          part: {
+            type: "leaf",
+            element: { shape: { type: "box", width: 0.2, height: 0.12, depth: 0.15 }, weight: { type: "measured", kg: 1 } },
+            ports: { tripod_screw: portAt(0, -0.06, 0, "base"), lensPivot: portAt(0, 0, 0.075) },
+            sites: { lens_front: { frame: { xyz: [0, 0, 0.08], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+          },
+        },
+        ring: {
+          part: {
+            type: "leaf",
+            element: { shape: { type: "box", width: 0.06, height: 0.06, depth: 0.04 }, weight: { type: "measured", kg: 0.1 } },
+            ports: { hub: portAt(0, 0, 0) },
+          },
+        },
+      },
+      joins: {
+        zoom_ring: {
+          type: "hinge",
+          from: { use: "body", name: "lensPivot" },
+          to: { use: "ring", name: "hub" },
+          range: [0, 90],
+        },
+      },
+      ports: { tripod_screw: { use: "body", name: "tripod_screw" } },
+      sites: { lens_front: { use: "body", name: "lens_front" } },
+      controls: { zoom_ring: { joint: "zoom_ring" } },
+    };
+
+    const lampPart: IAutoMoviePart = {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.2, height: 0.3, depth: 0.2 }, weight: { type: "measured", kg: 1 } },
+      ports: { plug: portAt(0, -0.15, 0, "base"), hook: portAt(0, 0.15, 0, "base") },
+    };
+
+    const slidingDoorPart: IAutoMoviePart = {
+      type: "assembly",
+      base: "frame",
+      uses: {
+        frame: {
+          part: {
+            type: "leaf",
+            element: { shape: { type: "box", width: 0.1, height: 2, depth: 0.1 }, weight: { type: "measured", kg: 2 } },
+            ports: { mount: portAt(0, 0, 0, "base"), rail: portAt(0.05, 0, 0) },
+          },
+        },
+        panel: {
+          part: {
+            type: "leaf",
+            element: { shape: { type: "box", width: 0.8, height: 2, depth: 0.05 }, weight: { type: "measured", kg: 5 } },
+            ports: { slider: portAt(0, 0, 0) },
+          },
+        },
+      },
+      joins: {
+        open: {
+          type: "slide",
+          from: { use: "frame", name: "rail" },
+          to: { use: "panel", name: "slider" },
+          range: [0, 0.8],
+        },
+      },
+      ports: { mount: { use: "frame", name: "mount" } },
+      controls: { open: { joint: "open" } },
+    };
+
+    const rectSeat: IAutoMoviePart = {
+      type: "leaf",
+      element: { shape: { type: "box", width: 0.65, height: 0.45, depth: 0.40 }, weight: { type: "measured", kg: 4 } },
+      ports: { foot: portAt(0, -0.225, 0, "base") },
+      sites: { sit: { frame: { xyz: [0, 0.225, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+    };
+
+    const models: readonly IAutoMoviePartModel[] = [
+      { type: "part-model", id: "camera", root: { part: cameraPart } },
+      { type: "part-model", id: "lamp", root: { part: lampPart } },
+      { type: "part-model", id: "sliding-door", root: { part: slidingDoorPart } },
+      { type: "part-model", id: "seat-65x40", root: { part: rectSeat } },
+      cubeModel("actor", 0.1),
+    ];
+
+    const sceneFor = (space: IAutoMoviePartSpace): IAutoMoviePartScene => ({
+      space,
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      bodies: [{
+        id: "actor",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "actor" },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      }],
+      body: "actor",
+      seconds: 1,
+      bindings: [],
+      attachments: [],
+      statements: [],
+      request: { ports: [], controls: [] },
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace(models).success);
+
+    // 1. Camera with explicit name map (mount -> tripod_screw, view -> lens_front, zoom -> zoom_ring)
+    //    satisfies name-only slot demand with ZERO restExtent geometry reads and mounts at tripod_screw.
+    using extentSpy = vi.spyOn(AutoMovieGeometryModel, "restExtent");
+    const cameraSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "studio",
+      places: [{
+        name: "tripod",
+        frame: { xyz: [1, 1.2, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "camera" },
+          slot: {
+            demand: {
+              mount: "mount",
+              ports: { mount: { accepts: "base" } },
+              sites: { view: { surface: "point" } },
+              controls: { zoom: { unit: "degrees" } },
+            },
+            names: {
+              ports: { mount: "tripod_screw" },
+              sites: { view: "lens_front" },
+              controls: { zoom: "zoom_ring" },
+            },
+          },
+        },
+      }],
+    };
+    const camPlay = compiler.parts.scene(sceneFor(cameraSpace));
+    assert.ok(camPlay.success, JSON.stringify(camPlay.success ? null : camPlay.errors));
+    camPlay.value.close();
+    assert.equal(extentSpy.mock.calls.length, 0, "Name-only slot check must read zero geometry");
+
+    // 2. Lamp with only `plug` and `hook` must NOT match `mount` by similarity; reports published ports and stands.
+    const lampSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "ceiling",
+      places: [{
+        name: "pendant",
+        frame: { xyz: [0, 2, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "lamp" },
+          slot: { demand: { mount: "mount" } },
+        },
+      }],
+    };
+    const lampPlay = compiler.parts.scene(sceneFor(lampSpace));
+    assert.equal(lampPlay.success, false);
+    assert.equal(lampPlay.value, null);
+    assert.ok(lampPlay.motion !== undefined, "Failed slot mount must still return drawable motion");
+    assert.equal(lampPlay.errors.length, 1, JSON.stringify(lampPlay.errors));
+    assert.ok(
+      lampPlay.errors[0]!.reason.includes("mount") &&
+        lampPlay.errors[0]!.reason.includes("plug") &&
+        lampPlay.errors[0]!.reason.includes("hook"),
+      JSON.stringify(lampPlay.errors[0]),
+    );
+
+    // 3. Door slot demanding control `open` in degrees refuses a control in metres.
+    const doorSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "entry",
+      places: [{
+        name: "doorSlot",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: {
+          part: { type: "reference", target: "part-model", id: "sliding-door" },
+          slot: {
+            demand: {
+              mount: "mount",
+              controls: { open: { unit: "degrees" } },
+            },
+          },
+        },
+      }],
+    };
+    const doorPlay = compiler.parts.scene(sceneFor(doorSpace));
+    assert.equal(doorPlay.success, false);
+    assert.equal(doorPlay.errors.length, 1, JSON.stringify(doorPlay.errors));
+    assert.ok(
+      doorPlay.errors[0]!.reason.includes("open") &&
+        doorPlay.errors[0]!.reason.includes("degrees"),
+      JSON.stringify(doorPlay.errors[0]),
+    );
+
+    // 4. Size table on 0.65 x 0.40 m seat:
+    //    - unturned against 0.60 m -> fails with 0.65 and 0.60 in one finding (and stands)
+    //    - unturned against 0.70 m -> passes
+    //    - turned 90 deg against 0.60 m -> passes with 0.40 m
+    const seatSlotSpace = (
+      id: string,
+      maxWidth: number,
+      turned90: boolean,
+    ): IAutoMoviePartSpace => ({
+      type: "space",
+      id,
+      places: [{
+        name: "seat",
+        frame: {
+          xyz: [0, 0, 0],
+          xyzw: turned90 ? [0, Math.SQRT1_2, 0, Math.SQRT1_2] : [0, 0, 0, 1],
+        },
+        use: {
+          part: { type: "reference", target: "part-model", id: "seat-65x40" },
+          slot: {
+            demand: {
+              mount: "mount",
+              sites: { seat: { surface: "point" } },
+              maxSize: { x: maxWidth },
+            },
+            names: { ports: { mount: "foot" }, sites: { seat: "sit" } },
+          },
+        },
+      }],
+    });
+    const tooWide = compiler.parts.scene(sceneFor(seatSlotSpace("narrow", 0.60, false)));
+    assert.equal(tooWide.success, false);
+    assert.ok(tooWide.motion !== undefined);
+    assert.equal(tooWide.errors.length, 1, JSON.stringify(tooWide.errors));
+    assert.equal(tooWide.errors[0]!.kind, "range");
+    assert.ok(
+      tooWide.errors[0]!.reason.includes("0.65") && tooWide.errors[0]!.reason.includes("0.6"),
+      JSON.stringify(tooWide.errors[0]),
+    );
+
+    const wideEnough = compiler.parts.scene(sceneFor(seatSlotSpace("wide", 0.70, false)));
+    assert.ok(wideEnough.success, JSON.stringify(wideEnough.success ? null : wideEnough.errors));
+    wideEnough.value.close();
+
+    const turnedFits = compiler.parts.scene(sceneFor(seatSlotSpace("turned", 0.60, true)));
+    assert.ok(turnedFits.success, JSON.stringify(turnedFits.success ? null : turnedFits.errors));
+    turnedFits.value.close();
+
+    // 5. Work bound: 200 uses with equal geometry and equal relative rotation share 1 measurement
+    //    while checking all 200 demands/name maps (100 pass at 0.70 m, 100 fail at 0.60 m);
+    //    adding a second turn (90 deg) takes a 2nd measurement.
+    extentSpy.mockClear();
+    const row200: IAutoMoviePartSpace = {
+      type: "space",
+      id: "row-200",
+      places: Array.from({ length: 200 }, (_, i) => ({
+        name: `s${i}`,
+        frame: { xyz: [i, 0, 0] as const, xyzw: [0, 0, 0, 1] as const },
+        use: {
+          part: { type: "reference" as const, target: "part-model" as const, id: "seat-65x40" },
+          slot: {
+            demand: {
+              mount: "mount",
+              sites: { seat: { surface: "point" as const } },
+              maxSize: { x: i % 2 === 0 ? 0.60 : 0.70 },
+            },
+            names: { ports: { mount: "foot" }, sites: { seat: "sit" } },
+          },
+        },
+      })),
+    };
+    const batch200 = compiler.parts.scene(sceneFor(row200));
+    assert.equal(batch200.success, false);
+    assert.equal(batch200.errors.length, 100, "100 narrow slots must fail and 100 wide slots must pass");
+    assert.equal(extentSpy.mock.calls.length, 1, "200 equal-rotation uses must perform exactly 1 measurement");
+
+    extentSpy.mockClear();
+    const row201: IAutoMoviePartSpace = {
+      type: "space",
+      id: "row-201",
+      places: [
+        ...row200.places,
+        {
+          name: "turned90",
+          frame: { xyz: [200, 0, 0], xyzw: [0, Math.SQRT1_2, 0, Math.SQRT1_2] },
+          use: {
+            part: { type: "reference", target: "part-model", id: "seat-65x40" },
+            slot: {
+              demand: {
+                mount: "mount",
+                sites: { seat: { surface: "point" } },
+                maxSize: { x: 0.60 },
+              },
+              names: { ports: { mount: "foot" }, sites: { seat: "sit" } },
+            },
+          },
+        },
+      ],
+    };
+    const batch201 = compiler.parts.scene(sceneFor(row201));
+    assert.equal(batch201.success, false);
+    assert.equal(batch201.errors.length, 100, "Turned 90 deg slot passes at 0.40 m <= 0.60 m");
+    assert.equal(extentSpy.mock.calls.length, 2, "Second turn must take exactly a 2nd measurement");
+  });
+
+  test("keeps the other slots beside a missing filling", () => {
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([cubeModel("cube", 0.2), cubeModel("actor", 0.1)]).success);
+    const space: IAutoMoviePartSpace = {
+      type: "space",
+      id: "hall-missing",
+      places: [
+        {
+          name: "left",
+          frame: { xyz: [-2, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: cubeModel("inline-cube", 0.2).root,
+        },
+        {
+          name: "missing",
+          frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: "unregistered-chair" } },
+        },
+        {
+          name: "right",
+          frame: { xyz: [2, 0, 0], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: "cube" } },
+        },
+      ],
+    };
+    const played = compiler.parts.scene({
+      space,
+      bodies: [
+        {
+          id: "leftBody",
+          fixed: true,
+          rig: { type: "reference", target: "part-model", id: "cube" },
+          replaces: { path: ["left"], iterations: [] },
+        },
+        {
+          id: "rightBody",
+          fixed: true,
+          rig: { type: "reference", target: "part-model", id: "cube" },
+          replaces: { path: ["right"], iterations: [] },
+        },
+      ],
+      body: "leftBody",
+      seconds: 1,
+      bindings: [],
+      attachments: [],
+      statements: [],
+      request: { ports: ["middle"], controls: [] },
+    });
+    assert.equal(played.success, false);
+    assert.equal(played.value, null);
+    assert.ok(played.motion !== undefined, "Failed scene with missing slot must retain drawable motion");
+    assert.equal(played.errors.length, 1, JSON.stringify(played.errors));
+    assert.equal(played.errors[0]!.kind, "reference");
+    assert.equal(played.errors[0]!.value, "unregistered-chair");
   });
 });

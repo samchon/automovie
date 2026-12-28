@@ -13,6 +13,7 @@ import type {
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
   IAutoMoviePartRef,
+  IAutoMoviePartSlot,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 
@@ -173,10 +174,15 @@ function bindTreeInternal(
     };
     if (copy === undefined && use.course !== undefined && use.copies === undefined)
       coursePaths.add(JSON.stringify(path));
+    const boundSlot: IAutoMoviePartSlot | undefined = bindSlot(use.slot, [...at, "slot"], {
+      values: extend(around.values, values),
+      units: extend(around.units, units),
+    });
     const preserved = {
       ...(use.location && { location: use.location }),
       ...(use.mirror && { mirror: use.mirror }),
       ...(copy === undefined && use.course && { course: use.course }),
+      ...(boundSlot !== undefined && { slot: boundSlot }),
     };
     const { part } = use;
     if (part.type === "reference") {
@@ -244,6 +250,7 @@ function bindTreeInternal(
     const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail;
     if (
       bound === part &&
+      boundSlot === use.slot &&
       use.draw === undefined &&
       Object.keys(values).length === 0 &&
       detail === use.detail &&
@@ -259,6 +266,52 @@ function bindTreeInternal(
         draw: { family: use.draw?.family ?? "", units },
       },
       ...(dropped && { dropped }),
+    };
+  }
+
+  /** Evaluate any numeric expressions inside `use.slot.demand.maxSize` against bound quantities. */
+  function bindSlot(
+    slot: IAutoMoviePartSlot | undefined,
+    at: Path,
+    scope: { readonly values: Readonly<Record<string, number>>; readonly units: Readonly<Record<string, string>> },
+  ): IAutoMoviePartSlot | undefined {
+    const maxSize = slot?.demand?.maxSize;
+    if (maxSize === undefined) return slot;
+    let changed: boolean = false;
+    const boundMax: Record<"x" | "y" | "z", number | undefined> = { x: undefined, y: undefined, z: undefined };
+    for (const axis of ["x", "y", "z"] as const) {
+      const raw = maxSize[axis];
+      if (raw === undefined) continue;
+      if (typeof raw === "number") {
+        boundMax[axis] = raw;
+        continue;
+      }
+      changed = true;
+      const evaluated = AutoMovieGeometryModel.evaluatePartExpression(
+        raw,
+        scope.values,
+        scope.units,
+        "m",
+      );
+      if (evaluated.success) {
+        boundMax[axis] = evaluated.value;
+      } else {
+        for (const error of evaluated.errors)
+          tell(errors, { ...error, segments: [...at, "demand", "maxSize", axis, ...error.segments] });
+      }
+    }
+    if (!changed) return slot;
+    const nextMax: IAutoMoviePartSlot.IMaxSize = {
+      ...(boundMax.x !== undefined && { x: boundMax.x }),
+      ...(boundMax.y !== undefined && { y: boundMax.y }),
+      ...(boundMax.z !== undefined && { z: boundMax.z }),
+    };
+    return {
+      ...slot,
+      demand: {
+        ...slot!.demand,
+        maxSize: nextMax,
+      },
     };
   }
 
