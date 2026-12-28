@@ -951,6 +951,47 @@ describe("compiler.parts AC24 staged playback, exposed controls and timed attach
     }
   });
 
+  test("a prepared reader refuses a move against a shut latch only where it is told the pose that the move leaves", (): void => {
+    const gate: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "gate",
+      root: {
+        part: {
+          type: "assembly",
+          base: "post",
+          uses: {
+            post: { part: block(0.1, 1, 0.1, { pin: port(0, 0, 0) }) },
+            leaf: { part: block(0.8, 0.8, 0.05, { pin: port(-0.4, 0, 0) }) },
+          },
+          joins: { swing: { type: "hinge", from: ref("post", "pin"), to: ref("leaf", "pin"), range: [0, 90] } },
+          ports: {},
+          controls: { swing: { joint: "swing" }, brake: { channel: "brake" } },
+          rig: {
+            channels: [{ id: "brake", unit: "share", range: { least: 0, most: 1 }, rest: 0 }],
+            couplings: [{ type: "latch", id: "hold", locked: { of: "swing" }, by: { of: "brake" }, free: { least: 0, most: 0.5 } }],
+          },
+        },
+      },
+    };
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.parts.replace([gate]).success);
+      const reader = compiler.parts.prepare("gate", { ports: [], controls: ["swing", "brake"] });
+      assert.ok(reader.success, JSON.stringify(reader.success ? null : reader.errors));
+      const [shut, moved] = [{ swing: 60, brake: 1 }, { swing: 20, brake: 1 }];
+      const read = (from?: Readonly<Record<string, number>>) => {
+        const posed = reader.value.pose(moved, from);
+        return [posed.value?.values.swing, posed.success ? [] : posed.errors.map(({ kind }) => kind)];
+      };
+      assert.deepEqual(read(), [20, []]);
+      assert.deepEqual(read(shut), [60, ["conflict"]]);
+      assert.deepEqual(read({ swing: 60, brake: 0 }), [20, []]);
+      reader.value.close();
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("scene stages space replacement and timed detachable attachment releasing with linear and angular momentum", (): void => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {

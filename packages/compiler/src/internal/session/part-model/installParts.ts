@@ -309,7 +309,7 @@ export function installParts(
             let active: IAutoMovieGeometryPartPoseReader | null = prepared.value;
             const handle: IAutoMoviePartReader = {
               revision,
-              pose(values) {
+              pose(values, from) {
                 if (active === null) {
                   return {
                     success: false,
@@ -327,7 +327,7 @@ export function installParts(
                     ],
                   };
                 }
-                return active.pose(values);
+                return active.pose(values, from);
               },
               close(): void {
                 active = null;
