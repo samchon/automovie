@@ -24,7 +24,7 @@ const byName = (a: string, b: string): number => a === b ? 0 : a < b ? -1 : 1;
 
 describe("Declared supports during changes of stance", (): void => {
   test.each(["f-small", "f-average", "m-large"] as const)("the seat and lower back bear together during a roll for %s", (size) => {
-    const body = placeAthlete(START.body, size, "floor");
+    const body = placeAthlete(START.body, size, "floor", "rounded");
     const read = (degrees: number, height: number) => initialFrames({ ...body, start: {
       in: { type: "world" }, place: { position: { ...ORIGIN, y: height }, rotation: rotatedBy("x", degrees) },
     } });

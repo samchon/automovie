@@ -56,7 +56,7 @@ describe("Reactions of a person: give, stagger, and fall", (): void => {
   });
 
   test("a fall onto the back brings the upper back down to the ground", (): void => {
-    const body = placeAthlete("a", "f-average", "floor");
+    const body = placeAthlete("a", "f-average", "floor", "rounded");
     const back = playActs({
       bodies: [GROUND, body],
       statements: [AutoMovieMotionReaction.fall({

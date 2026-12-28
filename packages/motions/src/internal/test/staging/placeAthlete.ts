@@ -15,11 +15,14 @@ const STATURE: number = 1695;
  * A strider at the stated stature and mass. The trunk bears all the mass as in the original rig.
  * Floor work also needs the palms, knees and the front and back of the trunk.
  * A guard needs the fists and the places on the face they protect.
+ * A flat seat faces down in the standing pose. A rounded seat faces out
+ * from the hip centre so the pelvis can roll onto the lower back.
  */
 export function placeAthlete(
   id: string,
   size: keyof typeof STAGED_PEOPLE,
   parts: "feet" | "floor" | "grip" | "aim" | "guard",
+  seat: "flat" | "rounded" = "flat",
 ): IAutoMovieStagingBody {
   const body: IAutoMovieStagingBody = parts === "feet" ? placeStrider(id) : placeGesturer(id);
   if (body.rig.type !== "rig" || !body.start) throw new Error("The strider stands on its own rig.");
@@ -48,8 +51,9 @@ export function placeAthlete(
   });
   const support: readonly IAutoMovieRigSite[] = parts === "feet" ? [] : [
     ...face,
-    // The rounded underside faces out from the hip, down and back.
-    site("seat", "trunk", -0.09, -0.04, Q.multiply(rotatedBy("x", M.degrees(M.atan2(0.04, 0.09))), rotatedBy("z", 180))),
+    site("seat", "trunk", -0.09, -0.04, seat === "flat"
+      ? rotatedBy("z", 180)
+      : Q.multiply(rotatedBy("x", M.degrees(M.atan2(0.04, 0.09))), rotatedBy("z", 180))),
     site("lowerBack", "trunk", 0.1, -0.1, rotatedBy("x", -90)),
     site("upperBack", "chest", 0.1, -0.1, rotatedBy("x", -90)),
     site("headBack", "head", 0.05, -0.1, rotatedBy("x", -90)),

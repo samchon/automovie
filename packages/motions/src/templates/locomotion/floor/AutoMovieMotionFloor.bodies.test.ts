@@ -32,7 +32,7 @@ const LAST_BEAT: Readonly<Record<AutoMovieMotionFloor.Onto, string>> = {
 
 describe("Going down to the floor and rising back up", (): void => {
   test.each(["seat", "back", "front", "hands", "fours"] as const)("a person goes down onto %s and rises to the height of its stand", (onto): void => {
-    const body = placeAthlete("a", "f-average", "floor");
+    const body = placeAthlete("a", "f-average", "floor", onto === "back" ? "rounded" : "flat");
     const side = onto === "fours" || onto === "hands" ? "left" : "right";
     const played = playActs({
       bodies: [GROUND, body],
