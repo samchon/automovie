@@ -28,6 +28,12 @@ export function humanSurfaceStation(
   }
   const point: IAutoMovieVector3 = V.prepareLerp(from, to)(station.share);
   if (depth && station.frontTangent) {
+    // The chest closes on the neck's lower ring. On a short trunk or
+    // under a large head the cervical pivot can lie behind that ring.
+    // Keep the height and aim of the yoke, starting under the rear rim
+    // if the joint line would put the origin behind the entire shoulder.
+    if (station.frontTangent === "end")
+      return point.z < depth.rear ? { ...point, z: depth.rear } : point;
     // The lower ring fills the bounds. The upper ring is centred on the
     // next joint. Both touch the same front tangent. Their centres and rear
     // extents therefore vary linearly between the two sections.

@@ -11,6 +11,12 @@ import type { IAutoMovieHumanInput } from "@automovie/interface";
 import { test } from "vitest";
 
 import { AutoMovieHumanParameters as Human } from "../../index";
+import { HUMAN_SURFACE_REGION_TABLE } from "../humanoid-rom/HUMAN_SURFACE_REGION_TABLE";
+import { prepareHumanoidSurfaceRayExit } from "../humanoid-surfaces/prepareHumanoidSurfaceRayExit";
+import { prepareHumanoidSurfaceRayTools } from "../humanoid-surfaces/prepareHumanoidSurfaceRayTools";
+import { humanRings } from "./humanRings";
+import { humanSegmentGeometry } from "./humanSegmentGeometry";
+import { humanSegmentLayout } from "./humanSegmentLayout";
 import { humanBindFindings } from "./humanBindFindings";
 import { verifyHumanPreparation } from "./verifyHumanPreparation";
 
@@ -116,6 +122,84 @@ test.each([
   }
 });
 
+const head = { name: "headHeight", reference: "stature", ratio: 0.24 } as const;
+const designs = [
+  [head],
+  [head, { name: "inseam", reference: "neutral", ratio: 0.8 },
+    { name: "forearmLength", reference: "neutral", ratio: 0.78 }],
+  [{ name: "trunkLength", reference: "neutral", ratio: 0.78 }],
+] as const;
+
+test.each([
+  ["female", 1540, 55],
+  ["male", 1860, 85],
+] as const)("The yoke ray leaves the chest ahead of its station on every %s frame", (sex, stature, massKg) => {
+  const compiler = new AutoMovieCompiler();
+  const { parameters } = Human.fromRecord({ sex, measures: { stature } });
+  const prior = { type: "mass", ageYears: 34, massKg } as const;
+  const { station, direction } = HUMAN_SURFACE_REGION_TABLE.yoke!;
+  const unit = V.normalize(direction);
+  try {
+    const rows = [undefined, ...designs].map((targets) => {
+      const person = {
+        type: "human", id: "person", prior, massKg,
+        parameters: targets ? { ...parameters, design: { targets } } : parameters,
+      } as const;
+      const body = compiler.model.product(person, { type: "humanoid" });
+      const drawing = compiler.model.product(person, { type: "polygonBind" });
+      assert.ok(drawing.success);
+      const modules = humanRings(drawing.value);
+      const rig = compiler.model.product(person, { type: "rig" });
+      assert.ok(body.success && drawing.success && modules.success && rig.success);
+      const layout = humanSegmentLayout(body.value);
+      const geometry = humanSegmentGeometry({
+        layout, joints: body.value.joints, bones: drawing.value, modules: modules.value.modules,
+      });
+      assert.ok(geometry.success);
+      const segments = geometry.value.map(({ carrier, shapes }) => ({
+        bone: carrier.bone,
+        neutral: { position: carrier.origin, rotation: Q.identity() },
+        shapes,
+      }));
+      const rest = new Map(segments.map(({ bone, neutral }) => [bone, neutral]));
+      const tools = prepareHumanoidSurfaceRayTools(rest, { segments });
+      const start = tools.station(station);
+      const from = rest.get("chest")!.position;
+      const to = rest.get("neck")!.position;
+      const nominal = V.prepareLerp(from, to)(0.95);
+      const cap = modules.value.modules.find((part) => part.bone === "chest")!.rings.at(-1)!;
+      const rear = Math.min(...cap.points.map((point) => point.z));
+      assert.equal(start.y, nominal.y);
+      assert.equal(start.x, nominal.x);
+      assert.ok(Math.abs(start.z - Math.max(rear, nominal.z)) < 1e-12);
+      const exits = (bone: string, origin = start) => {
+        const part = segments.find((item) => item.bone === bone)!;
+        return part.shapes.map((shape) =>
+          prepareHumanoidSurfaceRayExit(part.neutral, shape)(origin, unit));
+      };
+      const primary = exits("chest");
+      const nominalExit = Math.max(...exits("chest", nominal));
+      if (!targets) {
+        assert.ok(nominalExit > 0);
+        assert.deepEqual(primary, exits("chest", nominal));
+      }
+      const neighbors = tools.neighbors("chest").map((bone) => [bone, exits(bone)]);
+      const site = rig.value.sites?.find(({ id }) => id === "yoke");
+      const frame = site?.on.type === "link" && site.on.id === "chest" ? site.on.frame : undefined;
+      const normal = frame && Q.rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
+      const hit = frame && V.add(frame.position, rest.get("chest")!.position);
+      const far = Math.max(...primary);
+      const valid = far > 0 && hit && normal && V.dot(normal, unit) > 0 &&
+        V.distance(hit, V.addScaled(start, unit, far)) < 1e-12;
+      return { start, nominal, nominalExit, primary, neighbors, hit, normal, valid,
+        missing: rig.warnings?.filter(({ value }) => value === "yoke").map(({ reason }) => reason) };
+    });
+    assert.ok(rows.every((row) => row.valid), JSON.stringify(rows));
+  } finally {
+    compiler.close();
+  }
+});
+
 test.each([
   ["female", 1540, 55],
   ["male", 1860, 85],
@@ -124,17 +208,10 @@ test.each([
   const { parameters } = Human.fromRecord({ sex, measures: { stature } });
   const prior = { type: "mass", ageYears: 34, massKg } as const;
   const neutral = { type: "human", id: "person", parameters, prior, massKg } as const;
-  const head = { name: "headHeight", reference: "stature", ratio: 0.24 } as const;
-  const sets = [
-    [head],
-    [head, { name: "inseam", reference: "neutral", ratio: 0.8 },
-      { name: "forearmLength", reference: "neutral", ratio: 0.78 }],
-    [{ name: "trunkLength", reference: "neutral", ratio: 0.78 }],
-  ] as const;
   try {
     const plain = compiler.model.product(neutral, { type: "rig" });
     assert.ok(plain.success && plain.value.sites);
-    for (const targets of sets) {
+    for (const targets of designs) {
       const person = { ...neutral, parameters: { ...parameters, design: { targets } } };
       const rig = compiler.model.product(person, { type: "rig" });
       if (!rig.success) assert.fail(JSON.stringify(rig.errors));

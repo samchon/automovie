@@ -147,7 +147,9 @@ export function prepareHumanoidSurfaceRayTools(
       return middle;
     }
     const section = s.type === "station" && s.frontTangent
-      ? segment(s.bone).bounds
+      ? s.frontTangent === "end"
+        ? segments.get(s.toward)?.bounds
+        : segment(s.bone).bounds
       : undefined;
     return humanSurfaceStation(
       s,
