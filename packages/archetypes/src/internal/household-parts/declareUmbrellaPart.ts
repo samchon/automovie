@@ -6,6 +6,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -20,6 +21,8 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { tilted } from "../object-parts/tilted";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 type Term = IAutoMovieModelCouplingFormula.ITerm;
@@ -134,12 +137,16 @@ export function declareUmbrellaPart(
             of: {
               type: "sqrt",
               of: {
-                type: "/",
-                left: { type: "*", left: raised, right: { type: "-", left: 2 * rod, right: raised } },
+                type: "max",
+                left: 0,
                 right: {
-                  type: "*",
-                  left: 4 * crank,
-                  right: { type: "-", left: crank + rod, right: raised },
+                  type: "/",
+                  left: { type: "*", left: raised, right: { type: "-", left: 2 * rod, right: raised } },
+                  right: {
+                    type: "*",
+                    left: 4 * crank,
+                    right: { type: "-", left: crank + rod, right: raised },
+                  },
                 },
               },
             },
@@ -169,13 +176,15 @@ export function declareUmbrellaPart(
     },
   ];
   for (let index = 0; index < build.ribs; ++index) {
-    const bearing: number = (2 * Math.PI * index) / build.ribs;
-    const yaw: IObjectPart.Turn = [0, Math.sin(bearing / 2), 0, Math.cos(bearing / 2)];
+    const bearing: number = (360 * index) / build.ribs;
+    const yaw: IObjectPart.Turn = tilted("y", bearing);
+    const sx: Measure = MEASURE.sine(bearing);
+    const cz: Measure = MEASURE.cosine(bearing);
     /** A place on the side of this rib, by its way from the axis and down from the notch. */
     const place = (out: number, down: number): IObjectPart.Point => [
-      out * Math.sin(bearing),
+      scaled<string>(out, sx),
       difference<string>(notch, down),
-      out * Math.cos(bearing),
+      scaled<string>(out, cz),
     ];
     const [ribMove, stretcherMove]: readonly [string, string] = [
       `rib${index}`,
@@ -237,11 +246,14 @@ export function declareUmbrellaPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...pieces,
-      canopy: { ...cloth.canopy, at: [0, sum<string>(notch, 0.5 * side), 0] },
-      sleeve: { ...cloth.sleeve, at: [0, sum<string>(notch, 0.5 * side), 0] },
-    },
+    pieces: dressPieces(
+      {
+        ...pieces,
+        canopy: { ...cloth.canopy, at: [0, sum<string>(notch, 0.5 * side), 0] },
+        sleeve: { ...cloth.sleeve, at: [0, sum<string>(notch, 0.5 * side), 0] },
+      },
+      FITTING_DETAILS.umbrella,
+    ),
     moves,
     sites: {
       grip: bodyGrip([0, 0.5 * build.handle, 0], "y-z", build.handle, grip, {
