@@ -7,6 +7,7 @@ import type {
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
@@ -35,13 +36,15 @@ import { selectMotionTakeExport } from "./selectMotionTakeExport";
  * A take saved before package digests were recorded is measured as its record
  * did it, so it still opens and keeps its form.
  *
+ * @param loaded What this process loaded before, to which this source is added.
  * @param hash Digests the installed files, which a branch and its original share.
  * @param signal Stops waiting for the source module.
  */
 export async function readMotionTakeSource(
   root: string,
   module: string,
-  saved?: Pick<IAutoMovieMotionTake, "source" | "provenance">,
+  loaded: AutoMovieHostMotionTake.ILoaded,
+  saved?:Pick<IAutoMovieMotionTake, "source" | "provenance">,
   hash: InstalledFileHash = createInstalledFileHash(),
   signal?: AbortSignal,
 ): Promise<IMotionTakeSourceRecord> {
@@ -64,11 +67,9 @@ export async function readMotionTakeSource(
     );
   }
   for (const [reference, digest] of measured) {
-    const loaded: string | undefined = LOADED_FILES.get(
-      path.join(root, reference),
-    );
-    if (loaded !== undefined && loaded !== digest)
-      tellReloaded(`source changed in this process at ${reference}`, loaded, digest);
+    const first: string | undefined = loaded.files.get(path.join(root, reference));
+    if (first !== undefined && first !== digest)
+      tellReloaded(`source changed in this process at ${reference}`, first, digest);
   }
 
   const packages: Map<string, string> = await identifyMotionTakePackages(
@@ -86,20 +87,20 @@ export async function readMotionTakeSource(
     ? await measureRecordedInstall(root, graph.packages, recorded)
     : packages;
   for (const [id, version] of packages) {
-    const loaded: string | undefined = LOADED_INSTALL.get(`${root}\u0000${id}`);
-    if (loaded !== undefined && loaded !== version)
-      tellReloaded(`installed dependency changed in this process at ${id}`, loaded, version);
+    const first: string | undefined = loaded.installs.get(`${root}\u0000${id}`);
+    if (first !== undefined && first !== version)
+      tellReloaded(`installed dependency changed in this process at ${id}`, first, version);
   }
 
   const sourcePath: string = await resolveMotionTakePath(root, module, "read");
   // Node keeps the first module it loaded, so its digest stays the known one.
   for (const [reference, digest] of measured) {
     const file: string = path.join(root, reference);
-    if (!LOADED_FILES.has(file)) LOADED_FILES.set(file, digest);
+    if (!loaded.files.has(file)) loaded.files.set(file, digest);
   }
   for (const [id, version] of packages) {
     const install: string = `${root}\u0000${id}`;
-    if (!LOADED_INSTALL.has(install)) LOADED_INSTALL.set(install, version);
+    if (!loaded.installs.has(install)) loaded.installs.set(install, version);
   }
   const {
     name,
@@ -149,18 +150,3 @@ export async function readMotionTakeSource(
     changes.push(...compareMotionTakeInputs(saved, { source, provenance }));
   return { source, recipe, provenance, changes };
 }
-
-/**
- * Digests of the source files as this process first loaded them.
- *
- * It mirrors Node's own module cache, which keeps the first module it loaded for
- * the life of the process. A take read later in the process is therefore compared
- * with what really runs.
- */
-const LOADED_FILES: Map<string, string> = new Map();
-
-/**
- * Versions of the installed packages as this process first loaded them, by
- * production root and package. It mirrors Node's module cache as `LOADED_FILES` does.
- */
-const LOADED_INSTALL: Map<string, string> = new Map();

@@ -62,27 +62,39 @@ const ANCHOR = {
   side: "after",
 };
 
+/** What this process loaded in all cases, each of which has a root of its own. */
+const LOADED: AutoMovieHostMotionTake.ILoaded = {
+  files: new Map(),
+  installs: new Map(),
+};
+
+type Input = Omit<AutoMovieHostMotionTake.IOpenInput, "loaded">;
+
+function admit(input: Input): ReturnType<typeof prepareMotionTake> {
+  return prepareMotionTake({ ...input, loaded: LOADED });
+}
+
 async function prepare(
-  input: AutoMovieHostMotionTake.IOpenInput,
+  input: Input,
 ): Promise<IPreparedMotionTake> {
   const prepared: IAutoMovieResult<
     IPreparedMotionTake,
     IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
-  > = await prepareMotionTake(input);
+  > = await admit(input);
   assert(prepared.success);
   return prepared.value;
 }
 
 async function refuses(
-  input: AutoMovieHostMotionTake.IOpenInput,
+  input: Input,
   reason: string,
 ): Promise<void> {
   const result: IAutoMovieResult<
     IPreparedMotionTake,
     IAutoMovieConstraintError | IAutoMovieCompilerFinding,
     AutoMovieHostMotionTake.IOpenFallback | null
-  > = await prepareMotionTake(input);
+  > = await admit(input);
   assert.equal(result.success, false);
   assert.equal(result.errors[0]?.reason, reason);
   if (input.create?.mode === "branch" && result.errors[0]?.domain === "compiler")
@@ -93,7 +105,7 @@ async function refuses(
 describe("prepareMotionTake", () => {
   test("admits a take at the selected instant, then admits the same take from its published artifact", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const props: AutoMovieHostMotionTake.IOpenInput = {
+      const props: Input = {
         root,
         source: "src/take.mjs",
         artifact: "takes/take.json",
@@ -145,6 +157,7 @@ describe("prepareMotionTake", () => {
             source: "src/slow.mjs",
             artifact: "takes/take.json",
             create: { mode: "save", outputSeconds: 3 },
+            loaded: LOADED,
             signal: controller.signal,
           }),
           (error: unknown): boolean => error === reason,
@@ -158,7 +171,7 @@ describe("prepareMotionTake", () => {
 
   test("opens a saved take whose source changed as the source builds it today, and names the change", async () => {
     await withProduction(async (root: string): Promise<void> => {
-      const props: AutoMovieHostMotionTake.IOpenInput = {
+      const props: Input = {
         root, source: "src/take.mjs", artifact: "takes/take.json",
       };
       const saved: IPreparedMotionTake = await prepare({
@@ -166,7 +179,7 @@ describe("prepareMotionTake", () => {
       });
       await publish(root, "takes/take.json", saved.take);
       await fs.writeFile(path.join(root, "tsconfig.json"), '{"files":[]}');
-      const reopened: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake(props);
+      const reopened: Awaited<ReturnType<typeof prepareMotionTake>> = await admit(props);
       assert(reopened.success);
       assert.deepEqual(reopened.value.take, saved.take);
       assert.deepEqual(reopened.value.cut.anchor, ANCHOR);
@@ -189,7 +202,7 @@ describe("prepareMotionTake", () => {
         path.join(root, "src", "short.mjs"),
         takeSource("take-1", undefined, takeSequence(["A"])),
       );
-      const opened: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+      const opened: Awaited<ReturnType<typeof prepareMotionTake>> = await admit({
         root, source: "src/short.mjs", artifact,
       });
       assert(opened.success);
@@ -219,7 +232,7 @@ describe("prepareMotionTake", () => {
           "take-provenance: changed staging or event before the join"],
       ] as const) {
         await fs.writeFile(path.join(root, module), recipe);
-        const result = await prepareMotionTake({ root, source: module, artifact: file });
+        const result = await admit({ root, source: module, artifact: file });
         assert(result.success);
         assert.ok(result.warnings?.some(({ path: at }) => at === "$artifact.source.module"));
         assert.deepEqual(result.warnings?.flatMap((finding) =>
@@ -231,7 +244,7 @@ describe("prepareMotionTake", () => {
   test("refuses to reopen without a saved artifact or selected time", async () => {
     await withProduction(async (root: string): Promise<void> => {
       await assert.rejects(
-        prepareMotionTake({
+        admit({
           root,
           source: "src/take.mjs",
           artifact: "takes/take.json",
@@ -251,7 +264,7 @@ describe("prepareMotionTake", () => {
         artifact: "takes/take.json", source: "src/take.mjs",
         staging: { ...takeStaging(1), end: { type: "instant", id: "missing" } },
       }));
-      const result = await prepareMotionTake({
+      const result = await admit({
         root, source: "src/branch.mjs", artifact: "takes/branch.json",
         create: { mode: "branch" },
       });
@@ -328,7 +341,7 @@ describe("prepareMotionTake", () => {
       });
       await publish(root, "takes/take.json", original.take);
       // The asked second is not the anchor of the original, which a branch keeps.
-      const saved: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+      const saved: Awaited<ReturnType<typeof prepareMotionTake>> = await admit({
         root, source: "src/branch.mjs", artifact: "takes/branch.json",
         create: { mode: "save", outputSeconds: 1 },
       });
@@ -385,7 +398,7 @@ describe("prepareMotionTake", () => {
       for (const [index, edit] of edits.entries()) {
         const module: string = "src/branch-" + index + ".mjs";
         await fs.writeFile(path.join(root, module), takeSource("take-" + (index + 2), { source, artifact }, edit));
-        const result: Awaited<ReturnType<typeof prepareMotionTake>> = await prepareMotionTake({
+        const result: Awaited<ReturnType<typeof prepareMotionTake>> = await admit({
           root, source: module, artifact: "takes/new.json", create: { mode: "branch" },
         });
         if (index < invalid.length) {

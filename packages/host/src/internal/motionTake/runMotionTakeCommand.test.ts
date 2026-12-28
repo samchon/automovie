@@ -1,8 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-
+import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 import { runMotionTakeCommand } from "./runMotionTakeCommand";
+
+/** The record of a process that loaded no source yet. */
+const nothing = (): AutoMovieHostMotionTake.ILoaded => ({
+  files: new Map(),
+  installs: new Map(),
+});
 
 describe("runMotionTakeCommand", () => {
   test("refuses arguments outside each mode's grammar before reading any file, naming the first", async () => {
@@ -55,7 +61,7 @@ describe("runMotionTakeCommand", () => {
       ],
     ];
     for (const [args, reason] of refused)
-      await assert.rejects(runMotionTakeCommand({ root, args }), {
+      await assert.rejects(runMotionTakeCommand({ root, args, loaded: nothing() }), {
         message: `${reason}\nSee automovie motion-take --help.`,
       });
   });
@@ -71,7 +77,7 @@ describe("runMotionTakeCommand", () => {
     ];
     for (const args of admitted)
       await assert.rejects(
-        runMotionTakeCommand({ root, args }),
+        runMotionTakeCommand({ root, args, loaded: nothing() }),
         (error: Error): boolean => {
           // A refused argument ends with the pointer to help.
           assert.doesNotMatch(

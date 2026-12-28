@@ -35,7 +35,8 @@ import { resolveMotionTakeCut } from "./resolveMotionTakeCut";
  * builds it today, and a warning names each difference. A new take is refused
  * where its record would state what is not so.
  *
- * @param props The production root, source, artifact and optional creation.
+ * @param props The production root, source, artifact, optional creation and what the process
+ *   loaded.
  * @returns The resolved root, the admitted take, its source and cut, and for a
  *   branch the original's source and cut.
  * @throws {Error} When a source or an artifact cannot be read or built.
@@ -69,7 +70,7 @@ async function prepare(
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const hash: InstalledFileHash = createInstalledFileHash();
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
-    await readMotionTakeSource(root, props.source, saved, hash, props.signal);
+    await readMotionTakeSource(root, props.source, props.loaded, saved, hash, props.signal);
   const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerFinding)[] = [
     ...changes,
   ];
@@ -103,6 +104,7 @@ async function prepare(
     const originalInputs: IMotionTakeSourceRecord = await readMotionTakeSource(
       root,
       recipe.branch.source,
+      props.loaded,
       original.take,
       hash,
       props.signal,

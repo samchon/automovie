@@ -33,8 +33,26 @@ export namespace AutoMovieHostMotionTake {
           side?: IAutoMovieMotionTakeAnchor["side"];
         }
       | { mode: "branch" };
+    /** What this process loaded. Hand the same record to every take that it runs. */
+    loaded: ILoaded;
     /** Stops the operation before the artifact is published. */
     signal?: AbortSignal;
+  }
+
+  /**
+   * What one process loaded, as it was at the first load. The command that starts the
+   * process creates it empty, and each take adds to it.
+   *
+   * Node keeps a module for the life of the process after its first load. A later take in
+   * the same process therefore plays what was loaded first, whatever the files hold by then,
+   * and has to be judged against that.
+   */
+  export interface ILoaded {
+    /** SHA-256 of each source file by its absolute path. */
+    readonly files: Map<string, string>;
+
+    /** Identity of each installed package by the production root and the package. */
+    readonly installs: Map<string, string>;
   }
 
   /** A retained production and the exact observation admitted for this take. */
@@ -83,7 +101,8 @@ export namespace AutoMovieHostMotionTake {
    * after admission. Open trusted source modules, which execute as production
    * code.
    *
-   * @param props Production root, source and artifact paths, and creation mode.
+   * @param props Production root, source and artifact paths, creation mode and what the
+   *   process loaded.
    * @returns The admitted take and the prepared production.
    * @throws On inputs or an artifact that cannot be read.
    */

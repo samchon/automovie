@@ -21,7 +21,13 @@ export const MOTION_TAKE_COMMAND: IHostCommand = {
       string,
       IAutoMovieConstraintError | IAutoMovieCompilerFinding,
       AutoMovieHostMotionTake.IOpenFallback | null
-    > = await runMotionTakeCommand({ root, args, signal });
+    > = await runMotionTakeCommand({
+      root,
+      args,
+      // This command starts the process, so nothing of a production is loaded yet.
+      loaded: { files: new Map(), installs: new Map() },
+      signal,
+    });
     for (const warning of result.warnings ?? [])
       console.warn(JSON.stringify(warning));
     if (!result.success) {
