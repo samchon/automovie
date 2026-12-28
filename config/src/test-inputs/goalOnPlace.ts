@@ -1,4 +1,5 @@
 import type { IVector } from "./IVector.ts";
+import { world } from "./world.ts";
 
 /** The wish that a frame is at a place in the world at one moment. Its attitude is open. */
 export function goalOnPlace<const Instant, const Frame>(
@@ -11,7 +12,7 @@ export function goalOnPlace<const Instant, const Frame>(
   return {
     type: "goal" as const, id, when: { type: "moment" as const, at }, ...(rank === undefined ? {} : { rank }),
     aim: {
-      type: "frame" as const, in: { type: "world" as const }, frame,
+      type: "frame" as const, in: world(), frame,
       hold: {
         x: { type: "held" as const, value: place.x },
         y: { type: "held" as const, value: place.y },
