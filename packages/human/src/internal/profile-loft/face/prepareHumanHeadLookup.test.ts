@@ -4,7 +4,40 @@ import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { prepareHumanHeadLookup } from "./prepareHumanHeadLookup";
+
+test.each([8, 16])("resolve %i curved forehead sites with one surface step per cell", (count) => {
+  for (const radius of [55, 85]) {
+    let reads = 0;
+    const lookup = prepareHumanHeadLookup((place, turn) => {
+      ++reads;
+      const latitude = (place - 1.9) * 1.1;
+      const parallel = radius * M.cos(latitude);
+      return [parallel * M.cos(M.radians(turn)), radius * M.sin(latitude), parallel * M.sin(M.radians(turn))];
+    }, "front");
+    assert.equal(reads, 0);
+    lookup.at(radius, 0);
+    const prepared = reads;
+    // Four columns on each successive ring, one degree from each grid point.
+    // The sphere gives both the final depth and the outward normal independently.
+    let peak = 0;
+    for (let i = 0; i < count; ++i) {
+      const y = radius * M.sin(0.044 * Math.floor(i / 4));
+      const x = Math.sqrt(radius * radius - y * y) * M.cos(M.radians(61 + 4 * (i % 4)));
+      const z = Math.sqrt(radius * radius - x * x - y * y);
+      const depth = lookup.at(x, y);
+      const [dx, dy] = lookup.slope(x, y);
+      assert.ok(within.position([x, y, depth], [x, y, z], radius));
+      assert.ok(within.direction([-dx, -dy, 1], [x, y, z]));
+      peak = Math.max(peak, Math.abs(depth - z));
+    }
+    // Keep the skin's independent submillimetre requirement as well.
+    assert.ok(peak > 0 && peak < 1e-3, `${peak} mm`);
+    // Two differences at each end and one new point on the skin.
+    assert.ok(reads - prepared <= 5 * count, JSON.stringify({ radius, count, prepared, reads, peak }));
+  }
+});
 
 test("a look at a round skin stops where its miss is no longer read", () => {
   let reads = 0;

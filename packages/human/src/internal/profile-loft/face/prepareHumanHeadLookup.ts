@@ -114,6 +114,20 @@ export function prepareHumanHeadLookup(
         slopes,
       );
       if (!way) break;
+      // The face depth can finish on the secant after a successful step.
+      // Keep the correction inside the tangent neighbourhood and within
+      // one two-hundredth of a grid interval (at most 0.02 degrees around the
+      // head). At a grazing angle even a small projected miss can need a
+      // long step along the skin. The ear has its own seating constraint.
+      if (view === "front" && !fresh && nearestAway < TANGENT_SQUARED) {
+        const p = way[0] / net.step;
+        const t = way[1] / net.turn;
+        if (p * p + t * t <= 0.005 * 0.005) {
+          const depth = nearest.at[along] + way[0] * slopes.byPlace[along] + way[1] * slopes.byTurn[along];
+          previous = { first, second, nearest, nearestAway, slopes, fresh, slopesAt, wayFrom, depth };
+          return previous;
+        }
+      }
       const [up, over]: [number, number] = [
         share * Math.max(-net.step, Math.min(net.step, way[0])),
         share * Math.max(-net.turn, Math.min(net.turn, way[1])),
