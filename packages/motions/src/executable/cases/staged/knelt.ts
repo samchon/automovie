@@ -8,6 +8,6 @@ import { kneelCases } from "./kneelCases";
  *
  * @param way The knee alone, both knees with the thighs upright, or the seat on the heels.
  */
-export function knelt(name: string, way: "one" | "both" | "sitBack", more: goesOn.IMore): IStagedCase {
-  return goesOn(name, kneelCases.start(way), more);
+export function knelt(name: string, way: "one" | "both" | "sitBack", more: goesOn.IMore, start = kneelCases.start): IStagedCase {
+  return goesOn(name, start(way), more);
 }

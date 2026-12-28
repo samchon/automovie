@@ -62,12 +62,12 @@ import { upright } from "./upright";
  * the chain of its model. The reins of the horse are limp leather. The hands bear them before the
  * belly, and they hang to the bit from there.
  */
-export function ridingCases(): readonly IStagedCase[] {
+export function ridingCases(model = partModel): readonly IStagedCase[] {
   return [
     twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: LEVEL }), grip: MACHINE_GRIP }),
     twoWheeled("riding-bicycle", { machine: bicycle, site: "seat", seat: { back: 0.1, sole: 0.65 }, feet: (side) => ({ a: onPart("machine", `${side}Pedal`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: 0.0115, crank: 500 }),
-    mounted(), ...horsed(), trotted(), bucked(), towed(), skated(),
+    mounted(), ...horsed(), trotted(model), bucked(), towed(), skated(),
   ];
 }
 
@@ -174,7 +174,7 @@ function horsed(): readonly IStagedCase[] {
 }
 
 /** The horse trots at an even pace. The rider sits two strides and then rises in the stirrups in every other half stride. */
-function trotted(): IStagedCase {
+function trotted(model: typeof partModel): IStagedCase {
   const seat: IAutoMovieFrameReference = onPart("horse", "seat");
   const { period, stride, passes } = TROT;
   const seconds: number = (passes + 0.5) * period;
@@ -192,7 +192,7 @@ function trotted(): IStagedCase {
       ],
     };
   };
-  return companyCase.using("riding-horse-trot", () => placeModel({ declaration: horse(), at: ORIGIN }), (mount) => ({
+  return companyCase.using("riding-horse-trot", () => placeModel({ declaration: horse(model), at: ORIGIN }), (mount) => ({
     seconds, persons: [],
     things: (person) => [
       inHand.placed(mount), placeOnSeat({ person, seat, back: 0.22, sole: 0.68, values: ASTRIDE }),
@@ -347,8 +347,8 @@ function bicycle(): IAutoMoviePartModel {
   }));
 }
 
-function horse(): IAutoMoviePartModel {
-  return partModel("horse", AutoMovieArchetypeHorse.part({
+function horse(model = partModel): IAutoMoviePartModel {
+  return model("horse", AutoMovieArchetypeHorse.part({
     withersHeight: 1.72, girth: 2.04, massKg: 640, saddleBehind: 0.45,
     tack: {
       mane: { grip: 0.03, run: 0.2 }, lead: { grip: 0.3 }, reins: { grip: 0.2, width: 0.016, cord: REIN },

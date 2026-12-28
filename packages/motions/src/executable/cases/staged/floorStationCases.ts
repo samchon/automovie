@@ -15,13 +15,13 @@ import { setCase } from "./setCase";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /** Down onto the hands and up again, and stances on hands and feet. All lengths, degrees and seconds are chosen. */
-export function floorStationCases(): readonly IStagedCase[] {
-  const jump = burpee();
+export function floorStationCases(palm = floorWay.palm): readonly IStagedCase[] {
+  const jump = burpee(palm);
   return [jump, asPerson(jump, "f-small"), holds("plank"), holds("downwardDog")];
 }
 
 /** Hands down, both feet jump back, the chest goes to the ground and up again, both feet jump to the hands, and the body leaps with the arms up. */
-function burpee(): IStagedCase {
+function burpee(palm: typeof floorWay.palm): IStagedCase {
   const crouch: setCase.IPose = { hips: limbs.legs({ y: -0.452, z: -0.129 }), chest: limbs.legs({ z: 0.194 }), arms: HANGING, hands: onSides.FREE };
   const flight: number = 0.4;
   const apex: number = (STAGE_GRAVITY * flight * flight) / 8;
@@ -36,7 +36,7 @@ function burpee(): IStagedCase {
       { hips: null, arms: UP, name: "landed1", arrives: flight / 2 }, { hips: limbs.legs({ y: -0.129, z: -0.086 }), chest: limbs.legs({ z: 0.022 }), arms: [30, 10], sets: "landed1", name: "absorbed1", arrives: 0.3 }, { ...setCase.STANDS, name: "stood", arrives: 0.6 },
     ],
     contacts: SIDES.flatMap((side) => [
-      floorWay.palm(side, limbs.legs({ x: 0.237, z: 0.538 }), { from: "palms1", to: "tuck1", sets: "still" }), footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "palms1", sets: null }),
+      palm(side, limbs.legs({ x: 0.237, z: 0.538 }), { from: "palms1", to: "tuck1", sets: "still" }), footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), footing(`${side}ToePads`, {}, { from: "begin", to: "palms1", sets: null }),
       floorWay.tucked(side, limbs.leg(BACK), { from: "plank1", to: "press1", sets: null }), footing(`${side}ToePads`, {}, { from: "tuck1", to: "takeoff1", sets: null }),
       ...FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "landed1", to: null, sets: null })),
     ]),

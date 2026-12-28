@@ -29,7 +29,7 @@ import { withJoints } from "./withJoints";
  * The body of a car leans and noses down because its table says so, and each wheel turns with the
  * way unless it is locked or spins. Metres, degrees and seconds are chosen.
  */
-export function vehicleCases(): readonly IStagedCase[] {
+export function vehicleCases(model = partModel): readonly IStagedCase[] {
   return [
     ...Object.entries(DRIVES).map(([name, row]) => movedCase(`vehicle-${name}`, [{ make: () => car("car"), ...row }])),
     // Each car starts a little after the one ahead of it and keeps its distance.
@@ -38,7 +38,7 @@ export function vehicleCases(): readonly IStagedCase[] {
       { make: () => car("slow"), rolls: WHEELS, marks: [{ at: 0 }, { at: 6, z: 48 }] },
       { make: () => car("fast", 0, -12), rolls: WHEELS, faces: "along", marks: [{ at: 0 }, { at: 1.5, x: 1.6, z: 20 }, { at: 2.5, x: 3.3, z: 35 }, { at: 4, x: 3.3, z: 57 }, { at: 5, x: 1.6, z: 73 }, { at: 6, z: 88 }] },
     ]),
-    towed(),
+    towed(model),
     movedCase("vehicle-cart-rolls-off", [{
       make: () => placeModel({ declaration: partModel("cart", AutoMovieArchetypeCart.part({ kind: "trolley", castor: "mm125" })), at: ORIGIN }), marks: [{ at: 0 }, { at: 1.5, z: 1.6 }, { at: 3, z: 2.4 }, { at: 4, z: 2.5 }],
     }]),
@@ -52,10 +52,10 @@ export function vehicleCases(): readonly IStagedCase[] {
 }
 
 /** Only the way of the car ahead is stated. A stiff bar draws the other one, whose wheels roll along. */
-function towed(): IStagedCase {
+function towed(model: typeof partModel): IStagedCase {
   const [apart, far, lasts] = [8, 22, 8] as const;
   return companyCase.using("vehicle-towed", () => ({
-    tug: car("tug"), drawn: car("towed", 0, -apart),
+    tug: car("tug", 0, 0, model), drawn: car("towed", 0, -apart, model),
   }), ({ tug, drawn }) => ({
     seconds: lasts + 0.2, persons: [], things: () => [tug, drawn],
     does: () => [
@@ -77,9 +77,9 @@ function trebuchet(): IPlacedModel {
   return withJoints(placeModel({ declaration: partModel("siegeEngine", AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet", cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, kg: 6000 })), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
-function car(id: string, x: number = 0, z: number = 0): IPlacedModel {
+function car(id: string, x: number = 0, z: number = 0, model = partModel): IPlacedModel {
   return placeModel({
-    declaration: partModel(id, AutoMovieArchetypeCar.part({
+    declaration: model(id, AutoMovieArchetypeCar.part({
       kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
       steeringDiameter: 0.37, steeringAngle: 22, pedalTravel: 0.05, bonnetSwing: 52, recline: 28, bumpTravel: 0.075, droopTravel: 0.08, seatHeight: 0.28, hipAboveSeat: 0.0975,
       pedalPlane: 60, seatAft: 0.85, frontOverhang: 0.9, steeringRatio: 16, lockTurns: 2.4, bootSwing: 90, wheelDiameter: 0.632,

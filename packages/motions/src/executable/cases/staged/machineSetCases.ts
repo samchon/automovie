@@ -50,10 +50,10 @@ type IPlace = readonly [y: number, z: number];
  * hands, feet, elbows and chest go from its seat or from the ground grows with whoever works on it, so its joints end
  * elsewhere for somebody else: a small and a tall person work on three of them. Who works on a seat sits on it at the begin.
  */
-export function machineSetCases(): readonly IStagedCase[] {
-  const fitting: readonly IStagedCase[] = [seatedRow(), facePull(), legPress()];
+export function machineSetCases(rest = floorWay.lain): readonly IStagedCase[] {
+  const fitting: readonly IStagedCase[] = [seatedRow(), facePull(), legPress(rest)];
   return [
-    pulldown(15, [1.58, -0.02], [1.1, 0.02]), pulldown(30, [1.5, -0.1], [1.06, -0.13]), pushdown(), proneCurl(), seatedCurl(), ...fitting,
+    pulldown(15, [1.58, -0.02], [1.1, 0.02]), pulldown(30, [1.5, -0.1], [1.06, -0.13]), pushdown(), proneCurl(), seatedCurl(rest), ...fitting,
     ...(["f-small", "m-tall"] as const).flatMap((person) => fitting.map(({ name, stage }): IStagedCase => ({ name: `${name}-${person}`, stage: () => stage(person) }))),
   ];
 }
@@ -144,7 +144,7 @@ function facePull(): IStagedCase {
 }
 
 /** Back against the pad and hands on the holds, one foot after the other goes on the plate, and both press the sled up its rails. */
-function legPress(): IStagedCase {
+function legPress(rest: typeof floorWay.lain): IStagedCase {
   const lain: setCase.IPose = { hips: {}, chest: leant(40), arms: HANGING, hands: onSides.round(HOLD / 2), feet: [overSeat(0.35, "chest", { y: 0.35 })] };
   // The plate goes along rails that rise by 45 degrees, on a line through the joints of the hips. So its way is how far the legs reach.
   const pressed = (metres: number): setCase.IPose => ({ ...lain, feet: [...lain.feet!, { frame: onPart("machine", "leftFoot"), in: shifted({ type: "world" }, { y: 0.426 }), place: limbs.metres({ y: metres * Math.SQRT1_2, z: metres * Math.SQRT1_2 }), spread: { distance: 0.03, angle: 10 } }] });
@@ -156,7 +156,7 @@ function legPress(): IStagedCase {
       ...repeated(pressed(0.63), pressed(0.92)),
     ],
     contacts: [
-      seat(), back("leans"), plated("right", "rightOn"), plated("left", "leftOn"),
+      seat(), back("leans", rest), plated("right", "rightOn"), plated("left", "leftOn"),
       ...FOOT_PARTS.flatMap((part) => [footing(`right${part}`, {}, { from: "begin", to: "leans", sets: null }), footing(`left${part}`, {}, { from: "begin", to: "rightOn", sets: null })]),
       // The thumbs are ahead.
       ...both((side) => [barGrip.touch(side, { on: onPart("machine", `${side}SeatGrip`), radius: HOLD / 2, turn: side === "left" ? 180 : 0 }, { from: "leans", to: null, sets: "still" })]),
@@ -205,12 +205,12 @@ function proneCurl(): IStagedCase {
 }
 
 /** Against a back pad, with the legs long over a roller, the shanks press it down and back under the seat. */
-function seatedCurl(): IStagedCase {
+function seatedCurl(rest: typeof floorWay.lain): IStagedCase {
   const lain: setCase.IPose = { hips: {}, chest: leant(15), arms: HANGING };
   const [bends, knee]: readonly [readonly [number, number], IPlace] = [[5, 90], [0.575, 0.43]];
   return satCase("machine-set-leg-curl-seated", { on: { x: 0, y: 0.5, z: 0 }, legs: { UpperLeg: 84, LowerLeg: bends[0], Foot: 0 } }, {
     positions: [{ ...lain, feet: both((side) => [floorWay.raised(`${side}LowerLeg`, { y: knee[0], z: knee[1] })]), name: "leans", arrives: 0.8 }, ...repeated(...curl(knee, -1, bends, lain))],
-    contacts: [seat(), back("leans"), ...both((side) => [rolled(side, true)])], balanced: [], fingers: FINGERS.eased,
+    contacts: [seat(), back("leans", rest), ...both((side) => [rolled(side, true)])], balanced: [], fingers: FINGERS.eased,
     beside: () => [lever({
       seat: { height: 0.5, width: 0.43, depth: 0.5, thickness: 0.05 }, back: { length: 0.5, thickness: 0.05, lean: 15 }, pivot: { height: 0.56, ahead: 0.03 }, lever: { arm: 0.36, spacing: 0.56, start: 75, travel: 110, way: "lower" },
       lap: { rise: 0.23, behind: 0.15, diameter: 0.11 }, stack: { ...STACK, behind: 0.95 },
@@ -282,8 +282,8 @@ function seat(): IContact {
 }
 
 /** The upper back comes to the pad and stays there. */
-function back(from: string): IContact {
-  const contact = floorWay.lain("upperBack", { from, to: null, sets: "still" });
+function back(from: string, rest: typeof floorWay.lain): IContact {
+  const contact = rest("upperBack", { from, to: null, sets: "still" });
   return { ...contact, a: onPart("machine", "backRest"), hold: { ...contact.hold, ...tilted(30) } };
 }
 

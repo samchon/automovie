@@ -45,9 +45,9 @@ import { HANGING } from "../../../internal/whole-body/HANGING";
  *
  * All sizes, degrees and seconds are chosen.
  */
-export function ageCases(): readonly IStagedCase[] {
-  const walk = toddles();
-  const fall = plops();
+export function ageCases(reach = limbs.reach, rest = floorWay.lain): readonly IStagedCase[] {
+  const walk = toddles(reach);
+  const fall = plops(rest);
   return [
     rises("armrests"), rises("thighs"), sits(), hops("left", "f-small"), hops("right", "m-tall"), twirl(), tugs(),
     ...(["f-small", "m-tall"] as const).map((person) => ({ ...asPerson(walk, person), name: `age-toddler-walk-${person}` })),
@@ -158,8 +158,8 @@ function tugs(): IStagedCase {
 }
 
 /** Wide and flat steps with both hands beside the ears, the trunk rolling, and one near fall. */
-function toddles(): IStagedCase {
-  const up: handAt.IPlace = { ...limbs.reach(0.56, 0.61, 0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: AXES.ahead };
+function toddles(reach: typeof limbs.reach): IStagedCase {
+  const up: handAt.IPlace = { ...reach(0.56, 0.61, 0.21), fingers: { x: 0.2, y: 1, z: 0.2 }, palm: AXES.ahead };
   const rolls = (degrees: number): playRows.IShown => ({ "spine.abduction": degrees });
   return walkCase("toddler", {
     step: 0.22, seconds: 0.55, steps: 8, wide: 0.05, lifts: 0.065, lowers: -0.022, bobs: 0.011, shared: 0.35, wears: FACES.alert, strays: [[0, 0], [0.03, -0.02], [0, 0.03], [-0.03, 0], [0.02, 0.02]],
@@ -173,11 +173,11 @@ function toddles(): IStagedCase {
 }
 
 /** The legs give way, and the seat takes the fall behind feet that stay. */
-function plops(): IStagedCase {
+function plops(rest: typeof floorWay.lain): IStagedCase {
   const down = { hips: null, chest: limbs.legs({ z: -0.38 }), arms: [40, 10] } as const;
   return setCase("age-plop-down", {
     positions: [{ ...down, name: "seatContact", arrives: 0.45 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "settles", arrives: 0.4 }, { ...down, chest: limbs.legs({ z: -0.55 }), name: "rests", arrives: 0.6 }],
-    contacts: [...seatWay.feet(), floorWay.lain("seat", { from: "seatContact", to: null, sets: "still" })], balanced: [],
+    contacts: [...seatWay.feet(), rest("seat", { from: "seatContact", to: null, sets: "still" })], balanced: [],
     also: SIDES.map((side) => seen.past(`${side}Knee`, onPart("a", `${side}UpperLeg`), AXES.up, "set/rests", { least: limbs.leg(0.05) })),
   });
 }

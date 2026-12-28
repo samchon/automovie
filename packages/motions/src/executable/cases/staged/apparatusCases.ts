@@ -52,8 +52,8 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  *
  * All lengths, degrees and seconds are chosen.
  */
-export function apparatusCases(): readonly IStagedCase[] {
-  return [trampoline(), ropeSwing(), handOverHand(), doubleScull()];
+export function apparatusCases(model = partModel): readonly IStagedCase[] {
+  return [trampoline(), ropeSwing(model), handOverHand(), doubleScull(model)];
 }
 
 /** Two jumps on a small trampoline, the second one higher. The bed goes down and back up by stated metres, and the soles with it. */
@@ -108,7 +108,7 @@ function trampoline(): IStagedCase {
 }
 
 /** Off a platform on a rope, down through the middle and up on the other side, where both hands let go and the body lands ahead. */
-function ropeSwing(): IStagedCase {
+function ropeSwing(model: typeof partModel): IStagedCase {
   const rope = { anchor: 4.9, length: 2.9 } as const;
   const [high, stands] = [1.1, -1.9] as const;
   const [first, last] = [35, -25] as const;
@@ -128,11 +128,11 @@ function ropeSwing(): IStagedCase {
   const lands: number = 2.6;
   const there = (y: number, z: number, sets: string | null = null) => ({ root: setCase.hipsAt({ y: y - high, z: lands - stands + z }), named: [setCase.chestAt({ z: lands - stands + 0.04 })], sets });
   const placed = (): IPlacedModel => withJoints(placeModel({
-    declaration: partModel("rope", AutoMovieArchetypeClimbingRope.part({ ...rope, diameter: 0.038, massKg: 3.2 })), at: ORIGIN, fixed: true,
+    declaration: model("rope", AutoMovieArchetypeClimbingRope.part({ ...rope, diameter: 0.038, massKg: 3.2 })), at: ORIGIN, fixed: true,
   }), [{ of: "swing", value: first }]);
   return companyCase.using("rope-swing-and-land", placed, (lineModel) => ({
     seconds: 4.4, persons: [{ id: "a", at: { x: 0, y: high, z: stands }, moves: true }],
-    things: () => [lineModel, placeModel({ declaration: partModel("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
+    things: () => [lineModel, placeModel({ declaration: model("platform", AutoMovieArchetypePlyoBox.part({ height: high, width: 1.2, depth: 1, massKg: 90 })), at: { x: 0, y: 0, z: stands - 0.3 }, fixed: true })],
     does: () => [
       // A pendulum that long takes about a second from its turn to its middle.
       ...thingMoves({ thing: lineModel, marks: [{ at: 0 }], lasts: 4.4, keyPace: { type: "keyed" }, keys: { swing: [[0, first], [1.1, first], [2.05, 0], [2.53, last], [3, first * -0.95], [3.95, 0], [4.4, 24]] } }),
@@ -196,7 +196,7 @@ function handOverHand(): IStagedCase {
 }
 
 /** Two strokes of both rowers together, who sit with their backs to the bow. Legs, trunk and arms pull one after the other. */
-function doubleScull(): IStagedCase {
+function doubleScull(model: typeof partModel): IStagedCase {
   const water: number = 0.3;
   const [catches, drives, returns] = [1, 0.8, 1.4] as const;
   const stroke: number = drives + returns;
@@ -217,7 +217,7 @@ function doubleScull(): IStagedCase {
     }),
   ];
   const keys = Object.fromEntries(STATIONS.flatMap(({ id }) => oar(id)));
-  const boat = (): IPlacedModel => withJoints(placeModel({ declaration: partModel("boat", AutoMovieArchetypeDoubleScull.part()), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
+  const boat = (): IPlacedModel => withJoints(placeModel({ declaration: model("boat", AutoMovieArchetypeDoubleScull.part()), at: { x: 0, y: water, z: 0 } }), Object.entries(keys).map(([of, rows]) => ({ of, value: rows[0]![1] })));
   const tip = (station: string) => onPart("boat", `${station}LeftTip`);
   return companyCase.using("rowing-double-scull", boat, (hull) => ({
     seconds: catches + 2 * stroke + 0.3, persons: [],

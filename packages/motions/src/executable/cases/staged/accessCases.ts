@@ -49,20 +49,23 @@ function key(): IStagedCase {
   return companyCase("access-key", {
     seconds: 4.2,
     things: () => [door([{ of: "deadboltThumbturn", value: turn }]), inHand.placed(hardware("key"))],
-    does: () => [
-      // The key lies flat between the pads, with its blade the way the fingers point.
-      inHand.pinched("key", { site: "bowGrip", out: AXES.up, fingers: AXES.left }),
-      propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),
-      propAct.passes("opens", BEGIN, [
-        comesTo(tip, over(gap), 0.9), comesTo(tip, over(depth), 0.4), comesTo(tip, over(depth, turn), 0.5), comesTo(tip, over(depth), 0.5), comesTo(tip, over(gap), 0.4),
-      ]),
-      AutoMovieMotionPosture.play({
-        id: "bolt", location: here(), from: at("opens/arrival1"), body: "door", pace: { type: "keyed" },
-        keys: [{ when: 0, values: [{ of: "deadboltThumbturn", value: turn }] }, { when: 0.5, values: [{ of: "deadboltThumbturn", value: 0 }] }],
-      }),
-      propAct.home(at("opens/end"), "right", 0.7),
-      ...(["x", "z"] as const).map((side) => promised(`the blade stays on the axis of the lock along ${side}`, here(), during(at("opens/arrival0"), at("opens/arrival4")), { ...beside, along: { x: 0, y: 0, z: 0, [side === "x" ? "x" : "y"]: 1 } }, { least: -0.002, most: 0.002 })),
-    ],
+    does: () => {
+      const outside = over(gap), inserted = over(depth), turned = over(depth, turn);
+      return [
+        // The key lies flat between the pads, with its blade the way the fingers point.
+        inHand.pinched("key", { site: "bowGrip", out: AXES.up, fingers: AXES.left }),
+        propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.3, null),
+        propAct.passes("opens", BEGIN, [
+          comesTo(tip, outside, 0.9), comesTo(tip, inserted, 0.4), comesTo(tip, turned, 0.5), comesTo(tip, inserted, 0.5), comesTo(tip, outside, 0.4),
+        ]),
+        AutoMovieMotionPosture.play({
+          id: "bolt", location: here(), from: at("opens/arrival1"), body: "door", pace: { type: "keyed" },
+          keys: [{ when: 0, values: [{ of: "deadboltThumbturn", value: turn }] }, { when: 0.5, values: [{ of: "deadboltThumbturn", value: 0 }] }],
+        }),
+        propAct.home(at("opens/end"), "right", 0.7),
+        ...(["x", "z"] as const).map((side) => promised(`the blade stays on the axis of the lock along ${side}`, here(), during(at("opens/arrival0"), at("opens/arrival4")), { ...beside, along: { x: 0, y: 0, z: 0, [side === "x" ? "x" : "y"]: 1 } }, { least: -0.002, most: 0.002 })),
+      ];
+    },
   });
 }
 
