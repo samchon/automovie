@@ -2,9 +2,39 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { checkPartDetailCoverage } from "../../executable/cases/internal/checkPartDetailCoverage";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
 import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeBow as Bow } from "./AutoMovieArchetypeBow";
+import { AutoMovieArchetypeHandgun as Handgun } from "./AutoMovieArchetypeHandgun";
+import { AutoMovieArchetypeStagePercussionRifle as Rifle } from "./AutoMovieArchetypeStagePercussionRifle";
+
+test("keeps the stage trigger face toward the finger throughout its slide", () =>
+  readObjects({
+    pistol: Handgun.part({ triggerTravel: 0.012 }),
+    rifle: Rifle.part({ cap: true }),
+    cranequin: Bow.part({ kind: "crossbow", spanning: "cranequin" }),
+    stirrup: Bow.part({ kind: "crossbow", spanning: "stirrup", triggerTravel: 0.012 }),
+  }, ({ site }) => {
+    for (const [id, travel] of [["pistol", 0.012], ["rifle", 0.006]] as const) {
+      const [x, y, z] = site(id, "trigger").at;
+      for (const trigger of [0, travel / 2, travel]) {
+        const face = site(id, "triggerFace", { trigger });
+        assertTriple(face.out, [0, 0, 1], id);
+        assertTriple(face.at, [x, y, z - trigger], id);
+        assert.deepEqual(face, site(id, "trigger", { trigger }));
+      }
+    }
+    for (const [id, travel] of [["cranequin", 0.01], ["stirrup", 0.012]] as const) {
+      const grip = site(id, "grip");
+      for (const trigger of [0, travel / 2, travel]) {
+        const face = site(id, "triggerFace", { trigger });
+        assertTriple(face.out, [0, -1, 0], id);
+        assertTriple(face.at, [0, -0.06 + trigger, 0.2125], id);
+        assert.deepEqual(site(id, "grip", { trigger }), grip);
+      }
+    }
+  }));
 
 test.each([
   ["longbow", Bow.part({ kind: "longbow" }), 0.9, -0.9, []],

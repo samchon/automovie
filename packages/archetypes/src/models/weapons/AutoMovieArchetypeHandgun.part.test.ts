@@ -8,7 +8,7 @@ import { AutoMovieArchetypeHandgun as Handgun } from "./AutoMovieArchetypeHandgu
 
 const PISTOL = [
   "chamber", "ejection", "frontSight", "grip", "magazine", "magazineDrop", "mouth", "sight", "slide",
-  "trigger",
+  "trigger", "triggerFace",
 ] as const;
 
 // GLOCK's tables and Gun Tests' measurement. A grip is 3 cm wide, more than a slide, and a
@@ -31,13 +31,13 @@ test("gives each handgun frame every place and control of its create", () => {
       "revolver",
       [
         "chamber1", "chamber2", "chamber3", "chamber4", "chamber5", "chamber6", "cylinder",
-        "frontSight", "gate", "grip", "hammer", "mouth", "sight", "trigger",
+        "frontSight", "gate", "grip", "hammer", "mouth", "sight", "trigger", "triggerFace",
       ],
       ["cylinder", "gate", "hammer", "trigger"],
     ],
     [
       "flintlock",
-      ["cock", "frizzen", "frontSight", "grip", "mouth", "pan", "sight", "spur", "trigger"],
+      ["cock", "frizzen", "frontSight", "grip", "mouth", "pan", "sight", "spur", "trigger", "triggerFace"],
       ["cock", "frizzen", "trigger"],
     ],
   ] as const;

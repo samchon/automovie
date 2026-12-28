@@ -15,7 +15,7 @@ test("gives the matchlock every place and control of its create", () => {
   const part = Matchlock.part();
   assert.deepEqual(Object.keys(part.sites!).sort(), [
     "butt", "cock", "foreEnd", "grip", "match", "mouth", "pan", "serpentine", "slingFront",
-    "slingRear", "trigger",
+    "slingRear", "trigger", "triggerFace",
   ]);
   assert.deepEqual(Object.keys(part.controls!).sort(), ["cock", "trigger"]);
 });

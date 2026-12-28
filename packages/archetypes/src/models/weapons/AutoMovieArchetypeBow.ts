@@ -492,6 +492,9 @@ export namespace AutoMovieArchetypeBow {
     /** String draw travel in metres; defaults to `0.55`. */
     readonly drawTravel?: PartMeasure;
 
+    /** Upward travel of the crossbow's trigger face, in metres. */
+    readonly triggerTravel?: PartMeasure;
+
     /** Coupled limb bend angle in degrees; defaults to `28`. */
     readonly limbFlex?: PartMeasure;
 
@@ -553,7 +556,7 @@ export namespace AutoMovieArchetypeBow {
         stringTrack: partPort([0, 0, 0], "support", PART_FRAMES.Y_TO_POS_Z),
         upperMount: partPort([0, scaled(0.1, length), 0], "support", PART_FRAMES.Y_TO_POS_X),
         lowerMount: partPort([0, scaled(-0.1, length), 0], "support", PART_FRAMES.Y_TO_NEG_X),
-        triggerMount: partPort([0, -0.03, scaled(0.25, length)], "support", PART_FRAMES.Y_TO_POS_X),
+        ...(isCrossbow ? { triggerMount: partPort([0, -0.03, scaled(0.25, length)], "support") } : {}),
         crankMount: partPort([0.04, 0.02, scaled(0.2, length)], "support", PART_FRAMES.Y_TO_POS_X),
       },
       sites: {
@@ -688,10 +691,22 @@ export namespace AutoMovieArchetypeBow {
         shape: { type: "box", width: 0.01, height: 0.03, depth: 0.012 },
         material: "steel",
         weight: childWeight(0.2, triggerFraction, 7850),
-        ports: { pivot: partPort([0, 0.015, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+        ports: { track: partPort([0, 0.015, 0], "base") },
+        sites: {
+          triggerFace: {
+            frame: partFrame([0, -0.015, 0], PART_FRAMES.Y_TO_NEG_Y),
+            surface: { type: "rectangle", width: 0.01, depth: 0.012 },
+            material: "steel",
+          },
+        },
         drawing: easedForm(0.15),
       });
-      joins["trigger"] = Part.hinge(Part.ref("riser", "triggerMount"), Part.ref("triggerLeaf", "pivot"), [0, 25]);
+      joins["trigger"] = Part.slide(
+        Part.ref("riser", "triggerMount"),
+        Part.ref("triggerLeaf", "track"),
+        [0, params.triggerTravel ?? REFERENCE.crossbow.triggerTravel],
+      );
+      sites["triggerFace"] = Part.ref("triggerLeaf", "triggerFace");
       controls["trigger"] = { joint: "trigger" };
 
       if (hasCranequin) {

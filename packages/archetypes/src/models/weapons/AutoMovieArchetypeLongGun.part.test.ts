@@ -13,7 +13,7 @@ const POUND = 0.45359237;
 const DEGREE = Math.PI / 180;
 
 /** What every kind has. */
-const PLACES = ["butt", "foreEnd", "frontSight", "grip", "mouth", "sight", "trigger"] as const;
+const PLACES = ["butt", "foreEnd", "frontSight", "grip", "mouth", "sight", "trigger", "triggerFace"] as const;
 
 /** A musket without the place ahead of its muzzle from which a bayonet comes. */
 function musketAlone(): IAutoMoviePartAssembly {

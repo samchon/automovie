@@ -21,7 +21,7 @@ test("gives the percussion rifle every place and control of its create", () => {
   const part = Rifle.part({ cap: true });
   assert.deepEqual(Object.keys(part.sites!).sort(), [
     "butt", "cock", "foreEnd", "grip", "hammer", "mouth", "nipple", "ramrod", "slingFront",
-    "slingRear", "trigger",
+    "slingRear", "trigger", "triggerFace",
   ]);
   assert.deepEqual(Object.keys(part.controls!).sort(), ["cock", "ramrod", "trigger"]);
 });
