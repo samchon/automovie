@@ -1,0 +1,63 @@
+import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { findStatement } from "../../../internal/test/staging/findStatement";
+import { playActs } from "../../../internal/test/staging/playActs";
+import { rotatedBy } from "../../../internal/test/staging/rotatedBy";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { flungCases } from "./flungCases";
+
+useStageCompiler();
+
+function flight(name: string, id: string) {
+  const stage = flungCases().find((one) => one.name === "flung-" + name)!.stage("f-average");
+  const body = stage.bodies.find((one) => one.id === id);
+  const group = stage.statements.find((one) => one.id === id + " goes");
+  assert.ok(body?.start && group?.type === "group");
+  const { course } = findStatement(group, "way/goes", "path");
+  assert.ok(course.type === "points");
+  return { played: playActs(stage), origin: body.start.place, course };
+}
+
+test.each([
+  ["coin-flipped", "coin", 0.49, 2.4, 0.1, 25],
+  ["discus-flies", "discus", 2, 9, 18, 40],
+  ["ball-rolls-out", "ball", 4, 0, 0, 24],
+] as const)("%s follows one quadratic between two marks through every turn", (name, id, seconds, up, ahead, divisions) => {
+  const { played, origin, course } = flight(name, id);
+  for (let i = 0; i <= divisions * 4; ++i) {
+    const share = i / (divisions * 4);
+    const t = seconds * share;
+    const { position, rotation } = played.frame(id, null, t, i === divisions * 4 ? "left" : "right");
+    const z = id === "ball" ? 2.4 * share * (2 - share) : ahead * t;
+    const y = id === "ball" ? 0 : up * t - 9.81 * t * t / 2;
+    const start = origin.position;
+    assertNear(distanceOf(position, { x: start.x, y: start.y + y, z: start.z + z }), 0, `${id} at ${t}`, 0.001);
+    const turn = id === "discus"
+      ? Q.multiply(rotatedBy("y", 3200 * share), rotatedBy("x", -12))
+      : rotatedBy("x", id === "coin" ? -1800 * share : z / (0.12 * Q.DEG2RAD));
+    assertNear(Q.angle(rotation, Q.multiply(turn, origin.rotation)) / Q.DEG2RAD, 0, `${id} turn at ${t}`, 0.5);
+  }
+  assert.equal(course.points.length, 2);
+});
+
+test("the ball follows each of its three flights from release to impact with two marks apiece", () => {
+  const { played, origin, course } = flight("ball-bounces", "ball");
+  for (const [when, seconds, y, z, up, ahead] of [
+    [0, 0.534, 0, 0, 0, 1.2],
+    [0.55, 0.815, -1.4, 0.65, 4, 1.1],
+    [1.38, 0.612, -1.4, 1.56, 3, 1],
+  ] as const) {
+    for (let i = 0; i <= 8; ++i) {
+      const t = seconds * i / 8;
+      const { position } = played.frame("ball", null, when + t, i === 8 ? "left" : "right");
+      assertNear(distanceOf(position, {
+        x: origin.position.x, y: origin.position.y + y + up * t - 9.81 * t * t / 2, z: origin.position.z + z + ahead * t,
+      }), 0, `ball at ${when + t}`, 0.001);
+    }
+  }
+  assert.equal(course.points.length, 6);
+});

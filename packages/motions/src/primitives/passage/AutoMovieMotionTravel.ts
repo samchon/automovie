@@ -4,6 +4,7 @@ import type {
   IAutoMovieFrameOffset,
   IAutoMovieFrameReference,
   IAutoMovieInstantReference,
+  IAutoMovieStagingAttitudeKeyed,
   IAutoMovieStagingGroup,
   IAutoMovieStagingNumber,
   IAutoMovieStagingPace,
@@ -63,8 +64,10 @@ export namespace AutoMovieMotionTravel {
     /**
      * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it
      * also banks and pitches so that weight and turning press straight into its floor.
+     * A keyed attitude gives turns and turning speeds at moments of their own, in the
+     * frame at the begin, even when the way needs only two places.
      */
-    readonly faces: "keyed" | "along" | "leans";
+    readonly faces: "keyed" | "along" | "leans" | IAutoMovieStagingAttitudeKeyed;
 
     /** What bears it by rolling. */
     readonly rolls?: IRolling;
@@ -191,7 +194,7 @@ export namespace AutoMovieMotionTravel {
               points: stations.map((
                 [when, { x, y, z, velocity }],
               ) => stated({ place: ORIGIN, shift: stated({ x, y, z }), at: when, velocity })),
-              attitude: isStaying || faces === "keyed"
+              attitude: typeof faces === "object" ? faces : isStaying || faces === "keyed"
                 ? { type: "keyed" as const, keys: stations.map(([when, mark]) => ({ at: when, rotation: leaning(mark) })) }
                 : { type: "along" as const, axis: AHEAD, upright: UP, ...(faces === "leans" ? { balanced: true as const } : {}) },
             },

@@ -83,7 +83,7 @@ export namespace thingMoves {
      * `keyed`, its attitude is that of the marks. `along`, it looks along the way. `leans`, it also banks and
      * pitches so that its weight and its turning press straight into its floor, as an aircraft does.
      */
-    readonly faces?: "keyed" | "along" | "leans";
+    readonly faces?: AutoMovieMotionTravel.IGo["faces"];
 
     /** Degrees or metres per second of joints that go on turning, by `joint` or `joint.axis`. */
     readonly turns?: Readonly<Record<string, number | { readonly rate: IAutoMovieStagingCurve; readonly finish: number }>>;
