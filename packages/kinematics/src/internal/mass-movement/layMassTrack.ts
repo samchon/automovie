@@ -398,11 +398,21 @@ export function layMassTrack(
   function settle(key: number, place: Vector): Vector {
     const wished: boolean = wanted[key]!.length > 0;
     const asked: Vector = pull(key, place);
-    // A reach sample can have lowered the mass just before a stated
-    // height. Getting back to that height still takes time to brake.
-    const pulled = wished && temporary.has(seconds[key - 1]!) && !isDriven(key - 1)
-      ? lower(key - 1, key, asked)
-      : asked;
+    // A requested height needs room both to brake after an earlier
+    // reach and to descend under gravity before the next one.
+    let pulled = asked;
+    if (wished && level && !base && !isDriven(key - 1)) {
+      if (temporary.has(seconds[key - 1]!)) pulled = lower(key - 1, key, asked);
+      else if (asked.y > caps[key]!) {
+        // Do not move an impossible descent to the preceding span. The
+        // support may only lower a resting mass by its own share of fall.
+        const before = carriedAt(key - 1, seconds[key - 1]!, "right");
+        const after = carriedAt(key - 1, seconds[key]!, "left");
+        const resting = goes[key - 1]!.y + after.place.y - before.place.y;
+        const floor = resting - fallOver(key - 1);
+        pulled = { ...asked, y: Math.min(asked.y, Math.max(floor, caps[key]!)) };
+      }
+    }
     const way: Vector | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
     // Only the way beside a base is laid without what is wanted. A flight between two supports of a lean lands

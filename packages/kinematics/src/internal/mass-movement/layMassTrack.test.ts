@@ -470,6 +470,36 @@ test("an untargeted release integrates only the departing trajectory", (): void 
   assert.ok(counts[0]! <= 2 * limit && counts[1]! <= 4 * limit, String(counts));
 });
 
+test("a stated rise before a short reach leaves room to descend under gravity", () => {
+  const zero = { x: 0, y: 0, z: 0 };
+  const still = { place: zero, rate: zero };
+  const world = {
+    frame: prepareLevelFrame({ ...zero, y: 1 }), gravity: { ...zero, y: -10 },
+    fall: 10, tolerance: 1e-4, near: 1e-12, fine: 1e-12, close: 1e-6,
+  };
+  const course: IMassCourse = {
+    base: null, start: { place: { ...zero, y: 0.8 }, rate: zero }, end: null,
+    wants: [{ second: 0.5, rank: 0, weight: 1, along: [{ direction: { ...zero, y: 1 }, place: 0.95 }] }],
+    stretches: [{
+      begin: 0, end: 0.6, holders: [], law: "borne", pushes: [], joins: [],
+      source: {
+        phase: 0, interval: { start: 0, end: 0.6 }, mass: 60, contacts: [SOLE], applied: [], inner: null,
+        reaches: [{ span: 1, fixed: true, middle: {
+          kind: "place", width: 3, times: Float64Array.of(0, 0.6), coefficients: new Float64Array(12),
+        } }],
+      },
+    }],
+  };
+  const track = layMassTrack(course, world, () => still, {
+    seconds: [0, 0.5, 0.6],
+    read: (t) => ({ place: { ...zero, z: Math.max(0, (t - 0.5) * 6) }, rate: zero }),
+  }, [null], () => [], [[]]);
+  const top = track.read(0.5, "right").place.y;
+  const landed = track.read(0.6, "left").place.y;
+  assert.ok(top > 0.8 && top - landed <= world.fall * 0.1 ** 2 / 6, `drop from ${top} to ${landed}`);
+  assert.ok(Math.abs(landed - 0.8) <= 1e-12);
+});
+
 test("the height track follows the horizontal lead only for a pinned chain", (): void => {
   const zero = { x: 0, y: 0, z: 0 };
   const still = { place: zero, rate: zero };
