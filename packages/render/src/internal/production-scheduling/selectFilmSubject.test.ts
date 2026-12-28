@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFilm,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieModel,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelPublication,
   IAutoMovieProductionReader,
+  IAutoMovieSequence,
+  IAutoMovieShot,
+  IAutoMovieStaging,
   IAutoMovieFilmOptics,
   IAutoMovieFluidDomain,
   IAutoMovieInspectionDiagnostics,
@@ -1665,5 +1671,278 @@ describe("selectFilmSubject", (): void => {
         m.dispose();
       }
     }
+  });
+
+  test("draws and picks ten declared plants by their addresses", async (): Promise<void> => {
+    const oakModel: IAutoMovieModelDeclaration = {
+      type: "model",
+      id: "oak",
+      name: "Oak",
+      draw: { family: "oak", units: {} },
+      physics: { material: "wood" },
+      parts: [
+        { id: "trunk", mass: 40, shape: { type: "box", width: 0.6, height: 2.0, depth: 0.6 } },
+        { id: "crown", mass: 20, shape: { type: "box", width: 1.6, height: 1.4, depth: 1.6 } },
+      ],
+      connections: [
+        { parent: { part: null, offset: { y: 1.0 } }, child: { part: "trunk" } },
+        { parent: { part: "trunk", offset: { y: 1.7 } }, child: { part: "crown" } },
+      ],
+    };
+
+    const makeStaging = (id: string): IAutoMovieStaging => ({
+      type: "staging",
+      id,
+      tolerance: { distance: 0.005, angle: 0.5, time: 0.001 },
+      gravity: { x: 0, y: -9.80665, z: 0 },
+      clearance: null,
+      end: { type: "instant", id: "stop" },
+      bodies: [
+        {
+          id: "marker",
+          fixed: true,
+          start: {
+            in: { type: "world" },
+            place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          rig: {
+            type: "rig",
+            id: "marker-rig",
+            links: [{ id: "marker", mass: null, solids: [] }],
+          },
+        },
+      ],
+      statements: [{ type: "instant", id: "stop", at: { type: "second", second: 4 } }],
+    });
+
+    const uniqueSpeciesGeometriesByCount: Map<number, number> = new Map();
+
+    for (const plantCount of [10, 20]) {
+      const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+      try {
+        const parkEnv: IAutoMovieEnvironmentDeclaration = {
+          type: "environment",
+          id: `park-${plantCount}`,
+          seed: 17,
+          entries: [
+            {
+              type: "place",
+              id: "land",
+              content: {
+                type: "terrain",
+                width: 80,
+                depth: 80,
+                tolerance: 0.01,
+                finish: { color: "#778866" },
+                relief: { type: "plane" },
+                plantings: [
+                  {
+                    id: "grove",
+                    area: { type: "rectangle", x: 5, z: 5, width: 70, depth: 70 },
+                    spacing: 5,
+                    count: plantCount,
+                    variation: 0,
+                    species: [
+                      {
+                        id: "oak",
+                        model: oakModel,
+                        trunk: 0.6,
+                        width: { least: 1, most: 1 },
+                        height: { least: 1, most: 1 },
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          ],
+        };
+
+        const baseShot = (id: string, env: IAutoMovieEnvironmentDeclaration | null): IAutoMovieShot => ({
+          type: "shot",
+          id,
+          name: null,
+          scene: {
+            type: "scene",
+            id: `scene-${id}`,
+            name: null,
+            staging: makeStaging(`stage-${id}`),
+            environment: env,
+          },
+          source: {
+            start: { type: "second", seconds: 0 },
+            end: { type: "second", seconds: 4 },
+          },
+          subjects: [],
+          placement: {
+            type: "fixed",
+            frame: {
+              position: { x: 40, y: 20, z: 95 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+          solve: { type: "track" },
+          lens: {
+            focalLength: 35,
+            sensorWidth: 36,
+            sensorHeight: 24,
+            shiftX: 0,
+            shiftY: 0,
+            near: 0.1,
+            far: 200,
+          },
+          focus: { type: "distance", metres: 20 },
+          exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+          clearance: { type: "refuse", radius: 0.1 },
+          lightSet: null,
+        });
+
+        const sequence: IAutoMovieSequence = {
+          type: "sequence",
+          id: `d1-seq-${plantCount}`,
+          name: null,
+          rate: { numerator: 24, denominator: 1 },
+          entries: [
+            {
+              type: "play",
+              id: "play-grove",
+              shot: baseShot("shot-grove", parkEnv),
+              playbackRate: 1,
+              trim: { type: "seconds", start: 0, duration: 1 },
+              transition: null,
+            },
+            {
+              type: "play",
+              id: "play-empty",
+              shot: baseShot("shot-empty", null),
+              playbackRate: 1,
+              trim: { type: "seconds", start: 0, duration: 1 },
+              transition: null,
+            },
+          ],
+        };
+
+        const prepared = compiler.film.prepare(sequence);
+        if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+        const production: IAutoMovieProductionReader = prepared.value;
+
+        // 1. Film view.instances comes directly from the compiled place (zero hand-written groups).
+        const layerRead = production.layer("play-grove", 0.5);
+        assert.ok(layerRead.success && layerRead.value !== null && layerRead.value.type === "play");
+        const sets = layerRead.value.view.instances ?? [];
+        assert.equal(sets.length, 1);
+        const [groveSet] = sets;
+        assert.deepEqual(groveSet!.path, ["land", "plantings", "grove"]);
+        assert.equal(groveSet!.transforms.length, plantCount);
+        const expectedAddresses: readonly string[] = groveSet!.transforms.map(
+          (t) => `${groveSet!.path.join("/")}/${t.id}`,
+        );
+        assert.equal(new Set(expectedAddresses).size, plantCount);
+
+        // 2. Mount through public AutoMovieRenderFilm.subject without manually passing any draw groups!
+        const standaloneProp: THREE.Mesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1, 1, 1),
+          new THREE.MeshStandardMaterial(),
+        );
+        standaloneProp.name = "standalone/crate";
+        standaloneProp.position.set(-20, 0.5, -20);
+        SCENE_NODE_IDS.set(standaloneProp, "standalone/crate");
+        const { film: source } = film({
+          playback: { production },
+        });
+        const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject(
+          `d1-subject-${plantCount}`,
+          source,
+        ).create();
+        mounted.scene.add(standaloneProp);
+        try {
+          const findOccurrences = (address: string): THREE.Object3D[] => {
+            const hits: THREE.Object3D[] = [];
+            mounted.scene.traverse((obj: THREE.Object3D): void => {
+              if (obj.userData.automovieInstancePath === address) hits.push(obj);
+            });
+            return hits;
+          };
+
+          await mounted.seek(0.5);
+          const groveRoot = mounted.scene.getObjectByName("environment:draw-groups:play-grove");
+          assert.ok(groveRoot !== undefined && groveRoot.visible === true);
+          for (const addr of expectedAddresses) {
+            assert.equal(findOccurrences(addr).length, 1, `expected ${addr} once`);
+          }
+
+          // Count unique BufferGeometry meshes shared across all plantCount occurrences of species "oak".
+          const speciesGeos: Set<THREE.BufferGeometry> = new Set();
+          groveRoot.traverse((obj: THREE.Object3D): void => {
+            if (obj instanceof THREE.Mesh) speciesGeos.add(obj.geometry);
+          });
+          uniqueSpeciesGeometriesByCount.set(plantCount, speciesGeos.size);
+
+          // Cut to shot-empty and back to shot-grove: every plant still appears once!
+          await mounted.seek(1.5);
+          assert.equal(groveRoot.visible, false);
+          await mounted.seek(0.75);
+          assert.equal(groveRoot.visible, true);
+          for (const addr of expectedAddresses) {
+            assert.equal(findOccurrences(addr).length, 1, `expected ${addr} once after cut back`);
+          }
+
+          // 3. Pick all 10 declared trees by aiming directly at each unobstructed trunk
+          //    (only run full 10-pick loop for N = 10; N = 20 verifies shared species mesh work).
+          if (plantCount === 10) {
+            mounted.scene.updateMatrixWorld(true);
+            const pickCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 1, 0.05, 50);
+            for (const item of groveSet!.transforms) {
+              const addr: string = `${groveSet!.path.join("/")}/${item.id}`;
+              // Place pick camera 1.8m from the trunk center at y=1.0m (< spacing=5m) so nothing occludes it.
+              const trunkCenter: THREE.Vector3 = new THREE.Vector3(
+                item.translation.x,
+                item.translation.y + 1.0,
+                item.translation.z,
+              );
+              pickCam.position.set(trunkCenter.x, trunkCenter.y, trunkCenter.z + 1.8);
+              pickCam.lookAt(trunkCenter);
+              pickCam.updateMatrixWorld(true);
+              const picked = AutoMovieRenderInspection.pick({
+                scene: mounted.scene,
+                camera: pickCam,
+                point: { u: 0.5, v: 0.5 },
+              });
+              assert.ok(picked.hits.length >= 1, `expected pick hit for ${addr}`);
+              const nodeAttr = picked.hits[0]!.attributes.find((a) => a.id === "node");
+              assert.equal(nodeAttr?.value, addr);
+              // Control: pick must NOT stop at the parent group around all plants.
+              assert.notEqual(nodeAttr?.value, "land/plantings/grove");
+            }
+
+            // Standalone object in the scene keeps the exact name a pick gives it today.
+            pickCam.position.set(-20, 0.5, -17);
+            pickCam.lookAt(-20, 0.5, -20);
+            pickCam.updateMatrixWorld(true);
+            const standalonePick = AutoMovieRenderInspection.pick({
+              scene: mounted.scene,
+              camera: pickCam,
+              point: { u: 0.5, v: 0.5 },
+            });
+            assert.equal(
+              standalonePick.hits[0]?.attributes.find((a) => a.id === "node")?.value,
+              "standalone/crate",
+            );
+          }
+        } finally {
+          mounted.dispose();
+          standaloneProp.geometry.dispose();
+          (standaloneProp.material as THREE.Material).dispose();
+        }
+      } finally {
+        compiler.close();
+      }
+    }
+
+    // Work proof: 1 shared mesh template per species part at N = 10 and 2N = 20 plants!
+    const geos10: number = uniqueSpeciesGeometriesByCount.get(10)!;
+    const geos20: number = uniqueSpeciesGeometriesByCount.get(20)!;
+    assert.ok(geos10 >= 1);
+    assert.equal(geos10, geos20);
   });
 });
