@@ -8,6 +8,7 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
+import { easePinnedHeights } from "../leg-solving/easePinnedHeights";
 import { BORNE } from "./BORNE";
 import type { IMassBurden } from "./IMassBurden";
 import type { IMassCourse } from "./IMassCourse";
@@ -191,9 +192,14 @@ export function layMassTrack(
   /** Whether the reach of the chains leaves the height at a key as it comes. */
   const unbound: boolean[] = [];
   const caps: readonly number[] = level && !base ? listCaps() : [];
+  // Reach probes lie strictly inside a span. They may temporarily lower the
+  // mass but should not replace its standing height after that excursion.
+  const temporary = new Set(lowered);
+  let standing = 0;
   let origin: number = 0;
   enter(0);
   for (let key: number = 0; key < count;) {
+    if (key === origin || !temporary.has(seconds[key]!)) standing = key;
     if (!isDriven(key)) {
       const next: number = key + 1;
       const aimed: Vector = aim(key, next);
@@ -470,7 +476,9 @@ export function layMassTrack(
       ? sinkTime(key, seconds[key]!, rate, goes[key]!.y)
       : null;
     const taken: number = stopped !== null && stopped < time ? stopped : time;
-    const rests: number = rate < 0
+    // Recovery from a temporary low point also needs time to brake.
+    // From rest the same cubic bound holds in reverse.
+    const rests: number = rate < 0 || (rate === 0 && temporary.has(seconds[key]!))
       ? goes[key]!.y + ended.y - begun.place.y + (rate * taken) / 3 + fallOver(key, taken < time ? time - taken : time)
       : Infinity;
     return { ...place, y: Math.min(place.y, rests, caps[next]!) };
@@ -809,7 +817,7 @@ export function layMassTrack(
     const way: Vector | null = leadAt(key);
     if (way) return aimLeant(way, last, key);
     const anchor: number = anchors[key]!;
-    const before: number = anchor > count || anchor === key ? last : origin;
+    const before: number = anchor > count ? standing : anchor === key ? last : origin;
     const carried: Vector = carriedAt(before, seconds[before]!, "right").place;
     const own: Vector = V.subtract(goes[before]!, carried);
     const shifted: Vector = V.add(own, carriedBefore(key));
@@ -1103,6 +1111,8 @@ export function layMassTrack(
         ),
       });
     }
+    if (level && !base && last - first >= 2)
+      easePinnedHeights({ own, first, inside, stretches, level, frame, goes, comes, fallOver });
     const [ahead, ends]: readonly [Vector, Vector] = [
       carriedAt(first, seconds[first]!, "right").rate,
       carriedAt(last - 1, seconds[last]!, "left").rate,

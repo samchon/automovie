@@ -132,6 +132,9 @@ export namespace AutoMovieKinematicsMassMovement {
     /** Its radius, the greatest length of the chain, metres. */
     readonly span: number;
 
+    /** Measured lengths in metres when exactly two rigid links join the endpoints. */
+    readonly bars?: readonly [upper: number, lower: number];
+
     /**
      * The least length to which the chain folds, metres, where its first joint is over the last one through
      * the phase. A landing goes no deeper. Absent, nothing says so.
