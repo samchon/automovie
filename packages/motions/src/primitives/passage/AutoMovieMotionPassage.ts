@@ -22,6 +22,7 @@ import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
 import { balancing } from "../../internal/statement/balancing";
 import { based } from "../../internal/statement/based";
+import { carried } from "../../internal/statement/carried";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { facing } from "../../internal/statement/facing";
@@ -32,6 +33,7 @@ import { posed } from "../../internal/statement/posed";
 import { settled } from "../../internal/statement/settled";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
+import { supported } from "../../internal/statement/supported";
 import { valued } from "../../internal/statement/valued";
 import { wished } from "../../internal/statement/wished";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
@@ -43,7 +45,7 @@ import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import type { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 
-const { act, at, edge, label, lasts, leading, meets, shareOf, touchesOf } =
+const { act, at, edge, label, lasts, shareOf, touchesOf } =
   PASSAGE;
 
 /**
@@ -289,7 +291,7 @@ export namespace AutoMovieMotionPassage {
           { from, to, a, b, ...join }: IContact,
           index: number,
         ): StatementDraft => joined(`beside${index}`, during(from, to), a, facing(b), join)),
-        ...(carrier === null ? [] : [carried(carrier, at("begin"), arrives ?? at("end"))]),
+        ...(carrier === null ? [] : [carried(carrier, during(at("begin"), arrives ?? at("end")))]),
         ...(rests === undefined ? [] : [settled("rests", arrives === undefined ? at("end") : during(arrives, at("end")), rests)]),
         ...balancing(balanced, during(at("begin"), at("end"))),
       ],
@@ -718,24 +720,7 @@ export namespace AutoMovieMotionPassage {
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
   export function ride(props: IRide): IAutoMovieStagingGroup {
-    return act(props, (
-      { seats, balanced, arrives, carrier, lasts: stays, pose },
-    ) => {
-      const { moments, end } = meets("contact", arrives, stays);
-      return {
-        moments,
-        way: [
-          ...seats.map((
-            { a, b, ...join }: IAutoMovieMotionJoin,
-            index: number,
-          ): StatementDraft =>
-            joined(`seat${index}`, during(at("contact"), end), a, facing(b), { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) })),
-          ...(carrier === null ? [] : [carried(carrier, at("contact"), end)]),
-          ...balancing(balanced, during(at("contact"), end)),
-          ...stood(leading("contact", arrives, end), at("contact"), pose),
-        ],
-      };
-    });
+    return act(props, (given) => supported(PASSAGE, "seat", given.seats, given, given.carrier));
   }
 
   /** Whole turns between two moments, as a wish on the attitude at the second one. */
@@ -858,18 +843,5 @@ export namespace AutoMovieMotionPassage {
       during: during(visits[0]!.at, visits.at(-1)!.at),
       keys: visits,
     });
-  }
-
-  function carried(
-    carrier: IAutoMovieMotionCarrier,
-    from: IAutoMovieInstantReference,
-    to: IAutoMovieInstantReference | null,
-  ): StatementDraft {
-    return {
-      type: "path",
-      id: "carries",
-      during: during(from, to),
-      ...carrier,
-    };
   }
 }

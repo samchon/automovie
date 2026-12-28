@@ -23,6 +23,8 @@ import { rotatedBy } from "../../internal/test/staging/rotatedBy";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
+import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
+import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionContact } from "./AutoMovieMotionContact";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -256,6 +258,123 @@ describe("Frames that meet and stay together", (): void => {
     assertNear(played.value("door", "hinge", 2.3), 45, "second value", 0.5);
     for (const second of [1, 1.3, 1.6, 2, 2.5]) {
       assertNear(distanceOf(played.frame("arm", "tip", second, "left").position, played.frame("door", "handle", second, "left").position), 0, `handle at ${second}`);
+    }
+  });
+
+  test.each([
+    ["bear", 8], ["bear", 16], ["ride", 8], ["ride", 16],
+  ] as const)("Share equivalent join and stance emission across Contact and Passage, %s with %i ends", (which, count) => {
+    const make = (frame = "deck", side = "left", stance = 15) => {
+      let copies = 0;
+      let reads = 0;
+      const seat = (i: number): IAutoMovieMotionJoin => new Proxy({
+        a: onPart(frame, `place${i}`),
+        get b() {
+          ++reads;
+          return onPart("rider", `${side}${i}`);
+        },
+        begin: { over: 0.2, clear: 0.01 },
+      }, { ownKeys(target) { ++copies; return Reflect.ownKeys(target); } });
+      const seats: AutoMovieMotionContact.IBear["ends"] = [seat(0), ...Array.from({ length: count - 1 }, (_, i) => seat(i + 1))];
+      const common = {
+        id: "rest", from: STAGE_START, arrives: 0.4, lasts: 1, balanced: ["rider"],
+        pose: { ...UNSTATED, named: [{ frame: onPart("rider"), in: onPart(frame), facing: stance, spread: { distance: 0.001, angle: 0.5 } }] },
+      };
+      const act = which === "bear"
+        ? AutoMovieMotionContact.bear({ ...common, ends: seats })
+        : AutoMovieMotionPassage.ride({
+          ...common, seats, carrier: {
+            pace: { type: "eased" },
+            course: {
+              type: "points", frame: onPart(frame), in: { type: "world" },
+              points: [{ place: { x: 1, y: 0, z: 1 } }, { place: { x: 1, y: 0, z: 2 } }],
+              attitude: { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } },
+            },
+          },
+        });
+      const { statements } = findStatement(act, "way", "group");
+      const prefix = which === "bear" ? "bears" : "seat";
+      const label = which === "bear" ? "Contact" : "Passage";
+      assert.deepEqual(statements.map(({ id }) => id), [
+        ...seats.map((_, i) => prefix + i), ...(which === "bear" ? [] : ["carries"]), "balance", "named0",
+      ]);
+      const balance = findStatement(act, "way/balance", "goal");
+      assert.deepEqual(balance.aim, { type: "measure", measure: { type: "support", bodies: ["rider"] }, within: { least: 0 } });
+      assert.deepEqual(balance.when, {
+        type: "interval", from: { type: "instant", id: `@${label}/contact` }, to: { type: "instant", id: `@${label}/end` },
+      });
+      const { aim } = findStatement(act, "way/named0", "goal");
+      assert.ok(aim.type === "frame");
+      assert.deepEqual(aim.in, onPart(frame));
+      assert.deepEqual(aim.hold?.turnY, { type: "held", value: stance });
+      for (let i = 0; i < count; ++i) {
+        const relation = statements[i]!;
+        assert.ok(relation.type === "relation");
+        assert.deepEqual(relation.a, onPart(frame, `place${i}`));
+        assert.deepEqual(relation.b, {
+          type: "offset", from: onPart("rider", `${side}${i}`), by: { position: ORIGIN, rotation: { x: 0, y: 0, z: 1, w: 0 } },
+        });
+        assert.deepEqual(relation.begin, { over: 0.2, clear: 0.01, approach: { from: { type: "instant", id: `@${label}/begin` } } });
+        assert.equal(relation.during, balance.when);
+      }
+      if (which === "ride") {
+        const path = findStatement(act, "way/carries", "path");
+        assert.equal(path.during, balance.when);
+        assert.ok(path.course.type === "points");
+        assert.deepEqual(path.course.frame, onPart(frame));
+      }
+      assert.equal(reads, count);
+      assert.equal(copies, 0);
+      return act;
+    };
+    const first = make();
+    assert.deepEqual(make(), first);
+    make("other");
+    make("deck", "right");
+    make("deck", "left", -20);
+    assert.deepEqual(make(), first);
+  });
+
+  test.each(["bear", "ride"])("an offset seat follows a translating and turning deck with %s", (which) => {
+    const carrier = {
+      pace: { type: "eased" },
+      course: {
+        type: "points", frame: onPart("deck"), in: { type: "world" },
+        points: [{ place: { x: 0.25, y: 0.1, z: 1 } }],
+        attitude: { type: "keyed", keys: [
+          { at: STAGE_START, rotation: STILL },
+          { at: { ...STAGE_START, offset: 2 }, rotation: rotatedBy("y", 90) },
+        ] },
+      },
+    } as const;
+    const seat = {
+      a: { type: "offset", from: onPart("deck", "top"), by: { position: { x: 0.15, y: 0, z: 0 }, rotation: STILL } },
+      b: onPart("rider", "bottom"),
+    } as const;
+    const common = { id: "onDeck", from: STAGE_START, lasts: null, balanced: [], pose: UNSTATED };
+    const played = playActs({
+      seconds: 2,
+      bodies: [
+        placeBox({ id: "deck", half: { x: 0.4, y: 0.1, z: 0.4 }, mass: 30, at: { x: 0, y: 0.1, z: 0 } }),
+        placeBox({ id: "rider", half: { x: 0.1, y: 0.2, z: 0.1 }, mass: 5, at: { x: 0.15, y: 0.4, z: 0 } }),
+      ],
+      statements: which === "bear" ? [
+        AutoMovieMotionContact.bear({ ...common, ends: [seat] }),
+        { type: "path", id: "across", during: { type: "interval", from: STAGE_START, to: null }, ...carrier },
+      ] : [AutoMovieMotionPassage.ride({ ...common, seats: [seat], carrier })],
+    });
+    const tolerance = 0.5 * AutoMovieGeometryQuaternion.DEG2RAD;
+    const finish = played.frame("deck", null, 2);
+    assertNear(distanceOf(finish.position, { x: 0.25, y: 0.1, z: 1 }), 0, "deck destination");
+    assertNear(AutoMovieGeometryQuaternion.angle(finish.rotation, rotatedBy("y", 90)), 0, "deck turn", tolerance);
+    for (const second of [0, 0.5, 1, 1.5, 2]) {
+      const deck = played.frame("deck", null, second);
+      const rider = played.frame("rider", null, second);
+      const offset = AutoMovieGeometryQuaternion.rotateVector(deck.rotation, { x: 0.15, y: 0.3, z: 0 });
+      assertNear(distanceOf(rider.position, {
+        x: deck.position.x + offset.x, y: deck.position.y + offset.y, z: deck.position.z + offset.z,
+      }), 0, `rider at ${second}`);
+      assertNear(AutoMovieGeometryQuaternion.angle(rider.rotation, deck.rotation), 0, `rider turn at ${second}`, tolerance);
     }
   });
 

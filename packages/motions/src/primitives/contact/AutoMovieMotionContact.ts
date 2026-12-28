@@ -16,7 +16,6 @@ import { OPEN_TURNS } from "../../internal/statement/OPEN_TURNS";
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { after } from "../../internal/statement/after";
 import { approached } from "../../internal/statement/approached";
-import { balancing } from "../../internal/statement/balancing";
 import { comes } from "../../internal/statement/comes";
 import { during } from "../../internal/statement/during";
 import { facing } from "../../internal/statement/facing";
@@ -27,6 +26,7 @@ import { led } from "../../internal/statement/led";
 import { placed } from "../../internal/statement/placed";
 import { stated } from "../../internal/statement/stated";
 import { stood } from "../../internal/statement/stood";
+import { supported } from "../../internal/statement/supported";
 import type { AutoMovieMotionWhen } from "../act/AutoMovieMotionWhen";
 import type { IAutoMovieMotionJoin } from "../act/IAutoMovieMotionJoin";
 import type { IAutoMovieMotionPose } from "../act/IAutoMovieMotionPose";
@@ -34,7 +34,8 @@ import type { IAutoMovieMotionStance } from "../act/IAutoMovieMotionStance";
 import type { IAutoMovieMotionStart } from "../act/IAutoMovieMotionStart";
 import type { IAutoMovieMotionWay } from "../act/IAutoMovieMotionWay";
 
-const { act, at, borne, lasts, leading, meets } = labelled("Contact");
+const CONTACT = labelled("Contact");
+const { act, at, borne, lasts, leading, meets } = CONTACT;
 
 /**
  * Two frames that meet and stay together: a grip, a touch, a support, a bond.
@@ -122,22 +123,7 @@ export namespace AutoMovieMotionContact {
    * @returns The act with the moments `begin`, `contact` and `end`.
    */
   export function bear(props: IBear): IAutoMovieStagingGroup {
-    return act(props, ({ ends, arrives, lasts: stays, balanced, pose }) => {
-      const { moments, end } = meets("contact", arrives, stays);
-      const interval: IAutoMovieStagingInterval = during(at("contact"), end);
-      return {
-        moments,
-        way: [
-          ...ends.map((
-            { a, b, ...join }: IAutoMovieMotionJoin,
-            index: number,
-          ): StatementDraft =>
-            joined(`bears${index}`, interval, a, facing(b), { ...join, begin: arrives === undefined ? join.begin : approached(join.begin, at("begin")) })),
-          ...balancing(balanced, interval),
-          ...stood(leading("contact", arrives, end), at("contact"), pose),
-        ],
-      };
-    });
+    return act(props, (given) => supported(CONTACT, "bears", given.ends, given));
   }
 
   /** A thing that goes from one holder to the next. */
