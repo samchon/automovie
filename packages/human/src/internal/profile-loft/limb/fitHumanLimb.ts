@@ -17,6 +17,7 @@ import { raiseHumanBust } from "./raiseHumanBust";
 import { rankHumanLimbFit } from "./rankHumanLimbFit";
 import { settleHumanSizes } from "./settleHumanSizes";
 import { shapeHumanLimb } from "./shapeHumanLimb";
+import { spanHumanAnkle } from "./spanHumanAnkle";
 import { spanHumanRays } from "./spanHumanRays";
 import { spanHumanSkin } from "./spanHumanSkin";
 import { stepHumanSection } from "./stepHumanSection";
@@ -359,7 +360,8 @@ export function fitHumanLimb(
       const both: boolean = own[0] !== undefined && own[1] !== undefined;
       const breadth: number | undefined = own[0] === undefined
         ? undefined
-        : section === "chest" ? spanRibs(sampled, place, spanHumanSkin) : spanHumanSkin(sampled, 0);
+        : section === "chest" ? spanRibs(sampled, place, spanHumanSkin)
+        : calipers?.[0] === "bimalleolarBreadth" ? spanHumanAnkle(sampled) : spanHumanSkin(sampled, 0);
       const depth: number | undefined = own[1] !== undefined ? spanHumanSkin(sampled, 90) : undefined;
       if (breadth !== undefined)
         misses.push(weigh(calipers?.[0] ?? `${section}${SPANS[0]}`, place, own[0]!, breadth, CALLIPER, both && held[i]));

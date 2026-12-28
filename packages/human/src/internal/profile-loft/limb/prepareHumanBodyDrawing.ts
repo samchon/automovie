@@ -18,6 +18,7 @@ import { readHumanJoint } from "../readHumanJoint";
 import { HUMAN_ANKLE_REACH } from "./HUMAN_ANKLE_REACH";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_LEG_FORM } from "./HUMAN_LEG_FORM";
+import { HUMAN_LIMB_DIRECTIONS as ROUND } from "./HUMAN_LIMB_DIRECTIONS";
 import type { HumanLimbTape } from "./HumanLimbTape";
 import type { IHumanFold } from "./IHumanFold";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
@@ -51,11 +52,6 @@ type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 /** Points of half a sketch of the trunk, from the back to the front. */
 const HALF: number = 37;
 
-/** Directions of the points of a limb's sketch, in degrees. */
-const ROUND: readonly number[] = Array.from(
-  { length: 42 },
-  (_, i) => 360 * i / 42,
-);
 /** Own: the last sketch of the arm lies this share of the forearm before the first of the palm, as far as two sketches of the palm lie apart. */
 const BEFORE_PALM: number = 0.02;
 /** The palm's end closes in a point this share of its bone after the last sketch. */

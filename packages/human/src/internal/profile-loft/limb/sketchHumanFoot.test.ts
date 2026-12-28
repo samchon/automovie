@@ -331,7 +331,7 @@ test.each(["ilyas", "ren"])("the rotating ankle caliper on %s holds both bones a
   const points = [leg!, foot!].flatMap(({ rows }) => crossLevel(rows, y))
     .map(([left, up, ahead]) => ({ x: left, y: up, z: ahead }));
   const width = readHumanMalleoli(points, { x, y, z });
-  assert.ok(Math.abs(width - body.bimalleolarBreadth) <= 2, `${width} for ${body.bimalleolarBreadth}`);
+  assert.ok(within.size(width, body.bimalleolarBreadth), `${width} for ${body.bimalleolarBreadth}`);
 });
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
