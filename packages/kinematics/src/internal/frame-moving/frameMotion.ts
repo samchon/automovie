@@ -55,7 +55,7 @@ export function frameMotion(
   const read = (
     at: number,
     from: AutoMovieCompilerSide,
-    plan: ReturnType<typeof frameNeeds>,
+    plan: ReturnType<typeof frameNeeds> = needs,
     needed: readonly number[] = [...plan.named],
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     if (needed.length === 0) return { success: true, value: { bodies: [] } };

@@ -39,7 +39,7 @@ export function keptFrames(
   poseAt: (
     second: number,
     side: AutoMovieCompilerSide,
-    needs: ReturnType<typeof frameNeeds>,
+    needs?: ReturnType<typeof frameNeeds>,
   ) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
   looseAt: ILooseFollowed["placeAt"] = () => [],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IKept[]> {
