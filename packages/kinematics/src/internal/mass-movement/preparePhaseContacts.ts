@@ -238,6 +238,26 @@ export function preparePhaseContacts(
       })
       .map(([, axis]) => axis);
 
+    const distanceTolerance: number =
+      statement.tolerance?.distance ?? tolerance.distance;
+    const holdsAllTranslations: boolean =
+      statement.meet === "frames" &&
+      translationAxes.every(([name]) => {
+        const direction = hold[name];
+        return (
+          direction === undefined ||
+          direction.type === "held" ||
+          direction.type === "kept"
+        );
+      });
+    const openRotation: boolean = (["turnX", "turnY", "turnZ"] as const).some(
+      (name) => hold[name]?.type === "open",
+    );
+    const isFrameJoint: boolean =
+      holdsAllTranslations &&
+      (isOffSiteSurface(a, siteA, distanceTolerance) ||
+        isOffSiteSurface(b, siteB, distanceTolerance));
+
     relationSides.push(sides);
     entries.push({
       kind: "relation",
@@ -248,7 +268,7 @@ export function preparePhaseContacts(
       solids: [solidOf(a, siteA), solidOf(b, siteB)],
       borne,
       order,
-      distanceTolerance: statement.tolerance?.distance ?? tolerance.distance,
+      distanceTolerance,
       friction,
       slidingFriction,
       mostLimit,
@@ -256,6 +276,8 @@ export function preparePhaseContacts(
       preparedLoad,
       loadMissingWarning,
       isSurfaces: statement.meet === "surfaces",
+      isFrameJoint,
+      openRotation,
       frames: [frames[0]!, frames[1]!],
       openLocalAxes,
       slidingLocalAxes,
@@ -359,6 +381,8 @@ export function preparePhaseContacts(
         preparedLoad,
         loadMissingWarning,
         isSurfaces,
+        isFrameJoint,
+        openRotation,
         frames: relFrames,
         openLocalAxes,
         slidingLocalAxes,
@@ -383,22 +407,104 @@ export function preparePhaseContacts(
       );
       if (!placed) continue;
       const [bearer, other] = placed;
-      if (bearer.solid || other.solid)
-        prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
-      const found = outlineContactArea(
-        bearer,
-        other,
-        distanceTolerance,
-        prepare,
-      );
-      const area =
-        typeof found === "string"
-          ? {
-              corners: [other.at.position],
+      let found: ReturnType<typeof outlineContactArea> | null = null;
+      let area: {
+        readonly corners: readonly Vector[];
+        readonly habit: readonly Vector[] | null;
+        readonly normal: Vector | null;
+      };
+      if (isFrameJoint) {
+        const jointSide: IRelationSide = sides[borne];
+        const jointPoint: Vector =
+          jointSide.at === jointSide.place
+            ? other.at.position
+            : Rigid.prepareCompose(other.at)(
+                Rigid.prepareRelative(jointSide.place)(jointSide.at),
+              ).position;
+        if (!openRotation) {
+          const flat: ISitePlace | undefined = [bearer, other].find(
+            ({ site }) => site?.surface.type === "patch",
+          );
+          if (flat?.site?.surface.type === "patch") {
+            const toWorld = Rigid.preparePoint(flat.at);
+            area = {
+              corners: flat.site.surface.outline.map(({ x, z }) =>
+                toWorld({ x, y: 0, z }),
+              ),
               habit: null,
-              normal: readNormal(bearer, other),
+              normal: null,
+            };
+          } else {
+            const lined: ISitePlace | undefined = [bearer, other].find(
+              ({ site }) => site?.surface.type === "line",
+            );
+            if (lined?.site?.surface.type === "line") {
+              const pts: readonly Vector[] = lined.site.surface.points.map(
+                Rigid.preparePoint(lined.at),
+              );
+              area = {
+                corners: expandLineCorners(pts, lined.site.surface.radius),
+                habit: null,
+                normal: null,
+              };
+            } else {
+              const offsetDist: number = Math.max(
+                siteOffsetDistance(sides[0], entry.sites[0]),
+                siteOffsetDistance(sides[1], entry.sites[1]),
+              );
+              area = {
+                corners:
+                  offsetDist > distanceTolerance
+                    ? expandPointCorners(jointPoint, offsetDist)
+                    : [jointPoint],
+                habit: null,
+                normal: null,
+              };
             }
-          : found;
+          }
+        } else {
+          if (bearer.solid || other.solid)
+            prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+          const outlined = outlineContactArea(
+            bearer,
+            other,
+            distanceTolerance,
+            prepare,
+          );
+          if (typeof outlined === "string") {
+            const lined: ISitePlace | undefined = [bearer, other].find(
+              ({ site }) => site?.surface.type === "line",
+            );
+            area = {
+              corners:
+                lined?.site?.surface.type === "line"
+                  ? lined.site.surface.points.map(Rigid.preparePoint(lined.at))
+                  : [jointPoint],
+              habit: null,
+              normal: null,
+            };
+          } else {
+            area = { corners: outlined.corners, habit: null, normal: null };
+          }
+        }
+      } else {
+        if (bearer.solid || other.solid)
+          prepare ??= AutoMoviePhysicsClearancePreparing.prepareSelections();
+        found = outlineContactArea(
+          bearer,
+          other,
+          distanceTolerance,
+          prepare,
+        );
+        area =
+          typeof found === "string"
+            ? {
+                corners: [other.at.position],
+                habit: null,
+                normal: readNormal(bearer, other),
+              }
+            : found;
+      }
       // By virtual work, a relation whose `hold` leaves translation axes `open` exerts zero
       // constraint force along any open axis:
       // - 3 open axes -> no translation constraint at all -> omit.
@@ -704,6 +810,62 @@ const OPEN_NORMAL_TOL: number = 1e-6;
 
 type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;
 
+function isOffSiteSurface(
+  side: IRelationSide,
+  site: IAutoMovieRigSite | null,
+  tolerance: number,
+): boolean {
+  return siteOffsetDistance(side, site) > tolerance;
+}
+
+function siteOffsetDistance(
+  side: IRelationSide,
+  site: IAutoMovieRigSite | null,
+): number {
+  if (side.slides || site === null || side.at === side.place) return 0;
+  if (site.surface.type === "patch")
+    return Math.abs(Rigid.prepareLocalPoint(side.place)(side.at.position).y);
+  if (site.surface.type === "point")
+    return V.distance(side.place.position, side.at.position);
+  return 0;
+}
+
+/** Expand a cylindrical line site of positive radius into non-collinear footprint corners. */
+function expandLineCorners(
+  points: readonly Vector[],
+  radius: number,
+): readonly Vector[] {
+  if (points.length < 2 || radius <= 0) return points;
+  const first: Vector = points[0]!;
+  const last: Vector = points[points.length - 1]!;
+  const span: Vector = V.subtract(last, first);
+  const length: number = V.length(span);
+  if (length <= 0) return expandPointCorners(first, radius);
+  const axis: Vector = V.scale(span, 1 / length);
+  const ref: Vector =
+    Math.abs(axis.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  const side: Vector = V.normalize(V.cross(axis, ref));
+  return [
+    V.addScaled(first, side, radius),
+    V.addScaled(first, side, -radius),
+    V.addScaled(last, side, radius),
+    V.addScaled(last, side, -radius),
+  ];
+}
+
+/** Expand a firm off-surface point joint to three non-collinear corners of its offset radius. */
+function expandPointCorners(
+  centre: Vector,
+  radius: number,
+): readonly Vector[] {
+  const height: number = (radius * Math.sqrt(3)) / 2;
+  return [
+    { x: centre.x + radius, y: centre.y, z: centre.z },
+    { x: centre.x - radius * 0.5, y: centre.y, z: centre.z + height },
+    { x: centre.x - radius * 0.5, y: centre.y, z: centre.z - height },
+  ];
+}
+
 function exactNumberKey(value: number): string {
   return Object.is(value, -0) ? "-0" : String(value);
 }
@@ -944,6 +1106,8 @@ type IPhaseEntry =
       readonly preparedLoad: IPreparedLoad;
       readonly loadMissingWarning: StagedFinding | null;
       readonly isSurfaces: boolean;
+      readonly isFrameJoint: boolean;
+      readonly openRotation: boolean;
       readonly frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
       readonly openLocalAxes: readonly Vector[];
       readonly slidingLocalAxes: readonly Vector[];

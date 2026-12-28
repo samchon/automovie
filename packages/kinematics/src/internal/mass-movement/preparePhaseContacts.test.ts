@@ -1342,3 +1342,114 @@ test("unstated site materials contribute no friction and require no search", ():
     assert.equal(unknown, 0);
   }
 });
+
+test("a frame held in all translations off its site surface bears as a bilateral joint while an in-plane offset stays one-sided", (): void => {
+  const halfTurnZ = { x: 0, y: 0, z: Math.SQRT1_2, w: -Math.SQRT1_2 };
+  const palmRig: IAutoMovieRig = slab("palm", square(0.05), { id: "skin", friction: 0.6 });
+  const barRig: IAutoMovieRig = {
+    type: "rig",
+    id: "bar",
+    materials: [{ id: "steel", friction: 0.6 }],
+    links: [{
+      id: "bar",
+      mass: { mass: 2, centre: { x: 0.04, y: 0, z: 0.06 }, moments: { x: 0.01, y: 0.01, z: 0.01 }, products: { x: 0, y: 0, z: 0 } },
+      solids: [],
+    }],
+    sites: [{
+      id: "grip",
+      on: { type: "link", id: "bar", frame: ORIGIN },
+      surface: { type: "line", points: [{ x: -0.04, y: 0, z: 0 }, { x: 0.04, y: 0, z: 0 }], closed: false, radius: 0.02 },
+      material: "steel",
+    }],
+  };
+  const pieces = [
+    makeSegmentedCurves(0, [0, 1], () => [0, 0, 0], () => [0, 0, 0], () => [halfTurnZ.x, halfTurnZ.y, halfTurnZ.z, halfTurnZ.w]),
+    makeSegmentedCurves(1, [0, 1], () => [0.02, 0, 0], () => [0, 0, 0], () => [halfTurnZ.x, halfTurnZ.y, halfTurnZ.z, halfTurnZ.w]),
+  ];
+  const measureGrip = (
+    offset: { readonly x: number; readonly y: number; readonly z: number },
+    hold: Record<string, unknown>,
+  ) => {
+    const a: IAutoMovieResolvedFrame = {
+      type: "fixed",
+      body: 0,
+      link: 0,
+      site: 0,
+      transform: { position: offset, rotation: ORIGIN.rotation },
+    };
+    const b: IAutoMovieResolvedFrame = SITE(1, 0);
+    const { staging, schedule } = relateBodies({
+      bodies: [{ rig: palmRig }, { rig: barRig }],
+      relations: [{ id: "grip", a, b }],
+      end: 1,
+    });
+    const statements = staging.statements.map((one) =>
+      one.statement.type === "relation"
+        ? { ...one, statement: { ...one.statement, hold } }
+        : one,
+    );
+    const reader = preparePhaseContacts({
+      staging: { ...staging, statements }, schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+    });
+    const found = reader.readInstant(0.5);
+    assert.ok(found.success);
+    return found.value[0]!;
+  };
+
+  const bounded = { type: "bounded" as const, least: -15, most: 15 };
+  const firm = measureGrip(
+    { x: 0, y: 0.02, z: 0 },
+    { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: bounded, turnY: bounded, turnZ: bounded },
+  );
+  assert.equal(firm.normal, null, "firm offset frame joint must be bilateral (normal: null)");
+  assert.ok(firm.corners.length >= 3, `firm grasp must keep patch corners to resist torque: ${firm.corners.length}`);
+  const borne = AutoMovieKinematicsMassSupport.measure({
+    contacts: [firm], mass: 2, gravity: { x: 0, y: -9.81, z: 0 },
+    centre: { x: 0.06, y: 0, z: 0.06 }, acceleration: { x: 0, y: 0, z: 0 },
+    turning: { x: 0, y: 0, z: 0 }, force: { x: 0, y: 0, z: 0 }, moment: { x: 0, y: 0, z: 0 },
+    tolerance: 1e-3, loads: true,
+  });
+  assert.ok(borne.success && borne.value.reserve >= 0 && borne.value.loads !== null, JSON.stringify(borne));
+
+  const freeSpin = measureGrip(
+    { x: 0, y: 0.02, z: 0 },
+    { x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 }, turnX: { type: "open" }, turnY: bounded, turnZ: bounded },
+  );
+  assert.equal(freeSpin.normal, null, "free-spin offset frame joint must be bilateral");
+  assert.equal(freeSpin.corners.length, 2, "open rotation keeps the bar's 2-corner line segment");
+
+  // Point-site hand firmly gripping a cylindrical line site (radius > 0) also resists torque about the bar axis.
+  const pointPalmRig: IAutoMovieRig = slab("palm", { type: "point" }, { id: "skin", friction: 0.6 });
+  const pointGripRel = relateBodies({
+    bodies: [{ rig: pointPalmRig }, { rig: barRig }],
+    relations: [{ id: "grip", a: { type: "fixed", body: 0, link: 0, site: 0, transform: { position: { x: 0, y: 0.02, z: 0 }, rotation: ORIGIN.rotation } }, b: SITE(1, 0) }],
+    end: 1,
+  });
+  const pointStatements = pointGripRel.staging.statements.map((one) =>
+    one.statement.type === "relation"
+      ? { ...one, statement: { ...one.statement, hold: { x: { type: "held" as const, value: 0 }, y: { type: "held" as const, value: 0 }, z: { type: "held" as const, value: 0 }, turnX: bounded, turnY: bounded, turnZ: bounded } } }
+      : one,
+  );
+  const pointContact = preparePhaseContacts({
+    staging: { ...pointGripRel.staging, statements: pointStatements }, schedule: pointGripRel.schedule, pieces, phase: 0, bodies: Int32Array.of(1),
+  }).readInstant(0.5);
+  assert.ok(pointContact.success && pointContact.value[0]!.normal === null && pointContact.value[0]!.corners.length === 4);
+  const pointBorne = AutoMovieKinematicsMassSupport.measure({
+    contacts: [pointContact.value[0]!], mass: 2, gravity: { x: 0, y: -9.81, z: 0 },
+    centre: { x: 0.06, y: 0, z: 0.06 }, acceleration: { x: 0, y: 0, z: 0 },
+    turning: { x: 1, y: 1, z: 1 }, force: { x: 0, y: 0, z: 0 }, moment: { x: 0, y: 0, z: 0 },
+    tolerance: 1e-3, loads: true,
+  });
+  assert.ok(pointBorne.success && pointBorne.value.reserve >= 0 && pointBorne.value.loads !== null, JSON.stringify(pointBorne));
+
+  // Negative control: an in-plane shift on the patch stays a one-sided pressing contact.
+  const flat = measureGrip({ x: 0.01, y: 0, z: 0 }, {});
+  assert.ok(flat.normal !== null && flat.normal.x > 0.99, `in-plane offset must keep patch normal: ${JSON.stringify(flat.normal)}`);
+  const pulled = AutoMovieKinematicsMassSupport.measure({
+    contacts: [flat], mass: 2, gravity: { x: 9.81, y: 0, z: 0 },
+    centre: { x: 0, y: 0, z: 0 }, acceleration: { x: 0, y: 0, z: 0 },
+    turning: { x: 0, y: 0, z: 0 }, force: { x: 0, y: 0, z: 0 }, moment: { x: 0, y: 0, z: 0 },
+    tolerance: 1e-3, loads: false,
+  });
+  assert.ok(pulled.success && pulled.value.reserve < 0, "one-sided patch cannot pull against its normal");
+});
