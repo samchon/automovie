@@ -3,7 +3,9 @@ import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath } from "@automovie
 import type { IAutoMovieHumanHeadIdentity, IAutoMovieHumanMouth } from "@automovie/interface";
 import { describe, test } from "vitest";
 
+import { humanMouthAccuracy } from "../../head/mouth/humanMouthAccuracy";
 import { humanMouthCreate } from "../../head/mouth/humanMouthCreate";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { closeHumanLips } from "./closeHumanLips";
@@ -193,6 +195,24 @@ describe("closeHumanLips", () => {
     assert.equal(below(full, 0), 0);
     // Beside the tubercle the line stands higher by its height, less the way that the fall to the corners takes back.
     assert.ok(Math.abs(below(flat, 0.5) - below(full, 0.5) - 2 * (1 - 0.25)) < 0.03);
+  });
+
+  test("the lower border yields less than the contact to a raised tubercle and keeps both anchors", () => {
+    const accuracy = humanMouthAccuracy(HUMAN_SKIN_ACCURACY);
+    for (const commissureDrop of [-2, 0, 2]) {
+      const flat = close({ commissureDrop, tubercleHeight: 0 });
+      const raised = close({ commissureDrop, tubercleHeight: 2 });
+      for (const side of [0, 1]) {
+        const up = side ? HEAD.stomion - commissureDrop : HEAD.landmarks.labraleInferius[1];
+        assert.ok(Math.abs(raised.border(side, "lower")[0] - up) <= accuracy);
+      }
+      for (const side of [0.1, 0.2, 0.3, 0.5]) {
+        const contact = raised.middle(side) - flat.middle(side);
+        const border = raised.border(side, "lower")[0] - flat.border(side, "lower")[0];
+        assert.ok(border > accuracy && contact - border > accuracy,
+          JSON.stringify({ side, commissureDrop, contact, border }));
+      }
+    }
   });
 
   test("raises the peaks of the bow over its middle by the height the person states", () => {

@@ -48,6 +48,11 @@ const NARROW: number = 3.563;
  * width as a share of half the mouth. ESTIMATE: ~0.7 mm on a 50 mm mouth, subtle natural contour without steep lateral droop.
  */
 const TUBERCLE = { low: 0.014, wide: 0.237 } as const;
+/** Share of the tubercle contour echoed by the lower vermilion border so its central pillow yields subtly beneath the upper tubercle without forming a dip. ESTIMATE. */
+const LOWER_TUBERCLE: number = 0.25;
+const TUBERCLE_TAIL: number = AutoMovieGeometryMath.exp(
+  -1 / (TUBERCLE.wide * TUBERCLE.wide),
+);
 
 /**
  * Half the height at which the slit between the closed lips is cut, as a share
@@ -89,12 +94,14 @@ export function closeHumanLips(
   const { commissureDrop = FALL *
     mouth.width, tubercleHeight = TUBERCLE.low *
     mouth.width }: IAutoMovieHumanMouth = mouth;
-  const middle = (side: number): number => {
+  const tubercleWave = (side: number): number => {
     const tubercle: number = side / TUBERCLE.wide;
-    return stomion - (commissureDrop + tubercleHeight) * side * side
-      + tubercleHeight * (1 -
-        AutoMovieGeometryMath.exp(-(tubercle * tubercle)));
+    return (1 - AutoMovieGeometryMath.exp(-(tubercle * tubercle))) /
+      (1 - TUBERCLE_TAIL) -
+      side * side;
   };
+  const middle = (side: number): number =>
+    stomion - commissureDrop * side * side + tubercleHeight * tubercleWave(side);
   const course = (
     side: number,
     { power, fullness }: { readonly power: number; readonly fullness: number },
@@ -120,10 +127,12 @@ export function closeHumanLips(
   const bow: number = mouth.cupidsBowHeight ?? bowRise * above;
   const corner: number = middle(1);
   const borderHeight = (side: number, lip: "upper" | "lower"): number => {
-    // The tubercle moves the contact, not the borders. The lower one
-    // follows the fall to the corners alone, or it would hang in a point.
+    // The lower border echoes only a gentle share of the tubercle wave so its central pillow
+    // yields beneath the upper tubercle while meeting the exact commissure height at side = 1.
     if (lip === "lower")
-      return stomion - commissureDrop * side * side + below * course(side, lowerCourse);
+      return stomion - commissureDrop * side * side
+        + LOWER_TUBERCLE * tubercleHeight * tubercleWave(side)
+        + below * course(side, lowerCourse);
     // Of the upper border it leaves the measured peaks. Leave
     // the midline and each peak horizontally, then return to the
     // course of the upper border exactly at the commissure.
