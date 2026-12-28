@@ -8,6 +8,11 @@ test("finds whole names and called members in one reading of each text", (): voi
   const texts: Map<string, string> = new Map([
     ["call.ts", "Lamp.create({}); Lamp.create({});"],
     ["type.ts", "const lamp: Lamp = given;"],
+    ["plain.ts", "register(Lamp);"],
+    ["nestedType.ts", "const settings: Kits.Lamp.Options = given;"],
+    ["binding.ts", "const Lamp = unrelated;"],
+    ["property.ts", "const settings = { Lamp: unrelated };"],
+    ["shadow.ts", 'import { Other as Lamp } from "./other"; Lamp.create();'],
     ["other.ts", "Lamp.part(); Lamp.createAll();"],
     ["longer.ts", "FloorLamp.create(); Lamps.create(); Lamp_.create();"],
     ["nested.ts", "Kits.Lamp.create();"],
@@ -54,11 +59,26 @@ test("finds whole names and called members in one reading of each text", (): voi
     "namespace.ts",
     "bracket.ts",
   ]);
-  assert.equal(paths("Lamp", null).includes("commentOnly.ts"), false);
+  assert.deepEqual(paths("Lamp", null), [
+    "call.ts",
+    "type.ts",
+    "plain.ts",
+    "nestedType.ts",
+    "other.ts",
+    "nested.ts",
+    "split.ts",
+    "alias.ts",
+    "reexport.ts",
+    "namespace.ts",
+    "bracket.ts",
+    "destructure.ts",
+    "nsDestructure.ts",
+    "passedRef.ts",
+  ]);
   assert.equal(paths("Lamp", "create").includes("commentOnly.ts"), false);
   assert.equal(paths("Lamp", null).includes("reexport.ts"), true);
   assert.equal(paths("Kits", null).includes("starReexport.ts"), true);
-  assert.deepEqual(paths("Kits", "Lamp"), ["nested.ts"]);
+  assert.deepEqual(paths("Kits", "Lamp"), ["nestedType.ts", "nested.ts"]);
   assert.deepEqual(paths("AutoMovieArchetypeFamilies", "create"), [
     "dynamicRegistry.ts",
   ]);

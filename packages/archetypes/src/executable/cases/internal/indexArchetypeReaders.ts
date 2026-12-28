@@ -184,10 +184,14 @@ function indexModule(
         );
         return resolved === null ? null : [resolved];
       }
+      case "TSQualifiedName":
       case "MemberExpression": {
-        const prop: string | null = memberPropertyName(expr);
+        const qualified: boolean = expr.type === "TSQualifiedName";
+        const prop: string | null = qualified
+          ? wordOf(expr["right"])
+          : memberPropertyName(expr);
         if (prop === null) return null;
-        const base: string[] | null = resolveExprChain(expr["object"]);
+        const base: string[] | null = resolveExprChain(expr[qualified ? "left" : "object"]);
         if (base === null) return null;
         return [...base, prop];
       }
@@ -242,6 +246,8 @@ function indexModule(
     if (node.type === "ImportDeclaration") return;
 
     if (node.type === "VariableDeclarator") {
+      const binding = node["id"] as ISourceNode;
+      walk(binding["typeAnnotation"], binding, "typeAnnotation");
       const initChain: string[] | null = resolveExprChain(node["init"]);
       if (initChain !== null) {
         const effective: readonly string[] =
@@ -249,16 +255,15 @@ function indexModule(
             ? initChain.slice(1)
             : initChain;
         recordChain(effective);
-        if (node["id"] !== undefined && node["id"] !== null)
-          bindPattern(node["id"] as ISourceNode, initChain);
+        bindPattern(binding, initChain);
       }
       walk(node["init"], node, "init");
       return;
     }
 
-    if (node.type === "MemberExpression") {
-      const prop: string | null = memberPropertyName(node);
-      if (prop === "create") accessesDynamicCreate = true;
+    if (node.type === "MemberExpression" || node.type === "TSQualifiedName") {
+      if (node.type === "MemberExpression" && memberPropertyName(node) === "create")
+        accessesDynamicCreate = true;
       const chain: string[] | null = resolveExprChain(node);
       if (chain !== null) {
         const effective: readonly string[] =
@@ -267,27 +272,15 @@ function indexModule(
             : chain;
         recordChain(effective);
       }
+      if (node.type === "TSQualifiedName") return;
       // Still walk object and computed property expressions for nested calls.
       walk(node["object"], node, "object");
       if (node["computed"] === true) walk(node["property"], node, "property");
       return;
     }
 
-    if (node.type === "TSQualifiedName") {
-      const left: string | null = qualifiedRoot(node["left"]);
-      if (left !== null) {
-        const resolved: string | null = resolveRootName(
-          left,
-          localAliases,
-          shadowedLocals,
-          rootNames,
-        );
-        if (resolved !== null) add(resolved, path);
-      }
-      return;
-    }
-
     if (node.type === "Identifier") {
+      walk(node["typeAnnotation"], node, "typeAnnotation");
       if (isNonReferenceIdentifier(parent, field)) return;
       const name: string | null = wordOf(node);
       if (name === null) return;
@@ -383,14 +376,6 @@ function staticLiteralText(node: ISourceNode): string | null {
       return quasis[0]?.value.cooked ?? null;
     }
   }
-  return null;
-}
-
-function qualifiedRoot(node: unknown): string | null {
-  if (typeof node !== "object" || node === null) return null;
-  const current = node as ISourceNode;
-  if (current.type === "Identifier") return wordOf(current);
-  if (current.type === "TSQualifiedName") return qualifiedRoot(current["left"]);
   return null;
 }
 
