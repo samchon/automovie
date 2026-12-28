@@ -13,10 +13,10 @@ export function sessionKinds(
       Object.keys(products).map((type) => [
         type,
         {
-          rows: rows?.[type] ?? {},
-          ...(durability?.[type] === undefined
-            ? {}
-            : { durability: durability[type] }),
+          rows: rows !== undefined && Object.hasOwn(rows, type) ? rows[type]! : {},
+          ...(durability !== undefined && Object.hasOwn(durability, type) && durability[type] !== undefined
+            ? { durability: durability[type] }
+            : {}),
         },
       ] as const)),
     ...DECLARATION_KINDS,

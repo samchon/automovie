@@ -581,9 +581,13 @@ describe("The rig of a declaration", (): void => {
 
   describe.each(["orchard", "toString", "constructor"])("custom rig dispatch for %s", (name: string): void => {
     // A production can extend the declaration union without changing the compiler.
+    // Ordinary object literals for `rows: {}` and `durability: {}` must not leak inherited
+    // prototype members (`Object.prototype.toString` / `Object`) when registering `toString` or `constructor`.
     const node = { type: name, id: "lever" } as IAutoMovieDeclaration;
     const generator: IAutoMovieCompilerGenerator = {
-      products: { [name]: ["restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      products: { [name]: ["rig", "acoustic", "restExtent"] } as IAutoMovieCompilerGenerator["products"],
+      rows: {},
+      durability: {},
       install: () => () => ({ product: () => assert.fail("The reader needs no model product.") }),
     };
     test.each(["resolved", "registered", "missing"])("uses only %s readers", (mode: string): void => {

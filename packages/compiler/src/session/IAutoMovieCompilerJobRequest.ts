@@ -31,6 +31,15 @@ export interface IAutoMovieCompilerJobRequest {
   readonly replace?: boolean;
 
   /**
+   * Optional per-request cancellation signal.
+   *
+   * Aborting one caller settles only that caller as `stale` while preserving shared
+   * in-flight work for surviving peers. Underlying storage reads or job runs abort
+   * only when the last active caller disconnects or the session closes.
+   */
+  readonly signal?: AbortSignal;
+
+  /**
    * Tell why bytes are no such result, or give null when they are.
    *
    * Stored bytes that are refused are made again. A new result that is refused is an

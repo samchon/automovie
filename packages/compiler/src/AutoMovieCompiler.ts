@@ -291,6 +291,33 @@ export declare namespace AutoMovieCompiler {
      * `node:util`'s `types`). Omit in browser environments without host brand tests.
      */
     readonly brands?: IBrands;
+
+    /**
+     * Optional aggregate admission bounds for concurrent independent `runJob` cohorts.
+     *
+     * Joined overlapping requests for the same address share one slot and byte reservation.
+     * Omit for unbounded job admission.
+     */
+    readonly jobs?: IJobLimits;
+  }
+
+  /** Aggregate concurrency and reserved-byte bounds for `runJob`. */
+  export interface IJobLimits {
+    /**
+     * Maximum number of independent job cohorts active simultaneously.
+     *
+     * @minimum 1
+     * @multipleOf 1
+     */
+    readonly concurrency?: number;
+
+    /**
+     * Maximum aggregate reserved `maximumBytes` across active independent job cohorts.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly maximumBytes?: number;
   }
 
   /** Host-supplied non-throwing internal-slot brand checks. */

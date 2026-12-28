@@ -8,6 +8,18 @@ export interface IPendingJob {
   readonly limit: number;
   readonly replace: boolean;
   readonly verify: IAutoMovieCompilerJobRequest["verify"];
+  /** Shared abort controller and verifier deduplication across joined peers of this cohort. */
+  readonly cohort: {
+    readonly controller: AbortController;
+    readonly verdicts: Map<
+      IAutoMovieCompilerJobRequest["verify"],
+      ReturnType<AutoMovieCompiler["runJob"]>
+    >;
+    activeCallers: number;
+    inFlightMembers: number;
+    gateAcquired: boolean;
+    readonly reserveBytes: number;
+  };
   /** The next verifier may accept bytes the last one refused. */
   readonly offered: IJobOffer | undefined;
 }

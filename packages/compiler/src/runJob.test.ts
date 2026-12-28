@@ -244,3 +244,387 @@ test("a joined verifier sees the session close and an oversized result skips ver
   assert.deepEqual(stale.errors.map(({ kind }) => kind), ["stale"]);
   assert.equal(calls, 1);
 });
+
+function createBarrier(): {
+  readonly wait: Promise<void>;
+  readonly release: () => void;
+} {
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { wait, release };
+}
+
+test("#8751 skips payload reads for forced and oversized stored jobs while keeping exact-limit hits, torn, race, abort, and failed-store invariants", async (): Promise<void> => {
+  const HEADER_BYTES: number = 16;
+  const objects = new Map<string, { generation: string; bytes: Uint8Array; reportedSize?: number }>();
+  let headerReads: number = 0;
+  let headerBytesRead: number = 0;
+  let payloadReads: number = 0;
+  let payloadBytesRead: number = 0;
+  let storeCalls: number = 0;
+  let nextGen: number = 0;
+  let readGate: ReturnType<typeof createBarrier> | null = null;
+  let readEntered: ReturnType<typeof createBarrier> | null = null;
+  let storeHook: ((expected: string | null) => Promise<"allow" | "conflict" | "throw">) | null = null;
+
+  const storage: IAutoMovieCompilerJobRequest["storage"] = {
+    async read(address) {
+      throw new Error(`Unexpected unbounded read for ${address}`);
+    },
+    async readBounded(address, options) {
+      if (readEntered) readEntered.release();
+      if (readGate) {
+        await new Promise<void>((resolve, reject) => {
+          const onAbort = (): void => reject(new Error("aborted during read"));
+          if (options.signal?.aborted) {
+            reject(new Error("aborted during read"));
+            return;
+          }
+          options.signal?.addEventListener("abort", onAbort, { once: true });
+          readGate!.wait.then(() => {
+            options.signal?.removeEventListener("abort", onAbort);
+            resolve();
+          });
+        });
+      }
+      if (options.signal?.aborted) throw new Error("aborted during read");
+      const entry = objects.get(address);
+      if (!entry) return null;
+      ++headerReads;
+      headerBytesRead += HEADER_BYTES;
+      const size: number = entry.reportedSize ?? entry.bytes.length;
+      if (options.payload === false || (options.maximumBytes !== undefined && size > options.maximumBytes)) {
+        return { generation: entry.generation, size, bytes: null };
+      }
+      ++payloadReads;
+      payloadBytesRead += entry.bytes.length;
+      return { generation: entry.generation, size, bytes: new Uint8Array(entry.bytes) };
+    },
+    async store({ address, bytes, expected }) {
+      ++storeCalls;
+      if (storeHook) {
+        const verdict = await storeHook(expected);
+        if (verdict === "throw") throw new Error("disk full");
+        if (verdict === "conflict") return false;
+      }
+      const current = objects.get(address)?.generation ?? null;
+      if (current !== expected) return false;
+      objects.set(address, { generation: `gen-${++nextGen}`, bytes: new Uint8Array(bytes) });
+      return true;
+    },
+  };
+
+  const resetCounts = (): void => {
+    headerReads = 0;
+    headerBytesRead = 0;
+    payloadReads = 0;
+    payloadBytesRead = 0;
+    storeCalls = 0;
+  };
+
+  using compiler = new AutoMovieCompiler();
+  const limit: number = 64;
+  const address: string = AutoMovieCompiler.jobAddress("asset", "id-1", "sdk-1");
+
+  // 1. Missing entry -> 0 payload reads, 1 build, conditional store(expected: null).
+  let runs: number = 0;
+  let verifies: number = 0;
+  const exactBytes = new Uint8Array(limit).fill(7);
+  const miss = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    run: async () => ({ identity: "id-1", bytes: new Uint8Array(exactBytes) }),
+    verify: () => { ++verifies; return null; },
+  });
+  assert.ok(miss.success);
+  assert.equal(miss.value.bytes.length, limit);
+  assert.deepEqual([headerReads, payloadReads, payloadBytesRead, storeCalls, verifies], [0, 0, 0, 1, 1]);
+  const gen1: string = objects.get(address)!.generation;
+
+  // 2. Exact limit hit (B = limit) -> 1 header read (<=16B), 1 payload read (limit B), 0 builds, 1 verify.
+  resetCounts();
+  runs = 0;
+  verifies = 0;
+  const hit = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(limit) }; },
+    verify: () => { ++verifies; return null; },
+  });
+  assert.ok(hit.success);
+  assert.deepEqual([headerReads, headerBytesRead, payloadReads, payloadBytesRead, runs, verifies, storeCalls], [1, 16, 1, limit, 0, 1, 0]);
+
+  // 3. Forced replacement (`replace: true`) -> 0 old payload bytes read, <=16B header check, skips old verify, conditional store against gen1.
+  resetCounts();
+  runs = 0;
+  verifies = 0;
+  const forcedBytes = new Uint8Array(limit).fill(9);
+  const forced = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, replace: true, storage,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(forcedBytes) }; },
+    verify: (bytes) => { ++verifies; assert.equal(bytes[0], 9); return null; },
+  });
+  assert.ok(forced.success);
+  assert.deepEqual([headerReads, headerBytesRead, payloadReads, payloadBytesRead, runs, verifies, storeCalls], [1, 16, 0, 0, 1, 1, 1]);
+  assert.notEqual(objects.get(address)!.generation, gen1);
+
+  // 4. One byte over limit (B = limit + 1) -> 0 old payload bytes read, <=16B header check, skips old verify,
+  //    preserves over-limit storage warning, rebuilds and conditionally stores.
+  objects.set(address, { generation: "gen-over", bytes: new Uint8Array(limit + 1).fill(5) });
+  resetCounts();
+  runs = 0;
+  verifies = 0;
+  const over = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(limit).fill(3) }; },
+    verify: (bytes) => { ++verifies; assert.equal(bytes[0], 3); return null; },
+  });
+  assert.ok(over.success);
+  assert.deepEqual([headerReads, headerBytesRead, payloadReads, payloadBytesRead, runs, verifies, storeCalls], [1, 16, 0, 0, 1, 1, 1]);
+  assert.ok(over.warnings?.some((w) => w.kind === "storage" && w.reason.includes(`${limit + 1}`)));
+
+  // 5. Torn stored entry (reportedSize !== bytes.length within limit) -> warns storage, skips old verify, rebuilds.
+  objects.set(address, { generation: "gen-torn", bytes: new Uint8Array(10), reportedSize: 12 });
+  resetCounts();
+  runs = 0;
+  verifies = 0;
+  const torn = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(limit).fill(4) }; },
+    verify: (bytes) => { ++verifies; assert.equal(bytes[0], 4); return null; },
+  });
+  assert.ok(torn.success);
+  assert.equal(runs, 1);
+  assert.equal(verifies, 1);
+  assert.ok(torn.warnings?.some((w) => w.kind === "storage"));
+
+  // 6. Verifier rejection on stored entry -> warns storage, rebuilds against observed generation, stores.
+  const validBeforeReject: string = objects.get(address)!.generation;
+  resetCounts();
+  runs = 0;
+  const seenVerifyFirstBytes: number[] = [];
+  const rejectedHit = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(limit).fill(6) }; },
+    verify: (bytes) => {
+      seenVerifyFirstBytes.push(bytes[0]!);
+      return bytes[0] === 4 ? "stale magic" : null;
+    },
+  });
+  assert.ok(rejectedHit.success);
+  assert.deepEqual(seenVerifyFirstBytes, [4, 6]);
+  assert.equal(runs, 1);
+  assert.notEqual(objects.get(address)!.generation, validBeforeReject);
+
+  // 7. Concurrent replacement conflict and failed store both preserve last valid generation intact.
+  const intactGen: string = objects.get(address)!.generation;
+  const intactByte: number = objects.get(address)!.bytes[0]!;
+  storeHook = async () => "conflict";
+  const conflict = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, replace: true, storage,
+    run: async () => ({ identity: "id-1", bytes: new Uint8Array(limit).fill(8) }),
+    verify: () => null,
+  });
+  assert.equal(conflict.success, false);
+  assert.equal(conflict.errors[0]?.kind, "stale");
+  assert.equal(objects.get(address)!.generation, intactGen);
+  assert.equal(objects.get(address)!.bytes[0], intactByte);
+
+  storeHook = async () => "throw";
+  const failedStore = await compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, replace: true, storage,
+    run: async () => ({ identity: "id-1", bytes: new Uint8Array(limit).fill(8) }),
+    verify: () => null,
+  });
+  assert.equal(failedStore.success, false);
+  assert.equal(failedStore.errors[0]?.kind, "storage");
+  assert.equal(objects.get(address)!.generation, intactGen);
+  assert.equal(objects.get(address)!.bytes[0], intactByte);
+  storeHook = null;
+
+  // 8. Abort during read settles as stale without building or storing.
+  readGate = createBarrier();
+  readEntered = createBarrier();
+  runs = 0;
+  const controller = new AbortController();
+  const pendingAbort = compiler.runJob({
+    name: "asset", identity: "id-1", sdkIdentity: "sdk-1", maximumBytes: limit, storage,
+    signal: controller.signal,
+    run: async () => { ++runs; return { identity: "id-1", bytes: new Uint8Array(limit) }; },
+    verify: () => null,
+  });
+  await readEntered.wait;
+  controller.abort();
+  readGate.release();
+  const abortedRes = await pendingAbort;
+  assert.equal(abortedRes.success, false);
+  assert.equal(abortedRes.errors[0]?.kind, "stale");
+  assert.equal(runs, 0);
+  readGate = null;
+  readEntered = null;
+});
+
+test("#8755/#8756 bounds aggregate slots and reserved bytes including slow writers, deduplicates equivalent verifiers across intervening peers, preserves shared work on disconnect, and cancels queued work on shutdown", async (): Promise<void> => {
+  // 1. Bounded admission gate: C=2 slots, Q=100 bytes across independent keys including slow writer in `store`.
+  using bounded = new AutoMovieCompiler({ jobs: { concurrency: 2, maximumBytes: 100 } });
+  const started: string[] = [];
+  let active: number = 0;
+  let maxActive: number = 0;
+  let reserved: number = 0;
+  let maxReserved: number = 0;
+  const runBarriers = new Map<string, ReturnType<typeof createBarrier>>();
+  const storeBarrier = createBarrier();
+  const storeEntered = createBarrier();
+  const k1Address: string = AutoMovieCompiler.jobAddress("job", "k1", "v1");
+  const storage: IAutoMovieCompilerJobRequest["storage"] = {
+    async read() { return null; },
+    async store({ address }) {
+      if (address === k1Address) {
+        storeEntered.release();
+        await storeBarrier.wait;
+      }
+      return true;
+    },
+  };
+  const launch = (id: string, maxBytes: number, signal?: AbortSignal) => {
+    const barrier = createBarrier();
+    runBarriers.set(id, barrier);
+    return bounded.runJob({
+      name: "job", identity: id, sdkIdentity: "v1", maximumBytes: maxBytes, storage,
+      ...(signal ? { signal } : {}),
+      async run() {
+        started.push(id);
+        ++active;
+        reserved += maxBytes;
+        if (active > maxActive) maxActive = active;
+        if (reserved > maxReserved) maxReserved = reserved;
+        await barrier.wait;
+        --active;
+        reserved -= maxBytes;
+        return { identity: id, bytes: new Uint8Array(1).fill(1) };
+      },
+      verify: () => null,
+    });
+  };
+
+  // Oversized request exceeding session byte budget fails immediately with 0 starts (no deadlock).
+  const tooBig = await bounded.runJob({
+    name: "job", identity: "huge", sdkIdentity: "v1", maximumBytes: 101, storage,
+    run: async () => { started.push("huge"); return { identity: "huge", bytes: new Uint8Array(1) }; },
+    verify: () => null,
+  });
+  assert.equal(tooBig.success, false);
+  assert.equal(tooBig.errors[0]?.kind, "result");
+  assert.deepEqual(started, []);
+
+  // Launch k1 (60B) + k2 (40B) = 100B (2 slots full); k3 (40B) and k4 (30B, will abort while queued) must wait.
+  const k4Abort = new AbortController();
+  const p1 = launch("k1", 60);
+  const p2 = launch("k2", 40);
+  const p3 = launch("k3", 40);
+  const p4 = launch("k4", 30, k4Abort.signal);
+
+  // Release k1's run so k1 enters slow `store` (still holding its 60B slot!). k3 must NOT start yet.
+  runBarriers.get("k1")!.release();
+  await storeEntered.wait;
+  assert.deepEqual(started, ["k1", "k2"]);
+
+  // Cancel queued k4 while full -> k4 settles immediately as stale with 0 starts.
+  k4Abort.abort();
+  const r4 = await p4;
+  assert.equal(r4.success, false);
+  assert.equal(r4.errors[0]?.kind, "stale");
+  assert.deepEqual(started, ["k1", "k2"]);
+
+  // Finish k2 (frees 1 slot + 40B -> k3 (40B) can now start alongside slow-writing k1!).
+  runBarriers.get("k2")!.release();
+  assert.ok((await p2).success);
+  storeBarrier.release();
+  runBarriers.get("k3")!.release();
+  assert.ok((await p1).success);
+  assert.ok((await p3).success);
+  assert.deepEqual(started, ["k1", "k2", "k3"]);
+  assert.ok(maxActive <= 2 && maxReserved <= 100);
+
+  // 2. Equivalent verifier deduplication across intervening distinct verifier (#7647 preserved)
+  //    AND disconnect preservation when first caller aborts while surviving peer remains.
+  using compiler = new AutoMovieCompiler();
+  const mem = createStorage();
+  const gate = createBarrier();
+  const entered = createBarrier();
+  let runAborted: boolean = false;
+  let sharedVerifyCount: number = 0;
+  let distinctVerifyCount: number = 0;
+  const sharedVerify = (bytes: Uint8Array): string | null => {
+    ++sharedVerifyCount;
+    bytes.fill(77);
+    return null;
+  };
+  const distinctVerify = (): string => {
+    ++distinctVerifyCount;
+    return "different policy";
+  };
+  const caller1Abort = new AbortController();
+  const baseReq = {
+    name: "shared", identity: "x", sdkIdentity: "v1", maximumBytes: 8, storage: mem,
+    async run(signal: AbortSignal) {
+      signal.addEventListener("abort", () => { runAborted = true; }, { once: true });
+      entered.release();
+      await gate.wait;
+      return { identity: "x", bytes: Uint8Array.of(1, 2, 3) };
+    },
+  };
+  const c1 = compiler.runJob({ ...baseReq, verify: sharedVerify, signal: caller1Abort.signal });
+  const cDistinct = compiler.runJob({ ...baseReq, verify: distinctVerify });
+  const c2 = compiler.runJob({ ...baseReq, verify: sharedVerify });
+  await entered.wait;
+  // Disconnect caller 1 while c2 and cDistinct remain active -> shared work stays alive.
+  caller1Abort.abort();
+  const r1 = await c1;
+  assert.equal(r1.success, false);
+  assert.equal(r1.errors[0]?.kind, "stale");
+  assert.equal(runAborted, false);
+  gate.release();
+  const [rDistinct, r2] = await Promise.all([cDistinct, c2]);
+  assert.equal(rDistinct.success, false);
+  assert.equal(rDistinct.errors[0]?.kind, "result");
+  assert.ok(r2.success);
+  assert.deepEqual([...r2.value.bytes], [1, 2, 3]);
+  // Shared verifier ran ONCE (shared across c1 & c2 even with intervening cDistinct); distinct verifier ran ONCE.
+  assert.equal(sharedVerifyCount, 1);
+  assert.equal(distinctVerifyCount, 1);
+
+  // 3. Shutdown cancels queued work and settles all callers cleanly.
+  const closing = new AutoMovieCompiler({ jobs: { concurrency: 1, maximumBytes: 16 } });
+  const holdActive = createBarrier();
+  const activeEntered = createBarrier();
+  let queuedRan: boolean = false;
+  const activeJob = closing.runJob({
+    name: "shutdown", identity: "a", sdkIdentity: "v1", maximumBytes: 8, storage: createStorage(),
+    async run(signal) {
+      activeEntered.release();
+      await new Promise<void>((resolve) => {
+        signal.addEventListener("abort", () => resolve(), { once: true });
+        holdActive.wait.then(resolve);
+      });
+      return { identity: "a", bytes: Uint8Array.of(1) };
+    },
+    verify: () => null,
+  });
+  await activeEntered.wait;
+  const queuedJob = closing.runJob({
+    name: "shutdown", identity: "b", sdkIdentity: "v1", maximumBytes: 8, storage: createStorage(),
+    async run() {
+      queuedRan = true;
+      return { identity: "b", bytes: Uint8Array.of(2) };
+    },
+    verify: () => null,
+  });
+  closing.close();
+  const [resA, resB] = await Promise.all([activeJob, queuedJob]);
+  assert.equal(resA.success, false);
+  assert.equal(resA.errors[0]?.kind, "stale");
+  assert.equal(resB.success, false);
+  assert.equal(resB.errors[0]?.kind, "stale");
+  assert.equal(queuedRan, false);
+});

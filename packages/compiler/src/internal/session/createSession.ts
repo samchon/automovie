@@ -154,7 +154,7 @@ export function createSession(
       return bind(isClosed ? guard(bound, isClosed) : bound);
     },
     pin,
-    runJob: createJobQueue(database),
+    runJob: createJobQueue(database, props.jobs),
     keep: (entry, request, storage) =>
       keepResult({
         store: database.store,

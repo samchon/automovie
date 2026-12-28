@@ -8,6 +8,19 @@ export interface IAutoMovieCompilerStorage {
   read(address: string): Promise<IAutoMovieCompilerStorage.IStored | null>;
 
   /**
+   * Read generation/size metadata and, unless `options.payload === false` or
+   * `size > options.maximumBytes`, the payload bytes from the same opened file generation.
+   *
+   * When `options.payload === false` (forced replacement) or `size > options.maximumBytes`,
+   * implementations read only the generation/size header (zero payload bytes) and return
+   * `{ generation, size, bytes: null }`. Aborting `options.signal` rejects without leaking handles.
+   */
+  readBounded?(
+    address: string,
+    options: IAutoMovieCompilerStorage.IReadOptions,
+  ): Promise<IAutoMovieCompilerStorage.IReadResult | null>;
+
+  /**
    * Write a content-addressed object without changing the active entry.
    *
    * A generation conflict returns false. I/O failure rejects the promise
@@ -27,6 +40,42 @@ export declare namespace IAutoMovieCompilerStorage {
     readonly architecture: string;
   }
 
+  export interface IReadOptions {
+    /**
+     * Maximum payload size in bytes to read. When the stored payload exceeds this
+     * limit, implementations read only header metadata and return `bytes: null`.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly maximumBytes?: number;
+
+    /**
+     * Whether to read payload bytes when within `maximumBytes`. Set `false`
+     * (forced replacement) to read only generation/size metadata with zero payload bytes.
+     *
+     * @default true
+     */
+    readonly payload?: boolean;
+
+    /** Optional abort signal cancelling an in-flight bounded read. */
+    readonly signal?: AbortSignal;
+  }
+
+  export interface IMetadata {
+    /** Opaque storage generation for conditional publication. */
+    readonly generation: string;
+    /** Null when payload materialization was skipped (`payload: false` or `size > maximumBytes`). */
+    readonly bytes: null;
+    /**
+     * Producer-reported payload size in bytes.
+     *
+     * @minimum 0
+     * @multipleOf 1
+     */
+    readonly size: number;
+  }
+
   export interface IStored {
     /** Opaque storage generation for conditional publication. */
     readonly generation: string;
@@ -39,6 +88,11 @@ export declare namespace IAutoMovieCompilerStorage {
      */
     readonly size: number;
   }
+
+  /** Bounded read output: full stored payload or header-only metadata when skipped. */
+  export type IReadResult =
+    | IAutoMovieCompilerStorage.IStored
+    | IAutoMovieCompilerStorage.IMetadata;
 
   export interface IWrite {
     /** Compiler-selected immutable content address, including its own bundle and format. */
