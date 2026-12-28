@@ -1,3 +1,4 @@
+import { AutoMovieGeometryPriorityQueueOperations as Queue } from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
@@ -28,7 +29,7 @@ leastDistances.prepare = prepareLeastDistances;
 function prepareLeastDistances(
   moments: readonly IAutoMovieResolvedMoment[],
   durations: readonly IAutoMovieResolvedDuration[],
-): (source: number) => Float64Array {
+): (source: number, unsettled?: () => void) => Float64Array {
   const n: number = moments.length;
   if (n === 0) return (): Float64Array => new Float64Array(0);
 
@@ -141,6 +142,7 @@ function prepareLeastDistances(
   const internalTo: number[][] = Array.from({ length: sccCount }, (): number[] => []);
   const internalWeight: number[][] = Array.from({ length: sccCount }, (): number[] => []);
   const internalBetween: number[][] = Array.from({ length: sccCount }, (): number[] => []);
+  const affected: number[][] = Array.from({ length: n }, (): number[] => []);
   const outgoingFrom: number[][] = Array.from({ length: sccCount }, (): number[] => []);
   const outgoingTo: number[][] = Array.from({ length: sccCount }, (): number[] => []);
   const outgoingWeight: number[][] = Array.from({ length: sccCount }, (): number[] => []);
@@ -159,6 +161,7 @@ function prepareLeastDistances(
         const w: number = weights[j]!;
         if (sccOf[v] === c) {
           if (v === u) isCycle[c] = 1;
+          affected[u]!.push(internalFrom[c]!.length);
           internalFrom[c]!.push(u);
           internalTo[c]!.push(v);
           internalWeight[c]!.push(w);
@@ -180,9 +183,15 @@ function prepareLeastDistances(
       }
       if (betweenInfo[u] !== undefined) internalBetween[c]!.push(u);
     }
+    for (const [index, moment] of internalBetween[c]!.entries()) {
+      const { from, to } = betweenInfo[moment]!;
+      const edge = internalFrom[c]!.length + index;
+      if (sccOf[from] === c) affected[from]!.push(edge);
+      if (to !== from && sccOf[to] === c) affected[to]!.push(edge);
+    }
   }
 
-  return (source: number): Float64Array => {
+  return (source: number, unsettled?: () => void): Float64Array => {
     const distances: Float64Array = new Float64Array(n).fill(-Infinity);
     if (source < 0 || source >= n) return distances;
     distances[source] = 0;
@@ -197,26 +206,33 @@ function prepareLeastDistances(
         const inTo: number[] = internalTo[c]!;
         const inW: number[] = internalWeight[c]!;
         const inB: number[] = internalBetween[c]!;
-        let moved: boolean = true;
-        for (let round: number = 0; moved && round < n; ++round) {
-          moved = false;
-          for (let e: number = 0; e < inFrom.length; ++e) {
-            const d: number = distances[inFrom[e]!]! + inW[e]!;
-            const v: number = inTo[e]!;
-            if (d > distances[v]!) {
-              distances[v] = d;
-              moved = true;
-            }
+        // An edge sees a changed predecessor in this sweep if it still lies
+        // ahead, otherwise in the next. Preserve that order and the original
+        // cap even for contradictory bounds. The first sweep visits all edges.
+        const size = inFrom.length + inB.length;
+        const pending = new Uint8Array(size);
+        const ready = Queue.createBinaryMinHeap<number>((a, b) => a < b);
+        for (let first = 0; first < size || ready.size(); ) {
+          const position = first < size ? first++ : ready.pop();
+          const edge = position % size;
+          pending[edge] = 0;
+          const direct = edge < inFrom.length;
+          const v = direct ? inTo[edge]! : inB[edge - inFrom.length]!;
+          let value: number;
+          if (direct) value = distances[inFrom[edge]!]! + inW[edge]!;
+          else {
+            const { from, to, share } = betweenInfo[v]!;
+            value = (1 - share) * distances[from]! + share * distances[to]!;
           }
-          for (let b: number = 0; b < inB.length; ++b) {
-            const m: number = inB[b]!;
-            const between = betweenInfo[m]!;
-            const d: number = (1 - between.share) * distances[between.from]! +
-              between.share * distances[between.to]!;
-            if (d > distances[m]!) {
-              distances[m] = d;
-              moved = true;
-            }
+          if (!(value > distances[v]!)) continue;
+          distances[v] = value;
+          if (position >= (n - 1) * size) unsettled?.();
+          for (const next of affected[v]!) {
+            if (pending[next] || (position < size && next > edge)) continue;
+            const at = position - edge + next + (next <= edge ? size : 0);
+            if (at >= n * size) continue;
+            pending[next] = 1;
+            ready.push(at);
           }
         }
       }

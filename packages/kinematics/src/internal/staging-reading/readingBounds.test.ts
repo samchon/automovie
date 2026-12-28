@@ -11,6 +11,8 @@ import { test } from "vitest";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
+import { addDuration } from "./addDuration";
+import { addMoment } from "./addMoment";
 import { checkRigMass } from "./checkRigMass";
 import { createReading } from "./createReading";
 import { drawGroup } from "./drawGroup";
@@ -20,8 +22,10 @@ import { limitUnknowns } from "./limitUnknowns";
 import { listStatements } from "./listStatements";
 import { locateDeclared } from "./locateDeclared";
 import { mendText } from "./mendText";
+import { orderDistance } from "./orderDistance";
 import { prepareBounds } from "./prepareBounds";
 import { readDecisions } from "./readDecisions";
+import { readOrder } from "./readOrder";
 
 test("seeded equal weights keep their draw at both extremes and after exclusion", () => {
   const pick = (weight: number, seed?: number, groups: number[] = [2, 0]) => drawGroup({
@@ -130,6 +134,50 @@ test("RD2: leastDistances solves DAGs, fixed-second SCCs, and between shares in 
     { from: 5, to: 0, least: 2, most: Infinity, prefers: null, statement: null, limit: null },
   ], 0);
   assert.ok(cyclic[0]! > 0);
+});
+
+test.each([32, 64])("a chain of %i clock shares revisits only the bounds that have changed", (count) => {
+  let reads = 0;
+  const moments = Array.from({ length: count + 2 }, (_, i): IAutoMovieResolvedMoment => ({
+    statement: null, side: "at", shift: 0, second: i === 1 ? 1 : null,
+    between: i < 2 ? null : {
+      from: i - 1, to: 0,
+      get share() { ++reads; return 0.5; },
+    },
+  }));
+  const run = leastDistances.prepare(moments, [{
+    from: count + 1, to: 0, least: -1, most: Infinity, prefers: null, statement: null, limit: null,
+  }]);
+  const row = run(0);
+  for (let i = 1; i < row.length; ++i) assert.equal(row[i], 2 ** (1 - i));
+  assert.ok(reads <= 8 * count, String(reads));
+});
+
+test.each([16, 32])("%i new offsets and shares extend the known clock without reading its bounds again", (count) => {
+  const order = readOrder(createReading("test", {
+    ...TRIAL_SETTING, id: "clock", bodies: [], statements: [],
+  }, {}, readDecisions([], new Map())));
+  const { reading } = order;
+  let reads = 0;
+  for (let i = 0; i < count; ++i)
+    reading.durations.push({
+      from: 0, to: addMoment(reading, null, "at"),
+      get least() { ++reads; return i + 1; },
+      most: Infinity, prefers: null, statement: null, limit: null,
+    });
+  assert.equal(orderDistance(order, 0, count + 1), count);
+  for (let i = 0; i < count; ++i) {
+    const to = addMoment(reading, null, "at");
+    addDuration(reading, null, i + 2, to, 1, 1);
+    const half = addMoment(reading, null, "at", null, { from: 0, to, share: 0.5 });
+    assert.equal(orderDistance(order, 0, half), (i + 2) / 2);
+    assert.equal(orderDistance(order, 0, to), i + 2);
+  }
+  assert.equal(reads, count);
+  // A new bound on an earlier moment does change the previously known answers.
+  addDuration(reading, null, 0, 2, 9);
+  assert.equal(orderDistance(order, 0, 2), 9);
+  assert.equal(orderDistance(order, 0, count + 3), 5);
 });
 
 test("RD13: mendText groups remedies once per level instead of scanning all remedies per slot", (): void => {
@@ -291,4 +339,22 @@ test("RD13: locateDeclared.prepare indexes leftOut once and matches oracle with 
   for (let i: number = 0; i < 32; ++i)
     assert.deepEqual(fast(["statements", i]), ["statements", i * 2 + 1]);
   assert.equal(entryReads, 32);
+});
+
+test("extending a clock preserves the round limit for contradictions and the reverse edge of a rounded offset", () => {
+  for (const conflict of [true, false]) {
+    const order = readOrder(createReading("test", {
+      ...TRIAL_SETTING, id: "extended", bodies: [], statements: [],
+    }, {}, readDecisions([], new Map())));
+    const { reading } = order;
+    const base = addMoment(reading, null, "at");
+    addDuration(reading, null, 0, base, 0.1);
+    if (conflict) addDuration(reading, null, base, base, 1);
+    const prior = orderDistance(order, 0, base);
+    const added = addMoment(reading, null, "at");
+    addDuration(reading, null, base, added, 0.2, 0.2);
+    const actual = orderDistance(order, 0, base);
+    assert.equal(actual, leastDistances(reading.moments, reading.durations, 0)[base]);
+    assert.ok(actual > prior);
+  }
 });
