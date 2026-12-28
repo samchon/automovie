@@ -23,11 +23,16 @@ const { plus, less, times, sine, cosine } = MEASURE;
 /** Helical control stations per turn for each iron branch path. */
 const SAMPLES_PER_TURN: number = 12;
 
-/** A 6-pdr field gun worm standing along `+Y` on its iron coil, ash staff above. */
+/**
+ * A 6-pdr field gun worm standing along `+Y` on its iron coil, ash staff above.
+ *
+ * Its `iron` is a part of its own, which `ironMass` weighs. The staff takes what the whole
+ * leaves it, or weighs by its ash where no whole is known.
+ */
 export function declareStageWormPart(
   params: AutoMovieArchetypeStageWorm.IPartParams,
 ): IAutoMoviePartAssembly {
-  const { size, kg } = ownSizes(
+  const { size, kg: known } = ownSizes(
     {
       length: FIELD_IMPLEMENTS_WORM.length,
       shaftDiameter: FIELD_IMPLEMENTS_WORM.staff,
@@ -37,12 +42,18 @@ export function declareStageWormPart(
       neckDiameter: FIELD_IMPLEMENTS_WORM.neckDiameter,
       coilDiameter: FIELD_IMPLEMENTS_WORM.circle,
       branchDiameter: FIELD_IMPLEMENTS_WORM.branchDiameter,
-      ironMass: FIELD_IMPLEMENTS_WORM.wormMass,
       mass: FIELD_IMPLEMENTS_WORM.mass,
     },
     params,
     [params.build],
   );
+  // The published whole holds for the published staff, whatever iron is on it.
+  const published: boolean = params.kg === undefined && known !== undefined;
+  const ironKg: Measure | undefined =
+    params.ironMass ?? (published ? FIELD_IMPLEMENTS_WORM.wormMass : undefined);
+  const kg: Measure | undefined = published
+    ? plus(FIELD_IMPLEMENTS_WORM.mass - FIELD_IMPLEMENTS_WORM.wormMass, ironKg!)
+    : known;
   const build = { ...STAGE_WORM_BUILD, ...params.build };
   const colors = { ...STAGE_WORM_COLORS, ...params.colors };
   const {
@@ -82,8 +93,8 @@ export function declareStageWormPart(
     };
   };
 
-  return declareObjectPart({
-    kg,
+  const iron = declareObjectPart({
+    kg: ironKg ?? (kg === undefined ? undefined : "allocated"),
     pieces: dressPieces(
       {
         branchLeft: branchPath(0),
@@ -95,6 +106,16 @@ export function declareStageWormPart(
           ],
           { matter: "iron", color: colors.iron, at: [0, room, 0] },
         ),
+      },
+      PROP_DETAILS.worm,
+    ),
+  });
+
+  return declareObjectPart({
+    kg,
+    components: { iron: { part: iron } },
+    pieces: dressPieces(
+      {
         staff: rodPiece(times(0.5, shaftDiameter), staffLen, {
           matter: "wood",
           kgPerM3: FIELD_IMPLEMENTS_ASH,

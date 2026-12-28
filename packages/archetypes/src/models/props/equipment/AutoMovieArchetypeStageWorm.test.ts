@@ -66,8 +66,8 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
           scene.parts.map(({ id }) => id).filter((id) => id === name || id.startsWith(`${name}:`));
         const same = (actual: number, expected: number, label: string): void =>
           assert.ok(Math.abs(actual - expected) <= 1e-9, `${label}: ${actual}, not ${expected}`);
-        const left = partsOf("branchLeft");
-        const right = partsOf("branchRight");
+        const left = partsOf("iron:branchLeft");
+        const right = partsOf("iron:branchRight");
         assert.ok(left.length > 0 && left.length === right.length);
         const room: number = size.ironLength - size.socketLength;
         for (const parts of [left, right]) {
@@ -87,7 +87,7 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
           casters.some((c) => c.nearestHit([x, -0.01, 0], [0, 1, 0], 0.8 * room + 0.01) !== null);
         assert.equal(hitsUp(0), false, "wadding enters the open middle");
         assert.equal(hitsUp(0.5 * (size.coilDiameter - size.branchDiameter)), true, "a branch winds past itself");
-        same(archetypeExtent(reader, "y", partsOf("socket")).size, size.socketLength, "the socket");
+        same(archetypeExtent(reader, "y", partsOf("iron:socket")).size, size.socketLength, "the socket");
         same(archetypeExtent(reader, "y").high, size.length, "the length");
         same(archetypeExtent(reader, "x", partsOf("staff")).size, size.shaftDiameter, "the staff");
         const shaft = affordances.find((a) => a.id === "grip")!;
@@ -120,7 +120,9 @@ describe("AutoMovieArchetypeStageWorm", (): void => {
       build: { turns: 1.25, wound: 0.8 },
     });
     const pointsOf = (part: typeof stock): number => {
-      const leaf = part.uses["branchLeft"]?.part;
+      const iron = part.uses["iron"]?.part;
+      assert.ok(iron && "uses" in iron);
+      const leaf = iron.uses["branchLeft"]?.part;
       assert.ok(leaf && "element" in leaf && typeof leaf.element.shape === "object" && "type" in leaf.element.shape && leaf.element.shape.type === "path");
       return leaf.element.shape.points.length;
     };
