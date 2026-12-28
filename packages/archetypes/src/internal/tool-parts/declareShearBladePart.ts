@@ -10,6 +10,7 @@ export function declareShearBladePart(
 ): IAutoMoviePartAssembly {
   const { pieces, sites, mount } = shearHalf(params);
   return declareObjectPart({
+    kg: params.kg,
     pieces,
     sites,
     ports: { pivot: {}, handleMount: { at: mount } },

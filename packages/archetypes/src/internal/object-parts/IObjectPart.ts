@@ -18,7 +18,7 @@ import type { MATTER_DENSITIES } from "./MATTER_DENSITIES";
  */
 export interface IObjectPart {
   /** Total kilograms, or a share of the enclosing assembly's mass. Absent, pieces weigh by matter. */
-  readonly kg?: number | "allocated";
+  readonly kg?: IObjectPart.Measure | "allocated";
 
   /** The solids and drawn pieces. */
   readonly pieces: Readonly<Record<string, IObjectPart.IPiece>>;
@@ -77,10 +77,7 @@ export namespace IObjectPart {
     >;
     readonly matter: Matter;
 
-    /**
-     * Its volume in cubic metres, by which it takes its part of the object's `kg`.
-     * Absent, the compiler measures the solid's own volume with relative `density`.
-     */
+    /** Legacy volume estimate. The compiler weighs the solid from its shape. */
     readonly volume?: Measure;
 
     /**

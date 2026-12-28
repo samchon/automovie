@@ -56,13 +56,8 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     };
     controls[name] = { joint: name };
   }
-  const byVolume: boolean = Object.values(input.pieces).some(
-    (piece) => piece.volume === undefined,
-  );
   for (const [name, piece] of Object.entries(input.pieces)) {
-    uses[name] = AutoMovieArchetypePart.use(
-      pieceLeaf(piece, input.kg !== undefined, byVolume),
-    );
+    uses[name] = AutoMovieArchetypePart.use(pieceLeaf(piece, input.kg !== undefined));
     // The least key places a limp piece, so its pins come after its mount.
     joins[`${name}Mount`] = AutoMovieArchetypePart.fixed(
       carry(`piece:${name}`, piece),
@@ -125,7 +120,7 @@ export function declareObjectPart(input: IObjectPart): IAutoMoviePartAssembly {
     controls,
     sites,
     ...(Object.keys(bands).length > 0 ? { bands } : {}),
-    ...(typeof input.kg === "number" ? { totalKg: input.kg } : {}),
+    ...(input.kg !== undefined && input.kg !== "allocated" ? { totalKg: input.kg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
     ...(input.outputs !== undefined ? { outputs: input.outputs } : {}),
   });

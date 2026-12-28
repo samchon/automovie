@@ -10,7 +10,7 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { splitMass } from "../object-parts/splitMass";
+import { weighedPieces } from "../object-parts/weighedPieces";
 import { geared } from "../rig-ties/geared";
 import { CANNON_COLORS } from "../stage-mechanisms/CANNON_COLORS";
 import { CANNON_FIGURES } from "../stage-mechanisms/CANNON_FIGURES";
@@ -63,7 +63,7 @@ export function navalGunPart(
 
   const tube = castTube(
     build,
-    { length: size.length, bore: size.bore, middle: [0, top, 0], laid: 0, on: "elevation" },
+    { length: size.length, bore: size.bore, middle: [0, top, 0], laid: 0 },
     metal,
   );
   // From inside the tube's wall, at its thinnest, to the cheek's middle.
@@ -80,24 +80,30 @@ export function navalGunPart(
     way > 0 ? OBJECT_TURNS.Y_TO_POS_X_ROLL : OBJECT_TURNS.Y_TO_NEG_X_ROLL;
   /** Degrees that a truck turns over a metre. */
   const roll = (radius: Measure): Measure => over(180 / Math.PI, radius);
+  const barrel = weighedPieces(
+    "barrel",
+    kg !== undefined && params.kg === undefined ? piece : undefined,
+    {
+      tube: tube.piece,
+      ...Object.fromEntries(
+        ([["trunnion-left", 1], ["trunnion-right", -1]] as const).map(([name, way]) => [
+          name,
+          rodPiece(times(0.5 * build.trunnionWidth, size.bore), reach, {
+            ...metal,
+            at: [times(way, plus(seat, times(0.5, reach))), top, trunnionZ],
+            turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+          }),
+        ]),
+      ),
+    },
+    "elevation",
+  );
   return declareObjectPart({
+    components: barrel.components,
     ...(kg !== undefined ? { kg } : {}),
     pieces: dressPieces(
       {
-        ...splitMass(kg !== undefined && params.kg === undefined ? piece : undefined, {
-          tube: tube.piece,
-          ...Object.fromEntries(
-            ([["trunnion-left", 1], ["trunnion-right", -1]] as const).map(([name, way]) => [
-              name,
-              rodPiece(times(0.5 * build.trunnionWidth, size.bore), reach, {
-                ...metal,
-                on: "elevation",
-                at: [times(way, plus(seat, times(0.5, reach))), top, trunnionZ],
-                turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
-              }),
-            ]),
-          ),
-        }),
+        ...barrel.pieces,
         ...Object.fromEntries(
           ([["cheek-left", 1], ["cheek-right", -1]] as const).map(([name, way]) => [
             name,
@@ -170,7 +176,8 @@ export function navalGunPart(
       ),
     },
     sites: {
-      ...tube.sites,
+      vent: { ...tube.sites.vent, on: "elevation" },
+      mouth: { ...tube.sites.mouth, on: "elevation" },
       ...Object.fromEntries(
         trucks.map((truck): [string, IObjectPart.ISite] => [
           truck.spin,

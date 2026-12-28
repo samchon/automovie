@@ -1,6 +1,5 @@
 import { paddedBody } from "../detail-forms/paddedBody";
 import type { IObjectPart } from "./IObjectPart";
-import { product } from "./product";
 
 /**
  * A box about its own middle.
@@ -26,7 +25,6 @@ export function boxPiece(
   return {
     ...rest,
     shape: { type: "box", width, height, depth },
-    volume: product<string>(width, height, depth),
     ...(bevel !== undefined
       ? { drawing: { type: "bevel", width, height, depth, inset: bevel } }
       : {}),

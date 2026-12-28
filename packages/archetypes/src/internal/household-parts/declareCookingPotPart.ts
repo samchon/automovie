@@ -15,8 +15,8 @@ import { ownSizes } from "../object-parts/ownSizes";
 import { painted } from "../object-parts/painted";
 import { rodPiece } from "../object-parts/rodPiece";
 import { roundVessel } from "../object-parts/roundVessel";
-import { splitMass } from "../object-parts/splitMass";
 import { wallBar } from "../object-parts/wallBar";
+import { weighedPieces } from "../object-parts/weighedPieces";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { POT_WALL } from "./POT_WALL";
 import { declarePotLidPart } from "./declarePotLidPart";
@@ -104,10 +104,11 @@ export function declareCookingPotPart(
   if (params.lid === undefined || params.lid === false)
     return declareObjectPart({ kg, pieces: pot.pieces, sites: pot.sites });
   const lip: Measure = build.lid.lip;
+  const open = weighedPieces("pot", params.kg === undefined ? kg : undefined, pot.pieces);
   // The recorded mass is that of the open pot, so its lid comes on top of it.
   return declareObjectPart({
     kg: params.kg,
-    pieces: params.kg !== undefined ? pot.pieces : splitMass(kg, pot.pieces),
+    pieces: open.pieces,
     moves: {
       lid: {
         type: "slide",
@@ -117,6 +118,7 @@ export function declareCookingPotPart(
       },
     },
     components: {
+      ...open.components,
       cover: {
         part:
           params.lid === true

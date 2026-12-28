@@ -1,5 +1,4 @@
 import type { IObjectPart } from "./IObjectPart";
-import { product } from "./product";
 
 /**
  * A ball about its own middle.
@@ -14,6 +13,5 @@ export function ballPiece(
   return {
     ...more,
     shape: { type: "sphere", radius },
-    volume: product<string>((4 / 3) * Math.PI, radius, radius, radius),
   };
 }

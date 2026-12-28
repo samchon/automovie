@@ -11,8 +11,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { splitMass } from "../object-parts/splitMass";
 import { taperedDrawing } from "../object-parts/taperedDrawing";
+import { weighedPieces } from "../object-parts/weighedPieces";
 import { buttHandle } from "./buttHandle";
 
 type Measure = IObjectPart.Measure;
@@ -66,21 +66,19 @@ export function declareHammerPart(
     atButt: true,
     ...(params.gripLength !== undefined ? { gripLength: params.gripLength } : {}),
   });
+  const striking = weighedPieces("striking", head.kg, {
+    head: boxPiece([headWidth, headHeight, block], {
+      matter: "steel",
+      at: [0, middle, scaled<string>(0.5, difference<string>(headSpan, block))],
+      bevel: scaled<string>(0.12, headHeight),
+    }),
+    ...(peen === "claw" ? clawOf(params, size, back, middle) : {}),
+    ...(peen === "ball" ? ballOf(params.neckDiameter, headHeight, back, middle, end) : {}),
+  });
   return declareObjectPart({
     kg,
-    pieces: {
-      ...splitMass(head.kg, {
-        head: boxPiece([headWidth, headHeight, block], {
-          matter: "steel",
-          at: [0, middle, scaled<string>(0.5, difference<string>(headSpan, block))],
-          bevel: scaled<string>(0.12, headHeight),
-        }),
-        ...(peen === "claw" ? clawOf(params, size, back, middle) : {}),
-        ...(peen === "ball" ? ballOf(params.neckDiameter, headHeight, back, middle, end) : {}),
-      }),
-      ...handle.pieces,
-    },
-    components: handle.components,
+    pieces: { ...striking.pieces, ...handle.pieces },
+    components: { ...striking.components, ...handle.components },
     sites: {
       face: {
         at: [0, middle, scaled<string>(0.5, headSpan)],

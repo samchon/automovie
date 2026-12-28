@@ -2,14 +2,50 @@ import type { IAutoMoviePartAssembly, IAutoMovieRigSite } from "@automovie/inter
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertNear } from "../test/archetypes/assertNear";
 import { requireArchetypeFixture } from "../test/archetypes/requireArchetypeFixture";
 import { readObjects } from "../test/parts/readObjects";
 import type { IObjectPart } from "./IObjectPart";
 import { OBJECT_TURNS } from "./OBJECT_TURNS";
 import { declareObjectPart } from "./declareObjectPart";
 import { rodPiece } from "./rodPiece";
+import { turnedPiece } from "./turnedPiece";
 
 const PLACE = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } as const;
+
+test("reads each turned station once to declare a weighed object", () => {
+  let reads = 0;
+  const station = (y: number) => ({
+    y,
+    get radius() {
+      ++reads;
+      return 1 + y;
+    },
+  });
+  const body = turnedPiece([station(0), station(1), station(2)], { matter: "steel" });
+  declareObjectPart({ kg: 1, pieces: { body } });
+  assert.equal(reads, 3);
+});
+
+test("divides a measured mass by the solid volumes when a cylinder flares", () => {
+  const pair = (radius: number) => declareObjectPart({
+    kg: 16,
+    pieces: {
+      plain: rodPiece(1, 1, { matter: "steel" }),
+      flared: turnedPiece([{ y: 0, radius: 1 }, { y: 1, radius }], {
+        matter: "steel",
+        at: [10, 0, 0],
+      }),
+    },
+  });
+  readObjects({ straight: pair(1), flared: pair(3) }, ({ weigh }) => {
+    assertNear(weigh("straight").centre[0], 5, "equal cylinders");
+    const { mass, centre } = weigh("flared");
+    assertNear(mass, 16, "total mass");
+    // The frustum has 13/3 times the volume of the other cylinder.
+    assertNear(centre[0], 10 * 13 / 16, "flared end");
+  });
+});
 
 /** The middle of a wheel whose axle runs along `+X`. */
 const wheelAt = (at: IObjectPart.Point): Pick<IObjectPart.IPlaced, "at" | "turn"> => ({

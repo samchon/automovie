@@ -6,7 +6,6 @@ import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { boxPiece } from "../object-parts/boxPiece";
 import { product } from "../object-parts/product";
-import { splitMass } from "../object-parts/splitMass";
 import { tilted } from "../object-parts/tilted";
 
 type Measure = IObjectPart.Measure;
@@ -38,7 +37,7 @@ export function shearHalf(params: AutoMovieArchetypeShear.IBladeParams): Require
     scaled<string>(-1, shankLength),
   ];
   return {
-    pieces: splitMass(params.kg, {
+    pieces: {
       blade: {
         // The box stands for the blade that narrows from the pivot.
         ...boxPiece(
@@ -71,7 +70,7 @@ export function shearHalf(params: AutoMovieArchetypeShear.IBladeParams): Require
           ),
         },
       ),
-    }),
+    },
     sites: {
       cutEdge: {
         at: [lap, 0, scaled<string>(0.5, bladeLength)],

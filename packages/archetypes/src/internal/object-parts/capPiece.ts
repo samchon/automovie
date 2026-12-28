@@ -1,8 +1,5 @@
 import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import type { IObjectPart } from "./IObjectPart";
-import { tubeVolume } from "./tubeVolume";
 
 /**
  * A round cap or lid that is open at its underside, its rim on its own origin.
@@ -22,7 +19,6 @@ export function capPiece(
 ): IObjectPart.IPiece {
   const { radius, top, height, wall, roof } = cap;
   const under: IObjectPart.Measure = difference<string>(height, roof);
-  const mean: IObjectPart.Measure = scaled<string>(0.5, sum<string>(radius, top));
   return {
     ...more,
     shape: {
@@ -36,9 +32,5 @@ export function capPiece(
         { x: 0, y: height },
       ],
     },
-    volume: sum<string>(
-      tubeVolume(mean, difference<string>(mean, wall), under),
-      tubeVolume(top, 0, roof),
-    ),
   };
 }
