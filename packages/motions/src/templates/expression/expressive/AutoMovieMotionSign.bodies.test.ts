@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -19,6 +20,48 @@ const BODIES = [{ ...placeGesturer("a"), fixed: true }];
 const START = { from: STAGE_START, body: "a" } as const;
 
 describe("Signs that a body with hands and a head gives", (): void => {
+  test.each([8, 16])("a counted phrase holds the first hand and decays the second nod after its own returns, %i passes", (passes) => {
+    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1 } as const;
+    const second = 1 + passes * 0.5;
+    const end = 1.75 + passes;
+    const neck = passes === 8 ? 3 : 5;
+    const played = playActs({
+      seconds: end, bodies: BODIES,
+      statements: [AutoMovieMotionSign.phrase({
+        ...START, id: "counts", side: "right",
+        signs: [
+          { sign: {
+            near: { bends: { "neck.flexion": neck }, lead: { fingers: { Index: [10, 20, 30] } } },
+            far: { bends: { "head.flexion": 7 } }, times,
+          }, times },
+          { sign: {
+            near: { bends: { "head.flexion": 6 } },
+            far: { bends: { "head.flexion": -4 }, other: { fingers: { Middle: [40, 50, 60] } } }, times,
+          }, times: { ...times, keep: 0.75 } },
+        ],
+      })],
+    });
+    assertNear(played.second("counts/shown1"), second, "second arrival");
+    assertNear(played.second("counts/end"), end, "last return");
+    const check = (joint: string, at: number, degrees: number) => {
+      for (const side of ["left", "right"] as const)
+        assertNear(played.value("a", joint, at, "flexion", side), degrees, `${joint} on the ${side} of ${at}`, 0.5);
+    };
+    for (let visit = 0; visit <= 2 * passes + 1; visit++) {
+      const offset = visit / 4;
+      check("neck", 0.25 + offset, neck);
+      check("rightIndexProximal", 0.25 + offset, 10);
+      check("head", 0.25 + offset, visit % 2 === 0 ? 0 : 7);
+      if (visit < 2 * passes + 1) check("head", 0.375 + offset, 3.5);
+      check("neck", second + offset, 0);
+      check("head", second + offset, (visit % 2 === 0 ? 6 : -4) * AutoMovieGeometryMath.pow(0.75, Math.floor(visit / 2)));
+      if (visit > 0) check("leftMiddleProximal", second + offset, 40);
+    }
+    check("head", second - 0.25, 7);
+    check("head", end - 0.25, -4 * AutoMovieGeometryMath.pow(0.75, passes));
+    check("head", end, 0);
+  });
+
   test("both thumbs come up at the seconds that are asked for", (): void => {
     const began = { ...STAGE_START, offset: 0.1 };
     const target = { x: 0.5, y: 1.5, z: 2 };

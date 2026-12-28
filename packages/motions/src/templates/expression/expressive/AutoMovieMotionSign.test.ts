@@ -50,6 +50,89 @@ function metresOf({ terms, by = [] }: Pick<IAutoMovieNumberSum<IAutoMovieStaging
 }
 
 describe("Signs by their names", (): void => {
+  test.each([8, 16])("Compress repeated sign visits without losing tails or far only fingers, %i passes", (passes) => {
+    let places = 0, fingers = 0;
+    const place = (out: number) => ({ out, up: 0.1, ahead: 0.4, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 } });
+    const sign: AutoMovieMotionSign.ISign = {
+      near: { lead: { get at() { ++places; return place(0.2); } } },
+      far: { lead: {
+        get at() { ++places; return place(0.4); },
+        fingers: { get Index() { ++fingers; return [70, 60, 40] as const; } },
+      } },
+      times: { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25 },
+    };
+    const give = () => AutoMovieMotionSign.give({ ...START, id: "curls", sign, times: timesOf(sign) });
+    const group = give();
+    const strokes = idsOf(findStatement(group, "way/strokes", "group")).filter((id) => /^stroke\d+$/.test(id));
+    assert.deepEqual([places, fingers, strokes.length], [2, 1, 2]);
+    assert.deepEqual(findStatement(group, "way/sways/way/pass", "cycle").until, { type: "passes", count: passes });
+    assert.equal(idsOf(findStatement(group, "way/strokes/way", "group")).some((id) => id.startsWith("shape")), false);
+    assert.deepEqual(findStatement(group, "way/leadShape/arrival", "instant").bounds?.at(-1)?.after, at("@Sign/strokes/stroke1"));
+    const second = secondsOf(group);
+    assert.equal(second("way/leadShape/arrival"), 0.5);
+    assert.equal(second("way/leadShape/end"), 0.75 + passes * 0.5);
+    assert.equal(second("way/tail/stroke0"), 0.5 + passes * 0.5);
+    assert.equal(second("end"), 1 + passes * 0.5);
+    assert.deepEqual(give(), group);
+    assert.deepEqual([places, fingers], [4, 2]);
+  });
+
+  test.each([8, 16])("Declare sign channel inheritance and return decay explicitly, %i passes", (passes) => {
+    let reads = 0;
+    const times = { arrives: 0.25, passes, cycle: 0.5, ends: "far", lasts: 0.25, back: 0.25, keep: 1 } as const;
+    const phrase = (degrees: number) => AutoMovieMotionSign.phrase({
+      ...START, id: "counted",
+      signs: [
+        { sign: {
+          near: { bends: { get ["neck.flexion"]() { ++reads; return degrees; } }, lead: { fingers: { Index: [10, 20, 30] } } },
+          far: { bends: { "head.flexion": 7 } }, times,
+        }, times },
+        { sign: {
+          near: { bends: { "head.flexion": 6 } },
+          far: { bends: { "head.flexion": -4 }, other: { fingers: { Middle: [40, 50, 60] } } }, times,
+        }, times: { ...times, keep: 0.75 } },
+      ],
+    });
+    const first = phrase(3);
+    const old = reads;
+    const changed = phrase(5);
+    assert.notDeepEqual(first, changed);
+    assert.deepEqual(phrase(3), first);
+    assert.equal(reads, old * 3);
+    assert.equal(old, 1);
+    for (const [group, angle] of [[first, 3], [changed, 5]] as const) {
+      const cycle = findStatement(group, "way/bends0/way/pass", "cycle");
+      assert.deepEqual(cycle.until, { type: "passes", count: passes });
+      const statements = cycle.members.flatMap((member) => member.statements);
+      assert.equal(statements.length, 1);
+      const [stroke] = statements;
+      assert.ok(stroke?.type === "keys");
+      assert.deepEqual(stroke.pace, { type: "keyed" });
+      const zero = [{ of: "head", axis: "flexion", value: 0 }];
+      assert.deepEqual(stroke.keys.map(({ values }) => values), [
+        zero,
+        [{ of: "head", axis: "flexion", value: { type: "sum", terms: [{ value: 7, factor: [] }] } }],
+        zero,
+      ]);
+      assert.deepEqual(stroke.keys.map(({ at }) => at.type), ["edge", "between", "edge"]);
+      const steady = findStatement(group, "way/shows/way/plays", "keys");
+      assert.deepEqual(steady.keys.map(({ values }) => numberOf(values.find(({ of }) => of === "neck")!.value)), [0, angle, angle, 0, 0, 0]);
+      const { keys } = findStatement(group, "way/bendsExit/way/plays", "keys");
+      const head = keys.map(({ values }) => values.find(({ of }) => of === "head")!.value);
+      assert.deepEqual(head.slice(0, 3).map((value) => numberOf(value)), [0, 7, 7]);
+      for (let i = 0; i < 2 * passes + 2; i++) {
+        const value = head[3 + i]!;
+        const power = Math.floor(i / 2);
+        assert.deepEqual(value, {
+          type: "sum", terms: [{ value: i % 2 === 0 ? 6 : -4, factor: [] }],
+          ...(power === 0 ? {} : { by: [{ terms: [{ value: 0.75 }], power }] }),
+        });
+      }
+      assert.deepEqual(head.slice(-2), [head.at(-3), 0]);
+      assert.equal(secondsOf(group)("end"), 1.75 + passes);
+    }
+  });
+
   test.each([8, 16])("Require a palm direction on the matching point variant, %i calls", (count) => {
     const missing = {
       ...START, id: "points", with: "palm", toward: { type: "body", body: "target" },
