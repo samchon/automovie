@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareKerbPart } from "../../../internal/architecture-parts/declareKerbPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -164,4 +166,27 @@ export namespace AutoMovieArchetypeKerb {
     kerb: {},
     step: { length: 1, mass: 60 },
   } as const;
+
+  /** Parameters for declaring a kerb or free-standing step as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Kind of block (`"kerb"` or `"step"`). Defaults to `"kerb"` when `form` is absent. */
+    readonly kind?: Kind;
+
+    /** Custom block traits in place of a named `kind`. */
+    readonly form?: IForm;
+
+    /** Flat sRGB color in place of the form default, `#rrggbb`. */
+    readonly color?: string;
+  }
+
+  /**
+   * Declare a road kerb or single step as a reusable part exposing `top` and `edge` sites.
+   * Supports `detail: "low"` and `detail: "high"` (chamfered concrete finish on unbattered blocks) on its use.
+   */
+  export function part(params: IPartParams = { kind: "kerb" }): IAutoMoviePartAssembly {
+    return declareKerbPart(params);
+  }
 }

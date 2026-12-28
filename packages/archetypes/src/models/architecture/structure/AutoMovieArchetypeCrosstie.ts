@@ -2,8 +2,10 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareCrosstiePart } from "../../../internal/architecture-parts/declareCrosstiePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import type { TIE_SIZES } from "../../../internal/mounted-fixtures/TIE_SIZES";
@@ -97,4 +99,27 @@ export namespace AutoMovieArchetypeCrosstie {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 90 } as const;
+
+  /** Parameters for declaring a timber railway crosstie as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Published railway section (`"7x9in"`, `"6x8in"`, `"7x8in"`). */
+    readonly section?: Section;
+
+    /** Published railway length (`"8ft6in"`, `"8ft"`, `"9ft"`). */
+    readonly tieLength?: TieLength;
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<"tie", string>>>;
+  }
+
+  /**
+   * Declare a timber railway crosstie as a reusable part exposing `top` and `edge` sites.
+   * Supports `detail: "low"` and `detail: "high"` (hewn timber finish) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCrosstiePart(params);
+  }
 }

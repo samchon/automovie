@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareLampPostPart } from "../../../internal/architecture-parts/declareLampPostPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
@@ -97,4 +99,21 @@ export namespace AutoMovieArchetypeLampPost {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 32 } as const;
+
+  /** Parameters for declaring a lamp post as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a lamp post as a reusable part exposing `post` and `light` sites.
+   * Supports `detail: "low"` and `detail: "high"` (moulded column base and lantern luminaire) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLampPostPart(params);
+  }
 }

@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareSandbagPart } from "../../../internal/architecture-parts/declareSandbagPart";
 import type { ObstacleDimension } from "../../../internal/mounted-fixtures/ObstacleDimension";
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
@@ -93,4 +95,22 @@ export namespace AutoMovieArchetypeSandbag {
 
   /** Reference filled mass in kilograms. */
   export const REFERENCE = { mass: 18 } as const;
+
+  /** Parameters for declaring a filled sandbag as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<"bag", string>>>;
+  }
+
+  /**
+   * Declare a filled laid sandbag as a reusable part exposing `top`, `edge`, `leftEnd` and `rightEnd`
+   * sites (plus `sandbagSag` control when `sag` is stated).
+   * Supports `detail: "low"` and `detail: "high"` (padded bag surface) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSandbagPart(params);
+  }
 }

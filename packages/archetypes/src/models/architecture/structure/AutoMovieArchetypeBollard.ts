@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareBollardPart } from "../../../internal/architecture-parts/declareBollardPart";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
@@ -126,4 +128,27 @@ export namespace AutoMovieArchetypeBollard {
   export const CHOICES = {
     model: kindsOf<Model>(STREET_FIXTURE_MODELS.bollard),
   } as const;
+
+  /** Parameters for declaring a steel bollard as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Measured Reliance pipe model; defaults to the middle model when omitted. */
+    readonly model?: Model;
+
+    /** `"published"` (default) uses a catalogued pipe; `"specimen"` takes authored measures. */
+    readonly source?: "published" | "specimen";
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a steel bollard as a reusable part exposing `post` and `top` sites.
+   * Supports `detail: "low"` (plain pipe) and `detail: "high"` (capped post) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBollardPart(params);
+  }
 }

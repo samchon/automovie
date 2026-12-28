@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareFireHydrantPart } from "../../../internal/architecture-parts/declareFireHydrantPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
 import { STREET_FIXTURE_BANDS } from "../../../internal/street-fixtures/STREET_FIXTURE_BANDS";
@@ -110,4 +112,24 @@ export namespace AutoMovieArchetypeFireHydrant {
 
   /** Reference barrel diameter and mass in metres and kilograms. */
   export const REFERENCE = { diameter: 0.22, mass: 120 } as const;
+
+  /** Parameters for declaring a fire hydrant as a reusable part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Dimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Outlets carried by this hydrant; all three when omitted. */
+    readonly outlets?: readonly Outlet[];
+
+    /** Colors in place of the authored ones, by part. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a fire hydrant as a reusable part exposing `nut` control/site and outlet mouth sites.
+   * Supports `detail: "low"` and `detail: "high"` (flanged barrel, pentagon nut and capped nozzles) on its use.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFireHydrantPart(params);
+  }
 }
