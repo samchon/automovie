@@ -20,32 +20,38 @@ export function roundHumanCourse(
   points: readonly AutoMovieVector3Tuple[],
   ways: readonly number[],
 ): AutoMovieVector3Tuple[] {
-  return ways.flatMap((way, i) => {
-    const [before, corner, after]: AutoMovieVector3Tuple[] = [
-      points[i]!,
-      points[i + 1]!,
-      points[i + 2]!,
-    ];
-    const towards = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-      const far: number = V.norm(V.sub(point, corner!));
-      return betweenHumanPoints(
-        corner!,
-        point,
-        far > 0 ? Math.min(MOST, way / far) : 0,
-      );
-    };
-    const [from, to]: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] = [
-      towards(before!),
-      towards(after!),
-    ];
-    return SHARES.map((t) =>
-      betweenHumanPoints(
-        betweenHumanPoints(from, corner!, t),
-        betweenHumanPoints(corner!, to, t),
-        t,
-      ),
+  if (!ways.length) return [];
+  const rounded: AutoMovieVector3Tuple[] = [];
+  let before = points[0]!;
+  let corner = points[1]!;
+  let incoming = V.norm(V.sub(before, corner));
+  for (let i = 0; i < ways.length; ++i) {
+    const after = points[i + 2]!;
+    const outgoing = V.norm(V.sub(after, corner));
+    const way = ways[i]!;
+    const from = betweenHumanPoints(
+      corner,
+      before,
+      incoming > 0 ? Math.min(MOST, way / incoming) : 0,
     );
-  });
+    const to = betweenHumanPoints(
+      corner,
+      after,
+      outgoing > 0 ? Math.min(MOST, way / outgoing) : 0,
+    );
+    for (const t of SHARES)
+      rounded.push(betweenHumanPoints(
+        betweenHumanPoints(from, corner, t),
+        betweenHumanPoints(corner, to, t),
+        t,
+      ));
+    // The previous exit is this corner's entry. Its limit depends on
+    // the corner, so only the edge length carries across.
+    before = corner;
+    corner = after;
+    incoming = outgoing;
+  }
+  return rounded;
 }
 
 /** A corner takes at most this share of the way to the next one, so two corners never meet. */

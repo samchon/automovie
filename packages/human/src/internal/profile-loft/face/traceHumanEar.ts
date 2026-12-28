@@ -80,6 +80,7 @@ export function traceHumanEar(
   { edge, out: outward, at: behind }: IRay,
   neighbours: readonly [IRay, IRay],
   atMiddle: number,
+  centre: number,
 ): {
   readonly section: readonly AutoMovieVector3Tuple[];
   readonly outward: AutoMovieVector3Tuple;
@@ -90,10 +91,9 @@ export function traceHumanEar(
   readonly rim: AutoMovieVector3Tuple;
   readonly root: number;
 } {
-  const { middle, wide, helix, narrow, crus } = ear;
+  const { middle, wide, helix, crus } = ear;
   const base: AutoMovieVector3Tuple = ear.foot(turn);
   const rim: AutoMovieVector3Tuple = ear.rim(turn);
-  const furrow: AutoMovieVector3Tuple = ear.furrow(turn);
   const floor = (
     [back, up]: readonly [number, number, number],
     height: number,
@@ -125,7 +125,7 @@ export function traceHumanEar(
         limitHumanOffset(
           { at: from, out: outward },
           neighbours,
-          narrow * (from[2] - low),
+          ear.narrow * (from[2] - low),
         ),
       ),
     );
@@ -133,30 +133,34 @@ export function traceHumanEar(
   };
 
   // The free edge carries the helix. On the head the skin runs out into that of the head instead.
-  const crest: AutoMovieVector3Tuple = V.sub(edge!, V.scale(outward, helix));
-  const step: number = Math.min(
-    INNER * helix,
-    Math.max(0, edge![2] - furrow![2]),
-  );
-  const inward: AutoMovieVector3Tuple = V.sub(crest, furrow!);
-  const gentle: number = ear.scapha === undefined
-    ? FLAT * (1 - step / (INNER * helix))
-    : 1 - ear.scapha;
-  const free: readonly AutoMovieVector3Tuple[] = [
-    furrow!,
-    V.sub(crest, [gentle * inward[0], gentle * inward[1], step]),
-    crest,
-    edge!,
-    [edge![0], edge![1], edge![2] - OUTER * helix],
-    behind!,
-    end(behind!),
-  ];
+  const free = (): readonly AutoMovieVector3Tuple[] => {
+    const furrow = ear.furrow(turn);
+    const crest: AutoMovieVector3Tuple = V.sub(edge!, V.scale(outward, helix));
+    const step: number = Math.min(
+      INNER * helix,
+      Math.max(0, edge![2] - furrow[2]),
+    );
+    const inward: AutoMovieVector3Tuple = V.sub(crest, furrow);
+    const gentle: number = ear.scapha === undefined
+      ? FLAT * (1 - step / (INNER * helix))
+      : 1 - ear.scapha;
+    return [
+      furrow,
+      V.sub(crest, [gentle * inward[0], gentle * inward[1], step]),
+      crest,
+      edge!,
+      [edge![0], edge![1], edge![2] - OUTER * helix],
+      behind!,
+      end(behind!),
+    ];
+  };
   // On a free edge both root weights vanish. Projecting this part to the
   // skull can leave its domain for a long plate and contributes nothing.
   const margin = (): readonly AutoMovieVector3Tuple[] => {
-    if (root === 0) return free;
+    if (root === 0) return free();
+    const span = V.sub(edge, rim);
     const on = (share: number): AutoMovieVector3Tuple => {
-      const [back, up] = V.add(rim!, V.scale(V.sub(edge!, rim!), share));
+      const [back, up] = V.add(rim!, V.scale(span, share));
       return [back, up, ear.head(back, up)];
     };
     const stand: number = rim![2] - ear.head(rim![0], rim![1]);
@@ -167,7 +171,7 @@ export function traceHumanEar(
       ([share, part, rootShare]) =>
         V.add(on(share), [0, 0, part * stand + rootShare * ridge]),
     );
-    const way: number = V.norm(V.sub(edge!, rim!));
+    const way: number = V.norm(span);
     const past: AutoMovieVector3Tuple = V.sub(on(1 + DIVE.aside * wide / way), [
       0,
       0,
@@ -193,12 +197,10 @@ export function traceHumanEar(
       under,
       [under[0], under[1], low],
     ];
-    return free.map((point, k) =>
-      betweenHumanPoints(
-        point,
-        grown[k]!,
-        rootHumanEar(turn, root, k < UNDER ? "seen" : "head"),
-      ),
+    if (root === 1) return grown;
+    const { seen, head } = rootHumanEar(turn, root);
+    return free().map((point, k) =>
+      betweenHumanPoints(point, grown[k]!, k < UNDER ? seen : head),
     );
   };
   const flat: number = Math.max(
@@ -227,7 +229,7 @@ export function traceHumanEar(
     root,
     middleHeight: keepUnderRim(
       wide,
-      middle[2] + crus(middle[0], middle[1]),
+      centre,
       rim![2],
     ),
     section: [

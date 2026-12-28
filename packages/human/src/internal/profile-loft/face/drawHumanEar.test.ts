@@ -12,9 +12,11 @@ import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_EAR_FACTORIES } from "./HUMAN_EAR_FACTORIES";
+import { HUMAN_EAR_FORM } from "./HUMAN_EAR_FORM";
 import { drawHumanEar } from "./drawHumanEar";
 import { drawHumanEarHollow } from "./drawHumanEarHollow";
 import { layHumanFace } from "./layHumanFace";
+import { roundHumanCourse } from "./roundHumanCourse";
 import { shapeHumanEar } from "./shapeHumanEar";
 
 /** Differences and quotients of places a few centimetres from the origin. */
@@ -283,4 +285,226 @@ test.each(["smallWoman", "largeMan"] as const)("an ear follows each knot of its 
         assert.ok(nclose(radius(place / knots)[axis] / whole[axis], expected, ROUND_OFF), `knot ${place} of ratio ${ratio}`);
   }
   assert.equal(draw([1, 0.01, 1, 1]).notes.length, 1);
+});
+
+test.each([72, 144])("Limit ear ray comparison and hollow construction to requested outlines — an ear with %i authored rays compares the requested contour only for findings", (knots) => {
+  const ear = shapeHumanEar(
+    { tragion: [65, 1500, 0], side: () => 65 },
+    { length: 64, breadth: 30, protrusion: 16 },
+  );
+  let requests = 0;
+  const measured = {
+    ...ear,
+    requestedEdge(turn: number): readonly [number, number] {
+      ++requests;
+      const [back, up] = ear.edge(turn);
+      return [back - 2, up];
+    },
+  };
+  const drawn = drawHumanEar(measured, knots);
+  const unused = requests;
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const checked = drawHumanEar(measured, knots, (note) => { notes.push(note); });
+  assert.deepEqual(checked, drawn);
+  assert.ok(notes.some(({ contract }) => contract === "outline outside the concha"));
+  assert.ok(requests > unused && requests - unused <= knots);
+  assert.equal(unused, 0);
+});
+
+test.each([24, 48])("Limit ear ray comparison and hollow construction to requested outlines — the %i authored rays and the reference ear use each shared direction once", (knots) => {
+  const tragion: AutoMovieVector3Tuple = [65, 1500, 0];
+  const measures = { length: 64, breadth: 30, protrusion: 16 };
+  const turns: number[] = [];
+  let upper = 0;
+  const reach = (turn: number) => 1 + 0.1 * M.cos(2 * Math.PI * turn);
+  const ear = shapeHumanEar({
+    tragion,
+    side: (up) => {
+      if (up > tragion[1]) ++upper;
+      return 110;
+    },
+  }, measures, undefined, (turn) => {
+    turns.push(turn);
+    return reach(turn);
+  }, knots);
+  const uses = turns.length;
+  const control = shapeHumanEar({ tragion, side: () => 110 }, measures, undefined, reach, knots);
+  const directions = new Set<number>();
+  for (const size of [120, knots]) for (let i = 0; i < size; ++i) directions.add(i / size);
+  for (const turn of directions) {
+    assert.deepEqual(ear.edge(turn), control.edge(turn));
+    assert.deepEqual(ear.place(ear.edge(turn)), control.place(control.edge(turn)));
+  }
+  // Outside the survey the crown, lobule support, bottom and rear may
+  // each ask once. The broad temple already exhausts the outward stop.
+  assert.ok(upper <= 1 && uses <= directions.size + 4, JSON.stringify({ upper, uses, unique: directions.size }));
+});
+
+test.each([12, 24])("the hollow shares the foot and rim radii through %i sections", (count) => {
+  const plate = shapeHumanEar({ tragion: [0, 0, 0], side: () => 0 }, { length: 45, breadth: 20, protrusion: 0 });
+  const ear = { ...plate, middle: [0, 0, 0] as AutoMovieVector3Tuple, place: (p: AutoMovieVector3Tuple) => p };
+  let reads = 0;
+  const draw = (observe: boolean) => drawHumanEarHollow(ear, Array.from({ length: count }, (_, i) => {
+    const point = (radius: number, up: number): AutoMovieVector3Tuple => {
+      const p: AutoMovieVector3Tuple = [radius + i / count, 0, up];
+      return !observe ? p : new Proxy(p, {
+        get: (own, key) => {
+          if (key === "0") ++reads;
+          return Reflect.get(own, key);
+        },
+      });
+    };
+    return {
+      section: [[9, 0, 3], [8, 0, 0], [4, 0, 0], [8, 0, 0], [5, 0, -6]],
+      low: -6, base: point(6, 0), rim: point(7, 2), edge: [9, 0, 3],
+      outward: [1, 0, 0], root: 0, middleHeight: 0,
+    };
+  }));
+  const measured = draw(true);
+  assert.deepEqual(measured, draw(false));
+  // One head contact, one radius of the foot and one of the rim.
+  assert.ok(reads > 0 && reads <= 3 * count, String(reads));
+});
+
+test.each([72, 144])("the ear prepares the ring reliefs once for %i measured rays", (knots) => {
+  const head = { tragion: [65, 1500, 0] as AutoMovieVector3Tuple, side: () => 65 };
+  const measures = { length: 64, breadth: 30, protrusion: 16 };
+  const { rim } = HUMAN_EAR_FORM;
+  let lists = 0;
+  const swellings = new Proxy(rim.reach.swellings, {
+    ownKeys: (target) => {
+      ++lists;
+      return Reflect.ownKeys(target);
+    },
+  });
+  const form = { ...HUMAN_EAR_FORM, rim: { ...rim, reach: { ...rim.reach, swellings } } };
+  let calls = 0;
+  const outline = (turn: number) => 1 + 0.2 * M.sin(2 * Math.PI * turn);
+  const ear = shapeHumanEar(head, measures, form, (turn) => {
+    ++calls;
+    return outline(turn);
+  }, knots);
+  const before = calls;
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const actual = drawHumanEar(ear, knots, (note) => { notes.push(note); });
+  const expected: typeof notes = [];
+  const control = shapeHumanEar(head, measures, HUMAN_EAR_FORM, outline, knots);
+  assert.deepEqual(actual, drawHumanEar(control, knots, (note) => { expected.push(note); }));
+  assert.deepEqual(notes, expected);
+  // The neighbours require a first pass for the back rays. The
+  // profile and outline comparison share the second pass.
+  assert.ok(lists <= 1 && calls - before <= 2 * knots, JSON.stringify({ lists, calls: calls - before }));
+});
+
+test.each([4, 8])("the attachment on %i ears reuses both ends of the first crossing", (count) => {
+  const head = { tragion: [65, 1500, 0] as AutoMovieVector3Tuple, side: () => 65 };
+  let extra = 0;
+  for (let i = 0; i < count; ++i) {
+    const lengths = { length: 60 + i, breadth: 30, protrusion: 16 };
+    const turns: number[] = [];
+    const outline = (turn: number) => {
+      turns.push(turn);
+      return 1;
+    };
+    const free = shapeHumanEar(head, lengths, undefined, outline);
+    const start = turns.length;
+    turns.length = 0;
+    const attachmentDrop = 16 + i;
+    const ear = shapeHumanEar(head, { ...lengths, attachmentDrop }, undefined, outline);
+    const measured = turns.slice(start);
+    assert.ok(measured.length > 1);
+    extra += measured.length - new Set(measured).size;
+    const joint = M.bracketedRoot((turn) => ear.rooted(turn) - 0.5, 0.5, 0.8, 1e-8);
+    const height = (1 + HUMAN_EAR_FORM.from) * lengths.length - attachmentDrop;
+    assert.ok(Math.abs(ear.edge(joint)[1] - height) < 0.03);
+    assert.deepEqual(ear.edge(joint), free.edge(joint));
+  }
+  assert.equal(extra, 0);
+});
+
+test.each([72, 144])("Reuse the conchal center and skip free strip work on fully rooted ear rays — the rooted margin and the centre of %i rays skip the unused free edge and repeated crus", (knots) => {
+  const ear = shapeHumanEar(
+    { tragion: [65, 1500, 0], side: () => 65 },
+    { length: 64, breadth: 30, protrusion: 16 },
+  );
+  const [x, y] = ear.middle;
+  let centres = 0;
+  let offsets = 0;
+  let free = 0;
+  let buried = 0;
+  let full = 0;
+  let blending = 0;
+  for (let i = 0; i < knots; ++i) {
+    const root = ear.rooted(i / knots);
+    if (root === 1) ++full;
+    else if (root > 0) ++blending;
+  }
+  assert.ok(full > 0 && blending > 0 && full + blending < knots);
+  const measured = drawHumanEar({
+    ...ear,
+    get narrow() {
+      ++offsets;
+      return ear.narrow;
+    },
+    crus(back, up) {
+      if (back === x && up === y) ++centres;
+      return ear.crus(back, up);
+    },
+    furrow(turn) {
+      if (ear.rooted(turn) === 1) ++buried;
+      else ++free;
+      return ear.furrow(turn);
+    },
+  }, knots);
+  const control = drawHumanEar(ear, knots);
+  assert.deepEqual(measured, control);
+  assert.equal(measured.ear.rows[0]!.length, knots);
+  // At this neighbour of one both cubic weights round to one. Force
+  // the mixed branch, which still constructs both strips. The hollow
+  // uses the unrounded root separately when it limits its own wall.
+  const blended = drawHumanEar({
+    ...ear,
+    rooted: (turn) => Math.min(1 - Number.EPSILON, ear.rooted(turn)),
+  }, knots);
+  assert.deepEqual(blended.ear, control.ear);
+  for (const [i, row] of blended.earHollow.rows.entries())
+    for (const [j, point] of row.entries())
+      assert.ok(V.norm(V.sub(point, control.earHollow.rows[i]![j]!)) < ROUND_OFF);
+  assert.ok(centres === 1 && buried === 0 && free <= knots - full && offsets <= knots - full,
+    JSON.stringify({ centres, free, offsets, buried, full }));
+});
+
+test.each([8, 16])("Reuse the conchal center and skip free strip work on fully rooted ear rays — rounding the %i corners of an ear section reads its points once", (count) => {
+  // The middle pair coincides. Long corners bind on the 46% limit,
+  // while short ones on the same edge turn through their own distance.
+  const points = Array.from({ length: count + 2 }, (_, k): AutoMovieVector3Tuple => {
+    const i = k > count / 2 ? k - 1 : k;
+    return [i, i % 2, i % 3];
+  });
+  const ways = Array.from({ length: count }, (_, k) => k % 2 ? 2 : 0.25);
+  let reads = 0;
+  const course = roundHumanCourse(new Proxy(points, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  }), ways);
+  assert.equal(course.length, 4 * count);
+  for (let i = 0; i < count; ++i) {
+    const corner = points[i + 1]!;
+    const reach = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
+      const edge = V.sub(point, corner);
+      const length = V.norm(edge);
+      return V.scale(edge, length ? Math.min(0.46, ways[i]! / length) : 0);
+    };
+    const a = reach(points[i]!);
+    const b = reach(points[i + 2]!);
+    for (let j = 0; j < 4; ++j) {
+      const t = (2 * j + 1) / 8;
+      const offset = V.add(V.scale(a, (1 - t) * (1 - t)), V.scale(b, t * t));
+      const miss = V.sub(course[4 * i + j]!, V.add(corner, offset));
+      assert.ok(V.norm(miss) < ROUND_OFF);
+    }
+  }
+  assert.ok(reads <= points.length, String(reads));
 });

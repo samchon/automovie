@@ -41,6 +41,9 @@ export function drawHumanEar(
   let worst: number = 0;
   const [back, up] = ear.middle;
   const atMiddle: number = ear.head(back, up);
+  const centre = ear.middle[2] + ear.crus(back, up);
+  let height = 0;
+  let end: AutoMovieVector3Tuple = [0, 0, 0];
   // The offset limit reads the back of each section from both neighbours.
   const rays = turns.map((turn) => {
     const edge: AutoMovieVector3Tuple = ear.edge(turn);
@@ -54,8 +57,11 @@ export function drawHumanEar(
       rays[index]!,
       [rays.at(index - 1)!, rays[(index + 1) % rays.length]!],
       atMiddle,
+      centre,
     );
-    if (ear.requestedEdge) {
+    height += trace.middleHeight;
+    end = V.add(end, trace.section.at(-1)!);
+    if (report && ear.requestedEdge) {
       const [x, y] = ear.requestedEdge(turn);
       const delta = V.norm([trace.edge[0] - x, trace.edge[1] - y, 0]);
       if (delta > missed) {
@@ -85,12 +91,8 @@ export function drawHumanEar(
       detail: `The conchal rim and outer edge fold between turns ${turns[folded]} and ${turns[(folded + 1) % turns.length]}. The measurements are retained.`,
     });
   }
-  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = traced.map(
-    ({ section }) => section,
-  );
   // The middle keeps under the rims as the ring round it does. Without that it would stand over the ring as a tip.
-  const middle: number = traced.reduce((sum, { middleHeight }) => sum + middleHeight, 0) /
-    traced.length;
+  const middle = height / traced.length;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
     Math.min(
@@ -101,19 +103,11 @@ export function drawHumanEar(
   return {
     ear: {
       detail,
-      rows: columns[0]!.map((_, k) =>
-        columns.map((column) => ear.place(column[k]!)),
+      rows: traced[0]!.section.map((_, k) =>
+        traced.map(({ section }) => ear.place(section[k]!)),
       ),
       start: ear.place([back, up, middle]),
-      end: ear.place(
-        V.scale(
-          columns.reduce(
-            (sum, column) => V.add(sum, column.at(-1)!),
-            [0, 0, 0] as AutoMovieVector3Tuple,
-          ),
-          1 / columns.length,
-        ),
-      ),
+      end: ear.place(V.scale(end, 1 / traced.length)),
     },
     earHollow: drawHumanEarHollow(ear, traced),
   };

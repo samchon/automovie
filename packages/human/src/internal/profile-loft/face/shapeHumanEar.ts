@@ -86,18 +86,24 @@ export function shapeHumanEar(
     let high: number = -Infinity;
     let far: number = -Infinity;
     let crown: number = 0;
-    for (const count of [PLACES, extra])
-      for (let i: number = 0; i < count; ++i) {
-        const turn: number = i / count;
-        const [back, up] = ray(turn);
-        const reach: number = ring(turn);
-        low = Math.min(low, reach * up);
-        if (reach * up > high) {
-          high = reach * up;
-          crown = turn;
-        }
-        far = Math.max(far, reach * back);
+    const visit = (turn: number): void => {
+      const [back, up] = ray(turn);
+      const reach = ring(turn);
+      const height = reach * up;
+      low = Math.min(low, height);
+      if (height > high) {
+        high = height;
+        crown = turn;
       }
+      far = Math.max(far, reach * back);
+    };
+    // Keep the first highest reference ray on ties. Authored
+    // knots add only directions that the survey did not see.
+    for (let i = 0; i < PLACES; ++i) visit(i / PLACES);
+    for (let i = 1; i < extra; ++i) {
+      const turn = i / extra;
+      if (turn !== Math.round(turn * PLACES) / PLACES) visit(turn);
+    }
     return [low, high, far, crown];
   };
   const [low, high, far, crown] = ends(line.edge.reach, outline ? knots : 0);
@@ -107,11 +113,13 @@ export function shapeHumanEar(
     form.from * length - tall * low,
   ];
   const across: number = (form.breadth * wide - origin[0]) / far;
-  const requested = (turn: number): readonly [number, number] => {
+  // Consecutive reads of an ear follow the rings of one ray. The
+  // next direction replaces it, including when a reader runs back.
+  const requested = onRay((turn) => {
     const [back, up] = ray(turn);
-    const reach: number = line.edge.reach(turn);
+    const reach = line.edge.reach(turn);
     return [origin[0] + reach * back * across, origin[1] + reach * up * tall];
-  };
+  });
 
   // The protrusion is taken at the tragion. Towards both ends the plate turns back to the head, as far as brings its top to its own share of it.
   // When the temporal skull widens above the tragion, allow a bounded outward turn above the tragion (`LOW_TURN`) so the superior helix still
@@ -141,7 +149,7 @@ export function shapeHumanEar(
     return left - side(up, ahead) - form.top * protrusion;
   };
   const lowBeyond: number = beyond(LOW_TURN);
-  const highBeyond: number = beyond(1);
+  const highBeyond = lowBeyond <= 0 ? 0 : beyond(1);
   const turned: number = lowBeyond <= 0
     ? LOW_TURN
     : highBeyond >= 0
@@ -183,14 +191,14 @@ export function shapeHumanEar(
       ? origin[1]
       : notch - bottom * bowl,
   ];
-  const inner = (turn: number): readonly [number, number] => {
+  const inner = onRay((turn) => {
     const [back, up] = ray(turn);
     const reach: number = line.rim.reach(turn);
     return [
       middle[0] + reach * back * broad,
       notch + (reach * up - bottom) * bowl,
     ];
-  };
+  });
   const deep: number = conchaDepth === undefined
     ? 1
     : conchaDepth / (wide * (line.rim.height(BACK) - line.foot.height(BACK)));
@@ -200,9 +208,7 @@ export function shapeHumanEar(
   };
   // The furrow lies between the antihelix and the helix.
   const tube: number = helixWidth ?? form.helix * wide;
-  const outer = !outline ? requested : (
-    turn: number,
-  ): readonly [number, number] => {
+  const outer = !outline ? requested : onRay((turn) => {
     const target = requested(turn);
     const rim = inner(turn);
     const [x, y] = ray(turn);
@@ -212,7 +218,7 @@ export function shapeHumanEar(
     const deficit: number = tube + ((rim[0] - target[0]) * dx + (rim[1] - target[1]) * dy) / span;
     if (deficit <= 0) return target;
     return [target[0] + deficit * dx / span, target[1] + deficit * dy / span];
-  };
+  });
   // ESTIMATE: support the anterior lobe halfway from its attachment
   // to the lowest ray. At that point the transverse gap may contain
   // one plate thickness. Use the actual rim, including a widened helix.
@@ -359,21 +365,23 @@ export function shapeHumanEar(
     const above = (turn: number): number => outer(turn)[1] - (form.from +
       1) * length +
       drop;
-    const turns: number[] = Array.from(
-      { length: PLACES },
-      (_, i) => 0.5 + i / PLACES / 2,
-    );
-    const under: number = turns.findIndex((turn) => above(turn) < 0);
-    return under < 0
-      ? form.root.helix
-      : under === 0
-        ? turns[0]!
-        : AutoMovieGeometryMath.bracketedRoot(
-            above,
-            turns[under - 1]!,
-            turns[under]!,
-            EXACT,
-          );
+    let start = 0.5;
+    let top = above(start);
+    if (top < 0) return start;
+    for (let i = 1; i < PLACES; ++i) {
+      const end = 0.5 + i / PLACES / 2;
+      const bottom = above(end);
+      if (bottom < 0)
+        return AutoMovieGeometryMath.bracketedRoot(
+          (turn) => turn === start ? top : turn === end ? bottom : above(turn),
+          start,
+          end,
+          EXACT,
+        );
+      start = end;
+      top = bottom;
+    }
+    return form.root.helix;
   };
   const free: number = attachmentDrop === undefined
     ? form.root.helix
@@ -402,6 +410,21 @@ export function shapeHumanEar(
     wide, helix: tube,
     narrow: form.narrow,
     head, place, flat,
+  };
+}
+
+/** Share one direction within a single prepared plate. */
+function onRay(
+  read: (turn: number) => readonly [number, number],
+): (turn: number) => readonly [number, number] {
+  let at: number | undefined;
+  let point: readonly [number, number];
+  return (turn) => {
+    if (!Object.is(turn, at)) {
+      point = read(turn);
+      at = turn;
+    }
+    return point;
   };
 }
 
@@ -444,7 +467,9 @@ function prepareRing({ places, swellings }: IRing): Line {
   const curve: IAutoMoviePeriodicCubic.IPrepared = AutoMovieGeometryPeriodicCubic.create(
     places,
   );
-  return (turn) => Object.values(swellings ?? {}).reduce(
+  const marks = swellings && Object.values(swellings);
+  if (!marks?.length) return (turn) => curve.at(2 * Math.PI * turn);
+  return (turn) => marks.reduce(
     (sum, { at, height, wide }) => {
       const away: number = turn - at - Math.round(turn - at);
       return sum + height * AutoMovieGeometryMath.exp(-away * away / (wide * wide));

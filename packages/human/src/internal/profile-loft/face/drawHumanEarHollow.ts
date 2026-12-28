@@ -42,34 +42,36 @@ export function drawHumanEarHollow(
     let maxRi: number = 0;
     for (let k: number = 1; k < rz.length; ++k)
       if (rz[k]![0] > rz[maxRi]![0]) maxRi = k;
-    const back: readonly (readonly [r: number, z: number])[] = rz.slice(maxRi);
     const backRadiusAt = (z: number): number => {
-      if (z > back[0]![1]) return back[0]![0];
-      if (z < earLow) return back.at(-1)![0];
+      if (z > rz[maxRi]![1]) return rz[maxRi]![0];
+      if (z < earLow) return rz.at(-1)![0];
       let least: number = Infinity;
-      for (let s: number = 0; s < back.length - 1; ++s) {
-        const [r0, z0] = back[s]!;
-        const [r1, z1] = back[s + 1]!;
+      for (let s = maxRi; s < rz.length - 1; ++s) {
+        const [r0, z0] = rz[s]!;
+        const [r1, z1] = rz[s + 1]!;
         if ((z0 >= z && z >= z1) || (z1 >= z && z >= z0)) {
           if (z0 === z1) least = Math.min(least, r0, r1);
           else least = Math.min(least, r0 + (z - z0) / (z1 - z0) * (r1 - r0));
         }
       }
-      return least === Infinity ? back.at(-1)![0] : least;
+      return least === Infinity ? rz.at(-1)![0] : least;
     };
 
     const over: number = U.smoothstepBetween(0, 1, (ear.head(foot[0], foot[1]) - foot[2]) / (CLEAR * wide) + 1);
     const low: number = Math.max(earLow + margin, Math.min(middle[2], foot[2]) - over * UNDER * wide);
-    const wall = (point: AutoMovieVector3Tuple, z: number): number => {
-      const cap: number = Math.max(0, backRadiusAt(z) - margin);
-      const want: number = Math.min(far(point) + aside, (far(point) + cap) / 2 + root * Math.max(0, cap - (far(point) + cap) / 2));
+    const wall = (radius: number, z: number): number => {
+      const cap = Math.max(0, backRadiusAt(z) - margin);
+      const average = (radius + cap) / 2;
+      const want = Math.min(radius + aside, average + root * Math.max(0, cap - average));
       return Math.min(cap, Math.max(Math.min(0.05 * aside, cap), want));
     };
-    const rLow: number = wall(foot, low);
-    const rFoot: number = wall(foot, foot[2]);
-    const rRim: number = wall(rim, rim[2]);
+    const base = far(foot);
+    const edge = far(rim);
+    const rLow = wall(base, low);
+    const rFoot = wall(base, foot[2]);
+    const rRim = wall(edge, rim[2]);
     // Above the concha rim stay inside the rim and the traced back shell so the hollow never breaches head skin outside the auricle.
-    const rTop: number = Math.min(rRim, Math.max(0.05 * aside, far(rim) + 0.25 * aside));
+    const rTop: number = Math.min(rRim, Math.max(0.05 * aside, edge + 0.25 * aside));
     const at = (reach: number, out: number): AutoMovieVector3Tuple => [middle[0] + reach * outward[0], middle[1] + reach * outward[1], out];
     return [
       at(0.5 * rLow, low),
