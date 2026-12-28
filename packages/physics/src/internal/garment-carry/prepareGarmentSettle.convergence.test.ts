@@ -153,4 +153,38 @@ describe("Garment settle early convergence and hierarchical start clearing", ():
     assert.ok(queries < 500, `expected hierarchical pruning (< 500 queries), got ${queries}`);
     assert.ok(points[0]![2] > 0.003, `expected corner near bump to lift, got z=${points[0]![2]}`);
   });
+
+  test("skips square roots on satisfied edges and unstretched faces during prepareGarmentSettle", (): void => {
+    const cloth = makeGrid(8, 0.02, 0.003);
+    const skin = makeGrid(16, 0.02, 0);
+    const touch = prepareGarmentTouch(prepareGarmentSheet(skin.indices, skin.positions.length / 3), skin.positions);
+    const { settle } = prepareGarmentSettle({
+      chart: cloth.positions,
+      indices: cloth.indices,
+      stretch: 0.5,
+      flat: cloth.indices.map((row) => ({ x: cloth.positions[3 * row]!, y: cloth.positions[3 * row + 1]! })),
+      held: [],
+      ties: [],
+      under: [{ touch, gap: 0.001, solid: true }],
+    });
+    // Slightly stretch X by 10% so faces remain well under the 50% strain limit while edges relax.
+    const posed = cloth.positions.map((v, i) => (i % 3 === 0 ? 1.1 * v : v));
+    const origSqrt = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = ((x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    }) as typeof Math.sqrt;
+    try {
+      settle(posed);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    // Unrepaired code runs 3 sqrts/face in limitGarmentFace + 1 sqrt/edge in draw/gather even when satisfied (302,556 sqrts).
+    assert.ok(sqrtCalls <= 150000, `expected <= 150000 Math.sqrt calls on 8x8 settle, got ${sqrtCalls}`);
+    // Stretched X edges still relax back within 1% of rest width.
+    const restWidth: number = cloth.positions[3 * 8]! - cloth.positions[0]!;
+    const settledWidth: number = posed[3 * 8]! - posed[0]!;
+    assert.ok(settledWidth <= restWidth * 1.01, `expected width <= ${restWidth * 1.01}, got ${settledWidth}`);
+  });
 });

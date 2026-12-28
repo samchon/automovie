@@ -105,14 +105,16 @@ export function prepareGarmentPatches(props: {
       let stretch: number = 0;
       pull.fill(0);
       for (let i: number = 0; i < lengths.length; ++i) {
-        const [a, b] = [3 * sides[2 * i]!, 3 * sides[2 * i + 1]!];
-        const [x, y, z] = [
-          positions[b]! - positions[a]!,
-          positions[b + 1]! - positions[a + 1]!,
-          positions[b + 2]! - positions[a + 2]!,
-        ];
-        const length: number = Math.sqrt(x * x + y * y + z * z);
-        const over: number = length - lengths[i]!;
+        const a: number = 3 * sides[2 * i]!;
+        const b: number = 3 * sides[2 * i + 1]!;
+        const x: number = positions[b]! - positions[a]!;
+        const y: number = positions[b + 1]! - positions[a + 1]!;
+        const z: number = positions[b + 2]! - positions[a + 2]!;
+        const restLen: number = lengths[i]!;
+        const sq: number = x * x + y * y + z * z;
+        if (sq <= restLen * restLen) continue;
+        const length: number = Math.sqrt(sq);
+        const over: number = length - restLen;
         if (over <= 0) continue;
         stretch += over * over;
         const share: number = over / length;
@@ -172,9 +174,12 @@ export function prepareGarmentPatches(props: {
     ): void {
       let found: number = 0;
       for (const { planes, on, gaps } of walls) {
-        const [at, to]: [number, number] = [3 * i, 4 * i];
-        const [x, y, z] = [planes[to]!, planes[to + 1]!, planes[to + 2]!];
         if (!on[i] || found > 3) continue;
+        const at: number = 3 * i;
+        const to: number = 4 * i;
+        const x: number = planes[to]!;
+        const y: number = planes[to + 1]!;
+        const z: number = planes[to + 2]!;
         if (
           x * positions[at]! + y * positions[at +
           1]! + z * positions[at +
@@ -194,13 +199,12 @@ export function prepareGarmentPatches(props: {
         const along: number = found
           ? x * normals[0]! + y * normals[1]! + z * normals[2]!
           : 0;
-        const [u, v, w] = [
-          x - along * normals[0]!,
-          y - along * normals[1]!,
-          z - along * normals[2]!,
-        ];
-        const length: number = Math.sqrt(u * u + v * v + w * w);
-        if (length < APART) continue;
+        const u: number = x - along * normals[0]!;
+        const v: number = y - along * normals[1]!;
+        const w: number = z - along * normals[2]!;
+        const sq: number = u * u + v * v + w * w;
+        if (sq < APART * APART) continue;
+        const length: number = Math.sqrt(sq);
         normals[found] = u / length;
         normals[found + 1] = v / length;
         normals[found + 2] = w / length;
@@ -362,23 +366,45 @@ function layPatches(
 
   const covered: Uint8Array = new Uint8Array(count);
   const found: [number, number][][] = Array.from({ length: count }, () => []);
+  const distStamp: Int32Array = new Int32Array(count);
+  const distVal: Float64Array = new Float64Array(count);
+  const visited: Int32Array = new Int32Array(count);
+  const twoSpread: number = 2 * SPREAD;
+  let stamp: number = 0;
   let size: number = 0;
   for (let seed: number = 0; seed < count; ++seed) {
     if (covered[seed]) continue;
-    const distances: Map<number, number> = new Map([[seed, 0]]);
+    ++stamp;
+    distStamp[seed] = stamp;
+    distVal[seed] = 0;
+    let visitedCount: number = 0;
+    visited[visitedCount++] = seed;
     const queue: number[] = [seed];
-    for (const v of queue)
-      for (let i: number = rows[v]!; i < rows[v + 1]!; ++i) {
-        const next: number = distances.get(v)! + ways[i]!;
-        if (next >= 2 * SPREAD || next >= (distances.get(ends[i]!) ??
-          Infinity))
-          continue;
-        distances.set(ends[i]!, next);
-        queue.push(ends[i]!);
+    for (let head: number = 0; head < queue.length; ++head) {
+      const v: number = queue[head]!;
+      const dv: number = distVal[v]!;
+      const end: number = rows[v + 1]!;
+      for (let i: number = rows[v]!; i < end; ++i) {
+        const nb: number = ends[i]!;
+        const next: number = dv + ways[i]!;
+        if (next >= twoSpread) continue;
+        if (distStamp[nb] === stamp) {
+          if (next >= distVal[nb]!) continue;
+          distVal[nb] = next;
+          queue.push(nb);
+        } else {
+          distStamp[nb] = stamp;
+          distVal[nb] = next;
+          visited[visitedCount++] = nb;
+          queue.push(nb);
+        }
       }
-    for (const [v, distance] of distances) {
+    }
+    for (let k: number = 0; k < visitedCount; ++k) {
+      const v: number = visited[k]!;
+      const distance: number = distVal[v]!;
       if (distance < SPREAD) covered[v] = 1;
-      const share: number = 1 - distance / (2 * SPREAD);
+      const share: number = 1 - distance / twoSpread;
       found[v]!.push([size, share * share]);
     }
     ++size;
