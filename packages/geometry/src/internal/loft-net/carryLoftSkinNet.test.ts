@@ -915,8 +915,9 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
   );
 
   // 6. Multi-sibling hand-like union with a shared palm fillet: adjacent digits sit
-  // ~8.6-9.5 units apart at the palm fillet (< width=11.4, > maxUnionFoldPull) while the shared
-  // palm touches each digit. Separated digits stay clear; bridging ring and pinky reports ["ring", "pinky"].
+  // inside `width = 11.4` (including a tight palm-web fillet where `d_ring < 5.99` while
+  // `d_ring + d_pinky > 2 * SINGLE_LCA_PEER_MAX_PULL * 11.4` and fresh contour stays uncrossed).
+  // Separated digits stay clear; bridging ring and pinky reports ["ring", "pinky"].
   const handLike = (pinkyAt: AutoMovieVector3Tuple, palmR: number = 24): ILoftComposition => union(
     11.4,
     union(9.5, part("palm", fineBall(palmR, [0, -18, 0], 1.2)), part("thumb", fineBall(3, [-21, -2, 0], 1.2))),
@@ -924,10 +925,26 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
     part("ring", fineBall(3, [9.5, 6.2, 0], 1.2)),
     part("pinky", fineBall(3, pinkyAt, 1.2)),
   );
-  const handBefore = handLike([22.5, -4, 0]);
+  const hasPairEdge = (surface: ILoftMesh, aName: string, bName: string): boolean => {
+    const aIdx: number = surface.parts.indexOf(aName);
+    const bIdx: number = surface.parts.indexOf(bName);
+    if (aIdx < 0 || bIdx < 0) return false;
+    for (let f = 0; f < surface.indices.length; f += 3) {
+      const o0 = surface.owners[surface.indices[f]!]!;
+      const o1 = surface.owners[surface.indices[f + 1]!]!;
+      const o2 = surface.owners[surface.indices[f + 2]!]!;
+      const hasA = o0 === aIdx || o1 === aIdx || o2 === aIdx;
+      const hasB = o0 === bIdx || o1 === bIdx || o2 === bIdx;
+      if (hasA && hasB) return true;
+    }
+    return false;
+  };
+  const handBefore = handLike([20.2, -0.5, 0]);
   const handMesh = contourLoftComposition(handBefore);
+  assert.equal(hasPairEdge(handMesh, "ring", "pinky"), false);
   const handNet = prepareLoftSkinNet(handMesh, handBefore);
-  const handChanged = handLike([22.5, -4, 0], 24.02);
+  const handChanged = handLike([20.2, -0.5, 0], 24.02);
+  assert.equal(hasPairEdge(contourLoftComposition(handChanged), "ring", "pinky"), false);
   assert.deepEqual(
     findAddedLoftJoins(handNet, handChanged, carryLoftSkinNet(handNet, handChanged).positions).added,
     [],
@@ -950,6 +967,80 @@ test("findAddedLoftJoins certifies previously close separated assemblies and kee
   insidePos.set([28.6, 0.2, 0], 3 * vB);
   insidePos.set([28.5, 0, 0.2], 3 * vC);
   assert.deepEqual(findAddedLoftJoins(legNet, legBefore, insidePos).added, [["left", "right"]]);
+
+  // 8. Nested parallel union counterexample: union(R, union(R, X, Y1), union(R, -X, Y2))
+  // with orthogonal normals pulls a full R/3 = 0.3333R (exceeding sequential 0.3298R).
+  // At s = 0.331R, actual readLoftComposition is negative with all four leaves tied at 1/4,
+  // so Rule 3 MUST fail closed; well above R/3 + asymmetric bound it certifies separation.
+  const nestedRadius: number = 6;
+  const nestedFour = (s: number, baseR: number = 4): ILoftComposition => union(
+    nestedRadius,
+    union(
+      nestedRadius,
+      part("left", fineBall(baseR, [-(baseR + s), 0, 0], 0.8)),
+      part("lowL", fineBall(baseR, [0, -(baseR + s), -0.01], 0.8)),
+    ),
+    union(
+      nestedRadius,
+      part("right", fineBall(baseR, [baseR + s, 0, 0], 0.8)),
+      part("lowR", fineBall(baseR, [0, -(baseR + s), 0.01], 0.8)),
+    ),
+  );
+  const nestedCritical = nestedFour(0.331 * nestedRadius);
+  const criticalReading = readLoftComposition(nestedCritical, 0, 0, 0, Infinity);
+  assert.ok(criticalReading !== null && criticalReading.distance < 0);
+  assert.equal(criticalReading.parts.length, 4);
+  for (const entry of criticalReading.parts)
+    assert.ok(Math.abs(entry.weight - 0.25) < 0.02, `expected ~0.25 tie weight, got ${entry.weight}`);
+  const nestedBefore = nestedFour(2.85);
+  const nestedBeforeMesh = contourLoftComposition(nestedBefore);
+  assert.equal(hasPairEdge(nestedBeforeMesh, "left", "right"), false);
+  const nestedNet = prepareLoftSkinNet(nestedBeforeMesh, nestedBefore);
+  const nestedCriticalResult = findAddedLoftJoins(
+    nestedNet,
+    nestedCritical,
+    carryLoftSkinNet(nestedNet, nestedCritical).positions,
+  );
+  assert.ok(
+    nestedCriticalResult.added.some(([a, b]) => (a === "left" && b === "right") || (a === "right" && b === "left")),
+  );
+  const nestedApart = nestedFour(2.82, 4.01);
+  const nestedApartResult = findAddedLoftJoins(
+    nestedNet,
+    nestedApart,
+    carryLoftSkinNet(nestedNet, nestedApart).positions,
+  );
+  assert.ok(
+    !nestedApartResult.added.some(([a, b]) => (a === "left" && b === "right") || (a === "right" && b === "left")),
+  );
+
+  // 9. Lower leaves inside a nested peer group need not own >= 1/2 after folds:
+  // union(R, union(R, peerA, peerB), union(R, left, right)) with peerA/peerB closer
+  // than s must NOT clamp peerA/peerB up to s and MUST fail closed.
+  const nestedLowerPeers = (peerY: number, s: number = 1.6): ILoftComposition => union(
+    6,
+    union(
+      6,
+      part("peerA", fineBall(3, [-0.6, peerY, 0], 0.8)),
+      part("peerB", fineBall(3, [0.6, peerY, 0], 0.8)),
+    ),
+    union(
+      6,
+      part("left", fineBall(3, [-(3 + s), 0, 0], 0.8)),
+      part("right", fineBall(3, [3 + s, 0, 0], 0.8)),
+    ),
+  );
+  const lowerPeersBefore = nestedLowerPeers(-11.0, 1.6);
+  const lowerPeersNet = prepareLoftSkinNet(contourLoftComposition(lowerPeersBefore), lowerPeersBefore);
+  const lowerPeersBridge = nestedLowerPeers(-3.8, 1.58);
+  const lowerPeersResult = findAddedLoftJoins(
+    lowerPeersNet,
+    lowerPeersBridge,
+    carryLoftSkinNet(lowerPeersNet, lowerPeersBridge).positions,
+  );
+  assert.ok(
+    lowerPeersResult.added.some(([a, b]) => (a === "left" && b === "right") || (a === "right" && b === "left")),
+  );
 });
 
 test("prepareLoftSkinNet excludes distant stands before consulting pair widths in declaration order", () => {

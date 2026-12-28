@@ -9,13 +9,11 @@ import { nearestLoftTriangle } from "../loft-solid/nearestLoftTriangle";
 import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact";
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
+import type { ILoftPairContext } from "./ILoftPairContext";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
-import {
-  type ILoftPairContext,
-  certifyLoftFaceSeparation,
-  prepareLoftPairContext,
-} from "./certifyLoftFaceSeparation";
+import { certifyLoftFaceSeparation } from "./certifyLoftFaceSeparation";
 import { loftNeighbourReach } from "./loftNeighbourReach";
+import { prepareLoftPairContext } from "./prepareLoftPairContext";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { reachLoftFace } from "./reachLoftFace";
 
@@ -149,8 +147,9 @@ export function findAddedLoftJoins(
           const hitFace = reachLoftFace(part, [local0, local1, local2], allowance + rise);
           if (!hitFace) continue;
           pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined);
-          const allowNoBridge = !unchanged && !crossed && pairContext.lcaType === "union"
+          const allowNoBridge = !unchanged && !crossed && pairContext.pureUnionPath
             && partOne.holds === undefined
+            && part.holds === undefined
             && faceOwnersKnow(owners, near, starts, count, one, other, v0, v1, v2);
           const allowDominators = !unchanged && !crossed && pairContext.lcaType === "union";
           if (
