@@ -67,7 +67,10 @@ export function overlayForest(
 /** Look up a single name directly. Only a request for the ordered list needs the full map. */
 function overlayRoots(base: ReadonlyMap<string, IRoot>, root: IRoot): ReadonlyMap<string, IRoot> {
   let ordered: Map<string, IRoot> | undefined;
-  const all = () => ordered ??= new Map(base).set(root.key, root);
+  const all = (): ReadonlyMap<string, IRoot> => {
+    ordered ??= new Map(base).set(root.key, root);
+    return ordered;
+  };
   return {
     size: base.size + (base.has(root.key) ? 0 : 1),
     has: (key) => key === root.key || base.has(key),
