@@ -153,6 +153,64 @@ function lies(actual: readonly number[] | undefined, expected: readonly number[]
 }
 
 describe("bindPartTree, the draw of a part", () => {
+  test.each([2, 4])("removes the connections of %i absent uses without hiding bad names", (count) => {
+    const base = post({ fixed: { width: 1, height: 1 } });
+    const names = Array.from({ length: count }, (_, i) => `optional${i}`);
+    const fixed = { use: "base", name: "foot" };
+    const optional = (use: string) => ({ use, name: "end" });
+    const entries = <T,>(create: (name: string) => T) =>
+      Object.fromEntries(names.map((name) => [name, create(name)]));
+    const model: IAutoMoviePartUse = {
+      draw: { family: "option", units: {}, choices: { kind: { value: "bare", options: { bare: {}, full: {} } } } },
+      part: {
+        type: "assembly", base: "base",
+        uses: {
+          base,
+          ...entries((name) => name === names[0]
+            ? { ...base, copies: [] }
+            : { ...base, when: { axis: "kind", option: "full" } }),
+        },
+        joins: entries((name) => ({ type: "fixed" as const, from: fixed, to: optional(name) })),
+        ports: { end: fixed },
+        sites: entries(optional),
+        webs: entries((name) => ({ lines: [[{ at: fixed }], [{ at: optional(name) }]] })),
+        bands: entries((name) => ({
+          at: fixed, axis: { joint: name }, radius: 1, interval: [0, 1] as const,
+          coaxialGap: 0, coaxialAngle: 0, material: "wood",
+        })),
+        lines: Object.fromEntries(names.map((name) => [`line${name}`, {
+          from: { at: fixed }, to: { at: optional(name) }, radius: 0.01,
+        }])),
+        rig: { channels: [{ id: "stretch", unit: "share", range: { least: 0, most: 1 }, rest: 0 }] },
+        outputs: names.map((name) => ({
+          channel: "stretch", factor: 1, to: { type: "scale", axis: "x", part: `line${name}` },
+        })),
+        fragments: [
+          { id: "kept", uses: ["base", ...names], sites: names },
+          { id: "lost", uses: [{ use: names[0]!, key: "one" }] },
+        ],
+      },
+    };
+    const models: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const bound = bindPartTree("variant", model, models);
+    assert.deepEqual(bound.errors, []);
+    const part = bound.root.part;
+    assert.ok(part.type === "assembly");
+    assert.ok(model.part.type === "assembly");
+    const bad = { ...model, part: { ...model.part, ports: { end: optional("typo") } } };
+    assert.ok(read({ bad }).refused.some((reason) => reason.startsWith("reference.")));
+    const result = read({ variant: model });
+    assert.deepEqual({
+      refused: result.refused, warned: result.warned, names: Object.keys(part.uses),
+      connections: [part.joins, part.bands, part.webs, part.lines, part.sites, part.outputs],
+      fragments: part.fragments,
+    }, {
+      refused: [], warned: [], names: ["base"],
+      connections: [{}, {}, {}, {}, {}, []],
+      fragments: [{ id: "kept", uses: ["base"], sites: [] }],
+    });
+  });
+
   test("follows laws, figures and the bands of a chosen option, also below another option", () => {
     lies(read({ post: post({ fixed: { width: 0.3 }, laws: { height: TWICE } }) }).at.end, [0.3, 0.6]);
     const kind = (value: "low" | "tall"): Partial<IAutoMovieModelDraw> => ({

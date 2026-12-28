@@ -274,7 +274,8 @@ export function bindPartTree(
         use.when,
         (fault) => tell(errors, fault.finding("partModel.bind", place)),
       );
-      if (!stands) {
+      // A course beside copies is still a conflict for the assembler to report.
+      if (!stands || (use.copies?.length === 0 && use.course === undefined)) {
         absent.add(name);
         continue;
       }
