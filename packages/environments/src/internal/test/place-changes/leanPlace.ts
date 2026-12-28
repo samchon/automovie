@@ -16,7 +16,9 @@ export function leanPlace(
   };
 }
 
-function hasTerrain({ entries, space }: IAutoMovieEnvironmentDeclaration): boolean {
+function hasTerrain(
+  { entries, space }: Pick<IAutoMoviePartSpace.Layout, "entries"> & Pick<IAutoMovieEnvironmentDeclaration, "space">,
+): boolean {
   const within = ({ layout, children = [] }: IAutoMoviePartSpace): boolean =>
     (layout !== undefined && hasTerrain(layout)) || children.some((child) => within(child.space));
   return (
