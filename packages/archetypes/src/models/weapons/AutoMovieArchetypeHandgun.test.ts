@@ -1,31 +1,27 @@
-import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
+import { HANDGUN_MODELS } from "../../internal/firearm-geometry/HANDGUN_MODELS";
+import { assertPartDetail } from "../../internal/test/archetypes/assertPartDetail";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHandgun } from "./AutoMovieArchetypeHandgun";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
 afterAll(() => compiler.close());
+
 test("weighs a full G17 its magazine's 237 g more than an empty one", (): void => {
   const empty = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeHandgun.create({
-        ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
-        sights: "polymer",
-      }),
+      A.model("g17-empty", A.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize" }))),
     ),
   );
   const loaded = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeHandgun.create({
-        ...FIREARM_SIEGE_INPUTS.handgun.fullSize,
-        sights: "polymer",
-        loaded: true,
-      }),
+      A.model("g17-loaded", A.use(AutoMovieArchetypeHandgun.part({ frame: "fullSize", loaded: true }))),
     ),
   );
   assert.ok(nclose(empty.model.properties!.mass, HANDGUN_MODELS.fullSize.g17.mass, 1e-9));
@@ -33,20 +29,17 @@ test("weighs a full G17 its magazine's 237 g more than an empty one", (): void =
 });
 
 test("draws a pistol's slide and sights back and leaves its muzzle", (): void => {
+  const compact = AutoMovieArchetypeHandgun.part({ frame: "compact" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeHandgun.create(
-        { ...FIREARM_SIEGE_INPUTS.handgun.compact },
-        4,
-      ),
-    ),
+    compiler.model.compile(A.model("g19", A.use(compact, { seed: 4 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
   );
   const rest = (id: AutoMovieArchetypeHandgun.Affordance) =>
     publication.model.affordances.find((site) => site.id === id)!;
-  const travel: number = rest("slide").travel!;
+  const slideJoint = reader.joints.find((joint) => joint.id === "slide")!;
+  const travel: number = slideJoint.axes[0]!.range![1]!;
   const racked = requireArchetypeFixture(
     reader.read({ type: "pose", state: { slide: [travel] } }),
   );
@@ -65,23 +58,19 @@ test("draws a pistol's slide and sights back and leaves its muzzle", (): void =>
     posed("mouth").frame.translation,
     rest("mouth").frame.translation,
   );
+  assertPartDualDetail({ compact });
+  assertPartDetail(compact, { ports: ["base"], state: { slide: travel }, label: "compact" });
 });
 
 test("brings the next chamber to the place of the last as the hammer reaches full cock", (): void => {
+  const revolver = AutoMovieArchetypeHandgun.part({ frame: "revolver" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeHandgun.create(
-        { ...FIREARM_SIEGE_INPUTS.handgun.revolver },
-        2,
-      ),
-    ),
+    compiler.model.compile(A.model("revolver", A.use(revolver, { seed: 2 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
   );
-  const hammerTravel: number = publication.model.affordances.find(
-    (site) => site.id === "hammer",
-  )!.travel!;
+  const hammerTravel: number = reader.joints.find((joint) => joint.id === "hammer")!.axes[0]!.range![1]!;
   const cocked = requireArchetypeFixture(
     reader.read({ type: "pose", state: { hammer: [hammerTravel] } }),
   );
@@ -101,4 +90,5 @@ test("brings the next chamber to the place of the last as the hammer reaches ful
       nclose(place.z, turned.z, 1e-9),
   );
   assert.ok(taken === 1 || taken === 5, `chamber ${taken + 1}`);
+  assertPartDualDetail({ revolver });
 });

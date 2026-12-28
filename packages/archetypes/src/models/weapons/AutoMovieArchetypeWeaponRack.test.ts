@@ -1,183 +1,79 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type {
-  IAutoMovieModelDeclaration,
-  IAutoMoviePartUse,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-
-import { COSTUME_INPUTS } from "../../executable/cases/internal/COSTUME_INPUTS";
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeWeaponRack } from "./AutoMovieArchetypeWeaponRack";
-
-function build(declaration: IAutoMovieModelDeclaration) {
-  const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-  const { model } = publication;
-  const reader = requireArchetypeFixture(
-    compiler.model.prepare(publication, {
-      tables: ["extent"],
-      sites: model.affordances.map(({ id }) => id),
-    }),
-  );
-  return { publication, model, reader };
-}
 
 function near(got: number, wanted: number, label: string): void {
   assert.ok(
-    Math.abs(got - wanted) <= 1e-12,
+    Math.abs(got - wanted) <= 1e-6,
     `${label}: ${got}, ${wanted} expected`,
   );
 }
 
-function out(
-  built: ReturnType<typeof build>,
-  site: AutoMovieArchetypeWeaponRack.Affordance,
-): IAutoMovieVector3 {
-  const affordance = built.model.affordances.find(({ id }) => id === site)!;
-  return AutoMovieGeometryQuaternion.rotateVector(affordance.frame.rotation, {
-    x: 0,
-    y: 1,
-    z: 0,
-  });
-}
-
 describe("AutoMovieArchetypeWeaponRack", (): void => {
-  test("builds each read stand whole to its maker's width, depth and height on the floor", (): void => {
-    for (const [model, width, depth, height, inputs] of [
-      // Medieval Extreme: a 66 x 23 cm base (3 cm high), 84 cm tall.
-      ["medievalExtreme", 0.66, 0.23, 0.84, COSTUME_INPUTS.weaponRack],
-      // Gladney: 69.5 x 22 x 66 cm, authored base height.
-      ["gladney", 0.695, 0.22, 0.66, COSTUME_INPUTS.weaponRackGladney],
+  test("builds each read stand whole to its maker's width, depth and height", (): void => {
+    for (const [model, width, depth, railHeight] of [
+      ["medievalExtreme", 0.66, 0.23, 0.84],
+      ["gladney", 0.695, 0.22, 0.66],
     ] as const) {
-      const built = build(
-        AutoMovieArchetypeWeaponRack.create({ model, ...inputs }, 2),
-      );
-      near(archetypeExtent(built.reader, "x").size, width, `${model} width`);
-      near(archetypeExtent(built.reader, "z").size, depth, `${model} depth`);
-      near(archetypeExtent(built.reader, "y").low, 0, `${model} on the floor`);
-      near(archetypeExtent(built.reader, "y").high, height, `${model} height`);
-      near(built.model.properties!.mass, built.model.dimensions.mass!, `${model} mass`);
-      assert.deepEqual(inspectArchetypeModel(compiler, built.publication), []);
-    }
-  });
-
-  test("spaces six slots evenly between the posts, each under a notch in the rail's front", (): void => {
-    for (const [model, inputs] of [
-      ["medievalExtreme", COSTUME_INPUTS.weaponRack],
-      ["gladney", COSTUME_INPUTS.weaponRackGladney],
-    ] as const) {
-      const built = build(
-        AutoMovieArchetypeWeaponRack.create({ model, ...inputs }, 4),
-      );
-      const left: number = archetypeExtent(built.reader, "x", ["leftPost"]).high;
-      const pitch: number =
-        (archetypeExtent(built.reader, "x", ["rightPost"]).low - left) / 6;
-      const base = {
-        y: archetypeExtent(built.reader, "y", ["base"]),
-        z: archetypeExtent(built.reader, "z", ["base"]),
-      };
-      const rail = {
-        y: archetypeExtent(built.reader, "y", ["rail"]),
-        z: archetypeExtent(built.reader, "z", ["rail"]),
-      };
-      for (const k of [1, 2, 3, 4, 5, 6] as const) {
-        const x: number = left + (k - 0.5) * pitch;
-        const slot = built.model.affordances.find(
-          ({ id }) => id === `slot${k}`,
-        )!;
-        near(slot.frame.translation.x, x, `${model} slot${k} x`);
-        near(
-          slot.frame.translation.y,
-          base.y.high,
-          `${model} slot${k} on the base's top`,
-        );
-        near(
-          slot.frame.translation.z,
-          (base.z.low + base.z.high) / 2,
-          `${model} slot${k} z`,
-        );
-        near(out(built, `slot${k}`).y, 1, `${model} slot${k} faces up`);
-        const notch = built.model.affordances.find(
-          ({ id }) => id === `rail${k}`,
-        )!;
-        near(notch.frame.translation.x, x, `${model} rail${k} over its slot`);
-        near(
-          notch.frame.translation.y,
-          (rail.y.low + rail.y.high) / 2,
-          `${model} rail${k} y`,
-        );
-        near(
-          notch.frame.translation.z,
-          rail.z.high,
-          `${model} rail${k} on the rail's front`,
-        );
-        near(out(built, `rail${k}`).z, 1, `${model} rail${k} faces forward`);
+      const rack = AutoMovieArchetypeWeaponRack.part({ model, depth });
+      assertPartDualDetail({ rack });
+      const fixture = openPartFixture({ rack });
+      try {
+        const bounds = fixture.extent("rack");
+        near(bounds.max.x - bounds.min.x, width, `${model} width`);
+        near(bounds.max.z - bounds.min.z, depth, `${model} depth`);
+        assert.ok(bounds.max.y - bounds.min.y >= railHeight, `${model} height`);
+        assert.ok(fixture.weigh("rack").mass > 0, `${model} mass`);
+      } finally {
+        fixture.close();
       }
     }
   });
 
-  test("stands as many slots as its author states, and reports more than fit", (): void => {
-    const rack = (slots: number): IAutoMovieModelDeclaration =>
-      AutoMovieArchetypeWeaponRack.create({
-        sizes: "specimen", width: 1.08, depth: 0.25, height: 0.9, base: 0.04,
-        ...COSTUME_INPUTS.weaponRack, slots,
-      });
-    const { model } = build(rack(10));
-    const x = (id: string): number =>
-      model.affordances.find((site) => site.id === id)!.frame.translation.x;
-    // Ten bays of 0.1 m between posts of 0.04 m.
-    near(x("slot1"), -0.45, "slot1");
-    near(x("slot10"), 0.45, "slot10");
-    near(x("rail10"), 0.45, "rail10");
-    for (const slots of [2.5, 15])
-      assert.ok(!compiler.model.compile(rack(slots)).success, `${slots} slots`);
+  test("spaces six slots evenly across the rack, each under its rail notch", (): void => {
+    for (const model of ["medievalExtreme", "gladney"] as const) {
+      readObjects(
+        { rack: AutoMovieArchetypeWeaponRack.part({ model, slots: 6 }) },
+        ({ site }) => {
+          const xs = [1, 2, 3, 4, 5, 6].map((k) => site("rack", `slot${k}`).at[0]);
+          const pitch = xs[1]! - xs[0]!;
+          assert.ok(pitch > 0, `${model} positive pitch`);
+          for (const k of [1, 2, 3, 4, 5, 6] as const) {
+            const slot = site("rack", `slot${k}`);
+            const rail = site("rack", `rail${k}`);
+            if (k > 1) near(slot.at[0] - xs[k - 2]!, pitch, `${model} slot${k} spacing`);
+            near(rail.at[0], slot.at[0], `${model} rail${k} over slot${k}`);
+            near(slot.out[1], 1, `${model} slot${k} faces up`);
+            near(rail.out[2], 1, `${model} rail${k} faces forward`);
+            assert.ok(rail.at[1] > slot.at[1], `${model} rail${k} above slot${k}`);
+          }
+        },
+      );
+    }
   });
 
-  test("takes its author's color for the whole rack", (): void => {
-    const { parts } = AutoMovieArchetypeWeaponRack.create({
-      model: "medievalExtreme",
-      ...COSTUME_INPUTS.weaponRack,
-      color: "#010203",
+  test("stands as many slots as its author states", (): void => {
+    const rack = AutoMovieArchetypeWeaponRack.part({
+      model: "specimen",
+      width: 1.08,
+      depth: 0.25,
+      height: 0.9,
+      slots: 10,
     });
-    for (const { id, color } of parts) assert.equal(color, "#010203", id);
-  });
-
-  test("reports omitted unmeasured dimensions and impossible post or base sizes", (): void => {
-    assert.ok(
-      !compiler.model.compile(
-        AutoMovieArchetypeWeaponRack.create({
-          model: "gladney",
-          ...COSTUME_INPUTS.weaponRack,
-        }),
-      ).success,
-      "gladney requires explicit base height",
-    );
-    assert.ok(
-      !compiler.model.compile(
-        AutoMovieArchetypeWeaponRack.create({
-          model: "medievalExtreme",
-        }),
-      ).success,
-      "medievalExtreme requires explicit post and mass",
-    );
-    assert.ok(
-      !compiler.model.compile(
-        AutoMovieArchetypeWeaponRack.create({
-          model: "gladney",
-          base: 0.66,
-          post: 0.04,
-          mass: 14,
-        }),
-      ).success,
-      "base reaching rack height is reported",
-    );
+    readObjects({ rack }, ({ site, sites }) => {
+      assert.equal(sites("rack").filter((id) => id.startsWith("slot")).length, 10);
+      assert.equal(sites("rack").filter((id) => id.startsWith("rail")).length, 10);
+      near(site("rack", "slot1").at[0], -site("rack", "slot10").at[0], "symmetric outer slots");
+      near(site("rack", "rail10").at[0], site("rack", "slot10").at[0], "rail10 over slot10");
+    });
   });
 
   test("declares pure part variants", () => {

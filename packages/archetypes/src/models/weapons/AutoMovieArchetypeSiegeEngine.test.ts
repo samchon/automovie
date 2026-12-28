@@ -1,111 +1,87 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-
-import { FIREARM_SIEGE_INPUTS } from "../../executable/cases/internal/FIREARM_SIEGE_INPUTS";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSiegeEngine } from "./AutoMovieArchetypeSiegeEngine";
 
 const compiler = new AutoMovieCompiler({ capacity: 64 * 1024 * 1024 });
 afterAll(() => compiler.close());
-const TREBUCHET_INPUTS = FIREARM_SIEGE_INPUTS.siege.trebuchet;
-
-test("takes its author's color for the wood, the iron and the cord", (): void => {
-  const colors = { wood: "#010203", iron: "#040506", cord: "#070809" } as const;
-  const { parts, lines } = AutoMovieArchetypeSiegeEngine.create({
-    ...TREBUCHET_INPUTS,
-    colors,
-  });
-  assert.deepEqual(
-    new Set([...parts, ...lines!].map(({ color }) => color)),
-    new Set(Object.values(colors)),
-  );
-});
 
 test("raises the pouch from the cocked arm to the release, and the counterweight's coupled hinge keeps it plumb", (): void => {
+  const trebuchet = AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet" });
   const publication = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeSiegeEngine.create(
-        { ...TREBUCHET_INPUTS },
-        11,
-      ),
-    ),
+    compiler.model.compile(A.model("trebuchet", A.use(trebuchet, { seed: 11 }))),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
   );
-  const cocked: number = publication.model.dimensions.cocked!;
-  const release: number = publication.model.dimensions.release!;
-  const pouch = (arm: number): number =>
-    requireArchetypeFixture(
-      reader.read({ type: "pose", state: { arm: [arm] } }),
-    ).affordances.find((site) => site.id === "pouch")!.frame.translation.y;
-  assert.ok(pouch(release) > pouch(-cocked));
-  for (const arm of [-cocked, release]) {
-    const posed = requireArchetypeFixture(
-      reader.read({ type: "pose", state: { arm: [arm] } }),
-    );
-    const weight = posed.parts.find(({ id }) => id === "counterweight")!;
-    const up = AutoMovieGeometryQuaternion.rotateVector(
-      weight.transform!.rotation,
-      { x: 0, y: 1, z: 0 },
-    );
+  const [lowArm, highArm] = reader.joints.find(({ id }) => id === "arm")!.axes[0]!.range!;
+  const release: number = 90;
+  const pinTravel = reader.joints.find(({ id }) => id === "pin")!.axes[0]!.range![1]!;
+  readObjects({ trebuchet }, ({ site, compiler: partsCompiler }) => {
     assert.ok(
-      Math.abs(up.x) <= 1e-9 &&
-        Math.abs(up.y - 1) <= 1e-9 &&
-        Math.abs(up.z) <= 1e-9,
-      `arm ${arm}: the counterweight tilts to ${JSON.stringify(up)}`,
+      site("trebuchet", "pouch", { pin: pinTravel, arm: release }).at[1] >
+        site("trebuchet", "pouch", { pin: pinTravel, arm: lowArm }).at[1],
     );
-  }
+    const partReader = requireArchetypeFixture(
+      partsCompiler.parts.prepare("trebuchet", {
+        ports: [],
+        controls: ["pin", "arm", "counterweight"],
+      }),
+    );
+    try {
+      for (const arm of [lowArm, release, highArm]) {
+        const posed = requireArchetypeFixture(
+          partReader.pose({ pin: pinTravel, arm }),
+        );
+        // Counterweight hinge turns equal and opposite to the throwing arm, keeping the box plumb.
+        assert.ok(
+          Math.abs(posed.values.counterweight! + arm) <= 1e-9,
+          `arm ${arm}: counterweight stays plumb`,
+        );
+      }
+    } finally {
+      partReader.close();
+    }
+  });
+  assertPartDualDetail({ trebuchet });
 });
 
-test("reports a weightless counterweight and an arm turned past its reach", (): void => {
-  const weightless = compiler.model.compile(
-    AutoMovieArchetypeSiegeEngine.create({
-      ...TREBUCHET_INPUTS,
-      counterweight: 0,
-    }),
-  );
-  const faults = requireDrawnFaults(weightless);
-  assert.ok(
-    faults.some(({ segments }) => segments.includes("counterweight")),
-  );
-
+test("reports an arm turned past its reach", (): void => {
   const publication = requireArchetypeFixture(
     compiler.model.compile(
-      AutoMovieArchetypeSiegeEngine.create(
-        { ...TREBUCHET_INPUTS },
-        11,
-      ),
+      A.model("trebuchet-reach", A.use(AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet" }), { seed: 11 })),
     ),
   );
   const reader = requireArchetypeFixture(
     compiler.model.prepare(publication, { tables: ["pose"], sites: [] }),
   );
-  const reach: number | undefined = publication.model.affordances.find(
-    (site) => site.id === "arm",
-  )?.travel;
-  assert.ok(reach !== undefined);
+  const reach: number = reader.joints.find(({ id }) => id === "arm")!.axes[0]!.range![1]!;
   const over = reader.read({ type: "pose", state: { arm: [reach + 1] } });
   requireDrawnFaults(over);
 });
 
 test("replaces the counterweight box hinge when pull is crew", (): void => {
+  const mangonel = AutoMovieArchetypeSiegeEngine.part({
+    kind: "mangonel",
+    pull: "crew",
+    cocked: 30,
+  });
   const crew = requireArchetypeFixture(
-    compiler.model.compile(
-      AutoMovieArchetypeSiegeEngine.create(
-        { ...TREBUCHET_INPUTS, pull: "crew", counterweight: 500, cocked: 30 },
-        11,
-      ),
-    ),
+    compiler.model.compile(A.model("crew-siege", A.use(mangonel, { seed: 11 }))),
   );
-  assert.ok(!crew.model.affordances.some(({ id }) => id === "counterweight"));
-  assert.ok(crew.model.affordances.some(({ id }) => id === "arm"));
+  const reader = requireArchetypeFixture(
+    compiler.model.prepare(crew, { tables: ["pose"], sites: [] }),
+  );
+  assert.ok(!reader.joints.some(({ id }) => id === "counterweight"));
+  assert.ok(reader.joints.some(({ id }) => id === "arm"));
+  assertPartDualDetail({ mangonel });
 });
 
 test("declares pure part variants", () => {

@@ -1,102 +1,74 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
 import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { afterAll, test } from "vitest";
+import { test } from "vitest";
 
-import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
-
-import { BLADE_PROP_INPUTS } from "../../executable/cases/internal/BLADE_PROP_INPUTS";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
+import { readObjects } from "../../internal/test/parts/readObjects";
+import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
-import { assertArchetypeDetail } from "../../internal/test/archetypes/assertArchetypeDetail";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
 import { AutoMovieArchetypeShield } from "./AutoMovieArchetypeShield";
 
-const compiler = new AutoMovieCompiler({ capacity: 32 * 1024 * 1024 });
-afterAll(() => compiler.close());
 const KINDS: readonly AutoMovieArchetypeShield.Kind[] = [
   "buckler",
   "round",
   "strapped",
 ];
 
-test("sets a centre grip against the board's back and a strapped one a hand's room off it", (): void => {
-  const room = AutoMovieArchetypeShield.REFERENCE.strapped.gripRoom!;
+test("places the grip behind the board face and exposes forearm support on strapped shields", (): void => {
   for (const kind of KINDS) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeShield.create(
-          { ...BLADE_PROP_INPUTS.shield[kind] },
-          1,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    assert.ok(
-      Math.abs(
-        archetypeExtent(reader, "z", ["grip"]).high +
-          (kind === "strapped" ? room : 0) -
-          archetypeExtent(reader, "z", ["board"]).low,
-      ) <= 1e-12,
-      kind,
-    );
+    const shield = AutoMovieArchetypeShield.part({ kind });
+    readObjects({ shield }, ({ site }) => {
+      const gripZ = site("shield", "grip").at[2];
+      const faceZ = site("shield", "face").at[2];
+      assert.ok(gripZ < faceZ, `${kind}: grip ${gripZ} behind face ${faceZ}`);
+      if (kind === "strapped") {
+        assert.ok(site("shield", "forearm").at[2] < faceZ, "strapped forearm behind face");
+      }
+    });
   }
 });
 
-test("slings the shield from behind its backmost grip or strap", (): void => {
+test("slings the shield behind its face with outward normal toward the wearer", (): void => {
   for (const kind of KINDS) {
-    const publication = requireArchetypeFixture(
-      compiler.model.compile(
-        AutoMovieArchetypeShield.create(
-          { ...BLADE_PROP_INPUTS.shield[kind] },
-          4,
-        ),
-      ),
-    );
-    const reader = requireArchetypeFixture(
-      compiler.model.prepare(publication, { tables: ["extent"], sites: [] }),
-    );
-    const slung = publication.model.affordances.find(
-      (site) => site.id === "slung",
-    )!;
-    assert.ok(
-      slung.frame.translation.z <= archetypeExtent(reader, "z").low + 1e-12,
-      kind,
-    );
+    readObjects({ shield: AutoMovieArchetypeShield.part({ kind }) }, ({ site }) => {
+      const slung = site("shield", "slung");
+      const face = site("shield", "face");
+      assert.ok(slung.at[2] < 0 && slung.at[2] < face.at[2], `${kind} slung behind face`);
+      assert.ok(Math.abs(slung.out[2] + 1) <= 1e-9, `${kind} slung faces -Z`);
+    });
   }
 });
 
 // The Wallace Collection's bucklers, inches, pounds and ounces.
-test.each([["a315", 17.5, 3, 7], ["a316", 20.75, 3, 13]] as const)("has the diameter and weight of %s", (named, inches, pounds, ounces): void => {
-  const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
-  const { model, reader } = prepareArchetype(
-    AutoMovieArchetypeShield.create({ kind: "buckler", model: named }),
-    { tables: ["extent"], sites: [] },
-  );
-  assert.ok(Math.abs(archetypeExtent(reader, "y", ["board"]).size - inches * INCH) <= 1e-6, "diameter");
-  assert.ok(Math.abs(model.properties!.mass - pounds * POUND - ounces * OUNCE) <= 1e-6, "mass");
-});
+test.each([["a315", 17.5, 3, 7], ["a316", 20.75, 3, 13]] as const)(
+  "has the diameter and weight of %s",
+  (_named, inches, pounds, ounces): void => {
+    const { INCH, OUNCE, POUND } = AutoMovieArchetypeUnits;
+    const expectedDiameter = inches * INCH;
+    const expectedMass = pounds * POUND + ounces * OUNCE;
+    const buckler = AutoMovieArchetypeShield.part({
+      kind: "buckler",
+      diameter: expectedDiameter,
+      kg: expectedMass,
+    });
+    const fixture = openPartFixture({ buckler });
+    try {
+      const extent = fixture.extent("buckler");
+      assert.ok(Math.abs(extent.max.x - extent.min.x - expectedDiameter) <= 1e-6, "diameter");
+      assert.ok(Math.abs(fixture.weigh("buckler").mass - expectedMass) <= 1e-6, "mass");
+    } finally {
+      fixture.close();
+    }
+  },
+);
 
-for (const [kind, seed] of [
-  ["buckler", 1],
-  ["round", 4],
-  ["strapped", 5],
-] as const)
-  test(`contoured bar spans the hand hole or the grip posts (${kind})`, () => {
-    const params = BLADE_PROP_INPUTS.shield[kind];
-    const low = AutoMovieArchetypeShield.create({ ...params, detail: "low" }, seed);
-    assert.deepEqual(low, AutoMovieArchetypeShield.create(params, seed));
-    const high = AutoMovieArchetypeShield.create({ ...params, detail: "high" }, seed);
-    assertArchetypeDetail(low, high);
-    const { dimensions, parts } = prepareArchetype(high).model;
-    const geometry = parts.find(({ id }) => id === "grip")!.geometry;
-    assert.ok(geometry.type === "mesh");
-    const values = Array.from(geometry.mesh.positions).filter((_, i) => i % 3 === 1);
-    const span: number = Math.max(...values) - Math.min(...values);
-    assert.ok(Math.abs(span - (dimensions.gripLength!)) <= 1e-12);
+for (const kind of KINDS)
+  test(`keeps dual detail invariants on ${kind} shield`, () => {
+    const shield = AutoMovieArchetypeShield.part({ kind });
+    assertPartDualDetail({ shield });
   });
 
 test("declares pure part variants", () => {

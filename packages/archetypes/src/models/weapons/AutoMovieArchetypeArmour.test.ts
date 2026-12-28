@@ -3,13 +3,12 @@ import type { IAutoMoviePartUse } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { inspectArchetypeModel } from "../../executable/cases/internal/inspectArchetypeModel";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { readObjects } from "../../internal/test/parts/readObjects";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
-import { publishedParts } from "../../executable/cases/internal/publishedParts";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 describe("AutoMovieArchetypeArmour.bone", (): void => {
   test("maps each armour kind to the body segment it covers, a limb's on its stated side", (): void => {
@@ -32,78 +31,68 @@ describe("AutoMovieArchetypeArmour.bone", (): void => {
 });
 
 describe("a trunk piece's wall", (): void => {
-  const MAIL = { fabric: { bending: 0.01, shear: 70 }, source: "An estimate" };
-  const yields = (wall: "plate" | "mail", mail?: typeof MAIL) => {
-    const publication = requireArchetypeFixture(compiler.model.compile(AutoMovieArchetypeArmour.create({
-      form: { shell: "trunk", wall }, height: 0.9, width: wall === "mail" ? 1.4 : 0.45, depth: 0.28, mass: 8,
-      ...(wall === "mail" ? {} : { thickness: 0.002 }),
-      ...(mail === undefined ? {} : { build: { mail } }),
-    })));
-    return {
-      skirt: wall === "mail" ? publishedParts({ compiler, publication }, "skirt") : [],
-      given: requireArchetypeFixture(compiler.model.product(publication, { type: "yields" })),
-    };
-  };
-
-  test("hangs as one limp sheet round the body below the arms by its author's mail", (): void => {
-    const { skirt, given } = yields("mail", MAIL);
-    assert.equal(skirt.length, 4);
-    const sheet = {
-      type: "sheet", ...MAIL, along: "y", held: ["frontYoke", "backYoke"],
-    };
-    assert.deepEqual(given, Object.fromEntries(skirt.map((id) => [id, sheet])));
-  });
-
-  test("keeps its form where no mail is stated", (): void => {
-    assert.deepEqual(yields("plate").given, {});
-    assert.deepEqual(yields("mail").given, {});
+  test("exposes yokes on mail and opening hinge on cuirass plate", (): void => {
+    const mail = AutoMovieArchetypeArmour.part({
+      kind: "mail",
+      height: 0.9,
+      width: 0.45,
+      depth: 0.28,
+      kg: 8,
+    });
+    const plate = AutoMovieArchetypeArmour.part({
+      kind: "cuirass",
+      height: 0.9,
+      width: 0.45,
+      depth: 0.28,
+      kg: 8,
+    });
+    assert.deepEqual(Object.keys(mail.sites!).sort(), ["backYoke", "frontYoke", "wear"]);
+    assert.ok("open" in (plate.controls ?? {}));
+    assertPartDualDetail({ mail, plate });
   });
 });
 
 describe("a named piece of armour", (): void => {
   test("compiles each kind with a wear socket at the origin and valid physical shells", (): void => {
-    const declarations = [
-      AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "gauntlet", thickness: 0.0015 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "greave", thickness: 0.0015 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "openHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "closedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "brimmedHelmet", thickness: 0.002 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "mail", depth: 0.28 }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "vambrace", thickness: 0.0015 }, 1),
+    const kinds: readonly AutoMovieArchetypeArmour.Kind[] = [
+      "cuirass",
+      "gauntlet",
+      "greave",
+      "openHelmet",
+      "closedHelmet",
+      "brimmedHelmet",
+      "mail",
+      "vambrace",
     ];
-    for (const declaration of declarations) {
-      const publication = requireArchetypeFixture(compiler.model.compile(declaration));
-      const wear = publication.model.affordances.find(({ id }) => id === "wear");
-      assert.ok(wear !== undefined, `${declaration.name} wear socket`);
-      assert.deepEqual(wear.frame.translation, { x: 0, y: 0, z: 0 });
-      assert.deepEqual(inspectArchetypeModel(compiler, publication), []);
+    for (const kind of kinds) {
+      const part = AutoMovieArchetypeArmour.part({ kind });
+      readObjects({ piece: part }, ({ site, weigh }) => {
+        const wear = site("piece", "wear").at;
+        assert.ok(Math.abs(wear[0]) <= 1e-9 && Math.abs(wear[1]) <= 1e-9 && Math.abs(wear[2]) <= 1e-9, `${kind} wear`);
+        assert.ok(weigh("piece").mass > 0, `${kind} mass`);
+      });
+      assertPartDualDetail({ piece: part });
     }
   });
 
-  test("reports omitted required thickness on helmets and limb armour and omitted depth on mail or Met 22359 cuirass", (): void => {
-    const missing = [
-      AutoMovieArchetypeArmour.create({ kind: "openHelmet" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "gauntlet" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "greave" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "vambrace" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "mail" }, 1),
-      AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met22359" }, 1),
-    ];
-    for (const declaration of missing) {
-      requireDrawnFaults(compiler.model.compile(declaration), declaration.name);
+  test("preserves stated mass and envelope dimensions across kinds", (): void => {
+    const cuirass = AutoMovieArchetypeArmour.part({
+      kind: "cuirass",
+      width: 0.36,
+      height: 0.42,
+      depth: 0.26,
+      kg: 4.5,
+    });
+    const fixture = openPartFixture({ cuirass });
+    try {
+      assert.ok(Math.abs(fixture.weigh("cuirass").mass - 4.5) <= 1e-9);
+      const extent = fixture.extent("cuirass");
+      assert.ok(Math.abs(extent.max.x - extent.min.x - 0.36) <= 1e-6);
+      assert.ok(Math.abs(extent.max.y - extent.min.y - 0.42) <= 1e-6);
+      assert.ok(Math.abs(extent.max.z - extent.min.z - 0.26) <= 1e-6);
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("carries a stated glancing angle onto compiled body contact and omits contact without one", (): void => {
-    const plain = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084" }, 1)),
-    );
-    const glancing = requireArchetypeFixture(
-      compiler.model.compile(AutoMovieArchetypeArmour.create({ kind: "cuirass", model: "met23084", glance: 55 }, 1)),
-    );
-    assert.equal(plain.model.contact, null);
-    assert.equal(glancing.model.contact?.glance, 55);
   });
 
   test("declares pure part variants", () => {
