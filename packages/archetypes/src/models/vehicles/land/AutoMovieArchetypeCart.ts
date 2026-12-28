@@ -7,9 +7,16 @@ import type {
   IAutoMovieModelFigures,
   IAutoMovieModelSource,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
+import { declareShoppingTrolleyPart } from "../../../internal/part-templates/land/declareShoppingTrolleyPart";
+import { declareWheelbarrowPart } from "../../../internal/part-templates/land/declareWheelbarrowPart";
+
+import type { MATERIAL_DENSITIES } from "../../../internal/authored-measures/MATERIAL_DENSITIES";
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
 import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
 import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
@@ -984,4 +991,107 @@ export namespace AutoMovieArchetypeCart {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** Any size of a carrier that its author states, as a number or by the sizes around the part. */
+  export type PartSizes = Readonly<
+    Partial<
+      Record<Exclude<Dimension, AnimalDimension>, IAutoMovieModelDeclaration.IBind<number, string>>
+    >
+  >;
+
+  /** What the solids of a drawn carrier's part are besides their sizes. */
+  export interface IPartFittings {
+    /**
+     * How many spokes each wheel has. Absent, 6 for a chariot, 14 for a limber and a wagon's hind
+     * wheels, and 12 for the others.
+     *
+     * @type uint32
+     * @minimum 3
+     */
+    readonly spokes?: number;
+
+    /** Colors in place of the authored ones, `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
+    /**
+     * What the tyres and the axles are made of. Absent, wrought iron, a wagon's tyres steel, and a
+     * chariot's tyres leather on an axle of ash.
+     */
+    readonly materials?: Readonly<
+      Partial<Record<"tyre" | "axle", keyof typeof MATERIAL_DENSITIES>>
+    >;
+
+    /** Other surfaces of its solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /** A drawn carrier of a kind that has a name. */
+  export interface INamedPartParams extends PartSizes, IPartFittings {
+    readonly kind: Exclude<Kind, "trolley" | "wheelbarrow">;
+
+    /**
+     * Which read model of the kind, or a `specimen`, whose sizes the author states. Absent, the
+     * middle one of the list.
+     */
+    readonly model?: Model | "specimen";
+
+    /** Which read shafts, for a cart whose model offers more than one. Absent, the shorter. */
+    readonly shaft?: Shaft;
+
+    /**
+     * The animal that a `cart` or a `chariot` is made to. Absent, that of the reference. A chariot
+     * whose `tongueHeight` is stated needs none.
+     */
+    readonly animal?: IAnimal;
+
+    /** A folding hood over a rickshaw's seat. */
+    readonly hood?: IHood;
+  }
+
+  /**
+   * A drawn carrier of its author's own parts. The sizes that give its outline are required, and
+   * the others have estimated ones.
+   */
+  export interface IOwnPartParams extends PartSizes, IPartFittings {
+    readonly kind: "own";
+
+    readonly carrier: Traits;
+
+    /** The animal that shafts are made to, and to whose yoke a fixed pole rises. */
+    readonly animal?: IAnimal;
+
+    /** A folding hood over a bench. */
+    readonly hood?: IHood;
+  }
+
+  /** The parameters of a carrier's part by its kind. */
+  export type IPartParams =
+    | INamedPartParams
+    | IOwnPartParams
+    | ({ readonly kind: "trolley" } & AutoMovieArchetypeShoppingTrolley.IPartParams)
+    | ({ readonly kind: "wheelbarrow" } & AutoMovieArchetypeWheelbarrow.IPartParams);
+
+  /**
+   * Declare a carrier as a part.
+   *
+   * Its wheels, castors, steered axle, pole, doors, lid and hood move by the controls that `create`
+   * names, and each contact is a site of the same name. A drawn kind's port `base` lies on the
+   * ground under its only or hind axle, and that of the others under their middle.
+   */
+  export function part(params: IPartParams = { kind: "cart" }): IAutoMoviePartAssembly {
+    switch (params.kind) {
+      case "trolley":
+        return declareShoppingTrolleyPart(params);
+      case "wheelbarrow":
+        return declareWheelbarrowPart(params);
+      case "cart":
+      case "rickshaw":
+      case "chariot":
+      case "limber":
+      case "wagon":
+      case "carriage":
+      case "own":
+        return declareCartPart(params);
+    }
+  }
 }

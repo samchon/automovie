@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
@@ -102,4 +107,17 @@ export namespace AutoMovieArchetypeChariot {
       dimensions: { withersHeight: 1.6 },
     },
   } as const;
+
+  /** Parameters of a chariot's part: its read chariot, animal, fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {
+    readonly model?: keyof typeof CART_MODELS.figures.chariot | "specimen";
+    readonly animal?: AutoMovieArchetypeCart.IAnimal;
+  }
+
+  /** Declare a two-wheeled chariot as a part with spoked rolling wheels and rising pole. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "chariot" });
+  }
 }

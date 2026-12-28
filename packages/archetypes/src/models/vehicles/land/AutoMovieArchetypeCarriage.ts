@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
@@ -131,4 +136,16 @@ export namespace AutoMovieArchetypeCarriage {
     lineGripSpacing: 0.2,
     measurements: { peters: { wheelbase: 2.4 } },
   } as const;
+
+  /** Parameters of an enclosed carriage's part: its read brougham, fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {
+    readonly model?: Model | "specimen";
+  }
+
+  /** Declare an enclosed carriage as a part with steerable front axle, spoked wheels and side doors. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "carriage" });
+  }
 }

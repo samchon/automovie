@@ -1,4 +1,9 @@
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
+
+import { declareCartPart } from "../../../internal/part-templates/land/declareCartPart";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
@@ -122,4 +127,18 @@ export namespace AutoMovieArchetypeHorseCart {
     singleTreeAhead: 0.9,
     measurements: { dennettGig: { track: 1.45 } },
   } as const;
+
+  /** Parameters of a horse cart's part: its read cart, shafts, animal, fittings and stated sizes. */
+  export interface IPartParams
+    extends Pick<AutoMovieArchetypeCart.PartSizes, Dimension>,
+      AutoMovieArchetypeCart.IPartFittings {
+    readonly model?: Model | "specimen";
+    readonly shaft?: AutoMovieArchetypeCart.Shaft;
+    readonly animal?: AutoMovieArchetypeCart.IAnimal;
+  }
+
+  /** Declare a two-wheeled horse cart as a part with spoked wheels and harness shafts. */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCartPart({ ...params, kind: "cart" });
+  }
 }

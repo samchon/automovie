@@ -1,0 +1,186 @@
+import type { AutoMovieArchetypeCart as Cart } from "../../../models/vehicles/land/AutoMovieArchetypeCart";
+import { AutoMovieArchetypeCarriage as Carriage } from "../../../models/vehicles/land/AutoMovieArchetypeCarriage";
+import { AutoMovieArchetypeChariot as Chariot } from "../../../models/vehicles/land/AutoMovieArchetypeChariot";
+import { AutoMovieArchetypeHorseCart as HorseCart } from "../../../models/vehicles/land/AutoMovieArchetypeHorseCart";
+import { AutoMovieArchetypeRickshaw as Rickshaw } from "../../../models/vehicles/land/AutoMovieArchetypeRickshaw";
+import { CART_BANDS } from "../../wheeled-carriages/CART_BANDS";
+import { CART_BETWEEN_HUBS } from "../../wheeled-carriages/CART_BETWEEN_HUBS";
+import { CART_LIMITS } from "../../wheeled-carriages/CART_LIMITS";
+import { CART_MODELS } from "../../wheeled-carriages/CART_MODELS";
+import { CART_MODEL_LIMITS } from "../../wheeled-carriages/CART_MODEL_LIMITS";
+import { CART_REFERENCE } from "../../wheeled-carriages/CART_REFERENCE";
+import type { ICartFigures } from "../../wheeled-carriages/ICartFigures";
+import type { ICartModels } from "../../wheeled-carriages/ICartModels";
+import { addCartTerms } from "../../wheeled-carriages/addCartTerms";
+import { measureCartTerms } from "../../wheeled-carriages/measureCartTerms";
+import { readCartAnimal } from "../../wheeled-carriages/readCartAnimal";
+import { catalogued } from "../mechanism/catalogued";
+import { middled } from "../mechanism/middled";
+import { CART_STOCK } from "./CART_STOCK";
+import type { CartPaint } from "./CartPaint";
+import type { ICartOutfit } from "./ICartOutfit";
+import type { ICartPlan } from "./ICartPlan";
+import type { ICartStand } from "./ICartStand";
+import type { ICartWheelStock } from "./ICartWheelStock";
+import { cartBed } from "./cartBed";
+import { cartBench } from "./cartBench";
+import { cartCabin } from "./cartCabin";
+import { cartChest } from "./cartChest";
+import { cartFramePole } from "./cartFramePole";
+import { cartHandShafts } from "./cartHandShafts";
+import { cartHarnessShafts } from "./cartHarnessShafts";
+import { cartOnOneAxle } from "./cartOnOneAxle";
+import { cartOnTwoAxles } from "./cartOnTwoAxles";
+import { cartPlatform } from "./cartPlatform";
+import { cartPole } from "./cartPole";
+
+type Rows = Readonly<Record<string, ICartFigures>>;
+
+/** The parts and the published sizes of a kind of carrier, with those of its model. */
+export function planNamedCart(params: Cart.INamedPartParams, paint: CartPaint): ICartPlan {
+  const { kind, model } = params;
+  const catalogue: Readonly<ICartModels> = CART_MODELS;
+  const rows: Rows = measured(kind, (catalogue.figures[kind] ?? {}) as Rows);
+  const listed: ICartFigures =
+    model === "specimen" || Object.keys(rows).length === 0
+      ? {}
+      : catalogued<ICartFigures>(rows, model);
+  const { clearance, ...bands } = middled<Cart.Dimension>(CART_BANDS[kind]);
+  const { outfits, sizes = {} } = build(params, clearance, listed, paint);
+  return {
+    outfits,
+    sizes: { ...CART_REFERENCE[kind], ...bands, ...listed, ...sizes },
+    limits: {
+      ...CART_LIMITS[kind],
+      ...(model === undefined || model === "specimen" ? {} : CART_MODEL_LIMITS[model]),
+    },
+    read: Object.values(rows).flatMap((row) => Object.keys(row) as Cart.Dimension[]),
+  };
+}
+
+function build(
+  params: Cart.INamedPartParams,
+  clearance: number | undefined,
+  listed: ICartFigures,
+  paint: CartPaint,
+): Pick<ICartPlan, "outfits"> & Partial<Pick<ICartPlan, "sizes">> {
+  const { spokes, hood } = params;
+  const stock = (own: ICartWheelStock = CART_STOCK): ICartWheelStock => ({
+    ...own,
+    ...params.materials,
+  });
+  switch (params.kind) {
+    case "cart": {
+      const { animal: horse, measurements: _, ...reference } = HorseCart.REFERENCE;
+      const stand: ICartStand = cartBench(
+        {
+          half: CART_BETWEEN_HUBS,
+          cushion: addCartTerms([1, CART_BETWEEN_HUBS], [-1, { cushionInset: 1 }]),
+          front: { singleTreeAhead: 1 },
+          dash: true,
+          back: false,
+        },
+        paint,
+      );
+      // Read shafts come at their own length, unless the author keeps a room behind the animal.
+      const shafts: Rows | undefined =
+        listed === CART_MODELS.figures.cart.multiUse ? CART_MODELS.shafts.multiUse : undefined;
+      const read: ICartFigures =
+        shafts === undefined || (params.shaft === undefined && params.clearance !== undefined)
+          ? {}
+          : catalogued<ICartFigures>(shafts, params.shaft);
+      const given: boolean = params.shaftLength !== undefined || read.shaftLength !== undefined;
+      return {
+        outfits: [
+          cartOnOneAxle(stand, { track: 1 }, spokes ?? 12, stock(), paint),
+          cartHarnessShafts(stand.corner, given ? "shaftLength" : "clearance", paint),
+        ],
+        sizes: {
+          ...reference,
+          ...read,
+          ...(given || clearance === undefined ? {} : { clearance }),
+          ...readCartAnimal(params.animal ?? horse, "harness"),
+        },
+      };
+    }
+    case "rickshaw": {
+      const { measurements: _, ...reference } = Rickshaw.REFERENCE;
+      const stand: ICartStand = cartBench(
+        {
+          half: { seatWidth: 0.5 },
+          cushion: { seatWidth: 0.5 },
+          front: { seatAhead: 1, footRoom: 1 },
+          dash: false,
+          back: true,
+          ...(hood === undefined ? {} : { hood }),
+        },
+        paint,
+      );
+      return {
+        outfits: [
+          // The width runs over the tyres, and the length from their rear to the shafts' tips.
+          cartOnOneAxle(stand, { width: 1, wheelWidth: -1 }, spokes ?? 12, stock(), paint),
+          cartHandShafts(stand, measureCartTerms({ length: 1, wheelDiameter: -0.5 }), paint),
+        ],
+        sizes: reference,
+      };
+    }
+    case "chariot": {
+      const animal: Cart.IAnimal | undefined =
+        params.animal ?? (params.tongueHeight === undefined ? Chariot.REFERENCE.animal : undefined);
+      const { yokeHeight } = readCartAnimal(animal, "pole");
+      return {
+        outfits: [
+          cartOnOneAxle(
+            cartPlatform(paint),
+            { track: 1 },
+            spokes ?? 6,
+            // It weighs less than an iron axle alone.
+            stock({ tyre: "leather", axle: "ash" }),
+            paint,
+          ),
+          cartPole(yokeHeight !== undefined, paint),
+        ],
+        sizes: yokeHeight === undefined ? {} : { yokeHeight, tongueHeight: yokeHeight },
+      };
+    }
+    case "limber":
+      return {
+        outfits: [
+          cartOnOneAxle(cartChest(true, paint), { track: 1 }, spokes ?? 14, stock(), paint),
+          cartFramePole(paint),
+        ],
+      };
+    case "wagon":
+      return {
+        outfits: [
+          cartOnTwoAxles(
+            cartBed(2, paint),
+            [spokes ?? 12, spokes ?? 14],
+            stock({ tyre: "steel", axle: "wroughtIron" }),
+            paint,
+          ),
+        ],
+      };
+    case "carriage": {
+      const { measurements: _, ...reference } = Carriage.REFERENCE;
+      const outfit: ICartOutfit = cartCabin([spokes ?? 12, spokes ?? 12], stock(), paint);
+      return { outfits: [outfit], sizes: reference };
+    }
+  }
+}
+
+/** The read models of a kind, each with what the reference measures where its source is silent. */
+function measured(kind: Cart.INamedPartParams["kind"], rows: Rows): Rows {
+  const measures: Readonly<Partial<Record<Cart.Kind, Rows>>> = {
+    cart: HorseCart.REFERENCE.measurements,
+    rickshaw: Rickshaw.REFERENCE.measurements,
+    carriage: Carriage.REFERENCE.measurements,
+  };
+  return Object.fromEntries(
+    Object.entries(rows).map(([name, row]) => {
+      const own: ICartFigures | undefined = measures[kind]?.[name];
+      return [name, own === undefined ? row : { ...own, ...row }];
+    }),
+  );
+}

@@ -12,7 +12,10 @@ import { addCartTerms } from "./addCartTerms";
  *
  * @param track Between the wheels, centre to centre.
  */
-export function coupleCartBody(track: ICartTerms, body: ICartBody): Row[] {
+export function coupleCartBody(
+  track: ICartTerms,
+  body: Pick<ICartBody, "half" | "constraints">,
+): Row[] {
   const room: ICartTerms = addCartTerms(
     [1, track],
     [-1, { hubLength: 1 }],
