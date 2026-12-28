@@ -3,6 +3,8 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsBallSweep } from "../../services/AutoMoviePhysicsBallSweep";
 
+import { prepareTetrahedra } from "./prepareTetrahedra";
+
 /**
  * Faces of each simplicial cell kind: a segment as a degenerate triangle,
  * a triangle face, and the four boundary triangles of a tetrahedron.
@@ -22,7 +24,10 @@ const SIDES: Readonly<
 
 type Obstacle = AutoMoviePhysicsBallSweep.ILooseObstacle;
 type Distance = (at: IAutoMovieVector3) => number;
-type Select = (low: readonly number[], high: readonly number[], reach: number) => Distance | null;
+type Select = (
+  low: readonly number[], high: readonly number[], reach: number,
+  from: IAutoMovieVector3, to: IAutoMovieVector3,
+) => Distance | null;
 
 /** Index the posed cells only when a line first includes their part. */
 export function prepareLooseSweepObstacles(
@@ -50,7 +55,7 @@ export function prepareLooseSweepObstacles(
       select = indexPart(part);
       prepared.set(part, select);
     }
-    const distance = select(segMin, segMax, ball + part.radius);
+    const distance = select(segMin, segMax, ball + part.radius, from, to);
     if (distance) out.push({ id: part.id, ...(part.body !== undefined && { body: part.body }), distance });
   }
   return out;
@@ -58,10 +63,13 @@ export function prepareLooseSweepObstacles(
 
 /** Bounds stay fixed while the segment, probe radius and exclusions change. */
 function indexPart({ corners, points, cells }: Obstacle): Select {
-  const near: number[] = [];
-  for (let cell = 0; cell < cells.length; cell += corners)
-    for (const side of SIDES[corners])
-      for (const corner of side) near.push(3 * cells[cell + corner]!);
+  if (!cells.length) return () => null;
+  const volume = corners === 4 ? prepareTetrahedra(points, cells) : undefined;
+  const near: number[] = volume?.faces ?? [];
+  if (!volume)
+    for (let cell = 0; cell < cells.length; cell += corners)
+      for (const side of SIDES[corners])
+        for (const corner of side) near.push(3 * cells[cell + corner]!);
   if (near.length === 0) return () => null;
   const triCount = near.length / 3;
   const weights = new Float64Array(3);
@@ -194,7 +202,7 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
     return dx * dx + dy * dy + dz * dz;
   };
 
-  return (low, high, reach) => {
+  return (low, high, reach, from, to) => {
     const beside = (bounds: Float64Array, index: number): boolean => {
       const at = 6 * index;
       for (let k = 0; k < 3; ++k)
@@ -202,13 +210,16 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
       return true;
     };
     if (!beside(nodeBounds, 0)) return null;
+    if (triCount === 1 && corners === 3 && apartByPlane(points, near, from, to, reach))
+      return null;
     return ({ x, y, z }) => {
+      const inside = volume && boxDistSq(0, x, y, z) === 0 && volume.contains(x, y, z);
       let least: number = Infinity;
       let top: number = 1;
       stack[0] = 0;
       while (top > 0) {
         const node: number = stack[--top]!;
-        if (!beside(nodeBounds, node)) continue;
+        if (!inside && !beside(nodeBounds, node)) continue;
         if (boxDistSq(node, x, y, z) >= least) continue;
         const left: number = nodeLeft[node]!;
         if (left < 0) {
@@ -216,7 +227,7 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
           const end: number = start + nodeRight[node]!;
           for (let i: number = start; i < end; ++i) {
             const t = order[i]!;
-            if (!beside(triBounds, t)) continue;
+            if (!inside && !beside(triBounds, t)) continue;
             const a = near[3 * t]!;
             const b = near[3 * t + 1]!;
             const c = near[3 * t + 2]!;
@@ -251,7 +262,43 @@ function indexPart({ corners, points, cells }: Obstacle): Select {
           if (dRight < least) stack[top++] = right;
         }
       }
-      return Math.sqrt(least) - reach;
+      return (inside ? -Math.sqrt(least) : Math.sqrt(least)) - reach;
     };
   };
+}
+
+/**
+ * A linear projection attains its extrema at the segment ends and the three
+ * triangle corners. Any finite direction gives a valid separating axis, even
+ * when the computed normal is rounded. Defer uncertain cases to the walk.
+ */
+function apartByPlane(
+  points: Float32Array,
+  corners: readonly number[],
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  reach: number,
+): boolean {
+  const a = corners[0]!;
+  const b = corners[1]!;
+  const c = corners[2]!;
+  const ax = points[a]!, ay = points[a + 1]!, az = points[a + 2]!;
+  const bx = points[b]!, by = points[b + 1]!, bz = points[b + 2]!;
+  const cx = points[c]!, cy = points[c + 1]!, cz = points[c + 2]!;
+  const x = (by - ay) * (cz - az) - (bz - az) * (cy - ay);
+  const y = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
+  const z = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+  const size = Math.sqrt(x * x + y * y + z * z);
+  if (!(size > 0) || !Number.isFinite(size)) return false;
+  const p = ax * x + ay * y + az * z;
+  const q = bx * x + by * y + bz * z;
+  const r = cx * x + cy * y + cz * z;
+  const start = from.x * x + from.y * y + from.z * z;
+  const end = to.x * x + to.y * y + to.z * z;
+  const scale = Math.max(1, reach, Math.abs(ax), Math.abs(ay), Math.abs(az),
+    Math.abs(bx), Math.abs(by), Math.abs(bz), Math.abs(cx), Math.abs(cy), Math.abs(cz),
+    Math.abs(from.x), Math.abs(from.y), Math.abs(from.z), Math.abs(to.x), Math.abs(to.y), Math.abs(to.z));
+  const margin = size * (reach + 64 * Number.EPSILON * scale);
+  return Math.min(start, end) - Math.max(p, q, r) > margin ||
+    Math.min(p, q, r) - Math.max(start, end) > margin;
 }

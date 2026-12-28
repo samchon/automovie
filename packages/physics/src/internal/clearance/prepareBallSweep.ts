@@ -65,17 +65,7 @@ export function prepareBallSweep(
       near.push(pairOffset + solidIndex);
     }
 
-    const activeLoose: AutoMoviePhysicsBallSweep.ILooseObstacle[] = [];
-    for (const part of loose) {
-      if (allowed?.has(part.id)) continue;
-      if (part.body !== undefined && excluded?.has(part.body)) continue;
-      activeLoose.push(part);
-    }
-    const looseReaders =
-      activeLoose.length > 0
-        ? prepareLooseSweepObstacles(activeLoose, { from, to, ball: radius }, prepared)
-        : [];
-    if (near.length === 0 && looseReaders.length === 0) return { type: "clear" };
+    if (near.length === 0 && loose.length === 0) return { type: "clear" };
 
     // An obstacle touched only at the sweep endpoint lies within (-2 * slack, 0)
     // of the inflated ball (supporting surface at the endpoint).
@@ -83,18 +73,13 @@ export function prepareBallSweep(
       distance < 0 && distance > -2 * slack;
 
     let met: readonly number[] = near;
-    let soft: typeof looseReaders = looseReaders;
+    let soft: ReturnType<typeof prepareLooseSweepObstacles> | undefined;
     if (ignoreEndTouch) {
       if (near.length > 0) {
         const endDistances: readonly number[] = readDistances(to, near);
         met = near.filter((_, i): boolean => !standsAtEnd(endDistances[i]!));
       }
-      if (looseReaders.length > 0) {
-        soft = looseReaders.filter(
-          ({ distance }): boolean => !standsAtEnd(distance(to)),
-        );
-      }
-      if (met.length === 0 && soft.length === 0) return { type: "clear" };
+      if (met.length === 0 && loose.length === 0) return { type: "clear" };
     }
 
     const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
@@ -107,7 +92,7 @@ export function prepareBallSweep(
     // at parameter `m`, obstacle `i` cannot reach `< 0` before `safeUntil[i]`.
     // Obstacles with `safeUntil[i] > length` are permanently cleared (`Infinity`).
     const solidSafeUntil: Float64Array = new Float64Array(met.length);
-    const looseSafeUntil: Float64Array = new Float64Array(soft.length);
+    let looseSafeUntil: Float64Array | undefined;
     const dueSolids: number[] = [];
     const dueSolidIndices: number[] = [];
     for (let metres: number = 0; ;) {
@@ -160,7 +145,20 @@ export function prepareBallSweep(
                 };
         }
       }
-      if (soft.length > 0) {
+      // The rigid result has priority. Do not index or even visit a loose
+      // obstacle until the first rigid check leaves the line undecided.
+      if (!soft) {
+        const active = loose.filter((part) =>
+          !allowed?.has(part.id) && (part.body === undefined || !excluded?.has(part.body)),
+        );
+        soft = active.length
+          ? prepareLooseSweepObstacles(active, { from, to, ball: radius }, prepared)
+          : [];
+        if (ignoreEndTouch) soft = soft.filter(({ distance }) => !standsAtEnd(distance(to)));
+        if (!met.length && !soft.length) return { type: "clear" };
+        if (soft.length) looseSafeUntil = new Float64Array(soft.length);
+      }
+      if (looseSafeUntil) {
         let hitDistance: number = Infinity;
         let hitObstacle: string = "";
         for (let i: number = 0; i < soft.length; ++i) {

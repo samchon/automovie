@@ -409,6 +409,95 @@ test("ball sweep prunes non-grazing dynamic solids via 1-Lipschitz safeUntil bou
   assert.equal(hitRes.obstacle, "dyn3");
 });
 
+test("Detect enclosed ball starts and certify clear straight sweeps by segment distance", () => {
+  const counts: number[][] = [];
+  const starts: string[] = [];
+  for (const n of [8, 16]) {
+    let indices = 0;
+    let poses = 0;
+    let hits = 0;
+    const parts = Array.from({ length: n }, (_, i) => {
+      const x = i * 3;
+      const points = Float32Array.of(x, 0, 0, x + 1, 0, 0, x, 1, 0, x, 0, 1, x, 0, -1);
+      return {
+        id: "foam" + i, body: i + 1, radius: 0, corners: 4 as const,
+        get points() { ++poses; return points; },
+        cells: new Proxy(Uint32Array.of(0, 1, 2, 3, 0, 1, 2, 4), {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/.test(key)) ++indices;
+            return Reflect.get(target, key, target);
+          },
+        }),
+      };
+    });
+    const probe = { link: 0, radius: 0.05, pairOffset: 0 };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [sphereSolid("ball", probe.radius), boxSolid("block", 0.5)].map((solid) =>
+        ({ parent: -1, line: null, solids: [solid] })),
+    });
+    const distances = AutoMoviePhysicsClearance.prepare({
+      bodies: prepared.value, pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+    });
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      distances: (...args) => { ++hits; return distances(...args); },
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1),
+      slack: 0.001, solids: [{ id: "block", body: 0, active: true }], loose: parts,
+    });
+    const at = (z: number) => ({ x: 0.2, y: 0.2, z });
+    const line = { from: at(0.2), to: at(0.3), probe };
+    const rigid = { type: "initial-overlap", obstacle: "block" };
+    assert.deepEqual(sweep(line), rigid);
+    counts.push([indices, poses, hits]);
+    const excluded = new Set(parts.map(({ body }) => body));
+    excluded.add(0);
+    assert.deepEqual(sweep({ ...line, excluded }), { type: "clear" });
+    counts.push([indices, poses, hits]);
+    excluded.delete(1);
+    const result = sweep({ ...line, excluded });
+    starts.push(result.type);
+    if (result.type !== "clear") assert.equal(result.obstacle, "foam0");
+    counts.push([indices, poses, hits]);
+    assert.equal(sweep({ ...line, from: at(0), excluded }).type, "initial-overlap");
+    assert.equal(sweep({ ...line, from: at(2), excluded }).type, "hit");
+    assert.equal(sweep({ ...line, from: at(2), to: at(3), excluded }).type, "clear");
+    assert.deepEqual(sweep(line), rigid);
+    counts.push([indices, poses, hits]);
+  }
+  assert.deepEqual({ starts, counts }, {
+    starts: ["initial-overlap", "initial-overlap"],
+    counts: [8, 16].flatMap(() => [[0, 0, 1], [0, 0, 1], [8, 1, 1], [8, 1, 2]]),
+  });
+});
+
+test("a parallel diagonal sweep certifies the entire segment beyond a sloping sheet", () => {
+  const work: number[] = [];
+  for (const length of [4, 8]) {
+    let reads = 0;
+    const points = new Proxy(Float32Array.of(-1, -1, -2, 20, 20, -2, -1, -1, 2), {
+      get(values, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(values, key, values);
+      },
+    });
+    const sweep = AutoMoviePhysicsBallSweep.prepare({
+      slack: 0.001,
+      places: Float64Array.of(0, 0, 0, 0, 0, 0, 1),
+      distances: () => { throw new Error("no rigid pair"); },
+      solids: [],
+      loose: [{ id: "sheet", radius: 0, corners: 3, cells: Uint32Array.of(0, 1, 2), points }],
+    });
+    const probe = { link: 0, pairOffset: 0, radius: 0.05 };
+    const from = { x: 0, y: 0.15, z: 0 };
+    const to = { x: length, y: length + 0.15, z: 0 };
+    assert.deepEqual(sweep({ probe, from, to }), { type: "clear" });
+    work.push(reads);
+    assert.equal(sweep({ probe, from, to: { ...to, y: length - 0.15 } }).type, "hit");
+    assert.deepEqual(sweep({ probe, from: to, to: from }), { type: "clear" });
+  }
+  // Nine coordinates build the tree and nine certify the segment.
+  assert.deepEqual(work, [18, 18]);
+});
+
 test("a prepared sweep reads loose cells only on the first included line", (): void => {
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [{ parent: -1, line: null, solids: [sphereSolid("probe", 0.1)] }],
