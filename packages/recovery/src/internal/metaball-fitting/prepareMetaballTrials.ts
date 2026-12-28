@@ -34,10 +34,10 @@ export function prepareMetaballTrials(
       distance = Math.min(distance, V.distance(centroid, balls[index]!.center));
     const limit: number = distance / 4;
     // The derivative uses squared distances and reciprocal squared radii.
-    // Preserve its arithmetic checks outside the normal range.
+    // Preserve its arithmetic checks outside the normal range; check overflow to Infinity.
     const square: number = limit * limit;
     if (
-      !Number.isFinite(square) ||
+      square === Infinity ||
       limit <= start ||
       square < Number.MIN_VALUE / Number.EPSILON ||
       measured.distances[at]!.value >= distance * (2 / 3)

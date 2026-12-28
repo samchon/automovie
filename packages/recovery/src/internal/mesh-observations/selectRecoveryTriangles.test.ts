@@ -40,4 +40,32 @@ describe("selectRecoveryTriangles", (): void => {
     assert.equal(selection.restoreLineage(record), record);
     assert.equal(selection.locateLineage(record), record);
   });
+
+  test("delays identity prefix construction until the first bad face", (): void => {
+    for (const count of [8, 16]) {
+      let vertexReads: number = 0;
+      const trackedVertices = new Proxy(verticesMm, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++vertexReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const valid: [number, number, number][] = Array.from({ length: count }, () => [0, 1, 2]);
+      const clean = selectRecoveryTriangles({ verticesMm: trackedVertices, triangles: valid });
+      assert.equal(clean.triangles, valid);
+      assert.equal(clean.findings.length, 0);
+      assert.equal(vertexReads, 3 * count);
+
+      // Positive control: a single invalid triangle near the end backfills the exact prefix.
+      const withFault: [number, number, number][] = [...valid, [0, 99, 2], [1, 2, 3]];
+      const filtered = selectRecoveryTriangles({ verticesMm, triangles: withFault });
+      assert.equal(filtered.findings.length, 1);
+      assert.equal(filtered.findings[0]!.path, `$input.triangles[${count}][1]`);
+      assert.equal(filtered.triangles.length, count + 1);
+      assert.deepEqual(
+        filtered.restoreLineage({ ...record, sourceTriangleIds: [0, count] }).sourceTriangleIds,
+        [0, count + 1],
+      );
+    }
+  });
 });

@@ -827,4 +827,92 @@ describe("observeRecoverySections", (): void => {
       );
     }
   });
+
+  test("indexes requested planes and terminal seeds once without re-reporting excluded seeds on derived levels", (): void => {
+    const vertices: [number, number, number][] = [
+      [0, 0, 0],
+      [3, 0, 0],
+      [0, 0, 3],
+      [0, 3, 0],
+    ];
+    const triangles: [number, number, number][] = [
+      [0, 3, 1],
+      [0, 2, 3],
+      [0, 1, 2],
+      [1, 3, 2],
+    ];
+    for (const count of [8, 16]) {
+      const coords: number[] = Array.from(
+        { length: count },
+        (_, i): number => 0.25 + (2.5 * i) / count,
+      );
+      let coordReads: number = 0;
+      const trackedCoords = new Proxy(coords, {
+        get(target, prop, receiver): unknown {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++coordReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      let seedCoordReads: number = 0;
+      const seeds = coords.map((coordinateMm) => ({
+        get coordinateMm(): number {
+          ++seedCoordReads;
+          return coordinateMm;
+        },
+        loopIndex: 0,
+      }));
+      const observed = observeRecoverySections(
+        {
+          name: "indexed-planes",
+          coordinatesMm: trackedCoords,
+          verticesMm: vertices,
+          triangles,
+          axis: [0, 1, 0],
+          reference: [1, 0, 0],
+          toleranceMm: 0.01,
+          maxSpans: 32,
+          exactCoordinateAliases: false,
+          sourceOrientationSign: 1,
+          cornerDegrees: 45,
+          terminalSeeds: seeds,
+        },
+        { curveFormat: "hermite" },
+      );
+      assert.ok(observed.success);
+      assert.ok(coordReads <= count, `expected <= ${count} coordinate reads, got ${coordReads}`);
+      // Each seed's coordinateMm is read at most twice (membership + map insertion), never per plane (N^2).
+      assert.ok(seedCoordReads <= 3 * count, `expected <= ${3 * count} seed coordinate reads, got ${seedCoordReads}`);
+    }
+
+    // An excluded seed at a coordinate later added as a derived terminal level (y = 3 apex, 0 loops)
+    // must receive only the unrequested-plane finding and never a second loopIndex error.
+    const withExcludedDerived = observeRecoverySections(
+      {
+        name: "excluded-derived-seed",
+        coordinatesMm: [1.5],
+        verticesMm: vertices,
+        triangles,
+        axis: [0, 1, 0],
+        reference: [1, 0, 0],
+        toleranceMm: 0.01,
+        maxSpans: 32,
+        exactCoordinateAliases: false,
+        sourceOrientationSign: 1,
+        cornerDegrees: 45,
+        terminalSeeds: [
+          { coordinateMm: 1.5, loopIndex: 0, direction: "increasing" },
+          { coordinateMm: 3, loopIndex: 0 },
+        ],
+      },
+      { curveFormat: "hermite" },
+    );
+    assert.ok(!withExcludedDerived.success && withExcludedDerived.type === "partial");
+    const seedErrors = withExcludedDerived.errors.filter(({ path }) =>
+      path.startsWith("$input.terminalSeeds[1]"),
+    );
+    assert.deepEqual(
+      seedErrors.map(({ path }) => path),
+      ["$input.terminalSeeds[1].coordinateMm"],
+    );
+  });
 });

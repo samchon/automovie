@@ -54,7 +54,8 @@ export function prepareRecoveryHullBlock(
     const far: number = bound(8, true);
     if (far <= 0) return "unseen";
     const near: number = bound(8, false);
-    if (!(near > 0) || !Number.isFinite(far)) return "mixed";
+    // Guard projection depth overflow before dividing pixel bounds by near/far.
+    if (near <= 0 || far === Infinity) return "mixed";
     function project(start: number, upper: boolean): number {
       const value: number = bound(start, upper);
       return value / ((value >= 0) === upper ? near : far);
@@ -66,7 +67,10 @@ export function prepareRecoveryHullBlock(
     const v1: number = project(4, true);
     if (v1 < 0 || v0 > height) return "unseen";
     if (
-      !(u0 >= 0 && u1 <= width && v0 >= 0 && v1 <= height) ||
+      u0 < 0 ||
+      u1 > width ||
+      v0 < 0 ||
+      v1 > height ||
       !Number.isInteger(width) ||
       !Number.isInteger(height) ||
       width * height > Math.min(points, 0x7fffffff)

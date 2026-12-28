@@ -9,6 +9,7 @@ import type {
 
 import { recoveryReasons } from "../test/recoveryReasons";
 import { fitRecoveryImageSupportLoft } from "./fitRecoveryImageSupportLoft";
+import { measureRecoverySupportCandidate } from "./measureRecoverySupportCandidate";
 
 describe("fitRecoveryImageSupportLoft", (): void => {
   const support: IAutoMovieRecoverySupportFitPolicy = {
@@ -171,6 +172,61 @@ describe("fitRecoveryImageSupportLoft", (): void => {
       [failed.operator, failed.success, failed.type, failed.value, recoveryReasons(failed)],
       ["image-support-loft-v1", false, "failed", null, ["probe broke"]],
     );
+  });
+
+  test("walks sorted support loft spans linearly with left-inclusive boundaries and last-span fallback", (): void => {
+    for (const spanCount of [8, 16]) {
+      let upperReads: number = 0;
+      const spans = Array.from({ length: spanCount }, (_, i) => {
+        const lowerY = i / 64;
+        const upperY = (i + 1) / 64;
+        return {
+          interval: {
+            lowerY,
+            get upperY(): number {
+              ++upperReads;
+              return upperY;
+            },
+          },
+          offsets: [
+            [0.03125, 0.03125, 0.03125, 0.03125],
+            [0.03125, 0.03125, 0.03125, 0.03125],
+          ],
+        };
+      });
+      const loft = {
+        planes: [
+          { normal: [1, 0] as [number, number] },
+          { normal: [-1, 0] as [number, number] },
+        ],
+        spans,
+      } as unknown as Parameters<typeof measureRecoverySupportCandidate>[0];
+      // Two ordered rows per span including exact upper boundary, plus one past last span.
+      const samples = [
+        ...Array.from({ length: spanCount }, (_, i) => [
+          { yMm: (i + 0.5) * 15.625, values: [31.25, 31.25] },
+          { yMm: (i + 1) * 15.625, values: [31.25, 31.25] },
+        ]).flat(),
+        { yMm: (spanCount + 0.5) * 15.625, values: [31.25, 31.25] },
+      ];
+      const measured = measureRecoverySupportCandidate(
+        loft,
+        samples,
+        [10],
+        () => ({
+          success: true,
+          value: [
+            { point: [0.03125, 0] },
+            { point: [-0.03125, 0] },
+          ],
+        }) as unknown as ReturnType<Parameters<typeof measureRecoverySupportCandidate>[3]>,
+        1,
+      );
+      assert.ok(measured.success);
+      assert.ok(measured.value <= 1e-12, String(measured.value));
+      // Each span's upperY is read exactly once across all sorted rows (vs ~spanCount^2 from findIndex).
+      assert.equal(upperReads, spanCount);
+    }
   });
 
   /** Every plane stands at one distance from the axis, in metres. */
