@@ -34,7 +34,7 @@ import { packHumanHairTiles } from "./packHumanHairTiles";
  * @param hair Half width of one real hair, metres. A thicker one stands for several.
  */
 export function bakeHumanHairAtlas(
-  strands: IHumanHairStrands,
+  strands: Pick<IHumanHairStrands, "points" | "radii" | "keys">,
   colours: Float32Array,
   sky: Float32Array,
   cards: readonly IHumanHairCard[],
@@ -66,7 +66,7 @@ export function bakeHumanHairAtlas(
     { x, y, width: w, height: h }: IHumanHairTile,
   ): void {
     const { group: { members }, paths, along, rails, columns, length }: IHumanHairCard = card;
-    const { points, radii, keys }: IHumanHairStrands = strands;
+    const { points, radii, keys }: typeof strands = strands;
     // Shade, coverage, doubled direction and open light of every texel.
     const cells: Float32Array = new Float32Array(CELL * w * h);
     const depths: Float64Array = Float64Array.from(

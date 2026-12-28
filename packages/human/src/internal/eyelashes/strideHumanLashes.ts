@@ -21,8 +21,11 @@ export function strideHumanLashes(
   for (const line of lines) {
     let [longest, sharpest]: [number, number] = [0, 0];
     let before: AutoMovieVector3Tuple | null = null;
+    let from: AutoMovieVector3Tuple = line[0]!;
     for (let k: number = 1; k <= steps; ++k) {
-      const step: AutoMovieVector3Tuple = V.sub(line[k]!, line[k - 1]!);
+      const to: AutoMovieVector3Tuple = line[k]!;
+      const step: AutoMovieVector3Tuple = V.sub(to, from);
+      from = to;
       longest = Math.max(longest, V.norm(step));
       const way: AutoMovieVector3Tuple | null = V.unit(step);
       if (way !== null && before !== null) sharpest = Math.max(sharpest, V.norm(V.sub(way, before)));
