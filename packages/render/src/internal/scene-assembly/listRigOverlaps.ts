@@ -1,6 +1,5 @@
 import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
-  IAutoMovieModel,
   IAutoMovieResolvedRig,
   IAutoMovieRigPose,
 } from "@automovie/interface";
@@ -14,10 +13,10 @@ import { readCollisionTopology } from "../collision-inspection/readCollisionTopo
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import type { IModelTemplate } from "./IModelTemplate";
-import { readModelFits } from "./readModelFits";
+import type { readModelFits } from "./readModelFits";
 import { tellPartOverlaps } from "./tellPartOverlaps";
 
-const { linkPlace, linkTurn, prepareRigPoser } = AutoMovieGeometryRigPoseOperations;
+const { linkPlace, linkTurn } = AutoMovieGeometryRigPoseOperations;
 
 /**
  * Tell which rigid parts of a model with a rig lie in each other deeper than its fits
@@ -34,11 +33,11 @@ const { linkPlace, linkTurn, prepareRigPoser } = AutoMovieGeometryRigPoseOperati
  * Skins are left out, because they deform where they meet.
  */
 export function listRigOverlaps(
-  model: Pick<IAutoMovieModel, "id" | "rig" | "parts" | "materials" | "fits" | "outputs">,
+  modelId: string,
   templates: IModelTemplate["parts"],
+  poser: AutoMovieGeometryRigPoseOperations.IRigPoser,
+  depthOf: ReturnType<typeof readModelFits>,
 ): readonly IDrawFault[] {
-  if (!model.rig) return [];
-  const depthOf: ReturnType<typeof readModelFits> = readModelFits(model);
   const drawn = templates.flatMap((one) => {
     // A part that may lie in itself at any depth is one that nobody sees.
     if (one.geometry === null || one.skin !== null || one.partSkin !== undefined ||
@@ -52,9 +51,6 @@ export function listRigOverlaps(
   });
   if (drawn.length < 2) return [];
 
-  const poser: AutoMovieGeometryRigPoseOperations.IRigPoser = prepareRigPoser(
-    model.rig,
-  );
   const { links, coordinates, couplings } = poser.rig;
   const linkIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < links.length; ++i)
@@ -84,7 +80,7 @@ export function listRigOverlaps(
   }
   const built: IAssemblyOverlap[] = [];
   const touching: ReadonlySet<string> = read(rest, built);
-  const faults: IDrawFault[] = [...tellPartOverlaps(model.id, built)];
+  const faults: IDrawFault[] = [...tellPartOverlaps(modelId, built)];
   const carriers = new Set(Array.from(parts.values(), ({ link }) => link));
   if (carriers.size < 2) return faults;
 
@@ -123,7 +119,7 @@ export function listRigOverlaps(
         parted(parts.get(first)!.link, parts.get(second)!.link) &&
         !touching.has(first < second ? `${first}|${second}` : `${second}|${first}`));
       faults.push(...tellPartOverlaps(
-        model.id,
+        modelId,
         found,
         `the ${axis === null ? "channel" : "joint"} "${of}"${
           axis === null ? "" : ` at its "${axis}"`

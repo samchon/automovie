@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryRenderInventoryOperations,
+  AutoMovieGeometryRigPoseOperations,
   AutoMovieGeometrySkinKeys,
   AutoMovieGeometrySkinning,
 } from "@automovie/geometry";
@@ -40,6 +41,7 @@ import { listDrivenMorphTargets } from "./listDrivenMorphTargets";
 import { listRigOverlaps } from "./listRigOverlaps";
 import { normalizeGeometrySkinWeights } from "./normalizeGeometrySkinWeights";
 import { readModelBody } from "./readModelBody";
+import { readModelFits } from "./readModelFits";
 import { readRigRest } from "./readRigRest";
 import { readSkinRest } from "./readSkinRest";
 import { readSparseMorphLayout } from "./readSparseMorphLayout";
@@ -67,7 +69,10 @@ export function buildModelTemplate(
   resolveTexture: AutoMovieRenderTextureResolver | undefined,
   own: <Resource extends IOwnedResource>(resource: Resource) => Resource,
 ): IModelTemplate {
-  const rest: IRigRest | null = model.rig ? readRigRest(model.rig) : null;
+  // A declaration can be edited and submitted again under the same identity.
+  // Share the numbering and poses only during this template's construction.
+  const poser = model.rig && AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig);
+  const rest: IRigRest | null = poser ? readRigRest(poser) : null;
   const definitions: Map<string, IAutoMovieMaterial> = new Map(
     model.materials.map(
       (m: IAutoMovieMaterial): [string, IAutoMovieMaterial] => [m.id, m],
@@ -284,13 +289,20 @@ export function buildModelTemplate(
       regions,
     });
   }
+  let overlaps: IModelTemplate["overlaps"] = [];
+  let body: IModelTemplate["body"];
+  if (poser && rest) {
+    const depthOf = readModelFits(model);
+    overlaps = listRigOverlaps(model.id, parts, poser, depthOf);
+    body = readModelBody(model, rest, parts, depthOf);
+  }
   return {
     rest,
     parts,
     geometryFindings,
     morphBytes,
-    overlaps: listRigOverlaps(model, parts),
-    body: readModelBody(model, rest, parts),
+    overlaps,
+    body,
     skins: prepareSkins(model),
   };
 }

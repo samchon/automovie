@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieModel, IAutoMovieRig, IAutoMovieRigRange } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
@@ -11,6 +12,7 @@ import { buildModelTemplate } from "./buildModelTemplate";
 import { listRigOverlaps } from "./listRigOverlaps";
 import { mountModelTemplate } from "./mountModelTemplate";
 import { prepareSceneModel } from "./prepareSceneModel";
+import { readModelFits } from "./readModelFits";
 
 const EVEN = { x: 0, y: 0, z: 0, w: 1 } as const;
 const cube = { type: "box", width: 1, height: 1, depth: 1 } as const;
@@ -120,9 +122,10 @@ test("indexes rig links by id in listRigOverlaps without per-part links.findInde
       return resource;
     };
     const template: IModelTemplate = buildModelTemplate(model, undefined, own);
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig!);
     const findIndexSpy = vi.spyOn(Array.prototype, "findIndex");
     try {
-      assert.deepEqual(listRigOverlaps(model, template.parts), []);
+      assert.deepEqual(listRigOverlaps(model.id, template.parts, poser, readModelFits(model)), []);
       return findIndexSpy.mock.calls.length;
     } finally {
       findIndexSpy.mockRestore();
@@ -155,7 +158,8 @@ test("reads one topology per shared mesh for rigid and moving groups", (): void 
           return range;
         } });
       }
-      assert.deepEqual(listRigOverlaps(model, template.parts), []);
+      const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(model.rig!);
+      assert.deepEqual(listRigOverlaps(model.id, template.parts, poser, readModelFits(model)), []);
       assert.ok(visits.length > 0);
       assert.ok(visits.every((n) => n <= 2), visits.join());
     } finally {
@@ -187,4 +191,60 @@ test("independent instances retain the prepared follower finding without rereadi
   } finally {
     owner.dispose();
   }
+});
+
+test.each([2, 4])("prepares rest, endpoint poses and visibility once in each of %i templates", (count): void => {
+  let preparations: number = 0;
+  let classifications: number = 0;
+  const base = slider({ least: 0, most: 6.6 }, {}, true);
+  const model: IAutoMovieModel = {
+    ...base,
+    rig: {
+      ...base.rig!,
+      get readings() {
+        ++preparations;
+        return [];
+      },
+    },
+    // A material without a mesh is read by visibility classification alone.
+    materials: [...base.materials, {
+      ...base.materials[0]!,
+      id: "spare",
+      get opacity(): number {
+        ++classifications;
+        return 1;
+      },
+    }],
+  };
+  for (let i: number = 0; i < count; ++i) {
+    const owned: IOwnedResource[] = [];
+    try {
+      const template = buildModelTemplate(model, undefined, (resource) => {
+        owned.push(resource);
+        return resource;
+      });
+      assert.ok(template.rest?.links.some(({ id }) => id === "tail"));
+      assert.equal(template.overlaps.length, 1);
+      assert.match(template.overlaps[0]!.message, /"tail" and "post".*joint "car"/u);
+    } finally {
+      for (const resource of owned) resource.dispose();
+    }
+  }
+  assert.ok(preparations <= count && classifications <= count,
+    `${preparations} rig preparations and ${classifications} visibility classifications for ${count} templates`);
+});
+
+test("rechecks the same model and rig identities after edits between templates", (): void => {
+  const range = { least: 0, most: 1.9 };
+  const fits: { parts: string[]; depth: number }[] = [];
+  const model = slider(range, { fits });
+  assert.deepEqual(told(model), []);
+  range.most = 2.2;
+  assert.match(told(model)[0]!, /"car" and "post".*2\.2 m/u);
+  fits.push({ parts: ["car", "post"], depth: 0.25 });
+  assert.deepEqual(told(model), []);
+  model.parts[2]!.transform = at(2.8);
+  assert.match(told(model)[0]!, /"car" and "post"/u);
+  model.parts[2]!.transform = at(3);
+  assert.deepEqual(told(model), []);
 });

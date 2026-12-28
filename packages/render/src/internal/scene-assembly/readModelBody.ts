@@ -3,7 +3,8 @@ import type { IAutoMovieModel } from "@automovie/interface";
 import type { IModelBody } from "./IModelBody";
 import type { IModelPartTemplate } from "./IModelPartTemplate";
 import type { IModelTemplate } from "./IModelTemplate";
-import { readModelFits } from "./readModelFits";
+import type { IRigRest } from "./IRigRest";
+import type { readModelFits } from "./readModelFits";
 
 /**
  * Read how the parts of a model with a rig may lie in one another while it moves.
@@ -12,17 +13,14 @@ import { readModelFits } from "./readModelFits";
  * as built. A part whose shape changes, by a skin, a morph or a channel, is on no link
  * here, so it is compared with every other part. What the fits state holds in each pose.
  *
- * @returns Nothing for a model without a rig, whose parts are one rigid assembly.
+ * @returns The parts, rigid groups and permitted depths of this rigged model.
  */
 export function readModelBody(
-  model: Pick<
-    IAutoMovieModel,
-    "rig" | "parts" | "materials" | "fits" | "outputs"
-  >,
-  rest: IModelTemplate["rest"],
+  model: Pick<IAutoMovieModel, "fits" | "outputs">,
+  rest: IRigRest,
   templates: IModelTemplate["parts"],
-): IModelBody | undefined {
-  if (rest === null) return undefined;
+  depthOf: ReturnType<typeof readModelFits>,
+): IModelBody {
   const drawn: readonly IModelPartTemplate[] = templates.filter(
     (one): one is IModelPartTemplate => one.geometry !== null,
   );
@@ -53,7 +51,6 @@ export function readModelBody(
     else carried.push(part.id);
   }
 
-  const depthOf: ReturnType<typeof readModelFits> = readModelFits(model);
   const parts: readonly string[] = drawn.map(({ part }) => part.id);
   const joined: [string, string][] = [];
   const depths: [string, string, number][] = [];

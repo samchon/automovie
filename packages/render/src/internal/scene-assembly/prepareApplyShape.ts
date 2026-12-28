@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type {
   IAutoMovieRigidTransform,
   IAutoMovieSkinRig,
@@ -265,7 +266,7 @@ export function prepareApplyShape(
     // The caller may change its own rig and give it again.
     const next: IAutoMovieSkinRig = structuredClone(given);
     restLocals ??= listRestLocals(target);
-    const { links }: IRigRest = readRigRest(next);
+    const { links }: IRigRest = readRigRest(AutoMovieGeometryRigPoseOperations.prepareRigPoser(next));
     let moved: number = 0;
     for (const { id, local } of links) {
       const object: THREE.Bone = target.bones.get(id)!;
@@ -338,8 +339,9 @@ function updateContactRestSnapshot(
 function listRestLocals(
   { rig, bones, skeletons }: IPreparedShapeRig,
 ): Map<THREE.Object3D, IAutoMovieRigidTransform> {
+  const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(rig);
   const locals: Map<THREE.Object3D, IAutoMovieRigidTransform> = new Map(
-    readRigRest(rig).links.map(({ id, local }) => [bones.get(id)!, local]),
+    readRigRest(poser).links.map(({ id, local }) => [bones.get(id)!, local]),
   );
   // What stands for a link that the rig does not have keeps its place.
   for (const skeleton of skeletons)

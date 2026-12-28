@@ -35,7 +35,7 @@ test("reads each link in the one that it hangs on, also when a rig lists them ou
 });
 
 test("reads a rig at rest with parents first, and its links in the model", (): void => {
-  const { links, bones } = readRigRest({
+  const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser({
     root: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
     rig: {
       type: "rig", id: "lamp",
@@ -44,6 +44,7 @@ test("reads a rig at rest with parents first, and its links in the model", (): v
         motion: { type: "axes", axes: [] } }],
     },
   });
+  const { links, bones } = readRigRest(poser);
   assert.deepEqual(links.map(({ id, parent }) => [id, parent]), [["foot", null], ["shade", "foot"]]);
   near(links[1]!.local, { x: 0, y: 0.5, z: 0 }, { x: 0, y: 0, z: 0, w: 1 });
   assert.equal(bones[1]!.bone, "shade");

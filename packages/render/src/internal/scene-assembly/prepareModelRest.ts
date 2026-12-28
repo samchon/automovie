@@ -1,3 +1,4 @@
+import { AutoMovieGeometryRigPoseOperations } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 import type * as THREE from "three";
 
@@ -26,7 +27,9 @@ export function prepareModelRest(
       node.scale.copy(scale);
       put(node, { position, rotation });
     }
-    for (const { id, local } of built.rig ? readRigRest(built.rig).links : []) {
+    if (!built.rig) return;
+    const poser = AutoMovieGeometryRigPoseOperations.prepareRigPoser(built.rig);
+    for (const { id, local } of readRigRest(poser).links) {
       const bone: THREE.Object3D | undefined = bones.get(id);
       if (bone) put(bone, local);
     }
