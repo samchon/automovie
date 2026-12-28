@@ -55,7 +55,7 @@ test("both burpees share the two palm contacts of the same movement", () => {
   const palm = vi.spyOn(floorWay, "palm");
   try {
     assert.deepEqual(floorStationCases().map(({ name }) => name).filter((name) => name.startsWith("floor-burpee")), ["floor-burpee", "floor-burpee-f-small"]);
-    assert.deepEqual(palm.mock.calls.filter(([, , span]) => span.from === "palms1").map(([side]) => side).sort(), ["left", "right"]);
+    assert.deepEqual(palm.mock.calls.filter(([, , span]) => span.from === "palms1").map(([side]) => side).sort((a, b) => a < b ? -1 : a > b ? 1 : 0), ["left", "right"]);
   } finally {
     palm.mockRestore();
   }

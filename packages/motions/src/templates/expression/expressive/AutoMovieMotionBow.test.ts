@@ -43,9 +43,10 @@ test("a bow measures all four supports and the trunk from the declared stand", (
     assert.ok(one.a.type === "offset" && one.a.from.type === "held");
     assert.deepEqual(one.a.from.at, stood);
     assert.ok(one.a.from.frame.type === "body");
+    assert.ok(one.a.from.frame.frame);
     return [one.a.from.frame.frame];
   });
-  assert.deepEqual(feet.sort(), FEET);
+  assert.deepEqual(feet.sort((a, b) => a < b ? -1 : a > b ? 1 : 0), FEET);
   const lean = way.statements.find(({ id }) => id === "leans");
   assert.ok(lean?.type === "goal" && lean.aim.type === "measure" && lean.aim.measure.type === "angle");
   const axis = lean.aim.measure.a;

@@ -77,7 +77,7 @@ test("the excavator cannot empty the full bucket in 1.5 seconds", () => {
   assert.equal(errors.length, 7);
   assert.ok(errors.every(({ kind }) => kind === "missed"));
   const limits = played.report.limits.filter(({ answer }) => answer.outcome.type !== "met");
-  assert.deepEqual([...new Set(limits.map(({ limit }) => [limit.body, limit.part, limit.field].join("/")))].sort(), [
+  assert.deepEqual([...new Set(limits.map(({ limit }) => [limit.body, limit.part, limit.field].join("/")))].sort((a, b) => a < b ? -1 : a > b ? 1 : 0), [
     "excavator/boom/acceleration", "excavator/boom/speed", "excavator/bucket/acceleration", "excavator/bucket/speed",
     "excavator/stick/acceleration", "excavator/stick/speed", "excavator/swing/acceleration",
   ]);
