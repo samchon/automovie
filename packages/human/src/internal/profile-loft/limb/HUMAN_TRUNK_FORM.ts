@@ -66,10 +66,14 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // dimple, and with the fat alone a shallow groove.
     glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.45, width: 11 },
     glutealGap: { place: 0.145, direction: 270, tissue: "muscle", height: -0.15, above: 1.233, below: 0.45, width: 11 },
-    // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003). ESTIMATE for adults and minors of
-    // both sexes: the greater trochanter leads the side over the seat into the thigh. Without it the side stood upright there and turned out in a
-    // corner. As a share of the fat it stood out several times as far on a heavy person, whose side then turned in under the seat in an edge.
-    trochanter: { place: -0.15, direction: 0, tissue: "bone", bone: "biacromialBreadth", height: 0.045, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
+    // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003).
+    // The greater trochanter stays with the femur.
+    // The outer gluteal mass follows the seat towards the thigh, even when the seat falls below the bone.
+    // ESTIMATE across builds and ages. Of about 17 mm of relief on a 380 mm shoulder breadth and a
+    // 125 mm lean radius, the bone carries 4.6 mm and the muscle 12.8 mm. Scaling the whole by fat
+    // made the edge stand out several times as far on a heavy person.
+    trochanter: { place: -0.15, direction: 0, tissue: "bone", bone: "biacromialBreadth", height: 0.012, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
+    glutealSide: { place: -0.15, direction: 0, tissue: "muscle", height: 0.102, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
     // ESTIMATE: moderated abdominal pad (height 0.16, upward reach 0.45) across all builds, sexes and ages so normal waist-to-hip profiles do not bulge into a pot-belly.
     belly: { place: 0.67, direction: 90, tissue: "fat", abdomen: true, height: 0.16, above: 0.45, below: 0.45, width: 45 },
     // ESTIMATE: the fat over either iliac crest spreads towards the waist and the seat. Its broad side carries less relief than the lower belly.

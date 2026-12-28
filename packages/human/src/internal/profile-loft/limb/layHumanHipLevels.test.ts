@@ -37,8 +37,12 @@ test("what lies between two levels keeps its share of the way", (): void => {
 test("the hip's section, the start of its closing and its dive lie at the seat, and it closes at the crotch", (): void => {
   assert.equal(laid.stations[0]!.place, own.seat);
   assert.equal(laid.reach.root, own.seat);
-  const { power } = HUMAN_TRUNK_FORM.reach.round![0]!;
-  assert.deepEqual(laid.reach.round, [{ from: own.seat, to: own.crotch, power }]);
+  const { from, to, power } = HUMAN_TRUNK_FORM.reach.round![0]!;
+  // The front and the back have distinct profiles. Both survive moving the two ends.
+  assert.deepEqual(laid.reach.round, [{ from: own.seat, to: own.crotch, power, front: 2.8 }]);
+  const reach = { ...HUMAN_TRUNK_FORM.reach, round: [{ from, to, power }] };
+  const even = layHumanHipLevels({ ...HUMAN_TRUNK_FORM, reach }, WAY, HEIGHTS)!;
+  assert.deepEqual(even.reach.round, [{ from: own.seat, to: own.crotch, power }]);
 });
 
 test("the bones stay with the joints and everything from the end on stays", (): void => {
@@ -47,6 +51,41 @@ test("the bones stay with the joints and everything from the end on stays", (): 
     else assert.notEqual(laid.swellings[key]!.place, place, key);
   const above = ({ stations }: IHumanLimbForm): readonly IHumanLimbForm.IStation[] => stations.filter(({ place }) => place >= first.end);
   assert.deepEqual(above(laid), above(HUMAN_TRUNK_FORM));
+});
+
+test("the outer gluteal mass follows the seat while the trochanter stays with the joint", (): void => {
+  const share = (form: IHumanLimbForm): number => {
+    const { seat, crotch } = form.hip!;
+    return (seat - form.swellings.glutealSide!.place) / (seat - crotch);
+  };
+  const bone = HUMAN_TRUNK_FORM.swellings.trochanter!;
+  assert.equal(bone.tissue, "bone");
+  assert.equal(laid.swellings.trochanter!.place, bone.place);
+  assert.equal(laid.swellings.glutealSide!.tissue, "muscle");
+  assert.ok(laid.swellings.glutealSide!.place < bone.place);
+  assert.ok(Math.abs(share(laid) - share(HUMAN_TRUNK_FORM)) < 1e-12);
+});
+
+test.each([1, 2])("the hip shares every fixed section and bone at scale %s", (scale): void => {
+  type Station = IHumanLimbForm.IStation;
+  const fixed = HUMAN_TRUNK_FORM.stations.filter(({ place }) => place >= first.end);
+  let reads = 0;
+  const upper: Station[] = fixed.flatMap((station) => Array.from({ length: scale }, () => ({
+    ...station,
+    get ratio(): number {
+      ++reads;
+      return station.ratio;
+    },
+  })));
+  const lower = HUMAN_TRUNK_FORM.stations.filter(({ place }) => place < first.end);
+  const form = { ...HUMAN_TRUNK_FORM, stations: [...lower, ...upper] };
+  const result = layHumanHipLevels(form, WAY, HEIGHTS)!;
+  assert.ok(upper.length > 0);
+  assert.equal(reads, 0);
+  assert.deepEqual(result.stations.slice(0, lower.length), laid.stations.slice(0, lower.length));
+  for (const [i, section] of upper.entries()) assert.equal(result.stations[lower.length + i], section);
+  for (const [name, swelling] of Object.entries(form.swellings))
+    if (swelling.tissue === "bone") assert.equal(result.swellings[name], swelling);
 });
 
 test("both rectus bellies still end at the navel and their shared intersection after the waist moves", () => {

@@ -16,8 +16,9 @@ export function carryHumanForm(
   to: readonly number[],
 ): IHumanLimbForm {
   const { hip, breast, reach } = form;
+  const end: number = from.at(-1)!;
   const carry = (place: number): number => {
-    if (place >= from.at(-1)!) return place;
+    if (place >= end) return place;
     const i: number = Math.max(0, from.findIndex((level) => place < level) - 1);
     return to[i]! +
       (to[i +
@@ -31,13 +32,14 @@ export function carryHumanForm(
     ...form,
     ...(hip && { hip: { crotch: carry(hip.crotch), seat: carry(hip.seat), highHip: carry(hip.highHip), waist: carry(hip.waist), end: carry(hip.end) } }),
     ...(breast && { breast: { ...breast, place: carry(breast.place) } }),
-    stations: form.stations.map((station) => ({ ...station, place: carry(station.place) })),
+    stations: form.stations.map((station) =>
+      station.place >= end ? station : { ...station, place: carry(station.place) }),
     swellings: Object.fromEntries(Object.entries(form.swellings).map((
       [name, swelling],
     ) => {
-      // Thoracic and shoulder bones stay with the spine joints; pelvic bones (such as the
-      // greater trochanter below the seat) move with the person's hip levels.
-      if (swelling.tissue === "bone" && (!hip || swelling.place >= hip.waist))
+      // The trochanter belongs to the femur. A change of the soft seat or waist
+      // cannot move it relative to the hip joint. A belly can straddle the end.
+      if (swelling.tissue === "bone" || (!swelling.abdomen && swelling.place >= end))
         return [name, swelling];
       const place = carry(swelling.place);
       // Keep each belly between its intersections as the hip and ribs
