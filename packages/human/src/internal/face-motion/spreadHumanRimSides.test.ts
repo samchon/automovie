@@ -29,6 +29,45 @@ function strip(): { positions: number[]; indices: number[]; sides: Int8Array } {
 }
 
 describe("spreadHumanRimSides", (): void => {
+  test.each([16, 32])("Reuse rim edge lengths and preserve shortest path ties on folded contours at %i intervals", (n) => {
+    // The upper source reaches the centre in n short hops. The lower
+    // source arrives in one hop of length n, on the same fold. A much
+    // longer two-hop route reaches the centre before the short upper path.
+    const points = Array.from({ length: n + 1 }, (_, i) => [i, 0, 0]);
+    const lower = points.push([n, n, 0]) - 1;
+    const detour = points.push([0, 0, 2 * n]) - 1;
+    const tail = points.push([n + 1, 0, 0]) - 1;
+    const omitted = points.push([n, 0, 1]) - 1;
+    const edges = Array.from({ length: n }, (_, i) => [i, i + 1]);
+    edges.push([n, lower], [0, detour], [detour, n], [n, tail]);
+    const triangles = edges.flatMap(([a, b]) => [a!, b!, omitted]);
+    const sides = new Int8Array(points.length);
+    sides[0] = 1;
+    sides[lower] = -1;
+    const work: number[] = [];
+    for (const offset of [0, -0.25, 0]) {
+      points[lower]![1] = n + offset;
+      const positions = points.flat();
+      const expected = new Int8Array(points.length);
+      expected[detour] = 1;
+      expected[lower] = -1;
+      for (let i = 0; i <= n; ++i) expected[i] = i <= n + offset + n - i ? 1 : -1;
+      expected[tail] = expected[n]!;
+      for (const order of [triangles, triangles.slice().reverse()]) {
+        let reads = 0;
+        const measured = new Proxy(positions, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key);
+          },
+        });
+        assert.deepEqual(spreadHumanRimSides(measured, order, sides, (v) => v !== omitted), expected);
+        work.push(reads);
+      }
+    }
+    assert.ok(work.every((reads) => reads <= 6 * edges.length), JSON.stringify(work));
+  });
+
   test("names each side of the cut by its own rim, whatever its height", (): void => {
     const { positions, indices, sides } = strip();
     let reads: number = 0;
