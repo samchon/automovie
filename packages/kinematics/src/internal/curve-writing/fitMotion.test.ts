@@ -203,10 +203,13 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
     assert.ok(fitted.success);
     const pos = new Float64Array(3);
     const quat = new Float64Array(4);
+    const tipLength = AutoMovieGeometryVector3.length(tipLocal);
     let maxPosErr = 0;
     let maxAngleDeg = 0;
     let maxTipErr = 0;
     let withinPolicy = true;
+    let withinTipBody = true;
+    let withinTipLocal = true;
     for (let i = 0; i <= 257; ++i) {
       const t = i / 257;
       Cubic.readStagedCurve(fitted.value.place, t, "right", pos);
@@ -237,6 +240,10 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
         AutoMovieGeometryQuaternion.rotateVector(exactQ, tipLocal),
       );
       maxTipErr = Math.max(maxTipErr, AutoMovieGeometryTolerance.positionError(candTip, exactTip));
+      if (!AutoMovieGeometryTolerance.withinPosition(candTip, exactTip, extent))
+        withinTipBody = false;
+      if (!AutoMovieGeometryTolerance.withinPosition(candTip, exactTip, tipLength))
+        withinTipLocal = false;
     }
     return {
       reads,
@@ -246,6 +253,8 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
       maxAngleDeg,
       maxTipErr,
       withinPolicy,
+      withinTipBody,
+      withinTipLocal,
     };
   };
 
@@ -254,15 +263,27 @@ test("fitMotion enforces 3D Euclidean place error, shortest normalized quaternio
     AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
     AutoMovieGeometryTolerance.positionTolerance(extent),
   );
+  // Pre-apportion a single 0.5% final-point budget for the 0.2 m tip (tipBudget = 1 mm)
+  // between translation and rotation before composition, with zero extra margin:
+  const tipLength = AutoMovieGeometryVector3.length(tipLocal);
+  const tipBudget = AutoMovieGeometryTolerance.positionTolerance(tipLength);
+  const apportioned = runAt(
+    Math.min(
+      AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
+      AutoMovieGeometryMath.degrees((0.5 * tipBudget) / tipLength),
+    ),
+    0.5 * tipBudget,
+  );
   const strict = runAt(0.05, 0.0005);
   assert.equal(policy.withinPolicy, true, `policy failed shared comparator: ${JSON.stringify(policy)}`);
+  assert.equal(policy.withinTipBody, true, `mapped tip failed single body-extent withinPosition: ${JSON.stringify(policy)}`);
   assert.ok(policy.maxAngleDeg > 0 && policy.maxPosErr > 0, `nonzero approx: ${JSON.stringify(policy)}`);
-  // Composed tip error is bounded by maxPosErr + |tip| * radians(maxAngleDeg)
-  // (note: a 0.5 deg rotation alone shifts a 0.2 m tip by 0.2 * pi/360 ≈ 1.745 mm > 1 mm).
-  assert.ok(
-    policy.maxTipErr <= 0.005 * extent + 0.2 * AutoMovieGeometryMath.radians(0.5) + 1e-6,
-    `tip ${policy.maxTipErr}`,
+  assert.equal(
+    apportioned.withinPolicy && apportioned.withinTipLocal,
+    true,
+    `pre-apportioned budget failed tip-local withinPosition: ${JSON.stringify(apportioned)}`,
   );
+  assert.ok(apportioned.maxTipErr > 0, `expected nonzero tip approx error: ${JSON.stringify(apportioned)}`);
   assert.ok(strict.maxAngleDeg <= 0.05 && strict.maxPosErr <= 0.0005);
   assert.ok(
     policy.reads < strict.reads && policy.placePieces < strict.placePieces && policy.attPieces < strict.attPieces,
