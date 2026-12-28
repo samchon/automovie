@@ -11,7 +11,7 @@ import { AutoMovieRenderPicture } from "@automovie/render";
 import assert from "node:assert/strict";
 import childProcess from "node:child_process";
 import { createHash } from "node:crypto";
-import * as fs from "node:fs/promises";
+import promises, * as fs from "node:fs/promises";
 import { createRequire, syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -133,6 +133,42 @@ describe("runProductionCheck", () => {
         require: props.require ?? null,
       },
     });
+  }
+
+  /** A complete record of one still, `one.png`, that covers the foot's support. */
+  function supportRecord(revision: string, png: Uint8Array): object {
+    return {
+      revision,
+      state: "complete",
+      subject: { name: "walk" },
+      rows: [
+        {
+          view: "front",
+          pass: "beauty",
+          success: true,
+          file: "one.png",
+          fileSha256: createHash("sha256").update(png).digest("hex"),
+          time: { seconds: 0, frame: 0 },
+        },
+      ],
+      diagnostics: {
+        episodes: [],
+        coverage: [
+          {
+            scope: "shot/0",
+            first: { filmTime: 0, outputFrame: 0 },
+            last: { filmTime: 0, outputFrame: 0 },
+            samples: 1,
+            coverage: {
+              check: "support",
+              key: "foot",
+              success: true,
+              required: true,
+            },
+          },
+        ],
+      },
+    };
   }
 
   function states(report: IAutoMovieProductionCheck.IReport): string[][] {
@@ -1117,6 +1153,192 @@ describe("runProductionCheck", () => {
     });
   });
 
+  /** Count the whole reads of each named file while `run` lasts. */
+  async function countReads(
+    names: readonly string[],
+    run: () => Promise<void>,
+  ): Promise<number[]> {
+    const reads: string[] = [];
+    const readFile: typeof promises.readFile = promises.readFile;
+    const spy = vi.spyOn(promises, "readFile").mockImplementation(((
+      ...args: Parameters<typeof promises.readFile>
+    ): unknown => {
+      reads.push(path.basename(String(args[0])));
+      return readFile(...args);
+    }) as never);
+    syncBuiltinESMExports();
+    try {
+      await run();
+    } finally {
+      spy.mockRestore();
+      syncBuiltinESMExports();
+    }
+    return names.map(
+      (name: string): number =>
+        reads.filter((read: string): boolean => read === name).length,
+    );
+  }
+
+  test("draws and reads a record that several checks judge once, and again after a change", async (): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const png: Uint8Array = await AutoMovieRenderPicture.encodeRasterPng({
+        width: 4,
+        height: 2,
+        pixels: new Uint8ClampedArray(4 * 2 * 4).fill(140),
+      });
+      await fs.writeFile(path.join(root, "one.png"), png);
+      const drawn: string[] = [];
+      const support = (
+        id: string,
+        args: readonly string[],
+      ): IAutoMovieProductionCheckCapture => ({
+        id,
+        kind: "capture",
+        title: "Foot rests on its support",
+        scope: "front view at zero seconds",
+        subject: "walk",
+        record: "record.json",
+        inputs: ["chair.json"],
+        capture: [...args],
+        view: "front",
+        pass: "beauty",
+        occurrence: "shot/0",
+        diagnostic: { check: "support", key: "foot" },
+        at: { type: "second", second: 0 },
+      });
+      const run = (
+        checks: readonly IAutoMovieProductionCheck.ICheck[],
+        execute: boolean,
+      ): Promise<IAutoMovieProductionCheck.IReport> =>
+        runProductionCheck({
+          root,
+          env: {},
+          capture: async ({ args, expectedRecord, recorded }) => {
+            drawn.push(args.join(" "));
+            if (args.includes("broken")) throw new Error("The page stopped.");
+            const text: string = JSON.stringify({
+              ...supportRecord("a".repeat(40), png),
+              args,
+            });
+            await fs.writeFile(expectedRecord, text);
+            recorded(expectedRecord, text);
+          },
+          targets: [{ id: "walk", checks }],
+          options: { subjects: ["walk"], only: [], run: execute, require: null },
+        });
+
+      const checks: readonly IAutoMovieProductionCheck.ICheck[] = [
+        support("first", ["plain"]),
+        support("shared", ["plain"]),
+        support("other arguments", ["sharp"]),
+        support("replaced record", ["plain"]),
+        {
+          ...gap("chair", measured, 0),
+          id: "edit",
+          measure: async (): Promise<number> => {
+            await fs.writeFile(path.join(root, "chair.json"), "2");
+            return 1;
+          },
+        },
+        support("other input", ["plain"]),
+      ];
+      const executed: IAutoMovieProductionCheck.IReport = await run(checks, true);
+      assert.deepEqual(drawn, ["plain", "sharp", "plain", "plain"]);
+      assert.deepEqual(
+        states(executed)
+          .filter(([, id]) => id !== "edit")
+          .map(([, , state]) => state),
+        ["passed", "passed", "passed", "passed", "passed"],
+      );
+
+      let kept: string[][] = [];
+      assert.deepEqual(
+        await countReads(["record.json"], async (): Promise<void> => {
+          kept = states(await run(checks, false));
+        }),
+        [1],
+      );
+      assert.deepEqual(kept, [
+        ["walk", "first", "stale"],
+        ["walk", "shared", "stale"],
+        ["walk", "other arguments", "stale"],
+        ["walk", "replaced record", "stale"],
+        // Its own run changed its input, so it kept no receipt.
+        ["walk", "edit", "not-run"],
+        ["walk", "other input", "passed"],
+      ]);
+
+      drawn.length = 0;
+      const failed: IAutoMovieProductionCheck.IReport = await run(
+        [support("first", ["broken"]), support("shared", ["broken"])],
+        true,
+      );
+      assert.deepEqual(drawn, ["broken"]);
+      assert.deepEqual(
+        failed.items.map(({ state, message }) => [state, message]),
+        [
+          ["failed", "The page stopped."],
+          ["failed", "The page stopped."],
+        ],
+      );
+    });
+  });
+
+  test("reads the report and controls of several delivery checks once, and again after a change", async (): Promise<void> => {
+    await withRoot(async (root: string, measured: string[]): Promise<void> => {
+      const movie: string = "first movie";
+      const file: string = path.join(root, "render-report.json");
+      const text: string = JSON.stringify(
+        createRenderReport({
+          subject: "chair",
+          source: {
+            file: ".render-fixture/film.mp4",
+            sha256: createHash("sha256").update(movie).digest("hex"),
+          },
+        }),
+      );
+      await fs.writeFile(path.join(root, "film.mp4"), movie);
+      await fs.writeFile(file, text);
+      await fs.mkdir(path.join(root, "controls"));
+      await fs.writeFile(path.join(root, "controls", "record.json"), "{}");
+      const published = (id: string): IAutoMovieProductionCheckDelivery => ({
+        id,
+        kind: "delivery",
+        title: "The movie matches the report",
+        scope: "published movie",
+        report: "render-report.json",
+        subject: "chair",
+        controls: ["depth"],
+      });
+      const republish: IAutoMovieProductionCheckMeasurement = {
+        ...gap("chair", measured, 0),
+        id: "republish",
+        measure: async (): Promise<number> => {
+          await fs.writeFile(file, `${text}\n`);
+          return 1;
+        },
+      };
+      let items: readonly IAutoMovieProductionCheck.IResult[] = [];
+      const reads: number[] = await countReads(
+        ["render-report.json", "record.json"],
+        async (): Promise<void> => {
+          items = (
+            await check(root, measured, {
+              run: true,
+              checks: [published("one"), published("two"), republish, published("three")],
+            })
+          ).items;
+        },
+      );
+      assert.deepEqual(reads, [2, 1]);
+      const verdicts: unknown[] = items
+        .filter(({ id }) => id !== "republish")
+        .map(({ state, message, evidence }) => [state, message, evidence]);
+      assert.equal(verdicts.length, 3);
+      assert.deepEqual(verdicts, [verdicts[0], verdicts[0], verdicts[0]]);
+    });
+  });
+
   test("accepts an undeclared capture only from a clean checkout root at its recorded revision", async () => {
     const scratch: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-verify-legacy-"),
@@ -1148,38 +1370,6 @@ describe("runProductionCheck", () => {
         diagnostic: { check: "support", key: "foot" },
         at: { type: "second", second: 0 },
       };
-      const record = (recorded: string) => ({
-        revision: recorded,
-        state: "complete",
-        subject: { name: "walk" },
-        rows: [
-          {
-            view: "front",
-            pass: "beauty",
-            success: true,
-            file: "one.png",
-            fileSha256: createHash("sha256").update(png).digest("hex"),
-            time: { seconds: 0, frame: 0 },
-          },
-        ],
-        diagnostics: {
-          episodes: [],
-          coverage: [
-            {
-              scope: "shot/0",
-              first: { filmTime: 0, outputFrame: 0 },
-              last: { filmTime: 0, outputFrame: 0 },
-              samples: 1,
-              coverage: {
-                check: "support",
-                key: "foot",
-                success: true,
-                required: true,
-              },
-            },
-          ],
-        },
-      });
       async function assess(
         project: string,
         recorded: string = revision,
@@ -1187,7 +1377,7 @@ describe("runProductionCheck", () => {
         await fs.writeFile(path.join(project, "one.png"), png);
         await fs.writeFile(
           path.join(project, capture.record),
-          JSON.stringify(record(recorded)),
+          JSON.stringify(supportRecord(recorded, png)),
         );
         return runProductionCheck({
           root: project,

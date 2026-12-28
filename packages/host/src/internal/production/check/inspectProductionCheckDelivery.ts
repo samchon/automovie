@@ -7,6 +7,7 @@ import { readErrorCode } from "../../file/readErrorCode";
 import type { IRenderReportReading } from "../../render/IRenderReportReading";
 import { readRenderReport } from "../../render/readRenderReport";
 import { PRODUCTION_FILES } from "../layout/PRODUCTION_FILES";
+import { readProductionCheckRecord } from "./readProductionCheckRecord";
 
 /**
  * Judge a delivery check by the latest render report and by the movie and the control
@@ -15,19 +16,22 @@ import { PRODUCTION_FILES } from "../layout/PRODUCTION_FILES";
  * @param check The production's delivery criterion.
  * @param root The directory holding the production and its outputs.
  * @param hashFile Digests the published movie's bytes with SHA-256.
+ * @param readReport Reads the render report at a path.
+ * @param readRecord Reads the control record at a path.
  * @returns The compiler's verdict and its owning report.
  */
 export async function inspectProductionCheckDelivery(
   check: IAutoMovieProductionCheckDelivery,
   root: string,
   hashFile: (file: string) => Promise<string>,
+  readReport: (file: string) => Promise<IRenderReportReading> = (
+    file: string,
+  ) => readRenderReport(file, path.basename(file)),
+  readRecord: typeof readProductionCheckRecord = readProductionCheckRecord,
 ): Promise<AutoMovieCompilerCheckJudging.IVerdict> {
   const reportPath: string = path.resolve(root, check.report);
   const directory: string = path.dirname(reportPath);
-  const reading: IRenderReportReading = await readRenderReport(
-    reportPath,
-    path.basename(check.report),
-  );
+  const reading: IRenderReportReading = await readReport(reportPath);
   const published: string | null =
     reading.success && reading.report.status === "published"
       ? reading.report.video
@@ -53,6 +57,7 @@ export async function inspectProductionCheckDelivery(
               PRODUCTION_FILES.record,
             ),
             root,
+            readRecord,
           ),
   });
 }
@@ -84,17 +89,12 @@ async function findFile(file: string, root: string): Promise<string | null> {
 async function readControls(
   file: string,
   root: string,
+  readRecord: typeof readProductionCheckRecord,
 ): Promise<AutoMovieCompilerCheckJudging.IDeliveredControls> {
   const name: string = path.relative(root, file);
-  try {
-    return {
-      file: name,
-      found: true,
-      value: JSON.parse(await fs.readFile(file, "utf8")) as unknown,
-    };
-  } catch (error) {
-    if (readErrorCode(error) !== "ENOENT" && !(error instanceof SyntaxError))
-      throw error;
-    return { file: name, found: false, value: null };
-  }
+  const record: Awaited<ReturnType<typeof readProductionCheckRecord>> =
+    await readRecord(file);
+  return record === "missing" || record === "damaged"
+    ? { file: name, found: false, value: null }
+    : { file: name, found: true, value: record.value };
 }
