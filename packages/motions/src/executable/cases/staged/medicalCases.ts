@@ -32,6 +32,7 @@ import { goesHome } from "./goesHome";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { pair } from "../../../internal/expression/pair";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -59,7 +60,7 @@ export function medicalCases(): readonly IStagedCase[] {
   ];
 }
 
-const { REFERENCE, create } = AutoMovieArchetypeClinicalMedical;
+const { part } = AutoMovieArchetypeClinicalMedical;
 const { loose } = inHand;
 const { nearly, steadies } = propAct;
 
@@ -110,7 +111,7 @@ function takesTemperature(): IStagedCase {
   const [tip, mouth] = [pointed("thermometer", "probeTip", "grip"), onPart("b", "mouth")];
   const jaw = (when: number, value: number): AutoMovieMotionPosture.IPlay.IKey => ({ when, values: [{ of: "jawOpen", value }] });
   return examined("medical-vitals-thermometer", {
-    seconds: 4.4, things: () => [loose(create({ location: here(), id: "thermometer", kind: "medicalThermometer", ...REFERENCE.medicalThermometer }))],
+    seconds: 4.4, things: () => [loose(partModel("thermometer", part({ kind: "medicalThermometer" })))],
     does: () => [
       inHand.pinched("thermometer", { site: "grip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null), ...looks("looks", BEGIN, mouth, at("holds/end")),
       AutoMovieMotionPosture.play({ id: "parts lips", location: here(), from: at(STAGE_START.id, 0.5), body: "b", pace: { type: "keyed" }, keys: [jaw(0, 0), jaw(0.4, 0.15), jaw(2.2, 0.15), jaw(0.4, 0)] }),
@@ -130,7 +131,7 @@ function listens(): IStagedCase {
   const chest = onPart("stethoscope", "chestpiece");
   const ears = (id: string, from: IAutoMovieInstantReference) => propAct.presses(id, from, "leftIndexPad", [[onPart("a", "leftEar"), 0.55, 0.25]], { hold: nearly(60) });
   return examined("medical-stethoscope", {
-    seconds: 8, things: () => [loose(create({ location: here(), id: "stethoscope", kind: "stethoscope", ...REFERENCE.stethoscope, tube: TUBE }))],
+    seconds: 8, things: () => [loose(partModel("stethoscope", part({ kind: "stethoscope", tube: TUBE })))],
     does: () => [
       ...SIDES.map((side) => propAct.joins(`${side} tip is in the ear`, STAGE_START, { a: onPart("stethoscope", `${side}Earpiece`), b: facing(onPart("a", `${side}Ear`)), hold: IN_EAR }, null)),
       inHand.pinched("stethoscope", { site: "chestGrip" }), propAct.shapes("pinches", STAGE_START, "right", FINGERS.pinched, 0.2, null),
@@ -148,7 +149,7 @@ const DRAWN: number = 0.04;
 function injects(): IStagedCase {
   const [arm, tip, pad] = [onPart("b", "leftUpperArmOuter"), pointed("syringe", "needleTip", "barrelGrip"), onPart("syringe", "plungerPad")];
   return examined("medical-injection", {
-    seconds: 6.6, things: () => [loose(create({ location: here(), id: "syringe", kind: "syringe", ...REFERENCE.syringe }), [{ of: "plunger", value: DRAWN }])],
+    seconds: 6.6, things: () => [loose(partModel("syringe", part({ kind: "syringe" })), [{ of: "plunger", value: DRAWN }])],
     does: () => [
       inHand.pinched("syringe", { site: "barrelGrip", fingers: AXES.left }), propAct.shapes("pinches", STAGE_START, "right", { Index: [40, 50, 30], Middle: [45, 55, 30], Ring: [80, 90, 50], Little: [80, 90, 50] }, 0.2, null), ...looks("looks", BEGIN, arm, at("pushes/end")),
       propAct.shapes("swabs with", BEGIN, "left", FINGERS.paired, 0.5, at("swabs/end")), propAct.home(at("swabs/end"), "left", 0.6),
@@ -207,7 +208,7 @@ function slidesDownWall(): IStagedCase {
     name: shown.name,
     stage: (person) => {
       const { bodies, declarations = [], ...stage } = shown.stage(person);
-      const { body, declaration } = placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2.4, length: 2, thickness: 0.1, mass: 300 }), at: { x: 0, y: 0, z: back - 0.17 }, fixed: true });
+      const { body, declaration } = placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: 2.4, length: 2, thickness: 0.1, mass: 300 })), at: { x: 0, y: 0, z: back - 0.17 }, fixed: true });
       return { ...stage, bodies: [...bodies, body], declarations: [...declarations, declaration] };
     },
   };

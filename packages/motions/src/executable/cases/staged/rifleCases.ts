@@ -32,6 +32,7 @@ import { companyCase } from "./companyCase";
 import { digitBends } from "./digitBends";
 import { inHand } from "./inHand";
 import { jointKept } from "./jointKept";
+import { partModel } from "./partModel";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
 import { triggerPulled } from "./triggerPulled";
@@ -101,9 +102,9 @@ function laidIn(): IStagedCase {
   const pocket = shifted(onPart("a", "rightChest"), { z: 0.07 });
   return companyCase("rifle-present-butt", {
     seconds: 2.6, persons: [placed(ALONE)],
-    things: () => [inHand.loose(AutoMovieArchetypeStagePercussionRifle.create({
-      location: here(), id: "rifle", cap: true, sizes: { ...SIZES, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth }, build: { butt: 1.2 * BUILD.butt, comb: 1.2 * BUILD.comb },
-    }), [{ of: "cock", value: COCKED }])],
+    things: () => [inHand.loose(partModel("rifle", AutoMovieArchetypeStagePercussionRifle.part({
+      cap: true, width: 1.1 * SIZES.width, depth: 1.15 * SIZES.depth, build: { butt: 1.2 * BUILD.butt, comb: 1.2 * BUILD.comb },
+    })), [{ of: "cock", value: COCKED }])],
     does: () => [
       ...hasRifle(ALONE), jointKept("rifle", "trigger", 0), jointKept("rifle", "cock", COCKED),
       AutoMovieMotionFace.present({
@@ -230,10 +231,10 @@ function markOf({ side, x }: ISoldier): IAutoMovieFrameOffset {
 }
 
 function rifle({ rifle: id }: ISoldier, cock: number): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeStagePercussionRifle.create({ location: here(), id, cap: true }), [{ of: "cock", value: cock }]);
+  return inHand.loose(partModel(id, AutoMovieArchetypeStagePercussionRifle.part({ cap: true })), [{ of: "cock", value: cock }]);
 }
 function ball(id: string): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeProjectile.create({ kind: "ball", location: here(), id, diameter: BALL.diameter, mass: BALL.mass }, 1));
+  return inHand.loose(partModel(id, AutoMovieArchetypeProjectile.part({ kind: "ball", diameter: BALL.diameter, kg: BALL.mass })));
 }
 
 /** Metres from the middle of the body to the butt and from the ground to the shoulder, and degrees by which the body is turned from the mark. */

@@ -27,6 +27,7 @@ import { companyCase } from "./companyCase";
 import { goesAlong } from "./goesAlong";
 import { handHangs } from "./handHangs";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { promised } from "./promised";
 import { propAct } from "./propAct";
@@ -78,7 +79,7 @@ function answered(answer: "look" | "still" | "acknowledge"): IStagedCase {
   });
 }
 
-const cup = (place: { readonly x: number; readonly y: number; readonly z: number }): IPlacedModel => placeModel({ declaration: AutoMovieArchetypePourVessel.create({ location: here(), kind: "cup", id: "cup" }, 1), at: place });
+const cup = (place: { readonly x: number; readonly y: number; readonly z: number }): IPlacedModel => placeModel({ declaration: partModel("cup", AutoMovieArchetypePourVessel.part({ kind: "cup" })), at: place });
 const handle = () => barGrip.join("right", { on: onPart("cup", "grip"), radius: 0.006, turn: 180, hold: "firm" });
 
 /** A cup is taken by its handle, lifted and set down 20 cm to the right. */
@@ -103,7 +104,7 @@ function clearedOnto(): IStagedCase {
   return companyCase("scene-clear-away-receptacle", {
     seconds: 0.3 + 0.6 + 0.15 + 0.5 + goesAlong.lasts(walk) + 1.6, persons: [{ id: "a", moves: true }], tables: [tableAt(place, { x: 0.12, z: 0.12, kind: "counter" })],
     things: () => [
-      cup(place), placeModel({ declaration: AutoMovieArchetypePlyoBox.create({ location: here(), id: "plinth", height, width: 0.3, depth: 0.3, mass: 15 }), at: { x: -0.15, y: 0, z: far + 0.45 }, fixed: true }),
+      cup(place), placeModel({ declaration: partModel("plinth", AutoMovieArchetypePlyoBox.part({ height, width: 0.3, depth: 0.3, massKg: 15 })), at: { x: -0.15, y: 0, z: far + 0.45 }, fixed: true }),
     ],
     does: () => [
       standsUntil("a", at("walks/begin")), goesAlong({ id: "walks", from: at("takes/end"), carries: ["cup"], ...walk }),
@@ -182,7 +183,7 @@ function cameTo(answer: "touch" | "stand"): IStagedCase {
   return companyCase(`scene-dog-partner-${answer}`, {
     seconds: call + stepsTo.lasts(way) + (answer === "touch" ? 3.2 : 0.8), persons: [{ id: "a", moves: true }],
     things: () => [placeModel({
-      declaration: AutoMovieArchetypeDog.create({ location: here(), id: "dog", mass: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 } }, 1), at: { x: 0, y: 0, z: 2 }, facing: 180, fixed: true,
+      declaration: partModel("dog", AutoMovieArchetypeDog.part({ massKg: AutoMovieArchetypeDog.REFERENCE.mass, collar: { width: 0.03, thickness: 0.005, leadLength: 1.2, leadRadius: 0.005 } })), at: { x: 0, y: 0, z: 2 }, facing: 180, fixed: true,
     })],
     does: () => [
       { ...after("call", STAGE_START, call), location: here() }, standsUntil("a", at("call")), stepsTo({ id: "comes", from: at("call"), ...way }), ...does, across("sternum"),
