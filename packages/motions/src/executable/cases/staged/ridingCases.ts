@@ -62,7 +62,7 @@ import { upright } from "./upright";
  * the chain of its model. The reins of the horse are limp leather. The hands bear them before the
  * belly, and they hang to the bit from there.
  */
-export function ridingCases(model = partModel): readonly IStagedCase[] {
+export function ridingCases(model = partModel.from): readonly IStagedCase[] {
   return [
     twoWheeled("riding-motorcycle", { machine: motorcycle, seat: { back: 0.18, sole: 0.445 }, feet: (side) => ({ a: onPart("machine", `${side}Footrest`), b: onPart("a", `${side}ToePads`), hold: propAct.nearly(35) }), grip: MACHINE_GRIP }),
     twoWheeled("riding-scooter", { machine: scooter, seat: { back: 0.18, sole: 0.488, ahead: 20 }, feet: (side) => ({ a: onPart("machine", `${side}Floorboard`), b: onPart("a", `${side}Sole`), hold: LEVEL }), grip: MACHINE_GRIP }),
@@ -174,7 +174,7 @@ function horsed(): readonly IStagedCase[] {
 }
 
 /** The horse trots at an even pace. The rider sits two strides and then rises in the stirrups in every other half stride. */
-function trotted(model: typeof partModel): IStagedCase {
+function trotted(model: typeof partModel.from): IStagedCase {
   const seat: IAutoMovieFrameReference = onPart("horse", "seat");
   const { period, stride, passes } = TROT;
   const seconds: number = (passes + 0.5) * period;
@@ -347,14 +347,14 @@ function bicycle(): IAutoMoviePartModel {
   }));
 }
 
-function horse(model = partModel): IAutoMoviePartModel {
-  return model("horse", AutoMovieArchetypeHorse.part({
+function horse(model = partModel.from): IAutoMoviePartModel {
+  return model("horse", AutoMovieArchetypeHorse.part, {
     withersHeight: 1.72, girth: 2.04, massKg: 640, saddleBehind: 0.45,
     tack: {
       mane: { grip: 0.03, run: 0.2 }, lead: { grip: 0.3 }, reins: { grip: 0.2, width: 0.016, cord: REIN },
       saddle: { seatSize: 0.4318, saddleMass: 5.4, stirrupWidth: 0.12, stirrupDrop: 0.675, swing: 35, segments: 6, letOut: 0.1, takeUp: 0.1 },
     },
-  }));
+  });
 }
 
 /** A drum of 30 gallons, which a knee goes over on each side. */

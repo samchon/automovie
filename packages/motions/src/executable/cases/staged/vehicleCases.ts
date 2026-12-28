@@ -29,7 +29,7 @@ import { withJoints } from "./withJoints";
  * The body of a car leans and noses down because its table says so, and each wheel turns with the
  * way unless it is locked or spins. Metres, degrees and seconds are chosen.
  */
-export function vehicleCases(model = partModel): readonly IStagedCase[] {
+export function vehicleCases(model = partModel.from): readonly IStagedCase[] {
   return [
     ...Object.entries(DRIVES).map(([name, row]) => movedCase(`vehicle-${name}`, [{ make: () => car("car"), ...row }])),
     // Each car starts a little after the one ahead of it and keeps its distance.
@@ -52,7 +52,7 @@ export function vehicleCases(model = partModel): readonly IStagedCase[] {
 }
 
 /** Only the way of the car ahead is stated. A stiff bar draws the other one, whose wheels roll along. */
-function towed(model: typeof partModel): IStagedCase {
+function towed(model: typeof partModel.from): IStagedCase {
   const [apart, far, lasts] = [8, 22, 8] as const;
   return companyCase.using("vehicle-towed", () => ({
     tug: car("tug", 0, 0, model), drawn: car("towed", 0, -apart, model),
@@ -77,13 +77,13 @@ function trebuchet(): IPlacedModel {
   return withJoints(placeModel({ declaration: partModel("siegeEngine", AutoMovieArchetypeSiegeEngine.part({ kind: "trebuchet", cocked: -COCKED, armMass: 450, frameWidth: 2, winchRadius: 0.4, winchRatio: 15, kg: 6000 })), at: ORIGIN, fixed: true }), [{ of: "arm", value: COCKED }, { of: "winch", value: WOUND }]);
 }
 
-function car(id: string, x: number = 0, z: number = 0, model = partModel): IPlacedModel {
+function car(id: string, x: number = 0, z: number = 0, model = partModel.from): IPlacedModel {
   return placeModel({
-    declaration: model(id, AutoMovieArchetypeCar.part({
+    declaration: model(id, AutoMovieArchetypeCar.part, {
       kind: "sedan", drive: "left", cockpit: { transmission: "automatic", start: "button", parkingBrake: "lever" },
       steeringDiameter: 0.37, steeringAngle: 22, pedalTravel: 0.05, bonnetSwing: 52, recline: 28, bumpTravel: 0.075, droopTravel: 0.08, seatHeight: 0.28, hipAboveSeat: 0.0975,
       pedalPlane: 60, seatAft: 0.85, frontOverhang: 0.9, steeringRatio: 16, lockTurns: 2.4, bootSwing: 90, wheelDiameter: 0.632,
-    })), at: { x, y: 0, z },
+    }), at: { x, y: 0, z },
   });
 }
 

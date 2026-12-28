@@ -5,3 +5,11 @@ import type { IAutoMoviePart, IAutoMoviePartModel } from "@automovie/interface";
 export function partModel(id: string, part: IAutoMoviePart): IAutoMoviePartModel {
   return AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(part));
 }
+export namespace partModel {
+  /** Construct the archetype and its model together, so a case can supply the whole factory. */
+  export function from<Args extends unknown[]>(
+    id: string, create: (...args: Args) => IAutoMoviePart, ...args: NoInfer<Args>
+  ): IAutoMoviePartModel {
+    return partModel(id, create(...args));
+  }
+}

@@ -17,7 +17,7 @@ import { ORIGIN } from "../../../internal/statement/ORIGIN";
  * a hull rises, pitches and rolls by a slow table of its own. No water bears or drags anything.
  * Ways of animals are shares of their own length, and those of boats are metres. All are chosen.
  */
-export function waterCases(model = partModel): readonly IStagedCase[] {
+export function waterCases(model = partModel.from): readonly IStagedCase[] {
   return [
     ...Object.entries(SWIMMERS).map(([name, row]) => swims(`water-${name}`, row, model)),
     ...Object.entries(BOATS).map(([name, row]) => movedCase(`water-${name}`, [row])),
@@ -31,7 +31,7 @@ interface ISwimmer extends Omit<thingMoves.IMove, "thing"> {
   readonly high: number;
 }
 
-function swims(name: string, { kind, high, marks, ...move }: ISwimmer, model: typeof partModel): IStagedCase {
+function swims(name: string, { kind, high, marks, ...move }: ISwimmer, model: typeof partModel.from): IStagedCase {
   return beastCase(name, {
     beasts: () => ({ swimmer: placeBeast(kind, { at: (size) => ({ x: 0, y: high * size, z: 0 }) }, model) }),
     does: ({ swimmer: { animal, size } }) => ({

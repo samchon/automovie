@@ -59,17 +59,17 @@ type IContact = AutoMovieMotionPassage.ICourse.IContact;
  * The driver brakes at the second that follows from the way of the car. The body is thrown when the car
  * touches it. From then on hips and back are led, and the limbs are left to the limits of their joints.
  */
-export function besideVehicleCases(model = partModel): readonly IStagedCase[] {
+export function besideVehicleCases(model = partModel.from): readonly IStagedCase[] {
   return [wheeled(model), glided(), struck(), dodged()];
 }
 
 /** On the left of the bicycle with the right hand on its left grip. The bicycle goes as the hips do. */
-function wheeled(model: typeof partModel): IStagedCase {
+function wheeled(model: typeof partModel.from): IStagedCase {
   const walk = { step: 0.6, steps: 6, seconds: 0.58, first: "left" } as const;
   const far: number = (walk.steps - 1) * walk.step;
   const [begins, ends]: readonly [number, number] = [START + CLOSES, START + CLOSES + goesAlong.lasts(walk)];
   const bicycle = (): IPlacedModel => placeModel({
-    declaration: model("bicycle", AutoMovieArchetypeBicycle.part({ handlebarWidth: 0.42, gripDiameter: 2 * GRIP, mass: 11, gears: [{ chainring: 34, sprocket: 17 }] })), at: { x: -0.55, y: 0, z: -0.15 },
+    declaration: model("bicycle", AutoMovieArchetypeBicycle.part, { handlebarWidth: 0.42, gripDiameter: 2 * GRIP, mass: 11, gears: [{ chainring: 34, sprocket: 17 }] }), at: { x: -0.55, y: 0, z: -0.15 },
   });
   return companyCase.using("beside-bicycle-wheeled", bicycle, (bike) => ({
     seconds: ends + 0.5, persons: [{ id: "a", moves: true }], things: () => [bike],

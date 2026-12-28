@@ -5,6 +5,7 @@ import { test } from "vitest";
 
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 
+import { AutoMovieMotionKneel } from "../../../templates/locomotion/floor/AutoMovieMotionKneel";
 import { knelt } from "./knelt";
 import { kneelCases } from "./kneelCases";
 import { apparatusCases } from "./apparatusCases";
@@ -95,8 +96,13 @@ test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its
   const reference = kneelCases().find((one) => one.name === "kneel-" + way);
   assert.ok(reference);
   const starts: string[] = [];
+  const built: ReturnType<typeof AutoMovieMotionKneel.kneel>[] = [];
   const continued = knelt("continues", way, { seconds: 1, does: () => [] }, (chosen) => {
-    const start = kneelCases.start(chosen);
+    const start = kneelCases.start(chosen, (props) => {
+      const act = AutoMovieMotionKneel.kneel(props);
+      built.push(act);
+      return act;
+    });
     starts.push(start.name);
     return start;
   });
@@ -110,6 +116,8 @@ test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its
     const sets = after.statements.filter(({ id }) => id === "set");
     assert.equal(sets.length, 1);
     const set = sets[0]!;
+    assert.equal(built.length, 1);
+    assert.equal(set, built[0]);
     assert.ok(set.type === "group");
     findStatement(set, "down", "instant");
     assert.equal(set.statements.filter(({ id }) => id === "lowest").length, 0);
@@ -195,15 +203,25 @@ test.each([
 ] as const)("%s reads each placed model once for its body and its way", (name, cases, ids): void => {
   const compiler = new PlacementCompiler();
   const builds: Parameters<typeof partModel>[] = [];
-  const make: typeof partModel = (id, part) => {
+  const started: string[] = [];
+  const make: typeof partModel.from = (id, create, ...args) => {
+    started.push(id);
+    const part = create(...args);
     builds.push([id, part]);
     return partModel(id, part);
   };
   try {
     const row = cases(make).find((candidate) => candidate.name === name);
     assert.ok(row);
+    assert.deepEqual(started, []);
     assert.equal(builds.length, 0);
     const stage = withStageCompiler(compiler, () => row.stage("f-average"));
+    assert.deepEqual(started, builds.map(([id]) => id));
+    assert.deepEqual(started, name === "rope-swing-and-land" ? ["rope", "platform"] : ids);
+    if (name === "rowing-double-scull") {
+      assert.deepEqual(compiler.rigs.map(({ id }) => id), ["bow", "stroke"]);
+      for (const rig of compiler.rigs) assert.equal(rig, stage.declarations?.find(({ id }) => id === rig.id));
+    }
     const requested = builds.filter(([id]) => ids.some((wanted) => wanted === id));
     assert.deepEqual(requested.map(([id]) => id), ids);
     const parts = new Set<unknown>();

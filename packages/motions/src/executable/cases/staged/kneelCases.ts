@@ -35,11 +35,11 @@ export function kneelCases(): readonly IStagedCase[] {
 
 export namespace kneelCases {
   /** The one stance that a continuation starts from. */
-  export function start(way: "one" | "both" | "sitBack"): IStagedCase {
+  export function start(way: "one" | "both" | "sitBack", build = AutoMovieMotionKneel.kneel): IStagedCase {
     switch (way) {
-      case "one": return kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } });
-      case "both": return kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } });
-      case "sitBack": return kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } });
+      case "one": return kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }, undefined, build);
+      case "both": return kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }, undefined, build);
+      case "sitBack": return kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } }, undefined, build);
     }
   }
 }
@@ -54,8 +54,8 @@ function crouch(name: string, way: kneelWays.ICrouch, knee: readonly [number, nu
 }
 
 /** @param wears What comes as the body settles, and stays. */
-function kneel(name: string, way: Omit<kneelWays.IKneel, "seconds"> & { readonly seconds: Readonly<Record<keyof kneelWays.IKneel["seconds"], number>> }, wears?: playRows.IShown): IStagedCase {
-  const act: IAutoMovieStagingGroup = AutoMovieMotionKneel.kneel({ ...way, ...WHO, location: here() });
+function kneel(name: string, way: Omit<kneelWays.IKneel, "seconds"> & { readonly seconds: Readonly<Record<keyof kneelWays.IKneel["seconds"], number>> }, wears?: playRows.IShown, build = AutoMovieMotionKneel.kneel): IStagedCase {
+  const act: IAutoMovieStagingGroup = build({ ...way, ...WHO, location: here() });
   const second = secondsOf(act);
   return companyCase(name, {
     seconds: second("end") + 0.3, persons: [{ id: "a", moves: true }],

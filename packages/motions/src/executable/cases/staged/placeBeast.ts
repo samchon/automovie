@@ -29,7 +29,7 @@ import { partModel } from "./partModel";
  * An animal on four legs counts by the height of its trunk, which its own rig says, and any other
  * one by the length that its model declares. So one table of moves serves a horse and its foal.
  */
-export function placeBeast(kind: placeBeast.Kind, { id = kind, at = ORIGIN, facing = 0 }: placeBeast.IPlace = {}, model = partModel): placeBeast.IBeast {
+export function placeBeast(kind: placeBeast.Kind, { id = kind, at = ORIGIN, facing = 0 }: placeBeast.IPlace = {}, model = partModel.from): placeBeast.IBeast {
   const { declaration, size } = KINDS[kind](id, model);
   let position = at;
   if (typeof position === "function") {
@@ -62,26 +62,26 @@ export namespace placeBeast {
 }
 
 /** The declaration, and the length that counts where no height of a trunk does. */
-type Declared = (id: string, model: typeof partModel) => { readonly declaration: IAutoMoviePartModel; readonly size?: number };
+type Declared = (id: string, model: typeof partModel.from) => { readonly declaration: IAutoMoviePartModel; readonly size?: number };
 
 const KINDS: Readonly<Record<placeBeast.Kind, Declared>> = {
-  horse: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.horse)) }),
-  cob: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.cob)) }),
-  foal: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part(HORSE_INPUTS.foal)) }),
-  dog: (id, model) => ({ declaration: model(id, AutoMovieArchetypeDog.part({ massKg: AutoMovieArchetypeDog.REFERENCE.mass })) }),
-  ox: (id, model) => ({ declaration: model(id, AutoMovieArchetypeOx.part()) }),
-  camel: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCamel.part()) }),
-  cat: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCat.part()) }),
-  frog: (id, model) => ({ declaration: model(id, AutoMovieArchetypeFrog.part()), size: AutoMovieArchetypeFrog.REFERENCE.length }),
-  crab: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCrab.part()), size: AutoMovieArchetypeCrab.REFERENCE.width }),
-  spider: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSpider.part()), size: AutoMovieArchetypeSpider.REFERENCE.length }),
-  insect: (id, model) => ({ declaration: model(id, AutoMovieArchetypeInsect.part({ length: BEE.length, massKg: BEE.mass })), size: BEE.length }),
-  myriapod: (id, model) => ({ declaration: model(id, AutoMovieArchetypeMyriapod.part()), size: AutoMovieArchetypeMyriapod.REFERENCE.length }),
-  bird: (id, model) => ({ declaration: model(id, AutoMovieArchetypeBird.part({ length: PIGEON.length, span: PIGEON.span, massKg: PIGEON.mass })), size: PIGEON.length }),
-  fish: (id, model) => ({ declaration: model(id, AutoMovieArchetypeFish.part({ ...TROUT })), size: TROUT.length }),
-  snake: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSnake.part({ length: ADDER.length, massKg: ADDER.mass, headRadius: ADDER.headRadius, radii: ADDER.radii })), size: ADDER.length }),
-  squid: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSquid.part()), size: SQUID.mantleLength }),
-  jellyfish: (id, model) => ({ declaration: model(id, AutoMovieArchetypeJellyfish.part()), size: JELLYFISH.bellDiameter }),
+  horse: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part, HORSE_INPUTS.horse) }),
+  cob: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part, HORSE_INPUTS.cob) }),
+  foal: (id, model) => ({ declaration: model(id, AutoMovieArchetypeHorse.part, HORSE_INPUTS.foal) }),
+  dog: (id, model) => ({ declaration: model(id, AutoMovieArchetypeDog.part, { massKg: AutoMovieArchetypeDog.REFERENCE.mass }) }),
+  ox: (id, model) => ({ declaration: model(id, AutoMovieArchetypeOx.part) }),
+  camel: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCamel.part) }),
+  cat: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCat.part) }),
+  frog: (id, model) => ({ declaration: model(id, AutoMovieArchetypeFrog.part), size: AutoMovieArchetypeFrog.REFERENCE.length }),
+  crab: (id, model) => ({ declaration: model(id, AutoMovieArchetypeCrab.part), size: AutoMovieArchetypeCrab.REFERENCE.width }),
+  spider: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSpider.part), size: AutoMovieArchetypeSpider.REFERENCE.length }),
+  insect: (id, model) => ({ declaration: model(id, AutoMovieArchetypeInsect.part, { length: BEE.length, massKg: BEE.mass }), size: BEE.length }),
+  myriapod: (id, model) => ({ declaration: model(id, AutoMovieArchetypeMyriapod.part), size: AutoMovieArchetypeMyriapod.REFERENCE.length }),
+  bird: (id, model) => ({ declaration: model(id, AutoMovieArchetypeBird.part, { length: PIGEON.length, span: PIGEON.span, massKg: PIGEON.mass }), size: PIGEON.length }),
+  fish: (id, model) => ({ declaration: model(id, AutoMovieArchetypeFish.part, { ...TROUT }), size: TROUT.length }),
+  snake: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSnake.part, { length: ADDER.length, massKg: ADDER.mass, headRadius: ADDER.headRadius, radii: ADDER.radii }), size: ADDER.length }),
+  squid: (id, model) => ({ declaration: model(id, AutoMovieArchetypeSquid.part), size: SQUID.mantleLength }),
+  jellyfish: (id, model) => ({ declaration: model(id, AutoMovieArchetypeJellyfish.part), size: JELLYFISH.bellDiameter }),
 };
 
 /** Chosen sizes. No specimen was measured. */
