@@ -17,10 +17,12 @@ export function digestPositions(
   data: object,
   locations: IRoot["locations"],
 ): string {
-  if (locations.size === 0)
-    return (emptyPositionsDigest ??= AutoMovieGeometryPicture.digestAutoMovieBytes(
+  if (locations.size === 0) {
+    emptyPositionsDigest ??= AutoMovieGeometryPicture.digestAutoMovieBytes(
       Plain.encodePlainContent([]).bytes,
-    ));
+    );
+    return emptyPositionsDigest;
+  }
   const positions: unknown[] = [];
   const path: (string | number)[] = [];
   /** What holds no position. It may stand at many places, and is looked through at the first. */
