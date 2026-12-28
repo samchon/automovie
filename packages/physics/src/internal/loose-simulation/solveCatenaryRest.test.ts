@@ -252,4 +252,56 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     assert.equal(solveCatenaryRest(blockedOne, blockedLaid), blockedLaid);
     assert.deepEqual(blockedLaid.places, blockedSnap);
   });
+
+  test("solves an eligible plain cord per-strand even when an unrelated rigid body shares the scene (E3)", (): void => {
+    const rest: number[] = [0, 0, 0, 0.25, 0, 0, 0.5, 0, 0, 0.75, 0, 0, 1.0, 0, 0];
+    const { one: soloOne, laid: soloLaid } = makeCordCase([0, 4], rest);
+    const soloSolved = solveCatenaryRest(soloOne, soloLaid);
+
+    const rigidRig: IAutoMovieResolvedRig = {
+      rig: {
+        type: "rig",
+        id: "box",
+        materials: [],
+        links: [{
+          id: "root",
+          solids: [],
+          mass: { mass: 2, centre: { x: 0, y: 0, z: 0 }, moments: { x: 0.1, y: 0.1, z: 0.1 }, products: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+      digest: "box",
+      links: [{ id: "root", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+      coordinates: [],
+      sites: [],
+      shares: [],
+      couplings: [],
+      ends: [],
+      carriers: [],
+      symmetries: [],
+      mass: null,
+    };
+    const mixedOne = prepareLoose(createFindingReport("catenary-mixed"), {
+      ...soloOne.props,
+      bodies: [
+        ...soloOne.props.bodies,
+        {
+          body: 5,
+          rig: rigidRig,
+          loose: [],
+          pieces: null,
+          shape: [{ second: 0, centre: { x: 0, y: 0, z: 0 }, inertia: Float64Array.of(0.1, 0.1, 0.1, 0, 0, 0), inner: { x: 0, y: 0, z: 0 } }],
+        },
+      ],
+    });
+    assert.equal(mixedOne.rigids.length, 1);
+    const mixedLaid = createState(mixedOne, layStart(mixedOne, 0), 0, mixedOne.rest);
+    const mixedSolved = solveCatenaryRest(mixedOne, mixedLaid);
+    assert.notEqual(mixedSolved, mixedLaid, "plain cord must still solve analytically alongside an unrelated rigid body");
+    for (let i: number = 0; i < soloSolved.places.length; ++i)
+      assert.ok(Math.abs(mixedSolved.places[i]! - soloSolved.places[i]!) < 1e-12);
+
+    // Positive control: a cord with bend resistance is still skipped per-strand.
+    const bentOne: typeof soloOne = { ...soloOne, bends: [[0, 1, 2, 0.5]] };
+    assert.equal(solveCatenaryRest(bentOne, soloLaid), soloLaid);
+  });
 });

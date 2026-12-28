@@ -269,12 +269,11 @@ function meshOf(
 /** Edges of one surface that pierce the other, and the ends of them that lie on one side of it. */
 interface IPiercing {
   readonly ends: Iterable<number>;
-  readonly edges: ReadonlySet<string>;
+  readonly edges: ReadonlySet<number>;
 }
 
-const keyOf = (a: number, b: number): string => (a < b
-  ? `${a} ${b}`
-  : `${b} ${a}`);
+const keyOf = (a: number, b: number, stride: number): number =>
+  a < b ? a * stride + b : b * stride + a;
 
 /** Find the edges of the first surface's faces that pierce the paired faces of the second. */
 function pierce(
@@ -283,8 +282,9 @@ function pierce(
   pairs: readonly (readonly [number, number])[],
   side: 1 | -1,
 ): IPiercing & { readonly ends: ReadonlySet<number> } {
+  const stride: number = Math.floor(mesh.positions.length / 3) + 1;
   const ends: Set<number> = new Set();
-  const edges: Set<string> = new Set();
+  const edges: Set<number> = new Set();
   for (const [face, facing] of pairs) {
     const [a, b, c] = [0, 1, 2].map((k) =>
       pointOf(other, other.indices![3 * facing + k]!),
@@ -307,7 +307,7 @@ function pierce(
         !turns.every((turn) => turn <= 0)
       )
         continue;
-      edges.add(keyOf(from, to));
+      edges.add(keyOf(from, to, stride));
       ends.add(low * side > 0 ? from : to);
     }
   }
@@ -351,6 +351,7 @@ function reach(
     const rim: IAutoMovieMesh = inspectTopology(other).rim;
     border = rim.indices!.length ? buildSurface(rim) : null;
   }
+  const stride: number = Math.floor(positions.length / 3) + 1;
   for (const vertex of seen) {
     const point: [number, number, number] = [
       positions[3 * vertex]!,
@@ -369,7 +370,7 @@ function reach(
       continue;
     visit(distance + (own.vertex(vertex) + radius), point, second);
     for (const next of joined.get(vertex)!)
-      if (!edges.has(keyOf(vertex, next))) seen.add(next);
+      if (!edges.has(keyOf(vertex, next, stride))) seen.add(next);
   }
 }
 
@@ -415,7 +416,8 @@ function inspectTopology(mesh: SurfaceMesh): ITopology {
     ny: number;
     nz: number;
   }
-  const edges: Map<string, IEdge> = new Map();
+  const edges: Map<number, IEdge> = new Map();
+  const edgeStride: number = unique + 1;
   const compParent: Int32Array = new Int32Array(unique);
   for (let i: number = 0; i < unique; ++i) compParent[i] = i;
   const findComp = (x: number): number => {
@@ -482,7 +484,7 @@ function inspectTopology(mesh: SurfaceMesh): ITopology {
       [c, a, r2, r0],
     ];
     for (const [u, v, rawU, rawV] of triEdges) {
-      const key: string = keyOf(u, v);
+      const key: number = keyOf(u, v, edgeStride);
       const dir: number = u < v ? 1 : -1;
       const entry: IEdge | undefined = edges.get(key);
       if (entry === undefined) {

@@ -13,9 +13,11 @@ import type { IFlightWay } from "./IFlightWay";
 import { findMeeting } from "./findMeeting";
 import { holdRoot } from "./holdRoot";
 import { prepareArc } from "./prepareArc";
+import { prepareFlightBody } from "./prepareFlightBody";
 import { prepareFlightCase } from "./prepareFlightCase";
 import { readGap } from "./readGap";
 import { readPull } from "./readPull";
+import { solveDense } from "./solveDense";
 import { writeRoot } from "./writeRoot";
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
@@ -286,5 +288,63 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
       assert.ok(Math.abs(touch.gap - 0.9) < 1e-6, `expected 0.9, got ${touch.gap}`);
     }
     assert.equal(farReads, 0, "readGap must not touch unqueried solids");
+  });
+
+  test("prepareFlightBody binary-searches prepacked knot times and solveDense matches exact linear solutions (W46)", (): void => {
+    const knotCount: number = 64;
+    let secondReads: number = 0;
+    const shape = Array.from({ length: knotCount }, (_, i) => {
+      const entry = {
+        second: i * 0.1,
+        centre: { x: i * 0.05, y: 0, z: 0 },
+        inertia: Float64Array.of(1, 1, 1, 0, 0, 0),
+        inner: ZERO,
+      };
+      return {
+        get second(): number {
+          ++secondReads;
+          return entry.second;
+        },
+        centre: entry.centre,
+        inertia: entry.inertia,
+        inner: entry.inner,
+      };
+    });
+    const body = prepareFlightBody({ shape });
+    const afterPrepare: number = secondReads;
+    const out: Float64Array = new Float64Array(15);
+    for (let q: number = 0; q < 20; ++q) {
+      const t: number = 0.05 + q * 0.3;
+      body.read(t, out);
+      // Linearly advancing x(t) = 0.5 * t => centre.x == 0.5 * t, velocity.x == 0.5.
+      assert.ok(Math.abs(out[0]! - 0.5 * t) < 1e-10);
+      assert.ok(Math.abs(out[3]! - 0.5) < 1e-10);
+    }
+    assert.equal(secondReads, afterPrepare, "prepareFlightBody.read must use prepacked Float64Array times");
+
+    // Flat solveDense matches exact solution for 4x4 system with 2 right-hand sides.
+    const mat = Float64Array.of(
+      4, 1, 0, 0,
+      1, 3, 1, 0,
+      0, 1, 2, 1,
+      0, 0, 1, 5,
+    );
+    const exact = [1, 2, 3, 4, -2, 0.5, 1.5, -1]; // col-major rhs pairs: x0=(1,2,3,4), x1=(-2,0.5,1.5,-1)
+    const rhs = new Float64Array(8);
+    for (let r: number = 0; r < 4; ++r) {
+      let s0: number = 0;
+      let s1: number = 0;
+      for (let c: number = 0; c < 4; ++c) {
+        s0 += mat[4 * r + c]! * exact[c]!;
+        s1 += mat[4 * r + c]! * exact[4 + c]!;
+      }
+      rhs[2 * r] = s0;
+      rhs[2 * r + 1] = s1;
+    }
+    const sol = solveDense(mat, rhs, 2);
+    for (let r: number = 0; r < 4; ++r) {
+      assert.ok(Math.abs(sol[2 * r]! - exact[r]!) < 1e-12);
+      assert.ok(Math.abs(sol[2 * r + 1]! - exact[4 + r]!) < 1e-12);
+    }
   });
 });

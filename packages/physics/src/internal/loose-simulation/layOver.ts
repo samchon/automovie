@@ -57,23 +57,25 @@ export function layOver(
     );
     const spacing: number = measureSides(triangles, places) /
       Math.max(1, 3 * triangles.length);
-    const borders: ReadonlySet<string> = listBorders(triangles);
+    const stride: number = places.length / 3 + 1;
+    const borders: ReadonlySet<number> = listBorders(triangles, stride);
     const around: Float64Array = boundPoints(
       [places],
       triangles,
       triangles.map(() => 0),
     );
     const tree: IBoxTree = buildBoxTree(around);
-    return { triangles, tree, around, spacing, borders };
+    return { triangles, tree, around, spacing, borders, stride };
   }
 
+  const weights: Float64Array = new Float64Array(3);
   function lift(upper: number, lower: number): void {
     let shape = supports.get(lower);
     if (!shape) {
       shape = support(lower);
       supports.set(lower, shape);
     }
-    const { triangles, tree, around, spacing, borders } = shape;
+    const { triangles, tree, around, spacing, borders, stride } = shape;
     const { first, count: own } = matters[upper];
     const points: readonly number[] = Array.from(
       { length: own },
@@ -121,7 +123,6 @@ export function layOver(
       const [p, q, r, s]: readonly (readonly number[])[] = [a, b, c, point].map(
         (one) => [places[3 * one], places[3 * one + 1], places[3 * one + 2]],
       );
-      const weights: Float64Array = new Float64Array(3);
       closestPointOnTriangle(
         s[0],
         s[1],
@@ -153,7 +154,7 @@ export function layOver(
       // A place on an edge has no weight at the corner across from it.
       if (
         weights.some(
-          (weight, k) => weight === 0 && borders.has(nameSide(corners[(k + 1) % 3], corners[(k + 2) % 3])),
+          (weight, k) => weight === 0 && borders.has(nameSide(corners[(k + 1) % 3]!, corners[(k + 2) % 3]!, stride)),
         )
       )
         return null;
@@ -196,21 +197,27 @@ interface ISpot {
   readonly radius: number;
 }
 
-function nameSide(a: number, b: number): string {
-  return a < b ? `${a}/${b}` : `${b}/${a}`;
+function nameSide(a: number, b: number, stride: number): number {
+  return a < b ? a * stride + b : b * stride + a;
 }
 
 /** Sides that belong to one triangle alone. */
 function listBorders(
   triangles: readonly (readonly [number, number, number])[],
-): ReadonlySet<string> {
-  const counts: Map<string, number> = new Map();
-  for (const [a, b, c] of triangles)
-    for (const name of [nameSide(a, b), nameSide(b, c), nameSide(c, a)])
-      counts.set(name, (counts.get(name) ?? 0) + 1);
-  return new Set(
-    [...counts].flatMap(([name, times]) => (times === 1 ? [name] : [])),
-  );
+  stride: number,
+): ReadonlySet<number> {
+  const counts: Map<number, number> = new Map();
+  for (const [a, b, c] of triangles) {
+    const k0: number = nameSide(a, b, stride);
+    const k1: number = nameSide(b, c, stride);
+    const k2: number = nameSide(c, a, stride);
+    counts.set(k0, (counts.get(k0) ?? 0) + 1);
+    counts.set(k1, (counts.get(k1) ?? 0) + 1);
+    counts.set(k2, (counts.get(k2) ?? 0) + 1);
+  }
+  const borders: Set<number> = new Set();
+  for (const [key, times] of counts) if (times === 1) borders.add(key);
+  return borders;
 }
 
 /** Sum the lengths of the sides of all triangles, metres. */

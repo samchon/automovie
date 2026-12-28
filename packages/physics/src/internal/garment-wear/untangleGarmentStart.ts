@@ -46,19 +46,24 @@ export function untangleGarmentStart(props: {
   const { points, faces, thickness, clear } = props;
   const count: number = points.length / 3;
   const triangles: (readonly number[])[] = [];
-  /** The edges of each face, by their place in `edges`. */
-  const sides: string[][] = [];
-  const edges: Map<string, IEdge> = new Map();
+  /** The edges of each face, by their packed numeric key in `edges`. */
+  const sides: number[][] = [];
+  const edges: Map<number, IEdge> = new Map();
   for (let f: number = 0; f < faces.length; f += 3) {
     const face: readonly number[] = faces.slice(f, f + 3);
     triangles.push(face);
-    const own: string[] = [];
+    const own: number[] = [];
     sides.push(own);
-    for (const [k, a] of face.entries()) {
+    for (let k: number = 0; k < 3; ++k) {
+      const a: number = face[k]!;
       const b: number = face[(k + 1) % 3]!;
-      const key: string = a < b ? `${a}:${b}` : `${b}:${a}`;
-      if (!edges.has(key)) edges.set(key, { ends: [a, b], wings: [] });
-      edges.get(key)!.wings.push(face[(k + 2) % 3]!);
+      const key: number = a < b ? a * count + b : b * count + a;
+      let edge: IEdge | undefined = edges.get(key);
+      if (edge === undefined) {
+        edge = { ends: [a, b], wings: [] };
+        edges.set(key, edge);
+      }
+      edge.wings.push(face[(k + 2) % 3]!);
       own.push(key);
     }
   }
@@ -165,7 +170,7 @@ export function untangleGarmentStart(props: {
     if (all) return found;
     for (const face of triangles)
       if (face.some((i) => fresh[i])) {
-        const met: Set<string> = new Set();
+        const met: Set<number> = new Set();
         near(face, 0, (slot): void => {
           for (const key of sides[slot]!) met.add(key);
         });
@@ -251,14 +256,12 @@ export function untangleGarmentStart(props: {
     for (const [key, edge] of edges) {
       if (!isFresh(edge)) continue;
       const { ends: [a, b] } = edge;
-      const met: Set<string> = new Set();
+      const met: Set<number> = new Set();
       near([a, b], wide, (slot): void => {
         // Of two edges that moved the one with the later key asks.
         for (const other of sides[slot]!)
-          if (
-          other < key || !isFresh(edges.get(other)!)
-        )
-          met.add(other);
+          if (other < key || !isFresh(edges.get(other)!))
+            met.add(other);
       });
       for (const other of met) {
         const [c, d] = edges.get(other)!.ends;

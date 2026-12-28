@@ -19,30 +19,53 @@ export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
 ): ILooseState {
-  const { cords, meshes, rigids, solids, holds, bends, curls, laws, pieces, lengths, ties, props: { gravity, interval } } = one;
-  if (
-    cords.length === 0 ||
-    meshes !== null ||
-    rigids.length > 0 ||
-    bends.length > 0 ||
-    curls.length > 0 ||
-    laws.length > 0
-  )
-    return state;
-  const solidBoxes: Float64Array | null =
-    solids.length > 0
-      ? boundLooseLinks(one, state.places, state.rigids, interval.start)
-      : null;
+  const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
+  if (cords.length === 0) return state;
   const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
   if (gMag === 0) return state;
   const dx: number = gravity.x / gMag;
   const dy: number = gravity.y / gMag;
   const dz: number = gravity.z / gMag;
+
+  // Decide eligibility per cord/strand instead of bailing globally when unrelated
+  // rigids, sheets, laws, bends, curls, or non-cord holds share the same scene.
+  const blockedMatters: Set<number> = new Set();
+  for (const law of laws)
+    for (const matter of law.matters) blockedMatters.add(matter);
+
+  const blockedPoints: Set<number> = new Set();
+  for (const [a, b, c] of bends) {
+    blockedPoints.add(a);
+    blockedPoints.add(b);
+    blockedPoints.add(c);
+  }
+  for (const { points } of curls) {
+    blockedPoints.add(points[0]);
+    blockedPoints.add(points[1]);
+    blockedPoints.add(points[2]);
+  }
+  for (const { at } of pushes)
+    for (const pt of at.points) if (pt < strung) blockedPoints.add(pt);
+
   const tiedSet: Set<number> = new Set(ties.map(({ point }) => point));
   const heldTargets: Map<number, { readonly place: readonly [number, number, number]; readonly arm: number }> = new Map();
   if (holds.length > 0) {
     const second: number = interval.start;
     for (const hold of holds) {
+      const aCord: boolean = hold.a.points.some((pt) => pt < strung);
+      const bCord: boolean = hold.b.points.some((pt) => pt < strung);
+      const overCord: boolean =
+        hold.over?.some((end) => end.points.some((pt) => pt < strung)) ?? false;
+      if (!aCord && !bCord && !overCord) continue;
+
+      const blockAllCordPoints = (): void => {
+        for (const pt of hold.a.points) if (pt < strung) blockedPoints.add(pt);
+        for (const pt of hold.b.points) if (pt < strung) blockedPoints.add(pt);
+        if (hold.over)
+          for (const end of hold.over)
+            for (const pt of end.points) if (pt < strung) blockedPoints.add(pt);
+      };
+
       if (
         hold.over !== undefined ||
         hold.turns ||
@@ -51,8 +74,10 @@ export function solveCatenaryRest(
         second < hold.during.start ||
         second >= hold.during.end ||
         (hold.closes ?? 0) > 0
-      )
-        return state;
+      ) {
+        blockAllCordPoints();
+        continue;
+      }
       const [looseEnd, firmEnd] = hold.a.points.length > 0
         ? [hold.a, hold.b]
         : [hold.b, hold.a];
@@ -61,8 +86,10 @@ export function solveCatenaryRest(
         firmEnd.rigid >= 0 ||
         looseEnd.points.length !== 1 ||
         looseEnd.along !== undefined
-      )
-        return state;
+      ) {
+        blockAllCordPoints();
+        continue;
+      }
       const point: number = looseEnd.points[0]!;
       const { place } = readEnd(
         one,
@@ -84,15 +111,21 @@ export function solveCatenaryRest(
   }
   if (tiedSet.size === 0) return state;
 
+  const solidBoxes: Float64Array | null =
+    solids.length > 0
+      ? boundLooseLinks(one, state.places, state.rigids, interval.start)
+      : null;
+
   let places: Float64Array | null = null;
-  for (const cord of cords) {
-    if (cord.cord.closed) continue;
+  for (let cordIndex: number = 0; cordIndex < cords.length; ++cordIndex) {
+    const cord = cords[cordIndex]!;
+    if (cord.cord.closed || blockedMatters.has(cordIndex)) continue;
     // Build strand adjacency from piece edges.
     const adj: Map<number, { readonly to: number; readonly len: number }[]> = new Map();
     for (let p: number = cord.start; p < cord.start + cord.pieces; ++p) {
       const a: number = pieces[2 * p]!;
       const b: number = pieces[2 * p + 1]!;
-      const len: number = state.lengths[p] ?? lengths[p];
+      const len: number = state.lengths[p] ?? lengths[p]!;
       if (!adj.has(a)) adj.set(a, []);
       if (!adj.has(b)) adj.set(b, []);
       adj.get(a)!.push({ to: b, len });
@@ -100,6 +133,7 @@ export function solveCatenaryRest(
     }
     for (const strand of cord.strands) {
       if (strand.length < 2) continue;
+      if (strand.some((pt) => blockedPoints.has(pt))) continue;
       // Verify simple open chain: every vertex has degree <= 2, exactly two degree-1 endpoints.
       const endpoints: number[] = [];
       let simple: boolean = true;
