@@ -27,6 +27,59 @@ function sampled(
   return { result, findings: tellMissed({ staging, report: result }).filter((f) => f.segments[0] === "report") };
 }
 
+test.each([8, 16])("rig motion audit only evaluates requested sides at %i Hz", (rate) => {
+  const played = playStated({
+    end: 1, statements: [],
+    bodies: [{ id: "arm", rig: drawChain("arm", [{ length: 1, freedom: { range: null } }]), fixed: true, values: { "joint-1": [0, 1, -1] } }],
+  });
+  let evaluations = 0;
+  const curves = played.motion.curves.slice();
+  const number = played.motion.bodies[0]!.coordinates[0]!;
+  const curve = curves[number]!;
+  // A single piece has no interior seam. Each Horner evaluation reads its cubic term once.
+  curves[number] = { ...curve, coefficients: new Proxy(curve.coefficients, {
+    get(array, key) {
+      if (key === "3") ++evaluations;
+      return Reflect.get(array, key, array);
+    },
+  }) };
+  const source = { ...played, motion: { ...played.motion, curves } };
+  const request = {
+    type: "coordinate-sampling" as const, coordinate: { body: "arm", of: "joint-1" },
+    seconds: Array.from({ length: rate + 1 }, (_, i) => i / rate), sampleRate: rate,
+    drift: { substeps: 1 },
+    jerk: { minHz: 1, maxHz: 2, window: "rectangular" as const, maxWindowSeconds: 1 },
+  };
+  assert.equal(sampled(source, []).result.samples, undefined);
+  assert.equal(sampled(source, ["near"]).result.samples, undefined);
+  assert.equal(evaluations, 0);
+  // A real limit still needs extrema even without a sample request.
+  const bounded = playStated({
+    end: 1, statements: [],
+    bodies: [{
+      id: "arm", fixed: true, values: { "joint-1": [0, 1, -1] },
+      rig: drawChain("arm", [{ length: 1, freedom: { range: { least: -1, most: 0.1 } } }]),
+    }],
+  });
+  const checked = sampled({ ...bounded, motion: { ...bounded.motion, curves } }, []);
+  assert.ok(evaluations > 0);
+  assert.ok(checked.result.limits.length > 0);
+  const counts: number[] = [];
+  for (const substeps of [1, 3, 1]) {
+    const before = evaluations;
+    request.drift.substeps = substeps;
+    const { result, findings } = sampled(source, [request, "near", request]);
+    assert.deepEqual(findings, []);
+    assert.deepEqual(result.samples?.map((row) =>
+      [row.request, row.drift?.evaluatedSubframes, row.drift?.maxDrift, row.jerk?.totalRms]),
+    [0, 2].map((i) => [i, substeps * rate, 1 / (4 * rate * rate), 0]));
+    counts.push(evaluations - before);
+  }
+  // Under point evaluation the two consumers need the same frame ends and
+  // the drift needs each interior point. No second pass over either grid.
+  assert.deepEqual(counts, [2 * rate + 1, 4 * rate + 1, 2 * rate + 1]);
+});
+
 for (const rate of [8, 16])
   test(`rig motion audit splits the quadratic at impact at ${rate} Hz`, () => {
     const played = playStated({

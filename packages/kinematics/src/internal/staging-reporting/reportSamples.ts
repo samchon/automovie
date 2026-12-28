@@ -35,8 +35,19 @@ export function reportSamples(
     for (const { second } of body.opened ?? []) breaks.push(second);
     for (const { second } of body.ties ?? []) breaks.push(second);
   };
+  // The same declaration may be requested at several indices. Its readings
+  // belong to this motion only, and each occurrence owns its own findings.
+  const firstRow = asked.length > 1 ? new Map<AutoMovieStagingReportPart, { index: number; request: number }>() : undefined;
   for (const [request, part] of asked.entries()) {
     if (typeof part === "string") continue;
+    const earlier = firstRow?.get(part);
+    if (earlier !== undefined) {
+      const { index, request: original } = earlier;
+      for (let i = index; rows[i]?.request === original; ++i)
+        rows.push({ ...rows[i]!, request });
+      continue;
+    }
+    firstRow?.set(part, { index: rows.length, request });
     const { seconds } = part;
     const start = seconds[0] ?? motion.interval.start;
     const end = seconds.at(-1) ?? start;
