@@ -377,17 +377,25 @@ export function certifyReducedMesh(
     const absX: number = Math.abs(nx);
     const absY: number = Math.abs(ny);
     const absZ: number = Math.abs(nz);
-    const maxN: number = Math.max(absX, absY, absZ);
+    const drop: number =
+      absX >= absY && absX >= absZ ? 0 : absY >= absZ ? 1 : 2;
+    const maxN: number = drop === 0 ? absX : drop === 1 ? absY : absZ;
     if (maxN <= 0) return Infinity;
-    const uAxis: number = absX >= absY && absX >= absZ ? 1 : 0;
-    const vAxis: number = absZ >= absX && absZ >= absY ? 1 : 2;
-    const proj = (x: number, y: number, z: number): readonly [number, number] => [
-      uAxis === 0 ? x : y,
-      vAxis === 1 ? y : z,
-    ];
-    const [aU, aV] = proj(ax, ay, az);
-    let [bU, bV] = proj(bx, by, bz);
-    let [cU, cV] = proj(cx, cy, cz);
+    const uAxis: number = drop === 0 ? 1 : 0;
+    const vAxis: number = drop === 2 ? 1 : 2;
+    const nu: number = uAxis === 0 ? nx : ny;
+    const nv: number = vAxis === 1 ? ny : nz;
+    const planeSlope: number = Math.hypot(nu, nv) / maxN;
+    // Translate into triangle-local coordinates centered at A to avoid cancellation on offset meshes.
+    const projLocal = (x: number, y: number, z: number): readonly [number, number] => {
+      const dx: number = x - ax;
+      const dy: number = y - ay;
+      const dz: number = z - az;
+      return [uAxis === 0 ? dx : dy, vAxis === 1 ? dy : dz];
+    };
+    const [aU, aV] = [0, 0] as const;
+    let [bU, bV] = projLocal(bx, by, bz);
+    let [cU, cV] = projLocal(cx, cy, cz);
     const signed2: number = (bU - aU) * (cV - aV) - (bV - aV) * (cU - aU);
     if (Math.abs(signed2) <= 1e-18) return Infinity;
     if (signed2 < 0) {
@@ -398,7 +406,6 @@ export function certifyReducedMesh(
       cU = tu;
       cV = tv;
     }
-    const planeD: number = nx * ax + ny * ay + nz * az;
     const planePad: number = Math.min(1e-11, error * maxN);
     const aabbPad: number = Math.max(1e-11, error);
     const minX: number = Math.min(ax, bx, cx) - aabbPad;
@@ -434,18 +441,24 @@ export function certifyReducedMesh(
       const p0: number = 3 * surf.verts[t3]!;
       const p1: number = 3 * surf.verts[t3 + 1]!;
       const p2: number = 3 * surf.verts[t3 + 2]!;
-      const d0: number = Math.abs(nx * positions[p0]! + ny * positions[p0 + 1]! + nz * positions[p0 + 2]! - planeD);
-      const d1: number = Math.abs(nx * positions[p1]! + ny * positions[p1 + 1]! + nz * positions[p1 + 2]! - planeD);
-      const d2: number = Math.abs(nx * positions[p2]! + ny * positions[p2 + 1]! + nz * positions[p2 + 2]! - planeD);
+      const d0: number = Math.abs(
+        nx * (positions[p0]! - ax) + ny * (positions[p0 + 1]! - ay) + nz * (positions[p0 + 2]! - az),
+      );
+      const d1: number = Math.abs(
+        nx * (positions[p1]! - ax) + ny * (positions[p1 + 1]! - ay) + nz * (positions[p1 + 2]! - az),
+      );
+      const d2: number = Math.abs(
+        nx * (positions[p2]! - ax) + ny * (positions[p2 + 1]! - ay) + nz * (positions[p2 + 2]! - az),
+      );
       const triPlaneDist: number = Math.max(d0, d1, d2);
       if (triPlaneDist > planePad) continue;
       // Vertical 3D Euclidean offset between points sharing projected (u, v) is |n . (q - p)| / |n_w|.
       const triOffset3D: number = (triPlaneDist / maxN) * OUTWARD_SCALE;
       if (triOffset3D > error) continue;
 
-      const tA = proj(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!);
-      let tB = proj(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!);
-      let tC = proj(positions[p2]!, positions[p2 + 1]!, positions[p2 + 2]!);
+      const tA = projLocal(positions[p0]!, positions[p0 + 1]!, positions[p0 + 2]!);
+      let tB = projLocal(positions[p1]!, positions[p1 + 1]!, positions[p1 + 2]!);
+      let tC = projLocal(positions[p2]!, positions[p2 + 1]!, positions[p2 + 2]!);
       const triOrient: number = (tB[0] - tA[0]) * (tC[1] - tA[1]) - (tB[1] - tA[1]) * (tC[0] - tA[0]);
       if (Math.abs(triOrient) <= 1e-18) continue;
       if (triOrient < 0) {
@@ -481,11 +494,11 @@ export function certifyReducedMesh(
           const piece = outsideParts[o]!;
           if (polygonArea2(piece) === 0) continue;
           // By convexity of `piece` and `triRing`, sup_{p in piece} dist(p, triRing) <= max_{v in piece} dist(v, triRing).
-          // Only discard a residual piece if EVERY vertex lies within `sliverLimit` of the covering triangle `t` itself,
-          // never measuring distance to an uncovered outer border.
+          // Combine orthogonal horizontal (u, v) displacement `d` with exact vertical slope + plane offset along dropped axis `w`.
           const maxVertDist2D: number = maxPolygonDistToTri2D(piece, triRing);
           if (maxVertDist2D <= sliverLimit) {
-            const totalOffset: number = Math.hypot(maxVertDist2D / maxN, triOffset3D) * OUTWARD_SCALE;
+            const totalOffset: number =
+              Math.hypot(maxVertDist2D, maxVertDist2D * planeSlope + triOffset3D) * OUTWARD_SCALE;
             if (totalOffset <= error) {
               if (totalOffset > maxEuclideanOffset) maxEuclideanOffset = totalOffset;
               continue;

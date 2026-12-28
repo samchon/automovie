@@ -586,4 +586,26 @@ test("certifies geometric and projected mesh reduction separately with locked se
     1e-10,
   );
   assert.equal(borderStripCert.certified, false);
+
+  // Far-translated 45-degree sloped planar sheet (absX === absZ >= absY tie + large offset 1e6)
+  // must certify with distinct projection axes, zero subdivisions, and no cancellation drift.
+  const flatBase = sheet(4);
+  const offset: number = 1e6;
+  const tiltedTranslatedPositions: number[] = [];
+  for (let i: number = 0; i < flatBase.positions.length; i += 3) {
+    const u: number = flatBase.positions[i]!;
+    const v: number = flatBase.positions[i + 2]!;
+    // Plane x + z = const -> normal (1, 0, 1)/sqrt(2), exact absX === absZ tie.
+    tiltedTranslatedPositions.push(offset + u, offset + v, offset - u);
+  }
+  const tiltedCert = AutoMovieGeometryMeshReduction.reduceCertified({
+    positions: tiltedTranslatedPositions,
+    indices: flatBase.indices,
+    error: 1e-6,
+    expectedUses: 4,
+  });
+  assert.ok(tiltedCert.reduced !== null);
+  assert.equal(tiltedCert.certificate.certified, true);
+  assert.equal(tiltedCert.certificate.subdivisions, 0);
+  assert.ok(tiltedCert.certificate.twoSidedError <= 1e-6);
 });
