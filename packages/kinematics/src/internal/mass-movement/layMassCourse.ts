@@ -59,15 +59,34 @@ export function layMassCourse(
   let height: IMassTrack = alone ?? layTrack(level, leans);
   let eased: IMassTrack = combine(level, height, leans);
   // Reach is measured over the leaned course. Where a chain shortened
-  // the rise, use its actual lift to place the pressure once more.
-  if (preview && !alone && leans.some(Boolean) &&
-    stretches.some(({ source }) => source.reaches?.length) &&
-    [...height.seconds, ...preview.seconds].some((second) =>
-      Math.abs(eased.read(second, "right").place.y - preview.read(second, "right").place.y) > world.tolerance)) {
-    leans = follow(eased);
-    level = layTrack(null, leans);
-    height = layTrack(level, leans);
-    eased = combine(level, height, leans);
+  // the rise or changed its lift velocity, use its actual lift to place
+  // the pressure once more (capped at two passes).
+  if (
+    preview && !alone && leans.some(Boolean) &&
+    stretches.some(({ source }) => source.reaches?.length)
+  ) {
+    const rateLimit: number = 0.1 * Math.sqrt(world.tolerance * world.fall);
+    let previous: IMassTrack = preview;
+    for (let pass = 0; pass < 2; ++pass) {
+      const probes = sortSeconds(
+        [...height.seconds, ...previous.seconds, ...eased.seconds],
+        world.near,
+      );
+      const changed = probes.some((second) => {
+        const now = eased.read(second, "right");
+        const before = previous.read(second, "right");
+        return (
+          Math.abs(now.place.y - before.place.y) > world.tolerance ||
+          Math.abs(now.rate.y - before.rate.y) > rateLimit
+        );
+      });
+      if (!changed) break;
+      previous = eased;
+      leans = follow(eased);
+      level = layTrack(null, leans);
+      height = layTrack(level, leans);
+      eased = combine(level, height, leans);
+    }
   }
   const from: number = stretches[0]!.begin;
   const to: number = stretches[stretches.length - 1]!.end;
@@ -187,12 +206,17 @@ export function layMassCourse(
         },
       },
       leans.map((lean) => lean !== null),
+      height.seconds,
     );
   }
 
   /** Let the load set in and run out beside each flight. A lean needs the height with it, because it follows the force that lifts the mass. */
-  function ease(track: IMassTrack, leaned: readonly boolean[]): IMassTrack {
-    return easeLoads(course, world, leads, track, leaned);
+  function ease(
+    track: IMassTrack,
+    leaned: readonly boolean[],
+    verticalSeconds?: readonly number[],
+  ): IMassTrack {
+    return easeLoads(course, world, leads, track, leaned, verticalSeconds);
   }
 
   /** Lay the level way over its leans, or the height over a level way. */

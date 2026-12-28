@@ -102,6 +102,7 @@ export function easeLoads(
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   leans: readonly boolean[],
+  verticalSeconds: readonly number[] = seconds,
 ): Pick<IMassLaid, "seconds" | "read" | "landings" | "releases"> {
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
@@ -301,7 +302,7 @@ export function easeLoads(
     let length: number = span;
     let steepest: number = 0;
     const start: number = edge + sign * span;
-    const cuts = sortSeconds([start, ...seconds.filter((second) =>
+    const cuts = sortSeconds([start, ...verticalSeconds.filter((second) =>
       sign * (second - edge) > near && sign * (start - second) > 0)], near);
     // Work towards the edge in each local cubic. A negative half
     // reverses both the rate difference and the time at a landing.
@@ -381,7 +382,7 @@ export function easeLoads(
   function stopBehind(edge: number, speed: number): number {
     const threshold: number = -STILL * speed;
     const sinks = (second: number): boolean => read(second, "left").rate.y < threshold;
-    const keys: readonly number[] = [...seconds, ...stretches.map(({ end }) => end)]
+    const keys: readonly number[] = [...verticalSeconds, ...stretches.map(({ end }) => end)]
       .filter((second) => second > edge + near).sort((a, b) => a - b);
     const index: number = keys.findIndex((second) => !sinks(second));
     if (index < 0) return Infinity;

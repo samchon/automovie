@@ -17,6 +17,7 @@ import { statementInterval } from "../least-work/statementInterval";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import type { ISolvedKnot } from "./ISolvedKnot";
+import { easeContactGap } from "./easeContactGap";
 import { fitHeldRates } from "./fitHeldRates";
 
 /**
@@ -29,7 +30,7 @@ export function easeHeldRates(
   below: readonly IAutoMovieResolvedPieces[],
   part: IAutoMovieResolvedPieces,
   knots: readonly ISolvedKnot[],
-  movement?: IMovement,
+  movement?: Pick<IMovement, "corrections" | "raised" | "runs" | "locks">,
 ): IAutoMovieResolvedPieces {
   if (
     knots.length < 3 ||
@@ -74,10 +75,18 @@ export function easeHeldRates(
       shaped.add(axis);
       continue;
     }
-    if (movement?.locks?.some((lock) => lock.body === body && lock.coordinate === axis && overlaps(lock.interval)) ||
-      movement?.raised.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)) ||
-      movement?.corrections.some((one) => one.body === body && one.coordinates[axis] && overlaps(one.interval)))
-      shaped.add(axis);
+    if (movement?.locks)
+      for (const lock of movement.locks)
+        if (lock.body === body && lock.coordinate === axis && overlaps(lock.interval))
+          addEdgeWindow(axis, lock.interval.start, lock.interval.end);
+    if (movement?.raised)
+      for (const one of movement.raised)
+        if (one.body === body && one.coordinates[axis] && overlaps(one.interval))
+          addEdgeWindow(axis, one.interval.start, one.interval.end);
+    if (movement?.corrections)
+      for (const one of movement.corrections)
+        if (one.body === body && one.coordinates[axis] && overlaps(one.interval))
+          addEdgeWindow(axis, one.interval.start, one.interval.end);
     for (const n of reads.bodies[body]!.coordinates[axis]!) {
       const one = staging.statements[n]!;
       const time = statementInterval(one, schedule);
@@ -206,13 +215,22 @@ export function easeHeldRates(
       for (let i = 1; i < times.length; ++i)
         Cubic.writeCubicPiece(coefficients, 4 * (i - 1), times[i]! - times[i - 1]!,
           0, answer[i - 1]![j]! - rates[i - 1]![j]!, 0, answer[i]![j]! - rates[i]![j]!);
-      const change = addCurves(coverTime(curve, time), {
+      let change = addCurves(coverTime(curve, time), {
         ...sum,
         times,
         coefficients,
       });
       const result = addCurves(under, change);
-      if (countPassed(result, limits, tolerance) !== 0) return;
+      const passed = countPassed(result, limits, tolerance);
+      if (passed !== 0) {
+        if (passed !== 1) return;
+        const finished = easeContactGap(result, limits, tolerance);
+        if (finished === null) return;
+        change = addCurves(finished, {
+          ...under,
+          coefficients: under.coefficients.map((one) => -one),
+        });
+      }
       changes.push(change);
     }
     coordinates ??= [...part.coordinates];

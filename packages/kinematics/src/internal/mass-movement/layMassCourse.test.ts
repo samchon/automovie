@@ -719,3 +719,174 @@ test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal
     `two-stretch coupled yaw-twist reserve dipped to ${twoWorst} m at ${twoWorstAt} s`,
   );
 });
+
+test("a leaning takeoff with offset foot reaches re-aligns lift and keeps support reserve nonnegative", () => {
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const frame = prepareLevelFrame({ x: 0, y: 1, z: 0 });
+  const socialWorld = {
+    frame,
+    gravity,
+    fall: 9.81,
+    tolerance: 0.001,
+    near: 1e-9,
+    fine: 1e-6,
+    close: 1e-6,
+  };
+  const corners = [
+    { x: 0.4, y: 0, z: 0.25 },
+    { x: 0.2, y: 0, z: 0.25 },
+    { x: 0.4, y: 0, z: -0.25 },
+    { x: 0.2, y: 0, z: -0.25 },
+  ];
+  const contacts = corners.map((corner, relation) => ({
+    moves: null,
+    at: {
+      relation,
+      corners: [corner],
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 1,
+      most: null,
+      share: null,
+      force: null,
+      habit: null,
+      pull: 0,
+    },
+  }));
+  // Each leg is anchored at its actual foot corner (offset +/-0.10 m in x, +/-0.25 m in z)
+  // with span 0.586 m so leaning toward x = 0.25 actively shortens takeoff height below 0.52 m.
+  const reaches = corners.map((corner, branch) => ({
+    middle: {
+      kind: "place" as const,
+      width: 3 as const,
+      times: Float64Array.of(0, 1.8),
+      coefficients: Float64Array.of(
+        corner.x, 0, 0, 0,
+        0, 0, 0, 0,
+        corner.z, 0, 0, 0,
+      ),
+    },
+    span: 0.586,
+    fixed: true,
+    branch,
+  }));
+  const course: IMassCourse = {
+    start: { place: { x: 0.3, y: 0.52, z: 0 }, rate: zero },
+    end: null,
+    base: null,
+    wants: [
+      {
+        second: 0.4,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: 0.3 },
+          { direction: { x: 0, y: 1, z: 0 }, place: 0.4 },
+          { direction: { x: 0, y: 0, z: 1 }, place: 0 },
+        ],
+      },
+      {
+        second: 0.65,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.52 }],
+      },
+      {
+        second: 0.85,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.249 }],
+      },
+      {
+        second: 0.9,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.25 }],
+      },
+      {
+        second: 1.05,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.52 }],
+      },
+    ],
+    stretches: [
+      {
+        begin: 0,
+        end: 0.65,
+        law: "borne",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 0, interval: { start: 0, end: 0.65 }, mass: 20, contacts, reaches, applied: [], inner: null },
+      },
+      {
+        begin: 0.65,
+        end: 1.05,
+        law: "free",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 1, interval: { start: 0.65, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+      },
+      {
+        begin: 1.05,
+        end: 1.8,
+        law: "borne",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 2, interval: { start: 1.05, end: 1.8 }, mass: 20, contacts, reaches, applied: [], inner: null },
+      },
+    ],
+  };
+  const { wants, departures } = wantDepartures(course, socialWorld.near, socialWorld.fall);
+  const laid = layMassCourse({ ...course, wants: [...wants, ...departures] }, socialWorld, [], () => []);
+  const atLeave = laid.read(0.65, "left");
+  assert.ok(atLeave.place.y < 0.519, `offset foot reaches must shorten takeoff height, got ${atLeave.place.y}`);
+  const [push] = writeMassRecords(
+    Int32Array.of(0),
+    course.stretches,
+    { ...laid, seconds: sortSeconds(laid.seconds, socialWorld.near) },
+    socialWorld,
+    () => ({ force: zero, moment: zero }),
+  );
+  const { centre } = push!;
+  const supportContacts = contacts.map(({ at }) => at);
+  let worst = Infinity;
+  let worstAt = 0;
+  for (const t of [0.49, 0.62333, 0.635, 0.6387621313500691, 0.642, 0.645, 0.64671, 0.6492]) {
+    const { piece, seconds: u } = Cubic.locateCurvePiece(centre.times, t, "right");
+    const at = 12 * piece;
+    const pos = {
+      x: Cubic.cubicValue(centre.coefficients, at, u),
+      y: Cubic.cubicValue(centre.coefficients, at + 4, u),
+      z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+    };
+    const acc = {
+      x: Cubic.cubicAcceleration(centre.coefficients, at, u),
+      y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
+      z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+    };
+    const sup = AutoMovieKinematicsMassSupport.measure({
+      mass: 20,
+      gravity,
+      centre: pos,
+      acceleration: acc,
+      turning: zero,
+      force: zero,
+      moment: zero,
+      contacts: supportContacts,
+      tolerance: 1e-4,
+      loads: false,
+    });
+    assert.ok(sup.success);
+    if (sup.value.reserve < worst) {
+      worst = sup.value.reserve;
+      worstAt = t;
+    }
+  }
+  assert.ok(
+    worst >= -socialWorld.tolerance,
+    `offset-reach takeoff support dipped to ${worst} m at ${worstAt} s`,
+  );
+});

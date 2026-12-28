@@ -265,3 +265,41 @@ test("a jump of the load inside the first fifth keeps both sides of the written 
   assert.ok(Math.abs(at(second, "right") - at(second, "left") - 20 * (after - before)) < 1e-6);
   assert.ok(Math.abs(at(0.2, "left")) <= 0.1);
 });
+
+test("extra horizontal knots alongside verticalSeconds preserve single-cubic ADDED easing and constant roomForPush reads", () => {
+  // first = -2 gives N(0) = 7.81 < needed = 10.54, while N(0.04) = 12.57 >= 10.54.
+  // On one vertical cubic ADDED keeps all five equal pieces over 0.2 s; polluting cuts
+  // with horizontal lean knots previously broke cuts.length === 1 and switched to LIMITED.
+  const { read, eased: preview, stretches } = leave(-2);
+  const verticalSeconds = [0, 0.2, 0.6];
+  const runWithExtra = (extraCount: number) => {
+    const extra = Array.from({ length: extraCount }, (_, i) => 0.01 + (0.18 * i) / Math.max(1, extraCount - 1));
+    const seconds = sortSeconds([...verticalSeconds, ...extra], 1e-9);
+    let reads = 0;
+    const eased = easeLoads(
+      { stretches, wants: [], end: null, base: null },
+      { fall: 9.81, near: 1e-9, tolerance: 0.001 },
+      [[], []],
+      { seconds, read: (second) => { ++reads; return read(second); } },
+      [true, false],
+      verticalSeconds,
+    );
+    return { eased, reads };
+  };
+  const small = runWithExtra(8);
+  const large = runWithExtra(16);
+  // N vs 2N extra horizontal knots must not inflate roomForPush vertical reads.
+  assert.equal(small.reads, large.reads, `extra horizontal knots inflated reads: ${small.reads} vs ${large.reads}`);
+  assert.ok(small.reads <= 12, `expected constant single-cubic reads, got ${small.reads}`);
+  // Must match the single-cubic preview ADDED profile at every interior instant.
+  for (const t of [0.04, 0.08, 0.12, 0.16, 0.19]) {
+    assert.ok(
+      Math.abs(small.eased.read(t, "right").place.y - preview.read(t, "right").place.y) < 1e-12,
+      `height mismatch at ${t}`,
+    );
+    assert.ok(
+      Math.abs(small.eased.read(t, "right").rate.y - preview.read(t, "right").rate.y) < 1e-12,
+      `rate mismatch at ${t}`,
+    );
+  }
+});

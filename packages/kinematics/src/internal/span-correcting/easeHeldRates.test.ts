@@ -334,4 +334,125 @@ describe("easeHeldRates", (): void => {
     }];
     assert.equal(easeHeldRates(timed, withInteriorBaseKnot, part, knots), part);
   });
+
+  test("scopes earlier movement corrections to their own interval and finishes residual acceleration with easeContactGap", (): void => {
+    const accelLimit = 85;
+    const limits = { least: -170, most: 170, speed: Infinity, acceleration: accelLimit };
+    const timed = timeStaging({
+      ...TRIAL_SETTING,
+      id: "ease-held-scoped-and-contact",
+      end: atMoment("end"),
+      bodies: [placeBody("limb", limitedRig(accelLimit), {}, true)],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 3),
+        {
+          type: "relation",
+          id: "plant",
+          meet: "frames",
+          during: spanOf(atMoment("begin"), atMoment("end")),
+          a: { type: "world" },
+          b: onBody("limb", "tip"),
+          hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+        },
+      ],
+    });
+    const base = acceptStaged(layBase(timed));
+    const life = { start: 0, end: 3 };
+    const below: readonly IAutoMovieResolvedPieces[] = [{
+      ...base.pieces[0]!,
+      place: standCurve("place", [0, 0, 0], life),
+      attitude: standCurve("attitude", [0, 0, 0, 1], life),
+      coordinates: [null, null],
+      still: new Float64Array(2),
+    }];
+    // Knots at [0, 1, 2, 3]. Earlier correction occupies [0, 1] (disjoint from interior run [1, 2, 3]).
+    // On [1, 2, 3] with h=1: joint 0 has q=[0, 10, 20], v=[10, -40, 10] -> peak accel 220 (> 85).
+    // Joint 1 has q=[0, 0, 0], v=[0, 0, 0].
+    // With tie v0 + v1 = -40: fitHeldRates gives v0 = -15, v1 = -25 -> peak accel on [1, 2] and [2, 3] is 90 (> 85!),
+    // which still exceeds 85 as a single cubic, but easeContactGap lowers 90 -> <= 85 while preserving v0 + v1 = -40!
+    const times = [0, 1, 2, 3];
+    const part: IAutoMovieResolvedPieces = {
+      body: 0,
+      interval: life,
+      holder: -1,
+      place: null,
+      attitude: null,
+      coordinates: [
+        cubicThrough(times, [0, 0, 10, 20], [0, 10, -40, 10]),
+        cubicThrough(times, [0, 0, 0, 0], [0, 0, 0, 0]),
+      ],
+      still: new Float64Array(2),
+    };
+    const knot = (second: number, q0: number, v0: number, tied: boolean): ISolvedKnot => ({
+      second,
+      pose: {
+        bodies: [{
+          body: 0,
+          root: TRIAL_ORIGIN,
+          values: Float64Array.of(q0, 0),
+          rates: Float64Array.of(v0, 0),
+          velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+        }],
+      },
+      asked: [{
+        statements: Int32Array.of(2),
+        after: new Int32Array(0),
+        unknowns: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }],
+      }],
+      parts: [{
+        pose: { bodies: [] },
+        answers: [],
+        limits: [],
+        rounds: 1,
+        stopped: "settled",
+        eased: true,
+        ...(tied ? { rateTies: [[[0, 1], [1, 1]]] } : {}),
+      }],
+    });
+    const knots: readonly ISolvedKnot[] = [
+      knot(0, 0, 0, false),
+      knot(1, 0, 10, false),
+      knot(2, 10, -40, true),
+      knot(3, 20, 10, false),
+    ];
+    const makeMovement = (interval: { start: number; end: number }) => ({
+      corrections: [{
+        body: 0,
+        interval,
+        holder: -1,
+        place: null,
+        attitude: null,
+        coordinates: [standCurve("scalar", [0], interval), null],
+        still: new Float64Array(2),
+      }],
+      raised: [],
+      runs: [],
+      locks: [],
+    });
+
+    // Disjoint earlier correction on [0, 1] must NOT block easing on [1, 2, 3].
+    const eased = easeHeldRates(timed, below, part, knots, makeMovement({ start: 0, end: 1 }));
+    assert.notEqual(eased, part);
+    assert.equal(countPassed(eased.coordinates[0]!, limits, 0.5), 0);
+    assert.equal(countPassed(eased.coordinates[1]!, limits, 0.5), 0);
+    // Contact velocity at t = 2 must remain exact (-40) on both sides after easeContactGap.
+    const vBuf = new Float64Array(1);
+    const r0L = new Float64Array(1);
+    const r0R = new Float64Array(1);
+    const r1L = new Float64Array(1);
+    const r1R = new Float64Array(1);
+    Cubic.readStagedCurve(eased.coordinates[0]!, 2, "left", vBuf, r0L);
+    Cubic.readStagedCurve(eased.coordinates[0]!, 2, "right", vBuf, r0R);
+    Cubic.readStagedCurve(eased.coordinates[1]!, 2, "left", vBuf, r1L);
+    Cubic.readStagedCurve(eased.coordinates[1]!, 2, "right", vBuf, r1R);
+    assert.ok(Math.abs(r0L[0]! + r1L[0]! - -40) < 1e-12, JSON.stringify({ r0L: r0L[0], r1L: r1L[0] }));
+    assert.ok(Math.abs(r0R[0]! + r1R[0]! - -40) < 1e-12, JSON.stringify({ r0R: r0R[0], r1R: r1R[0] }));
+
+    // Negative control: an earlier correction overlapping [1, 3] STILL blocks easing.
+    assert.equal(
+      easeHeldRates(timed, below, part, knots, makeMovement({ start: 1.5, end: 2.5 })),
+      part,
+    );
+  });
 });

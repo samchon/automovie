@@ -181,15 +181,21 @@ export function joinSpan(
             layFree(timed, base, part, known, movement, own, true),
           )
         : one.value.map((part) => {
-            const laid = layFree(
+            const held = easeHeldRates(
               timed,
               base,
               keepFreeKeys(timed, part),
+              own,
+              movement,
+            );
+            return layFree(
+              timed,
+              base,
+              held,
               known,
               movement,
               own,
             );
-            return easeHeldRates(timed, base, laid, own, movement);
           });
     if (ends[1].type === "nothing") {
       const fadeFrom: number = own.at(-1)!.second;
