@@ -59,6 +59,40 @@ test("the matter of a part rubs, sounds and scrapes as the same matter of a decl
   assert.equal(steel.scraping, model.value.steel!.scraping?.power);
 });
 
+test("a part shows its flight and its sites in the products of its model", (): void => {
+  const { root, ...model } = block("steel");
+  assert.ok(root.part.type === "leaf");
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.parts.replace([{
+    ...model,
+    root: { part: {
+      ...root.part,
+      flight: { restitution: 0.4, drag: { coefficient: 0.5, area: 0.02 }, outcome: { passLoss: 0.25 } },
+      sites: { top: {
+        frame: { xyz: [0, 0.05, 0.1], xyzw: [0, 0, 0, 1] },
+        surface: { type: "rectangle", width: 0.2, depth: 0.1 },
+      } },
+    } },
+  }]).success);
+  const target = { type: "reference", target: "part-model", id: "block" } as const;
+  assert.equal(compiler.model.product(target, { type: "restitution" }).value, 0.4);
+  assert.deepEqual(compiler.model.product(target, { type: "outcome" }).value, { passLoss: 0.25 });
+  const drag = compiler.model.product(target, { type: "drag" }).value;
+  assert.deepEqual([drag?.coefficient, drag?.area], [0.5, 0.02]);
+  const sites = compiler.model.product(target, { type: "sites" }).value;
+  assert.equal(sites?.length, 1);
+  const { id, affordance } = sites[0]!;
+  assert.equal(id, "top");
+  assert.deepEqual(affordance.frame.translation, { x: 0, y: 0.05, z: 0.1 });
+
+  // A part that states neither has none, instead of values that nobody gave.
+  assert.ok(compiler.parts.replace([block("steel")]).success);
+  assert.equal(compiler.model.product(target, { type: "restitution" }).value, null);
+  assert.equal(compiler.model.product(target, { type: "outcome" }).value, null);
+  assert.equal(compiler.model.product(target, { type: "drag" }).value, null);
+  assert.deepEqual(compiler.model.product(target, { type: "sites" }).value, []);
+});
+
 test("a matter that nobody measured has its name and no invented friction", (): void => {
   const made = AutoMovieGeometryModel.assemblePart({ id: "block", root: block("moonrock").root });
   assert.ok(made.value !== null, JSON.stringify(made));
