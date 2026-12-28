@@ -220,3 +220,60 @@ test("#8517 heavy-chain 1 ms sliver reproduces the 25.8 kN upward pull witness v
   const smoothForce = runSliver(1.2803687176397816, smoothRate, smoothRate, smoothY1, smoothRate);
   assert.ok(Math.abs(smoothForce - mass * 9.81) < 1e-3, `expected smooth weight ${mass * 9.81} N, got ${smoothForce}`);
 });
+
+test("a short smooth release piece keeps exact zero reaction at takeoff and falls back when displacement disagrees", (): void => {
+  const begin = 0.6486831275720165;
+  const end = 0.65;
+  const h = end - begin;
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const mass = 60;
+  const zero = { x: 0, y: 0, z: 0 };
+  const stretch: IMassStretch = {
+    begin, end, joins: [], pushes: [], holders: [], law: "borne",
+    source: { phase: 0, interval: { start: begin, end }, mass, contacts: [], applied: [], inner: null },
+  };
+  // Exact cubic ending at acceleration = gravity (y: -9.81, z: 0) with nonzero jerk.
+  const c3 = { x: 0, y: -120, z: 9 };
+  const c2 = { x: 0, y: gravity.y / 2 - 3 * c3.y * h, z: -3 * c3.z * h };
+  const u = { x: 0, y: 1.974, z: 0.07 };
+  const a = { x: 0, y: 0.517, z: 0.161 };
+  const sample = (t: number, mismatchY = 0) => ({
+    place: {
+      x: a.x,
+      y: a.y + t * (u.y + t * (c2.y + t * c3.y)) + (t === h ? mismatchY : 0),
+      z: a.z + t * (u.z + t * (c2.z + t * c3.z)),
+    },
+    rate: {
+      x: u.x,
+      y: u.y + t * (2 * c2.y + 3 * t * c3.y),
+      z: u.z + t * (2 * c2.z + 3 * t * c3.z),
+    },
+  });
+  const world = {
+    frame: prepareLevelFrame({ x: 0, y: 1, z: 0 }),
+    gravity,
+    tolerance: 1e-3,
+    near: 0,
+  };
+  const [released] = writeMassRecords(
+    Int32Array.of(0), [stretch],
+    { seconds: [begin, end], releases: new Set([end]), read: (s) => sample(s - begin) },
+    world, () => ({ force: zero, moment: zero }),
+  );
+  const endForce = new Float64Array(3);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(released!.load!.force, end, "left", endForce);
+  for (const [axis, value] of endForce.entries())
+    assert.ok(Math.abs(value) < 1e-11, `expected zero release force on axis ${axis}, got ${value}`);
+  // Negative control: when the endpoint displacement does not close under free-flight gravity,
+  // writeMassRecords falls back to Hermite fitting and preserves the true endpoint position and force.
+  const [mismatched] = writeMassRecords(
+    Int32Array.of(0), [stretch],
+    { seconds: [begin, end], releases: new Set([end]), read: (s) => sample(s - begin, 1e-6) },
+    world, () => ({ force: zero, moment: zero }),
+  );
+  const posEnd = new Float64Array(3);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(mismatched!.centre, end, "left", posEnd);
+  assert.ok(Math.abs(posEnd[1]! - sample(h, 1e-6).place.y) < 1e-12);
+  AutoMovieGeometryCubicPieceOperations.readStagedCurve(mismatched!.load!.force, end, "left", endForce);
+  assert.ok(Math.abs(endForce[1]!) > 10, `expected non-zero force on mismatched release, got ${endForce[1]}`);
+});

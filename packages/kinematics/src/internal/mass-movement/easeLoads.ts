@@ -102,7 +102,7 @@ export function easeLoads(
   leads: readonly (readonly IMassLed[])[],
   { seconds, read }: Pick<IMassLaid, "seconds" | "read">,
   leans: readonly boolean[],
-): Pick<IMassLaid, "seconds" | "read" | "landings"> {
+): Pick<IMassLaid, "seconds" | "read" | "landings" | "releases"> {
   if (base || !(fall > 0)) return { seconds, read };
   const isBorne = (index: number): boolean => {
     const one: IMassStretch | undefined = stretches[index];
@@ -130,6 +130,7 @@ export function easeLoads(
   if (eased.length === 0) return { seconds, read };
   return {
     landings: new Set(eased.flatMap(({ edge, landing }) => landing ? [edge] : [])),
+    releases: new Set(eased.flatMap(({ edge, sign }) => sign < 0 ? [edge] : [])),
     seconds: [
       ...seconds,
       ...eased.flatMap(({ edge, sign, length, profile }) => Array.from({ length: PIECES }, (

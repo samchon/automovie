@@ -107,6 +107,7 @@ export function layMassCourse(
       ? readStack
       : eased.read,
     ...(eased.landings && { landings: eased.landings }),
+    ...(eased.releases && { releases: eased.releases }),
   };
 
   /** A holder contributes to both axes and may support several branches.

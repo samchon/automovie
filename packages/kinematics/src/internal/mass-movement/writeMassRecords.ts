@@ -34,7 +34,7 @@ import { sumAppliedForces } from "./sumAppliedForces";
 export function writeMassRecords(
   bodies: Int32Array,
   stretches: readonly IMassStretch[],
-  { seconds, read, landings }: Pick<IMassLaid, "seconds" | "read" | "landings">,
+  { seconds, read, landings, releases }: Pick<IMassLaid, "seconds" | "read" | "landings" | "releases">,
   { frame: { leave }, gravity, near, tolerance, unresolvedMoment }:
     Pick<IMassWorld, "frame" | "gravity" | "near" | "tolerance" | "unresolvedMoment">,
   burdens: (
@@ -98,7 +98,27 @@ export function writeMassRecords(
           centre.coefficients.set([a, u, g / 2, cubic], 4 * axis);
           return true;
         });
-      if (!landing) for (const [axis, name] of AXES.entries()) {
+      // At a smooth release gravity and both velocities determine the
+      // last cubic symmetrically, avoiding 1/h^2 rounding drift on short
+      // unloading pieces near takeoff.
+      const release = !landing && piece === count - 1 && releases?.has(to) && !applied.length && !holders.length &&
+        AXES.every((name, axis) => {
+          const h = to - from;
+          const a = first!.place[name];
+          const b = last!.place[name];
+          const u = first!.rate[name];
+          const v = last!.rate[name];
+          const g = gravity[name];
+          const cubic = (g - (v - u) / h) / (3 * h);
+          const quadratic = g / 2 - 3 * cubic * h;
+          const travel = h * (u + h * (quadratic + h * cubic));
+          const rounding = 8 * Number.EPSILON *
+            (Math.abs(a) + Math.abs(b) + h * (Math.abs(u) + Math.abs(v) + h * Math.abs(g)));
+          if (!(Math.abs(travel - (b - a)) <= Math.min(tolerance, rounding))) return false;
+          centre.coefficients.set([a, u, quadratic, cubic], 4 * (3 * piece + axis));
+          return true;
+        });
+      if (!landing && !release) for (const [axis, name] of AXES.entries()) {
         const a: number = first!.place[name];
         const b: number = last!.place[name];
         writeMotionPiece(

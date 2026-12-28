@@ -64,6 +64,7 @@ test.each([12, -4.62])("the reversed rise starts at zero load for either slope (
   assert.ok(reads <= 20, `landing stopBehind + roomForPush should use closed-form root (<= 20 reads), got ${reads}`);
   assert.equal(eased.seconds.length, 8);
   assert.deepEqual(eased.landings, new Set([0.4]));
+  assert.deepEqual(eased.releases, new Set());
   for (const second of [0, 0.4, 0.6])
     for (const side of ["left", "right"] as const)
       assert.deepEqual(eased.read(second, side), read(second));
@@ -215,6 +216,8 @@ test.each([-2, -4.62, 12])("a release has no force and no shear left at its edge
     { stretches, wants: [], end: null, base: null }, { fall: 9.81, near: 1e-9, tolerance: 0.001 },
     [[], []], { seconds: [0, 0.2, 0.6], read }, [false, false],
   );
+  assert.deepEqual(eased.releases, new Set([0.2]));
+  assert.deepEqual(eased.landings, new Set());
   const zero = { x: 0, y: 0, z: 0 };
   const [record] = writeMassRecords(
     Int32Array.of(0), stretches, { ...eased, seconds: sortSeconds(eased.seconds, 1e-9) },

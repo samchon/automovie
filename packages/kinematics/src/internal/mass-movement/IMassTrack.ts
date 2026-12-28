@@ -10,6 +10,9 @@ export interface IMassTrack {
   /** Smooth landings where the supported piece starts with the acceleration of free flight. */
   readonly landings?: ReadonlySet<number>;
 
+  /** Smooth releases where the supported piece ends with the acceleration of free flight. */
+  readonly releases?: ReadonlySet<number>;
+
   readonly read: (second: number, side: AutoMovieCompilerSide, bearer?: IMassTrack.Bearer) => IMassPoint;
 }
 
