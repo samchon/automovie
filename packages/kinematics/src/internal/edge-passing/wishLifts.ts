@@ -18,6 +18,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { IAskedFrame } from "../target-solving/IAskedFrame";
 import { OPEN_DIRECTIONS } from "../target-solving/OPEN_DIRECTIONS";
 import { askFrames } from "../target-solving/askFrames";
+import type { prepareFrameQuestions } from "../target-solving/prepareFrameQuestions";
 import type { IEdgeLift } from "./IEdgeLift";
 import { liftAt } from "./liftAt";
 import { movesSame } from "./movesSame";
@@ -36,6 +37,7 @@ export function wishLifts(
   { pieces }: Pick<IMovement, "pieces">,
   lifts: readonly IEdgeLift[],
   second: number,
+  ask?: ReturnType<typeof prepareFrameQuestions>,
 ): IAutoMovieStagingResult<IWished> {
   const { staging, schedule } = timed;
   const wishes: IAskedFrame[] = [];
@@ -94,7 +96,7 @@ export function wishLifts(
   }
   return {
     success: true,
-    value: { timed: askFrames(timed, second, wishes), statements: numbers },
+    value: { timed: ask ? ask(second, wishes) : askFrames(timed, second, wishes), statements: numbers },
   };
 }
 

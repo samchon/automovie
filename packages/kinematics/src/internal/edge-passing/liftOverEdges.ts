@@ -33,6 +33,7 @@ import { joinSpan } from "../span-correcting/joinSpan";
 import { sharesUnknown } from "../span-correcting/sharesUnknown";
 import { uniteUnknowns } from "../span-correcting/uniteUnknowns";
 import { nameSecond } from "../staging-opening/nameSecond";
+import { prepareFrameQuestions } from "../target-solving/prepareFrameQuestions";
 import { solveSecond } from "../target-solving/solveSecond";
 import type { IEdgeLift } from "./IEdgeLift";
 import type { ILiftedKnot } from "./ILiftedKnot";
@@ -99,6 +100,7 @@ export function liftOverEdges(
   const sections: readonly IRootSection[] = needed.size === 0
     ? []
     : rootSections(timed, true);
+  let ask: ReturnType<typeof prepareFrameQuestions> | undefined;
   const plan = needed.size ? prepareLifts(timed, pieces, sections) : undefined;
   const departures: IAutoMovieResolvedPieces[] = [];
   /** Lifts whose missing metres are told already. */
@@ -292,11 +294,13 @@ export function liftOverEdges(
       side,
     });
     if (!near.success) return near;
+    ask ??= prepareFrameQuestions(timed);
     const wished: ReturnType<typeof wishLifts> = wishLifts(
       timed,
       movement,
       own,
       second,
+      ask,
     );
     if (!wished.success) return wished;
     const asked: readonly number[] = wished.value.statements;

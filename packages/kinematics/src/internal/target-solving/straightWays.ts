@@ -26,7 +26,7 @@ import type { IPassedPose } from "./IPassedPose";
 import type { IPosedTarget } from "./IPosedTarget";
 import type { IStraightRun } from "./IStraightRun";
 import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
-import { askFrames } from "./askFrames";
+import { prepareFrameQuestions } from "./prepareFrameQuestions";
 import { solveSecond } from "./solveSecond";
 import { straightLine } from "./straightLine";
 
@@ -59,6 +59,7 @@ export function straightWays(
   const passed: IPassedPose[] = [];
   const runs = runsOf(timed, targets, plans);
   if (runs.length === 0) return { success: true, value: movement };
+  const ask = prepareFrameQuestions(timed);
   const knots = targets.map(({ knot }) => knot);
   const ways: readonly IDrawn[] = runs.flatMap(
     (run): readonly IDrawn[] => {
@@ -217,7 +218,7 @@ export function straightWays(
     });
     const part: string = `straight/${target}/${statement}`;
     const asked: number = staging.statements.length;
-    const wished: ITimed = askFrames(timed, second, [
+    const wished: ITimed = ask(second, [
       {
         statement,
         in: within!,
