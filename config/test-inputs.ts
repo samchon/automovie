@@ -3,6 +3,7 @@ export { baseOf } from "./src/test-inputs/baseOf.ts";
 export { createBarLink } from "./src/test-inputs/createBarLink.ts";
 export { createBlockRig } from "./src/test-inputs/createBlockRig.ts";
 export { createReachRig } from "./src/test-inputs/createReachRig.ts";
+export { dialogueInput } from "./src/test-inputs/dialogueInput.ts";
 export { facingInto } from "./src/test-inputs/facingInto.ts";
 export { goalOnPlace } from "./src/test-inputs/goalOnPlace.ts";
 export { goalOnValue } from "./src/test-inputs/goalOnValue.ts";
