@@ -4,6 +4,7 @@ import type { IAutoMovieHumanBodyMeasures, IAutoMovieVector3 } from "@automovie/
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
 import { tapeHumanPoints } from "../../profile-loft/limb/tapeHumanPoints";
+import { findHumanNeckSection } from "./findHumanNeckSection";
 
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
 const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
@@ -23,10 +24,12 @@ const ROUNDS: number = 30;
  * @param low The bust points stand above this height.
  * @param high They stand below this one.
  */
-export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt, record, belongs }: {
+export function findHumanBustLevel({ cut, stated, neck, support, low, high, owner, axisAt, record, belongs }: {
   readonly cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[];
   readonly stated: Pick<IAutoMovieHumanBodyMeasures, "bustPointWidth" | "sideNeckToBustPoint">;
   readonly neck: IAutoMovieVector3;
+  /** Outermost point of the left neck when the base tape has already found it. */
+  readonly support?: IAutoMovieVector3;
   /** Axis inside the trunk, in millimetres. A vertical trunk can give its neck alone. */
   readonly axisAt?: (height: number) => IAutoMovieVector3;
   readonly low: number;
@@ -37,9 +40,7 @@ export function findHumanBustLevel({ cut, stated, neck, low, high, owner, axisAt
   readonly belongs?: (face: number) => boolean;
   readonly record?: (height: number, face: number, length: number, side: IAutoMovieVector3, point: IAutoMovieVector3) => void;
 }): number {
-  const round: ReturnType<typeof findHumanSkinTape> = findHumanSkinTape(cut(neck, UP), neck, { left: LEFT, front: FRONT, up: UP });
-  if (round === null) throw new Error(`No neck skin at ${JSON.stringify(neck)}.`);
-  const side: IAutoMovieVector3 = round.contour.points.reduce((far, one) => (one.x > far.x ? one : far));
+  const side = support ?? findHumanNeckSection(cut, neck).left;
   const x: number = stated.bustPointWidth / 2;
   /** Same vertical line through the bust point. Locate it on the horizontal
    * section around the trunk so a separate arm cannot supply its front. */

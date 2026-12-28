@@ -1,13 +1,11 @@
-import { AutoMovieGeometryPlanarGeometry as Planar, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
-import type { IHumanSkinTape } from "../../garment-wearer/IHumanSkinTape";
 import { findHumanSkinTape } from "../../garment-wearer/findHumanSkinTape";
+import { findHumanNeckSection } from "./findHumanNeckSection";
 
 const LEFT: IAutoMovieVector3 = { x: 1, y: 0, z: 0 };
-const UP: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-const FRONT: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 /**
  * Skin this near to the farthest is as far out for a tailor, in millimetres. The side of a neck is so flat that
  * the farthest corner of a face may lie some millimetres before or behind its middle, and the tape's plane turns with it.
@@ -33,25 +31,14 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
   readonly middle: IAutoMovieVector3;
   readonly left: IAutoMovieVector3;
   readonly right: IAutoMovieVector3;
+  /** The bust tape leaves the actual support, before centring the flat. */
+  readonly support: IAutoMovieVector3;
   readonly included: number;
 } {
-  // Both parts can surround the neck before the join. The jaw can
-  // have a longer perimeter while the trunk still supports the sides.
-  const outlines = cut(sideNeckCenter, UP);
-  const plane = { left: LEFT, front: FRONT, up: UP };
-  const levels = outlines.filter((contour) => {
-    const tape: IHumanSkinTape | null = findHumanSkinTape([contour], sideNeckCenter, plane);
-    return tape && Planar.placeInRing({ x: 0, y: 0 }, tape.hull) > 0;
-  });
-  if (!levels.length) {
-    const nearest = findHumanSkinTape(outlines, sideNeckCenter, plane);
-    if (!nearest) throw new Error(`No neck skin at ${JSON.stringify(sideNeckCenter)}.`);
-    levels.push(nearest.contour);
-  }
-  const points = levels.flatMap((contour) => contour.points);
+  const { levels, left: support, right: opposite } = findHumanNeckSection(cut, sideNeckCenter);
   /** The side neck point of one side, in the middle of the stretch that lies as far out. */
   const sideOf = (way: 1 | -1): IAutoMovieVector3 => {
-    const far: IAutoMovieVector3 = points.reduce((most, one) => (way * one.x > way * most.x ? one : most));
+    const far: IAutoMovieVector3 = way === 1 ? support : opposite;
     const inner: number = far.x - way * FLAT;
     const ends: number[] = levels.flatMap((ring) => ring.chords.flatMap(([i, k]) => {
       const a = ring.points[i]!;
@@ -69,5 +56,5 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
   const girth: number = findHumanSkinTape(
     [{ points: [neckBack, left, right, ...skin], chords: [], faces: [] }], middle, { left: LEFT, front, up },
   )!.girth;
-  return { girth, middle, left, right, included: skin.length };
+  return { girth, middle, left, right, support, included: skin.length };
 }

@@ -69,11 +69,15 @@ export function readHumanSkinMeasures(input: {
   readonly sections?: Map<string, string>;
 }): Readonly<Record<Measure, number | string>> {
   const { indices, stated } = input;
+  let low = Infinity;
+  let high = -Infinity;
   const positions: Float64Array = new Float64Array(input.positions.length);
   for (let i: number = 0; i < positions.length; i += 3) {
     positions[i] = -1000 * input.positions[i + 2]!;
     positions[i + 1] = 1000 * input.positions[i + 1]!;
     positions[i + 2] = 1000 * input.positions[i]!;
+    low = Math.min(low, positions[i + 1]!);
+    high = Math.max(high, positions[i + 1]!);
   }
   const cut: (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] =
     prepareHumanSkinContours({ positions, indices });
@@ -137,7 +141,6 @@ export function readHumanSkinMeasures(input: {
     : tape(mix(ankle!, knee!, (height - ankle!.y) / (knee!.y - ankle!.y)), UP, name);
 
   const spine: IAutoMovieVector3 = at("spine");
-  const ground: number = positions.reduce((least, one, i) => (i % 3 === 1 && one < least ? one : least), Infinity);
   const surface = input.surface && { ...input.surface, indices };
   const hipAt = (y: number, name?: Measure): ISection => {
     const center: IAutoMovieVector3 = { x: 0, y, z: hips!.z };
@@ -210,9 +213,6 @@ export function readHumanSkinMeasures(input: {
     return length;
   };
 
-  let [low, high]: [number, number] = [Infinity, -Infinity];
-  for (let i: number = 1; i < positions.length; i += 3)
-    [low, high] = [Math.min(low, positions[i]!), Math.max(high, positions[i]!)];
   /** Suprasternale and the throat half way up to a height. */
   const throat = (end: number): [AutoMovieVector3Tuple, AutoMovieVector3Tuple] => {
     const notch: number = low + stated.suprasternaleHeight;
@@ -220,8 +220,9 @@ export function readHumanSkinMeasures(input: {
     return [first!, second!];
   };
   const neckBack = read("cervicale", () => backAt(low + stated.cervicaleHeight));
+  const sideNeckCenter = neckAxisAt(low + stated.sideNeckPointHeight);
   const base = neckBack && read("neckBaseCircumference", () => readHumanNeckBaseGirth({
-    cut, neckBack, sideNeckCenter: neckAxisAt(low + stated.sideNeckPointHeight),
+    cut, neckBack, sideNeckCenter,
   }));
   /** Tape between the skin straight over both acromia, over the back neck point. */
   const shoulders = (): number => readHumanShoulderWidth({
@@ -370,10 +371,12 @@ export function readHumanSkinMeasures(input: {
       record("sideNeckToBustPoint", y, [face]);
       if (input.sections) describe("bust tape", `face=${face}, length=${length}, error=${length - stated.sideNeckToBustPoint} mm, ${JSON.stringify(side)} to ${JSON.stringify(point)}`);
     },
-    cut, stated, neck: neckAxisAt(ground + stated.sideNeckPointHeight), axisAt: neckAxisAt, low: spine.y, high: at("leftUpperArm").y,
+    cut, stated, neck: sideNeckCenter,
+    ...(base && { support: base.support }),
+    axisAt: neckAxisAt, low: spine.y, high: at("leftUpperArm").y,
   }));
   const waist = bust === undefined ? undefined : read("waist", () => findHumanWaistLevel(
-    (height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, ground));
+    (height) => trunk(height).girth, mix(hips!, spine, 0.5).y, Math.min(at("chest").y, bust), stated, low));
   const chest = bust === undefined ? undefined : read("chest", () => trunk(bust, "bustPointWidth"));
   if (input.sections && chest) {
     const front = chest.points.reduce((a, b) => b.z > a.z ? b : a);
