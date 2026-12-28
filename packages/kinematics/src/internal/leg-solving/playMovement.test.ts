@@ -146,6 +146,31 @@ describe("The movement as it is played", (): void => {
   });
 });
 
+test.each([32, 64])("%i disjoint corrections in shuffled order share a single fold", (count) => {
+  withTimed(stage([]), (timed) => {
+    let visits = 0;
+    const changes = Array.from({ length: count }, (_, i) => {
+      const start = ((i * 17) % count) / count;
+      const interval = { start, end: start + 1 / count };
+      return {
+        body: CART, get interval() { ++visits; return interval; },
+        holder: -1, still: Float64Array.of(0), place: null, attitude: null,
+        coordinates: [standCurve("scalar", [i + 1], interval)],
+      };
+    });
+    let calls = 0;
+    valueOf(foldAll({ ...timed, passes: {
+      ...timed.passes, foldMotion: ({ corrections, pieces }) => {
+        ++calls;
+        assert.deepEqual(corrections, changes);
+        return { success: true, value: pieces };
+      },
+    } }, [], changes));
+    assert.equal(calls, 1);
+    assert.ok(visits <= 4 * count, String(visits));
+  });
+});
+
 test("a chain of overlapping corrections keeps the order of every pair", () => {
   withTimed(stage([]), (timed) => {
     const piece = (start: number, end: number, turn: number) => {
