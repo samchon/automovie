@@ -12,7 +12,7 @@ describe("prepareSheetRelaxing", (): void => {
   const STRETCH: number = 100;
 
   /** A strip of squares of one metre along y, two points in each row, with an optional fold across the first square. */
-  function strip(masses: Float64Array, weight: number, fold?: ILooseFold, bend: number = 0, read?: () => void): ISheetRelaxing {
+  function strip(masses: Float64Array, weight: number, fold?: ILooseFold, bend: number = 0, read?: () => void, pivot?: () => void): ISheetRelaxing {
     const total: number = 2 * ROWS;
     // The lower triangle of a square has its corners at (0, 0), (1, 0) and (0, 1), the upper one at (1, 0), (1, 1) and (0, 1).
     const slopes = Float64Array.from({ length: 6 * total }, (_, k) => [-1, -1, 1, 0, 0, 1, 0, -1, 1, 1, -1, 0][k % 12]!);
@@ -34,7 +34,13 @@ describe("prepareSheetRelaxing", (): void => {
       Int32Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point),
       2 * (ROWS + 1),
     );
-    return prepareSheetRelaxing(layout, masses, [0, -weight, 0]);
+    const order = pivot ? new Proxy(layout.order, {
+      get(values, key) {
+        if (typeof key === "string" && /^\d+$/.test(key)) pivot();
+        return Reflect.get(values, key, values);
+      },
+    }) : layout.order;
+    return prepareSheetRelaxing({ ...layout, order }, masses, [0, -weight, 0]);
   }
 
   /** Relax until the places are known, with a new look for each step. */
@@ -158,7 +164,9 @@ describe("prepareSheetRelaxing", (): void => {
       let turns = 0;
       for (let trial = 1; trial <= count; ++trial) {
         const masses = new Float64Array(2 * (ROWS + 1)).fill(1 / trial);
-        const solver = strip(masses, trial);
+        let pivots = 0;
+        const solver = strip(masses, trial, undefined, 0, undefined, () => { ++pivots; });
+        assert.equal(pivots, masses.length);
         const places = lay(1);
         const seconds = 1 / 4;
         solver.look(places, places);
@@ -168,10 +176,15 @@ describe("prepareSheetRelaxing", (): void => {
         const balanced = solver.descend(places, none());
         assert.ok(balanced.accepted);
         assert.deepEqual(places, lay(1));
+        assert.equal(balanced.turns, 3);
+        assert.equal(pivots, masses.length);
         turns += balanced.turns;
         solver.pace(new Float64Array(places.length), seconds);
         const step = solver.descend(places, none());
         assert.ok(step.accepted);
+        // Connection, numeric elimination and both substitution permutations.
+        assert.equal(pivots, 5 * masses.length);
+        assert.ok(step.turns <= 6);
         turns += step.turns;
         for (let k = 0; k < places.length; k += 3)
           assert.ok(Math.abs(places[k + 1]! - Math.floor(k / 6) + trial * seconds * seconds) < 1e-10);
