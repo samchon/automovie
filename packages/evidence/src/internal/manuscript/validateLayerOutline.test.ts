@@ -60,6 +60,14 @@ test("keeps numbered files in ascending order at any width", (): void => {
   const y: string = "### Y {#1-a--1000-y}";
   const z: string = "### Z {#020-b--1-z}";
   assert.doesNotThrow((): void => validate(files, outline(x, y, z)));
+  const wide: Readonly<Record<string, string>> = {
+    "9007199254740992-a.md": "# A\n",
+    "09007199254740993-b.md": "# B\n",
+  };
+  const a: string = "### A {#9007199254740992-a}";
+  const b: string = "### B {#09007199254740993-b}";
+  assert.doesNotThrow((): void => validate(wide, outline(a, b)));
+  assert.throws((): void => validate(wide, outline(b, a)), /distinct numbers/u);
   assert.throws((): void => validate(files, outline(y, x, z)), /1000-y\.md comes before 090-x\.md/u);
   assert.throws((): void => validate(files, outline(z, x, y)), /020-b comes before 1-a/u);
   assert.throws(

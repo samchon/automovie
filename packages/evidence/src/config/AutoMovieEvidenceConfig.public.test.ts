@@ -41,6 +41,31 @@ function findClaim(
 }
 
 describe("AutoMovieEvidenceConfig public surface", (): void => {
+  test("selects the highest exact legacy round before switching to current reviews", (): void => {
+    withWorkspace((root: string): void => {
+      write(root, "docs/contracts/story/principles/review.md", "# Review\n\n## Scope\n");
+      const base: string = "docs/review/draft/atlas";
+      const rounds: string[] = ["0", "9007199254740992", "9007199254740993"];
+      for (const round of rounds)
+        write(root, `${base}/round-${round}/entry.md`, "# Entry\n");
+      function review(): IEvidenceClaim | undefined {
+        return findClaim(AutoMovieEvidenceConfig.create({
+          location: root,
+          engineering: "disabled",
+          narrative: { mode: "layers", layers: [{ name: "atlas" }] },
+        }), "atlas construction review H2 units keep a current review of their body H2");
+      }
+      assert.equal(review()?.root, `${base}/round-9007199254740993`);
+      rounds.push("09007199254740993");
+      write(root, `${base}/round-09007199254740993/entry.md`, "# Same round\n");
+      assert.equal(review()?.root, `${base}/round-09007199254740993`);
+      write(root, `${base}/entry.md`, "# Current\n");
+      const current: IEvidenceClaim | undefined = review();
+      assert.equal(current?.root, base);
+      for (const round of rounds) assert.ok(current?.files.includes(`!round-${round}/**`));
+    });
+  });
+
   test("refuses relative location and retired .agents/skills contract layouts, while allowing explicit skills", (): void => {
     for (const location of ["relative/dir", "./prod", ""])
       assert.throws(

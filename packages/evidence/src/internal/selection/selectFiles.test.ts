@@ -12,6 +12,11 @@ test("lists files at any depth in the order of their numbers, whatever their wid
     for (const file of [
       "film/2-b/1000-late.md",
       "film/2-b/090-early.md",
+      "film/2-b/09007199254740993-last.md",
+      "film/2-b/9007199254740992-first.md",
+      "film/2-b/100-z.md",
+      "film/2-b/0100-a.md",
+      "film/2-b/credits.md",
       "film/010-c/scene.md",
       "film/2-b/index.md",
       "film/notes.txt",
@@ -19,7 +24,12 @@ test("lists files at any depth in the order of their numbers, whatever their wid
       ProductionWorkflowFixture.write(root, file, "# File\n");
     assert.deepEqual(selectFiles(root, ["**/*.md", "!**/index.md"]), [
       "film/2-b/090-early.md",
+      "film/2-b/0100-a.md",
+      "film/2-b/100-z.md",
       "film/2-b/1000-late.md",
+      "film/2-b/9007199254740992-first.md",
+      "film/2-b/09007199254740993-last.md",
+      "film/2-b/credits.md",
       "film/010-c/scene.md",
     ]);
     assert.deepEqual(selectFiles(path.join(root, "absent"), ["**"]), []);
