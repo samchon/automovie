@@ -464,6 +464,7 @@ describe("archetype catalog migration coverage", (): void => {
       contactNames: ["chamber1", "grip"],
       controlNames: ["gate"],
       specialMotion: [],
+      package: "archetypes",
       owner: "AC38",
       classification: "consolidated",
       target,

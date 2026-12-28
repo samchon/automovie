@@ -7,10 +7,61 @@ import { API } from "typescript/sync";
 import { onTestFinished, test, vi } from "vitest";
 
 import { buildLintConfig } from "../internal/lint/buildLintConfig.ts";
+import { crossPackageImports } from "../internal/surface/crossPackageImports.ts";
 import type { IWorkspaceMember } from "../internal/workspace/IWorkspaceMember";
+import { declarationPeer } from "../internal/workspace/declarationPeer.ts";
 import { createLintConfig } from "./createLintConfig.ts";
 
 const CONFIG: string = path.join(__dirname, "../..");
+
+test("keeps place and thing packages independent", () => {
+  const root = path.dirname(CONFIG);
+  const api = new API({ cwd: root });
+  try {
+    for (const member of ["archetypes", "environments"]) {
+      const folder = path.join(root, "packages", member);
+      const other = member === "archetypes" ? "environments" : "archetypes";
+      const name = "@automovie/" + other;
+      const restricted = restrictions(createLintConfig(folder));
+      assert.ok(restricted(name) && restricted(name + "/helpers"));
+      assert.ok(!restricted("@automovie/interface") && !restricted(name + "-example"));
+      const file = `packages/${member}/src/example.test.ts`;
+      const statements = [
+        `import { make } from "${name}";`,
+        `type Item = import("${name}").Item;`,
+        `export * from "${name}";`,
+        `import "../../${other}/src";`,
+        `import "../../${other}/src/internal/test/helper";`,
+        'import type { Item } from "@automovie/interface";',
+        'import "./helper";',
+      ];
+      const parsed = api.createSourceFile(path.join(root, file), statements.join("\n"));
+      try {
+        assert.deepEqual(crossPackageImports(root, parsed.sourceFile).sort(), [
+          `${file}:1 imports ${name}`,
+          `${file}:2 imports ${name}`,
+          `${file}:3 imports ${name}`,
+          `${file}:4 imports ../../${other}/src`,
+          `${file}:5 imports ../../${other}/src/internal/test/helper`,
+        ]);
+      } finally {
+        parsed.dispose();
+      }
+      const manifest = JSON.parse(fs.readFileSync(path.join(folder, "package.json"), "utf8"));
+      function dependencies(fields: Record<string, Record<string, string>>): string[] {
+        const peer = "@automovie/" + declarationPeer(member);
+        return ["dependencies", "devDependencies", "peerDependencies", "optionalDependencies"]
+          .filter((field) => Object.entries(fields[field] ?? {}).some(([key, value]) =>
+            key === peer || value.startsWith("npm:" + peer + "@")));
+      }
+      assert.deepEqual(dependencies(manifest), []);
+      assert.deepEqual(Object.keys(manifest.dependencies), ["@automovie/interface"]);
+      assert.deepEqual(dependencies({ devDependencies: { [name]: "workspace:^" } }), ["devDependencies"]);
+    }
+  } finally {
+    api.close();
+  }
+});
 
 test("import restrictions distinguish private paths from public or similarly named modules", (): void => {
   const restricted: (specifier: string) => boolean = restrictions(createLintConfig(CONFIG));

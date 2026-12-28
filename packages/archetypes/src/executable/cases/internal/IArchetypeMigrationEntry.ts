@@ -26,6 +26,13 @@ export namespace IArchetypeMigrationEntry {
      */
     readonly specialMotion: readonly string[];
 
+    /**
+     * Package that owns what the call declares: `archetypes` for a thing,
+     * `environments` for a place. Its folder does not decide this, because a
+     * ride's car is a thing beside the track that is a place.
+     */
+    readonly package: "archetypes" | "environments";
+
     /** Issue that replaces the call. */
     readonly owner: ArchetypeMigrationOwner;
 

@@ -8,7 +8,7 @@ Prefix public top-level names with `AutoMovie` and the singular PascalCase packa
 
 ## Layout
 
-- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them, and none of them imports `@automovie/human` or `@automovie/compiler`. `@automovie/motions` and `@automovie/archetypes` import only `@automovie/interface`.
+- Follow dependency order from `@automovie/interface` through `@automovie/geometry`, `@automovie/physics`, `@automovie/kinematics` and `@automovie/film`. `@automovie/compiler` assembles them, and none of them imports `@automovie/human` or `@automovie/compiler`. `@automovie/motions`, `@automovie/archetypes` and `@automovie/environments` import only `@automovie/interface`. `@automovie/archetypes` and `@automovie/environments` never name each other, in a type, test, example or manifest either.
 - Import other workspace packages only at public entry points, never via `src/internal/` or subpaths. Promote helpers needed by higher layers to the lower package's public API.
 - Export all SDK operations and their types at the package entry point. Group public declarations by topic under `src/` and operations in classes or namespaces, one block per owner.
 - Keep one exported declaration per non-test file. A public operation only delegates to package-private functions, which hold all its logic.

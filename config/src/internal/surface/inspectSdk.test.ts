@@ -218,6 +218,11 @@ describe("SDK boundaries", () => {
         'export * from "../../b/src/private";',
         'const description = "../../b/src/file";',
       ].join("\n"),
+      "packages/environments/src/opening.test.ts": [
+        'import type { Part } from "@automovie/interface";',
+        'export * from "@automovie/archetypes";',
+        'type Car = import("@automovie/archetypes/vehicles").Car;',
+      ].join("\n"),
       "test/src/consumer.ts": [
         'import type { A } from "@automovie/a";',
         'type B = import("../../packages/b/src").B;',
@@ -229,6 +234,8 @@ describe("SDK boundaries", () => {
       );
       assert.deepEqual(errors.sort((a: string, b: string): number => a < b ? -1 : a > b ? 1 : 0), [
         "packages/a/src/example.test.ts:2 imports ../../b/src/private",
+        "packages/environments/src/opening.test.ts:2 imports @automovie/archetypes",
+        "packages/environments/src/opening.test.ts:3 imports @automovie/archetypes/vehicles",
         "test/src/consumer.ts:2 imports ../../packages/b/src",
         "test/src/consumer.ts:3 imports ../../packages/a/src/operation",
       ]);

@@ -1,7 +1,10 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "vitest";
 
 import type { ISdkManifest } from "../internal/surface/ISdkManifest";
+import { findWorkspaceRoot } from "../internal/workspace/findWorkspaceRoot.ts";
 import { sdkArchiveErrors } from "./sdkArchiveErrors.ts";
 
 test("checks repeated wildcard promises once and reports every missing occurrence", () => {
@@ -67,6 +70,18 @@ test("expects each file the manifest promises, though neither the disk nor the a
 });
 
 test("checks packed members independently of the barrel and the SDK symbol walk", () => {
+  const places: ISdkManifest = JSON.parse(readFileSync(
+    join(findWorkspaceRoot(process.cwd()), "packages/environments/package.json"), "utf8",
+  ));
+  const guide = ".agents/skills/contracts/primitives.md";
+  const suite = "src/primitives/AutoMovieEnvironmentOpening.test.ts";
+  const entries = ["src/index.ts", "lib/index.js", "lib/index.mjs", "lib/index.d.ts",
+    "package.json", "AGENTS.md", guide];
+  const tree = [...entries, suite];
+  assert.deepEqual(sdkArchiveErrors(places, tree, entries), []);
+  assert.deepEqual(sdkArchiveErrors(places, tree, tree), [`Unexpected packed file ${suite}`]);
+  assert.deepEqual(sdkArchiveErrors(places, tree, entries.filter((file) => file !== guide)),
+    [`Missing packed file ${guide}`, "No packed file matches .agents/skills/*.md"]);
   const manifest: ISdkManifest = {
     name: "@automovie/unit",
     files: ["src", "lib", "!src/**/private.*", "!lib/**/private.*"],

@@ -5,6 +5,7 @@ import type { ICreateLintConfigOptions } from "../../lint/ICreateLintConfigOptio
 import { escapePattern } from "../bundle/escapePattern.ts";
 import type { IWorkspaceMember } from "../workspace/IWorkspaceMember";
 import { SOURCE_ENDINGS } from "../workspace/SOURCE_ENDINGS.ts";
+import { declarationPeer } from "../workspace/declarationPeer.ts";
 
 /**
  * Build the lint rules and the format block that every workspace shares.
@@ -18,6 +19,7 @@ export function buildLintConfig(
   members: readonly IWorkspaceMember[],
   current: string,
 ): ITtscLintConfig {
+  const peer: string | undefined = declarationPeer(current.replace(/^packages\//u, ""));
   const hidden: readonly IWorkspaceMember[] = members.filter(
     (member: IWorkspaceMember): boolean => member.private,
   );
@@ -108,6 +110,10 @@ export function buildLintConfig(
         "error",
         {
           patterns: [
+            ...(peer === undefined ? [] : [{
+              regex: `^@automovie/${peer}(/|$)`,
+              message: "Bind things to places through Interface in the caller.",
+            }]),
             ...(published && hidden.length > 0
               ? [
                   {
