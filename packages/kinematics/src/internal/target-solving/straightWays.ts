@@ -87,12 +87,19 @@ export function straightWays(
       if (initial === null) return [];
       const { parts, includeCuts } = initial;
       const open = openDuring(run.movers);
+      // Keep both ends of every declared change. A nearby extremum or
+      // uniform probe may share a pose with a declaration, never replace it.
+      const required = includeCuts
+        ? [...run.beside].filter((at) => start < at && at < second).sort((a, b) => a - b)
+        : [];
+      let next = 0;
       let previous = start;
       for (
         const one of
         between(start, second, parts, includeCuts ? cuts : new Set())
       ) {
-        if (one - previous < tolerance.time || second - one < tolerance.time)
+        if (one === required[next]) ++next;
+        else if (one - previous < tolerance.time || (required[next] ?? second) - one < tolerance.time)
           continue;
         const pose: IAutoMovieResolvedPose | null = poseAt(run, at, one, open(one));
         if (pose !== null)

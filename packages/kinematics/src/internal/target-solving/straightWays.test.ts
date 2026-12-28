@@ -201,6 +201,24 @@ describe("A way that is straight in space", (): void => {
       assert.ok(typeof missed[0]!.value === "number" && Math.abs(missed[0]!.value - Math.abs(amount)) < 1e-9);
       assert.match(missed[0]!.reason ?? "", /0\.046875 s/);
 
+      // Neither of two declared sides of a short change may be dropped
+      // when their separation is less than the clock tolerance.
+      const turn = 3 / 64;
+      const after = turn + timed.staging.staging.tolerance.time / 2;
+      const closePlans = led.plans.map((plan) => ({
+        ...plan,
+        meets: plan.meets.map((meet) => ({
+          ...meet,
+          beside: meet.beside.map((side) => ({ ...side, begin: turn, end: after })),
+        })),
+      }));
+      const close: number[] = [];
+      valueOf(straightWays(observed, original, led.targets, closePlans, (poses) => {
+        for (const pose of poses) close.push(pose.second);
+        return { success: true, value: original };
+      }));
+      assert.deepEqual(close.filter((second) => turn <= second && second <= after), [turn, after]);
+
       const tiny = { ...observed, staging: {
         ...observed.staging, staging: {
           ...observed.staging.staging, tolerance: { distance: 1e-24, time: 1e-14, angle: 1 },
