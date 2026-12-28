@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
+import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
 
@@ -1099,6 +1100,143 @@ test("leaf form rejects mismatched shapes and unknown site rows at their source"
   assert.ok(!made.success);
   for (const suffix of ["form.rows.1.shape", "form.rows.1.sites.ghost"])
     assert.ok(made.errors.some(({ segments }) => segments.join(".").endsWith(suffix)), suffix);
+});
+
+test("a leaf form certifies the played intervals even when rest is last or a target is missing", () => {
+  const square = (a: number, b: number, d = a) => ({
+    type: "extrusion" as const, depth: 1,
+    outer: [[-1,-1],[1,-1],[1,1],[-1,1]].map(([x, y]) => ({
+      x: a * x! - b * y!, y: b * x! + d * y!,
+    })),
+  });
+  const base = block({});
+  const run = (...targets: (ReturnType<typeof square> | null)[]) =>
+    AutoMovieGeometryModel.assemblePart({
+      id: "test", root: { part: {
+        ...base, element: { ...base.element, shape: square(1, 0) },
+        form: { control: "angle", rows: targets.map((shape, at) =>
+          shape ? { at, shape } : { at }) },
+      } },
+    });
+  const quarter = square(0, 1);
+  const half = square(-1, 0);
+  const collapse = square(-3, 0);
+  const invert = square(-3, 0, -2);
+  const faults = [
+    run(null, collapse), run(invert, null), run(null, quarter, square(0, -3)),
+    run(null, quarter, half), run(half, quarter, null), run(quarter, null, square(0, -3)),
+    run(null, square(1, 0, -1), half),
+  ].map((result) => result.success ? [] : result.errors.map(({ segments }) =>
+    segments.slice(-3).join(".")));
+  assert.deepEqual(faults, [
+    ["rows.1.shape"], ["rows.0.shape"], ["rows.2.shape"],
+    [], [], [], ["rows.1.shape", "rows.2.shape"],
+  ]);
+});
+
+test("a leaf form prepares each shared concave outline once across competing diagonals", () => {
+  const counts = [4, 8].map((count) => {
+    let passes = 0;
+    const shape = (low: number, high: number) => ({
+      type: "extrusion" as const, depth: 1,
+      outer: new Proxy([{ x: 0, y: 0 }, { x: low, y: 1 - low },
+        { x: high, y: high }, { x: 0, y: 1 }], {
+        get(target, key, receiver) {
+          if (key === "map") ++passes;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+    });
+    const siblings = [shape(1, 0.25), shape(0.25, 1)];
+    const base = block({});
+    const result = AutoMovieGeometryModel.assemblePart({
+      id: "bent", root: { part: {
+        ...base, element: { ...base.element, shape: shape(1, 1) },
+        form: { control: "bend", rows: [{ at: 0 },
+          ...Array.from({ length: count }, (_, i) => ({ at: i + 1, shape: siblings[i % 2]! }))] },
+      } },
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors.length, count / 2);
+    return passes;
+  });
+  assert.ok(counts[0]! > 0);
+  assert.equal(counts[1], counts[0]);
+});
+
+test("a concave leaf form draws only the outer walls and two caps across the entire movement", () => {
+  const sheet = (corner: number) => ({
+    type: "extrusion" as const, depth: 1,
+    outer: [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: corner, y: corner }, { x: 0, y: 1 }],
+  });
+  const base = block({});
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "fold", root: { part: {
+      ...base, element: { ...base.element, shape: sheet(1) },
+      form: { control: "bend", rows: [{ at: 0 }, { at: 1, shape: sheet(0.25) }] },
+    } },
+  });
+  assert.ok(made.success);
+  const compiled = made.value;
+  assert.equal(compiled.model.parts.length, 1);
+  const reader = modelReader({ ...compiled, sites: [], laws: [], statedRig: compiled.statedRig! },
+    { tables: ["mesh"], sites: [] });
+  for (const bend of [0, 0.5, 1]) {
+    const mesh = reader.read({ type: "mesh", part: "fold", state: { bend: [bend] } });
+    assert.ok(mesh.success);
+    const topology = inspectMeshTopology(mesh.value.mesh);
+    assert.equal(topology.nonManifoldEdges, 0);
+    assert.ok(topology.watertight);
+    assert.ok(nclose(topology.volume, 1 - 0.75 * bend, 1e-12));
+  }
+});
+
+for (const control of ["lift", "root"])
+  test(`a nested leaf form keeps its contact and follows the ${control} coordinate`, () => {
+    const pad: IAutoMoviePartLeaf = {
+      ...block({}),
+      sites: { top: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" } } },
+      form: { control, rows: [
+        { at: 0 },
+        { at: 1, shape: { type: "box", height: 0.4, width: 0.2, depth: 0.2 }, sites: { top: [0, 0.2, 0] } },
+      ] },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({
+      id: "seat", root: { part: {
+        type: "assembly", base: "pad", joins: {}, uses: { pad: { part: pad } },
+        controls: { up: { use: "pad", name: control } }, sites: { seat: { use: "pad", name: "top" } },
+      } },
+    });
+    assert.ok(made.success, JSON.stringify(made.success ? null : made.errors));
+    const compiled = made.value;
+    const reader = modelReader({ ...compiled, sites: [], laws: [], statedRig: compiled.statedRig! },
+      { tables: ["mesh", "site"], sites: ["seat"] });
+    const state = { [compiled.controls.up!.target]: [0.5] };
+    const part = compiled.model.parts[0]!.id;
+    const [mesh, site] = reader.batch([
+      { type: "mesh", part, state }, { type: "site", id: "seat", state, placement: identity() },
+    ]);
+    assert.ok(mesh.success && site.success);
+    assert.ok(nclose(site.value.frame.translation.y, 0.15, 1e-12));
+    assert.ok(nclose(Math.max(...mesh.value.mesh.positions), 0.15, 1e-12));
+    assert.deepEqual(compiled.contacts, [{
+      id: "seat", part, point: { x: 0, y: 0.1, z: 0 }, normal: { x: 0, y: 1, z: 0 },
+    }]);
+  });
+
+test("a bad rest solid does not hide independent leaf form faults", () => {
+  const base = block({});
+  const made = AutoMovieGeometryModel.assemblePart({
+    id: "bad", root: { part: {
+      ...base, element: { ...base.element, shape: { type: "box", width: 1, height: 0, depth: 1 } },
+      form: { control: "pose", rows: [
+        { at: 0 }, { at: 1, shape: { type: "sphere", radius: 1 }, sites: { ghost: [0, 0, 0] } },
+      ] },
+    } },
+  });
+  assert.ok(!made.success);
+  assert.deepEqual(made.errors.filter(({ segments }) => segments.includes("form"))
+    .map(({ segments }) => segments.join(".")), ["root.form.rows.1.shape", "root.form.rows.1.sites.ghost"]);
 });
 
 test("warns when high detail is requested on a leaf without a drawing while keeping physical products identical", (): void => {

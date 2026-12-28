@@ -19,6 +19,7 @@ export function reshapeModelForms(
   resolve: (shape: IAutoMovieModelShape) => IAutoMovieModelShape,
   build: (shape: IAutoMovieModelShape, path: Path) => readonly IModelForm[],
 ): readonly IModelForm[] {
+  const matched = new Map<IAutoMovieModelShape, IAutoMovieModelShape>();
   const resolved: {
     readonly row: number;
     readonly name: string;
@@ -30,13 +31,15 @@ export function reshapeModelForms(
       issues.tell("model.assembly", "conflict", at, "A row must keep the rest shape's type.", shape.type);
       return [];
     }
-    const next = issues.attempt("model.assembly", at, () =>
+    const next = matched.get(shape) ?? issues.attempt("model.assembly", at, () =>
       matchFormingShape(resolve(shape), own),
     );
+    if (next) matched.set(shape, next);
     return next
       ? [{ row: k, name: formingTarget(forming.id, k), shape: next }]
       : [];
   });
+  if (!forms.length) return forms;
   const byName = new Map(resolved.map(({ name, row }) => [name, row]));
   const tell = (name: string, reason: string): void =>
     issues.tell(
@@ -51,6 +54,7 @@ export function reshapeModelForms(
       own,
       forms,
       resolved,
+      forming.rows.length,
       (row, run) =>
         issues.attempt(
           "model.assembly",

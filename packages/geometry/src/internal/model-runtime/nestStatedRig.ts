@@ -64,7 +64,7 @@ export function nestStatedRig(
     ...kept,
     ...(couplings && {
       couplings: couplings.map((row) =>
-        renameCoupling(row, name, rename(row.id, "row")),
+        renameCoupling(row, name, rename(row.id, "row"), coordinateName),
       ),
     }),
     ...(shares && {
@@ -79,7 +79,7 @@ export function nestStatedRig(
     ...(channels && {
       channels: channels.map((channel) => ({
         ...channel,
-        id: name(channel.id),
+        id: coordinateName(channel.id),
       })),
     }),
     ...(carriers && {
@@ -162,8 +162,13 @@ export function nestStatedRig(
     };
   }
 
+  function coordinateName(id: string): string {
+    // The unjointed root link is never itself a coordinate.
+    return rename(id, "member");
+  }
+
   function at(coordinate: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate {
-    return { ...coordinate, of: name(coordinate.of) };
+    return { ...coordinate, of: coordinateName(coordinate.of) };
   }
 
   function coordinate(

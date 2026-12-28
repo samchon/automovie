@@ -9,11 +9,13 @@ import type {
  *
  * @param name The new name of a joint, share, channel, link or site.
  * @param id The new id of the coupling itself.
+ * @param coordinateName Resolves coordinates independently of link names.
  */
 export function renameCoupling(
   row: IAutoMovieRigCoupling,
   name: (id: string) => string,
   id: string,
+  coordinateName: (id: string) => string = name,
 ): IAutoMovieRigCoupling {
   switch (row.type) {
     case "sum":
@@ -59,7 +61,7 @@ export function renameCoupling(
   }
 
   function at(coordinate: IAutoMovieRigCoordinate): IAutoMovieRigCoordinate {
-    return { ...coordinate, of: name(coordinate.of) };
+    return { ...coordinate, of: coordinateName(coordinate.of) };
   }
 
   function tie(

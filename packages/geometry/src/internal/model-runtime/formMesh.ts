@@ -22,13 +22,14 @@ export function formMesh(
   form: IModelForm,
   like: IModelForm,
   collapsed?: readonly [boolean, boolean],
+  sides?: readonly boolean[],
 ): IAutoMovieMesh {
   if (form.sections && like.sections) {
     const skip: readonly [boolean, boolean] = collapsed ?? [
       isCollapsed(form.sections[0]) && isCollapsed(like.sections[0]),
       isCollapsed(form.sections[1]) && isCollapsed(like.sections[1]),
     ];
-    return joined(form.sections, outward(like.sections), skip);
+    return joined(form.sections, outward(like.sections), skip, sides);
   }
   const { geometry, cell } = form;
   if (geometry.type === "primitive" && like.geometry.type === "primitive")
@@ -44,6 +45,7 @@ function joined(
   [a, b]: Sections,
   out: boolean,
   [skipA, skipB]: readonly [boolean, boolean],
+  sides: readonly boolean[] | undefined,
 ): IAutoMovieMesh {
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   const face = (
@@ -59,10 +61,17 @@ function joined(
   const count: number = a.points.length;
   for (let i: number = 0; i < count; ++i) {
     const j: number = (i + 1) % count;
+    if (sides && !sides[i]) continue;
     if (!omitA) face(a.points[i]!, a.points[j]!, b.points[j]!);
     if (!omitB) face(a.points[i]!, b.points[j]!, b.points[i]!);
+    if (sides) continue;
     if (!omitA) face(a.centre, a.points[j]!, a.points[i]!);
     if (!omitB) face(b.centre, b.points[i]!, b.points[j]!);
+  }
+  if (sides) {
+    // A triangle of the shared cap plan needs no additional centre vertex.
+    face(a.points[0]!, a.points[2]!, a.points[1]!);
+    face(b.points[0]!, b.points[1]!, b.points[2]!);
   }
   return { ...target, uvs: null, skin: null };
 }

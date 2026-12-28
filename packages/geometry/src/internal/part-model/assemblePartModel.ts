@@ -431,7 +431,7 @@ export function assemblePartModel(
           site.material,
           "Give the site or the joint another name.",
         );
-      const carrierPart: string | undefined = partsByLink.get(site.link)?.[0];
+      const carrierPart = site.carrierPart ?? partsByLink.get(site.link)?.[0];
       if (carrierPart !== undefined) {
         contacts.push({
           id: name,
@@ -1194,7 +1194,7 @@ export function assemblePartModel(
           else unstatedLooks.set(field, { path: [...elementPath, field], names: [partName] });
         }
         const forms = buildForms(boundElement.shape, [...elementPath, "shape"], !drawnOnly);
-        const drawn = formControl && forms.length
+        const drawn = formControl
           ? formLeaf(formControl, boundElement.shape, forms)
           : forms;
 
@@ -1504,6 +1504,12 @@ export function assemblePartModel(
         }
       }
 
+      // A site can follow a synthetic link while its contact stays on the
+      // physical part that carries the undeformed surface.
+      if (formControl && partIds.length)
+        for (const [name, site] of tree.sites)
+          if (site.link !== tree.rootLink)
+            tree.sites.set(name, { ...site, carrierPart: partIds[0]! });
       tree.occurrences.push({
         path: occPath,
         link: tree.rootLink,
@@ -2930,6 +2936,7 @@ export function assemblePartModel(
           rigNames.set(key, newKey);
           tree.keyedSites.set(newKey, {
             ...site,
+            ...(site.carrierPart && { carrierPart: partIdMap.get(site.carrierPart)! }),
             key: newKey,
             link: mapLink(site.link),
             frame: mapFrame(site.link, site.frame),
@@ -3060,6 +3067,7 @@ export function assemblePartModel(
         for (const [sName, site] of sub.sites) {
           sMap.set(sName, {
             ...site,
+            ...(site.carrierPart && { carrierPart: partIdMap.get(site.carrierPart)! }),
             ...(site.key !== undefined ? { key: rigNames.get(site.key)! } : {}),
             link: mapLink(site.link),
             frame: mapFrame(site.link, site.frame),
@@ -4557,6 +4565,7 @@ interface ISubtreeControl {
 }
 
 interface ISubtreeSite {
+  readonly carrierPart?: string;
   /** Its name among the links, once a statement for the rig names it. */
   readonly key?: string;
   readonly link: string;
@@ -5047,8 +5056,13 @@ function subtreeFromCompiled(
     .filter(({ id }) => !Object.hasOwn(compiled.sites, id));
   if (Object.keys(others).length > 0 || inner.length > 0)
     tree.stated.push({ ...others, ...(inner.length > 0 ? { sites: inner } : {}) });
+  const contactPartById: Map<string, string> = new Map(
+    compiled.contacts.map((c): [string, string] => [c.id, c.part]),
+  );
   for (const [name, site] of Object.entries(compiled.sites)) {
+    const carrierPart = contactPartById.get(name);
     const placed: ISubtreeSite = {
+      ...(carrierPart && { carrierPart }),
       ...(named.has(name) && !tree.links.has(name) ? { key: name } : {}),
       link: site.link,
       frame: site.frame,
@@ -5116,9 +5130,6 @@ function subtreeFromCompiled(
   }
   for (const row of couplings ?? [])
     tree.couplings.push({ row, path: sourcePath });
-  const contactPartById: Map<string, string> = new Map(
-    compiled.contacts.map((c): [string, string] => [c.id, c.part]),
-  );
   for (const [partId, give] of Object.entries(compiled.model.yields)) {
     tree.yields.set(partId, give);
     if (give.type === "cord" || give.type === "sheet") {
