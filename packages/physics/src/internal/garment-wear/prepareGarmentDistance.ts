@@ -42,9 +42,10 @@ export function prepareGarmentDistance(
     ...(incidence && { incidence }),
   });
   // Both readers refer to the same stationary obstacle for the life of this request.
-  let winding: ReturnType<typeof createMeshWindingQuery> | undefined;
+  let winding: ((point: GarmentPoint) => { readonly inside: boolean }) | undefined;
+  // Only the side is asked, and a closed surface tells it without any solid angle.
   const encloses = (point: GarmentPoint): boolean =>
-    (winding ??= createMeshWindingQuery(mesh))(point).inside;
+    (winding ??= createMeshWindingQuery(mesh, true))(point).inside;
   const read = ((point: GarmentPoint): IGarmentDistance.INearest => {
     const { point: at, normal, distance, signedDistance } = nearest(point);
     const inside: boolean = signedDistance < 0 && encloses(point);
