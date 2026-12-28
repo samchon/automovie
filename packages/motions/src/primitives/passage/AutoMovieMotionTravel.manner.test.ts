@@ -1,9 +1,11 @@
+import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { onPart } from "../../internal/statement/onPart";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkManner } from "../../internal/test/staging/checkManner";
+import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
@@ -17,6 +19,29 @@ const SECOND = 0.001001;
 const xOf = (who: checkManner.Who): number => (who === "named" ? 0 : 4);
 
 describe("AutoMovieMotionTravel under a manner", (): void => {
+  test("two travellers keep their bodies through three draws and both table rows", () => {
+    const made: string[] = [];
+    const seen: string[] = [];
+    checkVaried({
+      seconds: 2, gravity: 0,
+      body: (id) => {
+        made.push(id);
+        return placeBox({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { x: xOf(id), y: 0.1, z: 0 } });
+      },
+      numbers: { lasts: checkVaried.span(1.2, "begin", "end") },
+      act: (who, { lasts }) => [AutoMovieMotionTravel.go({
+        id: checkVaried.actOf(who), from: STAGE_START, body: who, frame: onPart(who),
+        marks: [{ at: 0 }, { at: 1, z: 1 }], faces: "along", lasts,
+      })],
+      holds: (played, who) => {
+        seen.push(who);
+        assertNear(distanceOf(played.frame(who, null, 1).position, { x: xOf(who), y: 0.1, z: 1 }), 0, who);
+      },
+    });
+    assert.deepEqual(seen, Array.from({ length: 5 }, () => PAIR).flat());
+    assert.deepEqual(made, PAIR);
+  });
+
   test("a manner draws how long a follower tracks its leader", (): void => {
     checkManner({
       seconds: 2.2,

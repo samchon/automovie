@@ -22,7 +22,10 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
   const read = (played: Required<IPlayedActs>, who: checkManner.Who) =>
     Object.fromEntries(names.map((name) => [name, numbers[name].read(played, who)])) as Readonly<Record<Name, number>>;
   const staged = { seconds, ...(gravity === undefined ? {} : { gravity }), props };
-  checkManner({ ...staged, body, act, drawn: numbers, read, holds });
+  // Only the manner changes. Keep the pair of declarations across the
+  // independent seed sessions and both table rows.
+  const pair = { named: body("named"), beside: body("beside") };
+  checkManner({ ...staged, body: (who) => pair[who], act, drawn: numbers, read, holds });
   const tables = Object.fromEntries(names.map((name): readonly [Name, IAutoMovieNumberTable] => {
     const { mean, spread } = numbers[name];
     return [name, { type: "table", by: "skill", rows: [{ at: 0, value: mean - spread }, { at: 1, value: mean + spread }], otherwise: mean }];
@@ -30,7 +33,7 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
   for (const [value, side] of [[0, -1], [1, 1]] as const) {
     const named = act("named", tables);
     const played = playActs({
-      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, pair.named, pair.beside],
       statements: [
         ...named, ...act(PAIR[1], tables),
         AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], values: [{ name: "skill", value }] }),
