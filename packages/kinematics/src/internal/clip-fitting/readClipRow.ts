@@ -12,8 +12,14 @@ export function readClipRow(
   column: number,
 ): number {
   const count: number = rows.length / stride;
-  let row: number = 0;
-  while (row < count && rows[row * stride]! < at) ++row;
+  let low: number = 0;
+  let high: number = count;
+  while (low < high) {
+    const mid: number = (low + high) >>> 1;
+    if (rows[mid * stride]! < at) low = mid + 1;
+    else high = mid;
+  }
+  const row: number = low;
   if (row === 0) return rows[column]!;
   const below: number = (row - 1) * stride;
   if (row === count) return rows[below + column]!;

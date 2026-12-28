@@ -71,23 +71,37 @@ export function measurePoseRate(
     neighbours,
   );
   if (sides !== undefined && sides.size > 0) {
-    let left: Float64Array | null = null;
-    let right: Float64Array | null = null;
+    let leftNeighbours: readonly IClipNeighbour[] | null = null;
+    let leftWeights: readonly number[] | null = null;
+    let rightNeighbours: readonly IClipNeighbour[] | null = null;
+    let rightWeights: readonly number[] | null = null;
+    const rateOf = (
+      coordinate: number,
+      sideNeighbours: readonly IClipNeighbour[],
+      sideWeights: readonly number[],
+    ): number => {
+      let sum: number = 0;
+      for (let order: number = 0; order < sideNeighbours.length; ++order) {
+        const { index: there, from } = sideNeighbours[order]!;
+        sum +=
+          sideWeights[order]! *
+          (poses[there]!.values[coordinate]! - poses[from]!.values[coordinate]!);
+      }
+      return sum;
+    };
     for (const [coordinate, side] of sides) {
       if (side === -1) {
-        left ??= measureClipRate(
-          (at) => poses[at]!.values,
-          width,
-          findClipNeighbours(frames, index, repeats, -1, keys),
-        );
-        values[coordinate] = left[coordinate]!;
+        if (leftNeighbours === null) {
+          leftNeighbours = findClipNeighbours(frames, index, repeats, -1, keys);
+          leftWeights = weighClipNeighbours(leftNeighbours);
+        }
+        values[coordinate] = rateOf(coordinate, leftNeighbours, leftWeights!);
       } else if (side === 1) {
-        right ??= measureClipRate(
-          (at) => poses[at]!.values,
-          width,
-          findClipNeighbours(frames, index, repeats, 1, keys),
-        );
-        values[coordinate] = right[coordinate]!;
+        if (rightNeighbours === null) {
+          rightNeighbours = findClipNeighbours(frames, index, repeats, 1, keys);
+          rightWeights = weighClipNeighbours(rightNeighbours);
+        }
+        values[coordinate] = rateOf(coordinate, rightNeighbours, rightWeights!);
       }
     }
   }

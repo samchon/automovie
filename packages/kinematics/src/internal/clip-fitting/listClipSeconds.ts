@@ -31,8 +31,17 @@ export function listClipSeconds(
     const width: number = values.length / times.length;
     times.forEach((time, key) => {
       if (time < 0 || time > clip.duration) return;
-      const jumps: boolean = interpolation === "step" && key > 0 &&
-        values.slice(key * width, (key + 1) * width).some((value, c) => value !== values[(key - 1) * width + c]);
+      let jumps: boolean = false;
+      if (interpolation === "step" && key > 0) {
+        const curBase: number = key * width;
+        const prevBase: number = curBase - width;
+        for (let c: number = 0; c < width; ++c) {
+          if (values[curBase + c] !== values[prevBase + c]) {
+            jumps = true;
+            break;
+          }
+        }
+      }
       if (jumps) {
         found.push({ time: Math.max(time - tolerance.time, times[key - 1]!, 0), firm: true });
         arrivals.add(time);

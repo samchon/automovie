@@ -22,22 +22,42 @@ export function wantClipAttitudes(
   axes: IAutoMovieQuaternion,
 ): readonly IAutoMovieQuaternion[] {
   const back: IAutoMovieQuaternion = Q.inverse(axes);
-  const since = (link: number, frame: IClipFrame): IAutoMovieQuaternion => link < 0
-    ? Q.identity()
-    : Q.multiply(
+  if (share >= 1) {
+    if (below < 0) {
+      const identityRest: IAutoMovieQuaternion = Q.normalize(rest);
+      return frames.map(() => identityRest);
+    }
+    const tail: IAutoMovieQuaternion = Q.multiply(
+      Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * below)), back),
+      rest,
+    );
+    const offset: number = 4 * below;
+    return frames.map((frame) =>
+      Q.normalize(
         Q.multiply(
-          axes,
-          Q.multiply(
-            quaternionAt(frame.turns, 4 * link),
-            Q.inverse(quaternionAt(compared.turns, 4 * link)),
-          ),
+          Q.multiply(axes, quaternionAt(frame.turns, offset)),
+          tail,
         ),
-        back,
-      );
+      ),
+    );
+  }
+  const tailAbove: IAutoMovieQuaternion | null = above < 0
+    ? null
+    : Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * above)), back);
+  const tailBelow: IAutoMovieQuaternion | null = below < 0
+    ? null
+    : Q.multiply(Q.inverse(quaternionAt(compared.turns, 4 * below)), back);
+  const offsetAbove: number = 4 * above;
+  const offsetBelow: number = 4 * below;
+  const identity: IAutoMovieQuaternion = Q.identity();
   return frames.map((frame) => {
-    const turn: IAutoMovieQuaternion = share >= 1
-      ? since(below, frame)
-      : Q.prepareSlerp(since(above, frame), since(below, frame))(share);
+    const turnAbove: IAutoMovieQuaternion = tailAbove === null
+      ? identity
+      : Q.multiply(Q.multiply(axes, quaternionAt(frame.turns, offsetAbove)), tailAbove);
+    const turnBelow: IAutoMovieQuaternion = tailBelow === null
+      ? identity
+      : Q.multiply(Q.multiply(axes, quaternionAt(frame.turns, offsetBelow)), tailBelow);
+    const turn: IAutoMovieQuaternion = Q.prepareSlerp(turnAbove, turnBelow)(share);
     return Q.normalize(Q.multiply(turn, rest));
   });
 }

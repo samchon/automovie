@@ -26,25 +26,33 @@ export function compareClipSizes(
   compared: Pick<IClipFrame, "places">,
   rested: Float64Array,
 ): number {
+  const rigLinks: Map<string, number> = new Map();
+  for (let i: number = 0; i < rig.links.length; ++i)
+    rigLinks.set(rig.links[i]!.id, i);
+  const clipLinks: Map<string, number> = new Map();
+  for (let i: number = 0; i < links.length; ++i)
+    clipLinks.set(links[i]!.id, i);
   const both = [...pairs, ...chains.flatMap(({ from, to }) => [{ from: from[0], to: to[0] }, { from: from[1], to: to[1] }])].map(
     ({ from, to }) => ({
-      source: vectorAt(compared.places, 3 * findClipLink(links, from)),
-      target: vectorAt(rested, 7 * rig.links.findIndex(({ id }) => id === to)),
+      source: vectorAt(compared.places, 3 * (clipLinks.get(from) ?? findClipLink(links, from))),
+      target: vectorAt(rested, 7 * (rigLinks.get(to) ?? -1)),
     }),
   );
   let farthest: number = 0;
   let ratio: number = 1;
-  for (const [index, one] of both.entries())
-    for (const other of both.slice(index + 1)) {
-      const [source, target] = [
-        V.distance(one.source, other.source),
-        V.distance(one.target, other.target),
-      ];
-      if (source === 0 || target <= farthest) continue;
+  for (let i: number = 0; i < both.length; ++i) {
+    const one = both[i]!;
+    for (let j: number = i + 1; j < both.length; ++j) {
+      const other = both[j]!;
+      const target: number = V.distance(one.target, other.target);
+      if (target <= farthest) continue;
+      const source: number = V.distance(one.source, other.source);
+      if (source === 0) continue;
       const scale = clipChainRatio(target, source);
       if (typeof scale === "string") continue;
       farthest = target;
       ratio = scale;
     }
+  }
   return ratio;
 }
