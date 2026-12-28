@@ -140,7 +140,7 @@ test("both tape ends survive between regular rows and columns and the notch alon
     { ...station, place: 0.03, section: "chest" }, { ...station, place: 0.08, corner: "front", level: "suprasternale" },
     { ...station, place: 0.13, level: "sideNeck" },
   ] };
-  for (const turn of [42, 45, 46]) {
+  for (const turn of [42, 42.5, 43, 45, 46]) {
     const side = { place: 0.137, turn: -8 };
     const { rows, places, turns, suprasternale } = draw.torso({ ...trunk, form, bust: { turn, side } });
     assert.ok(places && places.includes(0.13));
@@ -154,6 +154,12 @@ test("both tape ends survive between regular rows and columns and the notch alon
       const at = row.findIndex(([left, , fore]) => left === x && fore === z);
       assert.deepEqual(row[at], [x, y, z]);
       assert.deepEqual(row[row.length - at], [-x, y, z]);
+      if (mark === side) continue;
+      // A ray on a grid line, either side of a midpoint, or exactly
+      // halfway between grid lines needs no extra columns to centre it.
+      assert.equal(row.length, turn === 42.5 ? 78 : 80);
+      assert.deepEqual(row[at - 1], tube.at(mark.place, turn - 5 / 3));
+      assert.deepEqual(row[at + 1], tube.at(mark.place, turn + 5 / 3));
     }
   }
 });

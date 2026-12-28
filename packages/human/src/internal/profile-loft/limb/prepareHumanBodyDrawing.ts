@@ -468,6 +468,17 @@ function trunkTurns(bust: IHumanTrunk["bust"]): number[] {
     const peak = turns[at]!;
     const upper = turns[at + 1];
     const lower = turns[at - 1];
+    // At the front the two chords estimate one nearly level maximum.
+    // Give them equal angular spans so the denser side cannot pull the
+    // apparent crest towards it. Reuse neighbours within half a step
+    // and keep the axes and the neck landmark where they are.
+    if (peak === bust.turn && peak > step && peak < 90 - step &&
+      Math.abs(peak - bust.side.turn) > step) {
+      const first = peak - lower! <= step / 2 ? at - 1 : at;
+      const last = upper! - peak <= step / 2 ? at + 1 : at;
+      turns.splice(first, last - first + 1, peak - step / 3, peak, peak + step / 3);
+      continue;
+    }
     if (upper !== undefined && upper - peak > step / 2)
       turns.splice(at + 1, 0, (peak + upper) / 2);
     if (lower !== undefined && peak - lower > step / 2)
