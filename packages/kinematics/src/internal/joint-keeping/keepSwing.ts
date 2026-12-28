@@ -140,7 +140,11 @@ export function keepSwing(
         kept.push({ ...span, curves: both as IKept["curves"] });
     }
   }
-  if (kept.length === 0) return null;
+  const end = knots.at(-1)!;
+  const hold = curves.some((curve) => curve.terminal) ? swingAt(end, "right") : null;
+  const size = hold ? swingSize(ball, bounds, hold[0].value[0]!, hold[1].value[0]!).size : 0;
+  const limit = size > 1 + slack && !isRead(end);
+  if (kept.length === 0 && !limit) return null;
   const cuts = [...new Set([...knots, ...kept.flatMap(({ start, end }) => [start, end])])].sort(
     (a, b) => a - b,
   );
@@ -165,7 +169,11 @@ export function keepSwing(
         });
       }
     }
-    return chainCurves(parts);
+    const joined = chainCurves(parts);
+    return hold ? {
+      ...joined,
+      terminal: Float64Array.of(hold[slot].value[0]! / (limit ? size : 1)),
+    } : joined;
   };
   return [compose(0), compose(1)];
 
@@ -192,7 +200,7 @@ export function keepSwing(
 
 /** The values that a curve takes over all of its passes. */
 function wholeRange(
-  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+  { times, coefficients, repeats, terminal }: IAutoMovieStagedCurve,
 ): IRange {
   const last: number = repeats === undefined
     ? 0
@@ -208,7 +216,13 @@ function wholeRange(
     least = Math.min(least, one.least);
     most = Math.max(most, one.greatest);
   }
-  return { least: least + Math.min(0, last), most: most + Math.max(0, last) };
+  least += Math.min(0, last);
+  most += Math.max(0, last);
+  if (terminal) {
+    least = Math.min(least, terminal[0]! + last);
+    most = Math.max(most, terminal[0]! + last);
+  }
+  return { least, most };
 }
 
 /** The spans in which a curve with a rest has other pieces than the one without. */

@@ -285,7 +285,7 @@ function greatestBelow(
     side: AutoMovieCompilerSide,
   ): void => {
     const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
-      cubicBelowAdded(played, added, second, side),
+      cubicBelowAdded(played, added, second, side, true),
       0,
       0,
       seconds,

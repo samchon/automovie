@@ -5,6 +5,7 @@ import {
 import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { listCurveKnots } from "../mass-movement/listCurveKnots";
+import { curveEnd } from "../staged-motion/curveEnd";
 import { rowPlane } from "../staging-reporting/rowPlane";
 import { curveStretch } from "./curveStretch";
 import { firstTableRow } from "./firstTableRow";
@@ -99,5 +100,10 @@ export function followTable(
     times: Float64Array.from([...times, seconds.at(-1)!]),
     coefficients: Float64Array.from(coefficients),
   };
-  return tolerance > 0 ? roundCorners(result, tolerance, bridges) : result;
+  const rounded = tolerance > 0 ? roundCorners(result, tolerance, bridges) : result;
+  if (!leader.terminal || curveEnd(leader) !== seconds.at(-1)) return rounded;
+  const value = leader.terminal[0]! +
+    (leader.repeats ? (leader.repeats.count - 1) * leader.repeats.rise[0]! : 0);
+  const { base, origin, slopes } = rowPlane(rows, 2, 1, value);
+  return { ...rounded, terminal: Float64Array.of(base + slopes[0]! * (value - (origin?.[0] ?? value))) };
 }

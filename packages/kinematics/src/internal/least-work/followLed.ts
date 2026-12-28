@@ -65,6 +65,6 @@ export function followLed(
       { leader, falling, growing },
     ): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
     return { second, value: [value], rate: [rate] };
-  }, cutSeconds(curves, life, []), tolerance, shortest);
+  }, cutSeconds(curves, life, []), tolerance, shortest, curves.some((curve) => !!curve?.terminal));
   return typeof written === "string" ? null : foldCurve(written);
 }

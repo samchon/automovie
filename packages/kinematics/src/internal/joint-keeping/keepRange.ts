@@ -40,7 +40,7 @@ export function keepRange(
   slack: number,
 ): IAutoMovieStagedCurve {
   if (isInside(curve, least - slack, most + slack)) return curve;
-  const { times: seconds, coefficients: before }: IAutoMovieStagedCurve = unrollCurve(
+  const { times: seconds, coefficients: before, terminal }: IAutoMovieStagedCurve = unrollCurve(
     curve,
   );
   const times: number[] = [seconds[0]!];
@@ -197,12 +197,21 @@ export function keepRange(
       to,
     );
   }
+  let held = terminal;
+  if (terminal) {
+    const value = terminal[0]!;
+    if ((value < least - slack || value > most + slack) && !isRead(seconds.at(-1)!)) {
+      held = Float64Array.of(Math.max(least, Math.min(most, value)));
+      changed = true;
+    }
+  }
   return changed
     ? {
         kind: curve.kind,
         width: curve.width,
         times: Float64Array.from(times),
         coefficients: Float64Array.from(coefficients),
+        ...(held && { terminal: held }),
       }
     : curve;
 }
@@ -240,13 +249,14 @@ function isEqual(a: ISide, b: ISide): boolean {
  * A cubic lies between its four control values, and most pieces need no more than that.
  */
 function isInside(
-  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+  { times, coefficients, repeats, terminal }: IAutoMovieStagedCurve,
   least: number,
   most: number,
 ): boolean {
   const last: number = repeats === undefined
     ? 0
     : (repeats.count - 1) * repeats.rise[0]!;
+  if (terminal && (terminal[0]! + last < least || terminal[0]! + last > most)) return false;
   const [low, high]: readonly [number, number] = [
     least - Math.min(0, last),
     most - Math.max(0, last),

@@ -58,8 +58,9 @@ export function certainBetweenPoses(
         added,
         from,
         "right",
+        true,
       );
-      const [q1, v1]: Float64Array = cubicBelowAdded(played, added, to, "left");
+      const [q1, v1]: Float64Array = cubicBelowAdded(played, added, to, "left", true);
       const startRange = ranges.get(from);
       const endRange = ranges.get(to);
       // The goal bounds the played value. Subtract the addition on the

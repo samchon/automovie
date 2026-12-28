@@ -30,6 +30,7 @@ export function fitCurve(
   seconds: readonly number[],
   tolerance: number,
   shortest: number,
+  heldEnd = false,
 ): IAutoMovieStagedCurve | string {
   const pieces: IAutoMovieStagedCurve[] = [];
   let near: readonly number[] | null = null;
@@ -112,5 +113,8 @@ export function fitCurve(
     const missing: string | null = lay(from, to, null);
     if (missing !== null) return missing;
   }
-  return chainCurves(pieces);
+  const curve = chainCurves(pieces);
+  if (!heldEnd) return curve;
+  const last = look(seconds.at(-1)!, "right", near);
+  return typeof last === "string" ? last : { ...curve, terminal: Float64Array.from(last.value) };
 }

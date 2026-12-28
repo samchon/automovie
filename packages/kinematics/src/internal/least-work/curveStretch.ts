@@ -39,6 +39,10 @@ export function curveStretch(
   }
   const coefficients: Float64Array = new Float64Array(4 * curve.width);
   for (let c: number = 0; c < curve.width; ++c) {
+    if (spot.outside && spot.seconds > 0 && curve.terminal) {
+      coefficients[4 * c] = curve.terminal[c]! + spot.pass * (curve.repeats?.rise[c] ?? 0);
+      continue;
+    }
     AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
       coefficients,
       4 * c,

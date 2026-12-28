@@ -172,6 +172,7 @@ export function followRing(
     seconds,
     1,
     near.time,
+    given.some((curve) => !!curve?.terminal),
   );
   if (typeof written === "string") return null;
   const part = (index: 0 | 1): IAutoMovieStagedCurve | Float64Array =>
@@ -179,6 +180,7 @@ export function followRing(
       kind: "scalar",
       width: 1,
       times: written.times,
+      ...(written.terminal && { terminal: Float64Array.of(written.terminal[index]! / scales[index]!) }),
       coefficients: written.coefficients.filter((_, at: number): boolean => Math.floor(at / 4) % 2 === index).map(
         (one: number): number => one / scales[index]!,
       ),

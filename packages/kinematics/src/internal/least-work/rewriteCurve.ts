@@ -1,6 +1,7 @@
 import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
+import { curveEnd } from "../staged-motion/curveEnd";
 import { isOneSecond } from "../curve-writing/isOneSecond";
 
 /**
@@ -24,7 +25,7 @@ export function rewriteCurve(
   const rise: Float64Array | undefined = curve.repeats?.rise;
   const curveStart: number = srcTimes[0]!;
   const period: number = srcTimes[srcPieces]! - curveStart;
-  const curveEnd: number = curveStart + passes * period;
+  const finish = curveEnd(curve);
 
   let pass: number = 0;
   let piece: number = 0;
@@ -36,7 +37,7 @@ export function rewriteCurve(
     const lastSpan: number = srcTimes[srcPieces]! - srcTimes[srcPieces - 1]!;
     for (let c: number = 0; c < width; ++c) {
       endValues[c] =
-        Cubic.cubicValue(srcCoeffs, 4 * (width * (srcPieces - 1) + c), lastSpan) +
+        (curve.terminal?.[c] ?? Cubic.cubicValue(srcCoeffs, 4 * (width * (srcPieces - 1) + c), lastSpan)) +
         (passes - 1) * (rise?.[c] ?? 0);
     }
     return endValues;
@@ -51,7 +52,7 @@ export function rewriteCurve(
         coefficients[dstBase + 4 * c] = srcCoeffs[4 * c]!;
       continue;
     }
-    if (a >= curveEnd || isOneSecond(a, curveEnd)) {
+    if (a >= finish || (!curve.terminal && isOneSecond(a, finish))) {
       const ends: Float64Array = getEndValues();
       for (let c: number = 0; c < width; ++c)
         coefficients[dstBase + 4 * c] = ends[c]!;
