@@ -22,6 +22,27 @@ function resize(tongue: IAutoMovieHumanTongueRest, size: number): IAutoMovieHuma
   };
 }
 
+test.each([16, 32])("Read only tongue half width once per distinct floor share across %i spans", (n) => {
+  let widths = 0;
+  const rows: IHumanTongueSection[] = Array.from({ length: n + 1 }, (_, i) => ({
+    share: i / n,
+    get centre(): number { throw new Error("centre unused"); },
+    get up(): number { throw new Error("up unused"); },
+    get down(): number { throw new Error("down unused"); },
+    get half() {
+      ++widths;
+      return i === n ? 0 : i;
+    },
+  }));
+  for (const x of [0, n, 0.5, n - 0.5, n / 2, n - 1, n / 2, 0, n]) {
+    widths = 0;
+    const expected = x === n ? 0 : x === 0.5 ? Math.sqrt(0.75)
+      : x === n - 0.5 ? (n - 1) * Math.sqrt(0.75) : x;
+    assert.equal(readHumanTongueSection(rows, x / n, "half"), expected);
+    assert.equal(widths, x === 0 || x === n ? 1 : 2);
+  }
+});
+
 test("reads the enclosing interval on uneven tongue sections including both round ends", () => {
   const knots = [0, 1, 2, 3, 7, 11, 15, 16];
   const rows: IHumanTongueSection[] = knots.map((k, i) => {

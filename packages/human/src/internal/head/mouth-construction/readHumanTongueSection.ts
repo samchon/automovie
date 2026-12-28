@@ -12,11 +12,21 @@ import type { IHumanTongueSection } from "./IHumanTongueSection";
 export function readHumanTongueSection(
   sections: readonly IHumanTongueSection[],
   share: number,
-): IHumanTongueSection {
+  only: "half",
+): number;
+export function readHumanTongueSection(
+  sections: readonly IHumanTongueSection[],
+  share: number,
+): IHumanTongueSection;
+export function readHumanTongueSection(
+  sections: readonly IHumanTongueSection[],
+  share: number,
+  only?: "half",
+): IHumanTongueSection | number {
   const first: IHumanTongueSection = sections[0]!;
   const last: IHumanTongueSection = sections.at(-1)!;
-  if (share <= first.share) return { ...first, share };
-  if (share >= last.share) return { ...last, share };
+  if (share <= first.share) return only ? first.half : { ...first, share };
+  if (share >= last.share) return only ? last.half : { ...last, share };
   let low: number = 0;
   let high: number = sections.length - 1;
   let a: IHumanTongueSection = first;
@@ -41,17 +51,21 @@ export function readHumanTongueSection(
   }
   const t: number = (share - a.share) / (b.share - a.share);
   // An end's point has no extent, so its neighbour closes as a round over it.
+  const left: number = a.half;
+  const right: number = b.half;
   const [before, after]: [number, number] =
-    a.half === 0
+    left === 0
       ? [0, Math.sqrt(t * (2 - t))]
-      : b.half === 0
+      : right === 0
         ? [Math.sqrt(1 - t * t), 0]
         : [1 - t, t];
+  const half: number = before * left + after * right;
+  if (only) return half;
   return {
     share,
     centre: a.centre + t * (b.centre - a.centre),
     up: before * a.up + after * b.up,
     down: before * a.down + after * b.down,
-    half: before * a.half + after * b.half,
+    half,
   };
 }

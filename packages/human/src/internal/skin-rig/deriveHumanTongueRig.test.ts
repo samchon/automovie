@@ -23,6 +23,8 @@ import type { IHumanSkinPoser } from "./IHumanSkinPoser";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import { HUMAN_TONGUE_LAW } from "./HUMAN_TONGUE_LAW";
 import { deriveHumanTongueRig } from "./deriveHumanTongueRig";
+import { divideHumanTongue } from "./divideHumanTongue";
+import { prepareHumanTongueWeights } from "./prepareHumanTongueWeights";
 import { prepareHumanSkinPoser } from "./prepareHumanSkinPoser";
 import { readHumanMouthWall } from "./readHumanMouthWall";
 import { stateSkinHelper } from "./stateSkinHelper";
@@ -184,6 +186,81 @@ describe("deriveHumanTongueRig", (): void => {
   const skin: IAutoMovieSkinRig = stateTongue(rig, JAW);
   const place = placeOf(skin);
   const read = humanTonguePosePrepare(skin, rig.motions);
+
+  test.each([16, 32])("Group tongue motions and locate qualifying carrier stations without copies at %i joints", (n) => {
+    const work: number[] = [];
+    const chain = Array.from({ length: n }, (_, i) => ({
+      helper: "link" + i + "_", parent: i ? "link" + (i - 1) + "_" : "tongueBase",
+      basis: "section" as const, station: 1 - i / n, lateral: 0, vertical: 0,
+    }));
+    const margins = chain.map((joint, i) => ({
+      ...joint, parent: joint.helper, helper: "side" + i, lateral: -1,
+      station: joint.station - (i % 2 ? 0.5 : 0.25) / n,
+    }));
+    for (const angle of [180, 0, 180]) {
+      let reads = 0;
+      const result = divideHumanTongue({
+        ...HUMAN_TONGUE_LAW,
+        sag: 1,
+        joints: [...chain, ...margins],
+        motions: chain.map((joint) => ({
+          field: "curl" as const,
+          direction: 1 as const,
+          get helper() {
+            ++reads;
+            return joint.helper;
+          },
+          values: [angle, 0, 12, 1, 2, 3] as const,
+        })),
+      }, 8 * n);
+      work.push(reads);
+      // Sag is pi mm at 180 degrees. Two equal parts are sufficient.
+      const parts = angle ? 2 : 1;
+      assert.equal(result.joints.length, (parts + 1) * n);
+      assert.equal(result.motions.length, parts * n);
+      for (const [i, joint] of chain.entries()) {
+        const at = parts * i;
+        assert.equal(result.joints[at]!.helper, joint.helper);
+        assert.equal(result.joints[at]!.parent, i && angle ? joint.parent + "2" : joint.parent);
+        assert.equal(result.joints[n * parts + i]!.parent, angle && i % 2 ? joint.helper + "2" : joint.helper);
+        assert.deepEqual(result.motions[at]!.values, [angle / parts, 0, 12 / parts, 1, 2, 3]);
+        if (angle) {
+          assert.equal(result.joints[at + 1]!.parent, joint.helper);
+          assert.deepEqual(result.motions[at + 1]!.values, [90, 0, 6, 0, 0, 0]);
+        }
+      }
+    }
+    assert.deepEqual(work, [n, n, n]);
+  });
+
+  test.each([16, 32])("reuses only the width at each reconstructed ring of %i tongue points", (n) => {
+    const tongue = rest();
+    const length = tongue.tip - tongue.back;
+    const sections = humanTongueSections(tongue);
+    const { joints } = divideHumanTongue(HUMAN_TONGUE_LAW, length);
+    const expected = prepareHumanTongueWeights(tongue.back, length, sections, joints);
+    const reads = { half: 0, height: 0 };
+    const measured = sections.map((section) => new Proxy(section, {
+      get(target, key) {
+        if (key === "half") ++reads.half;
+        if (key === "centre" || key === "up" || key === "down") ++reads.height;
+        return Reflect.get(target, key);
+      },
+    }));
+    const weigh = prepareHumanTongueWeights(tongue.back, length, measured, joints);
+    const knot = sections[Math.floor(sections.length / 2)]!.share;
+    const rows = [1, knot, 0, knot + Number.EPSILON, 0.25, knot, 1];
+    for (const share of rows) {
+      const x = (tongue.back + length * share) / 1000;
+      for (let i = 0; i < n; ++i) {
+        const point = [x, 0.01, (i % 2 ? 1 : -1) * i / 2000];
+        assert.deepEqual([...weigh(point)], [...expected(point)]);
+      }
+    }
+    // One width per consecutive ring. Each interior interval needs
+    // both widths, even when its first point is on the midline.
+    assert.ok(reads.height === 0 && reads.half <= 2 * rows.length, JSON.stringify(reads));
+  });
 
   test("dorsal thickness alone does not change the chain's reach", (): void => {
     const thicker: IHumanTongueRig = deriveHumanTongueRig({ ...rest(), dorsum: 24 }, JAW);

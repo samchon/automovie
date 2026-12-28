@@ -45,12 +45,16 @@ export function prepareHumanTongueWeights(
       to: after === undefined ? 0 : before === undefined ? after : (station + after) / 2,
     };
   });
+  // All points of a floor ring reconstruct the same share, even if
+  // conversion to metres and back rounded the authored station.
+  let previous: number | undefined;
+  let half: number = 0;
   return (point: readonly number[]): Map<string, number> => {
     const share: number = (1000 * point[0]! - back) / length;
-    const { half }: IHumanTongueSection = readHumanTongueSection(
-      sections,
-      share,
-    );
+    if (share !== previous) {
+      half = readHumanTongueSection(sections, share, "half");
+      previous = share;
+    }
     const across: number = 1000 * point[2]!;
     const edge: number = half === 0
       ? 0
