@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareCricketWicketPart } from "../../../internal/sport-parts/declareCricketWicketPart";
 import{ CRICKET_WICKET_REFERENCE } from "../../../internal/sport-implements/CRICKET_WICKET_REFERENCE";
 import { CRICKET_WICKET_SIZES } from "../../../internal/sport-implements/CRICKET_WICKET_SIZES";
 import { CRICKET_WICKET_UNITS } from "../../../internal/sport-implements/CRICKET_WICKET_UNITS";
@@ -155,5 +158,24 @@ export namespace AutoMovieArchetypeCricketWicket {
     dislodge?: number;
     /** Optional scene id; `cricketWicket` when absent. */
     id?: string;
+  }
+
+  /** A cricket wicket as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "grooveFoot" | "grooveTop" | "mass">, PartMeasure>>
+    > {
+    readonly massKg?: PartMeasure;
+    readonly bails?: boolean;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a cricket wicket as one part across `X` with three grooved stumps and optional bails.
+   *
+   * Exposes `leftStump`, `middleStump`, `rightStump`, and optional `leftBail`, `rightBail`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareCricketWicketPart(params);
   }
 }

@@ -4,9 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declarePoolEdgePart } from "../../../internal/sport-parts/declarePoolEdgePart";
 import { COURT_DRESSES } from "../../../internal/field-and-court/COURT_DRESSES";
 import{ POOL_EDGE_BANDS } from "../../../internal/field-and-court/POOL_EDGE_BANDS";
 import { POOL_EDGE_UNITS } from "../../../internal/field-and-court/POOL_EDGE_UNITS";
@@ -152,4 +155,23 @@ export namespace AutoMovieArchetypePoolEdge {
 
   /** Reference measurements in metres and kilograms. */
   export const REFERENCE = { deck: 1, ledge: 0.1, mass: 3050 } as const;
+
+  /** A swimming pool edge (with optional starting platform) as one part. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "steepness" | "fall" | "mass">, PartMeasure>>
+    > {
+    readonly massKg?: PartMeasure;
+    readonly platform?: boolean;
+    readonly colors?: Readonly<Partial<Record<"wall" | "pedestal" | "platform" | "grip", string>>>;
+  }
+
+  /**
+   * Declare a pool end-wall segment with deck, submerged rest ledge and optional starting block.
+   *
+   * Exposes `top`, `deckFace`, `wall`, `edge`, `water`, `restEdge` and optional platform sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePoolEdgePart(params);
+  }
 }

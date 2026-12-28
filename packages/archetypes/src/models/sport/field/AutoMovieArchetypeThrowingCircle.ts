@@ -3,9 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { declareThrowingCirclePart } from "../../../internal/sport-parts/declareThrowingCirclePart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
@@ -202,4 +205,23 @@ export namespace AutoMovieArchetypeThrowingCircle {
 
   /** Reference mass and line height in kilograms and metres. */
   export const REFERENCE = { mass: 5, lineHeight: 0.005 } as const;
+
+  /** A field throwing circle or javelin runway as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, Derived | "mass">, PartMeasure>>> {
+    readonly event?: Event;
+    readonly runway?: boolean;
+    readonly stopBoard?: boolean;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a field throwing circle or javelin runway as one part facing `+Z`.
+   *
+   * Exposes `circle` (circle events) or `arc` (javelin runway).
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareThrowingCirclePart(params);
+  }
 }

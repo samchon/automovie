@@ -8,11 +8,20 @@ import { openPartFixture } from "../../../internal/test/archetypes/openPartFixtu
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeCricketWicket as CricketWicket } from "./AutoMovieArchetypeCricketWicket";
+import { AutoMovieArchetypeFieldGoal as FieldGoal } from "./AutoMovieArchetypeFieldGoal";
 import { AutoMovieArchetypeHurdle as Hurdle } from "./AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeIcePatch as IcePatch } from "./AutoMovieArchetypeIcePatch";
 import { AutoMovieArchetypeJumpPit as JumpPit } from "./AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypePoolEdge as PoolEdge } from "./AutoMovieArchetypePoolEdge";
+import { AutoMovieArchetypePoolWater as PoolWater } from "./AutoMovieArchetypePoolWater";
+import { AutoMovieArchetypePuttingGreen as PuttingGreen } from "./AutoMovieArchetypePuttingGreen";
 import { AutoMovieArchetypeRaceRail as RaceRail } from "./AutoMovieArchetypeRaceRail";
 import { AutoMovieArchetypeStartingBlock as StartingBlock } from "./AutoMovieArchetypeStartingBlock";
 import { AutoMovieArchetypeStartingGate as StartingGate } from "./AutoMovieArchetypeStartingGate";
+import { AutoMovieArchetypeTarget as Target } from "./AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeThrowingCircle as ThrowingCircle } from "./AutoMovieArchetypeThrowingCircle";
+import { AutoMovieArchetypeWaterPoloGoal as WaterPoloGoal } from "./AutoMovieArchetypeWaterPoloGoal";
 
 const near = (
   actual: number,
@@ -289,6 +298,85 @@ test("paints track apparatus piece by piece and takes a keyed edit", () => {
   }
 });
 
+test("declares cricket wicket, field goals, ice, pool, green, targets, throwing circles and water polo goal", () => {
+  readPart(CricketWicket.part(), (wicket) => {
+    near(wicket.weigh().mass, 1.5, "cricket wicket mass", 1e-4);
+    assert.deepEqual(wicket.sites(), [
+      "leftBail",
+      "leftStump",
+      "middleStump",
+      "rightBail",
+      "rightStump",
+    ]);
+  });
+
+  readPart(FieldGoal.part({ kind: "iceHockeyGoal", hemEdges: true }), (goal) => {
+    near(goal.weigh().mass, 30, "ice hockey goal mass", 1e-4);
+    for (const site of ["mouth", "crossbar", "leftPost", "rightPost", "hemCrossbar", "hemFoot"]) {
+      assert.ok(goal.sites().includes(site), `missing ${site}`);
+    }
+  });
+
+  readPart(IcePatch.part(), (ice) => {
+    assert.ok(ice.weigh().mass > 300, "ice patch density mass");
+    assert.deepEqual(ice.sites(), ["top"]);
+    ice.stands("top", [0, 0, 0], [0, 1, 0]);
+  });
+
+  readPart(PoolEdge.part({ platform: true }), (edge) => {
+    near(edge.weigh().mass, 3050, "pool edge mass", 1e-4);
+    assert.deepEqual(edge.sites(), [
+      "backstrokeGrip",
+      "deckFace",
+      "edge",
+      "face",
+      "platform",
+      "restEdge",
+      "top",
+      "wall",
+      "water",
+    ]);
+  });
+
+  readPart(PoolWater.part(), (water) => {
+    assert.deepEqual(water.sites(), ["water"]);
+    water.stands("water", [0, 0, 0], [0, 1, 0]);
+  });
+
+  readPart(PuttingGreen.part(), (green) => {
+    near(green.weigh().mass, 1000, "putting green mass", 1e-4);
+    assert.deepEqual(green.sites(), ["cup", "green"]);
+  });
+
+  readPart(Target.part({ kind: "dartboard" }), (board) => {
+    near(board.weigh().mass, 4.99, "dartboard mass", 1e-4);
+    assert.deepEqual(board.sites(), ["face"]);
+    near(board.port("face").at[1], 1.73, "dartboard bull height", 1e-4);
+  });
+
+  readPart(Target.part({ kind: "archery" }), (archery) => {
+    near(archery.weigh().mass, 20, "archery target mass", 1e-4);
+    assert.deepEqual(archery.sites(), ["face"]);
+  });
+
+  readPart(ThrowingCircle.part({ event: "shot" }), (shot) => {
+    near(shot.weigh().mass, 5, "shot circle mass", 1e-4);
+    assert.deepEqual(shot.sites(), ["circle"]);
+  });
+
+  readPart(ThrowingCircle.part({ event: "javelin" }), (jav) => {
+    near(jav.weigh().mass, 5, "javelin runway mass", 1e-4);
+    assert.deepEqual(jav.sites(), ["arc"]);
+  });
+
+  readPart(WaterPoloGoal.part({ hemEdges: true }), (wp) => {
+    near(wp.weigh().mass, 35, "water polo goal mass", 1e-4);
+    for (const site of ["mouth", "hemCrossbar", "hemRail", "hemPostLeft", "hemRearRight"]) {
+      assert.ok(wp.sites().includes(site), `missing ${site}`);
+    }
+  });
+});
+
 test("keeps the weight, the places and the size of field apparatus in high detail", () =>
   assertHighDetailKeeps({
     hurdle: Hurdle.part(),
@@ -296,4 +384,15 @@ test("keeps the weight, the places and the size of field apparatus in high detai
     block: StartingBlock.part(),
     gate: StartingGate.part({ stalls: 2 }),
     rail: RaceRail.part({ lap: 160, radius: 10 }),
+    cricketWicket: CricketWicket.part(),
+    footballGoal: FieldGoal.part({ kind: "footballGoal" }),
+    iceHockeyGoal: FieldGoal.part({ kind: "iceHockeyGoal" }),
+    icePatch: IcePatch.part(),
+    poolEdge: PoolEdge.part({ platform: true }),
+    puttingGreen: PuttingGreen.part(),
+    dartboard: Target.part({ kind: "dartboard" }),
+    archery: Target.part({ kind: "archery" }),
+    shotCircle: ThrowingCircle.part({ event: "shot" }),
+    javelinRunway: ThrowingCircle.part({ event: "javelin" }),
+    waterPoloGoal: WaterPoloGoal.part(),
   }));

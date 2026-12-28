@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { POOL_WATER_UNITS } from "../../../internal/field-and-court/POOL_WATER_UNITS";
+import { declarePoolWaterPart } from "../../../internal/sport-parts/declarePoolWaterPart";
 import { createPoolWaterArchetype } from "../../../internal/field-and-court/createPoolWaterArchetype";
 
 /** The water of a swimming pool. */
@@ -48,4 +51,20 @@ export namespace AutoMovieArchetypePoolWater {
 
   /** Reference surface dimensions in metres. */
   export const REFERENCE = { width: 10, length: 25 } as const;
+
+  /** A rectangular pool water surface as one part, metres. */
+  export interface IPartParams {
+    readonly width?: PartMeasure;
+    readonly length?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<"water", string>>>;
+  }
+
+  /**
+   * Declare a rectangular pool water surface at `y = 0`.
+   *
+   * Exposes `water`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePoolWaterPart(params);
+  }
 }
