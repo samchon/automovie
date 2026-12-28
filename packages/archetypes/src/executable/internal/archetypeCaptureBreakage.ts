@@ -1,5 +1,9 @@
 import type { AutoMovieCompilerModel } from "@automovie/compiler";
-import type { IAutoMovieCompiledModel, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieArchetypeError,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { AutoMovieArchetypeDrinkware } from "../../models/props/container/AutoMovieArchetypeDrinkware";
@@ -12,7 +16,10 @@ import type { IArchetypeCaptureSubject } from "./capture-subjects/IArchetypeCapt
 import { noteFaults } from "./capture-subjects/noteFaults";
 import { takeDrawn } from "./capture-subjects/takeDrawn";
 
-/** Capture each intact model beside its remainder and released pieces. */
+/**
+ * Capture each intact model beside its remainder and released pieces, or alone with the findings
+ * where it does not break.
+ */
 export function archetypeCaptureBreakage(): Readonly<
   Record<string, ArchetypeCaptureSubjectFactory>
 > {
@@ -43,7 +50,7 @@ function captureBreakage(
     publication,
     affordances: publication.model.affordances,
   }];
-  // Where the break is not to be had, its findings stand beside the intact model.
+  // Where the break is not to be had, the reason stands beside the intact model.
   const reader = noteFaults("intact", compiler.prepare(publication, {
     tables: ["broken"], sites: [],
   }), faults);
@@ -52,15 +59,56 @@ function captureBreakage(
     type: "broken", state: {}, hit, scenes: true,
   }), faults);
   if (broken === null) return { members, faults };
-  const { split, scenes } = broken;
-  if (!split || !scenes)
-    throw new RangeError(`${declaration.id} has no split scene at ${hit.energy} J`);
-  if (split.remainder && scenes.remainder)
-    members.push({ name: "remainder", scene: scenes.remainder, affordances: split.remainder.affordances });
-  for (const [index, { id, model }] of split.fragments.entries()) {
-    const fragment = scenes.fragments[index];
-    if (fragment?.id !== id) throw new RangeError(`Missing scene for fragment ${id}`);
-    members.push({ name: `fragment-${id}`, scene: fragment.scene, affordances: model.affordances });
+  const { scenes } = broken;
+  if (scenes === undefined) {
+    const finding = refuseHit(declaration, publication.model.contact?.fracture, hit.energy);
+    faults.push({ label: "broken", finding });
+    return { members, faults };
   }
+  const { remainder, fragments } = scenes;
+  if (remainder !== null)
+    members.push({ name: "remainder", scene: remainder, affordances: remainder.affordances ?? [] });
+  for (const { id, scene } of fragments)
+    members.push({ name: `fragment-${id}`, scene, affordances: scene.affordances ?? [] });
   return { members, faults };
+}
+
+/**
+ * Say why a hit leaves a model whole.
+ *
+ * @param threshold The energy that breaks the model, joules, or undefined where it states none.
+ */
+function refuseHit(
+  { id, draw }: IAutoMovieModelDeclaration,
+  threshold: number | undefined,
+  energy: number,
+): IAutoMovieArchetypeError {
+  const common = {
+    domain: "archetype",
+    kind: "parameter",
+    severity: "error",
+    archetype: draw.family,
+    location: { subject: id },
+  } as const;
+  return threshold === undefined
+    ? {
+        ...common,
+        axis: "fracture",
+        path: "contact.fracture",
+        value: null,
+        expected: "the energy that breaks the model",
+        reason: "The model states no energy that breaks it, so it stands whole.",
+        fix: "State the fracture energy of the model.",
+        feasible: null,
+      }
+    : {
+        ...common,
+        axis: "energy",
+        path: "hit.energy",
+        value: energy,
+        expected: `at least ${threshold} J`,
+        reason: `A hit of ${energy} J is below the ${threshold} J that break the model, so it stands whole.`,
+        fix: "Hit the model harder or lower its fracture energy.",
+        feasible: { kind: "range", minimum: threshold, maximum: null, unit: "J" },
+      };
 }
