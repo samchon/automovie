@@ -559,6 +559,26 @@ describe("solveSpan knot-reuse and O(N) lookup guards", (): void => {
       assert.equal(repaired.knots.at(-1), knots[2]);
       for (const knot of repaired.knots)
         assert.deepEqual(knot.pose.bodies[0]!.values, knots[0]!.pose.bodies[0]!.values, `continuous hold at ${knot.second}`);
+
+      // A lower layer can already contain the excursion. None of its
+      // interior poses is a key of this hold. Split both gaps at once.
+      const folded = acceptStaged(playMovement(timed, { ...below, corrections: prior.corrections }));
+      const ends = [knots[0]!, knots[2]!];
+      const batch = acceptStaged(solveSpan(timed, folded, {
+        ...joinSpan(timed, span, folded.pieces, ends, folded),
+        span, knots: ends, under: prior.corrections,
+        between: [0.5, 1, 1.5], halved: [interval, interval],
+      }, []));
+      for (const knot of batch.knots)
+        assert.deepEqual(knot.pose.bodies[0]!.values, ends[0]!.pose.bodies[0]!.values, `planted through the batch at ${knot.second}`);
+      const joined = acceptStaged(playMovement(timed, {
+        ...folded, corrections: [...folded.corrections, ...batch.corrections],
+      }));
+      for (const second of [0.25, 0.75, 1.25, 1.75]) {
+        const pose = acceptStaged(readPose({ ...timed, pieces: joined.pieces, bodies: [0], second, side: "right" }));
+        const point = acceptStaged(placeFramesIn({ ...timed, pose, frames, relations: [] }))[0]!.at.position;
+        assert.ok(Math.hypot(point.x, point.y, point.z - 2 * length) < 1e-12, JSON.stringify({ second, point }));
+      }
     }
     for (const jointLimited of [false, true]) {
       let work: ISpanWork = { ...prior, span, knots, between: splits, halved: [{ start: 0, end: 2 }], under: [], jointLimited };

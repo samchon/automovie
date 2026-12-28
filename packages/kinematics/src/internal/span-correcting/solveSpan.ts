@@ -44,6 +44,7 @@ import { correctionRoots } from "./correctionRoots";
 import { easeInteriorNear } from "./easeInteriorNear";
 import { findHeldSources } from "./findHeldSources";
 import { groupLockedSeconds } from "./groupLockedSeconds";
+import { guideContact } from "./guideContact";
 import { joinSpan } from "./joinSpan";
 import { matchesContactRate } from "./matchesContactRate";
 import { prepareJointReach } from "./prepareJointReach";
@@ -249,7 +250,10 @@ export function solveSpan(
     };
     // Interior seconds come in order. Index the fixed neighbours once and take the last
     // newly solved knot when it lies nearer on the left.
-    const fixed = firsts === null || travel === null ? [] : [
+    const guide = firsts !== null && seconds.length > 1 && relevantUnder.length > 0 &&
+      span.statements.some((index) => staging.statements[index]!.statement.type === "relation")
+      ? guideContact(timed, span) : null;
+    const fixed = firsts === null || (travel === null && !guide) ? [] : [
       ...firsts, ...seconds.flatMap((second) => knownBySecond.get(second) ?? []),
     ].sort((a, b) => a.second - b.second);
     let next = 0;
@@ -476,6 +480,14 @@ export function solveSpan(
       }
       while (next < fixed.length && fixed[next]!.second <= second) ++next;
       const prior = fixed[next - 1];
+      const following = fixed[next];
+      if (guide && prior && following && target === undefined && interiorNear === null) {
+        const there = readPose({
+          passes, staging, pieces, bodies: staging.bodies.keys(), second, side: "right",
+        });
+        if (!there.success) return there;
+        interiorNear = guide(prior, following, there.value);
+      }
       const recent = knots.at(-1);
       const left = recent && (!prior || recent.second > prior.second)
         ? recent
