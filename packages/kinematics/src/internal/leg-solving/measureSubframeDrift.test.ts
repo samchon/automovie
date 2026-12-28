@@ -4,6 +4,45 @@ import { describe, test } from "vitest";
 import { measureSubframeDrift } from "./measureSubframeDrift";
 
 describe("measureSubframeDrift", (): void => {
+  test("detects mid-frame parabolic/cubic excursion invisible at keyframes while evaluating O(N * substeps)", (): void => {
+    // Signal is 0 at every integer keyframe t = 0, 1, ..., 10, yet arches to 0.05 m at half-frames.
+    const seconds: Float64Array = Float64Array.from({ length: 11 }, (_, i) => i);
+    const evaluate = (t: number): Float64Array => {
+      const frac: number = t - Math.floor(t);
+      // 4 * frac * (1 - frac) peaks at 1.0 when frac = 0.5 and vanishes at integers.
+      const arch: number = 0.05 * 4 * frac * (1 - frac);
+      return Float64Array.of(arch);
+    };
+
+    const result = measureSubframeDrift({ seconds, evaluate, substeps: 3 });
+    assert.ok(Math.abs(result.maxDrift - 0.05) < 1e-12, `expected 0.05 m midpoint drift, got ${result.maxDrift}`);
+    assert.equal(result.evaluatedSubframes, 10 * 3);
+
+    // A prepared evaluator that reuses a single Float64Array scratch buffer must match fresh-array evaluation.
+    const scratch: Float64Array = new Float64Array(1);
+    const reused = measureSubframeDrift({
+      seconds: Float64Array.of(0, 1),
+      evaluate: (t: number): Float64Array => {
+        scratch[0] = 0.05 * 4 * t * (1 - t);
+        return scratch;
+      },
+      substeps: 3,
+    });
+    assert.ok(Math.abs(reused.maxDrift - 0.05) < 1e-12, `expected 0.05 m with reused buffer, got ${reused.maxDrift}`);
+    assert.equal(reused.worstSecond, 0.5);
+    assert.equal(reused.evaluatedSubframes, 3);
+
+    // Linear curve has strictly zero subframe drift.
+    const linear = measureSubframeDrift({
+      seconds,
+      evaluate: (t) => Float64Array.of(2 * t + 1, -0.5 * t),
+      substeps: 3,
+    });
+    assert.ok(linear.maxDrift < 1e-15);
+    assert.ok(linear.rmsDrift < 1e-15);
+    assert.equal(linear.evaluatedSubframes, 30);
+  });
+
   test("detects mid-frame cubic overshoot missed at keyframes and stays safe with reused scratch buffers", (): void => {
     const seconds: Float64Array = Float64Array.of(0, 1, 2);
 

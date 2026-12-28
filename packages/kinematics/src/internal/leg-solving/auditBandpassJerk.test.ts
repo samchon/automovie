@@ -72,7 +72,7 @@ describe("auditBandpassJerk", (): void => {
     assert.equal(veryLongRun.binCount, 9);
     // With even-k quarter-block folding, 50%-overlapped Hann runs strictly UNDER the original
     // N * K Goertzel budget (3264 < 3456 for N = 384, 6528 < 6912 for N = 768) plus O(N) folding adds!
-    assert.ok(shortRun.goertzelOperations <= 96 * 9);
+    assert.equal(shortRun.goertzelOperations, 96 * 9);
     assert.ok(longRun.goertzelOperations <= 384 * 9, `expected <= 3456 Goertzel ops, got ${longRun.goertzelOperations}`);
     assert.equal(longRun.foldingAdditions, 8 * 48);
     assert.ok(veryLongRun.goertzelOperations <= 768 * 9);
@@ -84,9 +84,11 @@ describe("auditBandpassJerk", (): void => {
     const longRect = auditBandpassJerk({ samples: makeSmooth(384), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
     const veryLongRect = auditBandpassJerk({ samples: makeSmooth(768), sampleRate, minHz: 6, maxHz: 8, window: "rectangular" });
     assert.equal(shortRect.binCount, 9);
-    assert.ok(shortRect.goertzelOperations <= 96 * 9);
-    assert.ok(longRect.goertzelOperations <= 384 * 9);
-    assert.ok(veryLongRect.goertzelOperations <= 768 * 9);
+    assert.equal(longRect.binCount, 9);
+    assert.equal(veryLongRect.binCount, 9);
+    assert.equal(shortRect.goertzelOperations, 96 * 9);
+    assert.equal(longRect.goertzelOperations, 384 * 9);
+    assert.equal(veryLongRect.goertzelOperations, 768 * 9);
     assert.equal(veryLongRect.goertzelOperations, longRect.goertzelOperations * 2);
 
     // Cost-aware selector: for K = 1 or N = 97 (1 regular block), reuse never exceeds direct B * L * K.
@@ -155,7 +157,8 @@ describe("auditBandpassJerk", (): void => {
     });
     const fsCubed: number = fs * fs * fs;
     const expectedRaw6: number = 2 * Math.SQRT2 * fsCubed;
-    const expectedCorr8: number = 0.5 * Math.pow(2 * Math.PI * 8, 3);
+    const rate8: number = 2 * Math.PI * 8;
+    const expectedCorr8: number = 0.5 * rate8 * rate8 * rate8;
     assert.equal(twoToneResult.peakHz, 8);
     assert.ok(
       Math.abs(twoToneResult.uncorrectedPeakAmplitude - expectedRaw6) / expectedRaw6 < 1e-11,
@@ -233,6 +236,7 @@ describe("auditBandpassJerk", (): void => {
     });
     const nonOverlappingPeak: number = Math.max(leftHalf.correctedPeakAmplitude, rightHalf.correctedPeakAmplitude);
     assert.ok(nonOverlappingPeak < interior.correctedPeakAmplitude * 0.25);
+    assert.ok(Math.abs(atBoundary.peakHz - 7) <= 0.5, `expected peak near 7 Hz, got ${atBoundary.peakHz}`);
     const boundaryPeakRatio: number = atBoundary.correctedPeakAmplitude / interior.correctedPeakAmplitude;
     assert.ok(boundaryPeakRatio > 0.9 && boundaryPeakRatio < 1.1);
 
@@ -315,8 +319,8 @@ describe("auditBandpassJerk", (): void => {
 
     // 5. Overlapping tail control on jerkCount = 196 (both rectangular and Hann) + cut-split control.
     for (const windowKind of ["rectangular", "hann"] as const) {
-      const front = auditBandpassJerk({ samples: makeBurst(196, 48, 12), sampleRate, minHz: 6, maxHz: 8, window: windowKind });
-      const tail = auditBandpassJerk({ samples: makeBurst(196, 148, 12), sampleRate, minHz: 6, maxHz: 8, window: windowKind });
+      const front = auditBandpassJerk({ samples: makeBurst(196, 48, 12), sampleRate, minHz: 6, maxHz: 8, window: windowKind, maxWindowSeconds: 4 });
+      const tail = auditBandpassJerk({ samples: makeBurst(196, 148, 12), sampleRate, minHz: 6, maxHz: 8, window: windowKind, maxWindowSeconds: 4 });
       const rmsRatio: number = tail.correctedBandRms / front.correctedBandRms;
       const peakRatio: number = tail.correctedPeakAmplitude / front.correctedPeakAmplitude;
       assert.ok(rmsRatio > 0.9 && rmsRatio < 1.1, `${windowKind} tail RMS ratio ${rmsRatio}`);
