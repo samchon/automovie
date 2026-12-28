@@ -13,6 +13,7 @@ import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
 import { sized } from "../part-templates/mechanism/sized";
 import { roundRod } from "../part-templates/roundRod";
+import { standingRow } from "../part-templates/standingRow";
 import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressOf } from "../sport-parts/dressOf";
 import { STREET_COLORS } from "../street-fixtures/STREET_COLORS";
@@ -42,17 +43,6 @@ export function declareCrowdBarrierPart(
     "m",
     "Measure the crowd barrier component in metres.",
   );
-  // Discrete picket count from stated or reference numeric spacing (every position stays symbolic).
-  const numLength: number =
-    typeof params.length === "number" ? params.length : CrowdBarrier.REFERENCE.length;
-  const numTube: number =
-    typeof params.tube === "number" ? params.tube : CrowdBarrier.REFERENCE.tube;
-  const numSpacing: number =
-    typeof params.spacing === "number" ? params.spacing : CrowdBarrier.REFERENCE.spacing;
-  const picketCount: number =
-    numSpacing > 0 && numLength > 2 * numTube
-      ? Math.max(1, Math.floor((numLength - 2 * numTube) / numSpacing) - 1)
-      : 1;
   return declareDrawnPart<Dimension>(
     {
       family: "crowdBarrier",
@@ -77,7 +67,7 @@ export function declareCrowdBarrierPart(
       ],
     },
     sized<Dimension>(CrowdBarrier.REFERENCE, stated),
-    ({ length, height, tube, foot, bottomRail, picket, mass }) => {
+    ({ length, height, tube, spacing, foot, bottomRail, picket, mass }) => {
       const radius: Measure = M.times(0.5, tube);
       const picketRadius: Measure = M.times(0.5, picket);
       const track: Measure = M.less(length, tube);
@@ -128,18 +118,24 @@ export function declareCrowdBarrierPart(
         weight: { type: "allocated" },
         drawing: dressOf(FITTING_DETAILS.crowdBarrier, "rail-bottom"),
       };
-      for (let i: number = 1; i <= picketCount; ++i) {
-        const share: number = i / (picketCount + 1) - 0.5;
-        solids[`picket-${i}`] = {
-          shape: roundRod(picketHeight, picketRadius),
-          at: [M.times(share, span), bottomRail, midZ],
-          material: "steel",
-          color,
-          weight: { type: "allocated" },
-        };
-      }
       return declareStandingBodies({
         base: "body",
+        mounts: {
+          infill: {
+            body: "body",
+            at: [0, bottomRail, midZ],
+            part: standingRow("body", "picket-", {
+              shape: { type: "line", along: "x", align: "center", length: span, space: "evenly" },
+              spacing: { least: spacing },
+              first: 1,
+            }, {
+              shape: roundRod(picketHeight, picketRadius),
+              material: "steel",
+              color,
+              weight: { type: "allocated" },
+            }),
+          },
+        },
         bodies: {
           body: {
             solids,

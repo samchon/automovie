@@ -9,15 +9,15 @@ import { CELL_FRONT_BANDS } from "../mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../mounted-fixtures/CELL_FRONT_UNITS";
 import { FIXTURE_COLORS } from "../mounted-fixtures/FIXTURE_COLORS";
 import { FIXTURE_SIZES } from "../mounted-fixtures/FIXTURE_SIZES";
-import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { declareDrawnPart } from "../part-templates/mechanism/declareDrawnPart";
 import { facing } from "../part-templates/mechanism/facing";
+import { standingRow } from "../part-templates/standingRow";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareCellFrontPartParams } from "./IDeclareCellFrontPartParams";
 import { gripSite } from "./gripSite";
 
-type Dimension = AutoMovieArchetypeCellFront.Dimension;
+type Dimension = AutoMovieArchetypeCellFront.Dimension | "barCount";
 
 const { FOOT, INCH } = AutoMovieArchetypeUnits;
 const DEFAULT_WIDTH: number = 2 * FOOT + 4 * INCH;
@@ -35,30 +35,34 @@ export function declareCellFrontPart(
 ): IAutoMoviePartAssembly {
   const specimen: boolean = params.source === "specimen";
   const color: string = params.colors?.bars ?? FIXTURE_COLORS.cellFront.bars;
-  const widthNum: number =
-    typeof params.width === "number" ? params.width : DEFAULT_WIDTH;
-  const heightNum: number =
-    typeof params.height === "number" ? params.height : DEFAULT_HEIGHT;
-  const diamNum: number =
-    typeof params.diameter === "number" ? params.diameter : DEFAULT_DIAMETER;
-  const spacingNum: number =
-    typeof params.spacing === "number" ? params.spacing : DEFAULT_SPACING;
-  const braceNum: number =
-    typeof params.brace === "number" ? params.brace : DEFAULT_BRACE;
-
-  const barCount: number = Math.max(
-    2,
-    Math.floor((widthNum - diamNum) / spacingNum) + 1,
-  );
-  const braceCount: number = Math.max(
-    1,
-    Math.floor((heightNum - braceNum) / braceNum) + 1,
-  );
 
   return declareDrawnPart<Dimension>(
     {
       family: "cellFront",
-      units: CELL_FRONT_UNITS,
+      units: { ...CELL_FRONT_UNITS, barCount: "" },
+      laws: {
+        barCount: {
+          source: "One end bar and one more for each full centre spacing inside the grille.",
+          inputs: [
+            { dimension: "width", unit: "m" },
+            { dimension: "diameter", unit: "m" },
+            { dimension: "spacing", unit: "m" },
+          ],
+          value: {
+            operator: "+",
+            left: 1,
+            right: {
+              function: "floor",
+              of: {
+                operator: "/",
+                left: { operator: "-", left: { dimension: "width" }, right: { dimension: "diameter" } },
+                right: { dimension: "spacing" },
+              },
+            },
+          },
+          unit: "",
+        },
+      },
       bands: specimen ? {} : CELL_FRONT_BANDS,
       limits: {
         width: authoredLimit("m", "The cell has a width."),
@@ -105,65 +109,54 @@ export function declareCellFrontPart(
       flatWidth: params.flatWidth ?? FIXTURE_SIZES.cellFront.flatWidth,
       mass: params.mass ?? 7.5,
     },
-    ({ height, diameter, spacing, brace, flat, flatWidth, mass }) => {
+    ({ height, diameter, spacing, brace, flat, flatWidth, mass, barCount }) => {
       const radius = M.times(0.5, diameter);
       const halfH = M.times(0.5, height);
-      const span = M.plus(M.times(barCount - 1, spacing), diameter);
+      const span = M.plus(M.times(M.less(barCount, 1), spacing), diameter);
       const flatZ = M.times(-1, M.plus(radius, M.times(0.5, flat)));
       const barDrawing = dressOf(FIXTURE_DETAILS.cellFront, "bar");
       const flatDrawing = dressOf(FIXTURE_DETAILS.cellFront, "flat");
 
-      const solids: Record<string, IStandingBodies.Solid> = {};
-      const sites: Record<string, IStandingBodies.ISite> = {};
-
-      for (let i = 0; i < barCount; i += 1) {
-        const x = M.times(i - (barCount - 1) / 2, spacing);
-        const name = `bar${i + 1}`;
-        solids[name] = {
-          shape: { type: "cylinder", radius, height },
-          at: [x, halfH, 0],
-          material: "steel",
-          color,
-          share: 1,
-          drawing: barDrawing,
-        };
-        sites[name] = gripSite(
-          height,
-          radius,
-          [x, halfH, 0],
-          facing("+z", "+y"),
-        );
-      }
-
-      for (let j = 0; j < braceCount; j += 1) {
-        const y = M.times(j + 1, brace);
-        solids[`flat${j + 1}`] = {
-          shape: {
-            type: "box",
-            width: span,
-            height: flatWidth,
-            depth: flat,
-          },
-          at: [0, y, flatZ],
-          material: "steel",
-          color,
-          share: 0.35,
-          drawing: flatDrawing,
-        };
-      }
-
+      const grips = { bar: { use: "uprights", name: "bar", each: "copy" as const } };
       return declareStandingBodies({
         base: "grille",
         totalKg: M.times(barCount, mass),
         bodies: {
-          grille: {
-            solids,
-            ports: {
-              mount: { at: [0, 0, 0], accepts: "base" },
-            },
-            sites,
+          grille: { ports: { mount: { at: [0, 0, 0], accepts: "base" } } },
+        },
+        mounts: {
+          uprights: {
+            body: "grille",
+            at: [0, halfH, 0],
+            part: standingRow("grille", "bar", {
+              shape: { type: "line", along: "x", align: "center" },
+              count: barCount,
+              spacing,
+              first: 1,
+            }, {
+              shape: { type: "cylinder", radius, height },
+              material: "steel",
+              color,
+              weight: { type: "allocated", share: 1 },
+            }, barDrawing, gripSite(height, radius, [0, 0, 0], facing("+z", "+y"))),
+          },
+          braces: {
+            body: "grille",
+            at: [0, brace, flatZ],
+            part: standingRow("grille", "flat", {
+              shape: { type: "line", along: "y", align: "min" },
+              count: { function: "floor", of: { operator: "/", left: height, right: brace } },
+              spacing: brace,
+              first: 1,
+            }, {
+              shape: { type: "box", width: span, height: flatWidth, depth: flat },
+              material: "steel",
+              color,
+              weight: { type: "allocated", share: 0.35 },
+            }, flatDrawing),
           },
         },
+        exports: { ports: grips, sites: grips },
       });
     },
   );

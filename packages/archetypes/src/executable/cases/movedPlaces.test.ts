@@ -5,8 +5,11 @@ import type {
   IAutoMoviePartModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { AutoMovieArchetypeCellFront as Cell } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
+import { AutoMovieArchetypeCrowdBarrier as Barrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
 import { AutoMovieArchetypePart as Part } from "../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeDrawerUnit as DrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
 import { AutoMovieArchetypeRetailCheckout as RetailCheckout } from "../../models/furniture/AutoMovieArchetypeRetailCheckout";
@@ -59,6 +62,145 @@ import { requireArchetypeFixture } from "../../internal/test/archetypes/requireA
 import { archetypeFamilyCompiler } from "./internal/archetypeFamilyCompiler";
 
 const location = { file: "movedPlaces.test.ts", line: 1, column: 1 } as const;
+
+test("Preserve clear gaps and pitch in repeated assemblies across a width edit and undo", () => {
+  const part = Cell.part({
+    width: { dimension: "bay" }, height: 2, diameter: 1 / 32,
+    spacing: 1 / 8, brace: 1 / 4, mass: 5,
+  });
+  const use = (bay: number) => Part.use(part, {
+    draw: { family: "grille", units: { bay: "m" }, fixed: { bay } },
+  });
+  // A width of 33/32 m fits eight 1/8 m intervals plus the two half diameters.
+  const exact = 33 / 32;
+  const fixture = openPartFixture({ panel: use(exact) });
+  try {
+    for (const [bay, bars] of [
+      [exact, 9], [exact - Number.EPSILON, 8], [exact + Number.EPSILON, 9], [exact, 9],
+    ] as const) {
+      requireArchetypeFixture(fixture.compiler.parts.replace([Part.model("panel", use(bay))]));
+      assert.equal(fixture.sites("panel").length, bars);
+      assert.ok(Math.abs(fixture.weigh("panel").mass - 5 * bars) < 1e-10);
+      assert.equal(fixture.port("panel", `bar${bars}`).at[0], (bars - 1) / 16);
+      const extent = fixture.extent("panel");
+      assert.equal(extent.max.x - extent.min.x, (bars - 1) / 8 + 1 / 32);
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("Preserve clear gaps and pitch in repeated assemblies without preparing each occurrence", () => {
+  const leaf = vi.spyOn(Part, "leaf");
+  const retained = (part: IAutoMoviePartAssembly): number => {
+    let size = 0;
+    for (const { part: child } of Object.values(part.uses)) {
+      ++size;
+      if (child.type === "assembly") size += retained(child);
+    }
+    return size;
+  };
+  try {
+    for (const count of [8, 16]) {
+      leaf.mockClear();
+      const barrier = Barrier.part({ length: (count + 1) / 8 + 1 / 16, spacing: 1 / 8, tube: 1 / 32 });
+      const bars = Cell.part({ width: (count - 1) / 8 + 1 / 32, diameter: 1 / 32, spacing: 1 / 8 });
+      assert.equal(leaf.mock.calls.length, 9);
+      assert.ok(retained(barrier) + retained(bars) <= 20);
+    }
+  } finally {
+    leaf.mockRestore();
+  }
+});
+
+for (const detail of ["low", "high"] as const)
+  for (const count of [8, 16]) {
+    test(`Preserve clear gaps and pitch in repeated assemblies: ${count} pickets at ${detail}`, () => {
+      const tube = 1 / 32;
+      const spacing = 1 / 8;
+      const inner = (count + 1) * spacing;
+      const length = inner + 2 * tube;
+      const fixture = openPartFixture({
+        bound: Part.use(Barrier.part({
+          length: { dimension: "bay" }, tube: { dimension: "edge" }, spacing: { dimension: "step" },
+        }), {
+          detail,
+          draw: {
+            family: "fence", units: { bay: "m", edge: "m", step: "m" },
+            fixed: { bay: length, edge: tube, step: spacing },
+          },
+        }),
+        literal: Part.use(Barrier.part({ length, tube, spacing }), { detail }),
+      });
+      try {
+        for (const id of ["bound", "literal"]) {
+          const scene = requireArchetypeFixture(
+            fixture.compiler.model.product({ target: "part-model", id }, { type: "scene" }),
+          );
+          const rods = new Map<string, number>();
+          for (const part of scene.parts) {
+            const name = /\/(picket-\d+)/.exec(part.id)?.[1];
+            if (name !== undefined) rods.set(name, part.transform?.translation.x ?? 0);
+          }
+          assert.equal(rods.size, count, rods.size === count ? id : scene.parts.map((p) => p.id).join(", "));
+          for (let i = 1; i <= count; ++i)
+            assert.equal(rods.get(`picket-${i}`), i * spacing - inner / 2, `${id} picket ${i}`);
+          assert.ok(Math.abs(fixture.weigh(id).mass - Barrier.REFERENCE.mass) < 1e-10);
+        }
+      } finally {
+        fixture.close();
+      }
+    });
+
+    test(`Preserve clear gaps and pitch in repeated assemblies: ${count} bars at ${detail}`, () => {
+      const diameter = 1 / 32;
+      const spacing = 1 / 8;
+      const width = (count - 1) * spacing + diameter + 1 / 64;
+      const height = 2;
+      const brace = height / count;
+      const mass = 5;
+      const fixture = openPartFixture({
+        bound: Part.use(Cell.part({
+          width: { dimension: "bay" }, height: { dimension: "rise" },
+          diameter, spacing: { dimension: "step" }, brace: { dimension: "pitch" }, mass,
+        }), {
+          detail,
+          draw: {
+            family: "grille", units: { bay: "m", rise: "m", step: "m", pitch: "m" },
+            fixed: { bay: width, rise: height, step: spacing, pitch: brace },
+          },
+        }),
+        literal: Part.use(Cell.part({ width, height, diameter, spacing, brace, mass }), { detail }),
+      });
+      try {
+        for (const id of ["bound", "literal"]) {
+          assert.equal(fixture.sites(id).length, count);
+          assert.ok(Math.abs(fixture.weigh(id).mass - count * mass) < 1e-10);
+          const bars = requireArchetypeFixture(
+            fixture.compiler.model.product({ target: "part-model", id }, { type: "affordances" }),
+          );
+          for (const bar of bars) {
+            const i = Number(/^bar(\d+)$/.exec(bar.id)?.[1]);
+            assert.ok(i >= 1 && i <= count, bar.id);
+            assert.equal(bar.frame.translation.x, (i - (count + 1) / 2) * spacing);
+            assert.equal(bar.frame.translation.y, height / 2);
+          }
+          const scene = requireArchetypeFixture(
+            fixture.compiler.model.product({ target: "part-model", id }, { type: "scene" }),
+          );
+          const rows = new Set<string>();
+          for (const part of scene.parts) {
+            const name = /\/(flat\d+)/.exec(part.id)?.[1];
+            if (name !== undefined) rows.add(name);
+          }
+          assert.equal(rows.size, count, rows.size === count ? id : scene.parts.map((p) => p.id).join(", "));
+        }
+      } finally {
+        fixture.close();
+      }
+    });
+  }
+
 const carton = { width: 0.34, height: 0.28, depth: 0.28, sideHandles: true } as const;
 const deck = {
   model: "air13",
