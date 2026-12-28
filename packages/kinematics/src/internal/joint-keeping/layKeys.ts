@@ -38,7 +38,7 @@ import { sharePace } from "./sharePace";
  * @param props.part What the name of the answer ends with.
  */
 export function layKeys(
-  { passes, staging, schedule, replay }: Pick<ITimed, "passes" | "staging" | "schedule" | "replay">,
+  { passes, staging, schedule, replay, names }: Pick<ITimed, "passes" | "staging" | "schedule" | "replay" | "names">,
   props: {
     readonly statement: number;
     readonly coordinates: readonly number[];
@@ -167,7 +167,7 @@ export function layKeys(
     if (rate !== null) rates[coordinate] = rate;
   }
   const laid = passes.layBase(
-    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay }, start)}/${props.coordinates.join()}${props.part}`,
+    `${unitOf(staging, props.statement)}/${nameSecond({ staging, schedule, replay, names }, start)}/${props.coordinates.join()}${props.part}`,
     {
       staging: {
         ...staging,

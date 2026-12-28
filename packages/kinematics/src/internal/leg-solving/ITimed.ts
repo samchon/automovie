@@ -30,6 +30,9 @@ export interface ITimed {
   /** Present while playing a leg whose results can be used after an edit. */
   readonly replay?: IReplay;
 
+  /** Lazily named seconds for a pass that runs without replay history. */
+  readonly names?: Pick<IReplay, "clock">;
+
   /** The services of this compilation. */
   readonly passes: IPasses;
 

@@ -296,6 +296,7 @@ function runSetTimes(
     staging: settled,
     impacts: strikesAt.prepare(),
     rated: isRated.prepare(),
+    names: {},
     weights,
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),
