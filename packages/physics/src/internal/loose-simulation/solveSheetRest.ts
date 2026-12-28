@@ -12,6 +12,7 @@ import { boundLooseLinks } from "./boundLooseLinks";
 import { buildBoxTree } from "./buildBoxTree";
 import { createCloseCollector } from "./createCloseCollector";
 import { keepLeans } from "./keepLeans";
+import { listPierced } from "./listPierced";
 import { measurePair } from "./measurePair";
 import { meshSweepCost } from "./meshSweepCost";
 import { nameRestHindrance } from "./nameRestHindrance";
@@ -31,11 +32,12 @@ import { searchMeshes } from "./searchMeshes";
  * that rub also hold it along themselves, by a share of what they bear. Where the sheet lies on itself nothing is held,
  * since a rest without that friction is one with it too.
  *
- * Points that a hold makes one are one from the begin, and one that something carries stays where that holds it. In each step the contacts are looked at once, and then all places go
- * together to the least of the step as its slope and its stiffness show it from where they stand. Nothing seeks it any
- * nearer, since only the last step has to end at rest. One that leads farther than what was looked at is cut there, and one
- * that leads much farther begins again with the time that its way tells. The next one lasts longer where the potential lost
- * what was promised, and shorter where it did not.
+ * Points that a hold makes one are one from the begin, and one that something carries stays where that holds it. In each
+ * step the contacts are looked at once, and then all places go together to the least of the step as its slope and its
+ * stiffness show it from where they stand. Nothing seeks it any nearer, since only the last step has to end at rest. One
+ * that leads farther than what was looked at is cut there, and one that leads much farther begins again with the time that
+ * its way tells. One that takes the sheet through itself goes back until it does not. The next one lasts longer where the
+ * potential lost what was promised, and shorter where it did not.
  *
  * Its inertia carries what hangs free down as a whole, which no force between neighbours does. A place that goes against
  * what pulls it stops at once and for itself, so nothing swings and no region decides for another.
@@ -252,13 +254,13 @@ export function solveSheetRest(
   /** Six numbers for the box of each solid. */
   let boxes: Float64Array = NONE;
   for (let look: number = 0; look < LOOKS && budget.left >= 0; ++look) {
-    went.set(places);
     // What gets faster goes by the square of the time. A step that was held back tells nothing about the way of the next one.
     // What a tie draws together goes as far as the tie lets it, whatever way the last step went.
     if (keeps)
       roam =
         Math.min(most, Math.max(distance, roam / 4, Math.min(most / 2, openOf()), (2 * goneFrom(looked) * seconds * seconds) / (took * took)));
-    meet();
+    if (look > 0) arrive();
+    else meet();
     const way: number = look > 0 ? goneFrom(looked) : Infinity;
     if (look > 0) for (let node: number = 0; node < count; ++node) carry(node);
     looked.set(places);
@@ -340,9 +342,44 @@ export function solveSheetRest(
 
   /** Give up, and take out of its contacts what the last step brought into them. */
   function leave(): ISheetRest {
-    meet();
+    arrive();
     spread();
     return { places: now, moves: fastest };
+  }
+
+  /**
+   * End a step out of its contacts, and go back by half of its way for as long as the sheet goes through itself there. What
+   * did so once would stay so, since the places tell on which side of each other its parts lie.
+   */
+  function arrive(): void {
+    went.set(places);
+    meet();
+    for (let back: number = 1; crossesAnew(); ++back) {
+      for (let k: number = 0; k < went.length; ++k)
+        went[k] = looked[k]! + (back < BACKS ? (went[k]! - looked[k]!) / 2 : 0);
+      places.set(went);
+      took /= 2;
+      solved = false;
+      meet();
+      if (back < BACKS) continue;
+      places.set(looked);
+      return;
+    }
+  }
+
+  /** Whether an edge goes through a triangle that it did not go through at the last look. */
+  function crossesAnew(): boolean {
+    const found: readonly string[] = listCrossed(places);
+    if (found.length === 0) return false;
+    const before: ReadonlySet<string> = new Set(listCrossed(looked));
+    return found.some((name) => !before.has(name));
+  }
+
+  /** Name each edge with each triangle that it goes through. */
+  function listCrossed(all: Float64Array): readonly string[] {
+    budget.left -= meshSweepCost(corners, 0, points, 0);
+    spread(all);
+    return listPierced(one, span!.crosses, now).map(({ points: own }) => own.join());
   }
 
   /** Metres that a place went at most. */
@@ -660,11 +697,11 @@ export function solveSheetRest(
   }
 
   /** Give each point the place that it shares. */
-  function spread(): void {
+  function spread(all: Float64Array = places): void {
     for (let point: number = 0; point < points; ++point)
       for (let axis: number = 0; axis < 3; ++axis)
         now[3 * point +
-        axis] = places[3 * nodes[point]! +
+        axis] = all[3 * nodes[point]! +
         axis]!;
   }
 
@@ -704,6 +741,9 @@ const CUT: number = 1 / 2;
 
 /** How often one step begins again at most. What then still goes too far does not do so for its time, and is cut as it is. */
 const BEGINS: number = 2;
+
+/** How often a step goes back by half at most before the sheet stays where it was. What is left of half an edge then is thinner than a cloth. */
+const BACKS: number = 8;
 
 /** Share of the first step below which none is tried any more. */
 const LEAST: number = 256;
