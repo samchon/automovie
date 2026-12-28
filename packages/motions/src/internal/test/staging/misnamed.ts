@@ -17,6 +17,44 @@ interface IScope {
  */
 export function misnamed(statements: readonly IAutoMovieStagingStatement[]): readonly string[] {
   const faults: string[] = [];
+  // Inspect a cycle's declared members just once per scope reached by a pass.
+  // Two owners of the same name make the reference ambiguous.
+  type PassNames = Map<string, IAutoMovieStagingStatement | null>;
+  let passesByScope: Map<IScope["statements"], PassNames> | undefined;
+  function passNames(statements: IScope["statements"]): PassNames {
+    const known = passesByScope?.get(statements);
+    if (known) return known;
+    const result: PassNames = new Map();
+    for (const one of statements)
+      if (one.type === "cycle")
+        for (const member of one.members)
+          for (const each of member.statements)
+            result.set(each.id, result.has(each.id) ? null : each);
+    passesByScope ??= new Map();
+    passesByScope.set(statements, result);
+    return result;
+  }
+
+  /** The first step owned by a cycle selects the pass. Groups can stand on either side. */
+  function passes(name: string, around: readonly IScope[]): boolean {
+    const { scopes, path } = scopesOfName(name, around);
+    let within = scopes;
+    for (let index = 0; index < path.length; ++index) {
+      const step = path[index]!;
+      let owner: IAutoMovieStagingStatement | undefined;
+      for (const { statements } of within) {
+        const candidate = passNames(statements).get(step);
+        if (candidate === undefined) continue;
+        if (candidate === null || owner !== undefined) return false;
+        owner = candidate;
+      }
+      if (owner) return descend(owner, path, index + 1);
+      const group = among(within, step);
+      if (group?.type !== "group") return false;
+      within = [{ statements: statementsOf(group) }];
+    }
+    return false;
+  }
 
   /** The builders around, but for those whose choice holds what the author states. */
   function walk(one: IAutoMovieStagingStatement, around: readonly IScope[], builders: readonly string[]): void {
@@ -73,21 +111,31 @@ export function misnamed(statements: readonly IAutoMovieStagingStatement[]): rea
 
 /** Whether a name leads to a statement. */
 function stands(name: string, around: readonly IScope[]): boolean {
-  const { scopes, path: [first, ...others] } = scopesOfName(name, around);
-  const among = (own: readonly IAutoMovieStagingStatement[], id: string | undefined): IAutoMovieStagingStatement | undefined => own.find((one) => one.id === id);
-  let found: IAutoMovieStagingStatement | undefined = scopes.map(({ statements }) => among(statements, first)).find((one) => one !== undefined);
-  for (const step of others) found = found?.type === "group" ? among(statementsOf(found), step) : undefined;
-  return found !== undefined;
+  const { scopes, path } = scopesOfName(name, around);
+  const first = among(scopes, path[0]);
+  return first !== undefined && descend(first, path, 1);
+}
+
+function among(scopes: readonly IScope[], id: string | undefined): IAutoMovieStagingStatement | undefined {
+  for (const { statements } of scopes) {
+    const found = statements.find((one) => one.id === id);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+function descend(first: IAutoMovieStagingStatement, path: readonly string[], index: number): boolean {
+  let found = first;
+  for (; index < path.length; ++index) {
+    if (found.type !== "group") return false;
+    const next = statementsOf(found).find((one) => one.id === path[index]);
+    if (!next) return false;
+    found = next;
+  }
+  return true;
 }
 
 /** What a group states, with the end that its tracks add. */
 function statementsOf({ statements, tracks }: IAutoMovieStagingGroup): readonly IAutoMovieStagingStatement[] {
   return tracks === undefined ? statements : [...statements, { type: "instant", id: tracks.end }];
-}
-
-/** Whether a cycle in reach has a statement of that name in its passes. */
-function passes(name: string, around: readonly IScope[]): boolean {
-  const { scopes, path: [first] } = scopesOfName(name, around);
-  return scopes.some(({ statements }) =>
-    statements.some((one) => one.type === "cycle" && one.members.some((member) => member.statements.some(({ id }) => id === first))));
 }

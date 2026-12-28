@@ -89,6 +89,36 @@ describe("Names of a builder beside those of its caller", (): void => {
 describe("Names that mean nothing where they stand", (): void => {
   const { act, at: own } = labelled("Case");
 
+  test.each([8, 16])("a qualified pass reaches each of %i members only through its own groups", (count) => {
+    for (const leaf of ["land", "lost", "land"]) {
+      let reads = 0;
+      const cycle = {
+        type: "cycle", id: "passes", from: own("start"), period: { least: 1, most: 1 }, until: { type: "passes", count: 2 },
+        members: Array.from({ length: count }, (_, i) => ({
+          phase: 0,
+          get statements(): readonly IAutoMovieStagingStatement[] {
+            ++reads;
+            return [{ type: "group", id: `leg${i}`, statements: [{ type: "instant", id: leaf }] }];
+          },
+        })),
+      } as const;
+      const paths = Array.from({ length: count }, (_, i) => `@Case/way/steps/leg${i}/land`);
+      const bad = ["@Case/way/steps/leg0/missing", "@Case/way/wrong/leg0/land", "@Other/way/steps/leg0/land", "@Case/way/steps/plain", "@Case/way/twin/leg0/land"];
+      const scene: IAutoMovieStagingGroup = {
+        type: "group", id: "go", label: "Case", statements: [
+          { type: "instant", id: "start" },
+          { type: "group", id: "way", statements: [
+            { type: "group", id: "steps", statements: [cycle, { type: "instant", id: "plain" }] },
+            { type: "group", id: "twin", statements: [cycle, { ...cycle, id: "other" }] },
+          ] },
+          ...[...paths, ...bad].map((path, i) => after(`check${i}`, { ...at(path), pass: i % 2 ? -1 : 0 }, 0)),
+        ],
+      };
+      assert.deepEqual(misnamed([scene]), leaf === "land" ? bad : [...paths, ...bad]);
+      assert.ok(reads <= count * 9, `Read ${reads} member lists for three cycles`);
+    }
+  });
+
   test("a name of a builder without its label, and one that nobody states", (): void => {
     const unlabelled = act({ id: "case", from: at("begin") }, () => ({ moments: [after("low", own("begin"), 1), after("end", at("low"), 0)], way: [] }));
     assert.deepEqual(misnamed([{ type: "instant", id: "begin" }, unlabelled]), ["low"]);
