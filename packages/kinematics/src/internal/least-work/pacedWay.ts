@@ -7,6 +7,7 @@ import type { IKeyedCurves } from "./IKeyedCurves";
 import type { IPacedWay } from "./IPacedWay";
 import { easedWay } from "./easedWay";
 import { keyedWay } from "./keyedWay";
+import { knotCurve } from "./knotCurve";
 import { timedWay } from "./timedWay";
 
 /**
@@ -50,6 +51,20 @@ export function pacedWay(
     : pace.type === "eased"
       ? easedWay(track.kind, keys, pace, start, findings)
       : timedWay(track, { name, keys }, pace, start, findings);
-  return paced ?? keyedWay(track.kind, keys, start, curves,
-    curves && `${track.name ?? ""}\0${name}\0${track.kind}`);
+  if (paced) return paced;
+  const fit: IKeyedCurves.IFit = {
+    tolerance: track.tolerance,
+    unsupported: (begin, end) => {
+      findings.push(stagedFinding("AutoMovieKinematicsBaseLaying.lay", {
+        kind: "unsupported",
+        value: end - begin,
+        expected: "A representable curve within the coordinate tolerance",
+        reason: `${name} cannot match its values and rates from ${begin} to ${end} s on this clock.`,
+        fix: "Allow more time between the keys.",
+      }));
+    },
+  };
+  const write: IKeyedCurves = (id, kind, knots) =>
+    curves ? curves(id, kind, knots, fit) : knotCurve(kind, knots, undefined, fit);
+  return keyedWay(track.kind, keys, start, write, curves && `${track.name ?? ""}\0${name}\0${track.kind}`);
 }

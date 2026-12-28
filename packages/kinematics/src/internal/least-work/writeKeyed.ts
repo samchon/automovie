@@ -14,11 +14,18 @@ export function writeKeyed(before: readonly IKeyedCurves.IWay[]) {
   }
   const visits = new Map<string, number>();
   const result: IKeyedCurves.IWay[] = [];
-  const write: IKeyedCurves = (name, kind, knots) => {
+  const write: IKeyedCurves = (name, kind, knots, fit) => {
     const index = visits.get(name) ?? 0;
     visits.set(name, index + 1);
-    const curve = knotCurve(kind, knots, earlier.get(name)?.[index]);
-    result.push({ name, curve, knots });
+    const report: { unsupported?: true } = {};
+    const curve = knotCurve(kind, knots, earlier.get(name)?.[index], fit && {
+      tolerance: fit.tolerance,
+      unsupported: (start, end) => {
+        report.unsupported = true;
+        fit.unsupported(start, end);
+      },
+    });
+    result.push({ name, curve, knots, ...(fit && { tolerance: fit.tolerance }), ...report });
     return curve;
   };
   return { write, finish: (): readonly IKeyedCurves.IWay[] => result };

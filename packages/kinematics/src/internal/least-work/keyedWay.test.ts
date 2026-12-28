@@ -4,12 +4,42 @@ import { test } from "vitest";
 
 import type { IReplay } from "../span-recalling/IReplay";
 import type { IBaseKey } from "./IBaseKey";
-import { writeKeyed } from "./writeKeyed";
 import { foldCurve } from "./foldCurve";
 import { keyedWay } from "./keyedWay";
+import { writeKeyed } from "./writeKeyed";
 
 const key = (second: number, value = second, rate: number | null = 0): IBaseKey =>
   ({ second, value: [value], rate: rate === null ? null : [rate] });
+
+test.each([8, 16])("a keyed replay fits %i short spans without shifting the held piece", (count) => {
+  const h = 1e-110;
+  const knots = Array.from({ length: count + 1 }, (_, index) => ({
+    second: index * h, value: [index % 2], rate: [0],
+  }));
+  const fit = { tolerance: 0.001, unsupported: () => assert.fail("representable quadratic fit") };
+  const first = writeKeyed([]);
+  const original = first.write("short", "scalar", knots, fit);
+  assert.ok(original.coefficients.every(Number.isFinite));
+  assert.ok(original.times.length > count + 1 && original.times.length <= 32 * count + 1);
+  const next = writeKeyed(first.finish());
+  const extended = [...knots, { second: 2, value: [0], rate: [0] }];
+  const changed = next.write("short", "scalar", extended, fit);
+  assert.deepEqual(changed, writeKeyed([]).write("short", "scalar", extended, fit));
+  assert.deepEqual(changed.times.slice(-2), Float64Array.of(count * h, 2));
+  assert.deepEqual(changed.coefficients.slice(-4), new Float64Array(4));
+  assert.equal(writeKeyed(next.finish()).write("short", "scalar", extended, fit), changed);
+});
+
+test("an unrepresentable keyed span reports its interval again on replay", () => {
+  const knots = [0, 1e-200].map((second, index) => ({ second, value: [index], rate: [0] }));
+  const missed: number[][] = [];
+  const fit = { tolerance: 0.001, unsupported: (a: number, b: number) => { missed.push([a, b]); } };
+  const first = writeKeyed([]);
+  const original = first.write("tiny", "scalar", knots, fit);
+  assert.deepEqual(original.coefficients, new Float64Array(4));
+  assert.deepEqual(writeKeyed(first.finish()).write("tiny", "scalar", knots, fit), original);
+  assert.deepEqual(missed, [[0, 1e-200], [0, 1e-200]]);
+});
 
 test("only the changed pieces and those whose adjacent rates changed are written again", () => {
   const fixed = [key(0), key(1), key(2), key(3), key(4)];
