@@ -29,6 +29,7 @@ export function nameStagedControls<Value>(
   errors: Pick<IAutoMovieCompilerFinding<"unsupported" | "reference">[], "push">,
   segments: readonly (string | number)[],
   body?: string,
+  omitInvalid: boolean = false,
 ): Value {
   /** The way from the value to where the walk is. Only a finding copies it. */
   const path: (string | number)[] = [];
@@ -61,7 +62,7 @@ export function nameStagedControls<Value>(
         ? walkList(part, (joint) => {
             if (typeof joint !== "string") return walk(joint, inside);
             const resolvedJoint = controlOf(compiled, joint, inside);
-            return resolvedJoint === undefined ? OMIT : resolvedJoint.target;
+            return resolvedJoint === undefined ? (omitInvalid ? OMIT : joint) : resolvedJoint.target;
           })
         : walk(part, inside);
       path.pop();
@@ -71,6 +72,7 @@ export function nameStagedControls<Value>(
       }
       if (own !== part) {
         if (
+          omitInvalid &&
           Array.isArray(part) &&
           part.length > 0 &&
           Array.isArray(own) &&
@@ -103,7 +105,7 @@ export function nameStagedControls<Value>(
       );
     }
     path.pop();
-    if (invalid) return OMIT;
+    if (invalid) return omitInvalid ? OMIT : changed ?? item;
     return {
       ...(changed ?? record),
       of: control!.target,

@@ -103,7 +103,13 @@ export function stagePartScene(
       const needDefaultTolerance: boolean = input.tolerance === undefined;
       for (const { id, rig } of bodies) {
         if (rig.type === "rig") {
-          if (needDefaultTolerance) rigInputs.push({ links: rig.links, joints: rig.joints });
+          if (needDefaultTolerance)
+            rigInputs.push({
+              links: rig.links,
+              joints: rig.joints,
+              channels: rig.channels,
+              couplings: rig.couplings,
+            });
           continue;
         }
         if (rig.type === "reference" && rig.target === "rig") {
@@ -112,6 +118,8 @@ export function stagePartScene(
             rigInputs.push({
               links: member?.field("links")?.value,
               joints: member?.field("joints")?.value,
+              channels: member?.field("channels")?.value,
+              couplings: member?.field("couplings")?.value,
             });
           }
           continue;

@@ -361,14 +361,24 @@ describe("stagePartScene request validation without discarded pose-reader builds
         const open = productionServices.staging(registry, host);
         return (request) => {
           const staging = open(request);
+          const record = (declaration: unknown): void => {
+            assert.ok(typeof declaration === "object" && declaration !== null && "gravity" in declaration);
+            const { gravity, tolerance, clearance } = declaration as {
+              readonly gravity: unknown;
+              readonly tolerance: unknown;
+              readonly clearance: unknown;
+            };
+            observed.push({ gravity, tolerance, clearance });
+          };
           return {
             ...staging,
             motion(props) {
-              const declaration = props.staging;
-              assert.ok(typeof declaration !== "string" && "gravity" in declaration);
-              const { gravity, tolerance, clearance } = declaration;
-              observed.push({ gravity, tolerance, clearance });
+              record(props.staging);
               return staging.motion(props);
+            },
+            compile(props) {
+              record(props.staging);
+              return staging.compile(props);
             },
           };
         };

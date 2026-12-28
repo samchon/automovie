@@ -248,18 +248,34 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
       assert.equal(r1.value, 1);
 
       // Preparing yoke fails because right occurrence has out-of-band bore fit and missing `grip` port;
-      // parent's own `grip` port must NOT satisfy `ref("right", "grip")`, and left occurrence remains sound.
+      // parent's own `grip` port must NOT satisfy `ref("right", "grip")`, and left occurrence remains sound
+      // so the partial reader stays inspectable for surviving ports beside the located errors.
       const failed = compiler.parts.prepare("yoke", {
         ports: ["parentGrip", "leftGrip", "rightGrip"],
         controls: [],
       });
       assert.ok(!failed.success);
-      assert.equal(failed.value, null);
+      assert.ok(failed.value !== null);
+      try {
+        const partial = failed.value.pose({});
+        assert.ok(partial.value !== null);
+        assert.ok(Object.hasOwn(partial.value.ports, "parentGrip"));
+        assert.ok(Object.hasOwn(partial.value.ports, "leftGrip"));
+      } finally {
+        failed.value.close();
+      }
       assert.ok(failed.errors.length >= 2);
       // Verify errors report the right occurrence / rightGrip port without blaming `left`.
       const errorText: string = failed.errors.map((e) => e.reason).join("\n");
       assert.ok(errorText.includes("grip") || errorText.includes("rightGrip"));
       assert.ok(!errorText.includes("leftGrip"));
+      // Positive control: a genuinely missing model returns null (no fabricated reader).
+      const absent = compiler.parts.prepare("missing-yoke", {
+        ports: ["parentGrip"],
+        controls: [],
+      });
+      assert.equal(absent.success, false);
+      assert.equal(absent.value, null);
 
       // Repair right handle (restore `grip` port) and restore valid bore on right occurrence;
       // verify exact parity with a fresh `capacity: 0` compiler.
@@ -436,7 +452,7 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
       assert.equal(missingUpdate.errors[0]?.kind, "reference");
       assert.equal(missingUpdate.value, dupResult.value);
 
-      // Invalid root (contains a symbol) retains its previously accepted definition.
+      // Invalid root (contains a symbol) retains its previously accepted definition alongside the admission finding.
       const invalidUpdate = compiler.parts.update({
         ...first,
         root: {
@@ -449,8 +465,18 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
         { type: "reference", target: "part-model", id: "dup" },
         { type: "properties" },
       );
-      assert.ok(stillFirst.success && stillFirst.value !== null);
+      assert.equal(stillFirst.success, false);
+      assert.ok(stillFirst.value !== null);
       assert.ok(nclose(stillFirst.value.mass, 500, 1e-9));
+      assert.ok(stillFirst.errors.some(({ kind }) => kind === "unsupported"));
+      // Clean repair restores clean success with the accepted mass.
+      assert.ok(compiler.parts.update(first).success);
+      const repaired = compiler.model.product(
+        { type: "reference", target: "part-model", id: "dup" },
+        { type: "properties" },
+      );
+      assert.ok(repaired.success && repaired.value !== null);
+      assert.ok(nclose(repaired.value.mass, 500, 1e-9));
     } finally {
       compiler.close();
     }

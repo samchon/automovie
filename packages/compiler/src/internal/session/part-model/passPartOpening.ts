@@ -70,7 +70,7 @@ export function passPartOpening(
         return { success: true, value: polygons, ...beside() };
       return {
         success: false,
-        value: blockers.success ? polygons : null,
+        value: blockers.success && passed.success ? polygons : null,
         errors,
         ...beside(),
       };

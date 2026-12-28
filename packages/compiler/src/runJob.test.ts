@@ -628,3 +628,127 @@ test("#8755/#8756 bounds aggregate slots and reserved bytes including slow write
   assert.equal(resB.errors[0]?.kind, "stale");
   assert.equal(queuedRan, false);
 });
+
+test("createJobQueue detaches session abort listeners across mixed verifiers and avoids joining draining aborted cohorts", async () => {
+  const { createJobQueue } = await import("./internal/job/createJobQueue");
+  const { createDatabase } = await import("./internal/records/createDatabase");
+  const db = createDatabase();
+  let added: number = 0;
+  let removed: number = 0;
+  const origAdd = db.signal.addEventListener.bind(db.signal);
+  const origRemove = db.signal.removeEventListener.bind(db.signal);
+  const trackedSignal = new Proxy(db.signal, {
+    get(target, prop) {
+      if (prop === "addEventListener") {
+        return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | AddEventListenerOptions) => {
+          if (type === "abort") ++added;
+          return origAdd(type, listener, options);
+        };
+      }
+      if (prop === "removeEventListener") {
+        return (type: string, listener: EventListenerOrEventListenerObject, options?: boolean | EventListenerOptions) => {
+          if (type === "abort") ++removed;
+          return origRemove(type, listener, options);
+        };
+      }
+      const value = Reflect.get(target, prop, target);
+      return typeof value === "function" ? value.bind(target) : value;
+    },
+  });
+  const trackedDb = { ...db, signal: trackedSignal };
+  const enqueue = createJobQueue(trackedDb);
+  try {
+    // 1. Joined distinct verifier finishes LAST (after root resolves): session abort listener must still detach (added === removed).
+    const mem = createStorage();
+    const joinVerifyHold = createBarrier();
+    const joinVerifyEntered = createBarrier();
+    const pRoot = enqueue("", {
+      name: "mixed-detach", identity: "k1", sdkIdentity: "v1", maximumBytes: 8, storage: mem,
+      run: async () => ({ identity: "k1", bytes: Uint8Array.of(9, 8) }),
+      verify: () => null,
+    });
+    const pJoin = enqueue("", {
+      name: "mixed-detach", identity: "k1", sdkIdentity: "v1", maximumBytes: 8, storage: mem,
+      run: async () => ({ identity: "k1", bytes: Uint8Array.of(9, 8) }),
+      async verify() {
+        joinVerifyEntered.release();
+        await joinVerifyHold.wait;
+        return null;
+      },
+    });
+    assert.ok((await pRoot).success);
+    await joinVerifyEntered.wait;
+    assert.equal(added - removed, 1);
+    joinVerifyHold.release();
+    assert.ok((await pJoin).success);
+    assert.equal(added, 1);
+    assert.equal(removed, 1);
+
+    // 2. Joined distinct verifier rejects LAST: session abort listener must still detach cleanly.
+    const mem2 = createStorage();
+    const rejectHold = createBarrier();
+    const rejectEntered = createBarrier();
+    const pOk = enqueue("", {
+      name: "mixed-reject", identity: "k2", sdkIdentity: "v1", maximumBytes: 8, storage: mem2,
+      run: async () => ({ identity: "k2", bytes: Uint8Array.of(7) }),
+      verify: () => null,
+    });
+    const pThrow = enqueue("", {
+      name: "mixed-reject", identity: "k2", sdkIdentity: "v1", maximumBytes: 8, storage: mem2,
+      run: async () => ({ identity: "k2", bytes: Uint8Array.of(7) }),
+      async verify() {
+        rejectEntered.release();
+        await rejectHold.wait;
+        throw new Error("verifier boom");
+      },
+    });
+    assert.ok((await pOk).success);
+    await rejectEntered.wait;
+    rejectHold.release();
+    await assert.rejects(pThrow, /verifier boom/);
+    assert.equal(added, 2);
+    assert.equal(removed, 2);
+
+    // 3. Retry arriving after last caller aborts while old work is still draining behind a barrier
+    //    must NOT join the aborted cohort; it must queue cleanly, run a fresh build, and succeed.
+    const mem3 = createStorage();
+    const oldEntered = createBarrier();
+    const oldDrain = createBarrier();
+    let builds: number = 0;
+    const c1Abort = new AbortController();
+    const first = enqueue("", {
+      name: "retry-drain", identity: "k3", sdkIdentity: "v1", maximumBytes: 8, storage: mem3,
+      signal: c1Abort.signal,
+      async run() {
+        ++builds;
+        oldEntered.release();
+        await oldDrain.wait;
+        return { identity: "k3", bytes: Uint8Array.of(1) };
+      },
+      verify: () => null,
+    });
+    await oldEntered.wait;
+    c1Abort.abort();
+    const rFirst = await first;
+    assert.equal(rFirst.success, false);
+    assert.equal(rFirst.errors[0]?.kind, "stale");
+    // Old work is still draining behind `oldDrain`; submit retry before releasing it.
+    const retry = enqueue("", {
+      name: "retry-drain", identity: "k3", sdkIdentity: "v1", maximumBytes: 8, storage: mem3,
+      async run() {
+        ++builds;
+        return { identity: "k3", bytes: Uint8Array.of(42) };
+      },
+      verify: () => null,
+    });
+    assert.equal(builds, 1);
+    oldDrain.release();
+    const rRetry = await retry;
+    assert.ok(rRetry.success);
+    assert.deepEqual([...rRetry.value.bytes], [42]);
+    assert.equal(builds, 2);
+    assert.equal(added, removed);
+  } finally {
+    db.close();
+  }
+});

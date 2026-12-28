@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometryModel,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
   AutoMovieGeometryTolerance,
@@ -20,6 +21,7 @@ import { describe, test } from "vitest";
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { createSession } from "../createSession";
 import { productionServices } from "../productionServices";
+import { defaultPartSceneTolerance } from "./defaultPartSceneTolerance";
 
 /** Independent closed-form normalized arc fraction for a symmetric constant-jerk `even` pace from rest to rest. */
 function evenPaceFraction(second: number, duration: number, ramp: number): number {
@@ -691,6 +693,251 @@ describe("AutoMovieGeometryTolerance bounds and stagePartScene visual defaults",
       assert.ok(partialReq.errors.some((e) => e.kind === "reference" && e.value === "missingPort"));
     } finally {
       session.database.close();
+    }
+  });
+
+  test("bounds default distance tolerance by finite slide travel and catch activation thresholds on a 1 m housing", () => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const port = (x: number, y: number, z: number) => ({
+      frame: { xyz: [x, y, z] as const, xyzw: [0, 0, 0, 1] as const },
+      accepts: "both" as const,
+    });
+    const latchedBox: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "latched-housing",
+      root: {
+        part: {
+          type: "assembly",
+          base: "shell",
+          uses: {
+            shell: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 1.0, height: 0.4, depth: 0.5 },
+                  weight: { type: "measured", kg: 5 },
+                  material: "steel",
+                },
+                ports: {
+                  origin: port(0, 0, 0),
+                  hinge: port(0, 0.2, 0.25),
+                },
+              },
+            },
+            door: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 1.0, height: 0.4, depth: 0.02 },
+                  weight: { type: "measured", kg: 2 },
+                  material: "steel",
+                },
+                ports: {
+                  hinge: port(0, 0.2, 0),
+                  latchMount: port(0, 0, 0.01),
+                },
+              },
+            },
+            button: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 0.05, height: 0.02, depth: 0.01 },
+                  weight: { type: "measured", kg: 0.05 },
+                  material: "plastic",
+                },
+                ports: {
+                  base: port(0, 0, 0),
+                },
+              },
+            },
+          },
+          joins: {
+            doorHinge: {
+              type: "hinge",
+              from: { use: "shell", name: "hinge" },
+              to: { use: "door", name: "hinge" },
+              range: [0, 90],
+              home: 0,
+            },
+            latch: {
+              type: "slide",
+              from: { use: "door", name: "latchMount" },
+              to: { use: "button", name: "base" },
+              range: [0, 0.005],
+              home: 0,
+            },
+          },
+          ports: {
+            origin: { use: "shell", name: "origin" },
+          },
+          controls: {
+            doorHinge: { joint: "doorHinge" },
+            latch: { joint: "latch" },
+          },
+          rig: {
+            couplings: [{
+              type: "sum",
+              id: "doorHingeCatch",
+              terms: [{ coordinate: { of: "doorHinge" }, factor: 1 }],
+              range: { least: 0, most: 0 },
+              while: [
+                { coordinate: { of: "doorHinge" }, range: { least: 0, most: 0 } },
+                { coordinate: { of: "latch" }, range: { least: 0, most: 0.0025 } },
+              ],
+            }],
+          },
+        },
+      },
+    };
+    const hingeOnlyBox: IAutoMoviePartModel = {
+      type: "part-model",
+      id: "hinge-only-housing",
+      root: {
+        part: {
+          type: "assembly",
+          base: "shell",
+          uses: {
+            shell: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 1.0, height: 0.4, depth: 0.5 },
+                  weight: { type: "measured", kg: 5 },
+                  material: "steel",
+                },
+                ports: { origin: port(0, 0, 0), hinge: port(0, 0.2, 0.25) },
+              },
+            },
+            door: {
+              part: {
+                type: "leaf",
+                element: {
+                  shape: { type: "box", width: 1.0, height: 0.4, depth: 0.02 },
+                  weight: { type: "measured", kg: 2 },
+                  material: "steel",
+                },
+                ports: { hinge: port(0, 0.2, 0) },
+              },
+            },
+          },
+          joins: {
+            doorHinge: {
+              type: "hinge",
+              from: { use: "shell", name: "hinge" },
+              to: { use: "door", name: "hinge" },
+              range: [0, 90],
+              home: 0,
+            },
+          },
+          ports: { origin: { use: "shell", name: "origin" } },
+          controls: { doorHinge: { joint: "doorHinge" } },
+        },
+      },
+    };
+
+    const compiledLatched = AutoMovieGeometryModel.assemblePart({
+      id: latchedBox.id,
+      root: latchedBox.root,
+    });
+    assert.ok(compiledLatched.success, JSON.stringify(compiledLatched.success ? [] : compiledLatched.errors));
+    const compiledHingeOnly = AutoMovieGeometryModel.assemblePart({
+      id: hingeOnlyBox.id,
+      root: hingeOnlyBox.root,
+    });
+    assert.ok(compiledHingeOnly.success);
+    const emptySpace = { occurrences: [], openings: [], ways: [] };
+
+    // 1. Latched 1 m housing bounds distance by the 0.0025 m catch threshold (0.5% -> 1.25e-5 m),
+    //    never swallowing the 0.005 m slide stroke; hinge-only 1 m housing retains 0.5% of 1.0 m = 0.005 m.
+    const latchedTol = defaultPartSceneTolerance({
+      partModels: [compiledLatched.value],
+      rigs: [],
+      space: emptySpace,
+    });
+    assert.ok(latchedTol !== null);
+    assert.ok(Math.abs(latchedTol.distance - 0.005 * 0.0025) <= 1e-12, `got ${latchedTol.distance}`);
+    assert.equal(latchedTol.angle, 0.5);
+
+    const hingeTol = defaultPartSceneTolerance({
+      partModels: [compiledHingeOnly.value],
+      rigs: [],
+      space: emptySpace,
+    });
+    assert.ok(hingeTol !== null);
+    assert.ok(Math.abs(hingeTol.distance - 0.005) <= 1e-12, `got ${hingeTol.distance}`);
+    assert.equal(hingeTol.angle, 0.5);
+
+    // 2. End-to-end staging through compiler.parts.scene: pressing the 5 mm latch releases the catch
+    //    and opens the door to 45 deg at t = 2; pulling without pressing the latch still fails with doorHingeCatch.
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([latchedBox]).success);
+    const runKeys = (keys: readonly Readonly<Record<string, number>>[]) =>
+      compiler.parts.scene({
+        space: { type: "space", id: "room", places: [] },
+        body: "box",
+        bodies: [{
+          id: "box",
+          rig: { type: "reference", target: "part-model", id: "latched-housing" },
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        }],
+        bindings: [],
+        attachments: [],
+        seconds: keys.length - 1,
+        request: { ports: [], controls: ["doorHinge", "latch"] },
+        statements: [{
+          type: "group",
+          id: "motion",
+          statements: [
+            ...keys.map((_, second) => ({
+              type: "instant" as const,
+              id: `k${second}`,
+              at: { type: "second" as const, second },
+            })),
+            {
+              type: "keys",
+              id: "move",
+              body: "box",
+              pace: { type: "keyed" },
+              keys: keys.map((values, i) => ({
+                at: { type: "instant", id: `k${i}` },
+                values: Object.entries(values).map(([of, value]) => ({ of, value })),
+              })),
+            },
+          ],
+        }],
+      });
+
+    const released = runKeys([
+      { doorHinge: 0, latch: 0 },
+      { doorHinge: 0, latch: 0.005 },
+      { doorHinge: 45, latch: 0.005 },
+    ]);
+    assert.ok(released.success, JSON.stringify(released.success ? [] : released.errors));
+    try {
+      const at1 = released.value.sample(1);
+      const at2 = released.value.sample(2);
+      assert.ok(at1.success && at2.success);
+      assert.ok(Math.abs(at1.value.values.latch! - 0.005) <= 1e-4, `latch at 1: ${at1.value.values.latch}`);
+      assert.ok(Math.abs(at2.value.values.doorHinge! - 45) <= 0.5, `doorHinge at 2: ${at2.value.values.doorHinge}`);
+      assert.ok(Math.abs(at2.value.values.latch! - 0.005) <= 1e-4, `latch at 2: ${at2.value.values.latch}`);
+    } finally {
+      released.value.close();
+    }
+
+    const blocked = runKeys([
+      { doorHinge: 0, latch: 0 },
+      { doorHinge: 45, latch: 0 },
+    ]);
+    try {
+      assert.equal(blocked.success, false);
+      assert.ok(
+        blocked.errors.some(({ kind, reason }) => kind === "missed" && reason.includes("doorHingeCatch")),
+        JSON.stringify(blocked.errors),
+      );
+    } finally {
+      blocked.value?.close();
     }
   });
 });

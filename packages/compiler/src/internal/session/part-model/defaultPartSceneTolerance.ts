@@ -9,8 +9,12 @@ import {
 import type {
   IAutoMovieCompilerQueryContext,
   IAutoMoviePhysicalShape,
+  IAutoMovieRigChannel,
+  IAutoMovieRigCondition,
+  IAutoMovieRigCoupling,
   IAutoMovieRigJoint,
   IAutoMovieRigLink,
+  IAutoMovieRigRange,
   IAutoMovieRigSolid,
   IAutoMovieRigidTransform,
   IAutoMovieTolerance,
@@ -47,30 +51,263 @@ export function defaultPartSceneTolerance(props: {
       | readonly IAutoMovieRigJoint[]
       | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigJoint[]>
       | undefined;
+    readonly channels?:
+      | readonly IAutoMovieRigChannel[]
+      | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigChannel[]>
+      | undefined;
+    readonly couplings?:
+      | readonly IAutoMovieRigCoupling[]
+      | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigCoupling[]>
+      | undefined;
   }[];
   readonly space: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings" | "ways">;
 }): IAutoMovieTolerance | null {
   let minPositive: number = Infinity;
+  let maxDistanceCap: number = Infinity;
+  let maxAngleCap: number = AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
   const record = (extent: number): void => {
-    if (extent > 0 && extent < minPositive) minPositive = extent;
+    if (Number.isFinite(extent) && extent > 0 && extent < minPositive)
+      minPositive = extent;
+  };
+  const recordLinearCap = (cap: number): void => {
+    if (Number.isFinite(cap) && cap > 0 && cap < maxDistanceCap)
+      maxDistanceCap = cap;
+  };
+  const recordAngularMargin = (margin: number): void => {
+    if (Number.isFinite(margin) && margin > 0) {
+      const cap: number = margin * 0.1;
+      if (cap < maxAngleCap) maxAngleCap = cap;
+    }
+  };
+  const recordAngularCap = (cap: number): void => {
+    if (Number.isFinite(cap) && cap > 0 && cap < maxAngleCap)
+      maxAngleCap = cap;
   };
   for (const compiled of props.partModels) {
-    if (compiled !== null) record(partModelLocalExtent(compiled));
+    if (compiled !== null) {
+      record(partModelLocalExtent(compiled));
+      collectPartModelMechanismScales(
+        compiled,
+        record,
+        recordLinearCap,
+        recordAngularMargin,
+        recordAngularCap,
+      );
+    }
   }
   for (const rig of props.rigs) {
     record(rigLocalExtent(rig.links, rig.joints));
+    collectRigMechanismScales(
+      rig.joints,
+      rig.channels,
+      rig.couplings,
+      record,
+      recordLinearCap,
+      recordAngularMargin,
+      recordAngularCap,
+    );
   }
   if (minPositive === Infinity) {
     record(spaceLocalExtent(props.space));
   }
   if (minPositive === Infinity) return null;
-  const distance: number = AutoMovieGeometryTolerance.positionTolerance(minPositive);
-  if (!Number.isFinite(distance)) return null;
+  const visualDistance: number = AutoMovieGeometryTolerance.positionTolerance(minPositive);
+  if (!Number.isFinite(visualDistance)) return null;
+  const distance: number = Math.min(visualDistance, maxDistanceCap);
   return {
     distance,
-    angle: AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
+    angle: maxAngleCap,
     time: DEFAULT_CLOCK_TOLERANCE,
   };
+}
+
+interface IAxisScale {
+  readonly kind: "linear" | "angular";
+  readonly range: readonly [number, number] | null;
+}
+
+function recordConditionMargins(
+  axis: IAxisScale | undefined,
+  range: IAutoMovieRigRange,
+  recordLinear: (span: number) => void,
+  recordAngularMargin: (margin: number) => void,
+): void {
+  if (!axis) return;
+  const emit = axis.kind === "linear" ? recordLinear : recordAngularMargin;
+  const { least, most } = range;
+  if (Number.isFinite(least) && Number.isFinite(most)) {
+    const width: number = most - least;
+    if (width > 0) emit(width);
+  }
+  if (axis.range !== null) {
+    const [low, high] = axis.range;
+    if (Number.isFinite(low) && Number.isFinite(least) && least > low)
+      emit(least - low);
+    if (Number.isFinite(high) && Number.isFinite(most) && high > most)
+      emit(high - most);
+  }
+}
+
+function collectCouplingMargins(
+  couplings: readonly IAutoMovieRigCoupling[] | undefined,
+  axes: ReadonlyMap<string, IAxisScale>,
+  recordLinear: (span: number) => void,
+  recordAngularMargin: (margin: number) => void,
+): void {
+  if (!couplings) return;
+  const lookup = (coord: { readonly of: string; readonly axis?: string }): IAxisScale | undefined =>
+    (coord.axis !== undefined ? axes.get(`${coord.of}.${coord.axis}`) : undefined) ?? axes.get(coord.of);
+  for (const coupling of couplings) {
+    if (coupling.type === "latch") {
+      recordConditionMargins(lookup(coupling.by), coupling.free, recordLinear, recordAngularMargin);
+      continue;
+    }
+    const conditions: readonly IAutoMovieRigCondition[] | undefined =
+      "while" in coupling ? coupling.while : undefined;
+    if (!conditions) continue;
+    for (const condition of conditions) {
+      recordConditionMargins(
+        lookup(condition.coordinate),
+        condition.range,
+        recordLinear,
+        recordAngularMargin,
+      );
+    }
+  }
+}
+
+function collectPartModelMechanismScales(
+  compiled: IAutoMovieGeometryPartCompiled,
+  recordLinear: (span: number) => void,
+  recordLinearCap: (cap: number) => void,
+  recordAngularMargin: (margin: number) => void,
+  recordAngularCap: (cap: number) => void,
+): void {
+  const axes: Map<string, IAxisScale> = new Map();
+  for (const joint of compiled.joints) {
+    for (const axis of joint.axes) {
+      const kind: "linear" | "angular" = axis.unit === "m" ? "linear" : "angular";
+      const range: readonly [number, number] | null =
+        axis.range && Number.isFinite(axis.range[0]) && Number.isFinite(axis.range[1])
+          ? axis.range
+          : null;
+      const entry: IAxisScale = { kind, range };
+      axes.set(`${joint.id}.${axis.channel}`, entry);
+      if (joint.axes.length === 1) axes.set(joint.id, entry);
+      if (kind === "linear" && range !== null) {
+        const travel: number = range[1] - range[0];
+        if (travel > 0) recordLinear(travel);
+      }
+    }
+  }
+  for (const control of Object.values(compiled.controls)) {
+    if (control.unit === "m" && control.range !== null) {
+      const travel: number = control.range[1] - control.range[0];
+      if (Number.isFinite(travel) && travel > 0) recordLinear(travel);
+    }
+  }
+  for (const channel of Object.values(compiled.channels)) {
+    const kind: "linear" | "angular" | undefined =
+      channel.unit === "m"
+        ? "linear"
+        : channel.unit === "deg"
+          ? "angular"
+          : undefined;
+    if (!kind) continue;
+    const range: readonly [number, number] | null =
+      channel.range && Number.isFinite(channel.range[0]) && Number.isFinite(channel.range[1])
+        ? channel.range
+        : null;
+    axes.set(channel.id, { kind, range });
+    if (kind === "linear" && range !== null) {
+      const travel: number = range[1] - range[0];
+      if (travel > 0) recordLinear(travel);
+    }
+    if (channel.tolerance !== undefined) {
+      if (kind === "linear") recordLinearCap(channel.tolerance);
+      else recordAngularCap(channel.tolerance);
+    }
+  }
+  for (const latch of compiled.latches) {
+    recordConditionMargins(
+      axes.get(latch.by),
+      { least: latch.free[0], most: latch.free[1] },
+      recordLinear,
+      recordAngularMargin,
+    );
+  }
+  collectCouplingMargins(
+    compiled.statedRig?.couplings,
+    axes,
+    recordLinear,
+    recordAngularMargin,
+  );
+}
+
+function collectRigMechanismScales(
+  joints:
+    | readonly IAutoMovieRigJoint[]
+    | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigJoint[]>
+    | undefined,
+  channels:
+    | readonly IAutoMovieRigChannel[]
+    | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigChannel[]>
+    | undefined,
+  couplings:
+    | readonly IAutoMovieRigCoupling[]
+    | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigCoupling[]>
+    | undefined,
+  recordLinear: (span: number) => void,
+  recordLinearCap: (cap: number) => void,
+  recordAngularMargin: (margin: number) => void,
+  recordAngularCap: (cap: number) => void,
+): void {
+  const axes: Map<string, IAxisScale> = new Map();
+  for (const joint of joints ?? []) {
+    if (joint.motion.type !== "axes") continue;
+    for (const axis of joint.motion.axes) {
+      const kind: "linear" | "angular" = axis.motion === "slide" ? "linear" : "angular";
+      const range: readonly [number, number] | null =
+        axis.range !== null && Number.isFinite(axis.range.least) && Number.isFinite(axis.range.most)
+          ? [axis.range.least, axis.range.most]
+          : null;
+      const entry: IAxisScale = { kind, range };
+      axes.set(`${joint.id}.${axis.id}`, entry);
+      if (joint.motion.axes.length === 1) axes.set(joint.id, entry);
+      if (kind === "linear" && range !== null) {
+        const travel: number = range[1] - range[0];
+        if (travel > 0) recordLinear(travel);
+      }
+    }
+  }
+  for (const channel of channels ?? []) {
+    const kind: "linear" | "angular" | undefined =
+      channel.unit === "m"
+        ? "linear"
+        : channel.unit === "deg"
+          ? "angular"
+          : undefined;
+    if (!kind) continue;
+    const range: readonly [number, number] | null =
+      channel.range !== null && Number.isFinite(channel.range.least) && Number.isFinite(channel.range.most)
+        ? [channel.range.least, channel.range.most]
+        : null;
+    axes.set(channel.id, { kind, range });
+    if (kind === "linear" && range !== null) {
+      const travel: number = range[1] - range[0];
+      if (travel > 0) recordLinear(travel);
+    }
+    if (channel.tolerance !== undefined) {
+      if (kind === "linear") recordLinearCap(channel.tolerance);
+      else recordAngularCap(channel.tolerance);
+    }
+  }
+  collectCouplingMargins(
+    couplings as readonly IAutoMovieRigCoupling[] | undefined,
+    axes,
+    recordLinear,
+    recordAngularMargin,
+  );
 }
 
 function spaceLocalExtent(

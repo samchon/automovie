@@ -15,6 +15,7 @@ export interface IPendingJob {
       IAutoMovieCompilerJobRequest["verify"],
       ReturnType<AutoMovieCompiler["runJob"]>
     >;
+    detachSessionAbort?: () => void;
     activeCallers: number;
     inFlightMembers: number;
     gateAcquired: boolean;

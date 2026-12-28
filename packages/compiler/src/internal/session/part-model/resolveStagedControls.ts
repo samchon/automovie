@@ -21,10 +21,10 @@ export function resolveStagedControls(
   const errors: IAutoMovieCompilerFinding<"unsupported" | "reference">[] = [];
   let bodies: IAutoMovieStaging["bodies"][number][] | undefined;
   for (const [i, body] of staging.bodies.entries()) {
-    const start = nameStagedControls(body.start, models, errors, ["bodies", i, "start"], body.id);
+    const start = nameStagedControls(body.start, models, errors, ["bodies", i, "start"], body.id, true);
     if (start !== body.start) (bodies ??= [...staging.bodies])[i] = { ...body, start };
   }
-  const statements = nameStagedControls(staging.statements, models, errors, ["statements"]);
+  const statements = nameStagedControls(staging.statements, models, errors, ["statements"], undefined, true);
   const resolved: IAutoMovieStaging =
     !bodies && statements === staging.statements
       ? staging

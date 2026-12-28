@@ -156,7 +156,10 @@ export function createJobQueue(
     if (!queue) queues.set(storage, (queue = new Map()));
     const prior: IPendingJob | undefined = queue.get(address);
     const share: IPendingJob | undefined =
-      prior && (!replace || prior.replace) && prior.limit === maximumBytes
+      prior &&
+      !prior.cohort.controller.signal.aborted &&
+      (!replace || prior.replace) &&
+      prior.limit === maximumBytes
         ? prior
         : undefined;
 
@@ -171,7 +174,6 @@ export function createJobQueue(
           reserveBytes: maximumBytes,
         };
 
-    let detachSessionAbort: (() => void) | undefined;
     if (!share) {
       const onSessionAbort = (): void => {
         if (!cohort.controller.signal.aborted) cohort.controller.abort();
@@ -179,7 +181,7 @@ export function createJobQueue(
       if (sessionSignal.aborted) cohort.controller.abort();
       else {
         sessionSignal.addEventListener("abort", onSessionAbort, { once: true });
-        detachSessionAbort = () =>
+        cohort.detachSessionAbort = () =>
           sessionSignal.removeEventListener("abort", onSessionAbort);
       }
     }
@@ -408,7 +410,8 @@ export function createJobQueue(
     const work: ReturnType<AutoMovieCompiler["runJob"]> = rawWork.finally(() => {
       --cohort.inFlightMembers;
       if (cohort.inFlightMembers === 0) {
-        detachSessionAbort?.();
+        cohort.detachSessionAbort?.();
+        cohort.detachSessionAbort = undefined;
         if (cohort.gateAcquired) {
           cohort.gateAcquired = false;
           releaseGate(cohort.reserveBytes);
