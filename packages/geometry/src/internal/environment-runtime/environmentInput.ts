@@ -12,7 +12,6 @@ import type {
 
 import { deriveSeed } from "../counter-random/deriveSeed";
 import { familyFinding } from "../family/familyFinding";
-import { holdsChoice } from "../family/holdsChoice";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
 import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
 import { statedLaws } from "../model-runtime/statedLaws";
@@ -23,10 +22,10 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentKind } from "./IEnvironmentKind";
 import { environmentFinding } from "./environmentFinding";
-import { environmentKind } from "./environmentKind";
 import { environmentPose } from "./environmentPose";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelAddress } from "./prepareModelAddress";
+import { readEnvironmentSource } from "./readEnvironmentSource";
 
 /**
  * Read an environment with every model that it places. A model that comes with findings
@@ -35,6 +34,7 @@ import { prepareModelAddress } from "./prepareModelAddress";
 export function environmentInput(
   request: IAutoMovieCompilerRequest,
   selection: IAutoMovieCompilerSelection<"environment">,
+  read: typeof readEnvironmentSource = readEnvironmentSource,
 ): IAutoMovieResult<IEnvironmentInput, IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">, IEnvironmentInput | null> {
   type Reference = IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>;
   type Binding = IAutoMovieCompilerModel & {
@@ -45,36 +45,7 @@ export function environmentInput(
     [LENT_PRODUCT]: IAutoMovieCompilerModel["product"];
   };
   const scope: readonly IAutoMovieCompilerOwner[] = selection.scope ?? [];
-  const root = request.run<IEnvironmentInput["source"], "reference" | "unsupported" | "duplicate", IEnvironmentInput["source"] | null>({ selection }, (
-    context,
-  ) => {
-    const node = context.member("environment", selection.id, scope);
-    if (!node) return { success: false, value: null, errors: [familyFinding("environment.source", "reference",
-      [], selection.id, "Missing environment.", "Select an environment in this scope.")] };
-    const faults: ReturnType<typeof familyFinding<"reference" | "unsupported" | "duplicate">>[] = [];
-    const names = new Set<string>();
-    const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
-    const entries = node.field("entries")!.value.filter((entry, i) => {
-      const stands: boolean = holdsChoice(choices, entry.when, (
-        { finding },
-      ) => {
-        faults.push(finding("environment.source", ["entries", i]));
-      });
-      if (!stands) return false;
-      if (!names.has(entry.id)) {
-        names.add(entry.id);
-        return true;
-      }
-      faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "id"], entry.id,
-        "An earlier entry has this id, so this one is left out.", "Rename one entry."));
-      return false;
-    });
-    const value: IEnvironmentInput["source"] = { type: "environment", id: node.id, entries,
-      couplings: node.field("couplings")?.value, lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
-    return faults.length
-      ? { success: false, value, errors: faults }
-      : { success: true, value };
-  });
+  const root = request.run({ selection }, (context) => read(context, { input: selection }));
   if (root.value === null)
     return {
       success: false,
@@ -82,7 +53,7 @@ export function environmentInput(
       errors: root.success ? [] : root.errors,
       ...(root.warnings && { warnings: root.warnings }),
     };
-  const source = root.value;
+  const { source, placed, key } = root.value;
   // One node stands for each entry's use of one model.
   type Use = IPathTree<string, IEnvironmentInput.IModel>;
   const models: Use = { next: new Map() };
@@ -99,10 +70,8 @@ export function environmentInput(
   const errors: IAutoMovieCompilerFinding<AutoMovieEnvironmentFindingKind | "stale">[] = root.success
     ? []
     : [...root.errors];
-  for (const entry of source.entries) {
+  for (const entry of placed) {
     let missing: boolean = false;
-    const body = entry.content;
-    const kind = environmentKind(body.type);
     const use = (ref: Reference): Use => pathNode(
       models,
       placedModelPath(entry.id, ref),
@@ -119,7 +88,7 @@ export function environmentInput(
         drawn.set(node, [row]);
       }
     };
-    for (const { model, stands } of kind.models?.(body) ?? [])
+    for (const { model, stands } of entry.uses)
       if (stands)
         note(model, { ...stands, path: ["entries", entry.id, "content", ...stands.path] });
       else refs.push(model);
@@ -225,7 +194,7 @@ export function environmentInput(
       }
       // What stands still reads no joints, so it keeps its own copy.
       const common = shared && pathNode(shared,
-        [kind.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
+        [entry.still ? "still" : "jointed", target, ref.id, ...ownerPath(address.value)]);
       let base = common?.value;
       if (!base) {
         const publication = model[ENVIRONMENT_MODEL](
@@ -242,10 +211,10 @@ export function environmentInput(
         const fixed = model[LENT_PRODUCT](publication.value, {
           type: "fixedParts",
         });
-        const joints = kind.still
+        const joints = entry.still
           ? { success: true as const, value: [] }
           : model[LENT_PRODUCT](publication.value, { type: "joints" });
-        const rig = kind.still
+        const rig = entry.still
           ? { success: true as const, value: null }
           : model[LENT_PRODUCT](publication.value, { type: "statedRig" });
         const solids = model[LENT_PRODUCT](publication.value, {
@@ -345,8 +314,8 @@ export function environmentInput(
     if (missing) unavailable.push(entry.id);
   }
   return errors.length
-    ? { success: false, value: { source, scope, models, unavailable }, errors }
-    : { success: true, value: { source, scope, models } };
+    ? { success: false, value: { key, source, scope, models, unavailable }, errors }
+    : { success: true, value: { key, source, scope, models } };
 
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;

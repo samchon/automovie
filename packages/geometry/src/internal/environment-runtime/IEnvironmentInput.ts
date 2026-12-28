@@ -12,6 +12,8 @@ import type { IJointLaw } from "../articulated-rig/IJointLaw";
 import type { IPathTree } from "../path-tree/IPathTree";
 
 export interface IEnvironmentInput {
+  /** Complete layout digest when no external publication is needed. */
+  readonly key?: string;
   readonly source: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentDeclaration>;
   readonly scope: readonly IAutoMovieCompilerOwner[];
   /** Each placed model under its `placedModelPath`. */

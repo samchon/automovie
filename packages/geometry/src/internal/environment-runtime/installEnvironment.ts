@@ -54,6 +54,7 @@ import { groundShape } from "./groundShape";
 import { jointClearances } from "./jointClearances";
 import { layGround } from "./layGround";
 import { mechanismMoves } from "./mechanismMoves";
+import { readEnvironmentSource } from "./readEnvironmentSource";
 import { roomFaces } from "./roomFaces";
 import { roomViews } from "./roomViews";
 import { sameImage } from "./sameImage";
@@ -92,6 +93,15 @@ export function installEnvironment(
     readonly key: string;
   }
   const retainedSlot: symbol = Symbol("environment.snapshot");
+  const source = registry.register<
+    IAutoMovieCompilerSelection<"environment">,
+    readEnvironmentSource.IPlan,
+    readEnvironmentSource.Kind
+  >({
+    name: "environment.source",
+    frozen: true,
+    execute: readEnvironmentSource,
+  });
   const layout = registry.register<IAsked, IEnvironmentState, AutoMovieEnvironmentFindingKind,
     IEnvironmentState | null>({
     name: "environment.layout",
@@ -420,13 +430,13 @@ export function installEnvironment(
         : "target" in key
           ? key
           : { target: "environment", id: key.id };
-      const data = environmentInput(bound, selection);
+      const data = environmentInput(bound, selection, source);
       if (data.value === null)
         return { success: false, value: null, errors: data.success ? [] : data.errors };
       const input = data.value;
       const result = bound.run({ selection }, (context) =>
         place(context, {
-          input: { input, key: context.digest(environmentKey(input)) },
+          input: { input, key: input.key ?? context.digest(environmentKey(input)) },
         }),
       );
       const errors = [

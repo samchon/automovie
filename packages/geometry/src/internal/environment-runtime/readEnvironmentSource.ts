@@ -1,0 +1,78 @@
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieCompilerSelection,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { familyFinding } from "../family/familyFinding";
+import { holdsChoice } from "../family/holdsChoice";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
+import type { IEnvironmentKind } from "./IEnvironmentKind";
+import { environmentKey } from "./environmentKey";
+import { environmentKind } from "./environmentKind";
+
+/** Select the entries and their model uses once per declaration revision.
+ * A model-free layout has its complete key here. Otherwise the publications
+ * and poses still have to be read from the current request. */
+export function readEnvironmentSource(
+  context: IAutoMovieCompilerQueryContext,
+  { input: selection }: { readonly input: IAutoMovieCompilerSelection<"environment"> },
+): IAutoMovieResult<
+  readEnvironmentSource.IPlan,
+  IAutoMovieCompilerRegistry.IRelative<readEnvironmentSource.Kind>,
+  null
+> {
+  const scope = selection.scope ?? [];
+  const node = context.member("environment", selection.id, scope);
+  if (!node) return { success: false, value: null, errors: [familyFinding("environment.source", "reference",
+    [], selection.id, "Missing environment.", "Select an environment in this scope.")] };
+  const faults: ReturnType<typeof familyFinding<"reference" | "unsupported" | "duplicate">>[] = [];
+  const names = new Set<string>();
+  const choices: Readonly<Record<string, string>> = node.field("choices")?.value ?? {};
+  const entries = node.field("entries")!.value.filter((entry, i) => {
+    const stands: boolean = holdsChoice(choices, entry.when, (
+      { finding },
+    ) => {
+      faults.push(finding("environment.source", ["entries", i]));
+    });
+    if (!stands) return false;
+    if (!names.has(entry.id)) {
+      names.add(entry.id);
+      return true;
+    }
+    faults.push(familyFinding("environment.source", "duplicate", ["entries", i, "id"], entry.id,
+      "An earlier entry has this id, so this one is left out.", "Rename one entry."));
+    return false;
+  });
+  const source: IEnvironmentInput["source"] = { type: "environment", id: node.id, entries,
+    couplings: node.field("couplings")?.value, lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
+
+  const placed: readEnvironmentSource.IPlan["placed"] = entries.flatMap(({ id, type, content }) => {
+    const kind = environmentKind(content.type);
+    const uses = kind.models?.(content) ?? [];
+    return uses.length ? [{ id, type, still: kind.still, uses }] : [];
+  });
+  const value: readEnvironmentSource.IPlan = {
+    source,
+    placed,
+    key: placed.length ? undefined : context.digest(environmentKey({
+      source, scope, models: { next: new Map() }, ...(faults.length && { unavailable: [] }),
+    })),
+  };
+  return faults.length ? { success: false, value, errors: faults } : { success: true, value };
+}
+
+export namespace readEnvironmentSource {
+  export type Kind = "reference" | "unsupported" | "duplicate";
+  export interface IPlan {
+    readonly source: IEnvironmentInput["source"];
+    readonly placed: readonly {
+      readonly id: string;
+      readonly type: IEnvironmentInput["source"]["entries"][number]["type"];
+      readonly still?: boolean;
+      readonly uses: readonly IEnvironmentKind.IUse[];
+    }[];
+    readonly key?: string;
+  }
+}

@@ -22,7 +22,8 @@ const entries = [
  * often the placements of the kept layout and the borders of its patches are read.
  */
 function yard() {
-  const counts = { snapshots: 0, borders: 0, solids: 0 };
+  let current = entries;
+  const counts = { sources: 0, snapshots: 0, borders: 0, solids: 0 };
   const watched = (state: IEnvironmentState): IEnvironmentState => {
     const { layout: { placements, ...layout }, patches, collisions } = state;
     return { ...state,
@@ -33,13 +34,15 @@ function yard() {
   };
   const context = {
     digest: digestTestContent,
-    member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: entries } : undefined }),
+    member: () => ({ id: "yard", field: (name: string) => name === "entries" ? { value: (++counts.sources, current) } : undefined }),
   };
   const kept: Map<string, unknown> = new Map();
   type Definition = { name: string; key?: (input: unknown) => unknown; execute: (context: unknown, asked: { input: unknown }) => { value: unknown } };
   const registry = {
     register: (definition: Definition) => (_: unknown, asked: { input: unknown }) => {
-      const key = definition.key && definition.name + String(definition.key(asked.input));
+      const key = definition.name === "environment.source"
+        ? definition.name + digestTestContent(asked.input)
+        : definition.key && definition.name + String(definition.key(asked.input));
       if (key !== undefined && kept.has(key)) return kept.get(key);
       const answer = definition.execute(context, asked);
       const result = definition.name === "environment.layout"
@@ -50,7 +53,10 @@ function yard() {
     },
   } as unknown as IAutoMovieCompilerRegistry;
   const request = { run: (_: unknown, ask: (context: unknown) => unknown) => ask(context) } as unknown as IAutoMovieCompilerRequest;
-  return { counts, environment: installEnvironment(registry)(request) };
+  return { counts, environment: installEnvironment(registry)(request), edit(next: typeof entries) {
+    current = next;
+    for (const key of kept.keys()) if (key.startsWith("environment.source")) kept.delete(key);
+  } };
 }
 
 test("a question reads the kept layout, and only a compile copies it into a snapshot", (): void => {
@@ -102,4 +108,28 @@ test("the ground of a layer and the index of the solids are prepared once for al
   };
   assert.deepEqual([near(0.5), near(-5), near(0.5)], [1, 0, 1]);
   assert.equal(counts.solids, solids + 1);
+});
+
+test("string questions share source assembly until an entry or its findings change", () => {
+  const { counts, environment, edit } = yard();
+  const before = environment.anchors("yard");
+  assert.ok(before.success);
+  for (const n of [8, 16]) {
+    for (let i = 0; i < n; ++i) assert.deepEqual(environment.anchors("yard"), before);
+    assert.equal(counts.sources, 1);
+  }
+  const duplicate = [...entries, entries[0]!];
+  edit(duplicate);
+  const failed = environment.anchors("yard");
+  assert.ok(!failed.success);
+  assert.equal(failed.errors[0]!.kind, "duplicate");
+  assert.deepEqual(environment.anchors("yard"), failed);
+  assert.equal(counts.sources, 2);
+  edit(entries.slice(1));
+  const changed = environment.anchors("yard");
+  const fresh = yard();
+  fresh.edit(entries.slice(1));
+  assert.deepEqual(changed, fresh.environment.anchors("yard"));
+  assert.notDeepEqual(changed, before);
+  assert.equal(counts.sources, 3);
 });
