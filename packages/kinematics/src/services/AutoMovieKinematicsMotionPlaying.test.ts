@@ -51,6 +51,29 @@ const WHEEL_RIG: IAutoMovieRig = {
 };
 
 describe("Playing a motion", (): void => {
+  test.each([4, 8])("the body selection is read once for each of %i readers and empty batches stay empty", (count) => {
+    const motion = carryMotion(3);
+    let selections = 0;
+    let mappings = 0;
+    const empty = new Proxy<never[]>([], {
+      get(target, name, receiver) {
+        if (name === "map") ++mappings;
+        return Reflect.get(target, name, receiver);
+      },
+    });
+    for (let i = 0; i < count; ++i) {
+      const reader = acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({
+        motion, get bodies() { ++selections; return Int32Array.of(0); },
+      }));
+      const first = reader.batch(empty);
+      assert.deepEqual(first, []);
+      assert.notEqual(first, reader.batch(empty));
+      const request = { second: 0 };
+      assert.deepEqual(reader.batch([request]), [reader.read(request)]);
+    }
+    assert.deepEqual([selections, mappings], [count, 0]);
+  });
+
   const play = (motion: IAutoMovieStagedMotion, bodies?: Int32Array): IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample> =>
     acceptStaged(AutoMovieKinematicsMotionPlaying.prepare({ motion, ...(bodies ? { bodies } : {}) }));
   const present = (sample: IAutoMovieStagedSample, body: number): IAutoMovieStagedSamplePresent => {

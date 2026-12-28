@@ -25,8 +25,9 @@ export function prepareMotionReader(
 ): IAutoMovieStagingResult<Reader, Reader> {
   const { bodies } = props.motion;
   const errors: StagedFinding[] = [];
-  const asked: boolean[] = bodies.map(() => props.bodies === undefined);
-  for (const [index, number] of (props.bodies ?? new Int32Array(0)).entries())
+  const selected = props.bodies;
+  const asked: boolean[] = new Array<boolean>(bodies.length).fill(selected === undefined);
+  if (selected) for (const [index, number] of selected.entries()) {
     if (pointsAt(number, bodies.length)) asked[number] = true;
     else
       errors.push(stagedFinding("AutoMovieKinematicsMotionPlaying.prepare", {
@@ -37,6 +38,7 @@ export function prepareMotionReader(
         reason: `The motion has no body with the number ${number}. The others are read.`,
         fix: "Ask for a body that the motion has.",
       }));
+  }
 
   const playback: IPlayback = prepareStagedMotion(props.motion, asked);
   const firstOf = firstExistence(props.motion);
@@ -54,6 +56,7 @@ export function prepareMotionReader(
   const batch = (
     requests: readonly AutoMovieKinematicsMotionPlaying.IRead[],
   ): IAutoMovieStagedSample[] => {
+    if (requests.length === 0) return [];
     const cursor: Int32Array = new Int32Array(playback.groups.length);
     return requests.map((request) =>
       readStagedMotion(

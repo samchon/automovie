@@ -7,6 +7,34 @@ import { relateBodies } from "../test/relateBodies";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { writeEvents } from "./writeEvents";
 
+test.each([8, 16])("rejected impacts leave the relation address unread across %i writes", (count) => {
+  const on = (body: number): IAutoMovieResolvedFrame => ({
+    type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN,
+  });
+  const { staging, schedule } = relateBodies({
+    bodies: [{ rig: GROUND_RIG }, { rig: GROUND_RIG, id: "box" }],
+    relations: [{ id: "lands", a: on(0), b: on(1) }], end: 1,
+  });
+  let paths = 0;
+  const statements = staging.statements.map((one) => ({
+    ...one, address: { get path() { ++paths; return ["lands"]; }, passes: [] },
+  }));
+  const impact: IAutoMovieStagedEvent = {
+    statement: { path: ["lands"], passes: [] }, second: 2, kind: "impact", bodies: Int32Array.of(0, 1),
+    relation: -1, normal: null, point: null, impulse: null, speed: 1,
+  };
+  let errors = 0;
+  const write = (impacts: readonly IAutoMovieStagedEvent[]) => writeEvents(
+    { ...staging, statements }, schedule, { start: 0, end: 1 }, impacts, Int32Array.of(0), () => { ++errors; },
+  );
+  for (let i = 0; i < count; ++i) {
+    const events = write([impact, { ...impact, kind: "change", second: 0.5 }]);
+    assert.deepEqual(events.map(({ kind }) => kind), ["begin"]);
+  }
+  assert.deepEqual([errors, paths], [count * 2, 0]);
+  assert.equal(write([impact, { ...impact, second: 0.5 }]).at(-1)?.relation, 0);
+});
+
 test("an impact names a relation by its path and pass in either field order", () => {
   const on = (body: number): IAutoMovieResolvedFrame => ({
     type: "fixed", body, link: 0, site: -1, transform: TRIAL_ORIGIN,

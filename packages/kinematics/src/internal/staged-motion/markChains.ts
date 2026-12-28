@@ -18,17 +18,22 @@ export function markChains(
   motion: IAutoMovieStagedMotion,
   frames: readonly IAutoMovieResolvedFrame[],
 ): ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> {
-  const links: Map<number, Set<number>> = new Map();
-  const weighed: Set<number> = new Set();
+  // A mass needs the entire body. No link list can add to that demand.
+  const links: Map<number, Set<number> | null> = new Map();
   const mark = (body: number, marked: Iterable<number>): void => {
-    const own: Set<number> = links.get(body) ?? new Set([0]);
-    links.set(body, own);
+    let own = links.get(body);
+    if (own === null) return;
+    if (own === undefined) {
+      own = new Set([0]);
+      links.set(body, own);
+    }
     for (const link of marked) own.add(link);
   };
   for (const part of frames.flatMap(liveParts)) {
     if (part.type === "fixed") {
       if (part.body >= 0) mark(part.body, [part.link]);
     } else if (part.type === "loose") {
+      if (links.get(part.body) === null) continue;
       const { rig, loose } = motion.bodies[part.body]!;
       const matter: number = rig.sites[part.site]!.loose;
       mark(
@@ -42,8 +47,9 @@ export function markChains(
         ? massBodies(motion, part.bodies)
         : part.bodies;
       for (const body of read) {
-        if (part.rule.type === "mass") weighed.add(body);
-        mark(body, motion.bodies[body]!.rig.links.keys());
+        if (part.rule.type === "mass") links.set(body, null);
+        else if (links.get(body) !== null)
+          mark(body, motion.bodies[body]!.rig.links.keys());
       }
     }
   }
@@ -57,7 +63,7 @@ export function markChains(
   return new Map(
     [...links].map(([body, marked]) => [
       body,
-      weighed.has(body) ? { mass: true } : { links: Int32Array.from(marked) },
+      marked === null ? { mass: true } : { links: Int32Array.from(marked) },
     ]),
   );
 }

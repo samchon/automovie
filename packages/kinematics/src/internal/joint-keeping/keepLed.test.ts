@@ -3,12 +3,16 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { readKnot } from "../least-work/readKnot";
+import { layBase } from "../root-carrying/layBase";
+import { acceptStaged } from "../test/acceptStaged";
 import { drawChain } from "../test/drawChain";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
+import { withTimed } from "../test/trial/withTimed";
 import { keepLed } from "./keepLed";
 
 /** Two solved endpoints agree, but the keyed axis alone passes them with speed. */
@@ -62,4 +66,38 @@ test.each([17 / 3, -2])("a keyed axis carries the only free term of a fixed sum 
 test("a second keyed axis, a slack range and a different starting pose keep their own curves", () => {
   for (const { kept, follower } of [drive(2, true, 0), drive(2, false, 200), drive(2, false, 0, 3)])
     assert.equal(kept, follower);
+});
+
+test.each([5.95, -2])("a path stated as a rate drives its free gear before and after a correction at %f", (ratio) => {
+  const rig = drawChain("pair", [1, 2].map(() => ({ length: 1, freedom: { range: null } })), {
+    couplings: [{
+      type: "sum", id: "gears", terms: [
+        { coordinate: { of: "joint-2" }, factor: 1 },
+        { coordinate: { of: "joint-1" }, factor: -ratio },
+      ], range: { least: 0, most: 0 },
+    }],
+  });
+  withTimed({
+    ...TRIAL_SETTING, id: "drive", end: atMoment("last"),
+    bodies: [placeBody("pair", rig, {}, true)],
+    statements: [momentAt("start", 0), momentAt("last", 7), {
+      type: "path", id: "wind", during: spanOf(atMoment("start"), atMoment("last")),
+      pace: { type: "keyed" }, course: { type: "rate", coordinate: { body: "pair", of: "joint-1" }, rate: 2400 },
+    }],
+  }, (timed) => {
+    const one = acceptStaged(layBase(timed)).stated[0]!;
+    const leader = one.coordinates[0]!;
+    const changed = { ...leader, coefficients: leader.coefficients.slice() };
+    changed.coefficients[1]! += 6;
+    const [corrected] = keepLed(timed, [{ ...one, coordinates: [changed, null] }], () => assert.fail("no stops"));
+    for (const [pair, speed] of [[one, 2400], [corrected!, 2406]] as const) {
+      const follower = pair.coordinates[1];
+      assert.ok(follower);
+      for (const t of [0, 0.5, 2, 7]) {
+        const { value, rate } = readKnot(follower, t, t === 7 ? "left" : "right");
+        assert.ok(Math.abs(value[0]! - ratio * speed * t) < 1e-8);
+        assert.ok(Math.abs(rate[0]! - ratio * speed) < 1e-9);
+      }
+    }
+  });
 });

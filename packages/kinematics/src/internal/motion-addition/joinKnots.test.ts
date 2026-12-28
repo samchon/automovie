@@ -3,10 +3,31 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { joinKnots } from "./joinKnots";
 import { multiplyPieces } from "./multiplyPieces";
 import { rampPieces } from "./rampPieces";
 import { scalarPieces } from "./scalarPieces";
 import { sumPieces } from "./sumPieces";
+
+test.each([16, 32])("zero or one knot needs none of %i stated seconds", (count) => {
+  let reads = 0;
+  const stated = new Proxy(Array.from({ length: count }, (_, i) => i * 1e-10), {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const only = Float64Array.of(-0);
+  assert.deepEqual(joinKnots([], stated), new Float64Array(0));
+  const one = joinKnots([new Float64Array(0), only], stated);
+  assert.deepEqual(one, only);
+  assert.notEqual(one, only);
+  assert.equal(reads, 0);
+  const both = Float64Array.of(0, 1e-10);
+  assert.deepEqual(joinKnots([both], stated), both);
+  function* broken(): Iterable<number> { yield 1; throw new Error("broken iterator"); }
+  assert.throws(() => joinKnots([only], broken()), /broken iterator/u);
+});
 
 function read(curve: IAutoMovieStagedCurve, second: number): number {
   const value: Float64Array = new Float64Array(1);

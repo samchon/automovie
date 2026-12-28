@@ -15,6 +15,44 @@ import { unrollPieces } from "./unrollPieces";
 import { writeWave } from "./writeWave";
 
 describe("sumPieces with repeated curves", (): void => {
+  test.each([16, 32])("aligned periods of two and three seconds write only one joint period over %i repeats", (count) => {
+    let reads = 0;
+    const wave = (period: number, passes: number): IAutoMovieStagedCurve => ({
+      kind: "scalar", width: 1, times: Float64Array.of(-1, -1 + period / 2, -1 + period),
+      coefficients: Float64Array.of(-0, period, 0, 0, period * period / 2, -period, 0, 0),
+      repeats: { count: passes, rise: new Proxy(Float64Array.of(0), {
+        get(target, key) { if (key === "0") ++reads; return Reflect.get(target, key, target); },
+      }) },
+    });
+    const a = wave(2, count * 3);
+    const b = wave(3, count * 2);
+    const stated = [-1, 0.123456, 6 * count - 1];
+    const compact = sumPieces([a, b], stated);
+    assert.equal(compact.repeats?.count, count);
+    assert.ok(reads <= 12, String(reads));
+    const expanded = sumPieces([unrollPieces(a), unrollPieces(b)], stated);
+    assert.deepEqual(unrollPieces(compact), expanded);
+    const read = (curve: IAutoMovieStagedCurve, second: number, side: "left" | "right") => {
+      const value = new Float64Array(1);
+      const rate = new Float64Array(1);
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
+      return [value[0], rate[0]];
+    };
+    for (const second of expanded.times)
+      for (const side of ["left", "right"] as const)
+        assert.deepEqual(read(compact, second, side), read(expanded, second, side));
+    for (const other of [
+      wave(3, count * 2 - 1),
+      wave(3 - Number.EPSILON * 2, count * 2),
+      { ...b, repeats: { count: count * 2, rise: Float64Array.of(1) } },
+      { ...b, terminal: Float64Array.of(2) },
+    ]) {
+      const actual = sumPieces([a, other], stated);
+      assert.equal(actual.repeats, undefined);
+      assert.deepEqual(actual, sumPieces([unrollPieces(a), unrollPieces(other)], stated));
+    }
+  });
+
   test("only the requested passes and their neighbours are expanded", () => {
     for (const count of [8192, 16384]) {
       const plain: IAutoMovieStagedCurve = {

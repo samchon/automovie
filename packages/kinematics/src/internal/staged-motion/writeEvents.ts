@@ -33,13 +33,11 @@ export function writeEvents(
 ): readonly IAutoMovieStagedEvent[] {
   const nothing = { normal: null, point: null, impulse: null, speed: null };
   const events: IAutoMovieStagedEvent[] = [];
-  const relations: Map<string, number> = new Map();
-  const changed: Map<number, Set<number>> = new Map();
+  let relations: Map<string, number> | undefined;
+  let changed: Map<number, Set<number>> | undefined;
   for (const [number, one] of staging.statements.entries()) {
     const { address, statement: { type }, from, to, cuts } = one;
     const relation: number = numbers[number]!;
-    if (relation >= 0 && impacts.length > 0)
-      relations.set(addressKey(address), relation);
     const add = (
       second: number,
       kind: IAutoMovieStagedEvent["kind"],
@@ -70,6 +68,7 @@ export function writeEvents(
         second <= end) === false)
         continue;
       const bodies = namedBodies(one);
+      changed ??= new Map();
       const named = changed.get(from) ?? new Set<number>();
       for (const body of bodies) named.add(body);
       changed.set(from, named);
@@ -104,7 +103,7 @@ export function writeEvents(
       const [moment, second] of
       [[body.from, span.start], [body.to, span.end]] as const
     )
-      if (second > start && second < end && !changed.get(moment)?.has(number))
+      if (second > start && second < end && !changed?.get(moment)?.has(number))
         events.push({
           second, statement: staging.moments[moment]!.statement ?? { path: [], passes: [] }, kind: "change",
           bodies: Int32Array.of(number), relation: -1, ...nothing,
@@ -115,9 +114,16 @@ export function writeEvents(
       impact.kind === "impact" &&
       impact.second >= start &&
       impact.second <= end
-    )
+    ) {
+      if (relations === undefined) {
+        relations = new Map();
+        for (const [number, one] of staging.statements.entries()) {
+          const relation = numbers[number]!;
+          if (relation >= 0) relations.set(addressKey(one.address), relation);
+        }
+      }
       events.push({ ...impact, relation: relations.get(addressKey(impact.statement)) ?? -1 });
-    else
+    } else
       report({
         kind: "conflict", segments: ["events", index], value: impact.second, expected: `An impact from ${start} to ${end} s`,
         reason: `An event of the kind ${impact.kind} at ${impact.second} s is given and left out, because only impacts of this motion are taken.`,
