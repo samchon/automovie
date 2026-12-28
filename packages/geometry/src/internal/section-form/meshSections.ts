@@ -11,6 +11,7 @@ import type {
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { triangulatePlanarGraph } from "../planar-triangulation/triangulatePlanarGraph";
 import type { ISweepPlace } from "../sweep-form/ISweepPlace";
+import type { ISweepRow } from "../sweep-form/ISweepRow";
 import { divideSweepRows } from "../sweep-form/divideSweepRows";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 import type { ISectionForm } from "./ISectionForm";
@@ -47,7 +48,7 @@ export function meshSections(
   };
 
   for (const wall of form.walls) {
-    const rows: number[] = divideSweepRows(
+    const rows: ISweepRow[] = divideSweepRows(
       {
         round: form.round,
         marks: wall.marks,
@@ -55,7 +56,7 @@ export function meshSections(
       },
       deviation,
     );
-    const [first, second] = [form.frame(rows[0]!), form.frame(rows[1]!)];
+    const [first, second] = [rows[0]!.place.frame, rows[1]!.place.frame];
     const advance: number = dot(
       subtract(second.origin, first.origin),
       first.normal,
@@ -67,15 +68,14 @@ export function meshSections(
       (wall.turn ===
       1);
     let before: number[] = [];
-    for (const [r, at] of rows.entries()) {
-      const { loops: [outline], lift } = place(at, wall.outline(at));
+    for (const [r, { at, place: { loops: [outline] }, loops: [points] }] of rows.entries()) {
       const [start] = outline!;
       const closed: boolean = outline!.every(
         ({ x, y }) => x === start!.x && y === start!.y,
       );
-      const tip: number = closed ? write(lift(start!)) : 0;
-      const ring: number[] = outline!.map((point) =>
-        closed ? tip : write(lift(point)),
+      const tip: number = closed ? write(points![0]!) : 0;
+      const ring: number[] = points!.map((point) =>
+        closed ? tip : write(point),
       );
       const last: boolean = r === rows.length - 1;
       if (!closed && (r === 0 || last)) {

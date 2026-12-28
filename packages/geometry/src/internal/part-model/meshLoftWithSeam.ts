@@ -18,6 +18,7 @@ import { prepareDrawnLoop } from "../section-form/prepareDrawnLoop";
 import { readSectionFrame } from "../section-form/readSectionFrame";
 import { frameConstructionViews } from "../solid-construction/frameConstructionViews";
 import type { ISweepPlace } from "../sweep-form/ISweepPlace";
+import type { ISweepRow } from "../sweep-form/ISweepRow";
 import { divideSweepRows } from "../sweep-form/divideSweepRows";
 import { add, dot, scale, subtract } from "../vectors/vector3";
 
@@ -200,7 +201,7 @@ export function meshLoftWithSeam(
           ].sort((a, b) => a - b)
         : effectiveMarks;
 
-    const rows: number[] = divideSweepRows(
+    const rows: ISweepRow[] = divideSweepRows(
       {
         round,
         marks: rowMarks,
@@ -208,19 +209,18 @@ export function meshLoftWithSeam(
       },
       deviation,
     );
-    const [first, second] = [frameAt(rows[0]!), frameAt(rows[1]!)];
+    const [first, second] = [rows[0]!.place.frame, rows[1]!.place.frame];
     const advance: number = dot(
       subtract(second.origin, first.origin),
       first.normal,
     );
     const forward: boolean = ((advance > 0) !== hole) === (turn === 1);
-    const sMin: number = rows[0]!;
-    const sMax: number = rows.at(-1)!;
+    const sMin: number = rows[0]!.at;
+    const sMax: number = rows.at(-1)!.at;
     const sLen: number = sMax - sMin;
     let before: number[] = [];
 
-    for (const [r, at] of rows.entries()) {
-      const { loops: [outline], lift } = place(at, outlineAt(at));
+    for (const [r, { at, place: { loops: [outline] }, loops: [points] }] of rows.entries()) {
       const [start] = outline!;
       const closed: boolean = outline!.every(
         ({ x, y }) => x === start!.x && y === start!.y,
@@ -231,9 +231,9 @@ export function meshLoftWithSeam(
           : sLen > 0
             ? (at - sMin) / sLen
             : 0;
-      const tip: number = closed ? write(lift(start!), 0, vCoord) : 0;
-      const ring: number[] = outline!.map((point, j) =>
-        closed ? tip : write(lift(point), phases[j]!, vCoord),
+      const tip: number = closed ? write(points![0]!, 0, vCoord) : 0;
+      const ring: number[] = points!.map((point, j) =>
+        closed ? tip : write(point, phases[j]!, vCoord),
       );
       const last: boolean = r === rows.length - 1;
       const omitCap: boolean =

@@ -6,6 +6,7 @@ import { add, cross, dot, length, subtract } from "../vectors/vector3";
 import { angleBetween } from "../vectors/vector3/angleBetween";
 import type { IPreparedSweep } from "./IPreparedSweep";
 import type { ISweepPlace } from "./ISweepPlace";
+import type { ISweepRow } from "./ISweepRow";
 import { measureChordMiss } from "./measureChordMiss";
 
 /** Halvings that divide the way between two marks into at most 256 parts. */
@@ -23,8 +24,8 @@ const BEND: number = Math.PI / 18;
 /** Halvings that a turn alone may ask for: 16 parts for a half circle. A wall that stands still or folds never becomes gentle. */
 const SMOOTHING: number = 4;
 
-/** Shares of a stretch at which it is compared with its chords. A curve that turns both ways can cross its chord at its middle. */
-const PROBES: readonly number[] = [0.25, 0.5, 0.75];
+/** Share of a stretch within which two places are one. Divisions of it by different numbers differ in their last digits. */
+const SAME: number = 1e-9;
 
 /**
  * Place the rings of a sweep or of any form with a ring at each place between its marks,
@@ -32,51 +33,61 @@ const PROBES: readonly number[] = [0.25, 0.5, 0.75];
  *
  * Divide each bend by its angle and bow first, then halve only where its lines and
  * diagonals keep to the form and a curved wall looks smooth. A diagonal lies off a
- * twisted wall although both of its ends lie on it.
+ * twisted wall although both of its ends lie on it, and a curve that turns both ways can
+ * cross its chord at its middle, so a stretch is compared with its chords at both
+ * quarters too.
+ *
+ * The quarters of a stretch are the middles of its halves and go down with them, so
+ * every place is read once, and the rings are told as they were read.
  */
 export function divideSweepRows(
   sweep: Pick<IPreparedSweep, "round" | "marks" | "place">,
   deviation: number,
-): number[] {
-  const read = (at: number): IRow => {
+): ISweepRow[] {
+  const read = (at: number): ISweepRow => {
     const place: ISweepPlace = sweep.place(at);
-    return { place, loops: place.loops.map((loop) => loop.map(place.lift)) };
+    return { at, place, loops: place.loops.map((loop) => loop.map(place.lift)) };
   };
-  const rows: number[] = [sweep.marks[0]!];
+  /** The row at a share of a stretch, from those that are read already if it is among them. */
+  const pick = (known: readonly ISweepRow[], start: ISweepRow, end: ISweepRow, share: number): ISweepRow => {
+    const span: number = end.at - start.at;
+    const at: number = start.at + span * share;
+    return known.find((row) => Math.abs(row.at - at) <= SAME * span) ?? read(at);
+  };
+  const first: ISweepRow = read(sweep.marks[0]!);
+  const rows: ISweepRow[] = [first];
   const divide = (
-    from: number,
-    to: number,
-    start: IRow,
-    end: IRow,
+    start: ISweepRow,
+    end: ISweepRow,
+    known: readonly ISweepRow[],
     depth: number,
   ): void => {
     if (depth === 0) {
-      rows.push(to);
+      rows.push(end);
       return;
     }
-    const probes: IRow[] = PROBES.map((share) =>
-      read(from + (to - from) * share),
-    );
+    const middle: ISweepRow = pick(known, start, end, 0.5);
+    if (middle.at <= start.at || middle.at >= end.at) {
+      rows.push(end);
+      return;
+    }
+    let quarters: readonly [ISweepRow, ISweepRow] | undefined;
+    const quarter = (): readonly [ISweepRow, ISweepRow] =>
+      (quarters ??= [pick(known, start, end, 0.25), pick(known, start, end, 0.75)]);
     const bent: boolean = sweep.round && dot(start.place.frame.normal, end.place.frame.normal) < TURN
-      || (depth > HALVINGS - SMOOTHING && bends(start, probes[1]!, end));
+      || (depth > HALVINGS - SMOOTHING && bends(start, middle, end));
     if (bent && depth === HALVINGS) {
-      const count = firstDivision(start, probes, end, sweep.round, deviation);
+      const probes: readonly ISweepRow[] = [quarter()[0], middle, quarter()[1]];
+      const count: number = firstDivision(start, probes, end, sweep.round, deviation);
       if (count > 2) {
         // Keep the same upper bound of 256 subintervals per marked stretch.
-        let remaining = depth;
+        let remaining: number = depth;
         for (let capacity = 1; capacity < count; capacity *= 2) --remaining;
-        let left = from;
-        let near = start;
-        for (let k = 1; k <= count; ++k) {
-          const right = k === count ? to : from + (to - from) * (k / count);
-          if (right <= left) continue;
-          const far = k === count
-            ? end
-            : 2 * k === count
-              ? probes[1]!
-              : read(right);
-          divide(left, right, near, far, remaining);
-          left = right;
+        let near: ISweepRow = start;
+        for (let k: number = 1; k <= count; ++k) {
+          const far: ISweepRow = k === count ? end : pick(probes, start, end, k / count);
+          if (far.at <= near.at) continue;
+          divide(near, far, probes, remaining);
           near = far;
         }
         return;
@@ -84,31 +95,21 @@ export function divideSweepRows(
     }
     if (
       bent ||
-      probes.some((probe) => misses(start, probe, end, deviation)) ||
-      twists(start, probes[1]!, end, deviation)
+      misses(start, middle, end, deviation) ||
+      twists(start, middle, end, deviation) ||
+      quarter().some((probe) => misses(start, probe, end, deviation))
     ) {
-      const middle: number = (from + to) / 2;
-      if (middle <= from || middle >= to) {
-        rows.push(to);
-        return;
-      }
-      divide(from, middle, start, probes[1]!, depth - 1);
-      divide(middle, to, probes[1]!, end, depth - 1);
-    } else rows.push(to);
+      divide(start, middle, quarters ?? known, depth - 1);
+      divide(middle, end, quarters ?? known, depth - 1);
+    } else rows.push(end);
   };
-  let start: IRow = read(rows[0]!);
-  for (const [k, to] of sweep.marks.entries()) {
-    if (k === 0) continue;
-    const end: IRow = read(to);
-    divide(sweep.marks[k - 1]!, to, start, end, HALVINGS);
+  let start: ISweepRow = first;
+  for (const to of sweep.marks.slice(1)) {
+    const end: ISweepRow = read(to);
+    divide(start, end, [], HALVINGS);
     start = end;
   }
   return rows;
-}
-
-interface IRow {
-  readonly place: ISweepPlace;
-  readonly loops: readonly (readonly IAutoMovieVector3[])[];
 }
 
 /**
@@ -118,9 +119,9 @@ interface IRow {
  * decide every remaining split. A mitre ends a stretch and has no smooth turn.
  */
 function firstDivision(
-  start: IRow,
-  probes: readonly IRow[],
-  end: IRow,
+  start: ISweepRow,
+  probes: readonly ISweepRow[],
+  end: ISweepRow,
   round: boolean,
   deviation: number,
 ): number {
@@ -162,15 +163,15 @@ function firstDivision(
 }
 
 /** Whether a wall turns too far between the two halves of a stretch. */
-function bends(start: IRow, middle: IRow, end: IRow): boolean {
+function bends(start: ISweepRow, middle: ISweepRow, end: ISweepRow): boolean {
   return middle.loops.some((loop, l) => loop.some((point, j) =>
     angleBetween(subtract(point, start.loops[l]![j]!), subtract(end.loops[l]![j]!, point)) > BEND));
 }
 
 function misses(
-  start: IRow,
-  probe: IRow,
-  end: IRow,
+  start: ISweepRow,
+  probe: ISweepRow,
+  end: ISweepRow,
   deviation: number,
 ): boolean {
   return probe.loops.some((loop, l) => loop.some((point, j) =>
@@ -179,9 +180,9 @@ function misses(
 
 /** Whether the middle of a diagonal stands off the wall, square to both diagonals. */
 function twists(
-  start: IRow,
-  middle: IRow,
-  end: IRow,
+  start: ISweepRow,
+  middle: ISweepRow,
+  end: ISweepRow,
   deviation: number,
 ): boolean {
   return middle.loops.some((loop, l) =>
