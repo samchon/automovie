@@ -126,7 +126,8 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
       if (!recent || recent.count !== count || recent.indices.length !== indices.length ||
         !indices.every((value, i) => value === recent!.indices[i]))
         recent = { count, indices, value: {} };
-      return active = recent.value;
+      active = recent.value;
+      return active;
     };
     let contact: number = 0;
     let touched: readonly number[] = [];
