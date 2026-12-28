@@ -10,6 +10,7 @@ import type {
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import type { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import { AutoMovieKinematicsTieCarrying } from "../../services/AutoMovieKinematicsTieCarrying";
+import { tieMovement } from "../motion-measuring/tieMovement";
 
 /**
  * Find where the ties of each body engage, let go or turn back next in the finished movement.
@@ -50,13 +51,7 @@ export function nextTies({ staging, timed, motion, leg, finished }: {
       AutoMovieGeometryRigRoomOperations.nextTieChange(
         rig,
         states,
-        (second) =>
-          AutoMovieKinematicsTieCarrying.valuesAt(
-            written,
-            number,
-            second,
-            second < end ? "right" : "left",
-          ),
+        tieMovement(written, number, end),
         { start, end },
         AutoMovieKinematicsTieCarrying.missesOf(rig, tolerance),
         tolerance.time,

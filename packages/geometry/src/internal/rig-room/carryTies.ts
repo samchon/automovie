@@ -1,9 +1,9 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { ITieState } from "./ITieState";
-import type { RigTie } from "./RigTie";
+import { carryChangingTies } from "./carryChangingTies";
 import { changingTie } from "./changingTie";
-import { slackOf } from "./slackOf";
+import { slackValue } from "./slackValue";
 
 /**
  * Give what each coupling remembers at an instant from what it remembered before.
@@ -26,65 +26,11 @@ export function carryTies(
   values: ArrayLike<number>,
   allowance: ArrayLike<number> | null = null,
 ): readonly ITieState[] {
-  const { couplings } = rig;
-  const count: number = couplings.length;
-  const out: ITieState[] = new Array<ITieState>(count);
-  for (let index: number = 0; index < count; ++index) {
-    const tie: RigTie | null = changingTie(couplings[index]!);
-    if (tie === null) {
-      out[index] = ALWAYS;
-      continue;
-    }
-    const conditions = tie.while;
-    if (conditions !== undefined) {
-      let met: boolean = true;
-      for (let c: number = 0; c < conditions.length; ++c) {
-        const { coordinate, least, most, outside } = conditions[c]!;
-        const value: number = values[coordinate]!;
-        const near: number = allowance !== null
-          ? (allowance[coordinate] ?? 0)
-          : 0;
-        const within: boolean = value >= least - near && value <= most + near;
-        if (within === (outside === true)) {
-          met = false;
-          break;
-        }
-      }
-      if (!met) {
-        out[index] = NEVER;
-        continue;
-      }
-    }
-    const last: ITieState | undefined = before?.[index];
-    const held: ITieState | null = last?.engaged ? last : null;
-    const slack: number = slackOf(rig, tie, values).value;
-    const at: number = held?.at ?? (tie.engaged === true ? slack : 0);
-    const { oneWay } = tie;
-    if (oneWay === undefined) {
-      out[index] = { engaged: true, at, caught: null };
-      continue;
-    }
-    const { sign, pitch } = oneWay;
-    const way: number = sign * (slack - at);
-    /** The last place behind the slack at which it is caught. */
-    const come: number =
-      sign * (pitch === 0 ? way : Math.floor(way / pitch + ROUNDING) * pitch);
-    const passed: number = held?.caught ?? come;
-    out[index] = {
-      engaged: true,
-      at,
-      caught: sign > 0 ? Math.max(passed, come) : Math.min(passed, come),
-    };
-  }
-  return out;
+  return carryChangingTies(
+    rig.couplings.map(changingTie),
+    before,
+    values,
+    allowance,
+    (tie) => slackValue(rig, tie, values),
+  );
 }
-
-const ALWAYS: ITieState = { engaged: true, at: 0, caught: null };
-const NEVER: ITieState = { engaged: false, at: 0, caught: null };
-
-/**
- * Dimensionless tooth-pitch rounding slack (`1e-9` share of one pitch, binary64)
- * so a slack lying on an integer pitch boundary is not stepped back by floating-point
- * rounding across any positive pitch scale.
- */
-const ROUNDING: number = 1e-9;
