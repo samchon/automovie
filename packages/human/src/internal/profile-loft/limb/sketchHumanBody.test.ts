@@ -205,6 +205,46 @@ test("a right limb of its own is drawn from its own joints", (): void => {
   assert.equal(own!["leg.right"], own!.leg);
 });
 
+test("a second knee height draws a second leg while the same foot still needs one fitting", (): void => {
+  const body = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const trunk = layHumanTrunk(JOINTS, body);
+  const run = (rise: number, joints: typeof JOINTS) => {
+    let reads = 0;
+    const notes: NonNullable<Parameters<typeof sketchHumanBody>[4]> = [];
+    const parts = sketchHumanBody(
+      joints,
+      {
+        ...body,
+        get ballOfFootCircumference() {
+          ++reads;
+          return body.ballOfFootCircumference;
+        },
+      },
+      trunk, HEAD, notes, undefined, undefined, undefined, undefined,
+      { left: {}, right: { midpatellaHeight: body.midpatellaHeight + rise } },
+    );
+    return { parts, notes, reads };
+  };
+  const same = run(0, JOINTS);
+  const knee = run(10, JOINTS);
+  const [x, y, z] = JOINTS.rightToe2Proximal!;
+  const toe = run(10, { ...JOINTS, rightToe2Proximal: [x, y, z + 2] });
+  assert.ok(same.reads > 0);
+  assert.deepEqual(knee.parts.leg, same.parts.leg);
+  assert.notDeepEqual(knee.parts["leg.right"], knee.parts.leg);
+  assert.deepEqual(knee.parts["foot.right"], same.parts.foot);
+  assert.deepEqual(knee.parts["indextoe.right"], same.parts.indextoe);
+  assert.deepEqual(toe.parts.foot, same.parts.foot);
+  assert.notDeepEqual(toe.parts["foot.right"], toe.parts.foot);
+  const footNotes = ({ notes }: typeof same) => notes.filter(({ node }) => node === "foot");
+  assert.deepEqual(footNotes(knee), footNotes(same));
+  assert.deepEqual(knee.notes.filter(({ node }) => node === "foot.right"),
+    footNotes(same).map((note) => ({ ...note, node: "foot.right" })));
+  assert.ok(toe.reads > same.reads);
+  assert.equal(knee.reads, same.reads);
+  assert.equal(knee.parts["foot.right"], knee.parts.foot);
+});
+
 test("a ring finger with a girth of its own is drawn on its own hand alone", (): void => {
   const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F1_PARAMETERS);
   const laid: IHumanTrunk = layHumanTrunk(JOINTS, body);

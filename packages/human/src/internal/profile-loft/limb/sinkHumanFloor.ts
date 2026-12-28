@@ -34,11 +34,14 @@ const RUN: number = 0.48;
  * than the two are joined. An end that stays nearer to the skin shows through the join as a step round the hip.
  *
  * @param clear Way from the middle of the body to the thigh at its tape.
- * @returns The place of a point of the trunk's left half. At the seat and above it is the point itself.
+ * @returns The map of the left half and the half-width inside which only depth can change. At the seat and above, the map keeps the point.
  */
 export function sinkHumanFloor(
   { reach, girdle, frame, at }: Pick<IHumanLimbTube, "reach" | "girdle" | "frame" | "at">, clear: number,
-): (point: AutoMovieVector3Tuple) => AutoMovieVector3Tuple {
+): {
+  (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
+  readonly width: number;
+} {
   const [seat, hip, knee]: [number, number, number] = [
     frame(reach.root).origin[1],
     frame(0).origin[1],
@@ -47,6 +50,10 @@ export function sinkHumanFloor(
   // The floor reaches into the thigh as far as the two are joined, or it would hang between them as a blade.
   const join: number = JOIN * girdle;
   const floor: number = clear + join;
+  // A place below the seat is on the exposed thigh only when the
+  // limb descends from its root. Its buried end can still take in the
+  // sides of the trunk but cannot carry the floor between the legs.
+  const exposed = knee < hip;
   let level: number | undefined;
   let left: number = 0;
   let ahead: number = 0;
@@ -55,9 +62,9 @@ export function sinkHumanFloor(
   let follow: number = 0;
   let ring: (readonly [number, number])[] = [];
   const carry = (z: number): number => z > front ? z - follow * (z - front) : z;
-  return (point) => {
+  const sink = (point: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
     const [x, height, z]: AutoMovieVector3Tuple = point;
-    if (height >= seat) return point;
+    if (height >= seat || (!exposed && x <= floor)) return point;
     if (height !== level) {
       level = height;
       const drop: number = seat - height;
@@ -74,7 +81,7 @@ export function sinkHumanFloor(
       const place: number = (height - hip) / (knee - hip);
       const section = at(place, 90);
       left = section[0];
-      front = section[2];
+      front = exposed ? section[2] : Infinity;
       // The foremost column moves round the thigh on the way to the fold.
       ring = ROUND.map((turn) => {
         const [aside, , fore]: AutoMovieVector3Tuple = at(place, turn);
@@ -103,4 +110,5 @@ export function sinkHumanFloor(
     const kept: number = 1 - share * (1 - deep / way);
     return [left + across * kept, height, carry(ahead + along * kept)];
   };
+  return Object.assign(sink, { width: floor });
 }

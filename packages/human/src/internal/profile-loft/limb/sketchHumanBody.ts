@@ -2,6 +2,7 @@ import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanFingerGirths,
   IAutoMovieHumanPair,
 } from "@automovie/interface";
@@ -34,6 +35,7 @@ import { selectHumanLimbs } from "./selectHumanLimbs";
  * @param head The head on the person.
  * @param notes Takes what the body does not reach.
  * @param fingers The girths that were taken of single fingers.
+ * @param legMeasures Inseam and knee height supplied per leg. The body supplies any unstated measure.
  * @returns All parts by name, with a right limb that differs as `<name>.right`. The root of the head lies on the trunk's skin.
  */
 export function sketchHumanBody(
@@ -45,6 +47,7 @@ export function sketchHumanBody(
   forms?: Omit<IHumanSkinForms, "head" | "ear">,
   rightForms?: Omit<IHumanSkinForms, "head" | "ear">,
   readArms: drawHumanArms.Read = drawHumanArms,
+  legMeasures?: IAutoMovieHumanExtremityDimensions["legs"],
 ): Readonly<Record<string, IHumanSkinSketch>> {
   const draw: ReturnType<typeof prepareHumanBodyDrawing> = prepareHumanBodyDrawing(
     body,
@@ -56,8 +59,20 @@ export function sketchHumanBody(
     fingers.right,
     "authored",
   );
+  // Two different tape heights can give the same rounded joint.
+  // A missing height takes the body's value, then the other leg's.
+  const levels = legMeasures && (["left", "right"] as const).map((key) => {
+    const own = legMeasures[key];
+    const other = legMeasures[key === "left" ? "right" : "left"];
+    return {
+      inseam: own.inseam ?? body.inseam ?? other.inseam,
+      midpatellaHeight: own.midpatellaHeight ?? body.midpatellaHeight ?? other.midpatellaHeight,
+    };
+  });
+  const independentLegs = levels && (levels[0]!.inseam !== levels[1]!.inseam ||
+    levels[0]!.midpatellaHeight !== levels[1]!.midpatellaHeight);
   const mirror = reflected ??
-    (rightForms || independentFingers ? joints : null);
+    (rightForms || independentFingers || independentLegs ? joints : null);
   /** Each side with the notes on its limbs. */
   const sides = [joints, ...(mirror ? [mirror] : [])].map((own, index) => ({
     own,
@@ -73,10 +88,10 @@ export function sketchHumanBody(
     rightForms,
   );
   const first = [sides[0]!];
-  const lower = separate.leg ? sides : first;
+  const lower = independentLegs || separate.leg ? sides : first;
   const legNotes: IAutoMovieConstructionDiagnostic[][] = lower.map(() => []);
   const legs = lower.map(({ own, drawing }, side) =>
-    draw.leg(trunk, own, legNotes[side]!, drawing),
+    draw.leg(trunk, own, legNotes[side]!, drawing, levels?.[side]),
   );
   const { hands, armNotes } = readArms(
     drawHumanArms.input(body, sides, separate, fingers, trunk.form.shoulder),
@@ -105,7 +120,11 @@ export function sketchHumanBody(
     notes.push(
       ...told.map((note) => (side ? { ...note, node: `${note.node}.right` } : note)),
     );
-    return { arm: onSide(seated, side), leg: foot.leg, ...hand.digits, ...foot.parts };
+    // A different knee tape needs its own leg, even on identical feet.
+    const leg = side && legs.length > feet.length
+      ? draw.joinFoot(legs[side]!, foot)
+      : foot.leg;
+    return { arm: onSide(seated, side), leg, ...hand.digits, ...foot.parts };
   });
   draw.back(torso, notes);
   return {

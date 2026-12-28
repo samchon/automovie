@@ -108,3 +108,32 @@ test("the floor follows only the overhang beyond the foremost thigh column", ():
   }, CLEAR);
   assert.equal(full(bare), bare);
 });
+
+test.each([4, 8])("the buried end leaves the middle of the floor alone at %d levels", (count) => {
+  // The end points up. Below the seat it closes inside the trunk.
+  let reads = 0;
+  const close = sinkHumanFloor({
+    ...tube,
+    reach: { ...tube.reach, root: 0 },
+    frame: (p) => ({ ...tube.frame(p), origin: [BONE, SEAT + 400 * p, 0], along: [0, 1, 0] }),
+    at(p, turn) {
+      ++reads;
+      const [x, , z] = tube.at(p, turn);
+      return [x, SEAT + 400 * p, z];
+    },
+  }, CLEAR);
+  for (let i = count; i > 0; --i) {
+    const height = SEAT - 4 * i;
+    for (const x of [0, CLEAR, CLEAR + JOIN]) {
+      const point: AutoMovieVector3Tuple = [x, height, RADIUS + 10];
+      assert.equal(close(point), point);
+    }
+    assert.equal(reads, 43 * (count - i));
+    // The same end must still sink into the leg outside the floor.
+    for (const z of [0, 10]) {
+      const x = BONE + RADIUS;
+      assert.ok(close([x, height, z])[0] < x);
+    }
+    assert.equal(reads, 43 * (count - i + 1));
+  }
+});

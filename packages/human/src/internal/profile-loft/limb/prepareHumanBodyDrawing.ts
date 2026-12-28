@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
@@ -91,16 +92,20 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     own,
     notes,
     drawing,
+    measured,
   ) => {
     const legJoints: AutoMovieVector3Tuple[] = at(
       ["leftUpperLeg", "leftLowerLeg", "leftFoot"],
       own,
     );
     const level: number = trunk.frame(trunkForm.hip!.seat).origin[1];
+    const miss = noteHumanGirths(notes, "leg");
     const { reach, ...form }: IHumanLimbForm = adaptHumanLegForm(
       drawing?.leg ?? HUMAN_LEG_FORM,
       legJoints,
       body,
+      measured,
+      miss,
     );
     const root: number = placeHumanHeight(legJoints, level) ?? reach.root;
     const [tape, , free]: IHumanLimbForm["stations"] = form.stations;
@@ -158,7 +163,7 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
       legJoints,
       AHEAD,
       body,
-      noteHumanGirths(notes, "leg"),
+      miss,
       undefined,
       true,
     );
@@ -191,9 +196,9 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
         ) => level === "suprasternale")!.place, across, drawn);
     }
   };
-  const foot: IDrawing["foot"] = (fitted, own, drawing) => {
-    const told: Notes = [];
-    const { tube: leg, tapes }: IFitted = fitted;
+  const joinFoot: IDrawing["joinFoot"] = ({ tube: leg, tapes }, { sole, parts }) => {
+    // The fitted foot records the ankle radius at its join.
+    const girdle: number = parts.foot!.half!;
     const ankleY: number = leg.frame(2).origin[1];
     const shank: number = Math.max(1, leg.frame(1).origin[1] - ankleY);
     // Scale the sub-ankle dive and band to the person's actual ankle height so the buried
@@ -201,19 +206,16 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     const ankle: IHumanLimbTube = {
       ...leg,
       reach: scaleHumanAnkle(ankleY, shank),
-      girdle: body.ankleCircumference / (2 * Math.PI),
-      tipGirdle: body.ankleCircumference / (2 * Math.PI),
+      girdle,
+      tipGirdle: girdle,
     };
-    const { sole, parts } = sketchHumanFoot(own, body, ankle, told, drawing);
-    return {
-      told,
-      parts,
-      sole,
-      leg: {
-        ...drawLeg(leg, tapes, ankle, sole, detail, step),
-        half: leg.girdle,
-      },
-    };
+    return { ...drawLeg(leg, tapes, ankle, sole, detail, step), half: leg.girdle };
+  };
+  const foot: IDrawing["foot"] = (fitted, own, drawing) => {
+    const told: Notes = [];
+    const girdle = body.ankleCircumference / (2 * Math.PI);
+    const fittedFoot = sketchHumanFoot(own, body, { girdle }, told, drawing);
+    return { told, parts: fittedFoot.parts, sole: fittedFoot.sole, leg: joinFoot(fitted, fittedFoot) };
   };
   const thigh: IDrawing["thigh"] = ({ tube, tapes }, low) => {
     // Only upright rows descend at the height of the bone in every direction.
@@ -313,6 +315,7 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     thigh,
     ...prepareHumanBodyDrawing.upper(body),
     shoulders,
+    joinFoot,
     foot,
     torso,
     back,
@@ -335,6 +338,7 @@ interface IDrawing {
     joints: Joints,
     notes: Notes,
     drawing?: Drawing,
+    measured?: Parameters<typeof adaptHumanLegForm>[3],
   ): IFitted;
   /** Tape the back between the shoulder points on the drawn trunk and arms. */
   shoulders(
@@ -348,6 +352,8 @@ interface IDrawing {
     readonly digits: Readonly<Record<string, IHumanSkinSketch>>;
     readonly arm: IHumanSkinSketch;
   };
+  /** Seat another leg on an already fitted sole of the same foot. */
+  joinFoot(leg: IFitted, foot: Pick<ReturnType<typeof sketchHumanFoot>, "sole" | "parts">): IHumanSkinSketch;
   foot(leg: IFitted, joints: Joints, drawing?: Drawing): {
     readonly told: Notes;
     readonly parts: Readonly<Record<string, IHumanSkinSketch>>;
@@ -480,6 +486,7 @@ function drawTrunk(
   trunk: Drawn, detail: number, step: number, held: readonly number[], [floor, other]: readonly ReturnType<typeof sinkHumanFloor>[], bust?: IHumanTrunk["bust"],
 ): ISketch {
   const turns = trunkTurns(bust);
+  const width = floor === undefined || other === undefined ? 0 : Math.min(floor.width, other.width);
   const { from, to, root, tip } = trunk.reach;
   // Space the closing rows by the skin after it has turned into the head.
   const at = (place: number, turn: number): AutoMovieVector3Tuple => {
@@ -496,6 +503,21 @@ function drawTrunk(
     );
     const left = half(floor);
     const right = place < root && other ? half(other) : left;
+    // Both thighs can carry the front of the trunk. Join their depths
+    // across only the floor they share. The two median points belong
+    // to both halves, even though the row keeps just the left copies.
+    if (left !== right) {
+      for (let i = left.length - 1; i >= 0; --i) {
+        const a = left[i]!;
+        const b = right[i]!;
+        if (a[2] === b[2] || (i !== 0 && i !== left.length - 1 && raw[i]![0] >= width)) continue;
+        const blend = a[0] === 0 ? 0.5 : U.smoothstepBetween(-width, width, a[0]);
+        const za = a[2];
+        const zb = b[2];
+        a[2] = za * blend + zb * (1 - blend);
+        b[2] = zb * blend + za * (1 - blend);
+      }
+    }
     rows.push([
       ...left,
       ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z]),
