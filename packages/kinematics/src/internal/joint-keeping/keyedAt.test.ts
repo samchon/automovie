@@ -2,7 +2,9 @@ import type { IAutoMovieResolvedStatement, IAutoMovieStagingStatement } from "@a
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { readPose } from "../frame-moving/readPose";
 import { keyedWay } from "../least-work/keyedWay";
+import { playSteps } from "../leg-solving/playSteps";
 import { curveOfKeys } from "../motion-addition/curveOfKeys";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { askKeys } from "../statement-measuring/askKeys";
@@ -36,6 +38,37 @@ const rowOf = (
   const row: IAutoMovieResolvedStatement = timed.staging.statements.find(({ statement }) => statement.id === "row")!;
   return { row, timed };
 };
+
+test.each([1, -1])("an explicit secant between interior keys stays linear in direction %i", (sign) => {
+  const rate = 150 * sign;
+  const { timed } = rowOf([[0.6, 0, rate], [1, 60 * sign, rate]], { type: "keyed" });
+  let bases = 0;
+  const played = playSteps({
+    ...timed,
+    passes: {
+      ...timed.passes,
+      layBase: (name, props) => {
+        for (const { statement } of props.staging.statements) {
+          if (statement.type !== "base") continue;
+          ++bases;
+          assert.deepEqual(statement.keys.map(({ values }) => values[0]!.rate), [rate, rate]);
+        }
+        return timed.passes.layBase(name, props);
+      },
+    },
+  }, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null);
+  assert.equal(played.type, "played");
+  assert.ok(bases > 0);
+  for (const second of [0.8, 1, 0.6, 0.7, 0.9]) {
+    const pose = readPose({
+      ...timed, pieces: played.movement.pieces, bodies: [0], second, side: second === 1 ? "left" : "right",
+    });
+    assert.ok(pose.success);
+    const body = pose.value.bodies[0]!;
+    assert.ok(Math.abs(body.values[0]! - rate * (second - 0.6)) < 1e-9, `angle at ${second}`);
+    assert.ok(Math.abs(body.rates![0]! - rate) < 1e-9, `rate at ${second}`);
+  }
+});
 
 const wantedOf = (
   keys: Parameters<typeof rowOf>[0],

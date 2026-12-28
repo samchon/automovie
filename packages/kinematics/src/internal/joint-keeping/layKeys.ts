@@ -56,9 +56,17 @@ export function layKeys(
   const { pace } = resolved.statement as Extract<IAutoMovieResolvedStatement["statement"], { readonly type: "keys" }>;
   const prepared = prepareKeyed(resolved, schedule.seconds);
   const first = new Map<number, (typeof prepared.keys)[number]["use"]>();
-  for (const { use } of prepared.keys)
+  const explicit = new Map<number, Set<number>>();
+  for (const { use, moment, rate } of prepared.keys) {
+    if (rate !== null && use.coordinates.length === 1) {
+      const second = schedule.seconds[moment]!;
+      const row = explicit.get(second) ?? new Set<number>();
+      row.add(use.coordinates[0]!);
+      explicit.set(second, row);
+    }
     for (const coordinate of use.coordinates)
       if (!first.has(coordinate)) first.set(coordinate, use);
+  }
   const wants = new Map<number, ReturnType<typeof prepared.read>>();
   const added = new Map<number, ReturnType<typeof sumAdded>>();
   const rateAt = (second: number, coordinate: number): number | null => {
@@ -109,7 +117,11 @@ export function layKeys(
     for (const [index, target] of targets.entries()) {
       const { values, rates } = poses[index]!;
       const value: number = values[coordinate]!;
-      const stated: number | null = rates?.[coordinate] ?? rateAt(target.second, coordinate);
+      // A later solve can supply a resting pose beyond the row. The incoming
+      // tangent of a stated key still belongs to the row that ends there.
+      const stated: number | null = explicit.get(target.second)?.has(coordinate)
+        ? rateAt(target.second, coordinate)
+        : rates?.[coordinate] ?? rateAt(target.second, coordinate);
       const [last, left] = states[index]!;
       states.push([value, stated ?? (asked === null
         ? null
