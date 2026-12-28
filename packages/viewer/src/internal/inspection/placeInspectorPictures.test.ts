@@ -186,6 +186,7 @@ describe("placeInspectorPictures", (): void => {
         let lookups = 0;
         let someCalls = 0;
         let layerVisits = 0;
+        let directLayerIndexReads = 0;
         const trackedShares = new Proxy(rawShares, {
           get(target, prop, receiver) {
             if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
@@ -211,6 +212,7 @@ describe("placeInspectorPictures", (): void => {
           if (!layers) return prepared;
           const observedLayers = new Proxy(layers, {
             get(target, prop, receiver) {
+              if (typeof prop === "string" && /^\d+$/u.test(prop)) ++directLayerIndexReads;
               if (prop === "some") {
                 return (
                   predicate: (value: (typeof target)[number], index: number, array: readonly (typeof target)[number][]) => unknown,
@@ -232,7 +234,7 @@ describe("placeInspectorPictures", (): void => {
         shareReads.push(reads);
         entryLookups.push(lookups);
         scans.push(someCalls);
-        costs.push(layerVisits);
+        costs.push(layerVisits + directLayerIndexReads);
         assert.deepEqual(pictures.map(({ picture }) => picture.alone),
           new Array(count).fill(mode === "opaque" ? null : "shot:a"));
         assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));

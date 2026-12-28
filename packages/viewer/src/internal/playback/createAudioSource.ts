@@ -112,7 +112,13 @@ export function createAudioSource(
     await context.resume();
     if (own !== generation || disposed) return;
     if (loop !== undefined) {
-      if (cues.length === 0 && loop.end > loop.start && rate > 0) {
+      if (
+        cues.length === 0 &&
+        loop.end > loop.start &&
+        rate > 0 &&
+        seconds >= loop.start &&
+        seconds < loop.end
+      ) {
         origin = context.currentTime;
         started = true;
         return;
