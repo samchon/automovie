@@ -46,7 +46,7 @@ export function addCurves(
   while (i2 < n2) push(k2[i2++]!);
 
   const times: Float64Array = Float64Array.from(merged);
-  const width: number = first.width;
+  const { width } = first;
   const pieces: number = times.length - 1;
   const stride: number = 4 * width;
   const coefficients: Float64Array = new Float64Array(stride * pieces);
