@@ -1,10 +1,12 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeLectern as Lectern } from "../../../models/furniture/AutoMovieArchetypeLectern";
+import { LECTERN_DRAW } from "../../table-geometry/LECTERN_DRAW";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { boxSolid } from "../mechanism/boxSolid";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { heft } from "../mechanism/heft";
@@ -24,7 +26,20 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
   const { mass, drawings, ...stated } = params;
   const { mass: usual, ...reference } = Lectern.REFERENCE;
   const size = sized<keyof typeof stated>(reference, stated);
-  const { width, depth, height, slope, slab, panel } = size;
+  const kg = mass ?? usual;
+  return declareDrawnPart<Lectern.Dimension>(
+    LECTERN_DRAW,
+    { ...size, mass: kg },
+    (dimensions) => cabinet(dimensions, kg, drawings),
+  );
+}
+
+function cabinet(
+  size: Readonly<Record<Lectern.Dimension, PartMeasure>>,
+  kg: number | undefined,
+  drawings: Lectern.IPartParams["drawings"],
+): IAutoMoviePartAssembly {
+  const { width, depth, height, slope, slab, panel, run, seat, rise } = size;
   const sine: PartMeasure = { function: "sin", of: slope };
   const cosine: PartMeasure = { function: "cos", of: slope };
   const along = (length: PartMeasure, way: PartMeasure): PartMeasure => ({
@@ -32,12 +47,11 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
     left: length,
     right: way,
   });
-  const run: PartMeasure = along(depth, cosine);
   const x: PartMeasure = times(0.5, width);
   const z: PartMeasure = times(0.5, run);
   // The upper rear edge of the slab stands at the height, over the rear edge of the cabinet.
-  const back: PartMeasure = minus(height, along(slab, cosine));
-  const front: PartMeasure = minus(back, along(depth, sine));
+  const back: PartMeasure = minus(height, seat);
+  const front: PartMeasure = minus(back, rise);
   /** A point of the slab by its way down the slope and out of its lower face. */
   const on = (down: PartMeasure, out: PartMeasure): PartPoint => [
     0,
@@ -93,7 +107,7 @@ export function declareLecternPart(params: Lectern.IPartParams = {}): IAutoMovie
         },
       },
     },
-    totalKg: mass ?? usual,
+    totalKg: kg,
     drawings,
   });
 }

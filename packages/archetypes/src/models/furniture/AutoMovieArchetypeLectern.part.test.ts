@@ -37,3 +37,11 @@ test("falls the reading surface of a lectern toward the speaker", (): void => {
 
 test("refuses a lectern of two boards wider than itself", (): void =>
   refusePart(Lectern.part({ width: 0.03 }), /positive/));
+
+for (const [name, params] of [
+  ["width", { width: 0.04, panel: 0.02 }],
+  ["depth", { depth: 0.05, slope: 60, panel: 0.02 }],
+  ["height", { height: 0.24, depth: 0.4, slope: 30, panel: 0.02 }],
+] as const)
+  test(`refuses a lectern with no clear ${name} inside the sloped cabinet`, () =>
+    refusePart(Lectern.part(params), /positive/));
