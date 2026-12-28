@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeCableCar as CableCar } from "../../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
+import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -68,7 +69,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
       copies: cornerCopies(x, z, middle),
     }),
     blindPanel: boxSolid("aluminium", [wall, sill, inside], [times(-1, x), low, 0], BY_VOLUME),
-    blindPane: boxSolid("acrylic", [PANE, pane, inside], [times(-1, x), high, 0]),
+    blindPane: boxSolid("acrylic", [PANE, pane, inside], [times(-1, x), high, 0], CLEAR_PANE),
   };
   const leaves: Record<string, IPartMember> = {};
   const outside: PartMeasure = times(0.5, cabinWidth);
@@ -82,11 +83,21 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
       [0, low, times(sign, z)],
       BY_VOLUME,
     );
-    solids[`${name}Pane`] = boxSolid("acrylic", [across, pane, PANE], [0, high, times(sign, z)]);
+    solids[`${name}Pane`] = boxSolid(
+      "acrylic",
+      [across, pane, PANE],
+      [0, high, times(sign, z)],
+      CLEAR_PANE,
+    );
     // What stands between the doorway and the corner.
     const side: PartMeasure = times(sign, minus(end, times(0.5, beside)));
     solids[`${name}SidePanel`] = boxSolid("aluminium", [wall, sill, beside], [x, low, side], BY_VOLUME);
-    solids[`${name}SidePane`] = boxSolid("acrylic", [PANE, pane, beside], [x, high, side]);
+    solids[`${name}SidePane`] = boxSolid(
+      "acrylic",
+      [PANE, pane, beside],
+      [x, high, side],
+      CLEAR_PANE,
+    );
     solids[`${name}Bench`] = boxSolid(
       "birch",
       [across, BOARD, seatDepth],
@@ -115,7 +126,7 @@ export function declareCableCarPart(params: CableCar.IPartParams = {}): IAutoMov
           "acrylic",
           [wall, room, leaf],
           [plus(outside, times(0.5, wall)), middle, times(0.5 * sign, leaf)],
-          BY_VOLUME,
+          { ...BY_VOLUME, ...CLEAR_PANE },
         ),
       },
       // The middle of the edge by which the two leaves meet.

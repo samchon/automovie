@@ -16,6 +16,12 @@ export interface IPartSolid {
 
   readonly material: keyof typeof MATERIAL_DENSITIES;
 
+  /** What it is painted, `#rrggbb`. Absent, its bare material shows. */
+  readonly color?: string;
+
+  /** How much of what is behind it the solid hides, from 0 to 1. Absent, as its bare material does. */
+  readonly opacity?: number;
+
   /** What it weighs. Absent, its volume at the density of its material. */
   readonly weight?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string>;
 

@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeAircraft as Aircraft } from "../../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import type { IPartMember } from "../mechanism/IPartMember";
+import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { ballSolid } from "../mechanism/ballSolid";
@@ -389,7 +390,7 @@ function airframe(
             [times(2, inside), fittings.glass.windshield],
             [0, cowl, firewall],
             [0, roof, lead],
-            heft(6),
+            { ...heft(6), ...CLEAR_PANE },
           ),
           // The engine fills it.
           cowling: {

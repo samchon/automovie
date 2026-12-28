@@ -1,5 +1,6 @@
 import type { IPartSolid } from "./IPartSolid";
 import type { ISpokedWheelForm } from "./ISpokedWheelForm";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import { facing } from "./facing";
@@ -21,7 +22,11 @@ export function spokedWheel(
   axis: "x" | "z",
   wheel: ISpokedWheelForm,
 ): Readonly<Record<string, IPartSolid>> {
-  const { centre, radius, build, materials, weights = {} } = wheel;
+  const { centre, radius, build, materials, weights = {}, colors = {} } = wheel;
+  const finish = (of: "tyre" | "rim" | "spoke"): PartFinish => ({
+    ...(weights[of] === undefined ? {} : { weight: weights[of] }),
+    ...(colors[of] === undefined ? {} : { color: colors[of] }),
+  });
   const [x, y, z] = centre;
   const seat: PartMeasure = minus(radius, build.tyre);
   const well: PartMeasure = minus(seat, build.rim);
@@ -34,7 +39,7 @@ export function spokedWheel(
   ): IPartSolid => {
     const back: PartMeasure = times(-0.5, length);
     const at: PartPoint = axis === "x" ? [plus(x, back), y, z] : [x, y, plus(z, back)];
-    return tubeSolid(materials[of], [outer, inner], length, at, { ...weighing(weights[of]), turn });
+    return tubeSolid(materials[of], [outer, inner], length, at, { ...finish(of), turn });
   };
   const spoke = (order: number): IPartSolid => {
     const angle: number = (360 * order) / build.spokes;
@@ -46,7 +51,7 @@ export function spokedWheel(
       [build.spoke, 0],
       minus(well, build.hub),
       axis === "x" ? [x, up, plus(z, aside)] : [minus(x, aside), up, z],
-      { ...weighing(weights.spoke), turn: tilted(axis, angle) },
+      { ...finish("spoke"), turn: tilted(axis, angle) },
     );
   };
   return {
@@ -57,8 +62,4 @@ export function spokedWheel(
       Array.from({ length: build.spokes }, (_, order) => [`spoke${order}`, spoke(order)]),
     ),
   };
-}
-
-function weighing(weight: IPartSolid["weight"]): Pick<IPartSolid, "weight"> {
-  return weight === undefined ? {} : { weight };
 }

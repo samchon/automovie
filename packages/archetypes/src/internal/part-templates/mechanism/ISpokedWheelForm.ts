@@ -19,4 +19,7 @@ export interface ISpokedWheelForm {
 
   /** What each of the three weighs. Absent, their volumes at the densities of their materials. */
   readonly weights?: Readonly<Partial<Record<"tyre" | "rim" | "spoke", IPartSolid["weight"]>>>;
+
+  /** What each of the three is painted, `#rrggbb`. Absent, its bare material shows. */
+  readonly colors?: Readonly<Partial<Record<"tyre" | "rim" | "spoke", string>>>;
 }

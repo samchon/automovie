@@ -19,6 +19,9 @@ import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
 import { piercedBoard } from "./piercedBoard";
 
+/** Glass with silver behind it. */
+const SILVERED = { color: "#c9ccd0", opacity: 1 } as const;
+
 /** Declare a framed mirror on the wall at `Z = 0`, or one on the floor that hangs between posts. */
 export function declareMirrorPart(params: Mirror.IPartParams): IAutoMoviePartAssembly {
   return params.kind === "wall" ? wallMirror(params) : standingMirror(params);
@@ -59,7 +62,7 @@ function wallMirror(params: Mirror.IWallPartParams): IAutoMoviePartAssembly {
             "glass",
             [times(-0.5, across), bottom, minus(offset, glass)],
             [times(0.5, across), plus(bottom, up), offset],
-            heft(5),
+            { ...heft(5), ...SILVERED },
           ),
         },
         sites: { face: padContact([across, up], [0, middle, offset], facing("+z")) },
@@ -152,7 +155,7 @@ function standingMirror(params: Mirror.IChevalPartParams): IAutoMoviePartAssembl
         "glass",
         [times(-1, edge), foot, minus(half, glass)],
         [edge, height, half],
-        heft(4),
+        { ...heft(4), ...SILVERED },
       ),
     },
     sites: {

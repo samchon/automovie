@@ -73,7 +73,7 @@ export function declareRangePart(params: Range.IPartParams = {}): IAutoMoviePart
       [0.5 * zone.diameter, 0.5 * zone.diameter - ring],
       PRINT,
       at,
-      { weight: { type: "drawing" } },
+      { weight: { type: "drawing" }, opacity: 1 },
     );
     const name: string = `knob${index + 1}`;
     knobs[name] = turnedKnob(

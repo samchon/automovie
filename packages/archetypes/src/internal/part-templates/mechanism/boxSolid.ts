@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 
@@ -12,7 +13,7 @@ export function boxSolid(
   material: IPartSolid["material"],
   size: readonly [PartMeasure, PartMeasure, PartMeasure],
   at: PartPoint,
-  options: Pick<IPartSolid, "turn" | "weight" | "copies"> = {},
+  options: PartFinish & Pick<IPartSolid, "turn" | "copies"> = {},
 ): IPartSolid {
   const [width, height, depth] = size;
   return { ...options, material, at, shape: { type: "box", width, height, depth } };

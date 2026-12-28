@@ -4,6 +4,7 @@ import { AutoMovieArchetypeHelicopter as Helicopter } from "../../../models/vehi
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
+import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { ballSolid } from "../mechanism/ballSolid";
@@ -338,14 +339,14 @@ function rotorcraft(
             "acrylic",
             [times(-1, noseHalf), times(0.5, plus(chin, brim)), minus(nose, glass)],
             [noseHalf, brim, nose],
-            heft(3),
+            { ...heft(3), ...CLEAR_PANE },
           ),
           windshield: beamSolid(
             "acrylic",
             [times(2, noseHalf), glass],
             [0, brim, nose],
             [0, roof, shoulder],
-            heft(7),
+            { ...heft(7), ...CLEAR_PANE },
           ),
           console: boxSolid(
             "aluminium",

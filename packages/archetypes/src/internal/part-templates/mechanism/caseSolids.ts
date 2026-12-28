@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import { blockSolid } from "./blockSolid";
@@ -25,7 +26,7 @@ export function caseSolids(
   high: PartPoint,
   wall: PartMeasure,
   walls: readonly CaseWall[],
-  options: Pick<IPartSolid, "weight"> = {},
+  options: PartFinish = {},
 ): Readonly<Record<string, IPartSolid>> {
   const has = (side: CaseWall): boolean => walls.includes(side);
   const [west, floor, rear] = low;

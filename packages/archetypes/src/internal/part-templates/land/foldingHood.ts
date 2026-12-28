@@ -30,6 +30,7 @@ const CLOTH = 0.004;
  * @param across The width of the hood along the line, metres.
  * @param foot The way from the line to the foot of the hood, over which it folds.
  * @param share The weight of each gore against those of the thing's other solids.
+ * @param color The color of its cloth, `#rrggbb`. Absent, undyed.
  */
 export function foldingHood(
   hood: Readonly<{ radius: number; cover: number; cloth?: number }>,
@@ -37,6 +38,7 @@ export function foldingHood(
   across: PartMeasure,
   foot: "+z" | "-z",
   share: number,
+  color?: string,
 ): Readonly<{
   foot: IPartSolid;
   members: Readonly<Record<"hood" | "hoodFold", IPartMember>>;
@@ -50,6 +52,7 @@ export function foldingHood(
     const inside: number = 2 * order * cloth;
     return {
       material: "polyester",
+      ...(color === undefined ? {} : { color }),
       at: line,
       turn,
       shape: {

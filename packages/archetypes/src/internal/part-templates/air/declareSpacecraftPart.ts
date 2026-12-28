@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSpacecraft as Spacecraft } from "../../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
 import { PART_FRAMES } from "../PART_FRAMES";
+import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartContact } from "../mechanism/IPartContact";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
@@ -233,6 +234,7 @@ function craft(
             "acrylic",
             [times(-1, tip), sill, minus(bow, skin)],
             [tip, pane, bow],
+            CLEAR_PANE,
           ),
           noseBrow: blockSolid(
             "aluminium",

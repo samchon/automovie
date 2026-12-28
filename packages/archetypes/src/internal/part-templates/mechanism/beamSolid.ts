@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import { boxSolid } from "./boxSolid";
@@ -16,7 +17,7 @@ export function beamSolid(
   section: readonly [width: PartMeasure, thickness: PartMeasure],
   from: PartPoint,
   to: PartPoint,
-  options: Pick<IPartSolid, "weight"> = {},
+  options: PartFinish = {},
 ): IPartSolid {
   const { length, turn } = spanning(from, to);
   const middle = (axis: 0 | 1 | 2): PartMeasure => times(0.5, plus(from[axis], to[axis]));

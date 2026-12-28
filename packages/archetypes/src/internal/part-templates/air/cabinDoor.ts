@@ -1,3 +1,4 @@
+import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
@@ -42,7 +43,7 @@ export function cabinDoor(door: ICabinDoor): IPartMember {
         "acrylic",
         [glass, minus(high, waist, play), width - 2 * play],
         [plate, times(0.5, minus(plus(waist, high), play)), middle],
-        heft(2),
+        { ...heft(2), ...CLEAR_PANE },
       ),
       handle: lever(grasp(half, 1)),
       pull: lever(grasp(inside, -1)),

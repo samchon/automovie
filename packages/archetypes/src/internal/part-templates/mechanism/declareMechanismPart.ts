@@ -15,6 +15,7 @@ import type { IPartJoint } from "./IPartJoint";
 import type { IPartMechanism } from "./IPartMechanism";
 import type { IPartPlace } from "./IPartPlace";
 import type { IPartTread } from "./IPartTread";
+import { MATERIAL_FINISH } from "./MATERIAL_FINISH";
 
 /**
  * Declare a thing whose members are laid in one frame of the whole model at rest.
@@ -77,6 +78,9 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
           element: {
             shape: solid.shape,
             material: solid.material,
+            ...MATERIAL_FINISH[solid.material],
+            ...(solid.color === undefined ? {} : { color: solid.color }),
+            ...(solid.opacity === undefined ? {} : { opacity: solid.opacity }),
             weight: solid.weight ?? {
               type: "density",
               kgPerM3: MATERIAL_DENSITIES[solid.material],

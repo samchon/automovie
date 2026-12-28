@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 
@@ -14,7 +15,7 @@ export function tubeSolid(
   radii: readonly [outer: PartMeasure, inner: PartMeasure],
   length: PartMeasure,
   at: PartPoint,
-  options: Pick<IPartSolid, "turn" | "weight" | "copies"> = {},
+  options: PartFinish & Pick<IPartSolid, "turn" | "copies"> = {},
 ): IPartSolid {
   const [outer, inner] = radii;
   return {

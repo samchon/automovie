@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartPoint } from "./PartPoint";
 import { boxSolid } from "./boxSolid";
 import { minus } from "./minus";
@@ -10,7 +11,7 @@ export function blockSolid(
   material: IPartSolid["material"],
   low: PartPoint,
   high: PartPoint,
-  options: Pick<IPartSolid, "weight"> = {},
+  options: PartFinish = {},
 ): IPartSolid {
   return boxSolid(
     material,

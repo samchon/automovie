@@ -1,4 +1,5 @@
 import type { IPartSolid } from "./IPartSolid";
+import type { PartFinish } from "./PartFinish";
 import type { PartMeasure } from "./PartMeasure";
 import type { PartPoint } from "./PartPoint";
 import { spanning } from "./spanning";
@@ -14,7 +15,7 @@ export function barSolid(
   radii: readonly [outer: PartMeasure, inner: PartMeasure],
   from: PartPoint,
   to: PartPoint,
-  options: Pick<IPartSolid, "weight"> = {},
+  options: PartFinish = {},
 ): IPartSolid {
   const { length, turn } = spanning(from, to);
   return tubeSolid(material, radii, length, from, { ...options, turn });
