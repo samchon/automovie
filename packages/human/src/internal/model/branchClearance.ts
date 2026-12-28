@@ -31,7 +31,7 @@ export function branchClearance(
     const box: IAutoMovieSoftBounds = bounds(mesh.positions);
     let crossing: Crossing | undefined;
     let gap: Separation.IMeshGapSurface | undefined;
-    let winding: ReturnType<typeof Inspection.createMeshWindingQuery> | undefined;
+    let within: ((point: readonly number[]) => { readonly inside: boolean }) | undefined;
     return {
       id, box,
       crosses(other: IAutoMovieMesh): boolean {
@@ -40,13 +40,14 @@ export function branchClearance(
       },
       inside(other: IAutoMovieMesh): boolean {
         if (!closed) return false;
-        winding ??= Inspection.createMeshWindingQuery(mesh);
+        // Only the side of a point is read, so no winding number is prepared.
+        within ??= Inspection.createMeshWindingQuery(mesh, true);
         const p = other.positions;
         for (let i = 0; i < p.length; i += 3) {
           if (p[i]! < box.min.x || p[i]! > box.max.x ||
               p[i + 1]! < box.min.y || p[i + 1]! > box.max.y ||
               p[i + 2]! < box.min.z || p[i + 2]! > box.max.z) continue;
-          if (winding([p[i]!, p[i + 1]!, p[i + 2]!]).inside) return true;
+          if (within([p[i]!, p[i + 1]!, p[i + 2]!]).inside) return true;
         }
         return false;
       },
