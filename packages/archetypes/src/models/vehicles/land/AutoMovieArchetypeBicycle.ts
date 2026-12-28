@@ -2,8 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import { declareBicyclePart } from "../../../internal/part-templates/land/declareBicyclePart";
 import { BICYCLE_BUILD } from "../../../internal/vehicle-structures/BICYCLE_BUILD";
 import { BICYCLE_COLORS } from "../../../internal/vehicle-structures/BICYCLE_COLORS";
 import { BICYCLE_UNITS } from "../../../internal/vehicle-structures/BICYCLE_UNITS";
@@ -371,4 +374,49 @@ export namespace AutoMovieArchetypeBicycle {
     lean: 35,
     gears: [{ chainring: 34, sprocket: 17 }],
   } as const;
+
+  /**
+   * The sizes that differ from the estimated road bicycle, by the names of {@link Dimension}. The
+   * stem is the stock one of 100 mm until it is stated. How far a bicycle leans is no size of it.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<Exclude<Dimension, "lean">, IAutoMovieModelDeclaration.IBind<number, string>>
+      >
+    > {
+    /**
+     * Chainring and sprocket tooth counts in shift order; those of {@link REFERENCE} when absent.
+     * The chain lies on the first of them, and the channel `gear` selects one of several.
+     *
+     * @minItems 1
+     */
+    readonly gears?: readonly IGear[];
+
+    /**
+     * How many spokes each wheel has.
+     *
+     * @type uint32
+     * @minimum 3
+     * @default 28
+     */
+    readonly spokes?: number;
+
+    /** How it is built, over {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * The bicycle of {@link create} as a part, with the sites and controls of {@link Affordance}.
+   *
+   * Its port `base` lies on the ground under the bottom bracket. Each wheel rolls by the band
+   * `frontSpinRoad` or `rearSpinRoad`, and the ports `frontSpinMark` and `rearSpinMark` lie on the
+   * treads, at rest straight ahead of the axles. The chain does not run round its wheels.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBicyclePart(params);
+  }
 }
