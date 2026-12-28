@@ -11,16 +11,18 @@ import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
+import { AutoMovieMotionExercise } from "./AutoMovieMotionExercise";
 import { AutoMovieMotionJuggling } from "./AutoMovieMotionJuggling";
 import { AutoMovieMotionWorkout } from "./AutoMovieMotionWorkout";
 
 useStageCompiler();
 
-const { actOf, placed, secondOf, span } = checkVaried;
+const { actOf, aside, placed, secondOf, span } = checkVaried;
 const PAIR = ["named", "beside"] as const;
 const OPEN: IAutoMovieDirections = { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } };
 
@@ -74,6 +76,38 @@ describe("Repetitions under a manner", (): void => {
       holds: (played, who) => {
         for (const pass of [0, 1]) assertNear(played.value(who, "bend", secondOf(played, who, `way/set/way/high${pass}`)), -80, `${who} is up after pass ${pass}`, 0.501);
         assertNear(distanceOf(played.frame(who, "tip", secondOf(played, who, "end"), "left").position, placed(who, back)), 0, `${who} goes back`);
+      },
+    });
+  });
+
+  test("a manner draws how long a person stands before an exercise while both feet stay planted", (): void => {
+    checkVaried({
+      seconds: 2,
+      body: (who) => aside(who, placeAthlete(who, "f-average", "feet")),
+      numbers: {
+        still: span(0.4, "begin", "still"),
+      },
+      act: (who, { still }) => [
+        AutoMovieMotionExercise.exercise({
+          id: actOf(who),
+          from: STAGE_START,
+          body: who,
+          kind: "quietStand",
+          side: "right",
+          still,
+          seconds: { settled: 0.4, held: 0.4 },
+        }),
+      ],
+      holds: (played, who) => {
+        const stillAt = secondOf(played, who, "still");
+        const settled = secondOf(played, who, "settled");
+        const end = secondOf(played, who, "end");
+        assertNear(settled - stillAt, 0.4, `${who} settles in 0.4 s`, 0.002);
+        assertNear(end - settled, 0.4, `${who} holds for 0.4 s`, 0.002);
+        for (const side of ["left", "right"] as const) {
+          const stood = played.frame(who, `${side}Sole`, 0).position;
+          assertNear(distanceOf(played.frame(who, `${side}Sole`, end).position, stood), 0, `${who} ${side} sole stays`, 0.003);
+        }
       },
     });
   });

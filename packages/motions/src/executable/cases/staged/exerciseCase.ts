@@ -38,8 +38,10 @@ export namespace exerciseCase {
     readonly also?: readonly IAutoMovieStagingStatement[];
   }
 
-  type IStated<Props> = Omit<Props, "id" | "location" | "from" | "body" | "ground" | "side" | "still" | "loads"> & {
-    readonly side?: AutoMovieBodySide;
-    readonly loads?: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
-  };
+  type IStated<Props> = Props extends unknown
+    ? Omit<Props, "id" | "location" | "from" | "body" | "ground" | "side" | "still" | "loads"> & {
+        readonly side?: AutoMovieBodySide;
+        readonly loads?: Readonly<Partial<Record<AutoMovieBodySide, string>>>;
+      }
+    : never;
 }

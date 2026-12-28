@@ -56,6 +56,12 @@ describe("Exercises by their names", (): void => {
     const odd = AutoMovieMotionExercise.exercise({ ...START, kind: "reverseLunge", order: ["right", "left", "right"] });
     assert.deepEqual(["low1", "low2", "low3", "end"].map(sitesOf(odd)), [right, left, right, FEET]);
     assert.deepEqual(findStatement(odd, "way/reps/way/pass", "cycle").until, { type: "passes", count: 1 });
+    // Bilateral exercises cannot alternate sides; TypeScript rejects `alternates` on them.
+    const rejectBilateral = (): AutoMovieMotionExercise.IOnGround => (
+      // @ts-expect-error curl works both arms together and does not accept alternates
+      { ...START, kind: "curl", alternates: true }
+    );
+    assert.equal(typeof rejectBilateral, "function");
   });
 
   test("the time that a body stands before an exercise may differ by the performer", (): void => {

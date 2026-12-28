@@ -49,20 +49,46 @@ export namespace AutoMovieMotionExercise {
   /** Exercises on the ground alone. */
   export type Kind = keyof typeof ON_GROUND;
 
+  /** Ground exercises whose repetitions can alternate sides. */
+  export type AlternatingKind =
+    | "lunge"
+    | "twistedLunge"
+    | "reverseLunge"
+    | "shallowReverseLunge";
+
   /** Exercises on a wall, a bench or a box. */
   export type ThingKind = keyof typeof THING_EXERCISES;
 
-  /** An exercise on the ground alone. */
-  export interface IOnGround extends IWho {
-    readonly kind: Kind;
-    readonly on?: undefined;
-  }
+  /** Thing exercises whose repetitions can alternate sides. */
+  export type AlternatingThingKind = "stepUp";
 
-  /** An exercise on a thing. */
-  export interface IOnThing extends IWho {
-    readonly kind: ThingKind;
-    readonly on: IOn;
-  }
+  /** An exercise on the ground alone. Only unilateral stepping exercises accept `alternates`. */
+  export type IOnGround =
+    | (IWho & {
+        readonly kind: AlternatingKind;
+        readonly on?: undefined;
+        /** Whether the side changes from one repetition to the next. `false` when absent. */
+        readonly alternates?: boolean;
+      })
+    | (IWho & {
+        readonly kind: Exclude<Kind, AlternatingKind>;
+        readonly on?: undefined;
+        readonly alternates?: never;
+      });
+
+  /** An exercise on a thing. Only `stepUp` accepts `alternates`. */
+  export type IOnThing =
+    | (IWho & {
+        readonly kind: AlternatingThingKind;
+        readonly on: IOn;
+        /** Whether the side changes from one repetition to the next. `false` when absent. */
+        readonly alternates?: boolean;
+      })
+    | (IWho & {
+        readonly kind: Exclude<ThingKind, AlternatingThingKind>;
+        readonly on: IOn;
+        readonly alternates?: never;
+      });
 
   /** The place of a thing that bears the body. */
   export interface IOn {
@@ -168,9 +194,6 @@ export namespace AutoMovieMotionExercise {
      * @multipleOf 1
      */
     readonly count?: number;
-
-    /** Whether the side changes from one repetition to the next where one side works. `false` when absent. */
-    readonly alternates?: boolean;
 
     /** Whether each repetition is written out, so that `seconds` can time one of them alone. Equal ones are one pass that comes again when absent. */
     readonly expanded?: boolean;
