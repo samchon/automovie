@@ -1,8 +1,9 @@
 import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type { IAutoMovieNumberDrawn, IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, expectTypeOf, test } from "vitest";
 
+import { goesWay } from "../../executable/cases/staged/goesWay";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { at } from "../../internal/statement/at";
@@ -80,6 +81,102 @@ const degreesOf = (radians: number): number => radians * 180 / Math.PI;
 const GROUND = placeBox({ id: "ground", half: { x: 4, y: 0.5, z: 4 }, mass: null, at: { x: 0, y: -0.5, z: 0 } });
 
 describe("Bodies that travel, follow and are towed", (): void => {
+  test.each([8, 16])("Distinguish single travel marks and avoid repeated identical keyed turns, %i places", (size) => {
+    const base = { id: "glide", body: "craft", frame: onPart("craft"), from: STAGE_START, lasts: null, faces: "keyed" } as const;
+    const speed = { ...ORIGIN, z: 1 };
+    const mark = (i: number) => ({ at: i, z: i, yaw: 11, pitch: 17, roll: -23, velocity: speed });
+    const tail = Array.from({ length: size - 3 }, (_, i) => mark(i + 2));
+    const check = (last: AutoMovieMotionTravel.IMark) => {
+      const act = AutoMovieMotionTravel.go({ ...base, marks: [mark(0), mark(1), ...tail, last] });
+      const { course } = findStatement(act, "way/goes", "path");
+      assert.ok(course.type === "points" && course.attitude.type === "keyed");
+      assert.equal(course.points.length, size);
+      assert.deepEqual(course.points.map(({ velocity }) => velocity), Array.from({ length: size }, () => speed));
+      assert.deepEqual(course.points.map(({ shift }) => shift?.z), Array.from({ length: size }, (_, i) => i));
+      return course.attitude.keys;
+    };
+    const end = mark(size - 1);
+    const constant = check(end);
+    const edited = check({ ...end, roll: 17 });
+    const restored = check(end);
+    assert.deepEqual(restored, constant);
+    assert.equal(edited.at(-1)!.rotation.turns?.at(-1)?.degrees, 17);
+    const Q = AutoMovieGeometryQuaternion;
+    const expected = Q.multiply(rotatedBy("y", 11), Q.multiply(rotatedBy("x", -17), rotatedBy("z", -23)));
+    const played = playActs({
+      bodies: [placeBox({ id: "craft", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN })],
+      gravity: 0,
+      seconds: size - 1,
+      statements: [AutoMovieMotionTravel.go({ ...base, marks: [mark(0), mark(1), ...tail, end] })],
+    });
+    for (let step = 0; step <= 2 * (size - 1); ++step)
+      for (const side of ["left", "right"] as const) {
+        const point = played.frame("craft", null, step / 2, side);
+        assertNear(distanceOf(point.position, { ...ORIGIN, z: step / 2 }), 0, "travels at the keyed speed");
+        assertNear(Q.angle(point.rotation, expected), 0, "fixed keyed attitude", 0.5 * Q.DEG2RAD);
+      }
+    assert.deepEqual([constant.length, edited.length, restored.length], [1, size, 1]);
+  });
+
+  test.each([8, 16])("signed oblique shifts survive all %i travel marks and an independent end velocity", (size) => {
+    const speed = { x: -0.3, y: -0.4, z: 1 };
+    const mark = (i: number) => ({
+      at: i, z: i,
+      along: { direction: { x: 3, y: 4, z: 0 }, distance: -0.5 * i },
+      ...(i === size - 1 ? { velocity: speed } : {}),
+    });
+    const travel = AutoMovieMotionTravel.go({
+      id: "moves", body: "craft", frame: onPart("craft"), from: STAGE_START, lasts: null, faces: "keyed",
+      marks: [mark(0), mark(1), ...Array.from({ length: size - 2 }, (_, i) => mark(i + 2))],
+    });
+    const { course } = findStatement(travel, "way/goes", "path");
+    assert.ok(course.type === "points");
+    assert.deepEqual(course.points.map(({ shift }) => shift?.along), Array.from({ length: size }, (_, i) => mark(i).along));
+    assert.deepEqual(course.points.at(-1)?.velocity, speed);
+    const played = playActs({
+      bodies: [placeBox({ id: "craft", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN })],
+      gravity: 0, seconds: size - 1, statements: [travel],
+    });
+    for (let i = 0; i < size; ++i)
+      assertNear(distanceOf(played.frame("craft", null, i).position, { x: i * speed.x, y: i * speed.y, z: i }), 0, "point at signed offset");
+  });
+
+  test.each([8, 16])("a level way uses one attitude for %i positions and preserves a distinct final turn or draw", (size) => {
+    const mark = (at: number) => ({ at, place: { ...ORIGIN, z: at }, speed: 1 });
+    const check = (last: goesWay.IMark) => {
+      const { course } = goesWay("craft", { type: "world" }, [
+        mark(0), mark(1), ...Array.from({ length: size - 3 }, (_, i) => mark(i + 2)), last,
+      ]);
+      assert.ok(course.type === "points" && course.attitude.type === "keyed");
+      assert.equal(course.points.length, size);
+      for (const point of course.points) assert.deepEqual(point.velocity, { ...ORIGIN, z: 1 });
+      if (last.turned !== undefined) assert.deepEqual(course.attitude.keys.at(-1)!.rotation, last.turned);
+      return course.attitude.keys.length;
+    };
+    const end = mark(size - 1);
+    const draw = { type: "drawn", law: "even", mean: 0, deviation: 16, per: "occurrence", key: "roll" } as const;
+    const roll = (degrees: number | IAutoMovieNumberDrawn) => ({
+      ...end, turned: { ...STILL, turns: [{ axis: "z" as const, degrees }] },
+    });
+    assert.deepEqual([check(end), check(roll(15)), check(roll(draw)), check(end)], [1, size, size, 1]);
+  });
+
+  test.each([8, 16])("a single mark with no stated end holds the body against gravity for %i samples", (count) => {
+    const body = placeBox({ id: "craft", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: { ...ORIGIN, y: 1 } });
+    const act = AutoMovieMotionTravel.go({
+      id: "stays", body: body.id, frame: onPart(body.id), from: STAGE_START, lasts: null, faces: "keyed", marks: [{ at: 0 }],
+    });
+    const played = playActs({ bodies: [body], seconds: 1, statements: [act] });
+    for (let i = 1; i <= count; ++i)
+      assertNear(distanceOf(played.frame("craft", null, i / count).position, { ...ORIGIN, y: 1 }), 0, "holds its place");
+    assert.equal(findStatement(act, "way/goes", "path").during.to, null);
+    assertNear(played.second("stays/end"), 1, "end of the staging");
+    type Marks = AutoMovieMotionTravel.IGo["marks"];
+    expectTypeOf<readonly [{ at: 1 }]>().not.toExtend<Marks>();
+    expectTypeOf<readonly [{ at: 0; velocity: typeof ORIGIN }]>().not.toExtend<Marks>();
+    expectTypeOf<readonly [{ at: 0 }]>().toExtend<Marks>();
+  });
+
   test.each([false, true])("turns and keys select different axes on the same joint (swapped %s)", (swapped) => {
     const rig: IAutoMovieRig = {
       ...CRAFT,

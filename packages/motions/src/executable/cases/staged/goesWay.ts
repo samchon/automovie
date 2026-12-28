@@ -22,7 +22,12 @@ export function goesWay(thing: string, inside: IAutoMovieFrameReference, marks: 
     course: {
       type: "points", frame: led, in: inside,
       points: marks.map(({ at: seconds, place, speed }) => ({ place, at: when(seconds), ...(speed === undefined ? {} : { velocity: { x: 0, y: 0, z: speed } }) })),
-      attitude: { type: "keyed", keys: marks.map(({ at: seconds, turned = LEVEL }) => ({ at: when(seconds), rotation: turned })) },
+      attitude: {
+        type: "keyed",
+        keys: marks.every(({ turned = LEVEL }) => turned === LEVEL)
+          ? [{ at: when(marks[0].at), rotation: LEVEL }]
+          : marks.map(({ at: seconds, turned = LEVEL }) => ({ at: when(seconds), rotation: turned })),
+      },
     },
   };
 }

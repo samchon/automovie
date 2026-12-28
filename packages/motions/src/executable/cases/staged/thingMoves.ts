@@ -8,6 +8,7 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlacedModel } from "../../../internal/test/staging/IPlacedModel";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assure } from "../../../internal/test/staging/assure";
 import { AutoMovieMotionTravel } from "../../../primitives/passage/AutoMovieMotionTravel";
 import { bodySeen as seen } from "./bodySeen";
 import { GROUND_TOP } from "./GROUND_TOP";
@@ -23,10 +24,12 @@ import { promised } from "./promised";
 export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, rolls = [], beats = [], keys = {}, keyPace = { type: "eased" }, lasts }: Omit<thingMoves.IMove, "marks"> & { readonly marks: thingMoves.IMove["marks"] | null }): readonly IAutoMovieStagingStatement[] {
   const { id } = thing.body;
   const frame: IAutoMovieFrameReference = levelOf(thing);
-  const [first, ...others] = marks ?? [];
-  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = others.at(-1) ?? first ?? { at: 0 };
+  const first = marks?.[0];
+  const stays = marks?.length === 1;
+  if (stays) assure(first?.at === 0 && first.velocity === undefined, "One mark stands still from the start.");
+  const { at: end, x = 0, y = 0, z = 0 }: thingMoves.IMark = marks?.at(-1) ?? { at: 0 };
   const keyChecks: readonly IAutoMovieStagingStatement[] =
-    others.length === 0 && Object.keys(turns).length === 0 && beats.length === 0
+    (first === undefined || stays) && Object.keys(turns).length === 0 && beats.length === 0
       ? Object.entries(keys).flatMap(([joint, values]) => {
           if (values.length === 0) return [];
           const firstValue: number = values[0]![1];
@@ -53,7 +56,8 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
       : [];
   return [
     AutoMovieMotionTravel.go({
-      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: first === undefined ? null : [first, ...others], faces, lasts: lasts ?? null,
+      id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, faces, lasts: lasts ?? null,
+      marks: first === undefined ? null : marks as AutoMovieMotionTravel.IGo["marks"],
       ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
       turns: Object.entries(turns).map(([joint, turn]) => ({
         joint: jointOf(joint), rate: typeof turn === "number" ? turn : turn.rate,
@@ -62,7 +66,7 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: keyPace, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
-    ...(others.length === 0 ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
+    ...(first === undefined || stays ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
     ...Object.entries(turns).flatMap(([joint, turn]) => typeof turn === "number" ? [] : [
       promised(`${id} ${joint} reaches peak`, here(), at(STAGE_START.id, lasts ?? end),
         { type: "coordinate", coordinate: { body: id, ...jointOf(joint) } },
