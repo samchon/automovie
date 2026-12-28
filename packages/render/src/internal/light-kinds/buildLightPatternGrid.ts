@@ -8,8 +8,8 @@ import type { ILightPatternGrid } from "./ILightPatternGrid";
  *
  * Uses 8-way octant symmetry (`edge^2 / 8 + edge / 4` `hypot` calls instead of
  * `edge^2`), algebraic unit cosines `x / r` and `y / r` (`0` `cos`/`sin` calls),
- * and an exact-endpoint degree-3 polynomial for `atan(z)` on `z in [0, 1]`
- * (`0` `atan2` calls, max azimuth error `0.197 deg <= 0.5 deg`).
+ * and an exact-endpoint odd degree-9 polynomial for `atan(z)` on `z in [0, 1]`
+ * (`0` `atan2` calls, max azimuth error `0.0022 deg <= 0.5 deg`).
  */
 export function buildLightPatternGrid(
   edge: number,
@@ -51,8 +51,14 @@ export function buildLightPatternGrid(
       const cv: number = v * invR;
       const cu: number = u * invR;
       const z: number = u / v;
-      // Exact endpoints: 0 deg at z = 0, 45 deg at z = 1; max error 0.197 deg <= 0.5 deg.
-      const deg: number = z * (45 + (1 - z) * (ATAN_DEG_A + ATAN_DEG_B * z));
+      const z2: number = z * z;
+      // Exact endpoints: 0 deg at z = 0, 45 deg at z = 1; max error 0.0022 deg <= 0.5 deg.
+      const deg: number =
+        z *
+        (45 +
+          (1 - z2) *
+            (ATAN_DEG_C0 +
+              z2 * (ATAN_DEG_C1 + z2 * (ATAN_DEG_C2 + z2 * ATAN_DEG_C3))));
 
       // Octants with |x| = v >= |y| = u:
       write(rowPos, colPos, r, cv, cu, deg);
@@ -77,5 +83,7 @@ export function buildLightPatternGrid(
   return { radius, cosTurn, sinTurn, aroundDeg };
 }
 
-const ATAN_DEG_A: number = 180 / Math.PI - 45;
-const ATAN_DEG_B: number = 6.86;
+const ATAN_DEG_C0: number = 12.294243039349675;
+const ATAN_DEG_C1: number = -6.716860329387433;
+const ATAN_DEG_C2: number = 3.924530192010179;
+const ATAN_DEG_C3: number = -1.3848870426295266;

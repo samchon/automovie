@@ -404,16 +404,18 @@ describe("packHalfFloatPixels and encodeDeepPng", (): void => {
           },
         });
         assert.deepEqual(codes, exactHlgCodes(r, g, b));
-        // Old unshared baseline recomputes yd^(-1/6) independently for each tied channel.
-        const hGain: number = evaluateNegSixthHermite(yd);
-        for (const ch of [dr, dg, db]) {
-          const scaled: number = evaluateHlgOetfHermite(Math.min(1, ch * hGain)) * 65_535;
-          const dist: number = scaled - Math.floor(scaled) - 0.5;
-          if (dist >= -1e-3 && dist <= 1e-3) {
+        // Real separate-channel control: quantize each channel independently with its own gain fallback.
+        const unsharedMath = {
+          pow: (base: number, exp: number): number => {
             ++unsharedPow;
-            AutoMovieGeometryMath.pow(yd, -1 / 6);
-          }
-        }
+            return AutoMovieGeometryMath.pow(base, exp);
+          },
+          log: (x: number): number => AutoMovieGeometryMath.log(x),
+        };
+        const [ur] = quantizeHlgChannels(dr, dr, dr, yd, true, unsharedMath);
+        const [ug] = quantizeHlgChannels(dg, dg, dg, yd, true, unsharedMath);
+        const [ub] = quantizeHlgChannels(db, db, db, yd, true, unsharedMath);
+        assert.deepEqual([ur, ug, ub], codes);
       }
       assert.equal(sharedPow, count, `N=${count} sharedPow=${sharedPow}`);
       assert.equal(sharedLog, 2 * count, `N=${count} sharedLog=${sharedLog}`);
