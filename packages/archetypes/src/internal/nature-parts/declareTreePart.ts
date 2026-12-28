@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
@@ -27,6 +28,16 @@ const GRAVITY: Readonly<Record<AutoMovieArchetypeTree.Kind, number>> = {
   whiteOak: 0.6,
   douglasFir: 0.45,
 };
+
+/** Tapered bole with root-collar flare for high-detail tree trunks. */
+const TRUNK_DRESS = turnedForm([
+  [1, 0],
+  [0.98, 0.08],
+  [0.94, 0.25],
+  [0.92, 0.7],
+  [0.95, 0.94],
+  [0.9, 1],
+]);
 
 /**
  * A round trunk under a ball that stands for the crown, with lower branches that each bend
@@ -94,7 +105,7 @@ export function declareTreePart(
           material: wood,
           color: colors.bark,
           weight: { type: "measured", kg: trunkMass },
-          drawing: input.drawing,
+          drawing: input.drawing ?? TRUNK_DRESS,
         },
         crown: {
           shape: { type: "sphere", radius: crown },

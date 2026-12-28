@@ -1,5 +1,6 @@
 import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { MEASURE as M } from "../authored-measures/MEASURE";
@@ -96,6 +97,15 @@ export function declareBowlingPinPart(
     })),
   ];
   const colors = { ...BOWLING_PIN_COLORS, ...input.colors };
+  const footStations = stations.slice(0, 9);
+  const baseRadius: Measure = footStations[0]!.outer;
+  const footDrawing: IStandingBodies.ISolid["drawing"] = Sketch.revolve<string>([
+    { x: 0, y: 0 },
+    { x: M.times(0.88, baseRadius), y: 0 },
+    { x: baseRadius, y: M.times(0.06, baseRadius) },
+    ...footStations.slice(1).map(({ y, outer }) => ({ x: outer, y })),
+    { x: 0, y: footStations[footStations.length - 1]!.y },
+  ]);
   return declareStandingBodies({
     base: "pin",
     bodies: {
@@ -108,6 +118,7 @@ export function declareBowlingPinPart(
               material: input.material ?? "wood",
               color: colors[paint],
               weight: { type: "allocated" },
+              ...(name === "foot" ? { drawing: footDrawing } : {}),
             },
           ]),
         ),

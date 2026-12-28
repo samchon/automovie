@@ -5,6 +5,7 @@ import { difference } from "../authored-measures/difference";
 import { quotient } from "../authored-measures/quotient";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { bearingPoint } from "../part-templates/bearingPoint";
@@ -76,7 +77,7 @@ export function declareShrubPart(
           material: input.material ?? "wood",
           color: colors.stem,
           share: 1,
-          ...(k === 0 ? { drawing: input.drawing } : {}),
+          drawing: k === 0 ? (input.drawing ?? ROUND_DRESSES.bar) : ROUND_DRESSES.bar,
         },
         crown: {
           shape: {
