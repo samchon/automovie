@@ -41,6 +41,7 @@ import { environmentLights } from "./environmentLights";
 import { environmentProps } from "./environmentProps";
 import { environmentShape } from "./environmentShape";
 import { groundShape } from "./groundShape";
+import { isUprightFrame } from "./isUprightFrame";
 import { layPassage } from "./layPassage";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelBoxes } from "./prepareModelBoxes";
@@ -108,12 +109,14 @@ export function environmentLayout(
     "frame",
     "rotation",
   ]);
+  const layerFrame: Frame | undefined = isUprightFrame(root) ? undefined : root;
   const siteFrames = new Map<IEnvironmentInput.IModel, Map<string, Frame>>();
   const fixedIds = new Map<IEnvironmentInput.IModel, ReadonlySet<string>>();
   const boxes: IModelBoxes = prepareModelBoxes();
   const builder: IEnvironmentBuilder = {
     ...boxes,
     state,
+    ...(layerFrame ? { layerFrame } : {}),
     seed: source.seed,
     unit,
     record: (placement) => {
@@ -490,6 +493,7 @@ export function environmentLayout(
     id: string,
     path: Path,
     patches: IEnvironmentState.IPatch[],
+    frame?: Frame | null,
   ): void {
     const at = ["entries", path[0], "content"];
     if (spaceIds.has(id))
@@ -501,7 +505,17 @@ export function environmentLayout(
     if (kept.length < patches.length)
       report(new EnvironmentFault(at, `Duplicate surface in ${id}`));
     spaceIds.add(id);
-    spaces.push({ id, path, surfaces: [...surfaces] });
+    const ownFrame: Frame | undefined = frame === null
+      ? undefined
+      : frame && !isUprightFrame(frame)
+        ? frame
+        : layerFrame;
+    spaces.push({
+      id,
+      path,
+      surfaces: [...surfaces],
+      ...(ownFrame ? { frame: ownFrame } : {}),
+    });
     state.patches.push(...kept);
     for (const patch of kept) state.collisions.push(groundShape(patch, digest));
   }

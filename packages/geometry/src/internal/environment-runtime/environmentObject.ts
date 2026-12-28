@@ -63,7 +63,7 @@ export function environmentObject(
         entryId: owner,
         spaceId,
       };
-      const patch = layGround(whole, frame, model.scene.affordances ?? []);
+      const patch = layGround(whole, frame, model.scene.affordances ?? [], builder.layerFrame);
       // A joint can still bring a site down that stands upright now.
       if (patch) patches.push(patch);
       else if (!model.joints.length)

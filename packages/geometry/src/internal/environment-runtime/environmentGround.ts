@@ -1,6 +1,8 @@
 import type {
   IAutoMovieEnvironmentGround,
   IAutoMovieHeightRule,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
@@ -9,11 +11,14 @@ import type { IGroundSlope } from "../graded-ground/IGroundSlope";
 import { prepareGradedGround } from "../graded-ground/prepareGradedGround";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { inverse } from "../rigid-transforms/rigidTransform/inverse";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { collisionIndex } from "./collisionIndex";
+import { isUprightFrame } from "./isUprightFrame";
 import { planBounds } from "./planBounds";
 
 /**
@@ -31,6 +36,7 @@ import { planBounds } from "./planBounds";
  */
 export function environmentGround(
   patches: readonly IEnvironmentState.IPatch[], spaces: ReadonlySet<string>,
+  spaceFrames?: ReadonlyMap<string, IAutoMovieRigidTransform>,
 ): (
   point: IAutoMovieEnvironmentGround.IPoint,
   tell?: (fault: EnvironmentFault) => void,
@@ -41,19 +47,43 @@ export function environmentGround(
     readonly surfaces: ReadonlySet<string>;
     /** Its patches whose plan box meets another one. */
     readonly near: (plan: IAutoMovieWorldBounds) => readonly Row[];
+    /** World-to-layer transform for non-upright layers; absent for upright layers. */
+    readonly toLocal?: (point: IAutoMovieVector3) => IAutoMovieVector3;
+    readonly frame?: IAutoMovieRigidTransform;
+  }
+  const turned = new Map<string, { readonly frame: IAutoMovieRigidTransform; readonly toLocal: (p: IAutoMovieVector3) => IAutoMovieVector3 }>();
+  if (spaceFrames) {
+    for (const id of spaces) {
+      const frame = spaceFrames.get(id);
+      if (frame && !isUprightFrame(frame)) {
+        turned.set(id, { frame, toLocal: preparePoint(inverse(frame)) });
+      }
+    }
   }
   const rows: Map<string, Row[]> = new Map([...spaces].map((id) => [id, []]));
-  for (const patch of patches)
-    rows.get(patch.support.spaceId)?.push(prepare(patch));
-  const layers: ReadonlyMap<string, ILayer> = new Map([...rows].map(([id, own]) => [id, {
-    surfaces: new Set(own.map(({ support }) => support.surfaceId)),
-    near: collisionIndex(own),
-  }]));
+  for (const patch of patches) {
+    const bucket = rows.get(patch.support.spaceId);
+    if (bucket) bucket.push(prepare(patch, turned.get(patch.support.spaceId)?.toLocal));
+  }
+  const layers: ReadonlyMap<string, ILayer> = new Map([...rows].map(([id, own]) => {
+    const info = turned.get(id);
+    return [id, {
+      surfaces: new Set(own.map(({ support }) => support.surfaceId)),
+      near: collisionIndex(own),
+      ...(info ? { toLocal: info.toLocal, frame: info.frame } : {}),
+    }];
+  }));
 
-  function prepare(patch: IEnvironmentState.IPatch) {
+  function prepare(
+    patch: IEnvironmentState.IPatch,
+    toLocal?: (point: IAutoMovieVector3) => IAutoMovieVector3,
+  ) {
     if (patch.rule.kind === "graded" && !grades.has(patch.rule))
       grades.set(patch.rule, prepareGradedGround(patch.rule));
-    const { boundary, holes } = patch.support;
+    const boundary = toLocal ? patch.support.boundary.map(toLocal) : patch.support.boundary;
+    const holes = toLocal
+      ? patch.support.holes.map((ring) => ring.map(toLocal))
+      : patch.support.holes;
     return {
       ...patch, contains: prepareSurfaceContainsPoint(boundary),
       // A point within the weld of a border is on the patch.
@@ -68,21 +98,36 @@ export function environmentGround(
     throw fault;
   },
   ): IAutoMovieEnvironmentGround | null => {
-    const { spaceId, surfaceId, x, z, below } = point;
+    const { spaceId, surfaceId } = point;
     const layer: ILayer | undefined = layers.get(spaceId);
     if (!layer)
       throw new RangeError("Select a prepared space and a finite world point");
     if (surfaceId !== undefined && !layer.surfaces.has(surfaceId))
       throw new RangeError(`Unknown surface ${surfaceId}`);
+    let x: number = point.x;
+    let z: number = point.z;
+    let below: number | undefined = point.below;
+    let queryPoint: { readonly x: number; readonly z: number } = point;
+    if (layer.toLocal && layer.frame) {
+      const local = layer.toLocal({
+        x: point.x,
+        y: point.below ?? layer.frame.position.y,
+        z: point.z,
+      });
+      x = local.x;
+      z = local.z;
+      below = point.below === undefined ? undefined : local.y;
+      queryPoint = local;
+    }
     let highest: number = -Infinity;
     const under: { row: Row; height: number }[] = [];
     // Grading yields height and slope together. Ground and finish patches
     // over the same parcel use one sample, local to this read.
     let samples: Map<IAutoMovieHeightRule.IGraded, IGroundSlope> | undefined;
-    for (const row of layer.near(planBounds([{ x, y: 0, z }], placeWeldDistance([point])))) {
+    for (const row of layer.near(planBounds([{ x, y: 0, z }], placeWeldDistance([queryPoint])))) {
       if (surfaceId !== undefined && surfaceId !== row.support.surfaceId)
         continue;
-      if (!row.contains(point) || row.holes.some((hole) => hole(point)))
+      if (!row.contains(queryPoint) || row.holes.some((hole) => hole(queryPoint)))
         continue;
       let height: number;
       if (row.rule.kind === "graded") {

@@ -18,6 +18,8 @@ import type { IModelBoxes } from "./IModelBoxes";
 
 export interface IEnvironmentBuilder extends IModelBoxes {
   readonly state: IEnvironmentState;
+  /** Enclosing layer frame when non-upright; absent for upright world-Y layers. */
+  readonly layerFrame?: IAutoMovieRigidTransform;
   /** What the draws of the environment start from. */
   readonly seed: number | undefined;
   /** The same turn of unit length, told where it is another. */
@@ -62,6 +64,7 @@ export interface IEnvironmentBuilder extends IModelBoxes {
     id: string,
     path: IAutoMovieEnvironmentAnchor["path"],
     patches: IEnvironmentState.IPatch[],
+    frame?: IAutoMovieRigidTransform | null,
   ): void;
   built(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IAutoMovieModel,
     shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial): void;

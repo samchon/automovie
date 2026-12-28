@@ -1,6 +1,7 @@
 import type {
   IAutoMovieEnvironmentPlanPoint,
   IAutoMovieEnvironmentWalkable,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -9,6 +10,7 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
+import { inverse, prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
 import { rotateVector } from "../rotation/quaternion";
 import { add, scale } from "../vectors/vector3";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
@@ -16,6 +18,7 @@ import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentFaults } from "./environmentFaults";
 import { erodePlan } from "./erodePlan";
+import { isUprightFrame } from "./isUprightFrame";
 import { planPieces } from "./planPieces";
 import { walkableGroups } from "./walkableGroups";
 import { walkableSection } from "./walkableSection";
@@ -33,7 +36,56 @@ export function walkableRegions(
   tell: (fault: EnvironmentFault) => void = (fault) => {
   throw fault;
 },
+  layerFrame?: IAutoMovieRigidTransform,
 ): IAutoMovieEnvironmentWalkable {
+  if (layerFrame && !isUprightFrame(layerFrame)) {
+    const invFrame: IAutoMovieRigidTransform = inverse(layerFrame);
+    const toLocal = preparePoint(invFrame);
+    const toLocalFrame = prepareCompose(invFrame);
+    const toWorld = preparePoint(layerFrame);
+    const localState: Pick<IEnvironmentState, "patches" | "portals"> = {
+      patches: state.patches
+        .filter((patch) => patch.support.spaceId === spaceId)
+        .map((patch) => ({
+          ...patch,
+          support: {
+            ...patch.support,
+            boundary: patch.support.boundary.map(toLocal),
+            holes: patch.support.holes.map((ring) => ring.map(toLocal)),
+          },
+        })),
+      portals: state.portals
+        .filter((portal) => portal.spaceId === spaceId)
+        .map((portal) => ({
+          ...portal,
+          frame: toLocalFrame(portal.frame),
+        })),
+    };
+    const localResult = walkableRegions(localState, spaceId, agent, tell);
+    return {
+      spaceId: localResult.spaceId,
+      regions: localResult.regions.map((region) => ({
+        id: region.id,
+        boundary: region.boundary.map(toWorld),
+        holes: region.holes.map((ring) => ring.map(toWorld)),
+        openings: region.openings.map((opening) => ({
+          portalId: opening.portalId,
+          from: toWorld(opening.from),
+          to: toWorld(opening.to),
+        })),
+        seams: region.seams.map((seam) => ({
+          surfaces: seam.surfaces,
+          points: seam.points.map(toWorld),
+        })),
+        patches: region.patches.map((patch) => ({
+          surfaceId: patch.surfaceId,
+          availableStart: patch.availableStart,
+          boundary: patch.boundary.map(toWorld),
+          holes: patch.holes.map((ring) => ring.map(toWorld)),
+        })),
+      })),
+    };
+  }
   for (const key of ["radius", "height"] as const) if (agent[key] < 0)
     tell(new EnvironmentFault(["agent", key], `An agent's ${key} below zero is taken as none`, undefined, undefined, agent[key]));
   const radius: number = Math.max(0, agent.radius);

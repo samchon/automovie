@@ -17,6 +17,7 @@ import { pathNode } from "../path-tree/pathNode";
 import { combinePlanarRegions } from "../planar-region/combinePlanarRegions";
 import { partPlanarRegion } from "../planar-region/partPlanarRegion";
 import {
+  inverse,
   prepareCompose,
   preparePoint,
 } from "../rigid-transforms/rigidTransform";
@@ -81,8 +82,11 @@ export function environmentBuilding(
   const emit: (() => void)[] = [];
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
-  // The building leans with its place. On its side or its roof its floors carry nobody.
-  const bears: boolean = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }).y >
+  // The building leans with its place (or enclosing turned layer). On its side or its roof its floors carry nobody.
+  const relativeFrame: IAutoMovieRigidTransform = builder.layerFrame
+    ? prepareCompose(inverse(builder.layerFrame))(frame)
+    : frame;
+  const bears: boolean = rotateVector(relativeFrame.rotation, { x: 0, y: 1, z: 0 }).y >
     0;
   if (!bears)
     report(new EnvironmentFault(path, "The building lies over, so nothing stands on its floors"));
@@ -161,7 +165,7 @@ export function environmentBuilding(
       builder.landings.set(roomId, roomId);
       const floor = body.floor ?? body.finish;
       const rows: IEnvironmentState.IPatch[] = bears ? [{ ...environmentPatch(owner, roomId, { id: local + "/floor", kind: "floor", height: { kind: "constant", value: center.y },
-        polygon: inside[0]!, holes, material: floor.material }, frame, true), headroom: level.height, depth: slab }] : [];
+        polygon: inside[0]!, holes, material: floor.material }, frame, true, false, undefined, builder.layerFrame), headroom: level.height, depth: slab }] : [];
       patches.set(room, rows);
       if (level === levels[0]!.level)
         footprint.push(plan.inset(room, rings[0]!, -1).map(point));
@@ -419,7 +423,7 @@ export function environmentBuilding(
         const ring = rect(passage.z - passage.x / 2, passage.z + passage.x / 2, -half, half)
           .map((p) => ({ x: p.x, y: 0, z: p.y }));
         patches.get(opening.wall.from)?.push({ ...environmentPatch(owner, spaceId, { id: name + "/threshold",
-          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, leveled(environmentFrame()), true), headroom: clear.y, depth: slab });
+          kind: "floor", polygon: ring, height: { kind: "constant", value: 0 }, material: floor.material }, leveled(environmentFrame()), true, false, undefined, builder.layerFrame), headroom: clear.y, depth: slab });
       }
       const other = opening.wall.to;
       if (!other) {

@@ -23,7 +23,7 @@ export function environmentTerrain(
     terrain.emit();
     if (body.plantings?.length) terrainPlantings(builder, id, terrain.frame, terrain.parcel, body.plantings,
       terrain.drawing, terrain.exclusions, terrain.ground);
-    builder.space(owner, [id], terrain.patches);
+    builder.space(owner, [id], terrain.patches, null);
     builder.record({
       id: owner,
       entryId: id,
