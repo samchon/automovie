@@ -10,6 +10,8 @@ import { describe, test, vi } from "vitest";
 
 import { AutoMoviePhysicsBalance as Balance } from "../../operations/AutoMoviePhysicsBalance";
 import type { ILoadWarmBasis } from "./ILoadWarmBasis";
+import type { IRegionSide } from "./IRegionSide";
+import { SupportHullProjection } from "./SupportHullProjection";
 import { boundRegion } from "./boundRegion";
 import { outlineRegion } from "./outlineRegion";
 import { prepareBearing } from "./prepareBearing";
@@ -530,31 +532,45 @@ describe("prepareSupportRegion", () => {
 
   test("level support shares one hull across forces and prepares cones only on refusal", (): void => {
     const counts: number[][] = [];
+    const tiltedCounts: number[][] = [];
     for (const n of [8, 16]) {
-      let reads = 0;
+      let normalReads = 0;
+      let pointReads = 0;
+      let frictionReads = 0;
       const contacts = Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n;
-        return bare(V.create(Math3.cos(angle), 0, Math3.sin(angle)), {
-          get x() { ++reads; return 0; }, y: 1, z: 0,
-        }, 0.6);
+        const px = Math3.cos(angle);
+        const pz = Math3.sin(angle);
+        return {
+          point: { get x() { ++pointReads; return px; }, y: 0, z: pz },
+          normal: { get x() { ++normalReads; return 0; }, y: 1, z: 0 },
+          get friction() { ++frictionReads; return 0.6; },
+          pull: 0,
+        };
       });
       const props = { contacts, tolerance: TOLERANCE };
       const forces = [REST, V.create(2, 0, 1), V.create(-2, 0, -1), REST].map(demanded);
       const outside = demanded(V.create(10, 0, 0));
-      const roots = vi.spyOn(Math, "sqrt");
+      const projected = vi.spyOn(SupportHullProjection, "project");
       try {
         const outline = Balance.prepareSupportOutline(props);
-        const setup = roots.mock.calls.length;
+        const setupProjects = projected.mock.calls.length;
+        const setupPointReads = pointReads;
+        const setupFrictionReads = frictionReads;
         const first = outline(forces[0]!);
-        const cold = roots.mock.calls.length - setup;
+        const coldProjects = projected.mock.calls.length - setupProjects;
         const rest = forces.slice(1).map((force) => outline(force));
-        counts.push([reads, setup, cold, roots.mock.calls.length - cold - setup]);
-        const before = reads;
+        const warmProjects = projected.mock.calls.length - coldProjects - setupProjects;
+        counts.push([normalReads, setupPointReads, setupFrictionReads, setupProjects, coldProjects, warmProjects]);
+        const beforeNormals = normalReads;
+        const beforeFriction = frictionReads;
         const failed = outline(outside);
         assert.equal(failed.success, false);
-        assert.ok(reads > before);
+        assert.ok(normalReads > beforeNormals);
+        assert.equal(frictionReads, beforeFriction + n);
         assert.deepEqual(failed, Balance.prepareSupportRegion(props)(outside));
         assert.deepEqual(outline(forces[0]!), first);
+        assert.equal(projected.mock.calls.length, setupProjects + coldProjects);
         for (const [i, answer] of [first, ...rest].entries()) {
           const full = Balance.prepareSupportRegion(props)(forces[i]!);
           assert.ok(full.success);
@@ -565,13 +581,30 @@ describe("prepareSupportRegion", () => {
             corners: full.corners.map(({ point }) => ({ point })),
           });
         }
+        // Positive control: tilted non-level coplanar contacts re-project the hull for each force.
+        const tiltedNormal = V.normalize(V.create(-0.2, 1, 0));
+        const tiltedContacts = Array.from({ length: n }, (_, i) => {
+          const angle = (2 * Math.PI * i) / n;
+          const x = Math3.cos(angle);
+          return bare(V.create(x, 0.2 * x, Math3.sin(angle)), tiltedNormal, 0.8);
+        });
+        projected.mockClear();
+        const tiltedOutline = Balance.prepareSupportOutline({ contacts: tiltedContacts, tolerance: TOLERANCE });
+        const tSetup = projected.mock.calls.length;
+        tiltedOutline(forces[0]!);
+        const tCold = projected.mock.calls.length - tSetup;
+        for (const force of forces.slice(1)) tiltedOutline(force);
+        const tWarm = projected.mock.calls.length - tCold - tSetup;
+        tiltedCounts.push([tSetup, tCold, tWarm]);
       } finally {
-        roots.mockRestore();
+        projected.mockRestore();
       }
     }
-    // One normal copy and N checks, N arm lengths. First hull takes N-1
-    // neighbour distances and N edge lengths. Each force takes two cone roots.
-    assert.deepEqual(counts, [[9, 8, 17, 6], [17, 16, 33, 6]]);
+    // Level support: 1 normal copy + N checks, 2N point reads, 1+N friction reads, 0 setup hull builds,
+    // exactly 1 cold hull build, and 0 warm hull rebuilds across all subsequent feasible forces.
+    assert.deepEqual(counts, [[9, 16, 9, 0, 1, 0], [17, 32, 17, 0, 1, 0]]);
+    // Positive control: non-level coplanar support rebuilds its projected hull on every query.
+    assert.deepEqual(tiltedCounts, [[0, 1, 3], [0, 1, 3]]);
   });
 
   test("coplanar single-normal contacts inside every friction cone return the projected hull with zero simplex reads", () => {
@@ -741,9 +774,21 @@ describe("prepareSupportRegion", () => {
     assert.deepEqual(reverse, fresh);
   });
 
-  test("boundRegion preserves counter-clockwise order on closed and open regions without global prototype spies", (): void => {
+  test("boundRegion performs zero side sorts [0, 0] on closed hulls via local output buffer instrumentation and sorts open regions", (): void => {
+    const watchSides = (): { readonly out: IRegionSide[]; readonly sorts: () => number } => {
+      let sortCalls: number = 0;
+      const out: IRegionSide[] = [];
+      Object.defineProperty(out, "sort", {
+        value(...args: Parameters<IRegionSide[]["sort"]>): IRegionSide[] {
+          ++sortCalls;
+          return Array.prototype.sort.apply(this, args);
+        },
+      });
+      return { out, sorts: () => sortCalls };
+    };
+    const closedSorts: number[] = [];
     for (const n of [8, 16]) {
-      // Shift starting angle so rotation to the canonical (-pi, pi] first normal is exercised.
+      // Shift starting angle so cyclic rotation to the canonical (-pi, pi] first normal is exercised.
       const places = Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n + 0.7;
         return {
@@ -752,7 +797,10 @@ describe("prepareSupportRegion", () => {
         };
       });
       const hull = outlineRegion(places, 1e-6);
-      const sides = boundRegion(places, [], 1e-6, 1e-4);
+      const local = watchSides();
+      const sides = boundRegion(places, [], 1e-6, 1e-4, local.out);
+      closedSorts.push(local.sorts());
+      assert.equal(sides, local.out);
       assert.equal(sides.length, hull.length);
       assert.equal(sides.length, n);
       // Verify canonical (-pi, pi] starting side and strictly counter-clockwise cyclic order.
@@ -764,13 +812,17 @@ describe("prepareSupportRegion", () => {
           assert.ok(Math3.atan2(a.z, a.x) <= Math3.atan2(b.z, b.x) + 1e-12);
       }
     }
-    // Positive control: open directions merge open and hull sides in canonical CCW order.
+    // Zero sorts on closed hulls at both sizes; restoring sides.sort() fails this immediately as [1, 1].
+    assert.deepEqual(closedSorts, [0, 0]);
+    // Positive control: open directions merge open and hull sides and invoke out.sort() at least once.
     const openPlaces = [
       { value: 0, open: false, x: 0, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
       { value: 0, open: false, x: 1, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
       { value: 0, open: false, x: 0, z: 1, held: 1, excess: 0, moment: REST, force: REST, loads: null },
     ];
-    const openSides = boundRegion(openPlaces, [{ x: -1, z: 0, curved: false }], 1e-6, 1e-4);
+    const openLocal = watchSides();
+    const openSides = boundRegion(openPlaces, [{ x: -1, z: 0, curved: false }], 1e-6, 1e-4, openLocal.out);
+    assert.ok(openLocal.sorts() >= 1, `expected open region to invoke local out.sort(), got ${openLocal.sorts()}`);
     assert.ok(openSides.length >= 2);
     for (let i = 0; i + 1 < openSides.length; ++i) {
       const a = openSides[i]!;

@@ -21,8 +21,10 @@ export function boundRegion(
   open: readonly IOpenWay[],
   near: number,
   lean: number,
+  out: IRegionSide[] = [],
 ): IRegionSide[] {
-  const sides: IRegionSide[] = [];
+  const sides: IRegionSide[] = out;
+  sides.length = 0;
 
   function add(x: number, z: number, way?: IOpenWay): void {
     sides.push({

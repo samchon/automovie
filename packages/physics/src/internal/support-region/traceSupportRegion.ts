@@ -88,7 +88,7 @@ export function traceSupportRegion(
   for (let settled: boolean = false; !settled; ) {
     settled = true;
     let unresolvedFinite: boolean = false;
-    sides = boundRegion(places, open, simplify, lean);
+    sides = boundRegion(places, open, simplify, lean, sides);
     for (const { x, z, offset, way } of sides) {
       const sideKey: string = way === undefined ? `${x},${z},${offset}` : "";
       if (sideKey !== "" && certified.has(sideKey)) continue;
