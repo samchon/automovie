@@ -45,39 +45,86 @@ const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 4 };
 const RAISED: IAutoMovieVector3 = { x: 0, y: 1, z: 4 };
 
 describe("AutoMovieArchetypeEnvironment.passage faults", (): void => {
-  for (const [name, to, props, field] of [
-    ["a bridge between unlevel landings", RAISED, { ...ENDS, form: BRIDGE }, "to"],
+  /** A solid over the 4 m between the landings, 1 m wide, from its foot to its top. */
+  const laid = (part: string, foot: number, top: number) => ({
+    path: ["span", part],
+    at: [0, foot, 0],
+    box: [-0.5, foot, 0, 0.5, top, 4],
+  });
+  // A deck is 0.18 m deep below its lower end. A step goes down to the lower landing.
+  const SLOPE = laid("deck", -0.18, 1);
+  for (const [name, to, props, field, value, solid] of [
+    ["a bridge between unlevel landings", RAISED, { ...ENDS, form: BRIDGE }, "to", ["far"], SLOPE],
     [
       "a ramp steeper than its maximum slope",
       RAISED,
       { ...ENDS, form: { ...RAMP, maximumSlope: 1 / 8 } },
       "form.maximumSlope",
+      1 / 8,
+      SLOPE,
     ],
     [
       "a ramp of no maximum slope",
       RAISED,
       { ...ENDS, form: { ...RAMP, maximumSlope: 0 } },
       "form.maximumSlope",
+      0,
+      SLOPE,
     ],
-    ["stairs between level landings", AHEAD, { ...ENDS, form: { type: "stairs", steps: { count: 3 } } }, "to"],
-    ["stairs of no step", RAISED, { ...ENDS, form: { type: "stairs", steps: { count: 0 } } }, "form.steps.count"],
-    ["a deck of no width", AHEAD, { ...ENDS, form: BRIDGE, width: 0 }, "width"],
-    ["a deck of no thickness", AHEAD, { ...ENDS, form: { ...BRIDGE, thickness: 0 } }, "form.thickness"],
-    ["a deck of no headroom", AHEAD, { ...ENDS, form: BRIDGE, clearHeight: 0 }, "headroom"],
+    ["stairs between level landings", AHEAD, { ...ENDS, form: { type: "stairs", steps: { count: 3 } } }, "to", ["far"], null],
+    [
+      "stairs of no step",
+      RAISED,
+      { ...ENDS, form: { type: "stairs", steps: { count: 0 } } },
+      "form.steps.count",
+      0,
+      laid("step1", 0, 1),
+    ],
+    ["a deck of no width", AHEAD, { ...ENDS, form: BRIDGE, width: 0 }, "width", 0, null],
+    ["a deck of no thickness", AHEAD, { ...ENDS, form: { ...BRIDGE, thickness: 0 } }, "form.thickness", 0, null],
+    ["a deck of no headroom", AHEAD, { ...ENDS, form: BRIDGE, clearHeight: 0 }, "headroom", 0, laid("deck", -0.18, 0)],
     [
       "landings at one plan position",
       { x: 0, y: 0.4, z: 0 },
       { ...ENDS, form: RAMP },
       "to",
+      ["far"],
+      null,
     ],
   ] as const) {
     test(`reports ${name} at its ${field}`, (): void => {
       const result = span(GROUND, to, props);
       const faults = requireDrawnFaults(result);
       assert.deepEqual(
-        faults.map(({ path }) => path),
-        [`$.entries.span.content.${field}`],
+        faults.map((fault) => [fault.severity, fault.kind, fault.path, fault.value]),
+        [["error", "placement", `$.entries.span.content.${field}`, value]],
         faults.map(({ path, reason }) => `${path}: ${reason}`).join("\n"),
+      );
+
+      const post = (id: string, { x, y, z }: IAutoMovieVector3) => ({
+        path: [id, "facade"],
+        at: [x, y, z],
+        box: [x + 20, y, z, x + 21, y + 1, z + 1],
+      });
+      const expected = [post("near", GROUND), post("far", to), ...(solid ? [solid] : [])];
+      const { placements } = result.value!;
+      assert.deepEqual(placements.map(({ path }) => path), expected.map(({ path }) => path));
+      for (const [i, { at, box }] of expected.entries()) {
+        const { frame, bounds } = placements[i]!;
+        const { position: p, rotation: q } = frame;
+        const { min, max } = bounds!;
+        const actual = [
+          p.x, p.y, p.z, q.x, q.y, q.z, Math.abs(q.w), min.x, min.y, min.z, max.x, max.y, max.z,
+        ];
+        for (const [k, number] of [...at, 0, 0, 0, 1, ...box].entries())
+          assert.ok(nclose(actual[k]!, number, 1e-9), `${placements[i]!.id}: ${actual}`);
+      }
+      const world = requireArchetypeFixture(environmentCompiler.environment.collisionWorld(result.value!));
+      // The passage itself owns the surface that people walk over its solid.
+      const owners = [...expected.map(({ path }) => path), ...(solid ? [["span"]] : [])];
+      assert.deepEqual(
+        [...new Set([...world.anchored, ...world.movable].map(({ entryId }) => entryId))].sort(),
+        owners.map((path) => ["town", ...path].join("/")).sort(),
       );
     });
   }

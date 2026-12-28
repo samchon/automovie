@@ -1567,7 +1567,13 @@ test("resolves each keyed room placement once and reports duplicate and missing 
     assert.deepEqual(doubled.errors.map(({ kind, segments }) => [kind, ...segments]), [
       ["duplicate", "places", 0, "use", "copies", 1, "key"],
     ]);
-    assert.equal(doubled.value?.occurrences.length, 1);
+    const stand = ({ value }: ReturnType<typeof AutoMovieGeometryModel.resolvePartSpace>) =>
+      value?.occurrences.map((one) => [
+        one.path, one.partFrame.xyz, one.partFrame.xyzw, one.activeStatic,
+      ]);
+    const left = [["stock", "left"], [-1, 0, 0], [0, 0, 0, 1], true];
+    assert.deepEqual(stand(doubled), [left]);
+    assert.equal(doubled.value?.staticParts.length, 1);
     const missing = compiler.parts.scene({
       space: room("right"), body: "stock", seconds: 1, statements: [], bindings: [], attachments: [],
       bodies: [{ id: "stock", fixed: true, rig, replaces: { path: ["stock", "centre"], iterations: [] } }],
@@ -1577,7 +1583,15 @@ test("resolves each keyed room placement once and reports duplicate and missing 
       missing.value.close();
       assert.fail("the centre key was never placed");
     }
-    assert.ok(missing.errors.some((error) => error.kind === "reference" && error.value === "stock/centre"));
+    assert.deepEqual(missing.errors.map(({ kind, path, value }) => [kind, path, value]), [
+      ["reference", "$.bodies[0].replaces.path", "stock/centre"],
+    ]);
+    assert.equal(missing.value, null);
+    const kept = AutoMovieGeometryModel.resolvePartSpace({
+      space: room("right"), replacedPaths: [["stock", "centre"]],
+    });
+    assert.deepEqual(stand(kept), [left, [["stock", "right"], [1, 0, 0], [0, 0, 0, 1], true]]);
+    assert.equal(kept.value?.staticParts.length, 2);
   } finally {
     compiler.close();
   }
