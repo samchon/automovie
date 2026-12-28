@@ -11,6 +11,7 @@ import { describeInspectorTime } from "../../inspection/describeInspectorTime";
 import { describeTrailChannel } from "../../inspection/describeTrailChannel";
 import { prepareInspectorSecond } from "../../inspection/prepareInspectorSecond";
 import { prepareQuantityFormat } from "../../inspection/prepareQuantityFormat";
+import { prepareQuantitySeries } from "../../inspection/prepareQuantitySeries";
 import { useInspectorReport } from "../useInspectorReport";
 
 /**
@@ -35,6 +36,7 @@ export function InspectorMotionTrailPanel(
     (): ((value: number) => string) => prepareQuantityFormat({ unit: "" }),
     [],
   );
+  const series: ReturnType<typeof prepareQuantitySeries> = useMemo(prepareQuantitySeries, []);
   const rows: JSX.Element[] = [];
   for (const trail of drawn?.trails ?? []) {
     const at: number = trail.times.indexOf(drawn!.seconds);
@@ -69,7 +71,7 @@ export function InspectorMotionTrailPanel(
         {trail.channels.map(
           (channel: IAutoMovieInspectionTrailChannel): JSX.Element => (
             <div key={channel.id}>
-              {channel.label} {describeTrailChannel(channel, at)}
+              {channel.label} {describeTrailChannel(channel, at, series)}
             </div>
           ),
         )}
