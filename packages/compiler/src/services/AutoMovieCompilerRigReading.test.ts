@@ -729,4 +729,64 @@ describe("The rig of a declaration", (): void => {
       customSession.database.close();
     }
   });
+
+  test("defers canonical rig admission past drawn offsets so drawn part-model references admit once", (): void => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    const padded = {
+      type: "part-model" as const,
+      id: "padded-box",
+      root: {
+        detail: "high" as const,
+        part: {
+          type: "leaf" as const,
+          element: {
+            shape: { type: "box" as const, width: 0.2, height: 0.2, depth: 0.2 },
+            color: "#808080",
+            roughness: 0.5,
+            weight: { type: "measured" as const, kg: 2 },
+          },
+          drawing: {
+            type: "bevel" as const,
+            width: 0.3,
+            height: 0.3,
+            depth: 0.3,
+            inset: 0.02,
+          },
+          ports: {
+            base: { frame: { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const }, accepts: "both" as const },
+          },
+        },
+      },
+    };
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "drawn-once",
+      clearance: { margin: 0.01 },
+      end: atMoment("end"),
+      bodies: [{
+        id: "box",
+        fixed: true,
+        rig: { type: "reference", target: "part-model", id: "padded-box" },
+        start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+      }],
+      statements: [{ type: "instant", id: "end", at: { type: "second", second: 1 } }],
+    };
+    assert.ok(compiler.parts.replace([padded]).success);
+    assert.ok(compiler.add(staging).success);
+    const motion = compiler.staging.motion({ staging: staging.id });
+    assert.ok(motion.success, JSON.stringify(motion.success ? [] : motion.errors));
+    // With deferred admission in `installRigReading`, `withDrawn` attaches the drawn offset BEFORE
+    // calling `admitRig`, so `stagingCompilation.canonicalRig` runs ONCE (not once pre-drawn and once post-drawn).
+    assert.equal(runs.filter((n) => n === "rigReading.drawn").length, 1);
+    assert.equal(runs.filter((n) => n === "stagingCompilation.canonicalRig").length, 1);
+    // Warm repeat runs zero queries.
+    const beforeWarm = runs.length;
+    assert.deepEqual(compiler.staging.motion({ staging: staging.id }), motion);
+    assert.equal(runs.length, beforeWarm);
+  });
 });

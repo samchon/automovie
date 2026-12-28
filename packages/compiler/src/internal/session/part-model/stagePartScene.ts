@@ -242,10 +242,18 @@ export function stagePartScene(
   const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
   warnings.push(...walls.warnings);
   // A solved motion can miss a key, a binding or a meeting of ports. Only the
-  // report checks these demands against what played. A bare pose has none.
-  const moved = input.statements.length || input.bindings.length || kept.attached.relations.length
-    ? view.staging.compile({ staging: stated.value })
-    : view.staging.motion({ staging: stated.value });
+  // report checks these demands against what played. A bare pose has none, and
+  // without openings or clearance only the target body needs motion curves.
+  const barePose: boolean =
+    !input.statements.length && !input.bindings.length && !kept.attached.relations.length;
+  const moved = barePose
+    ? view.staging.motion({
+        staging: stated.value,
+        ...(placed.openings.length === 0 && input.clearance == null
+          ? { demand: { outputs: [{ body: target }] } }
+          : {}),
+      })
+    : view.staging.compile({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
   const errors: readonly IAutoMovieError[] = [
     ...walls.errors,

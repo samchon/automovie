@@ -7,6 +7,7 @@ import type {
   IAutoMovieGarmentStretchFit,
   IAutoMovieSkinTrack,
   IAutoMovieStagedMotion,
+  IAutoMovieStagingDemand,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
@@ -48,7 +49,26 @@ export function recordSkins(
     settled: true,
     identity: identify,
     compute(context, { staging, body, interval }) {
-      const compiled = readMotion(context, staging);
+      const priorDemand: IAutoMovieStagingDemand | undefined = staging.demand;
+      const outputs: readonly IAutoMovieStagingDemand.IOutput[] = priorDemand?.outputs
+        ? priorDemand.outputs.filter((one) => one.body === body)
+        : [{ body }];
+      const validEnd: boolean =
+        interval.end >= 0 && interval.end < Infinity && interval.end >= interval.start;
+      const horizon: number | undefined = validEnd
+        ? priorDemand?.horizon !== undefined
+          ? Math.min(priorDemand.horizon, interval.end)
+          : interval.end
+        : priorDemand?.horizon;
+      const narrowed: ICompilationInput = {
+        ...staging,
+        demand: {
+          ...(priorDemand ?? {}),
+          outputs,
+          ...(horizon !== undefined ? { horizon } : {}),
+        },
+      };
+      const compiled = readMotion(context, narrowed);
       const errors: readonly SkinFinding[] = compiled.success ? [] : compiled.errors;
       const warnings: readonly SkinFinding[] = compiled.warnings ?? [];
       if (compiled.value === null)

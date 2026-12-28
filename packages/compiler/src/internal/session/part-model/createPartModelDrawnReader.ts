@@ -31,7 +31,7 @@ export function createPartModelDrawnReader(
       ...(key.scope === undefined ? {} : { scope: key.scope }),
     };
     const compiled = request.run({ selection: key }, (context) =>
-      openQueries().compile(context, queryKey),
+      openQueries().compile(context, queryKey, "omit"),
     );
     if (compiled.value === null) {
       const { errors, warnings } = queryFindings([compiled]);

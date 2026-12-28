@@ -913,4 +913,89 @@ describe("The recorded passes of a compilation", (): void => {
       session.close();
     }
   });
+
+  test("poseFor detaches caller staging and buffers across consecutive solves and plays", (): void => {
+    const session = open();
+    try {
+      const { staging: staging30 } = openStaging(session, 30);
+      const { staging: staging45 } = openStaging(session, 45);
+      const zero = { x: 0, y: 0, z: 0 };
+      const mutableValues = Float64Array.of(0);
+      const mutableRates = Float64Array.of(2);
+      const mutableCosts = Float64Array.of(1);
+      const mutableLeast = Float64Array.of(-1);
+      const mutableMost = Float64Array.of(1);
+      const baseProps = poseInput(staging30, mutableValues);
+      const rateProps: AutoMovieKinematicsPoseSolve.IProps = {
+        ...baseProps,
+        part: {
+          ...baseProps.part,
+          statements: Int32Array.from(
+            staging30.statements.flatMap(({ rank }, i) => (rank === null ? [] : [i])),
+          ),
+        },
+        near: {
+          bodies: [
+            {
+              ...baseProps.near.bodies[0]!,
+              velocity: { linear: zero, angular: zero },
+              rates: mutableRates,
+            },
+          ],
+        },
+        costs: mutableCosts,
+        rates: { least: mutableLeast, most: mutableMost },
+        rounds: 0,
+      };
+
+      session.ask((passes) => {
+        const expectedFirst = AutoMovieKinematicsPoseSolve.solve(structuredClone(rateProps));
+        const first = passes.solvePose("detach/0", rateProps);
+        assert.deepEqual(first, expectedFirst);
+        assert.ok(first.success);
+
+        // Mutate caller-owned buffers in place before the second call in the same play.
+        mutableRates[0] = -4;
+        mutableLeast[0] = -2;
+        mutableMost[0] = 2;
+        const expectedAfterBufferEdit = AutoMovieKinematicsPoseSolve.solve(structuredClone(rateProps));
+        const afterBufferEdit = passes.solvePose("detach/1", rateProps);
+        assert.deepEqual(afterBufferEdit, expectedAfterBufferEdit);
+        assert.notDeepEqual(afterBufferEdit.value.pose.bodies[0]!.rates, first.value.pose.bodies[0]!.rates);
+        // Earlier returned answer remains intact after caller buffer mutations.
+        assert.deepEqual(first, expectedFirst);
+
+        // Switching staging / target angle / side / second / rounds invalidates cached preparation cleanly.
+        const switched: AutoMovieKinematicsPoseSolve.IProps = {
+          ...poseInput(staging45, Float64Array.of(10)),
+          side: "right",
+          second: 1,
+          rounds: 20,
+        };
+        const expectedSwitched = AutoMovieKinematicsPoseSolve.solve(structuredClone(switched));
+        const actualSwitched = passes.solvePose("detach/2", switched);
+        assert.deepEqual(actualSwitched, expectedSwitched);
+
+        // Invalid cost (0) must fail identically to fresh solve and not poison the subsequent valid solve.
+        mutableCosts[0] = 0;
+        const expectedBad = AutoMovieKinematicsPoseSolve.solve(structuredClone(rateProps));
+        const actualBad = passes.solvePose("detach/3", rateProps);
+        assert.equal(actualBad.success, false);
+        assert.deepEqual(actualBad, expectedBad);
+
+        mutableCosts[0] = 1;
+        const expectedRecovered = AutoMovieKinematicsPoseSolve.solve(structuredClone(rateProps));
+        const actualRecovered = passes.solvePose("detach/4", rateProps);
+        assert.ok(actualRecovered.success);
+        assert.deepEqual(actualRecovered, expectedRecovered);
+      });
+
+      // A separate session.ask play gets fresh detachment and matches fresh solve identically.
+      const freshExpected = AutoMovieKinematicsPoseSolve.solve(structuredClone(rateProps));
+      const nextPlay = session.ask((passes) => passes.solvePose("detach/next-play", rateProps));
+      assert.deepEqual(nextPlay, freshExpected);
+    } finally {
+      session.close();
+    }
+  });
 });

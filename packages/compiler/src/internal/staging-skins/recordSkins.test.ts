@@ -18,6 +18,7 @@ import { finding } from "../diagnostics/finding";
 import { createDatabase } from "../records/createDatabase";
 import { box } from "../test/box";
 import { createBarrierStaging } from "../test/createBarrierStaging";
+import { createRidingBarrier } from "../test/createRidingBarrier";
 import { recordSkins } from "./recordSkins";
 
 test("solves the skins of a staged body for a declared or a local model, once until it moves otherwise", (): void => {
@@ -314,4 +315,121 @@ test("preserves motion warnings, dressing fit findings, and combined findings on
     (missingScene.warnings ?? []).map(({ reason }) => reason),
     [motionWarning.reason, sceneWarning.reason],
   );
+});
+
+test.each([8, 16])("staging.skins forwards selective body and horizon demand across %i independent bodies", (bodyCount): void => {
+  const base = createBarrierStaging({ angle: 20, end: 4 });
+  const template = base.bodies[1]!;
+  assert.ok(template.rig.type === "rig");
+  const templateRig = template.rig;
+  const bodies = Array.from({ length: bodyCount }, (_, i) => ({
+    ...template,
+    id: `arm${i}`,
+    rig: { ...templateRig, id: `arm-rig-${i}` },
+  }));
+  const staging: IAutoMovieStaging = {
+    ...base,
+    id: `skins-crowd-${bodyCount}`,
+    end: { type: "instant", id: "end" },
+    bodies,
+    statements: [
+      { type: "instant", id: "start", at: { type: "second", second: 0 } },
+      { type: "instant", id: "mid", at: { type: "second", second: 2 } },
+      { type: "instant", id: "end", at: { type: "second", second: 4 } },
+      ...bodies.map(({ id }, i) => ({
+        type: "base" as const,
+        id: `base-${id}`,
+        body: id,
+        during: {
+          type: "interval" as const,
+          from: { type: "instant" as const, id: "start" },
+          to: { type: "instant" as const, id: "end" },
+        },
+        pace: { type: "keyed" as const },
+        keys: [
+          { at: { type: "instant" as const, id: "start" }, values: [{ of: "hinge", axis: "lift", value: 0, rate: 0 }] },
+          { at: { type: "instant" as const, id: "mid" }, values: [{ of: "hinge", axis: "lift", value: 10 + i, rate: 0 }] },
+          { at: { type: "instant" as const, id: "end" }, values: [{ of: "hinge", axis: "lift", value: 0, rate: 0 }] },
+        ],
+      })),
+    ],
+  };
+
+  // Capture the exact narrowed demand forwarded to `readMotion` by `recordSkins`.
+  const seenDemands: (IAutoMovieStaging["id"] | unknown)[] = [];
+  const db = createDatabase();
+  try {
+    assert.ok(db.submit("", [staging, box()]).success);
+    const records = AutoMovieCompilerRecording.create({ registry: db });
+    const skins = recordSkins(records, (_context, input) => {
+      seenDemands.push(input.demand);
+      return { success: false, value: null, errors: [] };
+    });
+    const session = new AutoMovieCompiler();
+    try {
+      assert.ok(session.replace([staging, box()]).success);
+      const runs: string[] = [];
+      using observed = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" || type === "service") runs.push(name);
+        },
+      });
+      assert.ok(observed.replace([staging, box()]).success);
+      const result = observed.staging.skins({
+        staging: staging.id,
+        body: "arm0",
+        model: "box",
+        interval: { start: 0.25, end: 1.0 },
+      });
+      assert.ok(result.success);
+      assert.deepEqual(result.value, []);
+      assert.equal(runs.filter((n) => n === "stagingCompilation.report").length, 0);
+      assert.equal(runs.filter((n) => n === "stagingCompilation.pose").length, 0);
+
+      // Positive control: riding barrier pulls in its sledge holder while skipping unrelated cart poses.
+      const riding = createRidingBarrier({ demand: false });
+      const ridingRuns: string[] = [];
+      using ridingCompiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" || type === "service") ridingRuns.push(name);
+        },
+      });
+      assert.ok(ridingCompiler.replace([riding, box()]).success);
+      const skinBarrier = ridingCompiler.staging.skins({
+        staging: riding.id,
+        body: "barrier",
+        model: "box",
+        interval: { start: 0, end: 1.5 },
+      });
+      assert.ok(skinBarrier.success);
+      const selectivePoses = ridingRuns.filter((n) => n === "stagingCompilation.pose").length;
+
+      const fullRuns: string[] = [];
+      using fullCompiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" || type === "service") fullRuns.push(name);
+        },
+      });
+      assert.ok(fullCompiler.replace([riding, box()]).success);
+      assert.ok(fullCompiler.staging.motion({ staging: riding.id }).success);
+      const fullPoses = fullRuns.filter((n) => n === "stagingCompilation.pose").length;
+      assert.ok(selectivePoses > 0 && selectivePoses < fullPoses, `${selectivePoses} vs ${fullPoses}`);
+    } finally {
+      session.close();
+    }
+
+    // Verify `recordSkins` directly forwards `outputs: [{ body: "arm0" }]` and `horizon: 1.0`.
+    const answer = db.bind("", [])({}, (context) =>
+      skins(context, {
+        staging: { id: staging.id, scope: [], continues: null },
+        body: "arm0",
+        model: { target: "model", id: "box" },
+        interval: { start: 0.25, end: 1.0 },
+      }),
+    );
+    assert.equal(answer.success, false);
+    assert.deepEqual(seenDemands, [{ outputs: [{ body: "arm0" }], horizon: 1.0 }]);
+  } finally {
+    db.close();
+  }
 });

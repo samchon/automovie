@@ -34,6 +34,7 @@ export function readRig(
       readonly [Target in IAutoMovieDeclaration["type"]]?: IRigReader<Target>;
     };
     readonly resolveReader?: (target: string) => IRigReader | undefined;
+    readonly skipAdmit?: boolean;
   },
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const declared = isKeyOf(key, "rig")
@@ -55,7 +56,7 @@ export function readRig(
       ) => member.id) },
     }));
   const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
-  if (made.value === null) return made;
+  if (made.value === null || options.skipAdmit) return made;
   const admitted = options.admit?.(context, made.value) ??
     AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
   return rigAnswer(

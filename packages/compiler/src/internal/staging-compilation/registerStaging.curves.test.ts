@@ -16,6 +16,7 @@ import { test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { createBarrierStaging } from "../test/createBarrierStaging";
+import { createRidingBarrier } from "../test/createRidingBarrier";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { momentAt } from "../test/trial/momentAt";
@@ -407,4 +408,390 @@ test("Prove zero bearing work for an empty public load request", () => {
   assert.ok(replay.success);
   assert.deepEqual(replay.value, []);
   assert.equal(runs.length, beforeEmpty);
+});
+
+test("Prove which passes a declared stroke requires before the first seek", () => {
+  const trialBase = createBarrierStaging();
+  const hingeTemplate = trialBase.bodies[1]!;
+  assert.ok(hingeTemplate.rig.type === "rig");
+  const hingeRig = hingeTemplate.rig;
+
+  const makeStrokeWithUnrelated = (
+    angle: number,
+    options?: { readonly clearance?: IAutoMovieStaging["clearance"]; readonly extraBody?: IAutoMovieStaging["bodies"][number] },
+  ): IAutoMovieStaging => {
+    const knots = Array.from({ length: 5 }, (_, i) => momentAt(`k${i}`, i));
+    const keys = (deg: number) =>
+      knots.map(({ id }, i) => ({
+        at: atMoment(id),
+        values: [{ of: "hinge", axis: "lift", value: i % 2 ? deg : 0, rate: 0 }],
+      }));
+    const idleBody: IAutoMovieStaging["bodies"][number] = {
+      ...hingeTemplate,
+      id: "idle",
+      rig: { ...hingeRig, id: "idle-rig" },
+      start: { in: { type: "world" }, place: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+    };
+    return {
+      ...trialBase,
+      id: "stroke-selective",
+      clearance: options?.clearance ?? null,
+      bodies: [
+        hingeTemplate,
+        idleBody,
+        ...(options?.extraBody ? [options.extraBody] : []),
+      ],
+      end: atMoment("k4"),
+      statements: [
+        ...knots,
+        baseOf("stroke-barrier", "barrier", spanOf(atMoment("k0"), atMoment("k4")), keys(angle)),
+        baseOf("stroke-idle", "idle", spanOf(atMoment("k0"), atMoment("k4")), keys(30)),
+      ],
+    };
+  };
+
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") runs.push(name);
+    },
+  });
+  const count = (name: string): number => runs.filter((item) => item === name).length;
+  const demand = { outputs: [{ body: "barrier", channels: ["hinge"] }] } as const;
+
+  // Phase 1: Submission runs zero staging passes.
+  const initial = makeStrokeWithUnrelated(24);
+  assert.ok(compiler.replace([initial]).success);
+  assert.equal(runs.length, 0);
+
+  // Phase 2: Cold setup with coordinate-only demand for `barrier.hinge` skips pose/mass/clearance/loads/report
+  // and leaves the unrelated `idle` body unlaid (rest curve only).
+  const first = compiler.staging.motion({ staging: initial.id, demand });
+  assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
+  assert.equal(count("stagingCompilation.played"), 1);
+  assert.equal(count("stagingCompilation.base"), 1);
+  // Two declared body steps plus the whole check; single-body strokes check once above.
+  assert.equal(count("stagingCompilation.check"), 3);
+  assert.equal(count("stagingCompilation.motion"), 1);
+  for (const skipped of [
+    "pose", "approach", "mass", "flight", "loose", "lag",
+    "rigClearance", "clearanceBodies", "clearanceAssembly", "clearances",
+    "loadReader", "report",
+  ]) {
+    assert.equal(count(`stagingCompilation.${skipped}`), 0, `unexpected ${skipped}`);
+  }
+  const barrierBody = first.value.bodies.find(({ id }) => id === "barrier")!;
+  const idleBody = first.value.bodies.find(({ id }) => id === "idle")!;
+  assert.ok(barrierBody.coordinates.length === 1 && barrierBody.coordinates[0]! >= 0);
+  // Coordinate-only demand skips laying idle's curves.
+  assert.equal(idleBody.coordinates[0], -1);
+
+  // Phase 3: First and shuffled seeks match exact analytic cubic h(u) = angle*(3u^2 - 2u^3), h'(u) = 6*angle*u*(1-u).
+  const beforeReads = runs.length;
+  const retained24 = Playing.prepare({ motion: first.value });
+  assert.ok(retained24.success);
+  for (const [second, expectedVal, expectedRate] of [
+    [0.25, 24 * (3 * 0.0625 - 2 * 0.015625), 24 * 6 * 0.25 * 0.75],
+    [0.75, 24 * (3 * 0.5625 - 2 * 0.421875), 24 * 6 * 0.75 * 0.25],
+    [0.5, 12, 36],
+    [1.0, 24, 0],
+  ] as const) {
+    const sample = retained24.value.read({ second, side: "left", rates: true }).bodies[0]!;
+    assert.ok(sample.type === "present");
+    assert.ok(Math.abs(sample.values[0]! - expectedVal) < 1e-9, `val@${second}: ${sample.values[0]} vs ${expectedVal}`);
+    assert.ok(Math.abs(sample.rates![0]! - expectedRate) < 1e-9, `rate@${second}: ${sample.rates![0]} vs ${expectedRate}`);
+  }
+  // Idle body remains at rest (0) because selective demand skipped laying its base.
+  const idleSample = retained24.value.read({ second: 1.0, side: "left", rates: true }).bodies[1]!;
+  assert.ok(idleSample.type === "present" && idleSample.values[0] === 0);
+  assert.equal(runs.length, beforeReads);
+
+  // Phase 4: Warm replay executes zero passes.
+  assert.deepEqual(compiler.staging.motion({ staging: initial.id, demand }), first);
+  assert.equal(runs.length, beforeReads);
+
+  // Phase 5: Fresh reference parity.
+  using fresh24 = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(fresh24.replace([initial]).success);
+  assert.deepEqual(first, fresh24.staging.motion({ staging: initial.id, demand }));
+
+  // Phase 6: Relevant edit updates polynomial while old retained reader keeps original 24 deg values;
+  // unrelated declaration edit executes zero passes for `stroke-selective`; undo restores exact original.
+  const edited = makeStrokeWithUnrelated(48);
+  assert.ok(compiler.replace([edited]).success);
+  const secondMotion = compiler.staging.motion({ staging: edited.id, demand });
+  assert.ok(secondMotion.success);
+  const player48 = Playing.prepare({ motion: secondMotion.value });
+  assert.ok(player48.success);
+  const mid48 = player48.value.read({ second: 0.5, side: "left", rates: true }).bodies[0]!;
+  assert.ok(mid48.type === "present" && Math.abs(mid48.values[0]! - 24) < 1e-9 && Math.abs(mid48.rates![0]! - 72) < 1e-9);
+  // Old retained player from before edit still reads original 12 deg at t = 0.5 s.
+  const oldMid = retained24.value.read({ second: 0.5, side: "left", rates: true }).bodies[0]!;
+  assert.ok(oldMid.type === "present" && Math.abs(oldMid.values[0]! - 12) < 1e-9);
+
+  // Unrelated staging edit causes zero executions for `stroke-selective`.
+  const unrelated: IAutoMovieStaging = { ...strokes(2, 10), id: "unrelated-stroke" };
+  assert.ok(compiler.replace([edited, unrelated]).success);
+  const beforeUnrelatedRead = runs.length;
+  assert.deepEqual(compiler.staging.motion({ staging: edited.id, demand }), secondMotion);
+  assert.equal(runs.length, beforeUnrelatedRead);
+
+  // Undo back to 24 deg restores exact original motion and matches fresh compiler.
+  assert.ok(compiler.replace([initial]).success);
+  const undone = compiler.staging.motion({ staging: initial.id, demand });
+  assert.deepEqual(undone, first);
+
+  // Phase 7: Positive controls forcing pertinent checks:
+  // (a) Non-null clearance with solids forces clearance preparation/measurement.
+  const clearedRuns: string[] = [];
+  using clearedCompiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") clearedRuns.push(name);
+    },
+  });
+  const solidBox = {
+    kind: "box" as const,
+    id: "blade",
+    material: "steel",
+    halfExtents: { x: 0.4, y: 0.05, z: 0.05 },
+    transform: { position: { x: 0.4, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
+  const solidRig = (id: string) => ({
+    ...hingeRig,
+    id,
+    materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+    links: hingeRig.links.map((link, idx) => (idx === 1 ? { ...link, solids: [solidBox] } : link)),
+  });
+  const baseCleared = makeStrokeWithUnrelated(24, { clearance: { margin: 0.01 } });
+  const withClearance: IAutoMovieStaging = {
+    ...baseCleared,
+    bodies: [
+      { ...baseCleared.bodies[0]!, rig: solidRig("cleared-barrier") },
+      {
+        ...baseCleared.bodies[1]!,
+        rig: solidRig("cleared-obstacle"),
+        start: { in: { type: "world" }, place: { position: { x: 0.5, y: 0.1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      },
+    ],
+  };
+  assert.ok(clearedCompiler.replace([withClearance]).success);
+  const clearedMotion = clearedCompiler.staging.motion({ staging: withClearance.id, demand });
+  assert.ok(clearedMotion.success);
+  assert.ok(clearedRuns.some((n) => n === "stagingCompilation.clearances" || n === "stagingCompilation.rigClearance"));
+
+  // (b) Invalid joint limit (angle exceeding declared hinge range) produces a finding.
+  const boundedRig = {
+    ...hingeRig,
+    id: "bounded-hinge",
+    joints: hingeRig.joints!.map((joint) =>
+      joint.motion.type === "axes"
+        ? {
+            ...joint,
+            motion: {
+              ...joint.motion,
+              axes: joint.motion.axes.map((axis) => ({ ...axis, range: { least: -45, most: 45 } })),
+            },
+          }
+        : joint,
+    ),
+  };
+  const baseOutOfRange = makeStrokeWithUnrelated(120);
+  const outOfRange: IAutoMovieStaging = {
+    ...baseOutOfRange,
+    bodies: [{ ...baseOutOfRange.bodies[0]!, rig: boundedRig }, baseOutOfRange.bodies[1]!],
+  };
+  assert.ok(clearedCompiler.replace([outOfRange]).success);
+  const rangeCompiled = clearedCompiler.staging.compile({ staging: outOfRange.id });
+  assert.ok(rangeCompiled.success);
+  assert.ok(rangeCompiled.warnings?.some((w) => w.kind === "range"));
+
+  // (c) A goal-driven staging forces pose solves (unlike the declared stroke).
+  const goalRuns: string[] = [];
+  using goalCompiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") goalRuns.push(name);
+    },
+  });
+  const withGoals = createRidingBarrier({ demand: false });
+  assert.ok(goalCompiler.replace([withGoals]).success);
+  assert.ok(goalCompiler.staging.motion({ staging: withGoals.id }).success);
+  assert.ok(goalRuns.includes("stagingCompilation.pose"));
+});
+
+test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/undo, carrier dependency, empty, resting and channel-only requests", () => {
+  const trialBase = createBarrierStaging();
+  const hingeTemplate = trialBase.bodies[1]!;
+  assert.ok(hingeTemplate.rig.type === "rig");
+  const refRigA = { ...hingeTemplate.rig, id: "ref-hinge-a" };
+  const refRigB = { ...hingeTemplate.rig, id: "ref-hinge-b" };
+  const refRigRest = { ...hingeTemplate.rig, id: "ref-hinge-rest" };
+
+  const makeMulti = (angleA: number, angleB: number): IAutoMovieStaging => {
+    const knots = Array.from({ length: 3 }, (_, i) => momentAt(`m${i}`, i));
+    const keys = (deg: number) =>
+      knots.map(({ id }, i) => ({
+        at: atMoment(id),
+        values: [{ of: "hinge", axis: "lift", value: i % 2 ? deg : 0, rate: 0 }],
+      }));
+    return {
+      ...trialBase,
+      id: "multi-ref-demand",
+      clearance: null,
+      end: atMoment("m2"),
+      bodies: [
+        { ...hingeTemplate, id: "armA", rig: { type: "reference", target: "rig", id: refRigA.id } },
+        {
+          ...hingeTemplate,
+          id: "armB",
+          rig: { type: "reference", target: "rig", id: refRigB.id },
+          start: { in: { type: "world" }, place: { position: { x: 5, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        },
+        {
+          ...hingeTemplate,
+          id: "resting",
+          rig: { type: "reference", target: "rig", id: refRigRest.id },
+          start: { in: { type: "world" }, place: { position: { x: 10, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+        },
+      ],
+      statements: [
+        ...knots,
+        baseOf("move-a", "armA", spanOf(atMoment("m0"), atMoment("m2")), keys(angleA)),
+        baseOf("move-b", "armB", spanOf(atMoment("m0"), atMoment("m2")), keys(angleB)),
+      ],
+    };
+  };
+
+  const runs: string[] = [];
+  using compiler = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") runs.push(name);
+    },
+  });
+  const count = (name: string): number => runs.filter((n) => n === name).length;
+  const initial = makeMulti(24, 36);
+  assert.ok(compiler.replace([refRigA, refRigB, refRigRest, initial]).success);
+
+  // Full reference playback for parity comparisons.
+  using fullRef = new AutoMovieCompiler({ capacity: 0 });
+  assert.ok(fullRef.replace([refRigA, refRigB, refRigRest, initial]).success);
+  const fullMotion = fullRef.staging.motion({ staging: initial.id });
+  assert.ok(fullMotion.success);
+  const fullPlayer = Playing.prepare({ motion: fullMotion.value });
+  assert.ok(fullPlayer.success);
+
+  // 1. Cold selective channel-only request for armA: skips armB curve and runs zero pose solves.
+  const demandA = { outputs: [{ body: "armA", channels: ["hinge"] }] } as const;
+  const coldA = compiler.staging.motion({ staging: initial.id, demand: demandA });
+  assert.ok(coldA.success);
+  assert.equal(count("stagingCompilation.pose"), 0);
+  assert.equal(count("stagingCompilation.canonicalRig"), 3);
+  assert.ok(coldA.value.bodies[0]!.coordinates[0]! >= 0);
+  assert.equal(coldA.value.bodies[1]!.coordinates[0], -1);
+  assert.equal(coldA.value.bodies[2]!.coordinates[0], -1);
+  const playerA = Playing.prepare({ motion: coldA.value });
+  assert.ok(playerA.success);
+  for (const second of [0, 0.5, 1, 1.5, 2]) {
+    assert.deepEqual(
+      playerA.value.read({ second, side: "left", rates: true }).bodies[0],
+      fullPlayer.value.read({ second, side: "left", rates: true }).bodies[0],
+    );
+  }
+
+  // 2. Warm repeat runs zero queries.
+  const afterCold = runs.length;
+  assert.deepEqual(compiler.staging.motion({ staging: initial.id, demand: demandA }), coldA);
+  assert.equal(runs.length, afterCold);
+
+  // 3. Second independent body request (armB) produces armB curve while leaving armA unlaid.
+  const demandB = { outputs: [{ body: "armB", channels: ["hinge"] }] } as const;
+  const onlyB = compiler.staging.motion({ staging: initial.id, demand: demandB });
+  assert.ok(onlyB.success);
+  assert.equal(onlyB.value.bodies[0]!.coordinates[0], -1);
+  assert.ok(onlyB.value.bodies[1]!.coordinates[0]! >= 0);
+  const playerB = Playing.prepare({ motion: onlyB.value });
+  assert.ok(playerB.success);
+  assert.deepEqual(
+    playerB.value.read({ second: 1, side: "left", rates: true }).bodies[1],
+    fullPlayer.value.read({ second: 1, side: "left", rates: true }).bodies[1],
+  );
+
+  // 4. Reordered outputs ([armB, armA] vs [armA, armB]) produce identical sampled values to full playback.
+  const ab = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armA" }, { body: "armB" }] } });
+  const ba = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armB" }, { body: "armA" }] } });
+  assert.ok(ab.success && ba.success);
+  const pAB = Playing.prepare({ motion: ab.value });
+  const pBA = Playing.prepare({ motion: ba.value });
+  assert.ok(pAB.success && pBA.success);
+  for (const idx of [0, 1]) {
+    assert.deepEqual(
+      pAB.value.read({ second: 0.75, side: "left", rates: true }).bodies[idx],
+      pBA.value.read({ second: 0.75, side: "left", rates: true }).bodies[idx],
+    );
+    assert.deepEqual(
+      pAB.value.read({ second: 0.75, side: "left", rates: true }).bodies[idx],
+      fullPlayer.value.read({ second: 0.75, side: "left", rates: true }).bodies[idx],
+    );
+  }
+
+  // 5. Empty and resting requests leave moving bodies unlaid and match resting parity with full playback.
+  const empty = compiler.staging.motion({ staging: initial.id, demand: { outputs: [] } });
+  assert.ok(empty.success);
+  assert.deepEqual(empty.value.bodies.map((b) => b.coordinates[0]), [-1, -1, -1]);
+  const resting = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "resting" }] } });
+  assert.ok(resting.success);
+  assert.deepEqual(resting.value.bodies.map((b) => b.coordinates[0]), [-1, -1, -1]);
+  const pRest = Playing.prepare({ motion: resting.value });
+  assert.ok(pRest.success);
+  assert.deepEqual(
+    pRest.value.read({ second: 1, side: "left", rates: true }).bodies[2],
+    fullPlayer.value.read({ second: 1, side: "left", rates: true }).bodies[2],
+  );
+
+  // 6. Irrelevant edit to armB leaves demanded armA values identical; undo restores exact initial result.
+  const editedB = makeMulti(24, 54);
+  assert.ok(compiler.replace([refRigA, refRigB, refRigRest, editedB]).success);
+  const afterEditB = compiler.staging.motion({ staging: editedB.id, demand: demandA });
+  assert.ok(afterEditB.success);
+  const pAfterEditB = Playing.prepare({ motion: afterEditB.value });
+  assert.ok(pAfterEditB.success);
+  assert.deepEqual(
+    pAfterEditB.value.read({ second: 0.5, side: "left", rates: true }).bodies[0],
+    playerA.value.read({ second: 0.5, side: "left", rates: true }).bodies[0],
+  );
+  assert.ok(compiler.replace([refRigA, refRigB, refRigRest, initial]).success);
+  assert.deepEqual(compiler.staging.motion({ staging: initial.id, demand: demandA }), coldA);
+
+  // 7. Carrier dependency: requesting carried `barrier` pulls in carrier `sledge` poses while skipping unrelated `cart`.
+  const riding = createRidingBarrier({ demand: false });
+  const ridingSelectiveRuns: string[] = [];
+  using ridingSelective = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") ridingSelectiveRuns.push(name);
+    },
+  });
+  const ridingFullRuns: string[] = [];
+  using ridingFull = new AutoMovieCompiler({
+    observe({ type, name }) {
+      if (type === "execute" || type === "service") ridingFullRuns.push(name);
+    },
+  });
+  assert.ok(ridingSelective.replace([riding]).success);
+  assert.ok(ridingFull.replace([riding]).success);
+  const barrierOnly = ridingSelective.staging.motion({ staging: riding.id, demand: { outputs: [{ body: "barrier" }] } });
+  const ridingAll = ridingFull.staging.motion({ staging: riding.id });
+  assert.ok(barrierOnly.success && ridingAll.success);
+  const selPoses = ridingSelectiveRuns.filter((n) => n === "stagingCompilation.pose").length;
+  const allPoses = ridingFullRuns.filter((n) => n === "stagingCompilation.pose").length;
+  assert.ok(selPoses > 0 && selPoses < allPoses, `selective poses ${selPoses} vs full ${allPoses}`);
+  const pBarrierOnly = Playing.prepare({ motion: barrierOnly.value });
+  const pRidingAll = Playing.prepare({ motion: ridingAll.value });
+  assert.ok(pBarrierOnly.success && pRidingAll.success);
+  const barrierIdx = barrierOnly.value.bodies.findIndex(({ id }) => id === "barrier");
+  assert.ok(barrierIdx >= 0);
+  for (const second of [0, 0.5, 1, 1.5, 2]) {
+    assert.deepEqual(
+      pBarrierOnly.value.read({ second, side: "left", rates: true }).bodies[barrierIdx],
+      pRidingAll.value.read({ second, side: "left", rates: true }).bodies[barrierIdx],
+    );
+  }
 });
