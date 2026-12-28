@@ -142,6 +142,40 @@ describe("selectFilmSubject", (): void => {
     }
   });
 
+  test("clamps a staged placement once across readiness, seek and body placement", async (): Promise<void> => {
+    const production = createTestProduction([{ shot: "yard", duration: 3, rate: 0.75 }]);
+    const ready: number[] = [];
+    const source = film({
+      playback: { production },
+      ready: async (seconds): Promise<void> => { ready.push(seconds); },
+    });
+    let reads = 0;
+    const subject = await selectFilmSubject("film", {
+      ...source.film,
+      get durationSeconds() {
+        reads++;
+        return 4;
+      },
+    }, () => ({ success: true, value: [] })).create();
+    try {
+      const counts: number[] = [];
+      for (const size of [8, 16]) {
+        reads = 0;
+        for (let i = 0; i < size; i++) {
+          await subject.seek(-1);
+          await subject.seekShot!("yard", 3, 5, "play-0");
+        }
+        counts.push(reads);
+      }
+      assert.deepEqual(ready, Array.from({ length: 24 }, () => [0, 4]).flat());
+      assert.deepEqual(source.record.seeks, Array.from({ length: 24 }, () => 0));
+      assert.deepEqual(source.record.shotSeeks, Array.from({ length: 24 }, () => ["yard", 3, 4]));
+      assert.deepEqual(counts, [16, 32]);
+    } finally {
+      subject.dispose();
+    }
+  });
+
   test("clamps every film-time reader into the film's closed interval and keeps the shot-local second", async (): Promise<void> => {
     const { film: source, record } = film();
     const mounted: IAutoMovieRenderDrawScene = await selectFilmSubject("f", source).create();

@@ -179,9 +179,9 @@ export function selectFilmSubject(
           sample,
         });
       };
-      function place(seconds: number): void {
-        production.seek(clamp(seconds));
-        bodies?.place(clamp(seconds));
+      function placeAt(seconds: number): void {
+        production.seek(seconds);
+        bodies?.place(seconds);
       }
       const subject: IAutoMovieRenderDrawScene = {
         scene: production.scene,
@@ -276,10 +276,11 @@ export function selectFilmSubject(
           (allMarks ??= prepareMarks((): boolean => true))(seconds),
         prepareMarks,
         seek: async (seconds: number): Promise<void> => {
-          await production.ready?.(clamp(seconds));
-          place(seconds);
+          const at: number = clamp(seconds);
+          await production.ready?.(at);
+          placeAt(at);
         },
-        place,
+        place: (seconds: number): void => placeAt(clamp(seconds)),
         ...(seekShot === undefined
           ? {}
           : {
@@ -289,9 +290,10 @@ export function selectFilmSubject(
                 seconds: number,
                 entryId?: string,
               ): Promise<void> => {
-                await production.ready?.(clamp(seconds));
-                seekShot(shot, time, clamp(seconds));
-                bodies?.place(clamp(seconds), { shot, time, ...(entryId === undefined ? {} : { entryId }) });
+                const at: number = clamp(seconds);
+                await production.ready?.(at);
+                seekShot(shot, time, at);
+                bodies?.place(at, { shot, time, ...(entryId === undefined ? {} : { entryId }) });
               },
             }),
         dispose: (): void => production.dispose(),
