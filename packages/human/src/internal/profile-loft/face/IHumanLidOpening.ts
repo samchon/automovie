@@ -15,6 +15,8 @@ export interface IHumanLidOpening {
   shell(radius: number, left: number, up: number): number;
   /** Forward place of the cornea at `radius` from the eye, or `-Infinity` outside the corneal sphere. */
   cornea(radius: number, left: number, up: number): number;
+  /** Distance from the line of sight at which the corneal sphere at that radius ends, so that `cornea` is `-Infinity` from there on. */
+  limbus(radius: number): number;
   /** Breadth of the lids' skin from the margin in a direction out of the opening. */
   breadth(left: number, up: number): number;
   /** Share of that breadth at which a place lies: 0 in the opening and 1 where the lids end. */

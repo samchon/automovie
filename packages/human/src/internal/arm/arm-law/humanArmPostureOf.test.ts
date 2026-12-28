@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -27,6 +28,29 @@ test("the A-pose halves both angles", (): void => {
   near(hand.along, [Math.SQRT1_2, -0.5, 0.5]);
   near(hand.across, [Math.SQRT1_2, 0.5, -0.5]);
   near(hand.palmar, [0, -Math.SQRT1_2, -Math.SQRT1_2]);
+});
+
+test("matches direct trigonometry and cross(across, along) across all postures", (): void => {
+  for (const shoulderAbduction of [0, 17, 45, 73, 90, 135]) {
+    for (const elbowFlexion of [0, 23, 45, 90, 127]) {
+      const { upper, hand } = humanArmPostureOf({ shoulderAbduction, elbowFlexion });
+      const raised: number = shoulderAbduction * Math.PI / 180;
+      const bent: number = elbowFlexion * Math.PI / 180;
+      const expectedUpper: AutoMovieVector3Tuple = [
+        0,
+        -AutoMovieGeometryMath.cos(raised),
+        AutoMovieGeometryMath.sin(raised),
+      ];
+      const cos: number = AutoMovieGeometryMath.cos(bent);
+      const sin: number = AutoMovieGeometryMath.sin(bent);
+      const expectedAlong: AutoMovieVector3Tuple = [sin, cos * expectedUpper[1], cos * expectedUpper[2]];
+      const expectedAcross: AutoMovieVector3Tuple = [cos, -sin * expectedUpper[1], -sin * expectedUpper[2]];
+      near(upper, expectedUpper);
+      near(hand.along, expectedAlong);
+      near(hand.across, expectedAcross);
+      near(hand.palmar, AutoMovieGeometrySolidVector.cross(expectedAcross, expectedAlong));
+    }
+  }
 });
 
 function near(actual: AutoMovieVector3Tuple, expected: AutoMovieVector3Tuple): void {

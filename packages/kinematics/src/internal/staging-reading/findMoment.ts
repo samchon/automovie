@@ -1,11 +1,11 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
   IAutoMovieInstantReference,
+  IAutoMovieResolvedStatement,
   IAutoMovieStagingAddress,
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-import type { IMomentReader } from "./IMomentReader";
 import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingCycle } from "./IReadingCycle";
@@ -17,6 +17,7 @@ import { findCallers } from "./findCallers";
 import { findEntry } from "./findEntry";
 import { isLateChoice } from "./isLateChoice";
 import { momentFields } from "./momentFields";
+import { operandReader } from "./operandReader";
 import { ownMomentKey } from "./ownMomentKey";
 import { readMoment } from "./readMoment";
 
@@ -28,26 +29,42 @@ import { readMoment } from "./readMoment";
  * waits for its condition owns its begin. Each is made once and stands at the moment that the
  * author named.
  *
+ * @param reader The statement that names the moment.
  * @returns -1 when it was not found, with the fault in the report.
  */
 export function findMoment(
   reading: IReading,
-  reader: IMomentReader,
+  reader: IReadingEntry,
   stated: IAutoMovieInstantReference | IOwnEdge,
   segments: Reading.ReadingPath,
 ): number {
-  return findResolved(
-    reading,
-    reader,
-    "entry" in stated ? stated : readMoment(stated),
-    segments,
-  );
+  const reference: Parameters<typeof findResolved>[2] | null = "entry" in stated
+    ? stated
+    : readMoment(stated, segments, operandReader(reading, reader));
+  if (reference !== null)
+    return findResolved(reading, reader, reference, segments);
+  return reading.textual === true ? openMoment(reading, reader, segments) : -1;
+}
+
+/** A moment of which the text alone tells only that it lies in the staging. */
+function openMoment(
+  reading: IReading,
+  { address }: IReadingEntry,
+  segments: Reading.ReadingPath,
+): number {
+  const key: string = ownMomentKey(address, `open ${segments.join(".")}`);
+  const known: number | undefined = reading.derived.get(key);
+  if (known !== undefined) return known;
+  const moment: number = addMoment(reading, address, "at");
+  addDuration(reading, address, 0, moment, 0);
+  reading.derived.set(key, moment);
+  return moment;
 }
 
 function findResolved(
   reading: IReading,
-  reader: IMomentReader,
-  reference: ReturnType<typeof readMoment> | IOwnEdge,
+  reader: IReadingEntry,
+  reference: NonNullable<ReturnType<typeof readMoment>> | IOwnEdge,
   segments: Reading.ReadingPath,
 ): number {
   const { report } = reading;
@@ -187,6 +204,10 @@ function findResolved(
           : cycleEdge(cycle, "end");
       return passMoment(cycle, pass + (side === "begin" ? 0 : 1), phase);
     }
+    const known: IAutoMovieResolvedStatement | undefined = entry.number < 0 || entry.part !== undefined
+      ? undefined
+      : reading.resolved?.[entry.number];
+    if (known !== undefined) return side === "begin" ? known.from : known.to;
     const stated = momentFields(node);
     const own: IAutoMovieInstantReference | null = stated[side === "begin" ? 0 : 1][1];
     const named: number = statedEdge(entry, side);

@@ -1,4 +1,5 @@
 import type { IAutoMovieMotionTrajectory } from "../../motion/trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingAttitude } from "./IAutoMovieStagingAttitude";
 
@@ -30,7 +31,7 @@ export interface IAutoMovieStagingCourseRoute {
    *
    * @minimum 0
    */
-  readonly round?: number;
+  readonly round?: IAutoMovieStagingNumber;
 
   /**
    * Bodies whose surface the way follows in height. Absent, the pieces' own rise

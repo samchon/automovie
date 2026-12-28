@@ -1,3 +1,4 @@
+import { bracketedNewton } from "../../numeric-search/bracketedSearch/bracketedNewton";
 import type { IImplicitRayRead } from "./IImplicitRayRead";
 import type { IImplicitRayRoot } from "./IImplicitRayRoot";
 
@@ -48,7 +49,10 @@ export function firstImplicitRayRoot(
       if (first.value === 0) return { at: from, touching: false };
       if (last.value !== 0 && Math.sign(first.value) === Math.sign(last.value))
         continue;
-      return { at: crossing(from, to, first.value), touching: false };
+      return {
+        at: bracketedNewton(read, from, to, first.value < 0, resolution),
+        touching: false,
+      };
     }
     if (half <= resolution) return { at: middle, touching: true };
     open.push(
@@ -57,24 +61,4 @@ export function firstImplicitRayRoot(
     );
   }
   return null;
-
-  /** Newton's method kept inside the bracket of the only root. */
-  function crossing(from: number, to: number, before: number): number {
-    let low: number = from;
-    let high: number = to;
-    let at: number = low + (high - low) / 2;
-    while (high - low > resolution) {
-      const { value, slope } = read(at);
-      if (value === 0) return at;
-      if (Math.sign(value) === Math.sign(before)) low = at;
-      else high = at;
-      const next: number = at - value / slope;
-      // A step below the resolution has arrived; one out of the bracket halves it.
-      if (Math.abs(next - at) <= resolution / 2)
-        return Math.max(low, Math.min(high, next));
-      at = next > low && next < high ? next : low + (high - low) / 2;
-      if (at === low || at === high) return at;
-    }
-    return at;
-  }
 }

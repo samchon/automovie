@@ -1,4 +1,5 @@
 import type { IHumanLimbRest } from "./IHumanLimbRest";
+import type { IHumanMound } from "./IHumanMound";
 
 /** Skin of a trunk or a limb, in millimetres along the side and the front axes from the bone. */
 export interface IHumanLimbSkin {
@@ -8,6 +9,8 @@ export interface IHumanLimbSkin {
   radius(place: number, direction: number): number;
   /** Breadth of a trunk over its ribs, without the breasts and the muscles beside them. */
   ribs?(place: number): number;
+  /** The breasts that its radius already holds. */
+  readonly mound?: IHumanMound;
   /** Where its fit came to rest. */
   readonly rest?: IHumanLimbRest;
 }

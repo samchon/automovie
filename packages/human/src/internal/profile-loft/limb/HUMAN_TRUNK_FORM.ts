@@ -30,7 +30,7 @@ const RECTUS = {
 export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   stations: [
     // The greatest section of the hip, which both thighs share. Below it the trunk is only the floor between them.
-    { place: 0.196, girth: { hipCircumference: 1 }, ratio: 0.8, square: 0, side: 0, front: -0.1, section: "hip", calipers: ["hipBreadth", "buttockDepth"] },
+    { place: 0.196, girth: { hipCircumference: 1 }, ratio: 0.8, square: 0, side: 0, front: 0.01, section: "hip", calipers: ["hipBreadth", "buttockDepth"] },
     // No measure tells how far it stands back either. The back runs over it from the seat to the waist in one line, so no second crest rises over the buttocks.
     { place: 0.773, girth: { hipCircumference: 0.45, waistCircumference: 0.55 }, ratio: 0.78, square: -0.019, side: 0, front: -0.02, own: "highHipCircumference", median: { behind: null } },
     { place: 1.346, girth: { waistCircumference: 1 }, ratio: 0.823, square: 0.02, side: 0, front: 0.083, section: "waist" },
@@ -50,12 +50,26 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     { place: 4.7, girth: { neckCircumference: 1 }, ratio: 1, sex: NECK, square: 0, side: 0, front: 0.13 },
   ],
   swellings: {
-    mons: { place: 0.034, direction: 90, tissue: "fat", height: 0.12, above: 0.18, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },
-    // ESTIMATE: holds across adult and minor builds, both sexes; softened from 0.12/18 to avoid a pinched anterior-medial groin hollow.
-    inguinalCrease: { place: 0.007, direction: 61.4, tissue: "fold", height: 0.06, above: 0.22, below: 0.24, width: 24, paired: true },
-    // ESTIMATE: holds across adult and minor builds, both sexes; below shortened from 0.999 to 0.65 so gluteal fullness stays localized below the lumbar hollow.
-    buttock: { place: 0.196, direction: 306, tissue: "muscle", height: 0.20, above: 0.612, below: 0.65, width: 36, paired: true, sex: { female: 1, male: 0.95 } },
-    glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.277, width: 10 },
+    // ESTIMATE for adults and minors of both sexes: the fat lies before the pubic bones, below the seat. Higher, it stood before the thighs as a
+    // block, whose end showed in the outline of the side as a notch.
+    mons: { place: -0.08, direction: 90, tissue: "fat", height: 0.1, above: 0.35, below: 0.25, width: 22, sex: { female: 1, male: 0.65 } },
+    // The crease follows the inguinal ligament from the pubis upwards and outwards to the front of the hip bone. ESTIMATE for adults and minors
+    // of both sexes: two shallow marks on that line, the outer one shallower, for standing straightens the fold. Deeper than 0.12 it cut a sharp
+    // groove into the upper thigh of a heavy person.
+    inguinalCrease: { place: 0.05, direction: 64, tissue: "fold", height: 0.10, above: 0.22, below: 0.24, width: 20, paired: true },
+    inguinalCreaseOuter: { place: 0.32, direction: 50, tissue: "fold", height: 0.08, above: 0.22, below: 0.24, width: 20, paired: true },
+    // Each gluteus maximus is a mass of its own that rounds into the cleft. ESTIMATE for adults and minors of both sexes. At 0.20 height and
+    // 36 degrees wide both ran together into one flat back; narrower than 30 degrees it pinched the upper thigh under the fold.
+    buttock: { place: 0.196, direction: 299, tissue: "muscle", height: 0.25, above: 0.612, below: 0.65, width: 31, paired: true, sex: { female: 1, male: 0.95 } },
+    // The cleft between both masses is narrow and as deep as the fat over them and the gap between the muscles together. ESTIMATE for adults and
+    // minors of both sexes: it runs out on the sacrum, some 80 mm over the seat, and goes down to the perineum. With 0.277 upwards it was a
+    // dimple, and with the fat alone a shallow groove.
+    glutealCleft: { place: 0.145, direction: 270, tissue: "fold", height: 0.86, above: 1.233, below: 0.45, width: 11 },
+    glutealGap: { place: 0.145, direction: 270, tissue: "muscle", height: -0.15, above: 1.233, below: 0.45, width: 11 },
+    // Hips are broadest under the seat, 1.027 (women) and 1.013 (men) of the breadth there (AIST/HQL 2003). ESTIMATE for adults and minors of
+    // both sexes: the greater trochanter leads the side over the seat into the thigh. Without it the side stood upright there and turned out in a
+    // corner. As a share of the fat it stood out several times as far on a heavy person, whose side then turned in under the seat in an edge.
+    trochanter: { place: -0.15, direction: 0, tissue: "bone", bone: "biacromialBreadth", height: 0.045, above: 0.45, below: 0.45, width: 36, paired: true, sex: { female: 1, male: 0.9 } },
     // ESTIMATE: moderated abdominal pad (height 0.16, upward reach 0.45) across all builds, sexes and ages so normal waist-to-hip profiles do not bulge into a pot-belly.
     belly: { place: 0.67, direction: 90, tissue: "fat", abdomen: true, height: 0.16, above: 0.45, below: 0.45, width: 45 },
     // ESTIMATE: the fat over either iliac crest spreads towards the waist and the seat. Its broad side carries less relief than the lower belly.
@@ -90,7 +104,8 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
     // ESTIMATE: as broad as the breastbone between both muscles, whose own bells already leave most of the hollow over it. The skin is
     // tethered to the bone there and keeps some two thirds of the layer beside it: 2 mm deep on the average man, more on a stout one.
     sternalFurrow: { place: 2.04, direction: 90, tissue: "fold", height: 0.3, above: 0.28, below: 0.5, width: 20, sex: { female: 0.05, male: 1 } },
-    clavicle: { place: 2.876, direction: 41.3, tissue: "bone", bone: "biacromialBreadth", height: 0.026, above: 0.133, below: 0.068, width: 25.1, paired: true },
+    // ESTIMATE (all builds, sexes, ages): half-widths 0.15/0.15 bones (~15 mm) satisfy Decision 3's sqrt(2*|H|*10) >= 14.4 mm crest radius on both sides of the collarbone.
+    clavicle: { place: 2.876, direction: 41.3, tissue: "bone", bone: "biacromialBreadth", height: 0.026, above: 0.15, below: 0.15, width: 25.1, paired: true },
     clavicularHollow: { place: 2.999, direction: 30, tissue: "fold", height: 0.20, above: 0.18, below: 0.18, width: 24, paired: true },
     // Suprasternale is the lowest place of the jugular notch.
     notch: { place: 2.744, level: "suprasternale", direction: 90, tissue: "fold", height: 0.24, above: 0.14, below: 0.12, width: 10.6 },
@@ -106,10 +121,12 @@ export const HUMAN_TRUNK_FORM: IHumanLimbForm = {
   // ESTIMATE: half width 39 deg to the side keeps the breast full under the lateral exponent 2.1 of `moundHumanBreast`. Towards the
   // median `raiseHumanBust` ends it at the breastbone.
   breast: { place: 2.068, half: 39, fold: 0.242, upper: 0.48 },
-  // The floor runs in half an ellipse (power 2) from the seat over the crotch so the lower trunk closes smoothly without a flat horizontal shelf.
+  // Behind, the floor closes in half an ellipse (power 2) so the cleft arches under without a level step behind the thighs.
+  // In front, the pubis hangs fuller (front 2.7) before turning under, avoiding a recessed dark hollow or side-view notch above the crotch.
+  // ESTIMATE for adults and minors of both sexes.
   // The sections are level up to the bust point, as the tapes and calipers are. The neck stands across its bones from its base on.
   reach: {
-    from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2 }],
+    from: -0.515, root: 0.196, tip: 3.488, to: 4.086, sides: true, even: true, depth: 0.38, round: [{ from: 0.196, to: -0.526, power: 2, front: 2.8 }],
     level: { until: 2.068, turned: 2.744 },
   },
 };

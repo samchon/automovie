@@ -43,7 +43,7 @@ export function shapeHumanLimb(
 ): shapeHumanLimb.ISkin {
   /** Runs through the stations that have a value of their own. */
   const line = (
-    value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"], leans?: boolean,
+    value: (station: IHumanLimbForm.IStation, radius: number) => number | null, on?: IHumanLimbForm.IStation["corner"] | "shoulder", leans?: boolean,
   ): (place: number) => number => {
     const [places, values]: [number[], number[]] = [[], []];
     let corner: number | undefined;
@@ -52,8 +52,8 @@ export function shapeHumanLimb(
     stations.forEach((station, i) => {
       const own: number | null = value(station, radii[i]!);
       if (own === null) return;
-      if (on && station.corner === on) corner = places.length;
-      if (leans && station.corner === "front" && station.beside !== undefined)
+      if (on && on !== "shoulder" && station.corner === on) corner = places.length;
+      if ((leans || on === "shoulder") && station.corner === "front" && station.beside !== undefined)
         shoulder = places.length;
       if (leans && station.lean !== undefined)
         lean = [places.length, station.lean];
@@ -97,15 +97,6 @@ export function shapeHumanLimb(
     ((alone && alone !== "front") || median?.front === null
       ? null
       : (front + 2 * ratio / (1 + ratio)) * radius);
-  // The front half bends where the front does, so the middle runs on through the bend.
-  const depth: (place: number) => number = line((station, radius) => {
-    const skin: number | null = before(station, radius);
-    if (station.median?.middle !== undefined && skin !== null)
-      return skin - station.median.middle;
-    return station.alone
-      ? null
-      : 2 * radius * station.ratio / (1 + station.ratio);
-  }, "front");
   const square: (place: number) => number = line((station) => (station.alone
     ? null
     : station.square));
@@ -116,9 +107,17 @@ export function shapeHumanLimb(
   const side = (place: number): number => (inner!(place) - outer!(place)) / 2;
   // The front and the back run as lines of their own from the bone, so neither follows the other nor the middle between them.
   const ahead: (place: number) => number = line(before, "front");
+  // The section middle stays C1-smooth across the notch bend so `overFront` cancels the corner at every direction, not only on the median.
+  const front: (place: number) => number = line((station, radius) => {
+    if (station.median?.middle !== undefined) return station.median.middle;
+    if (station.alone) return null;
+    if (station.median?.front === null)
+      return ahead(station.place) - 2 * radius * station.ratio / (1 + station.ratio);
+    return station.front * radius;
+  }, "shoulder");
+  const depth = (place: number): number => ahead(place) - front(place);
   const behind: (place: number) => number = line((station, radius) =>
     (station.alone === "side" || station.median?.behind === null ? null : (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius), "behind");
-  const front = (place: number): number => ahead(place) - depth(place);
   /** What lies over the corner of a line on the median and beside it, where a parabola leads from one slope to the other. */
   const over = (
     corner: NonNullable<IHumanLimbForm.IStation["corner"]>, read: (
@@ -159,6 +158,7 @@ export function shapeHumanLimb(
   let cachedRound: ReturnType<typeof roundHumanSection> = outline(0);
   let cachedRoundAhead: ReturnType<typeof roundHumanSection> = cachedRound;
   let cachedClose: number = 1;
+  let cachedCloseFront: number = 1;
   let cachedMoundOff: number = 0;
   let cachedWall: number = 0;
   let cachedCorner: number = 0;
@@ -180,9 +180,17 @@ export function shapeHumanLimb(
     cachedRound = outline(cachedSquare);
     cachedRoundAhead = outline(cachedSquareAhead);
     let close: number = 1;
-    for (let i: number = 0; i < round.length; ++i)
-      close *= closeHumanLimb(round[i]!, place);
+    let closeFront: number = 1;
+    for (let i: number = 0; i < round.length; ++i) {
+      const end: IHumanLimbForm.IRound = round[i]!;
+      const own: number = closeHumanLimb(end, place);
+      close *= own;
+      closeFront *= end.front === undefined
+        ? own
+        : closeHumanLimb({ ...end, power: end.front }, place);
+    }
     cachedClose = close;
+    cachedCloseFront = closeFront;
     cachedMoundOff = mound ? place - mound.place : 0;
     cachedWall = wall ? wayToWall(wall, place) - side(place) : 0;
     let count: number = 0;
@@ -258,6 +266,11 @@ export function shapeHumanLimb(
     return roundHumanLess(radius, cachedWall / cosTurn, cachedCorner);
   };
 
+  const closeAt = (sinTurn: number): number =>
+    sinTurn > 0 && cachedCloseFront !== cachedClose
+      ? cachedClose + (cachedCloseFront - cachedClose) * sinTurn * sinTurn
+      : cachedClose;
+
   return {
     outline,
     middle: (place) => [side(place), front(place)],
@@ -267,19 +280,19 @@ export function shapeHumanLimb(
       // only through the depth behind it and the distance to the wall. The tape reads radii alone.
       const section = mound ? undefined : [
         place, cachedBreadth, cachedDepth, cachedBehind, ...cachedOverFront, ...cachedOverBehind,
-        cachedSquare, cachedSquareAhead, cachedClose, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
+        cachedSquare, cachedSquareAhead, cachedClose, cachedCloseFront, cachedWall, cachedCorner, wall ? 1 : 0, hip ? 1 : 0,
       ];
       if (section && previous?.section && previous.terms === terms &&
         section.every((value, i) => Object.is(value, previous.section![i]))) return previous;
       const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
       if (terms || !activeCount) {
         for (let i: number = 0; i < radii.length; ++i)
-          radii[i] = radiusAt(i, wall !== undefined, terms) * cachedClose;
+          radii[i] = radiusAt(i, wall !== undefined, terms) * closeAt(HUMAN_TAPE_DIRECTIONS[i]!.sin);
       } else {
         const starts: Uint32Array = new Uint32Array(radii.length + 1);
         const values: number[] = [];
         for (let i: number = 0; i < radii.length; ++i) {
-          radii[i] = radiusAt(i, wall !== undefined, undefined, values) * cachedClose;
+          radii[i] = radiusAt(i, wall !== undefined, undefined, values) * closeAt(HUMAN_TAPE_DIRECTIONS[i]!.sin);
           starts[i + 1] = values.length;
         }
         return { section, radii, terms: { starts, values: Float64Array.from(values) } };
@@ -288,11 +301,11 @@ export function shapeHumanLimb(
     },
     radius: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
-      return radiusAt(direction, wall !== undefined) * cachedClose;
+      return radiusAt(direction, wall !== undefined) * closeAt(AutoMovieGeometryMath.sin(direction * Math.PI / 180));
     },
     radiusUnwalled: (place, direction) => {
       if (!Object.is(place, cachedPlace)) preparePlace(place);
-      return radiusAt(direction, false) * cachedClose;
+      return radiusAt(direction, false) * closeAt(AutoMovieGeometryMath.sin(direction * Math.PI / 180));
     },
   };
 }

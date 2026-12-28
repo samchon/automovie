@@ -79,4 +79,35 @@ describe("clipSurfaceGraphicGeometry", (): void => {
     ]));
     assert.equal(clipped.getAttribute("position").count, 0);
   });
+
+  test("precomputes cell bounds once instead of per graphic triangle", (): void => {
+    // 20 disjoint graphic triangles wholly outside 10 outline cells.
+    const pos: number[] = [];
+    const norm: number[] = [];
+    for (let t: number = 0; t < 20; ++t) {
+      pos.push(-10 - t, 0, -10, -9.5 - t, 0, -10, -10 - t, 0, -9.5);
+      norm.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+    }
+    const geo: THREE.BufferGeometry = new THREE.BufferGeometry();
+    geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute("normal", new THREE.Float32BufferAttribute(norm, 3));
+    let cellVertexReads: number = 0;
+    const baseCells = cutSurfaceOutline([
+      { x: 0, z: 0 },
+      { x: 1, z: 0 },
+      { x: 1, z: 1 },
+      { x: 0, z: 1 },
+    ]);
+    const tracked = baseCells.map((cell) => ({
+      ...cell,
+      get a(): typeof cell.a {
+        ++cellVertexReads;
+        return cell.a;
+      },
+    }));
+    const clipped: THREE.BufferGeometry = clipSurfaceGraphicGeometry(geo, tracked);
+    assert.equal(clipped.getAttribute("position").count, 0);
+    // Old code accessed `cell.a` 4x per triangle x cell (160 reads for 20 triangles x 2 cells).
+    assert.equal(cellVertexReads, baseCells.length);
+  });
 });

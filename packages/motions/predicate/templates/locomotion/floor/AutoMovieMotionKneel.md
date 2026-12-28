@@ -10,6 +10,8 @@ One course declares the still, the lowest pose, the rest and the rise with the h
 
 The depths are authored data of the action chosen by `low`; nothing is solved from a body.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
@@ -29,6 +31,8 @@ One course declares the step back, the first knee, the optional second knee, the
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
 The beats are authored data of the action, and `internal/whole-body/kneelWays.ts` states both halves of the step as sums of it. The hip bend equals the authored lean where the thighs stay upright.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 

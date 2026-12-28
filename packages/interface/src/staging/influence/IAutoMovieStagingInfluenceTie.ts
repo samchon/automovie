@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
 
@@ -33,14 +34,14 @@ export interface IAutoMovieStagingInfluenceTie {
    *
    * @exclusiveMinimum 0
    */
-  readonly stretch: number | null;
+  readonly stretch: IAutoMovieStagingNumber | null;
 
   /**
    * Newtons for each unit of strain per second, while it pulls. Absent, none.
    *
    * @minimum 0
    */
-  readonly damping?: number;
+  readonly damping?: IAutoMovieStagingNumber;
 
   /**
    * Greatest pull, newtons. Beyond it the tie ends for good, and the report
@@ -48,5 +49,5 @@ export interface IAutoMovieStagingInfluenceTie {
    *
    * @exclusiveMinimum 0
    */
-  readonly breaks?: number;
+  readonly breaks?: IAutoMovieStagingNumber;
 }

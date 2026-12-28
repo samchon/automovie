@@ -37,12 +37,16 @@ export function listDrawFaults(
   }
   root.traverse((object: THREE.Object3D): void => {
     hold(object, object);
-    if (isMesh(object))
-      for (
-      const part of
-      [object.geometry, object.material].flat()
-    )
-      hold(part, object);
+    if (isMesh(object)) {
+      hold(object.geometry, object);
+      const material: THREE.Material | THREE.Material[] = object.material;
+      if (Array.isArray(material)) {
+        for (let i: number = 0; i < material.length; ++i)
+          hold(material[i]!, object);
+      } else {
+        hold(material, object);
+      }
+    }
   });
 
   const frontiers: Map<THREE.Object3D, ReadonlyMap<string, readonly THREE.Object3D[]>> = new Map();

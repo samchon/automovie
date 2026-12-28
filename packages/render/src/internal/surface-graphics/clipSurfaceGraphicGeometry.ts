@@ -41,18 +41,24 @@ export function clipSurfaceGraphicGeometry(
     .slice(0, position)
     .reduce((sum: number, n: number): number => sum + n, 0);
 
+  const attributes: (
+    | THREE.BufferAttribute
+    | THREE.InterleavedBufferAttribute
+  )[] = names.map((name: string) => geometry.getAttribute(name));
+  const stride: number = sizes.reduce((sum: number, n: number): number => sum + n, 0);
+
   // One vertex is all its attributes in a row, position's x and z found at
   // their offsets.
   function vertex(index: number): number[] {
-    return names.flatMap((name: string): number[] => {
-      const attribute:
-        | THREE.BufferAttribute
-        | THREE.InterleavedBufferAttribute = geometry.getAttribute(name);
-      return Array.from(
-        { length: attribute.itemSize },
-        (_: unknown, k: number): number => attribute.getComponent(index, k),
-      );
-    });
+    const row: number[] = new Array<number>(stride);
+    let cursor: number = 0;
+    for (let slot: number = 0; slot < attributes.length; ++slot) {
+      const attribute = attributes[slot]!;
+      const size: number = sizes[slot]!;
+      for (let k: number = 0; k < size; ++k)
+        row[cursor++] = attribute.getComponent(index, k);
+    }
+    return row;
   }
   function x(v: number[]): number {
     return v[offset]!;
@@ -68,99 +74,135 @@ export function clipSurfaceGraphicGeometry(
   const normalAt: number = sizes
     .slice(0, Math.max(0, shading))
     .reduce((sum: number, n: number): number => sum + n, 0);
+  const layAt: THREE.Vector2 = new THREE.Vector2();
+  const layNormal: THREE.Vector3 = new THREE.Vector3();
   // Put a flat vertex on the surface over its cell.
   function lay(flat: number[], cell: ISurfaceOutlineCell): number[] {
     const { a, b, c, relief }: ISurfaceOutlineCell = cell;
     if (relief === undefined) return flat;
-    const at: THREE.Vector2 = new THREE.Vector2(x(flat), z(flat));
+    layAt.set(x(flat), z(flat));
     const whole: number = signedTriangleArea2(a, b, c);
-    const second: number = signedTriangleArea2(a, at, c) / whole;
-    const third: number = signedTriangleArea2(a, b, at) / whole;
-    const shares: readonly [number, number, number] = [
-      1 - second - third,
-      second,
-      third,
-    ];
-    anchors?.push({ cell, shares });
-    const laid: number[] = [...flat];
-    laid[offset + 1] = shares.reduce(
-      (sum: number, share: number, k: number): number => sum + share * relief.heights[k]!,
-      0,
-    );
+    const second: number = signedTriangleArea2(a, layAt, c) / whole;
+    const third: number = signedTriangleArea2(a, b, layAt) / whole;
+    const first: number = 1 - second - third;
+    anchors?.push({ cell, shares: [first, second, third] });
+    const laid: number[] = flat.slice();
+    laid[offset + 1] =
+      first * relief.heights[0]! +
+      second * relief.heights[1]! +
+      third * relief.heights[2]!;
     if (shading >= 0) {
-      const normal: THREE.Vector3 = new THREE.Vector3();
-      shares.forEach((share: number, k: number): void => {
-        normal.addScaledVector(relief.normals[k]!, share);
-      });
-      normal.normalize();
-      laid.splice(normalAt, 3, normal.x, normal.y, normal.z);
+      layNormal
+        .copy(relief.normals[0]!)
+        .multiplyScalar(first)
+        .addScaledVector(relief.normals[1]!, second)
+        .addScaledVector(relief.normals[2]!, third)
+        .normalize();
+      laid[normalAt] = layNormal.x;
+      laid[normalAt + 1] = layNormal.y;
+      laid[normalAt + 2] = layNormal.z;
     }
     return laid;
   }
   const out: number[][] = names.map((): number[] => []);
   function emit(v: number[]): void {
     let at: number = 0;
-    sizes.forEach((size: number, slot: number): void => {
-      for (let k: number = 0; k < size; ++k) out[slot]!.push(v[at + k]!);
+    for (let slot: number = 0; slot < sizes.length; ++slot) {
+      const size: number = sizes[slot]!;
+      const dst: number[] = out[slot]!;
+      for (let k: number = 0; k < size; ++k) dst.push(v[at + k]!);
       at += size;
-    });
+    }
+  }
+
+  // Precompute each cell's 2D bounding box once instead of per triangle × cell.
+  const cellCount: number = cells.length;
+  const cellMinX: Float64Array = new Float64Array(cellCount);
+  const cellMaxX: Float64Array = new Float64Array(cellCount);
+  const cellMinZ: Float64Array = new Float64Array(cellCount);
+  const cellMaxZ: Float64Array = new Float64Array(cellCount);
+  for (let c: number = 0; c < cellCount; ++c) {
+    const { a, b, c: d }: ISurfaceOutlineCell = cells[c]!;
+    cellMinX[c] = Math.min(a.x, b.x, d.x);
+    cellMaxX[c] = Math.max(a.x, b.x, d.x);
+    cellMinZ[c] = Math.min(a.y, b.y, d.y);
+    cellMaxZ[c] = Math.max(a.y, b.y, d.y);
+  }
+
+  function clipAgainstEdge(
+    polygon: number[][],
+    px: number,
+    py: number,
+    qx: number,
+    qy: number,
+  ): number[][] {
+    const len: number = polygon.length;
+    if (len === 0) return polygon;
+    const dx: number = qx - px;
+    const dy: number = qy - py;
+    const next: number[][] = [];
+    for (let i: number = 0; i < len; ++i) {
+      const current: number[] = polygon[i]!;
+      const following: number[] = polygon[i + 1 === len ? 0 : i + 1]!;
+      const s: number = dx * (z(current) - py) - dy * (x(current) - px);
+      const e: number = dx * (z(following) - py) - dy * (x(following) - px);
+      if (s >= 0) next.push(current);
+      if (s >= 0 !== e >= 0) {
+        const f: number = s / (s - e);
+        const interp: number[] = new Array<number>(stride);
+        for (let k: number = 0; k < stride; ++k)
+          interp[k] = current[k]! + (following[k]! - current[k]!) * f;
+        next.push(interp);
+      }
+    }
+    return next;
   }
 
   const index: ArrayLike<number> | null = geometry.getIndex()?.array ?? null;
   const count: number =
     index === null ? geometry.getAttribute("position").count : index.length;
   for (let t: number = 0; t + 2 < count; t += 3) {
-    const triangle: number[][] = [0, 1, 2].map((k: number): number[] =>
-      vertex(index === null ? t + k : index[t + k]!),
-    );
+    const v0: number[] = vertex(index === null ? t : index[t]!);
+    const v1: number[] = vertex(index === null ? t + 1 : index[t + 1]!);
+    const v2: number[] = vertex(index === null ? t + 2 : index[t + 2]!);
+    const triangle: number[][] = [v0, v1, v2];
     // A fanned piece must turn as its triangle turns; a piece that does not,
     // left where a clip edge runs along the triangle, has no area to paint.
-    const facing: number = Math.sign(
-      turn(triangle[0]!, triangle[1]!, triangle[2]!),
-    );
-    const [lowX, highX, lowZ, highZ]: number[] = [
-      Math.min(...triangle.map(x)),
-      Math.max(...triangle.map(x)),
-      Math.min(...triangle.map(z)),
-      Math.max(...triangle.map(z)),
-    ];
-    for (const cell of cells) {
+    const facing: number = Math.sign(turn(v0, v1, v2));
+    const lowX: number = Math.min(x(v0), x(v1), x(v2));
+    const highX: number = Math.max(x(v0), x(v1), x(v2));
+    const lowZ: number = Math.min(z(v0), z(v1), z(v2));
+    const highZ: number = Math.max(z(v0), z(v1), z(v2));
+    for (let ci: number = 0; ci < cellCount; ++ci) {
       if (
-        Math.min(cell.a.x, cell.b.x, cell.c.x) > highX! ||
-        Math.max(cell.a.x, cell.b.x, cell.c.x) < lowX! ||
-        Math.min(cell.a.y, cell.b.y, cell.c.y) > highZ! ||
-        Math.max(cell.a.y, cell.b.y, cell.c.y) < lowZ!
+        cellMinX[ci]! > highX ||
+        cellMaxX[ci]! < lowX ||
+        cellMinZ[ci]! > highZ ||
+        cellMaxZ[ci]! < lowZ
       )
         continue;
-      let polygon: number[][] = triangle;
-      for (const [p, q] of [
-        [cell.a, cell.b],
-        [cell.b, cell.c],
-        [cell.c, cell.a],
-      ] as const) {
-        if (polygon.length === 0) break;
-        // Signed distance to the left of the clip edge pq.
-        function side(v: number[]): number {
-          return (q.x - p.x) * (z(v) - p.y) - (q.y - p.y) * (x(v) - p.x);
-        }
-        const next: number[][] = [];
-        polygon.forEach((current: number[], i: number): void => {
-          const following: number[] = polygon[(i + 1) % polygon.length]!;
-          const s: number = side(current);
-          const e: number = side(following);
-          if (s >= 0) next.push(current);
-          if (s >= 0 !== e >= 0) {
-            const f: number = s / (s - e);
-            next.push(
-              current.map(
-                (value: number, k: number): number =>
-                  value + (following[k]! - value) * f,
-              ),
-            );
-          }
-        });
-        polygon = next;
-      }
+      const cell: ISurfaceOutlineCell = cells[ci]!;
+      let polygon: number[][] = clipAgainstEdge(
+        triangle,
+        cell.a.x,
+        cell.a.y,
+        cell.b.x,
+        cell.b.y,
+      );
+      polygon = clipAgainstEdge(
+        polygon,
+        cell.b.x,
+        cell.b.y,
+        cell.c.x,
+        cell.c.y,
+      );
+      polygon = clipAgainstEdge(
+        polygon,
+        cell.c.x,
+        cell.c.y,
+        cell.a.x,
+        cell.a.y,
+      );
       for (let k: number = 1; k + 1 < polygon.length; ++k) {
         if (
           facing === 0 ||

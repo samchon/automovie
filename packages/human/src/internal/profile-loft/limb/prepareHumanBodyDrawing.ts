@@ -36,6 +36,7 @@ import { projectHumanWrist } from "./projectHumanWrist";
 import { scaleHumanAnkle } from "./scaleHumanAnkle";
 import { seatHumanHead } from "./seatHumanHead";
 import { shapeHumanFold } from "./shapeHumanFold";
+import type { shoulderHumanTrunk } from "./shoulderHumanTrunk";
 import { sinkHumanFloor } from "./sinkHumanFloor";
 import { sinkHumanLimb } from "./sinkHumanLimb";
 import { sketchHumanFoot } from "./sketchHumanFoot";
@@ -60,11 +61,6 @@ const CLOSE: number = 0.004;
 /** The point that closes an end lies this share of the end's radius beyond it. */
 const DOME: number = 0.35;
 
-/** Places of the trunk and arm crossed by the shoulder tape, with room at both ends. */
-const SHOULDERS: { readonly trunk: readonly [number, number]; readonly arm: number } = {
-  trunk: [2.2, 3.4],
-  arm: 1.5,
-};
 /** Two tapes over the back that agree to a millimetre are the same to a tailor. */
 const BACK_TAPE: number = 1;
 
@@ -177,14 +173,14 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
     };
   };
   const shoulders: IDrawing["shoulders"] = (
-    { tube: trunk, form: trunkForm },
+    { form: trunkForm },
+    rows,
     arms,
     notes,
   ) => {
     const { acrossBackShoulderWidth: across } = body;
     // The bones hold the shoulder points apart, so the skin of the back can only tell of another width.
     if (across !== undefined) {
-      const { rows } = drawTrunk(trunk, detail, step, SHOULDERS.trunk);
       const drawn: number = arms.reduce((sum, arm) => sum + tapeHumanShoulders(rows, arm,
         [body.biacromialBreadth / 2, humanAcromionForward(body)], body.cervicaleHeight) / arms.length, 0);
       if (Math.abs(drawn - across) > BACK_TAPE)
@@ -266,7 +262,6 @@ export function prepareHumanBodyDrawing(body: Body): IDrawing {
       trunk,
       detail,
       step,
-      undefined,
       held,
       [leg, right].flatMap((one) => (one ? [sinkHumanFloor(one.tube, one.clear)] : [])),
       bust,
@@ -323,6 +318,7 @@ type Joints = Readonly<Record<string, AutoMovieVector3Tuple>>;
 type Drawing = Omit<IHumanSkinForms, "head" | "ear">;
 
 type Notes = IAutoMovieConstructionDiagnostic[];
+type Drawn = shoulderHumanTrunk.IDrawn["tube"];
 
 interface IDrawing {
   arm(joints: Joints, notes: Notes, drawing?: Drawing, ridge?: IHumanLimbForm.IShoulder): IHumanLimbTube;
@@ -332,9 +328,10 @@ interface IDrawing {
     notes: Notes,
     drawing?: Drawing,
   ): IFitted;
-  shoulder(arm: IHumanLimbTube): ISketch["rows"];
+  /** Tape the back between the shoulder points on the drawn trunk and arms. */
   shoulders(
-    trunk: IHumanTrunk,
+    trunk: Pick<IHumanTrunk, "form">,
+    torso: ISketch["rows"],
     arms: readonly ISketch["rows"][],
     notes: Notes,
   ): void;
@@ -350,7 +347,7 @@ interface IDrawing {
     readonly leg: IHumanSkinSketch;
   };
   /** Above the crotch the rows are independent of the clearance between the legs. */
-  torso(trunk: IHumanTrunk, leg?: IFitted, right?: IFitted): IHumanSkinSketch;
+  torso(trunk: Pick<shoulderHumanTrunk.IDrawn, "tube" | "form" | "bust">, leg?: IFitted, right?: IFitted): IHumanSkinSketch;
   /** Open leg rows through the first full station below the lowest hip cut. */
   thigh(leg: IFitted, low: number): IHumanSkinSketch | null;
   back(torso: ISketch, notes: Notes): void;
@@ -360,7 +357,7 @@ interface IDrawing {
 export namespace prepareHumanBodyDrawing {
   /** Each arm meets the shared shoulder line in the frame of its own bones. */
   export function upper(body: Pick<Body, "stature" | "elbowBreadth" | "elbowCircumference" | "handCircumference" | "wristCircumference">
-    & Partial<IAutoMovieHumanBodyMeasures>): Pick<IDrawing, "arm" | "hand" | "shoulder"> {
+    & Partial<IAutoMovieHumanBodyMeasures>): Pick<IDrawing, "arm" | "hand"> {
     const { detail, step, palmStep } = humanBodySketchScale(body.stature);
     const arm: IDrawing["arm"] = (own, notes, drawing, ridge) => {
       const armJoints: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map(
@@ -401,11 +398,7 @@ export namespace prepareHumanBodyDrawing {
         },
       };
     };
-    return {
-      arm,
-      hand,
-      shoulder: (tube) => drawLimb(tube, ROUND, detail, step, [tube.reach.from, SHOULDERS.arm]).rows,
-    };
+    return { arm, hand };
   }
 }
 
@@ -472,13 +465,11 @@ function trunkTurns(bust: IHumanTrunk["bust"]): number[] {
 }
 
 /**
- * @param range Places between which the trunk is drawn. Without it the whole trunk is.
- * @param held Places from the hip upwards at which the whole trunk has a sketch of its own.
+ * @param held Places from the hip upwards at which the trunk has a sketch of its own.
  * @param floors How the lower end goes into the left thigh, and into the right one if that differs. Without any it dives by itself.
  */
 function drawTrunk(
-  trunk: IHumanLimbTube, detail: number, step: number, range?: readonly [number, number], held: readonly number[] = [],
-  [floor, other]: readonly ReturnType<typeof sinkHumanFloor>[] = [], bust?: IHumanTrunk["bust"],
+  trunk: Drawn, detail: number, step: number, held: readonly number[], [floor, other]: readonly ReturnType<typeof sinkHumanFloor>[], bust?: IHumanTrunk["bust"],
 ): ISketch {
   const turns = trunkTurns(bust);
   const { from, to, root } = trunk.reach;
@@ -499,20 +490,16 @@ function drawTrunk(
       ...right.slice(1, -1).reverse().map(([x, y, z]): AutoMovieVector3Tuple => [-x, y, z]),
     ]);
   };
-  const places = range
-    ? placeHumanSketches(trunk, turns, step, range, keep)
-    : placeHumanSketches.across(
-        trunk,
-        turns,
-        step,
-        [from, to],
-        [root, ...held],
-        keep,
-      );
+  const places = placeHumanSketches.across(
+    trunk,
+    turns,
+    step,
+    [from, to],
+    [root, ...held],
+    keep,
+  );
   // The floor closes at the crotch.
-  const crotch: number | undefined = range
-    ? undefined
-    : trunk.reach.round?.[0]?.to;
+  const crotch: number | undefined = trunk.reach.round?.[0]?.to;
   return {
     detail,
     rows,
@@ -611,7 +598,7 @@ function drawLeg(
  * Point of a tube's own skin. At an end that lies in another body it dives without inverting past its bone.
  */
 function buryHumanEnd(
-  tube: IHumanLimbTube,
+  tube: Drawn,
   place: number,
   turn: number,
   bare: AutoMovieVector3Tuple,

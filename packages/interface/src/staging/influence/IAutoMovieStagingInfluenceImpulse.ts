@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /** A push that changes speed at one moment. */
 export interface IAutoMovieStagingInfluenceImpulse {
@@ -13,8 +13,8 @@ export interface IAutoMovieStagingInfluenceImpulse {
   readonly in: IAutoMovieFrameReference;
 
   /** Newton seconds. */
-  readonly impulse: IAutoMovieVector3;
+  readonly impulse: IAutoMovieStagingVector3;
 
   /** Newton metre seconds. Absent, none. */
-  readonly moment?: IAutoMovieVector3;
+  readonly moment?: IAutoMovieStagingVector3;
 }

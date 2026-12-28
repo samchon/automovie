@@ -5,6 +5,7 @@ import type { IOwnEdge } from "./IOwnEdge";
 import type { IReading } from "./IReading";
 import type { IReadingOrder } from "./IReadingOrder";
 import { addDuration } from "./addDuration";
+import { endMoment } from "./endMoment";
 import { findMoment } from "./findMoment";
 import { prepareUnsurePass } from "./prepareUnsurePass";
 
@@ -13,17 +14,19 @@ import { prepareUnsurePass } from "./prepareUnsurePass";
  *
  * A number may depend on a manner, and which manner counts depends on the order. So only the
  * bounds that are written as plain numbers are used here, together with what holds without
- * any number: nothing ends before it begins, and nothing lies outside the staging. A staging
- * that was read before has all its bounds, and these are used instead.
+ * any number: nothing ends before it begins, and nothing lies outside the staging. A moment
+ * whose offset or share is no plain number stands open. A staging that was read before has all
+ * its bounds, and these are used instead.
  */
 export function readOrder(reading: IReading): IReadingOrder {
   if (reading.order !== null) return reading.order;
   const order: IReadingOrder = {
     reading: reading.closed
-      ? { ...reading, report: silent() }
+      ? { ...reading, report: silent(), textual: true }
       : {
           ...reading,
           report: silent(),
+          textual: true,
           moments: [...reading.moments],
           durations: [],
           derived: new Map(),
@@ -92,7 +95,7 @@ function boundPlainly(reading: IReading): void {
     }
   }
   if (staging.end !== undefined)
-    addDuration(reading, null, findMoment(reading, { scope: reading.top, phase: 0, address: { path: [], passes: [] } }, staging.end, ["end"]), 1, 0, 0);
+    addDuration(reading, null, endMoment(reading, staging.end), 1, 0, 0);
   addDuration(reading, null, 0, 1, 0);
   const isUnsure = prepareUnsurePass(entries);
   for (let moment: number = 2; moment < moments.length; ++moment) {

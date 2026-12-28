@@ -10,10 +10,12 @@
 
 Holds, pattern, times and stance are inputs, and the flights follow from them in the compiler.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and stated stance, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK.
+`AutoMovieMotionJuggling.test.ts` plays `stance: UNSTATED` and stated stance, finite `lasts` and `lasts: null`, non-empty `after` and `after: []`, and ends of two bodies through the SDK. `AutoMovieMotionExercises.manner.test.ts` plays `juggle` under a manner with two seeds, two skill table values, outside-id preservation, and flight height checks.
 
 - satisfied: true

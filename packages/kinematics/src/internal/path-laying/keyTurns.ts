@@ -13,6 +13,7 @@ import type {
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { readMoment } from "../staging-reading/readMoment";
+import { readWritten } from "../staging-reading/readWritten";
 import type { IWayPart } from "./IWayPart";
 import type { IWayPoint } from "./IWayPoint";
 import { joinPoints } from "./joinPoints";
@@ -178,11 +179,15 @@ export function keyTurns(
   };
 }
 
-/** Reference identity for a course laid directly, without a resolved staging. */
+/**
+ * Reference identity for a course laid directly, without a resolved staging. A number that only
+ * a staging gives stands for itself.
+ */
 function referenceOf(
   reference: IAutoMovieInstantReference,
 ): readonly unknown[] {
-  const at = readMoment(reference);
+  const at = readMoment(reference, [], readWritten);
+  if (at === null) return [reference];
   if (at.type === "between")
     return [at.type, referenceOf(at.from), referenceOf(at.to), at.share];
   return [

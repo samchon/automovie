@@ -1,5 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
+import { HUMAN_MEDIAN_CORNER } from "./HUMAN_MEDIAN_CORNER";
 import { HUMAN_SQUARE_LIMITS } from "./HUMAN_SQUARE_LIMITS";
 import { HUMAN_TAPE_DIRECTIONS } from "./HUMAN_TAPE_DIRECTIONS";
 import type { HumanGirthMiss } from "./HumanGirthMiss";
@@ -10,6 +11,7 @@ import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import type { IHumanMound } from "./IHumanMound";
 import { bareHumanRibs } from "./bareHumanRibs";
 import { fillHumanBust } from "./fillHumanBust";
+import { lineHumanStations } from "./lineHumanStations";
 import { pointHumanBust } from "./pointHumanBust";
 import { raiseHumanBust } from "./raiseHumanBust";
 import { rankHumanLimbFit } from "./rankHumanLimbFit";
@@ -172,19 +174,26 @@ export function fitHumanLimb(
     ? earlier
     : undefined;
   const begun: boolean = !!from;
-  if (from) form.stations.forEach(({ alone, beside, median }, i) => {
+  if (from) form.stations.forEach(({ alone, beside, outside, ceiling, median }, i) => {
     // The laid form states the others whole. Here it states where the section lies, and the search what it is like.
     if (alone || beside !== undefined) return;
-    const { ratio, square, squareAhead, lean, behind } = from.stations[i]!;
-    if (typeof median?.front === "number" || typeof median?.behind === "number") {
-      // Neck and neck-base trials vary ratio, squareness and girth on median-pinned stations; keep those inputs and carry only the solved rear offset.
-      if (behind !== undefined) initialStations[i] = { ...initialStations[i]!, behind };
+    const { ratio, square, squareAhead, lean, behind, side } = from.stations[i]!;
+    const pinned: boolean = typeof median?.front === "number" && median?.behind !== undefined;
+    if (pinned) {
+      // Neck-base stations pinned on both medians keep caller-varied girth, ratio and squareness; carry only the rear offset scaled to the new radius.
+      if (behind !== undefined && initialRadii[i]! > 0)
+        initialStations[i] = { ...initialStations[i]!, behind: behind * from.radii[i]! / initialRadii[i]! };
       return;
     }
     initialRadii[i] = from.radii[i]!;
+    const solved: boolean = sections[i] !== undefined || i === ribs;
     initialStations[i] = {
-      ...initialStations[i]!, ratio, square,
-      ...(squareAhead !== undefined && { squareAhead }), ...(lean !== undefined && { lean }), ...(behind !== undefined && { behind }),
+      ...initialStations[i]!,
+      ...(solved && { ratio, square }),
+      ...(solved && squareAhead !== undefined && { squareAhead }),
+      ...((outside !== undefined || ceiling !== undefined) && { side }),
+      ...(lean !== undefined && { lean }),
+      ...(behind !== undefined && { behind }),
     };
   });
   const relief: number[] = [...(from?.relief ?? [])];
@@ -201,6 +210,11 @@ export function fitHumanLimb(
     ),
   };
   const open: IHumanLimbForm.IReach = { ...form.reach, round: undefined };
+  const frontCorner: number | undefined = form.stations.find(({ corner }) => corner === "front")?.place;
+  const behindCorner: number | undefined = form.stations.find(({ corner }) => corner === "behind")?.place;
+  const clearOfCorners = (at: number): boolean =>
+    (frontCorner === undefined || Math.abs(at - frontCorner) >= HUMAN_MEDIAN_CORNER.way) &&
+    (behindCorner === undefined || Math.abs(at - behindCorner) >= HUMAN_MEDIAN_CORNER.way);
   /** Breadth over the ribs of a section without its breasts. */
   const spanRibs = (
     radii: Float64Array,
@@ -401,20 +415,50 @@ export function fitHumanLimb(
         };
         // The breasts of one trial are nearly those of the last one.
         let near: number = height;
+        const canDirect: boolean = !open.wall && !Object.is(place, -0) && clearOfCorners(place);
+        const directRibs: boolean = canDirect && place === own.place
+          && !own.alone && own.median?.front !== null && own.median?.behind !== null;
+        const baseTerms: shapeHumanLimb.ITerms | undefined = canDirect ? readings.get(place)?.terms : undefined;
+        const localSampler = !directRibs && canDirect
+          ? prepareChestSampler(stations, radii, form.reach.even, ribs, sides[ribs]!.behind, relief, place, cut.outline, baseTerms)
+          : undefined;
         const missesOf = (sizes: readonly number[]): readonly number[] => {
           const { radius, station } = lay(sizes);
-          const trial: IHumanLimbForm.IStation[] = [...stations];
-          trial[ribs] = station;
-          interpolateIntermediateSections(trial, relief);
-          const skin: shapeHumanLimb.ISkin = shapeHumanLimb(
-            { ...form, stations: trial, reach: open },
-            radii.map((one, i) => (i === ribs ? radius : one)),
-            swellings,
-            undefined,
-            lifts,
-          );
+          let cage: Float64Array;
+          if (directRibs) {
+            const breadthAt: number = ((2 / (1 + station.ratio) + station.side) * radius
+              + (2 / (1 + station.ratio) - station.side) * radius) / 2;
+            const aheadAt: number = (station.front + 2 * station.ratio / (1 + station.ratio)) * radius;
+            const depthAt: number = station.median?.middle !== undefined
+              ? aheadAt - station.median.middle
+              : 2 * radius * station.ratio / (1 + station.ratio);
+            const behindAt: number = (station.behind ?? 2 * station.ratio / (1 + station.ratio) - station.front) * radius
+              + (aheadAt - depthAt);
+            cage = sampleStationDirect(
+              cut.outline,
+              breadthAt,
+              depthAt,
+              behindAt,
+              station.square,
+              station.squareAhead ?? station.square,
+              baseTerms,
+            );
+          } else if (localSampler) {
+            cage = localSampler(station, radius);
+          } else {
+            const trial: IHumanLimbForm.IStation[] = [...stations];
+            trial[ribs] = station;
+            interpolateIntermediateSections(trial, relief);
+            const skin: shapeHumanLimb.ISkin = shapeHumanLimb(
+              { ...form, stations: trial, reach: open },
+              radii.map((one, i) => (i === ribs ? radius : one)),
+              swellings,
+              undefined,
+              lifts,
+            );
+            cage = sampleSection(skin, place);
+          }
           ++chests;
-          const cage: Float64Array = sampleSection(skin, place);
           const { mound: { height: filled }, full, ahead, slant } = fillHumanBust(
             readBetweenRays(cage),
             cage,
@@ -494,21 +538,61 @@ export function fitHumanLimb(
         interpolateIntermediateSections(trial, more);
         return { stations: trial, radii: next.radii.map((one, k) => (k === i ? radius : one)) };
       };
-      /** By how much the tape is too long, and the rib past the line. */
-      const read = (radius: number, corners: number): readonly [tape: number, past: number] => {
-        const trial = lay(radius, corners);
-        const skin: shapeHumanLimb.ISkin = shapeHumanLimb(
-          { ...form, stations: trial.stations, reach: open }, trial.radii, swellings, undefined, lifts,
-        );
-        const [lower, wide, upper]: number[] = [low, place, high].map((one) =>
-          spanRibs(sampleSection(skin, one), one, spanBetweenRays));
-        return [
-          tapeHumanSkin(sampleSection(skin, place)) - girths[i]!,
-          upper! <= lower! ? -Infinity : wide! - lower! - (upper! - lower!) * (place - low) / (high - low),
-        ];
-      };
-      const { square, squareAhead = square } = lay(next.radii[i]!, 0).stations[i]!;
+      const baseTrial = lay(next.radii[i]!, 0);
+      const baseStation: IHumanLimbForm.IStation = baseTrial.stations[i]!;
+      const { square, squareAhead = square } = baseStation;
       const room: number = Math.max(0, HUMAN_SQUARE_LIMITS[1] - Math.max(square, squareAhead));
+      const directRib: boolean = !open.wall && !Object.is(place, -0)
+        && baseStation.median?.behind !== null
+        && clearOfCorners(low) && clearOfCorners(place) && clearOfCorners(high);
+      let read: (radius: number, corners: number) => readonly [tape: number, past: number];
+      if (directRib) {
+        const baseSkin: shapeHumanLimb.ISkin = shapeHumanLimb(
+          { ...form, stations: baseTrial.stations, reach: open }, baseTrial.radii, swellings, undefined, lifts,
+        );
+        const lower: number = spanRibs(sampleSection(baseSkin, low), low, spanBetweenRays);
+        const upper: number = spanRibs(sampleSection(baseSkin, high), high, spanBetweenRays);
+        sampleSection(baseSkin, place);
+        const ribTerms: shapeHumanLimb.ITerms | undefined = readings.get(place)?.terms;
+        const baseDepth: number = 2 * baseTrial.radii[i]! * baseStation.ratio / (1 + baseStation.ratio);
+        const aheadAt: number = baseSkin.middle(place)[1] + baseDepth;
+        read = (radius: number, corners: number): readonly [tape: number, past: number] => {
+          const breadthAt: number = ((2 / (1 + baseStation.ratio) + baseStation.side) * radius
+            + (2 / (1 + baseStation.ratio) - baseStation.side) * radius) / 2;
+          const depthAt: number = 2 * radius * baseStation.ratio / (1 + baseStation.ratio);
+          const behindRaw: number = behind !== undefined
+            ? behind
+            : (baseStation.behind ?? 2 * baseStation.ratio / (1 + baseStation.ratio) - baseStation.front) * radius;
+          const section: Float64Array = sampleStationDirect(
+            cut.outline,
+            breadthAt,
+            depthAt,
+            behindRaw + (aheadAt - depthAt),
+            square + corners,
+            squareAhead + corners,
+            ribTerms,
+          );
+          const wide: number = spanRibs(section, place, spanBetweenRays);
+          return [
+            tapeHumanSkin(section) - girths[i]!,
+            upper <= lower ? -Infinity : wide - lower - (upper - lower) * (place - low) / (high - low),
+          ];
+        };
+      } else {
+        /** By how much the tape is too long, and the rib past the line. */
+        read = (radius: number, corners: number): readonly [tape: number, past: number] => {
+          const trial = lay(radius, corners);
+          const skin: shapeHumanLimb.ISkin = shapeHumanLimb(
+            { ...form, stations: trial.stations, reach: open }, trial.radii, swellings, undefined, lifts,
+          );
+          const [lower, wide, upper]: number[] = [low, place, high].map((one) =>
+            spanRibs(sampleSection(skin, one), one, spanBetweenRays));
+          return [
+            tapeHumanSkin(sampleSection(skin, place)) - girths[i]!,
+            upper! <= lower! ? -Infinity : wide! - lower! - (upper! - lower!) * (place - low) / (high - low),
+          ];
+        };
+      }
       const last: number = relief[i] ?? 0;
       let [radius, corners]: [number, number] = [next.radii[i]!, Math.min(room, last)];
       for (let trial: number = 0; trial < TIGHTENED; ++trial) {
@@ -598,6 +682,289 @@ export function fitHumanLimb(
     ribs: (place) => spanRibs(bare.sample(place).radii, place, spanHumanSkin),
     rest: { ...best!.state, relief, rounds: trials, trials: chests, missed },
   };
+}
+
+interface ILineSlot {
+  readonly places: readonly number[];
+  readonly values: number[];
+  readonly corner: number | undefined;
+  readonly lean: readonly [number, number] | undefined;
+  readonly shoulder: number | undefined;
+  readonly slots: ReadonlyMap<number, readonly number[]>;
+  readonly read: (station: IHumanLimbForm.IStation, radius: number) => number | null;
+}
+
+function prepareLineSlot(
+  stations: readonly IHumanLimbForm.IStation[],
+  radii: readonly number[],
+  even: boolean | undefined,
+  read: (station: IHumanLimbForm.IStation, radius: number) => number | null,
+  on?: IHumanLimbForm.IStation["corner"] | "shoulder",
+  leans?: boolean,
+): ILineSlot {
+  const places: number[] = [];
+  const values: number[] = [];
+  const indices: number[] = [];
+  let corner: number | undefined;
+  let shoulder: number | undefined;
+  let lean: readonly [number, number] | undefined;
+  stations.forEach((station, i) => {
+    const own: number | null = read(station, radii[i]!);
+    if (own === null) return;
+    if (on && on !== "shoulder" && station.corner === on) corner = places.length;
+    if ((leans || on === "shoulder") && station.corner === "front" && station.beside !== undefined)
+      shoulder = places.length;
+    if (leans && station.lean !== undefined)
+      lean = [places.length, station.lean];
+    places.push(station.place);
+    values.push(own);
+    indices.push(i);
+  });
+  const slots: Map<number, number[]> = new Map();
+  if (!even) {
+    indices.forEach((stationIndex, k) => slots.set(stationIndex, [k]));
+    return { places, values, corner, lean, shoulder, slots, read };
+  }
+  const split = shoulder ?? corner;
+  const [first, ...rest]: number[] = split === undefined
+    ? places
+    : places.slice(0, split + 1);
+  const mirroredPlaces: number[] = [
+    ...rest.map((place) => 2 * first! - place).reverse(),
+    ...places,
+  ];
+  const mirroredValues: number[] = [
+    ...values.slice(1, rest.length + 1).reverse(),
+    ...values,
+  ];
+  const offset: number = rest.length;
+  indices.forEach((stationIndex, k) => {
+    const targets: number[] = [offset + k];
+    if (k >= 1 && k <= rest.length) targets.push(rest.length - k);
+    slots.set(stationIndex, targets);
+  });
+  return {
+    places: mirroredPlaces,
+    values: mirroredValues,
+    corner: corner === undefined ? undefined : corner + offset,
+    lean: lean && [lean[0] + offset, lean[1]],
+    shoulder: shoulder === undefined ? undefined : shoulder + offset,
+    slots,
+    read,
+  };
+}
+
+/** Update only the knots affected by a chest trial and build the spline function. */
+function buildLineSlot(
+  slot: ILineSlot,
+  touched: readonly (readonly [number, IHumanLimbForm.IStation, number])[],
+): (place: number) => number {
+  for (const [index, station, radius] of touched) {
+    const targets = slot.slots.get(index);
+    if (!targets) continue;
+    const next: number = slot.read(station, radius)!;
+    for (const k of targets) slot.values[k] = next;
+  }
+  return lineHumanStations(slot.places, slot.values, slot.corner, slot.lean, slot.shoulder);
+}
+
+/** Update only the knots affected by a chest trial and evaluate the spline at `place`. */
+function evaluateLineSlot(
+  slot: ILineSlot,
+  touched: readonly (readonly [number, IHumanLimbForm.IStation, number])[],
+  place: number,
+): number {
+  return buildLineSlot(slot, touched)(place);
+}
+
+/**
+ * Prepare a single-place chest sampler when `breast.place` lies beside `stations[ribs].place` (as on `HUMAN_TRUNK_FORM`).
+ * Precomputes untouched station knots once per outer round and only updates stations in the chest's neighbouring spans.
+ */
+function prepareChestSampler(
+  stations: readonly IHumanLimbForm.IStation[],
+  radii: readonly number[],
+  even: boolean | undefined,
+  ribs: number,
+  fixedBehindMm: number | undefined,
+  relief: readonly number[],
+  place: number,
+  outline: shapeHumanLimb.ISkin["outline"],
+  terms: shapeHumanLimb.ITerms | undefined,
+): (station: IHumanLimbForm.IStation, radius: number) => Float64Array {
+  let prevAnchor: number = -1;
+  for (let i: number = ribs - 1; i >= 0; --i) {
+    if (stations[i]!.section !== undefined) {
+      prevAnchor = i;
+      break;
+    }
+  }
+  let nextAnchor: number = -1;
+  for (let i: number = ribs + 1; i < stations.length; ++i) {
+    if (stations[i]!.section !== undefined) {
+      nextAnchor = i;
+      break;
+    }
+  }
+  const notch: number = stations.findIndex(({ level }) => level === "suprasternale");
+  const hasSide: boolean = stations.some(({ side }) => side !== 0);
+  const before = (
+    { front, ratio, alone, median }: IHumanLimbForm.IStation,
+    radius: number,
+  ): number | null =>
+    ((alone && alone !== "front") || median?.front === null
+      ? null
+      : (front + 2 * ratio / (1 + ratio)) * radius);
+  const innerSlot: ILineSlot = prepareLineSlot(
+    stations, radii, even,
+    ({ ratio, alone, side }, r) => (alone && alone !== "side" ? null : (2 / (1 + ratio) + side) * r),
+    undefined, true,
+  );
+  const outerSlot: ILineSlot | undefined = hasSide
+    ? prepareLineSlot(
+        stations, radii, even,
+        ({ ratio, alone, side }, r) => (alone && alone !== "side" ? null : (2 / (1 + ratio) - side) * r),
+        undefined, true,
+      )
+    : undefined;
+  const aheadSlot: ILineSlot = prepareLineSlot(stations, radii, even, before, "front");
+  let currentAhead: (at: number) => number = lineHumanStations(
+    aheadSlot.places, aheadSlot.values, aheadSlot.corner, aheadSlot.lean, aheadSlot.shoulder,
+  );
+  const frontSlot: ILineSlot = prepareLineSlot(
+    stations, radii, even,
+    (station, r) => {
+      if (station.median?.middle !== undefined) return station.median.middle;
+      if (station.alone) return null;
+      if (station.median?.front === null)
+        return currentAhead(station.place) - 2 * r * station.ratio / (1 + station.ratio);
+      return station.front * r;
+    },
+    "shoulder",
+  );
+  const nullFrontIndices: readonly number[] = stations.flatMap((s, i) => (!s.alone && s.median?.front === null ? [i] : []));
+  const squareSlot: ILineSlot = prepareLineSlot(stations, radii, even, (s) => (s.alone ? null : s.square));
+  const squareAheadSlot: ILineSlot = prepareLineSlot(stations, radii, even, (s) => (s.alone ? null : (s.squareAhead ?? s.square)));
+  const behindSlot: ILineSlot = prepareLineSlot(
+    stations, radii, even,
+    (s, r) => (s.alone === "side" || s.median?.behind === null ? null : (s.behind ?? 2 * s.ratio / (1 + s.ratio) - s.front) * r),
+    "behind",
+  );
+  let behindFixed: number | undefined;
+  if (fixedBehindMm !== undefined) {
+    const pinnedRib: IHumanLimbForm.IStation = { ...stations[ribs]!, behind: fixedBehindMm / radii[ribs]! };
+    behindFixed = evaluateLineSlot(behindSlot, [[ribs, pinnedRib, radii[ribs]!]], place);
+  }
+  const lowerSpan: number = prevAnchor >= 0 ? stations[ribs]!.place - stations[prevAnchor]!.place : 0;
+  const upperSpan: number = nextAnchor > ribs ? stations[nextAnchor]!.place - stations[ribs]!.place : 0;
+  const notchSpan: number = notch > ribs ? stations[notch]!.place - stations[ribs]!.place : 0;
+
+  return (station: IHumanLimbForm.IStation, radius: number): Float64Array => {
+    const touched: (readonly [number, IHumanLimbForm.IStation, number])[] = [[ribs, station, radius]];
+    if (prevAnchor >= 0 && lowerSpan > 0) {
+      const from: IHumanLimbForm.IStation = stations[prevAnchor]!;
+      for (let j: number = prevAnchor + 1; j < ribs; ++j) {
+        const current: IHumanLimbForm.IStation = stations[j]!;
+        if (current.section !== undefined) continue;
+        const t: number = (current.place - from.place) / lowerSpan;
+        const sq: number = (1 - t) * from.square + t * station.square;
+        const fr: number = (1 - t) * (from.squareAhead ?? from.square) + t * (station.squareAhead ?? station.square);
+        const more: number = Math.min(relief[j] ?? 0, HUMAN_SQUARE_LIMITS[1] - Math.max(sq, fr));
+        touched.push([j, {
+          ...current,
+          ratio: (1 - t) * from.ratio + t * station.ratio,
+          square: sq + more,
+          ...((from.squareAhead !== undefined || station.squareAhead !== undefined) && { squareAhead: fr + more }),
+        }, radii[j]!]);
+      }
+    }
+    if (nextAnchor > ribs && upperSpan > 0) {
+      const to: IHumanLimbForm.IStation = stations[nextAnchor]!;
+      for (let j: number = ribs + 1; j < nextAnchor; ++j) {
+        const current: IHumanLimbForm.IStation = stations[j]!;
+        if (current.section !== undefined) continue;
+        const t: number = (current.place - station.place) / upperSpan;
+        const sq: number = (1 - t) * station.square + t * to.square;
+        const fr: number = (1 - t) * (station.squareAhead ?? station.square) + t * (to.squareAhead ?? to.square);
+        const more: number = Math.min(relief[j] ?? 0, HUMAN_SQUARE_LIMITS[1] - Math.max(sq, fr));
+        touched.push([j, {
+          ...current,
+          ratio: (1 - t) * station.ratio + t * to.ratio,
+          square: sq + more,
+          ...((station.squareAhead !== undefined || to.squareAhead !== undefined) && { squareAhead: fr + more }),
+        }, radii[j]!]);
+      }
+    }
+    if (notch > ribs && notchSpan > 0) {
+      const high: IHumanLimbForm.IStation = stations[notch]!;
+      for (let j: number = ribs + 1; j < notch; ++j) {
+        const existingIdx: number = touched.findIndex(([idx]) => idx === j);
+        const current: IHumanLimbForm.IStation = existingIdx >= 0 ? touched[existingIdx]![1] : stations[j]!;
+        const t: number = (current.place - station.place) / notchSpan;
+        const updated: IHumanLimbForm.IStation = {
+          ...current,
+          square: (1 - t) * station.square + t * high.square,
+          ...((station.squareAhead !== undefined || high.squareAhead !== undefined) && {
+            squareAhead: (1 - t) * (station.squareAhead ?? station.square) + t * (high.squareAhead ?? high.square),
+          }),
+        };
+        if (existingIdx >= 0) touched[existingIdx] = [j, updated, radii[j]!];
+        else touched.push([j, updated, radii[j]!]);
+      }
+    }
+    const innerAt: number = evaluateLineSlot(innerSlot, touched, place);
+    const breadthAt: number = outerSlot ? (innerAt + evaluateLineSlot(outerSlot, touched, place)) / 2 : innerAt;
+    currentAhead = buildLineSlot(aheadSlot, touched);
+    const aheadAt: number = currentAhead(place);
+    const frontTouched: (readonly [number, IHumanLimbForm.IStation, number])[] = nullFrontIndices.length
+      ? [
+          ...touched,
+          ...nullFrontIndices.flatMap((idx) => (touched.some(([k]) => k === idx) ? [] : [[idx, stations[idx]!, radii[idx]!] as const])),
+        ]
+      : touched;
+    const frontAt: number = evaluateLineSlot(frontSlot, frontTouched, place);
+    const depthAt: number = aheadAt - frontAt;
+    const squareAt: number = evaluateLineSlot(squareSlot, touched, place);
+    const squareAheadAt: number = evaluateLineSlot(squareAheadSlot, touched, place);
+    const behindRaw: number = behindFixed ?? evaluateLineSlot(behindSlot, touched, place);
+    return sampleStationDirect(
+      outline,
+      breadthAt,
+      depthAt,
+      behindRaw + frontAt,
+      squareAt,
+      squareAheadAt,
+      terms,
+    );
+  };
+}
+
+/** Sample one unwalled, unclosed station knot directly from its axes, corners and cached swelling terms. */
+function sampleStationDirect(
+  outline: shapeHumanLimb.ISkin["outline"],
+  breadth: number,
+  depth: number,
+  behind: number,
+  square: number,
+  squareAhead: number,
+  terms: shapeHumanLimb.ITerms | undefined,
+): Float64Array {
+  const roundBack = outline(square);
+  const roundFront = outline(squareAhead);
+  const radii: Float64Array = new Float64Array(HUMAN_TAPE_DIRECTIONS.length);
+  for (let d: number = 0; d < radii.length; ++d) {
+    const { cos, sin } = HUMAN_TAPE_DIRECTIONS[d]!;
+    let r: number = (sin < 0 ? roundBack : roundFront)(
+      cos / breadth,
+      sin / (sin < 0 ? behind : depth),
+    );
+    if (terms) {
+      for (let k: number = terms.starts[d]!; k < terms.starts[d + 1]!; ++k)
+        r += terms.values[k]!;
+    }
+    radii[d] = r;
+  }
+  return radii;
 }
 
 /**

@@ -1,12 +1,10 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
-import { afterAll, describe, test } from "vitest";
+import { describe, test } from "vitest";
 
-import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
 
 /**
  * The diameter of the wheels of each of Carter's chariots from the tomb of
@@ -37,27 +35,30 @@ describe("a chariot of Carter's", (): void => {
     number,
   ][])
     test(`${model} has wheels ${centimetres} cm across`, (): void => {
-      const chariot = requireArchetypeFixture(
-        compiler.model.compile(AutoMovieArchetypeCart.create({ kind: "chariot", ...CART_INPUTS.chariot, model }, 1)),
-      );
-      const reader = requireArchetypeFixture(
-        compiler.model.prepare(chariot, { tables: ["extent"], sites: [] }),
-      );
-      const { min, max } = requireArchetypeFixture(reader.read({
-        type: "extent",
-        state: {},
-        along: { x: 0, y: 1, z: 0 },
-        parts: ["wheel-left"],
-      }));
-      const wheel = max - min;
-      const floor = chariot.model.affordances.find((site) => site.id === "inside")!.frame;
-      // A standing rider faces forwards on a level deck above the axle.
-      assert.ok(Math.abs(Math.abs(floor.rotation.w) - 1) <= 1e-12, model);
-      assert.ok(Math.abs(floor.translation.y - (wheel / 2 + 0.03)) <= 1e-12, model);
-      assert.ok(Math.abs(floor.translation.z - chariot.model.dimensions.floorDepth! / 2) <= 1e-12, model);
-      assert.ok(
-        Math.abs(wheel - centimetres / 100) <= 0.005,
-        `${wheel} m high, not ${centimetres / 100} m`,
-      );
+      const fixture = openPartFixture({
+        chariot: AutoMovieArchetypeCart.part({ kind: "chariot", ...CART_INPUTS.chariot, model }),
+      });
+      try {
+        const affordances = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id: "chariot" },
+            { type: "affordances" },
+          ),
+        );
+        const mark0 = fixture.port("chariot", "leftSpinMark").at;
+        const mark180 = fixture.port("chariot", "leftSpinMark", { leftSpin: 180 }).at;
+        const wheel = mark0[2] - mark180[2];
+        const floor = affordances.find((site) => site.id === "inside")!;
+        // A standing rider faces forwards on a level deck above the axle.
+        assert.ok(Math.abs(Math.abs(floor.frame.rotation.w) - 1) <= 1e-12, model);
+        assert.ok(Math.abs(floor.frame.translation.y - (wheel / 2 + 0.03)) <= 1e-12, model);
+        assert.ok(Math.abs(floor.frame.translation.z - floor.depth! / 2) <= 1e-12, model);
+        assert.ok(
+          Math.abs(wheel - centimetres / 100) <= 0.005,
+          `${wheel} m high, not ${centimetres / 100} m`,
+        );
+      } finally {
+        fixture.close();
+      }
     });
 });

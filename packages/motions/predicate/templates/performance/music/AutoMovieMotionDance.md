@@ -8,9 +8,9 @@ One course declares each leaving, passing and footfall by name with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`lift` and `air` are required authored inputs of `ISteps` (`AutoMovieMotionDance.ts:95,103,110`); step timings, swing clearance, and closing stands follow directly from the authored inputs.
+`lift` and `air` are required authored inputs of `ISteps`; step timings, swing clearance, and closing stands follow from the authored inputs. Broken: the builder carries what bears each foot from step to step and looks for the next step of the same foot (`AutoMovieMotionDance.ts:130-144,196-213`). Repair: a general relation that holds a foot until it leaves again.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,7 +28,7 @@ One group declares the feet that bear, the entry, the repeated hip cycle and the
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The cycle positions are data of the action scaled by the authored `aside` and `sinks`; counts and period are arithmetic on the authored ones.
+The cycle positions are data of the action scaled by the authored `aside` and `sinks`, and the period and the halves of a beat are declared sums that the compiler reads (`AutoMovieMotionDance.ts:256-358`). `AutoMovieMotionPassage.repeat` delegates duplicate moment checking to the compiler (`AutoMovieMotionPassage.repeat.test.ts`), and `act` places statements into one labelled group without rewriting (`src/internal/statement/labelled.test.ts`, `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 

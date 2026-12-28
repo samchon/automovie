@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameReference } from "./IAutoMovieFrameReference";
 
 /**
@@ -30,6 +30,6 @@ export namespace IAutoMovieFrameBetween {
      *
      * @minimum 0
      */
-    readonly weight: number | IAutoMovieNumberSum;
+    readonly weight: IAutoMovieStagingNumber;
   }
 }

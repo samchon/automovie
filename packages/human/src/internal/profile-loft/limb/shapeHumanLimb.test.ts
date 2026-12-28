@@ -104,6 +104,30 @@ test.each([["front", 90, 1], ["behind", 270, -1]] as const)("a corner %s bends t
     assert.ok(bend(direction, 1e-3) < bend(median, 1e-3) / 2, `${bend(direction, 1e-3)} at ${direction}`);
 });
 
+test("a front corner whose section middle shifts from the chest to the shoulder draws no crease across the collarbone or side", (): void => {
+  // Lower stations carry a positive chest middle (+15 mm) while the shoulder and neck sit behind the spine (-35 mm).
+  const stations: IHumanLimbForm.IStation[] = [
+    { place: 0, girth: {}, ratio: 0.8, square: 0, side: 0, front: 0.15 },
+    { place: 1, girth: {}, ratio: 0.8, square: 0, side: 0, front: 0.15 },
+    { place: 2, girth: {}, ratio: 0.6, square: 0, side: 0, front: -0.35, corner: "front", beside: 150, median: { front: 60, middle: -35 } },
+    { place: 3, girth: {}, ratio: 0.8, square: 0, side: 0, front: -0.35, median: { front: 60, middle: -35 } },
+    { place: 4, girth: {}, ratio: 0.9, square: 0, side: 0, front: -0.35, median: { front: 60, middle: -35 } },
+  ];
+  const skin: IHumanLimbSkin = shapeHumanLimb(
+    { stations, swellings: {}, reach: { from: 0, root: 0, to: 4, even: true, depth: 0 } },
+    [100, 100, 100, 70, 60],
+    {},
+  );
+  const zAt = (place: number, direction: number): number =>
+    skin.middle(place)[1] + skin.radius(place, direction) * AutoMovieGeometryMath.sin(direction * Math.PI / 180);
+  const kink = (direction: number, step: number): number =>
+    Math.abs(zAt(2 + step, direction) - 2 * zAt(2, direction) + zAt(2 - step, direction)) / step;
+  // Every direction from the back (-30) through the side (0) and collarbone (30, 60) to the median (90) is C1-smooth at the notch
+  // (smooth curvature scales as O(step), whereas a middle-line corner stays ~50-70 mm/bone regardless of step).
+  for (const direction of [-30, 0, 30, 60, 90])
+    assert.ok(kink(direction, 1e-4) < 0.1, `kink ${kink(direction, 1e-4).toFixed(3)} mm/bone at ${direction} deg`);
+});
+
 test("a limb that is even at its first station is greatest there and runs alike on both sides", (): void => {
   const stations: IHumanLimbForm.IStation[] = [0, 1, 2].map((place) => ({ place, girth: {}, ratio: 1.2, square: 0, side: 0, front: 0.1 }));
   const skin: IHumanLimbSkin = shapeHumanLimb(

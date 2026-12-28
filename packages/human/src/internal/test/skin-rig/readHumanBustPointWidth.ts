@@ -23,13 +23,41 @@ export function readHumanBustPointWidth(
     if (a.x < 0 === b.x < 0) return most;
     return Math.max(most, a.z + (b.z - a.z) * a.x / (a.x - b.x));
   }, -Infinity);
+  const adjacent: number[][] = Array.from({ length: points.length }, () => []);
+  for (const [i, k] of chords) {
+    adjacent[i]!.push(k);
+    adjacent[k]!.push(i);
+  }
   const [left, right]: (number | null)[] = ([1, -1] as const).map((side) => {
-    const skin: (readonly [out: number, ahead: number])[] = points.filter(({ x }) => side * x > 0).map(({ x, z }) => [side * x, z]);
-    if (skin.length === 0) return null;
-    const top: readonly [number, number] = skin.reduce((far, one) => (one[1] > far[1] ? one : far));
-    if (top[1] < median + LEAST) return null;
-    // The foremost part alone: the back of the chest lies as far out.
-    return top[0] + topOf(skin.filter(([out, ahead]) => Math.abs(out - top[0]) <= NEAR && ahead > median).map(([out, ahead]) => [out - top[0], ahead - top[1]]));
+    let topIndex: number = -1;
+    let topAhead: number = -Infinity;
+    for (let i: number = 0; i < points.length; ++i) {
+      const { x, z } = points[i]!;
+      if (side * x > 0 && z > topAhead) {
+        topIndex = i;
+        topAhead = z;
+      }
+    }
+    if (topIndex < 0 || topAhead < median + LEAST) return null;
+    const topOut: number = side * points[topIndex]!.x;
+    // Walk only the connected foremost breast arc so a rib wall behind a laterally overhanging breast cannot join the fit.
+    const seen: Set<number> = new Set([topIndex]);
+    const queue: number[] = [topIndex];
+    const near: (readonly [number, number])[] = [];
+    for (let head: number = 0; head < queue.length; ++head) {
+      const index: number = queue[head]!;
+      const { x, z } = points[index]!;
+      near.push([side * x - topOut, z - topAhead]);
+      for (const next of adjacent[index]!) {
+        if (seen.has(next)) continue;
+        const point: IAutoMovieVector3 = points[next]!;
+        if (side * point.x > 0 && Math.abs(side * point.x - topOut) <= NEAR && point.z > median) {
+          seen.add(next);
+          queue.push(next);
+        }
+      }
+    }
+    return topOut + topOf(near);
   });
   return left === null || right === null ? noMark : left! + right!;
 }

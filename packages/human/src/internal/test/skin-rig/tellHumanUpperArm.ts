@@ -4,9 +4,10 @@
  *
  * Run
  * `node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/source.ts src/internal/test/skin-rig/tellHumanUpperArm.ts averageMan 6.ratio=1.3,biceps.above=0.4`
- * from packages/human. A number names a station of the form and a word a swelling, each with its field.
+ * from packages/human. A number names a station of the form and a word a swelling, each with its field. `--turns` before the person prints how
+ * the skin turns round the bend of the elbow.
  */
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -19,7 +20,6 @@ import { tapeHumanAcross } from "../../profile-loft/limb/tapeHumanAcross";
 import { HUMAN_TEST_PEOPLE } from "../people/HUMAN_TEST_PEOPLE";
 import { cutHumanArmRows } from "./cutHumanArmRows";
 import { changeHumanArmForm } from "./changeHumanArmForm";
-
 /** Places in bones: 1 is the shoulder, 2 the elbow and 3 the wrist. */
 const PLACES: readonly number[] = Array.from({ length: 27 }, (_, i) => Math.round(100 * (1.2 + 0.05 * i)) / 100);
 const WAYS = ["outside", "inside", "front", "back"] as const;
@@ -53,5 +53,31 @@ function tell(name: string, variants: readonly string[]): void {
   }
 }
 
+/**
+ * How the skin leans towards the front against the forearm from one row to the next round the elbow, in degrees in the plane in which the joint
+ * bends: along the front, the back and the outer side. The sharpest turn between two rows stands behind.
+ */
+function tellTurns(name: string, variants: readonly string[]): void {
+  const { params } = HUMAN_TEST_PEOPLE[name as keyof typeof HUMAN_TEST_PEOPLE];
+  const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+  const bones: AutoMovieVector3Tuple[] = ["leftShoulder", "leftUpperArm", "leftLowerArm", "leftHand"].map((joint) => joints[joint]!);
+  const places: readonly number[] = Array.from({ length: 21 }, (_, i) => 1.6 + 0.04 * i);
+  const [upper, lower]: AutoMovieVector3Tuple[] = [V.unit(V.sub(bones[2]!, bones[1]!))!, V.unit(V.sub(bones[3]!, bones[2]!))!];
+  const ahead: AutoMovieVector3Tuple = V.unit(V.sub(V.scale(lower!, V.dot(upper!, lower!)), upper!))!;
+  const lean = (way: AutoMovieVector3Tuple): number => AutoMovieGeometryMath.atan2(V.dot(way, ahead), V.dot(way, lower!)) * 180 / Math.PI;
+  console.log(`${name}, humerus ${lean(upper!).toFixed(1)}, rows from ${places.map((place) => place.toFixed(2)).join(" ")}`);
+  for (const variant of ["", ...variants]) {
+    const tube: IHumanLimbTube = prepareHumanLimbTube(layHumanShoulder(changeHumanArmForm(variant), bones, body), bones, [0, 0, 1], body, () => undefined, undefined, true);
+    console.log(variant || "as stated");
+    for (const [line, turn] of [["front", 90], ["back", 270], ["outside", 180]] as const) {
+      const skin: AutoMovieVector3Tuple[] = places.map((place) => tube.at(place, turn));
+      const leans: number[] = skin.slice(1).map((point, i) => lean(V.sub(point, skin[i]!)));
+      const sharpest: number = leans.slice(1).reduce((far, one, i) => (Math.abs(one - leans[i]!) > Math.abs(far) ? one - leans[i]! : far), 0);
+      console.log(`  ${line}: ${leans.map((one) => one.toFixed(0)).join(" ")}, sharpest turn ${sharpest.toFixed(1)}`);
+    }
+  }
+}
+
 const [person, ...others] = process.argv.slice(2);
-tell(person!, others);
+if (person === "--turns") tellTurns(others[0]!, others.slice(1));
+else tell(person!, others);

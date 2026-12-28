@@ -19,29 +19,22 @@ export function insideSurface(
 ): boolean {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   let inside: boolean = false;
-  descend(0);
-  return inside;
-
-  function descend(node: number): void {
+  const stack: number[] = [0];
+  while (stack.length > 0) {
+    const node: number = stack.pop()!;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     if (
-      tree[from +
-      3]! < x ||
-      tree[from +
-      1]! > y ||
-      tree[from +
-      4]! < y ||
-      tree[from +
-      2]! > z ||
-      tree[from +
-      5]! < z
+      tree[from + 3]! < x ||
+      tree[from + 1]! > y ||
+      tree[from + 4]! < y ||
+      tree[from + 2]! > z ||
+      tree[from + 5]! < z
     )
-      return;
+      continue;
     const count: number = tree[from + 7]!;
     if (count === 0) {
-      descend(node + 1);
-      descend(tree[from + 6]!);
-      return;
+      stack.push(tree[from + 6]!, node + 1);
+      continue;
     }
     const first: number = corners + 9 * tree[from + 6]!;
     for (let at: number = first; at < first + 9 * count; at += 9) {
@@ -59,6 +52,7 @@ export function insideSurface(
       if (ab !== (bc !== ca) && beyond(at)) inside = !inside;
     }
   }
+  return inside;
 
   /** Whether an edge passes above the point, seen along the ray. */
   function passes(

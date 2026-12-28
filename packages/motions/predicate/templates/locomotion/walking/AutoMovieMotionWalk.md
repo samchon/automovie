@@ -8,9 +8,9 @@ One course declares the still, every leaving, passing and landing with the passi
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`internal/locomotion/walkHelpers.ts` states places between the feet, heights, turns and the seconds of each beat as sums of the authored numbers, and the greater one of two heights by `greatest`. Every beat is counted from the one before it, so a step that takes longer moves all later ones. `loads`, `shared`, `lifts`, `on` and `arms` are required inputs. The code only counts steps, compares and chooses.
+`internal/locomotion/walkHelpers.ts` states places between the feet, heights, turns and the seconds of each beat as sums of the authored numbers, and the greater one of two heights by `greatest`. Every beat is counted from the one before it, so a step that takes longer moves all later ones. `loads`, `shared`, `lifts`, `on` and `arms` are required inputs. Broken: `footfallsOf` carries where each foot stands from step to step and concludes with which step it leaves (`src/internal/locomotion/footfallsOf.ts:17-23`), and the helpers look through all steps for one that turns the chest (`walkHelpers.ts:77-79`). Repair: a general relation that holds a foot until it leaves again.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
@@ -28,7 +28,7 @@ One call of `AutoMovieMotionPassage.steps` states the stand and the swing of eac
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`evenSteps` gives the shares of a pass, the places and the seconds as sums of the authored step, seconds and passes.
+`evenSteps` gives the shares of a pass, the places and the seconds as sums of the authored step, seconds and passes, which the compiler reads. `lowers`, `shared`, `loads`, `lifts`, `on` and `first` are required inputs of `IEven`, and no step is read from another one (`src/internal/locomotion/walkHelpers.ts:369-490`).
 
 - satisfied: true
 
@@ -50,6 +50,8 @@ It returns the arguments of `AutoMovieMotionPassage.steps`, for an act that take
 
 `internal/locomotion/walkHelpers.ts` states each share, place and second as a sum of the authored numbers, which the compiler reads.
 
+`lowers`, `shared`, `loads`, `lifts`, `on` and `first` are required inputs of `IEven`, so the builder supplies none of them (`src/internal/locomotion/walkHelpers.ts:369-490`).
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
@@ -68,9 +70,9 @@ One course declares each leaving, passing and landing on a stated mark with the 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`shared`, `loads` and the `lift` of each mark are required inputs. The seconds of a swing and of the time in which both feet bear, and the weights between two marks, are stated as sums of them.
+`shared`, `loads` and the `lift` of each mark are required inputs. The seconds of a swing and of the time in which both feet bear, and the weights between two marks, are stated as sums of them. Broken: `footfallsOf` carries where each foot stands from mark to mark and concludes with which one it leaves (`src/internal/locomotion/footfallsOf.ts:17-23`). Repair: a general relation that holds a foot until it leaves again.
 
-- satisfied: true
+- satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 

@@ -5,6 +5,7 @@ import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber"
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingTolerance } from "../term/IAutoMovieStagingTolerance";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /** A frame at a place, with an attitude or a speed. */
 export interface IAutoMovieStagingAimFrame {
@@ -30,7 +31,7 @@ export interface IAutoMovieStagingAimFrame {
    * leaves, after a release or a touch. What strikes it keeps its own way, and a blow
    * that would let it leave otherwise is told as a warning.
    */
-  readonly velocity?: IAutoMovieStagingVelocity;
+  readonly velocity?: IAutoMovieStagingVelocity<IAutoMovieStagingVector3>;
 
   /**
    * How often it turns on its way there. Two attitudes do not tell it. Absent, it

@@ -35,7 +35,10 @@ export function carryHumanForm(
     swellings: Object.fromEntries(Object.entries(form.swellings).map((
       [name, swelling],
     ) => {
-      if (swelling.tissue === "bone") return [name, swelling];
+      // Thoracic and shoulder bones stay with the spine joints; pelvic bones (such as the
+      // greater trochanter below the seat) move with the person's hip levels.
+      if (swelling.tissue === "bone" && (!hip || swelling.place >= hip.waist))
+        return [name, swelling];
       const place = carry(swelling.place);
       // Keep each belly between its intersections as the hip and ribs
       // move. Either end may cross a different interval from the centre.

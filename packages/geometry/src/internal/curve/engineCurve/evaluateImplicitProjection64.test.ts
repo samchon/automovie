@@ -61,6 +61,25 @@ describe("evaluateImplicitProjection64", () => {
     near(out.seconds[0]![0]!, [-0.5, 0, 0]);
   });
 
+  test("reads the field once at each place of the ray, whether it finds a crossing or reports", () => {
+    for (const target of [4, 400]) {
+      const places: string[] = [];
+      const run = () => evaluateImplicitProjection64({
+        ...plane, point: [-0.7, 0, 0], direction: [1, 0, 0], partials: [[0, 1, 0]],
+        target: { value: target, partials: [0] }, maxCurvature: 2,
+        field: (p) => {
+          places.push(p.join());
+          return sphere(p);
+        },
+      });
+      if (target === 4) near([run().offsetMm], [-1.3]);
+      else assert.throws(run, /no-crossing-in-domain/);
+      assert.equal(new Set(places).size, places.length);
+      // The two ends, the seed and the halvings between, with a few steps of Newton's method.
+      assert.ok(places.length <= 24, `${places.length}`);
+    }
+  });
+
   test("refuses missing jets, mismatched shapes and a non-positive search distance", () => {
     const message = /One or more implicit parameter jets, a positive physical search distance and a nonnegative curvature bound required/;
     for (const bad of [

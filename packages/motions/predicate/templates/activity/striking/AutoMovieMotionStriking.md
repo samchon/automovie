@@ -10,11 +10,13 @@
 
 Every end, target, time and speed is the author's; `delivered` only assembles them.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks.
 
 - satisfied: true
 
@@ -30,11 +32,13 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 Places, times, sways and stance are inputs.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways`, `looks`, and a stated `stance` through the SDK.
+`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks.
 
 - satisfied: true
 
@@ -50,11 +54,13 @@ Places, times, sways and stance are inputs.
 
 The times, the answers and the returns are the author's, and the act changes neither the blow nor its moment.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK.
+`AutoMovieMotionStriking.test.ts` plays `defend` with `goes: null`, a `goes` course, and a stated `stance` through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `defend` under a manner with two seeds, two skill table values, outside-id preservation, and contact/return checks.
 
 - satisfied: true
 
@@ -70,10 +76,12 @@ The times, the answers and the returns are the author's, and the act changes nei
 
 The order of the blows and their delays are the author's.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. The suite was not run in this review.
+`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks.
 
 - satisfied: true

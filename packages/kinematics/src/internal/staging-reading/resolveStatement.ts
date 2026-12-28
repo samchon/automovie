@@ -61,6 +61,7 @@ function readAgainst(
   moments.push(...staging.moments.slice(moments.length));
   reading.durations.push(...staging.durations);
   recallParts(reading, staging);
+  reading.resolved = staging.statements;
   if (
     statement.type === "group" ||
     statement.type === "cycle" ||

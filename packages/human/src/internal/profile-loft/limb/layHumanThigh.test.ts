@@ -174,6 +174,18 @@ test.each([[20, 560], [20, 700], [100, 560], [100, 640], [100, 760]])("outside i
     assert.ok(Math.max(...shares) - Math.min(...shares) < 2e-3, shares.join());
 });
 
+test("outwards, where the fold runs out, the back goes in less than under the seat", (): void => {
+  const { at }: IHumanFold = foldOf(560);
+  const radius: number = trunk.at(1.5, 90)[2];
+  /** How far the skin has gone in from the hip, as a share of the hip's own way back. */
+  const inAt = (turn: number): number => {
+    const [cos, sin]: [number, number] = [-AutoMovieGeometryMath.cos(turn * Math.PI / 180), AutoMovieGeometryMath.sin(turn * Math.PI / 180)];
+    return 1 - at(turn)[1] / ((Math.sqrt(radius * radius - (95 * sin) * (95 * sin)) - 95 * cos) * sin);
+  };
+  // Own: a tenth less already ends the fold before the outer side. With one share for the whole back it crossed the thigh as a level step.
+  assert.ok(inAt(270) > 0 && inAt(225) < 0.9 * inAt(270), [225, 240, 255, 270].map(inAt).join());
+});
+
 test("the shorter the tape, the rounder the fold is beside the other thigh", (): void => {
   /** Skin at the plane, by how far the fold lies within a millimetre of it. */
   const flats: number[] = [771, 758, 560].map((girth) => {
@@ -185,7 +197,13 @@ test("the shorter the tape, the rounder the fold is beside the other thigh", ():
 });
 
 
-test("the fold reads the original tape once per direction, including its centre and inner wall", (): void => {
+test.each([560, 640, 720, 760])("a tape of %d mm is met in a few trials", (girth): void => {
+  // With 24 halvings of the flat side it took 27 and more.
+  const { trials } = foldOf(girth);
+  assert.ok(trials <= 12, `${trials}`);
+});
+
+test("the fold reads no direction twice, and few of the thigh's own tape", (): void => {
   const reads: number[] = [];
   let foldReads: number = 0;
   const counted = layHumanThigh({ ...own, at(place, turn) {
@@ -199,12 +217,15 @@ test("the fold reads the original tape once per direction, including its centre 
   assert.equal(foldReads, 0);
   assert.equal(reads.length, 0);
   for (const turn of [0, 90, 120, 359, 0]) assert.deepEqual(counted.at(TAPE, turn), thigh.at(TAPE, turn));
-  assert.equal(reads.length, 360);
-  assert.equal(new Set(reads).size, 360);
+  // The 24 directions that find its way past the plane, the innermost one, 120 is of them, and 359. It read all 360 before.
+  assert.ok(reads.length <= 26, `${reads.length}`);
+  assert.equal(new Set(reads).size, reads.length);
+  const known: number = reads.length;
   assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
   assert.deepEqual(counted.at(TAPE, 0.25), thigh.at(TAPE, 0.25));
-  assert.equal(reads.length, 361);
-  assert.equal(foldReads, 360);
+  assert.equal(reads.length, known + 1);
+  // 84 round the fold, and between them again only where it turns into the plane, which is less than half of the way round. It read 360 before.
+  assert.ok(foldReads >= 84 && foldReads < 84 * 1.5, `${foldReads}`);
 });
 
 test("the buried medial wall stays apart while the outer seat keeps its tangent", (): void => {
@@ -246,11 +267,15 @@ test.each([680, 718, 731, 758, 771])("the outer arc has absolute support at a %d
     // Undo the three measured stretches about the bone. Every point
     // outside the bone must recover the original round hip in mm.
     const fore: number = at(90)[1];
-    const aft: number = -at(270)[1];
-    for (const turn of TURNS.filter((one) => one >= 90 && one <= 270)) {
+    /** Way across from the bone on the hip. */
+    const acrossOf = (left: number): number => 95 + (left - 95) * (radius - 95) / (outside - 95);
+    // Behind, the skin has one stretch where the fold has run out, so its innermost point there tells it.
+    const [last, aft] = at(255);
+    const deep: number = Math.sqrt(radius * radius - acrossOf(last) * acrossOf(last));
+    for (const turn of TURNS.filter((one) => one >= 90 && one <= 255)) {
       const [left, ahead] = at(turn);
-      const across: number = 95 + (left - 95) * (radius - 95) / (outside - 95);
-      const along: number = ahead * depth / (ahead > 0 ? fore : aft);
+      const across: number = acrossOf(left);
+      const along: number = ahead * (ahead > 0 ? depth / fore : deep / -aft);
       assert.ok(Math.abs(AutoMovieGeometryMath.hypot(across, along) - radius) < 1e-3, `${way} mm at ${turn}`);
     }
   }

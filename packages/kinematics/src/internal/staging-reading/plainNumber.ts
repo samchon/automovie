@@ -14,6 +14,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
@@ -28,12 +29,15 @@ import { restFrame } from "./restFrame";
 /**
  * Compute a number from what it depends on: a range, a length, the weight, a value of a
  * manner or a draw. `null` with the fault in the report.
+ *
+ * @param origin The moment in which it is written. Absent, it stands in none.
  */
 export function plainNumber(
   reading: IReading,
   entry: IReadingEntry,
   segments: Reading.ReadingPath,
   value: Exclude<IAutoMovieStagingNumber, number>,
+  origin?: IDrawOrigin,
 ): number | null {
   const { report, staging } = reading;
   const resolveOperand = (
@@ -42,7 +46,7 @@ export function plainNumber(
   ): number | null =>
     typeof operand === "number"
       ? operand
-      : plainNumber(reading, entry, path, operand);
+      : plainNumber(reading, entry, path, operand, origin);
   switch (value.type) {
     case "sum":
       return evaluateSum(
@@ -152,7 +156,7 @@ export function plainNumber(
     case "table":
       return readTable(value);
     case "drawn":
-      return drawNumber(reading, entry, segments, value);
+      return drawNumber(reading, entry, segments, value, origin);
   }
 
   function restPlace(

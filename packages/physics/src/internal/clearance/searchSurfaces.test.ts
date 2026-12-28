@@ -5,13 +5,18 @@ import { describe, test } from "vitest";
 import { AutoMoviePhysicsClearance } from "../../services/AutoMoviePhysicsClearance";
 import { AutoMoviePhysicsClearancePreparing } from "../../services/AutoMoviePhysicsClearancePreparing";
 import { AutoMoviePhysicsClearanceReading } from "../../services/AutoMoviePhysicsClearanceReading";
+import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
+import { belowSurface } from "./belowSurface";
 import { buildSurfaceTree } from "./buildSurfaceTree";
 import { collectSurfaceFrontier } from "./collectSurfaceFrontier";
 import { createClearanceWorkspace } from "./createClearanceWorkspace";
+import { insideSurface } from "./insideSurface";
+import { nearestSurfacePoint } from "./nearestSurfacePoint";
 import { packTriangle } from "./packTriangle";
 import { prepareClearanceReader } from "./prepareClearanceReader";
 import { searchSurface } from "./searchSurface";
 import { searchSurfaces } from "./searchSurfaces";
+import { visitSurfaceCorners } from "./visitSurfaceCorners";
 
 const STILL: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
 const QUARTER_Z: IAutoMovieQuaternion = { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 };
@@ -451,5 +456,80 @@ describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
     const closeDist = searchSurfaces(treeA, 0, closeB, 7, places, 0.5, -Infinity, closeWork);
     assert.ok(Math.abs(closeDist - 0.05) < 1e-12);
     assert.equal(closeWork.surfaceTriangles.get(closeB)?.filledCount, 4);
+  });
+
+  test("iterative BVH traversals handle a depth-20000 surface tree without stack overflow", (): void => {
+    // Build a valid left-skewed BVH of depth 20,000 whose leaf at node D holds a single target triangle
+    // (0, 1, 0), (1, 1, 0), (0, 1, 1) (horizontal at y = 1) and whose right siblings sit far away at x = 1000.
+    const depth: number = 20_000;
+    const nodeCount: number = 2 * depth + 1;
+    const tree: Float64Array = new Float64Array(SURFACE_TREE_HEADER + 8 * nodeCount + 18);
+    tree[0] = nodeCount;
+    tree[1] = 500;
+    tree[2] = 500;
+    tree[3] = 500;
+    tree[4] = 1000;
+    tree[5] = 0;
+    for (let i: number = 0; i < depth; ++i) {
+      const at: number = SURFACE_TREE_HEADER + 8 * i;
+      tree[at] = -1;
+      tree[at + 1] = -1;
+      tree[at + 2] = -1;
+      tree[at + 3] = 1001;
+      tree[at + 4] = 1001;
+      tree[at + 5] = 1001;
+      tree[at + 6] = depth + 1 + i;
+      tree[at + 7] = 0;
+    }
+    // Target leaf at node index `depth`: triangle 0 in [0,1] x {1} x [0,1].
+    const leafAt: number = SURFACE_TREE_HEADER + 8 * depth;
+    tree[leafAt] = 0;
+    tree[leafAt + 1] = 1;
+    tree[leafAt + 2] = 0;
+    tree[leafAt + 3] = 1;
+    tree[leafAt + 4] = 1;
+    tree[leafAt + 5] = 1;
+    tree[leafAt + 6] = 0;
+    tree[leafAt + 7] = 1;
+    // Far right sibling leaves: triangle 1 at (1000, 1000, 1000).
+    for (let i: number = 0; i < depth; ++i) {
+      const farAt: number = SURFACE_TREE_HEADER + 8 * (depth + 1 + i);
+      tree[farAt] = 1000;
+      tree[farAt + 1] = 1000;
+      tree[farAt + 2] = 1000;
+      tree[farAt + 3] = 1001;
+      tree[farAt + 4] = 1001;
+      tree[farAt + 5] = 1001;
+      tree[farAt + 6] = 1;
+      tree[farAt + 7] = 1;
+    }
+    const cornersAt: number = SURFACE_TREE_HEADER + 8 * nodeCount;
+    // Triangle 0: (0, 1, 0), (1, 1, 0), (0, 1, 1)
+    tree.set([0, 1, 0, 1, 1, 0, 0, 1, 1], cornersAt);
+    // Triangle 1: far away
+    tree.set([1000, 1000, 1000, 1001, 1000, 1000, 1000, 1000, 1001], cornersAt + 9);
+
+    assert.equal(belowSurface(tree, 0.25, 0.5, 0.25), true);
+    assert.equal(insideSurface(tree, 0.25, 0.5, 0.25), false);
+    const weights: Float64Array = new Float64Array(3);
+    const out: Float64Array = new Float64Array(6);
+    const nearest: number = nearestSurfacePoint(tree, 0.25, 0.5, 0.25, weights, out, 2);
+    assert.ok(Math.abs(nearest - 0.5) < 1e-12, `expected nearest 0.5, got ${nearest}`);
+    const visited: number[] = [];
+    visitSurfaceCorners(tree, Float64Array.of(0.25, 1, 0.25), 2, (at) => visited.push(at));
+    assert.deepEqual(visited, [0, 3, 6]);
+    const queryCorners: Float64Array = Float64Array.of(0.2, 0.5, 0.2, 0.3, 0.5, 0.2, 0.2, 0.5, 0.3);
+    const frontier = collectSurfaceFrontier(tree, queryCorners, 1, 0.25);
+    assert.ok(frontier && frontier.root !== null);
+    const poses: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1);
+    const queryCore = packTriangle(queryCorners, 0);
+    const work = createClearanceWorkspace([]);
+    const distDirect: number = searchSurface(queryCore, 0, tree, 7, poses, 2, -Infinity, work);
+    assert.ok(Math.abs(distDirect - 0.5) < 1e-12, `expected searchSurface 0.5, got ${distDirect}`);
+    const distFrontier: number = searchSurface(queryCore, 0, tree, 7, poses, 2, -Infinity, work, frontier);
+    assert.ok(Math.abs(distFrontier - 0.5) < 1e-12, `expected frontier searchSurface 0.5, got ${distFrontier}`);
+    const smallTree: Float64Array = buildSurfaceTree(queryCorners);
+    const distPair: number = searchSurfaces(tree, 0, smallTree, 7, poses, 2, -Infinity, work);
+    assert.ok(Math.abs(distPair - 0.5) < 1e-12, `expected searchSurfaces 0.5, got ${distPair}`);
   });
 });

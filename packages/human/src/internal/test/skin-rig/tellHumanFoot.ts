@@ -37,15 +37,16 @@ function tell(name: keyof typeof HUMAN_TEST_PEOPLE): void {
   console.log([
     `${name}: ball girth ${body.ballOfFootCircumference.toFixed(1)}, breadth ${params.extremities!.feet!.left.footBreadth!.toFixed(1)}, heads ${V.norm(line).toFixed(1)} apart, ${V.dot(line, outward).toFixed(1)} of it across the foot`,
     ...notes.map(({ node, detail }) => `${node}: ${detail}`),
-    "place: girth, breadth along the section, height | across the foot from the line of the second toe: inside, outside",
+    "place: girth, breadth along the section, height | across the foot from the line of the second toe: inside, outside | its lowest point over the ground",
   ].join("\n"));
   for (let place: number = -0.3; place <= 1.2; place += 0.05) {
     const { origin, side, front } = sole.frame(place);
     const points: AutoMovieVector3Tuple[] = Array.from({ length: 180 }, (_, i) => sole.at(place, 2 * i));
     const flat: [number, number][] = points.map((point) => [V.dot(V.sub(point, origin), side), V.dot(V.sub(point, origin), front)]);
     const across: number[] = points.map((point) => V.dot(V.sub(point, toe), outward));
+    const low: AutoMovieVector3Tuple = points.reduce((least, point) => (point[1] < least[1] ? point : least));
     const size = (values: readonly number[]): string => (Math.max(...values) - Math.min(...values)).toFixed(1);
-    console.log(`${place.toFixed(2)}: ${tapeHumanPoints(flat).toFixed(1)} ${size(flat.map(([x]) => x))} ${size(flat.map(([, y]) => y))} | ${Math.min(...across).toFixed(1)} ${Math.max(...across).toFixed(1)}`);
+    console.log(`${place.toFixed(2)}: ${tapeHumanPoints(flat).toFixed(1)} ${size(flat.map(([x]) => x))} ${size(flat.map(([, y]) => y))} | ${Math.min(...across).toFixed(1)} ${Math.max(...across).toFixed(1)} | ${low[1].toFixed(2)} at ${low[2].toFixed(0)} ahead, ${V.dot(V.sub(low, toe), outward).toFixed(0)} across`);
   }
 }
 

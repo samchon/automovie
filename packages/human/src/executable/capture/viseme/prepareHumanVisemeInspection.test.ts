@@ -210,6 +210,6 @@ function beyond(
   const measured: IAutoMovieInspectionDiagnostics.IMeasurement[] =
     findings.flatMap(({ witness }) => witness?.measurements ?? [])
       .filter((one: IAutoMovieInspectionDiagnostics.IMeasurement): boolean => (one.name === name) === only);
-  assert.ok(measured.length > 0);
+  assert.ok(measured.length > 0, `Nothing was measured: ${findings.map(({ code, message }) => `${code}: ${message}`).join("; ")}`);
   return measured.filter(({ value, limit }): boolean => Number(value) > Number(limit));
 }

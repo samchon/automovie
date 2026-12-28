@@ -43,3 +43,21 @@ test("a chest whose skin stands nowhere before the median has no bust points", (
   const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
   assert.equal(readHumanBustPointWidth({ points, chords }, "female", "none"), "none");
 });
+
+test("ignores a rib wall behind a laterally overhanging breast", (): void => {
+  // Construct a symmetric closed contour whose breast overhangs laterally past the rib wall
+  // while the rib wall behind the apex still lies ahead of the median (z > 0) within NEAR of the apex x.
+  const rightHalf: readonly (readonly [number, number])[] = [
+    [0, 0],
+    [40, 22], [75, 42], [90, 52], [94, 54.4], [97, 55.6], [98.5, 56], [100, 55.6], [103, 54.4], [107, 52],
+    [118, 44], [122, 34], [114, 22],
+    // Fold back along the rib wall behind the breast (x in [90, 108] with z > 0).
+    [106, 12], [100, 10], [95, 8], [91, 6], [110, -20], [80, -80], [0, -95],
+  ];
+  const leftHalf: (readonly [number, number])[] = rightHalf.slice(1, -1).reverse().map(([x, z]) => [-x, z]);
+  const points: IAutoMovieVector3[] = [...rightHalf, ...leftHalf].map(([x, z]) => ({ x, y: 0, z }));
+  const chords: [number, number][] = points.map((_, i) => [i, (i + 1) % points.length]);
+  const width: number | string = readHumanBustPointWidth({ points, chords }, "female", "none");
+  // The foremost apex is at x = +-98.5 mm -> width = 197.0 mm (before fix, rib-wall points pulled it ~10+ mm off).
+  assert.ok(typeof width === "number" && Math.abs(width - 197) < 1, `${width}`);
+});

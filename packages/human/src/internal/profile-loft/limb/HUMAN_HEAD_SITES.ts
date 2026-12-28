@@ -20,25 +20,25 @@ export const HUMAN_HEAD_SITES = {
     opisthocranion: { place: 2.58, direction: 270 },
     eurion: { place: 2.306, direction: 0 },
     glabella: { place: 2.1808, direction: 90 },
-    frontotemporale: { place: 2.2225, direction: 51.16 },
+    frontotemporale: { place: 2.24, direction: 53 },
     // The outer end of the brow over the edge of the orbit.
-    zygofrontale: { place: 2.124, direction: 48 },
+    zygofrontale: { place: 2.135, direction: 51 },
     // The outer edge of the orbit beside the eye.
-    orbitSide: { place: 2.072, direction: 50 },
+    orbitSide: { place: 2.072, direction: 54 },
     // The brow over the pupil, where its hair lies, and over that as high as the glabella.
-    supraorbitale: { place: 2.153, direction: 70 },
+    supraorbitale: { place: 2.148, direction: 70 },
     superciliare: { place: 2.18, direction: 70.5 },
-    // The inner end of the brow.
-    browHead: { place: 2.162, direction: 78 },
+    // The inner end of the brow, as high. Read from higher up, the skin is pulled down there and the roof of the orbit has less room.
+    browHead: { place: 2.148, direction: 78 },
     zygion: { place: 1.965, direction: 25 },
     // From the sellion to the glabella the nasion lies two fifths of the way.
     nasion: { place: 2.1228, direction: 90 },
     sellion: { place: 2.0842, direction: 90 },
     // Beside it, where the wall of the nose meets the inner edge of the orbit.
-    noseRoot: { place: 2.0842, direction: 84 },
+    noseRoot: { place: 2.07, direction: 84 },
     // Where that wall meets the cheek at the lower end of the bone, halfway down to the tip, and halfway between both.
     noseSide: { place: 1.998, direction: 81 },
-    noseWall: { place: 2.041, direction: 82.6 },
+    noseWall: { place: 2.034, direction: 82.6 },
     subnasale: { place: 1.86, direction: 90 },
     labraleSuperius: { place: 1.775, direction: 90 },
     stomion: { place: 1.735, direction: 90 },
@@ -48,17 +48,22 @@ export const HUMAN_HEAD_SITES = {
     menton: { place: 1.29, direction: 90 },
     cervical: { place: 1, direction: 90 },
     // The face beside the midline: under the pupil on the edge of the orbit and on the cheek, on the cheekbone, beside the wing
-    // of the nose and at the corner of the mouth.
+    // of the nose and at the corner of the mouth. Those round the wing and the lip lie within a centimetre of each other, so each is the
+    // place of the form that the mean woman and the mean man have there. Two that had to pass each other would crease the skin between.
     orbitale: { place: 2, direction: 69 },
-    subpupil: { place: 1.94, direction: 70 },
+    subpupil: { place: 1.958, direction: 70 },
     cheekbone: { place: 1.945, direction: 61.5 },
-    alarBase: { place: 1.88, direction: 75.5 },
-    mouthSide: { place: 1.715, direction: 71.5 },
+    // Halfway round from there to the zygion.
+    malar: { place: 1.955, direction: 43 },
+    alarBase: { place: 1.919, direction: 78.5 },
+    mouthSide: { place: 1.727, direction: 73.5 },
     // The cheek beside the upper lip, over the hind teeth, over the ramus, beside the lower lip and beside the chin.
-    lipSide: { place: 1.813, direction: 71.4 },
+    lipSide: { place: 1.814, direction: 71.5 },
     lipFront: { place: 1.83, direction: 82.6 },
+    // Beside the base of the wing as high as that, halfway aside to the cheek under the pupil.
+    alarSide: { place: 1.919, direction: 75.8 },
     // On the way from the base of the wing to the hind teeth.
-    cheekFront: { place: 1.887, direction: 70 },
+    cheekFront: { place: 1.872, direction: 73 },
     buccal: { place: 1.745, direction: 57 },
     masseter: { place: 1.655, direction: 42 },
     jowl: { place: 1.61, direction: 66 },

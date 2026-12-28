@@ -6,7 +6,6 @@ import {
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { add as add64 } from "../engineCurveMath64/add";
-import { clone as clone64 } from "../engineCurveMath64/clone";
 import { scale as scale64 } from "../engineCurveMath64/scale";
 import type { IEvaluateImplicitProjection64RaySample } from "./IEvaluateImplicitProjection64RaySample";
 import type { IImplicitRayRead } from "./IImplicitRayRead";
@@ -53,18 +52,27 @@ export function evaluateImplicitProjection64(
     throw new Error("A non-zero implicit projection direction is required");
   const direction: AutoMovieVector3Tuple = scale64(props.direction, 1 / length);
   type Field = ReturnType<typeof props.field>;
-  const initial: number = props.field(clone64(props.point)).value;
-  // Offsets closer than this share one point once added to the seed.
-  const resolution: number =
-    8 *
-    Number.EPSILON *
-    Math.max(props.maxDistanceMm, ...props.point.map(Math.abs));
+  const fields: Map<number, Field> = new Map();
+  /** The field at an offset, which both searches, the result and a report share. */
+  function fieldAt(offset: number): Field {
+    let field: Field | undefined = fields.get(offset);
+    if (field === undefined) {
+      field = props.field(place(offset));
+      fields.set(offset, field);
+    }
+    return field;
+  }
+  const initial: number = fieldAt(0).value;
+  // A thousand-millionth of the search is a nanometre in a metre, below anything a view shows.
+  // Offsets closer than the rounding of the seed share one point once added to it.
+  const resolution: number = Math.max(
+    1e-9 * props.maxDistanceMm,
+    8 * Number.EPSILON * Math.max(...props.point.map(Math.abs)),
+  );
   function search(side: number, reach: number): IImplicitRayRoot | null {
     return firstImplicitRayRoot(
       (at: number): IImplicitRayRead => {
-        const { value, gradient, hessian }: Field = props.field(
-          place(side * at),
-        );
+        const { value, gradient, hessian }: Field = fieldAt(side * at);
         return {
           value: value - props.target.value,
           slope: side * AutoMovieGeometrySolidVector.dot(gradient, direction),
@@ -95,7 +103,7 @@ export function evaluateImplicitProjection64(
   const offset: number = root === behind ? -root.at : root.at;
   if (root.touching) return fail("level-touched-without-crossing", offset);
   const point: AutoMovieVector3Tuple = place(offset);
-  const jet: Field = props.field(point);
+  const jet: Field = fieldAt(offset);
   const denominator: number = AutoMovieGeometrySolidVector.dot(
     jet.gradient,
     direction,
@@ -155,7 +163,7 @@ export function evaluateImplicitProjection64(
     const raySamples: IEvaluateImplicitProjection64RaySample[] = [];
     for (let i: number = 0; i <= 16; ++i) {
       const distance: number = props.maxDistanceMm * (i / 8 - 1);
-      const value: Field = props.field(place(distance));
+      const value: Field = fieldAt(distance);
       raySamples.push({
         offsetMm: distance,
         level: value.value,

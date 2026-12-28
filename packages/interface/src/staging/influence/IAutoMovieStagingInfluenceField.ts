@@ -1,7 +1,8 @@
-import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieBodySet } from "../term/IAutoMovieBodySet";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieStagingScalar } from "../term/IAutoMovieStagingScalar";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 
 /**
  * An acceleration that depends on the place, such as that of a far mass.
@@ -20,13 +21,13 @@ export interface IAutoMovieStagingInfluenceField {
   readonly in: IAutoMovieFrameReference;
 
   /** Even acceleration in the axes of `in`, metres per second squared. */
-  readonly even?: IAutoMovieVector3;
+  readonly even?: IAutoMovieStagingVector3;
 
   /**
    * Pull toward the centre that falls with the square of the distance, cubic
    * metres per second squared. Negative pushes away.
    */
-  readonly central?: number;
+  readonly central?: IAutoMovieStagingNumber;
 
   /** Its size over time. Absent, 1. */
   readonly size?: IAutoMovieStagingScalar;

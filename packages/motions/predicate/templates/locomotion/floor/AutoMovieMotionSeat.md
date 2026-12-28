@@ -10,6 +10,8 @@ One course declares the lowering and the seating, the balance until the lowering
 
 The half-way place and the leaning are declared data of the action and the authored `leans`; nothing is solved from a body.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
@@ -28,7 +30,9 @@ One course declares the gathering, the rising and the standing with the passing 
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The forward lean for gathering adds a fixed share to the authored `leans` as data of the action; nothing is solved from a body.
+The forward leans for gathering and for rising are the required inputs `gatherLean` and `riseLean`; no value is added to them and nothing is solved from a body.
+
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
 - satisfied: true
 

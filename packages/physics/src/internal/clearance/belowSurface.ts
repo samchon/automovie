@@ -13,23 +13,22 @@ export function belowSurface(
   z: number,
 ): boolean {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  return descend(0);
-
-  function descend(node: number): boolean {
+  const stack: number[] = [0];
+  while (stack.length > 0) {
+    const node: number = stack.pop()!;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
-    if (tree[from +
-      4]! <= y || misses(from, 0, x) || misses(from, 2, z))
-      return false;
+    if (tree[from + 4]! <= y || misses(from, 0, x) || misses(from, 2, z))
+      continue;
     const count: number = tree[from + 7]!;
-    if (count === 0) return descend(node + 1) || descend(tree[from + 6]!);
+    if (count === 0) {
+      stack.push(tree[from + 6]!, node + 1);
+      continue;
+    }
     const first: number = corners + 9 * tree[from + 6]!;
     for (let at: number = first; at < first + 9 * count; at += 9)
-      if (
-      covers(at)
-    )
-      return true;
-    return false;
+      if (covers(at)) return true;
   }
+  return false;
 
   function misses(from: number, axis: number, value: number): boolean {
     const low: number = tree[from +

@@ -230,6 +230,8 @@ export namespace IHumanLimbForm {
     readonly from: number;
     readonly to: number;
     readonly power: number;
+    /** Power of the closing curve on the front half, where it differs from the back. */
+    readonly front?: number;
   }
 
   export interface ILean {

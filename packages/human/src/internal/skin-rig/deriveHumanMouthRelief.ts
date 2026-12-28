@@ -6,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
 import { readHumanMouthWall } from "./readHumanMouthWall";
 
 /**
@@ -51,39 +52,153 @@ export function deriveHumanMouthRelief(input: {
     mouth.ridge,
     ...mouth.cavity.map(({ x, y, up }) => [x, y + up] as const),
   ];
-  const front: number = Math.max(
-    mouth.front,
-    ...(mouth.vermilion?.[jaw] ?? []).map(([x]) => x),
-  );
-
-  function height(x: number, z: number): number {
-    const stands: number = wall(x, z) ?? plane;
-    const covers: number = jaw === "upper" && x <= necks
-      ? readRoof(roof, x)
-      : plane;
-    return Math.max(0, side * (stands - plane), side * (covers - plane));
+  const border: readonly AutoMovieVector3Tuple[] | undefined =
+    mouth.vermilion?.[jaw];
+  let front: number = mouth.front;
+  let lipMinX: number = mouth.front;
+  if (border !== undefined) {
+    for (let i: number = 0; i < border.length; ++i) {
+      const bx: number = border[i]![0];
+      if (bx > front) front = bx;
+      if (bx < lipMinX) lipMinX = bx;
+    }
   }
 
   const back: number = jaw === "upper" || teeth.length === 0
     ? Math.min(...mouth.cavity.map(({ x }) => x))
     : Math.min(...teeth.map(({ neck, crown }) => neck[0] - crown.width)) - 2 * STEP;
-  const half: number = Math.max(mouth.width, ...teeth.map(({ neck, crown }) => Math.abs(neck[2]) + crown.depth)) +
+  const mouthWidth: number = mouth.width;
+  const half: number = Math.max(mouthWidth, ...teeth.map(({ neck, crown }) => Math.abs(neck[2]) + crown.depth)) +
     2 * STEP;
   const columns: number = Math.ceil((front - back) / STEP) + 3;
   const rows: number = 2 * Math.ceil(half / STEP) + 1;
   // Rows follow the normal crossed with +X: to the person's left over the floor.
   const start: number = (side * (rows - 1) * STEP) / 2;
-  const heights: number[] = [];
-  for (let r = 0; r < rows; ++r)
-    for (let c = 0; c < columns; ++c) {
-      let most: number = 0;
-      for (let i = -SAMPLES; i <= SAMPLES; ++i)
-        for (let k = -SAMPLES; k <= SAMPLES; ++k)
-          most = Math.max(most, height(
-            back + (c + i / (2 * SAMPLES)) * STEP, start - side * (r + k / (2 * SAMPLES)) * STEP,
-          ));
-      heights.push(most / 1000);
+
+  // Build exact conservative 2D (x, z) bounding boxes for the lip and every
+  // non-missing crown so empty palate/pharynx/cheek grid points skip `wall(x, z)`.
+  const boxes: [minX: number, maxX: number, minZ: number, maxZ: number][] = [
+    [
+      lipMinX - HUMAN_MOUTH_PRIOR_LIP_THICKNESS - BOX_EPS,
+      front + BOX_EPS,
+      -mouthWidth - BOX_EPS,
+      mouthWidth + BOX_EPS,
+    ],
+  ];
+  for (let i: number = 0; i < teeth.length; ++i) {
+    const tooth: IAutoMovieHumanToothPlacement = teeth[i]!;
+    if (tooth.crown.missing) continue;
+    const hw: number = tooth.crown.width / 2;
+    const hd: number = tooth.crown.depth / 2;
+    const a0: number = tooth.along[0];
+    const a2: number = tooth.along[2];
+    const o0: number = tooth.out[0];
+    const o2: number = tooth.out[2];
+    const det: number = Math.abs(a0 * o2 - a2 * o0);
+    if (det > 1e-9) {
+      const maxDx: number = (Math.abs(o2) * hw + Math.abs(a2) * hd) / det + BOX_EPS;
+      const maxDz: number = (Math.abs(o0) * hw + Math.abs(a0) * hd) / det + BOX_EPS;
+      boxes.push([
+        tooth.neck[0] - maxDx,
+        tooth.neck[0] + maxDx,
+        tooth.neck[2] - maxDz,
+        tooth.neck[2] + maxDz,
+      ]);
+    } else {
+      boxes.push([-Infinity, Infinity, -Infinity, Infinity]);
     }
+  }
+
+  // Evaluate on the deduplicated fine grid (shared half-step boundaries between
+  // adjacent coarse cells), precomputing the z-independent upper palate roof once.
+  const fineStride: number = 2 * SAMPLES;
+  const fineStep: number = STEP / fineStride;
+  const fineCols: number = (columns - 1) * fineStride + fineStride + 1;
+  const fineRows: number = (rows - 1) * fineStride + fineStride + 1;
+  const xs: Float64Array = new Float64Array(fineCols);
+  const coverByX: Float64Array = new Float64Array(fineCols);
+  for (let fx: number = 0; fx < fineCols; ++fx) {
+    const x: number = back + (fx - SAMPLES) * fineStep;
+    xs[fx] = x;
+    if (jaw === "upper" && x <= necks) {
+      const h: number = side * (readRoof(roof, x) - plane);
+      if (h > 0) coverByX[fx] = h;
+    }
+  }
+
+  // Convert each box's x-range to inclusive fine-column indices once.
+  const boxCount: number = boxes.length;
+  const boxFxLo: Int32Array = new Int32Array(boxCount);
+  const boxFxHi: Int32Array = new Int32Array(boxCount);
+  const boxMinZ: Float64Array = new Float64Array(boxCount);
+  const boxMaxZ: Float64Array = new Float64Array(boxCount);
+  for (let b: number = 0; b < boxCount; ++b) {
+    const [minX, maxX, minZ, maxZ] = boxes[b]!;
+    boxMinZ[b] = minZ;
+    boxMaxZ[b] = maxZ;
+    const lo: number = Math.max(
+      0,
+      Math.ceil((minX - back) / fineStep) + SAMPLES,
+    );
+    const hi: number = Math.min(
+      fineCols - 1,
+      Math.floor((maxX - back) / fineStep) + SAMPLES,
+    );
+    boxFxLo[b] = lo;
+    boxFxHi[b] = hi;
+  }
+
+  const heights: number[] = new Array<number>(rows * columns).fill(0);
+  const fineRow: Float64Array = new Float64Array(fineCols);
+  const activeMark: Uint32Array = new Uint32Array(fineCols);
+  const rowColMax: Float64Array = new Float64Array(columns);
+  let rowStamp: number = 0;
+
+  for (let fr: number = 0; fr < fineRows; ++fr) {
+    const z: number = start - side * (fr - SAMPLES) * fineStep;
+    fineRow.set(coverByX);
+    if (rowStamp === 0xffffffff) {
+      activeMark.fill(0);
+      rowStamp = 0;
+    }
+    ++rowStamp;
+    for (let b: number = 0; b < boxCount; ++b) {
+      if (z < boxMinZ[b]! || z > boxMaxZ[b]!) continue;
+      const lo: number = boxFxLo[b]!;
+      const hi: number = boxFxHi[b]!;
+      for (let fx: number = lo; fx <= hi; ++fx) {
+        if (activeMark[fx] === rowStamp) continue;
+        activeMark[fx] = rowStamp;
+        const stands: number | null = wall(xs[fx]!, z);
+        if (stands !== null) {
+          const h: number = side * (stands - plane);
+          if (h > fineRow[fx]!) fineRow[fx] = h;
+        }
+      }
+    }
+    // Horizontal 7-sample window max for every coarse column.
+    for (let c: number = 0; c < columns; ++c) {
+      const base: number = c * fineStride;
+      let most: number = fineRow[base]!;
+      for (let d: number = 1; d <= fineStride; ++d) {
+        const val: number = fineRow[base + d]!;
+        if (val > most) most = val;
+      }
+      rowColMax[c] = most;
+    }
+    // Fold into every coarse row whose vertical window includes `fr`.
+    const rMin: number = Math.max(0, Math.ceil((fr - fineStride) / fineStride));
+    const rMax: number = Math.min(rows - 1, Math.floor(fr / fineStride));
+    for (let r: number = rMin; r <= rMax; ++r) {
+      const rOff: number = r * columns;
+      for (let c: number = 0; c < columns; ++c) {
+        const val: number = rowColMax[c]!;
+        if (val > heights[rOff + c]!) heights[rOff + c] = val;
+      }
+    }
+  }
+  for (let i: number = 0; i < heights.length; ++i) heights[i] = heights[i]! / 1000;
+
   for (const [x, y, z] of resting) {
     const c: number = Math.floor((1000 * x - back) / STEP);
     const r: number = Math.floor((side * (start - 1000 * z)) / STEP);
@@ -124,3 +239,6 @@ const STEP: number = 1.5;
 
 /** Samples from a corner to half a step on either side. */
 const SAMPLES: number = 3;
+
+/** Small safety margin (mm) on conservative wall/crown bounding boxes so boundary samples are never culled. */
+const BOX_EPS: number = 1e-6;

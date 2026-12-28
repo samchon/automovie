@@ -26,6 +26,7 @@ import { choiceMoment } from "./choiceMoment";
 import { coordinateTracks } from "./coordinateTracks";
 import { countPasses } from "./countPasses";
 import { createReading } from "./createReading";
+import { endMoment } from "./endMoment";
 import { findMoment } from "./findMoment";
 import { findStop } from "./findStop";
 import { indexChanges } from "./indexChanges";
@@ -147,12 +148,7 @@ function readText(
     );
     const end: number = staging.end === undefined
       ? 1
-      : findMoment(
-          reading,
-          { scope: reading.top, phase: 0, address: { path: [], passes: [] } },
-          staging.end,
-          ["end"],
-        );
+      : endMoment(reading, staging.end);
     boundWays(reading);
     boundTracks(reading);
     const choices: readonly IReadingChoice[] = readChoices(reading);

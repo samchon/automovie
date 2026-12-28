@@ -41,6 +41,7 @@ export type * from "./IAutoMovieStagingPaceKeyed";
 export type * from "./IAutoMovieStagingRotation";
 export type * from "./IAutoMovieStagingScalar";
 export type * from "./IAutoMovieStagingTolerance";
+export type * from "./IAutoMovieStagingVector3";
 export type * from "./IAutoMovieStagingWindow";
 export type * from "./IAutoMovieSurfacePlace";
 export type * from "./IAutoMovieTolerance";

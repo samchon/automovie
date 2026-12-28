@@ -82,7 +82,12 @@ export namespace AutoMovieGeometryMetaball {
 
   /** Failure category for callers choosing between a finer grid and a larger budget. */
   export interface IError extends IAutoMovieGeometryError {
-    /** Reason the requested mesh could not be delivered. */
+    /**
+     * Reason the requested mesh could not be delivered.
+     *
+     * `unresolved` concerns the surface that is reached from outside. A closed hollow within the
+     * body is extracted where a lattice point lies in it and otherwise not looked for.
+     */
     type: "budget" | "unresolved" | "singular" | "invalid-mesh" | "empty";
     /** Description of the limiting condition. */
     message: string;

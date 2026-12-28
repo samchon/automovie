@@ -1,7 +1,9 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
+import type { IAutoMovieStagingVector3 } from "../term/IAutoMovieStagingVector3";
 import type { IAutoMovieStagingAttitude } from "./IAutoMovieStagingAttitude";
 
 /** A frame through points in any frame, joined with continuous curvature. */
@@ -35,7 +37,7 @@ export interface IAutoMovieStagingCoursePoints {
    *
    * @minimum 0
    */
-  readonly round?: number;
+  readonly round?: IAutoMovieStagingNumber;
 }
 export namespace IAutoMovieStagingCoursePoints {
   /** One point of the way. */
@@ -57,7 +59,7 @@ export namespace IAutoMovieStagingCoursePoints {
      * Velocity there, metres per second in the axes of `in`. Absent, it follows
      * from the neighbouring points.
      */
-    readonly velocity?: IAutoMovieVector3;
+    readonly velocity?: IAutoMovieStagingVector3;
 
     /** Whether the way may have a corner here, at which the motion rests. */
     readonly corner?: boolean;

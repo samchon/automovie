@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 
 import { drawCutNormal } from "../normal-drawing/drawCutNormal";
+import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
@@ -23,6 +24,7 @@ import { statementBodyIds } from "./statementBodyIds";
  *
  * @param entry The occurrence for which it is drawn.
  * @param segments Where the number is written, in the statement or in a manner.
+ * @param origin The moment in which it is written. Absent, it stands in none.
  * @returns Its mean without a seed, and `null` with the fault in the report.
  */
 export function drawNumber(
@@ -30,6 +32,7 @@ export function drawNumber(
   entry: IReadingEntry,
   segments: Reading.ReadingPath,
   value: IAutoMovieNumberDrawn,
+  origin?: IDrawOrigin,
 ): number | null {
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
@@ -61,7 +64,10 @@ export function drawNumber(
   const seed: number | undefined = value.seed ?? general;
   if (seed === undefined) return mean;
   const key: string = value.key ??
-    segments.slice(holder.segments.length).join(".");
+    (origin === undefined
+      ? segments.slice(holder.segments.length)
+      : [JSON.stringify(origin.moment), ...segments.slice(origin.depth)]
+    ).join(".");
   const names: readonly string[] | null = per === "body"
     ? bodyNames(body)
     : [...entry.address.path, ...entry.address.passes.map(String)];

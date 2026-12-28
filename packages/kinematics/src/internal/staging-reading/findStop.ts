@@ -11,9 +11,9 @@ import { findMoment } from "./findMoment";
  *   the report.
  */
 export function findStop(reading: IReading, entry: IReadingEntry): number {
-  const { node, segments, phase, address } = entry;
+  const { node, segments } = entry;
   if (node.type === "group" && node.until !== undefined)
-    return findMoment(reading, { scope: entry.inside[0]!, phase, address }, node.until, [...segments, "until"]);
+    return findMoment(reading, { ...entry, scope: entry.inside[0]! }, node.until, [...segments, "until"]);
   return node.type === "cycle" && node.until.type === "moment"
     ? findMoment(reading, entry, node.until.at, [...segments, "until", "at"])
     : -1;

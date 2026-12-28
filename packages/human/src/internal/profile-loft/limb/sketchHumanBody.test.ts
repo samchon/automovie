@@ -18,11 +18,15 @@ import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanDigitForm } from "./IHumanDigitForm";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { joinHumanShoulders } from "./joinHumanShoulders";
+import { drawHumanArms } from "./drawHumanArms";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
-import { seatHumanShoulder } from "./seatHumanShoulder";
+import { readHumanShoulderWall } from "./readHumanShoulderWall";
+import { shoulderHumanTrunk } from "./shoulderHumanTrunk";
 import { sketchHumanBody } from "./sketchHumanBody";
 import { sliceHumanSkin } from "./sliceHumanSkin";
+import { tautHumanShoulder } from "./tautHumanShoulder";
 
 type ISketch = AutoMovieGeometryLoftAssembly.ISketch;
 
@@ -126,51 +130,26 @@ describe.each(Object.entries({ F1: F1_PARAMETERS, "average woman": F_AVERAGE_PAR
       }
     });
 
-    if (parameters === F1_PARAMETERS) test("both shoulder drawings approach the trunk on either side of their intersection", () => {
+    if (parameters === F1_PARAMETERS) test("the seated shoulder joins the trunk on one taut skin without a groove", () => {
       const draw = prepareHumanBodyDrawing.upper(body);
       const trunk = foundation();
       const arm = draw.arm(joints, [], undefined, trunk.form.shoulder);
       const hand = draw.hand(arm, joints, {});
-      const gap = (p: AutoMovieVector3Tuple) => {
-        const place = trunk.tube.placeOf(p);
-        return place === null ? undefined : trunk.tube.over(p, place);
-      };
-      for (const original of [draw.shoulder(arm), hand.arm.rows]) {
-        const seated = seatHumanShoulder.approach(original, trunk.tube, joints, body, arm.girdle);
-        if (original === hand.arm.rows)
-          assert.deepEqual(seatHumanShoulder(original, trunk.tube, joints, body, arm.girdle), layout().arm!.rows);
-        const samples: number[][] = [];
-        original.forEach((row, i) => row.forEach((p, j) => {
-          const k = (j + 1) % row.length;
-          const q = row[k]!;
-          const a = seated[i]![j]!;
-          const b = seated[i]![k]!;
-          if (p === a && q === b) return;
-          const start = gap(p);
-          const end = gap(q);
-          if (start === undefined || end === undefined || start * end > 0) return;
-          const left = gap(a)!;
-          const right = gap(b)!;
-          const before = Math.abs(start - end) / V.norm(V.sub(p, q));
-          const after = Math.abs(left - right) / V.norm(V.sub(a, b));
-          samples.push([start, end, left, right, before, after]);
-        }));
-        assert.ok(samples.length > 0);
-        for (const [start, end, left, right, before, after] of samples) {
-          assert.ok(Math.abs(left!) <= Math.abs(start!) && Math.abs(right!) <= Math.abs(end!), JSON.stringify(samples));
-          assert.ok(after! < before!, JSON.stringify(samples));
-        }
-      }
-      // Down to the tape in the armpit the skin that shows, of the trunk or of the shipped arm, has no groove: a bed below both of its banks.
+      const joined = joinHumanShoulders(trunk, [{ rows: hand.arm.rows, half: hand.arm.half, joints }], body);
+      assert.deepEqual(joined.arms[0], layout().arm!.rows);
+      const wall = readHumanShoulderWall(trunk)!;
+      const skin = tautHumanShoulder(wall, hand.arm.rows, joints, body, hand.arm.half)!;
+      const wide = shoulderHumanTrunk(trunk, wall, skin);
+      const over = skin.over(wide.columns);
+      // Down to the tape in the armpit the skin that shows, of the shouldered trunk or of the shipped arm, has no groove: a bed below both of its banks.
       // The foot of a slope that only falls from the breast to the arm is the fold of the armpit and no groove.
       const pit = HUMAN_MEASURE_PLANES.axillaryArmCircumference({ joints }, body);
       const { rows } = layout().arm!;
       const middle: AutoMovieVector3Tuple = joints.leftUpperArm!;
       const groove = (k: number, sign: 1 | -1): number => {
         const course = rows.filter((row) => V.dot(V.sub(pit.point, row[k]!), pit.normal) > 0).map((row) => {
-          const [x, y, z] = row[k]!;
-          const under: number[] = Array.from({ length: 200 }, (_, i) => i).filter((i) => (gap([x, y, middle[2] + sign * i]) ?? 1) <= 0);
-          return Math.max(sign * (z - middle[2]), ...under);
+          const point: AutoMovieVector3Tuple = row[k]!;
+          return Math.max(sign * (point[2] - middle[2]), over(point, sign));
         });
         return Math.max(0, ...course.slice(1, -1).map((out, i) => Math.min(Math.max(...course.slice(0, i + 1)), Math.max(...course.slice(i + 2))) - out));
       };
@@ -238,4 +217,46 @@ test.each([
     { [own]: move(form), [group]: { ...forms, [digit]: { ...usual, skin: move(usual.skin) } } });
   for (const name of [own, digit, `${digit}Nail`]) assert.notDeepEqual(sketches[`${name}.right`]!.rows, sketches[name]!.rows, name);
   assert.equal(sketches[`${shared}.right`], sketches[shared]);
+});
+
+test("checking acrossBackShoulderWidth reuses the drawn trunk and arm without drawing either a second time", (): void => {
+  const body: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(F1_PARAMETERS);
+  const laid: IHumanTrunk = layHumanTrunk(JOINTS, body);
+  const run = (acrossBackShoulderWidth: number | undefined) => {
+    let trunkReads: number = 0;
+    let armCalls: number = 0;
+    const notes: Parameters<typeof sketchHumanBody>[4] = [];
+    const counted: IHumanTrunk = {
+      ...laid,
+      tube: {
+        ...laid.tube,
+        at: (place, turn) => {
+          ++trunkReads;
+          return laid.tube.at(place, turn);
+        },
+      },
+    };
+    sketchHumanBody(
+      JOINTS,
+      { ...body, acrossBackShoulderWidth },
+      counted,
+      HEAD,
+      notes,
+      undefined,
+      undefined,
+      undefined,
+      (input) => {
+        ++armCalls;
+        return drawHumanArms(input);
+      },
+    );
+    return { trunkReads, armCalls, notes };
+  };
+  const without = run(undefined);
+  const withNote = run(body.biacromialBreadth - 40);
+  assert.equal(without.armCalls, 1);
+  assert.equal(withNote.armCalls, 1);
+  assert.equal(withNote.trunkReads, without.trunkReads);
+  // Positive control: the shoulder width note is still emitted from the single drawing.
+  assert.ok(withNote.notes.some(({ detail }) => detail.includes("acrossBackShoulderWidth")));
 });

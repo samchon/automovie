@@ -478,4 +478,53 @@ describe("the skin of a trunk", (): void => {
     assert.ok(wallReads <= 20, `wall reads ${wallReads}`);
     near(tapeHumanSkin(at(skin, 1)), 640, 0.01);
   });
+
+  test("chest and under-breast trials sample only their own station without rebuilding splines over untouched stations", (): void => {
+    const run = (breastPlace: number, cornerAt?: number): { readonly skin: IHumanLimbSkin; readonly ratioReads: number; readonly told: Told[] } => {
+      let ratioReads: number = 0;
+      const hipStation: IHumanLimbForm.IStation = {
+        ...station(0),
+        get ratio(): number {
+          ++ratioReads;
+          return 0.8;
+        },
+      };
+      const form: IHumanLimbForm = {
+        ...FORM,
+        breast: { ...FORM.breast!, place: breastPlace, fold: 0.25 },
+        reach: { ...FORM.reach, to: 2.8 },
+        stations: [
+          hipStation,
+          FORM.stations[1]!,
+          station(1.7, { median: { front: null, behind: -96 } }),
+          FORM.stations[2]!,
+          station(cornerAt ?? 2.7, cornerAt !== undefined ? { corner: "front" } : {}),
+        ],
+      };
+      const { skin, told } = fit({
+        girths: [900, 672, 820, 797, 740],
+        swellings: { muscle: 0 },
+        chest: [265, 225],
+        breast: { width: 160, girth: 850 },
+      }, form);
+      return { skin, ratioReads, told };
+    };
+    const direct = run(2);
+    const beside = run(2.05);
+    const fullSpline = run(2.05, 2.25);
+    assert.deepEqual(direct.told, []);
+    assert.deepEqual(beside.told, []);
+    assert.deepEqual(fullSpline.told, []);
+    near(tapeHumanSkin(at(direct.skin, 1.7)), 820, 0.01);
+    near(tapeHumanSkin(at(direct.skin, 2)), 850, 0.01);
+    near(direct.skin.ribs!(2), 265, 0.1);
+    near(spanHumanSkin(at(direct.skin, 2), 90), 225, 0.1);
+    near(tapeHumanSkin(at(beside.skin, 2.05)), 850, 0.01);
+    near(beside.skin.ribs!(2.05), 265, 0.1);
+    // Both direct knot sampling and beside-knot local spline updates avoid re-reading untouched station 0 inside missesOf.
+    assert.ok(direct.ratioReads <= 15, `direct ratioReads=${direct.ratioReads}`);
+    assert.ok(beside.ratioReads <= 20, `beside ratioReads=${beside.ratioReads}`);
+    // Positive control: placing a front corner within HUMAN_MEDIAN_CORNER.way forces full spline rebuilds over all stations.
+    assert.ok(fullSpline.ratioReads >= 2.5 * beside.ratioReads, `fullSpline ratioReads=${fullSpline.ratioReads} vs beside=${beside.ratioReads}`);
+  });
 });

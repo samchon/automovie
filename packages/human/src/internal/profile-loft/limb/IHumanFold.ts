@@ -11,6 +11,8 @@ export interface IHumanFold {
   readonly flat: number;
   /** The same of the half of the hip at the seat, from which the skin runs down to the fold. */
   readonly seat: Pick<IHumanFold, "outside" | "front" | "back" | "flat">;
+  /** How many tapes were laid round trial sections to size it. */
+  readonly trials: number;
   /** Skin to the left and to the front, in a direction from the bone at the seat: 0 degrees to the middle of the body and 90 to the front. */
   readonly at: (turn: number) => readonly [left: number, ahead: number];
 }

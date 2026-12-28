@@ -5,6 +5,7 @@ import {
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import { joinHumanNeckSide } from "../limb/joinHumanNeckSide";
 import { reflectHumanPoint } from "../reflectHumanPoint";
@@ -49,7 +50,12 @@ interface IFloor {
   readonly slopes: readonly [neck: number, border: number];
 }
 
-/** Degrees behind the side over which the skin passes from the side profile to the back, before it over which the submental floor shelf blends in, and before it over which the breadth of the side runs out. */
+/**
+ * Degrees behind the side over which the skin passes from the side profile to the back, before it over which the side takes the breadth of
+ * the jaw, before it over which the floor under the jaw comes in, and before it over which the breadth of the side runs out.
+ *
+ * ESTIMATE: the border of the jaw runs out into the side over some 25 mm before its angle. Over half as many the floor stands there as an edge.
+ */
 const BEHIND: number = 25;
 const BESIDE: number = 14;
 const BEFORE: number = 45;
@@ -58,8 +64,13 @@ const BEFORE: number = 45;
  * Over 35 mm of the way the fold between neck and jaw is then as round as a radius of 10 mm. Over half of that it would be a crease.
  */
 const LEAVE: number = 0.72;
-/** Share of the way of that step at the side by which the neck ends under the border before the angle of the jaw. ESTIMATE: some 11 mm. Deeper, the floor there is as steep as the cheek, and no border shows. */
-const DROP: number = 0.36;
+/**
+ * Share of the way of that step at the side by which the neck ends under the border before the angle of the jaw. ESTIMATE: some 9 mm. Deeper,
+ * the floor there is as steep as the cheek, and no border shows. At the angle itself, where the border runs out, it is the whole way: the
+ * jaw stands some 30 mm ahead of the neck there, and a section that left the neck higher than the side would pass over it.
+ */
+const DROP_SIDE: number = 0.26;
+const DROP: number = 0.12;
 /** Half the way in bones over which the fold between neck and floor is rounded. ESTIMATE: some 9 mm. */
 const FOLD: number = 0.14;
 /** Way in bones over the angle of the jaw past which no round of its border reaches. */
@@ -70,15 +81,26 @@ const ROUND: number = 10 / 53;
  * How far over the border of the jaw its round touches a cheek that stands square to the floor, as a share of the same half breadth. That
  * is the radius of the round. ESTIMATE: 12 mm on a 106 mm jaw, a bone of 6 with as much skin and fat over it.
  */
-const EDGE: number = 12 / 53;
+const EDGE: number = 9.5 / 53;
 const CROWDED: number = 0.3;
 /** Most slope of the way over the floor at one of its ends, beyond which it would run back, and the step in bones by which the slope of the face over the border is read. */
 const STEEP: number = 3;
 const NEXT: number = 0.04;
 /** One-sided differences in station units, balancing truncation and roundoff. */
 const TANGENT: number = Math.sqrt(Number.EPSILON);
+/**
+ * Tolerances derived from `HUMAN_SKIN_ACCURACY` (0.1 mm): a tenth of what is seen of the skin.
+ * `LEVEL_TOL` is in millimetres on the neck height; `WAY_TOL` is dimensionless on the ~30 mm floor span.
+ */
+const LEVEL_TOL: number = 100 * HUMAN_SKIN_ACCURACY;
+const WAY_TOL: number = 1e-4;
 /** Degrees from the side over which the floor height and chord transition into the measured median throat. */
 const FRONT: readonly [from: number, to: number] = [66, 88];
+/**
+ * The same over which the round of the throat runs out. The throat point and the menton are measured on the skin of the median, so no round
+ * cuts them there. Ending the round before the median leaves a C¹-flat band across the midline.
+ */
+const THROAT: readonly [from: number, to: number] = [66, 87];
 /**
  * Close the skin of a head's form behind the ears and on the neck.
  *
@@ -171,25 +193,45 @@ export function closeHumanHead(
 
   /** Skin of the form before the ears, with the breadth of the side. */
   const faced = (place: number, direction: number): AutoMovieVector3Tuple => {
-    const [x, y, z]: AutoMovieVector3Tuple = skin(place, direction);
+    const [x, y, z]: AutoMovieVector3Tuple = direction === 0
+      ? sideRow(place).point
+      : skin(place, direction);
     return direction < BEFORE ? [x * widen(place, direction), y, z] : [x, y, z];
   };
   /** How far under the border the neck ends beside the angle of the jaw. In front the measured throat says it. */
-  const drop: number = DROP * (reached - leave);
+  const dropAt = (direction: number, overhang: number): number => {
+    const shallow: number = DROP_SIDE + (DROP - DROP_SIDE) * U.smoothstepBetween(0, 35, direction);
+    return (reached - leave) * (1 - (1 - shallow) * U.smoothstepBetween(0, 10, overhang));
+  };
   const floorOf = (direction: number, own: IHeights, carry: ICarry): IFloor => {
     const { place, throatward, border: over }: ReturnType<typeof borderHumanJaw> = borderHumanJaw(
       direction,
     );
     const border: AutoMovieVector3Tuple = carry(faced(over, direction));
     const median: number = U.smoothstepBetween(...FRONT, direction);
+    // Only form a shallow submandibular shelf where the jaw border actually stands outside the neck.
+    // Where a thick neck is flush with or wider than the jaw, keep the full vertical drop so the floor never folds inward.
+    const neckSide: AutoMovieVector3Tuple | undefined = median === 1 ? undefined : neckAt(leave, direction, own);
+    const overhang: number = neckSide === undefined
+      ? 0
+      : AutoMovieGeometryMath.hypot(border[0], border[2] - sideNeck[2]) -
+        AutoMovieGeometryMath.hypot(neckSide[0], neckSide[2] - sideNeck[2]);
+    const drop: number = dropAt(direction, overhang);
     // The drop is a vertical measurement. A station on a tilted neck
     // need not have the nominal elevation used to parameterize it.
     const level = border[1] - drop - throatward * (menton[1] - cervical[1] - drop);
     const atLevel = (y: number) => neckAt(y, direction, own)[1] - level;
     const top = own.foot + 2 * (own.high - own.foot) / hollow.place;
-    const held = median === 1 || atLevel(own.foot) >= 0 || atLevel(top) <= 0
+    const lowLevel: number = median === 1 ? 0 : atLevel(own.foot);
+    const highLevel: number = median === 1 || lowLevel >= 0 ? 0 : atLevel(top);
+    const held: number = median === 1 || lowLevel >= 0 || highLevel <= 0
       ? level
-      : AutoMovieGeometryMath.bracketedRoot(atLevel, own.foot, top, TANGENT);
+      : AutoMovieGeometryMath.bracketedRoot(
+          (y) => y === own.foot ? lowLevel : y === top ? highLevel : atLevel(y),
+          own.foot,
+          top,
+          LEVEL_TOL,
+        );
     const height = (1 - median) * held + median * endLevel;
     const shift: AutoMovieVector3Tuple = V.scale(endShift, median);
     const neck: AutoMovieVector3Tuple = V.add(
@@ -298,6 +340,9 @@ export function closeHumanHead(
       carry,
       floor,
     );
+    const throat: number = 1 - U.smoothstepBetween(...THROAT, direction);
+    const chin: number = 1 - U.smoothstepBetween(...FRONT, direction);
+    if (throat === 0) return read;
     const way = V.sub(border, neck);
     const length = V.norm(way);
     const entering = V.unit(V.sub(read(end + TANGENT), neck));
@@ -320,15 +365,15 @@ export function closeHumanHead(
     // In a short floor the rounds of both its ends can meet but cannot cross.
     const low: number = Math.min(
       V.norm(before),
-      fold(rising, entering, ROUND * gonion[0]),
+      fold(rising, entering, throat * ROUND * gonion[0]),
       length / 2,
     );
     const rise: number = V.norm(V.sub(floor.past, border)) / NEXT;
-    const edge: ReturnType<typeof roundHumanJaw> = rise === 0 ? undefined : roundHumanJaw(
-      read, [over, over + Math.min(BORDER, EDGE * gonion[0] / rise)], {
+    const edge: ReturnType<typeof roundHumanJaw> = rise === 0 || chin === 0 ? undefined : roundHumanJaw(
+      read, [over, over + chin * Math.min(BORDER, EDGE * gonion[0] / rise)], {
         border, way: exiting, room: length - low,
         back: (far) => far <= 0 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
-          (way) => shareOf(way, first, last) - 1 + far / length, 0, 1, TANGENT,
+          (way) => shareOf(way, first, last) - 1 + far / length, 0, 1, WAY_TOL,
         ),
       },
     );
@@ -378,21 +423,36 @@ export function closeHumanHead(
     if (shelf <= 0) return side();
     return V.combine([[1 - shelf, side()], [shelf, section(direction, own)(place)]]);
   };
+  // A row of directions shares one `skin(place, 0)` sample and side breadth.
+  // Keep only the last `place` so repeated directions read the form once with O(1) memory.
+  let lastSide: {
+    readonly place: number;
+    readonly point: AutoMovieVector3Tuple;
+    readonly own: number;
+    readonly high: number;
+  } | undefined;
+  const sideRow = (place: number) => {
+    if (lastSide && lastSide.place === place) return lastSide;
+    const point: AutoMovieVector3Tuple = skin(place, 0);
+    const [aside, height]: AutoMovieVector3Tuple = point;
+    const own: number = aside > 0 && height < up ? sideAt(height) : 0;
+    const high: number = aside > 0 && height >= up ? close(point)[0] : 0;
+    lastSide = { place, point, own, high };
+    return lastSide;
+  };
   /** How much farther aside the skin lies than the form so that the side has its breadth. */
   const widen = (place: number, direction: number): number => {
-    const side: AutoMovieVector3Tuple = skin(place, 0);
-    const [aside, height]: AutoMovieVector3Tuple = side;
+    const { point, own, high } = sideRow(place);
+    const [aside, height]: AutoMovieVector3Tuple = point;
     // The vault closes to a point, which has no breadth to share.
     if (aside <= 0) return 1;
     // Under the angle the side runs in to the neck, and the border of the jaw before it does not.
-    const breadth = (): number => {
-      const own: number = sideAt(height);
-      return height >= reached
+    const breadth: number = height >= up
+      ? high
+      : height >= reached
         ? own
         : own + (wide - own) * U.smoothstepBetween(0, BESIDE, direction);
-    };
-    const ratio: number = (height >= up ? close(side)[0] : breadth()) /
-      aside;
+    const ratio: number = breadth / aside;
     // Up to where the floor has taken over from the side, the skin keeps the whole breadth. An own section of the face showing through
     // beside the ear would go in and out once more there.
     return 1 + (ratio - 1) * (1 - U.smoothstepBetween(BESIDE, BEFORE, direction));
@@ -403,13 +463,16 @@ export function closeHumanHead(
     own: IHeights,
   ): AutoMovieVector3Tuple => {
     const [x, height, ahead] = neckAt(y, direction, own);
+    if (y <= leave) return [x, height, ahead];
     return [
-      y <= leave ? x : x * sideAt(y) / neckAt(y, 0, beneath)[0],
+      direction === 0 ? sideAt(y) : x * sideAt(y) / neckAt(y, 0, beneath)[0],
       height,
       ahead,
     ];
   };
   const slopes = new Map<number, AutoMovieVector3Tuple>();
+  const hollowNecks = new Map<number, AutoMovieVector3Tuple>();
+  const leaveHeights = new Map<number, number>();
   const behind = (
     point: AutoMovieVector3Tuple,
     direction: number,
@@ -433,11 +496,13 @@ export function closeHumanHead(
       heart - deep * sin * out,
     ];
     // Down to the hollow the section takes the shape of the neck's.
-    const [neckAside, neckUp, neckAhead]: AutoMovieVector3Tuple = neckAt(
-      hollow.up,
-      direction,
-      own,
-    );
+    let neckAtHollow = hollowNecks.get(direction);
+    if (!neckAtHollow) {
+      neckAtHollow = neckAt(hollow.up, direction, own);
+      if (Number.isInteger(4 * direction))
+        hollowNecks.set(direction, neckAtHollow);
+    }
+    const [neckAside, neckUp, neckAhead]: AutoMovieVector3Tuple = neckAtHollow;
     // A section cuts a sloping neck at different heights across its
     // width. Keep its own elevation until the skull takes over. Otherwise
     // the first row above the hollow jumps back to the median height.
@@ -497,10 +562,13 @@ export function closeHumanHead(
       const y: number = point[1];
       const base: AutoMovieVector3Tuple = behind(point, direction, own);
       if (y >= hollow.up) return carry(base);
-      const from: number = Math.min(
-        hollow.up,
-        skin(LEAVE * jaw.place, direction)[1],
-      );
+      let leaveHeight = leaveHeights.get(direction);
+      if (leaveHeight === undefined) {
+        leaveHeight = skin(LEAVE * jaw.place, direction)[1];
+        if (Number.isInteger(4 * direction))
+          leaveHeights.set(direction, leaveHeight);
+      }
+      const from: number = Math.min(hollow.up, leaveHeight);
       const share: number = U.smoothstepBetween(from, hollow.up, y);
       return share === 0
         ? base

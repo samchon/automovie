@@ -10,11 +10,13 @@ One group declares the arrival, the stay with rests, slides, taps or misses, the
 
 It assembles the authored ends; nothing is computed.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK.
+`AutoMovieMotionTouch.test.ts` observes strokes, taps, a miss, a slide, a shape, returns, stated `stance`, `rests` without strokes, a tap with return, and the finding for a place out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `touch` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required contact and return met.
 
 - satisfied: true
 
@@ -30,11 +32,13 @@ One group declares the meeting pair by pair, the dwell, the offers and the retur
 
 It assembles the authored joins and places.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK.
+`AutoMovieMotionTouch.test.ts` observes `highFive` with one pair and offers/returns, empty `offers` and `returns`, several pairs, stated `stance`, and the finding for partners out of reach through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `highFive` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required meeting and return met.
 
 - satisfied: true
 
@@ -50,10 +54,12 @@ One group declares the touch, the sending, the opening, the stay and the return 
 
 It assembles the authored parts.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK.
+`AutoMovieMotionTouch.test.ts` observes `blownKiss` with `opens` and `returns` as well as `opens: null`, `returns: null`, and stated `stance` through the SDK. `AutoMovieMotionTouch.manner.test.ts` plays `blownKiss` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required touch, send and return met.
 
 - satisfied: true

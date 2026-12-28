@@ -55,7 +55,9 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // The survey tapes half way from the acromion to the olecranon, which is half way down the bone within what its points tell.
     { place: 1.5, girth: { upperArmCircumference: 1 }, across: true, ratio: 0.965, sex: { female: 1, male: 1.235 }, square: -0.01, side: 0.02, front: -0.04 },
     // An elbow is deeper than broad. `broadenHumanElbow` gives the breadth, and the tape the depth.
-    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.26, calipers: ["elbowSkinBreadth"] },
+    // The middle of the section leaves the rounded line of the bones towards the olecranon and comes back over the first fifth of the forearm.
+    // Own: a return within 3 cm turned the whole skin by 18 degrees from one row to the next, a ring round the arm. Now 5 cm share the bend.
+    { place: 1.998, girth: { elbowCircumference: 1 }, ratio: 1.11, square: 0.045, side: 0.03, front: -0.14, calipers: ["elbowSkinBreadth"] },
     // The middles of the sections below the elbow lie on the straight line between both joints to within 1 mm to the sides. Source:
     // ellipses at 17 levels of six scanned forearms (PMC8079810). So the two sides are nearly mirror images, muscles included.
     // The forearm's tape is the greatest one below the elbow, so the fuller elbow of a slender arm has ended here.
@@ -63,7 +65,7 @@ export const HUMAN_ARM_FORM: IHumanLimbForm = {
     // sides rise evenly into the forearm. The ulna lies under the skin from the olecranon to the wrist, so the back runs straight there and
     // the muscles swell before it. Derived: with this share and depth the girth and the breadth are greatest at the tape, not above it, and
     // the section is as deep behind as its neighbours, so no band runs round the arm there.
-    { place: 2.13, girth: { forearmCircumference: 0.99 }, ratio: 1.1, square: 0.013, side: 0.05, front: -0.035 },
+    { place: 2.13, girth: { forearmCircumference: 0.99 }, ratio: 1.1, square: 0.013, side: 0.05, front: -0.05 },
     // The greatest girth of the forearm lies where both of its muscles are fullest, between the marks of the flexors and the extensors.
     // Derived: with them a third of the girth is breadth, seen with the palm to the thigh. The same scans have 0.345 with the palm turned back.
     { place: 2.21, girth: { forearmCircumference: 1 }, across: true, ratio: 1.105, square: -0.015, side: 0.05, front: 0, section: "forearm" },

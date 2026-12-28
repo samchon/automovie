@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_LIP_THICKNESS } from "../../head/mouth-prior/HUMAN_MOUTH_PRIOR_LIP_THICKNESS";
 import { reflectHumanPoint } from "../reflectHumanPoint";
+import { HUMAN_LIP_SLIT_END as TIP } from "./HUMAN_LIP_SLIT_END";
 import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
 import type { IHumanMouth } from "./IHumanMouth";
 
@@ -72,8 +73,7 @@ export function drawHumanLipSlit(
     ],
   };
 }
-/** Its end as a share of the way to the corner, and how far that lies behind the contact as a share of the mouth's width. */
-const TIP: number = 0.93;
+/** How far its end lies behind the contact, as a share of the mouth's width. */
 const POINT: number = 0.019;
 /** Half the height of the slit at its rear, where the lips part to the teeth, as a share of the mouth's width. */
 const PARTED: number = 0.0266;

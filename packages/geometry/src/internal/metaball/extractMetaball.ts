@@ -110,6 +110,10 @@ export function extractMetaball(
     if (++evaluations > maxEvaluations)
       abort("budget", `The ${maxEvaluations} queries of maxEvaluations end during point sampling.`);
   }
+  function chargeInterval(): void {
+    if (++evaluations > maxEvaluations)
+      abort("budget", `The ${maxEvaluations} queries of maxEvaluations end during interval subdivision.`);
+  }
   function density(
     point: AutoMovieVector3Tuple,
     node: IAutoMovieMeshQueryHierarchy<IMetaballSupport> = root,
@@ -139,8 +143,7 @@ export function extractMetaball(
     segment: boolean = false,
     reached?: IMetaballSupport[],
   ): [number, number] {
-    if (++evaluations > maxEvaluations)
-      abort("budget", `The ${maxEvaluations} queries of maxEvaluations end during interval subdivision.`);
+    chargeInterval();
     return boundMetaball(node, low, high, segment, reached);
   }
   function vertex(a: IMetaballCorner, b: IMetaballCorner): number | null {
@@ -272,6 +275,28 @@ export function extractMetaball(
       lattice.set(id, entry);
       return entry;
     }
+    /**
+     * Whether a cell shares a face with one that is not wholly inside.
+     *
+     * The corners of every cell that the bounds left open are in the lattice, and a cell that they
+     * proved outside cannot touch this one.
+     */
+    function isOutermost({ x, y, z }: IFullCell): boolean {
+      for (let axis: number = 0; axis < 3; ++axis)
+        for (const beyond of [-1, 2])
+          for (let k: number = 0; k < 4; ++k) {
+            const at: number[] = [x, y, z];
+            at[axis] = at[axis]! + beyond;
+            at[(axis + 1) % 3] = at[(axis + 1) % 3]! + (k & 1);
+            at[(axis + 2) % 3] = at[(axis + 2) % 3]! + (k >> 1);
+            const id: number = at[0]! + (size[0]! + 1) * (at[1]! + (size[1]! + 1) * at[2]!);
+            const level: number | undefined = lattice.get(id)?.level;
+            if (level !== undefined && level <= 0) return true;
+          }
+      return false;
+    }
+    // Cells whose eight corners are inside though the bounds do not prove the rest.
+    const full: IFullCell[] = [];
     // The march is synchronous and no callback retains the corner array.
     const corners: IMetaballCorner[] = [];
     function cell(
@@ -288,7 +313,7 @@ export function extractMetaball(
       if (min > 1 || max < 1) return;
       const node: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
         { type: "leaf", low, high, triangles: reached };
-      let inside: number = 0;
+      let mask: number = 0;
       for (let k: number = 0; k < 8; ++k) {
         const c: IMetaballCorner = corner(
           x + (k & 1),
@@ -296,33 +321,29 @@ export function extractMetaball(
           z + (k >> 2),
           node,
         );
-        if (c.level > 0) ++inside;
+        if (c.level > 0) mask |= 1 << k;
         corners[k] = c;
       }
-      if (inside === 0 || inside === 8) {
-        if (
-          inside === 0 &&
-          max <= 1 + endpoint &&
-          corners.some((c) => c.level === 0)
-        )
-          return;
-        if (
-          !certifyMetaballCell(node, low, high, inside === 8 ? "inside" : "outside", bounds, 0, interval)
-        )
+      if (mask === 255) {
+        reserve(256);
+        full.push({ x, y, z, node, low, high, interval });
+      } else if (mask === 0) {
+        if (max <= 1 + endpoint && corners.some((c) => c.level === 0)) return;
+        if (!certifyMetaballCell(node, low, high, "outside", bounds, 0, interval))
           ++unresolved;
       } else {
         // The Freudenthal split joins every nonzero bit mask to corner 0.
         // Check each interior edge once at its low endpoint. A uniform
         // or culled owner covers the edge with its box. One ball's
         // superlevel set is convex, so it cannot bridge a gap.
-        if (supports.length > 1 && corners[0]!.level > 0)
+        if (supports.length > 1 && (mask & 1) !== 0)
           for (let k: number = 1; k < 8; ++k)
-            if (corners[k]!.level > 0 &&
+            if ((mask >> k & 1) !== 0 &&
               !certifyMetaballCell(node, low, corners[k]!.point, "bridge", bounds))
               ++unresolved;
         // A failed crossing invalidates every triangle, including earlier
         // closed components. Later cells can still reveal hidden gaps.
-        if (meshComplete && !marchMetaballCell(corners, vertex, face)) {
+        if (meshComplete && !marchMetaballCell(corners, mask, vertex, face)) {
           meshComplete = false;
           report(
             "unresolved",
@@ -375,14 +396,24 @@ export function extractMetaball(
           const ez: number = Math.min(size[2]!, z + 8);
           const low: AutoMovieVector3Tuple = point(x, y, z);
           const high: AutoMovieVector3Tuple = point(ex, ey, ez);
-          const tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport> =
-            narrowMetaball(root, low, high) ?? { type: "leaf", low, high, triangles: [] };
-          const [min, max] = bounds(tile, low, high);
-          if (min > 1 || max < 1) continue;
+          chargeInterval();
+          const interval: [number, number] = [0, 0];
+          const tile: IAutoMovieMeshQueryHierarchy<IMetaballSupport> | null =
+            narrowMetaball(root, low, high, interval);
+          const [min, max] = interval;
+          if (tile === null || min > 1 || max < 1) continue;
           for (let k: number = z; k < ez; ++k)
             for (let j: number = y; j < ey; ++j)
               for (let i: number = x; i < ex; ++i) cell(i, j, k, tile);
         }
+    // A gap in the outer surface that no corner sees enters the cells within by one of the
+    // outermost. What lies deeper is a closed hollow, which nothing outside shows.
+    for (const found of full)
+      if (
+        isOutermost(found) &&
+        !certifyMetaballCell(found.node, found.low, found.high, "inside", bounds, 0, found.interval)
+      )
+        ++unresolved;
     if (meshComplete && indices.length) {
       const defect: string | null = inspectMetaballMesh(mesh);
       if (defect) abort("invalid-mesh", defect);
@@ -398,4 +429,15 @@ export function extractMetaball(
   return output === null || findings.length
     ? { success: false, value: output, errors: findings }
     : { success: true, value: output };
+}
+
+/** A lattice cell with all corners inside, the elements that reach it and its density bounds. */
+interface IFullCell {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly node: IAutoMovieMeshQueryHierarchy<IMetaballSupport>;
+  readonly low: AutoMovieVector3Tuple;
+  readonly high: AutoMovieVector3Tuple;
+  readonly interval: [number, number];
 }

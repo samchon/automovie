@@ -2,8 +2,8 @@ import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovi
 import type { IAutoMovieResolvedFrame } from "@automovie/interface";
 
 import type { IFrameNames } from "./IFrameNames";
-import type { IMomentReader } from "./IMomentReader";
 import type { IReading } from "./IReading";
+import type { IReadingEntry } from "./IReadingEntry";
 import { bodyLayout } from "./bodyLayout";
 import { findMoment } from "./findMoment";
 import { findStatements } from "./findStatements";
@@ -11,7 +11,7 @@ import { findStatements } from "./findStatements";
 /** What the names in the frames of one statement mean. */
 export function entryFrameNames(
   reading: IReading,
-  reader: IMomentReader,
+  reader: IReadingEntry,
 ): IFrameNames {
   return {
     address: reader.address,

@@ -10,11 +10,13 @@
 
 Places, aims, works, waits and durations are the author's.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and stated `stance` through the SDK.
+`AutoMovieMotionFace.test.ts` plays `present` with `presses`, `slides`, `drives`, `repeats`, `placed` and `laid` shows, and stated `stance` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `present` under a manner with two seeds, two skill table values, outside-id preservation, and hold/return checks.
 
 - satisfied: true
 
@@ -30,10 +32,12 @@ Places, aims, works, waits and durations are the author's.
 
 Times, places and the shake are inputs; a `null` shake adds no time.
 
+`act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
+
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and stated `stance` through the SDK.
+`AutoMovieMotionFace.test.ts` plays `strikeMatch` with an authored shake, `shakes: null` (verifying zero added shake time), and stated `stance` through the SDK. `AutoMovieMotionFace.manner.test.ts` plays `strikeMatch` under a manner with two seeds, two skill table values, outside-id preservation, and slide/lit/return checks.
 
 - satisfied: true

@@ -1,3 +1,4 @@
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantReference } from "../term/IAutoMovieInstantReference";
 
 /** A swing after a moment that dies away, such as an overshoot. */
@@ -13,14 +14,14 @@ export interface IAutoMovieStagingAdditionDecay {
    *
    * @exclusiveMinimum 0
    */
-  readonly frequency: number;
+  readonly frequency: IAutoMovieStagingNumber;
 
   /**
    * Damping ratio. Below 1 it swings, from 1 on it only returns.
    *
    * @exclusiveMinimum 0
    */
-  readonly damping: number;
+  readonly damping: IAutoMovieStagingNumber;
 
   /**
    * What it starts with: a displacement of 1, a speed of 1 per second, or the

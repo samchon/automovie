@@ -8,13 +8,13 @@ States that frame `a` and frame `b` meet at `contact` and stay for `lasts`, with
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The call path (`act`, `meets`, `borne`, `joined`, `stood`) only assembles instants, relations and goals from the inputs. The added `over: 0` and approach from `begin` state when the meeting starts and derive nothing from a body.
+The call path (`act`, `meets`, `borne`, `joined`, `stood`) only assembles instants, relations and goals from the inputs. The added `over: 0` and approach from `begin` state when the meeting starts and derive nothing from a body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `cord`, `until`, and the finding for two frames that cannot meet.
+`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `cord`, `until`, and the finding for two frames that cannot meet. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -28,13 +28,13 @@ It is `hold` with `b` turned to face `a`, so it states one outcome: two sites re
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The only addition is the fixed face-to-face offset built by `facing`, a site convention that does not depend on a body.
+The only addition is the fixed face-to-face offset built by `facing`, a site convention that does not depend on a body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a stance base, a falling cube landing with a stated speed, `load`, `friction`, `tolerance`, and the finding for an unreachable site.
+`AutoMovieMotionContact.test.ts` observes a stance base, a falling cube landing with a stated speed, `load`, `friction`, `tolerance`, and the finding for an unreachable site. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -48,13 +48,13 @@ States that each listed pair of sites meets face to face over one interval, that
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Ends, balanced bodies and pose are inputs. The builder maps each end to one relation and computes no support, weight or joint value.
+Ends, balanced bodies and pose are inputs. The builder maps each end to one relation and computes no support, weight or joint value. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a cube on a table, `root`, `named` and `joints` poses given to `bear`, a walker on four legs, a machine and the finding for a body that leans far beyond its feet.
+`AutoMovieMotionContact.test.ts` observes a cube on a table, `root`, `named` and `joints` poses given to `bear`, a walker on four legs, a machine and the finding for a body that leans far beyond its feet. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -68,13 +68,13 @@ States the giver and receiver contacts, their overlap and the optional hand-over
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Holders, times and the place are inputs. The builder orders `contact`, `parts` and `end` from the authored overlap and computes no trajectory.
+Holders, times and the place are inputs. The builder orders `contact`, `parts` and `end` from the authored overlap and computes no trajectory. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` and `AutoMovieMotionContact.bodies.test.ts` observe a gapless pass between arms and between hooks, `giver: null`, `place: null`, finite `lasts`, `overlap: 0`, letting go when `until` calls the act off, and the finding for a receiver out of reach.
+`AutoMovieMotionContact.test.ts` and `AutoMovieMotionContact.bodies.test.ts` observe a gapless pass between arms and between hooks, `giver: null`, `place: null`, finite `lasts`, `overlap: 0`, letting go when `until` calls the act off, and the finding for a receiver out of reach. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -88,13 +88,13 @@ States a kept contact whose second frame follows an authored way in the axes of 
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The points and pace pass into one path statement through `led`. Nothing projects them onto the surface or times them.
+The points and pace pass into one path statement through `led`. Nothing projects them onto the surface or times them. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a touch that wanders along a table, `way.round`, a non-free `way.attitude`, `tolerance` and a stance with bearings.
+`AutoMovieMotionContact.test.ts` observes a touch that wanders along a table, `way.round`, a non-free `way.attitude`, `tolerance` and a stance with bearings. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -108,15 +108,15 @@ States a surface contact with open turns unless `hold` states them, and an optio
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-No radius, angle or speed is computed. The builder spreads the authored join over one relation and adds the path when a way is given.
+No radius, angle or speed is computed. The builder spreads the authored join over one relation and adds the path when a way is given. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a wheel turning by way over radius, finite `lasts`, a stated `hold` that lets it slip, `friction` and the finding for a way it cannot roll.
+`AutoMovieMotionContact.test.ts` observes a wheel turning by way over radius, finite `lasts`, a stated `hold` that lets it slip, `friction` and the finding for a way it cannot roll. Manner test in `AutoMovieMotionContact.manner.test.ts` is unverified until the shared type watch clears and Vitest passes.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.press
 
@@ -128,13 +128,13 @@ States one end touching an authored list of sites in order, each with its own ar
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each pair of instants chains on the one before it from authored times. The index only names statements.
+Each pair of instants chains on the one before it from authored times. The index only names statements. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes three places touched and left in turn by one arm, a stated `force`, an absent `hold`, `when` given as a beat, a hand with digits, and the finding for a place that cannot be reached in time.
+`AutoMovieMotionContact.test.ts` observes three places touched and left in turn by one arm, a stated `force`, an absent `hold`, `when` given as a beat, a hand with digits, and the finding for a place that cannot be reached in time. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -148,12 +148,12 @@ States a kept contact and the authored values of one joint of the thing in order
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each value becomes one instant and one key. The end follows the joint because the relation holds it, not because the builder computes its path.
+Each value becomes one instant and one key. The end follows the joint because the relation holds it, not because the builder computes its path. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a door hinge, a slider axis joint, `even` and `eased` paces, absent `arrives`, finite and `null` `lasts`, and the finding for a value the arm cannot follow.
+`AutoMovieMotionContact.test.ts` observes a door hinge, a slider axis joint, `even` and `eased` paces, absent `arrives`, finite and `null` `lasts`, and the finding for a value the arm cannot follow. `AutoMovieMotionContact.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true

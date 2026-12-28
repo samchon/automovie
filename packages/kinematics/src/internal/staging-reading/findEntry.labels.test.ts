@@ -155,6 +155,28 @@ test("a name with a label takes a pass like any other", (): void => {
   assert.deepEqual(named(found, "first"), ["steps/down/0"]);
 });
 
+test("a pass is named through the groups around its cycle", (): void => {
+  const strokes: IAutoMovieStagingCycle = cycle("strokes", undefined, 2, {
+    phase: 0.5,
+    statements: [mark("up"), group("hand", undefined, mark("open"))],
+    before: [mark("ready")],
+  });
+  const works = (...inner: readonly IAutoMovieStagingStatement[]): IAutoMovieStagingStatement =>
+    group("works", undefined, group("press", undefined, ...inner));
+  const found: IAutoMovieResolvedStaging = read(
+    works(strokes),
+    asks("last", at("works/press/up", { pass: -1 })), asks("inner", at("works/press/hand/open", { pass: 0 })),
+  );
+  assert.deepEqual(named(found, "last"), ["works/press/strokes/up/1"]);
+  assert.deepEqual(named(found, "inner"), ["works/press/strokes/hand/open/0"]);
+  for (const id of ["works/press/ready", "works/press/strokes/up", "works/up", "works/press/none/up"])
+    assert.match(refused(works(strokes), asks("lost", at(id, { pass: 0 }))), /a statement of a cycle in reach/u, id);
+  assert.match(
+    refused(works(strokes, cycle("pulls", undefined, 1, { phase: 0, statements: [mark("up")] })), asks("both", at("works/press/up", { pass: 0 }))),
+    /"strokes" and "pulls" both have "up"/u,
+  );
+});
+
 test("an act reads the same with a label as with the two dots that it replaces", (): void => {
   const reading = (label: string | undefined): readonly unknown[] => {
     const own = (id: string): string => (label === undefined ? id : `@${label}/${id}`);

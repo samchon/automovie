@@ -87,11 +87,15 @@ export function searchSurfaces(
   if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
   const ballsB: Float64Array = readSurfaceBalls(work, b);
-  descend(0, 0);
-  return least;
-
-  function descend(nodeA: number, nodeB: number): void {
-    if (least <= touch) return;
+  const stackA: number[] = [0];
+  const stackB: number[] = [0];
+  const stackDist: number[] = [-Infinity];
+  while (stackA.length > 0 && least > touch) {
+    const nodeA: number = stackA.pop()!;
+    const nodeB: number = stackB.pop()!;
+    const dist: number = stackDist.pop()!;
+    const limit: number = within < least ? within : least;
+    if (dist >= limit) continue;
     const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA;
     const fromB: number = SURFACE_TREE_HEADER + 8 * nodeB;
     const countA: number = a[fromA + 7]!;
@@ -221,11 +225,11 @@ export function searchSurfaces(
             )
           ) {
             least = found.distance;
-            if (least <= touch) return;
+            if (least <= touch) return least;
           }
         }
       }
-      return;
+      continue;
     }
     const splitA: boolean =
       countB > 0 ||
@@ -250,13 +254,30 @@ export function searchSurfaces(
       ballOf(b, ballsB, secondNodeB),
     );
     if (one <= other) {
-      if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
-      if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
+      if (other < limit) {
+        stackA.push(secondNodeA);
+        stackB.push(secondNodeB);
+        stackDist.push(other);
+      }
+      if (one < limit) {
+        stackA.push(firstNodeA);
+        stackB.push(firstNodeB);
+        stackDist.push(one);
+      }
     } else {
-      if (other < Math.min(within, least)) descend(secondNodeA, secondNodeB);
-      if (one < Math.min(within, least)) descend(firstNodeA, firstNodeB);
+      if (one < limit) {
+        stackA.push(firstNodeA);
+        stackB.push(firstNodeB);
+        stackDist.push(one);
+      }
+      if (other < limit) {
+        stackA.push(secondNodeA);
+        stackB.push(secondNodeB);
+        stackDist.push(other);
+      }
     }
   }
+  return least;
 
   /** The distance of two balls, each of four numbers: centre and radius. */
   function between(

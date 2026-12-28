@@ -9,9 +9,9 @@ import { reflectHumanPoint } from "../reflectHumanPoint";
 import type { IHumanNose } from "./IHumanNose";
 import { prepareHumanNoseWall } from "./prepareHumanNoseWall";
 
-/** Finest cell as a share of the way from the subnasale to the tip, 0.7 mm at 19.7 mm. */
-const DETAIL_SHARE: number = 0.035;
-const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.5, 0.9];
+/** Finest cell as a share of the way from the subnasale to the tip, 0.55 mm at 19.7 mm so alar and columella rims stay smooth. */
+const DETAIL_SHARE: number = 0.028;
+const DETAIL_BOUNDS: readonly [min: number, max: number] = [0.45, 0.72];
 
 /**
  * A section across the ridge. It falls to a side as `sqrt(left ^ 2 + crest ^ 2) - crest`, a hyperbola: round over the crest, and then a
@@ -33,16 +33,22 @@ interface ISection {
  * wings. Under the bone the walls lie in the wings, and the ridge widens into the tip.
  */
 const RIDGE: readonly ISection[] = [
-  { at: 0, base: 0.58, crest: 0.3, tip: 0 },
-  { at: 0.1, base: 0.61, crest: 0.28, tip: 0 },
-  { at: 0.25, base: 0.7, crest: 0.26, tip: 0 },
-  { at: 0.48, base: 0.8, crest: 0.25, tip: 0 },
-  { at: 0.7, base: 0.88, crest: 0.52, tip: 0.2 },
-  { at: 0.85, base: 0.93, crest: 0.68, tip: 0.6 },
+  { at: 0, base: 0.6, crest: 0.32, tip: 0 },
+  { at: 0.1, base: 0.63, crest: 0.31, tip: 0 },
+  { at: 0.25, base: 0.7, crest: 0.3, tip: 0 },
+  { at: 0.48, base: 0.8, crest: 0.28, tip: 0 },
+  { at: 0.7, base: 0.88, crest: 0.55, tip: 0.2 },
+  { at: 0.85, base: 0.93, crest: 0.7, tip: 0.6 },
   { at: 1, base: 0.94, crest: 0.55, tip: 1 },
 ];
-/** Millimetres of the radius in which the forehead goes over into the ridge under the root. ESTIMATE: the bend between both looks round on a face. */
-const ROOT: number = 11;
+/**
+ * Radius of the bend between forehead and ridge, seen from the side, as a share of the way from the root to the middle of the tip. A short
+ * nose has no line that touches both that bend and the tip beyond a greatest radius, of which the bend takes at most the second share.
+ * ESTIMATE: 10.7 mm on a bridge 35.5 mm long. Man and woman differ in it by the length of their own nose, and in the breadth of the ridge
+ * by its width, 36.1 for 32.6 mm, as the breadths above do.
+ */
+const ROOT_SHARE: number = 0.3;
+const ROOT_LIMIT: number = 0.9;
 /** Shares at which sections lie along that bend and along the straight line under it. */
 const BEND: readonly number[] = [0, 0.5, 1];
 const LINE: readonly number[] = [0.25, 0.5, 0.75];
@@ -90,31 +96,52 @@ interface IOval {
  * rim 1.5 mm over the subnasale at the widest place, over which the columella shows by as much from the side.
  */
 const WING: readonly IOval[] = [
-  { ahead: -0.62, aside: 0.6, inside: 0.15, low: -0.06, high: -0.38 },
-  { ahead: -0.36, aside: 0.88, inside: 0.26, low: -0.065, high: -0.55 },
-  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.055, high: -0.65 },
-  { ahead: 0.2, aside: 0.88, inside: 0.32, low: -0.015, high: -0.62 },
-  { ahead: 0.44, aside: 0.68, inside: 0.25, low: 0.005, high: -0.5 },
+  { ahead: -0.62, aside: 0.6, inside: 0.15, low: -0.04, high: -0.38 },
+  { ahead: -0.36, aside: 0.88, inside: 0.26, low: -0.042, high: -0.55 },
+  { ahead: -0.06, aside: 1, inside: 0.34, low: -0.025, high: -0.65 },
+  { ahead: 0.2, aside: 0.88, inside: 0.32, low: 0.015, high: -0.62 },
+  { ahead: 0.44, aside: 0.68, inside: 0.24, low: 0.025, high: -0.5 },
 ];
+/**
+ * Anterior wing transition station before the wing buries into the lobule (`high` is offset from `middleOut`,
+ * the lobule equator, so the fading alar groove stays proportionate across upturned and flatter nasal tips).
+ */
+const WING_FRONT = { ahead: 0.6, aside: 0.518, inside: 0.22, low: -0.02, high: 0.055 } as const;
 /** Powers of its section: under the middle it is a rim round by about half its thickness beside the nostril, and upwards it thins out into the wall. */
 const RIM: readonly [under: number, upper: number] = [0.72, 1.35];
 /** Ways ahead at which the wing ends in the cheek and in the tip. */
 const WING_ENDS: readonly [behind: number, front: number] = [-0.85, 0.82];
-/** Inner edge and estimated centre height where the alar rim reaches the lobule. */
-const RIM_END = { inside: 0.08, out: -0.2 } as const;
+/**
+ * Buried terminal of the alar wing inside the lobule, as shares of half-width and tip radius (`capAhead` caps the anterior pole).
+ * ESTIMATE: crosses strictly inside the lobule (never tangentially grazing) across child and adult noses so no loose crumbs or sawtooth seams form.
+ */
+const WING_BURY = { aside: 0.26, inside: 0.08, low: 0.45, high: -0.2, ahead: 0.25, capAhead: 0.5 } as const;
 /**
  * The columella runs from the lip to the tip. Its foot spreads under both nostrils into their sills, which lie higher than it.
- * Between them it takes the share of the width that `layHumanNose` leaves beside the nostrils. Its front end lies inside the ball of the
- * tip, whose underside it touches, so that neither ends in a step.
+ * Between them it takes the share of the width that `layHumanNose` leaves beside the nostrils. From the foot on its underside is the
+ * line from the subnasale that touches the ball of the tip, so that both are one outline from the side. It ends inside that ball.
  */
-const COLUMELLA: readonly IOval[] = [
-  { ahead: -0.3, aside: 0.72, inside: -0.72, low: -0.04, high: -0.5 },
-  { ahead: -0.1, aside: 0.64, inside: -0.64, low: -0.03, high: -0.5 },
-  { ahead: 0.04, aside: 0.38, inside: -0.38, low: 0, high: -0.45 },
-  { ahead: 0.22, aside: 0.24, inside: -0.24, low: 0.015, high: -0.4 },
-  { ahead: 0.44, aside: 0.27, inside: -0.27, low: 0.02, high: -0.4 },
+const COLUMELLA_REAR: readonly IOval[] = [
+  { ahead: -0.3, aside: 0.64, inside: -0.64, low: -0.04, high: -0.5 },
+  { ahead: -0.1, aside: 0.5, inside: -0.5, low: -0.03, high: -0.5 },
+  { ahead: 0.04, aside: 0.32, inside: -0.32, low: 0, high: -0.45 },
 ];
+/**
+ * Its sections between the nostrils, whose lower side follows from that line. It tapers smoothly
+ * from its sill foot into the rounded infratip lobule without a step.
+ */
+const COLUMELLA_FRONT: readonly Omit<IOval, "low">[] = [
+  { ahead: 0.24, aside: 0.26, inside: -0.26, high: -0.4 },
+  { ahead: 0.44, aside: 0.28, inside: -0.28, high: -0.4 },
+];
+/** Superellipse powers of exposed columella sections: smooth elliptic arch transitioning continuously into the lobule. */
+const COLUMELLA_ROUND: readonly [under: number, upper: number] = [1, 1];
 const COLUMELLA_ENDS: readonly [behind: number, front: number] = [-0.5, 0.8];
+/**
+ * Buried terminal of the columella inside the tip ball, as shares of half-width and tip radius.
+ * ESTIMATE: stays strictly inside the lobule across child and adult noses so the tip underside forms one smooth continuous curve without grazing seams.
+ */
+const COLUMELLA_BURY = { aside: 0.255, low: 0.2, ahead: 0.35 } as const;
 
 /**
  * Draw the nose without its nostrils as the bodies that it is made of: the ridge from the root to the round of the tip, the left wing, and
@@ -145,43 +172,75 @@ export function drawHumanNose(
     return [ahead + size * on, out + size * down];
   };
   const middle: AutoMovieVector2Tuple = about([far, over], -round, upright);
-  // The medial crura diverge into the tip. At its equator the last
-  // column section touches the inferior pole. Halving the height
-  // requires scaling its width by sqrt(1/2) for the same curvature
-  // there (the transverse radius of curvature is width² / height).
-  const dome: IOval = {
-    ahead: middle[0] / long, aside: TIP.half * Math.SQRT1_2, inside: -TIP.half * Math.SQRT1_2,
-    low: (middle[1] + round) / long, high: middle[1] / long,
+  const middleAhead: number = middle[0] / long;
+  const middleOut: number = middle[1] / long;
+  const poleOut: number = (middle[1] + round) / long;
+  // The subnasale is the origin, and the tip lies one length ahead of it, so it is always outside the ball.
+  const apart: number = AutoMovieGeometryMath.hypot(middleAhead, middleOut);
+  const touching: number = AutoMovieGeometryMath.atan2(middleOut, middleAhead) +
+    Math.PI / 2 - AutoMovieGeometryMath.acos(TIP.round / apart);
+  const touch: number = Math.sqrt(apart * apart - TIP.round * TIP.round) * AutoMovieGeometryMath.cos(touching);
+  /** Lower side at a way ahead: along the line as far as it touches the ball, and from there on the ball. */
+  const underside = (ahead: number): number => {
+    if (ahead <= touch) return ahead * AutoMovieGeometryMath.tan(touching);
+    const past: number = ahead - middleAhead;
+    return middleOut + Math.sqrt(TIP.round * TIP.round - past * past);
   };
-  // In the unit section of the lobule, keep the direction n to the
-  // estimated wing centre and its inner edge. The circle (1-q)n + q u
-  // touches the lobule at n. Using the original meridian u keeps the
-  // outer, inferior and inner rails in phase with the preceding rim.
-  const inner: number = RIM_END.inside / TIP.half;
-  const x: number = (1 + inner) / 2;
-  const y: number = (RIM_END.out - dome.high) / TIP.round;
-  const distance: number = AutoMovieGeometryMath.hypot(x, y);
-  const q: number = (x - inner * distance) / (x + distance);
-  const centre: number = dome.high + TIP.round * (1 - q) * y / distance;
-  const wing: IOval = {
-    ahead: dome.ahead, aside: RIM_END.inside + 2 * q * TIP.half, inside: RIM_END.inside,
-    low: centre + q * TIP.round, high: centre - q * TIP.round,
+  const columellaTerminal: IOval = {
+    ahead: middleAhead,
+    aside: COLUMELLA_BURY.aside,
+    inside: -COLUMELLA_BURY.aside,
+    low: poleOut - COLUMELLA_BURY.low * TIP.round,
+    high: middleOut,
   };
-  const before: AutoMovieVector2Tuple = about([root, top], ROOT, upright);
+  const columellaOvals: readonly IOval[] = [
+    ...COLUMELLA_REAR,
+    ...COLUMELLA_FRONT.map((one): IOval => ({ ...one, low: underside(one.ahead) })),
+    columellaTerminal,
+  ];
+  // Cross the alar wing cleanly inside the tip lobule past the anterior
+  // fading groove at 0.60, keeping nonzero interior clearance from the lobule shell.
+  const wingFront: IOval = {
+    ahead: WING_FRONT.ahead,
+    aside: WING_FRONT.aside,
+    inside: WING_FRONT.inside,
+    low: WING_FRONT.low,
+    high: middleOut + WING_FRONT.high,
+  };
+  const wingTerminal: IOval = {
+    ahead: middleAhead + WING_BURY.ahead * TIP.round,
+    aside: WING_BURY.aside,
+    inside: WING_BURY.inside,
+    low: middleOut + WING_BURY.low * TIP.round,
+    high: middleOut + WING_BURY.high * TIP.round,
+  };
+  const [dx, dy]: [number, number] = [root - middle[0], top - middle[1]];
+  const [ux, uy]: AutoMovieVector2Tuple = towards(upright);
+  const chordSq: number = dx * dx + dy * dy;
+  const denom: number = 2 * (round - (dx * ux + dy * uy));
+  const maxRoot: number = denom > 0 && chordSq > round * round
+    ? (chordSq - round * round) / denom
+    : 0;
+  const rootRadius: number = Math.min(
+    ROOT_SHARE * Math.sqrt(chordSq),
+    ROOT_LIMIT * maxRoot,
+  );
+  const before: AutoMovieVector2Tuple = about([root, top], rootRadius, upright);
   // One line touches the bend before the root and the round of the tip, the one from behind it and the other from before it.
   const [run, fall]: [number, number] = [
     before[0] - middle[0],
     before[1] - middle[1],
   ];
+  const span: number = AutoMovieGeometryMath.hypot(run, fall);
   const lean: number = AutoMovieGeometryMath.atan2(fall, run) +
-    AutoMovieGeometryMath.acos((ROOT + round) / AutoMovieGeometryMath.hypot(run, fall));
+    AutoMovieGeometryMath.acos(span > 0 ? Math.min(1, (rootRadius + round) / span) : 1);
   const [from, to]: [AutoMovieVector2Tuple, AutoMovieVector2Tuple] = [
-    about(before, -ROOT, lean),
+    about(before, -rootRadius, lean),
     about(middle, round, lean),
   ];
   /** The line of the ridge from the root to the round of the tip: ahead and out. */
   const ridges: readonly AutoMovieVector2Tuple[] = [
-    ...BEND.map((share) => about(before, -ROOT, upright + share * (lean - upright))),
+    ...BEND.map((share) => about(before, -rootRadius, upright + share * (lean - upright))),
     ...LINE.map((share): AutoMovieVector2Tuple => [from[0] + share * (to[0] - from[0]), from[1] + share * (to[1] - from[1])]),
   ];
   const down: number = middle[1] - top;
@@ -282,11 +341,12 @@ export function drawHumanNose(
     );
     return {
       detail,
-      rows: ovals.map((one) => oval(one, one === wing ? [1, 1] : power)),
+      rows: ovals.map((one) => oval(one, one === wingTerminal || one === columellaTerminal ? [1, 1] : power)),
       start: end(ovals[0]!, ends[0]),
-      end: end(ovals.at(-1)!, Math.max(ends[1], (1 + dome.ahead) / 2)),
+      end: end(ovals.at(-1)!, ends[1]),
     };
   };
+  const tipCapAhead: number = middleAhead + COLUMELLA_BURY.ahead * TIP.round;
   return {
     nose: {
       detail, half,
@@ -299,7 +359,11 @@ export function drawHumanNose(
       start: place(0, root - BEHIND.middle * long / 2, top - 2 * OVER * down),
       end: place(0, middle[0], middle[1] + round),
     },
-    noseWing: body([...WING, wing], WING_ENDS, RIM),
-    columella: body([...COLUMELLA, dome], COLUMELLA_ENDS, [1, 1]),
+    noseWing: body(
+      [...WING, wingFront, wingTerminal],
+      [WING_ENDS[0], Math.min(WING_ENDS[1], middleAhead + WING_BURY.capAhead * TIP.round)],
+      RIM,
+    ),
+    columella: body(columellaOvals, [COLUMELLA_ENDS[0], Math.min(COLUMELLA_ENDS[1], tipCapAhead)], COLUMELLA_ROUND),
   };
 }

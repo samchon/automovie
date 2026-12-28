@@ -13,9 +13,12 @@ import { METABALL_TETRAHEDRA } from "./METABALL_TETRAHEDRA";
  *
  * Return false at the first missing vertex so no further crossing consumes
  * the field evaluation budget.
+ *
+ * @param mask The corners inside the surface, corner k as bit k.
  */
 export function marchMetaballCell(
   corners: IMetaballCorner[],
+  mask: number,
   vertex: (a: IMetaballCorner, b: IMetaballCorner) => number | null,
   face: (
     a: number,
@@ -25,8 +28,6 @@ export function marchMetaballCell(
     to: IMetaballCorner,
   ) => void,
 ): boolean {
-  let mask: number = 0;
-  for (let k: number = 0; k < 8; ++k) if (corners[k]!.level > 0) mask |= 1 << k;
   for (const tet of METABALL_TETRAHEDRA) {
     const signs: number = (mask & 1) | (((mask >> tet[1]) & 1) << 1) |
       (((mask >> tet[2]) & 1) << 2) | ((mask >> 4) & 8);

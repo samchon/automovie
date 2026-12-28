@@ -37,10 +37,12 @@ export const HUMAN_TOE_FORMS: Readonly<Record<string, IHumanDigitForm>> = {
     nail: { from: 0.612, to: 0.962, breadth: 0.799 },
     skin: {
       stations: [
-        { place: 0.82, girth: { ballOfFootCircumference: 0.53 }, ratio: 0.883, square: 0.095, side: -0.288, front: -0.116 },
+        // ESTIMATE for all builds, sexes and ages: the skin lies round the bone at the root, so its inner side goes on from that of the ball. A
+        // quarter of the radius farther outside, the ball stood 10 mm beside the toe like a bunion.
+        { place: 0.82, girth: { ballOfFootCircumference: 0.53 }, ratio: 0.883, square: 0.095, side: -0.1, front: -0.116 },
         // Own: from here the back of the toe falls evenly from that of the foot to its joint.
-        { place: 1.15, girth: { ballOfFootCircumference: 0.535 }, ratio: 0.92, square: 0.095, side: -0.246, front: -0.08 },
-        { place: 1.6, girth: { ballOfFootCircumference: 0.435 }, ratio: 0.94, square: 0.095, side: -0.257, front: -0.283 },
+        { place: 1.15, girth: { ballOfFootCircumference: 0.535 }, ratio: 0.92, square: 0.095, side: -0.02, front: -0.08 },
+        { place: 1.6, girth: { ballOfFootCircumference: 0.435 }, ratio: 0.94, square: 0.095, side: -0.06, front: -0.283 },
         { place: 2.058, girth: { ballOfFootCircumference: 0.335 }, ratio: 0.764, square: 0.095, side: -0.023, front: -0.426 },
         { place: 2.3, girth: { ballOfFootCircumference: 0.343 }, ratio: 0.711, square: 0.095, side: -0.031, front: -0.415 },
         { place: 2.6, girth: { ballOfFootCircumference: 0.31 }, ratio: 0.718, square: 0.095, side: -0.062, front: -0.282 },

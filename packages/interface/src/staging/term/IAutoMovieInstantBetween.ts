@@ -1,4 +1,4 @@
-import type { IAutoMovieNumberSum } from "../number/IAutoMovieNumberSum";
+import type { IAutoMovieStagingNumber } from "../number/IAutoMovieStagingNumber";
 import type { IAutoMovieInstantNamed } from "./IAutoMovieInstantNamed";
 import type { IAutoMovieInstantReference } from "./IAutoMovieInstantReference";
 
@@ -18,14 +18,14 @@ export interface IAutoMovieInstantBetween {
    *
    * @minimum 0
    */
-  readonly share: number | IAutoMovieNumberSum;
+  readonly share: IAutoMovieStagingNumber;
 
   /**
    * Divide the share by this positive total before locating it. Absent, 1.
    *
    * @exclusiveMinimum 0
    */
-  readonly of?: number | IAutoMovieNumberSum;
+  readonly of?: IAutoMovieStagingNumber;
 
   /**
    * The instant at the end of this pass. When the two moments are the

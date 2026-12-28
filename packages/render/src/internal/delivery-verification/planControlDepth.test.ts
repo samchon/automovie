@@ -47,4 +47,23 @@ describe("planControlDepth", (): void => {
     assert.deepEqual(empty.ranges, []);
     assert.equal(readControlDepth(empty, 0), null);
   });
+
+  test("scans control depth ranges backward without filtering all entries", (): void => {
+    const raw = Array.from({ length: 100 }, (_, i) => ({
+      frame: i * 10,
+      nearMetres: i + 1,
+      farMetres: i + 20,
+    }));
+    let reads: number = 0;
+    const tracked = new Proxy(raw, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++reads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const depth: IControlDepth = { law: "linear", ranges: tracked };
+    assert.equal(readControlDepth(depth, 995), "linear:100,119");
+    // Old code ran `depth.ranges.filter(...).at(-1)` reading all 100 entries.
+    assert.equal(reads, 1);
+  });
 });

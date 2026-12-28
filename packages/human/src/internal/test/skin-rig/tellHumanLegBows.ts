@@ -11,6 +11,9 @@ import { HUMAN_LEG_FORM } from "../../profile-loft/limb/HUMAN_LEG_FORM";
 import type { IHumanLimbForm } from "../../profile-loft/limb/IHumanLimbForm";
 import { standHumanTestLeg } from "./standHumanTestLeg";
 
+/** Places from the lower thigh over the knee to the calf. */
+const KNEE: readonly number[] = Array.from({ length: 15 }, (_, i) => 0.7 + i * 0.05);
+
 /** Compare a station by index or a swelling by name. */
 function change(form: IHumanLimbForm, edit: string): IHumanLimbForm {
   const [key, value] = edit.split("=") as [string, string];
@@ -41,5 +44,9 @@ for (const edit of ["", ...process.argv.slice(2)]) {
       "front", bows(2, 1, [0.85, 0.905, 0.95], [0.8, 1.016]),
       "inside", bows(0, -1, [0.65, 0.7, 0.75, 0.8, 0.85, 0.9]),
       "back at the stations", form.stations.slice(1, 6).map(({ place }) => back(place).toFixed(2)).join(" "));
+    // Where the four outlines stand from the thigh to the calf, and how much each turns there over a twentieth of a bone.
+    for (const [side, axis, sign] of [["inside", 0, -1], ["outside", 0, 1], ["front", 2, 1], ["back", 2, -1]] as const)
+      console.log(`  ${side}`, KNEE.map((place) =>
+        `${place.toFixed(2)} ${reach(place, axis, sign).toFixed(1)} (${(reach(place + 0.05, axis, sign) - 2 * reach(place, axis, sign) + reach(place - 0.05, axis, sign)).toFixed(1)})`).join(", "));
   }
 }

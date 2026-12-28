@@ -8,13 +8,13 @@ States the way, attitude, rolling treads, turning rates, keyed joints with their
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-`ramp` is a required authored input of `IBeat` (`AutoMovieMotionTravel.ts:132,179`), and all marks, rates, keys, paces, and wave parameters pass directly into declarations without hidden defaults or derived durations.
+`ramp` is a required authored input of `IBeat` (`AutoMovieMotionTravel.ts:132,179`), and marks, rates, keys, paces and wave parameters pass into declarations. `end` is declared directly from `lasts` or the last mark without comparing them, and `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, and an unmovable body reporting a finding for a way that cannot be followed.
+`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone.
 
 - satisfied: true
 
@@ -28,13 +28,13 @@ States each member held at an authored offset from a leader, delayed by authored
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The delay is declared as a `delayed` frame and the offset as a shift; the builder computes no position.
+The delay is declared as a `delayed` frame and the offset as a shift; the builder computes no position. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place.
+`AutoMovieMotionTravel.test.ts` plays `follow` through the public SDK covering finite `lasts`, `later: 0`, a bounded `hold`, `rolls` of a wheel member alongside a box body kind, and a fixed follower reporting a finding when it cannot keep its place. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -48,12 +48,12 @@ States one join at the hitch with optional turns and rolling treads. The track o
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-It assembles one relation and one roll per authored tread; no trailer geometry is computed.
+It assembles one relation and one roll per authored tread; no trailer geometry is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep.
+`AutoMovieMotionTravel.test.ts` plays `tow` through the public SDK covering finite `lasts`, an authored `hold`, a sledge towed without `rolls`, and an anchored towed body reporting a finding for a hitch it cannot keep. `AutoMovieMotionTravel.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true

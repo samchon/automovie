@@ -219,6 +219,7 @@ export const PUBLIC_OPERATIONS: Readonly<Record<string, readonly string[]>> = {
   AutoMovieGeometryPlainContentOperations: [
     "PLAIN_BUFFERS",
     "PLAIN_KINDS",
+    "PLAIN_LARGE",
     "comparePlainKeys",
     "decodePlainContent",
     "digestPlainContent",

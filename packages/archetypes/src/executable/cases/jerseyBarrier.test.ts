@@ -1,43 +1,51 @@
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
-import { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import assert from "node:assert/strict";
-
 import type { IAutoMovieVector3 } from "@automovie/interface";
+import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
-import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+const fixture = openPartFixture({
+  barrier: AutoMovieArchetypeJerseyBarrier.part({ length: 3, massPerMetre: 740 }),
+});
+afterAll(() => fixture.close());
 
-const barrier = requireArchetypeFixture(compiler.model.compile(
-  AutoMovieArchetypeJerseyBarrier.create({ length: 3, massPerMetre: 740 }),
-)).model;
+const ref = { type: "reference", target: "part-model", id: "barrier" } as const;
+const scene = requireArchetypeFixture(
+  fixture.compiler.model.product(ref, { type: "scene" }),
+);
+const affordances = requireArchetypeFixture(
+  fixture.compiler.model.product(ref, { type: "affordances" }),
+);
 
 /** A block's vertices as they stand in the model. */
 function vertices(id: "lower" | "upper"): IAutoMovieVector3[] {
-  const part = barrier.parts.find((each) => each.id === id)!;
-  assert.equal(part.geometry.type, "mesh");
-  if (part.geometry.type !== "mesh") throw new Error("unreachable");
-  const { positions } = part.geometry.mesh;
+  const matched = scene.parts.filter((each) => each.id.includes(`/${id}`));
+  assert.ok(matched.length > 0, `no scene part for ${id}`);
   const points: IAutoMovieVector3[] = [];
-  for (let i: number = 0; i < positions.length; i += 3) {
-    const local = AutoMovieGeometryVector3.create(
-      positions[i]!,
-      positions[i + 1]!,
-      positions[i + 2]!,
-    );
-    const { transform } = part;
-    points.push(
-      transform === null
-        ? local
-        : AutoMovieGeometryVector3.add(
-            transform.translation,
-            AutoMovieGeometryQuaternion.rotateVector(transform.rotation, local),
-          ),
-    );
+  for (const part of matched) {
+    assert.equal(part.geometry.type, "mesh");
+    if (part.geometry.type !== "mesh") throw new Error("unreachable");
+    const { positions } = part.geometry.mesh;
+    for (let i: number = 0; i < positions.length; i += 3) {
+      const local = AutoMovieGeometryVector3.create(
+        positions[i]!,
+        positions[i + 1]!,
+        positions[i + 2]!,
+      );
+      const { transform } = part;
+      points.push(
+        transform === null
+          ? local
+          : AutoMovieGeometryVector3.add(
+              transform.translation,
+              AutoMovieGeometryQuaternion.rotateVector(transform.rotation, local),
+            ),
+      );
+    }
   }
   return points;
 }
@@ -116,10 +124,10 @@ describe("the Jersey barrier", (): void => {
     near(foot.height, joint.height, "joint height");
     near(foot.front, joint.front, "front joint");
     near(foot.back, joint.back, "back joint");
-    const middle = barrier.affordances.find(({ id }) => id === "top")!.frame.translation;
+    const middle = affordances.find(({ id }) => id === "top")!.frame.translation;
     near(middle.y, head.height, "top site height");
     near(middle.z, (head.front + head.back) / 2, "top site in the middle");
-    const edge = barrier.affordances.find(({ id }) => id === "edge")!.frame.translation;
+    const edge = affordances.find(({ id }) => id === "edge")!.frame.translation;
     near(edge.y, head.height, "edge height");
     near(edge.z, head.front, "edge on the front");
   });

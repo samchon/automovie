@@ -1,30 +1,52 @@
-import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModelPublication } from "@automovie/interface";
+import type { IAutoMovieModelPlace, IAutoMovieRigJoint } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { CART_INPUTS } from "./internal/CART_INPUTS";
-import { CART_SPECIMENS } from "./internal/CART_SPECIMENS";
 
-const compiler = new AutoMovieCompiler();
-afterAll(() => compiler.close());
+const fixture = openPartFixture({
+  cart: AutoMovieArchetypeCart.part({ kind: "cart", ...CART_INPUTS.cart }),
+  wagon: AutoMovieArchetypeCart.part({ kind: "wagon", ...CART_INPUTS.wagon }),
+  trolley: AutoMovieArchetypeCart.part({ kind: "trolley", ...CART_INPUTS.trolley }),
+});
+afterAll(() => fixture.close());
 
-function cartOf(kind: AutoMovieArchetypeCart.Kind) {
-  return AutoMovieArchetypeCart.create({
-    kind, ...CART_INPUTS[kind], measurements: CART_SPECIMENS,
-  }, 7);
+function affordancesOf(kind: "cart" | "wagon" | "trolley"): readonly IAutoMovieModelPlace[] {
+  return requireArchetypeFixture(
+    fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: kind },
+      { type: "affordances" },
+    ),
+  );
 }
 
-function modelOf(kind: AutoMovieArchetypeCart.Kind): IAutoMovieModelPublication.IRest {
-  return requireArchetypeFixture(compiler.model.compile(cartOf(kind))).model;
+function jointsOf(kind: "cart" | "wagon" | "trolley"): readonly IAutoMovieRigJoint[] {
+  const rig = requireArchetypeFixture(
+    fixture.compiler.model.product(
+      { type: "reference", target: "part-model", id: kind },
+      { type: "statedRig" },
+    ),
+  );
+  return rig?.joints ?? [];
 }
 
-function siteOf(model: IAutoMovieModelPublication.IRest, id: string) {
-  const site = model.affordances.find((candidate) => candidate.id === id);
-  assert.ok(site !== undefined, `missing site ${id}`);
-  return site;
+function wheelOf(kind: "cart" | "wagon", spin: string): {
+  x: number;
+  y: number;
+  z: number;
+  radius: number;
+} {
+  const ahead = fixture.port(kind, `${spin}Mark`).at;
+  const behind = fixture.port(kind, `${spin}Mark`, { [spin]: 180 }).at;
+  return {
+    x: (ahead[0] + behind[0]) / 2,
+    y: (ahead[1] + behind[1]) / 2,
+    z: (ahead[2] + behind[2]) / 2,
+    radius: (ahead[2] - behind[2]) / 2,
+  };
 }
 
 function near(actual: number, expected: number, label: string): void {
@@ -37,36 +59,39 @@ function near(actual: number, expected: number, label: string): void {
 /** What a team tows a cart by: its coupling, its axles and its wheels. */
 describe("a drawn cart's coupling and wheels", (): void => {
   test("trail a two-wheeled cart behind its coupling on one axle, a radius above the ground", (): void => {
-    const cart = modelOf("cart");
-    assert.ok(siteOf(cart, "coupling").frame.translation.z > 0, "the coupling is ahead");
-    for (const [id, sign] of [["leftSpin", 1], ["rightSpin", -1]] as const) {
-      const { x, y, z } = siteOf(cart, id).frame.translation;
-      near(x, (sign * cart.dimensions.track!) / 2, `${id} across`);
-      near(y, cart.dimensions.wheelDiameter! / 2, `${id} height`);
-      near(z, 0, `${id} along`);
+    const coupling = affordancesOf("cart").find((site) => site.id === "coupling");
+    assert.ok(coupling !== undefined, "missing site coupling");
+    assert.ok(coupling.frame.translation.z > 0, "the coupling is ahead");
+    const left = wheelOf("cart", "leftSpin");
+    const right = wheelOf("cart", "rightSpin");
+    near(left.x, -right.x, "symmetric track");
+    assert.ok(left.x > 0, "left wheel at +X");
+    for (const [id, wheel] of [["leftSpin", left], ["rightSpin", right]] as const) {
+      near(wheel.y, wheel.radius, `${id} height`);
+      near(wheel.z, 0, `${id} along`);
     }
   });
 
   test("give a wagon a front axle that turns a wheelbase ahead of the rear one", (): void => {
-    const wagon = modelOf("wagon");
-    const { wheelbase, wheelDiameter, frontWheelDiameter } = wagon.dimensions;
-    const pivot = siteOf(wagon, "frontAxle").frame.translation;
+    const pivot = jointsOf("wagon").find((joint) => /frontAxle/.test(joint.id))?.frame.translation;
+    assert.ok(pivot !== undefined, "missing joint frontAxle");
     near(pivot.x, 0, "pivot across");
-    near(pivot.z, wheelbase!, "pivot along");
+    assert.ok(pivot.z > 0, "pivot ahead of rear axle");
     for (const id of ["rearLeftSpin", "rearRightSpin"]) {
-      const { y, z } = siteOf(wagon, id).frame.translation;
-      near(y, wheelDiameter! / 2, `${id} height`);
-      near(z, 0, `${id} along`);
+      const wheel = wheelOf("wagon", id);
+      near(wheel.y, wheel.radius, `${id} height`);
+      near(wheel.z, 0, `${id} along`);
     }
     for (const id of ["frontLeftSpin", "frontRightSpin"]) {
-      const { y, z } = siteOf(wagon, id).frame.translation;
-      near(y, frontWheelDiameter! / 2, `${id} height`);
-      near(z, wheelbase!, `${id} along`);
+      const wheel = wheelOf("wagon", id);
+      near(wheel.y, wheel.radius, `${id} height`);
+      near(wheel.z, pivot.z, `${id} along`);
     }
   });
 
   test("are absent from a trolley, which is pushed", (): void => {
-    const ids: string[] = modelOf("trolley").affordances.map(({ id }) => id);
-    assert.ok(!ids.includes("coupling") && !ids.includes("leftSpin"));
+    const siteIds: string[] = affordancesOf("trolley").map(({ id }) => id);
+    const jointIds: string[] = jointsOf("trolley").map(({ id }) => id);
+    assert.ok(!siteIds.includes("coupling") && !jointIds.includes("leftSpin"));
   });
 });

@@ -30,7 +30,8 @@ function skin(eye: Partial<IAutoMovieHumanEye>, plain: boolean): readonly (reado
   const { rows } = drawHumanLids(FLAT, plain
     ? { ...opening, crease: { ...opening.crease, depth: 1e-6 } }
     : opening);
-  const row: readonly AutoMovieVector3Tuple[] = rows[33]!;
+  // The section through the pupil is the middle one of the upper lid, which is the second half of the ring.
+  const row: readonly AutoMovieVector3Tuple[] = rows[3 * rows.length / 4]!;
   return row.slice(2, 14).map(([, up, forward]) => [up - row[2]![1], forward]);
 }
 
@@ -55,7 +56,7 @@ describe("openHumanLids", () => {
   test("both caruncle limits leave continuous wall sections between the sampled margins", () => {
     // At the first limit the turn exhausts its breadth before the
     // corneal dome. At the second the globe already reaches the corner.
-    for (const [low, high, width] of [[22, 23, true], [38, 55, false]] as const) {
+    for (const [low, high, width] of [[24, 25, true], [32, 50, false]] as const) {
       const at = (input: number) => {
         const length = width ? input : 18;
         const eye = {
@@ -63,7 +64,8 @@ describe("openHumanLids", () => {
           palpebralFissureHeight: width ? 9 : 6,
           canthalTilt: width ? 0 : input,
         };
-        return openHumanLids([width ? 16 + length / 2 : 25, 1600, 80], "male", {
+        // The back edge of the second corner lies 7.4 mm beside the pupil, where the globe reaches it at some tilt.
+        return openHumanLids([width ? 16 + length / 2 : 25.2 + 0.0385 * length, 1600, 80], "male", {
           face: { intercanthalWidth: 32, eyePair: { left: eye, right: eye } },
         });
       };
@@ -82,7 +84,7 @@ describe("openHumanLids", () => {
           (width ? resolveHumanEyeGlobe().cornealRadius + 0.2 + 0.06 * lid.radius : x) / r, y / r, (z - depth) / a,
         ) > 1;
       };
-      assert.ok(beyond(low) && !beyond(high));
+      assert.ok(beyond(low) && !beyond(high), JSON.stringify({ width, low, high }));
       const limit = AutoMovieGeometryMath.bracketedBisection(beyond, low, high, 1e-10);
       const section = (input: number) => {
         const lid = at(input);

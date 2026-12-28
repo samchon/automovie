@@ -241,4 +241,61 @@ describe("closeHumanLips", () => {
       assert.equal(mouth.border(0, "lower")[0], 1490);
     }
   });
+
+  test("caches the upper lateral arch anchor across repeated contact and lip-seal queries", () => {
+    let cachedReads: number = 0;
+    const curvedFront = (x: number, y: number): number =>
+      140 - 0.015 * x * x + 0.02 * (y - 1500);
+    const mouth = closeHumanLips({
+      ...HEAD,
+      front: (x: number, y: number): number => {
+        ++cachedReads;
+        return curvedFront(x, y);
+      },
+    }, {
+      face: { mouth: { width: WIDTH, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+    } as IAutoMovieHumanHeadIdentity);
+    // Zero face reads on construction alone.
+    assert.equal(cachedReads, 0);
+
+    // Query N interior stations inside the philtrum arch band (side <= 0.32); the cached
+    // path reads the 0.45 upper border anchor once instead of once per query.
+    const count: number = 20;
+    const sides: number[] = Array.from({ length: count }, (_, i) => 0.015 * (i + 1));
+    const contacts = sides.map((side) => mouth.contact(side));
+    assert.equal(cachedReads, count + 1);
+
+    // Positive control: without caching the 0.45 anchor, every interior query
+    // re-samples both `border(0.45, "upper")` and `border(side, "lower")`.
+    let uncachedReads: number = 0;
+    const baseline = closeHumanLips({
+      ...HEAD,
+      front: (x: number, y: number): number => {
+        ++uncachedReads;
+        return curvedFront(x, y);
+      },
+    }, {
+      face: { mouth: { width: WIDTH, upperVermilionHeight: 8, lowerVermilionHeight: 10 } },
+    } as IAutoMovieHumanHeadIdentity);
+    for (let i: number = 0; i < count; ++i) {
+      const side: number = sides[i]!;
+      const [upper0] = [baseline.border(0, "upper")[1]];
+      const anchor: number = baseline.border(0.45, "upper")[1];
+      const lower: number = baseline.border(side, "lower")[1];
+      const share: number = side / 0.45;
+      const arch: number = upper0 + (anchor - upper0) * share * share;
+      assert.ok(Math.abs((arch + lower) / 2 - contacts[i]![1]) < 0.05);
+    }
+    assert.equal(uncachedReads, 2 * count);
+    assert.ok(cachedReads < uncachedReads);
+
+    // Re-running `sealHumanLips` over the same interior stations reuses the
+    // already-cached anchor and adds only 1 lower-border read per vertex.
+    const beforeSeal: number = cachedReads;
+    const positions: Float64Array = Float64Array.from(
+      sides.flatMap((side) => [0.14, (mouth.middle(side) + 0.4) / 1000, (side * mouth.half) / 1000]),
+    );
+    sealHumanLips(mouth, positions);
+    assert.equal(cachedReads - beforeSeal, count);
+  });
 });

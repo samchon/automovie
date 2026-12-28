@@ -25,6 +25,7 @@ import { readVectorCurve } from "./readVectorCurve";
 import { settleMassHolds } from "./settleMassHolds";
 import { tellMass } from "./tellMass";
 import { tellUnknownAxles } from "./tellUnknownAxles";
+import { wantDepartures } from "./wantDepartures";
 import { writeMassRecords } from "./writeMassRecords";
 
 /** Rounding of a second that comes from a few sums. */
@@ -168,7 +169,11 @@ export function moveCommonMasses(
 
   function place(group: number): IMassLaid {
     const world = worlds[group]!;
-    const course = courses[group]!;
+    const asked = courses[group]!;
+    const course: IMassCourse = {
+      ...asked,
+      wants: [...asked.wants, ...wantDepartures(asked, world.near)],
+    };
     if (!graph) return layMassCourse(course, world, laid, () => []);
     const stretches = course.stretches.map((one) =>
       one.source.contacts.length || !one.holders.length

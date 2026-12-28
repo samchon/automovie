@@ -8,7 +8,7 @@ States ends that take turns in one cycle: each contact with its shares of the pa
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Shares of a pass become instants through `shareOf`, which only places the authored share between the edges of the cycle. No step length, swing path or timing is derived.
+Shares of a pass become instants through `shareOf`, and `act` puts the moments and statements into one labelled group without rewriting names (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`, shareOf.ts).
 
 - satisfied: true
 
@@ -28,7 +28,7 @@ States parts that pass through authored positions, touches and joint bases in ev
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The only repetition is one naming instant per authored pass. Shares, values and periods are inputs.
+Shares, values and periods are inputs; `repeat` emits one `after` moment per authored `(name, pass)` directly without disambiguating or rewriting duplicate names (`AutoMovieMotionPassage.ts:365-384`, `AutoMovieMotionPassage.repeat.test.ts`), and `act` puts the moments and statements into one labelled group (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
@@ -48,15 +48,15 @@ States the contacts that bear before and after, the low pose, the pose in the ai
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The moment of the air pose is declared as a share `between` `leave` and `land`. No ballistic value is computed.
+The moment of the air pose is declared as a share `between` `leave` and `land`. No ballistic value is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Seven cases in `AutoMovieMotionPassage.test.ts` were red on CI job 161406604693 and await CI verification on HEAD.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.course
 
@@ -68,15 +68,15 @@ States named beats with their poses, bends and turns, the contacts between beats
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-Each beat counts from the one before by name. The builder maps beats, contacts and balances to statements and derives no value.
+Each beat counts from the one before by name. The builder maps beats, contacts and balances to statements and derives no value. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met.
+`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. Playing `course` under a manner currently fails in kinematics (`touch0`..`touch3` missed by `0.0067..0.0091 m` on `y`; routed to kinematics).
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionPassage.ts#AutoMovieMotionPassage.turn
 
@@ -88,13 +88,13 @@ States pivot contacts with the turn about their normal open, balanced bodies and
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The facing and times are inputs; the only fixed value opens `turnY` of a pivot, which is the meaning of turning on it and depends on no body.
+The facing and times are inputs; the only fixed value opens `turnY` of a pivot, which is the meaning of turning on it and depends on no body. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays a walker that turns on its feet with and without a stated hold, an authored `approach`, empty `balanced` and the finding for a facing that cannot be reached.
+`AutoMovieMotionPassage.test.ts` plays a walker that turns on its feet with and without a stated hold, an authored `approach`, empty `balanced` and the finding for a facing that cannot be reached. `AutoMovieMotionPassage.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true
 
@@ -108,12 +108,12 @@ States the joins to a carrier, the carrier's way, balanced bodies and the pose w
 
 ## @evidence .agents/skills/contracts/primitives.md#no-hidden-calculation
 
-The carrier path is passed into one path statement unchanged and no seat or offset is computed.
+The carrier path is passed into one path statement unchanged and no seat or offset is computed. `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`).
 
 - satisfied: true
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays a rider that goes along with a cart, non-empty `balanced`, a seated `pose` and the finding for a missed seat.
+`AutoMovieMotionPassage.test.ts` plays a rider that goes along with a cart, non-empty `balanced`, a seated `pose` and the finding for a missed seat. `AutoMovieMotionPassage.manner.test.ts` verifies under a manner that one seed repeats, another seed differs, required events hold and statements outside `of` stay unchanged.
 
 - satisfied: true

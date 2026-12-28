@@ -8,32 +8,52 @@ import type { IHumanHead } from "./IHumanHead";
 import type { IHumanMouth } from "./IHumanMouth";
 import { archHumanLip } from "./archHumanLip";
 
-/** Courses of both borders: (1 - side ^ power) ^ fullness of the height at the midline. Finite slope at the corners avoids an elliptical lozenge. */
-const UPPER = { power: 1.95, fullness: 1 } as const;
-const LOWER = { power: 2, fullness: 1 } as const;
+/**
+ * Courses of both borders: `(1 - side ^ power) ^ fullness` of the height at the midline.
+ * Finite slope at the corners avoids an elliptical lozenge while preserving lateral vermilion fullness.
+ * Broader/flatter mouths (`broad`) keep a slightly fuller lateral bar; fuller/taller mouths (`full`)
+ * arch more gracefully toward the commissures by one continuous aspect law.
+ * ESTIMATE: dimensionless exponents holding across child and adult mouths of both sexes.
+ */
+const UPPER = { broad: 2.6, full: 2.35, fullness: 1 } as const;
+const LOWER = { broad: 2.8, full: 2.55, fullness: 1 } as const;
+/**
+ * Total vermilion height divided by mouth width (`(above - below) / width`) bounds over which
+ * lip arch and Cupid's bow modulation smoothly interpolate from broader male-like lips (`broad`)
+ * to fuller female-like lips (`full`), dimensionless.
+ * ESTIMATE: adult means span ~0.28–0.36 (Farkas 1994); smoothstep saturates cleanly outside `[0.26, 0.38]`.
+ */
+const ASPECT = { broad: 0.26, full: 0.38 } as const;
 /**
  * Cupid's bow: where its two peaks lie and how wide each is, as shares of half
- * the mouth, and how far the border rises to them as a share of its height where
- * the person states no height.
+ * the mouth, and how far the border rises to them as a share of upper vermilion height where
+ * the person states no height (`riseBroad` on broader/flatter lips to `riseFull` on fuller arched lips).
+ * ESTIMATE: dimensionless shares scaled by upper vermilion height and mouth width across both sexes.
  */
-const BOW = { rise: 0.23, side: 0.2, wide: 0.13 } as const;
+const BOW = { riseBroad: 0.19, riseFull: 0.25, side: 0.2, wide: 0.13 } as const;
 /**
  * The corners lie this share of the mouth's width below stomion where the
- * person states no drop (~0.9 mm relaxed neutral commissure on a 50 mm mouth;
- * Farkas 1994).
+ * person states no drop (~0.4 mm relaxed neutral commissure on a 50 mm mouth,
+ * avoiding downward-hooked commissure tips; Farkas 1994).
  */
-const FALL: number = 0.018;
-/** ESTIMATE: the corner dimple is 0.25 × 0.099 of the combined red height.
- * The measured central offset gives way to it with this power of the side. */
-const DIMPLE: number = 0.25 * 0.099;
+const FALL: number = 0.008;
+/**
+ * Depth of the hollow into which the corners of the mouth sink, as a share of the combined red height. ESTIMATE: ~0.6 mm soft
+ * modiolus recess on 18 mm of red, avoiding a deep pinched corner notch. The measured central offset gives way to it with this power of the side.
+ */
+const DIMPLE: number = 0.032;
 const NARROW: number = 3.563;
-/** The tubercle of the upper lip pushes the line down at the midline: a share of the mouth's width where the person states no height, and its width as a share of half the mouth. */
-const TUBERCLE = { low: 0.012, wide: 0.237 } as const;
+/**
+ * The tubercle of the upper lip pushes the line down at the midline: a share of the mouth's width where the person states no height, and its
+ * width as a share of half the mouth. ESTIMATE: ~0.7 mm on a 50 mm mouth, subtle natural contour without steep lateral droop.
+ */
+const TUBERCLE = { low: 0.014, wide: 0.237 } as const;
 
 /**
  * Half the height at which the slit between the closed lips is cut, as a share
- * of mouth width (0.9 mm on a 50 mm mouth), bounded to hold at least two cells
- * of the lips across every admitted mouth size.
+ * of mouth width (0.9 mm on a 50 mm mouth), bounded in millimetres (`CUT_BOUNDS`)
+ * to hold at least two cells of the lips across every admitted child and adult mouth size.
+ * ESTIMATE: holds across deciduous and adult mouths when scaled by mouth width.
  */
 const CUT_SHARE: number = 0.9 / 50;
 const CUT_BOUNDS: readonly [min: number, max: number] = [0.65, 1.15];
@@ -83,16 +103,33 @@ export function closeHumanLips(
       Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)),
       fullness,
     );
-  const bow: number = mouth.cupidsBowHeight ?? BOW.rise * above;
+  const aspect: number = U.smoothstepBetween(
+    ASPECT.broad,
+    ASPECT.full,
+    (above - below) / mouth.width,
+  );
+  const upperCourse = {
+    power: UPPER.broad + aspect * (UPPER.full - UPPER.broad),
+    fullness: UPPER.fullness,
+  } as const;
+  const lowerCourse = {
+    power: LOWER.broad + aspect * (LOWER.full - LOWER.broad),
+    fullness: LOWER.fullness,
+  } as const;
+  const bowRise: number = BOW.riseBroad + aspect * (BOW.riseFull - BOW.riseBroad);
+  const bow: number = mouth.cupidsBowHeight ?? bowRise * above;
   const corner: number = middle(1);
   const borderHeight = (side: number, lip: "upper" | "lower"): number => {
-    if (lip === "lower") return middle(side) + below * course(side, LOWER);
-    // The tubercle moves the contact, not the measured peaks. Leave
+    // The tubercle moves the contact, not the borders. The lower one
+    // follows the fall to the corners alone, or it would hang in a point.
+    if (lip === "lower")
+      return stomion - commissureDrop * side * side + below * course(side, lowerCourse);
+    // Of the upper border it leaves the measured peaks. Leave
     // the midline and each peak horizontally, then return to the
     // course of the upper border exactly at the commissure.
     if (side <= BOW.side)
       return labraleSuperius[1] + bow * U.smoothstep(side / BOW.side);
-    const base: number = corner + (labraleSuperius[1] - corner) * course(side, UPPER);
+    const base: number = corner + (labraleSuperius[1] - corner) * course(side, upperCourse);
     const shift: number = side - BOW.side;
     const past: number = shift / (1 - BOW.side);
     const away: number = shift / BOW.wide;
@@ -121,6 +158,14 @@ export function closeHumanLips(
     CUT_BOUNDS[0],
     Math.min(CUT_BOUNDS[1], CUT_SHARE * mouth.width),
   );
+  // Lazily cache the invariant lateral anchor `border(0.45, "upper")[1]` used by `archHumanLip`
+  // so repeated `contact(side)` queries (including per-vertex in `sealHumanLips`) do not re-sample
+  // `head.front`, while keeping zero `head.front` calls when only `middle` is queried.
+  let upperAnchor: number | undefined;
+  const upperAhead = (at: number): number =>
+    at === 0.45
+      ? (upperAnchor ??= border(0.45, "upper")[1])
+      : border(at, "upper")[1];
   return {
     half, middle, border, breadth: BREADTH * mouth.width, lap: LAP * mouth.width, under: UNDER * mouth.width,
     slit: {
@@ -149,7 +194,7 @@ export function closeHumanLips(
     },
     contact: (side) => {
       if (side === 0) return [stomion, landmarks.stomion[2]];
-      const [upper, lower]: [number, number] = [archHumanLip((at) => border(at, "upper")[1], side), border(side, "lower")[1]];
+      const [upper, lower]: [number, number] = [archHumanLip(upperAhead, side), border(side, "lower")[1]];
       const deep: number = depth + (dimple - depth) *
         AutoMovieGeometryMath.pow(Math.min(1, side), NARROW);
       return [middle(side), (upper + lower) / 2 - deep];
@@ -157,12 +202,13 @@ export function closeHumanLips(
   };
 }
 /**
- * Breadth of the skin of the lips round their red, where it starts to go under the skin of the head, and where that one has come up
- * from under it, as shares of the mouth's width. Each of the two leaves the other over 3.5 mm at least on a mouth of 50 mm, and
- * they lie in one skin over 1.2 mm.
+ * Breadth of the skin of the lips round their red, where it starts to go under the skin of the head and that one under it, and where
+ * the head begins its steep way down behind the lips, as shares of the mouth's width. Each of the two leaves the other over 3.5 mm at
+ * least on a mouth of 50 mm. The head is a quarter of a millimetre under the lips where its steep way begins, because its spline swings
+ * outwards before that by as much. ESTIMATE.
  */
-const BREADTH: number = 0.18;
-const LAP: number = 0.095;
+const BREADTH: number = 0.185;
+const LAP: number = 0.115;
 const UNDER: number = 0.07;
 
 /** Points of a border at which the distance to it is looked for. */
