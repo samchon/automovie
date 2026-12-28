@@ -41,6 +41,8 @@ export function prepareGarmentPatches(props: {
     out: Float64Array,
   ) => void;
   readonly grip: number;
+  /** Width of the active contact band in metres. */
+  readonly band: number;
 }): () => (
   positions: Float64Array,
   carried: Float64Array,
@@ -185,7 +187,7 @@ export function prepareGarmentPatches(props: {
           1]! + z * positions[at +
           2]! - planes[to +
           3]! >
-          gaps[i]! + TOUCH
+          gaps[i]! + props.band
         )
           continue;
         // The pull may still lift it off its own surface.
@@ -314,9 +316,6 @@ function solveFlatCholesky(
   }
 }
 
-/** Way in metres along the cloth between the middles of neighbouring patches. */
-const SPREAD: number = 0.06;
-
 /** Greatest steps that the patches take in one turn. */
 const STEPS: number = 10;
 
@@ -329,9 +328,6 @@ const REACH: number = 1.6;
 /** Turns that share one factor of the matrix. */
 const RENEW: number = 3;
 
-/** Distance in metres over its gap at which a particle still lies on a surface. */
-const TOUCH: number = 0.001;
-
 /** Stiffness of a patch that nothing else holds, against 1 for an edge. */
 const RIDGE: number = 0.001;
 
@@ -340,7 +336,7 @@ const APART: number = 0.01;
 
 /**
  * Lay patches over the cloth, each round a particle that no earlier one lies
- * within `SPREAD` of, measured along the edges. The patches of particle `i` and
+ * within `spread` of, measured along the edges. The patches of particle `i` and
  * their weights, which sum to one, stand from `starts[i]` to `starts[i + 1]`.
  * `firsts` tells for each of the three rows of a patch the first column that may hold something.
  */
@@ -369,7 +365,17 @@ function layPatches(
   const distStamp: Int32Array = new Int32Array(count);
   const distVal: Float64Array = new Float64Array(count);
   const visited: Int32Array = new Int32Array(count);
-  const twoSpread: number = 2 * SPREAD;
+  // Coarsen by two edge lengths, capped by the available path. A single
+  // edge retains one independent correction at either end. Without a
+  // positive edge each disconnected point needs only its own unit weight.
+  let sum = 0;
+  let positive = 0;
+  for (const length of lengths) if (length > 0) {
+    sum += length;
+    ++positive;
+  }
+  const spread: number = positive > 0 ? Math.min(sum, 2 * sum / positive) : Infinity;
+  const twoSpread: number = 2 * spread;
   let stamp: number = 0;
   let size: number = 0;
   for (let seed: number = 0; seed < count; ++seed) {
@@ -403,7 +409,7 @@ function layPatches(
     for (let k: number = 0; k < visitedCount; ++k) {
       const v: number = visited[k]!;
       const distance: number = distVal[v]!;
-      if (distance < SPREAD) covered[v] = 1;
+      if (distance < spread) covered[v] = 1;
       const share: number = 1 - distance / twoSpread;
       found[v]!.push([size, share * share]);
     }

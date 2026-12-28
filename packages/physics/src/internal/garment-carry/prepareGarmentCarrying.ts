@@ -81,6 +81,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     bearer.pose(skin.positions);
     const { settle, addLayer } = prepareGarmentSettle({
       chart,
+      fabric: cloth.fabric,
       anchors,
       indices: cloth.indices,
       flat: cloth.flat,

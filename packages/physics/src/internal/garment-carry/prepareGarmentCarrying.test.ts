@@ -45,6 +45,29 @@ const upper = grid(8, 0.02, 0.006);
 const wide = grid(10, 0.02, 0.003);
 
 describe("garment carrying", () => {
+  it("keeps the same contact band when a sheet and its support change scale", () => {
+    const heights: number[] = [];
+    for (const scale of [1, 16, 1 / 16]) {
+      const support = grid(4, 0.04 * scale, 0);
+      const sheet = wear(grid(1, 0.02 * scale, 0.006 * scale));
+      const surface = grid(2, 0.02 * scale, 0.001 * scale);
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({
+        ...sheet,
+        clearance: scale * sheet.clearance,
+        fabric: { ...sheet.fabric, thickness: sheet.fabric.thickness * scale },
+        under: [{ ...surface, clearance: 0.001 * scale }],
+      });
+      assert.ok(bound.success);
+      const lifted = grid(2, 0.02 * scale, 0.005 * scale);
+      const moved = bound.value(support.positions, [lifted.positions]);
+      for (let i = 2; i < moved.length; i += 3) heights.push(moved[i]! / scale);
+    }
+    for (const height of heights)
+      assert.ok(Math.abs(height - 0.007) < 1e-12, JSON.stringify(heights));
+  });
+
   it("each read selects its own skin pose across interleaved bindings", (): void => {
     const rest = grid(2, 0.04, 0);
     const lifted = grid(2, 0.04, 0.01);

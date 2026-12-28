@@ -13,9 +13,31 @@ const stops: IGarmentWall = {
 function open() {
   return prepareGarmentPatches({
     count: 2, sides: Uint32Array.of(0, 1), lengths: Float64Array.of(0.2),
-    held: [], hold: () => undefined, grip: 0,
+    held: [], hold: () => undefined, grip: 0, band: 0,
   });
 }
+
+test("rescaling a strip preserves its patch work and recovery", () => {
+  for (const count of [8, 16]) {
+    const steps: number[] = [];
+    for (const length of [1 / 4, 1 / 256]) {
+      const move = prepareGarmentPatches({
+        count,
+        sides: Uint32Array.from({ length: 2 * (count - 1) }, (_, i) => (i + 1) >> 1),
+        lengths: new Float64Array(count - 1).fill(length),
+        held: [], hold: () => undefined, grip: 0, band: 0,
+      })();
+      const points = Float64Array.from({ length: 3 * count }, (_, i) => i % 3 === 0 ? i / 3 * length * 1.25 : 0);
+      // The first clearance check precedes the corrections.
+      let calls: number = -1;
+      move(points, points.slice(), [], () => ++calls, 0);
+      steps.push(calls);
+      assert.ok(points[3 * (count - 1)]! - points[0]! < (count - 1) * length * 1.2);
+    }
+    assert.ok(steps[0]! > 0 && steps[0]! <= 10);
+    assert.equal(steps[0], steps[1]);
+  }
+});
 
 test("interleaved patches retain the stops of their own pose", (): void => {
   const start = Float64Array.of(0, 0, 0, 0.25, 0, 0);

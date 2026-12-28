@@ -45,6 +45,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  *   projective and position-based dynamics, ACM Trans. Graph. 34(6), 2015: the
  *   weights of the momentum. The other values are chosen here.
  *
+ * @param props.fabric The material whose thickness sets the contact band.
  * @param props.chart Particles of the cloth on the neutral skin.
  * @param props.anchors Receives the neutral skin face that carries each particle.
  * @param props.indices Particle triples of its faces.
@@ -61,6 +62,7 @@ import { prepareGarmentRows } from "./prepareGarmentRows";
  *   each pair of faces that pierce each other in the end.
  */
 export function prepareGarmentSettle(props: {
+  readonly fabric: Pick<IAutoMovieGarmentSolver.ICarried["fabric"], "thickness">;
   readonly chart: Float64Array;
   readonly anchors?: Uint32Array;
   readonly indices: ArrayLike<number>;
@@ -108,6 +110,14 @@ export function prepareGarmentSettle(props: {
     folded[i] = worn > 0 ? (span * flatLen) / worn : span;
   }
 
+  // Reserve one ply beyond the requested gap for the rise between samples.
+  // Distinguish a displacement to one part in a thousand of that band.
+  const band: number = props.fabric.thickness;
+  const converged: number = band / 1000;
+  // A projection can move a sample along an incident edge. Stitches between
+  // distant points do not increase the reach of the surface itself.
+  let span: number = band;
+  for (let i: number = 0; i < seams; ++i) span = Math.max(span, lengths[i]!);
   const patches = () => prepareGarmentPatches({
     count,
     sides,
@@ -115,6 +125,7 @@ export function prepareGarmentSettle(props: {
     held: props.held,
     hold,
     grip: HOLD,
+    band,
   })();
   let move: ReturnType<typeof patches> | undefined;
   const faces: IGarmentFaceLimit[] = [];
@@ -203,7 +214,7 @@ export function prepareGarmentSettle(props: {
       let room: number = touch.near(face, x, y, z, place);
       if (room !== Infinity) face = place[7]!;
       const reach = target(i);
-      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + RISE)) {
+      if (solid && room > 0 && room < Math.max(reach, reach + place[6]! + band)) {
         // An adjacent surface may be nearer at the middle of a face even
         // outside the clearance. Find the inner support throughout the same
         // distance that the contact plane below can hold the cloth off.
@@ -261,7 +272,7 @@ export function prepareGarmentSettle(props: {
         place[0]!) * place[3]! + (spot[1]! -
         place[1]!) * place[4]! + (spot[2]! -
         place[2]!) * place[5]!;
-      gaps[i] = Math.min(reach + place[6]! + RISE, rooms[i]!);
+      gaps[i] = Math.min(reach + place[6]! + band, rooms[i]!);
       if (i >= middle)
         rise.gaps[i -
         middle] = Math.min(reach, -climb(touch, chart, i, room, reach));
@@ -363,7 +374,7 @@ export function prepareGarmentSettle(props: {
         last[i] = positions[i]!;
       }
       // Immediately at round 0 if already in equilibrium, or after at least one patch pass.
-      if (since === 0 && Math.max(maxDelta, history.displacement) <= CONVERGED) break;
+      if (since === 0 && Math.max(maxDelta, history.displacement) <= converged) break;
     }
     finish(positions, last);
     for (let turn: number = 0;; ++turn) {
@@ -439,9 +450,9 @@ export function prepareGarmentSettle(props: {
       let wider: boolean = false;
       for (const particle of part.touched) {
         const at: number = 3 * particle;
-        if (Math.abs(positions[at]! - last[at]!) <= CONVERGED &&
-          Math.abs(positions[at + 1]! - last[at + 1]!) <= CONVERGED &&
-          Math.abs(positions[at + 2]! - last[at + 2]!) <= CONVERGED) continue;
+        if (Math.abs(positions[at]! - last[at]!) <= converged &&
+          Math.abs(positions[at + 1]! - last[at + 1]!) <= converged &&
+          Math.abs(positions[at + 2]! - last[at + 2]!) <= converged) continue;
         still = false;
         if (!loose) break;
         if (loose.has(particle)) continue;
@@ -530,8 +541,8 @@ export function prepareGarmentSettle(props: {
         const z: number = spot[2]!;
         const reach: number = target(i);
         const watch: number = Math.max(
-          WATCH,
-          reach + (touch.extra ?? 0) + RISE,
+          span,
+          reach + (touch.extra ?? 0) + band,
         );
         // A lower garment can slide under a previously uncovered point. Its
         // current faces determine support, even past the original free edge.
@@ -541,7 +552,7 @@ export function prepareGarmentSettle(props: {
         if (!solid && distance === Infinity && own[i]! >= 0)
           distance = touch.near(own[i]!, x, y, z, place);
         if (distance < watch) {
-          if (!solid) gaps[i] = Math.min(reach + place[6]! + RISE, rooms[i]!);
+          if (!solid) gaps[i] = Math.min(reach + place[6]! + band, rooms[i]!);
           on[i] = 1;
           keep(planes, i);
         }
@@ -554,7 +565,9 @@ export function prepareGarmentSettle(props: {
           rise.planes.set(plane, 4 * (i - middle));
         }
         if (!solid) continue;
-        if (distance < ASIDE) continue;
+        // Two distinct supports need room for both clearance bands.
+        const separation = 2 * (reach + band);
+        if (distance < separation) continue;
         const u: number = place[0]!;
         const v: number = place[1]!;
         const w: number = place[2]!;
@@ -574,7 +587,7 @@ export function prepareGarmentSettle(props: {
         if (clear[i]! >= 0) continue;
         if (
           AutoMovieGeometryMath.hypot(place[0]! - u, place[1]! - v, place[2]! - w) <=
-          ASIDE
+          separation
         )
           continue;
         // The stop across a narrow slot has its own clearance. Its
@@ -613,7 +626,7 @@ export function prepareGarmentSettle(props: {
       wide = Math.max(wide, square);
     }
     if (distance > Math.sqrt(wide) + gap + (touch.extra ?? 0)) return -Infinity;
-    return touch.rise(place[7]!, corners, normal, WATCH, top);
+    return touch.rise(place[7]!, corners, normal, span, top);
   }
 
   function keep(planes: Float64Array, i: number): void {
@@ -640,7 +653,7 @@ export function prepareGarmentSettle(props: {
             planes[to + 1]! * positions[at + 1]! +
             planes[to + 2]! * positions[at + 2]! -
             planes[to + 3]! >
-            rooms[i]! + RISE)
+            rooms[i]! + band)
           ? 1
           : 0;
       lifted[i] = isUp;
@@ -823,9 +836,6 @@ interface IHistory {
 /** Rounds of the settling. */
 const ROUNDS: number = 240;
 
-/** Metres by which nothing moves in a round of a cloth that lies as it should. */
-const CONVERGED: number = 1e-6;
-
 /**
  * Rounds between two moves of whole patches, after each of which the surfaces
  * below are looked at again.
@@ -864,15 +874,6 @@ const WARM: number = 1;
 
 /** Share of the fabric's stretch that the rounds aim at, since the skin has the last word in each. */
 const AIM: number = 0.98;
-
-/** Way in metres that a round surface may rise between the samples of the cloth over it. */
-const RISE: number = 0.001;
-
-/** Greatest distance in metres at which a surface is watched. */
-const WATCH: number = 0.02;
-
-/** Distance in metres from its own skin at which a point may meet another part of it. */
-const ASIDE: number = 0.004;
 
 /** Bring every pair, or only those of some rows, back between its least and its greatest length. */
 function draw(
