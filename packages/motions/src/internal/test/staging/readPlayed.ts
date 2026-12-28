@@ -35,11 +35,18 @@ export function readPlayed({ motion, report, reader }: Required<Pick<IPlayedActs
     },
     value: (id, joint, second, axis, side = "right") => {
       const index: number = bodies.get(id) ?? -1;
-      const all = motion.bodies[index]?.rig.coordinates ?? [];
+      const rig = motion.bodies[index]?.rig;
+      assert.ok(rig, `no body ${id}`);
+      const controls = (rig.whole?.rig ?? rig.rig).controls;
+      const control = controls && Object.hasOwn(controls, joint) ? controls[joint] : undefined;
+      const of = control?.target ?? joint;
+      const requested = control?.axisId ?? axis;
+      if (control?.axisId !== undefined && axis !== undefined)
+        assert.equal(axis, control.axisId, `axis of ${joint}`);
       let place: number = -1;
       let count: number = 0;
-      for (const [i, coordinate] of all.entries())
-        if (coordinate.of === joint && (axis === undefined || coordinate.axis === axis)) {
+      for (const [i, coordinate] of rig.coordinates.entries())
+        if (coordinate.of === of && (requested === undefined || coordinate.axis === requested)) {
           place = i;
           ++count;
         }

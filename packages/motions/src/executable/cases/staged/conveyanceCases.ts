@@ -102,14 +102,10 @@ function standing(declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel)
   return placeModel({ declaration, at: ORIGIN, fixed: true });
 }
 
-/** Eight values for each swing about a middle, whose angle shrinks by a share from one swing to the next. */
+/** Only the ends of half swings are at rest. Keep the last excursion before the picture ends. */
 function swinging(degrees: number, period: number, swings: number, keeps: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: swings * 8 + 1 }, (_, index) => [(period * index) / 8, degrees * AutoMovieGeometryMath.pow(keeps, index / 8) * AutoMovieGeometryMath.cos((Math.PI * index) / 4)] as const);
-}
-
-/** A turn that begins fast and runs out evenly to rest. */
-function ending(degrees: number, seconds: number, count: number): readonly (readonly [number, number])[] {
-  return Array.from({ length: count + 1 }, (_, index) => [(seconds * index) / count, degrees * (index / count) * (2 - index / count)] as const);
+  return Array.from({ length: swings * 2 + 1 }, (_, index) =>
+    [(period * index) / 2, degrees * AutoMovieGeometryMath.pow(keeps, index / 2) * (index % 2 === 0 ? 1 : -1)] as const);
 }
 
 /** Seconds and values of a joint that swings about its rest and comes to it slowly. */
@@ -147,6 +143,13 @@ const MOVES: Readonly<Record<string, movedCase.IRow>> = {
   },
   swing: { make: () => standing(partModel("swing", AutoMovieArchetypeSwing.part({ ...SWING }))), marks: [{ at: 0 }], lasts: 11.6, keys: { swing: swinging(40, 2.9, 4, 0.9) } },
   seesaw: { make: () => standing(partModel("seesaw", AutoMovieArchetypeSeesaw.part({ ...SEESAW }))), marks: [{ at: 0 }], lasts: 7.2, keys: { beam: swinging(14, 2.4, 3, 1) } },
-  roundabout: { make: () => standing(partModel("roundabout", AutoMovieArchetypeRoundabout.part({ ...ROUNDABOUT }))), marks: [{ at: 0 }], lasts: 9, keys: { disc: ending(540, 9, 24) } },
+  roundabout: {
+    make: () => standing(partModel("roundabout", AutoMovieArchetypeRoundabout.part({ ...ROUNDABOUT }))),
+    marks: [{ at: 0 }], lasts: 9,
+    turns: { disc: { finish: 540, rate: { keys: [
+      { at: STAGE_START, value: 120, rate: -120 / 9 },
+      { at: at(STAGE_START.id, 9), value: 0, rate: -120 / 9 },
+    ] } } },
+  },
   "clock-runs": { make: () => standing(partModel("clock", AutoMovieArchetypeWallClock.part())), marks: [{ at: 0 }], lasts: 5, turns: { secondHand: 6 } },
 };

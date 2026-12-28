@@ -1,4 +1,4 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingStatement } from "@automovie/interface";
+import type { IAutoMovieFrameReference, IAutoMovieStagingCurve, IAutoMovieStagingStatement } from "@automovie/interface";
 
 import { at } from "../../../internal/statement/at";
 import { held } from "../../../internal/statement/held";
@@ -55,11 +55,19 @@ export function thingMoves({ thing, marks, faces = "keyed", turns = {}, ramp, ro
     AutoMovieMotionTravel.go({
       id: `${id} goes`, location: here(), from: STAGE_START, body: id, frame, marks: first === undefined ? null : [first, ...others], faces, lasts: lasts ?? null,
       ...(rolls.length === 0 ? {} : { rolls: { on: GROUND_TOP, treads: rolls.map((wheel) => onPart(id, `${wheel}#tread`)) } }),
-      turns: Object.entries(turns).map(([joint, rate]) => ({ joint: jointOf(joint), rate, ...(ramp === undefined ? {} : { ramp }) })),
+      turns: Object.entries(turns).map(([joint, turn]) => ({
+        joint: jointOf(joint), rate: typeof turn === "number" ? turn : turn.rate,
+        ...(ramp === undefined ? {} : { ramp }),
+      })),
       keys: Object.entries(keys).map(([joint, values]) => ({ joint: jointOf(joint), pace: { type: "eased" as const }, values })),
       beats: beats.map(({ joints, stops, ramp, ...beat }) => ({ ...beat, ramp: ramp ?? beat.period / 2, ...(stops === undefined ? {} : { to: stops }), joints: Object.entries(joints).map(([joint, size]) => ({ ...jointOf(joint), size })) })),
     }),
     ...(others.length === 0 ? keyChecks : [seen.apart(frame, shifted(held(frame, STAGE_START), { x, y, z }), at(STAGE_START.id, end), { most: 0.05 })]),
+    ...Object.entries(turns).flatMap(([joint, turn]) => typeof turn === "number" ? [] : [
+      promised(`${id} ${joint} reaches peak`, here(), at(STAGE_START.id, lasts ?? end),
+        { type: "coordinate", coordinate: { body: id, ...jointOf(joint) } },
+        { least: turn.finish - 0.01, most: turn.finish + 0.01 }),
+    ]),
   ];
 }
 export namespace thingMoves {
@@ -78,7 +86,7 @@ export namespace thingMoves {
     readonly faces?: "keyed" | "along" | "leans";
 
     /** Degrees or metres per second of joints that go on turning, by `joint` or `joint.axis`. */
-    readonly turns?: Readonly<Record<string, number>>;
+    readonly turns?: Readonly<Record<string, number | { readonly rate: IAutoMovieStagingCurve; readonly finish: number }>>;
 
     /** Seconds in which those joints come to their rate, and to rest again. Absent, they turn all the time. */
     readonly ramp?: number;
