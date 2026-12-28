@@ -19,6 +19,7 @@ import {
 
 import { finding } from "../../diagnostics/finding";
 import type { IPlayedOpening } from "./IPlayedOpening";
+import { provePairs } from "./provePairs";
 import { tellOpenings } from "./tellOpenings";
 
 /**
@@ -178,7 +179,7 @@ export function measurePartClearance(
   /** Prove every pair over an interval. Returns whether the solids could be read. */
   function prove(
     { links, first, place, vary, bend }: AutoMovieKinematicsLinkTravel.ITravel,
-    { start, end }: IAutoMovieMotionInterval,
+    interval: IAutoMovieMotionInterval,
   ): boolean {
     // Each thing that rests is one more link, which never moves.
     const still: number = links.length;
@@ -203,62 +204,45 @@ export function measurePartClearance(
         : own(numbers.get(door)!).map((b) => ({ b, other: door }))),
       ...rests.map(({ id }, i) => ({ b: still + i, other: id })),
     ];
-    let pending: readonly IPair[] = travelers.flatMap((number, i) =>
-      own(number).flatMap((a) =>
-        blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
+    const proven = provePairs({
+      ask,
+      pairs: travelers.flatMap((number, i) =>
+        own(number).flatMap((a) =>
+          blockers.map((one): IPair => ({ a, id: bodies[i]!, ...one })),
+        ),
       ),
-    );
-    for (const slack of SLACKS) {
-      if (pending.length === 0) break;
-      const most: number = 4 * Math.ceil((end - start) / RESOLUTION) + 1024;
-      let placed: number = 0;
-      const answers = ask({
-        // A proof may fall short by the slack. The second one keeps rounding out of the answer.
-        pairs: pending.map(({ a, b }) => ({ type: "apart", a, b, gap: gap + 2 * slack })),
-        domain: [{ from: start, to: end }],
-        place: (at, out) => {
-          ++placed;
-          place(at, out);
-          out.fill(0, 7 * still);
-          for (const i of rests.keys()) out[7 * (still + i) + 6] = 1;
-        },
-        vary: (a, b, out) => {
-          vary(a, b, out);
-          out.fill(0, 3 * still);
-        },
-        bend: (a, b, out) => {
-          bend(a, b, out);
-          out.fill(0, 4 * still);
-        },
-        slack,
-        resolution: Float64Array.of(RESOLUTION),
-        until: "whole",
-        most,
-      }).value;
-      pending = pending.filter(
-        (pair, i) => !settle(pair, answers[i]!, slack, { start, end, spent: placed >= most }),
-      );
-    }
+      interval,
+      gap,
+      slacks: SLACKS,
+      resolution: RESOLUTION,
+      place: (at, out) => {
+        place(at, out);
+        out.fill(0, 7 * still);
+        for (const i of rests.keys()) out[7 * (still + i) + 6] = 1;
+      },
+      vary: (a, b, out) => {
+        vary(a, b, out);
+        out.fill(0, 3 * still);
+      },
+      bend: (a, b, out) => {
+        bend(a, b, out);
+        out.fill(0, 4 * still);
+      },
+    });
+    least = Math.min(least, proven.least);
+    for (const one of proven.rest) enter(one);
     return true;
   }
 
-  /** Enter the answer of one pair, unless a finer proof may still settle it. */
-  function settle(
-    { id, other }: IPair,
-    { type, least: known, spans }: AutoMoviePhysicsClearanceProof.IAnswer,
-    slack: number,
-    { start, end, spent }: IAutoMovieMotionInterval & { readonly spent: boolean },
-  ): boolean {
-    if (type === "clear" && known >= gap) {
-      least = Math.min(least, known);
-      return true;
-    }
-    for (const { from: begin, to: finish, worst } of spans)
-      if (
-        worst !== null &&
-        worst.distance < gap &&
-        (blocked === undefined || worst.distance < blocked.gapUpperBound)
-      )
+  /** Enter a breach of one pair, or what no proof could settle. */
+  function enter(
+    { pair: { id, other }, answer: { type, spans }, interval, isSpent }: ReturnType<typeof provePairs<IPair>>["rest"][number],
+  ): void {
+    let isBreached: boolean = false;
+    for (const { from: begin, to: finish, worst } of spans) {
+      if (worst === null || worst.distance >= gap) continue;
+      isBreached = true;
+      if (blocked === undefined || worst.distance < blocked.gapUpperBound)
         blocked = {
           type: "blocked",
           pair: [id, other],
@@ -269,20 +253,19 @@ export function measurePartClearance(
           ],
           gapUpperBound: worst.distance,
         };
-    if (spans.some(({ worst }) => worst !== null && worst.distance < gap)) return true;
-    if (type !== "untested" && slack !== SLACKS.at(-1)) return false;
+    }
+    if (isBreached) return;
     open ??= {
       bracket: spans.length === 0
-        ? [start, end]
+        ? [interval.start, interval.end]
         : [spans[0]!.from[0]!, spans[0]!.to[0]!],
       reason: type === "untested"
         ? "unsupported"
         // Solids whose distance is not known well enough end undecided with poses left.
-        : type === "undecided" && spent
+        : type === "undecided" && isSpent
           ? "budget"
           : "unresolved",
     };
-    return true;
   }
 }
 
