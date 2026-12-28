@@ -155,9 +155,8 @@ export function declareRoundaboutPart(
 
       for (let k = 0; k < barCount; k += 1) {
         const deg = (k * 360) / barCount;
-        const rad = (deg * Math.PI) / 180;
-        const bx = M.times(Math.sin(rad), barReach);
-        const bz = M.times(Math.cos(rad), barReach);
+        const bx = M.times(M.sine(deg), barReach);
+        const bz = M.times(M.cosine(deg), barReach);
         discSolids[`bar${k}Post`] = {
           shape: { type: "cylinder", radius: barR, height: barHeight },
           at: [bx, barMidY, bz],

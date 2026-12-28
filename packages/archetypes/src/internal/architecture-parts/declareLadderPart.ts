@@ -50,7 +50,7 @@ export function declareLadderPart(
   const color: string = params.color ?? LADDER_COLOR;
   const sinLean: number = lean;
   const cosLean: number = Math.sqrt(Math.max(0, 1 - lean * lean));
-  const tiltDeg: number = Math.asin(Math.min(0.999, Math.max(0, lean))) * (180 / Math.PI);
+  const tiltDeg = lean === 0 ? 0 : M.arcsine(Math.min(0.999, Math.max(0, lean)));
 
   return declareDrawnPart<Dimension>(
     {
@@ -91,7 +91,7 @@ export function declareLadderPart(
       const rungDrawing = dressOf(FIXTURE_DETAILS.ladder, "rung");
 
       // Tilt about -X moves +Y toward -Z and +Z toward +Y: R_x(-tilt) * (0,1,0) = (0, cos, -sin).
-      const leanTurn = tiltDeg === 0 ? undefined : turnedFrame("x", -tiltDeg);
+      const leanTurn = tiltDeg === 0 ? undefined : turnedFrame("x", M.times(-1, tiltDeg));
       const railSiteTurn =
         leanTurn === undefined
           ? facing("+z", "+y")

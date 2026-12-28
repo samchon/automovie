@@ -25,8 +25,8 @@ type Dimension = AutoMovieArchetypeGate.Dimension;
 
 /** Unit quaternion mapping `+Y` to `(√½, -√½, 0)` and `+X` to `(√½, √½, 0)`. */
 const HUB_TURN: IStandingBodies.Turn = [
-  Math.cos(Math.PI / 8),
-  Math.sin(Math.PI / 8),
+  M.cosine(22.5),
+  M.sine(22.5),
   0,
   0,
 ];

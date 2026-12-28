@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeEscalator } from "../../models/architecture/buil
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { countLimit } from "../authored-measures/countLimit";
+import { difference } from "../authored-measures/difference";
 import { FIXTURE_DETAILS } from "../fixture-detail/FIXTURE_DETAILS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -89,9 +90,10 @@ export function declareEscalatorPart(
   const riseNum: number = typeof params.rise === "number" ? params.rise : 4;
   const trans = params.transition ?? defaultTransition(riseNum, params.speed ?? 0.5);
   const drop: number = 2 * turn + pitch;
-  const sinInc: number = Math.sin((incline * Math.PI) / 180);
-  const cosInc: number = Math.cos((incline * Math.PI) / 180);
-  const fallen: number = cosInc - 1;
+  const sinInc = M.sine(incline);
+  const cosInc = M.cosine(incline);
+  const halfSinInc = M.sine(incline / 2);
+  const fallen = difference<never>({ function: "cos", of: incline }, 1);
 
   return declareDrawnPart<Dimension>(
     {
@@ -150,13 +152,14 @@ export function declareEscalatorPart(
       const side = M.times(0.5, width);
       const rail = M.plus(side, railOffset);
       const across = M.times(2, rail);
-      const climbLiftLower = M.times(1 - cosInc, lowerRadius);
+      const oneMinusCos = M.less(1, cosInc);
+      const climbLiftLower = M.times(oneMinusCos, lowerRadius);
       const climbAlongLower = M.times(sinInc, lowerRadius);
-      const climbLiftUpper = M.times(1 - cosInc, upperRadius);
+      const climbLiftUpper = M.times(oneMinusCos, upperRadius);
       const climbAlongUpper = M.times(sinInc, upperRadius);
-      const climb = M.over(
+      const climb = M.times(
+        M.over(1, sinInc),
         M.less(rise, M.plus(climbLiftLower, climbLiftUpper)),
-        sinInc,
       );
       const inclineFootZ = M.plus(flat, climbAlongLower);
       const inclineHeadZ = M.plus(inclineFootZ, M.times(cosInc, climb));
@@ -217,19 +220,16 @@ export function declareEscalatorPart(
       };
 
       // Visible top-band steps along the escalator profile.
-      const estClimb: number = Math.max(
-        pitch,
-        (riseNum - (1 - cosInc) * (trans.lowerRadius + trans.upperRadius)) / sinInc,
+      const visibleSteps: number = Math.max(
+        6,
+        Math.min(48, Math.round((2 * trans.level * pitch + riseNum * 2) / pitch)),
       );
-      const estTotalLen: number = 2 * trans.level * pitch + estClimb +
-        (incline * Math.PI / 180) * (trans.lowerRadius + trans.upperRadius);
-      const visibleSteps: number = Math.max(6, Math.min(48, Math.round(estTotalLen / pitch)));
       const sites: Record<string, IStandingBodies.ISite> = {
         lowerLanding: padSite([width, landing], [0, 0, -landing / 2]),
         upperLanding: padSite([width, landing], [0, rise, M.plus(endZ, landing / 2)]),
         lowerRun: padSite([width, flat], [0, 0, M.times(0.5, flat)]),
         lowerBend: padSite(
-          [width, M.times(2 * Math.sin((incline * Math.PI) / 360), lowerRadius)],
+          [width, M.times(M.times(2, halfSinInc), lowerRadius)],
           [0, M.times(0.5, climbLiftLower), M.plus(flat, M.times(0.5, climbAlongLower))],
           turnedFrame("x", -incline / 2),
         ),
@@ -237,13 +237,13 @@ export function declareEscalatorPart(
           [width, climb],
           [
             0,
-            M.plus(climbLiftLower, M.times(0.5 * sinInc, climb)),
-            M.plus(inclineFootZ, M.times(0.5 * cosInc, climb)),
+            M.plus(climbLiftLower, M.times(M.times(0.5, sinInc), climb)),
+            M.plus(inclineFootZ, M.times(M.times(0.5, cosInc), climb)),
           ],
           turnedFrame("x", -incline),
         ),
         upperBend: padSite(
-          [width, M.times(2 * Math.sin((incline * Math.PI) / 360), upperRadius)],
+          [width, M.times(M.times(2, halfSinInc), upperRadius)],
           [
             0,
             M.less(rise, M.times(0.5, climbLiftUpper)),
