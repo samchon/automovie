@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import type { AutoMovieKinematicsMeetingTime as Meeting } from "../../services/AutoMovieKinematicsMeetingTime";
 import { frameMotion } from "../frame-moving/frameMotion";
 import type { ITimed } from "../leg-solving/ITimed";
 import { layBase } from "../root-carrying/layBase";
@@ -18,7 +19,29 @@ import { near } from "../test/trial/near";
 import { onBody } from "../test/trial/onBody";
 import { placeBody } from "../test/trial/placeBody";
 import { withTimed } from "../test/trial/withTimed";
+import { commonArrival } from "./commonArrival";
 import { meetGap } from "./meetGap";
+
+test.each([8, 16])("A free second checks both gaps after separate first hits across %i cuts", (count) => {
+  const origin = { x: 0, y: 0, z: 0 };
+  let reads = 0;
+  const gap = (holds: (second: number) => boolean): Meeting.IProps => ({
+    interval: { start: 0, end: 1 }, step: 1 / count, tolerance: 1e-6,
+    goers: [{ leaves: 0, at: origin, start: 0, speed: 1, acceleration: null, braking: null, detour: 1, wants: null }],
+    target: (second) => {
+      ++reads;
+      return { success: true, value: { at: { ...origin, x: holds(second) ? second : 2 }, recedes: 0 } };
+    },
+  });
+  const angle = gap((at) => at >= 0.5 && at <= 0.75);
+  const ask = (again: number) => commonArrival([
+    gap((at) => at <= 0.25 || at >= again), angle,
+  ], 0.5, [0.25, 0.5, 0.625, 0.75]);
+  assert.deepEqual(ask(1), { success: true, value: null });
+  assert.deepEqual(ask(0.75), { success: true, value: 0.75 });
+  assert.deepEqual(ask(0.625), { success: true, value: 0.625 });
+  assert.ok(reads <= 2 * count + 100, String(reads));
+});
 
 /** What the last statement asks for in the step of a body, with the movement before it. */
 const ask = <Value>(

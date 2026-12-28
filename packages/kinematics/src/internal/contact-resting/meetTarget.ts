@@ -201,6 +201,7 @@ export function meetTarget(
   let standing: IAutoMovieStagingResult<readonly IMoving[]> | undefined;
   const found: ReturnType<typeof AutoMovieKinematicsMeetingTime.find> = AutoMovieKinematicsMeetingTime.find({
     interval,
+    standing: keyed.length === 0 && (isStanding || isMutual),
     step: AutoMovieGeometryMotionSampling.FRAME_STEP,
     tolerance: tolerance.time,
     target: (at) => {

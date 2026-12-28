@@ -15,7 +15,8 @@ import { readyMeeting } from "./readyMeeting";
 /**
  * The first reading at which those who go can have covered the gap to a target.
  *
- * The gap and what can be covered are read at even steps, and also at each second at which
+ * When the gap stands, only the opening and one later reading are needed.
+ * Otherwise the gap and what can be covered are read at even steps, and also at each second at which
  * somebody leaves or could first arrive, since what is covered may jump there. Between the last
  * reading with a gap and the first without one, what is left is taken to fall evenly, and the
  * second at which that line reaches nothing is the answer.
@@ -54,10 +55,10 @@ export function findMeeting(
   let before: { readonly second: number; readonly left: number } | null = null;
   let nearest: AutoMovieKinematicsMeetingTime.IMeeting | null = null;
   let least: number = Infinity;
+  let standing: ReturnType<typeof target> | undefined;
   for (;;) {
-    const read: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = target(
-      second,
-    );
+    const read: ReturnType<typeof target> = standing ?? target(second);
+    if (props.standing && second > interval.start) standing = read;
     if (!read.success)
       return { success: false, value: null, errors: [...errors, ...read.errors] };
     const { at, recedes }: AutoMovieKinematicsMeetingTime.ITarget = read.value;
@@ -90,10 +91,21 @@ export function findMeeting(
       });
       // The change of gap may overflow, including when the speed is not yet attainable.
       const change = before === null ? 0 : before.left - left;
-      const met: number = before === null || atEnd || jumps || change === Infinity
+      // Between departures the sum of attainable distances never decreases.
+      // Invert the original law, including sudden readiness and wishes. A
+      // departure itself still counts as waiting. Never blend the opening
+      // pose into the constant target immediately after it.
+      const met: number = before === null || atEnd
         ? second
-        : before.second + (second - before.second) * (before.left / change);
-      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = met === second
+        : props.standing
+          ? AutoMovieGeometryMath.bracketedBisection(
+              (at) => joinCovers(goers, at, recedes) < gap,
+              before.second, second, Number.MIN_VALUE,
+            )
+          : jumps || change === Infinity
+            ? second
+            : before.second + (second - before.second) * (before.left / change);
+      const there: IAutoMovieStagingResult<AutoMovieKinematicsMeetingTime.ITarget> = props.standing || met === second
         ? read
         : target(met);
       if (!there.success)
@@ -126,7 +138,7 @@ export function findMeeting(
     before = { second, left };
     second = Math.min(
       interval.end,
-      second + step,
+      props.standing ? interval.end : second + step,
       ...goers.flatMap((goer): readonly number[] => readyMeeting(goer, recedes)).map((
         jump: number,
       ): number => jump > second ? jump : Infinity),

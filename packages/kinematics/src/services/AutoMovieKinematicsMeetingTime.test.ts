@@ -92,6 +92,48 @@ describe("The first meeting with a moving target", (): void => {
     assert.ok(!deadline(0.998).success);
   });
 
+  test("a stationary gap closes on the acceleration curve within a frame", () => {
+    const query = {
+      target: even(0.0025, 0, 0, 0), standing: true,
+      goers: [plain({ acceleration: 36, braking: 36 })],
+      interval: { start: 0, end: 1 }, step: 1 / 30, tolerance: 0.001,
+    };
+    const found = acceptStaged(AutoMovieKinematicsMeetingTime.find(query));
+    assert.ok(Math.abs(found.second - 1 / 60) < 1e-14, String(found.second));
+  });
+
+  test.each([64, 128])("a stationary gap over %i seconds takes a bounded number of readings", (duration) => {
+    let reads = 0;
+    let limits = 0;
+    const target = even(3 * (duration - 1), 0, 0, 0);
+    const query = {
+      standing: true,
+      target: (second: number) => { ++reads; return target(second); },
+      goers: [1, 2].map((speed) => ({
+        ...plain({ acceleration: speed, braking: speed }),
+        get speed() { ++limits; return speed; },
+      })),
+      interval: { start: 0, end: duration + 1 }, step: 1 / 30, tolerance: 0.001,
+    };
+    const found = acceptStaged(AutoMovieKinematicsMeetingTime.find(query));
+    assert.ok(Math.abs(found.second - duration) < 1e-12);
+    assert.ok(reads <= 2 && limits <= 256, JSON.stringify({ reads, limits }));
+  });
+
+  test("a constant gap after the opening keeps its own side and all readiness and wish boundaries", () => {
+    const ask = (mover: AutoMovieKinematicsMeetingTime.IGoer, gap: number, recedes = 0) => {
+      const query = {
+        standing: true, interval: { start: 1, end: 4 }, step: 0.3, tolerance: 1e-5,
+        goers: [mover], target: (second: number) => even(second === 1 ? 20 : gap, 0, 0, 0, recedes)(second),
+      };
+      return acceptStaged(AutoMovieKinematicsMeetingTime.find(query)).second;
+    };
+    assert.equal(ask(plain({ speed: 1 }), 1.125), 1.125);
+    assert.equal(ask(plain({ acceleration: 1, braking: 1 }), 0.5, 2), 2);
+    assert.equal(ask(plain({ speed: 1, wants: { distance: 1, seconds: 2, power: 0 } }), 0.5), 2);
+    assert.equal(ask(plain({ speed: 1, wants: { distance: 1, seconds: 2, power: 0.5 } }), 2.25), 3);
+  });
+
   test("a wish counts when the limits allow it", (): void => {
     const quick = { acceleration: 45, braking: 45 };
     at(1, even(1, 0, 0, 0), plain({ ...quick, wants: { distance: 1, seconds: 1, power: 0.25 } }));

@@ -44,7 +44,7 @@ export function measureGap(
   const steady: IAutoMovieMotionInterval | null = within !== undefined && isPlain() && standsOver(staging, pieces, bodies, within)
     ? within
     : null;
-  return (at, unit) => {
+  const gap: GapAt = (at, unit) => {
     const second: number = steady !== null && steady.start < at && at <= steady.end
       ? steady.end
       : at;
@@ -52,6 +52,7 @@ export function measureGap(
     if (lack === undefined) known.set(second, (lack = read(second)));
     return lack.success ? { success: true, value: lack.value[unit] } : lack;
   };
+  return Object.assign(gap, { standing: steady !== null });
 
   /** Whether the statement asks for the same at any second, and of places on links alone. */
   function isPlain(): boolean {
@@ -82,7 +83,7 @@ export function measureGap(
 type Lack = Extract<ReturnType<ReturnType<typeof prepareLack>>, { readonly success: true }>["value"];
 
 /** Tells what a contact lacks at a second in one unit, or `null` when it asks for nothing in that unit. */
-type GapAt = (
+type GapAt = ((
   second: number,
   unit: keyof Lack,
-) => IAutoMovieStagingResult<Lack[keyof Lack]>;
+) => IAutoMovieStagingResult<Lack[keyof Lack]>) & { readonly standing?: boolean };

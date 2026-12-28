@@ -31,7 +31,11 @@ export function coverDistance(
   const peak: number = Math.min(speed ?? Infinity, free);
   let way: number = Infinity;
   let limit: ICover["limit"] = "wish";
-  if (peak < Math.max(start, end)) way = -Infinity;
+  // Adding the end-speed term can round the peak up to the required
+  // speed one representable instant too soon. Check readiness directly.
+  const rate = end > start ? acceleration : braking;
+  if ((rate !== null && seconds < Math.abs(end - start) / rate) ||
+      peak < Math.max(start, end)) way = -Infinity;
   else if (peak < Infinity)
     way =
       peak * (seconds - (peak - start) * gain - (peak - end) * loss) +

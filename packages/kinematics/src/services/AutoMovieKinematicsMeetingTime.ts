@@ -13,6 +13,9 @@ export namespace AutoMovieKinematicsMeetingTime {
     /** Reads the target at a second. */
     readonly target: IReadTarget;
 
+    /** Both place and recession are constant on (start, end]. The opening may have its own left limit. */
+    readonly standing?: boolean;
+
     /**
      * Who goes. One goes to the target, or two go to each other.
      *
@@ -115,7 +118,8 @@ export namespace AutoMovieKinematicsMeetingTime {
   /**
    * Find the first second at which the target is within reach of who goes there.
    *
-   * The target and what can be covered are read at each step, and a straight line between
+   * For a standing target the monotone distance law is inverted between departures
+   * and readiness events. Otherwise the target and cover are read at each step, and a straight line between
    * two readings gives the second. So the author names a moving target and no second, and
    * gets the earliest one. A later target place changes the answer by itself. The answer is
    * sampled, not proved: a meeting that begins and ends between two readings is passed over.
@@ -125,7 +129,8 @@ export namespace AutoMovieKinematicsMeetingTime {
    * any limit covers every distance at once, beside a finding `missing`.
    *
    * It reads no rig, and the target only through its reader, so a place that a sweep, a curve
-   * or a distance between surfaces gives is met alike. The cost is one reading for each step
+   * or a distance between surfaces gives is met alike. A standing target takes at most two
+   * readings. Otherwise the cost is one reading for each step
    * up to the meeting. A step that cannot advance the current time returns a range finding
    * with the nearest sample so far. Where the reader fails its findings are told.
    */
