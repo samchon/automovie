@@ -677,21 +677,34 @@ describe("archetype catalog migration coverage", (): void => {
             .filter((id, index, all) => all.indexOf(id) === index)
             .sort(order);
         } else if (record.type === "space") {
-          const placed = compiler.parts.scene({
-            space: produced as IAutoMoviePartSpace,
-            bodies: [],
-            bindings: [],
-            attachments: [],
-          });
-          assert.equal(
-            placed.success,
-            true,
-            `Failed compiling space fixture ${fixture.id}`,
-          );
-          if (placed.success) placed.value.close();
+          const space: IAutoMoviePartSpace = produced as IAutoMoviePartSpace;
+          if (space.layout !== undefined) {
+            const compiledLayout = compiler.environment.compile(space.layout);
+            assert.equal(
+              compiledLayout.success,
+              true,
+              `Failed compiling space layout for ${fixture.id}`,
+            );
+          }
+          for (const place of space.places) {
+            if (
+              place.use.part.type !== "leaf" &&
+              place.use.part.type !== "assembly"
+            )
+              continue;
+            const placedPart = compiler.model.product(
+              Part.model(`fixture-${fixture.id}-${place.name}`, place.use),
+              { type: "affordances" },
+            );
+            assert.equal(
+              placedPart.success,
+              true,
+              `Failed compiling placed part ${place.name} for ${fixture.id}`,
+            );
+          }
           actualContacts = [
-            ...(record.places ?? []).map((place): string => place.name),
-            ...(record.children ?? []).map((child): string => child.name),
+            ...space.places.map((place): string => place.name),
+            ...(space.children ?? []).map((child): string => child.name),
           ].sort(order);
           actualControls = [];
           actualIds = actualContacts;
