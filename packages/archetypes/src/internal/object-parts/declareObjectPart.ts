@@ -16,6 +16,7 @@ import { scaled } from "../authored-measures/scaled";
 import { asPartUse } from "../part-templates/asPartUse";
 import type { IObjectPart } from "./IObjectPart";
 import { MATTER_DENSITIES } from "./MATTER_DENSITIES";
+import { MATTER_LOOKS } from "./MATTER_LOOKS";
 import { OBJECT_TURNS } from "./OBJECT_TURNS";
 
 /**
@@ -166,10 +167,23 @@ function leafOf(piece: IObjectPart.IPiece, weighed: boolean): IAutoMoviePartLeaf
       shape: piece.shape,
       material: piece.matter,
       weight: weightOf(piece, weighed),
+      ...lookOf(piece),
     },
     ports: { base: portOf({}) },
     ...(piece.drawing !== undefined ? { drawing: piece.drawing } : {}),
   });
+}
+
+/** What the piece states of its look, with the color and the roughness of its matter elsewhere. */
+function lookOf(
+  piece: IObjectPart.IPiece,
+): Pick<IAutoMoviePartLeaf.IElement, "color" | "roughness" | "opacity"> {
+  const { color, roughness } = MATTER_LOOKS[piece.matter];
+  return {
+    color: piece.color ?? color,
+    roughness: piece.roughness ?? roughness,
+    ...(piece.opacity !== undefined ? { opacity: piece.opacity } : {}),
+  };
 }
 
 function weightOf(

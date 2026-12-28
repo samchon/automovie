@@ -95,6 +95,15 @@ export namespace IObjectPart {
 
     /** Its form at high detail, in its own axes. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
+
+    /** Its color as `#rrggbb`; that of its matter when absent. */
+    readonly color?: string;
+
+    /** Its roughness from 0 to 1; that of its matter when absent. */
+    readonly roughness?: number;
+
+    /** Its opacity from 0 to 1; opaque when absent. */
+    readonly opacity?: number;
   }
 
   /** A group that turns about or slides along the `+Y` of its frame. */
