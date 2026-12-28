@@ -25,6 +25,18 @@ export function speedRows(
   { scene }: Pick<IPoseState, "scene">,
 ): readonly ISpeedRow[] {
   const found: ISpeedRow[] = [];
+  // Reuse per-call frame comparisons across speeds that read the same pair (e.g. linear + angular, or x + z slip).
+  const heldCache: {
+    readonly a: unknown;
+    readonly b: unknown;
+    readonly surfaces: unknown;
+    readonly result: { readonly changes: readonly Float64Array[]; readonly drifts: boolean } | null;
+  }[] = [];
+  const wishedCache: {
+    readonly a: unknown;
+    readonly b: unknown;
+    readonly result: { readonly changes: readonly Float64Array[]; readonly drifts: boolean } | null;
+  }[] = [];
   for (const speed of speeds) {
     const { ask, rows } = speed;
     let changes: readonly Float64Array[];
@@ -38,26 +50,49 @@ export function speedRows(
       changes = measured.map(({ change }) => change);
       drifts = measured.every((one) => one.drifts);
     } else if (!speed.wished) {
-      const related = takeStaged(relateHold(scene, ask, null), findings);
-      if (related === null) continue;
-      changes = related.change;
-      ({ drifts } = related);
-    } else {
-      const [a, b] = [
-        takeStaged(moveFrameColumns(scene, ask.a), findings),
-        takeStaged(moveFrameColumns(scene, ask.b), findings),
-      ];
-      if (a === null || b === null) continue;
-      // Fixed to the second frame with the attitude of the first, so its turn changes by the turning speed alone.
-      const { multiply, inverse } = AutoMovieGeometryQuaternion;
-      const seen = offsetMoved(
-        b,
-        { x: 0, y: 0, z: 0 },
-        multiply(inverse(b.at.rotation), a.at.rotation),
+      let cached = heldCache.find((entry) =>
+        entry.a === ask.a && entry.b === ask.b && entry.surfaces === ask.surfaces,
       );
-      const compared = compareFrames(a, seen, [NOTHING, NOTHING, NOTHING]);
-      changes = compared.change;
-      ({ drifts } = compared);
+      if (cached === undefined) {
+        const related = takeStaged(relateHold(scene, ask, null), findings);
+        cached = {
+          a: ask.a,
+          b: ask.b,
+          surfaces: ask.surfaces,
+          result: related === null ? null : { changes: related.change, drifts: related.drifts },
+        };
+        heldCache.push(cached);
+      }
+      if (cached.result === null) continue;
+      ({ changes, drifts } = cached.result);
+    } else {
+      let cached = wishedCache.find((entry) => entry.a === ask.a && entry.b === ask.b);
+      if (cached === undefined) {
+        const [a, b] = [
+          takeStaged(moveFrameColumns(scene, ask.a), findings),
+          takeStaged(moveFrameColumns(scene, ask.b), findings),
+        ];
+        if (a === null || b === null) {
+          cached = { a: ask.a, b: ask.b, result: null };
+        } else {
+          // Fixed to the second frame with the attitude of the first, so its turn changes by the turning speed alone.
+          const { multiply, inverse } = AutoMovieGeometryQuaternion;
+          const seen = offsetMoved(
+            b,
+            { x: 0, y: 0, z: 0 },
+            multiply(inverse(b.at.rotation), a.at.rotation),
+          );
+          const compared = compareFrames(a, seen, [NOTHING, NOTHING, NOTHING]);
+          cached = {
+            a: ask.a,
+            b: ask.b,
+            result: { changes: compared.change, drifts: compared.drifts },
+          };
+        }
+        wishedCache.push(cached);
+      }
+      if (cached.result === null) continue;
+      ({ changes, drifts } = cached.result);
     }
     if (!drifts) continue;
     for (const { row, least, most } of rows) {

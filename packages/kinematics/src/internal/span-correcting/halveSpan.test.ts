@@ -136,6 +136,42 @@ describe("Dividing the time between solved seconds", (): void => {
       assert.deepEqual(chosen(0.01, 60, asked), [0.01]);
       assert.deepEqual(chosen(0.4, 50, asked), [0.4]);
     }
+    // In a gap shorter than twice the least spacing, a bend that a cubic over the least spacing follows
+    // adds no second closer than that spacing, whereas a sharper event still does.
+    const shortPlain: ISpanWork = spanOf([0, 0.2]);
+    const gentle = halveSpan(
+      { ...shortPlain, span: { ...shortPlain.span, bends: [{ second: 0.01, rate: 50, acceleration: 0 }] } },
+      [missOf(0, 0.2, 1)],
+      IDS,
+      { distance: 0.001, angle: 1 },
+      undefined,
+      undefined,
+      1 / 8,
+    );
+    assert.deepEqual([gentle.work.between, gentle.ended.length], [[], 1]);
+    const sharp = halveSpan(
+      { ...shortPlain, span: { ...shortPlain.span, bends: [{ second: 0.01, rate: 60, acceleration: 0 }] } },
+      [missOf(0, 0.2, 1)],
+      IDS,
+      { distance: 0.001, angle: 1 },
+      undefined,
+      undefined,
+      1 / 8,
+    );
+    assert.deepEqual([sharp.work.between, sharp.ended.length], [[0.01], 0]);
+  });
+
+  test("corners returned for one gap stay separated from each other by the least spacing", (): void => {
+    const plain: ISpanWork = spanOf([0, 1]);
+    const corners = (): readonly number[] => [0.25, 0.26, 0.4, 0.41, 0.6];
+    assert.deepEqual(
+      halveSpan(plain, [missOf(0, 1, 0.002)], IDS, { distance: 0.001, angle: 1 }, corners, undefined, 0.1).work.between,
+      [0.25, 0.4, 0.6],
+    );
+    assert.deepEqual(
+      halveSpan(plain, [missOf(0, 1, 0.002)], IDS, { distance: 0.001, angle: 1 }, corners, undefined, 0).work.between,
+      [0.25, 0.26, 0.4, 0.41, 0.6],
+    );
   });
 
   test("only a joint restriction changes the reference of later splits", (): void => {

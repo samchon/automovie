@@ -18,43 +18,62 @@ export function chooseBends(
   asks: Iterable<readonly StatementAsk[]>,
   begin: number,
 ): readonly IPoseProblem.IBend[] {
-  const held: readonly IAutoMovieResolvedFrame[] = [...asks].flat().flatMap(
-    (ask): readonly IAutoMovieResolvedFrame[] => {
-      if (ask.type === "place") return ask.shift ? [ask.frame, ask.in] : [];
-      return ask.type === "hold" && ask.directions.slice(0, 3).some((
-        direction,
-      ) => direction !== null)
-        ? [ask.a, ask.b]
-        : [];
-    },
-  );
+  const heldSites: Map<number, Set<number>> = new Map();
+  const heldLinks: Map<number, Set<number>> = new Map();
+  const record = (frame: IAutoMovieResolvedFrame): void => {
+    if (frame.type !== "fixed") return;
+    if (frame.site >= 0) {
+      let sites = heldSites.get(frame.body);
+      if (sites === undefined) heldSites.set(frame.body, sites = new Set());
+      sites.add(frame.site);
+    }
+    let links = heldLinks.get(frame.body);
+    if (links === undefined) heldLinks.set(frame.body, links = new Set());
+    links.add(frame.link);
+  };
+  for (const list of asks)
+    for (const ask of list) {
+      if (ask.type === "place") {
+        if (ask.shift) {
+          record(ask.frame);
+          record(ask.in);
+        }
+      } else if (
+        ask.type === "hold" &&
+        (ask.directions[0] !== null || ask.directions[1] !== null || ask.directions[2] !== null)
+      ) {
+        record(ask.a);
+        record(ask.b);
+      }
+    }
   const found: IPoseProblem.IBend[] = [];
-  for (const [place, { body, rig, columns }] of bodies.entries())
-    for (const [end, { site, links, coordinates, bend }] of rig.ends.entries()) {
-      if (bend < 0 || rig.sites[site]!.link < 0) continue;
-      const holds: boolean = held.some(
-        (frame) => frame.type === "fixed" && frame.body === body && (frame.site === site || frame.link === rig.sites[site]!.link),
-      );
-      if (
-        !holds ||
-        coordinates.some((coordinate: number): boolean => columns[coordinate]! < 0)
-      )
+  for (const [place, { body, rig, columns }] of bodies.entries()) {
+    const sites = heldSites.get(body);
+    const links = heldLinks.get(body);
+    if (sites === undefined && links === undefined) continue;
+    for (const [end, { site, links: chainLinks, coordinates, bend }] of rig.ends.entries()) {
+      const siteLink: number = rig.sites[site]!.link;
+      if (bend < 0 || siteLink < 0) continue;
+      if (!(sites?.has(site) || links?.has(siteLink))) continue;
+      if (coordinates.some((coordinate: number): boolean => columns[coordinate]! < 0))
         continue;
       // The joint is carried by the links before its own, and its own values turn only what lies behind it.
-      const carriers: readonly number[] = [...links].filter(
-        (link: number) => link < bend,
-      );
-      const stated: boolean = carriers.some((link: number): boolean => {
+      let hasCarrier: boolean = false;
+      let stated: boolean = false;
+      for (const link of chainLinks) {
+        if (link >= bend) continue;
+        hasCarrier = true;
         const { first, count } = rig.links[link]!;
-        return Array.from({ length: count }, (
-          _: unknown,
-          index: number,
-        ): number => columns[first + index]!).some(
-          (unknown: number) => !freedoms[unknown]!.habit,
-        );
-      });
-      if (carriers.length > 0 && !stated)
+        for (let index: number = 0; index < count; ++index)
+          if (!freedoms[columns[first + index]!]!.habit) {
+            stated = true;
+            break;
+          }
+        if (stated) break;
+      }
+      if (hasCarrier && !stated)
         found.push({ number: begin - 2 * found.length, body: place, end });
     }
+  }
   return found;
 }

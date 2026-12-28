@@ -24,8 +24,29 @@ export function listYields(
     (sum: number, one: number): number => sum + one,
     0,
   );
-  return rows.flatMap(({ gives, rank, statement }) =>
-    (gives && firm.filter((one, index) => repeats[index] === 0 && one.rank <= rank).length < freedoms ? [statement] : []));
+  const ranks: number[] = [];
+  let ordered: boolean = true;
+  for (let index: number = 0; index < firm.length; ++index) {
+    if (repeats[index] !== 0) continue;
+    const rank: number = firm[index]!.rank;
+    if (ranks.length > 0 && rank < ranks[ranks.length - 1]!) ordered = false;
+    ranks.push(rank);
+  }
+  if (!ordered) ranks.sort((a: number, b: number): number => a - b);
+  const countAtMost = (limit: number): number => {
+    let low: number = 0;
+    let high: number = ranks.length;
+    while (low < high) {
+      const middle: number = (low + high) >>> 1;
+      if (ranks[middle]! <= limit) low = middle + 1;
+      else high = middle;
+    }
+    return low;
+  };
+  const found: number[] = [];
+  for (const row of rows)
+    if (row.gives && countAtMost(row.rank) < freedoms) found.push(row.statement);
+  return found;
 }
 
 /** One row over the rates of the unknowns. */

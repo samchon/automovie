@@ -1,7 +1,16 @@
-import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
+import { isCoupled } from "../joint-keeping/isCoupled";
 import { coordinateFreedomOf } from "../motion-measuring/coordinateFreedomOf";
 import type { IPoseProblem } from "./IPoseProblem";
 import { prepareComfort } from "./prepareComfort";
@@ -136,6 +145,21 @@ export function listFreedoms(
       inside[coordinate] =
         Math.min(Math.max(inside[coordinate]!, range.least), range.most);
     }
+    const linkOf: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
+    const mirrors: IPoseProblem.IMirror[] = [];
+    for (let linkIndex: number = 0; linkIndex < rig.links.length; ++linkIndex) {
+      const { first: linkFirst, count, joint } = rig.links[linkIndex]!;
+      for (let offset: number = 0; offset < count; ++offset)
+        linkOf[linkFirst + offset] = linkIndex;
+      if (count !== 3) continue;
+      const u0: number = columns[linkFirst]!;
+      const u1: number = columns[linkFirst + 1]!;
+      const u2: number = columns[linkFirst + 2]!;
+      if (u0 < 0 || u1 < 0 || u2 < 0) continue;
+      const middleSum: number | null = mirrorMiddleSum(rig, joint, linkFirst);
+      if (middleSum !== null)
+        mirrors.push({ first: linkFirst, unknowns: [u0, u1, u2], middleSum });
+    }
     bodies.push({
       body,
       rig,
@@ -145,10 +169,47 @@ export function listFreedoms(
       reach,
       near: inside,
       travel,
+      linkOf,
+      mirrors,
     });
   }
   const bodyIndex: Map<number, IPoseProblem.IBody> = new Map(
     bodies.map((one) => [one.body, one]),
   );
   return { bodies, bodyIndex, freedoms };
+}
+
+/** Cosine below which two axes are square to each other. */
+const SQUARE: number = 1e-9;
+
+/** Twice the angle in degrees between the outer axes about the middle axis, or `null` if ineligible. */
+function mirrorMiddleSum(
+  rig: IAutoMovieResolvedRig,
+  joint: number,
+  first: number,
+): number | null {
+  const { motion } = rig.rig.joints![joint]!;
+  if (
+    motion.type !== "axes" ||
+    motion.axes.some((axis) => axis.motion !== "turn")
+  )
+    return null;
+  for (let offset: number = 0; offset < 3; ++offset) {
+    if (rig.coordinates[first + offset]!.by !== null || isCoupled(rig, first + offset))
+      return null;
+  }
+  const [a, b, c] = motion.axes.map(({ direction }) => direction) as [
+    IAutoMovieVector3,
+    IAutoMovieVector3,
+    IAutoMovieVector3,
+  ];
+  if (
+    Math.abs(AutoMovieGeometryVector3.dot(a, b)) > SQUARE ||
+    Math.abs(AutoMovieGeometryVector3.dot(b, c)) > SQUARE
+  )
+    return null;
+  return 2 * AutoMovieGeometryMath.atan2(
+    AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.cross(c, a), b),
+    AutoMovieGeometryVector3.dot(c, a),
+  ) * DEGREE;
 }

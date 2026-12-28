@@ -52,12 +52,12 @@ export function reachRow(
     (turns === null ||
     turned === null)))
     return null;
-  const [outer, inner, joint] = [
+  const [outer, inner, jointPlace] = [
     placeFrame(scene.placing, a),
     placeFrame(scene.placing, b),
-    moveFrameColumns(scene, from),
+    placeFrame(scene.placing, from, true),
   ];
-  if (!outer.success || !inner.success || !joint.success) return null;
+  if (!outer.success || !inner.success || !jointPlace.success) return null;
 
   const base = outer.value.at;
   const local: IAutoMovieVector3 = rotateVector(
@@ -83,11 +83,13 @@ export function reachRow(
   }
   const way: IAutoMovieVector3 = subtract(
     add(base.position, rotateVector(base.rotation, wanted)),
-    joint.value.at.position,
+    jointPlace.value.at.position,
   );
   const far: number = length(way);
   if (!(far > NEAR * most)) return null;
 
+  const joint = moveFrameColumns(scene, from);
+  if (!joint.success) return null;
   const { tolerance, statement } = places[0]!;
   const { columns } = joint.value;
   const count: number = freedoms.length + 1;

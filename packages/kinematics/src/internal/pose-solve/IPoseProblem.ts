@@ -144,6 +144,24 @@ export namespace IPoseProblem {
 
     /** Values from which a shared turn is divided, within the ranges. */
     readonly near: Float64Array;
+
+    /** Link index in `rig.links` for each coordinate, or -1 if absent. */
+    readonly linkOf?: Int32Array;
+
+    /** Prepared 3-axis turn joints whose attitude has an alternate Euler triple. */
+    readonly mirrors?: readonly IMirror[];
+  }
+
+  /** Precomputed mirror metadata for a 3-axis turn joint with orthogonal consecutive axes. */
+  export interface IMirror {
+    /** Index of the first coordinate of the three-axis joint. */
+    readonly first: number;
+
+    /** Unknown column indices of the three axes. */
+    readonly unknowns: readonly [number, number, number];
+
+    /** Twice the angle in degrees between the outer axes about the middle axis. */
+    readonly middleSum: number;
   }
 
   /** Travel from the neighbouring poses in degrees or metres. */

@@ -177,8 +177,11 @@ export function halveSpan(
       apart > 0 ? Math.max(2, Math.floor((end - start) / apart)) : Infinity,
     );
     const corners: readonly number[] = bend === null && stretched === null && !beside && violation.statement >= 0
-      ? (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
-          .filter((at) => at - start >= apart && end - at >= apart)
+      ? spaceSeconds(
+          (cornersOf?.(violation.statement, gap, violation.worst) ?? [])
+            .filter((at) => at - start >= apart && end - at >= apart),
+          apart,
+        )
       : [];
     const candidates: readonly number[] = bend !== null && asked > 2
       ? bendsWithin(bends, gap, violation.worst, apart)
@@ -293,7 +296,9 @@ function nearestBend(
   let nearest: number | null = null;
   for (const bend of bends) {
     if (!isBetween(bend.second, gap) || !straysAcross(bend, length, (bend.second - start) / length)) continue;
-    const at: number = length < 2 * apart || straysAcross(bend, apart)
+    const sharp: boolean = apart > 0 && straysAcross(bend, apart);
+    if (!sharp && length < 2 * apart) continue;
+    const at: number = sharp
       ? bend.second
       : Math.min(end - apart, Math.max(start + apart, bend.second));
     if (nearest === null || Math.abs(at - second) < Math.abs(nearest - second))
@@ -308,6 +313,21 @@ function isBetween(
   { start, end }: IAutoMovieMotionInterval,
 ): boolean {
   return start < second && second < end && !isOneSecond(start, second) && !isOneSecond(second, end);
+}
+
+/** Keep seconds in rising order with at least `apart` between successive entries. */
+function spaceSeconds(
+  seconds: readonly number[],
+  apart: number,
+): readonly number[] {
+  const ordered: readonly number[] = distinctSeconds(seconds);
+  if (apart <= 0 || ordered.length <= 1) return ordered;
+  const kept: number[] = [ordered[0]!];
+  for (let index: number = 1; index < ordered.length; ++index) {
+    const second: number = ordered[index]!;
+    if (second - kept[kept.length - 1]! >= apart) kept.push(second);
+  }
+  return kept;
 }
 
 /** The seconds at which a time is divided until one cubic can follow each part, rising. The first one is the nearest to a second. */
