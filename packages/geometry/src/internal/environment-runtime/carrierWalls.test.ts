@@ -15,6 +15,7 @@ describe("carrierWalls", () => {
     };
     const casing = {
       wall: 0.15,
+      clearance: 0.05,
       open: ["-x", "+x", "-y"] as const,
       finish: { color: "#cccccc" },
     };
@@ -24,8 +25,8 @@ describe("carrierWalls", () => {
       [
         "+y",
         [
-          { low: -0.7 - 2 * ulp, high: 0.7 + 2 * ulp, from: 0, to: 2.1 },
-          { low: -0.7 + 4 * ulp, high: 0.7 - 4 * ulp, from: 3, to: 5.1 },
+          { stop: "s0", low: -0.7 - 2 * ulp, high: 0.7 + 2 * ulp, from: 0, to: 2.1 },
+          { stop: "s1", low: -0.7 + 4 * ulp, high: 0.7 - 4 * ulp, from: 3, to: 5.1 },
         ],
       ],
     ]);
@@ -47,8 +48,8 @@ describe("carrierWalls", () => {
       [
         "+y",
         [
-          { low: -0.7 + ulp, high: 0.0, from: 0, to: 2.0 },
-          { low: 0.0 + 3 * ulp, high: 0.4, from: 3.0, to: 5.0 },
+          { stop: "s0", low: -0.7 + ulp, high: 0.0, from: 0, to: 2.0 },
+          { stop: "s1", low: 0.0 + 3 * ulp, high: 0.4, from: 3.0, to: 5.0 },
         ],
       ],
     ]);
