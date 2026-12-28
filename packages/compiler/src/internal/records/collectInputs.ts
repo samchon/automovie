@@ -49,7 +49,7 @@ export function collectInputs(
       scopes ??= new Map();
       const roots = hidden.size === 0 && read.roots.length === 1
         ? read.roots
-        : [...new Set([...hidden, ...read.roots])].sort();
+        : [...new Set([...hidden, ...read.roots])].sort((a, b) => a === b ? 0 : a < b ? -1 : 1);
       const key = JSON.stringify(roots);
       let scope = scopes.get(key);
       if (!scope) scopes.set(key, (scope = new Set(roots)));
