@@ -12,4 +12,6 @@ export interface IClearancePose {
   readonly loops: (number | undefined)[];
   /** Pose-scoped `turnsInItself` answers; released when the pose leaves the active walk. */
   turns?: Map<IClearancePart, Map<number, boolean>>;
+  /** Pose-scoped resolved changing link parts (`null` marks a static link). */
+  parts?: Map<number, IClearancePart | null>;
 }

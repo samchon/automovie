@@ -43,7 +43,7 @@ import type { IClearancePart } from "./IClearancePart";
  *   among those that are not proven.
  */
 export function proveOverBox(walk: IClearanceWalk): boolean {
-  const { props, links, pairs, closed, open, findings, work } = walk;
+  const { props, links, pairs, closed, open, findings, work, shapes } = walk;
   const { slack, most, domain, resolution, empty, close } = props;
   const count: number = domain.length;
   /** The moves of the whole box, then those by each parameter alone. */
@@ -60,6 +60,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   const scratch: Float64Array = new Float64Array(3);
   /** The places at the centre of the box that is looked at. */
   let middle: Float64Array = new Float64Array(0);
+  let activePose: IClearancePose | null = null;
+  let activeFrom: Float64Array = new Float64Array(0);
+  let activeTo: Float64Array = new Float64Array(0);
   const rootStaticLinks: Uint8Array = new Uint8Array(links.length);
   let rootStaticReady: boolean = false;
   const domainTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
@@ -112,9 +115,47 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     return result;
   }
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
-  const travels: readonly IPartBounds[] = moves.map((own) =>
+  const travels: readonly IPartBounds[] = moves.map((own, axis) =>
     preparePartBounds([...pairs, ...closed], (part, common) =>
-      boundPartTravel(links, part, common, middle, middle, own, scratch, turnsCheck),
+      shapes !== undefined && activePose !== null
+        ? axis === 0
+          ? shapes.boxTravelOf(
+              part,
+              common,
+              activePose,
+              activeFrom,
+              activeTo,
+              own,
+              scratch,
+              turnsCheck,
+            )
+          : ((): number => {
+              const k: number = axis - 1;
+              lowScratch.set(activePose.at);
+              highScratch.set(activePose.at);
+              lowScratch[k] = activeFrom[k]!;
+              highScratch[k] = activeTo[k]!;
+              return shapes.boxTravelOf(
+                part,
+                common,
+                activePose,
+                lowScratch,
+                highScratch,
+                own,
+                scratch,
+                turnsCheck,
+              );
+            })()
+        : boundPartTravel(
+            links,
+            part,
+            common,
+            middle,
+            middle,
+            own,
+            scratch,
+            turnsCheck,
+          ),
     ),
   );
   const whole: IPartBounds = travels[0]!;
@@ -153,6 +194,9 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     );
     const pose: IClearancePose = placeClearancePose(walk, centre);
     middle = pose.places;
+    activePose = pose;
+    activeFrom = box.from;
+    activeTo = box.to;
     measure(box, centre);
     if (!rootStaticReady) {
       const rootMoves = moves[0]!;
@@ -292,8 +336,10 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
       finding.done = finding.unbound;
       return fine;
     }
+    const basePair = pairs[index]!;
+    const activePair = shapes !== undefined ? shapes.pairAt(basePair, pose) : basePair;
     const reading: IClearanceEnd = readClearanceEnd(
-      pairs[index]!,
+      activePair,
       pose,
       travel,
       slack + open,
@@ -318,9 +364,14 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     // At the last a place that misses the gap is moved until it is admitted.
     if (fine && breach === null && reading.far < finding.deepest - slack) {
       const near: IClearancePose | null = nearest(read);
-      const there: IClearanceEnd | null = near === null
+      const nearPair = near === null
         ? null
-        : readClearanceEnd(pairs[index]!, near, 0, slack + open, work);
+        : shapes !== undefined
+          ? shapes.pairAt(basePair, near)
+          : basePair;
+      const there: IClearanceEnd | null = near === null || nearPair === null
+        ? null
+        : readClearanceEnd(nearPair, near, 0, slack + open, work);
       if (there !== null) breach = there.breach;
     }
     if (
@@ -337,6 +388,8 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     if (!fine && travel > rooms[index]!) {
       const pair = pairs[index]!;
       if (pair.type !== "apart") return false;
+      if (shapes !== undefined && shapes.isDynamicInBox(pair, pose, from, to))
+        return false;
       const width: number = boundBoxWidth(
         links,
         pair,

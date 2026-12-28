@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieRigSolid,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -102,6 +103,38 @@ export namespace AutoMoviePhysicsClearanceProof {
      * @multipleOf 1
      */
     readonly most: number;
+
+    /**
+     * Time- or parameter-varying solids for links whose shape changes across the domain.
+     *
+     * Links for which `solids` returns `null` keep their static solids from `bodies`.
+     * Absent, every link keeps its static solids with zero extra work.
+     */
+    readonly shapes?: IShapes;
+  }
+
+  /** Changing solids of links whose shape varies over the domain. */
+  export interface IShapes {
+    /**
+     * Read the solids of a link at one point of the domain, or `null` when that link
+     * keeps its static solids from `bodies`. Returning the same immutable array reference
+     * for equal control values lets the proof reuse prepared shapes without rebuilding.
+     */
+    readonly solids: (
+      link: number,
+      at: Float64Array,
+    ) => readonly IAutoMovieRigSolid[] | null;
+
+    /**
+     * Upper bound in metres on the total surface travel of a link's solids in the link's
+     * own frame between `from` and `to`. Returns `0` for links that do not change over
+     * the span, or `Infinity` when no bound exists.
+     */
+    readonly change: (
+      link: number,
+      from: Float64Array,
+      to: Float64Array,
+    ) => number;
   }
 
   /** Write the places of all links at one point of the domain. */

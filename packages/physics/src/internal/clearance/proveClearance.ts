@@ -13,6 +13,7 @@ import type { IClearanceWalk } from "./IClearanceWalk";
 import { clearanceFault } from "./clearanceFault";
 import { clearanceFinding } from "./clearanceFinding";
 import { joinUnproven } from "./joinUnproven";
+import { prepareChangingShapes } from "./prepareChangingShapes";
 import { proofFault } from "./proofFault";
 import { proveOverBox } from "./proveOverBox";
 import { proveOverTime } from "./proveOverTime";
@@ -149,6 +150,7 @@ export function proveClearance(
     open: closed.length === 0 ? 0 : LOOP_SHARE * slack,
     findings,
     work: workspace(),
+    ...(props.shapes && { shapes: prepareChangingShapes(links, props.shapes, slack) }),
     met: false,
   };
   const enough: boolean = tested.length === 0 ||
@@ -188,8 +190,9 @@ export function proveClearance(
 
   function faultOf(pair: AutoMoviePhysicsClearanceProof.IPair): string | null {
     const [first, second] = [links[pair.a]!.solids, links[pair.b]!.solids];
-    if (first.length === 0 || second.length === 0)
+    if (props.shapes === undefined && (first.length === 0 || second.length === 0))
       return `Link ${first.length === 0 ? pair.a : pair.b} has no solid.`;
+    if (first.length === 0 || second.length === 0) return null;
     const fault: string | null = clearanceFault(pair.type, first, second);
     if (fault !== null || pair.type === "inside") return fault;
     return proofFault(

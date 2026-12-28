@@ -41,7 +41,7 @@ import { turnsInItself } from "./turnsInItself";
  *   among those that are not proven.
  */
 export function proveOverTime(walk: IClearanceWalk): boolean {
-  const { props, links, pairs, closed, open: gape, findings, work } = walk;
+  const { props, links, pairs, closed, open: gape, findings, work, shapes } = walk;
   const { slack, until, most, domain, bend, empty } = props;
   const { from, to }: AutoMoviePhysicsClearanceProof.IRange = domain[0]!;
   const resolution: number = props.resolution[0]!;
@@ -110,16 +110,26 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   const travels: IPartBounds = preparePartBounds(
     [...pairs, ...closed],
     (part, common) =>
-      boundPartTravel(
-        links,
-        part,
-        common,
-        varied![0].places,
-        varied![1].places,
-        moves,
-        scratch,
-        turnsCheck,
-      ),
+      shapes !== undefined
+        ? shapes.travelOf(
+            part,
+            common,
+            varied![0],
+            varied![1],
+            moves,
+            scratch,
+            turnsCheck,
+          )
+        : boundPartTravel(
+            links,
+            part,
+            common,
+            varied![0].places,
+            varied![1].places,
+            moves,
+            scratch,
+            turnsCheck,
+          ),
   );
   const accelerations: IPartBounds = preparePartBounds(pairs, (part, common) =>
     boundPartBend(
@@ -441,6 +451,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     const pair: IClearancePair = pairs[index]!;
     const finding: IClearanceFinding = found[index]!;
     if (bend === undefined || pair.type !== "apart") return -Infinity;
+    if (shapes !== undefined && shapes.isDynamic(pair, span.from, span.to))
+      return -Infinity;
     const [one, other]: readonly [Float64Array, Float64Array] = [
       span.from.places,
       span.to.places,
@@ -505,13 +517,17 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     pose: IClearancePose,
     enough: number,
   ): IClearanceEnd {
+    const basePair: IClearancePair = pairs[index]!;
+    const activePair: IClearancePair = shapes !== undefined
+      ? shapes.pairAt(basePair, pose)
+      : basePair;
     const reading: IClearanceEnd = readClearanceEnd(
-      pairs[index]!,
+      activePair,
       pose,
       enough,
       slack + gape,
       work,
-      excludes,
+      activePair === basePair ? excludes : undefined,
     );
     const finding: IClearanceFinding = found[index]!;
     if (reading.breach !== null)

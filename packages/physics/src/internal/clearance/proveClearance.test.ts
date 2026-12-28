@@ -1100,4 +1100,244 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     assert.ok(travelTurn > travelSlide);
     assert.ok(centreReads >= 6);
   });
+
+  test("ends an overlap as a form sinks", (): void => {
+    const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+    function boxSolid(id: string, bottomY: number, topY: number): IAutoMovieRigSolid {
+      const halfHeight: number = (topY - bottomY) / 2;
+      return {
+        kind: "box",
+        id,
+        material: "wax",
+        halfExtents: { x: 0.02, y: halfHeight, z: 0.02 },
+        transform: {
+          position: { x: 0, y: bottomY + halfHeight, z: 0 },
+          rotation: identity,
+        },
+      };
+    }
+
+    // Link 0: candle burning linearly from 200 mm at t = 0 to 50 mm at t = 1.5 s (rate 0.1 m/s).
+    // Link 1: shelf whose lower face hangs at y = 160 mm directly over the candle.
+    // Link 2: unread changing form that no pair references.
+    const restCandle: readonly IAutoMovieRigSolid[] = [boxSolid("candle", 0, 0.2)];
+    const shelf: readonly IAutoMovieRigSolid[] = [boxSolid("shelf", 0.16, 0.22)];
+    const unreadRest: readonly IAutoMovieRigSolid[] = [boxSolid("unread", 0, 0.1)];
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: null, solids: restCandle },
+        { parent: -1, line: null, solids: shelf },
+        { parent: -1, line: null, solids: unreadRest },
+      ],
+    });
+    assert.equal(prepared.success, true);
+
+    const builtByControl: Map<number, readonly IAutoMovieRigSolid[]> = new Map();
+    let candleBuilds: number = 0;
+    let unreadBuilds: number = 0;
+    let candleQueries: number = 0;
+
+    function candleAt(second: number): readonly IAutoMovieRigSolid[] {
+      ++candleQueries;
+      const clamped: number = Math.max(0, Math.min(1.5, second));
+      const control: number = clamped / 1.5;
+      const existing = builtByControl.get(control);
+      if (existing !== undefined) return existing;
+      ++candleBuilds;
+      const height: number = 0.2 - 0.15 * control;
+      const built: readonly IAutoMovieRigSolid[] = [boxSolid("candle", 0, height)];
+      builtByControl.set(control, built);
+      return built;
+    }
+
+    const shapes: AutoMoviePhysicsClearanceProof.IShapes = {
+      solids(link, at) {
+        if (link === 0) return candleAt(at[0]!);
+        if (link === 2) {
+          ++unreadBuilds;
+          return [boxSolid("unread", 0, 0.1 + 0.05 * at[0]!)];
+        }
+        return null;
+      },
+      change(link, from, to) {
+        if (link === 0) return 0.1 * (to[0]! - from[0]!);
+        if (link === 2) return 0.05 * (to[0]! - from[0]!);
+        return 0;
+      },
+    };
+
+    const placeStatic: AutoMoviePhysicsClearanceProof.Place = (_at, out) => {
+      out.fill(0);
+      out[6] = 1;
+      out[13] = 1;
+      out[20] = 1;
+    };
+    const varyStatic: AutoMoviePhysicsClearanceProof.Vary = (_from, _to, out) => {
+      out.fill(0);
+    };
+    const pair: AutoMoviePhysicsClearanceProof.IPair = {
+      type: "apart",
+      a: 0,
+      b: 1,
+      gap: 0,
+    };
+
+    // 1. Verify all four staged instants: t = 0 (-40 mm), t = 0.4 (0 mm), t = 0.75 (+35 mm), t = 1.5 (+110 mm).
+    function probeInstant(
+      second: number,
+      withShapes: boolean,
+      gap: number = 0,
+    ): AutoMoviePhysicsClearanceProof.IAnswer {
+      const res = AutoMoviePhysicsClearanceProof.prove({
+        bodies: prepared.value,
+        pairs: [{ ...pair, gap }],
+        domain: [{ from: second, to: second }],
+        place: placeStatic,
+        vary: varyStatic,
+        slack: 1e-6,
+        resolution: Float64Array.of(0.001),
+        until: "whole",
+        most: 16,
+        ...(withShapes && { shapes }),
+      });
+      assert.equal(res.success, true);
+      return res.value[0]!;
+    }
+
+    const at0 = probeInstant(0, true, 0);
+    assert.equal(at0.type, "below");
+    assert.ok(Math.abs(at0.spans[0]!.worst!.distance - -0.04) < 1e-9);
+
+    const at04Clear = probeInstant(0.4, true, 0);
+    assert.equal(at04Clear.type, "clear");
+    const at04Exact = probeInstant(0.4, true, 0.001);
+    assert.equal(at04Exact.type, "below");
+    assert.ok(Math.abs(at04Exact.spans[0]!.worst!.distance) < 1e-9);
+
+    const at075Clear = probeInstant(0.75, true, 0.035);
+    assert.equal(at075Clear.type, "clear");
+    const at075Exact = probeInstant(0.75, true, 0.036);
+    assert.equal(at075Exact.type, "below");
+    assert.ok(Math.abs(at075Exact.spans[0]!.worst!.distance - 0.035) < 1e-9);
+
+    const at15Clear = probeInstant(1.5, true, 0.11);
+    assert.equal(at15Clear.type, "clear");
+    const at15Exact = probeInstant(1.5, true, 0.111);
+    assert.equal(at15Exact.type, "below");
+    assert.ok(Math.abs(at15Exact.spans[0]!.worst!.distance - 0.11) < 1e-9);
+
+    // Asking the same second again builds zero additional solids.
+    const buildsBeforeRepeat: number = candleBuilds;
+    const at075Repeat = probeInstant(0.75, true, 0);
+    assert.equal(at075Repeat.type, "clear");
+    assert.equal(candleBuilds, buildsBeforeRepeat);
+    assert.equal(unreadBuilds, 0, "unread form must build zero solids");
+
+    // 2. Negative control: omitting changing shapes keeps the rest 200 mm candle and reports 40 mm overlap at every instant.
+    for (const second of [0, 0.4, 0.75, 1.5]) {
+      const staticAns = probeInstant(second, false);
+      assert.equal(staticAns.type, "below");
+      assert.ok(Math.abs(staticAns.spans[0]!.worst!.distance - -0.04) < 1e-9);
+    }
+
+    // 3. Full interval proof over [0, 1.5] s brackets the overlap end at t = 0.4 s within resolution = 0.001 s.
+    builtByControl.clear();
+    candleBuilds = 0;
+    candleQueries = 0;
+    const intervalRes = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [pair],
+      domain: [{ from: 0, to: 1.5 }],
+      place: placeStatic,
+      vary: varyStatic,
+      slack: 1e-6,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 256,
+      shapes,
+    });
+    assert.equal(intervalRes.success, true);
+    const intervalAns = intervalRes.value[0]!;
+    assert.equal(intervalAns.type, "below");
+    assert.equal(intervalAns.spans.length, 1);
+    const span = intervalAns.spans[0]!;
+    assert.equal(span.from[0], 0);
+    assert.ok(span.missed.from !== null);
+    assert.equal(span.missed.to, null);
+    assert.ok(Math.abs(span.worst!.distance - -0.04) < 1e-9);
+    assert.ok(
+      span.to[0]! >= 0.4 && span.to[0]! <= 0.4 + 0.001,
+      `overlap end bracket to=${span.to[0]} must bracket 0.4 within 0.001 s`,
+    );
+    // Remaining interval [span.to, 1.5] is certified clear.
+    const clearAfter = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [pair],
+      domain: [{ from: span.to[0]!, to: 1.5 }],
+      place: placeStatic,
+      vary: varyStatic,
+      slack: 1e-6,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 64,
+      shapes,
+    });
+    assert.equal(clearAfter.success, true);
+    assert.equal(clearAfter.value[0]!.type, "clear");
+    // Work proof: unread form builds zero solids, each distinct queried control builds at most one solid.
+    assert.equal(unreadBuilds, 0);
+    assert.equal(candleBuilds, builtByControl.size);
+    assert.ok(candleQueries >= candleBuilds);
+
+    // 4. Intermediate bulge between two clear endpoints: 120 mm at t=0 and t=1, bulging to 180 mm at t=0.5 (20 mm overlap).
+    function bulgeShapes(withBound: boolean): AutoMoviePhysicsClearanceProof.IShapes {
+      const cache: Map<number, readonly IAutoMovieRigSolid[]> = new Map();
+      return {
+        solids(link, at) {
+          if (link !== 0) return null;
+          const t: number = at[0]!;
+          const existing = cache.get(t);
+          if (existing !== undefined) return existing;
+          const height: number = 0.12 + 0.12 * Math.min(t, 1 - t);
+          const built: readonly IAutoMovieRigSolid[] = [boxSolid("bulge", 0, height)];
+          cache.set(t, built);
+          return built;
+        },
+        change(link, from, to) {
+          return withBound && link === 0 ? 0.12 * (to[0]! - from[0]!) : 0;
+        },
+      };
+    }
+    const bulgeCaught = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [pair],
+      domain: [{ from: 0, to: 1 }],
+      place: placeStatic,
+      vary: varyStatic,
+      slack: 1e-5,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 256,
+      shapes: bulgeShapes(true),
+    });
+    assert.equal(bulgeCaught.success, true);
+    assert.equal(bulgeCaught.value[0]!.type, "below");
+    assert.ok(Math.abs(bulgeCaught.value[0]!.spans[0]!.worst!.distance - -0.02) < 1e-6);
+
+    // Control without surface-change bound falsely accepts [0, 1] as clear from the two clear endpoints alone.
+    const bulgeMissed = AutoMoviePhysicsClearanceProof.prove({
+      bodies: prepared.value,
+      pairs: [pair],
+      domain: [{ from: 0, to: 1 }],
+      place: placeStatic,
+      vary: varyStatic,
+      slack: 1e-5,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 256,
+      shapes: bulgeShapes(false),
+    });
+    assert.equal(bulgeMissed.success, true);
+    assert.equal(bulgeMissed.value[0]!.type, "clear");
+  });
 });

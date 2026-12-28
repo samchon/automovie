@@ -3,6 +3,7 @@ import type { AutoMoviePhysicsClearanceProof } from "../../services/AutoMoviePhy
 import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearancePair } from "./IClearancePair";
 import type { IClearanceWorkspace } from "./IClearanceWorkspace";
+import type { IChangingShapes } from "./IChangingShapes";
 
 /** A request in the form in which its domain is walked. */
 export interface IClearanceWalk {
@@ -16,6 +17,8 @@ export interface IClearanceWalk {
   /** What is known of each pair, in the same order. */
   readonly findings: readonly IClearanceFinding[];
   readonly work: IClearanceWorkspace;
+  /** Optional request-scoped dynamic shape reader when links change solids over the domain. */
+  readonly shapes?: IChangingShapes;
   /** Whether a pose was placed that is admitted. */
   met: boolean;
 }
