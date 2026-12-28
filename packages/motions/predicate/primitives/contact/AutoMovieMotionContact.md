@@ -14,9 +14,9 @@ The call path (`act`, `meets`, `borne`, `joined`, `stood`) only assembles instan
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `until`, and the finding for two frames that cannot meet, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes `cord`, `except`, `closes` or `end` to `hold`.
+`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `until`, and the finding for two frames that cannot meet, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration case reads `lead`, `begin`, `end`, `closes`, `cord` and `except` on the relation.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.rest
 
@@ -34,9 +34,9 @@ The only addition is the fixed face-to-face offset built by `facing`, a site con
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a stance base, a falling cube landing with a stated speed, `load`, `friction`, `tolerance`, and the finding for an unreachable site, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes `cord`, `except`, `closes` or `end` to `rest`.
+`AutoMovieMotionContact.test.ts` observes a stance base, a falling cube landing with a stated speed, `load`, `friction`, `tolerance`, and the finding for an unreachable site, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration case reads `lead`, `begin`, `end`, `closes`, `cord` and `except` on the relation.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.bear
 
@@ -54,9 +54,9 @@ Ends, balanced bodies and pose are inputs. The builder maps each end to one rela
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a cube on a table, `root` and `joints` poses given to `bear`, a walker on four legs, a machine and the finding for a body that leans far beyond its feet, `AutoMovieMotionContact.arms.test.ts` observes `free` goals, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes a `named` pose, or `cord`, `except`, `closes` or `end` of an entry of `ends`.
+`AutoMovieMotionContact.test.ts` observes a cube on a table, `root` and `joints` poses given to `bear`, a walker on four legs, a machine and the finding for a body that leans far beyond its feet, `AutoMovieMotionContact.arms.test.ts` observes `free` goals, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration cases read the join options of an entry of `ends` and a `named` pose.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.handOver
 
@@ -74,9 +74,9 @@ Holders, times and the place are inputs. The builder orders `contact`, `parts` a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts`, `AutoMovieMotionContact.arms.test.ts` and `AutoMovieMotionContact.bodies.test.ts` observe a gapless pass between arms and between hooks, `giver: null`, `place: null`, finite `lasts`, `overlap: 0`, letting go when `until` calls the act off, and the finding for a receiver out of reach, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes `place.hold`, `place.tolerance` or a `stance` other than the unstated one to `handOver`.
+`AutoMovieMotionContact.test.ts`, `AutoMovieMotionContact.arms.test.ts` and `AutoMovieMotionContact.bodies.test.ts` observe a gapless pass between arms and between hooks, `giver: null`, `place: null`, finite `lasts`, `overlap: 0`, letting go when `until` calls the act off, and the finding for a receiver out of reach, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration cases read the join options of both holders, `place.hold`, `place.tolerance` and a stated `stance`.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.slide
 
@@ -94,9 +94,9 @@ The points and pace pass into one path statement through `led`. Nothing projects
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a touch that wanders along a table, `way.round`, a non-free `way.attitude`, `load`, `friction` and `tolerance`, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes `lead`, `cord`, `except`, `closes`, `end`, a `stance` other than the unstated one or an impossible way to `slide`.
+`AutoMovieMotionContact.test.ts` observes a touch that wanders along a table, `way.round`, a non-free `way.attitude`, `load`, `friction` and `tolerance`, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration cases read the join options and a stated `stance`, and "a slide beyond the reach of the arm reports its missed path" reads the finding.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.roll
 
@@ -114,7 +114,7 @@ No radius, angle or speed is computed. The builder spreads the authored join ove
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a wheel turning by way over radius, finite `lasts`, a stated `hold` that lets it slip, `friction` and the finding for a way it cannot roll. Broken: `way: null` is read only from the declaration, so no test plays a wheel that a weight, push or joint moves, and no test passes `cord`, `except`, `closes` or `end`. The signed turn check of `543067d418c` has no run on this branch yet.
+`AutoMovieMotionContact.test.ts` observes a wheel turning by way over radius, finite `lasts`, a stated `hold` that lets it slip, `friction` and the finding for a way it cannot roll. "an unpushed wheel without a prescribed way rests on its table under gravity" plays `way: null`, and the declaration case reads the join options. Broken: the signed manner case of both directions, changed in `f1e32226e27`, has no completed run yet.
 
 - satisfied: false
 
@@ -154,6 +154,6 @@ Each value becomes one instant and one key. The end follows the joint because th
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes a door hinge, a slider axis joint, `even` and `eased` paces, absent `arrives`, finite and `null` `lasts`, and the finding for a value the arm cannot follow, and `AutoMovieMotionContact.manner.test.ts` covers the manner. Broken: no test passes `lead`, `cord`, `except`, `closes`, `end` or a `stance` other than the unstated one to `drive`.
+`AutoMovieMotionContact.test.ts` observes a door hinge, a slider axis joint, `even` and `eased` paces, absent `arrives`, finite and `null` `lasts`, and the finding for a value the arm cannot follow, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration cases read the join options and a stated `stance`.
 
-- satisfied: false
+- satisfied: true
