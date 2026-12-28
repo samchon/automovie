@@ -22,6 +22,7 @@ import { measurePoseRate } from "./measurePoseRate";
 import { orderClipLeaders } from "./orderClipLeaders";
 import { prepareClipBody } from "./prepareClipBody";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
+import { prepareClipRoot } from "./prepareClipRoot";
 import { reduceClipKeys } from "./reduceClipKeys";
 
 const RAD_PER_DEG: number = Math.PI / 180;
@@ -157,12 +158,20 @@ export function keyClipPoses(
   const halfDistTol: number = 0.5 * tolerance.distance;
   const halfAngleTol: number = 0.5 * tolerance.angle;
 
+  let root: ReturnType<typeof prepareClipRoot> | undefined;
+  let first = -1;
+  let last = -1;
   const measure = (
     from: number,
     to: number,
     at: number,
   ): { readonly distance: number; readonly angle: number; readonly channel: number } => {
     const start: number = frames[from]!.time;
+    if (!root || first !== from || last !== to) {
+      root = prepareClipRoot(poses[from]!, rates[from]!, poses[to]!, rates[to]!);
+      first = from;
+      last = to;
+    }
     const pose: IClipPose = joinClipPoses(
       rig,
       led,
@@ -172,6 +181,8 @@ export function keyClipPoses(
       rates[to]!,
       frames[to]!.time - start,
       frames[at]!.time - start,
+      undefined,
+      root,
     );
     const ref: IClipPose = poses[at]!;
     let channel: number = 0;

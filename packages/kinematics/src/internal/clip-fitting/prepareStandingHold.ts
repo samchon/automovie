@@ -6,6 +6,7 @@ import { followClipLeaders } from "./followClipLeaders";
 import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipPoses } from "./joinClipPoses";
 import { orderClipLeaders } from "./orderClipLeaders";
+import { prepareClipRoot } from "./prepareClipRoot";
 import { sweepClipPose } from "./sweepClipPose";
 
 /**
@@ -78,6 +79,8 @@ export function prepareStandingHold(
     };
   };
   const plans = new Map([...ends].map((link) => [link, segment(link)]));
+  let current = -1;
+  let curve: ReturnType<typeof prepareClipRoot> | undefined;
   return (link, index, duration, u) => {
     const first = plans.get(link)!;
     let root = first.shared?.get(index)?.get(u);
@@ -100,7 +103,11 @@ export function prepareStandingHold(
         joinClipNumbers(left.values, l.values, right.values, r.values, duration, duration * u, selected);
         followClipLeaders(rig, leaders, values);
       } else {
-        root = joinClipPoses(rig, leaders, left, l, right, r, duration, duration * u, selected).root;
+        if (!curve || current !== index) {
+          curve = prepareClipRoot(left, l, right, r);
+          current = index;
+        }
+        root = joinClipPoses(rig, leaders, left, l, right, r, duration, duration * u, selected, curve).root;
       }
       if (compact.links.length > 1) root = sweepClipPose(compact, { root, values }).slice(-7);
       if (shared) {

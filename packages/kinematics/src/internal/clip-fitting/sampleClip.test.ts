@@ -5,12 +5,73 @@ import type { IWalk } from "../test/clip-fitting/IWalk";
 import { mapWalk } from "../test/clip-fitting/mapWalk";
 import { placeWalk } from "../test/clip-fitting/placeWalk";
 import { recordWalk } from "../test/clip-fitting/recordWalk";
+import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import type { IClipFrame } from "./IClipFrame";
+import type { IClipLink } from "./IClipLink";
 import type { IClipNumber } from "./IClipNumber";
 import { addClipSeconds } from "./addClipSeconds";
 import { measureClipRate } from "./measureClipRate";
+import { measureClipTurning } from "./measureClipTurning";
+import { measureFrameRate } from "./measureFrameRate";
 import { sampleClip } from "./sampleClip";
 import { solveSlides } from "./solveSlides";
+
+test.each([16, 32])("rate readers reuse the same inverse across %i two-sided turns", (count) => {
+  let reads = 0;
+  const half = Math.SQRT1_2;
+  const turns = [-1, 0, 1].map((i) => ({ x: 0, y: 0, z: i * half, w: i ? half : 1 }));
+  for (let i = 0; i < count; ++i) {
+    const result = measureClipTurning((j) => {
+      if (j === 1) ++reads;
+      return turns[j]!;
+    }, 1, [{ from: 1, index: 0, seconds: -1 }, { from: 1, index: 2, seconds: 1 }]);
+    assert.ok(Math.abs(result.z - Math.PI / 2) < 1e-12);
+  }
+  const wrapped = measureClipTurning((j) => turns[j]!, 1,
+    [{ from: 2, index: 1, seconds: -1 }, { from: 1, index: 2, seconds: 1 }]);
+  assert.ok(Math.abs(wrapped.z - Math.PI / 2) < 1e-12);
+  assert.equal(reads, count);
+});
+
+test.each([16, 32])("sample interpolation reads only selected links among %i source frames", (count) => {
+  const number: IClipNumber = {
+    track: { channel: { kind: "node", node: "lamp", path: "weights" }, interpolation: "linear",
+      times: [0, 1], values: [0, 1] },
+    width: 1, component: 0, error: 0.001,
+  };
+  const observed = [];
+  for (const live of [0, 1, count]) {
+    const links: IClipLink[] = Array.from({ length: count }, (_, i) => ({
+      id: String(i), parent: -1, used: i >= count - live, compare: TRIAL_ORIGIN.rotation,
+      rest: { translation: TRIAL_ORIGIN.position, rotation: TRIAL_ORIGIN.rotation, scale: { x: 1, y: 1, z: 1 } },
+      translation: null, rotation: null, scale: null,
+    }));
+    let unused = 0;
+    let used = 0;
+    const read = (time: number, jumps: boolean) => ({
+      time, jumps, mirrors: new Float64Array(), numbers: Float64Array.of(time),
+      turns: Float64Array.from(links.flatMap(() => [0, 0, 0, 1])),
+      places: new Proxy(Float64Array.from(links.flatMap((_, i) => [i + time, 0, 0])), {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) {
+            if (Number(key) < 3 * (count - live)) ++unused;
+            else ++used;
+          }
+          return Reflect.get(target, key, target);
+        },
+      }),
+    });
+    const times = [0, 0.5, 1].map((time) => ({ time, jumps: false }));
+    const result = sampleClip(read, links, [number], times, { distance: 0.001, angle: 0.2, time: 0.001 });
+    assert.deepEqual(result.map(({ time }) => time), [0, 0.5, 1]);
+    const rate = measureFrameRate(links, result, 1);
+    assert.deepEqual([...rate.numbers], [1]);
+    if (live) assert.deepEqual([...rate.places.slice(-3)], [1, 0, 0]);
+    assert.equal(used > 0, live > 0);
+    observed.push([unused, rate.places.length, rate.turning.length]);
+  }
+  assert.deepEqual(observed, [[0, 0, 0], [0, 3, 3], [0, 3 * count, 3 * count]]);
+});
 
 test.each([16, 32])("recording a walker shares one triangle per leg at %i instants", (count) => {
   let phases = 0;

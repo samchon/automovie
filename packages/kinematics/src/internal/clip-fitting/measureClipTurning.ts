@@ -23,12 +23,18 @@ export function measureClipTurning(
   neighbours: readonly IClipNeighbour[],
   weights = weighClipNeighbours(neighbours),
 ): IAutoMovieVector3 {
+  let anchor = -1;
+  let inverse: IAutoMovieQuaternion | undefined;
   return neighbours.reduce<IAutoMovieVector3>((
     sum,
     { index: there, from },
     order,
   ) => {
-    const here: IAutoMovieQuaternion = Q.inverse(turn(from));
+    if (from !== anchor || !inverse) {
+      inverse = Q.inverse(turn(from));
+      anchor = from;
+    }
+    const here = inverse;
     const vector: IAutoMovieVector3 = AutoMovieGeometryRotationOperations.rotationVectorLog(Q.multiply(turn(there), here));
     // Over the seam of a recording that repeats, the whole pass has turned.
     const carried: IAutoMovieVector3 = from === index ? vector : Q.rotateVector(Q.multiply(turn(index), here), vector);

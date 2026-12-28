@@ -14,9 +14,10 @@ import type { IClipNumber } from "./IClipNumber";
 import type { IClipRate } from "./IClipRate";
 import type { IClipSecond } from "./IClipSecond";
 import { constantClipTrack } from "./constantClipTrack";
-import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
+import { prepareClipInterpolation } from "./prepareClipInterpolation";
+import { selectClipLinks } from "./selectClipLinks";
 
 /**
  * Read the recording at its own seconds and between them until cubics through the samples
@@ -69,11 +70,12 @@ export function sampleClip(
     node.before = initial[i - 1];
     node.after = initial[i + 1];
   }
+  const selected = selectClipLinks(links);
   const rate = (node: IStretch): IClipRate => {
     if (node.rate) return node.rate;
     const local = [node.before?.before, node.before, node, node.after, node.after?.after]
       .filter((item) => item !== undefined);
-    node.rate = measureFrameRate(links, local.map((item) => item.frame), local.indexOf(node));
+    node.rate = measureFrameRate(links, local.map((item) => item.frame), local.indexOf(node), selected);
     return node.rate;
   };
   let dirty = new Set(initial.slice(0, -1));
@@ -93,7 +95,7 @@ export function sampleClip(
       if (frame.jumps || (!turns && half < error.time) || middle <= frame.time || middle >= to.time)
         continue;
       const misses = (sample: IClipFrame): boolean =>
-        differs(links, numbers, frame, rate(node), sample, to, rate(next), error);
+        differs(selected.active, numbers, frame, rate(node), sample, to, rate(next), error);
       if (!node.middle && --remaining < 0) {
         exhausted = true;
         break;
@@ -156,7 +158,7 @@ interface IStretch {
 
 /** Whether the cubics between two samples miss a reading between them. */
 function differs(
-  links: readonly IClipLink[],
+  active: readonly number[],
   numbers: readonly IClipNumber[],
   from: IClipFrame,
   fromRate: IClipRate,
@@ -167,35 +169,21 @@ function differs(
 ): boolean {
   const seconds: number = to.time - from.time;
   const at: number = middle.time - from.time;
-  const read: Float64Array = joinClipNumbers(
-    from.numbers,
-    fromRate.numbers,
-    to.numbers,
-    toRate.numbers,
-    seconds,
-    at,
-  );
-  if (
-    numbers.some((number, index) => Math.abs(read[index]! - middle.numbers[index]!) > number.error / 2)
-  )
-    return true;
-  const places: Float64Array = joinClipNumbers(
-    from.places,
-    fromRate.places,
-    to.places,
-    toRate.places,
-    seconds,
-    at,
-  );
-  return links.some(({ used }, link) =>
-    used && (
-      V.distance(vectorAt(places, 3 * link), vectorAt(middle.places, 3 * link)) > error.distance / 2 ||
-      M.degrees(Q.angle(
-        joinClipTurns(
-          quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, 3 * link),
-          quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, 3 * link), seconds, at,
-        ),
-        quaternionAt(middle.turns, 4 * link),
-      )) > error.angle / 2
-    ));
+  const read = prepareClipInterpolation(seconds, at);
+  if (numbers.some((number, i) => Math.abs(read(
+    from.numbers[i]!, fromRate.numbers[i]!, to.numbers[i]!, toRate.numbers[i]!,
+  ) - middle.numbers[i]!) > number.error / 2)) return true;
+  const place = (axis: number, packed: number) =>
+    read(from.places[axis]!, fromRate.places[packed]!, to.places[axis]!, toRate.places[packed]!);
+  return active.some((link, i) => {
+    const p = 3 * link;
+    const k = 3 * i;
+    const position = V.create(place(p, k), place(p + 1, k + 1), place(p + 2, k + 2));
+    if (V.distance(position, vectorAt(middle.places, p)) > error.distance / 2) return true;
+    const turn = joinClipTurns(
+      quaternionAt(from.turns, 4 * link), vectorAt(fromRate.turning, k),
+      quaternionAt(to.turns, 4 * link), vectorAt(toRate.turning, k),
+    );
+    return M.degrees(Q.angle(turn(read), quaternionAt(middle.turns, 4 * link))) > error.angle / 2;
+  });
 }

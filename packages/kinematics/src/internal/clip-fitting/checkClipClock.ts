@@ -22,26 +22,30 @@ export function checkClipClock(
     offset: number; place: IAutoMovieVector3; velocity: IAutoMovieVector3;
     values: { coordinate: number; value: number; rate: number }[];
   }[]>();
-  const second = (i: number) => frames[i]!.time * pace;
-  const clock = (i: number) => offset + second(i);
-  const driftAt = (i: number) => Math.abs((clock(i) - offset) - second(i));
+  let source = 0;
+  let clock = 0;
+  let error = 0;
   let drift = 0;
   let unresolved = false;
   for (const [k, i] of kept.entries()) {
-    const error = driftAt(i);
+    const previous = source;
+    const start = clock;
+    const before = error;
+    source = frames[i]!.time * pace;
+    clock = offset + source;
+    error = Math.abs((clock - offset) - source);
     drift = Math.max(drift, error);
     if (error > tolerance.time || (frames[i]!.jumps && error > 0)) unresolved = true;
     if (k === 0) continue;
     const j = kept[k - 1]!;
     if (frames[j]!.jumps) continue;
-    const start = clock(j);
-    const end = clock(i);
-    const h = second(i) - second(j);
+    const end = clock;
+    const h = source - previous;
     if (end <= start || h <= 0) {
       unresolved = true;
       continue;
     }
-    const miss = Math.max(error, driftAt(j));
+    const miss = Math.max(error, before);
     if (!miss) continue;
     const a = poses[j]!.root;
     const b = poses[i]!.root;
@@ -78,11 +82,11 @@ export function checkClipClock(
     // interior instants. Between them the value and derivative at both
     // ends reproduce that cubic. No staging instant lies in either gap.
     const last = error === 0 ? end : M.adjacentFloat64(end, false);
-    const first = driftAt(j) === 0 ? start : M.adjacentFloat64(start, true);
+    const first = before === 0 ? start : M.adjacentFloat64(start, true);
     const guards = [];
     for (const t of new Set([first, last])) {
       if (t <= start || t >= end) continue;
-      const elapsed = t - offset - second(j);
+      const elapsed = t - offset - previous;
       if (elapsed <= 0 || elapsed >= h) {
         unresolved = true;
         continue;

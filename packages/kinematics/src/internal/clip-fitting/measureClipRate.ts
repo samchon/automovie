@@ -12,6 +12,7 @@ export function measureClipRate(
   width: number,
   neighbours: readonly IClipNeighbour[],
   prepared?: readonly number[],
+  indices?: readonly number[],
 ): Float64Array {
   const rate: Float64Array = new Float64Array(width);
   if (!width) return rate;
@@ -25,8 +26,10 @@ export function measureClipRate(
       origin = row(from);
     }
     const weight: number = weights[order]!;
-    for (let c: number = 0; c < width; ++c)
-      rate[c] = rate[c]! + weight * (there[c]! - origin[c]!);
+    for (let c: number = 0; c < width; ++c) {
+      const i = indices?.[c] ?? c;
+      rate[c] = rate[c]! + weight * (there[i]! - origin[i]!);
+    }
   });
   return rate;
 }

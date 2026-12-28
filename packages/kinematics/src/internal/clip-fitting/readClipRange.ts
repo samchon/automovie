@@ -17,11 +17,9 @@ export function readClipRange(
   coordinate: number,
   value: (other: number) => number | null,
 ): IAutoMovieRigRange {
-  const { least, most, by }: IAutoMovieResolvedCoordinate = rig.coordinates[coordinate]!;
+  const bounds: IAutoMovieResolvedCoordinate = rig.coordinates[coordinate]!;
+  const { least, most, by } = bounds;
   const other: number | null = by && value(by.coordinate);
   if (!by || other === null) return { least, most };
-  return {
-    least: Math.max(least, readClipRow(by.rows, 3, other, 1)),
-    most: Math.min(most, readClipRow(by.rows, 3, other, 2)),
-  };
+  return readClipRow(by.rows, 3, other, bounds);
 }

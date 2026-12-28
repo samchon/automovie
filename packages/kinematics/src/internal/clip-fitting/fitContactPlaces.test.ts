@@ -209,6 +209,35 @@ test("standing hold readers match a full sweep at distinct fractions and through
   }
 });
 
+test.each([16, 32])("standing hold readers prepare each root cubic once for %i shuffled probes", (count) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+  let turns = 0;
+  let arrivals = 0;
+  const poses = [0, 1, 3].map((x) => ({
+    root: Float64Array.of(x, 0, 0, 0, 0, 0, x ? -1 : 1), values: new Float64Array(rig.coordinates.length),
+  }));
+  const rates = [1, 2, 2].map((speed, i) => ({
+    travel: Float64Array.of(speed, 0, 0), values: new Float64Array(rig.coordinates.length),
+    get incomingTravel() { ++arrivals; return i === 1 ? Float64Array.of(1, 0, 0) : undefined; },
+    get turning() { ++turns; return Float64Array.of(0, 0, 2); },
+  }));
+  const read = prepareStandingHold(rig, [touch], { poses, rates });
+  const results = new Set<Float64Array>();
+  for (const i of [1, 0, 1]) {
+    for (let k = 0; k < count; ++k) {
+      const u = ((7 * k) % count) / count;
+      const root = read(0, i, 1, u);
+      results.add(root);
+      const z = u * (1 - u) * (1 - 2 * u);
+      const w = (i === 0 ? 1 : -1) / Math.sqrt(1 + z * z);
+      assert.equal(root[0], i ? 1 + 2 * u : u);
+      assert.ok(Math.abs(root[5]! - z * w) < 1e-12 && Math.abs(root[6]! - w) < 1e-12);
+    }
+  }
+  assert.equal(results.size, 3 * count);
+  assert.ok(turns > 0 && turns <= 6 && arrivals > 0 && arrivals <= 3, JSON.stringify({ turns, arrivals }));
+});
+
 test.each([16, 32])("standing hold readers reuse three complete frames over %i sites", (count) => {
   const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
   let visits = 0;

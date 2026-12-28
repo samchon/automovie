@@ -49,15 +49,25 @@ const hull = (row: Row) => row.reduce((high, q) => Math.max(high, norm(q)), 0);
 /** Restrict the raw controls before normalizing. A radial change can hide an entire turn. */
 function restrict(row: Row, low: number, high: number): Row {
   if (low === 0 && high === 1) return row;
-  const blossom = (j: number) => {
-    let work = row;
-    for (let i = 0; work.length > 1; ++i) {
-      const t = i < j ? high : low;
-      work = work.slice(1).map((v, index) => add(scale(work[index]!, 1 - t), scale(v, t)));
+  // Each blossom uses high first, then low. Retain the common high
+  // prefix for the next output without changing any rounding path.
+  const mix = (p: Turn, q: Turn, t: number) => add(scale(p, 1 - t), scale(q, t));
+  const result: Turn[] = [];
+  let prefix = row;
+  while (prefix.length > 1) {
+    let work = prefix;
+    while (work.length > 1) {
+      const level: Turn[] = [];
+      for (let k = 1; k < work.length; ++k) level.push(mix(work[k - 1]!, work[k]!, low));
+      work = level;
     }
-    return work[0]!;
-  };
-  return row.map((_, i) => blossom(i));
+    result.push(work[0]!);
+    const next: Turn[] = [];
+    for (let k = 1; k < prefix.length; ++k) next.push(mix(prefix[k - 1]!, prefix[k]!, high));
+    prefix = next;
+  }
+  result.push(prefix[0]!);
+  return result;
 }
 
 // Products pair at most two cubics. Degree elevation uses the same rows.

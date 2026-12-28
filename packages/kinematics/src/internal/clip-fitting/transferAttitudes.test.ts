@@ -11,6 +11,7 @@ import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { boundClipTurns } from "./boundClipTurns";
+import { checkClipClock } from "./checkClipClock";
 import { guardClipTurns } from "./guardClipTurns";
 import { keyClipPoses } from "./keyClipPoses";
 import { listClipSeconds } from "./listClipSeconds";
@@ -18,6 +19,7 @@ import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
+import { readClipRange } from "./readClipRange";
 import { readRigNumber } from "./readRigNumber";
 import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
@@ -73,6 +75,94 @@ test.each([16, 32])("key reduction skips turn proofs after a decisive miss on %i
     assert.equal(result.distance, 0);
     assert.equal(checks, offset ? 0 : count);
   }
+});
+
+test.each([16, 32])("key reduction prepares both endpoint turns once for %i interior readings", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  const empty = new Float64Array();
+  const frames = Array.from({ length: count + 2 }, (_, i) => ({
+    time: i / (count + 1), jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty,
+  }));
+  let reads = 0;
+  const poses = frames.map((_, i) => {
+    const root = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+    return { get root() { if (i === 0 || i === count + 1) ++reads; return root; }, values: new Float64Array(3) };
+  });
+  const reduce = (firm: number[]) => {
+    reads = 0;
+    const result = keyClipPoses(props, frames, poses,
+      (i) => sweepClipPose(props.rig, poses[i]!), (pose) => sweepClipPose(props.rig, pose), firm);
+    assert.deepEqual(result.kept, firm);
+    assert.equal(result.distance, 0);
+    assert.equal(result.angle, 0);
+    return reads;
+  };
+  const baseline = reduce(frames.map((_, i) => i));
+  const actual = reduce([0, count + 1]);
+  assert.ok(actual > baseline && actual <= baseline + 4, JSON.stringify({ baseline, actual }));
+});
+
+test.each([16, 32])("coordinate naming shares a single interpolation bracket for %i rows", (count) => {
+  const { rig } = request(ball(90), {
+    channel: { kind: "node", node: "hand", path: "rotation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0, 0, 1],
+  });
+  let reads = 0;
+  const rows = new Proxy(Float64Array.from(Array.from({ length: count }, (_, i) => [i, i ? -i : 0, i + 4]).flat()), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const coordinates = [...rig.coordinates];
+  coordinates[0] = { ...coordinates[0]!, least: -20, most: 22, by: { rows, coordinate: 1 } };
+  const range = (v: number | null) => readClipRange({ ...rig, coordinates }, 0, () => v);
+  assert.deepEqual(range(null), { least: -20, most: 22 });
+  assert.equal(reads, 0);
+  const work = [];
+  for (const t of [-1, 0, 4, 6.25, count - 1, count]) {
+    reads = 0;
+    const x = Math.min(count - 1, Math.max(0, t));
+    assert.deepEqual(range(t), { least: Math.max(-20, x ? -x : 0), most: Math.min(22, x + 4) });
+    work.push(reads);
+  }
+  assert.ok(work.every((n) => n <= Math.log2(count) + 7), JSON.stringify(work));
+});
+
+test.each([16, 32])("turn refinement shares the first control levels across %i cubic restrictions", (count) => {
+  const empty = new Float64Array();
+  const identity = Q.identity();
+  const frame = { time: 0, jumps: false, places: empty, turns: empty, mirrors: empty, numbers: empty };
+  const fits = boundClipTurns([], identity, frame, 1, identity);
+  let reads = 0;
+  const watched = { get x() { ++reads; return 0; }, y: 0, z: 0, w: 1 };
+  const still = { x: 0, y: 0, z: 0 };
+  assert.equal(fits(watched, identity, still, still, 1, 0, 1, 0.01), true);
+  reads = 0;
+  for (let i = 0; i < count; ++i)
+    assert.equal(fits(watched, identity, still, still, 1, i / count, (i + 1) / count, 0.01), true);
+  assert.ok(reads > 0 && reads <= 2 * count, String(reads));
+});
+
+test.each([16, 32])("key reduction reads each of %i source clocks once through a cut", (count) => {
+  let reads = 0;
+  const empty = new Float64Array();
+  const frames = Array.from({ length: count }, (_, i) => ({
+    get time() { ++reads; return i + (i % 2 ? 1 / 4096 : 0); },
+    jumps: i === 3, places: empty, turns: empty, mirrors: empty, numbers: empty,
+  }));
+  const poses = frames.map(() => ({ root: Float64Array.of(0, 0, 0, 0, 0, 0, 1), values: empty }));
+  const rates = frames.map(() => ({ travel: new Float64Array(3), turning: new Float64Array(3), values: empty }));
+  const keys = { poses, rates, kept: frames.map((_, i) => i), angle: 0, distance: 0 };
+  const tolerance = { distance: 0.001, time: 0.001, angle: 0.1 };
+  const exact = checkClipClock(frames, keys, 0, 1, tolerance, []);
+  const shifted = checkClipClock(frames, keys, 2 ** 42, 1, tolerance, []);
+  assert.deepEqual(exact, { drift: 0, unresolved: false, inserts: new Map() });
+  assert.deepEqual(shifted, { drift: 1 / 4096, unresolved: true, inserts: new Map() });
+  assert.equal(reads, 2 * count);
 });
 
 test.each([16, 32])("turn refinement prepares the same playback controls once for %i restrictions", (count) => {
