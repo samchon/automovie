@@ -203,7 +203,7 @@ export function layMassTrack(
     if (!isDriven(key)) {
       const next: number = key + 1;
       const aimed: Vector = aim(key, next);
-      const low: Vector = lower(key, next, aimed);
+      const low: Vector = isAnchor(next) ? aimed : lower(key, next, aimed);
       comes[next] =
         next === count && end ? only(end.place) : meetLeads(next, settle(next, low));
       unbound[next] =
@@ -397,7 +397,12 @@ export function layMassTrack(
    */
   function settle(key: number, place: Vector): Vector {
     const wished: boolean = wanted[key]!.length > 0;
-    const pulled: Vector = pull(key, place);
+    const asked: Vector = pull(key, place);
+    // A reach sample can have lowered the mass just before a stated
+    // height. Getting back to that height still takes time to brake.
+    const pulled = wished && temporary.has(seconds[key - 1]!) && !isDriven(key - 1)
+      ? lower(key - 1, key, asked)
+      : asked;
     const way: Vector | null = leadAt(key);
     if (!way) return bound(key, pulled, wished || base !== null);
     // Only the way beside a base is laid without what is wanted. A flight between two supports of a lean lands
@@ -464,7 +469,7 @@ export function layMassTrack(
    * in time.
    */
   function lower(key: number, next: number, place: Vector): Vector {
-    if (!level || base || isAnchor(next)) return place;
+    if (!level || base) return place;
     const [begun, ended]: readonly [IMassPoint, Vector] = [
       carriedAt(key, seconds[key]!, "right"),
       carriedAt(key, seconds[next]!, "left").place,

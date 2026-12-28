@@ -799,7 +799,20 @@ test("a trailing foot turns about the measured toe or ball and returns to the fu
 test("a long advance bounds pelvis reversal and gives the derivative through the swing", () => {
   const report = inspect();
   for (const site of ["Toe", "Ball"] as const) {
+    let braking = Infinity;
     const read = report.play({
+      observeMass: (_, { groups }) => {
+        braking = Infinity;
+        for (const { masses } of groups)
+          for (const { centre: { times, coefficients } } of masses)
+            for (let i = 0; i + 1 < times.length; ++i) {
+              // The portion right before the swing key has a planted left
+              // sole. It cannot pull the centre down harder than gravity.
+              const at = times[i + 1]!;
+              if (at === 1.0875)
+                braking = Math.min(braking, Cubic.cubicAcceleration(coefficients, 12 * i + 4, at - times[i]!));
+            }
+      },
       observeJoints: true,
       // A knee that folds to both sides may pass its full length on the way, and the foot then goes through the floor.
       rig: { knee: { least: 0, most: 150 } },
@@ -812,6 +825,7 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
         { ...pin("right", 1.2, 1.53, xyz(-0.125, 0, 0.26)), begin: { over: 0, clear: 0.02 } },
       ],
     });
+    report.check(Number.isFinite(braking) && braking >= -gravity, `${site} centre brakes at ${braking} m/s²`);
     const root = (second: number) => read.at(second)("pelvis");
     const end = root(site === "Toe" ? 1.2 : 1.53).at.position.z;
     // Nothing states where the pelvis ends. Its mass stays between the rear heel and the front toe.
@@ -861,6 +875,15 @@ test("a long advance bounds pelvis reversal and gives the derivative through the
     const h = 1e-6;
     for (const second of [1.02, 1.0875, 1.15]) {
       const diff = V.subtract(root(second + h).at.position, root(second - h).at.position);
+      // The derivative of each cubic is recovered independently on its own
+      // side. A central difference alone can hide a jump at a swing key.
+      for (const side of ["left", "right"] as const) {
+        const step = (side === "left" ? -1 : 1) * h;
+        const at = read.at(second, side)("pelvis");
+        const delta = (k: number) => V.subtract(root(second + step * k).at.position, at.at.position);
+        const slope = V.scale(V.addScaled(V.addScaled(V.scale(delta(1), 18), delta(2), -9), delta(3), 2), 1 / (6 * step));
+        report.point(at.velocity.linear, slope, site + " " + side + " pelvis speed at " + second, 1e-5);
+      }
       report.point(root(second).velocity.linear, V.scale(diff, 1 / (2 * h)), site + " pelvis speed at " + second, 1e-5);
     }
   }

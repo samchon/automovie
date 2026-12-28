@@ -162,7 +162,12 @@ export function playSupport(
       return (...args) => { ++calls.orderSolve; return order(...args); };
     },
     layApproach: (...args) => { ++calls.layApproach; return timed.passes.layApproach(...args); },
-    moveMass: (...args) => { ++calls.moveMass; return timed.passes.moveMass(...args); },
+    moveMass: (...args) => {
+      ++calls.moveMass;
+      const result = timed.passes.moveMass(...args);
+      props.observeMass?.(args[1], result.value);
+      return result;
+    },
     layBase: (...args) => { ++calls.layBase; return timed.passes.layBase(...args); },
   };
   const played = playSteps({ ...timed, passes }, {
@@ -252,6 +257,11 @@ export namespace playSupport {
     readonly extra?: readonly IAutoMovieStagingBody[];
     /** Retain the entering poses and the knots handed to joint interpolation. */
     readonly observeJoints?: boolean;
+    /** Inspect the requested and achieved common centre before the pose fit. */
+    readonly observeMass?: (
+      request: Parameters<IPasses["moveMass"]>[1],
+      result: ReturnType<IPasses["moveMass"]>["value"],
+    ) => void;
   }
 
   /** Named frames of one sample. */
