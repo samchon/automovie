@@ -36,7 +36,8 @@ describe("refineContourInteractions64", () => {
       const out = refineContourInteractions64([a, b], [0, 1], none, (): void => {}, 0.25);
       assert.equal(out.qualified, true);
       assert.deepEqual(out.diagnostics, []);
-      assert.deepEqual([out.refinements, out.chordPairs, out.exactOrientationTests], [0, 16, 0]);
+      // The box of the whole other ring already leaves no pair to visit.
+      assert.deepEqual([out.refinements, out.chordPairs, out.exactOrientationTests], [0, 0, 0]);
     }
   });
 

@@ -1,7 +1,6 @@
 import {
   type AutoMovieBernsteinPolynomial64,
   type AutoMovieVector3Tuple,
-  type IAutoMovieBinary64Dyadic,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
@@ -14,10 +13,11 @@ import type {
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64Ring";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
+import { orient2d } from "../../binary64/orient2d";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { sub as sub64 } from "../engineCurveMath64/sub";
+import { prepareChordContacts64 } from "./prepareChordContacts64";
 
 /** Refine interacting display chords from their Bernstein restrictions. */
 export function refineContourInteractions64<
@@ -71,28 +71,15 @@ export function refineContourInteractions64<
     0,
   );
   const axes: number[] = [0, 1, 2].filter((k: number): boolean => k !== drop);
-  function integer(x: number): bigint {
-    // Every finite binary64 value scaled by 2^1074 is an integer, including
-    // subnormals, whose decoded exponent is -1074.
-    const { significand, exponent }: IAutoMovieBinary64Dyadic =
-      AutoMovieGeometryMath.decomposeFiniteBinary64(x);
-    return significand << BigInt(exponent + 1074);
-  }
-  function encode(p: AutoMovieVector3Tuple): [bigint, bigint] {
-    return [integer(p[axes[0]]), integer(p[axes[1]])];
-  }
+  /** The exact sign, which only a value within its rounding asks of further digits. */
   function orient(
     a: AutoMovieVector3Tuple,
     b: AutoMovieVector3Tuple,
     c: AutoMovieVector3Tuple,
-  ): bigint {
+  ): number {
     exactOrientationTests++;
-    const p: [bigint, bigint] = encode(a),
-      q: [bigint, bigint] = encode(b),
-      r: [bigint, bigint] = encode(c);
-    const value: bigint =
-      (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
-    return value < 0n ? -1n : value > 0n ? 1n : 0n;
+    const [x, y]: number[] = axes;
+    return Math.sign(orient2d(a[x], a[y], b[x], b[y], c[x], c[y]));
   }
   function intersects(
     a: AutoMovieVector3Tuple,
@@ -110,8 +97,8 @@ export function refineContourInteractions64<
     )
       return false;
     return (
-      orient(a, b, p) * orient(a, b, q) <= 0n &&
-      orient(p, q, a) * orient(p, q, b) <= 0n
+      orient(a, b, p) * orient(a, b, q) <= 0 &&
+      orient(p, q, a) * orient(p, q, b) <= 0
     );
   }
   function error(point: AutoMovieVector3Tuple): number {
@@ -125,7 +112,12 @@ export function refineContourInteractions64<
       AutoMovieGeometryContourSlit64.closest(net[2], net[0], net[3]).distance,
     );
   }
-  function refine(ring: R, point: AutoMovieVector3Tuple): boolean {
+  /** Split the leaf at a point, and tell at which index how many points stand in its place. */
+  function refine(
+    ring: R,
+    point: AutoMovieVector3Tuple,
+    replaced: (at: number, count: number) => void,
+  ): boolean {
     const source: IAutoMovieContourLoftCurves64.ILeaf | undefined = leaf(point);
     if (source === undefined || source.depth >= 30 || error(point) <= 0)
       return false;
@@ -201,6 +193,7 @@ export function refineContourInteractions64<
       1,
       ...(ring.winding > 0 ? replacement : replacement.reverse()),
     );
+    replaced(at, replacement.length);
     refinements++;
     diagnostics.push(
       `Bernstein source leaf split: ${ring.id}; interval ${source.start}..${source.end}; depth ${source.depth}; retained children ${children.length}`,
@@ -212,28 +205,25 @@ export function refineContourInteractions64<
       const a: R = rings[selection[first]],
         b: R = rings[selection[second]];
       let changes: number = 0;
+      const contacts: ReturnType<typeof prepareChordContacts64> = prepareChordContacts64(
+        a,
+        b,
+        axes,
+        (i: number, j: number): boolean =>
+          intersects(
+            a.points[i],
+            a.points[(i + 1) % a.points.length],
+            b.points[j],
+            b.points[(j + 1) % b.points.length],
+          ),
+      );
       for (;;) {
-        let contact: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | undefined;
-        for (
-          let i: number = 0;
-          i < a.points.length && contact === undefined;
-          i++
-        )
-          for (let j: number = 0; j < b.points.length; j++)
-            if (
-              intersects(
-                a.points[i],
-                a.points[(i + 1) % a.points.length],
-                b.points[j],
-                b.points[(j + 1) % b.points.length],
-              )
-            ) {
-              contact = [
-                a.points[a.winding > 0 ? i : (i + 1) % a.points.length],
-                b.points[b.winding > 0 ? j : (j + 1) % b.points.length],
-              ];
-              break;
-            }
+        const met: readonly [number, number] | undefined = contacts.next();
+        const contact: [AutoMovieVector3Tuple, AutoMovieVector3Tuple] | undefined =
+          met && [
+            a.points[a.winding > 0 ? met[0] : (met[0] + 1) % a.points.length],
+            b.points[b.winding > 0 ? met[1] : (met[1] + 1) % b.points.length],
+          ];
         if (contact === undefined) {
           if (changes)
             diagnostics.push(
@@ -254,7 +244,12 @@ export function refineContourInteractions64<
             y: [R, AutoMovieVector3Tuple],
           ): number => error(y[1]) - error(x[1]),
         );
-        if (refine(...choices[0]) || refine(...choices[1])) {
+        if (
+          choices.some(([ring, point]: [R, AutoMovieVector3Tuple]): boolean =>
+            refine(ring, point, (at: number, count: number): void =>
+              contacts.split(ring, at, count)),
+          )
+        ) {
           changes++;
           continue;
         }

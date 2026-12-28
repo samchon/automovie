@@ -15,6 +15,7 @@ import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IAtlasIdentifiedPoint } from "./IAtlasIdentifiedPoint";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
 import type { ITessellateParametricAtlas64Counts } from "./ITessellateParametricAtlas64Counts";
+import { prepareAtlasChart64 } from "./prepareAtlasChart64";
 import { settleAtlasSteps64 } from "./settleAtlasSteps64";
 
 /**
@@ -73,11 +74,16 @@ export function tessellateParametricAtlas64(
   > = new Map();
   const rejected: Map<string, string[]> = new Map();
   const lattices: Map<string, IAtlasSteps64> = new Map();
+  /** Each chart with the points that settling its lattice has read, until it is emitted. */
+  const charts: Map<string, Patch["evaluate"]> = new Map();
   for (const patch of props.patches) {
     try {
+      const chart: Patch["evaluate"] = prepareAtlasChart64(patch);
+      charts.set(patch.id, chart);
       const lattice: IAtlasSteps64 = settleAtlasSteps64(
         patch,
         props.maxVertices,
+        chart,
       );
       lattices.set(patch.id, lattice);
       const authored = patch.edges.map((edge, side) => {
@@ -281,6 +287,8 @@ export function tessellateParametricAtlas64(
     }
   for (const patch of props.patches) {
     const rejection: string[] | undefined = rejected.get(patch.id);
+    const chart: Patch["evaluate"] = charts.get(patch.id)!;
+    charts.delete(patch.id);
     if (rejection !== undefined) {
       ++counts.omittedPatches;
       diagnostics.push(`${patch.id}: ${rejection.join("; ")}`);
@@ -434,7 +442,7 @@ export function tessellateParametricAtlas64(
         const localKey: string = `${u}:${v}`;
         const previous: number | undefined = local.get(localKey);
         if (previous !== undefined) return previous;
-        const jet: ReturnType<Patch["evaluate"]> = patch.evaluate(u, v);
+        const jet: ReturnType<Patch["evaluate"]> = chart(u, v);
         let point: AutoMovieVector3Tuple = jet.point;
         let key: string = `${patch.id}:interior:${localKey}`;
         const side: number =

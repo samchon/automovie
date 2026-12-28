@@ -6,6 +6,7 @@ import type {
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { roundingBound } from "../../scalar-arithmetic/roundingBound";
 import type { IAtlasSteps64 } from "./IAtlasSteps64";
+import { prepareAtlasChart64 } from "./prepareAtlasChart64";
 
 /**
  * Count the lattice intervals of one chart, along each way as stated or as few
@@ -18,10 +19,13 @@ import type { IAtlasSteps64 } from "./IAtlasSteps64";
  * cell. A way ends where its deviation is kept or is the rounding of its
  * points, and both end where the lattice would hold more than the stated
  * number of vertices.
+ *
+ * @param evaluate The chart, whose points `prepareAtlasChart64` reads once for all rounds.
  */
 export function settleAtlasSteps64(
   patch: IAutoMovieTessellateParametricAtlas64.IPatch,
   maxVertices: number,
+  evaluate: IAutoMovieTessellateParametricAtlas64.IPatch["evaluate"] = prepareAtlasChart64(patch),
 ): IAtlasSteps64 {
   const counts: Record<Axis, number> = {
     u: typeof patch.stepsU === "number" ? patch.stepsU : 1,
@@ -83,7 +87,7 @@ export function settleAtlasSteps64(
     return { miss, rounding: roundingBound(8, largest) };
 
     function read(t: number, s: number): AutoMovieVector3Tuple {
-      return (axis === "u" ? patch.evaluate(t, s) : patch.evaluate(s, t)).point;
+      return (axis === "u" ? evaluate(t, s) : evaluate(s, t)).point;
     }
   }
 }

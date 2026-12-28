@@ -39,6 +39,22 @@ describe("settleAtlasSteps64", (): void => {
     }
   });
 
+  test("reads each point of the chart once over all rounds and both ways", (): void => {
+    const read: string[] = [];
+    const chart: Patch = quarter({ deviationMm: 0.5 }, { deviationMm: 0.5 });
+    const { u, v } = settleAtlasSteps64({
+      ...chart,
+      evaluate: (...at) => {
+        read.push(at.join());
+        return chart.evaluate(...at);
+      },
+    }, 100_000);
+    assert.equal(new Set(read).size, read.length);
+    // Every corner of the lattice at the end is among them, so it is not read for the mesh again.
+    for (let x: number = 0; x <= u; ++x)
+      for (let y: number = 0; y <= v; ++y) assert.ok(read.includes(`${x / u},${y / v}`));
+  });
+
   test("keeps stated counts without reading the chart", (): void => {
     const patch: Patch = {
       ...quarter(3, 4),
