@@ -38,7 +38,7 @@ export function prepareInspectionPathMatcher(
         currRow[j] =
           test === null
             ? (currRow[j + 1]! | nextRow[j]!)
-            : nextRow[j + 1]! !== 0 && test.test(name)
+            : (nextRow[j + 1]!) !== 0 && test.test(name)
               ? 1
               : 0;
       }
