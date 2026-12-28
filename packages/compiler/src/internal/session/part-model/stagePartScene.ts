@@ -4,12 +4,13 @@ import type {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerParts,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieError,
   IAutoMoviePartPlay,
   IAutoMoviePartScene,
-  IAutoMovieResult,
+  IAutoMovieStagedMotion,
   IAutoMovieStaging,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
@@ -38,7 +39,7 @@ export function stagePartScene(
   database: IDatabase,
   queries: IPartModelQueries,
   input: IAutoMoviePartScene,
-): IAutoMovieResult<IAutoMoviePartPlay, IAutoMovieError, null> {
+): IAutoMovieCompilerParts.PlayResult {
   const { bodies, body: target, seconds, space } = input;
   const shown: IAutoMovieStagingBody | undefined = bodies.find(({ id }) => id === target);
   const refused: readonly IAutoMovieError[] = [
@@ -226,8 +227,10 @@ export function stagePartScene(
     ...walls.errors,
     ...(moved.success ? [] : moved.errors),
   ];
-  if (errors.length > 0 || moved.value === null) return failed(errors);
+  if (moved.value === null) return failed(errors);
   const motion = "motion" in moved.value ? moved.value.motion : moved.value;
+  // A missed demand still has a motion, but its relations cannot certify a live play.
+  if (!moved.success || errors.length > 0) return failed(errors, motion);
   let clearance: IAutoMoviePartPlay["clearance"] | undefined;
   return {
     success: true,
@@ -247,11 +250,13 @@ export function stagePartScene(
 
   function failed(
     errors: readonly IAutoMovieError[],
-  ): IAutoMovieResult<never, IAutoMovieError, null> {
+    motion?: IAutoMovieStagedMotion,
+  ): IAutoMovieCompilerParts.IPlayFailure {
     return {
       success: false,
       value: null,
       errors,
+      ...(motion && { motion }),
       ...(warnings.length > 0 ? { warnings } : {}),
     };
   }

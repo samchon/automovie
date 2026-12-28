@@ -1,5 +1,6 @@
 import { nclose } from "@automovie/config";
-import type { IAutoMoviePartModel, IAutoMoviePartScene } from "@automovie/interface";
+import type { IAutoMovieCompilerStaging, IAutoMoviePartModel, IAutoMoviePartScene } from "@automovie/interface";
+import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -106,6 +107,27 @@ describe("stagePartScene request validation without discarded pose-reader builds
     runs.length = 0;
     assert.deepEqual(compiler.parts.scene(scene), play);
     assert.deepEqual(runs, []);
+    const stage = compiler.parts.stage({
+      bodies: { door: door.id }, body: scene.body, seconds: scene.seconds,
+      request: scene.request, statements: scene.statements,
+    });
+    stage.value?.close();
+    assert.ok(!stage.success && full.value);
+    assert.equal(stage.value, null);
+    assert.deepEqual(stage.errors, play.errors);
+    assert.deepEqual(stage.warnings, play.warnings);
+    assert.deepEqual([Boolean(play.motion), Boolean(stage.motion)], [true, true]);
+    const baseline = AutoMovieKinematicsMotionPlaying.prepare({ motion: full.value.motion });
+    assert.ok(baseline.success);
+    for (const motion of [play.motion, stage.motion]) {
+      assert.ok(motion);
+      const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+      assert.ok(reader.success);
+      for (const second of [1, 0, 0.5, 1]) {
+        const at = { second, rates: true };
+        assert.deepEqual(reader.value.read(at).bodies, baseline.value.read(at).bodies);
+      }
+    }
     const allowed = kind === "oneWay" ? 45 : 0;
     const valid = compiler.parts.scene(input(allowed));
     assert.ok(valid.success, JSON.stringify(valid.success ? [] : valid.errors));
@@ -140,7 +162,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
         place: { position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
       },
     }) as const;
-    const play = (gap: number) => compiler.parts.scene({
+    const play = (gap: number, port = "middle", parts = compiler.parts) => parts.scene({
       space: { type: "space", id: "bay", places: [] },
       bodies: [body("support", 0), body("base", gap)],
       body: "base", seconds: 1, bindings: [],
@@ -151,7 +173,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
       }],
       attachments: [{
         during: { type: "interval", from: { type: "instant", id: "cue/start" }, to: null },
-        support: { body: "support", port: "middle" },
+        support: { body: "support", port },
         base: { body: "base", port: "middle" },
       }],
     });
@@ -167,6 +189,59 @@ describe("stagePartScene request validation without discarded pose-reader builds
     runs.length = 0;
     assert.deepEqual(play(0.02), blocked);
     assert.deepEqual(runs, []);
+    const reports: ReturnType<IAutoMovieCompilerStaging["compile"]>[] = [];
+    let motions = 0;
+    const session = createSession({ capacity: 0 }, {
+      ...productionServices,
+      staging(registry, host) {
+        const open = productionServices.staging(registry, host);
+        return (request) => {
+          const staging = open(request);
+          return {
+            ...staging,
+            compile(props) {
+              const report = staging.compile(props);
+              reports.push(report);
+              return report;
+            },
+            motion(props) {
+              ++motions;
+              return staging.motion(props);
+            },
+          };
+        };
+      },
+    });
+    try {
+      const { parts } = session.open("");
+      assert.ok(parts.replace([coupledPartModel()]).success);
+      const missing = play(0.02, "absent", parts);
+      assert.ok(!missing.success);
+      assert.equal(missing.value, null);
+      assert.equal("motion" in missing, false);
+      assert.deepEqual(missing.errors.map((error) => [error.kind, error.domain === "compiler" && error.segments]),
+        [["reference", ["attachments", 0, "support", "port"]]]);
+      assert.deepEqual([reports.length, motions], [0, 0]);
+      const cold = play(0.02, "middle", parts);
+      assert.ok(!cold.success);
+      assert.deepEqual([reports.length, motions], [1, 0]);
+      const report = reports[0]!;
+      assert.ok(!report.success && report.value);
+      assert.deepEqual(cold.errors, report.errors);
+      assert.deepEqual(cold.warnings, report.warnings);
+      assert.ok(cold.motion && cold.motion === report.value.motion);
+      assert.deepEqual(cold, blocked);
+    } finally {
+      session.database.close();
+    }
+    assert.ok(blocked.motion);
+    assert.ok(compiler.parts.replace([]).success);
+    compiler.close();
+    const reader = AutoMovieKinematicsMotionPlaying.prepare({ motion: blocked.motion });
+    assert.ok(reader.success);
+    const [support, base] = reader.value.read({ second: 0.5 }).bodies;
+    assert.ok(support?.type === "present" && base?.type === "present");
+    assert.ok(nclose(base.frames[1]! - support.frames[1]!, 0.02, 1e-6));
   });
 
   test("forwards performance physics to the scene and restores defaults on omission", () => {
