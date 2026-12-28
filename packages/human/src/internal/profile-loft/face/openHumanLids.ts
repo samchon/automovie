@@ -35,19 +35,12 @@ const CORNERS: number = -0.019;
 const TILT: readonly [women: number, men: number] = [2.4, 0.8];
 /**
  * How far the skin goes back in the crease of the upper lid where the person states none, as a share of the fissure's length.
- * ESTIMATE: ~1.7 mm supratarsal sulcus depth on a 30–31 mm adult fissure so the pretarsal plate and overhanging preseptal fold read clearly across adults when scaled by fissure length.
+ * ESTIMATE: ~1.56 mm supratarsal sulcus depth on a 30–31 mm adult fissure so the pretarsal plate and overhanging preseptal fold read clearly across adults while staying clear of the recessed orbital skull.
  */
-const CREASE_DEPTH: number = 0.056;
+const CREASE_DEPTH: number = 0.052;
 /** Shares of the fissure's height over and under the intercanthal line. */
 const UPPER: number = 0.508;
 const LOWER: number = 0.492;
-/**
- * Course of the margins in a coordinate centred on the pupil. Skew retains
- * the difference in curvature at the medial and lateral corners, while unit fullness
- * converges cleanly to finite acute canthal angles without blunt horizontal notches.
- */
-const SKEW: number = 1.056;
-const FULLNESS: number = 1;
 /**
  * The margin's front edge stands this far off the eyeball in the corners and in
  * the middle of each lid: the lashes' edge of the upper lid lies further out, and
@@ -162,23 +155,22 @@ export function openHumanLids(
   // The vertical measurement passes through the pupil (Gao et al., figure 1).
   // In this frame its abscissa is zero. The two corners can be at unequal
   // distances from it even for a horizontal fissure of a symmetric face.
-  const skew = (share: number): number =>
-    AutoMovieGeometryMath.pow(Math.min(1, Math.max(0, share)), SKEW);
-  const pupil: number = skew(-inside / across);
+  const pupil: number = -inside / across;
   if (inside >= 0 || inside + across <= 0) notes?.push({
     node: side === "left" ? "lids" : "lids.right",
     contract: "the pupil lies strictly between the canthi",
     detail: `The margins run from ${inside} to ${inside + across} mm relative to the pupil. The ${height} mm height is drawn across the arch instead.`,
   });
   const fullness = (share: number): number => {
-    const at: number = skew(share);
-    // Rescale the odds at / (1 - at) so the pupil maps to 1/2, preserving
-    // both ends and a smooth arch. Where no pupil crosses the aperture the
-    // surveyed profile alone defines its course.
-    const medial: number = at * (1 - pupil);
-    const lateral: number = (1 - at) * pupil;
-    const t: number = pupil > 0 && pupil < 1 ? medial / (medial + lateral) : at;
-    return AutoMovieGeometryMath.pow(Math.max(0, 4 * t * (1 - t)), FULLNESS);
+    const at: number = AutoMovieGeometryMath.clampUnitInterval(share);
+    const arch: number = at * (1 - at);
+    if (pupil <= 0 || pupil >= 1) return 4 * arch;
+    // The denominator is linear in at. The quotient reaches one at
+    // the pupil with a horizontal tangent and stays strictly concave
+    // even when one canthus is much farther from the pupil. The walk
+    // in nearHumanLidMargin relies on that convex opening.
+    const offset: number = at - pupil;
+    return arch / (arch + offset * offset);
   };
   const level = (
     share: number,

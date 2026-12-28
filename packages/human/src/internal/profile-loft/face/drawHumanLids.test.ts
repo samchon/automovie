@@ -1,15 +1,23 @@
 import assert from "node:assert/strict";
 
-import { AutoMovieGeometryLoftAssembly as Loft } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly as Loft, AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
+  AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanEye,
 } from "@automovie/interface";
 import { test } from "vitest";
 
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_LID_RING } from "../../eye-rig/HUMAN_LID_RING";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import type { IHumanLidOpening } from "./IHumanLidOpening";
+import { drawHumanHead } from "./drawHumanHead";
 import { drawHumanLids } from "./drawHumanLids";
+import { layHumanFace } from "./layHumanFace";
 import { openHumanLids } from "./openHumanLids";
 
 test("the sampled lid margins wind once around the pupil through both corners", (): void => {
@@ -57,4 +65,97 @@ test("the sampled lid margins wind once around the pupil through both corners", 
     }
     assert.equal(crossings, 1, `turn ${turn}`);
   }
+});
+
+function adultFace(name: "averageWoman" | "averageMan") {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const measures = humanBodyAnatomyResolve(params);
+  const identity = humanHeadAnatomyResolve(params, measures);
+  const joints = humanCanonicalJointsOf(params);
+  const { head, lids, mouth } = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
+  const lid = lids[0];
+  const sketch = drawHumanLids(head, lid);
+  return {
+    head, lid, sketch, ring: Loft.prepareDistance(sketch),
+    cheek: Loft.prepareDistance(drawHumanHead(head, lids, mouth)),
+  };
+}
+
+/** All checks read the same unmodified lid stations and recessed head. */
+const faces: Partial<Record<"averageWoman" | "averageMan", ReturnType<typeof adultFace>>> = {};
+
+test.each(["averageWoman", "averageMan"] as const)("the lid and cheek of %s cover the skin under the inner corner without the nose", (name) => {
+  const { head, lid, sketch, cheek, ring } = faces[name] ??= adultFace(name);
+  const [left, up, forward] = lid.margin(0, "lower");
+  // Use the inner end of the same rays as the joined nose check. Neither
+  // the bridge nor blend growth should have to fill a hole in the lid.
+  const missing = [];
+  for (const aside of [-4, -2, 0, 2]) for (let below = 3; below <= 18; ++below) {
+    const x = lid.eye[0] + left + aside;
+    const y = lid.eye[1] + up - below;
+    const z = head.front(x, y);
+    const point: AutoMovieVector3Tuple = [x, y, z - 3];
+    const cover = [ring(point), cheek(point)];
+    if (Math.min(...cover) < 0) continue;
+    const way = lid.beside(x - lid.eye[0], y - lid.eye[1]);
+    const section = sketch.rows.slice(0, sketch.rows.length / 2).flatMap((row) => row.slice(2, 14))
+      .map(([a, b, c]) => ({ away: (x - a) ** 2 + (y - b) ** 2, at: [a, b, c], depth: head.front(a, b) - c }))
+      .sort((a, b) => a.away - b.away).slice(0, 3);
+    missing.push({ aside, below, point, cover, way, corner: lid.eye[2] + forward, section });
+  }
+  assert.deepEqual(missing, []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the medial crease of %s remains exposed between the margin and brow", (name) => {
+  const { head, lid, sketch: drawn, cheek: skull } = faces[name] ??= adultFace(name);
+  // Retain the actual crease stations for the control, as in openHumanLids.
+  // Changing the height or starting with a dormant crease moves the samples.
+  const plain = drawHumanLids(head, { ...lid, crease: { ...lid.crease, depth: 1e-6 } });
+  const folds = [];
+  for (let i = drawn.rows.length / 2; i < 3 * drawn.rows.length / 4; ++i) {
+    const row = drawn.rows[i]!;
+    // First point on the wall, crease, and its following wall.
+    for (const j of [4, 5, 6]) {
+      const point = row[j]!;
+      const control = plain.rows[i]![j]!;
+      assert.equal(point[0], control[0]);
+      assert.equal(point[1], control[1]);
+      const way = lid.beside(point[0] - lid.eye[0], point[1] - lid.eye[1]);
+      if (way >= lid.under) continue;
+      folds.push({ i, j, way, point, relief: control[2] - point[2], plain: skull(control), drawn: skull(point) });
+    }
+  }
+  assert.ok(folds.some(({ relief }) => relief > lid.crease.depth / 2));
+  // Both the bare wall and its crease must clear the cheek within
+  // one tenth of the finest lid cell, as in the joined skin.
+  assert.deepEqual(folds.filter(({ plain, drawn }) => Math.min(plain, drawn) < -0.028), []);
+});
+
+test.each(["averageWoman", "averageMan"] as const)("the lid of %s meets the bare cheek without alternating dents", (name) => {
+  const { head, lid, cheek, ring } = faces[name] ??= adultFace(name);
+  const [inner, high] = lid.margin(0, "lower");
+  // Remove all rounding and every other part from the joined nose test.
+  // The closer of the two raw skins is the visible one. Both skins
+  // should already coincide where they exchange places.
+  const dents = [];
+  for (const aside of [-4, -2, 0, 2]) {
+    const x = lid.eye[0] + inner + aside;
+    const line = Array.from({ length: 16 }, (_, i) => {
+      const y = lid.eye[1] + high - 3 - i;
+      const front = head.front(x, y);
+      const at = (z: number) => Math.min(ring([x, y, z]), cheek([x, y, z]));
+      const z = AutoMovieGeometryMath.bracketedRoot(at, front - 3, front + 17, 0.003);
+      const point: AutoMovieVector3Tuple = [x, y, z];
+      return { z, front, lid: ring(point), cheek: cheek(point), way: lid.beside(x - lid.eye[0], y - lid.eye[1]) };
+    });
+    // As in the joined face, reject changes of sag over 0.06 mm
+    // between adjacent 1 mm segments. A steady slope or arc cancels.
+    const sag = line.slice(1, -1).map(({ z }, i) => (line[i]!.z + line[i + 2]!.z) / 2 - z);
+    for (let i = 1; i < sag.length - 1; ++i) {
+      const wave = sag[i]! - (sag[i - 1]! + sag[i + 1]!) / 2;
+      if (Math.abs(wave) < 0.06) continue;
+      dents.push({ aside, below: i + 4, wave, at: line.slice(i, i + 3) });
+    }
+  }
+  assert.deepEqual(dents, []);
 });

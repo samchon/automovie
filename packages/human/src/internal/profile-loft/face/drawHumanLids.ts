@@ -301,10 +301,31 @@ function sketch(
       U.smoothstepBetween(0, 1, t),
     ];
   };
+  // A deep medial corner sits behind the cheek. Carrying its full
+  // setback over the breadth of the lower lid also hollows the cheek
+  // under the tear duct. Let the skin regain the cheek earlier there.
+  // ESTIMATE: each two thicknesses of cover behind the cheek add one
+  // to the initial rate of return. Fade this effect by the pupil.
+  const medialShare: number = from[0] < 0
+    ? U.smoothstepBetween(0, 1, edge[0] / from[0])
+    : 0;
+  const setback: number = medialShare * Math.max(0, -own) / (2 * cover);
   /** The lid without a crease at a place that lies at a share of its breadth. */
-  const plain = (x: number, y: number, distance: number): number => lies(x, y) + own * thick(distance / under);
+  const plain = (x: number, y: number, distance: number): number => {
+    const way: number = distance / under;
+    // Rescale the odds of the distance along the strip. Both ends
+    // are fixed, and the relief still ends with zero slope and curvature.
+    const at: number = way * (1 + setback) / (1 + way * setback);
+    return lies(x, y) + own * thick(at);
+  };
   /** Share by which the lid takes the course of the tarsal plate. A crease too shallow to part it from the brow leaves the skin as it is. */
-  const plate: number = over * U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth);
+  // The upper fold tapers into the medial canthus. The direction of a
+  // sketch can already be nearly vertical beside it, so slope alone
+  // would carry a pupil-depth crease under the bony rim of the orbit.
+  // ESTIMATE: restore its full depth by the pupil. Keep the measured
+  // height and the stations on either wall in place.
+  const foldShare: number = over * (1 - medialShare);
+  const plate: number = foldShare * U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth);
   let fall: number = crease.depth;
   let foot: number = 0;
   if (plate > 0) {
@@ -312,7 +333,7 @@ function sketch(
     const above: number = plain(at[0], at[1], beside(at[0], at[1]));
     fall += U.smoothstepBetween(0, HUMAN_LID_CREASE * length, crease.depth) *
       Math.max(0, above - (edge[2] - LEAN * height) - crease.depth);
-    foot = above - over * fall;
+    foot = above - foldShare * fall;
   }
   const skin: AutoMovieVector3Tuple[] = OUTWARD.map((place) => {
     const part: number = place <= OUTWARD[0]!
@@ -327,7 +348,7 @@ function sketch(
     const creaseRatio: number = (off - height) / wall;
     // The upper wall of the crease is the fold of the skin over it. A ridge of its own above
     // would have to end before the shared strip, and its far foot reads as a second crease.
-    const fold: number = -over * fall *
+    const fold: number = -foldShare * fall *
       AutoMovieGeometryMath.exp(-(creaseRatio * creaseRatio));
     // The sketch ray need not be normal to a tilted or asymmetric margin.
     // Use the same distance as the head, including at the canthi.
