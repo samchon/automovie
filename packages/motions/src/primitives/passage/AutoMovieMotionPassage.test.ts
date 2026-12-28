@@ -16,6 +16,7 @@ import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { reacherTip } from "../../internal/test/staging/reacherTip";
+import { traceLegLimit } from "../../internal/test/staging/traceLegLimit";
 import { traceActFailure } from "../../internal/test/staging/traceActFailure";
 import { walkerGait } from "../../internal/test/staging/walkerGait";
 import { walkerHips } from "../../internal/test/staging/walkerHips";
@@ -515,7 +516,7 @@ describe("A body that goes from place to place", (): void => {
         const details = flightClock(played, {
           fixed, begin: wait, low: wait + 0.4, leave: wait + 0.65, land: wait + 0.65 + flight,
         });
-        assert.deepEqual(errors, [], errors.length ? [details, landingTrace(played), traceActFailure(played)].join("\n") : details);
+        assert.deepEqual(errors, [], errors.length ? [traceLegLimit(played, "walker", "thigh0", ["foot0"], ["knee0"]), details, landingTrace(played), traceActFailure(played)].join("\n") : details);
         assertNear(played.second("jumps/begin"), wait, details);
         assertNear(played.second("jumps/low"), wait + 0.4, details);
         assertNear(played.second("jumps/leave"), wait + 0.65, details);
@@ -702,7 +703,7 @@ describe("A body that goes from place to place", (): void => {
           })],
         });
         const details: string = flightClock(played);
-        assert.deepEqual(errors, [], errors.length ? [details, landingTrace(played), traceActFailure(played)].join("\n") : details);
+        assert.deepEqual(errors, [], errors.length ? [traceLegLimit(played, "walker", "thigh0", ["foot0"], ["knee0"]), details, landingTrace(played), traceActFailure(played)].join("\n") : details);
         for (const [name, expected] of [["low", 0.3], ["leave", 0.5], ["air", 0.7], ["land", 0.9], ["end", 1.4]] as const)
           assertNear(played.second(`jumps/${name}`), expected, `${name} ${details}`);
         const start = played.frame("walker", null, 0.5).position;

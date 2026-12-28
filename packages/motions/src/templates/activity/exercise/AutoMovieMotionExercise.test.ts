@@ -11,6 +11,7 @@ import { findStatement } from "../../../internal/test/staging/findStatement";
 import { placeAthlete } from "../../../internal/test/staging/placeAthlete";
 import { readSupports } from "../../../internal/test/staging/readSupports";
 import { secondsOf } from "../../../internal/test/staging/secondsOf";
+import { traceLegLimit } from "../../../internal/test/staging/traceLegLimit";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
 import { SIDES } from "../../../internal/whole-body/SIDES";
 import { otherOf } from "../../../internal/whole-body/otherOf";
@@ -271,6 +272,6 @@ describe("Exercises by their names", (): void => {
     assert.equal(skip.intervals.length, 2);
     assertNear(skip.intervals[0]![1], skip.played.second("set/loaded1"), "skip heel leaves at loaded1", 1e-6);
     assertNear(skip.intervals[1]![0], skip.played.second("set/absorbed1"), "skip heel returns at absorbed1", 1e-6);
-    assert.deepEqual(skip.errors, []);
+    assert.deepEqual(skip.errors, [], skip.errors.length ? traceLegLimit(skip.played, "a", "leftUpperLeg", ["leftHeel", "leftToePads"], ["leftLowerLeg", "leftToes"]) : undefined);
   });
 });
