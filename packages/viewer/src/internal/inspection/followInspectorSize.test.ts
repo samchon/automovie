@@ -201,4 +201,30 @@ describe("followInspectorSize", (): void => {
     );
     assert.deepEqual(calls, []);
   });
+
+  test("skips picture serialization when the same request object and size repeat", (): void => {
+    const calls: string[] = [];
+    const size: IAutoMovieViewerInspectorSceneHost.ISize = { width: 640, height: 360, pixelRatio: 1 };
+    let viewReads: number = 0;
+    const base: IAutoMovieCapturePlanRequest = readInspectorAddress("");
+    const watched: IAutoMovieCapturePlanRequest = {
+      ...base,
+      get views(): string[] {
+        ++viewReads;
+        return base.views;
+      },
+    };
+    const now: IMount = mount(calls, undefined);
+    assert.equal(followInspectorSize(now, size, watched), true);
+    const firstReads: number = viewReads;
+    assert.ok(firstReads > 0);
+    for (let i: number = 0; i < 10; ++i)
+      assert.equal(followInspectorSize(now, size, watched), true);
+    assert.equal(viewReads, firstReads);
+
+    // Positive control: a new request object reads views again and lays out when pictures change.
+    const changed: IAutoMovieCapturePlanRequest = readInspectorAddress("views=front;left");
+    assert.equal(followInspectorSize(now, size, changed), true);
+    assert.equal(now.cells.length, 2);
+  });
 });

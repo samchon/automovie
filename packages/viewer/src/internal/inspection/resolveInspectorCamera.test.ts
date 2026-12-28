@@ -154,4 +154,25 @@ describe("resolveInspectorCamera", (): void => {
     assert.equal(placed.asked[0]?.views, views);
     assert.deepEqual(placed.asked[0]?.view, AutoMovieRenderInspectionRequest.parseView(text));
   });
+
+  test("skips scene bounds for film and subject-owned named views while still framing fitted viewpoints", (): void => {
+    const film: IResolved = resolve("film", 2);
+    assert.deepEqual(film.focuses, []);
+    assert.equal(film.asked[0]?.bounds, null);
+
+    const ownViews: Readonly<Record<string, (seconds: number) => IAutoMovieRenderDrawView>> = {
+      heroCam: (): IAutoMovieRenderDrawView => ({
+        position: { x: 0, y: 1, z: 3 },
+        target: { x: 0, y: 1, z: 0 },
+      }),
+    };
+    const subjectView: IResolved = resolve("heroCam", 2, ownViews);
+    assert.deepEqual(subjectView.focuses, []);
+    assert.equal(subjectView.asked[0]?.bounds, null);
+
+    // Positive control: a fitted viewpoint not in subject views still requests bounds.
+    const fitted: IResolved = resolve("front", 2, ownViews);
+    assert.equal(fitted.focuses.length, 1);
+    assert.deepEqual(fitted.asked[0]?.bounds, BOUNDS);
+  });
 });

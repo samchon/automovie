@@ -286,30 +286,9 @@ function nativeLoop(
     start.duration < loop.end - loop.start
   )
     return null;
-  let offset: number = start.offset;
-  if (seconds !== loop.start) {
-    const atSecond: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
-      cues,
-      assets,
-      clock: {
-        clock: clockKind,
-        interval: [loop.start, loop.end],
-        second: seconds,
-        grid: null,
-        rate: 1,
-        mode: "once",
-        playing: true,
-      },
-    });
-    const secondStart: AutoMovieViewerAudio.IStart | undefined =
-      atSecond.success &&
-      (atSecond.warnings?.length ?? 0) === 0 &&
-      atSecond.value.length === 1
-        ? atSecond.value[0]
-        : undefined;
-    if (secondStart === undefined || secondStart.delay !== 0) return null;
-    offset = secondStart.offset;
-  }
+  // The single unity-gain cue already proved rate=1, delay=0 and duration >= loop span,
+  // so any interior start second advances the buffer offset linearly without re-planning.
+  const offset: number = start.offset + (seconds - loop.start);
   const entry: AutoMovieViewerAudio.IDecoded | undefined = decoded[start.asset];
   if (entry === undefined) return null;
   return {

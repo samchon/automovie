@@ -21,11 +21,16 @@ describe("createInspectorSound", (): void => {
 
   /** A ten second subject whose soundtrack decodes to ten seconds. */
   function mount(
-    mix: () => Promise<{
-      wav: Uint8Array;
-      sha256: string;
-      notice: string | null;
-    }> = () =>
+    mix: () => Promise<
+      | { wav: Uint8Array; sha256: string; notice: string | null }
+      | {
+          pcm: Float32Array;
+          sampleRate: number;
+          channels: number;
+          sha256: string;
+          notice: string | null;
+        }
+    > = () =>
       Promise.resolve({
         wav: new Uint8Array(10),
         sha256: "sha256:one",
@@ -233,5 +238,35 @@ describe("createInspectorSound", (): void => {
     device.close = (): Promise<void> => closing;
     sound.dispose();
     assert.equal(heard, 1);
+  });
+
+  test("fills AudioBuffer directly from float PCM without decodeAudioData or 16-bit rounding", async (): Promise<void> => {
+    const pcm: Float32Array = Float32Array.of(0.1234567, -0.2345678, 0.3456789, -0.4567891);
+    let decodes: number = 0;
+    const { device, playhead, sound, states } = mount(async () => ({
+      pcm,
+      sampleRate: 2,
+      channels: 2,
+      sha256: "sha256:pcm",
+      notice: null,
+    }));
+    device.decodeAudioData = async (): Promise<AudioBuffer> => {
+      ++decodes;
+      return AudioRecording.buffer(1);
+    };
+    sound.turn(true);
+    await settle();
+    assert.equal(decodes, 0);
+    assert.equal(states.at(-1)?.status, "on");
+    playhead.play();
+    sound.advance(0);
+    await settle();
+    const played: AudioBuffer | null = device.sources[0]?.buffer ?? null;
+    assert.ok(played !== null);
+    assert.equal(played.numberOfChannels, 2);
+    assert.equal(played.duration, 1);
+    assert.deepEqual(Array.from(played.getChannelData(0)), [pcm[0], pcm[2]]);
+    assert.deepEqual(Array.from(played.getChannelData(1)), [pcm[1], pcm[3]]);
+    sound.dispose();
   });
 });

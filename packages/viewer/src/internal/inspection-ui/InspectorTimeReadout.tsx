@@ -45,10 +45,13 @@ export function InspectorTimeReadout(
     durationSeconds,
     seconds,
   }: AutoMovieViewerInspectorPlayhead.ISnapshot = snapshot;
-  const last: number =
-    fps === null
-      ? durationSeconds
-      : AutoMovieRenderFrameGrid.last(durationSeconds, fps);
+  const last: number = useMemo(
+    (): number =>
+      fps === null
+        ? durationSeconds
+        : AutoMovieRenderFrameGrid.last(durationSeconds, fps),
+    [durationSeconds, fps],
+  );
   const position: number =
     fps === null
       ? seconds

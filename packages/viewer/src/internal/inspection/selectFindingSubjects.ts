@@ -18,20 +18,24 @@ export function selectFindingSubjects(
   finding: IAutoMovieInspectionDiagnostics.IFinding,
   drawn: readonly string[],
 ): ISelectedFindingSubjects {
-  const known: ReadonlySet<string> = new Set(drawn);
+  const known: Set<string> = new Set();
+  const ancestors: Set<string> = new Set();
+  for (let i: number = 0; i < drawn.length; ++i) {
+    const item: string = drawn[i]!;
+    known.add(item);
+    let slash: number = item.indexOf("/");
+    while (slash !== -1) {
+      ancestors.add(item.slice(0, slash));
+      slash = item.indexOf("/", slash + 1);
+    }
+  }
   const patterns: Set<string> = new Set();
   const undrawn: Set<string> = new Set();
   for (const { path } of listFindingSubjects(finding)) {
-    const beneath: string = AutoMovieRenderInspectionPath.select(path, true);
     if (known.has(path))
       patterns.add(AutoMovieRenderInspectionPath.select(path, false));
-    else if (
-      path !== "" &&
-      drawn.some((other: string): boolean =>
-        AutoMovieRenderInspectionPath.matches(other, beneath),
-      )
-    )
-      patterns.add(beneath);
+    else if (path !== "" && ancestors.has(path))
+      patterns.add(AutoMovieRenderInspectionPath.select(path, true));
     else undrawn.add(path);
   }
   return { patterns: [...patterns], undrawn: [...undrawn] };

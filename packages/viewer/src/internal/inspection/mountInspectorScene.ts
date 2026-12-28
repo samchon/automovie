@@ -10,6 +10,7 @@ import type {
   IAutoMovieInspectionPickHit,
   IAutoMovieInspectionPickPoint,
   IAutoMovieInspectionTrail,
+  IAutoMovieInspectionView,
   IAutoMovieResult,
 } from "@automovie/interface";
 import {
@@ -21,6 +22,7 @@ import {
   AutoMovieRenderInspectionCamera,
   AutoMovieRenderInspectionEffect,
   AutoMovieRenderInspectionOverlay,
+  AutoMovieRenderInspectionRequest,
   AutoMovieRenderPass,
   AutoMovieRenderVideo,
   type IAutoMovieRenderCost,
@@ -68,6 +70,7 @@ import { nameInspectorPictures } from "./nameInspectorPictures";
 import { observeInspectorDiagnostics } from "./observeInspectorDiagnostics";
 import { placeInspectorLabels } from "./placeInspectorLabels";
 import { placeInspectorPictures } from "./placeInspectorPictures";
+import { prepareInspectorPasses } from "./prepareInspectorPasses";
 import { readInspectorAddress } from "./readInspectorAddress";
 import { readInspectorFacts } from "./readInspectorFacts";
 import { refuseInspectorPass } from "./refuseInspectorPass";
@@ -329,6 +332,7 @@ export function mountInspectorScene(
       }
       held.push((): void => inspection.restore());
       const firstPass: string = chooseInspectorPass(instance, applied);
+      const preparedPasses = prepareInspectorPasses(instance.passes);
       live = {
         instance,
         renderer,
@@ -339,6 +343,9 @@ export function mountInspectorScene(
         opened: undefined,
         cells: [],
         asked: undefined,
+        passes: preparedPasses.byId,
+        defaultPass: preparedPasses.defaultPass,
+        appliedInspection: writeInspectorInspection(applied),
         missing: 0,
         stages,
         cameras: [],
@@ -613,7 +620,7 @@ export function mountInspectorScene(
         kept !== undefined ||
         (request !== now.applied &&
           writeInspectorInspection(request) !==
-            writeInspectorInspection(now.applied)) ||
+            (now.appliedInspection ?? writeInspectorInspection(now.applied))) ||
         AutoMovieRenderDraw.disturbsPlacedSteps(
           now.instance,
           now.inspection.effects,
@@ -785,6 +792,7 @@ export function mountInspectorScene(
           installInspection(now, traced.request, snapshot.seconds, trailMarks)
         ) {
           now.applied = traced.request;
+          now.appliedInspection = writeInspectorInspection(traced.request);
           now.traced = traced;
           if (report.motionTrails !== undefined)
             paintedTrails = traced.trails.filter(
@@ -793,20 +801,25 @@ export function mountInspectorScene(
         } else if (nameInspectorPictures(now.applied) !== now.asked) return;
       } else {
         const next: IAutoMovieCapturePlanRequest = wanted;
+        const nextWritten: string | undefined =
+          next === now.applied ? undefined : writeInspectorInspection(next);
+        const appliedWritten: string =
+          now.appliedInspection ?? writeInspectorInspection(now.applied);
         const changed: boolean =
-          next !== now.applied &&
-          writeInspectorInspection(next) !==
-            writeInspectorInspection(now.applied);
+          nextWritten !== undefined && nextWritten !== appliedWritten;
         if (now.lifted || changed) {
           lift(now);
-          if (installInspection(now, next, snapshot.seconds))
+          if (installInspection(now, next, snapshot.seconds)) {
             now.applied = next;
+            now.appliedInspection = nextWritten ?? appliedWritten;
+          }
           // The refused request had other pictures, which the next frame lays out again.
           else if (nameInspectorPictures(now.applied) !== now.asked) return;
           // A paused picture reports its legend with its labels.
           renamed = changed && snapshot.playing;
         } else {
           now.applied = next;
+          now.appliedInspection = nextWritten ?? appliedWritten;
           now.supplied = now.readMarks?.(snapshot.seconds);
           now.inspection.update(now.supplied);
         }
@@ -1049,6 +1062,17 @@ export function mountInspectorScene(
     report.diagnostics?.(told);
   }
 
+  const parsedViews: Map<string, IAutoMovieInspectionView> = new Map();
+  function parseViewText(text: string): IAutoMovieInspectionView {
+    let parsed: IAutoMovieInspectionView | undefined = parsedViews.get(text);
+    if (parsed === undefined) {
+      parsed = AutoMovieRenderInspectionRequest.parseView(text);
+      if (parsedViews.size >= 64) parsedViews.clear();
+      parsedViews.set(text, parsed);
+    }
+    return parsed;
+  }
+
   /** A picture's view at a placed second, with its record. */
   function viewCamera(
     now: IInspectorLive,
@@ -1068,6 +1092,7 @@ export function mountInspectorScene(
       ...now.cameras[cell.order]![purpose],
       instance: now.instance,
       text: cell.view,
+      parsedView: parseViewText(cell.view),
       inspection: now.inspection,
       seconds,
       ...(unframed === undefined ? {} : { unframed }),
@@ -1097,6 +1122,12 @@ export function mountInspectorScene(
     now: IInspectorLive,
     cell: Pick<IInspectorCell, "pass">,
   ): IAutoMovieRenderPass {
+    if (now.passes !== undefined && now.defaultPass !== undefined)
+      return (
+        now.passes.get(cell.pass) ??
+        now.passes.get(now.inspected ?? "") ??
+        now.defaultPass
+      );
     const first: IAutoMovieRenderPass = AutoMovieRenderPass.list()[0]!;
     return (
       findInspectorPass(now.instance, cell.pass) ??

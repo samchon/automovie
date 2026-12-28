@@ -32,8 +32,13 @@ export function followInspectorSize(
   size: IAutoMovieViewerInspectorSceneHost.ISize,
   request: IAutoMovieCapturePlanRequest,
 ): boolean {
+  const sameSize: boolean = equalsInspectorSize(now.size, size);
+  if (now.askedRequest === request && sameSize) return true;
   const asked: string = nameInspectorPictures(request);
-  if (now.asked === asked && equalsInspectorSize(now.size, size)) return true;
+  if (now.asked === asked && sameSize) {
+    now.askedRequest = request;
+    return true;
+  }
   const shown: ReturnType<typeof listInspectorPictures> = listInspectorPictures(
     request,
     now.page !== null,
@@ -82,6 +87,7 @@ export function followInspectorSize(
           height: Math.ceil(size.height * pixelRatio),
         };
   now.asked = asked;
+  now.askedRequest = request;
   now.missing = shown.missing;
   now.size = size;
   now.drawing = drawing;
@@ -99,6 +105,7 @@ interface IFollowInspectorSizeMount extends Pick<
   | "dirty"
   | "cells"
   | "asked"
+  | "askedRequest"
   | "missing"
   | "sheet"
   | "page"

@@ -28,6 +28,20 @@ export function createInspectorCanvasHost(
     canvas.ownerDocument.defaultView ?? window;
   let drawn: HTMLCanvasElement | undefined;
   let allocations: IAutoMovieViewerInspectorSceneHost.ICreated["allocations"];
+  let cachedSize: IAutoMovieViewerInspectorSceneHost.ISize | undefined;
+  let sizeStale: boolean = true;
+  const markSizeStale = (): void => {
+    sizeStale = true;
+  };
+  let observer: ResizeObserver | undefined;
+  if (typeof view.ResizeObserver === "function") {
+    observer = new view.ResizeObserver(markSizeStale);
+    observer.observe(canvas);
+  }
+  const hasResizeListener: boolean =
+    typeof view.addEventListener === "function" &&
+    typeof view.removeEventListener === "function";
+  if (hasResizeListener) view.addEventListener("resize", markSizeStale);
   return {
     createRenderer: (
       measure = false,
@@ -69,13 +83,30 @@ export function createInspectorCanvasHost(
       view.requestAnimationFrame(callback),
     cancelFrame: (handle: number): void => view.cancelAnimationFrame(handle),
     openAudio: (): AudioContext => new view.AudioContext(),
-    size: (): IAutoMovieViewerInspectorSceneHost.ISize => ({
-      width: canvas.clientWidth,
-      height: canvas.clientHeight,
-      pixelRatio: view.devicePixelRatio,
-      caption: readLineHeight(view.getComputedStyle(canvas).lineHeight),
-    }),
+    size: (): IAutoMovieViewerInspectorSceneHost.ISize => {
+      const pixelRatio: number = view.devicePixelRatio;
+      if (
+        observer !== undefined &&
+        !sizeStale &&
+        cachedSize !== undefined &&
+        cachedSize.pixelRatio === pixelRatio
+      )
+        return cachedSize;
+      cachedSize = {
+        width: canvas.clientWidth,
+        height: canvas.clientHeight,
+        pixelRatio,
+        caption: readLineHeight(view.getComputedStyle(canvas).lineHeight),
+      };
+      sizeStale = false;
+      return cachedSize;
+    },
     dispose: (): void => {
+      observer?.disconnect();
+      observer = undefined;
+      if (hasResizeListener) view.removeEventListener("resize", markSizeStale);
+      cachedSize = undefined;
+      sizeStale = true;
       const released: HTMLCanvasElement | undefined = drawn;
       drawn = undefined;
       if (allocations) {
