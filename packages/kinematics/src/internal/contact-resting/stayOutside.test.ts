@@ -50,12 +50,23 @@ const DRIVES: readonly IDrive[] = [
   },
 ];
 
+/** Read one drive before and after its touch. Each look still runs a new search. */
+const freeDrives = new Map<IDrive, IPlay>();
+function freeDrive(drive: IDrive): IPlay {
+  let free = freeDrives.get(drive);
+  if (free === undefined) {
+    free = play(stageOf(drive), []);
+    freeDrives.set(drive, free);
+  }
+  return free;
+}
+
 describe.each(DRIVES)("$name that is driven through a solid block", (drive): void => {
-  const staging: IAutoMovieStaging = stageOf(drive);
-  const free: IPlay = play(staging, []);
+  let kept: IPlay | undefined;
+  const stopped = () => kept ??= play(stageOf(drive), freeDrive(drive).touches);
 
   test("is found to be behind the plane of the touch until its way is back", (): void => {
-    const [touch, another] = free.touches;
+    const [touch, another] = freeDrive(drive).touches;
     assert.ok(touch !== undefined && another === undefined);
     const { time } = TRIAL_SETTING.tolerance;
     near(touch.second, stopsAt(drive), time, "it meets the block");
@@ -66,7 +77,7 @@ describe.each(DRIVES)("$name that is driven through a solid block", (drive): voi
   });
 
   test("stops at the block and goes on as driven where its way is back", (): void => {
-    const { valueAt, detail } = play(staging, free.touches);
+    const { valueAt, detail } = stopped();
     // The corner of the bar lies 1 m from its hinge.
     const within: number = TRIAL_SETTING.tolerance.distance * (drive.motion === "turn" ? 180 / Math.PI : 1);
     for (let step: number = 0; step <= 30; ++step) {
@@ -76,10 +87,10 @@ describe.each(DRIVES)("$name that is driven through a solid block", (drive): voi
   });
 
   test("asks for no pose without the touch and for no more than two halvings with it", (): void => {
-    assert.equal(free.poses, 0);
+    assert.equal(freeDrive(drive).poses, 0);
     // A cubic through the middle of a stretch leaves a sixteenth of the miss, so two halvings
     // bring 0.5 m below 0.005 m. They ask for 1, 2 and 4 poses.
-    const { poses, detail } = play(staging, free.touches);
+    const { poses, detail } = stopped();
     assert.ok(poses > 0 && poses <= 7, `${poses} poses of ${detail}`);
   });
 });
@@ -114,10 +125,12 @@ describe("A head on two rails that dips into the block for a moment", (): void =
     return open;
   };
   const [meets, parts]: readonly [number, number] = [crosses(0, 0.4), crosses(TURNS, 0.4)];
-  const free: IPlay = play(staging, []);
+  let first: IPlay | undefined;
+  const before = () => first ??= play(staging, []);
 
   test("is found behind the plane although it is back before the next look", (): void => {
     assert.ok(parts - meets < (TURNS - meets) / 4, "a look at each quarter misses it");
+    const free = before();
     const [touch, another] = free.touches;
     assert.ok(touch !== undefined && another === undefined, free.detail);
     const { time } = TRIAL_SETTING.tolerance;
@@ -127,7 +140,7 @@ describe("A head on two rails that dips into the block for a moment", (): void =
   });
 
   test("stays on the block meanwhile", (): void => {
-    const { placeOf, detail } = play(staging, free.touches);
+    const { placeOf, detail } = play(staging, before().touches);
     for (let step: number = 0; step <= 60; ++step) {
       const second: number = (END * step) / 60;
       const { y }: IAutoMovieVector3 = placeOf("head", { x: 0, y: 0, z: 0 }, second);
@@ -216,8 +229,7 @@ test("a third body that moves far away costs the search for a touch nothing", ()
       },
     ],
   };
-  const [one, three] = [alone, watched].map((staging) => {
-    const { look, touches } = play(staging, []);
+  const [one, three] = [freeDrive(drive), play(watched, [])].map(({ look, touches }) => {
     let read: number = 0;
     look((passes) => ({ ...passes, sweepTree: (props) => { ++read; return passes.sweepTree(props); } }));
     return { read, touches };
@@ -229,7 +241,7 @@ test("a third body that moves far away costs the search for a touch nothing", ()
 
 test("the second at which a way is back is found in a few looks instead of one for each halving", (): void => {
   for (const drive of DRIVES) {
-    const { look, touches: [found] } = play(stageOf(drive), []);
+    const { look, touches: [found] } = freeDrive(drive);
     let looks: number = 0;
     const { next } = look((passes) => ({
       ...passes,
@@ -247,7 +259,7 @@ test("the second at which a way is back is found in a few looks instead of one f
 });
 
 test("whatever keeps a touch from being read is told at its second", (): void => {
-  const { look, touches: [found] } = play(stageOf(DRIVES[1]!), []);
+  const { look, touches: [found] } = freeDrive(DRIVES[1]!);
   const finding: IPasses.IFinding = stagingFinding({ kind: "uncalculated", segments: [], value: null, expected: "A place", reason: "The frame has none.", fix: "None." });
   // The bar overlaps on its way down and on its way back, so two readings write a touch on both links.
   // The third one asks which of them turns less, and each further one whether the way is back.

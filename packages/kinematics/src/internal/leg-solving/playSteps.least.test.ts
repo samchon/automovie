@@ -178,9 +178,11 @@ describe.each(RIGS)("The poses that %s asks for", (_, create): void => {
   const goals: readonly IAutoMovieStagingGoal[] = [reach("member", "early", 0, LEFT), reach("member", "late", 0, RIGHT)];
   /** Each goal is one moment of the member, and the way between them misses nothing. */
   const ASKED: readonly string[] = ["member for member-early", "member for member-late"];
+  let baseline: ReturnType<typeof play> | undefined;
+  const original = () => baseline ??= play([member], [...MOMENTS, ...goals]);
 
   test("are one for each moment with a goal, and none for a base that plays alone", (): void => {
-    assert.deepEqual(play([member], [...MOMENTS, ...goals]).solved, ASKED);
+    assert.deepEqual(original().solved, ASKED);
     const swing = baseOf("swing", "member", spanOf(atMoment("start"), atMoment("end")), [
       { at: atMoment("start"), values: [{ of: "h0", axis: "turn", value: 0 }] },
       { at: atMoment("end"), values: [{ of: "h0", axis: "turn", value: 40 }] },
@@ -189,7 +191,7 @@ describe.each(RIGS)("The poses that %s asks for", (_, create): void => {
   });
 
   test("and its movement stay the same beside another body, whichever stands first", (): void => {
-    const alone = play([member], [...MOMENTS, ...goals]);
+    const alone = original();
     const other: IAutoMovieStagingBody = stand("other", create, 5);
     const beside: IAutoMovieStagingGoal = reach("other", "late", 5, LEFT);
     for (const [bodies, statements] of [
@@ -203,7 +205,7 @@ describe.each(RIGS)("The poses that %s asks for", (_, create): void => {
   });
 
   test("and its movement stay the same under other names and in another order of its statements", (): void => {
-    const { solved, movementOf } = play([member], [...MOMENTS, ...goals]);
+    const { solved, movementOf } = original();
     const turned = play([member], [...MOMENTS, ...goals].reverse());
     assert.deepEqual(turned.solved, solved);
     assert.deepEqual(turned.movementOf("member"), movementOf("member"));
@@ -216,7 +218,7 @@ describe.each(RIGS)("The poses that %s asks for", (_, create): void => {
   });
 
   test("are not asked again for a body that goes to it when it is finished", (): void => {
-    const alone = play([member], [...MOMENTS, ...goals]);
+    const alone = original();
     const follower: IAutoMovieStagingBody = stand("follower", create, 1);
     const follows: IAutoMovieStagingGoal = goalOnPlace("follows", atMoment("early"), onBody("follower", "tip"), { x: 0, y: 0, z: 0 });
     assert.ok(follows.aim.type === "frame");
