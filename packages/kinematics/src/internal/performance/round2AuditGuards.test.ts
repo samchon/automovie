@@ -11,7 +11,7 @@ import {
   AutoMoviePhysicsClearanceReading,
 } from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsStagingReading } from "../../services/AutoMovieKinematicsStagingReading";
 import { findFirst } from "../condition-judging/findFirst";
@@ -452,8 +452,25 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
       solids: null,
     };
 
+    // A batch gathers each of its links once, and asks the solids of a link again for each of its pairs.
+    let gathered: number = 0;
+    const asks: number[] = [0, 0, 0, 0];
+    const bodies: AutoMoviePhysicsClearancePreparing.IPrepared = {
+      ...prepared.value,
+      links: prepared.value.links.map((link, number) => ({
+        ...link,
+        get solids() {
+          ++asks[number]!;
+          return link.solids;
+        },
+      })),
+      get cores() {
+        ++gathered;
+        return prepared.value.cores;
+      },
+    };
     const solids = {
-      bodies: prepared.value,
+      bodies,
       first: Int32Array.of(0, 1, 2, 3),
       slack: 0.05,
       pairs: [
@@ -476,42 +493,50 @@ describe("Round 2 audit correctness and complexity guards", (): void => {
     assert.equal(keptFindings.length, 1, "missing body finding must be preserved");
 
     // 2. Two exact bounded buckets sharing a pair trigger 1 physics batch and 1 Jacobian for that pair.
-    const spy = vi.spyOn(AutoMoviePhysicsClearanceReading, "read");
-    try {
-      moveAccesses = 0;
-      const asked = { least: 0.1, most: Infinity, leastRate: 0, mostRate: 0 };
-      const problem = {
-        props: {
-          solids,
-          staging: {
-            staging: { tolerance: { distance: 0.001, angle: 0.1, time: 0.001 } },
-            bodies: scene.placing.bodies,
-            statements: [
-              { statement: { type: "goal", id: "g0" }, rank: 0 },
-              { statement: { type: "goal", id: "g1" }, rank: 0 },
-            ],
-          },
+    const shared = solids.pairs[0]!.pair;
+    const places: Float64Array = Float64Array.from([0, 1, 50, 0].flatMap((x) => [...frameAt(x)]));
+    const batch = (pairs: AutoMoviePhysicsClearanceReading.IProps["pairs"]): readonly [links: number, second: number] => {
+      gathered = 0;
+      asks.fill(0);
+      AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs });
+      return [gathered, asks[1]!];
+    };
+    const [links, second] = batch([shared]);
+    assert.ok(links > 0 && batch([shared, shared])[1] > second);
+    gathered = 0;
+    asks.fill(0);
+    moveAccesses = 0;
+    const asked = { least: 0.1, most: Infinity, leastRate: 0, mostRate: 0 };
+    const problem = {
+      props: {
+        solids,
+        staging: {
+          staging: { tolerance: { distance: 0.001, angle: 0.1, time: 0.001 } },
+          bodies: scene.placing.bodies,
+          statements: [
+            { statement: { type: "goal", id: "g0" }, rank: 0 },
+            { statement: { type: "goal", id: "g1" }, rank: 0 },
+          ],
         },
-        ground: {
-          asks: new Map([
-            [0, [{ type: "solids", asked, tolerance: 0.001 }]],
-            [1, [{ type: "solids", asked, tolerance: 0.001 }]],
-          ]),
-        },
-        statements: [0, 1],
-        bodies: [{ reach: 0.1 }],
-        freedoms: [{ body: 0, kind: "shift", axis: 0, coordinate: -1, scale: 1, step: 1, width: 1, cost: 1, habit: false }],
-      };
-      const prFindings: unknown[] = [];
-      const rows = pairRows(problem as never, scene, prFindings as never[]);
-      assert.equal(rows.length, 2, "both exact bounded statements receive their row");
-      // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
-      assert.equal(spy.mock.calls.length, 2);
-      assert.equal(spy.mock.calls[0]![0].pairs.length, 1, "shared directed pair deduplicated across statements");
-      assert.equal(moveAccesses, 1, "one Jacobian for the shared pair, by the one of its two links that an unknown moves");
-      assert.equal(prFindings.length, 1, "missing-pose finding preserved in pairRows");
-    } finally {
-      spy.mockRestore();
-    }
+      },
+      ground: {
+        asks: new Map([
+          [0, [{ type: "solids", asked, tolerance: 0.001 }]],
+          [1, [{ type: "solids", asked, tolerance: 0.001 }]],
+        ]),
+      },
+      statements: [0, 1],
+      bodies: [{ reach: 0.1 }],
+      freedoms: [{ body: 0, kind: "shift", axis: 0, coordinate: -1, scale: 1, step: 1, width: 1, cost: 1, habit: false }],
+    };
+    const prFindings: unknown[] = [];
+    const rows = pairRows(problem as never, scene, prFindings as never[]);
+    assert.equal(rows.length, 2, "both exact bounded statements receive their row");
+    // 1 batch for both bounded statements (deduplicated to 1 unique pair) + 1 batch for kept pairs.
+    assert.equal(gathered, 2 * links);
+    // Only the bounded pair has the second link.
+    assert.equal(asks[1], second, "shared directed pair deduplicated across statements");
+    assert.equal(moveAccesses, 1, "one Jacobian for the shared pair, by the one of its two links that an unknown moves");
+    assert.equal(prFindings.length, 1, "missing-pose finding preserved in pairRows");
   });
 });
