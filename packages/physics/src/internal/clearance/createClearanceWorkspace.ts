@@ -16,7 +16,12 @@ export function createClearanceWorkspace(
     createSurfaceGapTriangle(),
     createSurfaceGapTriangle(),
   ];
+  const spot: Float64Array = new Float64Array(7);
   return {
+    surfaceStack: [],
+    cornerStack: [],
+    leafBoxes: [],
+    surfacePoint: spot.subarray(1),
     separation: Separation.createSeparationWorkspace([
       ...triangles,
       ...solids.flatMap((solid) => solid.type === "convex" ? [solid.corners] : []),
@@ -32,7 +37,7 @@ export function createClearanceWorkspace(
     trial: createClearanceReadout(),
     held: createClearanceReadout(),
     best: createClearanceReadout(),
-    spot: new Float64Array(7),
+    spot,
     weights: new Float64Array(3),
     point: new Float64Array(3),
     way: new Float64Array(3),

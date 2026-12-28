@@ -30,7 +30,7 @@ export function searchSurfaces(
   touch: number,
   work: IClearanceWorkspace,
 ): number {
-  const { separation, found } = work;
+  const { separation, found, surfaceStack: stack, leafBoxes: bBoxes } = work;
   const cornersA: number = SURFACE_TREE_HEADER + 8 * a[0]!;
   const cornersB: number = SURFACE_TREE_HEADER + 8 * b[0]!;
 
@@ -87,13 +87,16 @@ export function searchSurfaces(
   if (between(a, 1, b, 1) >= within) return least;
   const ballsA: Float64Array = readSurfaceBalls(work, a);
   const ballsB: Float64Array = readSurfaceBalls(work, b);
-  const stackA: number[] = [0];
-  const stackB: number[] = [0];
-  const stackDist: number[] = [-Infinity];
-  while (stackA.length > 0 && least > touch) {
-    const nodeA: number = stackA.pop()!;
-    const nodeB: number = stackB.pop()!;
-    const dist: number = stackDist.pop()!;
+  let transformed: number = -1;
+  let top: number = 0;
+  stack[top++] = 0;
+  stack[top++] = 0;
+  stack[top++] = -Infinity;
+  while (top > 0 && least > touch) {
+    top -= 3;
+    const nodeA: number = stack[top]!;
+    const nodeB: number = stack[top + 1]!;
+    const dist: number = stack[top + 2]!;
     const limit: number = within < least ? within : least;
     if (dist >= limit) continue;
     const fromA: number = SURFACE_TREE_HEADER + 8 * nodeA;
@@ -103,43 +106,44 @@ export function searchSurfaces(
     if (countA > 0 && countB > 0) {
       const firstIndexA: number = a[fromA + 6]!;
       const firstIndexB: number = b[fromB + 6]!;
-      // Transform leaf B triangle AABBs into A's local frame once per leaf pair so distant pairs
-      // are rejected by a certified outward-rounded AABB bound before filling cores or calling GJK.
-      const bBoxes: Float64Array = new Float64Array(7 * countB);
-      for (let j: number = 0; j < countB; ++j) {
-        const baseB: number = cornersB + 9 * (firstIndexB + j);
-        let bMinX: number = Infinity;
-        let bMinY: number = Infinity;
-        let bMinZ: number = Infinity;
-        let bMaxX: number = -Infinity;
-        let bMaxY: number = -Infinity;
-        let bMaxZ: number = -Infinity;
-        let bScale: number = Math.max(Math.abs(tx), Math.abs(ty), Math.abs(tz));
-        for (let v: number = 0; v < 9; v += 3) {
-          const vx: number = b[baseB + v]!;
-          const vy: number = b[baseB + v + 1]!;
-          const vz: number = b[baseB + v + 2]!;
-          const vAbs: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
-          if (vAbs > bScale) bScale = vAbs;
-          const ax: number = m00 * vx + m01 * vy + m02 * vz + tx;
-          const ay: number = m10 * vx + m11 * vy + m12 * vz + ty;
-          const az: number = m20 * vx + m21 * vy + m22 * vz + tz;
-          if (ax < bMinX) bMinX = ax;
-          if (ax > bMaxX) bMaxX = ax;
-          if (ay < bMinY) bMinY = ay;
-          if (ay > bMaxY) bMaxY = ay;
-          if (az < bMinZ) bMinZ = az;
-          if (az > bMaxZ) bMaxZ = az;
+      // Splitting A leaves the same B boxes valid for the next pair in this pose.
+      if (nodeB !== transformed) {
+        transformed = nodeB;
+        for (let j: number = 0; j < countB; ++j) {
+          const baseB: number = cornersB + 9 * (firstIndexB + j);
+          let bMinX: number = Infinity;
+          let bMinY: number = Infinity;
+          let bMinZ: number = Infinity;
+          let bMaxX: number = -Infinity;
+          let bMaxY: number = -Infinity;
+          let bMaxZ: number = -Infinity;
+          let bScale: number = Math.max(Math.abs(tx), Math.abs(ty), Math.abs(tz));
+          for (let v: number = 0; v < 9; v += 3) {
+            const vx: number = b[baseB + v]!;
+            const vy: number = b[baseB + v + 1]!;
+            const vz: number = b[baseB + v + 2]!;
+            const vAbs: number = Math.max(Math.abs(vx), Math.abs(vy), Math.abs(vz));
+            if (vAbs > bScale) bScale = vAbs;
+            const ax: number = m00 * vx + m01 * vy + m02 * vz + tx;
+            const ay: number = m10 * vx + m11 * vy + m12 * vz + ty;
+            const az: number = m20 * vx + m21 * vy + m22 * vz + tz;
+            if (ax < bMinX) bMinX = ax;
+            if (ax > bMaxX) bMaxX = ax;
+            if (ay < bMinY) bMinY = ay;
+            if (ay > bMaxY) bMaxY = ay;
+            if (az < bMinZ) bMinZ = az;
+            if (az > bMaxZ) bMaxZ = az;
+          }
+          const outB: number = 7 * j;
+          bBoxes[outB] = bMinX;
+          bBoxes[outB + 1] = bMinY;
+          bBoxes[outB + 2] = bMinZ;
+          bBoxes[outB + 3] = bMaxX;
+          bBoxes[outB + 4] = bMaxY;
+          bBoxes[outB + 5] = bMaxZ;
+          // Relative quaternion + matrix-vector product + translation rounding margin.
+          bBoxes[outB + 6] = 32 * (Number.EPSILON * bScale + Number.MIN_VALUE);
         }
-        const outB: number = 7 * j;
-        bBoxes[outB] = bMinX;
-        bBoxes[outB + 1] = bMinY;
-        bBoxes[outB + 2] = bMinZ;
-        bBoxes[outB + 3] = bMaxX;
-        bBoxes[outB + 4] = bMaxY;
-        bBoxes[outB + 5] = bMaxZ;
-        // Relative quaternion + matrix-vector product + translation rounding margin.
-        bBoxes[outB + 6] = 32 * (Number.EPSILON * bScale + Number.MIN_VALUE);
       }
       for (let i: number = 0; i < countA; ++i) {
         const triIndexA: number = firstIndexA + i;
@@ -255,25 +259,25 @@ export function searchSurfaces(
     );
     if (one <= other) {
       if (other < limit) {
-        stackA.push(secondNodeA);
-        stackB.push(secondNodeB);
-        stackDist.push(other);
+        stack[top++] = secondNodeA;
+        stack[top++] = secondNodeB;
+        stack[top++] = other;
       }
       if (one < limit) {
-        stackA.push(firstNodeA);
-        stackB.push(firstNodeB);
-        stackDist.push(one);
+        stack[top++] = firstNodeA;
+        stack[top++] = firstNodeB;
+        stack[top++] = one;
       }
     } else {
       if (one < limit) {
-        stackA.push(firstNodeA);
-        stackB.push(firstNodeB);
-        stackDist.push(one);
+        stack[top++] = firstNodeA;
+        stack[top++] = firstNodeB;
+        stack[top++] = one;
       }
       if (other < limit) {
-        stackA.push(secondNodeA);
-        stackB.push(secondNodeB);
-        stackDist.push(other);
+        stack[top++] = secondNodeA;
+        stack[top++] = secondNodeB;
+        stack[top++] = other;
       }
     }
   }

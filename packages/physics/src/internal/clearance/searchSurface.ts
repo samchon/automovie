@@ -33,7 +33,7 @@ export function searchSurface(
   frontier?: ISurfaceFrontier,
   witness?: ISurfaceWitness,
 ): number {
-  const { separation, found, point } = work;
+  const { separation, found, point, surfaceStack: stack } = work;
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   let low0: number = Infinity;
   let low1: number = Infinity;
@@ -165,11 +165,13 @@ export function searchSurface(
   }
 
   function visit(branches: Int32Array, root: number): void {
-    const atStack: number[] = [root];
-    const distStack: number[] = [-Infinity];
-    while (atStack.length > 0 && least > touch) {
-      const at: number = atStack.pop()!;
-      const dist: number = distStack.pop()!;
+    let top: number = 0;
+    stack[top++] = root;
+    stack[top++] = -Infinity;
+    while (top > 0 && least > touch) {
+      top -= 2;
+      const at: number = stack[top]!;
+      const dist: number = stack[top + 1]!;
       const limit: number = within < least ? within : least;
       if (dist >= limit) continue;
       const node: number = branches[at]!;
@@ -184,32 +186,34 @@ export function searchSurface(
       const b: number = between(second);
       if (a <= b) {
         if (b < limit) {
-          atStack.push(branches[at + 2]!);
-          distStack.push(b);
+          stack[top++] = branches[at + 2]!;
+          stack[top++] = b;
         }
         if (a < limit) {
-          atStack.push(branches[at + 1]!);
-          distStack.push(a);
+          stack[top++] = branches[at + 1]!;
+          stack[top++] = a;
         }
       } else {
         if (a < limit) {
-          atStack.push(branches[at + 1]!);
-          distStack.push(a);
+          stack[top++] = branches[at + 1]!;
+          stack[top++] = a;
         }
         if (b < limit) {
-          atStack.push(branches[at + 2]!);
-          distStack.push(b);
+          stack[top++] = branches[at + 2]!;
+          stack[top++] = b;
         }
       }
     }
   }
 
   function descend(root: number): void {
-    const nodeStack: number[] = [root];
-    const distStack: number[] = [-Infinity];
-    while (nodeStack.length > 0 && least > touch) {
-      const node: number = nodeStack.pop()!;
-      const dist: number = distStack.pop()!;
+    let top: number = 0;
+    stack[top++] = root;
+    stack[top++] = -Infinity;
+    while (top > 0 && least > touch) {
+      top -= 2;
+      const node: number = stack[top]!;
+      const dist: number = stack[top + 1]!;
       const limit: number = within < least ? within : least;
       if (dist >= limit) continue;
       const from: number = SURFACE_TREE_HEADER + 8 * node;
@@ -223,21 +227,21 @@ export function searchSurface(
       const other: number = between(second);
       if (one <= other) {
         if (other < limit) {
-          nodeStack.push(second);
-          distStack.push(other);
+          stack[top++] = second;
+          stack[top++] = other;
         }
         if (one < limit) {
-          nodeStack.push(node + 1);
-          distStack.push(one);
+          stack[top++] = node + 1;
+          stack[top++] = one;
         }
       } else {
         if (one < limit) {
-          nodeStack.push(node + 1);
-          distStack.push(one);
+          stack[top++] = node + 1;
+          stack[top++] = one;
         }
         if (other < limit) {
-          nodeStack.push(second);
-          distStack.push(other);
+          stack[top++] = second;
+          stack[top++] = other;
         }
       }
     }

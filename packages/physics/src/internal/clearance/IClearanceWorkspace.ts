@@ -10,6 +10,14 @@ import type { IClearanceSurfaceCache } from "./IClearanceSurfaceCache";
 
 /** Buffers that readings of distances share one after another. */
 export interface IClearanceWorkspace {
+  /** Depth-first walks store only pending nodes, overwriting slots on each call. */
+  readonly surfaceStack: number[];
+  /** Corner callbacks can start a second walk while the first is still live. */
+  readonly cornerStack: number[];
+  /** Transformed bounds and rounding allowance for one leaf, seven numbers per face. */
+  readonly leafBoxes: number[];
+  /** View into the witness following the signed distance. */
+  readonly surfacePoint: Float64Array;
   readonly separation: AutoMovieGeometrySeparationOperations.ISeparationWorkspace;
   /** A triangle of each side as a convex solid, filled anew for each one that is read. */
   readonly triangles: readonly [

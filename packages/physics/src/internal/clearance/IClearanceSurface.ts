@@ -23,6 +23,7 @@ export interface IClearanceSurface {
     x: number,
     y: number,
     z: number,
+    stack?: number[],
   ) => boolean;
   /** Metres between the triangles and the surface they stand for at most. */
   readonly spread: number;

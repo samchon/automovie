@@ -416,7 +416,7 @@ export function readSurfaceDistance(
   ) {
     carryPoint(places, atB, b.corners.centre, 0, atA, point);
     out.near = Math.min(b.closed ? out.near : 0, outOfA() - b.corners.reach);
-    const middle: Float64Array = new Float64Array(3);
+    const middle: Float64Array = point;
     carryPoint(places, atA, corners.centre, 0, atB, middle);
     visitSurfaceCorners(b.tree, middle, corners.reach + edge, (at): void => {
       carryPoint(places, atB, b.corners.vertices, at, atA, point);
@@ -428,7 +428,7 @@ export function readSurfaceDistance(
       else turnDirection(places, atA, 1, -spot[4]!, -spot[5]!, -spot[6]!, way);
       placePoint(places, atB, b.corners.vertices, at, point);
       writeWitness(point, way, -distance, distance, out);
-    });
+    }, work.cornerStack);
   }
   const depth: number = out.far - spread;
   out.near = Math.min(out.near, depth);
@@ -481,7 +481,7 @@ export function readSurfaceDistance(
       const wantInside: boolean = type === "inside";
       if (a.type === "convex") {
         carryPoint(poses, first, corners.vertices, 0, second, point);
-        if (b.holds(b.tree, point[0]!, point[1]!, point[2]!) !== wantInside)
+        if (b.holds(b.tree, point[0]!, point[1]!, point[2]!, work.surfaceStack) !== wantInside)
           return true;
       } else {
         // Nothing cuts the surface here, so each part of A that hangs together lies on one side
@@ -508,7 +508,7 @@ export function readSurfaceDistance(
               continue;
             }
           }
-          if (b.holds(b.tree, px, py, pz) !== wantInside) return true;
+          if (b.holds(b.tree, px, py, pz, work.surfaceStack) !== wantInside) return true;
         }
       }
     }
@@ -534,7 +534,7 @@ export function readSurfaceDistance(
             pz < aMinZ || pz > aMaxZ)
         )
           continue;
-        if (a.holds(a.tree, px, py, pz)) return true;
+        if (a.holds(a.tree, px, py, pz, work.surfaceStack)) return true;
       }
       return false;
     }

@@ -21,6 +21,7 @@ export function collectSurfaceFrontier(
   margin: number,
   previous?: ISurfaceFrontier,
   build: boolean = true,
+  stack: number[] = [],
 ): ISurfaceFrontier | undefined {
   if (previous?.tree === tree) {
     const left: number = facetLowerBound(previous.reference, corners);
@@ -55,14 +56,12 @@ export function collectSurfaceFrontier(
   const axes: Float64Array = new Float64Array(20);
   writeFacetAxes(corners, axes);
   // Iterative post-order traversal matching recursive branch/lower emission order exactly.
-  const nodeStack: number[] = [0];
-  const phaseStack: number[] = [0];
-  const leftStack: number[] = [-1];
+  let top: number = 0;
   let lastResult: number = -1;
-  while (nodeStack.length > 0) {
-    const top: number = nodeStack.length - 1;
-    const node: number = nodeStack[top]!;
-    const phase: number = phaseStack[top]!;
+  enter(0);
+  while (top > 0) {
+    const node: number = stack[top - 3]!;
+    const phase: number = stack[top - 2]!;
     const at: number = SURFACE_TREE_HEADER + 8 * node;
     if (phase === 0) {
       if (
@@ -73,9 +72,7 @@ export function collectSurfaceFrontier(
         tree[at + 2]! > bounds[5]! ||
         tree[at + 5]! < bounds[2]!
       ) {
-        nodeStack.pop();
-        phaseStack.pop();
-        leftStack.pop();
+        top -= 3;
         lastResult = -1;
         continue;
       }
@@ -102,9 +99,7 @@ export function collectSurfaceFrontier(
           lower.push(gap);
           if (gap <= limit) mask |= 1 << i;
         }
-        nodeStack.pop();
-        phaseStack.pop();
-        leftStack.pop();
+        top -= 3;
         if (mask === 0) {
           lower.length = offset;
           lastResult = -1;
@@ -115,25 +110,19 @@ export function collectSurfaceFrontier(
         }
         continue;
       }
-      phaseStack[top] = 1;
-      nodeStack.push(node + 1);
-      phaseStack.push(0);
-      leftStack.push(-1);
+      stack[top - 2] = 1;
+      enter(node + 1);
       continue;
     }
     if (phase === 1) {
-      leftStack[top] = lastResult;
-      phaseStack[top] = 2;
-      nodeStack.push(tree[at + 6]!);
-      phaseStack.push(0);
-      leftStack.push(-1);
+      stack[top - 1] = lastResult;
+      stack[top - 2] = 2;
+      enter(tree[at + 6]!);
       continue;
     }
-    const left: number = leftStack[top]!;
+    const left: number = stack[top - 1]!;
     const right: number = lastResult;
-    nodeStack.pop();
-    phaseStack.pop();
-    leftStack.pop();
+    top -= 3;
     if (left < 0) lastResult = right;
     else if (right < 0) lastResult = left;
     else {
@@ -151,4 +140,11 @@ export function collectSurfaceFrontier(
     lower: Float64Array.from(lower),
     travel: 0,
   };
+
+  function enter(node: number): void {
+    stack[top++] = node;
+    stack[top++] = 0;
+    // The left result is written only on the way back from the first child.
+    ++top;
+  }
 }

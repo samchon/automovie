@@ -24,19 +24,23 @@ export function nearestSurfacePoint(
   out: Float64Array,
   within: number = Infinity,
   deeperThan: number = -Infinity,
+  stack: number[] = [],
 ): number {
   const corners: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
-  const deeperThanSq: number = deeperThan >= 0 ? deeperThan * deeperThan : -1;
+  if (tree.length === corners) return Infinity;
   let least: number = within * within;
+  if (within < Infinity && outside(0) > least) return Infinity;
   let nearest: number = -1;
   let a: number = 0;
   let b: number = 0;
   let c: number = 0;
-  const nodeStack: number[] = [0];
-  const distStack: number[] = [0];
-  while (nodeStack.length > 0) {
-    const node: number = nodeStack.pop()!;
-    const dist: number = distStack.pop()!;
+  let top: number = 0;
+  stack[top++] = 0;
+  stack[top++] = 0;
+  while (top > 0) {
+    top -= 2;
+    const node: number = stack[top]!;
+    const dist: number = stack[top + 1]!;
     if (dist > least) continue;
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     const count: number = tree[from + 7]!;
@@ -63,7 +67,8 @@ export function nearestSurfacePoint(
           weights,
         );
         if (square < least || (square === least && triangle < nearest)) {
-          if (deeperThanSq >= 0 && square <= deeperThanSq) {
+          // Compare in the same units as the published depth. Squaring can move a tie.
+          if (deeperThan >= 0 && Math.sqrt(square) <= deeperThan) {
             return Infinity;
           }
           least = square;
@@ -80,21 +85,21 @@ export function nearestSurfacePoint(
     const other: number = outside(second);
     if (one <= other) {
       if (other <= least) {
-        nodeStack.push(second);
-        distStack.push(other);
+        stack[top++] = second;
+        stack[top++] = other;
       }
       if (one <= least) {
-        nodeStack.push(node + 1);
-        distStack.push(one);
+        stack[top++] = node + 1;
+        stack[top++] = one;
       }
     } else {
       if (one <= least) {
-        nodeStack.push(node + 1);
-        distStack.push(one);
+        stack[top++] = node + 1;
+        stack[top++] = one;
       }
       if (other <= least) {
-        nodeStack.push(second);
-        distStack.push(other);
+        stack[top++] = second;
+        stack[top++] = other;
       }
     }
   }

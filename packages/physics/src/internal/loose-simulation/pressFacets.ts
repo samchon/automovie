@@ -272,6 +272,7 @@ export function pressFacets(run: ILooseRun): void {
           margin,
           witness.frontier,
           way < margin && within <= radius + margin,
+          work.surfaceStack,
         );
         if (frontier) witness.frontier = frontier;
         surfaceOptions.frontier = frontier;

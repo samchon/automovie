@@ -45,6 +45,68 @@ function boxShell(x: number, y: number, z: number): IAutoMovieRigSolidMesh {
 }
 
 describe("Lazy surface BVH search and prepared clearance pruning", (): void => {
+  test("a signed probe at the rounded depth leaves its witness intact", (): void => {
+    for (const scale of [1 / 1024, 1, 1024]) {
+      const tree = buildSurfaceTree(Float64Array.of(0, 0, 0, -scale, 0, 0, 0, -scale, 0));
+      const work = createClearanceWorkspace([]);
+      const depth: number = Math.sqrt(3) * scale;
+      work.spot.fill(7);
+      const probe = (limit: number): number =>
+        nearestSurfacePoint(tree, scale, scale, scale, work.weights, work.spot, Infinity, limit);
+      assert.equal(probe(depth), Infinity);
+      assert.ok(work.spot.every((value) => value === 7));
+      assert.equal(probe(scale), depth);
+      assert.deepEqual([...work.spot.slice(0, 3)], [0, 0, 0]);
+    }
+  });
+
+  test("a distant point reads no vertices of an excluded root leaf", (): void => {
+    const tree = buildSurfaceTree(Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0));
+    let reads: number = 0;
+    const counted = new Proxy(tree, {
+      get(target, key): unknown {
+        if (typeof key === "string" && Number(key) >= SURFACE_TREE_HEADER + 8) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const { weights, spot } = createClearanceWorkspace([]);
+    assert.equal(nearestSurfacePoint(counted, 0, 0, 2, weights, spot, 1), Infinity);
+    assert.equal(reads, 0);
+    assert.equal(nearestSurfacePoint(counted, 0, 0, 2, weights, spot, 3), 2);
+    assert.ok(reads > 0);
+  });
+
+  test("one transformed leaf serves every opposing branch until the pose changes", (): void => {
+    const triangle: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 0];
+    const b = buildSurfaceTree(Float64Array.from(triangle));
+    let reads: number = 0;
+    const counted = new Proxy(b, {
+      get(target, key): unknown {
+        if (typeof key === "string" && Number(key) >= SURFACE_TREE_HEADER + 8) ++reads;
+        const value: unknown = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const warm = createClearanceWorkspace([]);
+    for (const size of [32, 64, 4, 32]) {
+      const a = buildSurfaceTree(Float64Array.from(Array.from({ length: size }, () => triangle).flat()));
+      for (const z of [0.25, 8, 0, -0.5]) {
+        const poses = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, z, 0, 0, 0, 1);
+        const cold = createClearanceWorkspace([]);
+        const expected: number = searchSurfaces(a, 0, b, 7, poses, 1, 0, cold);
+        const prepared: boolean = warm.surfaceTriangles.has(counted);
+        reads = 0;
+        assert.equal(searchSurfaces(a, 0, counted, 7, poses, 1, 0, warm), expected);
+        if (expected < Infinity) assert.deepEqual(warm.found, cold.found);
+        if (prepared) assert.ok(reads <= (z === 8 ? 0 : 9), String(reads));
+        // Each pending pair occupies three slots. B never splits here, so
+        // only one sibling per level of the median tree can remain pending.
+        assert.ok(warm.surfaceStack.length <= 3 * (1 + 4)); // 64 faces, 16 leaves.
+        assert.ok(warm.leafBoxes.length <= 7);
+      }
+    }
+  });
+
   test("selects only due pairs from a prepared snapshot in request order", (): void => {
     const mesh = boxShell(1, 1, 1);
     const { value: bodies } = AutoMoviePhysicsClearancePreparing.prepare({

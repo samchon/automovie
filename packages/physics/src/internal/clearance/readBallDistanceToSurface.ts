@@ -26,7 +26,7 @@ export function readBallDistanceToSurface(
   atB: number,
   places: Float64Array,
   within: number,
-  { point, spot, way, weights }: IClearanceWorkspace,
+  { point, spot, way, weights, surfaceStack }: IClearanceWorkspace,
   out: IClearanceReadout,
 ): boolean {
   const { vertices, radius } = a.corners;
@@ -44,13 +44,15 @@ export function readBallDistanceToSurface(
     weights,
     spot,
     Math.max(0, within + radius),
+    -Infinity,
+    surfaceStack,
   );
   /** Whether the middle lies on the side of the surface on which it may not be. */
   const wrong: boolean =
-    b.closed && b.holds(b.tree, x, y, z) === (type === "apart");
+    b.closed && b.holds(b.tree, x, y, z, surfaceStack) === (type === "apart");
   if (length === Infinity) {
     if (!wrong) return false;
-    length = nearestSurfacePoint(b.tree, x, y, z, weights, spot);
+    length = nearestSurfacePoint(b.tree, x, y, z, weights, spot, Infinity, -Infinity, surfaceStack);
   }
   // Toward the surface, or from it where the ball has to leave through it.
   const sign: 1 | -1 = wrong ? -1 : 1;
