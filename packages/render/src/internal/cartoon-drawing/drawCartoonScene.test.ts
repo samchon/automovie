@@ -398,6 +398,25 @@ describe("drawCartoonScene", (): void => {
     assert.equal(CARTOON_STAGES.has(set.gl), false);
   });
 
+  test("uploads the ink palette again only when an ink or the line has changed", (): void => {
+    const set = harness();
+    const { userData } = set.body.material as THREE.Material;
+    userData.automovieCartoonInk = { widthScale: 0.3 };
+    AutoMovieRenderStyle.bind(set.scene, STYLE);
+    /** Uploads that the palette has asked for after one more picture. */
+    function uploads(): number {
+      drawBeautyScene(set.gl, set.scene, set.camera);
+      return CARTOON_STAGES.get(set.gl)!.ink!.version;
+    }
+    assert.deepEqual([uploads(), uploads(), uploads()], [1, 1, 1]);
+    userData.automovieCartoonInk = { widthScale: 0.7 };
+    assert.deepEqual([uploads(), uploads()], [2, 2]);
+    AutoMovieRenderStyle.bind(set.scene, { ...STYLE, line: { ...STYLE.line!, width: 0.003 } });
+    assert.deepEqual([uploads(), uploads()], [3, 3]);
+    set.untouched();
+    disposeCartoonStage(set.gl);
+  });
+
   test("standalone style draw retains the host policy across override, edits and removal", (): void => {
     const set = harness();
     const { gl, scene, camera, body, crown, draws } = set;
