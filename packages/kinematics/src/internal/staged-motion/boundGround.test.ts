@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentGroundGeometry } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentGroundGeometry,
+  IAutoMovieHeightRule,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -10,15 +13,30 @@ test("boundGround bounds shaped terrain relief across base plane, lines, grid, n
     { x: 10, z: -5 },
     { x: 10, z: 5 },
     { x: -10, z: 5 },
-  ] as const;
-  const base = { kind: "plane" as const, originHeight: 1, slopeX: 0.1, slopeZ: 0 };
-  const extent = { minX: -10, maxX: 10, minZ: -5, maxZ: 5 };
+  ];
+  const base: IAutoMovieHeightRule.IPlane = {
+    kind: "plane",
+    originHeight: 1,
+    slopeX: 0.1,
+    slopeZ: 0,
+  };
+  const extent: IAutoMovieHeightRule.IExtent = {
+    x: -10,
+    z: -5,
+    width: 20,
+    depth: 10,
+  };
   const make = (
-    relief: Extract<IAutoMovieEnvironmentGroundGeometry["rule"], { readonly kind: "graded" }>["relief"],
-    beds: Extract<IAutoMovieEnvironmentGroundGeometry["rule"], { readonly kind: "graded" }>["beds"] = [],
+    relief: IAutoMovieHeightRule.IGraded["relief"],
+    beds: IAutoMovieHeightRule.IBed[] = [],
   ): IAutoMovieEnvironmentGroundGeometry => ({
+    kind: "ground",
+    spaceId: "yard",
+    surfaceId: "ground",
+    key: "test-ground",
     boundary,
-    rule: { kind: "graded", extent, relief, beds },
+    holes: [],
+    rule: { kind: "graded", extent, relief, beds, tolerance: 0.01 },
   });
 
   // Base plane + line peak + grid valley without noise.
@@ -59,13 +77,23 @@ test("boundGround bounds shaped terrain relief across base plane, lines, grid, n
         base,
         order: "noise-then-shapes",
         lines: [{ points: [{ x: 0, z: 0 }, { x: 1, z: 0 }], heights: [4.5, 4.5], falloffWidth: 1 }],
-        noise: { kind: "noise", seed: 1, scale: 4, amplitude: -amp, mean: 0 },
+        noise: {
+          kind: "noise",
+          seed: "0123456789abcdef",
+          originX: 0,
+          originZ: 0,
+          mean: 0,
+          amplitude: -amp,
+          wavelength: 4,
+          octaves: 2,
+          roughness: 0.5,
+        },
       },
       [
         {
-          id: "pit",
           polygon: [{ x: -1, z: -1 }, { x: 1, z: -1 }, { x: 1, z: 1 }, { x: -1, z: 1 }],
           height: { kind: "plane", originHeight: -6, slopeX: 0, slopeZ: 0 },
+          margin: 0,
           cut: 1,
           fill: 1,
         },
