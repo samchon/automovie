@@ -372,6 +372,32 @@ const bent = (apart: number, long: number): ILoftComposition.IPart => {
   }));
 };
 
+for (const [name, from, to] of [
+  ["bent pit", union(1, rod("trunk", 5, [0, -60, 0], [0, 14, 0]), bent(8, 54)),
+    union(1, rod("trunk", 8, [0, -60, 0], [0, 14, 0]), bent(8, 54))],
+  ["narrow web", union(1, rod("upper", 4, [-8, 4.65, 0], [10, 4.65, 0]), rod("lower", 4, [-8, -4.65, 0], [10, -4.65, 0])),
+    union(1, rod("upper", 4, [-8, 4.2, 0], [10, 4.2, 0]), rod("lower", 4, [-8, -4.2, 0], [10, -4.2, 0]))],
+  ["overlapping lobes", union(1, part("one", ball(8, [-7, 0, 0])), part("two", ball(8, [7, 0, 0]))),
+    union(1, part("one", ball(8, [-5, 0, 0])), part("two", ball(8, [5, 0, 0])))],
+] as const)
+  test(`landing reaches the joined skin in a ${name}`, () => {
+    const net = prepareLoftSkinNet(contourLoftComposition(from), from);
+    const readings = new Map<number, number[]>();
+    const carried = carryLoftSkinNet(net, bare(to), {
+      projection(id, _, distance) {
+        const steps = readings.get(id) ?? [];
+        steps.push(distance);
+        readings.set(id, steps);
+      },
+    });
+    assert.equal(readings.size, net.count);
+    for (const [id, steps] of readings) {
+      assert.ok(steps.length <= 12, JSON.stringify({ id, steps }));
+      assert.ok(Math.abs(steps.at(-1)!) < 0.01 * DETAIL, JSON.stringify({ id, steps }));
+    }
+    assert.ok(carried.residual.distance < 0.01 * DETAIL, JSON.stringify(carried.residual));
+  });
+
 test("a bent limb stretches the outer chart relative to the inner one", () => {
   const slide = prepareLoftSlide(listLoftStands(bent(15, 30))[0]!);
   const speed = (turn: number) => {
