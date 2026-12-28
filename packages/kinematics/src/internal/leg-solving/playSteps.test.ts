@@ -1295,6 +1295,7 @@ test.each([4.6, 5, 5.4])("a heel that returns at %d preserves a stated return to
   });
   const report = inspect();
   const home = read.at(2)("pelvis").at.position;
+  report.check(!isMissed(read, "return"), "a rolling heel preserves the stated return");
   for (const side of ["left", "right"] as const) {
     const up = read.at(5, side)("pelvis").at.position;
     report.at(up.y, home.y, side + " height at five", 0.04);
