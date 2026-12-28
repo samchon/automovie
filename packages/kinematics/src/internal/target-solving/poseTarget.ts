@@ -48,7 +48,9 @@ import { wishesAt } from "./wishesAt";
  * Such a root begins at what is wished of it, because the mass has only come near its place and knows no turn.
  * What no wish names stays as it is, and the root goes on from there only as far as the joints alone cannot
  * meet everything. So a body that crouches bends its hips and does not lie back to spare them.
- * Joints that miss a statement have folded for nothing, so the open root then begins where they began.
+ * Joints that miss a statement have folded for nothing, so the open root then begins where they began. Where they
+ * meet all of them and only the balance or another limit is missed, the pose is right but for what the root alone
+ * can give, and it goes on from there as well.
  *
  * What is added to a freedom that the solve began at its rest or at a wished value is not in the
  * answer. So the answer is solved once more with it on top, and without a pull to the rest. The rows
@@ -315,9 +317,8 @@ export function poseTarget(
   );
   if (!answer.success) return answer;
   if (isStanding) {
-    const { near }: ICounted = answer.value;
-    answer =
-      isMissed(answer.value.knot, standingNeeded, true) ? solve(free, null) : solveOn(free, `${unit}/root`, answer.value.knot.pose);
+    const { knot, near }: ICounted = answer.value;
+    answer = isMissed(knot, standingNeeded) ? solve(free, null) : solveOn(free, `${unit}/root`, knot.pose);
     if (!answer.success) return answer;
     answer = { success: true, value: { ...answer.value, near } };
   }
@@ -829,12 +830,10 @@ function turnAlong(
 function isMissed(
   { parts }: ISolvedKnot,
   statements: readonly number[],
-  includeLimits: boolean = false,
 ): boolean {
   return parts.some(({ answers }) =>
     answers.some(
-      ({ statement, outcome }) =>
-        ((includeLimits && statement < 0) || statements.includes(statement)) && outcome.type !== "met",
+      ({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met",
     ),
   );
 }

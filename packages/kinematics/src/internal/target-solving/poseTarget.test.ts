@@ -254,6 +254,56 @@ test("a trunk that is wished lower bends its legs and does not lean where nothin
   near((2 * AutoMovieGeometryMath.atan2(root.rotation.x, root.rotation.w) * 180) / Math.PI, 0, TRIAL_SETTING.tolerance.angle, "its lean");
 });
 
+test("a trunk whose bent legs meet every wish and only miss its balance goes on from there and does not lie back", (): void => {
+  const rig: IAutoMovieRig = createCrouchRig();
+  const { mass } = createBlockRig({ id: "weight", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 2, sites: [] }).links[0]!;
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "balance", end: atMoment("end"),
+    bodies: [placeBody("body", { ...rig, links: rig.links.map((link) => (link.id === "trunk" ? { ...link, mass } : link)) }, { place: { ...TRIAL_ORIGIN, position: { x: 0, y: 0.52, z: 0 } } })],
+    statements: [
+      momentAt("begin", 0), momentAt("low", 1), momentAt("end", 2),
+      ...([["left", 0.1], ["right", -0.1]] as const).map(([side, x]): IAutoMovieStagingStatement => ({
+        type: "relation", id: side, during: spanOf(atMoment("begin")), a: offsetFrom(TRIAL_WORLD, { x, y: 0, z: 0 }), b: onBody("body", `${side}Foot`), meet: "frames",
+        hold: { turnX: OPEN, turnY: OPEN, turnZ: OPEN },
+      })),
+      {
+        type: "goal", id: "sinks", when: { type: "moment", at: atMoment("low") },
+        aim: { type: "frame", in: offsetFrom(TRIAL_WORLD, { x: 0, y: 0.42, z: 0 }), frame: onBody("body"), hold: { z: OPEN, turnX: OPEN } },
+      },
+    ],
+  });
+  const base: Pick<IMovement, "pieces" | "added"> = acceptStaged(layBase(timed));
+  const lowered: Pick<IMovement, "pieces" | "added"> = {
+    ...base, pieces: base.pieces.map((one) => ({ ...one, place: standCurve("place", [0, 0.421, 0], one.interval) })),
+  };
+  const statements: readonly number[] = timed.staging.statements.flatMap(({ statement }, index) => (["left", "right", "sinks"].includes(statement.id) ? [index] : []));
+  /** Where the legs begin in each question that opens the root, and where the questions before it have left them. */
+  const begun: (readonly number[])[] = [];
+  const legs: number[] = [0, 0, 0, 0];
+  const answer: IPosedTarget | null = acceptStaged(poseTarget(
+    { ...timed, passes: { ...timed.passes, solvePose: (unit: string, request: AutoMovieKinematicsPoseSolve.IProps): ReturnType<typeof timed.passes.solvePose> => {
+      const solved = timed.passes.solvePose(unit, request);
+      if (request.part.unknowns.some((one) => one.root)) begun.push([...request.near.bodies[0]!.values]);
+      else for (const one of request.part.unknowns)
+        for (const coordinate of one.coordinates) legs[coordinate] = solved.value!.pose.bodies[0]!.values[coordinate]!;
+      return solved;
+    } } },
+    lowered, { second: 1, statements, open: [{ body: 0, root: true, coordinates: Int32Array.of(0, 1, 2, 3) }], roots: [0] },
+    // The weight has to come 3 cm ahead of the hips, which no joint can give it while the root stands.
+    [], [], [{ bodies: Int32Array.of(0), centre: [null, null, null], velocity: null, rank: 300, edges: [{ normal: { x: 0, y: 0, z: -1 }, most: -0.03 }] }], [], undefined, new Set([0]),
+  ));
+  assert.ok(answer);
+  assert.deepEqual(begun, [legs], "one question opens the root, and it begins at the legs that were found");
+  assert.ok(answer.knot.parts.every(({ answers }) => answers.every(({ outcome }) => outcome.type === "met")));
+  const { root } = answer.knot.pose.bodies[0]!;
+  near(root.position.y, 0.42, TRIAL_SETTING.tolerance.distance, "height of the trunk");
+  assert.ok(root.position.z >= 0.03 - TRIAL_SETTING.tolerance.distance, `${root.position.z} m ahead`);
+  // A shift of 3 cm turns the legs by about 4 degrees, and the trunk takes two thirds of that at most.
+  // Begun anew from the rest, it takes two thirds of the whole bend, which lies back by about 10 degrees.
+  const lean: number = (2 * AutoMovieGeometryMath.atan2(root.rotation.x, root.rotation.w) * 180) / Math.PI;
+  assert.ok(Math.abs(lean) <= (2 / 3) * (AutoMovieGeometryMath.atan2(0.03, 0.42) * 180) / Math.PI + TRIAL_SETTING.tolerance.angle, `it leans by ${lean} degrees`);
+});
+
 const FREE: IAutoMovieDirections = { x: OPEN, y: OPEN, z: OPEN, turnX: OPEN, turnY: OPEN, turnZ: OPEN };
 
 /**
