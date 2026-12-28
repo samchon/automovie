@@ -20,6 +20,7 @@ import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
 import type { ILooseSystem } from "./ILooseSystem";
+import { SAME } from "./SAME";
 import { MOMENTA } from "./MOMENTA";
 import { dampPoints } from "./dampPoints";
 import { eliminateBlocks } from "./eliminateBlocks";
@@ -190,6 +191,27 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
       reading.misses.reduce((sum, v) => sum + v * v, 0),
     );
     assert.ok(Math.abs(missNorm - 0.05) < 1e-10);
+  });
+
+  test.each([32, 64])("isKnownSecond brackets %i sorted outside jumps without walking the list", (count): void => {
+    let visits = 0;
+    const jumps = new Proxy(Array.from({ length: count }, (_, i) => i), {
+      get: (row, key, receiver) => {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+        return Reflect.get(row, key, receiver);
+      },
+    });
+    const one = {
+      props: { contacts: [], changes: [] }, matters: [], unlinks: [], movers: [],
+      holds: [], laws: [], pushes: [], shifts: [], poses: [], locks: [], drives: [],
+      rigids: [{ outside: { jumps } }],
+    } as unknown as ILooseCase;
+    for (const at of [0, count / 2, count - 1])
+      for (const change of [-2 * SAME, -SAME, 0, SAME, 2 * SAME]) {
+        visits = 0;
+        assert.equal(isKnownSecond(one, at + change), Math.abs(change) <= SAME);
+        assert.ok(visits <= 7, String(visits));
+      }
   });
 
   test("isKnownSecond short-circuits on cheap interval endpoints before scanning curves (W4)", (): void => {

@@ -47,8 +47,19 @@ export function isKnownSecond(one: ILooseCase, second: number): boolean {
   for (const { mesh: { sides } } of matters)
     for (const { second: s } of sides) if (hits(s)) return true;
   for (const { second: s } of unlinks) if (hits(s)) return true;
-  for (const { outside } of rigids)
-    if (outside && hitsList(outside.jumps)) return true;
+  for (const { outside } of rigids) {
+    if (!outside) continue;
+    const { jumps } = outside;
+    let lo = 0;
+    let hi = jumps.length;
+    while (lo < hi) {
+      const middle = lo + Math.floor((hi - lo) / 2);
+      const value = jumps[middle]!;
+      if (hits(value)) return true;
+      if (value < second) lo = middle + 1;
+      else hi = middle;
+    }
+  }
 
   const jumps = (source: Parameters<typeof listJumps>[0]): boolean =>
     hitsList(listJumps(source, second - SAME, second + SAME));

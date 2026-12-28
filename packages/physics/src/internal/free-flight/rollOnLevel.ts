@@ -38,8 +38,10 @@ export function rollOnLevel(
   const floor = given.solids[solid]!;
   const box = floor.solid;
   if (box.kind !== "box" || given.outside || given.sway?.some((rate) => rate !== 0) ||
-    !given.equal || given.meets.length !== 1 ||
+    !given.equal ||
     !constant(floor.place) || !constant(floor.attitude)) return null;
+  // walkFlight sweeps the resulting arc against every other candidate
+  // and ends it at the first meeting.
   const frame = new Float64Array(7);
   placeMove(floor, start, frame, 0);
   const { rotation, position } = box.transform;

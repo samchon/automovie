@@ -62,6 +62,26 @@ function solved(time: number, depth: number, domain: string = "pond"): IAutoMovi
   };
 }
 
+test.each([8, 16])("only a living window of launches survives %i births and a rewind", (count): void => {
+  let reads = 0;
+  const source = { ...fountain, spread: 0.25 };
+  const read = prepareFluidDrops({
+    ...basin,
+    emitters: [{ ...source, get seed() { ++reads; return source.seed; } }],
+  });
+  const first = read(solved(0, 0.25));
+  for (let step = 1; step < count; ++step) {
+    const state = solved(step / source.rate, 0.25);
+    const now = read(state);
+    assert.deepEqual(now, sampleFluidDrops({ domain: { ...basin, emitters: [source] }, state }));
+    assert.deepEqual(read(state), now);
+  }
+  assert.equal(reads, count);
+  assert.deepEqual(read(solved(0, 0.25)), first);
+  // A rewind regenerates an expired birth rather than retaining the entire history.
+  assert.equal(reads, count + 1);
+});
+
 test("reads each state's own time and depth, in any order", () => {
   const read = prepareFluidDrops(basin);
   // At t = 0.5 indices 0 and 1 live over a nozzle at 0.5 + 0.5; index 0 is

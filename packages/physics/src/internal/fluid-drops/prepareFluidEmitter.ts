@@ -25,8 +25,13 @@ export function prepareFluidEmitter(
     y: direction.y / length,
     z: direction.z / length,
   };
-  // A drop lives through many pictures and keeps its launch in all of them.
-  const launched: Map<number, IAutoMovieVector3> = new Map();
+  // Launches a lifetime apart can reuse a slot. Allow one more birth
+  // for rounding at the boundary and allocate only slots actually read.
+  const capacity = Math.ceil(emitter.lifetime * emitter.rate) + 1;
+  const launched = new Map<number, {
+    readonly index: number;
+    readonly direction: IAutoMovieVector3;
+  }>();
   return {
     declared: emitter,
     cell,
@@ -35,15 +40,16 @@ export function prepareFluidEmitter(
     z: origin.z + (row + 0.5) * cellZ,
     halfGravity: 0.5 * domain.solver.gravity,
     launch: (index: number): IAutoMovieVector3 => {
-      const known: IAutoMovieVector3 | undefined = launched.get(index);
-      if (known) return known;
+      const slot = index % capacity;
+      const known = launched.get(slot);
+      if (known?.index === index) return known.direction;
       const launch: IAutoMovieVector3 = jitterFluidDropDirection(
         axis,
         emitter.seed,
         emitter.spread,
         index,
       );
-      launched.set(index, launch);
+      launched.set(slot, { index, direction: launch });
       return launch;
     },
   };

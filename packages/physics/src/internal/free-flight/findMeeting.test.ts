@@ -569,6 +569,42 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     }
   });
 
+  test.each([8, 16])("a second solid only cuts an analytic slide at its first touch over %i pictures", (frames): void => {
+    const until = frames / 60;
+    const run = (wall?: number) => {
+      let reads = 0;
+      const floor = makePlate({ x: 0, y: -0.5, z: 0 }, { x: 10, y: 0.5, z: 10 });
+      const solids: AutoMoviePhysicsFlight.ISolid[] = [{
+        ...floor,
+        get place() {
+          ++reads;
+          return floor.place;
+        },
+      }];
+      if (wall !== undefined)
+        solids.push({
+          ...makePlate({ x: wall, y: 0, z: 0 }, { x: 0.01, y: 1, z: 1 }),
+          keeps: false,
+        });
+      const given = prepareFlightCase(createFindingReport("slide"), {
+        body: makeBall(0.1, 1), gravity: { ...ZERO, y: -9.81 },
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        outside: null, solids,
+      }, 0, until);
+      const state = Float64Array.of(0, 0.1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0);
+      const flown = walkFlight(given, state, 0, until);
+      return { flown, reads };
+    };
+    const plain = run();
+    const distant = run(20);
+    const close = run(0.18);
+    assert.equal(plain.flown.end, until);
+    assert.equal(close.flown.stopped?.solid, 1);
+    assert.ok(Math.abs(close.flown.end - 0.07) < 1e-9);
+    assert.ok(distant.reads <= plain.reads, JSON.stringify([distant.reads, plain.reads]));
+    assert.deepEqual(distant.flown, plain.flown);
+  });
+
   test("rollOnLevel solves tilted constant-slope pure rolling and sliding in one analytic stretch (W19)", (): void => {
     const radius: number = 0.1;
     const mass: number = 1;

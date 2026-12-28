@@ -115,6 +115,23 @@ describe("Speeds after an impact", (): void => {
     return moved;
   };
 
+  test.each([8, 16])("reads the joint ranges of %i unstruck links once in chain and sibling order", (count): void => {
+    const links = Array.from({ length: count }, (_, i) =>
+      block(1, V.create(1, 1, 1), zero, V.create(i + 1)));
+    for (const span of [1, 3, count]) {
+      let reads = 0;
+      const freedoms = links.map((_, i): AutoMoviePhysicsImpact.IFreedom => ({
+        get link() { ++reads; return i; },
+        get last() { ++reads; return Math.min(count - 1, i + span - i % span - 1); },
+        axis: V.create(1), place: zero, turns: false, state: "free",
+      }));
+      const result = resolve({ bodies: [{ body: 0, root: "keeps", links, freedoms }] });
+      // The first link after a finished group moves against the world.
+      assert.deepEqual(Array.from(result.bodies[0].rates), links.map((_, i) => i % span === 0 ? i + 1 : 1));
+      assert.ok(reads <= 2 * count, JSON.stringify({ span, reads }));
+    }
+  });
+
   test("separate bounces inspect their responses linearly and apply only their own push", (): void => {
     for (const count of [16, 32])
       for (const pushed of [false, true]) {
