@@ -224,7 +224,9 @@ export function layFree(
       );
       const remaining: number = laid === null
         ? passed
-        : countPassed(laid, limits, tolerance);
+        : laid === contact
+          ? 0
+          : countPassed(laid, limits, tolerance);
       if (laid === null || (!incoming && remaining >= passed)) {
         tooFast ||= (passed & 1) !== 0;
         continue;

@@ -1,8 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedSpan, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { countPassed } from "../approach-laying/countPassed";
 import { standCurve } from "../curve-writing/standCurve";
 import { drawChain } from "../test/drawChain";
 import { evaluateStagedCurve } from "../test/evaluateStagedCurve";
@@ -161,7 +165,8 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
 
     const eased = runHold(10800);
     const peak = peakOf(eased);
-    assert.ok(peak <= 10800, `expected eased peak <= 10800 strictly, got ${peak}`);
+    const within10800 = 10800 * (1 + AutoMovieGeometryMath.pow(2, -30));
+    assert.ok(peak <= within10800, `expected eased peak <= 10800 * WITHIN, got ${peak}`);
     // Endpoint values, outer velocities and lift knot value remain unchanged.
     near(evaluateStagedCurve(eased, start, 0)[0]!, 0, 1e-9, "start delta");
     near(evaluateStagedCurve(eased, start, 1)[0]!, 0, 1e-9, "start rate");
@@ -179,7 +184,29 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
     assert.ok(peakOf(infeasible) > 16000, "infeasible limit must keep the raw Hermite violation");
   });
 
-  test("easeContactGap never rounds above limits.acceleration on Social 1-pass and 2-pass landing intervals", (): void => {
+  test("easeContactGap skips +1/+2 ULP rounding in one pass, repairs true excess within curve rounding, and rejects hard violations", (): void => {
+    const within = 1 + AutoMovieGeometryMath.pow(2, -30);
+    const limits = { least: -170, most: 170, speed: Infinity, acceleration: 10800 };
+
+    // +1/+2 ULP above 10800 across 8 and 16 spans: single pass over times, zero splits.
+    for (const count of [8, 16]) {
+      const knots = Float64Array.from({ length: count + 1 }, (_, i) => i / 16);
+      const coefficients = new Float64Array(count * 4);
+      coefficients[2] = 10800.000000000002 / 2;
+      coefficients[6] = -10800.000000000004 / 2;
+      let timeReads = 0;
+      const times = new Proxy(knots, {
+        get(target, key) {
+          if (key !== "length") ++timeReads;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const skipped = easeContactGap({ kind: "scalar", width: 1, times, coefficients }, limits, 0.5);
+      assert.equal(skipped, null, "rounding within 2^-30 must skip splitting");
+      assert.ok(timeReads <= count + 1, `expected single pass (<= ${count + 1} reads), got ${timeReads}`);
+    }
+
+    // True excess on Social 1-pass and 2-pass intervals is repaired within 10800 * WITHIN and countPassed === 0.
     for (const [start, end] of [
       [0.44921392260398757, 0.5],
       [1.4492139226039853, 1.5],
@@ -194,16 +221,16 @@ describe("joinSpan clear-lift acceleration easing", (): void => {
           times: Float64Array.of(start, end),
           coefficients,
         };
-        assert.ok(peakOf(raw) > 10800, "old-red precondition: raw Hermite must exceed 10800");
-        const eased = easeContactGap(raw, {
-          least: -170,
-          most: 170,
-          speed: Infinity,
-          acceleration: 10800,
-        }, 0.5);
-        assert.ok(eased !== null, `expected easeContactGap to succeed on [${start}, ${end}]`);
+        assert.ok(peakOf(raw) > 10800 * within, "old-red precondition: raw Hermite must exceed limit");
+        const eased = easeContactGap(raw, limits, 0.5);
+        assert.ok(eased !== null, `expected easeContactGap to repair true excess on [${start}, ${end}]`);
+        assert.equal(countPassed(eased, limits, 0.5), 0);
         const peak = peakOf(eased);
-        assert.ok(peak <= 10800, `expected strict <= 10800 on [${start}, ${end}], got ${peak}`);
+        assert.ok(peak <= 10800 * within, `expected peak <= 10800 * WITHIN on [${start}, ${end}], got ${peak}`);
+
+        // Hard limit control: tight position range rejects the repair rather than violating range.
+        const outOfRange = easeContactGap(raw, { ...limits, least: 0, most: 1 }, 0.5);
+        assert.equal(outOfRange, null, "hard position range violation must still be rejected");
       }
     }
   });

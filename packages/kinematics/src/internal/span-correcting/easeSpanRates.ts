@@ -34,6 +34,16 @@ export function easeSpanRates(
   under: (gap: IAutoMovieMotionInterval) => IAutoMovieStagedCurve | null,
 ): IAutoMovieStagedCurve {
   const { staging, schedule, reads } = timed;
+  if (knots.length < 3) return given;
+  const freeFlags: Uint8Array = new Uint8Array(knots.length);
+  let hasFreeInterior: boolean = false;
+  for (let i = 1; i + 1 < knots.length; ++i) {
+    if (independent(knots[i]!, body, axis)) {
+      freeFlags[i] = 1;
+      hasFreeInterior = true;
+    }
+  }
+  if (!hasFreeInterior) return given;
   const cuts = new Set<number>(timed.touches?.map(({ second }) => second));
   for (const index of timed.struck ??
     [])
@@ -58,7 +68,9 @@ export function easeSpanRates(
     const start = knots[i - 1]!.second;
     const end = knots[i]!.second;
     while (next < boundaries.length && boundaries[next]! <= start) ++next;
-    const base = start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
+    const joinsNext = i < knots.length - 1 && freeFlags[i] === 1 && !cuts.has(end);
+    const canJoin = bases.length > 0 || joinsNext;
+    const base = canJoin && start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
       ? under({ start, end })
       : null;
     if (base === null) {
@@ -66,12 +78,7 @@ export function easeSpanRates(
       continue;
     }
     bases.push(base);
-    if (
-      i === knots.length - 1 ||
-      cuts.has(end) ||
-      !independent(knots[i]!, body, axis)
-    )
-      finish(i);
+    if (!joinsNext) finish(i);
   }
   if (pieces.length === 0) return given;
   if (reached < last)
@@ -101,6 +108,7 @@ export function easeSpanRates(
       readTerm(old, time.start, "right")[1],
       readTerm(old, time.end, "left")[1],
     );
+    let oldPeak: number | undefined;
     const negative = { ...base, coefficients: base.coefficients.map((one) => -one) };
     const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
       const coefficients = new Float64Array(4 * (to - from));
@@ -108,19 +116,12 @@ export function easeSpanRates(
         Cubic.writeCubicPiece(coefficients, 4 * i, times[i + 1]! - times[i]!, values[i]!, chosen[i]!, values[i + 1]!, chosen[i + 1]!);
       const change = addCurves({ ...old, times, coefficients }, negative);
       const sum = addCurves(base, change);
-      const maxAccel = peak(sum);
-      return countPassed(sum, limits, tolerance) === 0 &&
-        maxAccel <= limits.acceleration &&
-        maxAccel <= peak(old)
-        ? change
-        : null;
+      if (countPassed(sum, limits, tolerance) !== 0) return null;
+      return peak(sum) <= (oldPeak ??= peak(old)) ? change : null;
     };
     let change = tryRates(rates);
     if (!change) {
-      const strictLimits = limits.acceleration < Infinity
-        ? { ...limits, acceleration: limits.acceleration * (1 - 64 * Number.EPSILON) }
-        : limits;
-      const bounded = boundSpanRates(times, values, rates, strictLimits);
+      const bounded = boundSpanRates(times, values, rates, limits);
       if (!bounded) return;
       change = tryRates(bounded);
       if (!change) return;

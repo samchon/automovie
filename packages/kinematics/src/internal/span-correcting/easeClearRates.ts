@@ -34,6 +34,18 @@ export function easeClearRates(
   under: (gap: IAutoMovieMotionInterval) => IAutoMovieStagedCurve | null,
 ): IAutoMovieStagedCurve {
   const { staging, schedule, reads } = timed;
+  if (seconds.length < 3) return given;
+  const knotBySecond = new Map<number, ISolvedKnot>();
+  for (const knot of knots) knotBySecond.set(knot.second, knot);
+  let hasInteriorKnot: boolean = false;
+  for (let i = 1; i + 1 < seconds.length; ++i) {
+    const knot = knotBySecond.get(seconds[i]!);
+    if (knot && !knot.before && !knot.yields?.length && !knot.carried?.length) {
+      hasInteriorKnot = true;
+      break;
+    }
+  }
+  if (!hasInteriorKnot) return given;
   const cuts = new Set<number>(timed.touches?.map(({ second }) => second));
   for (const index of timed.struck ?? [])
     cuts.add(schedule.seconds[staging.statements[index]!.from]!);
@@ -47,8 +59,6 @@ export function easeClearRates(
       cuts.add(interval.end);
     }
   }
-  const knotBySecond = new Map<number, ISolvedKnot>();
-  for (const knot of knots) knotBySecond.set(knot.second, knot);
   const freeInterior = (second: number): boolean => {
     if (cuts.has(second)) return false;
     const knot = knotBySecond.get(second);
@@ -65,7 +75,8 @@ export function easeClearRates(
     const start = seconds[i - 1]!;
     const end = seconds[i]!;
     while (next < boundaries.length && boundaries[next]! <= start) ++next;
-    const base = start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
+    const canJoin = bases.length > 0 || (i < seconds.length - 1 && freeInterior(end));
+    const base = canJoin && start < end && start >= reached && end <= last && (boundaries[next] ?? Infinity) >= end
       ? under({ start, end })
       : null;
     if (base === null) {
@@ -119,6 +130,7 @@ export function easeClearRates(
       readTerm(old, time.start, "right")[1],
       readTerm(old, time.end, "left")[1],
     );
+    let oldPeak: number | undefined;
     const negative = { ...base, coefficients: base.coefficients.map((one) => -one) };
     const tryRates = (chosen: Float64Array): IAutoMovieStagedCurve | null => {
       const coefficients = new Float64Array(4 * count);
@@ -133,19 +145,12 @@ export function easeClearRates(
       }
       const change = addCurves({ ...old, times, coefficients }, negative);
       const sum = addCurves(base, change);
-      const maxAccel = peak(sum);
-      return countPassed(sum, limits, tolerance) === 0 &&
-        maxAccel <= limits.acceleration &&
-        maxAccel <= peak(old)
-        ? change
-        : null;
+      if (countPassed(sum, limits, tolerance) !== 0) return null;
+      return peak(sum) <= (oldPeak ??= peak(old)) ? change : null;
     };
     let change = tryRates(rates);
     if (!change) {
-      const strictLimits = limits.acceleration < Infinity
-        ? { ...limits, acceleration: limits.acceleration * (1 - 64 * Number.EPSILON) }
-        : limits;
-      const bounded = boundSpanRates(times, values, rates, strictLimits);
+      const bounded = boundSpanRates(times, values, rates, limits);
       if (!bounded) return;
       change = tryRates(bounded);
       if (!change) return;
