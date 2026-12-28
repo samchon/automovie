@@ -28,6 +28,6 @@ Trust SDK callers' declared types without rechecking shapes. Decode external byt
 
 ## Legacy forms
 
-Replace old forms and migrate readers together. Keep no legacy, deprecated or compatibility forms. Forms whose readers this repository cannot migrate, such as external production data and the public API a production calls, are not legacy.
+Replace old forms and migrate readers together, also when that breaks a public API. Keep no legacy, deprecated or compatibility forms, such as an alias or adapter for an older caller. Data that productions have already stored is not legacy.
 
 Delete the files left unused in the same change, with `pnpm unused <package...> --apply` for packages.

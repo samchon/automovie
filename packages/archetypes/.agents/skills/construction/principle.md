@@ -31,11 +31,28 @@ Judge a doubtful expression by what it decides. Declare arithmetic between autho
 
 Keep solved placements, overlap depths, verdicts, float tolerances, singularity offsets, heuristics, fallbacks and stores out of the entire declaration path, including shared helpers, callbacks and data tables. Delete a bypass whole and declare the relation it computed.
 
-Pass each authored value, including a count, unchanged to the limit that checks it, and leave the finding and the nearest valid value to the compiler. A count raised or an angle clamped beforehand leaves nothing to report. State one fact once. Where a frame and a relation could both place a piece, give only one of them.
+State one fact once. Where a frame and a relation could both place a piece, give only one of them.
+
+## Faulty values
+
+Pass each authored value, including a count, unchanged to the limit that checks it. The compiler then draws the rest beside the finding and names the nearest valid value. A count raised or an angle clamped beforehand leaves nothing to report.
+
+- Never throw for an authored value, and never drop, move or replace a piece to hide a fault.
+- Leave a thing absent only when a missing or invalid input makes it impossible, and name that input in the finding.
+- Let an invalid count build none of its group. Never round or raise it.
+- Leave a strict refusal to the caller, who states it at admission.
 
 ## No motion
 
 Declare what the object or space permits: rest frames, axes, limits, coupling relations and the fixed path of a part within it, such as a curtain rail. A track or route that the whole thing travels on belongs to the place. Keep action names, timing, playback functions and sampled poses out.
+
+## Replace a declaration
+
+Choose the clearer contract, also when it breaks a public name or signature.
+
+- Keep the older form of a family until its replacement has passed a public comparison with one case that holds and one that is reported. Then delete the older form.
+- Switch every caller, test and page in the change that deletes it. Leave no alias, second entry or adapter for an older caller.
+- Keep each use of the older form, or retire it with a reason.
 
 ## Missing capabilities
 

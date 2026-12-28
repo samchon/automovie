@@ -18,7 +18,7 @@ Declare [dimensions](#dimensions), parts, connections, joints with limits and co
 - For a repeated part, declare one use. For individual placements, declare `copies` with `AutoMovieArchetypePart.repeat`. Specify the count, spacing or positions. Give each copy a key and name the copy by it in connections and couplings. For repetition along a path, declare a `course` instead. Without either field the use stands once without a key. Empty `copies` places nothing.
 - When a drawn or symbolic size determines a count, state the spacing on a `course` and leave the count to the compiler. Never count from the size's default.
 - Accept zero for a count where the thing can lack the piece. Give the count a least value above zero only where the thing cannot exist without it.
-- When a size or variant removes a part or a joint, remove or redeclare together everything that rests on it: its mass, constraints, controls, couplings, mirrored pairs and usable sites, and every public name that forwards them.
+- When an option of the function leaves a part or a joint out of the declaration, leave out or redeclare together everything that rests on it: its mass, constraints, controls, couplings, mirrored pairs and usable sites, and every public name that forwards them. Under a [declared choice](#dimensions) the compiler leaves them out.
 - State a facet count only where the thing has that many sides or pieces. Leave the facets of a round shape to the compiler.
 
 ## Dimensions
@@ -29,7 +29,7 @@ Define each measure by its landmarks, path, units and reference pose, with expli
 - Declare every shape limit, such as keeping a bore inside its wall, as a constraint on the options that require it. The seed must draw coupled dimensions together. Fixing one must leave unrelated draws unchanged.
 - Declare a dependent dimension by reference to its inputs and an evidence-backed relation that holds across the family. Until then, expose the ratio as a parameter and keep the specimen's value in a preset, never in a hardcoded constant.
 - Give the same joints, controls, sites, solids, mass and findings for a number and for a named dimension of the same value. Never test in the source whether an input is a number.
-- State a member that exists only at some sizes as a declared choice that the size decides. When the contract cannot state the choice for that member, report the [missing capability](principle.md#missing-capabilities).
+- State a member that exists only at some sizes as a declared choice that the size decides. Put `when` on one row that comes or goes, such as an optional handle. Write `variants` for clauses that replace each other, such as a hinge and a fixed join of the same lid, and let only one of them hold at a time. What rests on an absent row goes with it, so repeat no condition there. When the contract cannot state the choice for that member, report the [missing capability](principle.md#missing-capabilities).
 - Keep symbolic measures flat and bounded in size. Use closed forms for dependent geometry. Nested iterations can expand the expression tree exponentially.
 
 ## Visual detail

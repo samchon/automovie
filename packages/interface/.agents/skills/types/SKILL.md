@@ -26,8 +26,8 @@ Only figure generator inputs may use anatomical names. Generated figures use the
 
 Write declarations with each new or changed type before any compiler code reads it. Require all three conditions.
 
-1. Two different actions, and two bodies with different joint hierarchies, use it with only the values changed.
-2. Its documentation defines it without naming an action, body part or body.
+1. Unlike subjects use it with only the values changed. For motion, take two different actions and two bodies with different joint hierarchies. For a part, take two unlike things, and for a space, two unlike places. A type that serves several of these passes each of their tests.
+2. Its documentation defines it without naming an action, body part, body or kind of thing or place.
 3. Every combination it admits with other types has one meaning.
 
 When a type fails the first or second test, declare the capability its cases share. For example, replace a type for a hand closing a button with an attachment between two declared sites that begins at a declared instant. When it fails the third, narrow it until the meaningless combination cannot be written.
