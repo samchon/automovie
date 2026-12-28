@@ -18,26 +18,32 @@ export function collectPopulationVisibilityOverrides(
   readonly visible: boolean;
   readonly frustumCulled?: boolean;
 }[] {
-  const batches: Map<string, THREE.Object3D[]> = new Map();
+  const batches: Map<object, THREE.Object3D[]> = new Map();
   scene.traverse((object: THREE.Object3D): void => {
     if (
       object.userData.automovieSlots === undefined ||
       object.userData.automoviePrototype === undefined
     )
       return;
-    const parts: string[] = object.name.split(":");
-    const batchKey: string =
-      parts.length >= 4
-        ? `${parts[0]}:${parts[1]}:${parts[2]}:${parts.slice(4).join(":")}`
-        : object.name;
-    const list: THREE.Object3D[] | undefined = batches.get(batchKey);
+    // Group tiers by their real batch identity object (never by string name, so
+    // two identical population roots mounted in one scene stay strictly distinct).
+    const token: unknown = object.userData.automoviePopulationBatch;
+    const batchIdentity: object =
+      typeof token === "object" && token !== null
+        ? token
+        : object instanceof THREE.InstancedMesh
+          ? object.instanceMatrix
+          : object;
+    const list: THREE.Object3D[] | undefined = batches.get(batchIdentity);
     if (list !== undefined) list.push(object);
-    else batches.set(batchKey, [object]);
+    else batches.set(batchIdentity, [object]);
   });
   if (batches.size === 0) return [];
 
   const candidates: IConservativeVisibilityPlan.ICandidate[] = [];
-  for (const [batchKey, tiers] of batches) {
+  let batchIndex: number = 0;
+  for (const tiers of batches.values()) {
+    const id: string = `population-batch:${batchIndex++}`;
     if (tiers.some((tier): boolean => tier.visible)) continue;
     const representative: THREE.Object3D | undefined = tiers[0];
     if (representative === undefined) continue;
@@ -52,7 +58,7 @@ export function collectPopulationVisibilityOverrides(
         .applyMatrix4(representative.matrixWorld);
     }
     candidates.push({
-      id: batchKey,
+      id,
       object: representative,
       bounds: worldBounds,
       castShadow: representative.castShadow,

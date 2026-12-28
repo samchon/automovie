@@ -222,5 +222,84 @@ describe("planConservativeVisibility and withScopedVisibility (#8762)", (): void
     } finally {
       built.value.dispose();
     }
+
+    // Two identical population roots mounted separately in the same scene must
+    // use real batch identity (never colliding by string name):
+    // 1. Copy A visible must not suppress overrides for hidden Copy B.
+    // 2. When both Copy A and Copy B are hidden, second view restores BOTH and
+    //    returns both to hidden afterward.
+    const builtA = buildPopulation({
+      population: compiled,
+      models: new Map([[runtimeModel, { ...createModel(null), id: runtimeModel }]]),
+    });
+    const builtB = buildPopulation({
+      population: compiled,
+      models: new Map([[runtimeModel, { ...createModel(null), id: runtimeModel }]]),
+    });
+    assert.ok(builtA.success && builtB.success);
+    try {
+      const twinScene = new THREE.Scene();
+      twinScene.add(builtA.value.object);
+      twinScene.add(builtB.value.object);
+      const [meshA] = builtA.value.object.children as THREE.InstancedMesh[];
+      const [meshB] = builtB.value.object.children as THREE.InstancedMesh[];
+      assert.equal(meshA!.name, meshB!.name);
+
+      const camForward = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      camForward.position.set(0, 0, 0);
+      camForward.lookAt(0, 0, -10);
+      const camAway = new THREE.PerspectiveCamera(60, 1, 0.1, 100);
+      camAway.rotation.y = Math.PI;
+
+      // Case 1: Copy A visible, Copy B hidden -> Copy B must still become visible for camForward.
+      builtA.value.update(camForward, 720);
+      builtB.value.update(camAway, 720);
+      assert.equal(meshA!.visible, true);
+      assert.equal(meshB!.visible, false);
+      const seenCase1: Set<THREE.Object3D> = new Set();
+      const twinRenderer = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(renderedScene: THREE.Scene): void {
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj === meshA || obj === meshB) seenCase1.add(obj);
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(twinRenderer, twinScene, camForward, null, "beauty");
+      assert.equal(seenCase1.has(meshA!), true);
+      assert.equal(seenCase1.has(meshB!), true);
+      assert.equal(meshA!.visible, true);
+      assert.equal(meshB!.visible, false);
+
+      // Case 2: Both Copy A and Copy B hidden -> BOTH must be restored for camForward,
+      // and both returned to hidden afterward.
+      builtA.value.update(camAway, 720);
+      builtB.value.update(camAway, 720);
+      assert.equal(meshA!.visible, false);
+      assert.equal(meshB!.visible, false);
+      const seenCase2: Set<THREE.Object3D> = new Set();
+      const twinRenderer2 = {
+        shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+        outputColorSpace: THREE.SRGBColorSpace,
+        toneMapping: THREE.NoToneMapping,
+        toneMappingExposure: 1,
+        render(renderedScene: THREE.Scene): void {
+          renderedScene.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj === meshA || obj === meshB) seenCase2.add(obj);
+          });
+        },
+      } as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+      AutoMovieRenderScenePass.render(twinRenderer2, twinScene, camForward, null, "beauty");
+      assert.equal(seenCase2.has(meshA!), true);
+      assert.equal(seenCase2.has(meshB!), true);
+      assert.equal(meshA!.visible, false);
+      assert.equal(meshB!.visible, false);
+    } finally {
+      builtA.value.dispose();
+      builtB.value.dispose();
+    }
   });
 });

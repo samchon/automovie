@@ -66,6 +66,7 @@ export function buildPopulationBatch(props: {
       instanced(({ traits }): number => traits[name]!),
   );
   let phases: THREE.InstancedBufferAttribute | undefined;
+  const batchIdentity: object = {};
   const tiers: IPopulationBatch["tiers"] = new Map();
   let first: THREE.InstancedMesh | undefined;
   for (const { tier, runtimeModel } of prototype.lod) {
@@ -92,6 +93,9 @@ export function buildPopulationBatch(props: {
     mesh.userData.automovieSlots = [...members];
     mesh.userData.automovieTraitNames = [...traits];
     mesh.userData.automoviePrototype = prototype.id;
+    // Unique object token per mounted population batch so duplicate population
+    // roots in one scene never collide by string name during visibility planning.
+    mesh.userData.automoviePopulationBatch = batchIdentity;
     // Placed collision checks read each member as a body of its own.
     bindCollisionInstances(mesh, { id: root.name, slots: [...members] });
     if (representation.cycle === null && representation.parts !== undefined)

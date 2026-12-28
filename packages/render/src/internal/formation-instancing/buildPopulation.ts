@@ -401,7 +401,7 @@ export function buildPopulation(
             preparePopulationView(camera, viewportHeight);
           frustum.setFromProjectionMatrix(
             projection.multiplyMatrices(
-              camera.projectionMatrix,
+              view.projectionMatrix,
               camera.matrixWorldInverse,
             ),
           );
