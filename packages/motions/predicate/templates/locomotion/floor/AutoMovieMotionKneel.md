@@ -16,9 +16,9 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. `AutoMovieMotionKneel.test.ts` reads the effect of `ground` on the declared supports of a half and a deep crouch, and `AutoMovieMotionKneel.bodies.test.ts` on a lifting deck (`70a94fab727`). All 8 declaration cases passed in the owner's local run of 21:22:57 on 2026-12-28, on `1f497faf662` with the cases and the source change that `70a94fab727` committed later still in the working tree. It is not a CI run, and this claim rests on the declaration cases.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`. `AutoMovieMotionKneel.test.ts` reads the effect of `ground` on the declared supports of a half and a deep crouch, and `AutoMovieMotionKneel.bodies.test.ts` on a lifting deck (`70a94fab727`). In CI job 161763673298 on `ae0f42a418e` all 8 declaration cases passed, and 3 of the 4 body cases passed, the failed one being that of `kneel`. Broken: "a manner draws how long a crouch lowers, holds and rises while the hips sink and return" in `AutoMovieMotionKneel.manner.test.ts` failed in that job, so `crouch` under a manner is unproven.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/locomotion/floor/AutoMovieMotionKneel.ts#AutoMovieMotionKneel.kneel
 
