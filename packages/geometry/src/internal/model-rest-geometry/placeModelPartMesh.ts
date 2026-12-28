@@ -1,9 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieMesh } from "@automovie/interface";
 
-import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
 import * as AutoMovieGeometryMeshTopologyOperations from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 
-const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;
 
 /**
@@ -28,14 +26,28 @@ export function placeModelPartMesh(
 ): IAutoMovieMesh {
   triangleIndicesOf(mesh, label);
   if (matrix === null) return mesh;
-  const positions: number[] = [];
-  for (let at: number = 0; at < mesh.positions.length; at += 3) {
-    const point: IAutoMovieVector3 = transformPoint(matrix, {
-      x: mesh.positions[at]!,
-      y: mesh.positions[at + 1]!,
-      z: mesh.positions[at + 2]!,
-    });
-    positions.push(point.x, point.y, point.z);
+  const src: ArrayLike<number> = mesh.positions;
+  const n: number = src.length;
+  const positions: number[] = new Array<number>(n);
+  const m0: number = matrix[0]!;
+  const m1: number = matrix[1]!;
+  const m2: number = matrix[2]!;
+  const m4: number = matrix[4]!;
+  const m5: number = matrix[5]!;
+  const m6: number = matrix[6]!;
+  const m8: number = matrix[8]!;
+  const m9: number = matrix[9]!;
+  const m10: number = matrix[10]!;
+  const m12: number = matrix[12]!;
+  const m13: number = matrix[13]!;
+  const m14: number = matrix[14]!;
+  for (let at: number = 0; at < n; at += 3) {
+    const px: number = src[at]!;
+    const py: number = src[at + 1]!;
+    const pz: number = src[at + 2]!;
+    positions[at] = m0 * px + m4 * py + m8 * pz + m12;
+    positions[at + 1] = m1 * px + m5 * py + m9 * pz + m13;
+    positions[at + 2] = m2 * px + m6 * py + m10 * pz + m14;
   }
   return { ...mesh, positions };
 }

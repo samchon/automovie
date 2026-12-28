@@ -139,4 +139,33 @@ describe("separateMeshSequence", () => {
   ] satisfies [string, () => unknown, string][])
     assert.throws(run, new RegExp(message), label);
   });
+
+  test("prunes transversely disjoint and already-separated pairs without calling measureMeshClearance", (): void => {
+    const count: number = 12;
+    let reads: number = 0;
+    const meshes: IAutoMovieMesh[] = Array.from({ length: count }, (_, i) => {
+      const x: number = i * 10;
+      const positions: number[] = [x - 1, -1, 0, x + 1, -1, 0, x, 1, 0];
+      Object.defineProperty(positions, 0, {
+        get(): number {
+          ++reads;
+          return x - 1;
+        },
+      });
+      return {
+        positions,
+        indices: [0, 1, 2],
+        normals: null,
+        uvs: null,
+        skin: null,
+      };
+    });
+    const out: IAutoMovieMesh[] = separateMeshSequence(meshes, "z", 0.5);
+    assert.equal(out.length, count);
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(out[i]!.positions[2], 0);
+    // Old separateMeshSequence called measureMeshClearance on all 12*11/2 = 66 side-by-side pairs (> 150 reads);
+    // 2D transverse AABB pruning reads positions[0] only O(count) times (bounds + structuredClone = 24 reads).
+    assert.ok(reads <= 3 * count, `expected <= ${3 * count} positions[0] reads, got ${reads}`);
+  });
 });
