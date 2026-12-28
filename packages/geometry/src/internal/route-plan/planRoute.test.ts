@@ -124,8 +124,14 @@ describe("planRoute", () => {
     // Of the eight moves from each place of a rectangle 6 * (60 + 27) - 4 leave it. The two places in the mouth
     // take up six of these and have four each that leave them as well.
     const stopped: number = 6 * (60 + 27) - 4 - 6 + 8;
+    // The last place is a corner of the floor. One of its eight moves goes along the edge to a place that is
+    // closed, which needs no trial. The other two of these begin on the edge itself, where the ground may break off.
+    const last: number = 8 - 1;
+    const first: number = trials(places - 1, "unfinished");
     // The second search tries what a limit stopped, each move once, before it comes to another place.
-    assert.equal(trials(places, "blocked") - trials(places - 1, "unfinished"), 8 + stopped);
+    assert.equal(trials(places, "blocked") - first, last + stopped);
+    // Two places have one way between them. It is tried from the one that is closed first, and from an edge again.
+    assert.ok(first <= 4 * places + stopped + 3 * 60, `${first} trials for ${places} places`);
   });
 
   it("goes through a door that is open at the second it leaves", () => {

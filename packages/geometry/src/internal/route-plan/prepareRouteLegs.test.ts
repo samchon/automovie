@@ -73,6 +73,38 @@ test("the room round a place is read once for all pieces that begin there", (): 
   assert.equal(seen.filter((stand) => stand === there).length, 1);
 });
 
+test("a way close by a post is proven by readings that lie as far apart as their room allows", (): void => {
+  // The body passes the flat side of the post with a room of 15.5 mm, so two readings prove 31 mm.
+  const [spare, from, length] = [0.0155, -1, 2] as const;
+  const ground = prepareRouteGround(SCENE);
+  const body = prepareRouteBody(WALKER, ground, 1);
+  const room: IRouteRoom = prepareRouteRoom(SCENE, body, WALKER);
+  const places: number[] = [];
+  const legs = prepareRouteLegs(body, ground, {
+    read: (stand, within) => {
+      places.push(stand.pose.z);
+      return room.read(stand, within);
+    },
+    miss: room.miss,
+  }, 0, 0.5, 0.5, 0);
+  const pass = (x: number) => legs(body.settle({ x, z: from, heading: 0 }, 0), { course: 0, length, turn: 0 }, undefined, false);
+  const leg = pass(1.4 + spare);
+  assert.ok(leg !== null && Math.abs(leg.room - spare) < 1e-9);
+  const roomAt = (z: number): number => Math.hypot(Math.max(0, Math.abs(z) - 0.1), 0.3 + spare) - 0.3;
+  const read: readonly number[] = [...places].sort((a, b) => a - b);
+  for (const [i, z] of read.entries())
+    if (i > 0) assert.ok(z - read[i - 1]! - roomAt(z) - roomAt(read[i - 1]!) <= 0.5 / 64 + 1e-9);
+  /** The readings that halving takes until two of them prove all the way between them. */
+  const halve = (a: number, b: number): number =>
+    roomAt(a) + roomAt(b) >= b - a ? 0 : 1 + halve(a, (a + b) / 2) + halve((a + b) / 2, b);
+  const pace: number = 0.25;
+  const halved: number = Array.from({ length: length / pace }, (_, i) => halve(from + i * pace, from + (i + 1) * pace))
+    .reduce((sum, one) => sum + one, length / pace + 1);
+  assert.ok(places.length < halved, `${places.length} readings where halving took ${halved}`);
+  // The same way is refused where the body would touch the post.
+  assert.equal(pass(1.4 - spare), null);
+});
+
 test("the order of the trials changes no leg", (): void => {
   const { kept, fresh } = readEveryOrder(
     () => {

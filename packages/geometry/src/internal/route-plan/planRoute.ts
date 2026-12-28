@@ -19,6 +19,8 @@ import type { IRoutePiece } from "./IRoutePiece";
 import type { IRoutePose } from "./IRoutePose";
 import type { IRouteRoom } from "./IRouteRoom";
 import type { IRouteStand } from "./IRouteStand";
+import { crossRouteBorders } from "./crossRouteBorders";
+import { moveRoutePose } from "./moveRoutePose";
 import { nearestRouteStand } from "./nearestRouteStand";
 import { prepareRouteBody } from "./prepareRouteBody";
 import { prepareRouteGround } from "./prepareRouteGround";
@@ -313,6 +315,15 @@ export function planRoute(
       return level(stand, arrival) ? stand : null;
     }
 
+    /**
+     * Whether a move ends in a closed cell, as far as its pose alone tells it. The first contact
+     * stays on its ground where it crosses no border, so neither the ground nor a solid is read.
+     */
+    function leadsBack({ pose, feet }: IRouteStand, move: IRoutePiece): boolean {
+      return closed.has(cellAt(moveRoutePose(pose, move), feet[0]!.ground)) &&
+        crossRouteBorders(ground, pose, move, feet.slice(0, 1), FINEST * spacing).length === 0;
+    }
+
     /** Queue what pieces reach from a node, and tell whether every piece could be gone. */
     function extend(
       node: INode,
@@ -321,6 +332,7 @@ export function planRoute(
       arrives: boolean,
     ): boolean {
       let { stand, breach } = node;
+      if (!arrives && leadsBack(stand, pieces[0]!)) return true;
       for (const piece of pieces) {
         const floor: number = relaxed && breach !== null ? breach.excess : 0;
         const leg: IRouteLeg | null = legs(stand, piece, limit, true, floor);
@@ -392,10 +404,15 @@ export function planRoute(
   }
 
   /** Name the cell of a stand by a whole number, or by text where a number has no room for it. */
-  function cellOf(
-    { pose: { x, z, heading }, feet }: IRouteStand,
+  function cellOf({ pose, feet }: IRouteStand): number | string {
+    return cellAt(pose, feet[0]!.ground);
+  }
+
+  /** @param under Number of the ground under the first contact. */
+  function cellAt(
+    { x, z, heading }: IRoutePose,
+    under: number,
   ): number | string {
-    const under: number = feet[0]!.ground;
     const column: number = Math.round((x - start.pose.x) / spacing);
     const row: number = Math.round((z - start.pose.z) / spacing);
     const turnedRaw: number = Math.round((heading - start.pose.heading) / bin) %
