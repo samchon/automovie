@@ -234,15 +234,28 @@ export function findTouches(timed: ITimed, props: {
     };
   }
 
+  let activeCounts: Map<string, number> | undefined;
+
   /**
    * Whether a touch had its round already. A pair may touch several times, so each round that it had
    * stands for one touch that is laid. When no movement comes to that one, the new one takes its place.
    */
   function isTried(touch: IFoundTouch): boolean {
     const key: string = touchKey(touch);
-    return (counts.get(key) ?? 0) > touches.filter((one) =>
-      one.second > begin && touchKey(one) === key &&
-      !missed.some((other) => other.touch === one)).length;
+    const total: number = counts.get(key) ?? 0;
+    if (total === 0) return false;
+    if (activeCounts === undefined) {
+      activeCounts = new Map();
+      const missedSet: ReadonlySet<IFoundTouch> = new Set(
+        missed.map((other) => other.touch),
+      );
+      for (const one of touches) {
+        if (one.second <= begin || missedSet.has(one)) continue;
+        const oneKey: string = touchKey(one);
+        activeCounts.set(oneKey, (activeCounts.get(oneKey) ?? 0) + 1);
+      }
+    }
+    return total > (activeCounts.get(key) ?? 0);
   }
 
   /** Tell a touch to which the movement does not come any more. One before the leg has happened. */

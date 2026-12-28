@@ -10,6 +10,7 @@ import { withTimed } from "../test/trial/withTimed";
 import { addressKey } from "../staging-reading/addressKey";
 import { askHold } from "../statement-measuring/askHold";
 import { holdRest } from "./holdRest";
+import { holdSunk } from "./holdSunk";
 import { keepRests } from "./keepRests";
 import { listRests } from "./listRests";
 import { readHold } from "./readHold";
@@ -80,5 +81,42 @@ test("a rest needs every chosen direction, including a zero offset", (): void =>
     assert.deepEqual(statement.hold?.x, { type: "held", value: 0 });
     assert.deepEqual(statement.hold?.z, { type: "held", value: -0.01 });
     assert.deepEqual(statement.hold?.turnY, { type: "open" });
+  });
+});
+
+test("holdSunk and keepRests leave unmatched stagings untouched and readHold returns independent samples", (): void => {
+  const contact = meetAt("rests", spanOf(atMoment("begin"), atMoment("end")),
+    onBody("cart", "top"), onBody("crate", "under"), {
+      hold: {
+        x: { type: "held", value: 0.1 },
+        y: { type: "held", value: { keys: [
+          { at: atMoment("half"), value: 0.25 }, { at: atMoment("end"), value: 0.5 },
+        ] } },
+      },
+    });
+  withTimed(createDrive([contact]), (timed) => {
+    const row = timed.staging.statements[4]!;
+    const key = addressKey(row.address);
+    // Unmatched keys return the exact same timed object without cloning statements.
+    assert.equal(holdSunk(timed, new Map([["missing/address", 0.01]])), timed);
+    assert.equal(keepRests(timed, { bodies: new Set(), finished: { rests: new Map([["missing/address", { turned: [null, null], values: null }]]) } }), timed);
+
+    // Chained updates preserve the relation address index across clones.
+    const sunkOnce = holdSunk(timed, new Map([[key, 0.02]]));
+    assert.notEqual(sunkOnce, timed);
+    const sunkTwice = holdSunk(sunkOnce, new Map([[key, 0.03]]));
+    const updated = sunkTwice.staging.statements[4]!;
+    assert.ok(updated.statement.type === "relation");
+    assert.deepEqual(updated.statement.hold?.y, { type: "held", value: -0.03 });
+
+    // Reusing internal scratch arrays in readHold must not alias returned IMoving snapshots.
+    const held = readHold(timed.staging, timed.schedule.seconds, 4, null);
+    assert.ok(held !== null);
+    const first = held.at(2, "right");
+    const second = held.at(4, "left");
+    assert.ok(Math.abs(first.at.position.y - 0.25) < 1e-9);
+    assert.ok(Math.abs(second.at.position.y - 0.5) < 1e-9);
+    assert.ok(Math.abs(first.at.position.x - 0.1) < 1e-9);
+    assert.ok(Math.abs(second.at.position.x - 0.1) < 1e-9);
   });
 });

@@ -5,8 +5,11 @@ import type { IMovement } from "../leg-solving/IMovement";
 import type { IOpenedLeg } from "../leg-solving/IOpenedLeg";
 import type { IRest } from "../leg-solving/IRest";
 import type { ITimed } from "../leg-solving/ITimed";
-import { addressKey } from "../staging-reading/addressKey";
 import { holdRest } from "./holdRest";
+import {
+  relationAddressIndex,
+  shareRelationAddressIndex,
+} from "./relationAddressIndex";
 
 /**
  * Let every contact that stood before a leg rest where it has rested, and keep the turn that its sites
@@ -23,20 +26,33 @@ export function keepRests(
   if (rests === undefined || rests.size === 0) return timed;
   const { staging, schedule } = timed;
   const second: number = schedule.seconds[timed.begin]!;
+  const index = relationAddressIndex(staging.statements);
+  let next: IAutoMovieResolvedStatement[] | null = null;
+  for (const [key, rest] of rests) {
+    const slots = index.get(key);
+    if (slots === undefined) continue;
+    for (let i = 0; i < slots.length; ++i) {
+      const slot = slots[i]!;
+      const one = (next ?? staging.statements)[slot]!;
+      const stands: boolean =
+        schedule.seconds[one.from]! < second ||
+        !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((body) => bodies.has(body));
+      if (!stands) continue;
+      const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
+      const updated: IAutoMovieResolvedStatement =
+        rest.values === null ? turned : holdRest(turned, rest.values);
+      if (updated === one) continue;
+      if (next === null) next = staging.statements.slice();
+      next[slot] = updated;
+    }
+  }
+  if (next === null) return timed;
+  shareRelationAddressIndex(next, index);
   return {
     ...timed,
     staging: {
       ...staging,
-      statements: staging.statements.map((one) => {
-        const rest: IRest | undefined = rests.get(addressKey(one.address));
-        if (rest === undefined) return one;
-        const stands: boolean = schedule.seconds[one.from]! < second || !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((
-          body,
-        ) => bodies.has(body));
-        if (!stands) return one;
-        const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
-        return rest.values === null ? turned : holdRest(turned, rest.values);
-      }),
+      statements: next,
     },
   };
 }
