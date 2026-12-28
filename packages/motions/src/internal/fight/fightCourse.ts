@@ -129,10 +129,11 @@ export function fightCourse(
     sized.times(sinks, -1),
     sized.times(lowers, -1),
   ];
-  const halfway: sized.IShare = sized.times(faces[0], 0.5);
-  const [front, behind]: readonly [AutoMovieBodySide, AutoMovieBodySide] = switches
+  const halfway: sized.IShare = kicks === null ? 0 : sized.times(faces[0], 0.5);
+  const feet: readonly [AutoMovieBodySide, AutoMovieBodySide] = switches
     ? [rear, lead]
     : [lead, rear];
+  const [front, behind] = feet;
   const support: AutoMovieBodySide | null = kicks === null
     ? null
     : kicks === front
@@ -180,7 +181,9 @@ export function fightCourse(
     ],
     contacts: [
       ...steps, heel, placed(lead, legs({ z: stance.length }), { from: "guard", to: leaves === "" ? null : leaves, sets: null }), pivots(rear, "begin", support === rear && !switches || leaves === "" ? null : leaves),
-      ...(switches ? [placed(front, stands(front), { from: "swapped", to: "bears", sets: "hops" }), placed(behind, stands(behind), { from: "swapped", to: "bears", sets: "hops" })] : []),
+      ...(switches ? feet.map((side) => placed(side, stands(side), {
+        from: "swapped", to: kicks === null ? null : "bears", sets: "hops",
+      })) : []),
       // The foot that bears turns on its ball.
       ...(support === null || (support === rear && !switches) ? [] : [pivots(support, "bears", null)]), ...(kicks === null ? [] : [placed(kicks, stands(kicks), { from: "lands", to: null, sets: null })]),
     ],

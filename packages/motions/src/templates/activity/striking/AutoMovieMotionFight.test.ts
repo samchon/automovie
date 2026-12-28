@@ -27,6 +27,17 @@ const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const foot = (side: AutoMovieBodySide): readonly string[] => [`${side}Heel`, `${side}ToePads`];
 
 describe("Blows by their names", (): void => {
+  test.each(SIDES)("a switched jab from the %s lead stays on both feet after landing", (lead) => {
+    const jab = AutoMovieMotionFight.strike({
+      ...START, id: "jabs", lead, blow: { ...AutoMovieMotionFight.BLOWS.jab, switches: true },
+      timing: TIMING, against: null, speed: null,
+    });
+    const { beats, sites } = readSupports(findStatement(jab, "goes", "group"), "a");
+    assert.deepEqual(beats.slice(-6), ["hops", "swapped", "winds", "drives", "settles", "end"]);
+    assert.deepEqual(sites("hops"), []);
+    for (const beat of beats.slice(-5)) assert.deepEqual(sites(beat), ["leftSole", "rightSole"]);
+  });
+
   test.each(SIDES)("a stance with the %s foot ahead steps with it over the other, which turns on its ball", (lead): void => {
     const rear = otherOf(lead);
     const guard = AutoMovieMotionFight.guard({ ...START, id: "guards", lead });
