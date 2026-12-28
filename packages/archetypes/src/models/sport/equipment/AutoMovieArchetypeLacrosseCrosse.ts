@@ -4,15 +4,18 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
+import { LACROSSE_CROSSE_BANDS } from "../../../internal/sport-implements/LACROSSE_CROSSE_BANDS";
 import { LACROSSE_CROSSE_REFERENCE } from "../../../internal/sport-implements/LACROSSE_CROSSE_REFERENCE";
 import { LACROSSE_CROSSE_UNITS } from "../../../internal/sport-implements/LACROSSE_CROSSE_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
+import { declareLacrosseCrossePart } from "../../../internal/sport-parts/declareLacrosseCrossePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A lacrosse stick or crosse with its netted head. */
@@ -160,4 +163,28 @@ export namespace AutoMovieArchetypeLacrosseCrosse {
   /** The size that a rule gives as a range. */
   export const BANDS: Readonly<Partial<Record<Dimension, IAutoMovieModelBand>>> =
     LACROSSE_CROSSE_BANDS;
+
+  /** A lacrosse crosse as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<Dimension, "mass" | "meshFoot" | "rimReach" | "stringRun" | "ballSeat">,
+          PartMeasure
+        >
+      >
+    > {
+    readonly massKg?: PartMeasure;
+    readonly laces?: number;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a lacrosse crosse as one part standing on its scoop at `base`.
+   *
+   * Exposes `blade`, `grip`, `pocket`, `scoop` and `lace0..N-1`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLacrosseCrossePart(params);
+  }
 }

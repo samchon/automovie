@@ -3,13 +3,16 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { RACQUET_DRESSES } from "../../../internal/racquet-geometry/RACQUET_DRESSES";
-import{ SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
+import { SHUTTLECOCK_BANDS } from "../../../internal/racquet-geometry/SHUTTLECOCK_BANDS";
 import { SHUTTLECOCK_UNITS } from "../../../internal/racquet-geometry/SHUTTLECOCK_UNITS";
 import { createShuttlecockArchetype } from "../../../internal/racquet-geometry/createShuttlecockArchetype";
+import { declareShuttlecockPart } from "../../../internal/sport-parts/declareShuttlecockPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a feathered shuttlecock of badminton. */
@@ -116,4 +119,21 @@ export namespace AutoMovieArchetypeShuttlecock {
     vaneThickness: 0.0007,
     vaneTipWidth: 0.011,
   } as const;
+
+  /** A shuttlecock as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "skirtMass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly skirtMassKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<"cork" | "quill" | "vane", string>>>;
+  }
+
+  /**
+   * Declare a badminton shuttlecock as one part with its cork nose at `base`.
+   *
+   * `grip` is the cork centre and `face` the leading nose, each pointing `-Y`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareShuttlecockPart(params);
+  }
 }

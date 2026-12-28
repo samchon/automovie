@@ -2,11 +2,14 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { FOOTBALL_FLAG_BANDS } from "../../../internal/sport-implements/FOOTBALL_FLAG_BANDS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { createFootballFlagArchetype } from "../../../internal/sport-implements/createFootballFlagArchetype";
+import { declareFootballFlagPart } from "../../../internal/sport-parts/declareFootballFlagPart";
 
 /** One flag of flag football, the strip that hangs from a player's belt. */
 export namespace AutoMovieArchetypeFootballFlag {
@@ -97,4 +100,17 @@ export namespace AutoMovieArchetypeFootballFlag {
 
   /** Reference mass in kilograms. */
   export const REFERENCE = { mass: 0.02 } as const;
+
+  /** A football flag as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Size | "fold", PartMeasure>>> {
+    readonly lengths?: number;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a flag football strip as one part exposing `mount`, `grip`, `tip` and `fold1..N-1`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareFootballFlagPart(params);
+  }
 }

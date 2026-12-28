@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
+import { SNOWBOARD_REFERENCE } from "../../../internal/sport-implements/SNOWBOARD_REFERENCE";
 import { SNOWBOARD_UNITS } from "../../../internal/sport-implements/SNOWBOARD_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createSnowboardArchetype } from "../../../internal/sport-implements/createSnowboardArchetype";
+import { declareSnowboardPart } from "../../../internal/sport-parts/declareSnowboardPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snowboard with its bindings: a waisted deck, two pads, highbacks and straps. */
@@ -172,5 +175,23 @@ export namespace AutoMovieArchetypeSnowboard {
 
     /** Scene id, unique if a scene has multiple snowboards. */
     id?: string;
+  }
+
+  /** A snowboard as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Shape | "hip" | "tip" | "thickness" | "rise", PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly goofy?: boolean;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a snowboard as one part lying along `Z` with its nose toward `-Z`.
+   *
+   * Exposes `top`, `frontBinding`, `rearBinding`, `leftEdge`, `rightEdge`, `frontStrap`,
+   * `rearStrap`, `frontBuckle` and `rearBuckle`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSnowboardPart(params);
   }
 }

@@ -3,12 +3,15 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { LARIAT_REFERENCE } from "../../../internal/sport-implements/LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "../../../internal/sport-implements/LARIAT_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { createLariatArchetype } from "../../../internal/sport-implements/createLariatArchetype";
+import { declareLariatPart } from "../../../internal/sport-parts/declareLariatPart";
 
 /** A lariat, lasso or catch rope: a loop that runs through an eye, with its coiled tail. */
 export namespace AutoMovieArchetypeLariat {
@@ -146,4 +149,18 @@ export namespace AutoMovieArchetypeLariat {
     hondoLength: 0.06,
     coilRadius: 0.18,
   } as const;
+
+  /** A lariat as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass" | "close" | "givenDiameter">, PartMeasure>>> {
+    readonly turns?: number;
+    readonly lengths?: number;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a lariat as one part exposing `spoke`, `coils`, `hondo`, `loop`, `eye`, `tail`, `close` and `draw`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLariatPart(params);
+  }
 }

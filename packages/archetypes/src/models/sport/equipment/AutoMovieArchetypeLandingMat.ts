@@ -3,9 +3,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { LANDING_MAT_COLOR } from "../../../internal/sport-implements/LANDING_MAT_COLOR";
 import { LANDING_MAT_PADS } from "../../../internal/sport-implements/LANDING_MAT_PADS";
@@ -13,6 +15,7 @@ import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDIN
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createLandingMatArchetype } from "../../../internal/sport-implements/createLandingMatArchetype";
+import { declareLandingMatPart } from "../../../internal/sport-parts/declareLandingMatPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The thick foam mat a high jumper or a pole vaulter lands on. */
@@ -131,4 +134,18 @@ export namespace AutoMovieArchetypeLandingMat {
       poleVault: true,
     }),
   } as const;
+
+  /** A landing mat as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly frontPads?: boolean;
+    readonly massKg?: PartMeasure;
+    readonly color?: string;
+  }
+
+  /** Declare a high-jump or pole-vault landing mat as one part exposing `top`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareLandingMatPart(params);
+  }
 }

@@ -4,8 +4,10 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_MODELS } from "../../../internal/racquet-geometry/RACKET_MODELS";
@@ -13,6 +15,7 @@ import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFE
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
 import { detailRacket } from "../../../internal/racquet-geometry/detailRacket";
+import { declareRacketPart } from "../../../internal/sport-parts/declareRacketPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a racket or a table tennis bat. */
@@ -249,4 +252,24 @@ export namespace AutoMovieArchetypeRacket {
       padel: true,
     }),
   } as const;
+
+  /** A racket or paddle as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<AuthoredDimension, "mass" | "headArea">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly build?: Build;
+    readonly throat?: Throat;
+    readonly holeRings?: number;
+    readonly massKg?: PartMeasure;
+    readonly colors?: IParams["colors"];
+  }
+
+  /**
+   * Declare a racket or table tennis bat as one part standing on its butt at `base`.
+   *
+   * Exposes `grip`, `face`, `sweetSpot` and, on a split throat, `throat`.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRacketPart(params);
+  }
 }

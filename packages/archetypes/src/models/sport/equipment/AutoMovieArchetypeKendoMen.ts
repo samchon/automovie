@@ -3,14 +3,17 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ KENDO_MEN_REFERENCE } from "../../../internal/sport-implements/KENDO_MEN_REFERENCE";
+import { KENDO_MEN_REFERENCE } from "../../../internal/sport-implements/KENDO_MEN_REFERENCE";
 import { KENDO_MEN_UNITS } from "../../../internal/sport-implements/KENDO_MEN_UNITS";
 import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createKendoMen } from "../../../internal/sport-implements/createKendoMen";
+import { declareKendoMenPart } from "../../../internal/sport-parts/declareKendoMenPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** The men, the helmet of kendo armour, with its grille, shoulder flaps and throat flap. */
@@ -149,5 +152,18 @@ export namespace AutoMovieArchetypeKendoMen {
 
     /** The model's id, unique in a scene; `kendoMen` when absent. */
     id?: string;
+  }
+
+  /** A kendo men helmet as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly bars?: number;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a kendo helmet as one part exposing `wear`, `men`, `tsuki`, `liftLeft`, `liftRight` and `throat`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareKendoMenPart(params);
   }
 }

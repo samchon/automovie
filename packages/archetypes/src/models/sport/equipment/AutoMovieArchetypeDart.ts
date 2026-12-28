@@ -2,15 +2,18 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ DART_BUILD } from "../../../internal/dart/DART_BUILD";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { DART_BUILD } from "../../../internal/dart/DART_BUILD";
 import { DART_COLORS } from "../../../internal/dart/DART_COLORS";
 import { DART_DRESS } from "../../../internal/dart/DART_DRESS";
 import { DART_REFERENCE } from "../../../internal/dart/DART_REFERENCE";
 import { DART_UNITS } from "../../../internal/dart/DART_UNITS";
 import { createDartArchetype } from "../../../internal/dart/createDartArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareDartPart } from "../../../internal/sport-parts/declareDartPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a dart that is thrown at a dartboard. */
@@ -134,5 +137,22 @@ export namespace AutoMovieArchetypeDart {
 
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** A dart as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly build?: Partial<IBuild>;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a steel-tipped dart as one part standing from `tail` at `base` to `tip`.
+   *
+   * `grip` is the barrel, `tip` the needle point and `tail` the rear of the stem.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareDartPart(params);
   }
 }

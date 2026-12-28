@@ -2,9 +2,11 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SKATEBOARD_MODELS } from "../../../internal/sport-implements/SKATEBOARD_MODELS";
 import { SKATEBOARD_REFERENCE } from "../../../internal/sport-implements/SKATEBOARD_REFERENCE";
@@ -13,6 +15,7 @@ import { SPORT_COLORS } from "../../../internal/sport-implements/SPORT_COLORS";
 import { SPORT_DRAWINGS } from "../../../internal/sport-implements/SPORT_DRAWINGS";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
 import { createSkateboardArchetype } from "../../../internal/sport-implements/createSkateboardArchetype";
+import { declareSkateboardPart } from "../../../internal/sport-parts/declareSkateboardPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A skateboard with its trucks and wheels. */
@@ -218,4 +221,22 @@ export namespace AutoMovieArchetypeSkateboard {
   export const CHOICES = {
     model: kindsOf<Model>(SKATEBOARD_MODELS),
   } as const;
+
+  /** A skateboard as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Free | "width" | "length" | "wheelbase" | "tread" | "baseplate", PartMeasure>>> {
+    readonly model?: Model;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /**
+   * Declare a skateboard as one part standing on its four wheels at `base`, nose toward `-Z`.
+   *
+   * Exposes truck lean controls `frontLean`/`backLean`, wheel spin controls
+   * `front-left-spin`..`back-right-spin` and all deck and wheel-rest sites.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareSkateboardPart(params);
+  }
 }

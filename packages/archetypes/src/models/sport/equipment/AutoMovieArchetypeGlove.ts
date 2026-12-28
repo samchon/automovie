@@ -2,11 +2,14 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { SPORT_DRESSES } from "../../../internal/sport-implements/SPORT_DRESSES";
-import{ GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
+import { declareGlovePart } from "../../../internal/sport-parts/declareGlovePart";
+import { GLOVE_COLORS } from "../../../internal/wearable-geometry/GLOVE_COLORS";
 import { GLOVE_KINDS } from "../../../internal/wearable-geometry/GLOVE_KINDS";
 import { GLOVE_REFERENCE } from "../../../internal/wearable-geometry/GLOVE_REFERENCE";
 import { GLOVE_UNITS } from "../../../internal/wearable-geometry/GLOVE_UNITS";
@@ -205,4 +208,20 @@ export namespace AutoMovieArchetypeGlove {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** A baseball glove as one part, metres, degrees and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly kind?: Kind;
+    readonly hand?: "left" | "right";
+    readonly stalls?: readonly IStall[];
+    readonly webStraps?: number;
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a baseball glove or catcher's mitt as one part exposing `hand`, `pocket` and `fold`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareGlovePart(params);
+  }
 }

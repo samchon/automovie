@@ -2,14 +2,17 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { POGO_STICK_COLORS } from "../../../internal/pogo-stick/POGO_STICK_COLORS";
 import { POGO_STICK_DRESS } from "../../../internal/pogo-stick/POGO_STICK_DRESS";
-import{ POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
+import { POGO_STICK_REFERENCE } from "../../../internal/pogo-stick/POGO_STICK_REFERENCE";
 import { POGO_STICK_UNITS } from "../../../internal/pogo-stick/POGO_STICK_UNITS";
 import { createPogoStickArchetype } from "../../../internal/pogo-stick/createPogoStickArchetype";
+import { declarePogoStickPart } from "../../../internal/sport-parts/declarePogoStickPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a pogo stick whose tip slides against its spring. */
@@ -130,4 +133,16 @@ export namespace AutoMovieArchetypePogoStick {
     Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>
   > =
     POGO_STICK_REFERENCE;
+
+  /** A pogo stick as one part, metres and kilograms. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    readonly massKg?: PartMeasure;
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+  }
+
+  /** Declare a pogo stick as one part exposing `tip`, `leftGrip`, `rightGrip`, `leftPedal`, `rightPedal` and `foot`. */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declarePogoStickPart(params);
+  }
 }
