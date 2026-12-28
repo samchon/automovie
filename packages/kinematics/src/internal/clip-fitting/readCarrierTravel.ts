@@ -8,9 +8,12 @@ import type { IAutoMovieClipMap } from "@automovie/interface";
 import type { IClipLink } from "./IClipLink";
 import { constantClipTrack } from "./constantClipTrack";
 import { findClipLink } from "./findClipLink";
+import { listTouchLinks } from "./listTouchLinks";
+import { prepareTouchMotion } from "./prepareTouchMotion";
 
 /**
- * A root carrier's translation goes through a constant linear map. Read
+ * Direct translation uses its native polynomial. For a child use the
+ * velocity of its origin in world axes through the whole hierarchy. Read
  * the two source velocities separately, including the clamped tails.
  * Playback has only one velocity at a knot. Keep the slower side there
  * and confine the difference to a short piece on the other side.
@@ -23,16 +26,49 @@ export function readCarrierTravel(
   scale: number,
   distance: number,
 ) {
-  const link = links[map.carrier === undefined ? 0 : findClipLink(links, map.carrier)]!;
-  if (link.parent >= 0) return undefined;
+  const index = map.carrier === undefined ? 0 : findClipLink(links, map.carrier);
+  const link = links[index]!;
+  const at = { position: V.create(0, 0, 0), rotation: Q.identity() };
+  const touch = { point: { link: index, at }, support: { link: -1, at } };
+  const plan = link.parent >= 0 ? listTouchLinks(links, touch, false) : undefined;
+  // The carrier's own rotation and scale do not move its origin.
+  const pieces = plan && [...prepareTouchMotion({
+    ...plan, links: plan.links.map((row, i) => i === plan.point ? { ...row, rotation: null, scale: null } : row),
+  }, touch, duration)];
+  const curved = plan?.links.some(({ rotation, scale }, i) => i !== plan.point &&
+    [rotation, scale].some((row) => row && row.interpolation !== "step" && !constantClipTrack(row)));
+  let unresolved = false;
   const track = link.translation;
   const firm = new Set<number>();
   const shared = new Map<number, Float64Array>();
   const zero = new Float64Array(3);
-  const fixed = !track || track.interpolation === "step" || constantClipTrack(track);
+  const fixed = !pieces && (!track || track.interpolation === "step" || constantClipTrack(track));
+  const world = (x: number, y: number, z: number) => {
+    const v = V.scale(Q.rotateVector(map.place.turn, V.create(x, y, z)), scale);
+    return Float64Array.of(v.x, v.y, v.z);
+  };
   const read = (time: number, side?: -1 | 1): Float64Array => {
-    if (!track || fixed) return zero;
     if (!side && shared.has(time)) return shared.get(time)!;
+    if (pieces) {
+      let lo = 0;
+      let hi = pieces.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >>> 1;
+        const end = pieces[mid]!.end;
+        if (end < time || (side !== -1 && end === time)) lo = mid + 1;
+        else hi = mid;
+      }
+      const piece = pieces[lo];
+      if (!piece) return zero;
+      const row = piece.read(time, time);
+      if (!row) {
+        unresolved = true;
+        return zero;
+      }
+      const mid = (i: number) => row[i]![0] / 2 + row[i]![1] / 2;
+      return world(mid(1), mid(2), mid(3));
+    }
+    if (!track || fixed) return zero;
     const { times, values, interpolation } = track;
     let low = 0;
     let high = times.length;
@@ -55,12 +91,34 @@ export function readCarrierTravel(
       return (6 * u * (1 - u) * delta) / span +
         (1 - u) * (1 - 3 * u) * values[i + 6]! + u * (3 * u - 2) * values[i + 9]!;
     };
-    const v = V.scale(Q.rotateVector(map.place.turn, V.create(derivative(0), derivative(1), derivative(2))), scale);
-    return Float64Array.of(v.x, v.y, v.z);
+    return world(derivative(0), derivative(1), derivative(2));
   };
-  let unresolved = false;
-  if (!fixed && track) {
-    const knots = [0, ...track.times.filter((time) => time > 0 && time < duration), duration];
+  if (!fixed) {
+    const knots = pieces ? [0, ...pieces.map((piece) => piece.end)]
+      : [0, ...track!.times.filter((time) => time > 0 && time < duration), duration];
+    if (curved && pieces) for (const piece of pieces) {
+      // Chord error is at most h/4 times the diameter of the
+      // velocity enclosure. The endpoint Hermite correction costs
+      // the same again, leaving half the budget for key reduction.
+      const pending = [piece.end];
+      let left = piece.start;
+      let remaining = 2048;
+      while (pending.length) {
+        const right = pending.pop()!;
+        const row = piece.read(left, right);
+        const spread = (i: number) => row![i]![1] - row![i]![0];
+        if (!row || (right - left) * scale * M.hypot(spread(1), spread(2), spread(3)) > distance / 2) {
+          const mid = left + (right - left) / 2;
+          if (remaining-- > 0 && left < mid && mid < right) {
+            firm.add(mid);
+            pending.push(right, mid);
+            continue;
+          }
+          unresolved = true;
+        }
+        left = right;
+      }
+    }
     const length = (v: Float64Array) => M.hypot(v[0]!, v[1]!, v[2]!);
     for (const [i, t] of knots.entries()) {
       const before = read(t === 0 && repeat ? duration : t, -1);
@@ -76,18 +134,19 @@ export function readCarrierTravel(
         if (!mismatch) continue;
         // The absolute Hermite rate weights sum to h u(1-u) <= h/4.
         // Reserve the remaining distance budget for key reduction.
-        firm.add(t);
         const width = Math.abs(next - t);
         const limit = distance / mismatch;
-        if (width <= limit) {
-          firm.add(next);
-          continue;
-        }
+        if (width <= limit) continue;
+        firm.add(t);
         const guard = t + side * Math.min(width / 2, limit);
         if (guard === t || guard === next || Math.abs(guard - t) > 2 * limit) unresolved = true;
         else firm.add(guard);
       }
     }
   }
-  return { read, firm, unresolved, step: track?.interpolation === "step" };
+  return {
+    read, firm, get unresolved() { return unresolved; },
+    step: !pieces && track?.interpolation === "step",
+    steppedParent: plan?.links.some((row) => row.translation?.interpolation === "step"),
+  };
 }

@@ -38,6 +38,7 @@ import { findContactSpans } from "./findContactSpans";
 import { findRigCoordinates } from "./findRigCoordinates";
 import { findRigEnd } from "./findRigEnd";
 import { fitContactPlaces } from "./fitContactPlaces";
+import { guardClipTurns } from "./guardClipTurns";
 import { keyClipPoses } from "./keyClipPoses";
 import { listClipOmissions } from "./listClipOmissions";
 import { listClipSeconds } from "./listClipSeconds";
@@ -280,7 +281,16 @@ export function fitClip(
   const carrier = readCarrierTravel(map, links, clip.duration, clip.loop === "repeat", scale, tolerance.distance);
   const edges = new Set(spans.flatMap(({ during }) => [during.start, during.end]));
   for (const t of carrier?.firm ?? []) edges.add(t);
-  const frames = addClipSeconds(readFrame, first, [...edges]);
+  const { frames, fits, unresolved } = guardClipTurns(
+    addClipSeconds(readFrame, first, [...edges]), readFrame, joints.find(({ link }) => link === 0)!,
+    links, compared, map.place.turn, clip.loop === "repeat", tolerance.angle,
+  );
+  if (unresolved) tell([clipFinding("warning", {
+    kind: "undecided", segments: ["clip"], value: clip.duration,
+    expected: `A root attitude within ${tolerance.angle} degrees`,
+    reason: "The recording does not establish a continuous root turn within the requested angle.",
+    fix: "Split the rotation into shorter, nonsingular arcs.",
+  })]);
 
   const transfer: IClipTransfer = transferAttitudes(
     props,
@@ -370,6 +380,7 @@ export function fitClip(
     contactSides,
     keyTimes,
     travel,
+    fits,
   );
   const offset = props.from.offset === undefined ? 0 : readWritten(props.from.offset);
   const instant = (index: number) => (offset ?? 0) + pace * frames[index]!.time;
@@ -377,7 +388,7 @@ export function fitClip(
     tell([clipFinding("warning", {
       kind: "undecided", segments: ["clip"], value: clip.duration,
       expected: "Distinct instants for the fitted keys",
-      reason: "The staging clock cannot resolve a carrier velocity change within the requested distance.",
+      reason: "A carrier velocity change or the staging clock leaves the requested distance unresolved.",
       fix: "Move the start nearer zero or lengthen the shortest interval.",
     })]);
   const estimated = new Set<number>();
@@ -399,6 +410,7 @@ export function fitClip(
           const { start, end } = spans[index]!.during;
           return [start, end].some((t) => {
             const i = timeToFrame.get(t)!;
+            if (t === end && frames[i - 1]?.jumps) return false;
             return Math.abs(seeRigTouch(touch, frames[i]!, bodies[i]!, scale).position.y) > tolerance.distance;
           });
         })) {

@@ -45,6 +45,7 @@ export function keyClipPoses(
   contactSides?: ReadonlyMap<number, ReadonlyMap<number, -1 | 0 | 1>>,
   keyTimes?: ReadonlySet<number>,
   travel?: readonly Float64Array[],
+  fits?: (from: number, to: number, piece: number) => boolean,
 ): IClipKeys {
   const rates: readonly IClipPoseRate[] = frames.map((_, index) => {
     const rate = measurePoseRate(
@@ -173,6 +174,7 @@ export function keyClipPoses(
     return Math.max(
       distance / tolerance.distance,
       angle / tolerance.angle,
+      fits && (!fits(from, to, at - 1) || (at === to - 1 && !fits(from, to, at))) ? 2 : 0,
       channel,
     );
   });

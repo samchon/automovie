@@ -42,12 +42,12 @@ export function fitContactPlaces(
     const samplesBySpan: Map<number, ISample[]> = new Map();
     const paths = new Map<string, number>();
     for (const span of group) {
-      const { during: { start, end }, contact, cutAfter: cut, seconds } = spans[span]!;
+      const { during: { start, end }, contact, cutAfter, seconds } = spans[span]!;
       const touch = touches[contact]!;
       // Keep one sequence of samples per trajectory. Each occurrence still
       // contributes in its original order, including a site's own layout.
       if (interior && group.length > 1) {
-        const path = JSON.stringify([start, end, cut, seconds, touch.point, touch.support,
+        const path = JSON.stringify([start, end, cutAfter, seconds, touch.point, touch.support,
           touch.frame, touch.link, touch.entry.stands, touch.entry.scale]);
         const original = paths.get(path);
         if (original !== undefined) {
@@ -72,6 +72,7 @@ export function fitContactPlaces(
       // on the cut belongs to the next hold and cannot enter this mean.
       const ownList: ISample[] = [];
       const integrate = !!interior;
+      const cut = cutAfter || (last > first + 1 && frames[last - 2]!.jumps);
       if (cut && !integrate) --last;
       const ratio = (spans[span]!.seconds ?? (end - start)) / (end - start);
       for (let frame: number = first; frame < last; ++frame) {
@@ -102,9 +103,25 @@ export function fitContactPlaces(
     );
     const sum = (read: (sample: ISample, site: IAutoMovieVector3) => number): number => {
       let total = 0;
-      for (const [i, span] of group.entries())
-        for (const sample of samplesBySpan.get(span)!)
-          total += sample.weight * read(sample, layout.places[i]!);
+      if (paths.size === 0 || paths.size === group.length) {
+        for (const [i, span] of group.entries())
+          for (const sample of samplesBySpan.get(span)!)
+            total += sample.weight * read(sample, layout.places[i]!);
+        return total;
+      }
+      // A shared trajectory includes the site's link-local frame, so it
+      // also has the same layout coordinates in every occurrence.
+      const parts = new Map<ISample[], number>();
+      for (const [i, span] of group.entries()) {
+        const samples = samplesBySpan.get(span)!;
+        let part = parts.get(samples);
+        if (part === undefined) {
+          part = 0;
+          for (const sample of samples) part += sample.weight * read(sample, layout.places[i]!);
+          parts.set(samples, part);
+        }
+        total += part;
+      }
       return total;
     };
     const whole = sum(() => 1);
@@ -120,20 +137,28 @@ export function fitContactPlaces(
 
     const cosine = M.cos(angle);
     const sine = M.sin(angle);
+    const results = new Map<readonly ISample[], Map<number, IClipHold>>();
     group.forEach((span, order) => {
       const gx: number = layout.places[order]!.x - ownX;
       const gz: number = layout.places[order]!.z - ownZ;
       const own: readonly ISample[] = samplesBySpan.get(span)!;
+      const hold: IAutoMovieDirections = holds[spans[span]!.contact]!;
+      const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
+      const openX = free(hold.x);
+      const openZ = free(hold.z);
+      const mask = Number(openX) + 2 * Number(openZ) + 4 * Number(hold.y?.type === "rested");
+      const byDirection = results.get(own) ?? new Map<number, IClipHold>();
+      const known = byDirection.get(mask);
+      if (known) {
+        found[span] = { ...known, place: { ...known.place }, turn: { ...known.turn } };
+        return;
+      }
       const time: number = own.reduce((sum, { weight }) => sum + weight, 0);
       const place: IAutoMovieVector3 = {
         x: x + gx * cosine - gz * sine,
         y: own.reduce((sum, sample) => sum + sample.weight * sample.position.y, 0) / time,
         z: z + gx * sine + gz * cosine,
       };
-      const hold: IAutoMovieDirections = holds[spans[span]!.contact]!;
-      const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
-      const openX = free(hold.x);
-      const openZ = free(hold.z);
       const height = hold.y?.type === "rested" ? place.y : 0;
       let slide = 0;
       let lift = 0;
@@ -149,6 +174,8 @@ export function fitContactPlaces(
         slide,
         lift,
       };
+      byDirection.set(mask, found[span]!);
+      results.set(own, byDirection);
     });
   }
   return found;

@@ -300,6 +300,7 @@ export function findContactSpans(
     }
     if (open !== undefined) witness(end, classify(at(end)) === "inside");
     if (inside) append(end);
+    if (piece.uncertainCut) undecided(end, end);
     previous = at;
   }
   return spans.filter((span) => {

@@ -36,6 +36,9 @@ export function sampleClip(
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
 ): readonly IClipFrame[] {
+  if (numbers.length === 0 && links.every(({ used, translation, rotation, scale }) =>
+    !used || [translation, rotation, scale].every((track) => !track || constantClipTrack(track))))
+    return seconds.map(({ time, jumps }) => read(time, jumps));
   const cubic = (track: IClipLink["translation"]): boolean =>
     track?.interpolation === "cubicspline" && track.times.length > 1;
   const curved: boolean = numbers.some(({ track }) => cubic(track)) ||

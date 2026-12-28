@@ -24,6 +24,7 @@ export interface IContactPiece {
   readonly leavesPlane: boolean;
   readonly cut: boolean;
   readonly cutAfter: boolean;
+  readonly uncertainCut?: boolean;
   /** Height followed by the three relative velocity components. Null at an unresolved branch. */
   readonly read: (start: number, end: number) => readonly [Range, Range, Range, Range] | null;
 }

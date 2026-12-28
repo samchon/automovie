@@ -418,6 +418,7 @@ export function* prepareTouchMotion(
     // Compare the two held rows, retaining the next one in the channel
     // cursor. The last key still owns the value exactly at the duration.
     let cutAfter: boolean = false;
+    let uncertainCut = false;
     for (const track of steps.get(end) ?? []) {
       const before: Row = channels.get(track)!.read(point(start));
       const after: Row = segment(track, before, end).read(point(end));
@@ -435,16 +436,19 @@ export function* prepareTouchMotion(
           rotation: after(link.rotation, row.rotation), scale: after(link.scale, row.scale),
         };
       });
-      // A pure translation step is a vector. Carry each change through
-      // the unchanged parent axes before adding offsets or world origins.
+      // Transform only the translations that change. Subtract the two
+      // sides in common axes before differencing in time. Thus identical
+      // fractional steps cancel without forming a rounded local delta.
+      const contributions = (rows: ILink[]) => relative(rows.map((row, i) => {
+        if (local[i]!.position !== next[i]!.position) return row;
+        return { ...row, position: { ...row.position, read: () => [STILL, STILL, STILL] } };
+      }), up, down, [STILL, STILL, STILL], [STILL, STILL, STILL], axes, point(end), null);
       const shift = local.every((row, i) => row.rotation === next[i]!.rotation && row.scale === next[i]!.scale)
-        ? enclose(() => relative(local.map((row, i) => {
-          const after = next[i]!.position;
-          const before = row.position;
-          const delta = before === after ? [STILL, STILL, STILL] : after.read(point(end)).map((v, j) =>
-            add(v, negative(before.read(point(end))[j]!)));
-          return { ...row, position: { ...before, read: () => delta } };
-        }), up, down, [STILL, STILL, STILL], [STILL, STILL, STILL], axes, point(end), null))
+        ? enclose(() => {
+          const a = contributions(local);
+          const b = contributions(next);
+          return a && b && b.map((v, i) => add(v, negative(a[i]!)));
+        })
         : null;
       const pose = (rows: ILink[]) => {
         const frame = sweepClipLinks(links, (link) => {
@@ -471,7 +475,10 @@ export function* prepareTouchMotion(
         };
       };
       const indices = new Map(links.map((link, i) => [link, i]));
-      if (shift && !failed && !invalid) cutAfter = shift.some(([[lo, hi]]) => lo !== 0 || hi !== 0);
+      if (shift && !failed && !invalid) {
+        cutAfter = shift.some(([[lo, hi]]) => lo !== 0 || hi !== 0);
+        uncertainCut = cutAfter && shift.every(([[lo, hi]]) => lo <= 0 && hi >= 0);
+      }
       const before = shift ? null : enclose(() => pose(local));
       const after = shift ? null : enclose(() => pose(next));
       if (!failed && !invalid && before && after) {
@@ -498,7 +505,7 @@ export function* prepareTouchMotion(
       return dot[0] > 0 || dot[1] < 0;
     };
     yield {
-      start, end, cut, cutAfter, origin, speedMonotone, ...(affine && { affine }),
+      start, end, cut, cutAfter, uncertainCut, origin, speedMonotone, ...(affine && { affine }),
       ...(!failed && simple && duration[0] === duration[1] && coefficients[1]!.every(([a, b]) => a === b)
         ? { height: coefficients[1]!.map(([a]) => a), duration: duration[0] } : {}),
       ...(!failed && simple && duration[0] === duration[1] &&

@@ -136,6 +136,28 @@ test.each([16, 32])("contact fitting visits two distinct moving paths for %i req
   assert.deepEqual([samples, pieces], [2 * (count + 1), 2 * count]);
 });
 
+test.each([16, 32])("contact fitting visits shared coordinates linearly including aggregation at %i", (count) => {
+  const frames = Array.from({ length: count + 1 }, (_, i) => ({
+    time: i / count, jumps: false, places: new Float64Array(), numbers: new Float64Array(),
+    turns: new Float64Array(), mirrors: new Float64Array(),
+  }));
+  let reads = 0;
+  const poses = frames.map(({ time }) => ({
+    rotation: TRIAL_ORIGIN.rotation,
+    position: { get x() { ++reads; return time; }, y: 0, z: 0 },
+  }));
+  const touches = frames.map((_, i) => ({ ...touch, entry: { ...touch.entry, id: String(i) } }));
+  const holds = fitContactPlaces(touches, touches.map((_, contact) => ({ contact, during })), frames,
+    (_, index) => poses[index]!, touches.map(() => ({})), (_, __, a, b, emit) => {
+      emit(a, 0.5 / count);
+      emit(b, 0.5 / count);
+    });
+  assert.equal(holds.length, count + 1);
+  assert.ok(holds.every(({ place, slide }) => place.x === 0.5 && slide === 0.5));
+  // Each edge contributes two weighted samples plus the shared endpoints.
+  assert.ok(reads > 0 && reads <= 5 * (3 * count + 1), String(reads));
+});
+
 test("a long contact keeps both extremes without spreading the recording as arguments", () => {
   const count = 131072;
   const { answer, reads } = fit(count, {});

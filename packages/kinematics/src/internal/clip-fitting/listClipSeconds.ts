@@ -37,7 +37,7 @@ export function listClipSeconds(
   const parents = new Set(links.filter((link) => link.used).map((link) => link.parent));
   const terminal = new Set(links.flatMap((link, i) => !parents.has(i) && link.scale ? [link.scale] : []));
   for (const track of tracks) {
-    if (track.interpolation === "cubicspline" && constantClipTrack(track)) continue;
+    if (track.interpolation === "cubicspline" && !mapped.has(track) && constantClipTrack(track)) continue;
     const { times, values, interpolation, channel } = track;
     const width: number = values.length / times.length;
     times.forEach((time, key) => {

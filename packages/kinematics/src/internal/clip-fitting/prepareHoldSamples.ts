@@ -58,7 +58,7 @@ export function prepareHoldSamples(
     const right = poses[index + 1]!;
     const l = rates[index]!;
     const r = rates[index + 1]!;
-    if (stands && rigid && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
+    if (stands && rigid && !(jump && carrier.steppedParent) && left.root.every((v, i) => i < 3 || v === right.root[i]) &&
         l.turning.every((v) => v === 0) && r.turning.every((v) => v === 0) &&
         left.values.every((v, i) => rig.coordinates[i]!.axis === null ||
           (v === right.values[i] && l.values[i] === 0 && r.values[i] === 0))) {

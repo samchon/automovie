@@ -11,7 +11,9 @@ import { playClipFit } from "../test/clip-fitting/playClipFit";
 import { TRIAL_ORIGIN } from "../test/trial/TRIAL_ORIGIN";
 import { atMoment } from "../test/trial/atMoment";
 import { listClipSeconds } from "./listClipSeconds";
+import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipLinks } from "./prepareClipLinks";
+import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
 import { turnAbout } from "./turnAbout";
 import { writeClipStatements } from "./writeClipStatements";
@@ -41,6 +43,24 @@ function request(motion: IAutoMovieRigJointMotion, track: IAutoMovieTrack): Auto
     tolerance: { distance: 0.001, angle: 0.001, time: 0.001 },
   };
 }
+
+test.each([16, 32])("redundant constant directions need no interior pose reads in %i pieces", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "rotation" }, interpolation: "cubicspline", times,
+    values: times.flatMap(() => [0, 0, 0, -count, 0, 0, 0, 1, 0, 0, 0, count]),
+  });
+  const links = prepareClipLinks(props);
+  const read = prepareClipFrames(props.clip, links, []);
+  let visits = 0;
+  const frames = sampleClip((t, jumps) => {
+    ++visits;
+    return read(t, jumps);
+  }, links, [], listClipSeconds(props, links, []), props.tolerance);
+  assert.ok(frames.every(({ turns }) => turns[3] === 1));
+  assert.equal(acceptStaged(AutoMovieKinematicsClipFitting.fit(props)).report.keys, 2);
+  assert.ok(visits > 0 && visits <= times.length, String(visits));
+});
 
 test.each([16, 32])("redundant constant source keys need only the two ends at %i intervals", (count) => {
   const times = Array.from({ length: count + 1 }, (_, i) => i / 2048);
