@@ -42,7 +42,7 @@ import { wantClipAttitudes } from "./wantClipAttitudes";
  * @param scale Factor on lengths.
  */
 export function transferAttitudes(
-  { rig, map }: AutoMovieKinematicsClipFitting.IProps,
+  { rig, map, tolerance }: AutoMovieKinematicsClipFitting.IProps,
   links: readonly IClipLink[],
   joints: readonly IClipJoint[],
   compared: IClipFrame,
@@ -174,6 +174,7 @@ export function transferAttitudes(
           held,
           angles,
           range,
+          tolerance.angle,
         );
         motion.turns.forEach(({ coordinate }, index) => {
           at[coordinate] = inside.angles[index]!;

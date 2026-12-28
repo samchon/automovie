@@ -11,16 +11,14 @@ import { coordinatePart } from "./coordinatePart";
 import { divideByComfort } from "./divideByComfort";
 import { divideByShares } from "./divideByShares";
 
-/** Step by which the parts are read beside a value, as a share of its size. */
-const BESIDE: number = AutoMovieGeometryMath.pow(2, -20);
-
 /**
  * Divide a value and its rate among the coordinates that share it, or say why it has no
  * parts.
  *
  * Stated shares divide it, and without them the least sum of the costs that the rig states
  * for its coordinates. Where none states a cost, all parts are equal. The parts change by
- * straight pieces with the value, so what they do beside it gives their rates.
+ * straight pieces with the value, so the active piece's shares give their rates directly
+ * in one pass without a second division.
  */
 export function divideValue(
   rig: IAutoMovieResolvedRig,
@@ -39,35 +37,39 @@ export function divideValue(
   if (eased && costs < numbers.length)
     return `The parts follow from their comfort, and ${numbers.length - costs} of ${numbers.length} state none.`;
 
-  const divide = (whole: number): number[] => {
-    if (numbers.length === 1) return [whole];
-    const parts = numbers.map((number: number, part: number) =>
-      coordinatePart(rig, number, shares?.[part] ?? 1 / numbers.length),
-    );
-    if (!eased) return divideByShares(parts, whole);
+  if (numbers.length === 1) {
+    return {
+      values: [value],
+      rates: rate === null ? null : [rate === 0 ? 0 : rate],
+    };
+  }
+  const parts = numbers.map((number: number, part: number) =>
+    coordinatePart(rig, number, shares?.[part] ?? 1 / numbers.length),
+  );
+  const needRates: boolean = rate !== null && rate !== 0;
+  const outRates: number[] | undefined = needRates
+    ? new Array<number>(numbers.length)
+    : undefined;
+  let values: number[];
+  if (!eased) {
+    values = divideByShares(parts, value, needRates ? rate! : undefined, outRates);
+  } else {
     const unit: number = rig.coordinates[numbers[0]!]!.unit === "deg"
       ? AutoMovieGeometryMath.radians(1)
       : 1;
-    return divideByComfort(
+    values = divideByComfort(
       parts.map((part, index: number) => ({
         ...part,
         parts: partComfort(freedoms[index]!.comfort!, part.rest, unit),
       })),
-      whole,
+      value,
+      needRates ? rate! : undefined,
+      outRates,
     );
-  };
-  const values: number[] = divide(value);
+  }
   if (rate === null) return { values, rates: null };
-  if (numbers.length === 1 || rate === 0)
-    return { values, rates: values.map((): number => (rate === 0 ? 0 : rate)) };
-  const step: number = Math.sign(rate) * BESIDE * Math.max(1, Math.abs(value));
-  const beside: number[] = divide(value + step);
-  return {
-    values,
-    rates: beside.map(
-      (one: number, part: number): number => ((one - values[part]!) / step) * rate,
-    ),
-  };
+  if (rate === 0) return { values, rates: values.map((): number => 0) };
+  return { values, rates: outRates! };
 }
 
 /** What each coordinate has of a stated value. */

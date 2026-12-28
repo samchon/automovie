@@ -8,6 +8,7 @@ import { describe, test } from "vitest";
 
 import type { IPoseState } from "../pose-joining/IPoseState";
 import { subtractAttitude } from "../pose-joining/subtractAttitude";
+import { checkAttitude } from "../staged-motion/checkAttitude";
 import { checkCurve } from "../staged-motion/checkCurve";
 import { foldMotion } from "./foldMotion";
 import { unitAttitude } from "./unitAttitude";
@@ -210,5 +211,47 @@ describe("unitAttitude and subtractAttitude unit-sphere soundness", (): void => 
     assert.equal(folded.success, true);
     assert.deepEqual([...folded.value[0]!.attitude!.coefficients], [...baseAttitude.coefficients]);
     assert.deepEqual([...folded.value[0]!.attitude!.times], [...baseAttitude.times]);
+  });
+
+  test("subdivision evaluates each unique knot once without re-evaluating parent endpoints", (): void => {
+    // Quarter-point zero q(0.25)=0 forces multi-level subdivision.
+    const raw: Float64Array = Float64Array.of(
+      0, -10 / 9, 47 / 9, -28 / 9,
+      0, 0, 0, 0,
+      0, 0, 0, 0,
+      1, 0, -21, 20,
+    );
+    let coeffReads: number = 0;
+    const coefficients = new Proxy(raw, {
+      get(target, key) {
+        if (typeof key === "string" && /^[0-9]+$/.test(key)) ++coeffReads;
+        const value = Reflect.get(target, key, target);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    const damaged: IAutoMovieStagedCurve = {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.of(0, 1),
+      coefficients,
+    };
+    checkAttitude(damaged);
+    const checkReads: number = coeffReads;
+    coeffReads = 0;
+    const repaired: IAutoMovieStagedCurve = unitAttitude(damaged);
+    const pieces: number = repaired.times.length - 1;
+    assert.ok(pieces >= 2, `expected subdivision, got ${pieces} pieces`);
+    // Exactly checkReads for initial checkAttitude + 16 reads per unique knot (pieces + 1).
+    // Re-evaluating both ends at every split level reads 32 * (2 * pieces - 1) instead of 16 * (pieces + 1).
+    assert.equal(
+      coeffReads - checkReads,
+      16 * (pieces + 1),
+      `expected ${16 * (pieces + 1)} projection coefficient reads for ${pieces} pieces, got ${coeffReads - checkReads}`,
+    );
+    const faults: string[] = [];
+    checkCurve(repaired, ["curves", 0], (_segments, value, expected) => {
+      faults.push(`${String(value)} != ${expected}`);
+    });
+    assert.deepEqual(faults, []);
   });
 });

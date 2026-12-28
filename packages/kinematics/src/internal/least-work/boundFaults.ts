@@ -1,8 +1,9 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+
 import type { ICubicBounds } from "./ICubicBounds";
 import type { IFault } from "./IFault";
 import type { IJointStretch } from "./IJointStretch";
 import type { ISampled } from "./ISampled";
-import { restartCubic } from "./restartCubic";
 import { searchFaults } from "./searchFaults";
 import { sizeRow } from "./sizeRow";
 import { weighRows } from "./weighRows";
@@ -17,13 +18,14 @@ export function boundFaults(
   { least, most, tolerance, unit }: Omit<ICubicBounds, "scale">,
   valueOf: (values: readonly number[]) => number,
 ): readonly IFault[] {
+  const values: number[] = new Array<number>(curves.length);
   return searchFaults({
     parts: [{ start, end: start + seconds, still: false }],
     side: "right",
     read: (second: number): ISampled => {
-      const values: readonly number[] = curves.map(
-        (curve: Float64Array): number => restartCubic(curve, second - start)[0]!,
-      );
+      const elapsed: number = second - start;
+      for (let i: number = 0; i < curves.length; ++i)
+        values[i] = Cubic.cubicValue(curves[i]!, 0, elapsed);
       return weighRows(second, [
         sizeRow("", unit, valueOf(values), [least, most], tolerance),
       ]);

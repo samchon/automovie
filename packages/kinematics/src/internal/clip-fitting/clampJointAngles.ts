@@ -12,6 +12,12 @@ import type { IClipMotion } from "./IClipMotion";
 import { solveJointAngles } from "./solveJointAngles";
 
 /**
+ * Default angular stop tolerance (degrees) for non-convex ball-border clamping when no caller
+ * tolerance is passed: one tenth of the standard 0.1 degree angle tolerance.
+ */
+const DEFAULT_ANGLE_TOLERANCE: number = 0.01;
+
+/**
  * Bring the turning coordinates of a joint into their ranges.
  *
  * The one that is farthest outside is set to its bound and held, and the others are
@@ -20,6 +26,7 @@ import { solveJointAngles } from "./solveJointAngles";
  * border, and its twist is set to its bound.
  *
  * @param range The range of a coordinate at given degrees of all of them.
+ * @param angleTolerance Angular tolerance in degrees for locating a non-convex border crossing.
  * @returns The degrees and by how many each coordinate was cut.
  */
 export function clampJointAngles(
@@ -28,6 +35,7 @@ export function clampJointAngles(
   held: readonly boolean[],
   angles: readonly number[],
   range: (index: number, angles: readonly number[]) => IAutoMovieRigRange,
+  angleTolerance: number = DEFAULT_ANGLE_TOLERANCE,
 ): { readonly angles: readonly number[]; readonly cut: readonly number[] } {
   const cut: number[] = angles.map(() => 0);
   let values: number[] = [...angles];
@@ -56,25 +64,79 @@ export function clampJointAngles(
       values[0] = x;
       values[1] = y;
       // With a tilted pole the arc back to the border can leave an axis
-      // range. Approach the candidate from the admitted rest in that case.
+      // range. Intersect the segment from the admitted rest with the axis box
+      // in closed form, and only refine along the ray if a non-convex border dent
+      // excludes the box exit point.
       if (
         x < bounds.x.least ||
         x > bounds.x.most ||
         y < bounds.y.least ||
         y > bounds.y.most
       ) {
-        let low = 0;
-        let high = 1;
-        for (let i = 0; i < 53; ++i) {
-          const mid = (low + high) / 2;
-          const a = ball.x.rest + (x - ball.x.rest) * mid;
-          const b = ball.y.rest + (y - ball.y.rest) * mid;
-          if (a >= bounds.x.least && a <= bounds.x.most && b >= bounds.y.least && b <= bounds.y.most &&
-            Room.swingOf(ball, bounds, a, b).share <= 1) low = mid;
-          else high = mid;
+        const rx: number = ball.x.rest;
+        const ry: number = ball.y.rest;
+        const dx: number = x - rx;
+        const dy: number = y - ry;
+        let tBox: number = 1;
+        if (dx > 0) tBox = Math.min(tBox, (bounds.x.most - rx) / dx);
+        else if (dx < 0) tBox = Math.min(tBox, (bounds.x.least - rx) / dx);
+        if (dy > 0) tBox = Math.min(tBox, (bounds.y.most - ry) / dy);
+        else if (dy < 0) tBox = Math.min(tBox, (bounds.y.least - ry) / dy);
+        tBox = Math.max(0, Math.min(1, tBox));
+        const aBox: number = Math.min(bounds.x.most, Math.max(bounds.x.least, rx + dx * tBox));
+        const bBox: number = Math.min(bounds.y.most, Math.max(bounds.y.least, ry + dy * tBox));
+        const atBox = Room.swingOf(ball, bounds, aBox, bBox);
+        if (tBox === 0 || atBox.share <= 1) {
+          values[0] = aBox;
+          values[1] = bBox;
+        } else {
+          const span: number = Math.max(Math.abs(dx), Math.abs(dy));
+          const stop: number = span > 0 && angleTolerance > 0
+            ? Math.min(tBox, angleTolerance / span)
+            : 0;
+          let low: number = 0;
+          let high: number = tBox;
+          // Safeguarded Newton using swingOf's analytic directional derivative, falling back to midpoint.
+          let curT: number = tBox;
+          let curShare: number = atBox.share;
+          let curSlopes = atBox.slopes;
+          for (let i: number = 0; i < 32 && high - low > stop; ++i) {
+            let next: number = (low + high) / 2;
+            if (curSlopes.length > 0) {
+              const s = curSlopes[0]!;
+              const df: number = s.x * dx + s.y * dy;
+              if (df !== 0) {
+                const candidate: number = curT - (curShare - 1) / df;
+                if (candidate > low && candidate < high) next = candidate;
+              }
+            }
+            if (next === low || next === high) break;
+            const probe = Room.swingOf(ball, bounds, rx + dx * next, ry + dy * next);
+            curT = next;
+            curShare = probe.share;
+            curSlopes = probe.slopes;
+            if (probe.share <= 1) {
+              low = next;
+              // If Newton just landed on the feasible side near the root, verify `low + stop` once to certify width <= stop.
+              const check: number = low + stop;
+              if (check < high) {
+                const above = Room.swingOf(ball, bounds, rx + dx * check, ry + dy * check);
+                if (above.share > 1) {
+                  high = check;
+                  break;
+                }
+                low = check;
+                curT = check;
+                curShare = above.share;
+                curSlopes = above.slopes;
+              }
+            } else {
+              high = next;
+            }
+          }
+          values[0] = Math.min(bounds.x.most, Math.max(bounds.x.least, rx + dx * low));
+          values[1] = Math.min(bounds.y.most, Math.max(bounds.y.least, ry + dy * low));
         }
-        values[0] = ball.x.rest + (x - ball.x.rest) * low;
-        values[1] = ball.y.rest + (y - ball.y.rest) * low;
       }
       cut[0] = Math.abs(angles[0]! - values[0]!);
       cut[1] = Math.abs(angles[1]! - values[1]!);

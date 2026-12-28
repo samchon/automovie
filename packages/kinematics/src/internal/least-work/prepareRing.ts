@@ -13,8 +13,8 @@ import type {
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
 import type { KeptPart } from "./KeptPart";
+import { couplingCoordinates } from "./couplingCoordinates";
 import { statementFaults } from "./statementFaults";
-import { wholeBody } from "./wholeBody";
 
 /**
  * Prepare to find where two frames of one rig do not stay joined as its ring says.
@@ -85,15 +85,16 @@ export function prepareRing(
     link,
     target,
   });
+  const loopCoords: Int32Array = Int32Array.from(
+    couplingCoordinates(staging.bodies[body]!.rig, { type: "loop", a, b, hold }),
+  );
+  const bodyRoot: number = reads.roots[body]!;
   const read: IAutoMovieResolvedReads.IStatement = {
-    reads: Int32Array.from(
-      { length: reads.roots[body + 1]! - reads.roots[body]! },
-      (_, index) => reads.roots[body]! + index,
-    ),
+    reads: Int32Array.from(loopCoords, (coord: number): number => bodyRoot + 1 + coord),
     moves: new Int32Array(0),
     ends: [end(a.link, true), end(b.link, false)],
     world: false,
-    unknowns: [wholeBody(staging, body)],
+    unknowns: [{ body, root: false, coordinates: loopCoords }],
     may: [],
     changes: Int32Array.of(body),
     values: [],
