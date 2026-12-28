@@ -15,9 +15,10 @@ export function admitRoot(
   errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[],
   brands: IBrands | undefined,
   known: InputKinds,
+  provenPlain?: WeakSet<object>,
 ): boolean {
   if (item !== null && typeof item === "object" && !Array.isArray(item) &&
-      !ArrayBuffer.isView(item) && inputKind(item, brands, known) === null) {
+      !ArrayBuffer.isView(item) && inputKind(item, brands, known, provenPlain) === null) {
     const prototype: unknown = Object.getPrototypeOf(item);
     if (prototype === null || prototype === Object.prototype ||
         (typeof prototype === "object" && Object.getPrototypeOf(prototype) === null))

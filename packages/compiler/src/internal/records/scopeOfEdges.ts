@@ -20,7 +20,7 @@ export function scopeOfEdges(
   if (edges.length === 0) return null;
   const memberKeys: Map<string, readonly [string, string]> = new Map();
   const collectionKeys: Set<string> = new Set();
-  const childChecks: Map<IRecord, readonly [string, number]> = new Map();
+  const childChecks: Map<IRecord, readonly [string, number, number]> = new Map();
   for (let i: number = 0; i < edges.length; ++i) {
     const edge: IEdge = edges[i]!;
     if (edge.inner.length > 0) return null;
@@ -36,7 +36,19 @@ export function scopeOfEdges(
       if (edge.record.edges.length === 0) continue;
       const child: IReadScope | null = edge.record.scope;
       if (child === null) return null;
-      childChecks.set(edge.record, [edge.version, edge.serial]);
+      const directPrior = childChecks.get(edge.record);
+      if (
+        directPrior !== undefined &&
+        (directPrior[0] !== edge.version ||
+          directPrior[1] !== edge.serial ||
+          directPrior[2] !== edge.record.trace)
+      )
+        return null;
+      childChecks.set(edge.record, [
+        edge.version,
+        edge.serial,
+        edge.record.trace,
+      ]);
       for (let j: number = 0; j < child.members.length; ++j) {
         const [collection, id] = child.members[j]!;
         memberKeys.set(`${collection.length}:${collection}|${id}`, [
@@ -47,11 +59,14 @@ export function scopeOfEdges(
       for (let j: number = 0; j < child.collections.length; ++j)
         collectionKeys.add(child.collections[j]![0]);
       for (let j: number = 0; j < child.children.length; ++j) {
-        const [nested, version, serial] = child.children[j]!;
+        const [nested, version, serial, trace] = child.children[j]!;
         const prior = childChecks.get(nested);
-        if (prior !== undefined && (prior[0] !== version || prior[1] !== serial))
+        if (
+          prior !== undefined &&
+          (prior[0] !== version || prior[1] !== serial || prior[2] !== trace)
+        )
           return null;
-        childChecks.set(nested, [version, serial]);
+        childChecks.set(nested, [version, serial, trace]);
       }
     }
     if (memberKeys.size + collectionKeys.size + childChecks.size > MAX_SCOPE_ENTRIES)
@@ -76,8 +91,8 @@ export function scopeOfEdges(
   const collections: (readonly [string, number])[] = [];
   for (const collection of collectionKeys)
     collections.push([collection, identify(forest.collections.get(collection))]);
-  const children: (readonly [IRecord, string, number])[] = [];
-  for (const [record, [version, serial]] of childChecks)
-    children.push([record, version, serial]);
+  const children: (readonly [IRecord, string, number, number])[] = [];
+  for (const [record, [version, serial, trace]] of childChecks)
+    children.push([record, version, serial, trace]);
   return { members, collections, children };
 }

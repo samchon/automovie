@@ -24,7 +24,8 @@ test("a part that was read is encoded only when it is asked what it was, and the
     {
       entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined,
       start: { entry: "", view: "0::", base: forest, forest, chain: [], owner: undefined },
-      inner: [], edges, called: new Map(), inputs: new Map(), lent: new Set(),
+      inner: [], inputScope: `${String(forest.stamp).length}:${forest.stamp}`, requestUse: { used: false },
+      edges, called: new Map(), inputs: new Map(), lent: new Set(),
     },
     () => {},
     { collection: "5:model", root: "", node: {

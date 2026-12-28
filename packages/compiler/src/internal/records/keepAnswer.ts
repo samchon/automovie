@@ -25,9 +25,10 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
   readonly lent?: readonly IRecord[];
   readonly input?: Pick<IRecord, "version"> & IOwnedInput;
   readonly fromShared?: boolean;
+  readonly usedRequest?: boolean;
 }): IAnswer {
   const { store }: IRequest = request;
-  const { answer, edges, lent = [], input, fromShared }: typeof props = props;
+  const { answer, edges, lent = [], input, fromShared, usedRequest }: typeof props = props;
   // Even an equal answer can have switched dependencies. A new record has no readers yet.
   if (record.serial !== 0) request.borrowed = undefined;
   const accepted: IAnswer = acceptAnswer(store, record, answer, props.before);
@@ -55,14 +56,14 @@ export function keepAnswer(request: IRequest, record: IRecord, place: IPlace, pr
     // `acceptAnswer` may have newly marked a retained input object as `kept`.
     refreshInputCharge(store, record);
   }
-  linkEdges(request, record, edges);
-  record.lent = lent;
   record.durability = durabilityOfEdges(edges, place.forest.kinds);
   record.scope = place.chain.length === 0
     ? scopeOfEdges(store, edges, place.forest)
     : null;
+  linkEdges(request, record, edges);
+  record.lent = lent;
   const ownScope: string = record.query.installation ?? store.installation;
-  let mixedScope: boolean = false;
+  let mixedScope: boolean = Boolean(usedRequest);
   for (let i: number = 0; i < lent.length; ++i) {
     const childScope: string = lent[i]!.installation;
     if (childScope !== "" && childScope !== ownScope) {

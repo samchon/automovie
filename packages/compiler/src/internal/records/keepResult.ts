@@ -155,14 +155,19 @@ export async function keepResult<
   if (archive.asked.size === 0) {
     warn("The result asked the session for nothing that can be stored.");
   } else {
+    const askedBuckets: Set<string> = new Set();
+    for (const row of archive.asked.values())
+      askedBuckets.add(archiveKey(row.name, row.version));
     let survivingCount: number = 0;
     const known: Map<string, Uint8Array> = new Map();
-    for (const bucket of saved.values()) {
+    for (const [bucketKey, bucket] of saved) {
       survivingCount += bucket.length;
+      if (!askedBuckets.has(bucketKey)) continue;
       for (let i: number = 0; i < bucket.length; ++i) {
         const row: IArchiveRow = bucket[i]!;
         const key: string = rowKey(row);
-        if (archive.asked.has(key)) known.set(key, row.answer);
+        if (archive.asked.has(key) && !known.has(key))
+          known.set(key, row.answer);
       }
     }
     isRestored =

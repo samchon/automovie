@@ -43,6 +43,9 @@ export interface IRecord {
   /** Number of the answer. Only an answer that differs gets a new one. */
   serial: number;
 
+  /** Monotonic counter incremented whenever `edges` is replaced, independent of answer equality. */
+  trace: number;
+
   /** Stamp of the forest in which it was last found right. */
   verified: number;
 

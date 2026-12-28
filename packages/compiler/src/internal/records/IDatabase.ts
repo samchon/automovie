@@ -56,6 +56,11 @@ export interface IDatabase {
   /** Return a registry whose registered queries share only within `installation`. */
   scopeRegistry(installation: string): IAutoMovieCompilerRegistry;
 
+  /** Allocate a fresh own-data plain record tracked as non-collection by this session alone. */
+  plainRecord<T extends Readonly<Record<string, unknown>>>(
+    fields: T,
+  ): { -readonly [K in keyof T]: T[K] };
+
   /** The declarations that an operation sees. Its `base` is another object after each edit. */
   seen(context: IAutoMovieCompilerQueryContext): IPlace;
 

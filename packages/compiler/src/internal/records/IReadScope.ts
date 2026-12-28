@@ -23,10 +23,11 @@ export interface IReadScope {
     idToken: number,
   ])[];
 
-  /** Transitive non-invariant child records and their `(version, serial)` when last verified. */
+  /** Transitive non-invariant child records and their `(version, serial, trace)` when last verified. */
   readonly children: readonly (readonly [
     record: IRecord,
     version: string,
     serial: number,
+    trace: number,
   ])[];
 }

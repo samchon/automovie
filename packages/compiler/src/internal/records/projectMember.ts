@@ -75,7 +75,7 @@ export function projectMember(
     const name: string = next[0] as string;
     const field: IField | undefined = node.fields.get(name);
     const inputKey: string | undefined = frame.edges
-      ? `${frame.forest.stamp}|p|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}`
+      ? `${frame.inputScope}|p|${collection.length}:${collection}|${node.id.length}:${node.id}|${pathKey(next)}`
       : undefined;
     let edge: IInputEdge | undefined;
     if (frame.edges && inputKey !== undefined && !frame.inputs.has(inputKey)) {
@@ -126,7 +126,7 @@ export function projectMember(
       check();
       const seen: string = digestMember(node);
       if (frame.edges) {
-        const inputKey: string = `${frame.forest.stamp}|m|${collection.length}:${collection}|${node.id}`;
+        const inputKey: string = `${frame.inputScope}|m|${collection.length}:${collection}|${node.id}`;
         if (frame.inputs.get(inputKey) !== "value") {
           frame.inputs.set(inputKey, "value");
           frame.edges.push(edgeOf([], "value", seen, undefined));
@@ -139,13 +139,13 @@ export function projectMember(
   return member;
 }
 
-/** Unambiguous compact key for an input read path without JSON serialization. */
+/** Unambiguous length-delimited typed key for an input read path at every depth. */
 function pathKey(path: IInputEdge["path"]): string {
   if (path.length === 1) {
     const step = path[0]!;
-    return typeof step === "object"
-      ? `#${step.id}`
-      : `${typeof step === "number" ? "n" : "s"}:${step}`;
+    if (typeof step === "object") return `#${step.id.length}:${step.id}`;
+    if (typeof step === "number") return `n:${step}`;
+    return `s:${step.length}:${step}`;
   }
   let out: string = "";
   for (let i: number = 0; i < path.length; ++i) {

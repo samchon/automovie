@@ -52,7 +52,7 @@ export function stage(
       const item: Pick<IAutoMovieDeclaration, "id" | "type"> = items[index]!;
       const path: (string | number)[] = replace ? [index] : [op, index];
       const before: number = errors.length;
-      const admitted = admitRoot(item, path, errors, prior.brands, known);
+      const admitted = admitRoot(item, path, errors, prior.brands, known, prior.provenPlain);
       const owner = admitted ? item : statedName(item);
       if (!owner) continue;
       const key: string = rootKey(prior.kinds, owner);
@@ -64,7 +64,7 @@ export function stage(
         ? undefined
         : existing !== undefined &&
             existing.clean &&
-            matchesRoot(existing, candidate, prior.brands, known)
+            matchesRoot(existing, candidate, prior.brands, known, prior.provenPlain)
           ? existing
           : snapshotRoot(
               prior.kinds,
@@ -75,6 +75,7 @@ export function stage(
               told,
               prior.brands,
               known,
+              prior.provenPlain,
             );
       const sound: boolean = errors.length === before;
       errors.push(...told.splice(0));

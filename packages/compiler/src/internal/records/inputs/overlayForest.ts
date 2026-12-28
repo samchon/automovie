@@ -21,6 +21,7 @@ export function overlayForest(
   return {
     kinds: base.kinds,
     ...(base.brands && { brands: base.brands }),
+    ...(base.provenPlain && { provenPlain: base.provenPlain }),
     stamp,
     changedAt: advanceDurability(
       base.changedAt,

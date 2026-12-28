@@ -32,12 +32,16 @@ export const productionServices: IServices = Object.freeze({
     );
     const scopedGenerators = generators.map((generator) => {
       const scope: string = identify([generator]);
-      return scope === ""
-        ? generator
-        : {
-            ...generator,
-            install: () => generator.install(scopeRegistry(scope)),
-          };
+      if (scope === "") return generator;
+      return {
+        get products() {
+          return generator.products;
+        },
+        get archives() {
+          return generator.archives ?? [];
+        },
+        install: () => generator.install(scopeRegistry(scope)),
+      };
     });
     return AutoMovieGeometryModel.install(registry, [
       ...providers,

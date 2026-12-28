@@ -330,63 +330,86 @@ describe("A result that another process kept", (): void => {
     }
   });
 
-  test.each([16, 32])("bypasses survivor map build when nothing was asked and preserves last-key-wins among %i unasked rows", async (count): Promise<void> => {
+  test.each([16, 32])("bypasses survivor work on empty use, skips hashing %i unasked rows and keeps first valid duplicate across cold reads (#8702)", async (count): Promise<void> => {
     const validStore = await made();
     const [address, entry] = [...validStore.objects.entries()][0]!;
     const [baseRow] = readArchive(entry.bytes);
     assert.ok(baseRow !== undefined);
+    const UNASKED_MARKER: number = 999.25;
     const unaskedRows = Array.from({ length: count }, (_, i) => ({
       ...baseRow,
       name: `unused.${i}`,
       version: `string:${i}`,
+      reads: [{
+        collection: "8:sequence",
+        id: `unused-${i}`,
+        path: [UNASKED_MARKER],
+        mode: "value" as const,
+        digest: "sha256:0",
+        root: `8:sequence:unused-${i}`,
+      }],
     }));
-    const duplicateWinner = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
+    const duplicateSecond = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
     const mixedArchive = writeArchive([
       ...unaskedRows,
       { ...baseRow, answer: Plain.encodePlainContent({ success: true, value: 111 }).bytes },
-      { ...baseRow, answer: duplicateWinner },
+      { ...baseRow, answer: duplicateSecond },
     ]);
 
-    // 1. Empty-use (`asked.size === 0`): emits empty-use warning, writes nothing, size 0.
+    // 1. Empty-use (`asked.size === 0`): emits empty-use warning, writes nothing, size 0, zero unasked row-key hashes.
     const emptyStorage = createStorage();
     emptyStorage.objects.set(address, { ...entry, bytes: mixedArchive, size: mixedArchive.length });
     const bare = open(DECLARED);
+    const emptyWrites = vi.spyOn(DataView.prototype, "setFloat64");
     try {
+      emptyWrites.mockClear();
       const emptyRes = await bare.keep(emptyStorage, bare.bareSum);
       assert.ok(emptyRes.success);
       assert.deepEqual([emptyRes.value.type, emptyRes.value.value, emptyRes.value.size], ["rebuilt", 1, 0]);
       assert.deepEqual(emptyRes.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
       assert.deepEqual(emptyStorage.calls, ["read"]);
+      const unaskedHashes = emptyWrites.mock.calls.filter(([, value]) => value === UNASKED_MARKER).length;
+      assert.equal(unaskedHashes, 0);
     } finally {
+      emptyWrites.mockRestore();
       bare.db.close();
     }
 
-    // 2. Partial-use with corrupt row, duplicate surviving keys and unasked rows:
-    // forwards refusal warning, rebuilds without unasked rows, preserves last-key-wins
-    // bytes for duplicate asked keys, and keeps a pinned snapshot readable across edits.
+    // 2. Partial-use with corrupt row, distinct duplicate payloads (105 vs 999), and `count` unasked rows:
+    // restoreAnswer picks first valid answer (105), keepResult persists the same first valid answer (105)
+    // without hashing any of the `count` unasked rows, and a second cold read restores 105 with zero runs.
     const dupStorage = createStorage();
     const sumRow = readArchive(entry.bytes).find((r) => r.name === "sum") ?? baseRow;
     const firstPayload = Plain.encodePlainContent({ success: true, value: 105 }).bytes;
-    const lastPayload = Plain.encodePlainContent({ success: true, value: 105, warnings: [] }).bytes;
+    const conflictingLastPayload = Plain.encodePlainContent({ success: true, value: 999 }).bytes;
     const dupArchive = writeArchive([
       ...unaskedRows,
       { ...sumRow, answer: new Uint8Array([255, 255, 255]) },
       { ...sumRow, answer: firstPayload },
-      { ...sumRow, answer: lastPayload },
+      { ...sumRow, answer: conflictingLastPayload },
     ]);
     dupStorage.objects.set(address, { ...entry, bytes: dupArchive, size: dupArchive.length });
     const reader = open(DECLARED);
+    const secondCold = open(DECLARED);
     const pin = reader.db.pin("");
+    const dupWrites = vi.spyOn(DataView.prototype, "setFloat64");
     try {
+      dupWrites.mockClear();
       const kept = await reader.keep(dupStorage);
       assert.ok(kept.success);
       assert.equal(kept.value.type, "rebuilt");
       assert.equal(kept.value.value, 105);
       assert.deepEqual(kept.warnings?.map(({ kind, severity }) => [kind, severity]), [["storage", "warning"]]);
+      // Unasked rows are never hashed by `rowKey`: count stays 0 regardless of `count` (16 or 32).
+      const unaskedHashes = dupWrites.mock.calls.filter(([, value]) => value === UNASKED_MARKER).length;
+      assert.equal(unaskedHashes, 0);
       const rebuiltEntry = dupStorage.objects.get(address)!;
       const savedRows = readArchive(rebuiltEntry.bytes);
       assert.equal(savedRows.length, 1);
-      assert.deepEqual(savedRows[0]!.answer, lastPayload);
+      assert.deepEqual(savedRows[0]!.answer, firstPayload);
+      // Second cold read restores the exact same 105 with zero executions.
+      accept(await secondCold.keep(dupStorage), "restored", 105);
+      assert.deepEqual(secondCold.runs, []);
       // Pin stays readable across an edit to `a` until release.
       assert.ok(reader.db.submit("", { update: [sequence("a", "9")] }).success);
       assert.equal(
@@ -397,8 +420,10 @@ describe("A result that another process kept", (): void => {
         1,
       );
     } finally {
+      dupWrites.mockRestore();
       pin.release();
       reader.db.close();
+      secondCold.db.close();
     }
   });
 });

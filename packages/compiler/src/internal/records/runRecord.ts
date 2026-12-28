@@ -101,16 +101,20 @@ export function runRecord(
     const liveKey: IRecord["key"] = asked?.live ?? key;
     const edges: IEdge[] = [];
     const lent: Set<IRecord> = new Set();
+    const requestUse: { used: boolean } = { used: false };
     const answer: IAnswer = observeWork(
       store,
       store.observe && workOf(record, "execute", place.forest.revision, place.entry),
       () => {
         const { entry, view, base, forest, chain, owner, entryOwner }: IPlace = place;
         const start: IPlace = { entry, view, base, forest, chain, owner, entryOwner };
+        const stampText: string = String(forest.stamp);
         const own: IFrame = {
           ...start,
           start,
           inner: [],
+          inputScope: `${stampText.length}:${stampText}`,
+          requestUse,
           edges,
           called: new Map(),
           inputs: new Map(),
@@ -130,6 +134,7 @@ export function runRecord(
       before,
       edges,
       lent: [...lent],
+      usedRequest: requestUse.used,
       ...(owned && { input: { version, ...owned } }),
     });
   } catch (error) {

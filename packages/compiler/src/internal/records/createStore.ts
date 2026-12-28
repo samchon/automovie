@@ -27,17 +27,23 @@ export function createStore(props: AutoMovieCompiler.IProps): IStore {
   if (props.shared !== undefined && shared === undefined)
     throw new TypeError("Expected a shared store created by AutoMovieCompiler.createSharedStore");
   const { identity } = props;
+  let installation: string | undefined;
   return {
     capacity,
     ...(props.observe && { observe: props.observe }),
     ...(shared && { shared }),
     ...(identity && { codeVersion: (entry: string): string => identity(entry).compilerDigest }),
     ...(props.brands && { brands: props.brands }),
-    installation: shared
-      ? shared[SHARED_STORE].identify(props.generators, props.modelFactories)
-      : "",
+    get installation(): string {
+      if (installation === undefined)
+        installation = shared
+          ? shared[SHARED_STORE].identify(props.generators, props.modelFactories)
+          : "";
+      return installation;
+    },
     queries: new Map(),
     handles: new WeakSet(),
+    provenPlain: new WeakSet(),
     verifiedPlain: new WeakMap(),
     immutable: new WeakSet(),
     identities: new WeakMap(),

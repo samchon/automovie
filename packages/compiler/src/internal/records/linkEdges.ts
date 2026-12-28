@@ -13,11 +13,12 @@ export function linkEdges(
   const before: readonly IEdge[] = record.edges;
   for (const edge of edges) if (edge.type === "record") ++edge.record.readers;
   record.edges = edges;
+  ++record.trace;
   charge(
     request.store,
     record,
     "edges",
-    new Map([[record, measureEdges(edges)]]),
+    new Map([[record, measureEdges(edges, record.scope)]]),
   );
   for (const edge of before)
     if (edge.type === "record" && --edge.record.readers === 0)

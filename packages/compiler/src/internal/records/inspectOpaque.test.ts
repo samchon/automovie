@@ -1,3 +1,4 @@
+import type { IAutoMovieSequence } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { types } from "node:util";
 import { test } from "vitest";
@@ -6,6 +7,7 @@ import { read } from "../test/read";
 import { createDatabase } from "./createDatabase";
 import { collectionKind } from "./inputs/collectionKind";
 import { isArrayBuffer } from "./inputs/isArrayBuffer";
+import { matchesRoot } from "./inputs/matchesRoot";
 import { inspectOpaque } from "./inspectOpaque";
 
 test("opaque buffer probes follow distinct storage even with multiple views and cycles", (): void => {
@@ -281,5 +283,122 @@ test("hosted shared-buffer brand checks incur zero ordinary ArrayBuffer refusals
   } finally {
     Reflect.deleteProperty(getter, "call");
     Reflect.deleteProperty(sharedGetter, "call");
+  }
+});
+
+test("session-allocated plainRecord skips own slot refusals without weakening child, handle, prototype or session checks (#7886)", (): void => {
+  const countRefusals = (work: () => void): { readonly ordinary: number; readonly shared: number } => {
+    let ordinary: number = 0;
+    let shared: number = 0;
+    const getters = [
+      Object.getOwnPropertyDescriptor(ArrayBuffer.prototype, "byteLength")!.get!,
+      Object.getOwnPropertyDescriptor(Map.prototype, "size")!.get!,
+      Object.getOwnPropertyDescriptor(Set.prototype, "size")!.get!,
+    ];
+    const sharedGetter = Object.getOwnPropertyDescriptor(SharedArrayBuffer.prototype, "byteLength")!.get!;
+    for (const getter of [...getters, sharedGetter]) {
+      Object.defineProperty(getter, "call", {
+        configurable: true,
+        value: (item: unknown): unknown => {
+          try {
+            return Reflect.apply(getter, item, []);
+          } catch (error) {
+            if (getter === sharedGetter) ++shared;
+            else ++ordinary;
+            throw error;
+          }
+        },
+      });
+    }
+    try {
+      work();
+    } finally {
+      for (const getter of [...getters, sharedGetter]) Reflect.deleteProperty(getter, "call");
+    }
+    return { ordinary, shared };
+  };
+
+  const dbA = createDatabase();
+  const dbB = createDatabase();
+  try {
+    const buildDecl = (db: ReturnType<typeof createDatabase>): IAutoMovieSequence =>
+      db.plainRecord({
+        type: "sequence" as const,
+        id: "p",
+        name: "p",
+        rate: db.plainRecord({ numerator: 24, denominator: 1 }),
+        entries: [],
+        rows: Array.from({ length: 12 }, (_, id) =>
+          db.plainRecord({ id, at: [id, db.plainRecord({ x: id })] }),
+        ),
+      });
+
+    // 1. Unhosted submit + matchesRoot on session-allocated plain records incurs zero slot refusals.
+    const stageCounts = countRefusals(() => {
+      assert.ok(dbA.submit("", [buildDecl(dbA)]).success);
+      const root = [...dbA.snapshot("")!.roots.values()][0]!;
+      assert.equal(matchesRoot(root, buildDecl(dbA), undefined, new WeakMap(), dbA.store.provenPlain), true);
+    });
+    assert.deepEqual(stageCounts, { ordinary: 0, shared: 0 });
+
+    // 2. Unhosted opaque query returning session-allocated envelope, wrapper and rows incurs zero refusals.
+    const ask = dbA.register<string, object, never>({
+      name: "proven.opaque",
+      opaque: true,
+      execute: () => dbA.plainRecord({
+        success: true as const,
+        value: dbA.plainRecord({
+          rows: Array.from({ length: 12 }, (_, id) =>
+            dbA.plainRecord({ id, at: [id, dbA.plainRecord({ x: id })] }),
+          ),
+        }),
+      }),
+    });
+    const opaqueCounts = countRefusals(() => {
+      assert.ok(read(dbA, (c) => ask(c, { input: "ok" })).success);
+    });
+    assert.deepEqual(opaqueCounts, { ordinary: 0, shared: 0 });
+
+    // 3. Adversarial controls: disguised Set/Map/ArrayBuffer/SharedArrayBuffer child inside a proven record is still caught.
+    const disguisedSet = Object.setPrototypeOf(Object.assign(new Set([1]), { x: 1 }), Object.prototype);
+    const disguisedShared = Object.setPrototypeOf(Object.assign(new SharedArrayBuffer(8), { x: 1 }), Object.prototype);
+    const disguisedBuf = Object.setPrototypeOf(Object.assign(new ArrayBuffer(16), { x: 1 }), Object.prototype);
+    assert.equal(
+      dbA.submit("", [dbA.plainRecord({ ...buildDecl(dbA), bad: disguisedSet })]).success,
+      false,
+    );
+    assert.equal(
+      dbA.submit("", [dbA.plainRecord({ ...buildDecl(dbA), bad: disguisedShared })]).success,
+      false,
+    );
+    const retained: [object, number][] = [];
+    inspectOpaque(
+      dbA.store,
+      dbA.plainRecord({ buf: disguisedBuf, shared: disguisedShared }),
+      (owner, size) => retained.push([owner, size]),
+    );
+    assert.deepEqual(retained, [[disguisedShared, 8], [disguisedBuf, 16]]);
+
+    // 4. Escaped query handle inside a proven record still throws.
+    const handle = {};
+    dbA.store.handles.add(handle);
+    assert.throws(
+      () => inspectOpaque(dbA.store, dbA.plainRecord({ leaked: handle }), () => {}),
+      /query handle escaped/u,
+    );
+
+    // 5. Mutated prototype on a proven record is still rejected on admission.
+    const mutated = dbA.plainRecord({ ...buildDecl(dbA) });
+    Object.setPrototypeOf(mutated, Date.prototype);
+    assert.equal(dbA.submit("", [mutated]).success, false);
+
+    // 6. Cross-session isolation: dbA's proven records are NOT trusted by dbB (refusals > 0 in dbB).
+    const foreignCounts = countRefusals(() => {
+      assert.ok(dbB.submit("", [buildDecl(dbA)]).success);
+    });
+    assert.ok(foreignCounts.ordinary > 0);
+  } finally {
+    dbA.close();
+    dbB.close();
   }
 });

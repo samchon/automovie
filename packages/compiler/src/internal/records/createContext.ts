@@ -2,6 +2,7 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
@@ -37,7 +38,7 @@ export function createContext(
       id,
     );
     if (frame.edges) {
-      const key: string = `${frame.forest.stamp}|m|${collection.length}:${collection}|${id}`;
+      const key: string = `${frame.inputScope}|m|${collection.length}:${collection}|${id}`;
       if (!frame.inputs.has(key)) {
         frame.inputs.set(key, "presence");
         frame.edges.push({
@@ -65,7 +66,7 @@ export function createContext(
       collection,
     );
     if (frame.edges) {
-      const key: string = `${frame.forest.stamp}|i|${collection.length}:${collection}`;
+      const key: string = `${frame.inputScope}|i|${collection.length}:${collection}`;
       if (!frame.inputs.has(key)) {
         frame.inputs.set(key, "index");
         frame.edges.push({
@@ -130,8 +131,18 @@ export function createContext(
     ): Output {
       return observe(name, () => fn(input));
     },
-    ...(frame.owner && { request: frame.owner }),
   };
+  if (frame.owner) {
+    const owner: IAutoMovieCompilerRequest = frame.owner;
+    Object.defineProperty(context, "request", {
+      enumerable: true,
+      configurable: true,
+      get(): IAutoMovieCompilerRequest {
+        if (frame.edges !== null) frame.requestUse.used = true;
+        return owner;
+      },
+    });
+  }
   store.handles.add(context);
   return context;
 }

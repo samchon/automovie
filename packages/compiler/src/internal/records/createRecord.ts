@@ -23,6 +23,7 @@ export function createRecord(
     answer: null,
     digest: null,
     serial: 0,
+    trace: 0,
     verified: 0,
     durability: 0,
     scope: null,

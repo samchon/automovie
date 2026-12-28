@@ -82,25 +82,46 @@ export function createSharedStore(
       case "object": {
         if (active.has(value)) return `o:${tokenOf(value)}`;
         if (Array.isArray(value)) {
+          const ownKeys: (string | symbol)[] = Reflect.ownKeys(value);
+          if (ownKeys.length > value.length + 1) return `o:${tokenOf(value)}`;
           active.add(value);
           const items: string[] = new Array<string>(value.length);
-          for (let i: number = 0; i < value.length; ++i)
-            items[i] = encodeFactory(value[i], active) ?? "u";
+          for (let i: number = 0; i < value.length; ++i) {
+            const desc: PropertyDescriptor | undefined =
+              Object.getOwnPropertyDescriptor(value, i);
+            if (desc !== undefined && (!desc.enumerable || !("value" in desc))) {
+              active.delete(value);
+              return `o:${tokenOf(value)}`;
+            }
+            items[i] = desc === undefined
+              ? "u"
+              : (encodeFactory(desc.value, active) ?? "u");
+          }
           active.delete(value);
           return `[${items.length}:${items.join(",")}]`;
         }
         const proto: unknown = Object.getPrototypeOf(value);
         if (proto !== Object.prototype && proto !== null)
           return `o:${tokenOf(value)}`;
+        const ownKeys: (string | symbol)[] = Reflect.ownKeys(value);
+        const keys: string[] = [];
+        const values: Map<string, unknown> = new Map();
+        for (let i: number = 0; i < ownKeys.length; ++i) {
+          const key: string | symbol = ownKeys[i]!;
+          if (typeof key === "symbol") return `o:${tokenOf(value)}`;
+          const desc: PropertyDescriptor | undefined =
+            Object.getOwnPropertyDescriptor(value, key);
+          if (desc === undefined || !desc.enumerable || !("value" in desc))
+            return `o:${tokenOf(value)}`;
+          keys.push(key);
+          values.set(key, desc.value);
+        }
+        keys.sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
         active.add(value);
-        const keys: string[] = Object.keys(value).sort((a, b) =>
-          a < b ? -1 : a > b ? 1 : 0,
-        );
         const entries: string[] = [];
-        const record = value as Readonly<Record<string, unknown>>;
         for (let i: number = 0; i < keys.length; ++i) {
           const key: string = keys[i]!;
-          const encoded: string | undefined = encodeFactory(record[key], active);
+          const encoded: string | undefined = encodeFactory(values.get(key), active);
           if (encoded !== undefined)
             entries.push(`${key.length}:${key}=${encoded}`);
         }

@@ -18,6 +18,7 @@ import { test } from "vitest";
 import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerExecution } from "../../session";
 import { box } from "../test/box";
+import { createStorage } from "../test/createStorage";
 import { play } from "../test/play";
 import { query } from "../test/query";
 import { read } from "../test/read";
@@ -32,6 +33,7 @@ import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IDeclarationKind } from "./inputs/IDeclarationKind";
 import { collectionKey } from "./inputs/collectionKey";
 import { keepOwned } from "./keepOwned";
+import { keepResult } from "./keepResult";
 
 const observation = "Stop at maximum durability and skip unused record lookups and observation data";
 
@@ -974,14 +976,17 @@ test("close resets weak handle, verified-plain, immutable and identity tables", 
   });
   const answer = read(db, (context) => make(context, { input: "b" }));
   assert.ok(answer.success);
+  const proven = db.plainRecord({ tag: "ok" });
   const kept = [...db.store.kept.keys()][0]!;
   assert.equal(db.store.handles.has(pin), true);
+  assert.equal(db.store.provenPlain.has(proven), true);
   assert.equal(db.store.immutable.has(kept), true);
   assert.equal(db.store.verifiedPlain.has(kept), true);
   assert.ok(db.store.identities.has(root.node));
 
   db.close();
   assert.equal(db.store.handles.has(pin), false);
+  assert.equal(db.store.provenPlain.has(proven), false);
   assert.equal(db.store.immutable.has(kept), false);
   assert.equal(db.store.verifiedPlain.has(kept), false);
   assert.equal(db.store.identities.has(root.node), false);
@@ -1056,12 +1061,179 @@ test.each([16, 32])("deduplicates %i repeated input reads within one query while
     const edgeKinds = recordOf(db, "ordered").edges.map((e) =>
       e.type === "input" ? `${e.collection}:${e.path.join(".")}:${e.mode}` : "record",
     );
-    assert.ok(edgeKinds.indexOf("8:sequence:name:value") < edgeKinds.lastIndexOf("5:model:parts:value"));
+    assert.deepEqual(edgeKinds, [
+      "5:model::presence",
+      "5:model:parts:presence",
+      "8:sequence::presence",
+      "8:sequence:name:value",
+      "5:model:parts:value",
+    ]);
     names.length = 0;
     assert.ok(db.submit("", { update: [sequence("gate", "closed")] }).success);
     assert.equal(read(db, (context) => ordered(context, "")), -1);
     assert.deepEqual(names, ["ordered"]);
     assert.equal(partsReads, 1);
+  } finally {
+    db.close();
+  }
+});
+
+test("equal inline overlay keeps outer base dependencies across both read orders, removal, index, digest and cold restore (#8695)", async (): Promise<void> => {
+  const identity = () => ({
+    productionDigest: "p",
+    compilerDigest: "c",
+    runtime: "node",
+    platform: "any",
+    architecture: "any",
+  });
+  const open = () => {
+    const db: IDatabase = createDatabase({ identity });
+    const runs: string[] = [];
+    const binding = db.bind("", []);
+    const readBoth = (name: string, localFirst: boolean) =>
+      query(db, name, (context) => {
+        runs.push(name);
+        const readLocal = () => {
+          const res = binding({ local: sequence("x", "A") }, (inner) => ({
+            success: true,
+            value: {
+              name: inner.member("sequence", "x")?.field("name")?.value ?? null,
+              digest: inner.member("sequence", "x")?.digest?.() ?? null,
+            },
+          }));
+          assert.ok(res.success);
+          return res.value;
+        };
+        const readBase = () => ({
+          name: context.member("sequence", "x")?.field("name")?.value ?? null,
+          ids: context.index("sequence").map((m) => m.id),
+          digest: context.member("sequence", "x")?.digest?.() ?? null,
+        });
+        return localFirst
+          ? { local: readLocal(), base: readBase() }
+          : { base: readBase(), local: readLocal() };
+      });
+    const readIndexBoth = query(db, "indexBoth", (context) => {
+      const localIds = binding({ local: sequence("x", "A") }, (inner) => ({
+        success: true,
+        value: inner.index("sequence").map((m) => m.id),
+      }));
+      assert.ok(localIds.success);
+      return {
+        localIds: localIds.value,
+        baseIds: context.index("sequence").map((m) => m.id),
+      };
+    });
+    return {
+      db,
+      runs,
+      localFirst: readBoth("localFirst", true),
+      baseFirst: readBoth("baseFirst", false),
+      indexBoth: readIndexBoth,
+    };
+  };
+
+  const s1 = open();
+  const s2 = open();
+  const storage = createStorage();
+  try {
+    assert.ok(s1.db.submit("", [sequence("x", "A")]).success);
+    const firstL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const firstB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    const firstIdx = read(s1.db, (c) => s1.indexBoth(c, ""));
+    assert.deepEqual([firstL.local.name, firstL.base.name], ["A", "A"]);
+    assert.deepEqual([firstB.local.name, firstB.base.name], ["A", "A"]);
+    assert.deepEqual(firstIdx, { localIds: ["x"], baseIds: ["x"] });
+
+    // Edit base x from "A" to "B": both orders must recompute and see ["A", "B"].
+    assert.ok(s1.db.submit("", { update: [sequence("x", "B")] }).success);
+    const nextL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const nextB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    assert.deepEqual([nextL.local.name, nextL.base.name], ["A", "B"]);
+    assert.deepEqual([nextB.local.name, nextB.base.name], ["A", "B"]);
+    assert.notEqual(nextL.base.digest, nextL.local.digest);
+    assert.notEqual(nextB.base.digest, nextB.local.digest);
+
+    // Archive and restore in a cold session at base="B" with zero fresh executions.
+    const kept = await keepResult({
+      store: s1.db.store,
+      identity,
+      entry: "",
+      segments: [],
+      look: () => s1.db.snapshot("") ?? null,
+      request: {
+        key: "overlay-local-first",
+        run: () => ({ success: true, value: read(s1.db, (c) => s1.localFirst(c, "")) }),
+      },
+      storage,
+    });
+    assert.ok(kept.success);
+    assert.ok(s2.db.submit("", [sequence("x", "B")]).success);
+    const restored = await keepResult({
+      store: s2.db.store,
+      identity,
+      entry: "",
+      segments: [],
+      look: () => s2.db.snapshot("") ?? null,
+      request: {
+        key: "overlay-local-first",
+        run: () => ({ success: true, value: read(s2.db, (c) => s2.localFirst(c, "")) }),
+      },
+      storage,
+    });
+    assert.ok(restored.success);
+    assert.equal(restored.value.type, "restored");
+    assert.deepEqual([restored.value.value.local.name, restored.value.value.base.name], ["A", "B"]);
+    assert.deepEqual(s2.runs, []);
+
+    // Removing base x must invalidate all queries (base becomes null and base index becomes empty, while local overlay keeps "x").
+    assert.ok(s1.db.submit("", { remove: [{ type: "sequence", id: "x" }] }).success);
+    const afterRemoveL = read(s1.db, (c) => s1.localFirst(c, ""));
+    const afterRemoveB = read(s1.db, (c) => s1.baseFirst(c, ""));
+    const afterRemoveIdx = read(s1.db, (c) => s1.indexBoth(c, ""));
+    assert.deepEqual([afterRemoveL.local.name, afterRemoveL.base.name], ["A", null]);
+    assert.deepEqual(afterRemoveL.base.ids, []);
+    assert.deepEqual([afterRemoveB.local.name, afterRemoveB.base.name], ["A", null]);
+    assert.deepEqual(afterRemoveB.base.ids, []);
+    assert.deepEqual(afterRemoveIdx, { localIds: ["x"], baseIds: [] });
+  } finally {
+    s1.db.close();
+    s2.db.close();
+  }
+});
+
+test("distinct literal field names and nested paths never collide in input deduplication (#8696)", (): void => {
+  const db: IDatabase = createDatabase();
+  try {
+    const decl = (literal: number, nested: number | undefined): IAutoMovieDeclaration => ({
+      ...sequence("clash", "v"),
+      "1:a/s:1:b": literal,
+      a: nested === undefined ? {} : { b: nested },
+    } as IAutoMovieDeclaration);
+    const sum = query(db, "clash.sum", (context) => {
+      const m = context.member("sequence", "clash") as unknown as {
+        readonly child: (k: string) => {
+          readonly value: unknown;
+          readonly child: (k: string) => { readonly value: unknown } | undefined;
+        } | undefined;
+      } | undefined;
+      const lit = Number(m?.child("1:a/s:1:b")?.value ?? 0);
+      const nested = Number(m?.child("a")?.child("b")?.value ?? 0);
+      return lit + nested;
+    });
+
+    assert.ok(db.submit("", [decl(1, 2)]).success);
+    assert.equal(read(db, (c) => sum(c, "")), 3);
+
+    // Changing only nested a.b must invalidate and recompute 1 + 3 = 4.
+    assert.ok(db.submit("", { update: [decl(1, 3)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 4);
+
+    // Formerly missing child a.b appearing later must also invalidate cleanly.
+    assert.ok(db.submit("", { update: [decl(1, undefined)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 1);
+    assert.ok(db.submit("", { update: [decl(1, 5)] }).success);
+    assert.equal(read(db, (c) => sum(c, "")), 6);
   } finally {
     db.close();
   }

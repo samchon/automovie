@@ -14,6 +14,7 @@ export function sameBinary(
   b: ArrayBuffer | ArrayBufferView,
   brands: IBrands | undefined,
   known: InputKinds,
+  provenPlain?: WeakSet<object>,
 ): boolean {
   if (ArrayBuffer.isView(b)) {
     if (!ArrayBuffer.isView(a)) return false;
@@ -48,6 +49,7 @@ export function sameBinary(
       return false;
     }
   }
+  if (provenPlain?.has(a)) return false;
   const kind = known.get(a);
   if (kind === undefined) {
     if (!isArrayBuffer(a, brands)) return false;

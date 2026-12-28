@@ -9,7 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { types } from "node:util";
 import vm from "node:vm";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
@@ -20,6 +20,7 @@ import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
 import { collectionKey } from "./collectionKey";
+import { digestPositions } from "./digestPositions";
 import { emptyForest } from "./emptyForest";
 import { stage } from "./stage";
 
@@ -28,6 +29,52 @@ const sequence: IAutoMovieSequence = {
   type: "sequence", id: "one", name: null, location,
   rate: { numerator: 24, denominator: 1 }, entries: [],
 };
+
+test("digestPositions encodes empty positions lazily once on cold demand and zero times on repeated demands", (): void => {
+  const unlocated: IAutoMovieSequence = {
+    type: "sequence",
+    id: "bare",
+    name: null,
+    rate: { numerator: 24, denominator: 1 },
+    entries: [],
+  };
+  const subarraySpy = vi.spyOn(Uint8Array.prototype, "subarray");
+  try {
+    // 1. Staging an unlocated root does not invoke `digestPositions` before `.positions` is demanded.
+    subarraySpy.mockClear();
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1), [unlocated], 2);
+    assert.ok(staged.success);
+    const root = [...staged.value.roots.values()][0]!;
+    const beforeDemand = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
+    assert.equal(beforeDemand, 0);
+
+    // 2. First cold empty demand encodes once (`[]` encodes to 2 bytes); repeated demands encode zero times.
+    subarraySpy.mockClear();
+    const first = digestPositions(root.node.data, root.locations);
+    const afterFirst = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
+    assert.equal(afterFirst, 1);
+
+    subarraySpy.mockClear();
+    for (let i: number = 0; i < 8; ++i)
+      assert.equal(digestPositions(root.node.data, root.locations), first);
+    const afterRepeat = subarraySpy.mock.calls.filter(([start, end]) => start === 0 && end === 2).length;
+    assert.equal(afterRepeat, 0);
+
+    // 3. Positive control: located roots encode their actual positions (distinct from empty) and cache per root.
+    const locatedStaged = stage(emptyForest(DECLARATION_KINDS, 1), [sequence], 2);
+    assert.ok(locatedStaged.success);
+    const locatedRoot = [...locatedStaged.value.roots.values()][0]!;
+    subarraySpy.mockClear();
+    const locDigest = locatedRoot.positions;
+    assert.notEqual(locDigest, first);
+    assert.ok(subarraySpy.mock.calls.length > 0);
+    subarraySpy.mockClear();
+    assert.equal(locatedRoot.positions, locDigest);
+    assert.equal(subarraySpy.mock.calls.length, 0);
+  } finally {
+    subarraySpy.mockRestore();
+  }
+});
 
 test.each([8, 16])("collection roots are refused before naming %i edits or overlays", (count) => {
   for (const brands of [undefined, types]) {
@@ -623,62 +670,137 @@ test("fast unchanged root matching distinguishes -0 from +0, detects moved locat
   assert.notEqual(sp2.value, sp1.value);
 });
 
-test.each([32, 64])("incremental edit avoids root scans on no-op and single-root update across %i models with full parity", (count): void => {
-  const models = Array.from({ length: count }, (_, i) => ({
-    ...sequence,
+test.each([32, 64])("incremental edit bounds visits across roots, collections and members for %i models, same-kind growth, children and rejected edits", (count): void => {
+  const envs: IAutoMovieEnvironmentDeclaration[] = Array.from({ length: count }, (_, i) => ({
     type: "environment" as const,
     id: `env-${i}`,
     entries: [],
   }));
-  const seqA: IAutoMovieSequence = { ...sequence, id: "seq-a", name: "a1" };
-  const seqB: IAutoMovieSequence = { ...sequence, id: "seq-b", name: "b1" };
-  const base = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA, seqB], 2);
+  const sameKind: IAutoMovieSequence[] = Array.from({ length: count }, (_, i) => ({
+    ...sequence,
+    id: `seq-${i}`,
+    name: `n-${i}`,
+  }));
+  const sceneA: IAutoMovieScene = {
+    type: "scene",
+    id: "scene-a",
+    name: null,
+    location,
+    environment: null,
+    staging: { ...stillBall("act-a"), location },
+  };
+  const base = stage(emptyForest(DECLARATION_KINDS, 1), [...envs, ...sameKind, sceneA], 2);
   assert.ok(base.success);
 
-  let rootScans: number = 0;
-  const countedRoots: ReadonlyMap<string, typeof base.value.roots extends ReadonlyMap<string, infer R> ? R : never> = {
-    get size() { return base.value.roots.size; },
-    has: (k) => base.value.roots.has(k),
-    get: (k) => base.value.roots.get(k),
-    entries: () => { ++rootScans; return base.value.roots.entries(); },
-    keys: () => { ++rootScans; return base.value.roots.keys(); },
-    values: () => { ++rootScans; return base.value.roots.values(); },
-    [Symbol.iterator]: () => { ++rootScans; return base.value.roots[Symbol.iterator](); },
-    forEach: (cb, thisArg) => { ++rootScans; base.value.roots.forEach(cb, thisArg); },
+  let rootEntriesVisited: number = 0;
+  let collectionEntriesVisited: number = 0;
+  let memberEntriesVisited: number = 0;
+  const countMap = <K, V>(
+    inner: ReadonlyMap<K, V>,
+    onVisit: () => void,
+  ): ReadonlyMap<K, V> => {
+    function* wrap<T>(it: IterableIterator<T>): IterableIterator<T> {
+      for (const item of it) {
+        onVisit();
+        yield item;
+      }
+    }
+    return {
+      get size() { return inner.size; },
+      has: (k) => inner.has(k),
+      get: (k) => inner.get(k),
+      entries: () => wrap(inner.entries()),
+      keys: () => wrap(inner.keys()),
+      values: () => wrap(inner.values()),
+      [Symbol.iterator]: () => wrap(inner[Symbol.iterator]()),
+      forEach: (cb, thisArg) => {
+        for (const [k, v] of inner) {
+          onVisit();
+          cb.call(thisArg, v, k, inner);
+        }
+      },
+    };
   };
-  const watchedForest = { ...base.value, roots: countedRoots };
 
-  // No-op update does zero scans of prior.roots and returns exact same forest.
-  const noop = stage(watchedForest, { update: [{ ...seqA }] }, 3);
+  const seqKey = collectionKey("sequence");
+  const envKey = collectionKey("environment");
+  const watchedCollections = new Map(base.value.collections);
+  const baseSeqGroup = base.value.collections.get(seqKey)!;
+  watchedCollections.set(seqKey, {
+    ...baseSeqGroup,
+    members: countMap(baseSeqGroup.members, () => { ++memberEntriesVisited; }),
+  });
+  const watchedForest: IForest = {
+    ...base.value,
+    roots: countMap(base.value.roots, () => { ++rootEntriesVisited; }),
+    collections: countMap(watchedCollections, () => { ++collectionEntriesVisited; }),
+  };
+
+  // 1. No-op update visits 0 entries across roots, collections, and members, returning exact prior forest.
+  const noop = stage(watchedForest, { update: [{ ...sameKind[0]! }] }, 3);
   assert.ok(noop.success);
   assert.equal(noop.value, watchedForest);
-  assert.equal(rootScans, 0);
+  assert.deepEqual([rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited], [0, 0, 0]);
 
-  // Single-root update copies prior.roots once and performs zero extra root/key scans.
-  const seqA2: IAutoMovieSequence = { ...sequence, id: "seq-a", name: "a2" };
-  const updated = stage(watchedForest, { update: [seqA2] }, 3);
-  const fresh = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA2, seqB], 3);
+  // 2. Rejected edit visits 0 entries across all three maps and returns exact prior forest + finding.
+  const rejected = stage(watchedForest, { update: [{ ...sequence, id: "missing-seq" }] }, 3);
+  assert.ok(!rejected.success);
+  assert.equal(rejected.value, watchedForest);
+  assert.equal(rejected.errors[0]!.kind, "reference");
+  assert.deepEqual([rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited], [0, 0, 0]);
+
+  // 3. Single same-kind update copies roots once, collections once, and affected sequence members once
+  // (zero extra rescans of roots or untouched environment collection).
+  const seq0Edited: IAutoMovieSequence = { ...sameKind[0]!, name: "n-0-edited" };
+  const updated = stage(watchedForest, { update: [seq0Edited] }, 3);
+  const fresh = stage(emptyForest(DECLARATION_KINDS, 1), [...envs, seq0Edited, ...sameKind.slice(1), sceneA], 3);
   assert.ok(updated.success && fresh.success);
-  assert.equal(rootScans, 1);
+  assert.deepEqual(
+    [rootEntriesVisited, collectionEntriesVisited, memberEntriesVisited],
+    [base.value.roots.size, watchedCollections.size, count],
+  );
   assert.equal(updated.value.bytes, fresh.value.bytes);
   assert.equal(updated.value.revision, base.value.revision + 1);
+  assert.deepEqual(updated.value.changedAt, [3, 2, 2]);
+  assert.equal(updated.value.collections.get(envKey), watchedCollections.get(envKey));
   assert.deepEqual(
-    [...updated.value.collections.get(collectionKey("sequence"))!.members.keys()],
-    ["seq-a", "seq-b"],
-  );
-  assert.equal(
-    updated.value.collections.get(collectionKey("environment")),
-    base.value.collections.get(collectionKey("environment")),
+    [...updated.value.collections.get(seqKey)!.members.keys()],
+    sameKind.map((s) => s.id),
   );
 
-  // Positive controls: add and remove preserve exact parity with fresh replace.
-  const seqC: IAutoMovieSequence = { ...sequence, id: "seq-c", name: "c1" };
-  const added = stage(updated.value, { add: [seqC], remove: [{ type: "sequence", id: "seq-b" }] }, 4);
-  const freshAdded = stage(emptyForest(DECLARATION_KINDS, 1), [...models, seqA2, seqC], 4);
-  assert.ok(added.success && freshAdded.success);
-  assert.equal(added.value.bytes, freshAdded.value.bytes);
+  // 4. Child change + mixed add/remove/rejected edit preserves exact nested members, order, positions, durability and findings.
+  const sceneAEdited: IAutoMovieScene = {
+    ...sceneA,
+    staging: { ...stillBall("act-b"), location: { ...location, line: 5 } },
+  };
+  const seqExtra: IAutoMovieSequence = { ...sequence, id: "seq-extra", name: "extra" };
+  const mixed = stage(
+    updated.value,
+    {
+      add: [seqExtra],
+      update: [sceneAEdited, { ...sequence, id: "unknown-id" }],
+      remove: [{ type: "sequence", id: "seq-1" }],
+    },
+    4,
+  );
+  const freshMixed = stage(
+    emptyForest(DECLARATION_KINDS, 1),
+    [...envs, seq0Edited, ...sameKind.slice(2), sceneAEdited, seqExtra],
+    4,
+  );
+  assert.ok(!mixed.success && freshMixed.success);
+  assert.deepEqual(mixed.errors.map((e) => e.kind), ["reference"]);
+  assert.equal(mixed.value.bytes, freshMixed.value.bytes);
   assert.deepEqual(
-    [...added.value.collections.get(collectionKey("sequence"))!.members.keys()],
-    ["seq-a", "seq-c"],
+    [...mixed.value.collections.get(collectionKey("staging", [sceneAEdited]))!.members.keys()],
+    ["act-b"],
+  );
+  assert.deepEqual(
+    mixed.value.collections.get(collectionKey("staging", [sceneAEdited]))!.members.get("act-b")?.sources.map((s) => s.line),
+    [1, 5],
+  );
+  assert.equal(
+    mixed.value.roots.get("5:scene:scene-a")!.positions,
+    freshMixed.value.roots.get("5:scene:scene-a")!.positions,
   );
 });

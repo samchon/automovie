@@ -30,6 +30,9 @@ export interface IStore {
   /** Objects that belong to a running request and may stand in no answer. */
   handles: WeakSet<object>;
 
+  /** Fresh own-data plain records allocated by this session alone (never caller-certified). */
+  provenPlain: WeakSet<object>;
+
   /**
    * Lists, records and maps that hold own enumerable data alone all the way down, because the
    * store made the copy or described every slot of it once. A later snapshot keeps their identity

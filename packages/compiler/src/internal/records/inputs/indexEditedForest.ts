@@ -99,6 +99,7 @@ export function indexEditedForest(
   return {
     kinds: previous.kinds,
     ...(previous.brands && { brands: previous.brands }),
+    ...(previous.provenPlain && { provenPlain: previous.provenPlain }),
     stamp,
     changedAt: advanceDurability(previous.changedAt, changed, stamp, previous.kinds),
     revision: previous.revision + 1,

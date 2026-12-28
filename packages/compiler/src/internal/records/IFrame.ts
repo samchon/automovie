@@ -15,6 +15,12 @@ export interface IFrame extends IPlace {
   /** Inline declarations that the running computation itself laid over its start. */
   readonly inner: readonly IRoot[];
 
+  /** Length-prefixed forest stamp and ordered overlay provenance key for `inputs` deduplication. */
+  readonly inputScope: string;
+
+  /** Shared flag set when execution reads `context.request` to dispatch into session providers. */
+  readonly requestUse: { used: boolean };
+
   /** Null in the operation of a request, which is kept nowhere. */
   readonly edges: IEdge[] | null;
 

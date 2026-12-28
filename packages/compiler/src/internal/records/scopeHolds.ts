@@ -14,12 +14,13 @@ export function scopeHolds(
   const { identities }: IStore = store;
   const { members, collections, children }: IReadScope = scope;
   for (let i: number = 0; i < children.length; ++i) {
-    const [child, version, serial] = children[i]!;
+    const [child, version, serial, trace] = children[i]!;
     if (
       child.released ||
       child.busy ||
       child.version !== version ||
-      child.serial !== serial
+      child.serial !== serial ||
+      child.trace !== trace
     )
       return false;
   }

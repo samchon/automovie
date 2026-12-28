@@ -52,6 +52,7 @@ export function snapshotRoot(
   told: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = errors,
   brands?: IBrands,
   known: InputKinds = new WeakMap(),
+  provenPlain?: WeakSet<object>,
 ): IRoot {
   const beforeErrors: number = errors.length;
   const beforeTold: number = told.length;
@@ -118,11 +119,11 @@ export function snapshotRoot(
     // Keep the result of the slot checks. A map with a record prototype is
     // still a map, even if its own fields match the previous declaration.
     const list = Array.isArray(value);
-    const kind = list ? null : inputKind(value, brands, known);
+    const kind = list ? null : inputKind(value, brands, known, provenPlain);
     if (kind === "buffer") return copyBinary(value as ArrayBuffer);
     const proto: unknown = list || kind !== null ? null : Object.getPrototypeOf(value);
     const local = proto === null || proto === Object.prototype;
-    if (!local && brands && isArrayBuffer(value))
+    if (!local && brands && !provenPlain?.has(value) && isArrayBuffer(value))
       return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",

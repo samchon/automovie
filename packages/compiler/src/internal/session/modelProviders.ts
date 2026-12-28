@@ -27,7 +27,12 @@ export function modelProviders(
     scopeFactoryRegistry === undefined
       ? human
       : {
-          ...human,
+          get products() {
+            return human.products;
+          },
+          get archives() {
+            return human.archives ?? [];
+          },
           install: (registry: IAutoMovieCompilerRegistry) =>
             human.install(scopeFactoryRegistry(registry)),
         };

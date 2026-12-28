@@ -3,9 +3,11 @@ import type { IPlace } from "./IPlace";
 import type { IRecord } from "./IRecord";
 import type { IRequest } from "./IRequest";
 import { canBorrow } from "./canBorrow";
+import { charge } from "./charge";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
+import { measureEdges } from "./measureEdges";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { scopeHolds } from "./scopeHolds";
@@ -55,6 +57,12 @@ export function testRecord(
     record.scope = place.chain.length === 0
       ? scopeOfEdges(request.store, record.edges, place.forest)
       : null;
+    charge(
+      request.store,
+      record,
+      "edges",
+      new Map([[record, measureEdges(record.edges, record.scope)]]),
+    );
   }
   record.verified = place.forest.stamp;
   record.used = request.number;
