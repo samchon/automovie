@@ -15,7 +15,9 @@ import type { IHumanHipHeights } from "./IHumanHipHeights";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
+import { frameHumanLimb } from "./frameHumanLimb";
 import { humanHipHeightsOf } from "./humanHipHeightsOf";
+import { layHumanBack } from "./layHumanBack";
 import { layHumanBust } from "./layHumanBust";
 import { layHumanHipLevels } from "./layHumanHipLevels";
 import { layHumanNeckBase } from "./layHumanNeckBase";
@@ -52,6 +54,10 @@ export function layHumanTrunk(
     humanHipHeightsOf(foot[1], body),
     notes,
   );
+  const waistStation = hip.stations.find(({ section }) => section === "waist")?.place;
+  const backArc: layHumanBack.IArc | undefined = waistStation !== undefined
+    ? layHumanBack.solve(frameHumanLimb(way, AHEAD)(waistStation).origin[1], [0, body.cervicaleHeight, body.cervicaleForward], body)
+    : undefined;
   const joint: number = way.length - 2;
   let busted: IHumanLimbForm = hip;
   let earlier: IHumanLimbForm | undefined;
@@ -71,6 +77,7 @@ export function layHumanTrunk(
       miss,
       floor,
       earlier,
+      backArc,
     );
     // Another level of the bust hardly moves the other sections, so each fit starts where the last one rested.
     const tube: IHumanLimbTube = prepareHumanLimbTube(
@@ -83,6 +90,7 @@ export function layHumanTrunk(
       true,
       0,
       rest,
+      backArc,
     );
     rest = tube.rest;
     effort.fits += 1;

@@ -17,6 +17,7 @@ import type { HumanGirthMiss } from "./HumanGirthMiss";
 import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbMeasures } from "./IHumanLimbMeasures";
+import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanNeckTapes } from "./fitHumanNeckTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
@@ -94,6 +95,7 @@ const AHEAD: AutoMovieVector3Tuple = [0, 0, 1];
  */
 export function layHumanNeckBase(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], body: IHumanGirths & IPoints, miss?: HumanGirthMiss, floor?: IFloor, earlier?: IHumanLimbForm,
+  backArc?: layHumanBack.IArc, effort?: layHumanNeckBase.IEffort,
 ): IHumanLimbForm {
   const [low, side, back] = (["suprasternale", "sideNeck", "cervicale"] as const)
     .map((level) => form.stations.findIndex((station) => station.level === level)) as [number, number, number];
@@ -250,7 +252,7 @@ export function layHumanNeckBase(
     chest;
   const spine: (place: number) => number | undefined = waist === undefined
     ? () => undefined
-    : layHumanBack(frame, frame(waist).origin[1], nape, body);
+    : layHumanBack(frame, frame(waist).origin[1], nape, body, backArc);
   // The line of the back is level at its farthest station and little steeper beside it. Where the stations lie far apart it would leave the
   // curve there and turn in an edge, so between each two the curve holds the back alone.
   const trunk: readonly IHumanLimbForm.IStation[] = [
@@ -291,24 +293,36 @@ export function layHumanNeckBase(
   const rear: number = behind(stem.place);
   const { girths }: IHumanLimbMeasures = measureHumanLimb(form, body);
   // The neck's own section has its tape, so it stands before its base does.
-  const stand = (neck: IHumanLimbForm.IStation): IHumanLimbTube["at"] => prepareHumanLimbTube(
-    {
-      ...form,
-      swellings,
-      stations: [
-        ...form.stations.slice(0, back).filter(({ place }) => place < stem.place),
-        neck,
-        ...rest,
-      ],
-    },
-    way,
-    AHEAD,
-    body,
-    undefined,
-    undefined,
-    true,
-    low - 1,
-  ).at;
+  // Carry the settled radii across chin and neck-tape trials instead of fitting cold each time.
+  let standRest: IHumanLimbRest | undefined;
+  let neckRest: IHumanLimbRest | undefined;
+  const stand = (neck: IHumanLimbForm.IStation): IHumanLimbTube["at"] => {
+    const tube: IHumanLimbTube = prepareHumanLimbTube(
+      {
+        ...form,
+        swellings,
+        stations: [
+          ...form.stations.slice(0, back).filter(({ place }) => place < stem.place),
+          neck,
+          ...rest,
+        ],
+      },
+      way,
+      AHEAD,
+      body,
+      undefined,
+      undefined,
+      true,
+      low - 1,
+      standRest,
+    );
+    standRest = tube.rest;
+    if (effort) {
+      effort.stands += 1;
+      effort.rounds += tube.rest?.rounds ?? 0;
+    }
+    return tube.at;
+  };
 
   /**
    * Draw the neck and its base round an own section of the neck.
@@ -336,16 +350,38 @@ export function layHumanNeckBase(
       const most: number = cross(notch, V.sub(floor.end, notch), stem.place);
       const past = (skin: IHumanLimbTube["at"]): number => before(skin(stem.place, 90), stem.place) -
         most;
-      if (past(at) <= 0) return { section: usual, own: at };
-      // The upper bound has just been fitted. Keep the other bound
-      // for an unbracketed throat and the final accepted reading.
-      const least = FLATTEST * stem.ratio;
-      const flat = stand(sectionOf(least));
-      let last: number = least;
-      let own = flat;
+      const overUsual: number = past(at);
+      if (overUsual <= 0) return { section: usual, own: at };
+      const least: number = FLATTEST * stem.ratio;
+      // The neck depth at stem is proportional to 2 * ratio / (1 + ratio), so estimate the chin-clearing ratio in closed form first.
+      const depthUsual: number = before(at(stem.place, 90), stem.place) - rear;
+      const depthGoal: number = most - rear - CHIN / 2;
+      let [lowRatio, highRatio]: [number, number] = [least, stem.ratio];
+      let cachedRatio: number = stem.ratio;
+      let cachedSkin: IHumanLimbTube["at"] = at;
+      if (depthUsual > 0 && depthGoal > 0) {
+        const shareDepth: number = (depthGoal / depthUsual) * (2 * stem.ratio / (1 + stem.ratio));
+        if (shareDepth > 0 && shareDepth < 2) {
+          const guess: number = Math.max(least, Math.min(stem.ratio, shareDepth / (2 - shareDepth)));
+          if (guess > least && guess < stem.ratio) {
+            const guessed: IHumanLimbTube["at"] = stand(sectionOf(guess));
+            const missGuess: number = past(guessed) + CHIN / 2;
+            if (Math.abs(missGuess) <= CHIN / 2) return { section: sectionOf(guess), own: guessed };
+            cachedRatio = guess;
+            cachedSkin = guessed;
+            if (missGuess > 0) highRatio = guess;
+            else lowRatio = guess;
+          }
+        }
+      }
+      // Keep the lower bound for an unbracketed throat and the final accepted reading.
+      const flat: IHumanLimbTube["at"] = lowRatio === cachedRatio ? cachedSkin : stand(sectionOf(lowRatio));
+      let last: number = lowRatio;
+      let own: IHumanLimbTube["at"] = flat;
       const trial = (ratio: number): IHumanLimbTube["at"] => {
         if (ratio === stem.ratio) return at;
-        if (ratio === least) return flat;
+        if (ratio === cachedRatio) return cachedSkin;
+        if (ratio === lowRatio) return flat;
         if (ratio !== last) {
           last = ratio;
           own = stand(sectionOf(ratio));
@@ -353,7 +389,7 @@ export function layHumanNeckBase(
         return own;
       };
       const ratio = AutoMovieGeometryIllinois.root(
-        (one) => past(trial(one)) + CHIN / 2, least, stem.ratio, CHIN / 2, ROUNDS,
+        (one) => past(trial(one)) + CHIN / 2, lowRatio, highRatio, CHIN / 2, ROUNDS,
       ) ?? least;
       return { section: sectionOf(ratio), own: trial(ratio) };
     };
@@ -519,7 +555,13 @@ export function layHumanNeckBase(
       undefined,
       true,
       laid.stations.findIndex(({ place }) => place >= chest),
+      neckRest,
     );
+    neckRest = skin.rest;
+    if (effort) {
+      effort.skins += 1;
+      effort.rounds += skin.rest?.rounds ?? 0;
+    }
     const base: ReturnType<typeof tapeHumanNeckBase> = tapeHumanNeckBase(
       skin.at,
       {
@@ -585,6 +627,14 @@ export function layHumanNeckBase(
   else if (Math.abs(drawn.base - body.neckBaseCircumference) > TAPE)
     miss?.("neckBaseCircumference", drawn.ridge, body.neckBaseCircumference, drawn.base, detail());
   return drawn.laid;
+}
+
+export namespace layHumanNeckBase {
+  export interface IEffort {
+    stands: number;
+    skins: number;
+    rounds: number;
+  }
 }
 
 type IFloor = Pick<IHumanChinFloor, "way" | "end">;

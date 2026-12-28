@@ -94,24 +94,38 @@ export function layHumanBust(
   if (across === 0 && ahead === 0)
     return absent("The two points give no upright tape plane.");
 
-  // The tape lies in the upright plane through both points.
-  const off = ([x, , z]: AutoMovieVector3Tuple): number => (x -
-    neck[0]) * ahead -
-    (z -
-    neck[2]) * across;
+  // The tape lies in the upright plane through both points, measured in millimetres perpendicular to that plane.
+  const planeSpan: number = Math.sqrt(across * across + ahead * ahead);
+  const off = ([x, , z]: AutoMovieVector3Tuple): number =>
+    ((x - neck[0]) * ahead - (z - neck[2]) * across) / planeSpan;
   const skin: AutoMovieVector3Tuple[] = [apex];
+  let prevTurn: number = turn;
+  let prevStep: number = 0;
   for (let i: number = 1; i <= SECTIONS; ++i) {
     // A section leans, so the skin before the side neck point lies on a higher one.
     const place: number = from + (reach.tip - from) * i / SECTIONS;
-    const met: number | null = AutoMovieGeometryIllinois.root(
-      (one) => off(at(place, one)),
-      0,
-      90,
-      LEVEL,
-      ROUNDS,
-    );
+    let lastTurn: number = -1;
+    let lastPoint: AutoMovieVector3Tuple = apex;
+    const sample = (one: number): number => {
+      lastTurn = one;
+      lastPoint = at(place, one);
+      return off(lastPoint);
+    };
+    const guess: number = Math.max(0, Math.min(90, prevTurn + prevStep));
+    const atGuess: number = sample(guess);
+    let met: number | null;
+    if (Math.abs(atGuess) <= LEVEL) {
+      met = guess;
+    } else if (lastPoint[1] >= neck[1] && place > side.place && at(place, 90)[1] >= neck[1]) {
+      break;
+    } else {
+      met = AutoMovieGeometryIllinois.root(sample, Math.max(0, guess - NEAR), Math.min(90, guess + NEAR), LEVEL, ROUNDS)
+        ?? AutoMovieGeometryIllinois.root(sample, 0, 90, LEVEL, ROUNDS);
+    }
     if (met === null) continue;
-    const point: AutoMovieVector3Tuple = at(place, met);
+    prevStep = met - prevTurn;
+    prevTurn = met;
+    const point: AutoMovieVector3Tuple = Object.is(met, lastTurn) ? lastPoint : at(place, met);
     if (point[1] < neck[1] && point[1] > apex[1]) skin.push(point);
   }
   const back: AutoMovieVector3Tuple[] = Array.from(
@@ -179,9 +193,12 @@ export function layHumanBust(
 }
 /** Sections from the bust point up over the side neck point on which the tape finds the skin. The collar bone is hardly broader than two steps. */
 const SECTIONS: number = 48;
-/** A point of the skin is found to this length, in millimetres, and the tape to a tenth of one. */
-const LEVEL: number = 1e-3;
-const TAPE: number = 0.1;
+/** Derived from 0.1 mm skin accuracy: a tenth of it bounds each point on the upright tape plane. */
+const LEVEL: number = 0.01;
+/** Degrees to either side of the extrapolated angle tried first when tracing the upright tape plane. */
+const NEAR: number = 12;
+/** Matches `layHumanNeckBase`: a quarter millimetre is four times tighter than `layHumanTrunk`'s 1 mm bust budget. */
+const TAPE: number = 0.25;
 const ROUNDS: number = 30;
 
 /** A bust that moves by less than this, in bones, stands. It is some thousandth of a millimetre. */

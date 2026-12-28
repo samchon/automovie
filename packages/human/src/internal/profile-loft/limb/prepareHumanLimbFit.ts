@@ -17,8 +17,10 @@ import { fitHumanLimb } from "./fitHumanLimb";
 import { frameHumanLimb } from "./frameHumanLimb";
 import { guardHumanLimbFrame } from "./guardHumanLimbFrame";
 import { guideHumanTrunk } from "./guideHumanTrunk";
+import type { layHumanBack } from "./layHumanBack";
 import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
+import { raiseHumanBust } from "./raiseHumanBust";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
 /**
@@ -30,13 +32,14 @@ import { turnHumanLimbSections } from "./turnHumanLimbSections";
  */
 export function prepareHumanLimbFit(
   form: IHumanLimbForm, body: Partial<IHumanGirths>, miss?: HumanGirthMiss, first: number = 0, earlier?: IHumanLimbRest,
+  back?: layHumanBack.IArc,
 ): (
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple, line?: AutoMovieVector3Tuple, guard?: boolean,
 ) => IHumanLimbTube {
   const posed: IHumanLimbForm = poseTrunkSpine(form, body);
   const measures: IHumanLimbMeasures = measureHumanLimb(posed, body);
   const fitted: IHumanLimbSkin = first
-    ? fitFrom(posed, measures, first, miss)
+    ? fitFrom(posed, measures, first, miss, earlier)
     : fitHumanLimb(posed, measures, miss, earlier);
   const { reach, stations }: IHumanLimbForm = posed;
   const seat: number = reach.seat ?? reach.band?.to ?? reach.root;
@@ -82,28 +85,55 @@ export function prepareHumanLimbFit(
           const { origin, along }: IHumanRigFrame = frame(place);
           return V.dot(along, V.sub(point, origin));
         };
+    // Cache the last section's frame so guideHumanTrunk and every direction of a ring share one frame read per place.
+    let cachedFramePlace: number | undefined;
+    let cachedFrame: IHumanRigFrame | undefined;
+    const readFrame = (place: number): IHumanRigFrame => {
+      if (!Object.is(place, cachedFramePlace)) {
+        cachedFramePlace = place;
+        cachedFrame = frame(place);
+      }
+      return cachedFrame!;
+    };
     const skin = posed.hip && reach.tip !== undefined
       ? guideHumanTrunk(
           fitted,
           posed,
-          Object.assign((place: number) => frame(place), { ahead }),
+          Object.assign(readFrame, {
+            ahead: (point: AutoMovieVector3Tuple, place: number): number =>
+              Object.is(place, cachedFramePlace)
+                ? V.dot(cachedFrame!.along, V.sub(point, cachedFrame!.origin))
+                : ahead(point, place),
+          }),
           first,
           !!measures.breast,
           body,
+          back,
         )
       : fitted;
     // The false-position bracket always starts at the two end planes.
     // Tubes drawn without any inverse lookup need neither plane.
     let firstPlane: IHumanRigFrame | undefined;
     let lastPlane: IHumanRigFrame | undefined;
+    let cachedMiddlePlace: number | undefined;
+    let cachedMiddle: readonly [number, number] = [0, 0];
+    const readMiddle = (place: number): readonly [number, number] => {
+      if (!Object.is(place, cachedMiddlePlace)) {
+        cachedMiddlePlace = place;
+        cachedMiddle = skin.middle(place);
+      }
+      return cachedMiddle;
+    };
+    const { mound } = skin;
     return {
-      reach, frame, girdle: measures.girths[nearest]! / (2 * Math.PI),
+      reach, frame: readFrame, girdle: measures.girths[nearest]! / (2 * Math.PI),
       ...(tipNearest !== null && { tipGirdle: measures.girths[tipNearest]! / (2 * Math.PI) }),
       ...(skin.ribs && { ribs: skin.ribs }),
+      ...(mound && { bust: (place: number, direction: number) => raiseHumanBust(0, mound, direction, place - mound.place) }),
       ...(fitted.rest && { rest: fitted.rest }),
       at: (place: number, direction: number): AutoMovieVector3Tuple => {
-        const { origin, side, front: before }: IHumanRigFrame = frame(place);
-        const [x, y]: readonly [number, number] = skin.middle(place);
+        const { origin, side, front: before }: IHumanRigFrame = readFrame(place);
+        const [x, y]: readonly [number, number] = readMiddle(place);
         const radius: number = skin.radius(place, direction);
         const turn: number = direction * Math.PI / 180;
         return V.combine([
@@ -145,7 +175,7 @@ export function prepareHumanLimbFit(
         point: AutoMovieVector3Tuple,
         place: number,
       ): ReturnType<IHumanLimbTube["bearing"]> => {
-        const { origin, side, front: before }: IHumanRigFrame = frame(place);
+        const { origin, side, front: before }: IHumanRigFrame = readFrame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
         const [x, y]: [number, number] = [V.dot(off, side), V.dot(off, before)];
         const length: number = AutoMovieGeometryMath.hypot(x, y) || 1;
@@ -155,9 +185,9 @@ export function prepareHumanLimbFit(
         };
       },
       over: (point, place, contact): number => {
-        const { origin, side, front: before }: IHumanRigFrame = frame(place);
+        const { origin, side, front: before }: IHumanRigFrame = readFrame(place);
         const off: AutoMovieVector3Tuple = V.sub(point, origin);
-        const [mx, my]: readonly [number, number] = skin.middle(place);
+        const [mx, my]: readonly [number, number] = readMiddle(place);
         const [x, y]: [number, number] = [V.dot(off, side) - mx, V.dot(off, before) - my];
         const length = AutoMovieGeometryMath.hypot(x, y);
         const radius = skin.radius(place, AutoMovieGeometryMath.atan2(y, x) * 180 / Math.PI);
@@ -250,6 +280,7 @@ function standSections(
 /** Leave out the stations before one, with their sizes. The swellings keep those of the whole limb. */
 function fitFrom(
   form: IHumanLimbForm, { girths, owns = {}, sections = {}, chest, breast, swellings }: IHumanLimbMeasures, first: number, miss?: HumanGirthMiss,
+  earlier?: IHumanLimbRest,
 ): IHumanLimbSkin {
   const later = <Size>(
     sizes: Readonly<Record<number, Size>>,
@@ -280,5 +311,6 @@ function fitFrom(
       ...(bust && breast && { breast }),
     },
     miss,
+    earlier,
   );
 }

@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryIllinois,
+  AutoMovieGeometryMath as M,
   AutoMovieGeometrySolidVector as V,
 } from "@automovie/geometry";
 import type {
@@ -9,14 +10,14 @@ import type {
 
 import type { frameHumanLimb } from "./frameHumanLimb";
 
-/** Pieces of the arc whose lengths add up to the tape. Twice as many move its depth by less than a tenth of a millimetre. */
-const PIECES: number = 24;
 /**
- * The tape, a place on the arc and its section agree to this length, in millimetres. The tape grows with
+ * The tape agrees to this length, in millimetres. The tape grows with
  * the square of the depth, so a coarser search would let a nearly straight back jump by some millimetres.
  */
 const LEVEL: number = 1e-3;
 const ROUNDS: number = 40;
+/** Two endpoints within half a tenth of a millimetre share the same solved back arc. */
+const SAME: number = 0.05;
 
 /**
  * How far below cervicale the back stands farthest out, against the height between cervicale and the waist. It lies 145 mm
@@ -76,72 +77,136 @@ const RELATIVE: Readonly<Record<IAutoMovieHumanBodyMeasures["sex"], number>> = {
  */
 export function layHumanBack(
   frame: ReturnType<typeof frameHumanLimb>, low: number, nape: AutoMovieVector3Tuple,
-  body: Pick<IAutoMovieHumanBodyMeasures, "sex"> & Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>,
+  body: layHumanBack.IBody,
+  solved?: layHumanBack.IArc,
 ): (place: number) => number | undefined {
-  const rise: number = nape[1] - low;
-  const high: number = 1 - FARTHEST[body.sex];
-  const hollow: number = HOLLOW[body.sex] * rise;
-  // ESTIMATE. A geometrically scaled double parabola concentrates the
-  // lumbar turn in inverse proportion to the rise. On a shorter back allow
-  // some slope at the waist, blending towards the single parabola with
-  // half the peak curvature. Both keep the depths and the upright apex.
-  // The second derivative in units of depth over squared span is
-  // 2 (1 + upright). Scale it from four in proportion to the rise, down
-  // to the two of a single parabola.
-  const upright = Math.max(0, Math.min(1, 2 * rise / RISE[body.sex] - 1));
-  const relative = RELATIVE[body.sex] * 2 / (1 + upright);
-  // Short backs open into a single parabola with half the lumbar curvature, so they need more
-  // lumbar share to keep the shorter thoracic arc within 10 deg / 35 mm; adult backs (`upright = 1`)
-  // carry only `EXCESS` (0.35) of the surplus above `HOLLOW[sex]`.
-  const excess: number = 1 - (1 - EXCESS) * upright;
-  /** @param deep How far behind the nape the back stands. */
-  const arc = (deep: number) => {
-    // Keep the surveyed hollow on normal backs and moderate surplus lumbar depth on longer tapes.
-    const depth: number = hollow + excess * Math.max(0, relative * deep - hollow);
-    return (share: number): AutoMovieVector3Tuple => {
+  const arc: layHumanBack.IArc = solved
+    && Math.abs(solved.low - low) <= SAME
+    && Math.abs(solved.nape[1] - nape[1]) <= SAME
+    && Math.abs(solved.nape[2] - nape[2]) <= SAME
+    ? solved
+    : layHumanBack.solve(low, nape, body);
+  const { high, at } = arc;
+  // Each of the three intervals is an exact parabola in share, so its plane intersection is one closed quadratic.
+  const knots: readonly number[] = [0, high / 2, high, 1];
+  return (place: number): number | undefined => {
+    const { origin, along, front } = frame(place);
+    const over = (share: number): number => V.dot(along, V.sub(at(share), origin));
+    const values: readonly number[] = knots.map(over);
+    if (Math.abs(values[0]!) <= LEVEL) return V.dot(front, V.sub(at(0), origin));
+    if (Math.abs(values[3]!) <= LEVEL) return V.dot(front, V.sub(at(1), origin));
+    let share: number | null = null;
+    for (let i: number = 0; i < 3; ++i) {
+      const [f0, f1]: [number, number] = [values[i]!, values[i + 1]!];
+      if (Math.abs(f1) <= LEVEL) {
+        share = knots[i + 1]!;
+        break;
+      }
+      if ((f0 < 0) === (f1 < 0)) continue;
+      const [s0, s1]: [number, number] = [knots[i]!, knots[i + 1]!];
+      const fm: number = over((s0 + s1) / 2);
+      const a: number = 2 * (f0 + f1 - 2 * fm);
+      const b: number = f1 - f0 - a;
+      const c: number = f0;
+      let t: number;
+      if (Math.abs(a) < 1e-12) {
+        t = -c / b;
+      } else {
+        const root: number = Math.sqrt(Math.max(0, b * b - 4 * a * c));
+        const q: number = -0.5 * (b + (b >= 0 ? root : -root));
+        const r1: number = q !== 0 ? q / a : 0;
+        const r2: number = q !== 0 ? c / q : 0;
+        t = r1 >= -1e-9 && r1 <= 1 + 1e-9 ? r1 : r2;
+      }
+      share = s0 + Math.max(0, Math.min(1, t)) * (s1 - s0);
+      break;
+    }
+    if (share === null) return undefined;
+    return V.dot(front, V.sub(at(share), origin));
+  };
+}
+
+export namespace layHumanBack {
+  export type IBody = Pick<IAutoMovieHumanBodyMeasures, "sex">
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "backNeckToWaist" | "waistHeight">>;
+
+  export interface IArc {
+    readonly low: number;
+    readonly nape: AutoMovieVector3Tuple;
+    readonly high: number;
+    readonly deep: number;
+    at(share: number): AutoMovieVector3Tuple;
+  }
+
+  /** Solve the piecewise-parabolic back arc once from the waist height, nape point and tape length. */
+  export function solve(
+    low: number,
+    nape: AutoMovieVector3Tuple,
+    body: IBody,
+    onLength?: () => void,
+  ): IArc {
+    const rise: number = nape[1] - low;
+    const high: number = 1 - FARTHEST[body.sex];
+    const hollow: number = HOLLOW[body.sex] * rise;
+    // ESTIMATE. A geometrically scaled double parabola concentrates the
+    // lumbar turn in inverse proportion to the rise. On a shorter back allow
+    // some slope at the waist, blending towards the single parabola with
+    // half the peak curvature. Both keep the depths and the upright apex.
+    // The second derivative in units of depth over squared span is
+    // 2 (1 + upright). Scale it from four in proportion to the rise, down
+    // to the two of a single parabola.
+    const upright: number = Math.max(0, Math.min(1, 2 * rise / RISE[body.sex] - 1));
+    const relative: number = RELATIVE[body.sex] * 2 / (1 + upright);
+    // Short backs open into a single parabola with half the lumbar curvature, so they need more
+    // lumbar share to keep the shorter thoracic arc within 10 deg / 35 mm; adult backs (`upright = 1`)
+    // carry only `EXCESS` (0.35) of the surplus above `HOLLOW[sex]`.
+    const excess: number = 1 - (1 - EXCESS) * upright;
+    const depthOf = (deep: number): number => hollow + excess * Math.max(0, relative * deep - hollow);
+    const dyLumbar: number = rise * high / 2;
+    const dyUpper: number = rise * (1 - high);
+    // Exact arc length of the three quadratic pieces, without chord discretization.
+    const long = (deep: number): number => {
+      onLength?.();
+      const kL: number = depthOf(deep) / (rise * high);
+      const mWaist: number = -2 * (1 - upright) * kL;
+      const mMid: number = -(1 + upright) * kL;
+      const mNape: number = 2 * deep / dyUpper;
+      return parabolaLength(dyLumbar, mWaist, mMid)
+        + parabolaLength(dyLumbar, mMid, 0)
+        + parabolaLength(dyUpper, 0, mNape);
+    };
+    // The waist of the form lies within some millimetres of the height at which the person's tape ends.
+    const tape: number = (body.backNeckToWaist ?? 0) * rise / (nape[1] - (body.waistHeight ?? low));
+    // A back that stands out by half its height has a tape a half longer than its height. With a shorter tape than the flattest one it stays under cervicale.
+    const deep: number = tape > long(0)
+      ? (AutoMovieGeometryIllinois.root((one) => long(one) - tape, 0, rise / 2, LEVEL, ROUNDS) ?? rise / 2)
+      : 0;
+    const depth: number = depthOf(deep);
+    const at = (share: number): AutoMovieVector3Tuple => {
       const down: number = Math.max(0, 1 - share / high);
       const up: number = Math.max(0, (share - high) / (1 - high));
       const paired: number = down <= 0.5
         ? 2 * down * down
         : 1 - 2 * (1 - down) * (1 - down);
-      const lumbar = upright * paired + (1 - upright) * down * down;
+      const lumbar: number = upright * paired + (1 - upright) * down * down;
       return [
         0,
         low + rise * share,
         nape[2] - deep + depth * lumbar + deep * up * up,
       ];
     };
+    return { low, nape, high, deep, at };
+  }
+}
+
+/** Exact arc length of a quadratic curve z(y) over height `dy` with end slopes `m0` and `m1`. */
+function parabolaLength(dy: number, m0: number, m1: number): number {
+  const dm: number = m1 - m0;
+  if (Math.abs(dm) < 1e-9) return dy * Math.sqrt(1 + m0 * m0);
+  const antideriv = (m: number): number => {
+    const root: number = Math.sqrt(1 + m * m);
+    const log: number = m >= 0 ? M.log(m + root) : -M.log(-m + root);
+    return 0.5 * (m * root + log);
   };
-  const long = (deep: number): number => {
-    const at: (share: number) => AutoMovieVector3Tuple = arc(deep);
-    let previous: AutoMovieVector3Tuple = at(0);
-    let sum: number = 0;
-    for (let i: number = 1; i <= PIECES; ++i) {
-      const point: AutoMovieVector3Tuple = at(i / PIECES);
-      sum += V.norm(V.sub(point, previous));
-      previous = point;
-    }
-    return sum;
-  };
-  // The waist of the form lies within some millimetres of the height at which the person's tape ends.
-  const tape: number = (body.backNeckToWaist ??
-    0) * rise /
-    (nape[1] -
-    (body.waistHeight ??
-    low));
-  // A back that stands out by half its height has a tape a half longer than its height. With a shorter tape than the flattest one it stays under cervicale.
-  const deep: number = tape > long(0)
-    ? (AutoMovieGeometryIllinois.root((one) => long(one) - tape, 0, rise / 2, LEVEL, ROUNDS) ?? rise / 2)
-    : 0;
-  const at: (share: number) => AutoMovieVector3Tuple = arc(deep);
-  return (place: number): number | undefined => {
-    const over = (share: number): number => frame.ahead(at(share), place);
-    // The waist itself lies on the end of the back.
-    const share: number | null = Math.abs(over(0)) <= LEVEL
-      ? 0
-      : AutoMovieGeometryIllinois.root(over, 0, 1, LEVEL, ROUNDS);
-    if (share === null) return undefined;
-    const { origin, front } = frame(place);
-    return V.dot(front, V.sub(at(share), origin));
-  };
+  return dy * (antideriv(m1) - antideriv(m0)) / dm;
 }

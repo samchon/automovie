@@ -29,7 +29,7 @@ import { lineHumanStations } from "./lineHumanStations";
  */
 export function guideHumanTrunk(
   skin: IHumanLimbSkin, { stations, reach, breast, hip }: IHumanLimbForm, frame: Frame, first: number, bust: boolean,
-  body?: Partial<IHumanGirths>,
+  body?: Partial<IHumanGirths>, backArc?: layHumanBack.IArc, onBreastbone?: () => void,
 ): IHumanLimbSkin {
   const notch = stations.find((s) => s.corner === "front")?.place;
   const nape = stations.find((s) => s.corner === "behind")?.place;
@@ -58,7 +58,7 @@ export function guideHumanTrunk(
     // A second spline through the sampled spine can turn upright at
     // the nearest station instead of the apex of the measured arc.
     const spine = sign < 0 && body?.sex && from <= waist
-      ? layHumanBack(frame, frame(waist).origin[1], base, { ...body, sex: body.sex })
+      ? layHumanBack(frame, frame(waist).origin[1], base, body as layHumanBack.IBody, backArc)
       : undefined;
     const line = V.sub(landmark(tip), base);
     const knots = places.filter((place) => from <= place && place < corner);
@@ -69,7 +69,7 @@ export function guideHumanTrunk(
     const lower = !ordered
       ? undefined
       : sign > 0 && points.length === 3
-        ? breastbone(points)
+        ? breastbone(points, onBreastbone)
         : lineHumanStations(
             heights,
             points.map((p) => p[2]),
@@ -101,7 +101,7 @@ export function guideHumanTrunk(
           (y) => frame.ahead(point(y), place),
           heights[0]!,
           base[1],
-          1e-6,
+          SECTION_PLANE_MARGIN,
           40,
         );
         if (height !== null)
@@ -138,6 +138,7 @@ export function guideHumanTrunk(
     : undefined;
   return {
     ...(skin.ribs && { ribs: skin.ribs }),
+    ...(skin.mound && { mound: skin.mound }),
     middle: hip && from <= hip.seat ? seatOf(skin, hip, frame) : skin.middle,
     radius: (place, turn) => skin.radius(place, turn) + front(place, turn) + back(place, turn) - (sternum?.(place, turn) ?? 0),
   };
@@ -198,7 +199,7 @@ function seatOf(skin: IHumanLimbSkin, { seat, highHip, crotch }: IHumanLimbForm.
  * demand even more turn, distribute it uniformly over the whole span.
  * Both chords must yield the same tangent at the chest.
  */
-function breastbone(points: readonly Point[]): (height: number) => number {
+function breastbone(points: readonly Point[], onStep?: () => void): (height: number) => number {
   const [, low, belly] = points[0]!;
   const [, middle, chest] = points[1]!;
   const [, high, notch] = points[2]!;
@@ -224,8 +225,12 @@ function breastbone(points: readonly Point[]): (height: number) => number {
   const left = (turn: number): number => tangent(turn, low - middle, first);
   const right = (turn: number): number => tangent(turn, high - middle, next);
   const end = Math.sign(bend) * Math.PI;
+  // A slope mismatch ds shifts depth over span by at most span * |ds| / 2, so BREASTBONE_MARGIN / span stays well inside 0.1 mm skin accuracy.
   const turn = AutoMovieGeometryIllinois.root(
-    (value) => left(value) - right(value), Math.min(0, end), Math.max(0, end), 1e-10, 40,
+    (value) => {
+      onStep?.();
+      return left(value) - right(value);
+    }, Math.min(0, end), Math.max(0, end), BREASTBONE_MARGIN / span, 40,
   );
   if (!turn) return flat;
   const a = scale(turn);
@@ -248,3 +253,7 @@ function breastbone(points: readonly Point[]): (height: number) => number {
 
 /** The standing outline allows ten degrees of turn over 35 mm. */
 const TURN: number = (10 * Math.PI / 180) / 35;
+/** Derived from 0.1 mm skin accuracy: a tenth of it bounds inclined section plane intersections. */
+const SECTION_PLANE_MARGIN: number = 0.01;
+/** Derived from 0.1 mm skin accuracy: a hundredth of it over the chest span bounds the breastbone tangent match and preserves smooth transition across the parabolic limit. */
+const BREASTBONE_MARGIN: number = 1e-3;

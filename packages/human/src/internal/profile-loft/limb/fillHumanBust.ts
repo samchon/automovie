@@ -22,9 +22,11 @@ export function fillHumanBust(
   { width, girth }: { readonly width: number; readonly girth: number }, height: number,
 ): IFilled {
   let near: number | undefined;
+  let nearOff: number | undefined;
   const fill = (out: number): IFilled => {
-    const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near);
+    const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near, nearOff);
     near = point;
+    nearOff = point - direction;
     const mound: IHumanMound = { ...base, height: out, direction };
     return {
       mound,

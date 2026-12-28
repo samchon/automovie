@@ -47,3 +47,24 @@ test("the next bust stays between the nearest place with a longer tape and the n
   const next = lay(drawn - 5, [{ place: place + 0.05, drawn: drawn - 6 }, { place: place - 0.4, drawn: drawn + 0.5 }])!.next!;
   assert.ok(next.breast!.place > place && next.breast!.place < place + 0.05, `${next.breast!.place} from ${place}`);
 });
+
+test("tracing the upright bust tape plane stops at derived skin accuracy in bounded skin reads", (): void => {
+  const form = HUMAN_TRUNK_FORM;
+  const way: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 100, 0]];
+  const tube = prepareHumanLimbTube({
+    reach: { root: 0, from: 0, tip: 5, to: 6, depth: 0 },
+    stations: [[0, 1], [3, 1], [4, 0.4], [6, 0.4]].map(([place, share]) => ({ place: place!, girth: { chestCircumference: share! }, ratio: 1, square: 0, side: 0, front: 0 })),
+    swellings: {},
+  }, way, [0, 0, 1], { chestCircumference: 900 } as Parameters<typeof prepareHumanLimbTube>[3]);
+  let reads: number = 0;
+  const counted = { form, tube: { ...tube, at: (place: number, turn: number): AutoMovieVector3Tuple => {
+    ++reads;
+    return tube.at(place, turn);
+  } } };
+  const result = layHumanBust(form, way, counted, {
+    sex: "female", bustPointWidth: 180, sideNeckPointHeight: 450, sideNeckToBustPoint: 200,
+  });
+  assert.ok(result && result.drawn > 100);
+  // Warm-started 0.01 mm plane tracing with reused endpoint samples stays well below cold [0, 90] 6.7 nm tracing (600+ reads).
+  assert.ok(reads <= 460, `${reads} reads`);
+});

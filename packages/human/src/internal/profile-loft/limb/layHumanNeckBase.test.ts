@@ -308,4 +308,21 @@ describe("layHumanNeckBase", (): void => {
     const plain: IHumanLimbForm = { ...HUMAN_TRUNK_FORM, stations: HUMAN_TRUNK_FORM.stations.map(({ level: _, ...station }) => station) };
     assert.equal(layHumanNeckBase(plain, WAY, BODY), plain);
   });
+
+  test("warms neck trials and estimates chin-clearing ratio in closed form with bounded fit rounds", (): void => {
+    const { body, form, tube } = original();
+    const place: number = neckOf(form);
+    const [, y, z]: AutoMovieVector3Tuple = tube.at(place, 90);
+    const [, low, notch]: AutoMovieVector3Tuple = tube.at(placeOf(form, "suprasternale"), 90);
+    const end: number = z - 6;
+    const floor = { way: [0, 0, -1] as AutoMovieVector3Tuple, end: [0, y + 0.5 * (y - low), end + 0.5 * (end - notch)] as AutoMovieVector3Tuple };
+    const effort: layHumanNeckBase.IEffort = { stands: 0, skins: 0, rounds: 0 };
+    const laid: IHumanLimbForm = layHumanNeckBase(HUMAN_TRUNK_FORM, WAY, body, undefined, floor, undefined, undefined, effort);
+    const throat: number = prepareHumanLimbTube(laid, WAY, AHEAD, body, undefined, undefined, true).at(place, 90)[2];
+    assert.ok(throat <= end + 0.5 + CALLIPER, `${throat} before ${end}`);
+    // Closed-form ellipse estimate resolves clearChin on the first try (<= 2 stands per size) instead of 5-10 cold Illinois stands per size.
+    assert.ok(effort.stands <= 2 * effort.skins, `stands=${effort.stands}, skins=${effort.skins}`);
+    // Warm-starting rest across neck trials keeps total fit rounds well below cold fits (~10-15 rounds per trial).
+    assert.ok(effort.rounds <= 7 * (effort.stands + effort.skins), `rounds=${effort.rounds} over ${effort.stands + effort.skins} fits`);
+  });
 });

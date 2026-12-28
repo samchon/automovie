@@ -47,4 +47,23 @@ describe("sizes that are found together", (): void => {
   test("stand where nothing they do changes a miss", (): void => {
     assert.deepEqual(settleHumanSizes(() => [5], [10], [[0, 20]]), [10]);
   });
+
+  test("stop in one reading when the start is already within tolerance", (): void => {
+    const start: readonly number[] = [80.0005, 60];
+    let withTolerance: number = 0;
+    const fast = settleHumanSizes((sizes) => {
+      ++withTolerance;
+      return box(sizes).map((one, i) => one - [560, 200][i]!);
+    }, start, [[1, 300], [1, 300]], 10, 0.01);
+    assert.equal(withTolerance, 1);
+    near(fast, [80, 60]);
+    // Positive control: without a tolerance the same start probes the Jacobian and takes several readings.
+    let withoutTolerance: number = 0;
+    const slow = settleHumanSizes((sizes) => {
+      ++withoutTolerance;
+      return box(sizes).map((one, i) => one - [560, 200][i]!);
+    }, start, [[1, 300], [1, 300]], 10);
+    assert.ok(withoutTolerance > 3, `${withoutTolerance} readings`);
+    near(slow, [80, 60]);
+  });
 });

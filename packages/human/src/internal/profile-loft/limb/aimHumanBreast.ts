@@ -24,6 +24,9 @@ const EXACT: number = 1e-7;
 /** Degrees beside an earlier answer between which the next one is looked for first. */
 const BESIDE: number = 0.5;
 const ROUNDS: number = 40;
+const NEWTON: number = 8;
+/** Finite-difference step in degrees for the 2x2 Jacobian in (point, off). */
+const DIFF: number = 0.05;
 const DEGREE: number = Math.PI / 180;
 
 /**
@@ -44,9 +47,10 @@ const DEGREE: number = Math.PI / 180;
 export function aimHumanBreast(
   ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
   near?: number,
+  nearOff?: number,
 ): { readonly direction: number; readonly point: number; readonly ahead: number; readonly slant: number } {
   /** How far beside the last direction the middle lay. */
-  let beside: number | undefined;
+  let beside: number | undefined = nearOff;
   /** What both breasts add at a direction, with the middle of the left one at another. */
   const lift = (at: number, middle: number): number => raiseHumanBust(
     0, { place, half, fold, upper, height, direction: middle }, at, 0);
@@ -54,23 +58,108 @@ export function aimHumanBreast(
     read(at - NEAR)) /
     (2 *
     NEAR);
+  const usual: number = FARTHEST * half;
+  const most: number = LAST * half;
+  const ribAt = (direction: number): { readonly radius: number; readonly turn: number; readonly rise: number } => {
+    const radius: number = ribs.radius(place, direction);
+    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) /
+      AutoMovieGeometryMath.sin(direction * DEGREE);
+    const rise: number = steep((at) => ribs.radius(place, at), direction) + radius * turn;
+    return { radius, turn, rise };
+  };
+  const aheadOf = (direction: number, { turn, rise }: { readonly turn: number; readonly rise: number }, off: number): number => {
+    const middle: number = direction - off;
+    return rise + steep((at) => lift(at, middle), direction) + lift(direction, middle) * turn;
+  };
+  const slopeOf = (direction: number, rib: { readonly turn: number; readonly rise: number }, off: number): number => {
+    if (off <= usual) return aheadOf(direction, rib, off);
+    const at: number = aheadOf(direction, rib, usual);
+    const fall: number = Math.min(0, (at - aheadOf(direction, rib, usual - NEAR)) / NEAR);
+    return at + fall * (off - usual);
+  };
+  // Solve (point, off) simultaneously by damped 2x2 Newton to avoid nested Illinois roots; fall back to bracketed Illinois on boundary/non-convergence.
+  if (height > 0) {
+    let p: number;
+    if (near !== undefined) {
+      p = Math.max(SIDE, Math.min(90, near));
+    } else {
+      const r0: number = ribs.radius(place, 55) + height;
+      const share: number = Math.min(1, Math.max(0, width / (2 * Math.max(1, r0))));
+      p = Math.max(SIDE, Math.min(89, AutoMovieGeometryMath.acos(share) * 180 / Math.PI));
+    }
+    let o: number = nearOff !== undefined ? Math.max(Math.max(-usual, p - 90), Math.min(most, nearOff)) : 0;
+    const evalState = (point: number, off: number, rib = ribAt(point)) => {
+      const total: number = rib.radius + lift(point, point - off);
+      const f: number = total * AutoMovieGeometryMath.cos(point * DEGREE) - width / 2;
+      const g: number = slopeOf(point, rib, off);
+      return { rib, total, f, g };
+    };
+    let cur = evalState(p, o);
+    for (let step: number = 0; step < NEWTON; ++step) {
+      const least: number = Math.max(-usual, p - 90);
+      const clampedHigh: boolean = o >= most - 1e-12 && cur.g > 0;
+      const clampedLow: boolean = o <= least + 1e-12 && cur.g < 0;
+      const gErr: number = clampedHigh || clampedLow ? 0 : Math.abs(cur.g);
+      if (Math.abs(cur.f) <= EXACT && gErr <= EXACT) {
+        const slant: number = o <= usual ? cur.g : aheadOf(p, cur.rib, o);
+        return {
+          direction: p - o,
+          point: p,
+          ahead: cur.total * AutoMovieGeometryMath.sin(p * DEGREE),
+          slant,
+        };
+      }
+      const dpProbe: number = p + DIFF <= 90 ? DIFF : -DIFF;
+      const nextP = evalState(p + dpProbe, o);
+      const fp: number = (nextP.f - cur.f) / dpProbe;
+      let dp: number;
+      let doff: number = 0;
+      if (clampedHigh || clampedLow) {
+        if (Math.abs(fp) < 1e-12) break;
+        dp = -cur.f / fp;
+      } else {
+        const doProbe: number = o + DIFF <= most ? DIFF : -DIFF;
+        // Perturbing `off` alone reuses `cur.rib`, costing zero extra `ribs.radius` reads.
+        const nextO = evalState(p, o + doProbe, cur.rib);
+        const fo: number = (nextO.f - cur.f) / doProbe;
+        const gp: number = (nextP.g - cur.g) / dpProbe;
+        const go: number = (nextO.g - cur.g) / doProbe;
+        const det: number = fp * go - fo * gp;
+        if (Math.abs(det) < 1e-12) break;
+        dp = -(go * cur.f - fo * cur.g) / det;
+        doff = -(-gp * cur.f + fp * cur.g) / det;
+      }
+      const cap: number = Math.max(Math.abs(dp), Math.abs(doff));
+      const scale: number = cap > 15 ? 15 / cap : 1;
+      const errNow: number = Math.abs(cur.f) + gErr;
+      let accepted: boolean = false;
+      for (let back: number = 0, s: number = scale; back < 4; ++back, s *= 0.5) {
+        const candP: number = Math.max(SIDE, Math.min(90, p + s * dp));
+        const candLeast: number = Math.max(-usual, candP - 90);
+        const candO: number = Math.max(candLeast, Math.min(most, o + s * doff));
+        const cand = evalState(candP, candO);
+        const candGErr: number = (candO >= most - 1e-12 && cand.g > 0) || (candO <= candLeast + 1e-12 && cand.g < 0)
+          ? 0
+          : Math.abs(cand.g);
+        if (Math.abs(cand.f) + candGErr < errNow || (Math.abs(cand.f) <= EXACT && candGErr <= EXACT)) {
+          p = candP;
+          o = candO;
+          cur = cand;
+          accepted = true;
+          break;
+        }
+      }
+      if (!accepted) break;
+    }
+  }
   /** The skin at a direction, and how far beside it the middle of the breast has to lie. */
   const stand = (
     direction: number,
   ): { readonly radius: number; readonly off: number; readonly slant: number } => {
-    const radius: number = ribs.radius(place, direction);
-    const turn: number = DEGREE * AutoMovieGeometryMath.cos(direction * DEGREE) /
-      AutoMovieGeometryMath.sin(direction * DEGREE);
-    const rise: number = steep((at) => ribs.radius(place, at), direction) +
-      radius * turn;
+    const rib = ribAt(direction);
     // The drawing adds both projections. With closely spaced points the other base can still be rising here.
     // The middle of the breast, and with it the reach of both bases, is fixed while the slope is read.
-    const ahead = (off: number): number => {
-      const middle: number = direction - off;
-      return rise + steep((at) => lift(at, middle), direction) + lift(direction, middle) * turn;
-    };
-    const usual: number = FARTHEST * half;
-    const most: number = LAST * half;
+    const ahead = (off: number): number => aheadOf(direction, rib, off);
     // A centre on the other half would exchange the two breasts.
     const least: number = Math.max(-usual, direction - 90);
     let last: number | undefined;
@@ -91,7 +180,7 @@ export function aimHumanBreast(
     const off: number = seek(read, least, most, beside) ??
       (ahead(0) > 0 ? most : least);
     beside = off;
-    return { radius: radius + lift(direction, direction - off), off, slant: Object.is(last, off) ? slant : ahead(off) };
+    return { radius: rib.radius + lift(direction, direction - off), off, slant: Object.is(last, off) ? slant : ahead(off) };
   };
   // Keep the direction's complete reading when the solver accepts it.
   let last: { direction: number; value: ReturnType<typeof stand> } | undefined;

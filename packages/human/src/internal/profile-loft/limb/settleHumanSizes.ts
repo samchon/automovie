@@ -15,7 +15,7 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations as Dense } from "@automov
  */
 export function settleHumanSizes(
   read: (sizes: readonly number[]) => readonly number[], from: readonly number[], bounds: readonly (readonly [least: number, most: number])[],
-  rounds: number = ROUNDS,
+  rounds: number = ROUNDS, tolerance?: number,
 ): readonly number[] {
   const inside = (sizes: readonly number[]): readonly number[] => sizes.map(
     (size, i) => Math.min(bounds[i]![1], Math.max(bounds[i]![0], size)),
@@ -24,8 +24,11 @@ export function settleHumanSizes(
     (sum, miss) => sum + miss * miss,
     0,
   );
+  const met = (current: readonly number[]): boolean =>
+    tolerance !== undefined && current.every((miss) => Math.abs(miss) <= tolerance);
   let sizes: readonly number[] = inside(from);
   let misses: readonly number[] = read(sizes);
+  if (met(misses)) return sizes;
   let damping: number = DAMPING;
   for (let round: number = 0; round < rounds; ++round) {
     const gains: (readonly number[])[] = sizes.map((size, i) => {
@@ -109,7 +112,7 @@ export function settleHumanSizes(
       ...next.sizes.map((size, i) => Math.abs(size - sizes[i]!)),
     );
     ({ sizes, misses } = next);
-    if (moved < STILL) return sizes;
+    if (moved < STILL || met(misses)) return sizes;
   }
   return sizes;
 }

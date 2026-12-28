@@ -172,10 +172,15 @@ export function fitHumanLimb(
     ? earlier
     : undefined;
   const begun: boolean = !!from;
-  if (from) form.stations.forEach(({ alone, beside }, i) => {
+  if (from) form.stations.forEach(({ alone, beside, median }, i) => {
     // The laid form states the others whole. Here it states where the section lies, and the search what it is like.
     if (alone || beside !== undefined) return;
     const { ratio, square, squareAhead, lean, behind } = from.stations[i]!;
+    if (typeof median?.front === "number" || typeof median?.behind === "number") {
+      // Neck and neck-base trials vary ratio, squareness and girth on median-pinned stations; keep those inputs and carry only the solved rear offset.
+      if (behind !== undefined) initialStations[i] = { ...initialStations[i]!, behind };
+      return;
+    }
     initialRadii[i] = from.radii[i]!;
     initialStations[i] = {
       ...initialStations[i]!, ratio, square,
@@ -202,9 +207,10 @@ export function fitHumanLimb(
     place: number,
     span: typeof spanBetweenRays | typeof spanHumanSkin,
   ): number => span(bareHumanRibs(radii, place, muscles), 0);
-  const base: IHumanLimbForm["breast"] = breast &&
-    form.breast &&
-    { ...form.breast };
+  // The lower the point hangs, the longer its way up to where the breast has run out of the chest wall, at the level of the notch.
+  const notch: number | undefined = form.stations.find(({ level }) => level === "suprasternale")?.place;
+  const base: IHumanLimbForm["breast"] = breast && form.breast &&
+    { ...form.breast, upper: Math.max(form.breast.upper, (notch ?? 0) - form.breast.place) };
   let chests: number = 0;
   let best: { readonly state: IState; readonly misses: readonly IMiss[]; readonly rank: rankHumanLimbFit.IRank; readonly mound?: IHumanMound } | undefined;
   let trials: number = 0;
@@ -588,6 +594,7 @@ export function fitHumanLimb(
   const bare: shapeHumanLimb.ISkin = shapeHumanLimb({ ...form, stations }, radii, swellings, undefined, lifts);
   return {
     ...skin,
+    ...(best!.mound && { mound: best!.mound }),
     ribs: (place) => spanRibs(bare.sample(place).radii, place, spanHumanSkin),
     rest: { ...best!.state, relief, rounds: trials, trials: chests, missed },
   };

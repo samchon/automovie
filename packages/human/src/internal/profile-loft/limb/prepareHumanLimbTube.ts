@@ -5,6 +5,7 @@ import type { IHumanGirths } from "./IHumanGirths";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
+import type { layHumanBack } from "./layHumanBack";
 import { prepareHumanLimbFit } from "./prepareHumanLimbFit";
 import { tapeHumanAcross } from "./tapeHumanAcross";
 
@@ -22,13 +23,14 @@ import { tapeHumanAcross } from "./tapeHumanAcross";
 export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: Partial<IHumanGirths>, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple, guard: boolean = false, first: number = 0,
-  earlier?: IHumanLimbRest,
+  earlier?: IHumanLimbRest, back?: layHumanBack.IArc,
 ): IHumanLimbTube {
+  let rest: IHumanLimbRest | undefined = earlier;
   const lay = (
     stations: IHumanLimbForm["stations"],
     told?: HumanGirthMiss,
   ): IHumanLimbTube =>
-    prepareHumanLimbFit({ ...form, stations }, body, told, first, earlier)(
+    prepareHumanLimbFit({ ...form, stations }, body, told, first, rest, back)(
       joints,
       front,
       line,
@@ -79,6 +81,7 @@ export function prepareHumanLimbTube(
       });
       return { ...tube, tapes: form.stations.flatMap(({ across, place }) => (across === undefined ? [] : [place])) };
     }
+    rest = tube.rest;
     factors = { ...factors, ...Object.fromEntries(tapes.flatMap((
       { tape, asked },
       i,

@@ -47,3 +47,22 @@ test.each([50, 60, 70])("the position and slope at a spacing of %s include both 
   const slope = change + radius(point) * Math.PI / 180 * width / (2 * ahead);
   assert.ok(Math.abs(slope - slant) < 1e-5, `${slope} for ${slant}`);
 });
+
+test("solves the bust point and breast centre together in few rib reads", (): void => {
+  let reads: number = 0;
+  const counted: IHumanLimbSkin = {
+    middle: () => [0, 0],
+    radius: () => {
+      ++reads;
+      return 130;
+    },
+  };
+  const cold = aimHumanBreast(counted, BASE, 130, HEIGHT);
+  // 2D Newton solves both angles together in ~15-30 rib reads (nested Illinois took 35+); warm-started from a neighbouring height takes <= 15.
+  assert.ok(reads <= 30, `cold reads: ${reads}`);
+  assert.ok(Math.abs(cold.slant) < 1e-6, `${cold.slant}`);
+  reads = 0;
+  const warm = aimHumanBreast(counted, BASE, 130, HEIGHT + 0.5, cold.point, cold.point - cold.direction);
+  assert.ok(reads <= 24, `warm reads: ${reads}`);
+  assert.ok(Math.abs(warm.slant) < 1e-6, `${warm.slant}`);
+});
