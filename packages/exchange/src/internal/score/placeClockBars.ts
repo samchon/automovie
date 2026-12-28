@@ -59,11 +59,12 @@ export function placeClockBars(
       }
       const bar: number = bars.length;
       let at: { tick: number; second: number } = place(counts);
-      meter.beats.forEach((count: number, k: number): void => {
+      for (let k: number = 0; k < meter.beats.length; ++k) {
+        const count: number = "unit" in meter.beats ? meter.beats.unit : meter.beats[k]!;
         if (at.tick < until) beats.push({ ...at, bar, beat: k + 1 });
         counts += count;
         at = place(counts);
-      });
+      }
       if (at.tick <= start) {
         report(
           start,

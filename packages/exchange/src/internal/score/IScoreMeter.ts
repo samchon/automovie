@@ -1,3 +1,5 @@
+import type { IScoreBeatRun } from "./IScoreBeatRun";
+
 /** A meter with its beats counted. */
 export interface IScoreMeter {
   /** Counts per bar, the sum of the groups when they are written. */
@@ -10,7 +12,7 @@ export interface IScoreMeter {
   readonly groups: readonly number[] | null;
 
   /** Counts in each beat. They add up to `numerator`. */
-  readonly beats: readonly number[];
+  readonly beats: readonly number[] | IScoreBeatRun;
 
   /** Whether the file leaves open how the bar beats. */
   readonly ambiguous: boolean;

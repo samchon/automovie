@@ -38,8 +38,8 @@ export function partitionScoreBeats(
     denominator,
     groups,
     beats: compound
-      ? new Array<number>(numerator / 3).fill(3)
-      : new Array<number>(numerator).fill(1),
+      ? { unit: 3, length: numerator / 3 }
+      : { unit: 1, length: numerator },
     ambiguous:
       grouping === null && threes && numerator >= 6 && denominator < 8,
   };

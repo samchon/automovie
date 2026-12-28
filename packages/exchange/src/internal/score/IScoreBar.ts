@@ -1,3 +1,5 @@
+import type { IScoreBeatRun } from "./IScoreBeatRun";
+
 /** One bar of a score, as its beats are placed. */
 export interface IScoreBar {
   /** Tick it starts at. */
@@ -10,7 +12,7 @@ export interface IScoreBar {
   readonly name: string | null;
 
   /** Counts in each beat of its meter; null for a bar without a meter. */
-  readonly beats: readonly number[] | null;
+  readonly beats: readonly number[] | IScoreBeatRun | null;
 
   /** Its meter's note value of a count. */
   readonly denominator: number;

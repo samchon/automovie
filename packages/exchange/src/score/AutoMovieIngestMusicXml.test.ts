@@ -295,6 +295,26 @@ ${note("B", 4, 1, "<technical><string>2</string><fingering>3</fingering></techni
     assert.equal(tempoAt(""), 0);
   });
 
+  test("keeps the note and reports an unrepresentable meter without expanding it", () => {
+    const score: IAutoMovieScore = AutoMovieIngestMusicXml.decode(document(
+      `<measure number="1"><attributes><divisions>1</divisions><time><beats>10000000000</beats><beat-type>4</beat-type></time></attributes><sound tempo="60"/>${note("C", 4, 1, "")}</measure>`,
+    ));
+    assert.deepEqual(score.notes.map(({ onset, duration, pitch }) => [onset, duration, pitch]), [[0, 1, 60]]);
+    assert.deepEqual(score.unsupported.map(({ kind, tick }) => [kind, tick]), [["meter", 0]]);
+    assert.match(score.unsupported[0]!.reason, /10000000000/u);
+    assert.deepEqual(score.beats, []);
+  });
+
+  test("indexes a short pickup directly and reports an oversized full bar", () => {
+    const meter = "<time><beats>400001</beats><beat-type>4</beat-type></time>";
+    const score = AutoMovieIngestMusicXml.decode(document(
+      `<measure number="1"><attributes><divisions>1</divisions>${meter}</attributes><sound tempo="60"/>${note("C", 4, 1, "")}</measure><measure number="2"/>`,
+    ));
+    assert.deepEqual(score.beats.map(({ bar, beat, tick }) => [bar, beat, tick]), [[0, 400001, 0]]);
+    assert.deepEqual(score.unsupported.map(({ kind, tick }) => [kind, tick]), [["meter", 1]]);
+    assert.match(score.unsupported[0]!.reason, /beat limit/u);
+  });
+
   test("divides the quarter finely enough for the beats of its meter", () => {
     const score: IAutoMovieScore = AutoMovieIngestMusicXml.decode(document(
       `<measure number="1"><attributes><divisions>1</divisions><time><beats>6</beats><beat-type>8</beat-type></time></attributes>${note("C", 4, 3, "")}</measure>`,
