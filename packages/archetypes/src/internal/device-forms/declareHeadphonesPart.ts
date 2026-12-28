@@ -17,7 +17,7 @@ import { torusPiece } from "../stand-forms/torusPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over } = MEASURE;
+const { plus, less, times, over, sine, cosine } = MEASURE;
 
 /**
  * Density of the cups with a driver and its magnet in them, and of the band, kg/m³. With it
@@ -82,7 +82,7 @@ export function declareHeadphonesPart(
   const padded: number = Math.round(build.crown / 2 / step);
   /** The height of a joint of the arch, counted down from its top. */
   const jointY = (joint: number): Measure =>
-    plus(archY, times(Math.cos((joint * step * Math.PI) / 180), rise));
+    plus(archY, times(cosine(joint * step), rise));
   // A small turn at a joint carries the ear pads outward by their depth under it.
   const levers: Measure = Array.from({ length: links - 1 }, (_, joint) =>
     less(jointY(joint + 1), cup),
@@ -100,7 +100,7 @@ export function declareHeadphonesPart(
   for (const { side, sign, lay, inward, swivel, widen } of SIDES) {
     const left: boolean = sign === 1;
     const joint = (index: number): IObjectPart.Point => [
-      times(sign * Math.sin((index * step * Math.PI) / 180), armX),
+      times(sign, times(sine(index * step), armX)),
       jointY(index),
       0,
     ];

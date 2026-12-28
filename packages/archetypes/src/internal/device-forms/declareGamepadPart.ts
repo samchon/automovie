@@ -15,7 +15,7 @@ import { sweptSkin } from "./sweptSkin";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, over } = MEASURE;
+const { plus, less, times, over, sine, cosine } = MEASURE;
 
 /**
  * Density of the body and the handles with the boards, motors and battery in them, kg/m³.
@@ -46,7 +46,7 @@ const BUTTONS = [
 
 /** The arc of a handle's round end, each 22.5 degrees: radius and height, of its radius. */
 const DOME = [1, 2, 3, 4].map(
-  (step) => [Math.cos((step * Math.PI) / 8), Math.sin((step * Math.PI) / 8)] as const,
+  (step) => [step === 4, cosine(step * 22.5), sine(step * 22.5)] as const,
 );
 
 /** A controller lying flat, its triggers toward `+Z` and its left side toward `+X`. */
@@ -187,9 +187,9 @@ export function declareGamepadPart(
         profile: [
           { x: radius, y: times(-1, half) },
           { x: radius, y: less(half, radius) },
-          ...DOME.map(([out, up]) => ({
-            x: up === 1 ? 0 : times(out, radius),
-            y: less(half, times(1 - up, radius)),
+          ...DOME.map(([tip, out, up]) => ({
+            x: tip ? 0 : times(out, radius),
+            y: less(half, times(less(1, up), radius)),
           })),
         ],
       },

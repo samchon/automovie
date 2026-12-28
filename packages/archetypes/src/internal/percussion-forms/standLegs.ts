@@ -5,7 +5,7 @@ import { rodBetween } from "../object-parts/rodBetween";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, times } = MEASURE;
+const { plus, times, sine, cosine } = MEASURE;
 
 /**
  * The three straight legs of a stand, each from its column down to a rubber foot on the ground:
@@ -19,11 +19,10 @@ export function standLegs(name: string, legs: IStandLegs): Record<string, IObjec
   const { joint, reach, radius, tube } = legs;
   return Object.fromEntries(
     legs.headings.flatMap((heading, index) => {
-      const angle: number = (heading * Math.PI) / 180;
       const foot: IObjectPart.Point = [
-        plus(x, times(Math.sin(angle), reach)),
+        plus(x, times(sine(heading), reach)),
         radius,
-        plus(z, times(Math.cos(angle), reach)),
+        plus(z, times(cosine(heading), reach)),
       ];
       return [
         [`${name}Leg${index}`, rodBetween(radius, foot, [x, joint, z], tube)],

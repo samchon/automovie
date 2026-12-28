@@ -22,7 +22,7 @@ import { standLegs } from "./standLegs";
 type Measure = IObjectPart.Measure;
 type Pieces = Record<string, IObjectPart.IPiece>;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /**
  * Estimated densities of a drum as it is declared: birch plies, films drawn far thicker than
@@ -130,11 +130,10 @@ export function declareDrumKitPart(
     ),
   };
   for (const [index, turn] of headings.floorTom.entries()) {
-    const angle: number = (turn * Math.PI) / 180;
     const reach: Measure = plus(times(legs.floorTom, floorTomDiameter), pole);
     const at: Place = [
-      plus(floorTomAt[0], times(Math.sin(angle), reach)),
-      plus(floorTomAt[1], times(Math.cos(angle), reach)),
+      plus(floorTomAt[0], times(sine(turn), reach)),
+      plus(floorTomAt[1], times(cosine(turn), reach)),
     ];
     const top: Measure = plus(floorTomBottom, times(0.5, size.floorTomDepth));
     drums[`tomFloorLeg${index}`] = upright(pole, at, pole, top, TUBES);

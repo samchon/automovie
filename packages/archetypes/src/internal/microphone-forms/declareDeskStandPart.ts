@@ -17,7 +17,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, root } = MEASURE;
+const { plus, less, times, root, sine, cosine } = MEASURE;
 
 /** Links that follow the bend of the gooseneck; the first one stays with the base. */
 const LINKS: number = 8;
@@ -65,11 +65,11 @@ export function declareDeskStandPart(
 
   /** The middle of the neck where one link ends and the next begins, 0 at the base. */
   const joint = (index: number): IObjectPart.Point => {
-    const angle: number = (index / LINKS) * (Math.PI / 2);
+    const degrees: number = (index / LINKS) * 90;
     return [
       0,
-      plus(baseHeight, times(Math.sin(angle), neckRise)),
-      times(1 - Math.cos(angle), neckReach),
+      plus(baseHeight, times(sine(degrees), neckRise)),
+      times(less(1, cosine(degrees)), neckReach),
     ];
   };
   const names: readonly string[] = Array.from({ length: LINKS - 1 }, (_, index) =>
