@@ -69,9 +69,12 @@ export const ENVIRONMENT_KINDS: {
       ) =>
         rows.map((row) => ({ finish: row.finish, path: [field, row.id, "finish"] }))),
     ],
-    models: ({ plantings = [] }) => plantings.flatMap(({ species }) => species.map((
-      { model }
-    ) => ({ model }))),
+    models: ({ plantings = [] }) => plantings.flatMap(({ id: planting, species }) =>
+      species.map(({ id, model }) => ({
+        model,
+        stands: { name: "", path: ["plantings", planting, "species", id] },
+      })),
+    ),
     lay: (builder, id, body, { frame }) => environmentTerrain(builder, id, body, frame),
   },
   carrier: {

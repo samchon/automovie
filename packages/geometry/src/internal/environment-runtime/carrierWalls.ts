@@ -4,6 +4,7 @@ import type {
   IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
+import { weldDistance } from "../mesh-topology/weldDistance";
 import type { ICarrierHole } from "./ICarrierHole";
 
 /**
@@ -33,11 +34,41 @@ export function carrierWalls(
       ? inner.min[out] - wall
       : inner.max[out];
     const doorways: readonly ICarrierHole[] = holes.get(side) ?? [];
-    const cuts: number[] = [...new Set([first, last, ...doorways.flatMap((
-      { low, high },
-    ) => [low, high])])]
-      .filter((cut) => cut >= first && cut <= last)
+    const reach: number = Math.max(
+      Math.abs(first),
+      Math.abs(last),
+      Math.abs(near),
+      Math.abs(near + wall),
+      1,
+    );
+    const tol: number = weldDistance(reach);
+    const sorted: number[] = [
+      first,
+      last,
+      ...doorways.flatMap(({ low, high }) => [low, high]),
+    ]
+      .filter((cut) => cut >= first - tol && cut <= last + tol)
+      .map((cut) =>
+        Math.abs(cut - first) <= tol
+          ? first
+          : Math.abs(cut - last) <= tol
+            ? last
+            : cut,
+      )
       .sort((a, b) => a - b);
+    const cuts: number[] = [];
+    for (const cut of sorted) {
+      if (cuts.length === 0) {
+        cuts.push(cut);
+        continue;
+      }
+      const prev: number = cuts[cuts.length - 1]!;
+      if (cut - prev <= tol) {
+        if (cut === last) cuts[cuts.length - 1] = last;
+        continue;
+      }
+      cuts.push(cut);
+    }
     for (const [i, high] of cuts.slice(1).entries()) {
       const low: number = cuts[i]!;
       let from: number = start;
@@ -60,7 +91,7 @@ export function carrierWalls(
       };
       for (
         const hole of
-        doorways.filter((one) => one.low <= low && one.high >= high).sort(
+        doorways.filter((one) => one.low <= low + tol && one.high >= high - tol).sort(
           (a, b) => a.from - b.from,
         )
       ) {
