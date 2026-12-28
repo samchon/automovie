@@ -12,6 +12,11 @@ export function distinctSeconds(
 ): number[] {
   const kept: number[] = [];
   for (const second of seconds) {
+    const last = kept.at(-1);
+    if (last === undefined || second >= last) {
+      if (last === undefined || !isOneSecond(last, second, tolerance)) kept.push(second);
+      continue;
+    }
     let low: number = 0;
     let high: number = kept.length;
     while (low < high) {

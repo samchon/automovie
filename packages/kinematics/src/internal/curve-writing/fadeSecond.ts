@@ -73,7 +73,8 @@ export function fadeSecond(
   }
   if (lines.length === 0) return most;
 
-  const spans: number[] = [least - second, longest];
+  const spans: number[] = [least - second, longest, ...spansOf(6 * value, 2 * rate, 0, 0)];
+  let previous: number | undefined;
   for (const { start, end, from, to } of lines) {
     // It ends within this line, whose acceleration at `T` is `origin + slope T`.
     const slope: number = (to - from) / (end - start);
@@ -83,11 +84,15 @@ export function fadeSecond(
       ...spansOf(6 * value, 2 * rate, origin - limit, slope),
       ...spansOf(6 * value, 2 * rate, origin + limit, slope),
       ...spansOf(6 * value, 2 * rate, 2 * origin, 2 * slope),
-      ...spansOf(6 * value, 2 * rate, 0, 0),
     );
-    for (const [at, base] of [[start, from], [end, to]] as const)
-      for (const bound of [allowed(base), -allowed(base)])
-        spans.push(...spansOf(12 * value * at, 6 * (rate * at - value), -4 * rate, base - bound));
+    if (previous !== from) cross(start, from);
+    cross(end, to);
+    previous = to;
+  }
+
+  function cross(at: number, base: number): void {
+    for (const bound of [allowed(base), -allowed(base)])
+      spans.push(...spansOf(12 * value * at, 6 * (rate * at - value), -4 * rate, base - bound));
   }
   const upper = limitReturn(limit, 1);
   const lower = limitReturn(limit, -1);

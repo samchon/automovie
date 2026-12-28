@@ -39,7 +39,6 @@ interface IHeld extends IFactor {
 
 const COMPONENTS: readonly number[] = [0, 1, 2, 3];
 const DERIVATIVES: readonly (0 | 1 | 2 | 3)[] = [1, 2, 3];
-const ORDER_2: readonly (0 | 1 | 2 | 3)[] = [2];
 
 /**
  * Write an attitude along a way over a progress, turned about its own axes over time, as cubics
@@ -100,9 +99,10 @@ export function turnWay(
         knots[index + 1]!,
       ];
       const held: IHeld | null = support && hold(support, from, to);
+      const frame = along(pace, piece, from, to);
       const factors: readonly IFactor[] = [
         ...(held ? [held] : []),
-        along(pace, piece),
+        frame,
         ...turns.map((turn: IWayTurn): IFactor => about(turn, from)),
       ];
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(
@@ -110,7 +110,7 @@ export function turnWay(
       );
       // All factors differentiate with respect to this same unit span.
       const most: number = bound[4] / 384;
-      const least: number = leastFrame(pace, piece, from, to) *
+      const least: number = frame.least *
         (held ? held.least : 1);
       const required: number = least <= 0
         ? Infinity
@@ -180,7 +180,7 @@ export function turnWay(
     error,
   };
 
-  function along(pace: number, piece: number): IFactor {
+  function along(pace: number, piece: number, from: number, to: number): IHeld {
     const [start, base]: readonly [number, number] = [
       progress.times[pace]!,
       attitude.times[piece]!,
@@ -191,7 +191,15 @@ export function turnWay(
       z: read(2),
       w: read(3),
     });
+    const range = cubicRange(progress.coefficients, 4 * pace, from - start, to - start);
+    const low = range.least - base;
+    const high = range.greatest - base;
+    const bounds = curveBounds(attitude, piece, COMPONENTS, low, high);
+    const read = (at: number): readonly number[] => COMPONENTS.map((c) =>
+      cubicValue(attitude.coefficients, 4 * (4 * piece + c), at),
+    );
     return {
+      least: leastLength(read(low), read(high), bounds[2] * (high - low) * (high - low) / 8),
       read: (second) => {
         const s: number = cubicValue(progress.coefficients, 4 * pace, second - start) - base;
         const speed: number = cubicRate(
@@ -208,21 +216,9 @@ export function turnWay(
           ),
         };
       },
-      bound: (from, to) => {
-        const range = cubicRange(
-          progress.coefficients,
-          4 * pace,
-          from - start,
-          to - start,
-        );
+      bound: () => {
         return chainBounds(
-          curveBounds(
-            attitude,
-            piece,
-            COMPONENTS,
-            range.least - base,
-            range.greatest - base,
-          ),
+          bounds,
           onSpan(curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES), to - from),
         );
       },
@@ -316,34 +312,6 @@ export function turnWay(
         );
       },
     };
-  }
-
-  /** The attitude of the way is a spline and only near to unit length. */
-  function leastFrame(
-    pace: number,
-    piece: number,
-    from: number,
-    to: number,
-  ): number {
-    const base: number = attitude.times[piece]!;
-    const range = cubicRange(
-      progress.coefficients,
-      4 * pace,
-      from - progress.times[pace]!,
-      to - progress.times[pace]!,
-    );
-    const [low, high]: readonly [number, number] = [
-      range.least - base,
-      range.greatest - base,
-    ];
-    const read = (at: number): readonly number[] => COMPONENTS.map((c) =>
-      cubicValue(attitude.coefficients, 4 * (4 * piece + c), at),
-    );
-    return leastLength(
-      read(low),
-      read(high),
-      curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2] * (high - low) * (high - low) / 8,
-    );
   }
 
   function finish(): Float64Array | undefined {

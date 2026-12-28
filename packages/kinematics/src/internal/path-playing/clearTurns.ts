@@ -35,15 +35,15 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
       curve.times[piece + 1]!,
     ];
     const seconds: number = end - begin;
-    let own: Float64Array = curve.coefficients.slice(16 * piece, 16 * (piece + 1)).map(
-      (one) => sign * one,
-    );
-    const split = cut(own, begin, end);
+    const source = curve.coefficients.subarray(16 * piece, 16 * (piece + 1));
+    let own: Float64Array = sign === 1 ? source : source.map((one) => -one);
+    const low = read(own, 0);
+    let high = read(own, seconds);
+    const split = cut(own, begin, end, low, high);
     let cuts: readonly number[];
     if (typeof split === "string") {
       if (split === "zero") passed ??= begin;
       else undecided ??= begin;
-      const [low, high] = [read(own, 0), read(own, seconds)];
       const from: readonly number[] = lengthOf(low) > NO_ATTITUDE ? low : last;
       const to: readonly number[] = lengthOf(high) > NO_ATTITUDE ? high : from;
       const side: number = from.reduce((sum, one, c) => sum + one * to[c]!, 0) < 0
@@ -53,25 +53,32 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
       for (const c of COMPONENTS)
         writeCubicPiece(own, 4 * c, seconds, from[c]!, 0, side * to[c]!, 0);
       sign *= side;
-      const replacement = cut(own, begin, end);
+      high = read(own, seconds);
+      const replacement = cut(own, begin, end, read(own, 0), high);
       cuts = typeof replacement === "string" ? [end] : replacement;
     } else cuts = split;
+    last = high;
+    if (coefficients.length === 0) {
+      if (cuts.length === 1 && typeof split !== "string") continue;
+      for (let i = 0; i < piece; ++i) {
+        times.push(curve.times[i + 1]!);
+        coefficients.push(...curve.coefficients.subarray(16 * i, 16 * (i + 1)));
+      }
+    }
     let from: number = 0;
     for (const to of cuts) {
-      const part: Float64Array = new Float64Array(16);
-      for (const c of COMPONENTS)
-        restartCubicPiece(part, 4 * c, own, 4 * c, from);
-      coefficients.push(...(from === 0 ? own : part));
+      if (from === 0) coefficients.push(...own);
+      else {
+        const part = new Float64Array(16);
+        for (const c of COMPONENTS)
+          restartCubicPiece(part, 4 * c, own, 4 * c, from);
+        coefficients.push(...part);
+      }
       times.push(to);
       from = to - begin;
     }
-    last = read(own, seconds);
   }
-  if (
-    passed === null &&
-    undecided === null &&
-    times.length === curve.times.length
-  )
+  if (coefficients.length === 0)
     return { curve, passed, undecided };
   return {
     curve: {
@@ -109,12 +116,13 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     own: Float64Array,
     begin: number,
     end: number,
+    initial: readonly number[],
+    endValue: readonly number[],
   ): readonly number[] | "zero" | "undecided" {
     let low: number = begin;
-    let first: readonly number[] = read(own, 0);
+    let first: readonly number[] = initial;
     if (isZero(first)) return "zero";
     let lowBend: number = bendAt(own, 0);
-    const endValue: readonly number[] = read(own, end - begin);
     if (isZero(endValue)) return "zero";
     const cuts: number[] = [];
     const open: {

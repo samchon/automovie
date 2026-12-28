@@ -76,16 +76,18 @@ function sharpestUntil(
     let piece: number = 0;
     piece < times.length - 1 && times[piece]! < second;
     ++piece
-  )
-    for (const u of [0, Math.min(times[piece + 1]!, second) - times[piece]!])
-      most = Math.max(
-        most,
-        lengthOf(
-          Float64Array.from({ length: width }, (_, c) => {
-            const at: number = 4 * (width * piece + c);
-            return 2 * coefficients[at + 2]! + 6 * coefficients[at + 3]! * u;
-          }),
-        ),
-      );
-  return most;
+  ) {
+    const span = Math.min(times[piece + 1]!, second) - times[piece]!;
+    let start = 0;
+    let end = 0;
+    for (let c = 0; c < width; ++c) {
+      const at = 4 * (width * piece + c);
+      const a = 2 * coefficients[at + 2]!;
+      const b = a + 6 * coefficients[at + 3]! * span;
+      start += a * a;
+      end += b * b;
+    }
+    most = Math.max(most, start, end);
+  }
+  return Math.sqrt(most);
 }

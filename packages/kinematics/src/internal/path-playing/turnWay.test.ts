@@ -4,6 +4,27 @@ import { test } from "vitest";
 
 import { turnWay } from "./turnWay";
 
+test.each([8, 16])("%i ordered spans share the attitude bound with the lower length", (count) => {
+  const times = Float64Array.from({ length: count + 1 }, (_, i) => i);
+  const clock: IAutoMovieStagedCurve = {
+    kind: "scalar", width: 1, times,
+    coefficients: Float64Array.from({ length: count * 4 }, (_, i) =>
+      i % 4 === 0 ? i / 4 : i % 4 === 1 ? 1 : 0),
+  };
+  const coefficients = Float64Array.from({ length: count * 16 }, (_, i) => i % 16 === 12 ? 1 : 0);
+  let reads = 0;
+  const result = turnWay({
+    kind: "attitude", width: 4, times,
+    get coefficients() { ++reads; return coefficients; },
+  }, null, [], clock, 0, 0.001);
+  assert.ok(typeof result !== "number");
+  assert.equal(result.error, 0);
+  assert.deepEqual(result.curve.times, times);
+  assert.deepEqual(result.curve.coefficients, coefficients);
+  // Two endpoint values and rates, two chord ends and one bound per span.
+  assert.ok(reads <= (2 * 8 + 2 * 4 + 1) * count, String(reads));
+});
+
 test("a turn at the next representable second leaves the preceding attitude intact", (): void => {
   const identity: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0];
   const halfTurn: number[] = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
