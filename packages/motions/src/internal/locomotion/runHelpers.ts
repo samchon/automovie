@@ -8,9 +8,7 @@ import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMot
 import type { AutoMovieMotionPassage } from "../../primitives/passage/AutoMovieMotionPassage";
 import type { AutoMovieMotionRun } from "../../templates/locomotion/walking/AutoMovieMotionRun";
 import type { AutoMovieMotionWalk } from "../../templates/locomotion/walking/AutoMovieMotionWalk";
-import { AHEAD } from "../statement/AHEAD";
 import { ORIGIN } from "../statement/ORIGIN";
-import { UP } from "../statement/UP";
 import { bodyOf } from "../statement/bodyOf";
 import { held } from "../statement/held";
 import { onPart } from "../statement/onPart";
@@ -98,26 +96,16 @@ export namespace runHelpers {
     });
     const startRoot: IAutoMovieFrameReference = held(onPart(person), stood);
     const firstStep = placeOf(1);
-    const firstMoves: boolean = firstStep.x !== 0 || firstStep.z !== 0;
-    const firstCourse: IAutoMovieFrameReference = firstMoves
-      ? {
-          type: "aimed",
-          from: startRoot,
-          axis: AHEAD,
-          toward: wayFrom(startRoot, { x: firstStep.x, z: firstStep.z }),
-          upright: { axis: UP, toward: UP },
-        }
-      : startRoot;
     const firstLean: IAutoMovieMotionPlacing = {
       frame: onPart(person),
-      in: firstMoves
-        ? {
-            type: "aligned",
-            place: shifted(firstCourse, limbs.legs({ x: 0, y: hips.leans.up, z: hips.leans.ahead })),
-            attitude: startRoot,
-          }
-        : startRoot,
-      place: firstMoves ? ORIGIN : { x: 0, y: limbs.leg(hips.leans.up), z: 0 },
+      in: shifted(startRoot, {
+        y: limbs.leg(hips.leans.up),
+        along: {
+          direction: { x: firstStep.x, y: 0, z: firstStep.z },
+          distance: limbs.leg(hips.leans.ahead),
+        },
+      }),
+      place: ORIGIN,
       facing: 0,
       spread: spreads.going,
     };

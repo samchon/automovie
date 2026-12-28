@@ -69,8 +69,9 @@ describe("Running and running to a stop", (): void => {
     const share = (length: unknown): unknown => typeof length === "object" && length !== null && "share" in length ? length.share : length;
     assert.equal(beat("leans").arrives, 0.5);
     const { in: lean } = beat("leans").root!;
-    assert.ok(lean.type === "aligned" && lean.place.type === "offset");
-    assert.deepEqual([share(lean.place.shift?.y), share(lean.place.shift?.z)], [-0.03, 0.08]);
+    assert.ok(lean.type === "offset" && lean.from.type === "held");
+    assert.deepEqual(lean.shift?.along?.direction, { x: 0, y: 0, z: 0.9 });
+    assert.deepEqual([share(lean.shift?.y), share(lean.shift?.along?.distance)], [-0.03, 0.08]);
     for (const name of ["mid1", "slows"]) {
       assert.equal(share(beat(name).root?.place?.y), -0.04);
       const { place } = beat(name).named[0]!;
@@ -113,17 +114,22 @@ describe("Running and running to a stop", (): void => {
     }
   });
 
-  test("runHelpers declares first-stride lean via aimed/aligned frame for sideward and zero-displacement strides", (): void => {
-    const sideward = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0.9, z: 0, stands: 0.22, flies: 0.12 }] });
-    const sideLean = sideward.beats[0]!.root!;
-    assert.equal(sideLean.in.type, "aligned");
-    assert.equal(sideLean.in.place.type, "offset");
-    assert.equal(sideLean.in.place.from.type, "aimed");
-    const zero = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps: [{ x: 0, z: 0, stands: 0.22, flies: 0.12 }] });
-    const zeroLean = zero.beats[0]!.root!;
-    assert.equal(zeroLean.in.type, "held");
-    assert.equal(zeroLean.place?.x, 0);
-    assert.equal(zeroLean.place?.z, 0);
+  test.each([[0.9, 0], [0, 0], [-0.3, 0.4], [0, -0.6]])("runHelpers declares first-stride lean along (%d, %d) in the held frame", (x, z): void => {
+    for (const by of ["leg", "scene"] as const) {
+      const { beats } = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by, steps: [{ x, z, stands: 0.22, flies: 0.12 }] });
+      const lean = beats[0]!.root!;
+      assert.equal(lean.in.type, "offset");
+      assert.equal(lean.in.from.type, "held");
+      assert.deepEqual(lean.in.from.at, STAGE_START);
+      assert.deepEqual(lean.in.shift?.along?.direction, { x, y: 0, z });
+      assert.deepEqual(lean.place, { x: 0, y: 0, z: 0 });
+      const distance = lean.in.shift?.along?.distance;
+      assert.ok(typeof distance === "object" && distance.type === "length");
+      assert.equal(distance.share, FORM.hips.leans.ahead);
+      const up = lean.in.shift?.y;
+      assert.ok(typeof up === "object" && up.type === "length");
+      assert.equal(up.share, FORM.hips.leans.up);
+    }
   });
 });
 
