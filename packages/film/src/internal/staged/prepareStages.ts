@@ -26,6 +26,8 @@ export function prepareStages(
   const environments: Map<string, ReturnType<IStages["environment"]>> = new Map();
   const displays: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["display"]>> =
     new Map();
+  const instanceSets: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["instances"]>> =
+    new Map();
   return {
     motion: (compiled): IStages.IMotion => {
       let known: IStages.IMotion | undefined = motions.get(compiled);
@@ -57,6 +59,15 @@ export function prepareStages(
       if (!known) {
         known = request.environment.display(environment);
         displays.set(environment, known);
+      }
+      return known;
+    },
+    instances: (environment): ReturnType<IStages["instances"]> => {
+      let known: ReturnType<IStages["instances"]> | undefined =
+        instanceSets.get(environment);
+      if (!known) {
+        known = request.environment.instances(environment);
+        instanceSets.set(environment, known);
       }
       return known;
     },

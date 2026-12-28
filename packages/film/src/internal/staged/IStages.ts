@@ -25,6 +25,11 @@ export interface IStages {
   display(
     environment: IAutoMovieCompiledEnvironment,
   ): ReturnType<IAutoMovieCompilerEnvironment["display"]>;
+
+  /** Repeated environment prototype instance sets, shared across plays of one production. */
+  instances(
+    environment: IAutoMovieCompiledEnvironment,
+  ): ReturnType<IAutoMovieCompilerEnvironment["instances"]>;
 }
 
 export namespace IStages {

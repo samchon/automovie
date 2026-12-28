@@ -17,6 +17,7 @@ import { pushPosition } from "../camera/pushPosition";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { layoutEdit } from "../edit-clock/layoutEdit";
+import { prepareStages } from "../staged/prepareStages";
 import { statelessFilm } from "../transport/statelessFilm";
 import { postMotion } from "../test/staged/postMotion";
 import type { IShotReader } from "./IShotReader";
@@ -434,4 +435,25 @@ test("retained ProductionReader preserves preparation findings across reused pre
   assert.ok(s1.success && s2.success);
   assert.strictEqual(s2.value, s1.value);
   assert.equal(s1.value.frames.length, 24);
+
+  // prepareStages memoizes environment.instances per compiled environment (#8760).
+  let instanceReads: number = 0;
+  const envA = { id: "env-a" } as unknown as Parameters<ReturnType<typeof prepareStages>["instances"]>[0];
+  const envB = { id: "env-b" } as unknown as Parameters<ReturnType<typeof prepareStages>["instances"]>[0];
+  const stages = prepareStages({
+    environment: {
+      compile: () => ({ success: true, value: envA }),
+      display: () => ({ success: true, value: [] }),
+      instances: () => {
+        ++instanceReads;
+        return { success: true, value: [] };
+      },
+    },
+  } as unknown as IAutoMovieCompilerRequest);
+  const firstInst = stages.instances(envA);
+  const secondInst = stages.instances(envA);
+  assert.strictEqual(secondInst, firstInst);
+  assert.equal(instanceReads, 1);
+  stages.instances(envB);
+  assert.equal(instanceReads, 2);
 });
