@@ -238,4 +238,64 @@ describe("AutoMovieGeometryCordCourseOperations", (): void => {
     );
     assert.ok(Math.abs(orth.x) < 1e-12 && Math.abs(orth.y - 1) < 1e-12 && Math.abs(orth.z) < 1e-12);
   });
+
+  test("cordCourse prunes disjoint hulls via AABB and squared distance and cordWay carries previous unit edge direction", (): void => {
+    const prismPoints = (cx: number, sides: number): { x: number; y: number; z: number }[] => {
+      const pts: { x: number; y: number; z: number }[] = [];
+      for (let k: number = 0; k < sides; ++k) {
+        const angle: number = (2 * Math.PI * k) / sides;
+        const x: number = cx + 0.1 * Math.cos(angle);
+        const z: number = 0.1 * Math.sin(angle);
+        pts.push({ x, y: 0, z }, { x, y: 1, z });
+      }
+      return pts;
+    };
+    const disjointHulls: readonly IAutoMoviePhysicalShape[] = [0, 5, 10, 15].map(
+      (cx, i): IAutoMoviePhysicalShape => ({
+        kind: "hull",
+        id: `d${i}`,
+        material: "wood",
+        transform: STILL,
+        points: prismPoints(cx, 12),
+      }),
+    );
+    const origSqrt: (x: number) => number = Math.sqrt;
+    let sqrtCalls: number = 0;
+    Math.sqrt = (x: number): number => {
+      ++sqrtCalls;
+      return origSqrt(x);
+    };
+    let course: ReturnType<typeof Cord.cordCourse>;
+    try {
+      course = Cord.cordCourse(disjointHulls);
+    } finally {
+      Math.sqrt = origSqrt;
+    }
+    assert.ok(course !== null);
+    assert.equal(course.closed, false);
+    assert.equal(course.corners.length, 5);
+    // 4 hulls * 24 vertices each: without AABB reject, sharedOf checks 4 * 24 * 24 = 2304 sqrt pairs.
+    assert.ok(
+      sqrtCalls <= 400,
+      `expected <= 400 sqrt calls with AABB reject and squared distance, got ${sqrtCalls}`,
+    );
+
+    // cordWay carries previous unit direction instead of re-reading corners twice per bend.
+    let cornerReads: number = 0;
+    const corners = Array.from({ length: 21 }, (_, i) => ({
+      get x(): number {
+        if (i > 0 && i < 20) ++cornerReads;
+        return i * 0.5;
+      },
+      y: (i % 2) * 0.5,
+      z: 0,
+    }));
+    const way = Cord.cordWay({ corners, closed: false });
+    assert.ok(way.length > 0 && way.bend > 0);
+    // 19 interior corners read at most twice each (once as `to`, once as `from` when building sides).
+    assert.ok(
+      cornerReads <= 38,
+      `expected <= 38 interior corner reads in cordWay, got ${cornerReads}`,
+    );
+  });
 });

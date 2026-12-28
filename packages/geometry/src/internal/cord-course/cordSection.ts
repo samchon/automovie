@@ -5,6 +5,8 @@ import { hypotBinary64 } from "../binary64/binary64Operations";
 import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
 import type { ICordSection } from "./ICordSection";
 
+const convexHull2D = prepareConvexHull2D();
+
 /**
  * Compute the equivalent round radius and principal bending-axis anisotropy of a bar cross
  * section from an end face projected orthogonally onto the plane perpendicular to `way`.
@@ -40,16 +42,15 @@ export function cordSection(
   );
   const other: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(way, side);
   const middle: IAutoMovieVector3 = AutoMovieGeometryVector3.mean(face);
-  const outline: readonly IAutoMovieVector3[] = prepareConvexHull2D()(
+  const outline: readonly IAutoMovieVector3[] = convexHull2D(
     face.map((corner: IAutoMovieVector3): IAutoMovieVector3 => {
-      const own: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
-        corner,
-        middle,
-      );
+      const ox: number = corner.x - middle.x;
+      const oy: number = corner.y - middle.y;
+      const oz: number = corner.z - middle.z;
       return {
-        x: AutoMovieGeometryVector3.dot(side, own),
+        x: side.x * ox + side.y * oy + side.z * oz,
         y: 0,
-        z: AutoMovieGeometryVector3.dot(other, own),
+        z: other.x * ox + other.y * oy + other.z * oz,
       };
     }),
   );
@@ -81,29 +82,35 @@ export function cordSection(
   const spread: number = hypotBinary64((wide - high) / 2, lean);
   const least: number = mean - spread;
   if (least <= 0) return null;
-  const radius: number = Math.max(
-    ...outline.map((corner: IAutoMovieVector3): number =>
-      hypotBinary64(corner.x, corner.z),
-    ),
-  );
-  if (spread <= EVEN * mean) return { radius, flat: null };
-  const thin: readonly [number, number] =
-    wide >= high ? [lean, least - wide] : [least - high, lean];
-  const size: number = hypotBinary64(thin[0], thin[1]);
-  const heights: readonly number[] = outline.map(
-    (corner: IAutoMovieVector3): number =>
-      (thin[0] * corner.x + thin[1] * corner.z) / size,
-  );
+  if (spread <= EVEN * mean) {
+    let radius: number = 0;
+    for (let i: number = 0; i < outline.length; ++i) {
+      const c: IAutoMovieVector3 = outline[i]!;
+      const r: number = hypotBinary64(c.x, c.z);
+      if (r > radius) radius = r;
+    }
+    return { radius, flat: null };
+  }
+  const tx: number = wide >= high ? lean : least - high;
+  const tz: number = wide >= high ? least - wide : lean;
+  const size: number = hypotBinary64(tx, tz);
+  let minH: number = Infinity;
+  let maxH: number = -Infinity;
+  for (let i: number = 0; i < outline.length; ++i) {
+    const c: IAutoMovieVector3 = outline[i]!;
+    const h: number = (tx * c.x + tz * c.z) / size;
+    if (h < minH) minH = h;
+    if (h > maxH) maxH = h;
+  }
   return {
     radius: Math.sqrt(Math.abs(area) / Math.PI),
     flat: {
-      out: AutoMovieGeometryVector3.normalize(
-        AutoMovieGeometryVector3.add(
-          AutoMovieGeometryVector3.scale(side, thin[0]),
-          AutoMovieGeometryVector3.scale(other, thin[1]),
-        ),
-      ),
-      thickness: Math.max(...heights) - Math.min(...heights),
+      out: AutoMovieGeometryVector3.normalize({
+        x: side.x * tx + other.x * tz,
+        y: side.y * tx + other.y * tz,
+        z: side.z * tx + other.z * tz,
+      }),
+      thickness: maxH - minH,
       stiffer: (mean + spread) / least,
     },
   };
