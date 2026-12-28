@@ -10,6 +10,7 @@ import { moveViewerClock } from "./moveViewerClock";
 import { placeViewerTransport } from "./placeViewerTransport";
 import { playViewerTransport } from "./playViewerTransport";
 import { publishViewerTransport } from "./publishViewerTransport";
+import { snapshotViewerClockChange } from "./snapshotViewerClockChange";
 import { tickViewerTransport } from "./tickViewerTransport";
 
 /**
@@ -67,28 +68,4 @@ export function setViewerTransport(
   // The start records its own refusal for the readers.
   if (state.sounding || state.starting)
     void playViewerTransport(state).catch((): void => {});
-}
-
-/** Snapshot declared change fields once into plain data before admission and tick. */
-function snapshotViewerClockChange(
-  change: ViewerClockChange,
-): ViewerClockChange {
-  const { clock, interval, grid, rate, mode }: ViewerClockChange = change;
-  return {
-    ...(clock !== undefined ? { clock } : {}),
-    ...(interval !== undefined
-      ? { interval: [interval[0], interval[1]] }
-      : {}),
-    ...(grid !== undefined ? { grid: grid === null ? null : snapshotGrid(grid) } : {}),
-    ...(rate !== undefined ? { rate } : {}),
-    ...(mode !== undefined ? { mode } : {}),
-  };
-}
-
-/** Use the numerator and denominator from the same declared rate. */
-function snapshotGrid({
-  origin,
-  rate,
-}: NonNullable<ViewerClockChange["grid"]>): NonNullable<ViewerClockChange["grid"]> {
-  return { origin, rate: { numerator: rate.numerator, denominator: rate.denominator } };
 }

@@ -2,9 +2,11 @@ import type { AutoMovieViewerTransport } from "../../transport/AutoMovieViewerTr
 import type { IViewerClock } from "./IViewerClock";
 import type { IViewerTransportPlacement } from "./IViewerTransportPlacement";
 import type { IViewerTransportState } from "./IViewerTransportState";
+import type { ViewerClockChange } from "./ViewerClockChange";
 import { admitViewerClock } from "./admitViewerClock";
 import { createViewerClock } from "./createViewerClock";
 import { describeViewerTransport } from "./describeViewerTransport";
+import { snapshotViewerClockChange } from "./snapshotViewerClockChange";
 
 /**
  * Admit the source range and the declared clock, stopped at its start.
@@ -20,8 +22,10 @@ export function initializeViewerTransport(
     start: options.available.start,
     end: options.available.end,
   });
-  const interval: readonly [number, number] | undefined =
-    options.settings?.interval;
+  const settings: ViewerClockChange = snapshotViewerClockChange(
+    options.settings ?? {},
+  );
+  const { interval } = settings;
   if (
     interval !== undefined &&
     (interval[0] < available.start || interval[1] > available.end)
@@ -31,9 +35,13 @@ export function initializeViewerTransport(
     );
   const clock: IViewerClock = createViewerClock(
     [available.start, available.end],
-    { rate: options.frameRate, origin: 0 },
+    settings.grid === undefined
+      ? snapshotViewerClockChange({
+          grid: { rate: options.frameRate, origin: 0 },
+        }).grid ?? null
+      : null,
   );
-  clock.transport = admitViewerClock(clock, options.settings ?? {});
+  clock.transport = admitViewerClock(clock, settings);
   clock.transport = {
     ...clock.transport,
     second: clock.transport.interval[0],

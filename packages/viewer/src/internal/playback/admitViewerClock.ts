@@ -20,28 +20,38 @@ export function admitViewerClock(
   const { placed, ...kept }: IAutoMovieCompilerFilm.ITransport =
     clock.transport;
   const changed: IAutoMovieCompilerFilm.ITransport = { ...kept, ...change };
-  if (changed.rate <= 0)
-    throw new RangeError(
-      `The transport cannot advance: playback rate must be positive, got ${changed.rate}.`,
+  try {
+    readViewerClock(
+      {
+        transport: { ...changed, second: changed.interval[0], playing: false },
+        jump: 0,
+      },
+      0,
     );
-  if (changed.interval[1] <= changed.interval[0])
-    throw new RangeError(
-      `The transport cannot advance: playback interval must have ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
-    );
-  if (
-    changed.grid !== null &&
-    (changed.grid.rate.numerator <= 0 || changed.grid.rate.denominator <= 0)
-  )
-    throw new RangeError(
-      `The transport cannot advance: playback grid must have a positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
-    );
-  readViewerClock(
-    {
-      transport: { ...changed, second: changed.interval[0], playing: false },
-      jump: 0,
-    },
-    0,
-  );
+  } catch (error: unknown) {
+    // Name the rejected field only after Film has returned its findings.
+    if (!(error instanceof Error) || !Array.isArray(error.cause)) throw error;
+    const { cause } = error;
+    if (changed.rate <= 0)
+      throw new RangeError(
+        `The transport cannot advance: playback rate must be positive, got ${changed.rate}.`,
+        { cause },
+      );
+    if (changed.interval[1] <= changed.interval[0])
+      throw new RangeError(
+        `The transport cannot advance: playback interval must have ordered bounds, got [${changed.interval[0]}, ${changed.interval[1]}].`,
+        { cause },
+      );
+    if (
+      changed.grid !== null &&
+      (changed.grid.rate.numerator <= 0 || changed.grid.rate.denominator <= 0)
+    )
+      throw new RangeError(
+        `The transport cannot advance: playback grid must have a positive rate, got ${changed.grid.rate.numerator}/${changed.grid.rate.denominator} at ${changed.grid.origin}.`,
+        { cause },
+      );
+    throw error;
+  }
   // A placement belongs to the domain, grid and interval it was made in.
   return placed === undefined ||
     change.clock !== undefined ||
