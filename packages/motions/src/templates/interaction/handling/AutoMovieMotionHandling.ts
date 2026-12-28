@@ -11,6 +11,9 @@ import type {
 
 import type { IActParts } from "../../../internal/statement/IActParts";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
+import { OPEN } from "../../../internal/statement/OPEN";
+import { ZERO } from "../../../internal/statement/ZERO";
+import { wished } from "../../../internal/statement/wished";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { after } from "../../../internal/statement/after";
 import { approached } from "../../../internal/statement/approached";
@@ -332,6 +335,18 @@ export namespace AutoMovieMotionHandling {
       ],
       way: [
         joined("guides", during(at("contact"), at("end")), guide.a, guide.b, { ...guide, begin: approached(guide.begin, at("begin")) }),
+        // The bore leaves depth free. At entry alone the tip is level with the mouth.
+        ...([guide.hold?.x, guide.hold?.y, guide.hold?.z].some((axis) => axis?.type === "open") ? [
+          wished("mouth", at("contact"), {
+            end: guide.b, target: guide.a,
+            hold: {
+              x: guide.hold?.x?.type === "open" ? ZERO : OPEN,
+              y: guide.hold?.y?.type === "open" ? ZERO : OPEN,
+              z: guide.hold?.z?.type === "open" ? ZERO : OPEN,
+            },
+            ...(guide.begin?.approach === undefined ? {} : { approach: guide.begin.approach }),
+          }, at("begin")),
+        ] : []),
         ...(pushes === null ? [] : [
           inPassage("waits", during(at("begin"), at("contact")), pushes, { type: "held", value: pushes.waits }),
           inPassage("rides", during(at("contact"), at("home")), pushes, { type: "open" }),

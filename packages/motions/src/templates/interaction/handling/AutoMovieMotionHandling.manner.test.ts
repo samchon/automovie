@@ -239,6 +239,7 @@ describe("Handling under a manner", (): void => {
           const { x, y } = played.frame(who, "tip", second, "left").position;
           assertNear(Math.hypot(x - axis.x, y - axis.y), 0, `${who} stays in passage at ${second}`);
         }
+        assertNear(distanceOf(played.frame(who, "tip", contact).position, axis), 0, `${who} at the mouth`);
         assertNear(distanceOf(played.frame(who, "tip", home, "left").position, checkVaried.placed(who, homePos)), 0, `${who} home`);
         assertNear(distanceOf(played.frame(who, "tip", end).position, axis), 0, `${who} out`);
       },

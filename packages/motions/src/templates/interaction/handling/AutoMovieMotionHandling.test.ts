@@ -255,6 +255,7 @@ describe("Things that are taken, used and put down", (): void => {
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: null },
       })],
     }, readRamMiss);
+    assertNear(distanceOf(played.frame("arm", "tip", played.second("rams/contact")).position, mouth), 0, "at the mouth");
     assert.equal(readRamMiss(played), "");
     readHeldKnots(played, "arm", "tip", ["rams/contact", "rams/home", "rams/leaves", "rams/end", "close"]);
     readHeldKnots(played, "cube", "middle", ["rams/home", "rams/leaves", "rams/end", "close"]);
@@ -453,6 +454,7 @@ describe("Things that are taken, used and put down", (): void => {
         out: { end: tip, target: worldAt(mouth), arrives: 0.4, stance: UNSTATED }, pushes: null,
       })],
     });
+    assertNear(distanceOf(played.frame("arm", "tip", 0.6).position, mouth), 0, "at the mouth");
     assertNear(distanceOf(played.frame("arm", "tip", 1.1, "left").position, along(0.8)), 0, "home");
   });
 
@@ -470,6 +472,7 @@ describe("Things that are taken, used and put down", (): void => {
         pushes: { guide: { a: worldAt(mouth), b: onPart("cube", "middle"), hold: {} }, along: "z", waits: 0.1, stays: 0.34, rows: [{ tool: 0.06, thing: 0.1 }, { tool: 0.3, thing: 0.34 }], holds: { type: "instant", id: "rams/end" } },
       })],
     }, readRamMiss);
+    assertNear(distanceOf(played.frame("arm", "tip", played.second("rams/contact")).position, mouth), 0, "at the mouth");
     assert.equal(readRamMiss(played), "");
     for (const second of [1.5, 1.7]) assertNear(played.frame("cube", null, second).position.z, 0.84, `it stays at ${second}`);
   });
