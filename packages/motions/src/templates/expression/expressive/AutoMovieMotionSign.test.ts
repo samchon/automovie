@@ -8,6 +8,7 @@ import { facing } from "../../../internal/statement/facing";
 import { onPart } from "../../../internal/statement/onPart";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { findStatement } from "../../../internal/test/staging/findStatement";
+import { secondsOf } from "../../../internal/test/staging/secondsOf";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionSign } from "./AutoMovieMotionSign";
 
@@ -250,6 +251,52 @@ describe("Signs by their names", (): void => {
       assert.ok(aim.type === "measure" && aim.measure.type === "angle" && aim.measure.b.type === "aimed");
       assert.deepEqual(aim.measure.b.toward, toward);
     }
+  });
+
+  test.each([false, true])("a final tilt returns the raised palms to where they stood exactly once (both %s)", (both): void => {
+    const stood = { ...STAGE_START, offset: 0.1 };
+    const phrase = (back: number | null) => AutoMovieMotionSign.phrase({
+      ...START, id: "asks", stood,
+      signs: [
+        { sign: "raiseHand", both, times: timesOf("raiseHand") },
+        { sign: "tilt", times: { ...timesOf("tilt"), back } },
+      ],
+    });
+    for (const back of [null, 0.3]) {
+      const act = phrase(back);
+      const second = secondsOf(act);
+      const returns = idsOf(findStatement(act, "way", "group")).filter((id) => id.startsWith("returns"));
+      assert.deepEqual(returns, back === null ? [] : both ? ["returns0", "returns1"] : ["returns0"]);
+      assert.ok(Math.abs(second("end") - second("leaves1") - (back ?? 0)) < 1e-12);
+      for (const [index, id] of returns.entries()) {
+        const home = placed(act, `way/${id}/way/arrives`);
+        const palm = onPart("a", index === 0 ? "rightPalm" : "leftPalm");
+        assert.deepEqual(home.frame, palm);
+        assert.ok(home.in?.type === "held" && home.in.at.type === "instant");
+        assert.deepEqual(home.in.frame, palm);
+        assert.equal(home.in.at.offset, stood.offset);
+        assert.equal(second(`way/${id}/begin`), second("leaves1"));
+        assert.equal(second(`way/${id}/end`), second("end"));
+      }
+    }
+  });
+
+  test("a counted nod reads the two authored bends independently of its pass count", (): void => {
+    const counts = [8, 16, 32].map((passes) => {
+      let reads = 0;
+      const sign: AutoMovieMotionSign.ISign = {
+        near: { bends: { get ["head.flexion"]() { ++reads; return 5; } } },
+        far: { bends: { get ["head.flexion"]() { ++reads; return -5; } } },
+        times: { arrives: 0.25, passes, cycle: 0.5, lasts: 0, back: 0.25 },
+      };
+      const act = AutoMovieMotionSign.give({ ...START, id: "nods", sign, times: timesOf(sign) });
+      assert.deepEqual(findStatement(act, "way/bends/way/pass", "cycle").until, { type: "passes", count: passes });
+      assert.deepEqual(bentOf(act), ["head"]);
+      assert.equal(secondsOf(act)("end"), 0.5 + 0.5 * passes);
+      assert.ok(reads > 0);
+      return reads;
+    });
+    assert.deepEqual(counts, counts.map(() => counts[0]));
   });
 
   test("the signs of a phrase come one after the other, and only a sign with a hand moves one", (): void => {
