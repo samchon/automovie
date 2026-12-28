@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryGarment,
+  AutoMovieGeometryGarmentPlacement as Placement,
   AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometryGravity as Gravity,
 } from "@automovie/geometry";
@@ -16,7 +17,6 @@ import type {
 import { createGarmentError } from "../garment-cut/createGarmentError";
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
-import type { IGarmentRing } from "./IGarmentRing";
 import type { IGarmentWear } from "./IGarmentWear";
 import type { IOpenGarment } from "./IOpenGarment";
 import { closeGarmentSeams } from "./closeGarmentSeams";
@@ -28,17 +28,14 @@ import { listGarmentTies } from "./listGarmentTies";
 import { measureGarmentExtension } from "./measureGarmentExtension";
 import { measureGarmentOpening } from "./measureGarmentOpening";
 import { openGarmentSeams } from "./openGarmentSeams";
-import { placeGarment } from "./placeGarment";
 import { prepareGarmentDistance } from "./prepareGarmentDistance";
 import { prepareGarmentPanels } from "./prepareGarmentPanels";
-import { prepareGarmentRing } from "./prepareGarmentRing";
 import { prepareWearerObstacle } from "./prepareWearerObstacle";
 import { raiseObstacles } from "./raiseObstacles";
 import { readGarmentGap } from "./readGarmentGap";
 import { readGarmentNear } from "./readGarmentNear";
 import { settleGarment } from "./settleGarment";
 import { suspendGarment } from "./suspendGarment";
-import { wrapGarment } from "./wrapGarment";
 
 /**
  * Prepare to sew a cut garment around its support and let it hang there.
@@ -122,12 +119,12 @@ export function wearGarment(
     else tell(`moves.${key}`, stated, "a cloth moves for a time above 0, so it is worn as it comes to rest");
   }
 
-  let rings: Map<string, IGarmentRing> | undefined;
+  let rings: Map<string, Placement.IGarmentRing> | undefined;
   const placements: IAutoMovieGarmentCut["placements"] = placeAll();
   for (const [i, { around }] of cut.holds.entries())
     if (around !== undefined)
       hasRing(`holds[${i}].around`, around, "Nothing holds the opening");
-  const placed: Float64Array = placeGarment(
+  const placed: Float64Array = Placement.placeGarment(
     topology,
     placements,
     at,
@@ -189,7 +186,7 @@ export function wearGarment(
     pattern,
     fabric.thickness,
   );
-  const wrapped: boolean = rings !== undefined && wrapGarment({
+  const wrapped: boolean = rings !== undefined && Placement.wrapGarment({
     topology,
     placements,
     rings,
@@ -341,7 +338,7 @@ export function wearGarment(
     if (!rings) {
       rings = new Map();
       for (const [other, ring] of Object.entries(wearer.rings ?? {})) {
-        const prepared: IGarmentRing | null = prepareGarmentRing(ring);
+        const prepared: Placement.IGarmentRing | null = Placement.prepareGarmentRing(ring);
         if (prepared) rings.set(other, prepared);
       }
     }
