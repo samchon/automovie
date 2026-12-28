@@ -71,6 +71,8 @@ export function buildInstancedEffect(
     material,
     capacity,
   );
+  mesh.instanceMatrix.onUpload((): void => mesh.instanceMatrix.clearUpdateRanges());
+  opacity.onUpload((): void => opacity.clearUpdateRanges());
   // Particles of a material are matter, and those of plain colour take no light.
   mesh.castShadow = effect.recipe.particle.material !== undefined;
   mesh.receiveShadow = mesh.castShadow;
@@ -153,8 +155,14 @@ export function buildInstancedEffect(
       reach.expandByScalar(largest * extent).getBoundingSphere(mesh.boundingSphere!);
       mesh.count = particleCount;
       mesh.visible = sample.active && particleCount > 0;
-      mesh.instanceMatrix.needsUpdate = true;
-      opacity.needsUpdate = true;
+      if (particleCount > 0) {
+        mesh.instanceMatrix.clearUpdateRanges();
+        mesh.instanceMatrix.addUpdateRange(0, particleCount * 16);
+        mesh.instanceMatrix.needsUpdate = true;
+        opacity.clearUpdateRanges();
+        opacity.addUpdateRange(0, particleCount);
+        opacity.needsUpdate = true;
+      }
       stats.active = sample.active;
       stats.particles = particleCount;
       stats.omitted = sample.omitted;

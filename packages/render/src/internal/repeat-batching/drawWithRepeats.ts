@@ -100,8 +100,18 @@ export function drawWithRepeats(
     // Three turns the front of a mesh by the place of the whole mesh, so a mirrored
     // group stands in a mirror and its instances undo that.
     batch.matrixWorld.makeScale(mirrored ? -1 : 1, 1, 1);
-    writeDirtyMatrices(batch, state, group, mirrored, scratch);
-    batch.boundingSphere = null;
+    const changed: boolean = writeDirtyMatrices(batch, state, group, mirrored, scratch);
+    if (
+      changed ||
+      state.geometry !== first.geometry ||
+      state.count !== group.length ||
+      state.mirrored !== mirrored
+    ) {
+      batch.boundingSphere = null;
+      state.geometry = first.geometry;
+      state.count = group.length;
+      state.mirrored = mirrored;
+    }
     scene.add(batch);
     restore.push((): void => {
       scene.remove(batch);
@@ -123,7 +133,7 @@ function writeDirtyMatrices(
   group: readonly IRepeated[],
   mirrored: boolean,
   scratch: THREE.Matrix4,
-): void {
+): boolean {
   const matrices: THREE.InstancedBufferAttribute = batch.instanceMatrix;
   const array: THREE.TypedArray = matrices.array;
   const capacity: number = matrices.count;
@@ -143,7 +153,7 @@ function writeDirtyMatrices(
     state.dirty.fill(0);
     matrices.clearUpdateRanges();
     matrices.needsUpdate = true;
-    return;
+    return true;
   }
 
   let changed: boolean = false;
@@ -167,11 +177,11 @@ function writeDirtyMatrices(
     }
   }
 
-  if (!changed) return;
+  if (!changed) return false;
 
   if (state.pendingFull) {
     matrices.needsUpdate = true;
-    return;
+    return true;
   }
 
   let dirtySlots: number = 0;
@@ -193,6 +203,7 @@ function writeDirtyMatrices(
     }
   }
   matrices.needsUpdate = true;
+  return true;
 }
 
 /** The groups of enough meshes that differ by nothing but their places. */
@@ -279,6 +290,9 @@ function lend(
   const state: IRepeatBatchState = {
     initialized: false,
     pendingFull: false,
+    geometry: null,
+    count: 0,
+    mirrored: false,
     dirty: new Uint8Array(count),
   };
   batch.instanceMatrix.onUpload((): void => {

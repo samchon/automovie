@@ -3,7 +3,7 @@ import type { IAutoMovieModel, IAutoMovieMotionInterval, IAutoMovieSkinTrack, IA
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IAutoMovieRenderBodyBinding } from "../../scene/mesh/IAutoMovieRenderBodyBinding";
 import type { IAutoMovieRenderBodyPlayer } from "../../scene/mesh/IAutoMovieRenderBodyPlayer";
@@ -188,6 +188,36 @@ describe("the skin of a staged body", (): void => {
         for (const [i, value] of bone!.entries()) assert.ok(Math.abs(value - other![i]!) <= 1e-12);
       }
     } finally {
+      prepared.dispose(true);
+    }
+  });
+
+  test("skips re-solving the skin rig when playing a solved skin interval and solves outside it", (): void => {
+    const prepared: IAutoMovieRenderPreparedModel = prepareSceneModel(model);
+    let poseCalls: number = 0;
+    const realFollow = AutoMovieKinematicsSkinKeys.follow;
+    const spy = vi.spyOn(AutoMovieKinematicsSkinKeys, "follow").mockImplementation((s, r) => {
+      const drawn = realFollow(s, r);
+      const realPose = drawn.pose;
+      return {
+        ...drawn,
+        pose: (values) => {
+          ++poseCalls;
+          return realPose(values);
+        },
+      };
+    });
+    try {
+      const played: IAutoMovieRenderModelInstance = prepared.instantiate();
+      const { write, take } = played.bindBody(staged).prepare(motion);
+      take(solve(model, { start: 0, end: 1 }), { start: 0, end: 1 });
+      for (const second of [0, 0.25, 0.5, 0.75, 1]) write(sample(second), second);
+      assert.equal(poseCalls, 0);
+      // Positive control: outside the solved interval the skin solves live.
+      write(sample(1.5), 1.5);
+      assert.equal(poseCalls, 1);
+    } finally {
+      spy.mockRestore();
       prepared.dispose(true);
     }
   });

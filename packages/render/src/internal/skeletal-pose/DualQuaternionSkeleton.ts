@@ -47,6 +47,12 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
   /** Reusable scratch. */
   private readonly matrix: THREE.Matrix4 = new THREE.Matrix4();
 
+  /** Snapshot of the bone worlds and inverses last packed into `boneMatrices`. */
+  private lastInputs: Float64Array = new Float64Array(0);
+
+  /** Whether `boneMatrices` holds an up-to-date pack for `lastInputs`. */
+  private packed: boolean = false;
+
   /**
    * @param bones The rigid bones, one per skin joint.
    * @param boneInverses The inverse binds; omitted, from the bones' current
@@ -88,6 +94,7 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
    * @param restWorld The new bind world of a bone without a slot.
    */
   public refreshBinds(restWorld: (bone: THREE.Bone) => THREE.Matrix4): void {
+    this.packed = false;
     for (const { bone, slot, rest } of this.turns)
       if (slot < 0) readRigidTurn(restWorld(bone), rest, this.matrix).invert();
       else readRigidTurn(this.boneInverses[slot]!, rest, this.matrix);
@@ -154,11 +161,33 @@ export class DualQuaternionSkeleton extends THREE.Skeleton {
 
   /** The rigid matrices, then each slot's dual quaternion from the end on. */
   public override update(): void {
+    const n: number = this.bones.length;
+    const total: number = (this.turns.length + n) * 16;
+    let unchanged: boolean = this.packed && this.lastInputs.length === total;
+    if (this.lastInputs.length !== total) this.lastInputs = new Float64Array(total);
+    let offset: number = 0;
+    for (const { bone } of this.turns) {
+      const elements: readonly number[] = bone.matrixWorld.elements;
+      for (let k: number = 0; k < 16; ++k, ++offset) {
+        const value: number = elements[k]!;
+        if (unchanged && !Object.is(this.lastInputs[offset], value)) unchanged = false;
+        this.lastInputs[offset] = value;
+      }
+    }
+    for (let j: number = 0; j < n; ++j) {
+      const elements: readonly number[] = this.boneInverses[j]!.elements;
+      for (let k: number = 0; k < 16; ++k, ++offset) {
+        const value: number = elements[k]!;
+        if (unchanged && !Object.is(this.lastInputs[offset], value)) unchanged = false;
+        this.lastInputs[offset] = value;
+      }
+    }
+    if (unchanged) return;
+    this.packed = true;
     super.update();
     this.turnBones();
     const numbers: Float32Array = this.boneMatrices!;
     const last: number = numbers.length - 4;
-    const n: number = this.bones.length;
     if (n === 0) return;
     const scale: number = readSignedScale(numbers);
     numbers[last] = scale;

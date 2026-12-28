@@ -35,6 +35,9 @@ export function showPopulationChunks(
     sphere.center.copy(center).applyMatrix4(root.matrixWorld);
     sphere.radius = (spread + padding) * scale;
     const shown: boolean = frustum.intersectsSphere(sphere);
+    const measureChunk:
+      | ((radius: number) => ReturnType<typeof view>)
+      | undefined = shown ? view.at(sphere.center, spread * scale) : undefined;
     for (const batch of batches) {
       const drawn: number = batch.count - batch.removed;
       stats.removed += batch.removed;
@@ -50,7 +53,7 @@ export function showPopulationChunks(
       const { tier: selected }: IAutoMovieCompiledFormationLod =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: batch.lod,
-          ...view(sphere.center, batch.projectionRadius * scale, spread * scale),
+          ...measureChunk!(batch.projectionRadius * scale),
           previous: batch.selected,
         }).lod;
       batch.selected = selected;

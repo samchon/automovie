@@ -350,4 +350,41 @@ describe("repeated meshes of a beauty picture", (): void => {
       disposeRepeatPool(renderer as THREE.WebGLRenderer);
     }
   });
+
+  test("keeps the pooled batch bounding sphere across unchanged frames and clears it when a mesh moves", (): void => {
+    const { scene, posts } = row(6);
+    const renderer = {};
+    try {
+      const first = draw(scene, renderer);
+      const batch = first[0] as THREE.InstancedMesh;
+      batch.computeBoundingSphere();
+      const kept: THREE.Sphere | null = batch.boundingSphere;
+      assert.ok(kept !== null);
+      let seenSphere: THREE.Sphere | null = null;
+      drawBeautyScene(
+        Object.assign(renderer, {
+          render: (): void => {
+            seenSphere = batch.boundingSphere;
+          },
+        }),
+        scene,
+        new THREE.PerspectiveCamera(),
+      );
+      assert.strictEqual(seenSphere, kept);
+      // Positive control: moving one mesh invalidates the sphere so culling updates.
+      posts[2]!.position.y = 5;
+      drawBeautyScene(
+        Object.assign(renderer, {
+          render: (): void => {
+            seenSphere = batch.boundingSphere;
+          },
+        }),
+        scene,
+        new THREE.PerspectiveCamera(),
+      );
+      assert.equal(seenSphere, null);
+    } finally {
+      disposeRepeatPool(renderer as THREE.WebGLRenderer);
+    }
+  });
 });

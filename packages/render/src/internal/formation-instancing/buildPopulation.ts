@@ -304,6 +304,9 @@ export function buildPopulation(
       const frustum: THREE.Frustum = new THREE.Frustum();
       const up: THREE.Vector3 = new THREE.Vector3(0, 1, 0);
       const tilt: THREE.Quaternion = new THREE.Quaternion();
+      const exceptedSlots: ReadonlySet<number> = new Set(
+        exceptions.map(({ member }): number => member.slot.slot),
+      );
       let reform: ReturnType<typeof sampleMotion>["reform"] = null;
       let disposed: boolean = false;
       let disposalFailure: IPrimaryFailure | undefined;
@@ -366,6 +369,9 @@ export function buildPopulation(
             motion.reform?.fromLayout !== reform?.fromLayout ||
             !Object.is(motion.reform?.progress, reform?.progress);
           if (rearranged) {
+            const translateOnly: boolean =
+              arrangement === null &&
+              ((population.lean ?? 0) === 0 || reform === null);
             spacing = { lateral, depth };
             reform = motion.reform;
             offset = spaced(spacing);
@@ -375,6 +381,8 @@ export function buildPopulation(
               spacing,
               offset,
               matrix,
+              exceptedSlots,
+              translateOnly,
             );
           }
           placeSlotExceptions(

@@ -172,7 +172,7 @@ export function bindStagedBody(
     stand(frames);
     drawLoose(sample, second, side);
     // A skin is solved once for equal values, wherever the body is in the world.
-    if (drawn && skins?.solves) shown = drawn.pose(values);
+    if (drawn && !play && skins?.solves) shown = drawn.pose(values);
     outputs.write(shown, gravity);
     if (play) play();
     else skins?.pose(shown);

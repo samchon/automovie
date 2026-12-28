@@ -374,4 +374,115 @@ describe("bindStagedBody", (): void => {
       ["material-missing", 'The loose part "rope", which no part of the model shows, has no material, so it is drawn in the neutral default.'],
     ]);
   });
+
+  test("weighs shared morph targets once across meshes and skips writing unchanged driven outputs", (): void => {
+    const object: THREE.Group = new THREE.Group();
+    const meshes: THREE.Mesh[] = Array.from({ length: 4 }, (): THREE.Mesh => {
+      const geo: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+      const mesh: THREE.Mesh = new THREE.Mesh(geo, new THREE.MeshPhysicalMaterial());
+      mesh.morphTargetDictionary = { smile: 0, blink: 1 };
+      mesh.morphTargetInfluences = [0, 0];
+      object.add(mesh);
+      return mesh;
+    });
+    const mat: THREE.MeshPhysicalMaterial = new THREE.MeshPhysicalMaterial({ opacity: 1 });
+    let opacityWrites: number = 0;
+    let storedOpacity: number = 1;
+    Object.defineProperty(mat, "opacity", {
+      get: (): number => storedOpacity,
+      set: (value: number): void => {
+        ++opacityWrites;
+        storedOpacity = value;
+      },
+      configurable: true,
+    });
+    const light: THREE.PointLight = new THREE.PointLight(0xffffff, 10, 5);
+    let intensityWrites: number = 0;
+    let storedIntensity: number = 10;
+    Object.defineProperty(light, "intensity", {
+      get: (): number => storedIntensity,
+      set: (value: number): void => {
+        ++intensityWrites;
+        storedIntensity = value;
+      },
+      configurable: true,
+    });
+    const rig: IAutoMovieResolvedRig = admit({
+      links: ["base"],
+      joints: [],
+      channels: [
+        { id: "smile", unit: "share", range: null, rest: 0 },
+        { id: "blink", unit: "share", range: null, rest: 0 },
+        { id: "fade", unit: "share", range: null, rest: 0 },
+        { id: "glow", unit: "share", range: null, rest: 0 },
+      ],
+    });
+    const stated: IAutoMovieLight = {
+      type: "point",
+      id: "lamp",
+      color: { r: 1, g: 1, b: 1, a: 1, hex: null },
+      intensity: 10,
+      range: 5,
+      transform: {
+        translation: { x: 0, y: 0, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+        scale: { x: 1, y: 1, z: 1 },
+      },
+    };
+    const surface: IAutoMovieMaterial = {
+      id: "glass",
+      name: null,
+      baseColor: { r: 1, g: 1, b: 1, a: 1, hex: null },
+      metallic: 0,
+      roughness: 0.5,
+      emissive: null,
+      opacity: 1,
+      baseColorTexture: null,
+    };
+    try {
+      const binding = bindStagedBody(
+        {
+          object,
+          bones: new Map(),
+          parts: new Map(),
+          materials: new Map([["glass", { stated: surface, drawn: [mat] }]]),
+          lights: [{ link: null, stated, holder: new THREE.Group(), light }],
+          outputs: [
+            { channel: "fade", factor: -0.5, to: { type: "material", material: "glass", property: "opacity" } },
+            { channel: "glow", factor: 1, to: { type: "light", light: "lamp", property: "emission" } },
+          ],
+        },
+        { rig },
+      );
+      const raw = sample([0, 0, 0, 0, 0, 0, 1], [0.4, 0.8, 0.5, 0.5]);
+      let morphChannelReads: number = 0;
+      const countedValues = new Proxy(raw.values, {
+        get(target, prop, receiver): unknown {
+          if (prop === "0" || prop === "1") ++morphChannelReads;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const same: IAutoMovieStagedSamplePresent = { ...raw, values: countedValues };
+      opacityWrites = 0;
+      intensityWrites = 0;
+      for (let i: number = 0; i < 5; ++i) binding.write(same);
+      for (const mesh of meshes) assert.deepEqual(mesh.morphTargetInfluences, [0.4, 0.8]);
+      // Four meshes share the same two morph channels: each write reads channels 0 and 1 once (2 reads/write = 10 total, not 4*2*5 = 40).
+      assert.equal(morphChannelReads, 10);
+      // Written once when values change from rest, not repeated on the 4 identical poses.
+      assert.equal(opacityWrites, 1);
+      assert.equal(intensityWrites, 1);
+      // Positive control: changing both channels writes each once more.
+      binding.write(sample([0, 0, 0, 0, 0, 0, 1], [0.6, 0.2, 0.25, 1.5]));
+      for (const mesh of meshes) assert.deepEqual(mesh.morphTargetInfluences, [0.6, 0.2]);
+      assert.equal(opacityWrites, 2);
+      assert.equal(intensityWrites, 2);
+    } finally {
+      for (const mesh of meshes) {
+        mesh.geometry.dispose();
+        (mesh.material as THREE.Material).dispose();
+      }
+      mat.dispose();
+    }
+  });
 });

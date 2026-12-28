@@ -1,3 +1,5 @@
+import type * as THREE from "three";
+
 /**
  * Per-batch dirty-slot upload state for a pooled `THREE.InstancedMesh` in
  * `drawWithRepeats`.
@@ -8,6 +10,11 @@ export interface IRepeatBatchState {
 
   /** Whether an unconsumed full-buffer upload (`updateRanges === []`) is pending. */
   pendingFull: boolean;
+
+  /** Geometry, active count and mirror flag that `batch.boundingSphere` covers. */
+  geometry: THREE.BufferGeometry | null;
+  count: number;
+  mirrored: boolean;
 
   /**
    * Per-slot dirty flags (`1` = modified since the last consumed upload, `0` =

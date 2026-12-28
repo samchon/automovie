@@ -136,12 +136,20 @@ export function preparePopulationRepresentation(
           for (const material of representation.materials) own(material);
         for (const { texture } of representation.cycle?.takes.values() ?? [])
           own(texture);
+        const paletteCopies: Map<THREE.Material, THREE.Material> = new Map();
         const tier: IFormationTierRepresentation = {
           geometry: representation.geometry,
           ...(representation.parts === undefined ? {} : { parts: representation.parts }),
           materials: representation.materials.map(
-            (material: THREE.Material): THREE.Material => own(exactPaletteMaterial(
-              material, loaded !== undefined, input.population.variation.tint === true)),
+            (material: THREE.Material): THREE.Material => {
+              let adapted: THREE.Material | undefined = paletteCopies.get(material);
+              if (adapted === undefined) {
+                adapted = own(exactPaletteMaterial(
+                  material, loaded !== undefined, input.population.variation.tint === true));
+                paletteCopies.set(material, adapted);
+              }
+              return adapted;
+            },
           ),
           cycle: representation.cycle,
           shadows: null,

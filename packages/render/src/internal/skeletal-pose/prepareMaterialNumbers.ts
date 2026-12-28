@@ -21,31 +21,40 @@ export function prepareMaterialNumbers(
 ): (property: IAutoMovieModelOutputMaterial["property"]) => IDrivenNumber {
   /** The material with the numbers that are drawn now. */
   let now: IAutoMovieMaterial = stated;
-  return (property): IDrivenNumber => property === "emission"
-    ? {
-        rest: 1,
-        write: (value): void => {
-          for (const material of drawn)
-            material.emissiveIntensity = Math.max(0, value);
-        },
-      }
-    : {
-        rest: stated[property] ?? 0,
-        write: (value): void => {
-          now = { ...now, [property]: Math.min(1, Math.max(0, value)) };
-          const context: IMaterialInputContext = {
-            material: now,
-            alphaMode: AutoMovieGeometryRenderMaterial.alphaMode(now),
-            texture: (): null => null,
-          };
-          for (const material of drawn) {
-            if (!isMeshPhysicalMaterial(material)) continue;
-            const blended: boolean = material.transparent;
-            MATERIAL_INPUTS[property].write?.(material, now[property] ?? 0, context);
-            // What transmits light is seen without an opacity too.
-            MATERIAL_INPUTS.opacity.write?.(material, now.opacity, context);
-            if (material.transparent !== blended) material.needsUpdate = true;
-          }
-        },
-      };
+  return (property): IDrivenNumber => {
+    let last: number = Number.NaN;
+    return property === "emission"
+      ? {
+          rest: 1,
+          write: (value): void => {
+            const next: number = Math.max(0, value);
+            if (Object.is(next, last)) return;
+            last = next;
+            for (const material of drawn) material.emissiveIntensity = next;
+          },
+        }
+      : {
+          rest: stated[property] ?? 0,
+          write: (value): void => {
+            const next: number = Math.min(1, Math.max(0, value));
+            if (Object.is(next, last)) return;
+            last = next;
+            now = { ...now, [property]: next };
+            const context: IMaterialInputContext = {
+              material: now,
+              alphaMode: AutoMovieGeometryRenderMaterial.alphaMode(now),
+              texture: (): null => null,
+            };
+            for (const material of drawn) {
+              if (!isMeshPhysicalMaterial(material)) continue;
+              const blended: boolean = material.transparent;
+              MATERIAL_INPUTS[property].write?.(material, now[property] ?? 0, context);
+              // What transmits light is seen without an opacity too.
+              if (property !== "opacity")
+                MATERIAL_INPUTS.opacity.write?.(material, now.opacity, context);
+              if (material.transparent !== blended) material.needsUpdate = true;
+            }
+          },
+        };
+  };
 }
