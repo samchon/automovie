@@ -12,20 +12,21 @@ import { findTurn } from "./findTurn";
 export function findRise(
   value: (second: number) => number,
   marks: readonly number[],
+  width?: number,
 ): number | null {
   if (marks.length === 0) return null;
   const readAt = (second: number): readonly [second: number, value: number] => [
     second,
     value(second),
   ];
-  let from: readonly [second: number, value: number] = readAt(marks[0]);
-  for (const mark of marks.slice(1)) {
-    const to: readonly [second: number, value: number] = readAt(mark);
-    if (from[1] <= 0 && to[1] > 0) return findCrossing(value, from, to)[1];
+  let from: readonly [second: number, value: number] = readAt(marks[0]!);
+  for (let i: number = 1; i < marks.length; ++i) {
+    const to: readonly [second: number, value: number] = readAt(marks[i]!);
+    if (from[1] <= 0 && to[1] > 0) return findCrossing(value, from, to, width)[1];
     if (from[1] > 0 === to[1] > 0) {
       const turn: ReturnType<typeof findTurn> = findTurn(value, from, to);
       if (turn !== null)
-        return (from[1] > 0 ? findCrossing(value, turn, to) : findCrossing(value, from, turn))[1];
+        return (from[1] > 0 ? findCrossing(value, turn, to, width) : findCrossing(value, from, turn, width))[1];
     }
     from = to;
   }
