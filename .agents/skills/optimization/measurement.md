@@ -2,7 +2,7 @@
 
 ## Find the cause
 
-Prove every optimization with deterministic [work-count guards](../development/testing/unit.md#work-count-guards) and exact parity unit tests. Count operations before adding a store or table or lowering precision; you may omit pre-change counting only when removing work, moving it earlier or using a closed form. Run no local benchmark, profile or wall-clock timing on the development host unless the user explicitly orders one. Mark any performance claim without a work-count unit test as not proven. [Judge every change](#judge-the-change).
+Prove every optimization with deterministic [work-count guards](../development/testing/unit.md#work-count-guards) and exact parity unit tests. Always count operations before adding a store or table or lowering precision; otherwise you may omit pre-change counting when removing work, moving it earlier or using an exact closed form. Run no local benchmark, profile or wall-clock timing on the development host unless the user explicitly orders one. Mark any performance claim without a work-count unit test as not proven. [Judge every change](#judge-the-change).
 
 - Count calls, visits, allocations and distinct inputs at existing boundaries, including inside solvers. Trace results to their readers and count used and unused results separately.
 - Where memory access limits throughput, compare indirect or strided reads with contiguous reads at equal work. Include the cost of rearranging the data and the bytes moved.
@@ -18,7 +18,7 @@ Reject even correct results over the consumer's time or memory budget.
 - Verify all reasonable changes in scope together with deterministic work counts on the same inputs, workload, settings and checks against one consistent baseline. Count work added and saved by each change, and check cold preparation, first read, repeated reads and edits separately where they occur. Record allocations, peak live bytes (including transient buffers and tables) and retained bytes separately; heap samples before and after a run cannot establish peak live bytes. When a change shifts cost to a later stage, repair that stage too and commit both together.
 - After a skip, a store, a data-structure change or a stage move, require exact parity, including `Object.is` bit identity for floating-point values where the algebra is unchanged. Judge a new method by the limits and quality checks, not by the old output.
 - [Guard the saving](#guard-the-saving) for every optimization with a permanent unit test and a control that fails on the unoptimized path. Never raise a timeout or weaken a tolerance or quality gate to pass a slow or drifting calculation.
-- Build both versions from one commit plus each version's changes alone when bisecting or verifying a control. Never build from a tree others are changing.
+- Build both versions from one commit plus each version's changes alone. Never build from a tree others are changing.
 - Keep every correct work reduction, however small. Remove a change only if its result is wrong or it adds work without a greater saving elsewhere.
 - Claim only what the unit tests establish. Report any unverified time gain as not proven.
 
