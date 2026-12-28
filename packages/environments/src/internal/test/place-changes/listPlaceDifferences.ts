@@ -1,3 +1,4 @@
+import { qclose } from "@automovie/config";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
@@ -50,9 +51,9 @@ export function listPlaceDifferences(
     const [x, y, z] = [q.x - p.x, q.y - p.y, q.z - p.z];
     const moved: number = Math.sqrt(x * x + y * y + z * z);
     if (moved > reach + ROUNDING) lines.push(`${name}: moved by ${round(moved)} m`);
-    const turned: number = turnBetween(a.frame.rotation, b.frame.rotation);
-    if (turned > (policy?.maxRotationDegrees ?? 0) + ROUNDING)
-      lines.push(`${name}: turned by ${Number(turned.toFixed(3))} degrees`);
+    const [r, s] = [a.frame.rotation, b.frame.rotation];
+    if (!turnsWithin(r, s, (policy?.maxRotationDegrees ?? 0) + ROUNDING))
+      lines.push(`${name}: turned by ${round(turnBetween(r, s))} degrees`);
     for (const axis of ["x", "y", "z"] as const) {
       const [from, to] = [a.size?.[axis], b.size?.[axis]];
       if (from === undefined && to === undefined) continue;
@@ -113,18 +114,20 @@ function standsOf(place: IPlaceReading): ReadonlyMap<string, IStand> {
   return stands;
 }
 
-/**
- * The shortest turn from one to the other, degrees, by its chord. The chord of the half
- * degree that a policy admits is short of the arc by less than a millionth part, and that
- * of half a turn reads 162.
- */
+/** Whether the shortest turn from one to the other is at most so many degrees. */
+function turnsWithin(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion, degrees: number): boolean {
+  return qclose(a, b, (degrees * Math.PI) / 180);
+}
+
+/** The shortest turn from one to the other, degrees: the least that {@link turnsWithin} admits. */
 function turnBetween(a: IAutoMovieQuaternion, b: IAutoMovieQuaternion): number {
-  const chord = (sign: number): number => {
-    const [x, y] = [a.x - sign * b.x, a.y - sign * b.y];
-    const [z, w] = [a.z - sign * b.z, a.w - sign * b.w];
-    return Math.sqrt(x * x + y * y + z * z + w * w);
-  };
-  return (2 * Math.min(chord(1), chord(-1)) * 180) / Math.PI;
+  let [low, high]: [number, number] = [0, 180];
+  while (high - low > 1e-12) {
+    const middle: number = (low + high) / 2;
+    if (turnsWithin(a, b, middle)) high = middle;
+    else low = middle;
+  }
+  return high;
 }
 
 function round(value: number | undefined): number | "nothing" {

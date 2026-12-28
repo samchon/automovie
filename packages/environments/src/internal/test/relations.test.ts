@@ -895,6 +895,16 @@ describe("controls of the relation kit", (): void => {
     assert.equal(compare(room(0.1, 0.02))[0], "set/knob: moved by 0.02 m");
     assert.deepEqual(compare(room(0.1, 0, 0.4)), []);
     assert.equal(compare(room(0.1, 0, 359.4))[0], "set/knob: turned by 0.6 degrees");
+    // Half a degree either way is admitted and a five-millionth of a degree more is not.
+    for (const sign of [1, -1]) {
+      for (const whole of [0, 360]) {
+        assert.deepEqual(compare(room(0.1, 0, whole + sign * 0.5)), []);
+        assert.equal(compare(room(0.1, 0, whole + sign * 0.5000002))[0], "set/knob: turned by 0.5 degrees");
+        assert.equal(compare(room(0.1, 0, whole + sign * 0.500002))[0], "set/knob: turned by 0.500002 degrees");
+      }
+      assert.equal(compare(room(0.1, 0, sign * 180))[0], "set/knob: turned by 180 degrees");
+      assert.equal(compare(room(0.1, 0, sign * 200))[0], "set/knob: turned by 160 degrees");
+    }
     assert.deepEqual(listPlaceDifferences(base, room(0.1005)), ["set/knob: size x 0.1 became 0.1005"]);
   });
 
