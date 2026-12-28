@@ -66,7 +66,9 @@ export function applySpaceSlots(
           });
         } else {
           for (const [j, copy] of place.use.copies.entries()) {
-            const copyRot = declaredFrameRotation(copy.frame);
+            const copyRot = copy.frame === undefined
+              ? IDENTITY_ROTATION
+              : declaredFrameRotation(copy.frame);
             const localRotation =
               placeRot !== undefined && copyRot !== undefined
                 ? AutoMovieGeometryQuaternion.multiply(placeRot, copyRot)

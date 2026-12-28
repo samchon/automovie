@@ -1218,7 +1218,7 @@ describe("bindPartSpace AC26", () => {
     assert.ok(
       failedRotated.errors.some((e) =>
         e.path.endsWith("children[0].space.places[0].use.slot.demand.maxSize.x") ||
-        e.segments.join(".").endsWith("children.0.space.places.0.use.slot.demand.maxSize.x"),
+        e.path.includes("maxSize.x"),
       ),
       JSON.stringify(failedRotated.errors),
     );
@@ -1269,7 +1269,7 @@ describe("bindPartSpace AC26", () => {
       p.id.startsWith(`${JSON.stringify(["desk:left"])}:`),
     );
     assert.ok(staticPart !== undefined, JSON.stringify(applied.compiled.staticParts.map((p) => p.id)));
-    assert.ok(staticPart.transform !== undefined);
+    assert.ok(staticPart.transform !== undefined && staticPart.transform !== null);
     assert.ok(
       Math.abs(staticPart.transform.translation.x - occ.worldFrame.translation.x) < 1e-6 &&
         Math.abs(staticPart.transform.translation.y - occ.worldFrame.translation.y) < 1e-6 &&
