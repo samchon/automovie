@@ -7,15 +7,18 @@ import { read } from "../test/read";
 import { sequence } from "../test/sequence";
 import type { IDatabase } from "./IDatabase";
 import type { IRecord } from "./IRecord";
+import type { IRequest } from "./IRequest";
 import type { IStore } from "./IStore";
 import { createDatabase } from "./createDatabase";
 import { createSharedStore } from "./createSharedStore";
 import { createUsePlan } from "./createUsePlan";
+import { drainExhausted } from "./drainExhausted";
 import type { IRoot } from "./inputs/IRoot";
 import { emptyForest } from "./inputs/emptyForest";
 import { keepResult } from "./keepResult";
 import { ownerForests } from "./ownerForests";
 import { releaseRecord } from "./releaseRecord";
+import { versionOf } from "./versionOf";
 
 test.each([0, 1, 2, 8, 16])("Avoid empty version scans and account for cold store and release allocations for %i units", (count) => {
   const db = createDatabase();
@@ -1502,4 +1505,416 @@ test("Release planned intermediates after their final consumer", async (): Promi
       }),
     RangeError,
   );
+});
+
+test("Planned finite capacity isolates retained records from caller mutation and drains overflow in linear work (#8750)", (): void => {
+  const chunkBytes: number = 4096;
+  const oneRecordCapacity: number = chunkBytes + 2048;
+
+  const liveAnswerPayloadBytes = (store: IStore): number => {
+    let total: number = 0;
+    const seen: Set<object> = new Set();
+    for (const record of store.records.values()) {
+      const value: unknown = record.answer?.value;
+      if (ArrayBuffer.isView(value) && !seen.has(value.buffer)) {
+        seen.add(value.buffer);
+        total += value.byteLength;
+      }
+    }
+    return total;
+  };
+
+  const expectedBytes = (label: string): Uint8Array => {
+    const fresh: IDatabase = createDatabase({ capacity: Infinity });
+    try {
+      const step = fresh.register<string, Uint8Array, never>({
+        name: "plan.step",
+        execute: (_c, { input }) => {
+          const out = new Uint8Array(chunkBytes);
+          const code: number = input.charCodeAt(0) & 0xff;
+          out.fill(code);
+          out[0] = (code + 17) & 0xff;
+          out[chunkBytes - 1] = (code + 31) & 0xff;
+          return { success: true, value: out };
+        },
+      });
+      return read(fresh, (c) => step(c, { input: label }).value!);
+    } finally {
+      fresh.close();
+    }
+  };
+
+  const freshA: Uint8Array = expectedBytes("A");
+  const freshB: Uint8Array = expectedBytes("B");
+
+  // 1. Positive capacity fitting one record (not two): mutating returned Uint8Array must never corrupt
+  //    the record that remained cached after overflow drain, in BOTH orders and for both frozen/unfrozen queries,
+  //    with zero rerun widening on the next request.
+  for (const frozen of [false, true] as const) {
+    for (const order of [["A", "B"], ["B", "A"]] as const) {
+      const [firstKey, secondKey] = order;
+      const db: IDatabase = createDatabase({ capacity: oneRecordCapacity });
+      const execs: Map<string, number> = new Map();
+      try {
+        const step = db.register<string, Uint8Array, never>({
+          name: "plan.step",
+          frozen,
+          execute: (_c, { input }) => {
+            execs.set(input, (execs.get(input) ?? 0) + 1);
+            const out = new Uint8Array(chunkBytes);
+            const code: number = input.charCodeAt(0) & 0xff;
+            out.fill(code);
+            out[0] = (code + 17) & 0xff;
+            out[chunkBytes - 1] = (code + 31) & 0xff;
+            return { success: true, value: out };
+          },
+        });
+        const plan = createUsePlan({ entries: [{ query: "plan.step", uses: 1 }] });
+        let firstDroppedBeforeFinish: boolean = false;
+        let secondKeptBeforeFinish: boolean = false;
+        const firstRun = db.bind("", []).withPlan(plan)<boolean, never, boolean>({}, (ctx) => {
+          const first = step(ctx, { input: firstKey }).value!;
+          const second = step(ctx, { input: secondKey }).value!;
+          const liveVersions = new Set(
+            [...db.store.records.values()]
+              .filter((r) => r.query.name === "plan.step" && r.answer !== null)
+              .map((r) => r.version),
+          );
+          firstDroppedBeforeFinish = !liveVersions.has(versionOf(firstKey));
+          secondKeptBeforeFinish = liveVersions.has(versionOf(secondKey));
+          // Mutate both returned buffers in place after reading.
+          first.fill(0xee);
+          second.fill(0xdd);
+          return { success: true, value: true };
+        });
+        assert.ok(firstRun.success);
+        assert.equal(firstDroppedBeforeFinish, true);
+        assert.equal(secondKeptBeforeFinish, true);
+        assert.equal(execs.get(firstKey), 1);
+        assert.equal(execs.get(secondKey), 1);
+
+        // Next request reads the retained key: must reuse (no rerun widening) and match fresh DB exactly!
+        const nextSecond = db.bind("", [])<Uint8Array, never, Uint8Array | null>({}, (ctx) =>
+          step(ctx, { input: secondKey }),
+        );
+        assert.ok(nextSecond.success);
+        assert.equal(execs.get(secondKey), 1);
+        assert.deepEqual(nextSecond.value, secondKey === "B" ? freshB : freshA);
+        auditStore(db.store);
+      } finally {
+        db.close();
+      }
+    }
+  }
+
+  // 2. Same key with B explicitly retained (`retained: true`), BOTH orders:
+  //    B stays cached and uncorrupted without re-execution; A is released mid-request on overflow.
+  for (const order of [["A", "B"], ["B", "A"]] as const) {
+    const db: IDatabase = createDatabase({ capacity: oneRecordCapacity });
+    const execs: Map<string, number> = new Map();
+    const produced: Map<string, ArrayBufferLike> = new Map();
+    try {
+      const step = db.register<string, Uint8Array, never>({
+        name: "plan.step",
+        execute: (_c, { input }) => {
+          execs.set(input, (execs.get(input) ?? 0) + 1);
+          const out = new Uint8Array(chunkBytes);
+          const code: number = input.charCodeAt(0) & 0xff;
+          out.fill(code);
+          out[0] = (code + 17) & 0xff;
+          out[chunkBytes - 1] = (code + 31) & 0xff;
+          produced.set(input, out.buffer);
+          return { success: true, value: out };
+        },
+      });
+      const plan = createUsePlan({
+        entries: [
+          { query: "plan.step", uses: 1 },
+          { query: "plan.step", input: "B", hasInput: true, uses: 1, retained: true },
+        ],
+      });
+      let aDroppedBeforeFinish: boolean = false;
+      let bKeptBeforeFinish: boolean = false;
+      let aRawHandoff: boolean = false;
+      db.bind("", []).withPlan(plan)<boolean, never, boolean>({}, (ctx) => {
+        const results: Map<string, Uint8Array> = new Map();
+        for (const key of order) {
+          const val = step(ctx, { input: key }).value!;
+          results.set(key, val);
+          if (key === "A" && val.buffer === produced.get("A")) aRawHandoff = true;
+        }
+        const liveVersions = new Set(
+          [...db.store.records.values()]
+            .filter((r) => r.query.name === "plan.step" && r.answer !== null)
+            .map((r) => r.version),
+        );
+        aDroppedBeforeFinish = !liveVersions.has(versionOf("A"));
+        bKeptBeforeFinish = liveVersions.has(versionOf("B"));
+        for (const buf of results.values()) buf.fill(0xcc);
+        return { success: true, value: true };
+      });
+      assert.equal(aDroppedBeforeFinish, true);
+      assert.equal(bKeptBeforeFinish, true);
+      // When B ran first, A overflowed and was actually dropped -> A received zero-copy exclusive handoff!
+      if (order[0] === "B") assert.equal(aRawHandoff, true);
+
+      const nextB = db.bind("", [])<Uint8Array, never, Uint8Array | null>({}, (ctx) =>
+        step(ctx, { input: "B" }),
+      );
+      assert.ok(nextB.success);
+      assert.equal(execs.get("B"), 1);
+      assert.deepEqual(nextB.value, freshB);
+      auditStore(db.store);
+    } finally {
+      db.close();
+    }
+  }
+
+  // 3. Oversized single-use record is dropped first without evicting fitting cached records.
+  {
+    const db: IDatabase = createDatabase({ capacity: oneRecordCapacity });
+    const execs: Map<string, number> = new Map();
+    const produced: Map<string, ArrayBufferLike> = new Map();
+    try {
+      const step = db.register<string, Uint8Array, never>({
+        name: "plan.step",
+        execute: (_c, { input }) => {
+          execs.set(input, (execs.get(input) ?? 0) + 1);
+          const size: number = input === "HUGE" ? chunkBytes * 3 : chunkBytes;
+          const out = new Uint8Array(size).fill(input === "HUGE" ? 0x99 : 0x41);
+          produced.set(input, out.buffer);
+          return { success: true, value: out };
+        },
+      });
+      const plan = createUsePlan({ entries: [{ query: "plan.step", uses: 1 }] });
+      let hugeHandedOff: boolean = false;
+      let aSurvivedBeforeFinish: boolean = false;
+      db.bind("", []).withPlan(plan)<boolean, never, boolean>({}, (ctx) => {
+        const a = step(ctx, { input: "A" }).value!;
+        const huge = step(ctx, { input: "HUGE" }).value!;
+        hugeHandedOff = huge.buffer === produced.get("HUGE");
+        const liveVersions = new Set(
+          [...db.store.records.values()]
+            .filter((r) => r.query.name === "plan.step" && r.answer !== null)
+            .map((r) => r.version),
+        );
+        aSurvivedBeforeFinish = liveVersions.has(versionOf("A")) && !liveVersions.has(versionOf("HUGE"));
+        a.fill(0xbb);
+        huge.fill(0xaa);
+        return { success: true, value: true };
+      });
+      assert.equal(hugeHandedOff, true);
+      assert.equal(aSurvivedBeforeFinish, true);
+      const nextA = db.bind("", [])<Uint8Array, never, Uint8Array | null>({}, (ctx) =>
+        step(ctx, { input: "A" }),
+      );
+      assert.ok(nextA.success);
+      assert.equal(execs.get("A"), 1);
+      assert.equal(nextA.value[0], 0x41);
+      auditStore(db.store);
+    } finally {
+      db.close();
+    }
+  }
+
+  // 4. Unfrozen plain object (> SMALL_PART) cannot poison `store.verifiedPlain` after zero-capacity release.
+  {
+    const db: IDatabase = createDatabase({ capacity: 0 });
+    try {
+      const makeObj = db.register<number, { readonly text: string; readonly items: readonly number[] }, never>({
+        name: "plan.obj",
+        execute: (_c, { input }) => ({
+          success: true,
+          value: {
+            text: "x".repeat(64),
+            items: Array.from({ length: 16 }, (_, i) => input + i),
+          },
+        }),
+      });
+      const echo = db.register<unknown, unknown, never>({
+        name: "plan.echo",
+        execute: (_c, { input }) => ({ success: true, value: input }),
+      });
+      const plan = createUsePlan({ entries: [{ query: "plan.obj", uses: 1 }] });
+      const returned = db.bind("", []).withPlan(plan)<
+        { readonly text: string; readonly items: readonly number[] },
+        never,
+        { readonly text: string; readonly items: readonly number[] } | null
+      >({}, (ctx) => makeObj(ctx, { input: 1 }));
+      assert.ok(returned.success);
+      // Caller mutates returned unfrozen object with a disallowed function property.
+      (returned.value as Record<string, unknown>).evil = (): number => 1;
+      assert.throws(
+        () =>
+          db.bind("", [])<unknown, never, unknown>({}, (ctx) =>
+            echo(ctx, { input: returned.value }),
+          ),
+        TypeError,
+      );
+      auditStore(db.store);
+    } finally {
+      db.close();
+    }
+  }
+
+  // Measure exact charged bytes of one `chunkBytes` record so `finiteCapacity` fits
+  // `keepCount` records and strictly less than `keepCount + 1` records at every N.
+  const singleRecordBytes: number = (() => {
+    const probe: IDatabase = createDatabase({ capacity: Infinity });
+    try {
+      const step = probe.register<number, Uint8Array, never>({
+        name: "sweep.step",
+        execute: (_c, { input }) => ({ success: true, value: new Uint8Array(chunkBytes).fill(input & 0xff) }),
+      });
+      read(probe, (c) => step(c, { input: 0 }).value!);
+      return probe.store.bytes;
+    } finally {
+      probe.close();
+    }
+  })();
+
+  // 5. Finite capacity K = N/2 at N = 16 and 2N = 32: live mid-request identity & byte checks
+  //    BEFORE finish discriminate unplanned baseline (N live) from planned (<= K live),
+  //    preserve mutation isolation on every returned buffer, and keep the last K records warmly cached.
+  for (const count of [16, 32]) {
+    const keepCount: number = count / 2;
+    const finiteCapacity: number = keepCount * singleRecordBytes + Math.floor(chunkBytes / 2);
+    const runSweep = (planned: boolean) => {
+      const db: IDatabase = createDatabase({ capacity: finiteCapacity });
+      const execs: Map<number, number> = new Map();
+      let maxLiveRecordsBeforeFinish: number = 0;
+      let maxLivePayloadBeforeFinish: number = 0;
+      let evictedPrefixCountBeforeFinish: number = 0;
+      const step = db.register<number, Uint8Array, never>({
+        name: "sweep.step",
+        execute: (_c, { input }) => {
+          execs.set(input, (execs.get(input) ?? 0) + 1);
+          const out = new Uint8Array(chunkBytes);
+          out[0] = (input * 3 + 7) & 0xff;
+          out[chunkBytes - 1] = (input * 5 + 11) & 0xff;
+          return { success: true, value: out };
+        },
+      });
+      const plan = planned
+        ? createUsePlan({ entries: [{ query: "sweep.step", uses: 1 }] })
+        : undefined;
+      try {
+        db.bind("", []).withPlan(plan)<boolean, never, boolean>({}, (ctx) => {
+          for (let i: number = 0; i < count; ++i) {
+            const buf = step(ctx, { input: i }).value!;
+            maxLiveRecordsBeforeFinish = Math.max(maxLiveRecordsBeforeFinish, db.store.records.size);
+            maxLivePayloadBeforeFinish = Math.max(
+              maxLivePayloadBeforeFinish,
+              liveAnswerPayloadBytes(db.store),
+            );
+            // Mutate every returned buffer immediately after reading.
+            buf[0] ^= 0xff;
+            buf[chunkBytes - 1] ^= 0xff;
+          }
+          const liveVersions = new Set(
+            [...db.store.records.values()]
+              .filter((r) => r.query.name === "sweep.step" && r.answer !== null)
+              .map((r) => r.version),
+          );
+          for (let i: number = 0; i < count - keepCount; ++i)
+            if (!liveVersions.has(`number:${i}`)) ++evictedPrefixCountBeforeFinish;
+          return { success: true, value: true };
+        });
+        const retainedReads: { readonly key: number; readonly head: number; readonly tail: number }[] = [];
+        db.bind("", [])<boolean, never, boolean>({}, (ctx) => {
+          for (let i: number = count - keepCount; i < count; ++i) {
+            const buf = step(ctx, { input: i }).value!;
+            retainedReads.push({ key: i, head: buf[0]!, tail: buf[chunkBytes - 1]! });
+          }
+          return { success: true, value: true };
+        });
+        auditStore(db.store);
+        return {
+          peak: db.memory().peak,
+          maxLiveRecordsBeforeFinish,
+          maxLivePayloadBeforeFinish,
+          evictedPrefixCountBeforeFinish,
+          execs,
+          retainedReads,
+        };
+      } finally {
+        db.close();
+      }
+    };
+
+    const unplanned = runSweep(false);
+    const planned = runSweep(true);
+    // Unplanned keeps ALL N/2N records live before finish; planned evicts the prefix mid-request!
+    assert.equal(unplanned.maxLiveRecordsBeforeFinish, count);
+    assert.equal(unplanned.maxLivePayloadBeforeFinish, count * chunkBytes);
+    assert.equal(unplanned.evictedPrefixCountBeforeFinish, 0);
+
+    assert.ok(planned.maxLiveRecordsBeforeFinish <= keepCount, `live records=${planned.maxLiveRecordsBeforeFinish}`);
+    assert.ok(planned.maxLivePayloadBeforeFinish <= keepCount * chunkBytes, `live payload=${planned.maxLivePayloadBeforeFinish}`);
+    assert.equal(planned.evictedPrefixCountBeforeFinish, count - keepCount);
+    assert.ok(planned.peak < count * chunkBytes, `planned peak=${planned.peak}`);
+
+    // Tail K records stay cached (0 re-executions) and match fresh values exactly despite Request 1 mutations!
+    for (const item of planned.retainedReads) {
+      assert.equal(planned.execs.get(item.key), 1);
+      assert.equal(item.head, (item.key * 3 + 7) & 0xff);
+      assert.equal(item.tail, (item.key * 5 + 11) & 0xff);
+    }
+
+    // 6. Direct overflow-drain work proof at N = 16 (K = 8) and 2N = 32 (K = 16):
+    //    `drainExhausted` visits only the evicted head record per overflow (exact N - K steps, O(N) linear,
+    //    zero `[...exhausted]` snapshot copies vs O(K * (N - K)) = O(N^2) on array copying).
+    const drainDb: IDatabase = createDatabase({ capacity: finiteCapacity });
+    try {
+      const make = drainDb.register<number, Uint8Array, never>({
+        name: "drain.step",
+        execute: (_c, { input }) => ({ success: true, value: new Uint8Array(chunkBytes).fill(input & 0xff) }),
+      });
+      let iteratorSteps: number = 0;
+      class CountingSet extends Set<IRecord> {
+        override *[Symbol.iterator](): SetIterator<IRecord> {
+          for (const item of super[Symbol.iterator]()) {
+            ++iteratorSteps;
+            yield item;
+          }
+        }
+      }
+      const exhausted = new CountingSet();
+      const base = emptyForest(new Map(), 0);
+      const req: IRequest = {
+        store: drainDb.store,
+        number: 1,
+        base,
+        bases: new Set([base]),
+        running: new Map(),
+        aside: new Map(),
+        units: new Set(),
+        admitted: new Set(),
+        loose: new Set(),
+        exhausted,
+      };
+      // Populate N records in the store, enqueueing each into `exhausted` and draining on overflow.
+      const recordsByKey: IRecord[] = [];
+      drainDb.bind("", [])<boolean, never, boolean>({}, (ctx) => {
+        for (let i: number = 0; i < count; ++i) {
+          make(ctx, { input: i });
+          const rec = [...drainDb.store.records.values()].find(
+            (r) => r.query.name === "drain.step" && r.version === versionOf(i),
+          )!;
+          recordsByKey.push(rec);
+          if (drainDb.store.bytes > drainDb.store.capacity) drainExhausted(req);
+          exhausted.add(rec);
+        }
+        return { success: true, value: true };
+      });
+      // Exactly 1 head visit per overflow (count - keepCount = 8 at N=16, 16 at N=32), never K * (N - K)!
+      assert.equal(iteratorSteps, count - keepCount);
+      assert.equal(exhausted.size, keepCount);
+      assert.equal(recordsByKey.slice(0, count - keepCount).every((r) => r.released), true);
+      assert.equal(recordsByKey.slice(count - keepCount).every((r) => !r.released && r.answer !== null), true);
+      auditStore(drainDb.store);
+    } finally {
+      drainDb.close();
+    }
+  }
 });
