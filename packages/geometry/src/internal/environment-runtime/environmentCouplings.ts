@@ -12,6 +12,7 @@ import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { placedJoints } from "./placedJoints";
+import { resolveModelControl } from "./resolveModelControl";
 
 /**
  * Tie the joints of the placed things as their couplings state, in one record that is read
@@ -62,13 +63,18 @@ export function environmentCouplings(
       for (const law of placed.model.laws)
         laws.push(renameLaw(law, (id) => qualify([...path, id]))!);
     }
+    const targetJoint: string = placed
+      ? (resolveModelControl(placed.model, asked.joint) ?? asked.joint)
+      : asked.joint;
     const joint: IEnvironmentState.IJoint | undefined = known.get(
-      qualify([...path, asked.joint]),
+      qualify([...path, targetJoint]),
     );
     if (joint) return joint;
-    const values: string[] = joints.filter((one) => qualify(one.thing) === thing).map(
-      (one) => one.joint,
-    );
+    const values: string[] = placed
+      ? resolveModelControl.names(placed.model)
+      : joints.filter((one) => qualify(one.thing) === thing).map(
+          (one) => one.joint,
+        );
     throw new EnvironmentFault(
       [],
       `${named(asked)} is not there`,

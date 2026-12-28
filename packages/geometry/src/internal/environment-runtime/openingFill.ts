@@ -22,6 +22,7 @@ import { aroundBoxes } from "./aroundBoxes";
 import { carrierEdge } from "./carrierEdge";
 import { leafCovers } from "./leafCovers";
 import { openPassage } from "./openPassage";
+import { resolveModelControl } from "./resolveModelControl";
 import { supportArea } from "./supportArea";
 
 /**
@@ -72,19 +73,15 @@ export function openingFill(
   const joints: ReadonlyMap<string, Joint> = new Map(
     model.joints.map((joint) => [joint.id, joint]),
   );
-  // Resolve authored drive names: public / slot-mapped control names take precedence over
-  // private joint ids so a private joint sharing a control name cannot shadow it.
+  // Resolve authored drive names via the shared control resolver (public / slot-mapped control
+  // takes precedence over private joint id).
+  const jointIdSet = new Set<string>(joints.keys());
   const resolvedJoints = new Map<string, string>();
   let duplicateTarget = false;
   let unresolvedDrive = false;
   for (const name of named) {
-    const targetId: string | undefined =
-      model.controls && Object.hasOwn(model.controls, name)
-        ? model.controls[name]
-        : joints.has(name)
-          ? name
-          : undefined;
-    if (targetId === undefined || !joints.has(targetId)) {
+    const targetId: string | undefined = resolveModelControl(model, name, jointIdSet);
+    if (targetId === undefined) {
       unresolvedDrive = true;
       continue;
     }

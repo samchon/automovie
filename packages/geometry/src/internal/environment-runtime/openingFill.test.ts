@@ -466,4 +466,166 @@ describe("openingFill", () => {
     );
     assert.deepEqual(byCtor.passage, uprightResult.passage);
   });
+
+  it("resolves public control hinge -> drawn:hinge consistently across fill, carrier, couplings, and ways", () => {
+    const baseDoor = door(whole);
+    const drawnDoor: IEnvironmentInput.IModel = {
+      ...baseDoor,
+      scene: {
+        ...baseDoor.scene,
+        affordances: [
+          ...baseDoor.scene.affordances!,
+          {
+            id: "deck",
+            extent: null,
+            width: 1.2,
+            depth: 1.2,
+            height: 2,
+            frame: { translation: { x: 0, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+          },
+          {
+            id: "end",
+            extent: null,
+            width: 1.2,
+            depth: 1.2,
+            height: 2,
+            frame: { translation: { x: 0, y: 0, z: 1 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+          },
+        ],
+      },
+      joints: [{ ...baseDoor.joints[0]!, id: "drawn:hinge" }],
+      controls: Object.assign(Object.create(null) as Record<string, string>, { hinge: "drawn:hinge" }),
+    };
+
+    // 1. Opening fill: stated value, no value (home = 0 -> shut), and value past travel (clamped at 180 -> clear).
+    const stated = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"], values: { hinge: 90 } },
+      [],
+    );
+    assert.equal(stated.leaves[0]!.id, "drawn:hinge");
+    near(stated.passage!.x, 0.86);
+    const noValue = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"] },
+      [],
+    );
+    assert.equal(noValue.passage, null);
+    const pastTravel = openingFill(
+      placing(drawnDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["hinge"], values: { hinge: 270 } },
+      [],
+    );
+    assert.equal(pastTravel.passage, pastTravel.clear);
+
+    // 2. Carrier car fixture, coupling, and object way in one full environmentLayout!
+    const models: IEnvironmentInput["models"] = { next: new Map() };
+    for (const owner of ["hoist", "gateA", "gateB"]) {
+      pathNode(models, placedModelPath(owner, DOOR)).value = drawnDoor;
+    }
+    const layoutFaults: { readonly segments: readonly (string | number)[]; readonly message: string; readonly feasible?: unknown }[] = [];
+    const state = environmentLayout(
+      {
+        scope: [],
+        models,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            {
+              type: "place",
+              id: "gateA",
+              place: { offset: { x: 0, y: 0, z: 0 } },
+              content: {
+                type: "object",
+                model: DOOR,
+                grounds: ["deck"],
+                ways: [{
+                  id: "pass",
+                  from: ["gateA", "deck"],
+                  to: ["gateA", "end"],
+                  points: ["deck", "end"],
+                  width: 0.9,
+                  joints: ["hinge"],
+                }],
+              },
+            },
+            {
+              type: "place",
+              id: "gateB",
+              place: { offset: { x: 4, y: 0, z: 0 } },
+              content: { type: "object", model: DOOR },
+            },
+            {
+              type: "place",
+              id: "hoist",
+              place: { offset: { x: 10, y: 0, z: 0 } },
+              content: {
+                type: "carrier",
+                way: { direction: { x: 0, y: 1, z: 0 } },
+                cars: [{ id: "cab", model: DOOR, rest: 0, joints: ["hinge"] }],
+                stops: [{ id: "s0", at: 0, site: "end", gap: 0.2, landing: { depth: 1, thickness: 0.1, finish: { color: "#888888" } } }],
+              },
+            },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "hinge" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { layoutFaults.push(f); },
+    );
+    assert.deepEqual(layoutFaults, []);
+    // Object way fixture keeps own joint id `drawn:hinge`.
+    const wayFixture = state.fixtures.next.get("gateA")?.next.get("pass")?.value;
+    assert.deepEqual(wayFixture?.jointIds, ["drawn:hinge"]);
+    // Carrier car fixture keeps own joint id `drawn:hinge`.
+    const carFixture = state.fixtures.next.get("hoist")?.next.get("cab")?.value;
+    assert.deepEqual(carFixture?.jointIds, ["drawn:hinge"]);
+    // Coupling law references own qualified joint ids for gateB and gateA (alongside the carrier's stop law).
+    const couplingLaw = state.mechanism.laws.find((law) => law.id.endsWith("gateB/drawn:hinge"));
+    assert.ok(couplingLaw, `Expected coupling law for gateB/drawn:hinge in ${JSON.stringify(state.mechanism.laws.map((l) => l.id))}`);
+    assert.ok(couplingLaw.terms[0]!.id.endsWith("gateA/drawn:hinge"));
+
+    // Missing control name reports public control name `hinge` among alternatives.
+    const missingFaults: { readonly message: string; readonly feasible?: unknown }[] = [];
+    environmentLayout(
+      {
+        scope: [],
+        models,
+        source: {
+          type: "environment",
+          id: "hall",
+          entries: [
+            { type: "place", id: "gateA", content: { type: "object", model: DOOR } },
+            { type: "place", id: "gateB", content: { type: "object", model: DOOR } },
+          ],
+          couplings: [{
+            type: "sum",
+            range: { least: 0, most: 0 },
+            terms: [
+              { coordinate: { thing: ["gateB"], joint: "missing" }, factor: 1 },
+              { coordinate: { thing: ["gateA"], joint: "hinge" }, factor: -1 },
+            ],
+          }],
+        },
+      },
+      digestTestContent,
+      (f) => { missingFaults.push(f); },
+    );
+    assert.equal(missingFaults.length, 1);
+    assert.deepEqual(missingFaults[0]!.feasible, {
+      kind: "alternatives",
+      values: ["hinge", "drawn:hinge"],
+    });
+  });
 });
