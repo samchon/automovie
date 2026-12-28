@@ -874,7 +874,13 @@ describe("archetype catalog migration coverage", (): void => {
         } else if (record.type === "space") {
           const space: IAutoMoviePartSpace = produced as IAutoMoviePartSpace;
           if (space.layout !== undefined) {
-            const compiledLayout = compiler.environment.compile(space.layout);
+            // The space binds the named sizes of its layout.
+            const compiledLayout = compiler.environment.compile({
+              type: "environment",
+              id: space.id,
+              entries: [],
+              space: { type: "space", id: space.id, layout: space.layout, places: [] },
+            });
             assert.equal(
               compiledLayout.success,
               true,
