@@ -180,34 +180,47 @@ export function boundStatement(
       readonly values: readonly { readonly of: string; readonly axis?: string }[];
     }[],
   ): void {
-    const tracks: Map<string, number[]> = new Map();
-    keys.forEach(({ at, values }, index: number): void => {
+    const tracks: Map<string, Map<string | undefined, number[]>> = new Map();
+    const keyMoments: number[] = statement.type === "keys" ? new Array<number>(keys.length) : [];
+    for (let index: number = 0; index < keys.length; ++index) {
+      const { at, values } = keys[index]!;
       const moment: number = momentOf(at, ["keys", index, "at"]);
-      if (moment < 0) return;
-      for (const { of, axis } of values) {
-        const name: string = JSON.stringify([of, axis ?? null]);
-        tracks.set(name, [...(tracks.get(name) ?? []), moment]);
+      if (statement.type === "keys") keyMoments[index] = moment;
+      if (moment < 0) continue;
+      for (let v: number = 0; v < values.length; ++v) {
+        const { of, axis } = values[v]!;
+        let byAxis = tracks.get(of);
+        if (byAxis === undefined) {
+          byAxis = new Map();
+          tracks.set(of, byAxis);
+        }
+        let list = byAxis.get(axis);
+        if (list === undefined) {
+          list = [];
+          byAxis.set(axis, list);
+        }
+        list.push(moment);
       }
-    });
-    if (statement.type === "keys") {
+    }
+    if (statement.type === "keys" && keyMoments.length > 0) {
       // The first and the last key are the edges of the statement, so the others lie between them.
-      const listed: readonly number[] = keys.map(
-        ({ at }, index: number): number => momentOf(at, ["keys", index, "at"]),
-      );
-      for (const moment of new Set(listed)) {
-        bound(listed[0]!, moment, 0);
-        bound(moment, listed.at(-1)!, 0);
+      const first: number = keyMoments[0]!;
+      const last: number = keyMoments[keyMoments.length - 1]!;
+      const seen: Set<number> = new Set();
+      for (let i: number = 0; i < keyMoments.length; ++i) {
+        const moment: number = keyMoments[i]!;
+        if (seen.has(moment)) continue;
+        seen.add(moment);
+        bound(first, moment, 0);
+        bound(moment, last, 0);
       }
     }
     // The coordinates of one joint mostly share their keys.
-    const listed: Map<string, readonly number[]> = new Map(
-      [...tracks.values()].map(
-        (moments): readonly [string, readonly number[]] => [
-          moments.join(),
-          moments,
-        ],
-      ),
-    );
+    const listed: Map<string, readonly number[]> = new Map();
+    for (const byAxis of tracks.values()) {
+      for (const moments of byAxis.values())
+        listed.set(moments.join(), moments);
+    }
     for (const moments of listed.values())
       reading.tracks.push({ address, moments });
   }

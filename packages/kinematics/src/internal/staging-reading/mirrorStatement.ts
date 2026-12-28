@@ -57,6 +57,21 @@ export function mirrorStatement(
 ): PlainStatement {
   if (statement.type === "coupling")
     return { ...statement, tie: mirrorTie(statement.tie, imageOfMember) };
+  let quiet: IReading | undefined;
+  const turnedByFrame: Map<PlainFrame, boolean> = new Map();
+  const mirroredByRelation: Map<string, boolean> = new Map();
+  const quietReading = (): IReading => {
+    quiet ??= { ...reading, report: Reading.openReport() };
+    return quiet;
+  };
+  const isFrameTurned = (frame: PlainFrame): boolean => {
+    let known: boolean | undefined = turnedByFrame.get(frame);
+    if (known === undefined) {
+      known = mirrorFrame(quietReading(), mirror, [], frame).turned;
+      turnedByFrame.set(frame, known);
+    }
+    return known;
+  };
   return mapStatement(statement, segments, (atom: IStatementAtom): unknown => {
     const { field, value, owners } = atom;
     const holder: Owner = owners[owners.length - 1]!;
@@ -165,13 +180,17 @@ export function mirrorStatement(
 
   /** Whether the directions of a relation are read in axes that this symmetry turns over. */
   function isMirrored(id: string): boolean {
+    let known: boolean | undefined = mirroredByRelation.get(id);
+    if (known !== undefined) return known;
     // An unknown name is reported where the names are resolved.
-    const quiet: IReading = { ...reading, report: Reading.openReport() };
-    const [number] = findStatements(quiet, entry, segments, id);
+    const silent: IReading = quietReading();
+    const [number] = findStatements(silent, entry, segments, id);
     const relation: IReadingEntry | undefined = reading.numbered[number ?? -1];
-    return relation?.node.type === "relation" &&
+    known = relation?.node.type === "relation" &&
       relation.symmetries.includes(symmetry) &&
-      mirrorFrame(quiet, mirror, [], relation.node.a as PlainFrame).turned;
+      isFrameTurned(relation.node.a as PlainFrame);
+    mirroredByRelation.set(id, known);
+    return known;
   }
 
   function mirrorNumber(
@@ -210,17 +229,17 @@ export function mirrorStatement(
   }
 
   function turns(axes: string, owners: readonly Owner[]): boolean {
-    const owner: Owner | undefined = [...owners].reverse().find(
-      (one: Owner): boolean => one[axes] !== undefined,
-    );
+    let owner: Owner | undefined;
+    for (let i: number = owners.length - 1; i >= 0; --i) {
+      const one: Owner = owners[i]!;
+      if (one[axes] !== undefined) {
+        owner = one;
+        break;
+      }
+    }
     // Without a frame of its own the root of a base is stated in that of its way.
     if (owner === undefined) return owners[0]!["body"] === mirror.id;
-    return mirrorFrame(
-      { ...reading, report: Reading.openReport() },
-      mirror,
-      [],
-      owner[axes] as PlainFrame,
-    ).turned;
+    return isFrameTurned(owner[axes] as PlainFrame);
   }
 
   function measured(measure: IAutoMovieStagingMeasure): Factors {

@@ -79,8 +79,12 @@ export function refuseRings(
       },
     ),
   );
-  const distances: Map<IReading, Map<number, Float64Array>> = new Map();
+  const distances: Map<IReading, {
+    readonly run: ReturnType<typeof leastDistances.prepare>;
+    readonly byFrom: Map<number, Float64Array>;
+  }> = new Map();
   const sources: Map<IReading, ReturnType<typeof prepareSources>> = new Map();
+  const partIndices: Map<IPart, IPartStatementIndex> = new Map();
 
   for (const part of parts) needMoments(part);
   for (const { entry, when } of choices) {
@@ -198,32 +202,73 @@ export function refuseRings(
         part.choice === reader.choice
       )
         continue;
-      for (const resolved of part.statements) {
-        const { statement, address, from, to, cuts } = resolved;
-        if (
-          statement.type === "instant" ||
-          statement.type === "condition" ||
-          statement.type === "manner"
-        )
-          continue;
-        if (
-          isLater(reader, use.moment, part, from) ||
-          canMove(resolved, use) === false
-        )
-          continue;
-        for (const moment of [from, to, ...Array.from(cuts)])
-          if (
-            moment === from ||
-            isLater(reader, use.moment, part, moment) === false
-          )
+      const index: IPartStatementIndex = indexOfPart(part);
+      const candidates: Set<IAutoMovieResolvedStatement> = new Set();
+      for (let i: number = 0; i < use.bodies.length; ++i) {
+        const list = index.byGroup.get(joined[use.bodies[i]!]!);
+        if (list !== undefined)
+          for (let j: number = 0; j < list.length; ++j) candidates.add(list[j]!);
+      }
+      for (let i: number = 0; i < use.bases.length; ++i) {
+        const list = index.basesByBody.get(use.bases[i]!);
+        if (list !== undefined)
+          for (let j: number = 0; j < list.length; ++j) candidates.add(list[j]!);
+      }
+      for (const resolved of candidates) {
+        const { address, from, to, cuts } = resolved;
+        if (isLater(reader, use.moment, part, from)) continue;
+        for (const source of sourcesOf(part.reading, from))
+          needs.add(nodeOf(part, source));
+        if (isLater(reader, use.moment, part, to) === false)
+          for (const source of sourcesOf(part.reading, to))
+            needs.add(nodeOf(part, source));
+        for (let i: number = 0; i < cuts.length; ++i) {
+          const moment: number = cuts[i]!;
+          if (isLater(reader, use.moment, part, moment) === false)
             for (const source of sourcesOf(part.reading, moment))
               needs.add(nodeOf(part, source));
+        }
         collectChosen(address, (node: number): void => {
           needs.add(node);
         });
       }
     }
     return Array.from(needs);
+  }
+
+  function indexOfPart(part: IPart): IPartStatementIndex {
+    let cached: IPartStatementIndex | undefined = partIndices.get(part);
+    if (cached !== undefined) return cached;
+    const byGroup: Map<number, IAutoMovieResolvedStatement[]> = new Map();
+    const basesByBody: Map<number, IAutoMovieResolvedStatement[]> = new Map();
+    for (let i: number = 0; i < part.statements.length; ++i) {
+      const resolved: IAutoMovieResolvedStatement = part.statements[i]!;
+      const { type } = resolved.statement;
+      if (type === "instant" || type === "condition" || type === "manner")
+        continue;
+      const { own, groups } = bodiesOfStatement(resolved);
+      for (const group of groups) {
+        let list = byGroup.get(group);
+        if (list === undefined) {
+          list = [];
+          byGroup.set(group, list);
+        }
+        list.push(resolved);
+      }
+      if (type === "base") {
+        for (const body of own) {
+          let list = basesByBody.get(body);
+          if (list === undefined) {
+            list = [];
+            basesByBody.set(body, list);
+          }
+          list.push(resolved);
+        }
+      }
+    }
+    cached = { byGroup, basesByBody };
+    partIndices.set(part, cached);
+    return cached;
   }
 
   function collectChosen(
@@ -250,10 +295,9 @@ export function refuseRings(
     }
   }
 
-  function canMove(
+  function bodiesOfStatement(
     resolved: IAutoMovieResolvedStatement,
-    use: IHeldUse,
-  ): boolean {
+  ): IStatementBodies {
     let cached: IStatementBodies | undefined = statementBodies.get(resolved);
     if (cached === undefined) {
       const own: Set<number> = new Set();
@@ -268,12 +312,7 @@ export function refuseRings(
       cached = { own, groups };
       statementBodies.set(resolved, cached);
     }
-    const { own, groups } = cached;
-    return use.bodies.some((body: number): boolean => groups.has(joined[body]!)) ||
-      (resolved.statement.type === "base" &&
-      use.bases.some((
-      body: number,
-    ): boolean => own.has(body)));
+    return cached;
   }
 
   /** Whether the bounds prove that a moment of one part is not before a moment that another part reads. */
@@ -311,12 +350,19 @@ export function refuseRings(
   }
 
   function distanceOf(own: IReading, from: number, to: number): number {
-    const known: Map<number, Float64Array> = distances.get(own) ??
-      new Map<number, Float64Array>();
-    distances.set(own, known);
-    const found: Float64Array = known.get(from) ??
-      leastDistances(own.moments, own.durations, from);
-    known.set(from, found);
+    let entry = distances.get(own);
+    if (entry === undefined) {
+      entry = {
+        run: leastDistances.prepare(own.moments, own.durations),
+        byFrom: new Map<number, Float64Array>(),
+      };
+      distances.set(own, entry);
+    }
+    let found: Float64Array | undefined = entry.byFrom.get(from);
+    if (found === undefined) {
+      found = entry.run(from);
+      entry.byFrom.set(from, found);
+    }
     return found[to]!;
   }
 }
@@ -351,6 +397,11 @@ interface INode {
 interface IStatementBodies {
   readonly own: ReadonlySet<number>;
   readonly groups: ReadonlySet<number>;
+}
+
+interface IPartStatementIndex {
+  readonly byGroup: ReadonlyMap<number, readonly IAutoMovieResolvedStatement[]>;
+  readonly basesByBody: ReadonlyMap<number, readonly IAutoMovieResolvedStatement[]>;
 }
 
 interface IChoicePassTrie {
