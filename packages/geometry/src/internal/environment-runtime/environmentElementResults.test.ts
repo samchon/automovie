@@ -102,20 +102,58 @@ function makeObjectModel(width: number, tag: string): IEnvironmentInput.IModel {
   } as unknown as IEnvironmentInput.IModel;
 }
 
+function assertDeepClose(actual: unknown, expected: unknown, path: string = "$"): void {
+  if (typeof actual === "number" && typeof expected === "number") {
+    assert.ok(
+      Math.abs(actual - expected) <= 1e-12,
+      `${path}: expected ${expected}, received ${actual} (diff ${Math.abs(actual - expected)})`,
+    );
+    return;
+  }
+  if (Array.isArray(actual) && Array.isArray(expected)) {
+    assert.equal(actual.length, expected.length, `${path}.length`);
+    for (let i: number = 0; i < actual.length; ++i) {
+      assertDeepClose(actual[i], expected[i], `${path}[${i}]`);
+    }
+    return;
+  }
+  if (
+    actual !== null &&
+    expected !== null &&
+    typeof actual === "object" &&
+    typeof expected === "object"
+  ) {
+    const aKeys = Object.keys(actual).sort();
+    const eKeys = Object.keys(expected).sort();
+    assert.deepEqual(aKeys, eKeys, `${path} keys`);
+    for (const k of aKeys) {
+      assertDeepClose(
+        (actual as Record<string, unknown>)[k],
+        (expected as Record<string, unknown>)[k],
+        `${path}.${k}`,
+      );
+    }
+    return;
+  }
+  assert.deepEqual(actual, expected, path);
+}
+
 function assertMatchesProductionLayout(
   input: IEnvironmentInput,
   snap: environmentElementResults.ISnapshot,
 ): void {
   const prodFaults: ReturnType<typeof environmentElementResults.evaluate>["faults"][number][] = [];
   const prod = environmentLayout(input, digestTestContent, (f) => { prodFaults.push(f); });
-  assert.deepEqual(snap.placements, prod.layout.placements);
+  assertDeepClose(snap.placements, prod.layout.placements, "placements");
   assert.deepEqual(snap.spaces, prod.layout.spaces);
-  assert.deepEqual(snap.anchors, prod.anchors);
-  assert.deepEqual(snap.collisions, prod.collisions);
+  assertDeepClose(snap.anchors, prod.anchors, "anchors");
+  assertDeepClose(snap.collisions, prod.collisions, "collisions");
   assert.deepEqual(snap.drawings, prod.drawings);
-  assert.deepEqual(snap.patches, prod.patches);
-  assert.deepEqual(snap.portals, prod.portals);
-  assert.deepEqual(snap.links, prod.links);
+  assertDeepClose(snap.patches, prod.patches, "patches");
+  assertDeepClose(snap.portals, prod.portals, "portals");
+  assertDeepClose(snap.links, prod.links, "links");
+  assert.deepEqual(snap.tracks, prod.tracks);
+  assert.deepEqual(snap.mechanism, prod.mechanism);
   assert.deepEqual(
     snap.faults.map((f) => [f.segments, f.message, f.origin?.segments ?? null]),
     prodFaults.map((f) => [f.segments, f.message, f.origin?.segments ?? null]),
@@ -523,5 +561,85 @@ describe("environmentElementResults D14 (#8793 / #7809 GV32)", () => {
     };
     const after101 = environmentElementResults.evaluate(input101, digestTestContent, snap);
     assertMatchesProductionLayout(input101, after101);
+
+    // 8. Real part-only environment (`entries: []`, single resolved part): places part, exposes sites,
+    // preserves complete `environmentLayout` parity on cold, warm (0 work), and part edit!
+    const partOnly0Input: IEnvironmentInput = {
+      scope: [],
+      models: { next: new Map() },
+      source: { type: "environment", id: "stage", entries: [] },
+      parts: [{
+        path: ["prop_crate"],
+        frame: { position: { x: 3, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        model: makeObjectModel(2, "p1"),
+        opening: false,
+      }],
+    };
+    const partOnly0 = environmentElementResults.evaluate(partOnly0Input, digestTestContent);
+    assert.deepEqual(partOnly0.placements.map((p) => p.id), ["stage/prop_crate"]);
+    assert.deepEqual(
+      partOnly0.anchors.map((a) => a.path),
+      [["prop_crate"], ["prop_crate", "seat"]],
+    );
+    assert.ok(Math.abs(partOnly0.anchors[1]!.frame.position.x - 4) <= 1e-12);
+    assertMatchesProductionLayout(partOnly0Input, partOnly0);
+
+    const partOnlyWarm = environmentElementResults.evaluate(partOnly0Input, digestTestContent, partOnly0);
+    assert.equal(partOnlyWarm.counts.framesEvaluated, 0);
+    assert.equal(partOnlyWarm.counts.elementsLowered, 0);
+    assertMatchesProductionLayout(partOnly0Input, partOnlyWarm);
+
+    const partOnlyMovedInput: IEnvironmentInput = {
+      ...partOnly0Input,
+      parts: [{
+        ...partOnly0Input.parts![0]!,
+        frame: { position: { x: 7, y: 0, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      }],
+    };
+    const partOnlyMoved = environmentElementResults.evaluate(partOnlyMovedInput, digestTestContent, partOnlyWarm);
+    assert.ok(Math.abs(partOnlyMoved.anchors[1]!.frame.position.x - 8) <= 1e-12);
+    assertMatchesProductionLayout(partOnlyMovedInput, partOnlyMoved);
+
+    // 9. Nested edit inside child layout (`child.parts` edited while sibling child stays cached):
+    // child contentKey MUST detect nested part edits and match production `environmentLayout`!
+    const makeNestedChildInput = (partWidth: number, tag: string): IEnvironmentInput => ({
+      scope: [],
+      models: { next: new Map() },
+      source: { type: "environment", id: "campus", entries: [] },
+      layouts: [
+        {
+          path: ["west"],
+          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          input: {
+            scope: [],
+            models: { next: new Map() },
+            source: { type: "environment", id: "west-space", entries: [] },
+            parts: [{
+              path: ["bench"],
+              frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+              model: makeObjectModel(partWidth, tag),
+              opening: false,
+            }],
+          },
+        },
+        {
+          path: ["east"],
+          frame: { position: { x: 20, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          input: makeHouseInput(4),
+        },
+      ],
+    });
+    const nested0Input = makeNestedChildInput(2, "n1");
+    const nested0 = environmentElementResults.evaluate(nested0Input, digestTestContent);
+    assert.equal(nested0.counts.childSpacesLowered, 2);
+    assertMatchesProductionLayout(nested0Input, nested0);
+
+    // Edit nested part inside `west` (width 2 -> 5): ONLY `west` re-lowers (1 child space), `east` untouched!
+    const nested1Input = makeNestedChildInput(5, "n2");
+    const nested1 = environmentElementResults.evaluate(nested1Input, digestTestContent, nested0);
+    assert.equal(nested1.counts.childSpacesLowered, 1);
+    const westBench = nested1.placements.find((p) => p.id === "campus/west/bench")!;
+    assert.equal(westBench.bounds!.max.x - westBench.bounds!.min.x, 5);
+    assertMatchesProductionLayout(nested1Input, nested1);
   });
 });
