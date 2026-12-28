@@ -11,6 +11,7 @@ import type { ITimed } from "../leg-solving/ITimed";
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 import { keepOpened } from "./keepOpened";
+import { keepSums } from "./keepSums";
 import { prescribedAt } from "./prescribedAt";
 import { stopSlack } from "./stopSlack";
 
@@ -40,6 +41,9 @@ export function keepLed(
 ): readonly IAutoMovieResolvedPieces[] {
   const { staging } = timed;
   const { tolerance } = staging.staging;
+  const named: Set<number>[] = [];
+  const keyed: Set<number>[] = [];
+  let indexed = false;
   return pieces.map((one): IAutoMovieResolvedPieces => {
     const { body, interval } = one;
     const { rig } = staging.bodies[body]!;
@@ -49,14 +53,26 @@ export function keepLed(
     const opened: readonly number[] = [...rig.coordinates.keys()].filter((
       coordinate,
     ) => rig.coordinates[coordinate]!.by !== null);
-    if (laws.size === 0 && opened.length === 0) return one;
-    for (const { statement, coordinates } of staging.statements)
-      if (statement.type !== "relation")
+    const sums = rig.couplings.some((law) => law.type === "sum" && law.least === law.most);
+    if (laws.size === 0 && opened.length === 0 && !sums) return one;
+    if (!indexed) {
+      indexed = true;
+      for (const { statement, coordinates } of staging.statements) {
+        if (statement.type === "relation") continue;
         for (const use of coordinates)
-          if (use.body === body)
-            for (const named of use.coordinates) laws.delete(named);
+          for (const coordinate of use.coordinates) {
+            (named[use.body] ??= new Set()).add(coordinate);
+            if (statement.type === "keys")
+              (keyed[use.body] ??= new Set()).add(coordinate);
+          }
+      }
+    }
+    for (const coordinate of named[body] ?? []) laws.delete(coordinate);
+    const driven = keyed[body];
+    if (laws.size === 0 && opened.length === 0 && (!sums || !driven)) return one;
 
     const joints = { coordinates: [...one.coordinates], still: one.still.slice() };
+    if (sums && driven) keepSums(staging, one, joints, driven, named[body]!, laws);
     const stopped: Map<number, IAutoMovieStagedCurve> = new Map();
     const settled: Set<number> = new Set();
     /** Lay one joint behind those on which it depends. */

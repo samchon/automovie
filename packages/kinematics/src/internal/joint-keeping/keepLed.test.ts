@@ -1,0 +1,65 @@
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import { readKnot } from "../least-work/readKnot";
+import { drawChain } from "../test/drawChain";
+import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
+import { atMoment } from "../test/trial/atMoment";
+import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { timeStaging } from "../test/trial/timeStaging";
+import { keepLed } from "./keepLed";
+
+/** Two solved endpoints agree, but the keyed axis alone passes them with speed. */
+function drive(ratio: number, both: boolean, slack: number, initial: number = 0) {
+  const terms = [
+    { coordinate: { of: "joint-1" }, factor: -ratio },
+    { coordinate: { of: "joint-2" }, factor: 1 },
+  ];
+  const rig = drawChain("pair", [1, 2].map(() => ({ length: 1, freedom: { range: null } })), {
+    couplings: [{
+      type: "sum", id: "ratio", terms: ratio < 0 ? terms : terms.reverse(),
+      range: { least: -slack, most: slack },
+    }],
+  });
+  const timed = timeStaging({
+    ...TRIAL_SETTING, id: "drive", end: atMoment("last"),
+    bodies: [placeBody("pair", rig, {}, true)],
+    statements: [momentAt("start", 0), momentAt("last", 1), {
+      type: "keys", id: "wind", body: "pair", pace: { type: "keyed" },
+      keys: ["start", "last"].map((id, i) => ({
+        at: atMoment(id),
+        values: [{ of: "joint-1", value: i * 360, rate: 360 },
+          ...(both ? [{ of: "joint-2", value: i * 360 * ratio, rate: 0 }] : [])],
+      })),
+    }],
+  });
+  const curve = (...numbers: number[]): IAutoMovieStagedCurve => ({
+    kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.from(numbers),
+  });
+  const leader = curve(0, 360, 0, 0);
+  const follower = curve(initial, 0, 1080 * ratio, -720 * ratio);
+  const before: IAutoMovieResolvedPieces = {
+    body: 0, interval: { start: 0, end: 1 }, holder: -1, place: null, attitude: null,
+    coordinates: [leader, follower], still: Float64Array.of(0, initial),
+  };
+  const [after] = keepLed(timed, [before], () => assert.fail("no stops"));
+  assert.equal(after!.coordinates[0], leader);
+  assert.equal(before.coordinates[1], follower);
+  return { follower, kept: after!.coordinates[1]! };
+}
+
+test.each([17 / 3, -2])("a keyed axis carries the only free term of a fixed sum at ratio %f", (ratio) => {
+  const { kept } = drive(ratio, false, 0);
+  for (const second of [0, 0.25, 0.5, 0.75, 1]) {
+    const { value, rate } = readKnot(kept, second, second === 1 ? "left" : "right");
+    assert.ok(Math.abs(value[0]! - second * 360 * ratio) < 1e-9, String(value[0]));
+    assert.ok(Math.abs(rate[0]! - 360 * ratio) < 1e-9, String(rate[0]));
+  }
+});
+
+test("a second keyed axis, a slack range and a different starting pose keep their own curves", () => {
+  for (const { kept, follower } of [drive(2, true, 0), drive(2, false, 200), drive(2, false, 0, 3)])
+    assert.equal(kept, follower);
+});
