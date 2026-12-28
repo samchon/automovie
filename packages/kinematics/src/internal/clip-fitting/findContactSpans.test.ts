@@ -3,65 +3,146 @@ import type { IAutoMovieMotionInterval } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import type { IClipFrame } from "./IClipFrame";
+import { contactPieces } from "../test/clip-fitting/contactPieces";
+import type { IContactPiece } from "./IContactPiece";
 import { findContactSpans } from "./findContactSpans";
 
 interface IEdge {
   readonly spans: readonly IAutoMovieMotionInterval[];
-  readonly reads: number;
+  readonly boxes: number;
   readonly unresolved: readonly [number, number][];
 }
 
 function edge(rising: boolean, time: number, recorded: boolean, jumps: boolean): IEdge {
-  const frames: IClipFrame[] = [0, 1].map((at: number): IClipFrame => ({
-    time: at, jumps: jumps && at === 0,
-    places: new Float64Array(0), turns: new Float64Array(0),
-    mirrors: new Float64Array(0), numbers: new Float64Array(0),
-  }));
-  function point(at: number): Float64Array {
-    return Float64Array.of(0, rising ? at : 1 - at, 0);
-  }
+  const slope: number = rising ? 1 : -1;
+  const values: number[] = [0, 1].flatMap((at) => {
+    const position: number[] = [0, rising ? at : 1 - at, 0];
+    return recorded && !jumps ? [0, slope, 0, ...position, 0, slope, 0] : position;
+  });
   const unresolved: [number, number][] = [];
   let reads: number = 0;
+  let boxes: number = 0;
+  const source = new Proxy(values, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const probes: Set<string> = new Set();
+  const pieces: IContactPiece[] = [...contactPieces([0, 1], source,
+    jumps ? "step" : recorded ? "cubicspline" : "linear")].map((piece) => ({
+    ...piece,
+    read: (a, b) => {
+      const query: string = `${a}/${b}`;
+      assert.ok(!probes.has(query));
+      probes.add(query);
+      if (a !== b) ++boxes;
+      assert.ok(probes.size <= 260, `the edge stopped advancing at ${a}`);
+      return piece.read(a, b);
+    },
+  }));
+  assert.ok(reads > 0 && reads <= values.length);
+  reads = 0;
   const spans: readonly IAutoMovieMotionInterval[] = findContactSpans(
     { type: "found", distance: 0.5, speed: 3, gap: 0, least: 0 },
-    frames, frames.map(({ time }: IClipFrame): Float64Array => point(time)), time,
-    recorded ? (at: number): Float64Array => {
-      // Even the finer clock needs at most 55 halvings around half a second.
-      assert.ok(++reads <= 260, `the edge stopped advancing at ${at}`);
-      return point(at);
-    } : null,
+    pieces, time,
     (before: number, after: number): number => unresolved.push([before, after]),
-  );
-  return { spans, reads, unresolved };
+  ).map(({ start, end }) => ({ start, end }));
+  assert.equal(reads, 0);
+  return { spans, boxes, unresolved };
 }
 
 describe("Contact edges in a recorded clip", (): void => {
+  test("exclusion needs one interval per source piece and subdivision stays local after an edit", (): void => {
+    for (const count of [16, 32]) {
+      const times = Array.from({ length: count + 1 }, (_, i) => i);
+      for (const edited of [false, true]) {
+        const values = times.flatMap((second) => [
+          0, 0, 0, 0, 1, 0, 0, edited && second === 3 ? -8 : 0, 0,
+        ]);
+        const visits: number[] = Array(count).fill(0);
+        const pieces = [...contactPieces(times, values, "cubicspline")].map((piece): IContactPiece => ({
+          ...piece,
+          read: (a, b) => {
+            visits[piece.start]!++;
+            return piece.read(a, b);
+          },
+        }));
+        const spans = findContactSpans(
+          { type: "found", speed: 10, distance: 0.5, least: 0, gap: 0 },
+          pieces, 1 / 1024, () => assert.fail("unexpected open interval"),
+        );
+        assert.equal(spans.length, edited ? 1 : 0);
+        for (const [i, n] of visits.entries()) {
+          if (edited && i === 3) {
+            // Two height crossings, at most two adjacent boxes per edge at each depth.
+            assert.ok(n > 1 && n <= 1 + 4 * 2 * 10 + 1, String(n));
+            assert.ok(spans[0]!.start > 3 && spans[0]!.end < 4);
+          } else assert.equal(n, 1);
+        }
+      }
+    }
+  });
+
+  test("a singular interval separates certified holds even when the gap allowance covers it", (): void => {
+    const [source] = contactPieces([0, 1], [0, 0, 0, 0, 0, 0], "linear");
+    const unresolved: [number, number][] = [];
+    let reads: number = 0;
+    const spans = findContactSpans(
+      { type: "found", speed: 1, distance: 0, least: 0, gap: 1 },
+      [{
+        ...source!,
+        fixed: false,
+        read: (a, b) => {
+          assert.ok(++reads <= 1 + 2 * 20 * 10 + 1);
+          return a < 0.5 && b > 0.25 ? null : source!.read(a, b);
+        },
+      }], 1 / 1024, (a, b) => unresolved.push([a, b]),
+    );
+    assert.deepEqual(unresolved, [[0.25, 0.5]]);
+    assert.deepEqual(spans.map(({ start, end }) => [start, end]), [[0, 0.25], [0.5, 1]]);
+  });
+
+  test("an isolated touch at a redundant key has no duration at zero distance", (): void => {
+    for (const times of [[0, 1], [0, 0.5, 1]]) {
+      const values = times.flatMap((t) => [
+        0, 2 * t - 1, 0, 0, (t - 0.5) * (t - 0.5), 0, 0, 2 * t - 1, 0,
+      ]);
+      const spans = findContactSpans(
+        { type: "found", speed: 1, distance: 0, least: 0, gap: 0 },
+        contactPieces(times, values, "cubicspline"), 1 / 1024,
+        () => assert.fail("a nonzero polynomial cannot rest on the plane"),
+      );
+      assert.deepEqual(spans, []);
+    }
+  });
+
   for (const rising of [true, false]) {
     const direction: string = rising ? "leaves" : "arrives";
-    test(`the point ${direction} at the same time on the recording and the fitted cubic`, (): void => {
+    test(`the point ${direction} at the same time on the cubic and linear recording`, (): void => {
       const time: number = 1 / 1024;
       // The unoptimized recording and sampled paths produced these binary intervals.
       const baseline: readonly IAutoMovieMotionInterval[] = rising
         ? [{ start: 0, end: 0.5 + time / 2 }]
         : [{ start: 0.5 - time / 2, end: 1 }];
       for (const recorded of [true, false]) {
-        const { spans, reads, unresolved }: IEdge = edge(rising, time, recorded, false);
+        const { spans, boxes, unresolved }: IEdge = edge(rising, time, recorded, false);
         assert.deepEqual(unresolved, []);
         assert.deepEqual(spans, baseline);
         assert.ok(nclose(rising ? spans[0]!.end : spans[0]!.start, 0.5, time));
-        // Ten halvings read the point. Only the low end and the first midpoint
-        // are close enough to need two neighbours for their speed.
-        assert.ok(reads <= (recorded ? 10 + 2 * 2 : 0), `${reads} recording reads`);
+        // One initial box and two children per level to the clock tolerance.
+        assert.ok(boxes <= 1 + 2 * 10, `${boxes} edge boxes`);
         const jump: IEdge = edge(rising, time, recorded, true);
         assert.deepEqual(jump.unresolved, []);
-        assert.deepEqual(jump.spans, []);
-        assert.ok(jump.reads <= (recorded ? 2 : 0));
+        // A STEP holds the left key for the whole interval, then jumps at one.
+        assert.deepEqual(jump.spans, rising ? [{ start: 0, end: 1 }] : []);
+        assert.equal(jump.boxes, 1);
       }
     });
 
     test(`the point ${direction} even when no representable second splits the bracket`, (): void => {
-      const { spans, unresolved }: IEdge = edge(rising, Number.EPSILON / 16, true, false);
+      const { spans, boxes, unresolved }: IEdge = edge(rising, Number.EPSILON / 16, true, false);
+      assert.ok(boxes <= 1 + 2 * 56);
       assert.equal(spans.length, 1);
       const { start, end }: IAutoMovieMotionInterval = spans[0]!;
       assert.equal(rising ? start : end, rising ? 0 : 1);

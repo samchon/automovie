@@ -50,6 +50,7 @@ import { prepareClipFrames } from "./prepareClipFrames";
 import { prepareClipJoints } from "./prepareClipJoints";
 import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipTouches } from "./prepareClipTouches";
+import { prepareTouchMotion } from "./prepareTouchMotion";
 import { sampleClip } from "./sampleClip";
 import { seeClipTouch } from "./seeClipTouch";
 import { seeRigTouch } from "./seeRigTouch";
@@ -182,14 +183,6 @@ export function fitClip(
     sourceSeconds,
     { ...tolerance, distance: tolerance.distance / greatest },
   );
-  const seeAt = (touch: IClipTouch, frame: IClipFrame): Float64Array => {
-    const { x, y, z } = seeClipTouch(touch, frame).position;
-    return Float64Array.of(x, y, z);
-  };
-  const see = (
-    touch: IClipTouch,
-    frames: readonly IClipFrame[],
-  ): readonly Float64Array[] => frames.map((frame) => seeAt(touch, frame));
   // The keys of a cubic track state its rates, so its speed can be read at any second.
   const rated: boolean = links.every((
     { used, translation, rotation: turned, scale: sized },
@@ -208,28 +201,36 @@ export function fitClip(
     const frame: IClipFrame | undefined = first[lo];
     return frame && frame.time - second < half ? frame.time : second;
   };
+  const plans: Map<string, ReturnType<typeof listTouchLinks>> = new Map();
   const spans: readonly IClipSpan[] = touches.flatMap((touch, contact) => {
     const { when } = touch.entry;
-    const readTouch: ClipFrameReader | null = rated && when.type === "found"
-      ? prepareClipFrames(clip, listTouchLinks(links, touch), [])
-      : null;
-    const read = readTouch && ((second: number): Float64Array => seeAt(touch, readTouch(second, false)));
-    const intervals: readonly IAutoMovieMotionInterval[] = when.type === "found"
-      ? findContactSpans(when, first, see(touch, first), tolerance.time, read, (
-        before: number,
-        after: number,
-      ): void => {
+    if (when.type === "found") {
+      const key: string = `${touch.point.link}/${touch.support.link}`;
+      let plan: ReturnType<typeof listTouchLinks> | undefined = plans.get(key);
+      if (!plan) {
+        plan = listTouchLinks(links, touch);
+        plans.set(key, plan);
+      }
+      return findContactSpans(
+        when,
+        prepareTouchMotion(plan, touch, clip.duration),
+        tolerance.time,
+        (before, after) => {
           tell([clipFinding("warning", {
             kind: "undecided",
             segments: ["map", "contacts", contact, "when"],
             value: [before, after],
             expected: `A contact edge within ${tolerance.time} s`,
-            reason: `The midpoint between ${before} s and ${after} s rounds to an endpoint, so the edge is placed there.`,
+            reason: `The recording leaves contact unresolved between ${before} s and ${after} s at this clock precision.`,
             fix: "State the contact span explicitly if the edge must lie at a particular second.",
           })]);
-        })
-      : when.spans;
-    const least: number = when.type === "found" ? when.least : tolerance.time;
+        },
+      ).map(({ start, end, arrives, cutAfter }): IClipSpan => ({
+        contact, during: { start, end }, arrives, cutAfter,
+      }));
+    }
+    const intervals: readonly IAutoMovieMotionInterval[] = when.spans;
+    const least: number = tolerance.time;
     return intervals.map((during, index): IClipSpan => {
       const { start, end } = during;
       // Two edges closer than the clock can share a sample. Keep them distinct,
@@ -439,7 +440,7 @@ export function fitClip(
         slide = Math.max(slide, holds[index]!.slide);
         lift = Math.max(lift, holds[index]!.lift);
         const start = timeToFrame.get(spans[index]!.during.start)!;
-        arrives = Math.max(arrives, factor * measureClipArrival(frames, height, start));
+        arrives = Math.max(arrives, factor * (spans[index]!.arrives ?? measureClipArrival(frames, height, start)));
       }
       return {
         id: touch.entry.id,

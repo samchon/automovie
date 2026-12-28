@@ -36,14 +36,17 @@ export function groupClipSpans(
   for (const list of onSupport.values()) {
     list.sort((a, b) => spans[a]!.during.start - spans[b]!.during.start);
     let last = -Infinity;
+    let discontinuous: boolean = false;
     let group: number[] = [];
     for (const index of list) {
       const { start, end } = spans[index]!.during;
-      if (start > last) {
+      if (start > last || (start === last && discontinuous)) {
         group = [];
         groups.push(group);
       }
       group.push(index);
+      if (end > last) discontinuous = spans[index]!.cutAfter === true;
+      else if (end === last && spans[index]!.cutAfter) discontinuous = true;
       last = Math.max(last, end);
     }
   }

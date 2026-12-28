@@ -703,6 +703,216 @@ describe("A recorded chain on a chain", (): void => {
     assert.deepEqual([relationsOf(absent), absent.report.contacts[0]!.spans], [[], []]);
   });
 
+  describe("Contact inside source pieces", (): void => {
+    const source = recordChain(straight(() => V.create(0, 1, 0), 2, { rate: 1 }));
+    const rig: IAutoMovieResolvedRig = admit(createChain([1]));
+    const ground: IAutoMovieClipContact = touch({
+      type: "found", speed: 1 / 4, distance: 1 / 64, gap: 0, least: 1 / 8,
+    }, {});
+    const fit = (
+      tracks: IAutoMovieClip["tracks"],
+      contact: IAutoMovieClipContact = ground,
+      links: typeof source.links = source.links,
+      target: IAutoMovieResolvedRig = rig,
+    ) => AutoMovieKinematicsClipFitting.fit({
+      clip: { ...source.clip, tracks }, links, rig: target, body: "chain",
+      from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+      map: mapOf([1], { carrier: "root", contacts: [contact] }),
+    });
+    const curve = (
+      row: (second: number) => readonly [number, number, number, number],
+      times: number[] = [0, 1, 2],
+    ): IAutoMovieClip["tracks"] => [{
+      ...source.clip.tracks[0]!, times, interpolation: "cubicspline",
+      values: times.flatMap((t) => {
+        const [x, h, dx, dy] = row(t);
+        return [dx, dy, 0, x, 1 + h, 0, dx, dy, 0];
+      }),
+    }];
+    const check = (
+      result: ReturnType<typeof fit>,
+      expected: readonly (readonly [number, number])[],
+      warnings: readonly string[] = [],
+    ): IAutoMovieClipFit => {
+      assert.ok(result.success);
+      assert.deepEqual((result.warnings ?? []).map(({ kind }) => kind), warnings);
+      const { value } = result;
+      const spans = value.report.contacts[0]!.spans;
+      assert.equal(spans.length, expected.length, JSON.stringify(spans));
+      const relations = relationsOf(value);
+      assert.equal(relations.length, expected.length);
+      expected.forEach(([a, b], index) => {
+        const { start, end } = spans[index]!;
+        assert.ok(Math.abs(start - a) <= TOLERANCE.time && Math.abs(end - b) <= TOLERANCE.time, JSON.stringify(spans));
+        const { from, to } = relations[index]!.during;
+        assert.ok(from.type === "instant" && to?.type === "instant");
+        assert.deepEqual([from.offset, to.offset], [start, end]);
+      });
+      return value;
+    };
+    test.each([{ times: [0, 1, 2] }, { times: [0, 0.5, 1, 2] }])("a parabola with keys $times has one complete plant", ({ times }) => {
+      const tracks = curve((t) => [0, (t - 0.5) * (t - 0.5), 0, 2 * t - 1], times);
+      let reads: number = 0;
+      const watched = tracks.map((track) => ({
+        ...track, values: new Proxy(track.values, {
+          get(target, key, receiver) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+      }));
+      const value = check(fit(watched), [[3 / 8, 5 / 8]]);
+      assert.ok(reads > 0);
+      reads = 0;
+      assert.deepEqual(value.report.omitted, []);
+      assert.ok(Math.abs(value.report.contacts[0]!.arrives - 0.25) <= 2 * TOLERANCE.time);
+      for (const at of [0.6251, 0.3749, 0.5, 0.3751, 0.6249]) {
+        const tip = playClipFit(value, rig, at)("tip");
+        assert.ok(Math.abs(tip.position.y - (at - 0.5) * (at - 0.5)) <= TOLERANCE.distance);
+      }
+      assert.equal(reads, 0);
+    });
+    test("a plant misses the midpoint and both quarters", (): void => {
+      const tracks = curve((t) => [0, (t - 3 / 8) * (t - 3 / 8), 0, 2 * t - 3 / 4]);
+      check(fit(tracks, { ...ground, when: {
+        type: "found", speed: 1 / 8, distance: 1 / 256, gap: 0, least: 1 / 16,
+      } }), [[5 / 16, 7 / 16]]);
+    });
+    test("relative speed alone enters and leaves on the plane", (): void => {
+      check(fit(curve((t) => [(t - 0.5) * (t - 0.5), 0, 2 * t - 1, 0])), [[3 / 8, 5 / 8]]);
+      check(fit(curve((t) => [t, (t - 0.5) * (t - 0.5), 1, 2 * t - 1])), []);
+    });
+    test("interior releases and three crossings survive until gap and least are applied", (): void => {
+      const limits = (distance: number, gap: number, least: number): IAutoMovieClipContact => ({
+        ...ground, when: { type: "found", speed: 3, distance, gap, least },
+      });
+      check(fit(curve((t) => [0, t * (1 - t), 0, 1 - 2 * t]), limits(3 / 16, 0, 0)),
+        [[0, 0.25], [0.75, (2 + Math.sqrt(7)) / 4]]);
+      const three = curve((t) => [0, t * (t - 0.5), 0, 2 * t - 0.5]);
+      const last: number = (2 + Math.sqrt(7)) / 8;
+      check(fit(three, limits(3 / 64, 0, 0)), [[0, 1 / 8], [3 / 8, last]]);
+      check(fit(three, limits(3 / 64, 1 / 4, 1 / 2)), [[0, last]]);
+    });
+    test("linear reversals obey one-sided speed and steps retain their exact clock", (): void => {
+      const track = source.clip.tracks[0]!;
+      check(fit([{ ...track, values: [-1, 1, 0, 0, 1, 0, -1, 1, 0] }]), []);
+      const stepped = check(fit([{ ...track, interpolation: "step", times: [0, 0.321, 1, 2],
+        values: [0, 2, 0, 0, 1, 0, 0, 2, 0, 0, 2, 0] }]), [[0.321, 1]], ["conflict"]);
+      assert.deepEqual(stepped.report.contacts[0]!.spans, [{ start: 0.321, end: 1 }]);
+    });
+    test("a step between two planted positions carries separate holds on the two sides", (): void => {
+      const result = check(fit([{
+        ...source.clip.tracks[0]!, interpolation: "step",
+        values: [0, 1, 0, 1, 1, 0, 1, 1, 0],
+      }], { ...ground, hold: { x: { type: "rested" } } }), [[0, 1], [1, 2]], ["conflict"]);
+      assert.deepEqual(relationsOf(result).map(({ hold }) => heldAt(hold, "x")), [0, 1]);
+      assert.equal(result.report.contacts[0]!.slide, 0);
+    });
+    test("a contact on a shared rotating carrier respects a shorter target chain and the support scale", (): void => {
+      const links = [
+        { ...source.links[0]!, id: "deck", rest: { ...source.links[0]!.rest, translation: V.create(0, 0, 0) } },
+        { ...source.links[0]!, parent: "deck" }, source.links[1]!,
+      ];
+      const tracks: IAutoMovieClip["tracks"] = [
+        { ...source.clip.tracks[0]!, values: [0.5, 1, 0, 0.5, 1, 0, 0.5, 1, 0] },
+        { channel: { kind: "node", node: "deck", path: "rotation" }, interpolation: "linear",
+          times: [0, 2], values: [0, 0, 0, 1, 0, 1, 0, 0] },
+      ];
+      const result = check(fit(tracks, {
+        ...ground, stands: null, support: { link: "deck", at: ORIGIN }, scale: 0.5,
+        a: { type: "body", body: "deck", frame: "top" }, hold: { x: { type: "rested" } },
+      }, links, admit(createChain([0.5]))), [[0, 2]]);
+      assert.ok(Math.abs(heldAt(relationsOf(result)[0]!.hold, "x") - 0.25) <= TOLERANCE.distance);
+      assert.ok(result.report.contacts[0]!.slide <= TOLERANCE.distance);
+    });
+    test("a rotating support changes both normal distance and tangential speed", (): void => {
+      const links = [...source.links, { ...source.links[0]!, id: "deck", rest: {
+        ...source.links[0]!.rest, translation: V.create(0, 0, 0),
+      } }];
+      const tracks: IAutoMovieClip["tracks"] = [
+        { ...source.clip.tracks[0]!, values: [1, 1, 0, 1, 1, 0, 1, 1, 0] },
+        { channel: { kind: "node", node: "deck", path: "rotation" }, interpolation: "linear",
+          times: [0, 2], values: [0, 0, -Math.SQRT1_2, Math.SQRT1_2, 0, 0, Math.SQRT1_2, Math.SQRT1_2] },
+      ];
+      const moving: IAutoMovieClipContact = {
+        ...ground, stands: null, support: { link: "deck", at: ORIGIN },
+        a: { type: "body", body: "deck", frame: "top" },
+        when: { type: "found", speed: 2, distance: 0.5, gap: 0, least: 0 },
+      };
+      check(fit(tracks, moving, links), [[2 / 3, 4 / 3]]);
+      check(fit(tracks, { ...moving, when: ground.when }, links), []);
+    });
+  });
+
+  test("bijective retargeting round trips off-key root, parent and tip through changed rest axes and units", (): void => {
+    const source: IAutoMovieResolvedRig = admit(createChain([1]));
+    const other: IAutoMovieRig = createChain([2]);
+    const rest: IAutoMovieQuaternion = about(V.create(0, 0, 1), 30);
+    const target: IAutoMovieResolvedRig = admit({
+      ...other,
+      joints: other.joints!.map((joint) => ({ ...joint, frame: { ...joint.frame, rotation: rest } })),
+    });
+    const axes: IAutoMovieQuaternion = about(V.create(1, 0, 0), 90);
+    const origin: IAutoMovieRigidTransform = { position: V.create(2, -1, 3), rotation: about(V.create(0, 1, 0), 15) };
+    const times: number[] = Array.from({ length: 17 }, (_, i) => i / 16);
+    const row = (q: IAutoMovieQuaternion): number[] => [q.x, q.y, q.z, q.w];
+    const root = (t: number): IAutoMovieQuaternion => about(V.create(0, 0, 1), 20 * t);
+    const local = (t: number): IAutoMovieQuaternion => about(X, 35 * t);
+    const position = (t: number): IAutoMovieVector3 => V.create(t / 4, 1, -t / 8);
+    const original = recordChain(straight(position, 1, { rate: 16, turn: (_, t) => local(t) }));
+    const first = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+      ...original, rig: target, body: "other", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+      clip: { ...original.clip, tracks: [...original.clip.tracks, {
+        channel: { kind: "node", node: "root", path: "rotation" }, interpolation: "linear", times,
+        values: times.flatMap((t) => row(root(t))),
+      }] },
+      map: mapOf([2], {
+        place: { in: { type: "world" }, turn: axes, root: origin }, scale: 2,
+        pairs: [
+          { from: "root", to: "base", align: "attitude" },
+          { from: "link-0", to: "part-0", align: "attitude" },
+        ],
+      }),
+    }));
+    const samples = times.map((t) => {
+      const pose = playClipFit(first, target, t);
+      const base = pose("base");
+      return { base, local: Q.multiply(Q.inverse(base.rotation), pose("part-0").rotation) };
+    });
+    const returned = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+      rig: source, body: "source", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+      links: [
+        { id: "carrier", parent: null, rest: { translation: origin.position, rotation: origin.rotation, scale: V.create(1, 1, 1) } },
+        { id: "member", parent: "carrier", rest: { translation: ORIGIN.position, rotation: rest, scale: V.create(1, 1, 1) } },
+      ],
+      clip: { ...original.clip, tracks: [
+        { channel: { kind: "node", node: "carrier", path: "translation" }, interpolation: "linear", times,
+          values: samples.flatMap(({ base }) => V.toTuple(base.position)) },
+        { channel: { kind: "node", node: "carrier", path: "rotation" }, interpolation: "linear", times,
+          values: samples.flatMap(({ base }) => row(base.rotation)) },
+        { channel: { kind: "node", node: "member", path: "rotation" }, interpolation: "linear", times,
+          values: samples.flatMap((sample) => row(sample.local)) },
+      ] },
+      map: mapOf([1], {
+        place: { in: { type: "world" }, turn: Q.inverse(axes), root: { position: position(0), rotation: STILL } },
+        scale: 0.5, pairs: [
+          { from: "carrier", to: "base", align: "attitude" },
+          { from: "member", to: "part-0", align: "attitude" },
+        ],
+      }),
+    }));
+    for (const fit of [first, returned])
+      assert.deepEqual([fit.report.omitted, fit.report.clipped, fit.report.residual], [[], [], []]);
+    for (const t of [0.981, 0.017, 0.523, 0.123, 0.523]) {
+      const pose = playClipFit(returned, source, t);
+      const world = Q.multiply(root(t), local(t));
+      assert.ok(apart(pose("base").rotation, root(t)) <= TOLERANCE.angle);
+      assert.ok(apart(pose("part-0").rotation, world) <= TOLERANCE.angle);
+      assert.ok(V.distance(pose("base").position, position(t)) <= TOLERANCE.distance);
+      assert.ok(V.distance(pose("tip").position, V.add(position(t), Q.rotateVector(world, V.create(0, -1, 0)))) <= TOLERANCE.distance);
+    }
+  });
+
   test("a found touch begins and ends where the formula crosses the thresholds", (): void => {
     const rig: IAutoMovieResolvedRig = admit(createChain([1]));
     // A height that falls from 0.2 m by a cubic of one second, stays at 0 and rises again.

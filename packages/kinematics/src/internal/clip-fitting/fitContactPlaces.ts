@@ -51,6 +51,9 @@ export function fitContactPlaces(
       const first: number = low;
       let last: number = first;
       while (last < frameCount && frames[last]!.time <= end) ++last;
+      // The incoming side owns the final duration of a STEP. The sample
+      // on the cut belongs to the next hold and cannot enter this mean.
+      if (spans[span]!.cutAfter) --last;
       const ownList: ISample[] = [];
       const contact = spans[span]!.contact;
       for (let frame: number = first; frame < last; ++frame) {
@@ -61,7 +64,8 @@ export function fitContactPlaces(
           span,
           position,
           rotation,
-          weight: (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2,
+          weight: (frames[nextFrame]!.time - frames[prevFrame]!.time) / 2 +
+            (frame + 1 === last ? end - frames[frame]!.time : 0),
         };
         ownList.push(sample);
         samples.push(sample);
