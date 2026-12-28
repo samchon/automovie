@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 import { powBinary64 } from "../binary64/binary64Operations";
+import { writeInteriorQuadraticRoots } from "../cubic-piece/writeInteriorQuadraticRoots";
 import { quadraticRoots } from "./quadraticRoots";
 
 function sorted(a: number, b: number, c: number): number[] {
@@ -8,6 +9,20 @@ function sorted(a: number, b: number, c: number): number[] {
 }
 
 describe("quadraticRoots", (): void => {
+  test("keeps small roots when the leading coefficient and the linear term span binary64", () => {
+    const out = new Float64Array(2);
+    for (const b of [2 ** 500, -(2 ** 500), Number.MAX_VALUE]) {
+      const a = Number.MIN_VALUE;
+      const c = -b / 2;
+      assert.deepEqual(quadraticRoots(a, b, c), [b > 0 ? -Infinity : Infinity, 0.5]);
+      assert.equal(writeInteriorQuadraticRoots(a, b, c, out), 1);
+      assert.equal(out[0], 0.5);
+    }
+    // The extreme pair of coefficients also has a representable nonzero square root.
+    const root = 2 ** -1037;
+    assert.deepEqual(sorted(2 ** 1000, 0, -Number.MIN_VALUE), [-root, root]);
+  });
+
   test("finds both roots of a factored quadratic exactly", (): void => {
     // (t - 2)(t - 3) = t^2 - 5t + 6; (2t + 1)(t - 4) = 2t^2 - 7t - 4.
     assert.deepEqual(sorted(1, -5, 6), [2, 3]);
