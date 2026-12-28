@@ -24,22 +24,28 @@ export function proveMisses(
   const { ground, statements, additions, findings } = problem;
   const { scene } = state;
   const found: IProvenMiss[] = [];
-  const all: readonly IPoseRow[] = state.rows.flat().filter(
-    ({ pair }) => pair < 0,
-  );
+  const byStatement = new Map<number, IPoseRow[]>();
+  for (const rank of state.rows)
+    for (const row of rank) {
+      if (row.pair >= 0) continue;
+      const { statement } = row;
+      const group = byStatement.get(statement);
+      if (group) group.push(row);
+      else byStatement.set(statement, [row]);
+    }
   for (const statement of [...statements, ...additions]) {
-    const own: readonly IPoseRow[] = all.filter(
-      (row: IPoseRow): boolean => row.statement === statement,
-    );
+    const own = byStatement.get(statement);
+    if (own === undefined) continue;
     const missed: readonly IPoseRow[] = own.filter(
       ({ lower, upper }) => lower > 1 || upper < -1,
     );
+    if (!missed.length) continue;
     // What only stays although nobody asks for it is no wish.
     const asks = ground.asks.get(statement)!.filter(
       (one) => one.type !== "place" || one.kept !== true,
     );
     const [ask] = asks;
-    if (missed.length === 0 || ask === undefined || asks.length > 1) continue;
+    if (ask === undefined || asks.length > 1) continue;
     if (ask.type === "values")
       for (const row of missed) {
         if (row.ask !== ask || row.key === undefined) continue;

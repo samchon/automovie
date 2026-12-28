@@ -39,6 +39,33 @@ test("one 0.5 m proof covers the two missed axes of a 1.5 m target", () => {
   assert.ok(missed.every(({ part }) => proof.rows.some((row) => row.part === part)));
 });
 
+test.each([8, 16])("group %i simultaneous rigid reach proofs in one row pass", (size) => {
+  const problem = stateProblem(askPose(stateBodies({
+    bodies: [{ rig: drawChain("arm", [{ length: 0.5 }, { length: 0.5 }]), fixed: true }],
+    statements: Array.from({ length: size }, (_, index) => wishFrame({
+      id: `far${index}`, of: onBody("arm", "tip"), hold: { x: 0, y: 0.9, z: 1.2 },
+    })),
+  })));
+  const state = readState(problem, problem.props.near);
+  let reads = 0;
+  const rows = state.rows.map((rank) => rank.map((row) => ({
+    ...row,
+    get statement() {
+      ++reads;
+      return row.statement;
+    },
+  })));
+  const proofs = proveMisses(problem, { ...state, rows });
+  const counted = reads;
+  assert.deepEqual(proofs.map(({ statement }) => statement), problem.statements);
+  assert.equal(proofs.length, size);
+  for (const proof of proofs) {
+    assert.deepEqual(proof.rows.map(({ part }) => part), ["x", "y", "z"]);
+    assert.equal(proof.remains.value, 1.5 - (1 + 1e-12));
+  }
+  assert.ok(counted <= rows.flat().length, `${counted} statement reads`);
+});
+
 test("a sum outside its range never proves an adjacent value impossible", () => {
   const problem = arm();
   const statement = problem.statements[0]!;
