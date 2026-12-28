@@ -218,6 +218,39 @@ describe("Effect particles that the budget leaves out", (): void => {
     }
   });
 
+  test.each([
+    { count: 128, floor: false }, { count: 256, floor: false },
+    { count: 128, floor: true }, { count: 256, floor: true },
+  ])("counts the tail of $count births without drawing it (floor=$floor)", ({ count, floor }): void => {
+    const effect = stream({ maxParticles: 1 }, (recipe) => {
+      recipe.emission = { burst: count / 2, rate: count / 2, duration: 1 };
+      recipe.particle.lifetime = floor ? { min: 4, max: 4 } : { min: 0.25, max: 3 };
+      recipe.particle.opacity.fade = { points: [{ source: 0, output: 1 }] };
+      recipe.motion.turbulence = 0.4;
+      if (floor)
+        recipe.motion.ballistic = { gravity: 0.5, floor: 0, retainStains: false };
+    });
+    const whole = prepareEffectSample({
+      ...effect, recipe: { ...effect.recipe, budget: { maxParticles: count } },
+    });
+    let checks: number = 0;
+    effect.recipe.budget = { get maxParticles(): number { ++checks; return 1; } };
+    const sample = prepareEffectSample(effect);
+    const seeks = [1.25, 0.5, 1, 0.75, 1.1, 1.05, 1.15, 1.2, 1.25, 1, 0.75, 1.1];
+    const expected = seeks.map((time) => whole(time));
+    const measured = readWords(() => seeks.map((time) => sample(time)));
+    for (const [i, frame] of measured.value.entries()) {
+      const live = expected[i]!.particles;
+      assert.ok(live.length > 1 && live.length < count);
+      assert.deepEqual(frame.particles, live.slice(0, 1));
+      assert.equal(frame.omitted, live.length - 1);
+    }
+    // Only a drawn particle needs horizontal turbulence. A budget check
+    // inside the omitted tail also costs one read per particle per frame.
+    assert.ok(measured.words.length <= 12 * seeks.length && checks <= count + 3 * seeks.length,
+      `floor=${floor}, ${measured.words.length} turbulence words, ${checks} budget reads`);
+  });
+
   test("the budget preserves the first live particles and counts the rest", (): void => {
     for (const seed of [0, 11, 46]) {
       const effect: IAutoMovieCompiledEffect = stream({ maxParticles: 1 + (seed % 9) }, (recipe) => {

@@ -22,7 +22,11 @@ const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
  */
 export function prepareEffectParticleState(
   effect: IAutoMovieCompiledEffect,
-): (index: number, time: number) => IEffectParticleState | null {
+): {
+  read: (index: number, time: number) => IEffectParticleState | null;
+  birth: (index: number) => number;
+  duration: (index: number) => number;
+} {
   const recipe: IAutoMovieEffectRecipe = effect.recipe;
   const ballistic: IAutoMovieEffectRecipe["motion"]["ballistic"] =
     recipe.motion.ballistic;
@@ -65,7 +69,39 @@ export function prepareEffectParticleState(
   const spreadZDomain: number = prepareEffectDomain(seed, 0x7673707a);
 
   const blocks: Map<number, IEffectParticleBlock> = new Map();
-  return (index, time) => {
+  return { read, birth, duration };
+
+  function birth(index: number): number {
+    const regular: number = index - burst;
+    return regular < 0 ? start : start + (regular + 1) * invRate;
+  }
+
+  function life(index: number): number {
+    return constantLife ? minLife : lifetimeAt(effectValueFromDomain(lifeDomain, index));
+  }
+
+  function height(index: number): number {
+    return constantY ? minY : yAt(effectValueFromDomain(posYDomain, index));
+  }
+
+  function vertical(index: number): number {
+    return spread && spread.y !== 0
+      ? windY + (effectValueFromDomain(spreadYDomain, index) * 2 - 1) * spread.y
+      : windY;
+  }
+
+  // Neither horizontal turbulence nor the drawn appearance affects survival.
+  function duration(index: number): number {
+    const lifetime: number = life(index);
+    if (!ballistic || lifetime === 0) return lifetime;
+    const landing = AutoMoviePhysicsBallistic.landingTime(
+      height(index), vertical(index), ballistic.floor, ballistic.gravity,
+    );
+    if (landing >= lifetime) return lifetime;
+    return retainsStains ? Infinity : landing;
+  }
+
+  function read(index: number, time: number): IEffectParticleState | null {
     const block: IEffectParticleBlock | undefined = effectParticleBlock(
       blocks,
       index,
@@ -78,11 +114,8 @@ export function prepareEffectParticleState(
       spawnTime = block.spawns[slot]!;
       lifetime = block.lifetimes[slot]!;
     } else {
-      const regular: number = index - burst;
-      spawnTime = regular < 0 ? start : start + (regular + 1) * invRate;
-      lifetime = constantLife
-        ? minLife
-        : lifetimeAt(effectValueFromDomain(lifeDomain, index));
+      spawnTime = birth(index);
+      lifetime = life(index);
       if (block !== undefined) {
         block.spawns[slot] = spawnTime;
         block.lifetimes[slot] = lifetime;
@@ -111,7 +144,7 @@ export function prepareEffectParticleState(
       landing = block.landings[slot]!;
     } else {
       ix = constantX ? minX : xAt(effectValueFromDomain(posXDomain, index));
-      iy = constantY ? minY : yAt(effectValueFromDomain(posYDomain, index));
+      iy = height(index);
       iz = constantZ ? minZ : zAt(effectValueFromDomain(posZDomain, index));
       if (turbulence !== 0) {
         const turbulenceAngle: number =
@@ -124,12 +157,10 @@ export function prepareEffectParticleState(
         vx = windX + 0;
         vz = windZ + 0;
       }
-      vy = windY;
+      vy = vertical(index);
       if (spread) {
         if (spread.x !== 0)
           vx += (effectValueFromDomain(spreadXDomain, index) * 2 - 1) * spread.x;
-        if (spread.y !== 0)
-          vy += (effectValueFromDomain(spreadYDomain, index) * 2 - 1) * spread.y;
         if (spread.z !== 0)
           vz += (effectValueFromDomain(spreadZDomain, index) * 2 - 1) * spread.z;
       }
@@ -160,5 +191,5 @@ export function prepareEffectParticleState(
       landing,
       settled,
     };
-  };
+  }
 }
