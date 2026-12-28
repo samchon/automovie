@@ -1,10 +1,9 @@
+import { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 
+import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import type { IGarmentTouch } from "./IGarmentTouch";
-import { boxGarmentSheet } from "./boxGarmentSheet";
-import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
-import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
 /**
@@ -16,12 +15,13 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   skin,
 ) => {
   const neutral = Float64Array.from(skin.positions);
-  const sheet = prepareGarmentSheet(skin.indices, neutral.length / 3);
-  const root = boxGarmentSheet(sheet, neutral);
-  const followed: ReturnType<typeof prepareGarmentFollow> = prepareGarmentFollow(
+  const sheet = Mesh.prepareSheet(skin.indices, neutral.length / 3);
+  const root = Mesh.box(sheet, neutral);
+  const followed: ReturnType<typeof Mesh.prepare> = Mesh.prepare(
     { ...skin, positions: neutral },
     sheet,
     root,
+    GARMENT_FOLLOW,
   );
   if (!followed.success) return followed;
   const follow = followed.value;
@@ -35,8 +35,8 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
   // the contact reader when topology and thickness match so posing the same
   // lower layer across multiple outer layers recomputes normals and BVH once.
   const supports = new Map<ArrayLike<number>, Map<ArrayLike<number>, {
-    sheet: ReturnType<typeof prepareGarmentSheet>;
-    root: ReturnType<typeof boxGarmentSheet>;
+    sheet: ReturnType<typeof Mesh.prepareSheet>;
+    root: ReturnType<typeof Mesh.box>;
     touches: {
       readonly base: number | undefined;
       readonly faces: ArrayLike<number> | undefined;
@@ -53,8 +53,8 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     if (!surfaces) supports.set(positions, surfaces = new Map());
     let support = surfaces.get(indices);
     if (!support) {
-      const sheet = prepareGarmentSheet(indices, positions.length / 3);
-      support = { sheet, root: boxGarmentSheet(sheet, positions), touches: [] };
+      const sheet = Mesh.prepareSheet(indices, positions.length / 3);
+      support = { sheet, root: Mesh.box(sheet, positions), touches: [] };
       surfaces.set(indices, support);
     }
     let existing = support.touches.find(

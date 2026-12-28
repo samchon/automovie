@@ -1,15 +1,12 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { SIDES, finger, tube } from "../test/bentTube";
-import { boxGarmentSheet } from "./boxGarmentSheet";
-import { findGarmentPlace } from "./findGarmentPlace";
+import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
-import { prepareGarmentFollow } from "./prepareGarmentFollow";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
-import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
 /** A grid of `side * side` steps in the plane `Z = height`, outward along `+Z`. */
@@ -166,9 +163,9 @@ describe("garment carrying", () => {
       const z = sign * d;
       const positions = Float64Array.of(-d, 0, z, d, 0, z, 0, d, z, 0, -d, z);
       const indices = [0, 1, 2, 1, 0, 3];
-      const sheet = prepareGarmentSheet(indices, 4);
+      const sheet = Mesh.prepareSheet(indices, 4);
       const leaf = (face: number) => {
-        const entry = boxGarmentSheet.face(indices, positions, face);
+        const entry = Mesh.box.face(indices, positions, face);
         return { type: "leaf" as const, low: entry.low, high: entry.high, triangles: [entry] };
       };
       const root = {
@@ -177,8 +174,8 @@ describe("garment carrying", () => {
       };
       const point = [0, 0, 0] as const;
       const square = d * d;
-      assert.equal(findGarmentPlace(root, indices, positions, point, square), null);
-      const winner = findGarmentPlace(root, indices, positions, point);
+      assert.equal(Mesh.find(root, indices, positions, point, square), null);
+      const winner = Mesh.find(root, indices, positions, point);
       assert.equal(winner?.face, 0);
       assert.equal(winner?.distance, square);
       const touch = prepareGarmentTouch(sheet, positions);
@@ -191,8 +188,8 @@ describe("garment carrying", () => {
       const other = Float64Array.of(...positions, -d, -d, z / 2, d, -d, z / 2, 0, d, z / 2);
       const together = { positions: other, indices: [...indices, 4, 5, 6] };
       for (const [skin, follow] of [
-        [positions, prepareGarmentFollow({ positions, indices }, sheet, root)],
-        [other, prepareGarmentFollow(together)],
+        [positions, Mesh.prepare({ positions, indices }, sheet, root, GARMENT_FOLLOW)],
+        [other, Mesh.prepare(together, undefined, undefined, GARMENT_FOLLOW)],
       ] as const) {
         assert.ok(follow.success);
         const folded = skin.slice();
@@ -216,7 +213,7 @@ describe("garment carrying", () => {
         for (const orientation of [1, -1]) {
           const indices = orientation === 1 ? diagonal : diagonal.slice().reverse();
           const { positions } = grid(1, step, 0);
-          const touch = prepareGarmentTouch(prepareGarmentSheet([3, 3, 0, ...indices], 4), positions);
+          const touch = prepareGarmentTouch(Mesh.prepareSheet([3, 3, 0, ...indices], 4), positions);
           const place: Float64Array = new Float64Array(6);
           const reach: number = step / 2;
           for (const side of [1, -1]) {
@@ -538,7 +535,7 @@ describe("garment carrying", () => {
   it("locates both sides of the narrow space between two closed fingers", (): void => {
     const { positions, indices } = finger(false);
     const count = positions.length / 3;
-    const sheet = prepareGarmentSheet([...indices, ...indices.map((v) => v + count)], 2 * count);
+    const sheet = Mesh.prepareSheet([...indices, ...indices.map((v) => v + count)], 2 * count);
     assert.ok(sheet.rim.every((open) => open === 0));
     const at = new Float64Array(8);
     for (const [apart, gap] of [[0.019, 0.0005], [0.021, 0.0015]] as const) {
@@ -588,7 +585,7 @@ describe("garment carrying", () => {
     const count = wall.positions.length / 3;
     const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
     const touch = prepareGarmentTouch(
-      prepareGarmentSheet(indices, 2 * count),
+      Mesh.prepareSheet(indices, 2 * count),
       Float64Array.of(...wall.positions, ...grid(2, 0.04, 0.001).positions),
     );
     for (const sign of [1, -1]) {
@@ -617,7 +614,7 @@ describe("garment carrying", () => {
         flap.positions[i + 2]! -= sign * flap.positions[i]! / 2;
         flap.positions[i]! -= sign * 0.009;
       }
-      const sheet = prepareGarmentSheet([
+      const sheet = Mesh.prepareSheet([
         ...floor.indices, ...flap.indices.map((v) => v + count).reverse(),
       ], 2 * count);
       const touch = prepareGarmentTouch(sheet, Float64Array.of(...floor.positions, ...flap.positions));
@@ -648,7 +645,7 @@ describe("garment carrying", () => {
       ...wall.indices.map((i) => i + count).reverse(),
       ...wall.indices.map((i) => i + 2 * count).reverse(),
     ];
-    const sheet = prepareGarmentSheet(indices, 3 * count);
+    const sheet = Mesh.prepareSheet(indices, 3 * count);
     const walls = (stop: number, third: number) => Float64Array.of(
       ...grid(2, 0.04, -0.001).positions,
       ...grid(2, 0.04, stop).positions,
@@ -675,7 +672,7 @@ describe("garment carrying", () => {
     const wall = grid(2, 0.04, 0);
     const count = wall.positions.length / 3;
     const indices = [...wall.indices, ...wall.indices.map((v) => v + count).reverse()];
-    const sheet = prepareGarmentSheet(indices, 2 * count);
+    const sheet = Mesh.prepareSheet(indices, 2 * count);
     const walls = (z: number) => Float64Array.of(
       ...grid(2, 0.04, z - 0.001).positions, ...grid(2, 0.04, z + 0.001).positions,
     );
@@ -751,14 +748,14 @@ describe("garment carrying", () => {
         assert.ok(bound.success);
         const posed = at(true);
         // Read the same binding before the stretch and contact rounds.
-        const sheet = prepareGarmentSheet(body.indices, body.positions.length / 3);
+        const sheet = Mesh.prepareSheet(body.indices, body.positions.length / 3);
         const anchors = new Uint32Array(sleeve.positions.length / 3);
         prepareGarmentSettle({
           ...wear(sleeve), chart: sleeve.positions, anchors, flat: sleeve.flat,
           under: [{ touch: prepareGarmentTouch(sheet, body.positions), gap: 0.001, solid: true }],
         });
         bindings.push(anchors);
-        const follow = prepareGarmentFollow(body, sheet);
+        const follow = Mesh.prepare(body, sheet, undefined, GARMENT_FOLLOW);
         assert.ok(follow.success);
         const move = follow.value(sleeve.positions, anchors);
         assert.ok(move.success);
@@ -769,10 +766,10 @@ describe("garment carrying", () => {
       });
       const [alone, near]: Float64Array[] = worn;
       const bent = skinOf(true);
-      const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+      const touch = prepareGarmentTouch(Mesh.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
       const straight = skinOf(false);
       const neighbour = prepareGarmentTouch(
-        prepareGarmentSheet(straight.indices, straight.positions.length / 3), straight.positions,
+        Mesh.prepareSheet(straight.indices, straight.positions.length / 3), straight.positions,
       );
       const place: Float64Array = new Float64Array(8);
       const measure = (points: Float64Array) => {
@@ -821,7 +818,7 @@ describe("garment carrying", () => {
     const beside = skin.positions.map((v, i) => i % 3 === 2 ? v + 0.019 : v);
     const count = skin.positions.length / 3;
     const faces = skin.indices.length / 3;
-    const follow = prepareGarmentFollow(skin);
+    const follow = Mesh.prepare(skin, undefined, undefined, GARMENT_FOLLOW);
     assert.ok(follow.success);
     const carry = follow.value(sleeve.positions);
     assert.ok(carry.success);
@@ -836,7 +833,7 @@ describe("garment carrying", () => {
     function settleWith(paired: boolean) {
       const positions = paired ? Float64Array.of(...skin.positions, ...beside) : skin.positions;
       const indices = paired ? [...skin.indices, ...skin.indices.map((i) => i + count)] : skin.indices;
-      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const touch = prepareGarmentTouch(Mesh.prepareSheet(indices, positions.length / 3), positions);
       const points = incoming.slice();
       let moving = false;
       let reads = 0;
@@ -895,7 +892,11 @@ describe("garment carrying", () => {
   });
 
   it("tells a skin without a face", () => {
-    assert.equal(prepareGarmentCarrying({ positions: skin.positions, indices: [] }).success, false);
+    const empty = prepareGarmentCarrying({ positions: skin.positions, indices: [] });
+    assert.equal(empty.success, false);
+    assert.deepEqual(empty.errors.map(({ path, reason }) => [path, reason]), [
+      ["skin.indices", "The skin has no face that may carry cloth."],
+    ]);
   });
 
   it("projects both histories only when the sleeve moves into the neighbouring finger's clearance", () => {
@@ -907,7 +908,7 @@ describe("garment carrying", () => {
       const indices = apart === null ? skin.indices : [...skin.indices, ...skin.indices.map((v) => v + count)];
       const positions = apart === null ? skin.positions :
         Float64Array.of(...skin.positions, ...skin.positions.map((v, k) => k % 3 === 2 ? v + apart : v));
-      const touch = prepareGarmentTouch(prepareGarmentSheet(indices, positions.length / 3), positions);
+      const touch = prepareGarmentTouch(Mesh.prepareSheet(indices, positions.length / 3), positions);
       const { settle } = prepareGarmentSettle({
         ...wear(sleeve), chart: sleeve.positions, flat: sleeve.flat,
         under: [{ touch, gap: 0.001, solid: true }],

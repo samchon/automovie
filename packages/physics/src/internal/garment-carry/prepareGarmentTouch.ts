@@ -1,26 +1,21 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMeshFollow as Mesh, AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSolver,
   IAutoMovieMeshQueryHierarchy,
 } from "@automovie/interface";
 
-import type { IGarmentPlace } from "./IGarmentPlace";
 import type { IGarmentRise } from "./IGarmentRise";
-import type { IGarmentSheet } from "./IGarmentSheet";
 import type { IGarmentTouch } from "./IGarmentTouch";
-import { boxGarmentSheet } from "./boxGarmentSheet";
-import { findGarmentPlace } from "./findGarmentPlace";
-import { measureGarmentFace } from "./measureGarmentFace";
 import { prepareGarmentRise } from "./prepareGarmentRise";
 
 const { refitMeshQueryHierarchy } = AutoMovieGeometryMeshQueryHierarchyOperations;
 
 /** Prepare a surface below a cloth, the skin or another garment, for the cloth to rest on. */
 export function prepareGarmentTouch(
-  sheet: IGarmentSheet,
+  sheet: Mesh.ISheet,
   neutral: ArrayLike<number>,
   thickness?: IAutoMovieGarmentSolver.IThickness,
-  root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+  root: IAutoMovieMeshQueryHierarchy<Mesh.IEntry> = Mesh.box(
     sheet,
     neutral,
   ),
@@ -34,7 +29,7 @@ export function prepareGarmentTouch(
     : undefined;
   let extra: number = 0;
   if (offsets) for (const offset of offsets) extra = Math.max(extra, offset);
-  let boxes: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> | undefined;
+  let boxes: IAutoMovieMeshQueryHierarchy<Mesh.IEntry> | undefined;
   let positions: ArrayLike<number> = neutral;
   let snapshot: Float64Array | undefined;
   const normals: Float64Array = new Float64Array(neutral.length);
@@ -59,11 +54,11 @@ export function prepareGarmentTouch(
     return { positions, indices, offsets, boxes: hierarchy() };
   }
 
-  function hierarchy(): IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> {
+  function hierarchy(): IAutoMovieMeshQueryHierarchy<Mesh.IEntry> {
     boxes ??= refitMeshQueryHierarchy(root, (
-      { face }: boxGarmentSheet.IEntry,
-    ): boxGarmentSheet.IEntry =>
-      boxGarmentSheet.face(indices, positions, face));
+      { face }: Mesh.IEntry,
+    ): Mesh.IEntry =>
+      Mesh.box.face(indices, positions, face));
     return boxes;
   }
 
@@ -115,7 +110,7 @@ export function prepareGarmentTouch(
   }
 
   function own(x: number, y: number, z: number): number {
-    return findGarmentPlace(
+    return Mesh.find(
       root,
       indices,
       neutral,
@@ -135,7 +130,7 @@ export function prepareGarmentTouch(
   ): number {
     let [face, least] = [
       from,
-      measureGarmentFace(indices, positions, from, x, y, z, shares),
+      Mesh.measure(indices, positions, from, x, y, z, shares),
     ];
     let [a, b, c] = [shares[0]!, shares[1]!, shares[2]!];
     if (++stamp > 0xffffffff) {
@@ -151,7 +146,7 @@ export function prepareGarmentTouch(
           const next: number = faces[i]!;
           if (marks[next] === stamp) continue;
           marks[next] = stamp;
-          const distance: number = measureGarmentFace(
+          const distance: number = Mesh.measure(
             indices,
             positions,
             next,
@@ -180,7 +175,7 @@ export function prepareGarmentTouch(
     reach: number,
     place: Float64Array,
   ): number {
-    const found: IGarmentPlace | null = findGarmentPlace(
+    const found: Mesh.IPlace | null = Mesh.find(
       hierarchy(),
       indices,
       positions,

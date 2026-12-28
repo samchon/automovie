@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryMeshCrossingQuery, AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
 import type { IAutoMovieRigLooseSheet } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -10,15 +10,14 @@ import { requestGarment } from "../garment-wear/requestGarment";
 import { prepareLoose } from "../loose-simulation/prepareLoose";
 import { settleLoose } from "../loose-simulation/settleLoose";
 import { SIDES, finger, tube } from "../test/bentTube";
+import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import { measureGarmentStretch } from "./measureGarmentStretch";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
-import { prepareGarmentFollow } from "./prepareGarmentFollow";
-import { prepareGarmentSheet } from "./prepareGarmentSheet";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
 
 test("the one solver of sheets brings a sleeve to rest on a finger that has bent twice", (): void => {
   const [straight, bent, sleeve] = [finger(false), finger(true), tube(0.01, 2, 28, false)];
-  const follow = prepareGarmentFollow(straight);
+  const follow = Mesh.prepare(straight, undefined, undefined, GARMENT_FOLLOW);
   assert.ok(follow.success);
   const carry = follow.value(sleeve.positions);
   assert.ok(carry.success);
@@ -40,7 +39,7 @@ test("the one solver of sheets brings a sleeve to rest on a finger that has bent
   const budget = { left: props.most };
   const { state: { places }, rests } = settleLoose(prepareLoose(report, props), budget, true);
 
-  const touch = prepareGarmentTouch(prepareGarmentSheet(bent.indices, bent.positions.length / 3), bent.positions);
+  const touch = prepareGarmentTouch(Mesh.prepareSheet(bent.indices, bent.positions.length / 3), bent.positions);
   const place: Float64Array = new Float64Array(8);
   const gaps: readonly number[] = Array.from({ length: places.length / 3 }, (_, point) =>
     touch.any(places[3 * point]!, places[3 * point + 1]!, places[3 * point + 2]!, 0.01, place));
