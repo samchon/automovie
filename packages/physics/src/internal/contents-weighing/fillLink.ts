@@ -5,6 +5,8 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
+import { findChannel } from "./findChannel";
+
 /**
  * Share of the rest link mass below which a residual after removing rest contents is
  * floating-point cancellation noise. Removing and re-adding one room's two linearly
@@ -45,21 +47,6 @@ export function fillLink(
     addRoom(load, room, shareOf(channel, room, read), 1);
   }
   return massOf(load, whole.mass);
-}
-
-/** Resolve names in declaration order, only if a room actually uses a channel. */
-export function findChannel(
-  rig: Pick<IAutoMovieResolvedRig, "coordinates">,
-): (id: string) => number | undefined {
-  let channels: Map<string, number> | undefined;
-  return (id) => {
-    if (!channels) {
-      channels = new Map();
-      for (const [index, { of, axis }] of rig.coordinates.entries())
-        if (axis === null && !channels.has(of)) channels.set(of, index);
-    }
-    return channels.get(id);
-  };
 }
 
 /** The share of a room that is full. A channel that the rig does not have adds nothing. */

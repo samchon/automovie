@@ -166,18 +166,17 @@ test("refuses a wind sea without wind, band, count or choppiness", () => {
 });
 
 test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersion", (count): void => {
-  const full = vi.spyOn(AutoMovieGeometrySpectralField, "draw");
   const roots = vi.spyOn(Math, "sqrt");
   const limits = vi.spyOn(Math, "min");
   try {
     const result = prepareFluidWaves(sea({ count }));
     assert.ok(result.success);
-    const extra = full.mock.calls.reduce((sum, [spectrum]) => sum + spectrum.count, 0);
+    const actual = roots.mock.calls.length;
     const g = 9.80665;
     const gravityRoots = roots.mock.calls.filter(([value]) => value === g).length;
     const caps = limits.mock.calls.filter(([value, maximum]) => value === 0.5 && maximum > 0.5).length;
     const scale = g / 16;
-    let frequencies = 0;
+    const numbers = new Set<number>();
     const modes = AutoMovieGeometrySpectralField.draw({
       lowest: scale / Math.sqrt(746), highest: Math.PI, count, seed: "wind",
       direction: { x: 1, y: 0, z: 0 }, spread: 90,
@@ -186,11 +185,16 @@ test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersi
         return 0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio)) / k / k / k;
       },
       dispersion: (k) => {
-        ++frequencies;
+        numbers.add(k);
         return Math.sqrt(g) * Math.sqrt(k);
       },
     });
-    assert.equal(frequencies, count);
+    assert.equal(numbers.size, count);
+    const dispersions = (from: number, to: number): number =>
+      roots.mock.calls.slice(from, to).filter(([k]) => numbers.has(k)).length;
+    // The full draw is the positive control. Rotating and admitting a mode
+    // can legitimately take the same square root again, so count it separately.
+    assert.equal(dispersions(actual, roots.mock.calls.length), count);
     const waves = modes.flatMap((mode) => {
       const k = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
       const amplitude = mode.amplitude * Math.SQRT2 * Math.abs(mode.vector.x / k);
@@ -199,8 +203,11 @@ test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersi
         steepness: amplitude * k * 0.5, phase: mode.phase * 180 / Math.PI,
       }];
     });
+    const admission = roots.mock.calls.length;
     const original = prepareFluidWaves({ ...gerstner(waves), level: 0 });
     assert.ok(original.success);
+    const required = dispersions(admission, roots.mock.calls.length);
+    const extra = dispersions(0, actual) - required;
     assert.deepEqual(result.warnings, original.warnings);
     assert.equal(result.value.crest, original.value.crest);
     assert.equal(result.value.reach, original.value.reach);
@@ -212,7 +219,6 @@ test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersi
   } finally {
     limits.mockRestore();
     roots.mockRestore();
-    full.mockRestore();
   }
 });
 

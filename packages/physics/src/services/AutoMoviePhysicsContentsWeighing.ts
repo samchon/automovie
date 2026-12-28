@@ -3,7 +3,8 @@ import type {
   IAutoMovieRigMass,
 } from "@automovie/interface";
 
-import { fillLink, findChannel } from "../internal/contents-weighing/fillLink";
+import { fillLink } from "../internal/contents-weighing/fillLink";
+import { findChannel } from "../internal/contents-weighing/findChannel";
 
 /** Tell what links weigh while their rooms are as full as they are. */
 export namespace AutoMoviePhysicsContentsWeighing {

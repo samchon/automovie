@@ -50,7 +50,10 @@ export function boundSolidStep(
   // length so that the angular rate 2 |q'| / |q| stays bounded.
   const size = Math.sqrt(square);
   end = Math.min(end, from + size / (2 * turn));
-  const lever = balls[at + 3] + Math.sqrt(balls[at] ** 2 + balls[at + 1] ** 2 + balls[at + 2] ** 2);
+  const x = balls[at];
+  const y = balls[at + 1];
+  const z = balls[at + 2];
+  const lever = balls[at + 3] + Math.sqrt(x * x + y * y + z * z);
   const speed = slide + 2 * lever * turn / (size - (end - from) * turn);
   return { end, speed, knot: end === limit };
 }

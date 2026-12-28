@@ -38,7 +38,11 @@ export function rideSolid(
     if (initial) placeMove(solid, second, own, 0);
     else {
       readMoveFrame(solid, second, frame, 0, second < end ? "right" : "left", own, rates);
-      const size = Math.sqrt(own[3] ** 2 + own[4] ** 2 + own[5] ** 2 + own[6] ** 2);
+      const x = own[3];
+      const y = own[4];
+      const z = own[5];
+      const w = own[6];
+      const size = Math.sqrt(x * x + y * y + z * z + w * w);
       for (let k = 3; k < 7; ++k) own[k] /= size;
     }
     return {

@@ -6,7 +6,7 @@ import type {
 import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlight";
 import { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
-import { findChannel } from "../contents-weighing/fillLink";
+import { findChannel } from "../contents-weighing/findChannel";
 import type { IFindingReport } from "../findings/IFindingReport";
 import { STATE } from "../free-flight/STATE";
 import { fillShape } from "../free-flight/fillShape";

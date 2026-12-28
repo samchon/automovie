@@ -158,7 +158,7 @@ describe("free-flight optimization guards (R11, W29, W48)", (): void => {
     const coefficients = kind === "accelerates"
       ? [-0.3, 0, 1.2, 0]
       : [-0.101 - 0.04 * 0.0405, 0.04 * 0.45, -0.04 * 1.35, 0.04];
-    place.coefficients.set(coefficients.map((value, i) => value / end ** i));
+    place.coefficients.set(coefficients.map((value, i) => value / AutoMovieGeometryMath.pow(end, i)));
     const given = prepareFlightCase(createFindingReport("moving"), {
       body: makeBall(0.1, 1), gravity: ZERO,
       tolerance: { distance: 0.0001, angle: 0.1, time: 0.001 },
