@@ -35,6 +35,17 @@ export namespace GalleryAddress {
     };
   }
 
+  /** Return the first displayed subject with the requested identifier. */
+  export function findSubject(
+    catalogue: IGalleryCatalogue,
+    id: string,
+  ): IGalleryCatalogue.ISubject | undefined {
+    for (const group of catalogue.groups)
+      for (const subject of group.subjects)
+        if (subject.id === id) return subject;
+    return undefined;
+  }
+
   /**
    * Read a request from a query.
    *
@@ -53,11 +64,7 @@ export namespace GalleryAddress {
       query.get("subject") ?? "",
       query.get("variant") ?? "",
     );
-    const subject: IGalleryCatalogue.ISubject | undefined = catalogue.groups
-      .flatMap((group: IGalleryCatalogue.IGroup) => group.subjects)
-      .find(
-        (s: IGalleryCatalogue.ISubject): boolean => s.id === address.subject,
-      );
+    const subject = findSubject(catalogue, address.subject);
     if (subject === undefined) return initial(catalogue);
 
     // The address carries the seed as the decimal digits encode wrote.

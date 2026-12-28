@@ -19,6 +19,27 @@ const BUNDLES: readonly IWorkspaceBundle[] = ["light", "heavy", "special"].map(
 );
 
 describe("the first load of a page", (): void => {
+  test("classifies a shared chunk once and still applies each route's permissions", () => {
+    for (const size of [8, 16]) {
+      let reads = 0;
+      const pages = Array.from({ length: size }, (_, i) => `/page-${i}`);
+      const violations = firstLoadViolations({
+        routes: Object.fromEntries(pages.map((route) => [route, ["shared.js"]])),
+        modules: {
+          get "shared.js"() {
+            ++reads;
+            return ["/site/.next-workspace/heavy.mjs", "/site/layout.ts"];
+          },
+        },
+        bundles: BUNDLES,
+        allowed: new Set(),
+        routeAllowed: { "/page-0": ["@a/heavy"] },
+      });
+      assert.deepEqual(violations, pages.slice(1).map((route) =>
+        `${route}: shared.js carries @a/heavy`));
+      assert.equal(reads, 1);
+    }
+  });
   test("may carry only the allowed names, in a bundle or as a source", (): void => {
     const folder: string = path.resolve("/work").replaceAll("\\", "/");
     const violations = (sources: string[], route: string): string[] =>

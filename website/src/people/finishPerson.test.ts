@@ -16,6 +16,27 @@ function boxes(...names: string[]): IAutoMovieModel {
 
 const layers = [{ id: "inner" }, { id: "outer" }];
 const fitted = boxes("wearer", "layer.outer", "layer.inner");
+
+test("visits each fitted part once even when the layers are reversed", () => {
+  for (const size of [8, 16]) {
+    const ids = Array.from({ length: size }, (_, i) => String(i));
+    const names = ids.map((id) => `layer.${id}`);
+    let reads = 0;
+    const source = boxes(...names.toReversed(), names[0]!);
+    const parts = source.parts.map((part) => ({
+      ...part,
+      get id() {
+        ++reads;
+        return part.id;
+      },
+    }));
+    const result = finishPerson("a", ids.map((id) => ({ id })),
+      { success: true, value: { ...source, parts } },
+      () => ({ success: true, value: { model: boxes() } }));
+    assert.deepEqual(result.value?.parts, parts.slice(0, size).reverse());
+    assert.equal(reads, size);
+  }
+});
 const issue: IAutoMovieErrorBase = {
   domain: "model", kind: "coverage", severity: "error", path: "coverage",
   value: 1, expected: "full coverage", reason: "one gap", fix: "fit the layer",
