@@ -70,9 +70,12 @@ export async function renderPreview(
   const reading = readInspectionView(props.view);
   if (!reading.success) return reading;
   const view: IAutoMovieInspectionView = reading.value;
-  function at(index: number): number {
-    return withFrameGrid(fps, (grid) => from + grid.seconds(index));
-  }
+  const times: readonly number[] = withFrameGrid(fps, (grid): number[] =>
+    Array.from(
+      { length: plan.frameCount },
+      (_: unknown, index: number): number => from + grid.seconds(index),
+    ),
+  );
   const steadyFit: boolean = view.type === "named" && !view.follow;
   const clock: string = steadyFit ? `${from}/${fps}/${count}` : "";
   let encoder: IAutoMovieRenderDrawnVideoProps.IStreamEncoderSession | undefined;
@@ -89,7 +92,7 @@ export async function renderPreview(
       transparent: false,
     });
     for (let index: number = 0; index < plan.frameCount; ++index) {
-      const seconds: number = at(index);
+      const seconds: number = times[index]!;
       kind = "draw";
       path = "$input.session.draw";
       filmTime = seconds;
@@ -101,22 +104,15 @@ export async function renderPreview(
           width,
           height,
           // One framing for the whole clip needs every instant it holds.
-          frame: !steadyFit
-            ? [seconds]
-            : index === 0
-              ? Array.from(
-                  { length: plan.frameCount },
-                  (_: unknown, frame: number): number => at(frame),
-                )
-              : [],
+          frame: !steadyFit ? [seconds] : index === 0 ? [...times] : [],
           ...(steadyFit && {
             framing: { type: index === 0 ? "prepare" : "reuse", clock },
           }),
           scale: 1,
           ...(props.overlay
             ? { drawInspectionDiagnostics: true, witnessWindow: {
-                start: index === 0 ? from : (at(index - 1) + seconds) / 2,
-                end: index === plan.frameCount - 1 ? to : (seconds + at(index + 1)) / 2,
+                start: index === 0 ? from : (times[index - 1]! + seconds) / 2,
+                end: index === plan.frameCount - 1 ? to : (seconds + times[index + 1]!) / 2,
               } }
             : { omitInspectionDiagnostics: true }),
         },

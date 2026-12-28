@@ -22,7 +22,7 @@ import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRend
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
 import type { IControlDepth } from "../delivery-verification/IControlDepth";
 import type { IFlowChannelWriter } from "../delivery-verification/IFlowChannelWriter";
@@ -142,7 +142,7 @@ export async function renderDrawnVideo(
   let durationSeconds: number = subject.durationSeconds;
   if (schedule !== undefined) {
     const end: ReturnType<IAutoMovieFilmFrameClock["seconds"]> =
-      statelessFilm().clock.seconds(schedule.frames.length, schedule.rate);
+      statelessFilmClock().seconds(schedule.frames.length, schedule.rate);
     if (!end.success)
       return refuseVideoEncoding(
         "clock", "$input.subject.schedule", schedule.rate,

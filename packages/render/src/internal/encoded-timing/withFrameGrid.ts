@@ -1,15 +1,16 @@
-import type { IAutoMovieProductionFrameRate } from "@automovie/interface";
+import type {
+  IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
 
-import type { IStatelessCompilerFilm } from "../compiler-services/IStatelessCompilerFilm";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 
 /** Use one admitted output clock for a synchronous presentation request. */
 export function withFrameGrid<T>(
   input: number | IAutoMovieProductionFrameRate,
-  read: (grid: IFrameGrid, film: IStatelessCompilerFilm) => T,
+  read: (grid: IFrameGrid) => T,
 ): T {
-  const film: IStatelessCompilerFilm = statelessFilm();
-  const clock = film.clock;
+  const clock: IAutoMovieFilmFrameClock = statelessFilmClock();
   const rate = typeof input === "number" ? clock.rate(input).value : input;
   if (!rate) throw new RangeError("Invalid presentation rate");
   return read({
@@ -29,7 +30,7 @@ export function withFrameGrid<T>(
         throw new RangeError(result.errors[0]!.reason, { cause: result.errors });
       return result.value;
     },
-  }, film);
+  });
 }
 
 interface IFrameGrid {

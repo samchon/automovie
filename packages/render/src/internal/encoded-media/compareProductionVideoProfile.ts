@@ -7,7 +7,7 @@ import type {
   IAutoMovieProductionVideoProfile,
 } from "@automovie/interface";
 
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { listProfileFindings } from "./listProfileFindings";
 
 /**
@@ -31,7 +31,7 @@ import { listProfileFindings } from "./listProfileFindings";
 export function compareProductionVideoProfile(
   props: IAutoMovieAssertProductionVideoProfileProps,
 ): IAutoMovieProductionProfileFinding[] {
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const clock: IAutoMovieFilmFrameClock = statelessFilmClock();
   const expected: IAutoMovieProductionVideoProfile = props.expected;
   const actual: IAutoMovieProductionVideoProbe = props.actual;
   function matches(rate: IAutoMovieProductionFrameRate): boolean {

@@ -8,7 +8,7 @@ import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawS
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
 import { readLayerTime } from "../draw-session/readLayerTime";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
@@ -32,7 +32,7 @@ export async function precheckFilmCamera(
     const { width, height }: ReturnType<typeof readFilmRaster> =
       readFilmRaster(film);
     const reader = production.playback?.production;
-    const clock = statelessFilm().clock;
+    const clock = statelessFilmClock();
     const rate = reader?.rate ?? clock.rate(film.fps).value;
     if (!rate) throw new RangeError("Invalid precheck frame rate");
     const layout = reader?.layout;

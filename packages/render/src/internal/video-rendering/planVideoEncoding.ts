@@ -11,7 +11,7 @@ import type {
 
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePattern } from "../capture-guides/framePattern";
-import { statelessFilm } from "../compiler-services/statelessFilm";
+import { statelessFilmClock } from "../compiler-services/statelessFilmClock";
 import type { IVideoArguments } from "../encoded-media/IVideoArguments";
 import { chromaStep } from "../encoded-media/chromaStep";
 import { findDeliveryFormatFault } from "../encoded-media/findDeliveryFormatFault";
@@ -45,7 +45,7 @@ export function planVideoEncoding(
 ): IAutoMovieResult<IAutoMovieVideoEncodingPlan, IAutoMovieVideoEncodingError, null> {
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
-  const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
+  const clock: IAutoMovieFilmFrameClock = statelessFilmClock();
   const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(
     fps,
   ).value;

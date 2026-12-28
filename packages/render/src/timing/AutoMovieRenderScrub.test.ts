@@ -1,6 +1,7 @@
+import { AutoMovieCompiler } from "@automovie/compiler";
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import { AutoMovieRenderFrameGrid, AutoMovieRenderScrub } from "../index";
 
@@ -44,4 +45,24 @@ test("distinguishes an empty grid interval from a contradictory still request", 
     /positive whole/);
   assert.deepEqual(AutoMovieRenderScrub.frameTimes(8, 0), []);
   assert.equal(AutoMovieRenderFrameGrid.last(0, 8), 0);
+});
+
+test("answers presentation and encoded frame-grid queries without opening a compiler session", () => {
+  const filmSessions = vi.spyOn(AutoMovieCompiler.prototype, "film", "get");
+  try {
+    const duration: number = 10;
+    const fps: number = 24;
+    const last: number = AutoMovieRenderFrameGrid.last(duration, fps);
+    assert.equal(last, 240);
+    for (let frame: number = 0; frame < 100; ++frame) {
+      const second: number = AutoMovieRenderFrameGrid.time(frame, duration, fps);
+      assert.equal(AutoMovieRenderFrameGrid.nearest(second, duration, fps, last), frame);
+    }
+    const ntsc: number[] = AutoMovieRenderScrub.frameTimes(24_000 / 1001, 1001 / 6000);
+    assert.equal(ntsc.length, 4);
+    assert.notEqual(ntsc[1], AutoMovieRenderFrameGrid.time(1, duration, fps));
+    assert.equal(filmSessions.mock.calls.length, 0);
+  } finally {
+    filmSessions.mockRestore();
+  }
 });
