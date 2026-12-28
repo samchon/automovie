@@ -12,23 +12,37 @@ import type { IAutoMovieModelRepeat } from "../model/declaration/IAutoMovieModel
  * the enclosing use's frame. By default the keys count from `"0"`.
  */
 export interface IAutoMoviePartCourse {
-  /** Course geometry placing each occurrence's frame in the enclosing frame. */
-  readonly shape:
+  /**
+   * Course geometry placing each occurrence's frame in the enclosing frame.
+   * Required unless {@link chain} places each later occurrence on its predecessor.
+   */
+  readonly shape?:
     | IAutoMovieModelCourseCircle
     | IAutoMovieModelCourseLine
     | IAutoMovieModelCourseOval
     | IAutoMovieModelCoursePath;
 
   /**
-   * Number of occurrences generated along the course. Required on `"circle"`; optional on
-   * `"line"`, `"oval"` and `"path"` when {@link spacing} determines the count. Zero builds
-   * no occurrence without a finding; negative, fractional or oversized counts build none
-   * and report one finding at the count.
+   * Number of occurrences generated along the course. Required on `"circle"` and on a
+   * {@link chain} without {@link shape}; optional on `"line"`, `"oval"` and `"path"` when
+   * {@link spacing} determines the count. Zero builds no occurrence without a finding when
+   * {@link least} is `0`; negative, fractional, below {@link least} or oversized counts build
+   * none and report one finding at the count.
    *
    * @type uint32
    * @minimum 0
    */
   readonly count?: number;
+
+  /**
+   * Least valid authored copy count for this course. Defaults to `1` when absent; set `0`
+   * when an empty group is valid without a finding, or `2` when at least two copies are
+   * required.
+   *
+   * @type uint32
+   * @minimum 0
+   */
+  readonly least?: number;
 
   /**
    * Distance between neighbouring occurrences in metres, or a bound (`most` / `least`) that
@@ -65,6 +79,20 @@ export interface IAutoMoviePartCourse {
   readonly first?: number;
 
   /**
+   * Optional dimensionless quantity name bound for each copy to `(first ?? 0) + i` with unit
+   * `""`, readable by any expression inside the repeated part. Must not collide with an
+   * existing dimension name in the enclosing draw.
+   */
+  readonly ordinal?: string;
+
+  /**
+   * Optional predecessor chain attaching copy `i` (`i >= 1`) by its port `to` onto copy
+   * `i - 1`'s port `from` through {@link IChain.joint}. Copy 0 stands at the use's frame
+   * (or its enclosing join / {@link shape} frame).
+   */
+  readonly chain?: IAutoMoviePartCourse.IChain;
+
+  /**
    * Optional motion carrying every occurrence evenly along the course as a local coordinate
    * changes. Absent, each occurrence remains fixed at its course frame.
    */
@@ -72,6 +100,40 @@ export interface IAutoMoviePartCourse {
 }
 
 export namespace IAutoMoviePartCourse {
+  /**
+   * Predecessor link attaching each copy `i >= 1` by port {@link to} onto copy `i - 1`'s
+   * port {@link from}.
+   */
+  export interface IChain {
+    /** Port on the predecessor copy (`i - 1`). */
+    readonly from: string;
+
+    /** Port on the successor copy (`i`) mounted onto the predecessor's {@link from} port. */
+    readonly to: string;
+
+    /**
+     * Join connecting each consecutive pair. Absent, a fixed join attaches them rigidly.
+     */
+    readonly joint?: IChainJoint;
+
+    /**
+     * Public control name prefix for each articulated chain join, published as
+     * `${control}${prevKey}` (for example `fold1` through `foldN-1` when `first: 1`).
+     * Absent, chain joins stay internal unless exported by the enclosing assembly.
+     */
+    readonly control?: string;
+  }
+
+  /** Join specification between consecutive copies of a chained course. */
+  export type IChainJoint =
+    | { readonly type: "fixed" }
+    | {
+        readonly type: "hinge" | "slide";
+        readonly range: readonly [number, number] | "endless";
+        readonly home?: number;
+        readonly drive?: "independent" | "follower" | "passive";
+      };
+
   /**
    * Motion law advancing all occurrences along their course by one local coordinate, such as
    * a belt, chain, track or step loop.

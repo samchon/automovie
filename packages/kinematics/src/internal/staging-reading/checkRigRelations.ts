@@ -25,20 +25,33 @@ export function checkRigRelations(
         name,
         at,
       ) => find(name, [...segments, "a", at])));
-      relation.b.forEach((name: string, at: number): void => {
-        const shared: IAutoMovieRigSolid | undefined = find(name, [...segments, "b", at]).find((
-          solid,
-        ): boolean => first.has(solid));
-        if (shared)
-          Reading.addFinding(report, {
-            kind: "duplicate",
-            segments: [...segments, "b", at],
-            value: name,
-            expected: "Solids that the other group does not hold",
-            reason: `"${shared.id}" stands in both groups and is never apart from itself.`,
-            fix: "Take it out of one group.",
-          });
-      });
+      const secondByEntry: readonly (readonly IAutoMovieRigSolid[])[] = relation.b.map((
+        name: string,
+        at: number,
+      ) => find(name, [...segments, "b", at]));
+      const second: ReadonlySet<IAutoMovieRigSolid> = new Set(secondByEntry.flat());
+      // Allow a single repeated use to compare every pair of its distinct copies when both
+      // sides resolve to the exact same multi-solid set (>= 2 distinct solids).
+      const isMultiSelfGroup: boolean =
+        first.size >= 2 &&
+        first.size === second.size &&
+        [...first].every((solid) => second.has(solid));
+      if (!isMultiSelfGroup) {
+        relation.b.forEach((name: string, at: number): void => {
+          const shared: IAutoMovieRigSolid | undefined = secondByEntry[at]!.find((
+            solid,
+          ): boolean => first.has(solid));
+          if (shared)
+            Reading.addFinding(report, {
+              kind: "duplicate",
+              segments: [...segments, "b", at],
+              value: name,
+              expected: "Solids that the other group does not hold",
+              reason: `"${shared.id}" stands in both groups and is never apart from itself.`,
+              fix: "Take it out of one group.",
+            });
+        });
+      }
       return;
     }
     relation.group.forEach((name: string, at: number): void => void find(name, [...segments, "group", at]));

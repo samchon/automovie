@@ -143,3 +143,102 @@ test("a patterned line and a returning line retain their nonuniform travel", () 
   }
   assert.deepEqual(issues.errors, []);
 });
+
+test("course least, ordinal and shape-free chain bounds", () => {
+  // Explicit least: 0 accepts count 0 with zero findings and still rejects invalid raw counts.
+  {
+    const issues = new ModelIssues();
+    const empty = expandPartCourse(
+      { shape: { type: "circle" }, count: 0, least: 0, first: 1 },
+      ["course"],
+      issues,
+    );
+    assert.ok(empty);
+    assert.equal(empty.count, 0);
+    assert.deepEqual(empty.keys, []);
+    assert.deepEqual(empty.frames, []);
+    assert.deepEqual(issues.errors, []);
+  }
+  for (const count of [-1, 0.5, 1.5, NaN, Infinity, 0x1_0000_0000]) {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse({ shape: { type: "circle" }, count, least: 0 }, ["course"], issues),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["range", "course"]],
+    );
+  }
+  // Explicit least: 2 rejects 0 and 1, accepts 2.
+  for (const count of [0, 1]) {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse({ shape: { type: "circle" }, count, least: 2 }, ["course"], issues),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["range", "course"]],
+    );
+  }
+  {
+    const issues = new ModelIssues();
+    const pair = expandPartCourse(
+      { shape: { type: "circle" }, count: 2, least: 2 },
+      ["course"],
+      issues,
+    );
+    assert.ok(pair && pair.count === 2);
+    assert.deepEqual(issues.errors, []);
+  }
+  // Shape-free chain requires explicit count and rejects travels.
+  {
+    const issues = new ModelIssues();
+    const chained = expandPartCourse(
+      { count: 4, first: 1, chain: { from: "end", to: "start" } },
+      ["course"],
+      issues,
+    );
+    assert.ok(chained && chained.count === 4);
+    assert.deepEqual(chained.keys, ["1", "2", "3", "4"]);
+    assert.deepEqual(issues.errors, []);
+  }
+  {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse({ chain: { from: "end", to: "start" } }, ["course"], issues),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["range", "course", "count"]],
+    );
+  }
+  {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse(
+        { count: 2, chain: { from: "end", to: "start" }, travels: { by: "run", step: 1 } },
+        ["course"],
+        issues,
+      ),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["unsupported", "course", "travels"]],
+    );
+  }
+  {
+    const issues = new ModelIssues();
+    assert.equal(
+      expandPartCourse({ shape: { type: "circle" }, count: 2, ordinal: "" }, ["course"], issues),
+      null,
+    );
+    assert.deepEqual(
+      issues.errors.map(({ kind, segments }) => [kind, ...segments]),
+      [["range", "course", "ordinal"]],
+    );
+  }
+});

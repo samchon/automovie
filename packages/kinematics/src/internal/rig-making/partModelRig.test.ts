@@ -6,6 +6,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
+import { AutoMovieKinematicsRigAdmission } from "../../services/AutoMovieKinematicsRigAdmission";
+import { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
 import { AutoMovieKinematicsRigMaking } from "../../services/AutoMovieKinematicsRigMaking";
 import { admitRig } from "../staging-reading/admitRig";
 import { partModelRig } from "./partModelRig";
@@ -434,5 +436,167 @@ describe("partModelRig", (): void => {
       assert.equal(ans.type, "below");
       assert.ok(nclose(ans.spans[0]!.worst!.distance, -0.04, 1e-6));
     }
+  });
+
+  test("checks self-apart and course-site covered relations on repeated copies", (): void => {
+    const buildRoundabout = (bars: number, barReach: number = 0.05, barRaise: number = 0) =>
+      AutoMovieGeometryModel.assemblePart({
+        id: "roundabout",
+        root: {
+          part: {
+            type: "assembly",
+            base: "deck",
+            uses: {
+              deck: {
+                part: {
+                  type: "leaf",
+                  element: {
+                    shape: { type: "cylinder", radius: 0.055, height: 0.02 },
+                    weight: { type: "measured", kg: 5 },
+                  },
+                  ports: { center: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+                  sites: {
+                    deckTop: {
+                      frame: { xyz: [0, 0.01, 0], xyzw: [0, 0, 0, 1] },
+                      surface: { type: "round", radius: 0.055 },
+                    },
+                  },
+                },
+              },
+              bar: {
+                part: {
+                  type: "assembly",
+                  base: "anchor",
+                  uses: {
+                    anchor: {
+                      part: {
+                        type: "frame",
+                        ports: {
+                          mount: { frame: { xyz: [0, 0.01 + barRaise, barReach], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                        },
+                      },
+                    },
+                    post: {
+                      part: {
+                        type: "leaf",
+                        element: {
+                          shape: { type: "cylinder", radius: 0.015, height: 0.2 },
+                          weight: { type: "measured", kg: 0.5 },
+                        },
+                        ports: { base: { frame: { xyz: [0, -0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" } },
+                        sites: {
+                          foot: {
+                            frame: { xyz: [0, -0.1, 0], xyzw: [0, 0, 0, 1] },
+                            surface: { type: "round", radius: 0.005 },
+                          },
+                        },
+                      },
+                    },
+                  },
+                  joins: {
+                    fix: {
+                      type: "fixed",
+                      from: { use: "anchor", name: "mount" },
+                      to: { use: "post", name: "base" },
+                    },
+                  },
+                  sites: { foot: { use: "post", name: "foot" } },
+                },
+                course: {
+                  shape: { type: "circle" },
+                  count: bars,
+                  least: 0,
+                  first: 1,
+                },
+              },
+            },
+            joins: {},
+            sites: {
+              deckTop: { use: "deck", name: "deckTop" },
+              barFoot: { use: "bar", name: "foot", each: "copy" },
+            },
+            rig: {
+              relations: [
+                { type: "apart", id: "barsApart", a: ["bar"], b: ["bar"], gap: 0, tolerance: 1e-6 },
+                { type: "covered", id: "barOnDeck", of: "barFoot", on: "deckTop", tolerance: 1e-6 },
+              ],
+            },
+          },
+        },
+      });
+
+    const askRig = (bars: number, barReach: number = 0.05, barRaise: number = 0) => {
+      const assembled = buildRoundabout(bars, barReach, barRaise);
+      assert.ok(assembled.success, JSON.stringify(assembled.success || assembled.errors));
+      const made = partModelRig(assembled.value);
+      assert.ok(made.success, JSON.stringify(made.success || made.errors));
+      const read = AutoMovieKinematicsRigAdmission.admit({ rig: made.value });
+      assert.ok(read.success, JSON.stringify(read.success || read.errors));
+      const asked = AutoMovieKinematicsRigAsking.askRelations({ rig: read.value });
+      assert.ok(asked.success, JSON.stringify(asked.success || asked.errors));
+      return asked.value;
+    };
+
+    // 12 bars of diameter 30 mm on 50 mm radius circle: chord = 2*50*sin(15 deg) = 25.8819 mm -> ~4.1181 mm overlap
+    // (cylinder collision hull uses polygonal cross-section, yielding 4.055 mm within 0.1 mm of analytic cylinder overlap).
+    const twelve = askRig(12, 0.05);
+    const apart12 = twelve.find((r) => r.id === "barsApart")!;
+    assert.ok(apart12 !== undefined);
+    assert.equal(apart12.passed, false);
+    assert.ok(Math.abs(apart12.miss - 0.004118095) < 1e-4, `unexpected miss ${apart12.miss}`);
+    const cover12 = twelve.filter((r) => r.id.startsWith("barOnDeck"));
+    assert.equal(cover12.length, 12);
+    assert.ok(cover12.every((r) => r.passed));
+
+    // 8 bars on 50 mm radius circle: chord = 38.2683 mm, gap = 8.2683 mm -> clear, no miss.
+    const eight = askRig(8, 0.05);
+    const apart8 = eight.find((r) => r.id === "barsApart")!;
+    assert.ok(apart8 !== undefined && apart8.passed);
+
+    // Raised bar 20 mm above platform -> covered misses by 20 mm.
+    const raised = askRig(8, 0.05, 0.02);
+    const coverRaised = raised.filter((r) => r.id.startsWith("barOnDeck"));
+    assert.equal(coverRaised.length, 8);
+    assert.ok(coverRaised.every((r) => !r.passed && Math.abs(r.miss - 0.02) < 1e-4));
+
+    // Foot 5 mm over the rim (reach 0.055 m + 0.005 m foot disk vs 0.055 m deck -> overhangs by 5 mm).
+    const overhang = askRig(8, 0.055);
+    const coverOver = overhang.filter((r) => r.id.startsWith("barOnDeck"));
+    assert.equal(coverOver.length, 8);
+    assert.ok(coverOver.every((r) => !r.passed && Math.abs(r.miss - 0.005) < 1e-4));
+
+    // Count 1 and count 0 produce zero self-apart failures.
+    const one = askRig(1, 0.05);
+    assert.equal(one.filter((r) => r.id === "barsApart").length, 0);
+    assert.equal(one.filter((r) => r.id.startsWith("barOnDeck")).length, 1);
+    assert.ok(one[0]!.passed);
+    const zero = askRig(0, 0.05);
+    assert.equal(zero.length, 0);
+
+    // Non-course single-solid self-apart is still refused as duplicate.
+    const singleSelf = AutoMovieGeometryModel.assemblePart({
+      id: "single-self",
+      root: {
+        part: {
+          type: "assembly",
+          base: "solo",
+          uses: {
+            solo: { part: CUBE },
+          },
+          joins: {},
+          rig: {
+            relations: [
+              { type: "apart", id: "dup", a: ["solo"], b: ["solo"], gap: 0, tolerance: 0.001 },
+            ],
+          },
+        },
+      },
+    });
+    assert.ok(singleSelf.success);
+    const singleRig = partModelRig(singleSelf.value);
+    assert.ok(singleRig.success);
+    const admittedSingle = AutoMovieKinematicsRigAdmission.admit({ rig: singleRig.value });
+    assert.ok(!admittedSingle.success);
+    assert.ok(admittedSingle.errors.some((e) => e.kind === "duplicate"));
   });
 });

@@ -19,6 +19,9 @@ import { checkPartMirrorAxes } from "./checkPartMirrorAxes";
 type Path = readonly (string | number)[];
 type Kind = "coordinate" | "link" | "site" | "loose";
 
+/** Internal sentinel silently omitting a rig row that names only an absent course group. */
+const ABSENT_MEMBER: unique symbol = Symbol("absentCourseMember");
+
 /**
  * What an assembly states for its rig beside its channels and couplings, in the names and
  * the frames of its subtree.
@@ -95,7 +98,7 @@ export function stateAssemblyRig(
     ...(rig.habits && { habits: each("habits", rig.habits, (row) => row) }),
     ...(rig.loose && { loose: each("loose", rig.loose, loose) }),
     ...(rig.relations && {
-      relations: each("relations", rig.relations, relation),
+      relations: eachMany("relations", rig.relations, relation),
     }),
     ...(rig.landmarks && {
       landmarks: each("landmarks", rig.landmarks, (set, place) => ({
@@ -145,15 +148,29 @@ export function stateAssemblyRig(
     rows: readonly Row[] | undefined,
     read: (row: Row, place: Path) => Value,
   ): readonly Value[] | undefined {
+    return eachMany(member, rows, (row, place) => [read(row, place)]);
+  }
+
+  /** Read zero or more output rows per authored row, silently omitting rows naming absent courses. */
+  function eachMany<Row extends object, Value>(
+    member: string,
+    rows: readonly Row[] | undefined,
+    read: (row: Row, place: Path) => readonly Value[],
+  ): readonly Value[] | undefined {
     const known: Set<string> = new Set();
     return rows?.flatMap((row, index): Value[] => {
       const place: Path = [...path, member, index];
-      const value: readonly [Value] | undefined = issues.attempt("model.assembly", place, () => {
+      const value: readonly Value[] | undefined = issues.attempt("model.assembly", place, () => {
         if ("id" in row && typeof row.id === "string") {
           if (known.has(row.id)) twice(row.id, [...place, "id"]);
           known.add(row.id);
         }
-        return [read(bind(row), place)] as const;
+        try {
+          return read(bind(row), place);
+        } catch (error) {
+          if (error === ABSENT_MEMBER) return [];
+          throw error;
+        }
       });
       return value ? [...value] : [];
     });
@@ -170,6 +187,7 @@ export function stateAssemblyRig(
   }
 
   function lack(what: string, id: string, place: Path): never {
+    if (names.isAbsentMember?.(id)) throw ABSENT_MEMBER;
     return issues.fail(
       "model.assembly",
       "reference",
@@ -220,26 +238,46 @@ export function stateAssemblyRig(
     });
   }
 
-  function relation(row: IAutoMovieRigRelation, place: Path): IAutoMovieRigRelation {
+  function relation(row: IAutoMovieRigRelation, place: Path): readonly IAutoMovieRigRelation[] {
     switch (row.type) {
-      case "apart":
-        return {
-          ...row,
-          a: bodies(row.a, [...place, "a"]),
-          b: bodies(row.b, [...place, "b"]),
-        };
+      case "apart": {
+        const a: readonly string[] = bodies(row.a, [...place, "a"]);
+        const b: readonly string[] = bodies(row.b, [...place, "b"]);
+        // A single copy of a course-repeated use has no distinct neighbour pair to compare.
+        if (
+          a.length === 1 &&
+          b.length === 1 &&
+          a[0] === b[0] &&
+          row.a.every((id) => names.isCourseUse?.(id) === true) &&
+          row.b.every((id) => names.isCourseUse?.(id) === true)
+        )
+          return [];
+        return [{ ...row, a, b }];
+      }
       case "inside":
-        return {
+        return [{
           ...row,
           group: bodies(row.group, [...place, "group"]),
           volume: bodies(row.volume, [...place, "volume"]),
-        };
-      case "covered":
-        return {
+        }];
+      case "covered": {
+        const expanded: readonly string[] | null | undefined = names.courseSites?.(row.of);
+        if (expanded !== undefined && expanded !== null) {
+          if (expanded.length === 0) return [];
+          const on: string = site(row.on, [...place, "on"]);
+          return expanded.map((ofSite, i) => ({
+            ...row,
+            id: expanded.length === 1 ? row.id : `${row.id}[${i}]`,
+            of: ofSite,
+            on,
+          }));
+        }
+        return [{
           ...row,
           of: site(row.of, [...place, "of"]),
           on: site(row.on, [...place, "on"]),
-        };
+        }];
+      }
     }
   }
 

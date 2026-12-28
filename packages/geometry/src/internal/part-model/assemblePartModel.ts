@@ -100,6 +100,7 @@ import { balanceAllocated } from "./balanceAllocated";
 import { bindPartPayload } from "./bindPartPayload";
 import { buildPartFollowChain } from "./buildPartFollowChain";
 import { buildPartTravelChain } from "./buildPartTravelChain";
+import { checkAssemblySlot } from "./checkAssemblySlot";
 import { checkPartFit } from "./checkPartFit";
 import { compilePartLine } from "./compilePartLine";
 import { divideAllocated } from "./divideAllocated";
@@ -796,6 +797,7 @@ export function assemblePartModel(
       ports,
       controls,
       sites,
+      ...(rootTree.ownLinks && { ownLinks: rootTree.ownLinks }),
       ...(rootTree.courseKeys && { courseKeys: rootTree.courseKeys }),
       ...(rootTree.looseParts && { looseParts: rootTree.looseParts }),
       bands,
@@ -897,8 +899,32 @@ export function assemblePartModel(
           ? enclosingDetail
           : { detail: own, detailStated: occPath.length > 1 };
       };
-      const finishUse = (built: ISubtree): ISubtree =>
-        use.mirror !== undefined ? mirrorSubtree(built, use.mirror, reflect) : built;
+      const finishUse = (built: ISubtree): ISubtree => {
+        const result: ISubtree =
+          use.mirror !== undefined ? mirrorSubtree(built, use.mirror, reflect) : built;
+        if (!isRootOccurrence(occPath) && use.slot !== undefined) {
+          checkAssemblySlot(
+            {
+              ports: result.ports,
+              sites: result.sites,
+              controls: result.controls,
+              measureParts: () => {
+                const frames = computeLocalLinkFrames(result);
+                return result.parts.map((p) => ({
+                  geometry: p.geometry,
+                  transform: compose(frames.get(p.link) ?? identity(), p.frameInLink),
+                }));
+              },
+            },
+            use.slot,
+            mergedValues,
+            mergedUnits,
+            sourcePath,
+            issues,
+          );
+        }
+        return result;
+      };
       const part = use.part;
       if (part.type === "reference") {
         const refId: string = part.id;
@@ -2395,6 +2421,14 @@ export function assemblePartModel(
         );
 
       let numbered: Map<string, IChildEntry> | undefined;
+      const courseUses: Set<string> = new Set();
+      const absentCourseUses: Set<string> = new Set();
+      const chainedCourses: {
+        readonly useName: string;
+        readonly coursePath: readonly (string | number)[];
+        readonly rawChain: NonNullable<NonNullable<IAutoMoviePartUse["course"]>["chain"]>;
+        readonly entries: readonly IChildEntry[];
+      }[] = [];
       for (const [useName, rawUse] of Object.entries(assembly.uses)) {
         if (!useName) {
           issues.tell(
@@ -2477,21 +2511,51 @@ export function assemblePartModel(
             allChildren.push(entry);
           }
         } else if (rawUse.course !== undefined) {
+          courseUses.add(useName);
           const coursePath: readonly (string | number)[] = [
             ...sourcePath,
             "uses",
             useName,
             "course",
           ];
-          const boundCourse: IAutoMoviePartCourse | undefined = issues.attempt(
+          const rawChain = rawUse.course.chain;
+          const courseWithoutChain =
+            rawChain !== undefined ? { ...rawUse.course, chain: undefined } : rawUse.course;
+          const boundCourseWithoutChain: IAutoMoviePartCourse | undefined = issues.attempt(
             "model.bind",
             coursePath,
             (): IAutoMoviePartCourse =>
-              bindPartPayload<IAutoMoviePartCourse>(rawUse.course!, values, units),
+              bindPartPayload<IAutoMoviePartCourse>(courseWithoutChain, values, units),
           );
+          const boundCourse: IAutoMoviePartCourse | undefined = boundCourseWithoutChain
+            ? rawChain !== undefined
+              ? {
+                  ...boundCourseWithoutChain,
+                  chain: {
+                    from: rawChain.from,
+                    to: rawChain.to,
+                    ...(rawChain.control !== undefined ? { control: rawChain.control } : {}),
+                  },
+                }
+              : boundCourseWithoutChain
+            : undefined;
+          let generatedCount: number = 0;
           if (boundCourse) {
             const expanded = expandPartCourse(boundCourse, coursePath, issues);
             if (expanded) {
+              generatedCount = expanded.count;
+              const ordinalName: string | undefined = boundCourse.ordinal;
+              let bindOrdinal: boolean = ordinalName !== undefined;
+              if (ordinalName !== undefined && Object.hasOwn(values, ordinalName)) {
+                issues.tell(
+                  "model.assembly",
+                  "duplicate",
+                  [...coursePath, "ordinal"],
+                  `Course ordinal "${ordinalName}" duplicates an existing dimension in the draw.`,
+                  ordinalName,
+                );
+                bindOrdinal = false;
+              }
               const travelSpec = boundCourse.travels;
               // Course travel step must be nonzero and bounded.
               const validTravel = travelSpec !== undefined && (travelSpec.step === "distance" ||
@@ -2505,17 +2569,25 @@ export function assemblePartModel(
                   travelSpec.step,
                 );
               }
+              const courseEntries: IChildEntry[] = [];
+              const firstOrdinal: number = boundCourse.first ?? 0;
               for (let i: number = 0; i < expanded.count; ++i) {
                 const key: string = expanded.keys[i]!;
                 const label = boundCourse.first === undefined ? `${useName}[${key}]` : useName + key;
                 const childOccPath: readonly string[] = [...occPath, label];
+                const copyValues: Readonly<Record<string, number>> = bindOrdinal
+                  ? { ...values, [ordinalName!]: firstOrdinal + i }
+                  : values;
+                const copyUnits: Readonly<Record<string, string>> = bindOrdinal
+                  ? { ...units, [ordinalName!]: "" }
+                  : units;
                 const sub: ISubtree = buildUse(
                   input.resolveCopy?.(childOccPath) ?? rawUse,
                   childOccPath,
                   coursePath,
                   detail,
-                  values,
-                  units,
+                  copyValues,
+                  copyUnits,
                   issues,
                 );
                 const travelStations =
@@ -2532,7 +2604,11 @@ export function assemblePartModel(
                   label,
                   sourcePath: coursePath,
                   subtree: sub,
-                  courseFrame: expanded.frames[i]!,
+                  fromCourse: true,
+                  ...(rawChain !== undefined ? { chainedCourse: true as const } : {}),
+                  ...(rawChain === undefined || i === 0
+                    ? { courseFrame: expanded.frames[i]! }
+                    : {}),
                   ...(travelSpec && travelStations
                     ? {
                         courseTravel: {
@@ -2548,9 +2624,19 @@ export function assemblePartModel(
                 if (boundCourse.first !== undefined) (numbered ??= new Map()).set(label, entry);
                 byKey.set(key, entry);
                 allChildren.push(entry);
+                courseEntries.push(entry);
+              }
+              if (rawChain !== undefined && courseEntries.length > 0) {
+                chainedCourses.push({
+                  useName,
+                  coursePath,
+                  rawChain,
+                  entries: courseEntries,
+                });
               }
             }
           }
+          if (generatedCount === 0) absentCourseUses.add(useName);
         } else {
           const usePath: readonly (string | number)[] = [
             ...sourcePath,
@@ -2617,6 +2703,7 @@ export function assemblePartModel(
         ref: IAutoMoviePartRef,
         refPath: readonly (string | number)[],
       ): IChildEntry | null => {
+        if (absentCourseUses.has(ref.use)) return null;
         const group: Map<string | undefined, IChildEntry> | undefined =
           children.get(ref.use);
         if (!group) {
@@ -2648,6 +2735,13 @@ export function assemblePartModel(
       // Parse and validate every structural join independently of authoring order.
       const edges: IResolvedJoinEdge[] = [];
       const joinedChildren: Set<IChildEntry> = new Set();
+      const explicitlyJoined: Set<IChildEntry> = new Set();
+      const absentJoins: Set<string> = new Set();
+      const publishedChainControls: {
+        readonly controlName: string;
+        readonly joinName: string;
+        readonly path: readonly (string | number)[];
+      }[] = [];
 
       // Sort join names deterministically so conflict/loop diagnostics do not depend on authoring order
       // while preserving exact authored source paths on every finding.
@@ -2670,6 +2764,10 @@ export function assemblePartModel(
             `Join name cannot be empty.`,
             joinName,
           );
+          continue;
+        }
+        if (absentCourseUses.has(join.from.use) || absentCourseUses.has(join.to.use)) {
+          absentJoins.add(joinName);
           continue;
         }
         const fromChild: IChildEntry | null = resolveChild(join.from, [
@@ -2740,6 +2838,8 @@ export function assemblePartModel(
         }
         joinedChildren.add(fromChild);
         joinedChildren.add(toChild);
+        explicitlyJoined.add(fromChild);
+        explicitlyJoined.add(toChild);
 
         let axisSpec: IResolvedAxisSpec | undefined;
         if (join.type === "ball") {
@@ -2759,6 +2859,102 @@ export function assemblePartModel(
           path: joinPath,
           axisSpec,
         });
+      }
+
+      // Synthesize predecessor chain joins between consecutive copies of chained courses.
+      for (const { useName, coursePath, rawChain, entries } of chainedCourses) {
+        const chainPath: readonly (string | number)[] = [...coursePath, "chain"];
+        const controlPrefix: string | undefined = rawChain.control;
+        if (controlPrefix !== undefined && !controlPrefix) {
+          issues.tell(
+            "model.assembly",
+            "range",
+            [...chainPath, "control"],
+            `Course chain control prefix on "${useName}" cannot be empty.`,
+            controlPrefix,
+          );
+        }
+        const jointTemplate = rawChain.joint ?? { type: "fixed" as const };
+        if (controlPrefix && jointTemplate.type === "fixed") {
+          issues.tell(
+            "model.assembly",
+            "unsupported",
+            [...chainPath, "control"],
+            `Fixed chain join on "${useName}" cannot publish control "${controlPrefix}".`,
+            controlPrefix,
+          );
+        }
+        let chainAxisSpec: IResolvedAxisSpec | undefined;
+        if (jointTemplate.type !== "fixed") {
+          const fakeJoin = {
+            ...jointTemplate,
+            from: { use: useName, name: rawChain.from },
+            to: { use: useName, name: rawChain.to },
+          } as unknown as IAutoMoviePartAxis;
+          chainAxisSpec = parseAxisJoin(
+            fakeJoin,
+            controlPrefix ?? `${useName}#chain`,
+            [...chainPath, "joint"],
+            values,
+            units,
+            issues,
+          );
+          if (!chainAxisSpec) continue;
+        }
+        for (let i: number = 1; i < entries.length; ++i) {
+          const prev: IChildEntry = entries[i - 1]!;
+          const curr: IChildEntry = entries[i]!;
+          const prevKey: string = prev.copyKey ?? String(i - 1);
+          const joinName: string = controlPrefix
+            ? `${controlPrefix}${prevKey}`
+            : `${useName}#chain#${prevKey}`;
+          const fromPort: ISubtreePort | undefined = prev.subtree.ports.get(rawChain.from);
+          const toPort: ISubtreePort | undefined = curr.subtree.ports.get(rawChain.to);
+          if (!fromPort) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...chainPath, "from"],
+              `Child "${prev.label}" exposes no port "${rawChain.from}".`,
+              rawChain.from,
+            );
+            break;
+          }
+          if (!toPort) {
+            issues.tell(
+              "model.assembly",
+              "reference",
+              [...chainPath, "to"],
+              `Child "${curr.label}" exposes no port "${rawChain.to}".`,
+              rawChain.to,
+            );
+            break;
+          }
+          checkPartFit(fromPort, toPort, chainPath, issues);
+          const synthJoin = {
+            ...jointTemplate,
+            from: { use: useName, key: prevKey, name: rawChain.from },
+            to: { use: useName, key: curr.copyKey ?? String(i), name: rawChain.to },
+          } as unknown as IAutoMoviePartFixed | IAutoMoviePartAxis;
+          joinedChildren.add(curr);
+          edges.push({
+            joinName,
+            join: synthJoin,
+            fromChild: prev,
+            fromPort,
+            toChild: curr,
+            toPort,
+            path: chainPath,
+            axisSpec: chainAxisSpec,
+          });
+          if (controlPrefix && jointTemplate.type !== "fixed") {
+            publishedChainControls.push({
+              controlName: joinName,
+              joinName,
+              path: [...chainPath, "control"],
+            });
+          }
+        }
       }
 
       // Orient the structural graph from baseEntry via fixed-point BFS (independent of authoring order).
@@ -2785,6 +2981,7 @@ export function assemblePartModel(
       // Place course-generated occurrences ahead of join resolution so children may attach to them.
       for (const child of allChildren) {
         if (placed.has(child) || child.courseFrame === undefined) continue;
+        if (child.chainedCourse && explicitlyJoined.has(child)) continue;
         if (child.courseTravel !== undefined) {
           const ct = child.courseTravel;
           const chain = buildPartTravelChain(
@@ -3074,6 +3271,7 @@ export function assemblePartModel(
       const childSiteMaps: Map<IChildEntry, Map<string, ISubtreeSite>> = new Map();
       const childBandMaps: Map<IChildEntry, Map<string, ISubtreeBand>> = new Map();
       const childBoundaryMaps: Map<IChildEntry, Map<string, ISubtreeBoundary>> = new Map();
+      const childFragmentMaps: Map<IChildEntry, Map<string, readonly string[]>> = new Map();
       const childPartIds: Map<IChildEntry, Map<string, string>> = new Map();
       /** The parts of the model that each use is drawn as, all its copies together and each as `use[key]`. */
       const childParts: Map<string, string[]> = new Map();
@@ -3147,6 +3345,16 @@ export function assemblePartModel(
           });
         }
         childPartIds.set(placedChild.child, partIdMap);
+        if (sub.fragments && sub.fragments.size > 0) {
+          const fMap: Map<string, readonly string[]> = new Map();
+          for (const [fragId, fragParts] of sub.fragments) {
+            fMap.set(
+              fragId,
+              fragParts.map((pid) => partIdMap.get(pid) ?? pid),
+            );
+          }
+          childFragmentMaps.set(placedChild.child, fMap);
+        }
         const bodyIds = sub.bodyGroups && new Map<string, string>();
         if (sub.bodyGroups && bodyIds)
           for (const group of sub.bodyGroups) {
@@ -3525,6 +3733,12 @@ export function assemblePartModel(
             bindPartPayload<IAutoMoviePartLine>(rawLine, values, units),
         );
         if (!boundLine) continue;
+        if (
+          absentCourseUses.has(boundLine.from.at.use) ||
+          absentCourseUses.has(boundLine.to.at.use) ||
+          (boundLine.through?.some((pass) => absentCourseUses.has(pass.at.at.use)) ?? false)
+        )
+          continue;
         const partId: string = allocateId(usedNames, lineName);
         const compiledLine = compilePartLine(
           lineName,
@@ -3963,6 +4177,7 @@ export function assemblePartModel(
       }
 
       // Forward exact groups, since an ordinary name can share a course prefix.
+      const absentCourseSites: Set<string> = new Set();
       function publish<T extends ISubtreePort | ISubtreeSite>(
         field: "ports" | "sites",
         sources: ReadonlyMap<IChildEntry, ReadonlyMap<string, T>>,
@@ -3970,6 +4185,7 @@ export function assemblePartModel(
       ): void {
         const kind: string = field === "ports" ? "port" : "site";
         const groups: [string, readonly string[]][] = [];
+        const absentGroups: string[] = [];
         for (const [name, ref] of Object.entries(assembly[field] ?? {})) {
           const path: readonly (string | number)[] = [...sourcePath, field, name];
           const emit = (child: IChildEntry, from: string, to: string): void => {
@@ -3986,9 +4202,15 @@ export function assemblePartModel(
             if (child) emit(child, ref.name, name);
             continue;
           }
+          if (absentCourseUses.has(ref.use)) {
+            absentGroups.push(name);
+            if (field === "sites") absentCourseSites.add(name);
+            continue;
+          }
           const group = children.get(ref.use);
           const nested = group?.get(undefined);
           const keys: string[] = [];
+          let nestedAbsent: boolean = false;
           if (nested) {
             const inherited = nested.subtree.courseKeys?.[field];
             if (inherited && Object.hasOwn(inherited, ref.name))
@@ -3996,24 +4218,58 @@ export function assemblePartModel(
                 emit(nested, ref.name + key, name + key);
                 keys.push(key);
               }
+            else if (nested.subtree.absentCourseKeys?.[field]?.includes(ref.name))
+              nestedAbsent = true;
           } else if (group) {
             for (const [key, child] of group) {
-              if (key === undefined || !child.courseFrame) continue;
+              if (key === undefined || !child.fromCourse) continue;
               emit(child, ref.name, name + key);
               keys.push(key);
             }
           }
           if (keys.length) groups.push([name, keys]);
-          else issues.tell("model.assembly", "reference", path,
+          else if (nestedAbsent) {
+            absentGroups.push(name);
+            if (field === "sites") absentCourseSites.add(name);
+          } else issues.tell("model.assembly", "reference", path,
             `No course copies of ${kind} "${ref.name}" on "${ref.use}".`, ref.use);
         }
         if (groups.length)
           tree.courseKeys = { ...tree.courseKeys, [field]: Object.fromEntries(groups) };
+        if (absentGroups.length)
+          tree.absentCourseKeys = { ...tree.absentCourseKeys, [field]: absentGroups };
       }
       publish("ports", childPortMaps, tree.ports);
 
       // Export public controls.
       const localControlTarget: Map<string, string> = new Map();
+      const absentControls: Set<string> = new Set();
+      for (const { controlName, joinName, path: ctrlPath } of publishedChainControls) {
+        const jointLinkId: string | undefined = localJoinLinkIds.get(joinName);
+        const node: ILinkNode | undefined =
+          jointLinkId !== undefined ? tree.links.get(jointLinkId) : undefined;
+        if (!jointLinkId || !node?.joint || node.joint.kind === "ball") continue;
+        if (tree.controls.has(controlName)) {
+          issues.tell(
+            "model.assembly",
+            "duplicate",
+            ctrlPath,
+            `Duplicate public control "${controlName}".`,
+            controlName,
+          );
+          continue;
+        }
+        tree.controls.set(controlName, {
+          kind: "joint",
+          target: jointLinkId,
+          drive: node.joint.drive,
+          unit: node.joint.unit,
+          range: node.joint.range,
+          home: node.joint.home,
+          occurrence: occPath,
+        });
+        localControlTarget.set(controlName, jointLinkId);
+      }
       for (const [ctrlName, spec] of Object.entries(assembly.controls ?? {})) {
         const ctrlPath: readonly (string | number)[] = [
           ...sourcePath,
@@ -4021,6 +4277,10 @@ export function assemblePartModel(
           ctrlName,
         ];
         if ("joint" in spec) {
+          if (absentJoins.has(spec.joint)) {
+            absentControls.add(ctrlName);
+            continue;
+          }
           const jointLinkId: string | undefined = localJoinLinkIds.get(spec.joint);
           const node: ILinkNode | undefined =
             jointLinkId !== undefined ? tree.links.get(jointLinkId) : undefined;
@@ -4104,6 +4364,10 @@ export function assemblePartModel(
           });
           localControlTarget.set(ctrlName, internalId);
         } else {
+          if (absentCourseUses.has(spec.use)) {
+            absentControls.add(ctrlName);
+            continue;
+          }
           const child: IChildEntry | null = resolveChild(spec, ctrlPath);
           if (!child) continue;
           const found: ISubtreeControl | undefined = childControlMaps
@@ -4288,6 +4552,7 @@ export function assemblePartModel(
           );
         }
         if (to.type === "look") {
+          if (absentCourseUses.has(to.part)) continue;
           const group = children.get(to.part);
           if (!group) {
             issues.tell(
@@ -4405,6 +4670,7 @@ export function assemblePartModel(
           tree.outputs.push({ ...output, channel: mappedChannel, to });
           continue;
         }
+        if (absentCourseUses.has(to.part)) continue;
         const moved: readonly string[] = childParts.get(to.part) ?? [];
         if (moved.length === 0)
           issues.tell(
@@ -4419,15 +4685,71 @@ export function assemblePartModel(
       }
 
       publish("sites", childSiteMaps, tree.sites);
-      if (assembly.fragments?.length && isRootOccurrence(occPath)) {
+      if (assembly.fragments?.length) {
         const paths: Map<object, readonly (string | number)[]> = new Map();
-        const owned: Set<IChildEntry> = new Set();
-        const declarations = assembly.fragments.map((fragment, index): IAutoMovieModelFragment => {
+        const ownedParts: Set<string> = new Set();
+        const publishedFragments: Map<string, readonly string[]> = new Map();
+        const declarations: IAutoMovieModelFragment[] = [];
+        for (const [index, fragment] of assembly.fragments.entries()) {
           const path = [...sourcePath, "fragments", index];
           const parts: string[] = [];
+          let sawAbsentCourse: boolean = false;
+          let sawNonAbsent: boolean = false;
           for (const [i, use] of fragment.uses.entries()) {
             const name: string = typeof use === "string" ? use : use.use;
+            if (absentCourseUses.has(name)) {
+              sawAbsentCourse = true;
+              continue;
+            }
+            sawNonAbsent = true;
             const group = children.get(name);
+            if (typeof use !== "string" && "fragment" in use) {
+              const entries = use.key !== undefined ? [group?.get(use.key)] : group?.values();
+              if (!group?.size || !entries) {
+                issues.tell("model.fragment", "reference", [...path, "uses", i], "Missing fracture use", name);
+                continue;
+              }
+              for (const entry of entries) {
+                if (!entry) {
+                  issues.tell("model.fragment", "reference", [...path, "uses", i], "Missing fracture use", name);
+                  continue;
+                }
+                const forwarded: readonly string[] | undefined =
+                  childFragmentMaps.get(entry)?.get(use.fragment);
+                if (!forwarded) {
+                  issues.tell(
+                    "model.fragment",
+                    "reference",
+                    [...path, "uses", i],
+                    `Child "${entry.label}" publishes no fragment "${use.fragment}".`,
+                    use.fragment,
+                  );
+                  continue;
+                }
+                let repeated: boolean = false;
+                for (const id of forwarded) {
+                  if (ownedParts.has(id)) {
+                    repeated = true;
+                    break;
+                  }
+                }
+                if (repeated || forwarded.length === 0) {
+                  issues.tell(
+                    "model.fragment",
+                    "reference",
+                    [...path, "uses", i],
+                    "Missing or repeated fracture use",
+                    `${entry.label}:${use.fragment}`,
+                  );
+                  continue;
+                }
+                for (const id of forwarded) {
+                  ownedParts.add(id);
+                  parts.push(id);
+                }
+              }
+              continue;
+            }
             const entries = typeof use === "string" ? group?.values() : [group?.get(use.key)];
             if (!group?.size || !entries) {
               issues.tell("model.fragment", "reference", [...path, "uses", i], "Missing fracture use", name);
@@ -4435,26 +4757,58 @@ export function assemblePartModel(
             }
             for (const entry of entries) {
               const ids = entry && childPartIds.get(entry);
-              if (!entry || !ids?.size || owned.has(entry)) {
+              let repeated: boolean = false;
+              if (ids) {
+                for (const id of ids.values()) {
+                  if (ownedParts.has(id)) {
+                    repeated = true;
+                    break;
+                  }
+                }
+              }
+              if (!entry || !ids?.size || repeated) {
                 issues.tell("model.fragment", "reference", [...path, "uses", i],
                   "Missing or repeated fracture use", entry?.label ?? name);
                 continue;
               }
-              owned.add(entry);
-              for (const id of ids.values()) parts.push(id);
+              for (const id of ids.values()) {
+                ownedParts.add(id);
+                parts.push(id);
+              }
             }
           }
-          const row: IAutoMovieModelFragment = { id: fragment.id, parts,
+          if (sawAbsentCourse && !sawNonAbsent) continue;
+          if (!isRootOccurrence(occPath) && publishedFragments.has(fragment.id)) {
+            issues.tell(
+              "model.fragment",
+              "duplicate",
+              [...path, "id"],
+              `Duplicate fragment "${fragment.id}".`,
+              fragment.id,
+            );
+          } else {
+            publishedFragments.set(fragment.id, parts);
+          }
+          const row: IAutoMovieModelFragment = {
+            id: fragment.id,
+            parts,
             ...(fragment.each && { each: fragment.each }),
-            ...(fragment.sites && { sites: fragment.sites }) };
+            ...(fragment.sites && { sites: fragment.sites }),
+          };
           paths.set(row, path);
-          return row;
-        });
-        const loose: Set<string> = new Set(tree.looseParts);
-        tree.fractures = modelFragments(
-          declarations, tree.parts.map(({ id }) => ({ id, loose: loose.has(id) })),
-          Array.from(tree.sites.keys(), (id) => ({ id })), issues, (node) => paths.get(node)!,
-        );
+          declarations.push(row);
+        }
+        if (publishedFragments.size > 0) tree.fragments = publishedFragments;
+        if (isRootOccurrence(occPath) && declarations.length > 0) {
+          const loose: Set<string> = new Set(tree.looseParts);
+          tree.fractures = modelFragments(
+            declarations,
+            tree.parts.map(({ id }) => ({ id, loose: loose.has(id) })),
+            Array.from(tree.sites.keys(), (id) => ({ id })),
+            issues,
+            (node) => paths.get(node)!,
+          );
+        }
       }
 
       // State the rest of the rig, now that everything it may name is there.
@@ -4562,6 +4916,23 @@ export function assemblePartModel(
                 };
           },
           add: (name) => allocateId(usedNames, name),
+          courseSites: (name) => {
+            if (absentCourseSites.has(name)) return [];
+            const keys = tree.courseKeys?.sites?.[name];
+            if (!keys) return null;
+            const ids: string[] = [];
+            for (const key of keys) {
+              const resolved = names.site(name + key);
+              if (resolved !== null) ids.push(resolved);
+            }
+            return ids;
+          },
+          isCourseUse: (name) => courseUses.has(name),
+          isAbsentMember: (name) =>
+            absentCourseUses.has(name) ||
+            absentJoins.has(name) ||
+            absentControls.has(name) ||
+            absentCourseSites.has(name),
         };
         const { stated, shares } = stateAssemblyRig(
           rig,
@@ -4879,6 +5250,9 @@ export function assemblePartModel(
         }
       }
 
+      if (isRootOccurrence(occPath) && localJoinLinkIds.size > 0)
+        tree.ownLinks = [...localJoinLinkIds.values()];
+
       return tree;
     }
   });
@@ -5029,6 +5403,12 @@ type IBodyGroup = NonNullable<IAutoMovieGeometryPartCompiled["bodyGroups"]>[numb
 interface ISubtree {
   bodyGroups?: IBodyGroup[];
   courseKeys?: IAutoMovieGeometryPartCompiled["courseKeys"];
+  absentCourseKeys?: {
+    readonly ports?: readonly string[];
+    readonly sites?: readonly string[];
+  };
+  ownLinks?: readonly string[];
+  fragments?: Map<string, readonly string[]>;
   looseParts?: string[];
   fractures?: IAutoMovieCompiledModel["fractures"];
   readonly rootLink: string;
@@ -5106,6 +5486,8 @@ interface IChildEntry {
   readonly sourcePath: readonly (string | number)[];
   readonly subtree: ISubtree;
   readonly rawCopyFrame?: IAutoMoviePartDeclaredFrame;
+  readonly fromCourse?: true;
+  readonly chainedCourse?: true;
   readonly courseFrame?: IAutoMovieTransform;
   readonly courseTravel?: {
     readonly copyIndex: number;
@@ -5417,6 +5799,12 @@ function subtreeFromCompiled(
   if (isRootOccurrence(occPath)) {
     tree.flight = compiled.model;
     tree.fractures = compiled.model.fractures;
+    if (compiled.ownLinks) tree.ownLinks = compiled.ownLinks;
+  }
+  if (compiled.model.fractures.length > 0) {
+    const fMap: Map<string, readonly string[]> = new Map();
+    for (const f of compiled.model.fractures) fMap.set(f.id, f.parts);
+    tree.fragments = fMap;
   }
   if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
   if (compiled.bodyGroups) tree.bodyGroups = [...compiled.bodyGroups];

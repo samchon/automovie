@@ -207,9 +207,41 @@ export function drawModel(
       !Number.isSafeInteger(fixed);
     if (broken)
       tell(["fixed", name], `Not a whole number, which ${counted} asks for`, undefined, fixed);
-    // The laws read the value that is drawn.
-    values.set(name, broken ? Math.round(fixed) : fixed);
-    if (limit) limits.set(name, limit);
+    let missedWholeLimit: boolean = false;
+    if (
+      !broken &&
+      limit?.whole &&
+      typeof limit.minimum !== "string" &&
+      typeof limit.maximum !== "string" &&
+      limit.unit === draw.units[name] &&
+      sourceText(limit.source)
+    ) {
+      const openMin: boolean = limit.open === "minimum" || limit.open === "both";
+      const openMax: boolean = limit.open === "maximum" || limit.open === "both";
+      const missesMin: boolean =
+        limit.minimum !== null && (openMin ? fixed <= limit.minimum : fixed < limit.minimum);
+      const missesMax: boolean =
+        limit.maximum !== null && (openMax ? fixed >= limit.maximum : fixed > limit.maximum);
+      if (missesMin || missesMax) {
+        tell(
+          ["fixed", name],
+          `Value outside ${sourceText(limit.source)}`,
+          "Choose a value in the resolved interval.",
+          fixed,
+          {
+            kind: "range",
+            minimum: limit.minimum,
+            maximum: limit.maximum,
+            unit: limit.unit,
+            ...(limit.open ? { open: limit.open } : {}),
+          },
+        );
+        missedWholeLimit = true;
+      }
+    }
+    // An invalid whole count is never rounded to an unauthored number; downstream readers see 0.
+    values.set(name, broken || missedWholeLimit ? 0 : fixed);
+    if (limit && !broken && !missedWholeLimit) limits.set(name, limit);
     if (figure !== undefined && figure !== fixed) {
       const model: string = figures.get(name)!;
       figures.delete(name);
@@ -222,12 +254,13 @@ export function drawModel(
         unit,
       );
     }
-    if (band && (fixed < band.minimum || fixed > band.maximum)) {
+    if (!broken && band && (fixed < band.minimum || fixed > band.maximum)) {
       const reason: string = `Value outside ${sourceText(band.source)}`;
-      if (wrongSide(fixed, band.minimum))
+      if (wrongSide(fixed, band.minimum)) {
         tell(["fixed", name], reason, undefined, fixed,
           { kind: "range", minimum: band.minimum, maximum: band.maximum, unit });
-      else if (!spec || !("value" in
+        if (band.whole) values.set(name, 0);
+      } else if (!spec || !("value" in
         spec))
         warn(name, fixed, reason, band.minimum, band.maximum, unit);
     }
@@ -338,9 +371,25 @@ export function drawModel(
           ? fixed >= maximum
           : fixed > maximum && fixed > maximum + rounded(limit.maximum)
       );
-      if (missesMin || missesMax)
+      if (missesMin || missesMax) {
         tell(["fixed", name], `Value outside ${sourceText(limit.source)}`, "Choose a value in the resolved interval.", fixed, {
           kind: "range", minimum, maximum, unit: limit.unit, ...(limit.open ? { open: limit.open } : {}) });
+        // A whole count that misses its limit never builds an unauthored count; downstream readers see 0.
+        if (limit.whole) {
+          values.set(name, 0);
+          for (const [lawName, law] of laws) {
+            if (!law || authored.has(lawName) || bands.has(lawName)) continue;
+            if (reachableFrom(lawName).has(name)) {
+              values.delete(lawName);
+              try {
+                measure(lawName);
+              } catch {
+                // Keep prior fallback if re-evaluation fails.
+              }
+            }
+          }
+        }
+      }
     } catch (error) {
       if (error === blocked) continue;
       if (!(error instanceof RangeError)) throw error;

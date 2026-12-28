@@ -87,8 +87,21 @@ export function readRigRelations(
     ) => solids.length === 0);
     if (bare !== undefined)
       return untested(`The solids of link "${bare.name}".`);
-    if (relation.type === "apart")
-      return { id, tolerance, pairs: first!.flatMap((a) => second!.map((b) => pairOf("apart", a, b, relation.gap))), missing: null };
+    if (relation.type === "apart") {
+      const seenPairs: Set<string> = new Set();
+      const pairs: IRelationPair[] = [];
+      for (const a of first!) {
+        for (const b of second!) {
+          if (a.name === b.name) continue;
+          const pairKey: string =
+            a.name < b.name ? `${a.name}\0${b.name}` : `${b.name}\0${a.name}`;
+          if (seenPairs.has(pairKey)) continue;
+          seenPairs.add(pairKey);
+          pairs.push(pairOf("apart", a, b, relation.gap));
+        }
+      }
+      return { id, tolerance, pairs, missing: null };
+    }
     // Solids of one link hold the group together, so they are one room.
     if (new Set(second!.map(({ link }) => link)).size > 1)
       return untested(`A room whose walls stand on more than one link, as in "${id}".`);

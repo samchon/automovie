@@ -78,6 +78,12 @@ export function preparePairGround(
     for (const { a, b } of rigs[body]!) {
       if (a.solids.length > 0) rules.push(a.solids);
       if (b.solids.length > 0) rules.push(b.solids);
+      if (a.solids.length > 0 && b.solids.length > 0) {
+        const bSet: ReadonlySet<number> = new Set(b.solids);
+        for (const solid of a.solids) {
+          if (bSet.has(solid)) rules.push([solid]);
+        }
+      }
     }
     return splitSolids(body, rig, [...sets, ...rules]);
   });

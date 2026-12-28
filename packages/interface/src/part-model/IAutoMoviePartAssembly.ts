@@ -182,12 +182,13 @@ export namespace IAutoMoviePartAssembly {
     readonly id: string;
 
     /**
-     * Local keys in `uses` (or `{ use, key }` for a specific copy) that leave together;
-     * each belongs to at most one fragment.
+     * Local keys in `uses`, `{ use, key }` for a specific copy, or `{ use, fragment }`
+     * forwarding a fragment published by a child assembly; each part belongs to at most one
+     * fragment.
      *
      * @minItems 1
      */
-    readonly uses: readonly (string | IFragmentUse)[];
+    readonly uses: readonly (string | IFragmentUse | IFragmentRef)[];
 
     /**
      * Breaks the referenced `pattern` leaf uses into their loose solids (`loose` copies of
@@ -209,6 +210,18 @@ export namespace IAutoMoviePartAssembly {
 
     /** Explicit copy key within that repeated use. */
     readonly key: string;
+  }
+
+  /** A fragment published by a direct child assembly, forwarded by name. */
+  export interface IFragmentRef {
+    /** Local occurrence key in the enclosing assembly's `uses` map. */
+    readonly use: string;
+
+    /** Explicit copy key when {@link use} is a repeated occurrence. Absent for a single use. */
+    readonly key?: string;
+
+    /** Fragment id published by that child assembly. */
+    readonly fragment: string;
   }
   /**
    * A measured plane that the centre of mass of the whole assembly lies in, with its joints

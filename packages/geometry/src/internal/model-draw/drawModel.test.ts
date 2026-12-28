@@ -489,22 +489,24 @@ test("independent options never probe a fixed measurement outside their branches
   assert.equal(reads, 1); // Only the selected measurement binds the width.
 });
 
-test("a stated count is drawn whole, and the sizes that follow from it read the drawn one", (): void => {
+test("a stated count is drawn whole, and an invalid count reports once and yields zero downstream", (): void => {
   const count = { unit: "", minimum: 2, maximum: null, whole: true, source: "ladder" } as const;
   const ladder = (rungs: number) => drawModel({ family: "ladder", units: { rungs: "", rise: "m" }, fixed: { rungs },
     limits: { rungs: count }, laws: { rise: { operator: "*", left: { dimension: "rungs" }, right: 0.3 } } });
   const whole = ladder(7);
   assert.ok(whole.success);
   assert.equal(whole.value.dimensions.rungs, 7);
-  const broken = ladder(6.6);
-  assert.ok(!broken.success);
-  assert.deepEqual(broken.errors.map(({ segments, value }) => [segments, value]), [[["fixed", "rungs"], 6.6]]);
-  assert.deepEqual(broken.value?.dimensions, whole.value.dimensions);
-  // 1.4 is no count, and the one rung that is drawn is one too few.
-  const few = ladder(1.4);
-  assert.ok(!few.success);
-  assert.deepEqual(few.errors.map(({ segments, value }) => [segments, value]),
-    [[["fixed", "rungs"], 1.4], [["fixed", "rungs"], 1]]);
+  assert.equal(whole.value.dimensions.rise, 2.1);
+  for (const invalid of [6.6, 1.4, 0.5, 0, -1]) {
+    const res = ladder(invalid);
+    assert.ok(!res.success);
+    assert.deepEqual(
+      res.errors.map(({ segments, value }) => [segments, value]),
+      [[["fixed", "rungs"], invalid]],
+    );
+    assert.equal(res.value?.dimensions.rungs, 0);
+    assert.equal(res.value?.dimensions.rise, 0);
+  }
   // An option that asks for a count gives way where the stated value is none.
   const chosen = drawModel({ family: "ladder", unseeded: "midpoint", units: { rungs: "" }, fixed: { rungs: 6.5 }, choices: { kind: { options: {
     counted: { limits: { rungs: count } }, measured: { limits: { rungs: { ...count, whole: undefined } } },

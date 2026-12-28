@@ -144,6 +144,12 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Changing solid descriptors from leaf forms with `follows`, keyed by owning link. */
   readonly forms?: readonly IAutoMovieGeometryPartCompiled.IForm[];
 
+  /** Outermost assembly's own articulated joint link identifiers (excluding nested links and root). */
+  readonly ownLinks?: readonly string[];
+
+  /** Public site names omitted as staging frames due to a Table 2/3 clash with a joint-driving control. */
+  readonly clashedSites?: readonly string[];
+
   /**
    * Record of each material that the parts, the sites and the bands name, by its identifier.
    * A name that no common material has is without an entry.

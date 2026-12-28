@@ -46,6 +46,21 @@ export interface IAssemblyNames {
 
   /** Give a member of the assembly a name that no link, joint, channel or site has. */
   readonly add: (name: string) => string;
+
+  /**
+   * Keyed site ids published for a course-expanded public site prefix (`each: "copy"`), an
+   * empty array when the course built no copies, or `null` when `name` is not a course site.
+   */
+  readonly courseSites?: (name: string) => readonly string[] | null;
+
+  /** Whether `name` is a course-repeated child occurrence in this assembly. */
+  readonly isCourseUse?: (name: string) => boolean;
+
+  /**
+   * Whether `name` refers to an absent course occurrence, join, control or course-expanded
+   * site that produced no copies, so dependent rig statements are omitted silently.
+   */
+  readonly isAbsentMember?: (name: string) => boolean;
 }
 export namespace IAssemblyNames {
   /** A joint, which moves about or along the +Y of its own frame. */

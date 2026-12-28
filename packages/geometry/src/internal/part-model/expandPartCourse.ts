@@ -26,6 +26,117 @@ export function expandPartCourse(
     copy: number,
   ) => readonly { readonly steps: number; readonly frame: IAutoMovieTransform }[];
 } | null {
+  if (spec.ordinal !== undefined && !spec.ordinal) {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "ordinal"],
+      "Course ordinal dimension name cannot be empty.",
+      spec.ordinal,
+    );
+    return null;
+  }
+  const minCount: number = spec.least ?? 1;
+  if (!Number.isSafeInteger(minCount) || minCount < 0 || minCount > 0xffff_ffff) {
+    issues.tell(
+      "model.assembly",
+      "range",
+      [...path, "least"],
+      `Course least count must be a nonnegative 32-bit integer; received ${minCount}.`,
+      minCount,
+    );
+    return null;
+  }
+  if (spec.count !== undefined) {
+    const rawCount: number = spec.count;
+    if (!Number.isSafeInteger(rawCount) || rawCount < minCount || rawCount > 0xffff_ffff) {
+      const reason: string =
+        !Number.isSafeInteger(rawCount)
+          ? `Course copy count must be a whole number (at least ${minCount}); received ${rawCount}.`
+          : rawCount < minCount
+            ? `Course copy count ${rawCount} is below the least count ${minCount}.`
+            : `Course copy count ${rawCount} exceeds the limit 4294967295.`;
+      issues.tell("model.assembly", "range", path, reason, rawCount);
+      return null;
+    }
+    if (rawCount === 0) {
+      if (spec.first !== undefined) {
+        const conflict = spec.keys !== undefined;
+        if (conflict || !Number.isSafeInteger(spec.first) || spec.first < 0) {
+          issues.tell(
+            "model.assembly",
+            conflict ? "conflict" : "range",
+            [...path, "first"],
+            conflict
+              ? "A numbered course cannot also state copy keys."
+              : "Every course number from the first to the last must be a nonnegative safe integer.",
+            spec.first,
+          );
+          return null;
+        }
+      }
+      if (spec.keys !== undefined && spec.keys.length !== 0) {
+        issues.tell(
+          "model.assembly",
+          "range",
+          [...path, "keys"],
+          `Course keys length ${spec.keys.length} must match generated copy count 0.`,
+          spec.keys.length,
+        );
+        return null;
+      }
+      return {
+        count: 0,
+        closed: false,
+        keys: [],
+        frames: [],
+        stationsOf: () => [],
+      };
+    }
+  }
+  if (spec.shape === undefined) {
+    if (spec.chain === undefined) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        path,
+        "A course requires either a shape or a predecessor chain.",
+        null,
+      );
+      return null;
+    }
+    if (spec.count === undefined) {
+      issues.tell(
+        "model.assembly",
+        "range",
+        [...path, "count"],
+        "A chained course without a shape requires an explicit count.",
+        null,
+      );
+      return null;
+    }
+    if (spec.travels !== undefined) {
+      issues.tell(
+        "model.assembly",
+        "unsupported",
+        [...path, "travels"],
+        "A chained course without a shape cannot declare course travel.",
+        spec.travels.by,
+      );
+      return null;
+    }
+    const count: number = spec.count;
+    const keys = buildCourseKeys(spec, count, path, issues);
+    if (!keys) return null;
+    const frames: IAutoMovieTransform[] = Array.from({ length: count }, () => identity());
+    return {
+      count,
+      closed: false,
+      keys,
+      frames,
+      stationsOf: () => [],
+    };
+  }
   const repeatSpec: IAutoMovieModelRepeat = {
     course: spec.shape,
     ...(spec.count !== undefined ? { count: spec.count } : {}),
@@ -42,15 +153,53 @@ export function expandPartCourse(
   const { count, path: way } = copies;
   const closed: boolean = copies.closed || Boolean(spec.travels?.closed);
 
+  const keys = buildCourseKeys(spec, count, path, issues);
+  if (!keys) return null;
+
+  const resolve = (): IAutoMovieTransform => identity();
+  const frames: IAutoMovieTransform[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const frame: IAutoMovieTransform | undefined = issues.attempt(
+      "model.assembly",
+      path,
+      () => copies.frame(i, resolve),
+    );
+    if (!frame) return null;
+    frames.push(frame);
+  }
+
+  const stationsOf = spec.travels
+    ? courseStations(way
+        ? { path: way, closed, count, spacing: copies.step, copyFrame: (i) => frames[i]!,
+            frame: (at) => copies.frameAt(at, resolve) }
+        : { places: frames, closed, linear: copies.linear }, spec.travels.step === "distance")
+    : () => [];
+
+  return { count, closed, keys, frames, stationsOf };
+}
+
+function buildCourseKeys(
+  spec: IAutoMoviePartCourse,
+  count: number,
+  path: readonly (string | number)[],
+  issues: ModelIssues,
+): readonly string[] | null {
   const keys: string[] = [];
   if (spec.first !== undefined) {
     const conflict = spec.keys !== undefined;
-    if (conflict || !Number.isSafeInteger(spec.first) || spec.first < 0 ||
-        spec.first > Number.MAX_SAFE_INTEGER - (count - 1)) {
+    if (
+      conflict ||
+      !Number.isSafeInteger(spec.first) ||
+      spec.first < 0 ||
+      spec.first > Number.MAX_SAFE_INTEGER - (count - 1)
+    ) {
       issues.tell(
-        "model.assembly", conflict ? "conflict" : "range", [...path, "first"],
-        conflict ? "A numbered course cannot also state copy keys." :
-          "Every course number from the first to the last must be a nonnegative safe integer.",
+        "model.assembly",
+        conflict ? "conflict" : "range",
+        [...path, "first"],
+        conflict
+          ? "A numbered course cannot also state copy keys."
+          : "Every course number from the first to the last must be a nonnegative safe integer.",
         spec.first,
       );
       return null;
@@ -96,25 +245,5 @@ export function expandPartCourse(
     const first = spec.first ?? 0;
     for (let i: number = 0; i < count; ++i) keys.push(String(first + i));
   }
-
-  const resolve = (): IAutoMovieTransform => identity();
-  const frames: IAutoMovieTransform[] = [];
-  for (let i: number = 0; i < count; ++i) {
-    const frame: IAutoMovieTransform | undefined = issues.attempt(
-      "model.assembly",
-      path,
-      () => copies.frame(i, resolve),
-    );
-    if (!frame) return null;
-    frames.push(frame);
-  }
-
-  const stationsOf = spec.travels
-    ? courseStations(way
-        ? { path: way, closed, count, spacing: copies.step, copyFrame: (i) => frames[i]!,
-            frame: (at) => copies.frameAt(at, resolve) }
-        : { places: frames, closed, linear: copies.linear }, spec.travels.step === "distance")
-    : () => [];
-
-  return { count, closed, keys, frames, stationsOf };
+  return keys;
 }
