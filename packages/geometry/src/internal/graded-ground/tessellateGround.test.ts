@@ -217,6 +217,38 @@ describe("tessellateGround", (): void => {
     assert.equal(mesh!.positions.length, 12);
   });
 
+  test("bounds each triangle and turns each lattice point once when it runs out of room", (): void => {
+    const [x, along] = [-10, { x: 0.6, z: 0.8 }];
+    const tight: IGradedGround = prepareGradedGround({
+      ...rule, extent: { x, z: 5, width: 40, depth: 40, along }, beds: [], tolerance: 1e-9,
+    });
+    // A bound asks the relief at the middle of the triangle's long side, and a turn starts at the extent's corner.
+    const bounds: Map<string, number> = new Map();
+    let turns: number = 0;
+    const { corners, cell, miss } = divideGround({
+      ...tight,
+      relief: { ...tight.relief, at: (x, z) => {
+        const key: string = `${x.toFixed(6)}/${z.toFixed(6)}`;
+        bounds.set(key, (bounds.get(key) ?? 0) + 1);
+        return tight.relief.at(x, z);
+      } },
+      extent: { z: 5, width: 40, depth: 40, along, get x() { ++turns; return x; } },
+    }, 1_000);
+    assert.deepEqual({ corners, cell, miss }, divideGround(tight, 1_000));
+
+    // Two triangles at most share a long side. A drawn one that the division never reached is bounded as well.
+    assert.equal(Math.max(...bounds.values()), 2);
+    const points: Set<string> = new Set();
+    for (let i: number = 0; i < corners.length; i += 6) {
+      const [ax, az, bx, bz, cx, cz] = corners.slice(i, i + 6) as [number, number, number, number, number, number];
+      for (const point of [[ax, az], [bx, bz], [cx, cz]]) points.add(point.join("/"));
+      const [u, v] = [(ax + bx) / 2 * cell, (az + bz) / 2 * cell];
+      const key: string = `${(x + along.x * u - along.z * v).toFixed(6)}/${(5 + along.z * u + along.x * v).toFixed(6)}`;
+      assert.ok(bounds.has(key), `${key} is drawn without a bound`);
+    }
+    assert.equal(turns, points.size);
+  });
+
   test("draws the ground as fine as there is room for and tells by how much it misses", (): void => {
     const tight: IGradedGround = prepareGradedGround({ ...rule, beds: [], tolerance: 1e-9 });
     const few: IGroundTriangles = divideGround(tight, 1_000);
