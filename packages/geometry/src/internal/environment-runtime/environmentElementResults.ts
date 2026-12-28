@@ -1173,6 +1173,7 @@ function serializeModelResource(model: IEnvironmentInput.IModel): unknown {
     joints: model.joints,
     laws: model.laws,
     solids: model.solids,
+    controls: model.controls ?? null,
     state: model.state ?? null,
     poses,
   };

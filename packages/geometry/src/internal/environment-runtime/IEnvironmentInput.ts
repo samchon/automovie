@@ -3,6 +3,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentSight,
   IAutoMovieModel,
   IAutoMovieModelProducts,
   IAutoMovieModelPublication,
@@ -27,9 +28,15 @@ export interface IEnvironmentInput {
   readonly parts?: readonly IEnvironmentInput.IPart[];
   readonly layouts?: readonly IEnvironmentInput.ILayout[];
   readonly ways?: IAutoMovieGeometryPartSpaceCompiled["ways"];
+  /** Demanded sight relations declared on the environment's space hierarchy. */
+  readonly spaceSights?: readonly IEnvironmentInput.ISpaceSight[];
 }
 
 export namespace IEnvironmentInput {
+  export interface ISpaceSight {
+    readonly demand: IAutoMovieEnvironmentSight;
+    readonly segments: readonly (string | number)[];
+  }
   export interface IPart {
     readonly path: IAutoMovieEnvironmentAnchor["path"];
     readonly frame: IAutoMovieRigidTransform;
@@ -52,6 +59,8 @@ export namespace IEnvironmentInput {
     /** How a pose sets those of them that follow others. */
     readonly laws: readonly IJointLaw[];
     readonly solids: IAutoMovieModelProducts["solids"];
+    /** Public and slot-mapped control names resolved to their underlying joint id. */
+    readonly controls?: Readonly<Record<string, string>>;
     /** The joint values it stands at, in a pose. */
     readonly state?: IAutoMovieModelReader.IState;
     readonly poses?: ReadonlyMap<string, IModel>;

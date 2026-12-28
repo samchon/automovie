@@ -92,7 +92,11 @@ export function carrierEdge(
     const inside: number = dot(outside, out) - dot(edge.position, out);
     if (inside >= least) continue;
     least = inside;
-    best = { frame: edge, width, height: null };
+    const clearHeight: number | null =
+      site.height !== undefined && site.height > 0 && site.height < Infinity
+        ? site.height
+        : null;
+    best = { frame: edge, width, height: clearHeight };
   }
   return best;
 }

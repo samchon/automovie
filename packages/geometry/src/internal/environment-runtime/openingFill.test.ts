@@ -15,6 +15,7 @@ import { saloonSpace } from "../test/part-model/saloonSpace";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import { environmentLayout } from "./environmentLayout";
+import { carrierEdge } from "./carrierEdge";
 import { openingFill } from "./openingFill";
 import { placedModelPath } from "./placedModelPath";
 import { prepareModelBoxes } from "./prepareModelBoxes";
@@ -276,5 +277,98 @@ describe("openingFill", () => {
     // One crate and two leaves of each copy, and then of one.
     assert.equal(resolved.value.staticParts.length, 6);
     assert.equal(staged.value.staticParts.length, 3);
+  });
+
+  it("reads a lying foot aperture site with stated height identically to an upright site and resolves control names", () => {
+    const uprightDoor = door(whole);
+    // Same door with a lying foot apertureSite (width + depth + height) and a frame deeper than the aperture.
+    const footDoor = {
+      ...uprightDoor,
+      scene: {
+        ...uprightDoor.scene,
+        parts: [
+          box("left", [0.1, 2, 1.4], [-0.5, 1, 0]),
+          box("right", [0.1, 2, 1.4], [0.5, 1, 0]),
+          box("head", [1.1, 0.1, 1.4], [0, 2.05, 0]),
+          ...uprightDoor.scene.parts.slice(3),
+        ],
+        affordances: [{
+          id: "way",
+          extent: null,
+          width: whole.width,
+          depth: 0.25,
+          height: 2,
+          frame: { translation: { x: whole.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+        }],
+      },
+    } as unknown as IEnvironmentInput.IModel;
+
+    const uprightResult = fill(uprightDoor, 90);
+    const footResult = fill(footDoor, 90);
+    assert.deepEqual(footResult.clear, uprightResult.clear);
+    assert.deepEqual(footResult.passage, uprightResult.passage);
+    near(footResult.width, uprightResult.width);
+    near(footResult.height, uprightResult.height);
+
+    // Foot area without `height` MUST still report "Missing or unmeasured aperture".
+    const noHeightDoor = {
+      ...footDoor,
+      scene: {
+        ...footDoor.scene,
+        affordances: [{
+          id: "way",
+          extent: null,
+          width: whole.width,
+          depth: 0.25,
+          frame: { translation: { x: whole.at, y: 0, z: 0 }, rotation: IDENTITY, scale: { x: 1, y: 1, z: 1 } },
+        }],
+      },
+    } as unknown as IEnvironmentInput.IModel;
+    const missingFaults: string[] = [];
+    const noHeightBuilder = {
+      ...prepareModelBoxes(),
+      lookup: () => noHeightDoor,
+      report: (fault: Error) => { missingFaults.push(fault.message); },
+    } as unknown as IEnvironmentBuilder;
+    const noHeightResult = openingFill(
+      noHeightBuilder,
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["leaf"], values: { leaf: 90 } },
+      [],
+    );
+    assert.equal(noHeightResult.clear, null);
+    assert.deepEqual(missingFaults, ["Missing or unmeasured aperture"]);
+
+    // carrierEdge on a lying floor area preserves clear `site.height` and returns `null` when absent.
+    const boxBounds = { min: { x: -0.6, y: 0, z: -0.6 }, max: { x: 0.6, y: 2.2, z: 0.6 } };
+    const liftEdgeWithHeight = carrierEdge(footDoor, "way", boxBounds);
+    assert.ok(liftEdgeWithHeight);
+    near(liftEdgeWithHeight.height!, 2);
+    const liftEdgeNoHeight = carrierEdge(noHeightDoor, "way", boxBounds);
+    assert.ok(liftEdgeNoHeight);
+    assert.equal(liftEdgeNoHeight.height, null);
+
+    // Item 2: public / slot-mapped control name resolves to its underlying joint id; own joint id stays valid.
+    const mappedControlDoor: IEnvironmentInput.IModel = {
+      ...footDoor,
+      joints: [{ ...footDoor.joints[0]!, id: "panel/pin" }],
+      controls: { swing: "panel/pin" },
+    };
+    const byControl = openingFill(
+      placing(mappedControlDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["swing"], values: { swing: 90 } },
+      [],
+    );
+    const byJointId = openingFill(
+      placing(mappedControlDoor),
+      "house",
+      { type: "model", model: DOOR, aperture: "way", joints: ["panel/pin"], values: { "panel/pin": 90 } },
+      [],
+    );
+    assert.deepEqual(byControl.clear, uprightResult.clear);
+    assert.deepEqual(byControl.passage, uprightResult.passage);
+    assert.deepEqual(byJointId.passage, uprightResult.passage);
+    assert.equal(byControl.leaves[0]!.id, "panel/pin");
   });
 });
