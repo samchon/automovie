@@ -25,7 +25,8 @@ export async function mixInspectorSound(
       instance.durationSeconds,
       rate.value,
     );
-  if (!count.success) throw refusal(count.errors);
+  if (!count.success)
+    throw refusal([...(rate.warnings ?? []), ...count.errors]);
   const mixFilmPcm: typeof AutoMovieRenderAudio.mixFilmPcm =
     props.mix ?? AutoMovieRenderAudio.mixFilmPcm;
   const mixed: Awaited<ReturnType<typeof AutoMovieRenderAudio.mixFilmPcm>> =
@@ -49,11 +50,18 @@ export async function mixInspectorSound(
   const notices: string[] = [];
   const seenNotices: Set<string> = new Set();
   for (const finding of [
+    ...(rate.warnings ?? []),
+    ...(count.warnings ?? []),
     ...(mixed.success ? [] : mixed.errors),
     ...(mixed.warnings ?? []),
   ]) {
-    if (!seenNotices.has(finding.reason)) {
-      seenNotices.add(finding.reason);
+    const key: string = JSON.stringify([
+      finding.severity,
+      finding.path,
+      finding.reason,
+    ]);
+    if (!seenNotices.has(key)) {
+      seenNotices.add(key);
       notices.push(finding.reason);
     }
   }

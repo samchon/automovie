@@ -367,22 +367,28 @@ describe("createInspectorSound", (): void => {
     assert.strictEqual(warnOnly.pcm, baseMixed.value.pcm);
     assert.equal(warnOnly.notice, "clipped loud cue");
 
-    // Usable-error mix preserves PCM and reports both errors and warnings once.
+    // Usable-error mix preserves PCM, deduplicates exact (severity, path, reason)
+    // duplicates, and keeps distinct path or severity observations sharing the same reason text.
     const errAndWarn = await mixInspectorSound({
       instance: { fps: 24, durationSeconds: 0.25 },
       mix: async () => ({
         success: false,
         value: baseMixed.value,
         errors: [
-          { ...sampleFinding, severity: "error", reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "error", path: "sound.lines[0]", reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "error", path: "sound.lines[0]", reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "error", path: "sound.lines[1]", reason: "missing dialogue file" },
         ],
         warnings: [
-          { ...sampleFinding, reason: "gain clamped" },
-          { ...sampleFinding, reason: "missing dialogue file" },
+          { ...sampleFinding, severity: "warning", path: "sound.cues[0]", reason: "gain clamped" },
+          { ...sampleFinding, severity: "warning", path: "sound.lines[0]", reason: "missing dialogue file" },
         ],
       }),
     });
     assert.strictEqual(errAndWarn.pcm, baseMixed.value.pcm);
-    assert.equal(errAndWarn.notice, "missing dialogue file\ngain clamped");
+    assert.equal(
+      errAndWarn.notice,
+      "missing dialogue file\nmissing dialogue file\ngain clamped\nmissing dialogue file",
+    );
   });
 });
