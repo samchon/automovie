@@ -1,8 +1,9 @@
 import type { IRecord } from "./IRecord";
 import type { IStore } from "./IStore";
-import { inputHolds } from "./inputHolds";
 import type { IForest } from "./inputs/IForest";
+import type { ISelection } from "./inputs/ISelection";
 import { keepReached } from "./keepReached";
+import { recordHolds } from "./recordHolds";
 
 /**
  * Give up each answer whose owner is gone.
@@ -21,6 +22,7 @@ export function keepOwned(
   tell: (record: IRecord) => void,
 ): void {
   const known: Map<IForest, Map<IRecord, boolean>> = new Map();
+  const selection: ISelection = {};
   keepReached(
     store,
     (record) => {
@@ -29,27 +31,10 @@ export function keepOwned(
       for (const forest of forestsOf(record.entry)) {
         let tested: Map<IRecord, boolean> | undefined = known.get(forest);
         if (!tested) known.set(forest, (tested = new Map()));
-        if (isRight(record, forest, tested)) return true;
+        if (recordHolds(record, forest, tested, selection)) return true;
       }
       return false;
     },
     tell,
   );
-}
-
-/** Whether everything that an answer was made from is still the same in some declarations. */
-function isRight(
-  record: IRecord,
-  forest: IForest,
-  tested: Map<IRecord, boolean>,
-): boolean {
-  const before: boolean | undefined = tested.get(record);
-  if (before !== undefined) return before;
-  const found: boolean = record.edges.every((edge) => (edge.type === "input"
-    ? inputHolds(forest, edge, {})
-    : edge.record.version === edge.version &&
-      edge.record.serial === edge.serial &&
-      isRight(edge.record, forest, tested)));
-  tested.set(record, found);
-  return found;
 }

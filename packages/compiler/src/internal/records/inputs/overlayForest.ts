@@ -13,8 +13,7 @@ export function overlayForest(
   stamp: number,
 ): IForest {
   const prior: IRoot | undefined = base.roots.get(root.key);
-  const roots: Map<string, IRoot> = new Map(base.roots);
-  roots.set(root.key, root);
+  const roots = overlayRoots(base.roots, root);
   const edited: Map<string, Map<string, IMember>> = new Map();
   function edit(collection: string): Map<string, IMember> {
     let members: Map<string, IMember> | undefined = edited.get(collection);
@@ -48,6 +47,7 @@ export function overlayForest(
       );
   return {
     kinds: base.kinds,
+    ...(base.brands && { brands: base.brands }),
     stamp,
     changedAt: advanceDurability(
       base.changedAt,
@@ -61,5 +61,23 @@ export function overlayForest(
     bytes: base.bytes + root.bytes - (prior?.bytes ?? 0),
     overlays: new Map(),
     used: 0,
+  };
+}
+
+/** Look up a single name directly. Only a request for the ordered list needs the full map. */
+function overlayRoots(base: ReadonlyMap<string, IRoot>, root: IRoot): ReadonlyMap<string, IRoot> {
+  let ordered: Map<string, IRoot> | undefined;
+  const all = () => ordered ??= new Map(base).set(root.key, root);
+  return {
+    size: base.size + (base.has(root.key) ? 0 : 1),
+    has: (key) => key === root.key || base.has(key),
+    get: (key) => key === root.key ? root : base.get(key),
+    entries: () => all().entries(),
+    keys: () => all().keys(),
+    values: () => all().values(),
+    [Symbol.iterator]: () => all().entries(),
+    forEach(callback, receiver) {
+      for (const [key, value] of all()) callback.call(receiver, value, key, this);
+    },
   };
 }

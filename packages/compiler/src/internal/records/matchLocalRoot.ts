@@ -5,65 +5,36 @@ import type { IRoot } from "./inputs/IRoot";
 import { matchesRoot } from "./inputs/matchesRoot";
 import { rootKey } from "./inputs/rootKey";
 
-/**
- * Reuse an existing clean `IRoot` snapshot when an inline declaration matches
- * a bound local root, a base forest root, or a live overlay from the current or
- * previous request — avoiding `snapshotRoot`, deep cloning, and content SHA-256 hashing.
- */
+/** Find a clean match or the last version whose unchanged fields an edit can keep. */
 export function matchLocalRoot(
   base: IForest,
   bound: readonly IRoot[],
   local: IAutoMovieDeclaration,
   current?: IForest,
-): IRoot | undefined {
+): { readonly forest: IForest; readonly match?: IRoot } {
   if (typeof local.type !== "string" || typeof local.id !== "string")
-    return undefined;
+    return { forest: base };
   const key: string = rootKey(base.kinds, local);
-  for (let i: number = bound.length - 1; i >= 0; --i) {
-    const candidate: IRoot = bound[i]!;
-    if (candidate.key !== key) continue;
-    return candidate.clean && matchesRoot(candidate, local, base.brands)
-      ? candidate
-      : undefined;
-  }
-  const existing: IRoot | undefined = base.roots.get(key);
-  if (existing !== undefined && existing.clean && matchesRoot(existing, local, base.brands))
-    return existing;
-  // Walk existing overlays along `bound` so repeated `site.local` with unrelated bound
-  // roots finds the exact live overlay `IRoot` laid on top of `bound`.
-  let afterBound: IForest | undefined = base;
+  let after: IForest | undefined = base;
   for (const root of bound) {
-    const at: IRoot | undefined = afterBound.roots.get(root.key);
-    if (at === root) continue;
-    afterBound = afterBound.overlays.get(root.content);
-    if (afterBound === undefined) break;
+    if (after.roots.get(root.key) === root) continue;
+    after = after.overlays.get(root.content);
+    if (!after) break;
   }
-  const searchForests: readonly (IForest | undefined)[] =
-    afterBound !== undefined && afterBound !== base
-      ? [afterBound, base, current]
-      : [base, current];
-  for (const forest of searchForests) {
-    if (forest === undefined) continue;
-    if (forest !== base) {
-      const cur: IRoot | undefined = forest.roots.get(key);
-      if (
-        cur !== undefined &&
-        cur !== existing &&
-        cur.clean &&
-        matchesRoot(cur, local, base.brands)
-      )
-        return cur;
+  const forest = after?.latest?.get(key) ?? base.latest?.get(key) ?? after ?? base;
+  let nearest: IRoot | undefined;
+  for (let i = bound.length - 1; i >= 0; --i)
+    if (bound[i]!.key === key) {
+      nearest = bound[i];
+      break;
     }
-    for (const over of forest.overlays.values()) {
-      const overlaid: IRoot | undefined = over.roots.get(key);
-      if (
-        overlaid !== undefined &&
-        overlaid !== existing &&
-        overlaid.clean &&
-        matchesRoot(overlaid, local, base.brands)
-      )
-        return overlaid;
-    }
-  }
-  return undefined;
+  const candidates = new Set<IRoot | undefined>([
+    nearest,
+    forest.roots.get(key),
+    current?.roots.get(key),
+    base.roots.get(key),
+  ]);
+  for (const root of candidates)
+    if (root?.clean && matchesRoot(root, local, base.brands)) return { forest, match: root };
+  return { forest };
 }

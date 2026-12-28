@@ -31,6 +31,7 @@ import { createDatabase } from "./createDatabase";
 import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IDeclarationKind } from "./inputs/IDeclarationKind";
 import { collectionKey } from "./inputs/collectionKey";
+import { keepOwned } from "./keepOwned";
 
 /** A database that writes down the names of what runs, or of another kind of work. */
 function observed(type: IAutoMovieCompilerExecution["type"] = "execute"): { readonly db: IDatabase; readonly names: string[] } {
@@ -162,6 +163,51 @@ test("an inline declaration that the request before bound is taken as it was", (
   const first: unknown = rootOf("one");
   assert.equal(rootOf("one"), first);
   assert.notEqual(rootOf("two"), first);
+  db.close();
+});
+
+test.each([16, 32])("an inline edit keeps unchanged fields and bounds comparisons for %i versions", (count) => {
+  const db = createDatabase();
+  const bind = db.bind("", []);
+  const rates = new Set<unknown>();
+  let reads = 0;
+  bind({}, () => {
+    for (let i = 0; i < count; ++i) {
+      const local = { ...sequence("local"), get name() { ++reads; return String(i); } };
+      const result = bind({ local }, (context) => {
+        const group = db.seen(context).forest.collections.get(collectionKey("sequence"))!;
+        rates.add(group.members.get("local")!.fields.get("rate")!);
+        return { success: true, value: nameOf(context, "local") };
+      });
+      assert.equal(result.value, String(i));
+    }
+    return { success: true, value: null };
+  });
+  assert.deepEqual({ fields: rates.size, reads }, { fields: 1, reads: 2 * count - 1 });
+  db.close();
+});
+
+test.each([16, 32])("owner checks share the selection of %i named rows", (count) => {
+  const db = createDatabase();
+  const parts = Array.from({ length: count }, (_, i) => ({ ...box().parts[0]!, id: String(i) }));
+  assert.ok(db.submit("", [{ ...box(), parts }]).success);
+  const row = query(db, "row", (context, id) =>
+    context.member("model", "box")?.child("parts")?.named(id)?.child("id")?.value,
+  );
+  read(db, (context) => parts.map(({ id }) => row(context, id)));
+  const forest = db.snapshot("")!;
+  const key = collectionKey("model");
+  const member = forest.collections.get(key)!.members.get("box")!;
+  let reads = 0;
+  const data = { ...member.data, parts: parts.map(({ id, ...rest }) =>
+    ({ ...rest, get id() { ++reads; return id; } })) };
+  const collections = new Map(forest.collections);
+  const fields = new Map(member.fields);
+  fields.set("parts", { digest: fields.get("parts")!.digest });
+  collections.set(key, { members: new Map([["box", { ...member, data, fields }]]) });
+  db.store.editions = { before: db.store.requests, present: db.store.requests };
+  keepOwned(db.store, () => [{ ...forest, collections }], () => assert.fail("A row was lost"));
+  assert.ok(reads > 0 && reads <= 3 * count, String(reads));
   db.close();
 });
 
@@ -426,6 +472,57 @@ test("an answer that read nothing is no reading, so it is never tested", (): voi
   assert.deepEqual(executed, ["sum"]);
   assert.deepEqual(verified, ["sum", "sum"]);
   for (const record of db.store.records.values()) assert.equal(record.readers, 0);
+});
+
+test.each([16, 32])("unrelated inline declarations reuse checked reads across %i views", (count) => {
+  const { db, names } = observed();
+  const leaf = query(db, "leaf", nameOf);
+  const parent = query(db, "parent", (context, id) => leaf(context, id));
+  const members = query(db, "members", (context) => context.index("sequence").map(({ id }) => id));
+  assert.ok(db.submit("", [sequence("x", "original")]).success);
+  const ask = (locals: readonly IAutoMovieSequence[]) =>
+    db.bind("", locals)({}, (context) => ({
+      success: true,
+      value: [parent(context, "x"), members(context, "")],
+    })).value;
+  assert.deepEqual(ask([]), ["original", ["x"]]);
+  for (let i = 0; i < count; ++i)
+    assert.deepEqual(ask([sequence(String(i))]), ["original", ["x", String(i)]]);
+  assert.equal(names.filter((name) => name === "members").length, count + 1);
+  assert.equal(names.filter((name) => name === "parent").length, 1);
+  assert.equal(names.filter((name) => name === "leaf").length, 1);
+  const pin = db.pin("");
+  assert.ok(db.submit("", { add: [sequence("more")] }).success);
+  assert.equal(db.bind(pin, [])({}, (context) => ({
+    success: true, value: parent(context, "x"),
+  })).value, "original");
+  assert.equal(names.filter((name) => name === "parent").length, 1);
+  assert.deepEqual(ask([sequence("x", "outer"), sequence("x", "nearer")]), ["nearer", ["x", "more"]]);
+  assert.deepEqual(ask([]), ["original", ["x", "more"]]);
+  assert.ok(db.submit("", { update: [sequence("x", "changed")] }).success);
+  assert.equal(read(db, (context) => leaf(context, "x")), "changed");
+  assert.deepEqual(ask([sequence("new")]), ["changed", ["x", "more", "new"]]);
+  pin.release();
+  db.close();
+});
+
+test.each([16, 32])("the same inline call repeated %i times keeps one edge per set of roots", (count) => {
+  const { db, names } = observed();
+  const leaf = query(db, "leaf", nameOf);
+  const local = db.bind("", []);
+  const repeat = query(db, "repeat", () => {
+    let total = 0;
+    for (let i = 0; i < count; ++i)
+      total += local({ local: sequence("a", "hi") }, (context) => ({
+        success: true, value: leaf(context, "a")!.length,
+      })).value!;
+    return total;
+  });
+  assert.equal(read(db, (context) => repeat(context, "")), 2 * count);
+  assert.deepEqual(names, ["repeat", "leaf"]);
+  assert.equal(recordOf(db, "repeat").edges.length, 1);
+  assert.equal(recordOf(db, "leaf").readers, 1);
+  db.close();
 });
 
 test("a call that is repeated is written down once", (): void => {

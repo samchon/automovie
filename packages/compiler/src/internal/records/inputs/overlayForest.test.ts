@@ -50,6 +50,32 @@ function expectEquivalent(base: IForest, nodes: readonly IAutoMovieDeclaration[]
   }
 }
 
+test.each([16, 32])("an overlay or single edit does not copy or regroup %i unrelated roots", (count) => {
+  const base = stage(emptyForest(DECLARATION_KINDS, 1), [
+    box(), ...Array.from({ length: count }, (_, i) => sequence(String(i))),
+  ], 2).value;
+  let walks = 0;
+  let visits = 0;
+  for (const root of base.roots.values()) {
+    if (root.node.type !== "sequence") continue;
+    const children = root.children;
+    Object.defineProperty(root, "children", { get() { ++visits; return children; } });
+  }
+  const iterate = base.roots.entries.bind(base.roots);
+  Object.defineProperty(base.roots, Symbol.iterator, {
+    value() { ++walks; return iterate(); },
+  });
+  const changed = snapshotRoot(DECLARATION_KINDS, base.collections, box(2), [], []);
+  const laid = overlayForest(base, changed, 3);
+  assert.equal(laid.roots.get(changed.key), changed);
+  assert.equal(laid.roots.size, count + 1);
+  const copied = walks;
+  const edited = stage(base, { update: [box(2)] }, 4);
+  assert.ok(edited.success);
+  assert.deepEqual({ copied, visits }, { copied: 0, visits: 0 });
+  assert.deepEqual([...laid.roots.keys()], [...edited.value.roots.keys()]);
+});
+
 test("a root that is new, equal in name, of another kind or with children is laid over without a visit to the others", (): void => {
   const staged: ReturnType<typeof stage> =
     stage(emptyForest(DECLARATION_KINDS, 1), [box(1), supplied("other-rig"), scene("stage", "act-a"), sequence("unrelated", "keep")], 2);

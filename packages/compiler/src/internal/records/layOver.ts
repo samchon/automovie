@@ -27,6 +27,7 @@ export function layOver(
       forest.overlays.set(root.content, next);
     }
     next.used = request.number;
+    (forest.latest ??= new Map()).set(root.key, next);
     forest = next;
   }
   return {

@@ -34,6 +34,9 @@ export interface IForest {
   /** Forests that lie over this one, by the content of what was added. */
   readonly overlays: Map<string, IForest>;
 
+  /** Most recently used overlay of each root, while that overlay lives. */
+  latest?: Map<string, IForest>;
+
   /** Number of the last request that used this forest as an overlay. */
   used: number;
 }

@@ -5,6 +5,7 @@ import type { IRequest } from "./IRequest";
 import { durabilityOfEdges } from "./durabilityOfEdges";
 import { inputHolds } from "./inputHolds";
 import { layOver } from "./layOver";
+import { recordHolds } from "./recordHolds";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { workOf } from "./workOf";
@@ -71,6 +72,9 @@ function holds(request: IRequest, record: IRecord, place: IPlace): boolean {
 function edgeHolds(request: IRequest, edge: IEdge, place: IPlace): boolean {
   if (edge.type === "input") return inputHolds(place.forest, edge, request);
   const { record }: typeof edge = edge;
+  if (edge.borrowed)
+    return record.version === edge.version && record.serial === edge.serial &&
+      recordHolds(record, place.forest, new Map(), request);
   return record.version === edge.version &&
     !record.busy &&
     testRecord(request, record, place) !== "taken" &&

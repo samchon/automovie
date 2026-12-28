@@ -90,6 +90,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
       },
     });
     assert.ok(compiler.parts.replace([coupledPartModel()]).success);
+    let compiled = 0;
     const read = (names: string[]) => {
       const result = compiler.parts.stage({
         bodies: { lever: "lever" },
@@ -104,6 +105,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
       });
       assert.ok(result.success, JSON.stringify(result.success ? [] : result.errors));
       try {
+        compiled += runs.filter((name) => name === "partModel.compile").length;
         runs.length = 0;
         const samples = [1, 0.5, 0].map((second) => result.value.sample(second));
         assert.ok(samples.every((one) => one.success));
@@ -118,6 +120,7 @@ describe("stagePartScene request validation without discarded pose-reader builds
       read(["__part_scene_end", "__part_scene_end_1", "__part_binding_0", "__part_attachment_0"]),
       ordinary,
     );
+    assert.equal(compiled, 1);
   });
 
   test("validates requested ports and controls without compiling discarded pose-reader law tables", () => {

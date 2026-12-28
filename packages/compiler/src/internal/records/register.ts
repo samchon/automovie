@@ -22,6 +22,7 @@ import { moveBeside } from "./moveBeside";
 import { noteAsked } from "./noteAsked";
 import { placeOf } from "./placeOf";
 import { readInput } from "./readInput";
+import { recordHolds } from "./recordHolds";
 import { refreshInputCharge } from "./refreshInputCharge";
 import { runRecord } from "./runRecord";
 import { testRecord } from "./testRecord";
@@ -47,10 +48,10 @@ export function register<Key, Value, Kind extends string, Fallback>(
       throw new Error("Foreign or expired compiler context");
     const frame: IFrame = request.frame;
     const asked: IAsked = readInput(store, query, key);
-    const { record, answer } = find(request, frame, query, asked);
+    const { record, answer, borrowed } = find(request, frame, query, asked);
     noteAsked(request, record);
     if (frame.edges)
-      if (record.edges.length) note(frame, record);
+      if (record.edges.length) note(frame, record, borrowed);
       else frame.lent.add(record);
     return (frame.edges || query.opaque
       ? answer
@@ -89,6 +90,7 @@ function enter<Key, Value, Kind extends string, Fallback>(
 function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   readonly record: IRecord;
   readonly answer: IAnswer;
+  readonly borrowed?: true;
 } {
   const { store }: IRequest = request;
   if (query.identity) request.units.add(placeOf(query, frame.view, asked));
@@ -96,6 +98,18 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   const known: IRecord | undefined = present?.version === asked.version
     ? present
     : (findBeside(request, frame, query, asked) ?? present);
+  // Inline declarations and pins can leave every dependency of the entry's answer intact.
+  // Check without changing its verification stamp or running any child under another view.
+  if (!known && !query.opaque) {
+    const view = `${frame.entry.length}:${frame.entry}:`;
+    const base = frame.view === view ? undefined : store.records.get(placeOf(query, view, asked));
+    if (base?.answer && base.version === asked.version &&
+        recordHolds(base, frame.forest, new Map(), request)) {
+      base.used = request.number;
+      refreshInputCharge(store, base);
+      return { record: base, answer: reuse(store, base, base.answer, frame), borrowed: true };
+    }
+  }
   if (!known || isLeft(request, frame, known, asked)) {
     const { record, input } = begin(query, frame, asked);
     record.address = placeOf(query, frame.view, asked);
@@ -209,14 +223,17 @@ function reuse(
 }
 
 /** Write an answer down as read, unless the same reading stands there. */
-function note(frame: IFrame, record: IRecord): void {
+function note(frame: IFrame, record: IRecord, borrowed?: true): void {
   let edges: IRecordEdge[] | undefined = frame.called.get(record);
   if (!edges) {
     edges = [];
     frame.called.set(record, edges);
   }
   if (
-    edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner)
+    edges.some((edge) => edge.version === record.version && edge.serial === record.serial &&
+      edge.borrowed === borrowed && (edge.inner === frame.inner ||
+        (edge.inner.length === frame.inner.length &&
+          edge.inner.every((root, i) => root === frame.inner[i] || root.content === frame.inner[i]!.content))))
   )
     return;
   const edge: IRecordEdge = {
@@ -224,6 +241,7 @@ function note(frame: IFrame, record: IRecord): void {
     record,
     version: record.version,
     serial: record.serial,
+    ...(borrowed && { borrowed }),
     inner: frame.inner,
   };
   edges.push(edge);

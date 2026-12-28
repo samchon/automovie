@@ -1,4 +1,3 @@
-import type { ICollection } from "./ICollection";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
 import type { IRoot } from "./IRoot";
@@ -34,12 +33,25 @@ export function indexForest(
     }
     ++index;
     bytes += root.bytes;
-    append(root.node);
-    for (const child of root.children) append(child);
   }
   for (const [key, before] of previous.roots)
     if (!roots.has(key)) changed.push(before);
-  const collections: Map<string, ICollection> = new Map();
+  // Top-level order can change across a replacement. A scoped collection belongs
+  // to just one root, so only its changed owner needs to contribute children.
+  const collections = new Map(previous.collections);
+  const affected = new Set<IMember["type"]>();
+  for (const root of changed) {
+    affected.add(root.node.type);
+    collections.delete(collectionKey(root.node.type));
+    for (const child of root.children)
+      collections.delete(collectionKey(child.type, child.scope));
+  }
+  const edited = new Set(changed);
+  for (const root of roots.values()) {
+    if (affected.has(root.node.type)) append(root.node);
+    if (edited.has(root))
+      for (const child of root.children) append(child);
+  }
   for (const [key, members] of groups)
     collections.set(
       key,

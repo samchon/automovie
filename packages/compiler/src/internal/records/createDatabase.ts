@@ -170,8 +170,9 @@ export function createDatabase(
     const base: IForest | undefined = typeof source === "string"
       ? entries.get(source)
       : pins.get(source);
-    return (base && matchLocalRoot(base, bound, local)) ??
-      snapshotRoot(kinds, new Map(), local, [], errors, told, store.brands);
+    const prior = base && matchLocalRoot(base, bound, local);
+    return prior?.match ??
+      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, [], errors, told, store.brands);
   }
 
   function bindRoots(
@@ -203,9 +204,10 @@ export function createDatabase(
         ? structuredClone(admission.told)
         : [];
       const outer: IRequest | undefined = active;
+      const prior = site.local && matchLocalRoot(base, bound, site.local, outer?.frame?.forest);
       const local: IRoot | undefined = site.local &&
-        (matchLocalRoot(base, bound, site.local, outer?.frame?.forest) ??
-          snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors, told, store.brands));
+        (prior?.match ??
+          snapshotRoot(kinds, prior!.forest.collections, site.local, site.segments ?? [], errors, told, store.brands));
       if (errors.length)
         return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
