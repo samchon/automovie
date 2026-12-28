@@ -137,6 +137,9 @@ test("hangs nearly all of a throwing hammer's weight in its head", () => {
   });
   readPart(HammerThrow.part({ kind: "women", handleWidth: 0.13 }), (hammer) => {
     hammer.stands("grip", [0, 1.201, 0]);
+    hammer.stands("tip", [0, 0, 0], [0, -1, 0]);
+    // Half of the 95 to 110 mm of the women's rule head.
+    hammer.stands("head", [0, 0.05125, 0], [0, -1, 0]);
     near(hammer.weigh().mass, 4, "mass");
   });
 });

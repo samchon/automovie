@@ -67,6 +67,25 @@ describe("AutoMovieArchetypeExerciseBall", (): void => {
     });
     const reboundFixture = openPartFixture({ rebounded });
     try {
+      const solids = requireArchetypeFixture(
+        reboundFixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "rebounded" },
+          { type: "solids" },
+        ),
+      );
+      const surfaces = [
+        ...new Set(
+          Object.values(solids).flatMap((shapes) => shapes.map(({ material }) => material)),
+        ),
+      ];
+      assert.deepEqual(surfaces, ["rubber"]);
+      const stated = requireArchetypeFixture(
+        reboundFixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "rebounded" },
+          { type: "statedRig" },
+        ),
+      );
+      assert.equal(stated?.materials, undefined);
       const r = requireArchetypeFixture(
         reboundFixture.compiler.model.product(
           { type: "reference", target: "part-model", id: "rebounded" },

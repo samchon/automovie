@@ -124,6 +124,11 @@ function strokeOf(
     compiler.model.product({ type: "reference", target: "part-model", id }, { type: "joints" }),
   );
   const runner = joints.find((joint) => joint.id === "runner");
-  assert.ok(runner !== undefined && runner.axes[0]?.range !== null);
-  return runner.axes[0]!.range![1];
+  assert.ok(runner !== undefined, `${id} has a runner joint`);
+  assert.equal(runner.axes.length, 1, `${id} runner has one axis`);
+  const [axis] = runner.axes;
+  assert.ok(axis !== undefined && axis.range !== null, `${id} runner has a bounded stroke`);
+  const most: number = axis.range[1];
+  assert.ok(typeof most === "number" && Number.isFinite(most), `${id} runner stroke is numeric`);
+  return most;
 }

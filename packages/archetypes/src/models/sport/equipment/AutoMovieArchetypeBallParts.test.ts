@@ -236,6 +236,19 @@ test("bounces a ball by the share of its fall that its rule gives back", () => {
             { type: "statedRig" },
           ),
         )?.materials ?? [];
+      const materialsOf = (id: string): readonly string[] => {
+        const solids = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "solids" },
+          ),
+        );
+        return [
+          ...new Set(
+            Object.values(solids).flatMap((shapes) => shapes.map(({ material }) => material)),
+          ),
+        ];
+      };
       const bounced = (id: string): number | null =>
         requireArchetypeFixture(
           fixture.compiler.model.product(
@@ -244,10 +257,14 @@ test("bounces a ball by the share of its fall that its rule gives back", () => {
           ),
         );
       // 1035 to 1085 mm back from 1800 mm, and 135 to 147 cm from 254 cm.
-      for (const [id, back] of [
-        ["basketball", 1.06 / 1.8],
-        ["tennis", 1.41 / 2.54],
+      for (const [id, material, back] of [
+        ["basketball", "rubber", 1.06 / 1.8],
+        ["tennis", "felt", 1.41 / 2.54],
       ] as const) {
+        const [surface, ...others] = materialsOf(id);
+        assert.equal(others.length, 0, id);
+        assert.equal(surface, material, id);
+        assert.deepEqual(answers(id), [], id);
         const restitution = bounced(id);
         assert.ok(typeof restitution === "number", id);
         near(restitution * restitution, back, `${id} height back`, 1e-9);
