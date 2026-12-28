@@ -10,7 +10,7 @@ import { cubicRange } from "./cubicRange";
  * Uses exact analytic extrema (`cubicRange`) rather than sampling or raw coefficient bounds.
  */
 export function stagedCurveVariation(curve: IAutoMovieStagedCurve): number {
-  const { width, times, coefficients, repeats } = curve;
+  const { width, times, coefficients, repeats, terminal } = curve;
   const pieces: number = times.length - 1;
   if (width <= 0 || pieces <= 0) return 0;
   const passes: number = repeats !== undefined && repeats.count > 1
@@ -28,10 +28,15 @@ export function stagedCurveVariation(curve: IAutoMovieStagedCurve): number {
       if (range.least < minVal) minVal = range.least;
       if (range.greatest > maxVal) maxVal = range.greatest;
     }
+    const shift: number = passes * (repeats?.rise[c] ?? 0);
     if (passes > 0) {
-      const shift: number = passes * (repeats!.rise[c] ?? 0);
       if (minVal + shift < minVal) minVal += shift;
       if (maxVal + shift > maxVal) maxVal += shift;
+    }
+    if (terminal) {
+      const held: number = terminal[c]! + shift;
+      minVal = Math.min(minVal, held);
+      maxVal = Math.max(maxVal, held);
     }
     const delta: number = Math.max(
       Math.abs(minVal - start),

@@ -1,3 +1,6 @@
+import { MINIMUM_NORMAL_BINARY64 } from "../binary64/MINIMUM_NORMAL_BINARY64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+
 /**
  * Write the cubic that has the given values and rates at both ends of a piece.
  *
@@ -20,5 +23,11 @@ export function writeCubicPiece(
   out[offset] = from;
   out[offset + 1] = fromRate;
   out[offset + 2] = (3 * slope - 2 * fromRate - toRate) / seconds;
-  out[offset + 3] = (fromRate + toRate - 2 * slope) / (seconds * seconds);
+  const numerator: number = fromRate + toRate - 2 * slope;
+  const square: number = seconds * seconds;
+  // Avoid losing a representable coefficient to rounding the divisor first.
+  out[offset + 3] =
+    square < MINIMUM_NORMAL_BINARY64 || overflowsBinary64(square)
+      ? numerator / seconds / seconds
+      : numerator / square;
 }
