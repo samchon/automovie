@@ -4076,6 +4076,7 @@ export function assemblePartModel(
           rigPath,
           bindRow,
           issues,
+          () => new Set([...localJoinLinkIds.values(), ...localControlTarget.values()]),
         );
         tree.stated.push(stated);
         for (const [index, coupling] of (rig.couplings ?? []).entries()) {
@@ -5603,6 +5604,20 @@ function mirrorSubtree(
 
   return {
     ...sub,
+    stated: sub.stated.map((row) => row.symmetries === undefined ? row : {
+      ...row,
+      symmetries: row.symmetries.map((symmetry) => {
+        const { map } = symmetry;
+        const point = flipVec(map.point);
+        // A directed rotation has the opposite parity to a plane normal.
+        return {
+          ...symmetry,
+          map: map.type === "mirror"
+            ? { ...map, point, normal: flipVec(map.normal) }
+            : { ...map, point, axis: scale(flipVec(map.axis), -1) },
+        };
+      }),
+    }),
     links,
     parts,
     massItems,

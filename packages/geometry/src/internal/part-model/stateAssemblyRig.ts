@@ -14,6 +14,7 @@ import { foldTravel } from "../model-runtime/foldTravel";
 import { invertFrame } from "../model-runtime/invertFrame";
 import type { ModelIssues } from "../model-runtime/ModelIssues";
 import type { IAssemblyNames } from "./IAssemblyNames";
+import { checkPartMirrorAxes } from "./checkPartMirrorAxes";
 
 type Path = readonly (string | number)[];
 type Kind = "coordinate" | "link" | "site" | "loose";
@@ -36,6 +37,7 @@ export function stateAssemblyRig(
   path: Path,
   bind: <Row>(row: Row) => Row,
   issues: ModelIssues,
+  joints: () => ReadonlySet<string>,
 ): {
   readonly stated: IAutoMovieModelProducts.IStatedRig;
   readonly shares: ReadonlyMap<string, string>;
@@ -43,6 +45,7 @@ export function stateAssemblyRig(
   const shares: Map<string, string> = new Map();
   const limp: Map<string, string> = new Map();
   const ends: ReadonlySet<string> = new Set(rig.ends?.map(({ id }) => id));
+  let members: ReadonlySet<string> | undefined;
 
   if (rig.root !== undefined)
     issues.warn(
@@ -299,7 +302,7 @@ export function stateAssemblyRig(
           images.set(stated, (images.get(stated) ?? new Set()).add(made));
       return found;
     });
-    return {
+    const mapped: IAutoMovieRigSymmetry = {
       ...row,
       parts: pairs,
       values: row.values.map((value, index) => ({
@@ -312,6 +315,9 @@ export function stateAssemblyRig(
         ]),
       }),
     };
+    if (mapped.map.type === "mirror")
+      checkPartMirrorAxes(mapped, members ??= joints(), names, place, issues);
+    return mapped;
   }
 
   /** The pairs of everything that both names stand for, since a joint may have the name of a site. */

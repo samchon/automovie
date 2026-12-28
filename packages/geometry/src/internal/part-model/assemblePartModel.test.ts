@@ -128,6 +128,116 @@ test("publishes every entry of a stated rig or tells it where it stands", (): vo
   assert.deepEqual(missing, []);
 });
 
+test("a reflected use carries its stated plane and directed turn into the new root frame", () => {
+  const point = { x: 2, y: 3, z: 4 };
+  const direction = { x: 0, y: 0.6, z: 0.8 };
+  const part: IAutoMoviePartAssembly = {
+    type: "assembly", base: "post", uses: { post: { part: block({}) } }, joins: {},
+    rig: { symmetries: [
+      { id: "plane", map: { type: "mirror", point, normal: direction }, parts: [], values: [] },
+      { id: "turn", map: { type: "turn", point, axis: direction, angle: 90 }, parts: [], values: [] },
+    ] },
+  };
+  const inner = AutoMovieGeometryModel.assemblePart({ id: "inner", root: { part } });
+  assert.ok(inner.success);
+  for (const mirror of ["x", "y", "z"] as const) {
+    const sign = (axis: string): number => axis === mirror ? -1 : 1;
+    const image = { x: 2 * sign("x"), y: 3 * sign("y"), z: 4 * sign("z") };
+    for (const source of [part, { type: "reference", target: "part-model", id: "inner" }] as const) {
+      const made = AutoMovieGeometryModel.assemblePart({
+        id: "image", root: { part: source, mirror }, resolveCompiled: () => inner.value,
+      });
+      assert.ok(made.success);
+      const [plane, turn] = made.value.statedRig!.symmetries!;
+      assert.ok(plane?.map.type === "mirror" && turn?.map.type === "turn");
+      assert.deepEqual(plane.map.point, image);
+      assert.deepEqual(turn.map.point, image);
+      assert.equal(plane.map.normal.y, 0.6 * sign("y"));
+      assert.equal(plane.map.normal.z, 0.8 * sign("z"));
+      assert.equal(turn.map.axis.y, -0.6 * sign("y"));
+      assert.equal(turn.map.axis.z, -0.8 * sign("z"));
+      assert.equal(turn.map.angle, 90);
+    }
+  }
+  assert.deepEqual(inner.value.statedRig!.symmetries![0]!.map.point, point);
+});
+
+test("middle hinges reflect their angle while joined ports determine the whole piece at home", () => {
+  // A quarter turn about -Z sends port +Y to world +X. A matching
+  // turn on the child cancels it and puts the foot on the floor.
+  const mount: IAutoMoviePartPort = {
+    frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] }, accepts: "both",
+  };
+  for (const matching of [false, true]) {
+    const pin: IAutoMoviePartPort = matching
+      ? { ...mount, frame: { xyz: [0, 0, 0], xyzw: [0, 0, -Math.SQRT1_2, Math.SQRT1_2] } }
+      : port(0, 0, 0);
+    const part: IAutoMoviePartAssembly = {
+      type: "assembly", base: "frame",
+      uses: {
+        frame: { part: { type: "frame", ports: { mount } } },
+        piece: { part: block({ pin, foot: port(0, -0.1, 0) }) },
+      },
+      joins: {
+        swing: {
+          type: "hinge", from: { use: "frame", name: "mount" }, to: { use: "piece", name: "pin" },
+          range: [-90, 90],
+        },
+      },
+      ports: { foot: { use: "piece", name: "foot" } },
+      rig: { symmetries: [{ ...everything.symmetries![0]!, parts: [], values: [] }] },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({ id: "stand", root: { part } });
+    assert.ok(made.success);
+    const foot = made.value.ports["foot"]!.restFrame.translation;
+    assert.ok(Math.abs(foot.x - (matching ? 0 : -0.1)) < 1e-12);
+    assert.ok(Math.abs(foot.y - (matching ? 0 : 0.1)) < 1e-12);
+    const { z, w } = made.value.scene.parts[0]!.transform.rotation;
+    assert.ok(Math.abs(2 * z * w - (matching ? 0 : -1)) < 1e-12);
+
+    // The same unpaired +X hinge is tangent to the plane normal to Z.
+    const reversed = AutoMovieGeometryModel.assemblePart({
+      id: "stand", root: { part: {
+        ...part, rig: { symmetries: [{
+          id: "side", map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 0, y: 0, z: 1 } },
+          parts: [], values: [],
+        }] },
+      } },
+    });
+    assert.ok(!reversed.success);
+    assert.deepEqual(reversed.errors.map(({ kind, value }) => [kind, value]), [["conflict", "swing"]]);
+  }
+});
+
+test("a stated mirror reports wrong hinge and slide signs while preserving channels", () => {
+  for (const type of ["hinge", "slide"] as const) {
+    const part: IAutoMoviePartAssembly = {
+      ...doors({}),
+      joins: {
+        left: { type, from: { use: "post", name: "west" }, to: { use: "left", name: "pin" }, range: [-1, 1] },
+        right: { type, from: { use: "post", name: "east" }, to: { use: "right", name: "pin" }, range: [-1, 1] },
+      },
+      rig: {
+        channels: everything.channels!,
+        symmetries: [{ ...everything.symmetries![0]!, values: [
+          { coordinate: { of: "left" }, factor: -1, offset: 0 },
+          { coordinate: { of: "key" }, factor: -1, offset: 1 },
+        ] }],
+      },
+    };
+    const made = AutoMovieGeometryModel.assemblePart({ id: "pair", root: { part } });
+    assert.ok(!made.success && made.value);
+    assert.deepEqual(made.errors.map(({ kind, segments, value }) => [kind, ...segments.slice(2), value]), [
+      type === "hinge"
+        ? ["conflict", "symmetries", 0, "values", "right"]
+        : ["conflict", "symmetries", 0, "values", 0, "factor", "left"],
+    ]);
+    assert.deepEqual(made.value.statedRig!.symmetries![0]!.values[1], {
+      coordinate: { of: "key" }, factor: -1, offset: 1,
+    });
+  }
+});
+
 /** The doors with a knob on each leaf, which they publish. */
 const knobbed = (rig: IAutoMovieModelRig): IAutoMoviePartAssembly => {
   const plain: IAutoMoviePartAssembly = doors(rig);
@@ -1038,7 +1148,11 @@ test("resolves declarative facing, aim and turns frames on leaf ports and assemb
   const tipPort = made.value.ports["tip"]!;
   assert.ok(Math.abs(tipPort.restFrame.translation.y - 0.4) < 1e-12);
   // Base port +Y aims at tip (0, 0.4, 0), +X along (0, 0, 1).
-  assert.ok(Math.abs(basePort.restFrame.rotation.y - (-Math.SQRT1_2)) < 1e-9 || Math.abs(basePort.restFrame.rotation.y - Math.SQRT1_2) < 1e-9);
+  const { x, y, z, w } = basePort.restFrame.rotation;
+  assert.ok(Math.abs(Math.abs(y) - Math.SQRT1_2) < 1e-9);
+  // Rotating the axes distinguishes opposite turns while allowing q and -q.
+  assert.ok(Math.abs(2 * (x * z - w * y) - 1) < 1e-9);
+  assert.ok(2 * (x * x + z * z) < 1e-9);
 });
 
 test("compiles leaf emissive/decal, assembly look outputs with sibling isolation, lights and lines", (): void => {
