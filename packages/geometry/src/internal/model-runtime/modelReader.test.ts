@@ -1148,11 +1148,15 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       let rangeReads: number = 0;
       let unitReads: number = 0;
       let channelReads: number = 0;
+      let homeReads: number = 0;
       const joint = base.joints[0]!;
       const axis = joint.axes[0]!;
       const countedAxis = {
         direction: axis.direction,
-        home: axis.home,
+        get home() {
+          ++homeReads;
+          return axis.home;
+        },
         get channel() {
           ++channelReads;
           return axis.channel;
@@ -1176,8 +1180,9 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
           rangeReads = 0;
           unitReads = 0;
           channelReads = 0;
+          homeReads = 0;
         },
-        counts: () => ({ rangeReads, unitReads, channelReads }),
+        counts: () => ({ rangeReads, unitReads, channelReads, homeReads }),
       };
     }
 
@@ -1282,6 +1287,59 @@ describe("modelReader rest caching and O(1) lookups", (): void => {
       mutable.hinge[0] = 45;
       const undone = reader.batch([{ type: "solids" as const, state: mutable, parts: ["leaf_0"] }, { type: "solids" as const, state: mutable, parts: ["leaf_1"] }]);
       assert.deepEqual(undone, initial);
+
+      // Own computed key "__proto__" must survive snapshot copying and preserve point/batch diagnostic parity.
+      const protoState: IAutoMovieModelReader.IState = { ["__proto__"]: [1] };
+      const protoOracle = oracle.read({ type: "solids", state: protoState, parts: ["leaf_0"] });
+      assert.equal(protoOracle.success, false);
+      assert.ok(protoOracle.errors.some((e) => e.reason === "Invalid coordinates for __proto__"));
+      reset();
+      const protoBatch = reader.batch(
+        partIds.map((part) => ({ type: "solids" as const, state: { ["__proto__"]: [1] }, parts: [part] })),
+      );
+      assert.equal(counts().homeReads, 1);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < partCount; ++i)
+        assert.deepEqual(protoBatch[i], oracle.read({ type: "solids", state: { ["__proto__"]: [1] }, parts: [partIds[i]!] }));
+
+      // Primitive malformed non-array states sharing the "!" key produce identical diagnostics to point reads.
+      const malformedStates = [
+        { hinge: undefined as unknown as readonly number[] },
+        { hinge: "bad" as unknown as readonly number[] },
+        { hinge: 42 as unknown as readonly number[] },
+      ] as const;
+      const expectedMalformed = oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_0"] });
+      assert.equal(expectedMalformed.success, false);
+      assert.ok(expectedMalformed.errors.some((e) => e.reason === "Invalid coordinates for hinge"));
+      reset();
+      const malformedBatch = reader.batch(
+        malformedStates.map((state) => ({ type: "solids" as const, state, parts: ["leaf_0"] })),
+      );
+      assert.equal(counts().homeReads, 1);
+      assert.equal(counts().unitReads, 0);
+      for (let i: number = 0; i < malformedStates.length; ++i) {
+        const point = oracle.read({ type: "solids", state: malformedStates[i]!, parts: ["leaf_0"] });
+        assert.deepEqual(point, expectedMalformed);
+        assert.deepEqual(malformedBatch[i], point);
+      }
+
+      // Getter-bearing non-array objects bypass the snapshot cache rather than aliasing "!".
+      let lengthReads: number = 0;
+      const getterNonArray = {
+        hinge: {
+          get length(): number {
+            ++lengthReads;
+            return 1;
+          },
+        } as unknown as readonly number[],
+      };
+      const getterBatch = reader.batch([
+        { type: "solids" as const, state: getterNonArray, parts: ["leaf_0"] },
+        { type: "solids" as const, state: getterNonArray, parts: ["leaf_1"] },
+      ]);
+      assert.equal(lengthReads, 2);
+      assert.deepEqual(getterBatch[0], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_0"] }));
+      assert.deepEqual(getterBatch[1], oracle.read({ type: "solids", state: malformedStates[0], parts: ["leaf_1"] }));
     }
   });
 });

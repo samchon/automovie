@@ -77,6 +77,14 @@ export function environmentInput(
     ? []
     : [...root.errors];
   const warnings: readEnvironmentSpace.Finding[] = [...(root.warnings ?? [])];
+  function hasFinding(
+    list: readonly IAutoMovieCompilerFinding[],
+    candidate: IAutoMovieCompilerFinding,
+  ): boolean {
+    for (let i: number = 0; i < list.length; ++i)
+      if (sameFinding(list[i]!, candidate)) return true;
+    return false;
+  }
   for (const entry of placed) {
     let missing: boolean = false;
     const use = (ref: Reference): Use => pathNode(
@@ -140,7 +148,10 @@ export function environmentInput(
         },
       );
       if (!address.success) {
-        errors.push(...address.errors);
+        for (const e of address.errors)
+          if (!hasFinding(errors, e)) errors.push(e);
+      }
+      if (address.value === null) {
         missing = true;
         continue;
       }
@@ -186,30 +197,27 @@ export function environmentInput(
             ),
           ],
         }));
-        if (!located.success) for (const at of located.errors)
-          targetList.push(at.kind === "dependency" ? {
-            ...finding,
-            kind: "dependency",
-            ...(severity !== undefined && { severity }),
-            path: at.path,
-            segments: at.segments,
-            sources: at.sources,
-            causes: [finding],
-          } : at);
+        if (!located.success) for (const at of located.errors) {
+          if (at.kind === "dependency") {
+            targetList.push({
+              ...finding,
+              kind: "dependency",
+              ...(severity !== undefined && { severity }),
+              path: at.path,
+              segments: at.segments,
+              sources: at.sources,
+              causes: [finding],
+            });
+          } else if (!hasFinding(targetList, at)) {
+            targetList.push(at);
+          }
+        }
       }
       // Every product of a model repeats what is wrong with the model.
       const told: IAutoMovieCompilerFinding[] = [];
       const toldWarnings: IAutoMovieCompilerFinding[] = [];
       const collectedWarnings: IAutoMovieCompilerFinding[] = [];
       const fallbackPath: IEnvironmentKind.Path = ["entries", entry.id, "content", "model"];
-      function hasFinding(
-        list: readonly IAutoMovieCompilerFinding[],
-        candidate: IAutoMovieCompilerFinding,
-      ): boolean {
-        for (let i: number = 0; i < list.length; ++i)
-          if (sameFinding(list[i]!, candidate)) return true;
-        return false;
-      }
       function hand(
         found: readonly IAutoMovieCompilerFinding[],
         targetRows?: readonly IEnvironmentKind.IStand[],
@@ -359,7 +367,9 @@ export function environmentInput(
                       ],
                     }),
                   );
-                  if (!outside.success) errors.push(...outside.errors);
+                  if (!outside.success)
+                    for (const e of outside.errors)
+                      if (!hasFinding(errors, e)) errors.push(e);
                 }
                 return [[joint.id, [value]]];
               }),

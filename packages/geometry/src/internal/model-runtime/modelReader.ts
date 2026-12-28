@@ -637,12 +637,13 @@ function snapshotBatchState(
   entries: readonly (readonly [string, readonly number[]])[],
 ): { readonly key: string; readonly input: IAutoMovieModelReader.IState } | null {
   const keyParts: string[] = new Array<string>(entries.length);
-  const copy: Record<string, readonly number[]> = {};
+  const copy: Record<string, readonly number[]> = Object.create(null);
   for (let i: number = 0; i < entries.length; ++i) {
     const entry = entries[i]!;
     const name: string = entry[0];
     const supplied: readonly number[] = entry[1];
     if (!Array.isArray(supplied)) {
+      if (typeof supplied === "object" && supplied !== null) return null;
       keyParts[i] = `${JSON.stringify(name)}:!`;
       copy[name] = supplied;
       continue;

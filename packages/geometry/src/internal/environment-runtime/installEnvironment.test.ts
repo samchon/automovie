@@ -22,10 +22,13 @@ import { ModelIssues } from "../model-runtime/ModelIssues";
 import { assembleModel } from "../model-runtime/assembleModel";
 import { modelReader } from "../model-runtime/modelReader";
 import { identity } from "../rigid-transforms/transform/identity";
+import { pathNode } from "../path-tree/pathNode";
 import { digestTestContent } from "../test/model/digestTestContent";
+import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentInput } from "./environmentInput";
 import { installEnvironment } from "./installEnvironment";
+import { placedModelPath } from "./placedModelPath";
 
 const finish = { color: "#bbbbbb" };
 const entries = [
@@ -764,4 +767,125 @@ test("moved door routes resolve nonempty state once per distinct state with zero
       assert.equal(h.counts().rangeReads, 6);
     }
   }
+});
+
+test("environmentInput preserves valid placements when inline admission attaches errors to selection runs", () => {
+  const duplicateFinding: IAutoMovieCompilerFinding<"declaration"> = {
+    ...familyFinding(
+      "environment.declaration",
+      "declaration",
+      ["entries", 1, "id"],
+      "stop",
+      "A sibling owns this id.",
+      "Choose a distinct id.",
+    ),
+    path: "$.entries[1].id",
+    sources: [],
+  };
+  const issues = new ModelIssues();
+  const boxInput: IModelInput = {
+    id: "box",
+    family: "model",
+    name: "box",
+    stands: false,
+    dimensions: {},
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [
+      { id: "body", shape: { type: "box", width: 1, height: 1, depth: 1 }, material: "wood" },
+    ],
+    connections: [],
+    joints: [],
+    sites: [],
+    materials: [],
+    images: [],
+    fragments: [],
+    lines: [],
+    physics: { mass: 1, material: "wood" },
+  };
+  const record: IModelRecord = assembleModel(
+    boxInput,
+    (shape, physical, index) =>
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+    issues,
+  );
+  const publication = { key: "box-pub", model: record.model } as IAutoMovieModelPublication;
+  const modelService = {
+    [ENVIRONMENT_MODEL]: () => ({ success: true as const, value: publication }),
+    [LENT_PRODUCT]: (_pub: unknown, demand: { type: string }) => {
+      switch (demand.type) {
+        case "scene": return { success: true as const, value: record.scene };
+        case "fixedParts": return { success: true as const, value: ["body"] };
+        case "joints": return { success: true as const, value: [] };
+        case "statedRig": return { success: true as const, value: null };
+        case "solids": return { success: true as const, value: record.solids };
+        default: throw new Error(`Unexpected demand ${demand.type}`);
+      }
+    },
+  } as unknown as IAutoMovieCompilerModel;
+
+  const context = {
+    digest: digestTestContent,
+    member: (target: string, id: string) =>
+      target === "model" && id === "box" ? { id } : undefined,
+  };
+  const request = {
+    model: modelService,
+    run: (_site: unknown, ask: (ctx: unknown) => { success: boolean; value: unknown; errors?: readonly IAutoMovieCompilerFinding[] }) => {
+      const inner = ask(context);
+      return {
+        success: false,
+        value: inner.value,
+        errors: [duplicateFinding, ...(inner.success ? [] : (inner.errors ?? []))],
+      };
+    },
+  } as unknown as IAutoMovieCompilerRequest;
+
+  const result = environmentInput(
+    request,
+    { target: "environment", id: "yard" },
+    () => ({
+      success: true,
+      value: {
+        key: "yard-key",
+        source: {
+          type: "environment",
+          id: "yard",
+          entries: [
+            { type: "place", id: "stop", place: { offset: { x: 5, y: 0, z: 0 } }, content: { type: "object", model: { type: "reference", target: "model", id: "box" } } },
+            { type: "place", id: "missing", place: { offset: { x: 10, y: 0, z: 0 } }, content: { type: "object", model: { type: "reference", target: "model", id: "nobody" } } },
+          ],
+        } as unknown as IEnvironmentInput["source"],
+        placed: [
+          {
+            type: "place",
+            id: "stop",
+            still: true,
+            uses: [{ model: { type: "reference", target: "model", id: "box" } }],
+          },
+          {
+            type: "place",
+            id: "missing",
+            still: true,
+            uses: [{ model: { type: "reference", target: "model", id: "nobody" } }],
+          },
+        ],
+      },
+    }),
+  );
+
+  assert.equal(result.success, false);
+  assert.ok(result.value !== null);
+  assert.deepEqual(result.value.unavailable, ["missing"]);
+  assert.equal(
+    pathNode(
+      result.value.models,
+      placedModelPath("stop", { type: "reference", target: "model", id: "box" }),
+    ).value?.publication,
+    publication,
+  );
+  // Inline admission finding is deduplicated once rather than repeated per ref; missing ref finding is preserved.
+  const duplicates = result.errors.filter((e) => e.reason === "A sibling owns this id.");
+  const missingRefs = result.errors.filter((e) => e.kind === "reference" && e.reason === "Missing placed model.");
+  assert.equal(duplicates.length, 1);
+  assert.equal(missingRefs.length, 1);
 });
