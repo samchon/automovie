@@ -618,9 +618,9 @@ export function installModel(
       prepare(source, preparation): Result<IAutoMovieModelReader> {
         const result = read<Published>(source, publish);
         if (result.value === null) return unanswered(result);
-        const { record, frozen }: Published = result.value;
+        const { record, frozen, properties }: Published = result.value;
         return beside<IAutoMovieModelReader, Told>(result, modelResult("model.prepare",
-          (issues) => modelReader(record, preparation, issues, frozen())));
+          (issues) => modelReader(record, preparation, issues, frozen(), properties)));
       },
       product,
       [LENT_PRODUCT]: (...args) => project(args, (value) => value),

@@ -46,6 +46,7 @@ import { posedParts } from "./posedParts";
 import { posedPoint } from "./posedPoint";
 import { posedSolids } from "./posedSolids";
 import { prepareModelCores } from "./prepareModelCores";
+import { resolveModelProperties } from "./resolveModelProperties";
 import { selectModelPartIndices } from "./selectModelPartIndices";
 import { siteFrame } from "./siteFrame";
 import { splitModel } from "./splitModel";
@@ -63,10 +64,18 @@ export function modelReader(
     parts: record.model.parts,
     solids: record.solids,
   }),
+  resolveProperties?: () => IModelRecord["model"]["properties"],
 ): IAutoMovieModelReader {
   type Request = IAutoMovieModelReader.IRequest;
   type Sample = IAutoMovieModelReader.ISample;
   type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding>, T | null>;
+  let resolvedPropertiesCache: IModelRecord["model"]["properties"] | undefined;
+  const readResolvedProperties = (): IModelRecord["model"]["properties"] => {
+    if (resolveProperties) return resolveProperties();
+    return resolvedPropertiesCache === undefined
+      ? (resolvedPropertiesCache = resolveModelProperties(record))
+      : resolvedPropertiesCache;
+  };
   const affordanceIndex: Map<string, number> = new Map();
   for (let i: number = 0; i < record.model.affordances.length; ++i) {
     const id: string = record.model.affordances[i]!.id;
@@ -367,6 +376,9 @@ export function modelReader(
           type: "repose",
           model: {
             ...record.model,
+            ...(record.deferredProperties && {
+              properties: readResolvedProperties(),
+            }),
             parts: adjusted.parts,
             affordances: adjusted.affordances,
           },

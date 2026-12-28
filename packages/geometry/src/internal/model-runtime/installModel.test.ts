@@ -1414,6 +1414,27 @@ describe("installModel products, findings, isolation, and caching", () => {
     assert.deepEqual(compiledAgain.value.model.properties, props.value);
     assert.equal(compiledAgain.value.key, freshCompiled.value.key);
 
+    // Prepared reader repose resolves deferred inertia cleanly and detaches properties from cache.
+    const reposeHarness = createCachedModelHarness();
+    reposeHarness.set(steelBox(1));
+    const preparedReader = reposeHarness.view.prepare("box", { tables: ["repose"], sites: [] });
+    assert.ok(preparedReader.success);
+    const reposed = preparedReader.value.read({ type: "repose", contacts: {}, transforms: {} });
+    assert.ok(reposed.success && reposed.value.type === "repose");
+    assert.deepEqual(reposed.value.model.properties, props.value);
+    const reposedMutable = reposed.value.model.properties as {
+      centerOfMass: { x: number; y: number; z: number };
+      inertia: { xx: number; yy: number; zz: number; xy: number; xz: number; yz: number };
+    };
+    reposedMutable.centerOfMass.x = 777;
+    reposedMutable.inertia.xx = 777;
+    const reposedAgain = preparedReader.value.read({ type: "repose", contacts: {}, transforms: {} });
+    assert.ok(reposedAgain.success && reposedAgain.value.type === "repose");
+    assert.deepEqual(reposedAgain.value.model.properties, props.value);
+    const compiledAfterRepose = reposeHarness.view.compile("box");
+    assert.ok(compiledAfterRepose.success);
+    assert.equal(compiledAfterRepose.value.key, freshCompiled.value.key);
+
     // Edit and undo update properties and restore cold key bit-for-bit.
     baseHarness.set(steelBox(2));
     const editedProps = baseHarness.view.product("box", { type: "properties" });
