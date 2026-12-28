@@ -64,7 +64,7 @@ export function completeScaffoldWorkspace(
   if (member !== undefined) {
     assertMemberPath(member);
     const patterns: readonly string[] = readWorkspacePatterns(
-      document.toJS()?.packages,
+      root.get("packages"),
     );
     const pattern: string | null = selectMemberPattern(patterns, member);
     if (pattern !== null) {

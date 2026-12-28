@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import type { IInstructionInstallation } from "./IInstructionInstallation";
 import { INSTRUCTION_RECORD } from "./INSTRUCTION_RECORD";
@@ -135,6 +136,30 @@ describe("installInstructions", () => {
     withRoot((root: string): void => {
       assert.deepEqual(installInstructions(root, {}), NOTHING);
       assert.deepEqual(fs.readdirSync(root), []);
+    });
+  });
+
+  test("never scans custom skill folders when checking dropped instructions", () => {
+    withRoot((root: string): void => {
+      installInstructions(root, EARLIER);
+      write(root, ".agents/skills/custom/nested/note.md", "# Custom\n");
+      const readdir = vi.spyOn(fs, "readdirSync");
+      syncBuiltinESMExports();
+      try {
+        // Reinstalling the same file set drops nothing and scans zero folders.
+        assert.deepEqual(installInstructions(root, EARLIER).removed, []);
+        assert.equal(readdir.mock.calls.length, 0);
+        // Control: dropping a recorded page still removes it without scanning custom folders.
+        assert.deepEqual(installInstructions(root, LATER).removed, [DROPPED]);
+        assert.equal(
+          readdir.mock.calls.some(([dir]): boolean => String(dir).includes("custom")),
+          false,
+        );
+        assert.equal(read(root, ".agents/skills/custom/nested/note.md"), "# Custom\n");
+      } finally {
+        readdir.mockRestore();
+        syncBuiltinESMExports();
+      }
     });
   });
 });

@@ -23,6 +23,25 @@ export function planScaffoldFiles(
     production: [],
     workspace: [],
   };
+  let byPrefix: Map<string, string[]> | undefined;
+  function indexSkills(): Map<string, string[]> {
+    if (byPrefix !== undefined) return byPrefix;
+    byPrefix = new Map();
+    const sorted: string[] = [...skills].sort(compareCodeUnits);
+    for (const skill of sorted) {
+      let end: number = skill.length;
+      for (;;) {
+        const prefix: string = skill.slice(0, end);
+        const list: string[] | undefined = byPrefix.get(prefix);
+        if (list === undefined) byPrefix.set(prefix, [skill]);
+        else list.push(skill);
+        const slash: number = skill.lastIndexOf("/", end - 1);
+        if (slash === -1) break;
+        end = slash;
+      }
+    }
+    return byPrefix;
+  }
   for (const file of [...scaffold].sort(compareCodeUnits)) {
     const [layer, ...rest]: string[] = file.split("/");
     if (!isLayer(layer!, layers))
@@ -38,13 +57,8 @@ export function planScaffoldFiles(
       continue;
     }
     const item: string = `${placeholder[1]}${placeholder[2]}`;
-    const items: string[] = skills
-      .filter(
-        (skill: string): boolean =>
-          skill === item || skill.startsWith(`${item}/`),
-      )
-      .sort(compareCodeUnits);
-    if (items.length === 0)
+    const items: readonly string[] | undefined = indexSkills().get(item);
+    if (items === undefined)
       throw new Error(`scaffold/${file} names no repository skill`);
     for (const skill of items)
       layers[layer].push({

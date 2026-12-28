@@ -41,9 +41,15 @@ export function installInstructions(
     return digestInstruction(fs.readFileSync(file, "utf8"));
   }
 
-  for (const relative of listFiles(directory, ".agents")) {
-    const digest: string | undefined = recorded.get(relative);
-    if (digest === undefined || Object.hasOwn(files, relative)) continue;
+  const dropped: [string, string][] = [];
+  for (const [relative, digest] of recorded)
+    if (relative.startsWith(".agents/") && !Object.hasOwn(files, relative))
+      dropped.push([relative, digest]);
+  dropped.sort(([a]: [string, string], [b]: [string, string]): number =>
+    Number(a > b) - Number(a < b),
+  );
+  for (const [relative, digest] of dropped) {
+    if (!isUnlinkedRegularFile(directory, relative)) continue;
     const file: string = path.join(directory, relative);
     if (digestOf(file) !== digest) {
       result.retired.push(relative);
@@ -75,17 +81,20 @@ export function installInstructions(
   return result;
 }
 
-/** The regular files below a folder, relative to the installation. */
-function listFiles(directory: string, folder: string): string[] {
-  const root: string = path.join(directory, folder);
-  if (!fs.existsSync(root)) return [];
-  return fs
-    .readdirSync(root, { withFileTypes: true })
-    .flatMap((entry: fs.Dirent): string[] => {
-      const relative: string = `${folder}/${entry.name}`;
-      if (entry.isDirectory()) return listFiles(directory, relative);
-      return entry.isFile() ? [relative] : [];
+/** Whether `relative` reaches a regular file without traversing a symlink. */
+function isUnlinkedRegularFile(directory: string, relative: string): boolean {
+  const parts: string[] = relative.split("/");
+  let current: string = directory;
+  for (let i: number = 0; i < parts.length; ++i) {
+    current = path.join(current, parts[i]!);
+    const stat: fs.Stats | undefined = fs.lstatSync(current, {
+      throwIfNoEntry: false,
     });
+    if (stat === undefined) return false;
+    if (i < parts.length - 1 ? !stat.isDirectory() : !stat.isFile())
+      return false;
+  }
+  return true;
 }
 
 /** Remove a folder and its parents while they are empty, below the installation. */

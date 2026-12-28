@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
-import { test } from "vitest";
-import { parse, YAMLParseError } from "yaml";
+import { test, vi } from "vitest";
+import { Document, parse, YAMLParseError } from "yaml";
 
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 
@@ -122,4 +122,22 @@ test("workspace completion refuses malformed YAML or catalog mappings before res
       () => completeScaffoldWorkspace(source, CATALOGS, refuseLookup),
       reason,
     );
+});
+
+test("converts the YAML document to JavaScript once when adding a member", () => {
+  const source: string = "packages:\n  - movies/*\n";
+  const toJS = vi.spyOn(Document.prototype, "toJS");
+  try {
+    const completed: string = completeScaffoldWorkspace(
+      source,
+      CATALOGS,
+      () => new Map(),
+      "films/short",
+    );
+    assert.equal(toJS.mock.calls.length, 1);
+    const parsed = parse(completed) as { packages: string[] };
+    assert.deepEqual(parsed.packages, ["movies/*", "films/short"]);
+  } finally {
+    toJS.mockRestore();
+  }
 });
