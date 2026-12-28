@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieGeometryGarment } from "../../model/AutoMovieGeometryGarment";
 import { finishGarments } from "./finishGarments";
+import { prepareGarmentLips } from "./prepareGarmentLips";
 
 const THICKNESS: number = 0.001;
 const TOLERANCE: number = 1e-5;
@@ -289,5 +290,104 @@ describe("finishGarments", () => {
     for (let i: number = 0; i < drawn; ++i) assert.ok(high[i]! - low[i]! >= THICKNESS - TOLERANCE, `${i}: ${high[i]! - low[i]!}`);
     for (const [positions, { points }] of [[above!, upper], [below!, lower]] as const)
       for (let i: number = 0; i < points.length; ++i) assert.equal(positions[i], points[i]);
+  });
+
+  it("sizes lip turns from both free-edge endpoints even when the thickest point only appears as the second endpoint", () => {
+    // Two panels sewn face-to-face along (0, 1) share edge 0:1 so free edges are [1,2], [2,0], [1,3], [3,0]:
+    // physical point 0 appears only as endpoint b of directed free edges.
+    const thickness: number = 0.004;
+    const tolerance: number = 1e-4;
+    const pliesAtZero: number = 5;
+    const expectedRadius: number = (pliesAtZero - 0.5) * thickness / 2;
+    const stacks: Map<number, number> = new Map([
+      [0, pliesAtZero],
+      [1, 1],
+      [2, 1],
+      [3, 1],
+    ]);
+    const lip = prepareGarmentLips(
+      {
+        surface: {
+          points: [0, 1, 2, 0, 1, 3],
+          flat: [0, 0, 1, 0, 0, 1, 3, 0, 4, 0, 3, 1],
+          indices: [0, 1, 2, 3, 4, 5],
+          count: 4,
+          creases: new Set(),
+          corners: new Set(),
+        },
+        solved: 4,
+        stacks,
+        place: () => ({ flat: new Float64Array(12), bent: new Float64Array(12) }),
+      },
+      thickness,
+      tolerance,
+    );
+    const xyz: Float64Array = new Float64Array([
+      0, 0, 0,
+      1, 0, 0,
+      0, 1, 0,
+      0, -1, 0,
+    ]);
+    const placed: Float64Array = lip.place(xyz);
+    // Count lip steps generated for point 0: drawn vertices = 6; 4 physical lip points share turns each,
+    // with 2 seam copies (points 0 and 1 appear on both panels) -> 6 chart lip columns * turns.
+    const turns: number = (placed.length / 3 - 6) / 6;
+    const sagitta: number = expectedRadius * (1 - Math.cos(Math.PI / (2 * turns)));
+    assert.ok(
+      sagitta <= tolerance * (1 + 1e-9),
+      `lip at endpoint b missed round by ${sagitta} > ${tolerance} (turns=${turns})`,
+    );
+  });
+
+  it("precomputes lip incidence and radii so place avoids rescanning interior faces and stacks", () => {
+    const { topology, points } = sheet(6, (x, y) => [x, y, 0], 3);
+    const flat: number[] = topology.flat.flatMap(({ x, y }) => [x, y]);
+    const rawStacks: Map<number, number> = new Map(
+      topology.rims[0]!.particles.map((p) => [p, topology.plies![p]!]),
+    );
+    let stackReads: number = 0;
+    const trackedStacks: ReadonlyMap<number, number> = new Proxy(rawStacks, {
+      get(target, prop, receiver) {
+        if (prop === "get") {
+          return (key: number): number | undefined => {
+            ++stackReads;
+            return target.get(key);
+          };
+        }
+        const value: unknown = Reflect.get(target, prop, receiver);
+        return typeof value === "function" ? value.bind(target) : value;
+      },
+    });
+    let indexReads: number = 0;
+    const trackedIndices: readonly number[] = new Proxy(topology.indices, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++indexReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const lip = prepareGarmentLips(
+      {
+        surface: {
+          points: topology.particles,
+          flat,
+          indices: trackedIndices,
+          count: topology.masses.length,
+          creases: new Set(),
+          corners: new Set(topology.corners),
+        },
+        solved: topology.masses.length,
+        stacks: trackedStacks,
+        place: () => ({ flat: new Float64Array(0), bent: new Float64Array(0) }),
+      },
+      THICKNESS,
+      TOLERANCE,
+    );
+    stackReads = 0;
+    indexReads = 0;
+    const xyz: Float64Array = Float64Array.from(points);
+    const placed: Float64Array = lip.place(xyz);
+    assert.equal(placed.length, 3 * lip.particles.length);
+    assert.equal(stackReads, 0, `place read stacks ${stackReads} times`);
+    assert.equal(indexReads, 0, `place read inner indices ${indexReads} times`);
   });
 });
