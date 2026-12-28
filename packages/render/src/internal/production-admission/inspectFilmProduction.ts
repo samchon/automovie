@@ -123,30 +123,27 @@ export function inspectFilmProduction(
     sample.collisions ?? (sample.mode === "capture" ? "frame" : "required");
   const stated: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     layersAt(sample.time.filmTime);
-  const chosen: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
-    asked === "none"
-      ? []
-      : stated.filter(
-          ({ required }): boolean => asked !== "required" || required === true,
-        );
+  const chosen: (typeof stated)[number][] = [];
+  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
+  for (const layer of stated) {
+    const tested: boolean = asked !== "none" &&
+      (asked !== "required" || layer.required === true);
+    if (tested) chosen.push(layer);
+    if (tested && asked === "motion") continue;
+    untested.push({
+      check: "collision",
+      key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
+      required: !tested && layer.required === true,
+      success: false,
+      type: "excluded",
+      code: tested ? "sampled" : "not-asked",
+      reason: tested
+        ? "The parts were tested at the drawn frame, not between two frames."
+        : "The request did not ask to test the parts of this layer against each other.",
+    });
+  }
   const layers: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
     prepareLayers(chosen);
-  const untested: IAutoMovieInspectionDiagnostics.ICoverage[] = stated.flatMap(
-    (layer): IAutoMovieInspectionDiagnostics.ICoverage[] => {
-      const tested: boolean = chosen.includes(layer);
-      return tested && asked === "motion" ? [] : [{
-        check: "collision",
-        key: JSON.stringify([layer.id, tested ? "motion" : "layer"]),
-        required: !tested && layer.required === true,
-        success: false,
-        type: "excluded",
-        code: tested ? "sampled" : "not-asked",
-        reason: tested
-          ? "The parts were tested at the drawn frame, not between two frames."
-          : "The request did not ask to test the parts of this layer against each other.",
-      }];
-    },
-  );
   const native: Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage"> =
     observePlacedScene({
       scene: sample.scene,

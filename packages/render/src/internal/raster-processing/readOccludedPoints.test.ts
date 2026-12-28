@@ -22,6 +22,43 @@ function stage(): IStage {
 }
 
 describe("readOccludedPoints", (): void => {
+  test("skips unneeded scene walks and casts only at materials that can hide a point", (): void => {
+    const counts: number[][] = [];
+    for (const size of [8, 16]) {
+      let walks = 0;
+      let casts = 0;
+      class CountedScene extends THREE.Scene {
+        public override traverseVisible(callback: (object: THREE.Object3D) => void): void {
+          walks++;
+          super.traverseVisible(callback);
+        }
+      }
+      class Wall extends THREE.Mesh {
+        public override raycast(caster: THREE.Raycaster, hits: THREE.Intersection[]): void {
+          casts++;
+          super.raycast(caster, hits);
+        }
+      }
+      const scene = new CountedScene();
+      const camera = new THREE.PerspectiveCamera();
+      camera.position.z = 5;
+      scene.add(camera);
+      const glass = new THREE.MeshPhysicalMaterial({ transmission: 0.75 });
+      for (let i = 0; i < size; i++) scene.add(new Wall(new THREE.PlaneGeometry(2, 2), glass));
+      scene.updateMatrixWorld(true);
+      const points = Array.from({ length: size }, () => ({ x: 0, y: 0, z: -1 }));
+      assert.deepEqual(readOccludedPoints(scene, camera, []), []);
+      assert.deepEqual(readOccludedPoints(scene, camera, points, 6), Array(size).fill(false));
+      const unused = walks;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(false));
+      const clear = casts;
+      glass.transmission = 0.5;
+      assert.deepEqual(readOccludedPoints(scene, camera, points), Array(size).fill(true));
+      counts.push([unused, clear, casts - clear]);
+    }
+    assert.deepEqual(counts, [[0, 0, 8], [0, 0, 16]]);
+  });
+
   test("marks a point occluded only when drawn geometry lies on the sight line before it", (): void => {
     const { scene, camera } = stage();
     // Behind the wall; in front of it; behind but beside it; past its edge at a slant.

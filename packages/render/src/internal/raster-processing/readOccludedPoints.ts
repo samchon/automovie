@@ -33,6 +33,7 @@ export function readOccludedPoints(
   tolerance?: number,
   owners?: readonly (AutoMovieRenderSceneMotion.IPointOwner | undefined)[],
 ): boolean[] {
+  if (points.length === 0) return [];
   const eye: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     camera.matrixWorld,
   );
@@ -43,11 +44,18 @@ export function readOccludedPoints(
     .normalize()
     .negate();
   const parallel: boolean = camera.projectionMatrix.elements[15] === 1;
-  const meshes: THREE.Mesh[] = [];
-  scene.traverseVisible((object: THREE.Object3D): void => {
-    if (isMesh(object) && object.layers.test(camera.layers))
-      meshes.push(object);
-  });
+  let meshes: THREE.Mesh[] | undefined;
+  function blockers(): THREE.Mesh[] {
+    const result: THREE.Mesh[] = [];
+    scene.traverseVisible((object: THREE.Object3D): void => {
+      if (!isMesh(object) || !object.layers.test(camera.layers)) return;
+      const drawn = object.material;
+      if (Array.isArray(drawn) ? drawn.some(hides) : hides(drawn))
+        result.push(object);
+    });
+    return result;
+  }
+  const hits: THREE.Intersection[] = [];
   const raycaster: THREE.Raycaster = new THREE.Raycaster();
   raycaster.layers.mask = camera.layers.mask;
   const joints: Map<THREE.Object3D, ReturnType<typeof dominantJoints>> =
@@ -110,8 +118,8 @@ export function readOccludedPoints(
     const owner: AutoMovieRenderSceneMotion.IPointOwner | undefined =
       owners?.[index];
     // The first mesh that hides the point answers; the order of the hits does not matter.
-    return meshes.some((mesh: THREE.Mesh): boolean => {
-      const hits: THREE.Intersection[] = [];
+    return (meshes ??= blockers()).some((mesh: THREE.Mesh): boolean => {
+      hits.length = 0;
       mesh.raycast(raycaster, hits);
       return hits.some(
         (hit: THREE.Intersection): boolean =>
@@ -127,6 +135,10 @@ function stops(mesh: THREE.Mesh, hit: THREE.Intersection): boolean {
   const material: THREE.Material | undefined = Array.isArray(drawn)
     ? drawn[hit.face?.materialIndex ?? 0]
     : drawn;
+  return hides(material);
+}
+
+function hides(material: THREE.Material | undefined): boolean {
   return material !== undefined &&
     readSightStop(material) >= SIGHT_HIDING_SHARE;
 }

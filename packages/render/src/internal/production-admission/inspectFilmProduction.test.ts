@@ -75,6 +75,42 @@ test("retains one prepared rhythm episode and draws its measured point only at i
 });
 
 describe("inspectFilmProduction collision reuse", (): void => {
+  test("does linear work on layer membership while retaining required and optional coverage", async (): Promise<void> => {
+    const geometry = await AutoMoviePhysicsPhysicalGeometry.prepare();
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera();
+    const counts: number[] = [];
+    for (const size of [32, 64]) {
+      let reads = 0;
+      // Filter and map preserve the array species. Count indexed reads of
+      // the layer list and its derived lists without modifying any method.
+      class Layers extends Array<{ id: string; root: THREE.Scene; localSeconds: number; required: boolean }> {
+        public constructor(length: number) {
+          super(length);
+          return new Proxy(this, {
+            get(target, key, receiver) {
+              if (typeof key === "string" && /^\d+$/u.test(key)) reads++;
+              return Reflect.get(target, key, receiver);
+            },
+          });
+        }
+      }
+      const layers = new Layers(0);
+      for (let i = 0; i < size; i++)
+        layers.push({ id: String(i), root: scene, localSeconds: 0, required: i % 2 === 0 });
+      const packet = inspectFilmProduction({
+        name: "film", geometry, collisions: createFilmProductionCollisionCache(),
+        production: { scene, camera, seek: () => {}, dispose: () => {}, inspectionLayers: () => layers },
+        sample: { scene, camera, width: 320, height: 320, mode: "delivery", collisions: "frame", time: { filmTime: 0 } },
+      });
+      counts.push(reads);
+      assert.equal(packet.coverage.filter(
+        (item) => !item.success && item.type === "excluded" && item.code === "sampled",
+      ).length, size);
+    }
+    assert.ok(counts.every((count, i) => count <= 12 * [32, 64][i]!), String(counts));
+  });
+
   test("a separately placed shot cannot supply the next timeline sweep", async (): Promise<void> => {
     const geometry: IInspectFilmProductionProps["geometry"] =
       await AutoMoviePhysicsPhysicalGeometry.prepare();
