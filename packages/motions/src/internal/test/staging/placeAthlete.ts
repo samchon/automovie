@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
 import type { IAutoMovieQuaternion, IAutoMovieRigSite, IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 
 import { ORIGIN } from "../../statement/ORIGIN";
@@ -47,8 +48,8 @@ export function placeAthlete(
   });
   const support: readonly IAutoMovieRigSite[] = parts === "feet" ? [] : [
     ...face,
-    // The seat faces down with +Z ahead, like the soles in placeStrider.
-    site("seat", "trunk", -0.09, -0.04, rotatedBy("z", 180)),
+    // The rounded underside faces out from the hip, down and back.
+    site("seat", "trunk", -0.09, -0.04, Q.multiply(rotatedBy("x", M.degrees(M.atan2(0.04, 0.09))), rotatedBy("z", 180))),
     site("lowerBack", "trunk", 0.1, -0.1, rotatedBy("x", -90)),
     site("upperBack", "chest", 0.1, -0.1, rotatedBy("x", -90)),
     site("headBack", "head", 0.05, -0.1, rotatedBy("x", -90)),

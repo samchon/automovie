@@ -23,6 +23,34 @@ const FEET = ["leftHeel", "leftToePads", "rightHeel", "rightToePads"];
 const byName = (a: string, b: string): number => a === b ? 0 : a < b ? -1 : 1;
 
 describe("Declared supports during changes of stance", (): void => {
+  test.each(["f-small", "f-average", "m-large"] as const)("the seat and lower back bear together during a roll for %s", (size) => {
+    const body = placeAthlete(START.body, size, "floor");
+    const read = (degrees: number, height: number) => initialFrames({ ...body, start: {
+      in: { type: "world" }, place: { position: { ...ORIGIN, y: height }, rotation: rotatedBy("x", degrees) },
+    } });
+    const rest = read(0, 0);
+    const seat = rest("seat").position;
+    const back = rest("lowerBack").position;
+    // The chord between the two fixed sites must be horizontal.
+    const roll = -M.degrees(M.atan2(back.y - seat.y, seat.z - back.z));
+    const radial = Q.rotateVector(rest("seat").rotation, { ...ORIGIN, y: 1 });
+    const radius = Math.hypot(seat.y, seat.z);
+    assertNear(distanceOf(radial, { x: 0, y: seat.y / radius, z: seat.z / radius }), 0, "out from the hip", 1e-10);
+    for (const tilt of [0, -13, -45, roll]) {
+      const pose = read(tilt, -read(tilt, 0)("seat").position.y);
+      for (const part of ["seat", "lowerBack"]) {
+        const { position, rotation } = pose(part);
+        if (part === "lowerBack" && tilt !== roll) {
+          assert.ok(position.y > 0.001);
+          continue;
+        }
+        assertNear(position.y, 0, part, 0.001);
+        const normal = Q.rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        assert.ok(-normal.y >= M.cos(M.radians(50)), `${part} normal at ${tilt}: ${normal.y}`);
+      }
+    }
+  });
+
   for (const side of ["left", "right"] as const) {
     test(`transfers from the ${side} knee to the other foot without a gap`, (): void => {
       const other = side === "left" ? "right" : "left";
