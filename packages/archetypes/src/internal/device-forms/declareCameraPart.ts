@@ -13,6 +13,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -92,46 +94,49 @@ export function declareCameraPart(
   });
   return declareObjectPart({
     kg,
-    pieces: {
-      body: boxPiece([less(width, thickness), height, thickness], {
-        matter: "plastic",
-        kgPerM3: HOUSING,
-        at: [half, middle, 0],
-      }),
-      grip: turnedPiece(
-        [
-          { y: 0, radius: half },
-          { y: less(mouth, travel), radius: half },
-          { y: mouth, radius: half, bore: well },
-          { y: height, radius: half, bore: well },
-        ],
-        { matter: "plastic", kgPerM3: HOUSING, at: [barX, 0, 0] },
-      ),
-      // It fills the wedges between the round bar and the flat body.
-      shoulder: boxPiece([shoulder, height, times(made.shoulder, thickness)], {
-        matter: "plastic",
-        kgPerM3: HOUSING,
-        at: [less(plus(edge, thickness), times(0.5, shoulder)), middle, 0],
-      }),
-      shutterKey: rodPiece(keyRadius, keyDepth, {
-        matter: "aluminium",
-        on: "button",
-        at: [barX, less(height, times(0.5, keyDepth)), 0],
-      }),
-      lens: rodPiece(barrelRadius, barrel, {
-        matter: "aluminium",
-        bore,
-        ...lensAt(times(0.5, barrel)),
-      }),
-      lensGlass: rodPiece(bore, deep, { matter: "glass", ...lensAt(times(0.5, deep)) }),
-      display: window(-1, screen[0], screen[1], display.width, display.height),
-      ...(viewfinder === null || finder === null
-        ? {}
-        : {
-            viewfinderFront: window(1, finder[0], finder[1], viewfinder.width, viewfinder.height),
-            viewfinderRear: window(-1, finder[0], finder[1], viewfinder.width, viewfinder.height),
-          }),
-    },
+    pieces: dressPieces(
+      {
+        body: boxPiece([less(width, thickness), height, thickness], {
+          matter: "plastic",
+          kgPerM3: HOUSING,
+          at: [half, middle, 0],
+        }),
+        grip: turnedPiece(
+          [
+            { y: 0, radius: half },
+            { y: less(mouth, travel), radius: half },
+            { y: mouth, radius: half, bore: well },
+            { y: height, radius: half, bore: well },
+          ],
+          { matter: "plastic", kgPerM3: HOUSING, at: [barX, 0, 0] },
+        ),
+        // It fills the wedges between the round bar and the flat body.
+        shoulder: boxPiece([shoulder, height, times(made.shoulder, thickness)], {
+          matter: "plastic",
+          kgPerM3: HOUSING,
+          at: [less(plus(edge, thickness), times(0.5, shoulder)), middle, 0],
+        }),
+        shutterKey: rodPiece(keyRadius, keyDepth, {
+          matter: "aluminium",
+          on: "button",
+          at: [barX, less(height, times(0.5, keyDepth)), 0],
+        }),
+        lens: rodPiece(barrelRadius, barrel, {
+          matter: "aluminium",
+          bore,
+          ...lensAt(times(0.5, barrel)),
+        }),
+        lensGlass: rodPiece(bore, deep, { matter: "glass", ...lensAt(times(0.5, deep)) }),
+        display: window(-1, screen[0], screen[1], display.width, display.height),
+        ...(viewfinder === null || finder === null
+          ? {}
+          : {
+              viewfinderFront: window(1, finder[0], finder[1], viewfinder.width, viewfinder.height),
+              viewfinderRear: window(-1, finder[0], finder[1], viewfinder.width, viewfinder.height),
+            }),
+      },
+      FITTING_DETAILS.camera,
+    ),
     moves: {
       button: {
         type: "slide",

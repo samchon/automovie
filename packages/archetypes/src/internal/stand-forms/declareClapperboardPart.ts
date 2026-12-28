@@ -10,6 +10,8 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -80,22 +82,25 @@ export function declareClapperboardPart(
   };
   return declareObjectPart({
     kg,
-    pieces: {
-      slate: boxPiece([width, height, thickness], {
-        matter: "wood",
-        kgPerM3: BOARD,
-        bevel,
-        at: [0, times(0.5, height), 0],
-      }),
-      lowerStick: stick(stickY[0]),
-      clapStick: stick(stickY[1], "hinge"),
-      ...stripes("lowerStripe", stickY[0], 1),
-      ...stripes("clapStripe", stickY[1], -1, "hinge"),
-      hingeBolt: rodPiece(times(sticks.bolt / 2, stickHeight), times(sticks.boltLength, thickness), {
-        matter: "steel",
-        ...bolt,
-      }),
-    },
+    pieces: dressPieces(
+      {
+        slate: boxPiece([width, height, thickness], {
+          matter: "wood",
+          kgPerM3: BOARD,
+          bevel,
+          at: [0, times(0.5, height), 0],
+        }),
+        lowerStick: stick(stickY[0]),
+        clapStick: stick(stickY[1], "hinge"),
+        ...stripes("lowerStripe", stickY[0], 1),
+        ...stripes("clapStripe", stickY[1], -1, "hinge"),
+        hingeBolt: rodPiece(times(sticks.bolt / 2, stickHeight), times(sticks.boltLength, thickness), {
+          matter: "steel",
+          ...bolt,
+        }),
+      },
+      PROP_DETAILS.productionGear,
+    ),
     moves: { hinge: { type: "hinge", range: [0, size.clapTravel], ...bolt } },
     sites: {
       slateGrip: bodyGrip([less(half, times(0.5, width)), times(0.5, height), 0], "y-x", height, half, {

@@ -10,6 +10,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { tripodLegs } from "./tripodLegs";
 
 type Measure = IObjectPart.Measure;
@@ -109,88 +111,91 @@ export function declareCameraRigPart(
   const drum: IObjectPart.Point = [0, above(head.drum), 0];
   return declareObjectPart({
     kg,
-    pieces: {
-      ...legs.pieces,
-      hub: rodPiece(plus(pivot, times(0.5, legDiameter)), legDiameter, {
-        ...CASTING,
-        at: [0, hubY, 0],
-      }),
-      headBase: rodPiece(times(head.base / 2, column), times(head.baseHeight, column), {
-        ...CASTING,
-        at: [0, above(head.baseHeight / 2), 0],
-        on: "pan",
-      }),
-      // From the base's top to the middle of the drum.
-      neck: boxPiece(
-        [
-          times(head.neck, column),
-          times(head.drum - head.baseHeight, column),
-          times(head.neck, column),
-        ],
-        {
+    pieces: dressPieces(
+      {
+        ...legs.pieces,
+        hub: rodPiece(plus(pivot, times(0.5, legDiameter)), legDiameter, {
+          ...CASTING,
+          at: [0, hubY, 0],
+        }),
+        headBase: rodPiece(times(head.base / 2, column), times(head.baseHeight, column), {
+          ...CASTING,
+          at: [0, above(head.baseHeight / 2), 0],
+          on: "pan",
+        }),
+        // From the base's top to the middle of the drum.
+        neck: boxPiece(
+          [
+            times(head.neck, column),
+            times(head.drum - head.baseHeight, column),
+            times(head.neck, column),
+          ],
+          {
+            ...CASTING,
+            bevel: times(edge.head, column),
+            at: [0, above((head.drum + head.baseHeight) / 2), 0],
+            on: "pan",
+          },
+        ),
+        tiltDrum: rodPiece(times(head.drumDiameter / 2, column), times(head.drumWidth, column), {
+          ...CASTING,
+          at: drum,
+          turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
+          on: "tilt",
+        }),
+        tiltPlate: boxPiece([cameraWidth, times(head.thickness, column), cameraDepth], {
           ...CASTING,
           bevel: times(edge.head, column),
-          at: [0, above((head.drum + head.baseHeight) / 2), 0],
-          on: "pan",
-        },
-      ),
-      tiltDrum: rodPiece(times(head.drumDiameter / 2, column), times(head.drumWidth, column), {
-        ...CASTING,
-        at: drum,
-        turn: OBJECT_TURNS.Y_TO_POS_X_ROLL,
-        on: "tilt",
-      }),
-      tiltPlate: boxPiece([cameraWidth, times(head.thickness, column), cameraDepth], {
-        ...CASTING,
-        bevel: times(edge.head, column),
-        at: [0, above(head.plate - head.thickness / 2), 0],
-        on: "tilt",
-      }),
-      camera: boxPiece([cameraWidth, cameraHeight, cameraDepth], {
-        ...HOUSING,
-        bevel: times(edge.camera, cameraHeight),
-        at: [0, lensY, 0],
-        on: "tilt",
-      }),
-      lens: lensPiece(lens.barrel / 2, 0, 1 - lens.hood, HOUSING),
-      lensGlass: lensPiece(lens.glass / 2, 1 - lens.hood, lens.glassThickness, { matter: "glass" }),
-      lensHood: lensPiece(0.5, 1 - lens.hood, lens.hood, { ...HOUSING, bore: lens.barrel / 2 }),
-      ring: lensPiece(lens.ringWidth / 2, lens.ring, lens.ringLength, {
-        ...HOUSING,
-        bore: lens.barrel / 2 + lens.clear,
-        on: "focusRing",
-      }),
-      // Its foot is let into the ring by its own bevel.
-      focusTab: boxPiece(
-        [
-          times(tab.width, lensDiameter),
-          times(tab.width, lensDiameter),
-          times(tab.length * lens.ringLength, lensLength),
-        ],
-        {
+          at: [0, above(head.plate - head.thickness / 2), 0],
+          on: "tilt",
+        }),
+        camera: boxPiece([cameraWidth, cameraHeight, cameraDepth], {
           ...HOUSING,
-          bevel: times(tab.edge, lensDiameter),
-          at: [
-            0,
-            plus(lensY, times((lens.ringWidth + tab.width) / 2 - tab.edge, lensDiameter)),
-            ring[2],
-          ],
+          bevel: times(edge.camera, cameraHeight),
+          at: [0, lensY, 0],
+          on: "tilt",
+        }),
+        lens: lensPiece(lens.barrel / 2, 0, 1 - lens.hood, HOUSING),
+        lensGlass: lensPiece(lens.glass / 2, 1 - lens.hood, lens.glassThickness, { matter: "glass" }),
+        lensHood: lensPiece(0.5, 1 - lens.hood, lens.hood, { ...HOUSING, bore: lens.barrel / 2 }),
+        ring: lensPiece(lens.ringWidth / 2, lens.ring, lens.ringLength, {
+          ...HOUSING,
+          bore: lens.barrel / 2 + lens.clear,
           on: "focusRing",
-        },
-      ),
-      viewfinder: boxPiece(finderSize, {
-        ...HOUSING,
-        bevel: times(edge.finder * finder.height, cameraHeight),
-        at: eye,
-        on: "tilt",
-      }),
-      handleRod: rodBetween(barRadius, along(1), along(-handle.root), { ...CASTING, on: "tilt" }),
-      handleSleeve: rodBetween(sleeveRadius, along(1), along(sleeveFrom), {
-        matter: "rubber",
-        bore: barRadius,
-        on: "tilt",
-      }),
-    },
+        }),
+        // Its foot is let into the ring by its own bevel.
+        focusTab: boxPiece(
+          [
+            times(tab.width, lensDiameter),
+            times(tab.width, lensDiameter),
+            times(tab.length * lens.ringLength, lensLength),
+          ],
+          {
+            ...HOUSING,
+            bevel: times(tab.edge, lensDiameter),
+            at: [
+              0,
+              plus(lensY, times((lens.ringWidth + tab.width) / 2 - tab.edge, lensDiameter)),
+              ring[2],
+            ],
+            on: "focusRing",
+          },
+        ),
+        viewfinder: boxPiece(finderSize, {
+          ...HOUSING,
+          bevel: times(edge.finder * finder.height, cameraHeight),
+          at: eye,
+          on: "tilt",
+        }),
+        handleRod: rodBetween(barRadius, along(1), along(-handle.root), { ...CASTING, on: "tilt" }),
+        handleSleeve: rodBetween(sleeveRadius, along(1), along(sleeveFrom), {
+          matter: "rubber",
+          bore: barRadius,
+          on: "tilt",
+        }),
+      },
+      PROP_DETAILS.productionGear,
+    ),
     moves: {
       ...legs.moves,
       pan: {

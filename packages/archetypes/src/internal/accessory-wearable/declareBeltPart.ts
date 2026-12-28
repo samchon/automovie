@@ -7,6 +7,7 @@ import type {
 
 import type { AutoMovieArchetypeAccessoryWearable } from "../../models/props/equipment/AutoMovieArchetypeAccessoryWearable";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { turnedForm } from "../detail-forms/turnedForm";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
@@ -31,6 +32,15 @@ const CORNERS = [
   { x: -1, y: -1, from: 180 },
   { x: 1, y: -1, from: 270 },
 ] as const;
+
+/** Tapered buckle prong profile at high detail. */
+const PIN_DRAWING = turnedForm([
+  [0.85, 0],
+  [1, 0.08],
+  [1, 0.86],
+  [0.85, 0.96],
+  [0.45, 1],
+]);
 
 /** A belt lying flat along `X` on `y = 0`, buckle toward `+X` and tongue toward `-X`. */
 export function declareBeltPart(
@@ -122,13 +132,16 @@ export function declareBeltPart(
           at: [buckleX, times(0.5, thickness), 0],
           turn: tilted("x", 90),
         },
-        pin: rodPiece(times(0.5, thickness), pinLen, {
-          matter: "steel",
-          color: colors.metal,
-          at: [pinMidX, lyingY, 0],
-          turn: OBJECT_TURNS.Y_TO_POS_X,
-          on: "pinHinge",
-        }),
+        pin: {
+          ...rodPiece(times(0.5, thickness), pinLen, {
+            matter: "steel",
+            color: colors.metal,
+            at: [pinMidX, lyingY, 0],
+            turn: OBJECT_TURNS.Y_TO_POS_X,
+            on: "pinHinge",
+          }),
+          drawing: PIN_DRAWING,
+        },
         keeper: {
           shape: {
             type: "extrusion",

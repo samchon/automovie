@@ -13,6 +13,8 @@ import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
 import { followingJoint } from "../part-templates/followingJoint";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { torusPiece } from "../stand-forms/torusPiece";
 
 type Measure = IObjectPart.Measure;
@@ -206,7 +208,7 @@ export function declareHeadphonesPart(
   }
   return declareObjectPart({
     kg,
-    pieces,
+    pieces: dressPieces(pieces, PROP_DETAILS.headphones),
     moves,
     sites: {
       ...sites,

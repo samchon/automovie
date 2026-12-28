@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeClinicalMedical } from "../../models/props/equipment/AutoMovieArchetypeClinicalMedical";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { circleOutline } from "../device-parts/circleOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import type { IObjectPart } from "../object-parts/IObjectPart";
@@ -629,11 +630,14 @@ function declareBandageRollPart(
           ],
         },
       }),
-      tail: boxPiece([width, tailThickness, tailLength], {
-        matter: "fabric",
-        color: colors.cloth,
-        at: [0, times(0.5, tailThickness), plus(tailStartZ, times(0.5, tailLength))],
-      }),
+      tail: {
+        ...boxPiece([width, tailThickness, tailLength], {
+          matter: "fabric",
+          color: colors.cloth,
+          at: [0, times(0.5, tailThickness), plus(tailStartZ, times(0.5, tailLength))],
+        }),
+        drawing: APPARATUS_DRESSES.sheetY,
+      },
     },
     moves: {
       settle: {

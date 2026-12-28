@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypePalette } from "../../models/props/equipment/AutoMovieArchetypePalette";
 import { MEASURE } from "../authored-measures/MEASURE";
+import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
 import { outlineForm } from "../detail-forms/outlineForm";
 import { circleOutline } from "../device-parts/circleOutline";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
@@ -91,6 +92,7 @@ export function declarePalettePart(
       }
     : {
         ...boxPiece([width, thickness, depth], { matter, color }),
+        drawing: APPARATUS_DRESSES.sheetY,
         ...limpSheet(params.sheet),
       };
 

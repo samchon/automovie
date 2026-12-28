@@ -9,6 +9,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -55,26 +57,29 @@ export function declareBoomPolePart(
   const [foot, next, ...more] = capsule.map(station);
   return declareObjectPart({
     kg,
-    pieces: {
-      outerTube: rodPiece(tube, outerLength, { ...TUBES, bore: inner, ...lying(0) }),
-      lowerSleeve: grip(places.lower),
-      upperSleeve: grip(places.upper),
-      lockCollar: rodPiece(times(collar / 2, diameter), diameter, {
-        matter: "aluminium",
-        bore: tube,
-        ...lying(less(front, tube)),
-      }),
-      innerTube: rodPiece(inner, innerLength, {
-        ...TUBES,
-        ...lying(less(innerEnd, times(0.5, innerLength))),
-        on: "extension",
-      }),
-      capsule: turnedPiece([foot!, next!, ...more], {
-        matter: "foam",
-        ...lying(innerEnd),
-        on: "extension",
-      }),
-    },
+    pieces: dressPieces(
+      {
+        outerTube: rodPiece(tube, outerLength, { ...TUBES, bore: inner, ...lying(0) }),
+        lowerSleeve: grip(places.lower),
+        upperSleeve: grip(places.upper),
+        lockCollar: rodPiece(times(collar / 2, diameter), diameter, {
+          matter: "aluminium",
+          bore: tube,
+          ...lying(less(front, tube)),
+        }),
+        innerTube: rodPiece(inner, innerLength, {
+          ...TUBES,
+          ...lying(less(innerEnd, times(0.5, innerLength))),
+          on: "extension",
+        }),
+        capsule: turnedPiece([foot!, next!, ...more], {
+          matter: "foam",
+          ...lying(innerEnd),
+          on: "extension",
+        }),
+      },
+      PROP_DETAILS.productionGear,
+    ),
     moves: {
       extension: { type: "slide", range: [0, size.extension], ...lying(innerEnd) },
     },

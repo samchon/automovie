@@ -4,6 +4,8 @@ import { test } from "vitest";
 import { MATTER_DENSITIES } from "../../../internal/object-parts/MATTER_DENSITIES";
 import { declareObjectPart } from "../../../internal/object-parts/declareObjectPart";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { portSites } from "../../../internal/test/parts/portSites";
 import { readObjects } from "../../../internal/test/parts/readObjects";
 import { AutoMovieArchetypeDesktopKeyboard as Keyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 
@@ -89,4 +91,31 @@ test("keeps equal keys of two keyboards apart", () => {
     );
     assert.ok(Math.abs(site("pair", "nearUp", { far: 0.002 }).at[1] - 0.0109) <= 1e-9);
   });
+});
+
+test("compiles desktop keyboard in both low and high detail with equal mass and sites", () => {
+  const part = portSites(Keyboard.part({ blocks: Keyboard.BLOCKS.arrows }));
+  const fixture = openPartFixture({
+    low: { part, detail: "low" },
+    high: { part, detail: "high" },
+  });
+  try {
+    assert.equal(fixture.weigh("high").mass, fixture.weigh("low").mass);
+    assertTriple(
+      fixture.port("high", "site:arrowUp").at,
+      fixture.port("low", "site:arrowUp").at,
+      "arrowUp site",
+    );
+    const lowApp = fixture.compiler.parts.appearance("low");
+    const highApp = fixture.compiler.parts.appearance("high");
+    assert.ok(lowApp.success && lowApp.value !== null && highApp.success && highApp.value !== null);
+    const meshes = (parts: readonly { readonly geometry: { readonly type: string } }[]): number =>
+      parts.filter((entry) => entry.geometry.type === "mesh").length;
+    assert.ok(
+      meshes(highApp.value.parts) > meshes(lowApp.value.parts),
+      "high detail beveled keys should emit mesh geometry beyond low detail primitives",
+    );
+  } finally {
+    fixture.close();
+  }
 });

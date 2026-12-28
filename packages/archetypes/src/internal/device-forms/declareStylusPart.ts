@@ -12,6 +12,8 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
 import { turnedPiece } from "../object-parts/turnedPiece";
+import { PROP_DETAILS } from "../prop-detail/PROP_DETAILS";
+import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
@@ -51,34 +53,37 @@ export function declareStylusPart(
     }) as const;
   return declareObjectPart({
     kg,
-    pieces: {
-      eraser: rodPiece(radius, eraserLength, {
-        matter: "rubber",
-        ...stretch(0, eraserLength),
-      }),
-      barrel: rodPiece(radius, less(nose, eraserLength), {
-        matter: "plastic",
-        kgPerM3: BARREL[model],
-        ...stretch(eraserLength, nose),
-      }),
-      nose: turnedPiece(
-        [
-          { y: 0, radius },
-          { y: noseLength, radius: 0 },
-        ],
-        {
+    pieces: dressPieces(
+      {
+        eraser: rodPiece(radius, eraserLength, {
+          matter: "rubber",
+          ...stretch(0, eraserLength),
+        }),
+        barrel: rodPiece(radius, less(nose, eraserLength), {
           matter: "plastic",
-          at: [0, radius, nose],
-          turn: OBJECT_TURNS.Y_TO_POS_Z,
-        },
-      ),
-      // It reaches from the pen's axis, so that it stays in the barrel when pressed.
-      button: boxPiece([buttonWidth, plus(radius, size.buttonRise), buttonLength], {
-        matter: "plastic",
-        on: "sideButton",
-        at: [0, plus(radius, times(0.5, plus(radius, size.buttonRise))), buttonZ],
-      }),
-    },
+          kgPerM3: BARREL[model],
+          ...stretch(eraserLength, nose),
+        }),
+        nose: turnedPiece(
+          [
+            { y: 0, radius },
+            { y: noseLength, radius: 0 },
+          ],
+          {
+            matter: "plastic",
+            at: [0, radius, nose],
+            turn: OBJECT_TURNS.Y_TO_POS_Z,
+          },
+        ),
+        // It reaches from the pen's axis, so that it stays in the barrel when pressed.
+        button: boxPiece([buttonWidth, plus(radius, size.buttonRise), buttonLength], {
+          matter: "plastic",
+          on: "sideButton",
+          at: [0, plus(radius, times(0.5, plus(radius, size.buttonRise))), buttonZ],
+        }),
+      },
+      PROP_DETAILS.stylus,
+    ),
     moves: {
       sideButton: {
         type: "slide",
