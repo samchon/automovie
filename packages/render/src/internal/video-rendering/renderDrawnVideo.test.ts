@@ -1,4 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import { AutoMovieGeometryMath, AutoMovieGeometryPicture } from "@automovie/geometry";
 import { createTestProduction } from "../test/engine/createTestProduction";
 import { createTestSchedule } from "../test/engine/createTestSchedule";
 import assert from "node:assert/strict";
@@ -22,6 +22,7 @@ import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRende
 import { OUTLINE_PASS } from "../render-passes/OUTLINE_PASS";
 import { createDialogueReceiptFixture } from "../test/engine/createDialogueReceiptFixture";
 import { renderDrawnVideo } from "./renderDrawnVideo";
+import { writeVideoSoundtrack } from "./writeVideoSoundtrack";
 import { requireVideoValue } from "../test/requireVideoValue";
 
 describe("renderDrawnVideo", (): void => {
@@ -1025,5 +1026,129 @@ describe("renderDrawnVideo", (): void => {
         "written 1",
       ],
     );
+  });
+
+  test("releases written soundtrack WAVE bytes before drawing while keeping metadata and lip-sync lines (#8758)", async (): Promise<void> => {
+    const speech: Float32Array = Float32Array.from(
+      { length: 24_000 },
+      (_: unknown, index: number): number => 0.25 * AutoMovieGeometryMath.sin((2 * Math.PI * 1000 * index) / 48_000),
+    );
+    const fixture = createDialogueReceiptFixture({ line: "l1", text: "hello", samples: speech, sampleRate: 48_000 });
+    const sources: Map<string, Uint8Array> = new Map([
+      ["l1.pcm", fixture.pcm],
+      ["l1.json", fixture.receiptBytes],
+    ]);
+    let writtenWav: Uint8Array | undefined;
+    const result = await writeVideoSoundtrack({
+      mix: {
+        sound: {
+          lines: [{ id: "l1", text: "hello", language: "en", startFrame: 0, pcm: "l1.pcm", receipt: "l1.json" }],
+          cues: [],
+          speakers: [],
+        },
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 24,
+        read: async (path: string): Promise<Uint8Array> => sources.get(path)!,
+      },
+      soundtrack: "frames/soundtrack.wav",
+      write: async (_path: string, bytes: Uint8Array): Promise<void> => {
+        writtenWav = bytes;
+      },
+      warnings: [],
+    });
+    assert.ok(result.success && writtenWav !== undefined);
+    // Plain stereo PCM16 at 48 kHz for 1 s has 44 + 4 * 48_000 = 192_044 WAVE bytes.
+    assert.equal(writtenWav.byteLength, 44 + 4 * 48_000);
+    // Deterministically walk renderer-owned retained metadata graph: 0 WAVE bytes reachable.
+    function reachableBufferBytes(root: unknown, target: ArrayBufferLike): number {
+      const seen = new Set<unknown>();
+      let bytes: number = 0;
+      const walk = (node: unknown): void => {
+        if (node === null || (typeof node !== "object" && typeof node !== "function") || seen.has(node)) return;
+        seen.add(node);
+        if (ArrayBuffer.isView(node)) {
+          if (node.buffer === target) bytes += node.byteLength;
+          return;
+        }
+        if (node === target) {
+          bytes += target.byteLength;
+          return;
+        }
+        if (Array.isArray(node)) {
+          for (const item of node) walk(item);
+          return;
+        }
+        for (const val of Object.values(node as Record<string, unknown>)) walk(val);
+      };
+      walk(root);
+      return bytes;
+    }
+    assert.equal(reachableBufferBytes(result.value, writtenWav.buffer), 0);
+    assert.equal("wav" in result.value.metadata, false);
+    assert.equal(result.value.metadata.lines.length, 1);
+    assert.equal(
+      result.value.metadata.sha256,
+      AutoMovieGeometryPicture.digestAutoMovieBytes(writtenWav),
+    );
+    // Positive control: retaining { wav, ...metadata } keeps all 44 + 4F bytes reachable.
+    assert.equal(
+      reachableBufferBytes({ ...result.value.metadata, wav: writtenWav }, writtenWav.buffer),
+      44 + 4 * 48_000,
+    );
+
+    // Failed write returns audio failure without drawing any frames.
+    const writeErr = await writeVideoSoundtrack({
+      mix: {
+        sound: { lines: [], cues: [], speakers: [] },
+        frameRate: { numerator: 24, denominator: 1 },
+        totalFrames: 12,
+        read: async (): Promise<Uint8Array> => { throw new Error("unused"); },
+      },
+      soundtrack: "frames/soundtrack.wav",
+      write: async (): Promise<void> => { throw new Error("disk full"); },
+      warnings: [],
+    });
+    assert.equal(writeErr.success, false);
+    assert.equal(writeErr.errors[0]?.path, "$input.write");
+  });
+
+  test("avoids copying schedule.frames into a redundant F-length seconds array on video-only render (#8759)", async (): Promise<void> => {
+    for (const count of [8, 16]) {
+      const durationSeconds: number = count / 4;
+      const baseSchedule = createTestSchedule(
+        createTestProduction([{ shot: "s", duration: durationSeconds }], { numerator: 4, denominator: 1 }),
+        [count],
+      );
+      let mapCalls: number = 0;
+      const guardedFrames = new Proxy(baseSchedule.frames, {
+        get(target, prop, receiver) {
+          if (prop === "map") {
+            return (...args: Parameters<typeof target.map>) => {
+              ++mapCalls;
+              return target.map(...args);
+            };
+          }
+          const value: unknown = Reflect.get(target, prop, receiver);
+          return typeof value === "function" ? value.bind(target) : value;
+        },
+      });
+      const scheduledSubject: IAutoMovieCaptureSubject = {
+        ...SUBJECT,
+        durationSeconds,
+        schedule: { ...baseSchedule, frames: guardedFrames },
+      };
+      const checkpoints: number[] = [];
+      const { props }: IHost = host(scheduledSubject, {
+        observe: (activity): void => {
+          if (activity.stage === "draw-frame" && activity.type === "requested" && activity.frame !== undefined)
+            checkpoints.push(activity.frame);
+        },
+      });
+      const result: IAutoMovieDrawnVideoResult = requireVideoValue(await renderDrawnVideo(props));
+      assert.equal(mapCalls, 0);
+      assert.equal(result.frames.length, count);
+      assert.deepEqual(checkpoints, Array.from({ length: count }, (_, i) => i));
+      assert.deepEqual(result.cut, baseSchedule.deliveredCut);
+    }
   });
 });

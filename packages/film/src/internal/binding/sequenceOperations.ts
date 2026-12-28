@@ -72,7 +72,10 @@ export function sequenceOperations(
       return ask<ProductionReader>(input, scope, (value) => prepareProduction(scope, queries, value), "full");
     },
     layout: (input) => ask(input, local(input), ({ edit }) => ({ success: true, value: structuredClone(edit.display) }), "clock"),
-    schedule: (input) => ask(input, local(input), ({ edit }) => scheduleEdit(edit), "clock"),
+    schedule: (input) =>
+      input instanceof ProductionReader
+        ? ask(input, local(input), () => input.scheduleSnapshot(), "clock")
+        : ask(input, local(input), ({ edit }) => scheduleEdit(edit), "clock"),
     anchor: (input, second, side) => ask(input.type === "current" ?
       { type: "sequence-key", sequenceId: input.sequenceId, scope: input.scope ?? [] } : input.production, request,
     ({ edit }) => resolveAnchor(edit, input.type === "selection" ? input.entry : input.entryId, second, side), "clock"),

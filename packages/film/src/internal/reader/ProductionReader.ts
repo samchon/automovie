@@ -31,6 +31,7 @@ import { displayTime } from "../edit-clock/displayTime";
 import { frameTime } from "../edit-clock/frameTime";
 import { localTime } from "../edit-clock/localTime";
 import { pictureIdentity } from "../edit-clock/pictureIdentity";
+import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { spanAt } from "../edit-clock/spanAt";
 import { spanSegments } from "../edit-clock/spanSegments";
 import type { IShotReader } from "./IShotReader";
@@ -86,6 +87,7 @@ interface IShutter extends IAutoMovieProductionReader.ILayerClock {
 
 export class ProductionReader implements IAutoMovieProductionReader {
   private mix: IAutoMovieMixFilmSound.IEventPreparation | undefined;
+  private cachedSchedule: ReturnType<typeof scheduleEdit> | undefined;
   private readonly indices: Map<string, number> = new Map();
   public readonly type = "production";
   public readonly sequenceId: string;
@@ -94,6 +96,11 @@ export class ProductionReader implements IAutoMovieProductionReader {
 
   public get layout(): IAutoMovieProductionReader["layout"] {
     return structuredClone(this.bound.edit.display);
+  }
+
+  public scheduleSnapshot(): ReturnType<typeof scheduleEdit> {
+    this.cachedSchedule ??= scheduleEdit(this.bound.edit);
+    return this.cachedSchedule;
   }
 
   public sound(): IAutoMovieMixFilmSound.IEventPreparation {

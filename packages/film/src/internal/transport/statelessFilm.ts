@@ -5,7 +5,6 @@ import type {
 
 import { publish } from "../diagnostics/publish";
 import { refuse } from "../diagnostics/refuse";
-import { scheduleEdit } from "../edit-clock/scheduleEdit";
 import { ProductionReader } from "../reader/ProductionReader";
 import { filmTransport } from "./filmTransport";
 
@@ -27,7 +26,7 @@ function readProductionSchedule(
   production: IAutoMovieProductionReader,
 ): ReturnType<IAutoMovieCompilerFilm["schedule"]> {
   if (production instanceof ProductionReader)
-    return publish(scheduleEdit(production.bound.edit));
+    return publish(production.scheduleSnapshot());
   return publish<IAutoMovieCompilerFilm.ISchedule>(
     unrecognizedProduction(production),
   );

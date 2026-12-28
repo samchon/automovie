@@ -17,6 +17,7 @@ import { pushPosition } from "../camera/pushPosition";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { exactSeconds } from "../edit-clock/exactSeconds";
 import { layoutEdit } from "../edit-clock/layoutEdit";
+import { statelessFilm } from "../transport/statelessFilm";
 import { postMotion } from "../test/staged/postMotion";
 import type { IShotReader } from "./IShotReader";
 import { ProductionReader } from "./ProductionReader";
@@ -424,4 +425,13 @@ test("retained ProductionReader preserves preparation findings across reused pre
       [["error", missingEvent.path], ["warning", advice.path]],
     );
   }
+  // Memoized schedule snapshot reuses scheduleEdit across repeated statelessFilm().schedule(reader) reads (#8759).
+  const firstSnap = reader.scheduleSnapshot();
+  const secondSnap = reader.scheduleSnapshot();
+  assert.strictEqual(secondSnap, firstSnap);
+  const s1 = statelessFilm().schedule(reader);
+  const s2 = statelessFilm().schedule(reader);
+  assert.ok(s1.success && s2.success);
+  assert.strictEqual(s2.value, s1.value);
+  assert.equal(s1.value.frames.length, 24);
 });
