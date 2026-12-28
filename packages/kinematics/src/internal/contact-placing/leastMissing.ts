@@ -8,11 +8,10 @@ import type { IReachSpot } from "./IReachSpot";
 /**
  * Metres by which a chain has to be longer to hold one allowed place from all of its far spots.
  *
- * The place that asks for the least is the nearest one to a single spot, or it is equally far from two of
- * them. Those places make a line in the plane, because the squares of both distances differ by
- * a linear term. So one search for each spot and for each pair gives the length, and one
- * more proves that no shorter one serves. Only where a hole of the least reach hides a shorter
- * one, the length below the found one is halved down to it.
+ * The farthest spot decides what a place asks for. The places that have the same farthest spot lie on one side
+ * of a line for each other spot, because the squares of two distances differ by a linear term. The nearest
+ * allowed one to that spot among them asks for the least, so one search for each spot gives the length, also
+ * where a hole of the least reach takes the best place away.
  */
 export function leastMissing(props: {
   readonly spots: readonly IReachSpot[];
@@ -20,65 +19,51 @@ export function leastMissing(props: {
   /** Greatest reach of the chain as it is, metres. */
   readonly most: number;
 
-  /** Metres to which the answer is told. */
-  readonly told: number;
-
   /** Who states the lines on which two spots are equally far. */
   readonly by: IAutoMovieStagingOpponent;
 
-  /** The allowed place that is nearest to one, on further lines where they are given. */
+  /** The allowed place that is nearest to one and lies inside of further lines. */
   readonly nearest: (
     to: IPlanePoint,
-    on: readonly IPlaceShape[],
+    within: readonly IPlaceShape[],
   ) => IPlanePoint | null;
-
-  /** Whether a chain that is longer by some metres holds an allowed place. */
-  readonly serves: (grown: number) => boolean;
 }): number {
-  const { most, told, by, nearest, serves } = props;
+  const { most, by, nearest } = props;
   const spots: readonly IReachSpot[] = props.spots.filter(({ far }) => far);
-  const missingAt = (place: IPlanePoint): number => spots.reduce(
-    (greatest, { x, z, height }) => Math.max(greatest, AutoMovieGeometryMath.hypot(place.x - x, place.z - z, height)),
-    0,
-  ) - most;
-  const places: readonly (IPlanePoint | null)[] = spots.flatMap((spot, index) => [
-    nearest(spot, []),
-    ...spots.slice(0, index).flatMap((other) => {
-      const line: readonly IPlaceShape[] = equallyFar(spot, other, by);
-      return line.length === 0 ? [] : [nearest(spot, line)];
-    }),
-  ]);
-  const found: number = places.reduce<number>(
-    (least, place) => (place ? Math.min(least, missingAt(place)) : least),
-    Infinity,
-  );
-  return serves(found - told)
-    ? AutoMovieGeometryMath.bracketedBisection(
-        (grown) => !serves(grown),
-        0,
-        found,
-        told,
-      )
-    : found;
+  return spots.reduce((least, spot, index) => {
+    // Of those over the same point the farthest from the plane is farther everywhere, so it alone counts.
+    const isCovered: boolean = spots.some((other, at) =>
+      other.x === spot.x && other.z === spot.z &&
+      (Math.abs(other.height) > Math.abs(spot.height) || (Math.abs(other.height) === Math.abs(spot.height) && at < index)),
+    );
+    if (isCovered) return least;
+    const place: IPlanePoint | null = nearest(
+      spot,
+      spots.flatMap((other) =>
+        other.x === spot.x && other.z === spot.z ? [] : [farther(spot, other, by)],
+      ),
+    );
+    return place === null
+      ? least
+      : Math.min(least, AutoMovieGeometryMath.hypot(place.x - spot.x, place.z - spot.z, spot.height) - most);
+  }, Infinity);
 }
 
-/** Both sides of the line whose places are equally far from two spots, none where one lies over the other. */
-function equallyFar(
-  a: IReachSpot,
-  b: IReachSpot,
+/** The line inside of which one spot is no nearer than another one. */
+function farther(
+  spot: IReachSpot,
+  other: IReachSpot,
   by: IAutoMovieStagingOpponent,
-): readonly IPlaceShape[] {
-  const [x, z] = [b.x - a.x, b.z - a.z];
+): IPlaceShape {
+  const [x, z] = [spot.x - other.x, spot.z - other.z];
   const distance: number = Math.sqrt(x * x + z * z);
-  if (distance === 0) return [];
-  const squared = (spot: IReachSpot): number =>
-    spot.x * spot.x + spot.z * spot.z + spot.height * spot.height;
-  const size: number = (squared(b) - squared(a)) / (2 * distance);
-  return [1, -1].map((side) => ({
+  const squared = (one: IReachSpot): number =>
+    one.x * one.x + one.z * one.z + one.height * one.height;
+  return {
     type: "edge",
-    x: (side * x) / distance,
-    z: (side * z) / distance,
-    size: side * size,
+    x: x / distance,
+    z: z / distance,
+    size: (squared(spot) - squared(other)) / (2 * distance),
     by,
-  }));
+  };
 }
