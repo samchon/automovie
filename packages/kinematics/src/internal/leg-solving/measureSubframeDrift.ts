@@ -6,8 +6,9 @@
  * and the linear chord connecting its frame endpoints. Detects cubic overshoot or mid-frame
  * floor penetration that keyframe-only sampling can miss.
  *
- * Endpoint values are copied into two fixed-size scratch buffers once per keyframe interval so
- * prepared evaluators that reuse a single returned `Float64Array` remain safe.
+ * Endpoint values are copied into two fixed-size scratch buffers swapped once per interval so
+ * prepared evaluators that reuse a single returned `Float64Array` remain safe without per-interval
+ * `prev.set(next)` copies.
  */
 export function measureSubframeDrift(
   props: measureSubframeDrift.IProps,
@@ -25,11 +26,11 @@ export function measureSubframeDrift(
 
   const first: readonly number[] | Float64Array = evaluate(seconds[0]!);
   const dim: number = first.length;
-  const prev: Float64Array = new Float64Array(dim);
-  const next: Float64Array = new Float64Array(dim);
+  let prev: Float64Array = new Float64Array(dim);
+  let next: Float64Array = new Float64Array(dim);
   for (let d: number = 0; d < dim; ++d) prev[d] = first[d]!;
 
-  let maxDrift: number = 0;
+  let maxDriftSq: number = 0;
   let worstSecond: number = seconds[0]!;
   let sumSq: number = 0;
   let evaluatedSubframes: number = 0;
@@ -53,19 +54,20 @@ export function measureSubframeDrift(
         const diff: number = actual[d]! - linear;
         sq += diff * diff;
       }
-      const dist: number = Math.sqrt(sq);
-      if (dist > maxDrift) {
-        maxDrift = dist;
+      if (sq > maxDriftSq) {
+        maxDriftSq = sq;
         worstSecond = t;
       }
       sumSq += sq;
       ++evaluatedSubframes;
     }
-    prev.set(next);
+    const swapped: Float64Array = prev;
+    prev = next;
+    next = swapped;
   }
 
   return {
-    maxDrift,
+    maxDrift: Math.sqrt(maxDriftSq),
     rmsDrift: evaluatedSubframes > 0 ? Math.sqrt(sumSq / evaluatedSubframes) : 0,
     worstSecond,
     evaluatedSubframes,
@@ -93,7 +95,7 @@ export namespace measureSubframeDrift {
     /** Root-mean-square Euclidean deviation across all tested subframes. */
     readonly rmsDrift: number;
 
-    /** Timestamp at which `maxDrift` occurred. */
+    /** Earliest timestamp at which `maxDrift` occurred. */
     readonly worstSecond: number;
 
     /** Total number of interior subframes evaluated (`(seconds.length - 1) * substeps`). */
