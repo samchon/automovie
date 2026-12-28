@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { HUMAN_LIP_SLIT_END } from "./HUMAN_LIP_SLIT_END";
 import type { IHumanMouth } from "./IHumanMouth";
 import { sealHumanLips } from "./sealHumanLips";
 
@@ -67,6 +68,30 @@ describe("sealHumanLips", () => {
     }
     // Past the slit the skin of the corner stays as it is.
     assert.ok(sealed(0.9, 0, 24.9) > 0.85);
+  });
+
+  test("each sealed wall releases smoothly across the skin from the slit end to the corner", () => {
+    // The seal keeps the two walls 0.001 mm apart. Each side must
+    // stay within its own half of this clearance.
+    const clearance = 0.001 / 2;
+    for (const count of [16, 32]) for (const side of [-1, 1]) for (const off of [0.9, 1.25]) {
+      const start = MOUTH.half * HUMAN_LIP_SLIT_END;
+      const width = MOUTH.half - start;
+      const first = sealed(off, 0, side * start);
+      assert.ok(first > 0 && first < 0.01);
+      let previous = first;
+      for (let i = 1; i <= count; ++i) {
+        const z = side * (start + width * i / count);
+        const now = sealed(off, 0, z);
+        // The steepest slope of a cubic with level ends is 3/2
+        // of the mean. A second pinch makes a local hook.
+        assert.ok(now >= previous && now - previous <= 1.5 * (off - first) / count,
+          JSON.stringify({ z, off, previous, now }));
+        assert.ok(Math.abs(now + sealed(-off, 0, z)) < clearance);
+        previous = now;
+      }
+      assert.ok(Math.abs(previous - off) < clearance);
+    }
   });
 
   test("keeps points that stood within the slit on their own sides", () => {

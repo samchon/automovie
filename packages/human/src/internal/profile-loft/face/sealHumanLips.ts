@@ -17,10 +17,11 @@ export function sealHumanLips(
 ): void {
   const { cut, open } = mouth.slit;
   const spread: number = Math.max(2 * cut, SPREAD * 2 * mouth.half);
-  const fullClosed: number = CLOSED * cut;
+  const closed: number = CLOSED * cut;
+  const run: number = (spread - closed) / spread;
   for (let i: number = 0; i < positions.length; i += 3) {
     const side: number = Math.abs(1000 * positions[i + 2]!) / mouth.half;
-    if (side >= CORNER_END) continue;
+    if (side >= 1) continue;
     const off: number = 1000 * positions[i + 1]! - mouth.middle(side);
     const far: number = Math.abs(off);
     if (far >= spread) continue;
@@ -29,13 +30,11 @@ export function sealHumanLips(
       1000 * positions[i]!) /
       mouth.slit.behind(side);
     if (behind >= open.to) continue;
-    // Fade both the seal weight and its flat pinch width quickly past the slit end so solid
-    // cheek skin outside the commissures is never crimped into horizontal hook creases.
-    const lateral: number = U.smoothstepBetween(0, 1, (CORNER_END - side) / (CORNER_END - HUMAN_LIP_SLIT_END));
+    // Release the whole seal once between the slit end and the cheek.
+    // Tapering the flat part as well bends the wall into a hook.
+    const lateral: number = U.smoothstepBetween(0, 1, (1 - side) / (1 - HUMAN_LIP_SLIT_END));
     const share: number = lateral
       * U.smoothstepBetween(0, 1, (open.to - behind) / (open.to - open.from));
-    const closed: number = fullClosed * lateral;
-    const run: number = (spread - closed) / spread;
     const way: number = Math.max(0, (far - closed) / (spread - closed));
     const stays: number = APART / 2 * far / cut + spread * way * way * (3 - run - (2 - run) * way);
     positions[i + 1]! -= Math.sign(off) * share * (far - Math.min(far, stays)) / 1000;
@@ -50,5 +49,3 @@ const APART: number = 0.001;
 const SPREAD: number = 0.06;
 /** The lips lie together up to this multiple of half the cut. ESTIMATE: its walls and the round of their edges, 0.4 mm wide on a cut of 0.9 mm. */
 const CLOSED: number = 1.4;
-/** Share of half mouth width beyond which solid corner skin stays untouched so no horizontal hook crease forms past the slit end. ESTIMATE. */
-const CORNER_END: number = 0.97;
