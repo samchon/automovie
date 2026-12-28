@@ -35,9 +35,10 @@ export function leavingSpeed(
   { body, interval: { start } }: IFlightAsked,
   point: IAutoMovieVector3,
 ): IAutoMovieStagingResult<ILeaving> {
-  const { passes, staging, schedule: { seconds } } = timed;
-  const { from } = staging.bodies[body]!;
-  if (seconds[from] === start) {
+  const { passes, staging, reads, schedule: { seconds } } = timed;
+  const resolvedBody = staging.bodies[body]!;
+  const { from } = resolvedBody;
+  if (resolvedBody.start !== null && seconds[from] === start) {
     const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
       { passes, staging },
     );
@@ -58,10 +59,11 @@ export function leavingSpeed(
   }
   let travel: ISpeed | undefined;
   let turn: ISpeed | undefined;
-  for (
-    const [number, { statement, frames, from: begin, rank }] of
-    staging.statements.entries()
-  ) {
+  const candidates: Iterable<number> = resolvedBody.fixed
+    ? staging.statements.keys()
+    : reads.bodies[body]!.root;
+  for (const number of candidates) {
+    const { statement, frames, from: begin, rank } = staging.statements[number]!;
     if (
       seconds[begin] !== start || statement.type !== "goal" ||
       statement.aim.type !== "frame" || statement.aim.velocity === undefined

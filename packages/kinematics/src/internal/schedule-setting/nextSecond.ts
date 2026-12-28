@@ -5,8 +5,10 @@ export function nextSecond(
   { seconds }: Pick<IAutoMovieResolvedSchedule, "seconds">,
   second: number,
 ): number {
-  return seconds.reduce(
-    (next, one) => (one > second && one < next ? one : next),
-    Infinity,
-  );
+  let next: number = Infinity;
+  for (let i: number = 0; i < seconds.length; ++i) {
+    const one: number = seconds[i]!;
+    if (one > second && one < next) next = one;
+  }
+  return next;
 }

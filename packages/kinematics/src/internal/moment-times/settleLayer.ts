@@ -32,14 +32,19 @@ export function settleLayer(
   slack: number,
 ): IMomentState | null {
   let state: IMomentState = start;
+  let activeRows: readonly IMomentRow[] = rows;
+  let open: readonly IMomentRow[] = wishes;
   for (;;) {
     const { set, times }: IMomentState = state;
-    const open: IMomentRow[] = wishes.filter(
+    open = open.filter(
       ({ from, to }: IMomentRow): boolean => set[from] !== set[to],
     );
     if (open.length === 0) return state;
+    activeRows = activeRows.filter(
+      ({ from, to }: IMomentRow): boolean => set[from] !== set[to],
+    );
     const edges: IMomentEdge[] = [
-      ...heldEdges(rows, late, floor, state),
+      ...heldEdges(activeRows, late, floor, state),
       ...wishEdges(open, state),
     ];
     const after: Float64Array = times.slice();

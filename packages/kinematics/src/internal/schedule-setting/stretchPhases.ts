@@ -148,6 +148,28 @@ export function stretchPhases(
       if (entry !== null) fixedRates.push(entry);
     }
   }
+  const rampsByPart: Map<string, IStillRamp[]> = new Map();
+  for (let i: number = 0; i < ramps.length; ++i) {
+    const ramp: IStillRamp = ramps[i]!;
+    const key: string = `${ramp.body}\0${ramp.part}`;
+    let list: IStillRamp[] | undefined = rampsByPart.get(key);
+    if (list === undefined) {
+      list = [];
+      rampsByPart.set(key, list);
+    }
+    list.push(ramp);
+  }
+  const fixedRatesByPart: Map<string, IFixedRate[]> = new Map();
+  for (let i: number = 0; i < fixedRates.length; ++i) {
+    const rate: IFixedRate = fixedRates[i]!;
+    const key: string = `${rate.body}\0${rate.part}`;
+    let list: IFixedRate[] | undefined = fixedRatesByPart.get(key);
+    if (list === undefined) {
+      list = [];
+      fixedRatesByPart.set(key, list);
+    }
+    list.push(rate);
+  }
   const flightsByBody: ReadonlyMap<number, readonly IAutoMovieMotionInterval[]> | null =
     indexGravityFlights(timed, neededBodies);
   const beginSecond: number | null =
@@ -203,10 +225,13 @@ export function stretchPhases(
       beginSecond - tolerance <= end
     )
       return true;
-    for (let r: number = 0; r < fixedRates.length; ++r) {
-      const rate: IFixedRate = fixedRates[r]!;
+    const ownRates: readonly IFixedRate[] | undefined = fixedRatesByPart.get(
+      `${limit.body}\0${limit.part}`,
+    );
+    if (ownRates === undefined) return false;
+    for (let r: number = 0; r < ownRates.length; ++r) {
+      const rate: IFixedRate = ownRates[r]!;
       if (!rate.anyField && !isAcceleration) continue;
-      if (rate.body !== limit.body || rate.part !== limit.part) continue;
       if (
         !rate.unique &&
         !(
@@ -314,13 +339,17 @@ export function stretchPhases(
     const { of, bodies, interval, certain = 0 } = activeViolations[i]!;
     if (of.type !== "limit") continue;
     const miss: IViolationWithReads = activeViolations[i]!;
-    const isRamp: boolean = ramps.some(
-      ({ body, part, start, end, owner, axis, unique }): boolean =>
-        body === of.body && part === of.part &&
-        (unique || (miss.reads?.length === 1 && miss.reads[0]!.body === owner &&
-          miss.reads[0]!.coordinates.length === 1 && miss.reads[0]!.coordinates[0] === axis)) &&
-        start - tolerance <= interval.start && interval.end <= end + tolerance,
+    const ownRamps: readonly IStillRamp[] | undefined = rampsByPart.get(
+      `${of.body}\0${of.part}`,
     );
+    const isRamp: boolean =
+      ownRamps !== undefined &&
+      ownRamps.some(
+        ({ start, end, owner, axis, unique }): boolean =>
+          (unique || (miss.reads?.length === 1 && miss.reads[0]!.body === owner &&
+            miss.reads[0]!.coordinates.length === 1 && miss.reads[0]!.coordinates[0] === axis)) &&
+          start - tolerance <= interval.start && interval.end <= end + tolerance,
+      );
     if (isRamp) continue;
     const owned: readonly IIndexedMoment[] = resolveOwnedMoments(
       bodies,
@@ -451,7 +480,7 @@ function indexGravityFlights(
   }
   if (!hasFreeUnfixed) return null;
   const full: ITimed = timed as ITimed;
-  const flights = flightsOf(full, rootSections(full, true));
+  const flights = flightsOf(full, rootSections(full, true), neededBodies);
   if (flights.length === 0) return null;
   const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
   for (let i: number = 0; i < flights.length; ++i) {

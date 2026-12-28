@@ -50,6 +50,35 @@ export function boundApproaches(
   const hasGravity: boolean =
     AutoMovieGeometryVector3.length(staging.staging.gravity) > 0;
   let flightsByBody: Map<number, IAutoMovieMotionInterval[]> | null | undefined;
+  const planBodies: Set<number> = new Set();
+  const planIndex: Map<
+    number,
+    Map<number | "root", Map<number, { readonly plan: IApproachPlan; readonly place: number }>>
+  > = new Map();
+  for (const plan of plans) {
+    if (!staging.bodies[plan.body]!.fixed) planBodies.add(plan.body);
+    let byFreedom = planIndex.get(plan.body);
+    if (byFreedom === undefined) {
+      byFreedom = new Map();
+      planIndex.set(plan.body, byFreedom);
+    }
+    let byTarget = byFreedom.get(plan.freedom);
+    if (byTarget === undefined) {
+      byTarget = new Map();
+      byFreedom.set(plan.freedom, byTarget);
+    }
+    for (let place: number = 0; place < plan.meets.length; ++place) {
+      const targetIndex: number = plan.meets[place]!.target;
+      if (!byTarget.has(targetIndex))
+        byTarget.set(targetIndex, { plan, place });
+    }
+  }
+  const fastestWays: Set<number> = new Set();
+  for (const { way: { statement, path, shortest } } of timed.ways)
+    if (path.pace.type === "fastest" && shortest !== null)
+      fastestWays.add(statement);
+  let bodyMomentsBySecond: Map<number, Map<number, number>> | undefined;
+  let anyMomentBySecond: Map<number, number> | undefined;
   const overlapsGravityFlight = (
     body: number,
     start: number,
@@ -61,13 +90,13 @@ export function boundApproaches(
         (one) =>
           one.holder === -1 &&
           one.relations.length === 0 &&
-          !staging.bodies[one.body]!.fixed,
+          planBodies.has(one.body),
       );
       if (!hasFreeUnfixed) {
         flightsByBody = null;
       } else {
         const grouped: Map<number, IAutoMovieMotionInterval[]> = new Map();
-        for (const flight of flightsOf(timed, rootSections(timed, true))) {
+        for (const flight of flightsOf(timed, rootSections(timed, true), planBodies)) {
           const list: IAutoMovieMotionInterval[] | undefined = grouped.get(
             flight.body,
           );
@@ -104,23 +133,14 @@ export function boundApproaches(
       const way: number = lengthOfWay(one);
       // The pace of its keys leads one that is paced, and has no step of its own here.
       if (freedom === "root" || way === 0 || one.paced !== null) continue;
-      const plan: IApproachPlan = plans.find(
-        (other) => other.body === body && other.freedom === freedom && other.meets.some((
-          meet,
-        ) => meet.target === index),
-      )!;
-      const place: number = plan.meets.findIndex(
-        (meet) => meet.target === index,
-      );
+      const entry = planIndex.get(body)!.get(freedom)!.get(index)!;
+      const { plan, place } = entry;
       const meet: IApproachPlan.IMeet = plan.meets[place]!;
       if (meet.beside.length > 0) continue;
       const rawRate: number = rateAlong(led, one);
       const rate: number = Math.abs(rawRate) <= 1e-9 ? 0 : rawRate;
       // A way whose limits give no fastest course is played as one eased step.
-      const fastest: boolean = timed.ways.some((
-        { way: { statement, path, shortest } },
-      ) =>
-        statement === meet.statement && path.pace.type === "fastest" && shortest !== null);
+      const fastest: boolean = fastestWays.has(meet.statement);
       const need: IAutoMovieStagingResult<INeed | null> = needOf(
         one,
         way,
@@ -247,21 +267,44 @@ export function boundApproaches(
     statements: readonly number[],
     body: number,
   ): number {
-    const momentsOf = (number: number): readonly number[] => {
+    for (const number of statements) {
       const { from, to, moments } = staging.statements[number]!;
-      return [from, to, ...moments];
-    };
-    const near: readonly number[] = [
-      ...statements.flatMap(momentsOf),
-      staging.bodies[body]!.from,
-      ...[...staging.statements.keys()]
-        .filter((number) => staging.statements[number]!.statement.type !== "addition" && reads.statements[number]!.may.some((
-          one,
-        ) => one.body === body))
-        .flatMap(momentsOf),
-      ...staging.moments.keys(),
-    ];
-    return near.find((moment) => seconds[moment] === second)!;
+      if (seconds[from] === second) return from;
+      if (seconds[to] === second) return to;
+      for (const moment of moments)
+        if (seconds[moment] === second) return moment;
+    }
+    const birth: number = staging.bodies[body]!.from;
+    if (seconds[birth] === second) return birth;
+    bodyMomentsBySecond ??= new Map();
+    let bySecond: Map<number, number> | undefined = bodyMomentsBySecond.get(body);
+    if (bySecond === undefined) {
+      bySecond = new Map();
+      const record = (moment: number): void => {
+        const at: number = seconds[moment]!;
+        if (!bySecond!.has(at)) bySecond!.set(at, moment);
+      };
+      for (let number: number = 0; number < staging.statements.length; ++number) {
+        const resolved = staging.statements[number]!;
+        if (resolved.statement.type === "addition") continue;
+        if (!reads.statements[number]!.may.some((one) => one.body === body))
+          continue;
+        record(resolved.from);
+        record(resolved.to);
+        for (const moment of resolved.moments) record(moment);
+      }
+      bodyMomentsBySecond.set(body, bySecond);
+    }
+    const bodyMatch: number | undefined = bySecond.get(second);
+    if (bodyMatch !== undefined) return bodyMatch;
+    if (anyMomentBySecond === undefined) {
+      anyMomentBySecond = new Map();
+      for (let moment: number = 0; moment < staging.moments.length; ++moment) {
+        const at: number = seconds[moment]!;
+        if (!anyMomentBySecond.has(at)) anyMomentBySecond.set(at, moment);
+      }
+    }
+    return anyMomentBySecond.get(second)!;
   }
 }
 

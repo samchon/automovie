@@ -280,10 +280,8 @@ export function timeFlights(
       const isJointed: boolean = rig.links.some(({ count }) => count > 0);
       let latest: number | undefined;
       let last = asked.interval.start;
-      for (
-        const [number, { statement: { type } }] of
-        staging.statements.entries()
-      ) {
+      for (const number of reads.bodies[asked.body]!.root) {
+        const { statement: { type } } = staging.statements[number]!;
         if (type !== "goal" && (type !== "relation" || !isJointed)) continue;
         const { start: begins, end: ends } = statementInterval(
           staging,
@@ -323,10 +321,8 @@ export function timeFlights(
   ): { readonly statement: number; readonly moment: number; readonly above: number } | null {
     if (weight === 0) return null;
     let best: { readonly statement: number; readonly moment: number; readonly above: number } | null = null;
-    for (
-      const [statement, { statement: { type }, from, to }] of
-      staging.statements.entries()
-    ) {
+    for (const statement of reads.bodies[body]!.root) {
+      const { statement: { type }, from, to } = staging.statements[statement]!;
       if (type !== "goal" || !mayMove(statement, body)) continue;
       for (const moment of new Set([from, to])) {
         const second: number = seconds[moment]!;

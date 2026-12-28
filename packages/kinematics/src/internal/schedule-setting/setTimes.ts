@@ -93,6 +93,30 @@ export function setTimes(props: ILegRead & {
   readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
   readonly leg?: ILeg;
 }): IAutoMovieStagingResult<ITimed> {
+  return runSetTimes(props);
+}
+
+interface IPreparedTimes {
+  readonly open: ReturnType<typeof openMoments> & Partial<ReturnType<typeof passedTimes>>;
+  readonly keys: readonly string[];
+  readonly begin: number;
+  readonly unit: string;
+  readonly limits: readonly IAskedDuration[];
+  readonly weights: ReadonlyMap<
+    IAutoMovieResolvedStaging["bodies"][number]["rig"],
+    ReturnType<typeof weighRig>
+  >;
+}
+
+function runSetTimes(
+  props: ILegRead & {
+    readonly passes: IPasses;
+    readonly ways: readonly IWay[];
+    readonly state: Pick<IPassState, "durations" | "limits" | "wanted">;
+    readonly leg?: ILeg;
+  },
+  carried?: IPreparedTimes,
+): IAutoMovieStagingResult<ITimed> {
   const { staging, ways, state, leg } = props;
   const { time: tolerance } = staging.staging.tolerance;
   const told: IPasses.IFinding[] = [];
@@ -100,21 +124,34 @@ export function setTimes(props: ILegRead & {
     ...props.passes,
     tell: (finding) => told.push(finding),
   };
-  const pending = openMoments(staging);
-  const keys = leg === undefined ? [] : momentKeys(staging);
-  const open = {
-    ...pending,
-    ...(leg === undefined ? {} : passedTimes(staging, leg, keys, pending.events)),
-  };
+  let open: IPreparedTimes["open"];
+  let keys: readonly string[];
+  let begin: number;
+  let unit: string;
+  let limits: readonly IAskedDuration[];
+  if (carried !== undefined) {
+    ({ open, keys, begin, unit, limits } = carried);
+  } else {
+    const pending = openMoments(staging);
+    keys = leg === undefined ? [] : momentKeys(staging);
+    open = {
+      ...pending,
+      ...(leg === undefined ? {} : passedTimes(staging, leg, keys, pending.events)),
+    };
+    begin = leg === undefined || leg.by === null
+      ? 0
+      : keys.indexOf(leg.by);
+    // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
+    unit = leg === undefined || leg.by === null
+      ? staging.staging.id
+      : `${staging.staging.id}/${leg.by}`;
+    limits = [
+      ...boundWays(staging, ways),
+      ...boundKeys(passes, staging),
+    ];
+  }
   const declared: number = staging.durations.length;
-  const begin: number = leg === undefined || leg.by === null
-    ? 0
-    : keys.indexOf(leg.by);
   const found: readonly IAskedDuration[] = listFound(state);
-  // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
-  const unit: string = leg === undefined || leg.by === null
-    ? staging.staging.id
-    : `${staging.staging.id}/${leg.by}`;
   /** Whether the ways that decide how long passes last are read already. */
   const isRead: boolean = state.wanted.some(({ duration }) => {
     const { prefers }: IAutoMovieResolvedDuration = staging.durations[duration]!;
@@ -135,13 +172,18 @@ export function setTimes(props: ILegRead & {
       wanted: state.wanted,
     });
 
-  const limits: readonly IAskedDuration[] = [
-    ...boundWays(staging, ways),
-    ...boundKeys(passes, staging),
-  ];
   const first: Times = solve("", [...limits, ...found]);
   const initial = planOf(first);
-  const quicker: readonly IAskedDuration[] = boundRates(
+  const bankPlayed: Map<
+    number,
+    {
+      readonly way: IWay;
+      readonly played: IPlayedWay;
+      readonly findings: readonly IPasses.IFinding[];
+    }
+  > = new Map();
+  const rateFindings: IPasses.IFinding[] = [];
+  const { bounds: quicker, rates: initialRates } = boundRates(
     initial.staging,
     initial.plan.seconds,
   );
@@ -178,11 +220,31 @@ export function setTimes(props: ILegRead & {
     : passes.findReads(`${unit}/settled`, { staging: settled });
   if (!reads.success) return reads;
 
+  const sameAsInitial: boolean =
+    times === first &&
+    settled.statements.every(
+      (one, number) => one === initial.staging.statements[number],
+    ) &&
+    schedule.seconds.length === initial.plan.seconds.length &&
+    schedule.seconds.every((sec, index) => sec === initial.plan.seconds[index]);
+  const shortStatements: ReadonlySet<number> = new Set(
+    short.map(({ statement }) => statement),
+  );
   const failed: Map<number, readonly IPasses.IFinding[]> = new Map();
   const played: IPlayedWay[] = [];
   const approaches: Map<string, IAskedDuration> = new Map();
   for (const way of joinPasses(settled, ways, schedule.seconds)) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
+    const isWayShort: boolean = shortStatements.has(way.statement);
+    const cachedBank =
+      sameAsInitial && !isWayShort ? bankPlayed.get(way.statement) : undefined;
+    if (cachedBank !== undefined && cachedBank.way === way) {
+      for (const finding of cachedBank.findings)
+        passes.tell(placeFinding(settled, way.statement, finding));
+      played.push(cachedBank.played);
+      if (cachedBank.played.joints?.length) boundPlayed(cachedBank.played);
+      continue;
+    }
     const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
       passes: {
         ...passes,
@@ -190,9 +252,7 @@ export function setTimes(props: ILegRead & {
           passes.tell(placeFinding(settled, way.statement, finding)),
       },
       staging: settled,
-      way: short.some(({ statement }) => statement === way.statement)
-        ? freeWay(way)
-        : way,
+      way: isWayShort ? freeWay(way) : way,
       seconds: schedule.seconds,
     });
     if (one.success) {
@@ -202,7 +262,7 @@ export function setTimes(props: ILegRead & {
   }
   if (failed.size > 0) {
     // Each turn leaves out one path at least, so there are no more turns than paths.
-    const rest: IAutoMovieStagingResult<ITimed> = setTimes({
+    const rest: IAutoMovieStagingResult<ITimed> = runSetTimes({
       ...props,
       ...silenceReading(props.passes, props, new Set(failed.keys())),
       ways: ways.filter(({ statement }) => !failed.has(statement)),
@@ -221,10 +281,21 @@ export function setTimes(props: ILegRead & {
     },
   );
   if (!holders.success) return holders;
+  const weights: IPreparedTimes["weights"] =
+    carried !== undefined && settled.bodies === staging.bodies
+      ? carried.weights
+      : new Map(settled.bodies.map(({ rig }) => [rig, weighRig(rig)]));
+  let rates: ReturnType<typeof listRates>;
+  if (sameAsInitial) {
+    for (const finding of rateFindings) passes.tell(finding);
+    rates = initialRates;
+  } else {
+    rates = listRates(passes, settled, schedule.seconds);
+  }
   const still: ITimed = prepareRoots({
     passes,
     staging: settled,
-    weights: new Map(settled.bodies.map(({ rig }) => [rig, weighRig(rig)])),
+    weights,
     reads: reads.value,
     ...(props.demand === undefined ? {} : { demand: props.demand }),
     schedule,
@@ -234,7 +305,7 @@ export function setTimes(props: ILegRead & {
     opened: leg === undefined ? new Map() : openedLocks(staging, leg.locks),
     ways: played,
     ...(approaches.size && { approaches }),
-    rates: listRates(passes, settled, schedule.seconds),
+    rates,
     holders: holders.value,
     steps: [],
     requests: [],
@@ -277,10 +348,13 @@ export function setTimes(props: ILegRead & {
         success: true,
         value: cut === null ? value : endAdditions(value, staging),
       }
-    : setTimes({
-        ...props,
-        state: { ...state, wanted: [...state.wanted, ...lasting] },
-      });
+    : runSetTimes(
+        {
+          ...props,
+          state: { ...state, wanted: [...state.wanted, ...lasting] },
+        },
+        { open, keys, begin, unit, limits, weights },
+      );
 
   /**
    * A joint played by a path needs no target solve. Its endpoint travel still
@@ -350,16 +424,33 @@ export function setTimes(props: ILegRead & {
   function boundRates(
     at: IAutoMovieResolvedStaging,
     present: Float64Array,
-  ): readonly IAskedDuration[] {
+  ): {
+    readonly bounds: readonly IAskedDuration[];
+    readonly rates: ReturnType<typeof listRates>;
+  } {
     const lasting: readonly IWay[] = ways.filter(({ statement }) => {
       const { statement: path, from, to } = at.statements[statement]!;
       return path.type === "path" && present[to]! > present[from]!;
     });
-    return [
-      ...boundBanks({ passes, staging: at, seconds: present, ways: lasting }),
-      // A rate that nothing states is told where it is laid.
-      ...boundRateKeys(at, present, listRates({ tell: () => undefined }, at, present)),
-    ];
+    const rates: ReturnType<typeof listRates> = listRates(
+      { tell: (finding) => rateFindings.push(finding) },
+      at,
+      present,
+    );
+    return {
+      bounds: [
+        ...boundBanks({
+          passes,
+          staging: at,
+          seconds: present,
+          ways: lasting,
+          played: bankPlayed,
+        }),
+        // A rate that nothing states is told where it is laid.
+        ...boundRateKeys(at, present, rates),
+      ],
+      rates,
+    };
   }
 
   /**

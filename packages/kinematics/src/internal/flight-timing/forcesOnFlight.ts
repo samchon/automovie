@@ -21,6 +21,7 @@ import { massesOfLinks } from "../mass-leading/massesOfLinks";
 import { influencedBody } from "../outside-influence/influencedBody";
 import { joinLaws } from "../outside-influence/joinLaws";
 import { readLaws } from "../outside-influence/readLaws";
+import { usedLinksOfLaws } from "../outside-influence/usedLinksOfLaws";
 import { linkFrame } from "../staging-reporting/linkFrame";
 import type { IFlightAsked } from "./IFlightAsked";
 
@@ -78,25 +79,36 @@ export function forcesOnFlight(props: {
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
+  const usedLinks: ReadonlyMap<number, readonly number[]> = usedLinksOfLaws(
+    laws,
+    staging.bodies,
+    group,
+  );
   const links: AutoMoviePhysicsInfluencePreparing.ILink[] = [];
   for (const one of group) {
     const { id, rig, to } = staging.bodies[one]!;
-    const moves: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-      timed,
-      pieces,
-      interval: { start, end: Math.min(interval.end, seconds[to]!) },
-      tell,
-      frames: rig.links.map((_, link) => linkFrame(one, link)),
-      within: base,
-      name: `A link of ${id}`,
-    });
-    moves.warnings?.forEach((finding) => tell(finding));
-    if (!moves.success) {
-      moves.errors.forEach((finding) => tell(finding));
-      return null;
+    const needed: readonly number[] | undefined = usedLinks.get(one);
+    const linkMoves: (IRootCurves | null)[] = new Array<IRootCurves | null>(rig.links.length).fill(null);
+    if (needed !== undefined && needed.length > 0) {
+      const moves: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
+        timed,
+        pieces,
+        interval: { start, end: Math.min(interval.end, seconds[to]!) },
+        tell,
+        frames: needed.map((link) => linkFrame(one, link)),
+        within: base,
+        name: `A link of ${id}`,
+      });
+      moves.warnings?.forEach((finding) => tell(finding));
+      if (!moves.success) {
+        moves.errors.forEach((finding) => tell(finding));
+        return null;
+      }
+      for (let i: number = 0; i < needed.length; ++i)
+        linkMoves[needed[i]!] = moves.value[i]!;
     }
     links.push(
-      ...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start), moves.value).links,
+      ...influencedBody(one, rig, massesOfLinks(staging, pieces, one, start), linkMoves).links,
     );
   }
   const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare(

@@ -13,6 +13,8 @@ import type {
 import { readPose } from "../frame-moving/readPose";
 import { shortestTurn } from "../frame-moving/shortestTurn";
 import { turnsOver } from "../frame-moving/turnsOver";
+import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { framesBelow } from "../frame-owners/framesBelow";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
 import { statementInterval } from "../schedule-setting/statementInterval";
@@ -42,12 +44,13 @@ export function turnsOfFlight(
   const read = (
     second: number,
     side: AutoMovieCompilerSide,
+    bodies: Iterable<number>,
   ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
     readPose({
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies,
       second,
       side,
     });
@@ -93,18 +96,30 @@ export function turnsOfFlight(
       value: next < end ? null : turnsOver(attitudes, interval),
     };
   }
+  const [within, wanted] = staging.statements[last.statement]!.frames;
+  const needed: Set<number> = new Set([body]);
+  if (within !== undefined) {
+    for (const one of bodiesOfFrame(within)) needed.add(one);
+    for (const frame of framesBelow(timed, within, last.second)) needed.add(frame.body);
+  }
+  if (wanted !== undefined) {
+    for (const one of bodiesOfFrame(wanted)) needed.add(one);
+    for (const frame of framesBelow(timed, wanted, last.second)) needed.add(frame.body);
+  }
   const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     start,
     "right",
+    needed,
   );
   if (!from.success) return from;
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
     last.second,
     "left",
+    needed,
   );
   if (!there.success) return there;
   const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
-    last.second === end ? there : read(end, "left");
+    last.second === end ? there : read(end, "left", [body]);
   if (!lands.success) return lands;
   const missing: IAutoMovieStagingResult<IMissingTurns> = missingTurns(
     timed,

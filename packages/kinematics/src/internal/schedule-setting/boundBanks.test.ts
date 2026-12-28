@@ -11,9 +11,13 @@ import { createDrive } from "../test/trial/createDrive";
 import { momentAt } from "../test/trial/momentAt";
 import { near } from "../test/trial/near";
 import { withTimed } from "../test/trial/withTimed";
+import { bindPasses } from "../test/bindPasses";
+import { readDeclaration } from "../staging-opening/readDeclaration";
+import { layWays } from "../way-playing/layWays";
 import { playWay } from "../way-playing/playWay";
 import type { IAskedDuration } from "./IAskedDuration";
 import { boundBanks } from "./boundBanks";
+import { setTimes } from "./setTimes";
 
 /** The cart goes 4 m along Z over a bend to one side, and leans as it is told. */
 const createBend = (bank: IAutoMovieStagingAttitudeAlong["bank"]): IAutoMovieStaging => {
@@ -149,5 +153,44 @@ describe("The time that a bank asks for", (): void => {
       assert.deepEqual([asked[0]!.bound.from, asked[0]!.bound.to].map((moment) => timed.schedule.seconds[moment]), [0, 2]);
     });
     withTimed(createBend(20), (timed) => assert.deepEqual(bound(timed, 5), []));
+  });
+
+  test("setTimes reuses a banked way played in boundBanks instead of playing it twice", (): void => {
+    const drive = createBend("balanced");
+    const passes = bindPasses();
+    const declared = readDeclaration({ passes, staging: drive, rig: () => { throw new Error("Inline."); } });
+    assert.ok(declared.success);
+    const ways = layWays({ passes, ...declared.value });
+    assert.ok(ways.success);
+    const stagingWithRoll = {
+      ...declared.value.staging,
+      bodies: declared.value.staging.bodies.map((body) =>
+        body.id !== "cart" ? body : {
+          ...body,
+          rig: {
+            ...body.rig,
+            carriers: [{ link: 0, ends: new Int32Array(0) }],
+            rig: { ...body.rig.rig, carriers: [{ link: "cartBody", ends: [], roll: 1000 }] },
+          },
+        },
+      ),
+    };
+    let playWayCalls: number = 0;
+    const counted = setTimes({
+      passes: {
+        ...passes,
+        playWay: (unit, asked) => {
+          ++playWayCalls;
+          return passes.playWay(unit, asked);
+        },
+      },
+      ...declared.value,
+      staging: stagingWithRoll,
+      ways: ways.value,
+      state: { durations: [], limits: new Map(), wanted: [] },
+    });
+    assert.ok(counted.success);
+    assert.equal(counted.value.ways.length, 1);
+    assert.equal(playWayCalls, 1);
   });
 });

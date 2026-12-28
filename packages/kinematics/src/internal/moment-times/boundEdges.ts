@@ -22,10 +22,14 @@ export function boundEdges(
   );
   for (const { duration, from, to, least, most, own } of rows) {
     const share: number = gives && own ? 1 : 0;
-    if (least > -Infinity)
-      edges.push(momentEdge(state, from, to, least, share, duration));
-    if (most < Infinity)
-      edges.push({ ...momentEdge(state, to, from, -most, share, duration), upper: true });
+    if (least > -Infinity) {
+      const edge: IMomentEdge = momentEdge(state, from, to, least, share, duration);
+      if (edge.from !== edge.to || edge.least > 0) edges.push(edge);
+    }
+    if (most < Infinity) {
+      const edge: IMomentEdge = momentEdge(state, to, from, -most, share, duration);
+      if (edge.from !== edge.to || edge.least > 0) edges.push({ ...edge, upper: true });
+    }
   }
   return edges;
 }
