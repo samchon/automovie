@@ -81,8 +81,8 @@ export namespace AutoMovieKinematicsMotionDemand {
    * no curve and stands at its rest value. A demand never changes the value of what is
    * read: a body that is not shown but that pushes one that is belongs to it.
    *
-   * There are two exceptions. A distance is kept only between bodies that are read anyway.
-   * And where a balance is asked, joints that together move the centre of the mass by less
+   * A clearance needs both participants, including obstacles outside the picture.
+   * Where a balance is asked, joints that together move the centre of the mass by less
    * than a tenth of the tolerance are left out.
    *
    * Spans of one coordinate are joined where they surely overlap. Two whose order the

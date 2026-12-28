@@ -30,7 +30,7 @@ export function continueStaging(
     const index = earlier.get(body.id);
     if (index === undefined) return body;
     const before = state.bodies[index]!;
-    if (before.rig.digest !== body.rig.digest || before.sample.type !== "present") return body;
+    if (before.partial || before.rig.digest !== body.rig.digest || before.sample.type !== "present") return body;
     const pose = AutoMovieKinematicsStagingOpening.start(before);
     if (pose === null) return body;
     const start = before.sample.ties ? { ...pose, ties: before.sample.ties } : pose;

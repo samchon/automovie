@@ -18,8 +18,8 @@ export function goingOn(
   state: IAutoMovieStagedState | null,
 ): Pick<AutoMovieKinematicsStagingReading.IProps, "goesOn"> {
   const goesOn: readonly string[] = (state?.bodies ?? []).flatMap(
-    ({ id, rig, sample }) =>
-      sample.type === "present" && rigs[id]?.digest === rig.digest ? [id] : [],
+    ({ id, rig, sample, partial }) =>
+      !partial && sample.type === "present" && rigs[id]?.digest === rig.digest ? [id] : [],
   );
   return goesOn.length === 0 ? {} : { goesOn };
 }

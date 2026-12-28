@@ -2,6 +2,7 @@ import type { IAutoMovieStagingDemand } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsStagingOpening } from "../../services/AutoMovieKinematicsStagingOpening";
 import { bindPasses } from "../test/bindPasses";
 import { createRidingBarrier } from "../test/createRidingBarrier";
@@ -11,11 +12,67 @@ import { createDrive } from "../test/trial/createDrive";
 import { createReachRig } from "../test/trial/createReachRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
+import { spanOf } from "../test/trial/spanOf";
+import { compileStagingMotion } from "./compileStagingMotion";
+import { continueStaging } from "./continueStaging";
 import { resolveDemand } from "./resolveDemand";
 
 const [SLEDGE, BARRIER] = [0, 1];
 
 describe("What a consumer asks of a staging", (): void => {
+  test("a distance needs both participants, including an unseen obstacle's path", () => {
+    for (const shared of [false, true]) {
+      const drive = createDrive(shared ? [] : [{
+        type: "meeting", id: "gap", during: spanOf(atMoment("begin")),
+        a: { bodies: ["crate"] }, b: { bodies: ["cart"] }, law: { type: "clear", margin: 0.01 },
+      }]);
+      const opened = AutoMovieKinematicsStagingOpening.read({
+        passes: bindPasses(), staging: shared ? { ...drive, clearance: { margin: 0.01 } } : drive,
+        rig: () => assert.fail("All rigs are inline."),
+      });
+      assert.ok(opened.success);
+      const { staging, reads } = opened.value;
+      const demand = resolveDemand({ outputs: [{ body: "crate" }] }).trace(staging, reads);
+      assert.ok(demand);
+      const names = Array.from(demand.statements, (index) => staging.statements[index]!.statement.id);
+      assert.ok(names.includes("drives"));
+      if (!shared) assert.ok(names.includes("gap"));
+      const bodies = new Set(demand.unknowns.map(({ unknown }) => staging.bodies[unknown.body]!.id));
+      assert.deepEqual(bodies, new Set(shared ? ["crate", "cart", "box"] : ["crate", "cart"]));
+    }
+  });
+
+  test("a partial pose cannot initialize a later body, while a fully read neighbour can", () => {
+    const drive = createDrive([]);
+    const arm = placeBody("arm", createReachRig("arm", ["y"], 1, 0), {}, true);
+    const staging = { ...drive, bodies: [drive.bodies[0]!, arm, drive.bodies[2]!] };
+    const passes = bindPasses();
+    const rig = (): never => assert.fail("All rigs are inline.");
+    const result = compileStagingMotion({
+      passes, staging, rig, continues: null,
+      demand: { outputs: [{ body: "cart" }, { body: "arm", links: ["root"] }] },
+    });
+    assert.ok(result.value?.timed);
+    const { motion, timed } = result.value;
+    assert.deepEqual(motion.unread?.map(({ body, root, coordinates }) => [body, root, ...coordinates]), [
+      [1, false, 0], [2, true],
+    ]);
+    const state = AutoMovieKinematicsMotionPlaying.state({ motion, second: motion.interval.end, side: "left" });
+    assert.ok(state.success);
+    const resumed = continueStaging({
+      ...timed.staging, bodies: timed.staging.bodies.map((body) => ({ ...body, start: null })),
+    }, state.value);
+    assert.deepEqual(resumed.bodies.map(({ start }) => start !== null), [true, false, false]);
+    const opening = AutoMovieKinematicsStagingOpening.read({
+      passes, rig, continues: state.value,
+      staging: { ...staging, bodies: staging.bodies.map(({ start, ...body }) => body) },
+    });
+    assert.ok(!opening.success);
+    for (const id of ["arm", "box"])
+      assert.ok(opening.errors.some(({ value }) => value === id));
+    assert.ok(AutoMovieKinematicsStagingOpening.read({ passes, rig, continues: state.value, staging }).success);
+  });
+
   test("a coarser viewing clock leaves the separation of declared keys intact", () => {
     const drive = createDrive([
       momentAt("after", 2.003),

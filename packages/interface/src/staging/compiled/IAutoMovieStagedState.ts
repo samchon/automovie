@@ -20,6 +20,9 @@ export interface IAutoMovieStagedState {
 export namespace IAutoMovieStagedState {
   /** One body. */
   export interface IBody {
+    /** Some of this pose was outside the motion demand. It cannot supply a start. */
+    readonly partial?: true;
+
     /** Id in the staging. */
     readonly id: string;
 

@@ -108,6 +108,7 @@ export function traceMotionDemand(
   const counted: Set<number> = new Set();
   const used: Set<number> = new Set();
   const met: Set<number> = new Set();
+  let shared: boolean = false;
   const openUnknowns: { readonly unknown: number; readonly span: IMomentSpan; readonly first: boolean }[] = [];
   const openStatements: number[] = [];
   const openMoments: number[] = [];
@@ -206,7 +207,7 @@ export function traceMotionDemand(
       need(frameUnknowns(staging, start.in), { from, to: from });
   }
 
-  // A distance is asked of what is read on both sides, and it needs nothing else.
+  // Even a free passage decides the law when both sides are already read.
   for (const [number, { statement, sets }] of statements.entries())
     if (
       statement.type === "meeting" &&
@@ -330,6 +331,14 @@ export function traceMotionDemand(
     met.add(body);
     const { fixed, rig, from, to } = bodies[body]!;
     [from, to].forEach(use);
+    // The shared clearance can change either path. Before the paths are laid
+    // every other body with solids can be the obstacle, including a fixed one.
+    if (!shared && staging.staging.clearance !== null && hasSolids(body)) {
+      shared = true;
+      for (const [other, life] of bodies.entries())
+        if (hasSolids(other))
+          need([wholeBody(staging, other)], { from: life.from, to: life.to });
+    }
     if (fixed || rig.mass === 0 || carries[body]!.length === 0 || !weighs(body))
       return;
     if (AutoMovieGeometryVector3.length(staging.staging.gravity) === 0) return;
@@ -338,6 +347,10 @@ export function traceMotionDemand(
       const { span } = demands[relation]!;
       if (span !== null) need(others.filter(weighs).map(heavyOf), span);
     }
+  }
+
+  function hasSolids(body: number): boolean {
+    return bodies[body]!.rig.rig.links.some((link) => link.solids.length > 0);
   }
 
   /** Whether a mass is known of a body, or can be assumed from its solids. One that never moves needs none. */

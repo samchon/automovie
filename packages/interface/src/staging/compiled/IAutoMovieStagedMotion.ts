@@ -38,6 +38,14 @@ export interface IAutoMovieStagedMotion {
   readonly interval: IAutoMovieMotionInterval;
 
   /**
+   * Roots and coordinates outside a consumer's demand, by body and time.
+   * Their stored values may omit corrections and cannot supply a continuation.
+   * Absent, no part was left unread. This describes coverage of the curves
+   * independently of the movement digest.
+   */
+  readonly unread?: readonly IAutoMovieStagedMotion.IUnread[];
+
+  /**
    * Acceleration of free fall in world axes, metres per second squared, as the staging
    * states it. Absent, the motion does not tell.
    */
@@ -91,6 +99,21 @@ export interface IAutoMovieStagedMotion {
   readonly history?: IAutoMovieStagedMotion.IHistory;
 }
 export namespace IAutoMovieStagedMotion {
+  /** What a partial play left out of one body between two cuts. */
+  export interface IUnread {
+    /** Number of the body in the motion. */
+    readonly body: number;
+
+    /** From the right side of the start to the left side of the end. */
+    readonly interval: IAutoMovieMotionInterval;
+
+    /** Whether the root was left unread. */
+    readonly root: boolean;
+
+    /** Unread coordinate numbers in this body's rig, rising. */
+    readonly coordinates: Int32Array;
+  }
+
   /** One cut in a finite chain of movements, from the current one toward the first. */
   export interface IHistory {
     /** The preceding movement, with its own earlier cuts if any. */

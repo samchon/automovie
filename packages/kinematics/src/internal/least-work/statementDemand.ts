@@ -20,8 +20,8 @@ import { wholeBody } from "./wholeBody";
  * and not the frame in which they are stated. What pushes, replaces or forms a body can
  * change all of it. An instant that waits for something reads that from the begin on.
  *
- * A distance that two groups keep needs nothing and changes nothing here, since it is asked
- * only where both are read anyway.
+ * A clearance can divert either participant. Only an unrestricted passage with
+ * no resistance can leave the other side unread.
  */
 export function statementDemand(
   staging: IAutoMovieResolvedStaging,
@@ -103,9 +103,9 @@ export function statementDemand(
     case "release":
       return demand(Array.from(bodies, whole), []);
     case "meeting":
-      return statement.law.type === "solid" || statement.law.type === "stick"
-        ? demand(inSets, inSets)
-        : demand([], []);
+      return statement.law.type === "pass" && !statement.law.resists
+        ? demand([], [])
+        : demand(inSets, inSets);
     case "instant":
       if (statement.at?.type !== "event") return demand([], []);
       return {

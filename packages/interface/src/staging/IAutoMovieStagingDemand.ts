@@ -4,8 +4,9 @@ import type { IAutoMovieTolerance } from "./term/IAutoMovieTolerance";
  * What a consumer reads of a compiled staging, as data.
  *
  * Omitting a field requests the full declared result along that axis. A narrower
- * demand allows the compiler to skip work that no consumer reads without altering
- * the values of the parts that are read.
+ * demand allows the compiler to skip work outside the requested outputs and
+ * their dependencies. A coarser fitting tolerance can change the resulting
+ * curves within its bounds. The motion names the parts left unread.
  */
 export interface IAutoMovieStagingDemand {
   /**

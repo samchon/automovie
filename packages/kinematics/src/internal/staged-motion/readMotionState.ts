@@ -82,11 +82,17 @@ export function readMotionState(
   // numbers only the relations that hold on this side of the cut.
   const numbers = new Map<number, number>();
   section.relations.forEach((relation, index) => numbers.set(relation, index));
+  const partial = new Set<number>();
+  for (const { body, interval } of motion.unread ?? [])
+    if ((moment.second > interval.start || (moment.second === interval.start && moment.side === "right")) &&
+        (moment.second < interval.end || (moment.second === interval.end && moment.side === "left")))
+      partial.add(body);
   const state: IAutoMovieStagedState = {
     bodies: motion.bodies.map(({ id, rig, placements }, number) => {
+      const own = partial.has(number) ? { id, rig, partial: true as const } : { id, rig };
       const placement: IAutoMovieStagedPlacement | undefined = placements[section.placements[number]!];
       if (placement?.type !== "held")
-        return { id, rig, sample: samples[number]!, held: null };
+        return { ...own, sample: samples[number]!, held: null };
       const relation: number = numbers.get(placement.relation) ?? -1;
       if (relation < 0) {
         errors.push(
@@ -106,7 +112,7 @@ export function readMotionState(
             fix: "Compile the staging again, or load an undamaged file.",
           }),
         );
-        return { id, rig, sample: samples[number]!, held: null };
+        return { ...own, sample: samples[number]!, held: null };
       }
       const attitude: Float64Array = take(placement.attitude);
       const [x, y, z, w] = attitude;
@@ -114,8 +120,7 @@ export function readMotionState(
       // Dividing rounds once. A product with the inverse length rounds twice.
       for (let i: number = 0; i < 4; ++i) attitude[i] = attitude[i]! / length;
       return {
-        id,
-        rig,
+        ...own,
         sample: samples[number]!,
         held: {
           relation,

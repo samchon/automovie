@@ -46,6 +46,7 @@ import { placeTold } from "./placeTold";
 import { preparePlaces } from "./preparePlaces";
 import { preparePlannedHorizon } from "./preparePlannedHorizon";
 import { readBegunTies } from "./readBegunTies";
+import { markUnread, unreadParts } from "./unreadParts";
 
 /**
  * Play a staging from one decision to the next, and join what was played.
@@ -114,6 +115,7 @@ export function playLegs(props: {
   // Those of this edition for the next one, up to the first from which nothing can be taken over.
   const legs: IEditionLeg[] = [];
   const remembered = new Map<string, IAutoMovieStagedBody.ITieChange[]>();
+  const unread: unreadParts.IPart[] = [];
   for (;;) {
     const answer: INext | IAutoMovieStagingResult<IPlayedLegs, AutoMovieKinematicsStepPlaying.ILegRead | null> = playOne(
       next,
@@ -448,6 +450,8 @@ export function playLegs(props: {
     // Which work is left out hangs on the end, so what a leg with another end has given is not the same.
     if (behind !== null && known!.end !== ending) return withoutEdition();
     // Keep only accepted legs. A replay while the initial pose is being found has no history.
+    if (timed.demand)
+      unread.push(...unreadParts(timed, leg.second, Math.min(ending, horizon)));
     if (ties)
       for (const { id, from, to } of staging.bodies) {
         const states = ties.states.get(id);
@@ -555,7 +559,7 @@ export function playLegs(props: {
           }),
           legs,
           loose: runs,
-          motion: written.value,
+          motion: markUnread(written.value, unread),
           findings: AutoMovieKinematicsFindingPlacing.distinct([
             ...AutoMovieKinematicsFindingPlacing.read(got),
             ...settled,
