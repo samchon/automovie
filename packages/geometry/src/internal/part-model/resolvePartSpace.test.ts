@@ -4,6 +4,8 @@ import { describe, it } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import { saloonSpace } from "../test/part-model/saloonSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { resolvePartSpace } from "./resolvePartSpace";
@@ -595,5 +597,378 @@ describe("resolvePartSpace", () => {
     assert.equal(brokenBuilds, 1);
     assert.deepEqual(reusedBroken.errors, uncachedBroken.errors);
     assert.deepEqual(reusedBroken.warnings, uncachedBroken.warnings);
+  });
+
+  it("places a child space by an anchor of its sibling", () => {
+    const origin = { xyz: [0, 0, 0] as readonly [number, number, number], xyzw: [0, 0, 0, 1] as readonly [number, number, number, number] };
+    const unitCube = (
+      ports: Readonly<Record<string, { readonly frame: typeof origin; readonly accepts: "base" | "support" | "both" }>>,
+    ): IAutoMoviePartSpace["places"][number]["use"] => ({
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.5, height: 0.5, depth: 0.5 },
+          weight: { type: "measured", kg: 2 },
+          color: "#808080",
+          roughness: 0.5,
+        },
+        ports,
+      },
+    });
+
+    // 1. Hill (portless, layout terrain pad) -> House (exported ports: threshold [base], yardDoor [support]) -> Shed (door [base]).
+    const makeHill = (
+      padOffset: { readonly x: number; readonly y: number; readonly z: number },
+      padYawDeg: number,
+    ): IAutoMoviePartSpace => ({
+      type: "space",
+      id: "hill",
+      layout: {
+        type: "environment",
+        id: "hill-layout",
+        entries: [{
+          type: "place",
+          id: "ground",
+          place: {
+            offset: padOffset,
+            turn: prepareAxisAngle({ x: 0, y: 1, z: 0 })(padYawDeg),
+          },
+          content: {
+            type: "terrain",
+            width: 30,
+            depth: 30,
+            tolerance: 0.05,
+            finish: { color: "#667755" },
+            relief: { type: "plane" },
+            pads: [{
+              id: "terrace",
+              area: {
+                type: "outline",
+                outline: { type: "rectangle", x: 4, z: 4, width: 6, depth: 6 },
+              },
+              height: { type: "local", height: 1.5 },
+              grade: { cut: 0.5, fill: 0.5 },
+            }],
+          },
+        }],
+      },
+      places: [],
+    });
+
+    // House and shed carry ZERO knowledge of their parent.
+    const house: IAutoMoviePartSpace = {
+      type: "space",
+      id: "house",
+      places: [
+        {
+          name: "frontStep",
+          frame: { xyz: [0, 0, -2], xyzw: [0, 0, 0, 1] },
+          use: unitCube({
+            in: { frame: origin, accepts: "base" },
+          }),
+        },
+        {
+          name: "backPorch",
+          frame: { xyz: [3, 0, 5], xyzw: [0, 0, 0, 1] },
+          use: unitCube({
+            out: { frame: origin, accepts: "support" },
+          }),
+        },
+      ],
+      ports: {
+        threshold: { anchor: ["frontStep", "in"], accepts: "base" },
+        yardDoor: { anchor: ["backPorch", "out"], accepts: "support" },
+      },
+    };
+    const shed: IAutoMoviePartSpace = {
+      type: "space",
+      id: "shed",
+      places: [{
+        name: "body",
+        frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] },
+        use: unitCube({
+          entry: { frame: { xyz: [-0.5, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "base" },
+        }),
+      }],
+      ports: {
+        door: { anchor: ["body", "entry"], accepts: "base" },
+      },
+    };
+
+    const makeEstate = (
+      padOffset: { readonly x: number; readonly y: number; readonly z: number },
+      padYawDeg: number,
+      reverse: boolean = false,
+    ): IAutoMoviePartSpace => {
+      const children: IAutoMoviePartSpace.IChild[] = [
+        { name: "hill", frame: origin, space: makeHill(padOffset, padYawDeg) },
+        { name: "house", place: { on: ["hill", "ground", "pads", "terrace"], by: ["threshold"] }, space: house },
+        { name: "shed", place: { on: ["house", "yardDoor"], by: ["door"] }, space: shed },
+      ];
+      return {
+        type: "space",
+        id: "estate",
+        places: [],
+        children: reverse ? [...children].reverse() : children,
+      };
+    };
+
+    const dist = (
+      a: { readonly x: number; readonly y: number; readonly z: number },
+      b: { readonly x: number; readonly y: number; readonly z: number },
+    ): number => hypotBinary64(a.x - b.x, a.y - b.y, a.z - b.z);
+
+    const baseEstate = resolvePartSpace({ space: makeEstate({ x: 0, y: 0, z: 0 }, 0) });
+    assert.ok(baseEstate.success);
+    const byPath = (
+      res: ReturnType<typeof resolvePartSpace>,
+      path: readonly string[],
+    ) => res.value!.occurrences.find((o) => JSON.stringify(o.path) === JSON.stringify(path))!.worldFrame;
+
+    // Pad center at (7, 1.5, 7), frontStep at (0,0,-2) -> house origin at (7, 1.5, 9), backPorch at (10, 1.5, 14),
+    // shed door is body(1,0,0) + entry(-0.5,0,0) = (0.5,0,0) -> shed origin at (9.5, 1.5, 14), shed body at (10.5, 1.5, 14).
+    const baseHouseFront = byPath(baseEstate, ["house", "frontStep"]);
+    const baseHouseBack = byPath(baseEstate, ["house", "backPorch"]);
+    const baseShedBody = byPath(baseEstate, ["shed", "body"]);
+    near(baseHouseFront.translation.x, 7);
+    near(baseHouseFront.translation.y, 1.5);
+    near(baseHouseFront.translation.z, 7);
+    near(baseHouseBack.translation.x, 10);
+    near(baseHouseBack.translation.z, 14);
+    near(baseShedBody.translation.x, 10.5);
+    near(baseShedBody.translation.z, 14);
+
+    // Move pad by 3 m and turn by 20 degrees: house and shed keep all distances relative to the pad!
+    const movedEstate = resolvePartSpace({ space: makeEstate({ x: 3, y: 0, z: 0 }, 20) });
+    assert.ok(movedEstate.success);
+    const movedHouseFront = byPath(movedEstate, ["house", "frontStep"]);
+    const movedHouseBack = byPath(movedEstate, ["house", "backPorch"]);
+    const movedShedBody = byPath(movedEstate, ["shed", "body"]);
+    near(
+      dist(movedHouseFront.translation, movedHouseBack.translation),
+      dist(baseHouseFront.translation, baseHouseBack.translation),
+    );
+    near(
+      dist(movedHouseFront.translation, movedShedBody.translation),
+      dist(baseHouseFront.translation, baseShedBody.translation),
+    );
+    near(
+      dist(movedHouseBack.translation, movedShedBody.translation),
+      dist(baseHouseBack.translation, baseShedBody.translation),
+    );
+
+    // 2. Reverse declaration order yields equal frames for every child!
+    const reversedEstate = resolvePartSpace({ space: makeEstate({ x: 3, y: 0, z: 0 }, 20, true) });
+    assert.ok(reversedEstate.success);
+    for (const p of [["house", "frontStep"], ["house", "backPorch"], ["shed", "body"]] as const) {
+      const fwd = byPath(movedEstate, p);
+      const rev = byPath(reversedEstate, p);
+      near(rev.translation.x, fwd.translation.x);
+      near(rev.translation.y, fwd.translation.y);
+      near(rev.translation.z, fwd.translation.z);
+      near(rev.rotation.x, fwd.rotation.x);
+      near(rev.rotation.y, fwd.rotation.y);
+      near(rev.rotation.z, fwd.rotation.z);
+      near(rev.rotation.w, fwd.rotation.w);
+    }
+
+    // 3. Cycle (a on b and b on a) -> ONE finding with both names, and a third child c stands!
+    const loopSpace: IAutoMoviePartSpace = {
+      type: "space",
+      id: "cycle-test",
+      places: [],
+      children: [
+        { name: "a", place: { on: ["b", "yardDoor"], by: ["threshold"] }, space: house },
+        { name: "b", place: { on: ["a", "yardDoor"], by: ["threshold"] }, space: house },
+        { name: "c", frame: { xyz: [10, 0, 0], xyzw: [0, 0, 0, 1] }, space: shed },
+      ],
+    };
+    const cycleRes = resolvePartSpace({ space: loopSpace });
+    assert.ok(!cycleRes.success && cycleRes.value);
+    assert.equal(cycleRes.errors.length, 1);
+    assert.equal(cycleRes.errors[0]!.kind, "cycle");
+    assert.ok(cycleRes.errors[0]!.reason.includes("a") && cycleRes.errors[0]!.reason.includes("b"));
+    assert.deepEqual(cycleRes.value.occurrences.map((o) => o.path), [["c", "body"]]);
+
+    // 4. `on` names an unknown port -> ONE finding naming the ports that exist.
+    const unknownPortRes = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "bad-port",
+        places: [],
+        children: [
+          { name: "house", frame: origin, space: house },
+          { name: "shed", place: { on: ["house", "chimney"], by: ["door"] }, space: shed },
+        ],
+      },
+    });
+    assert.ok(!unknownPortRes.success && unknownPortRes.value);
+    assert.equal(unknownPortRes.errors.length, 1);
+    assert.equal(unknownPortRes.errors[0]!.kind, "reference");
+    assert.ok(unknownPortRes.errors[0]!.reason.includes("threshold"));
+    assert.ok(unknownPortRes.errors[0]!.reason.includes("yardDoor"));
+
+    // 5. Port role enforcement (`on` rejects base-only port; `by` rejects support-only port).
+    const badRoleRes = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "bad-role",
+        places: [],
+        children: [
+          { name: "house", frame: origin, space: house },
+          { name: "s1", place: { on: ["house", "threshold"], by: ["door"] }, space: shed },
+          { name: "s2", place: { on: ["house", "yardDoor"], by: ["yardDoor"] }, space: house },
+        ],
+      },
+    });
+    assert.ok(!badRoleRes.success);
+    assert.deepEqual(badRoleRes.errors.map((e) => e.kind), ["conflict", "conflict"]);
+
+    // 6. Runtime bypass holding BOTH `frame` and `place` -> ONE finding naming both locations.
+    const bothChild = {
+      name: "both",
+      frame: origin,
+      place: { offset: { x: 1, y: 0, z: 0 } },
+      space: shed,
+    } as unknown as IAutoMoviePartSpace.IChild;
+    const bothRes = resolvePartSpace({
+      space: { type: "space", id: "both-test", places: [], children: [bothChild] },
+    });
+    assert.ok(!bothRes.success);
+    assert.equal(bothRes.errors.length, 1);
+    assert.equal(bothRes.errors[0]!.kind, "conflict");
+    assert.ok(bothRes.errors[0]!.reason.includes("children/0/frame"));
+    assert.ok(bothRes.errors[0]!.reason.includes("children/0/place"));
+
+    // 7. Two occurrences of one house -> separate ports!
+    const twoHouses = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "duplex",
+        places: [],
+        children: [
+          { name: "houseA", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, space: house },
+          { name: "houseB", frame: { xyz: [20, 0, 0], xyzw: [0, 0, 0, 1] }, space: house },
+          { name: "shedA", place: { on: ["houseA", "yardDoor"], by: ["door"] }, space: shed },
+          { name: "shedB", place: { on: ["houseB", "yardDoor"], by: ["door"] }, space: shed },
+        ],
+      },
+    });
+    assert.ok(twoHouses.success);
+    near(byPath(twoHouses, ["shedA", "body"]).translation.x, 3.5);
+    near(byPath(twoHouses, ["shedB", "body"]).translation.x, 23.5);
+
+    // 8. Frame aim at a port/anchor of the same space (`resolvePartSpace` passes aim resolver).
+    const aimed = resolvePartSpace({
+      space: {
+        type: "space",
+        id: "aim-space",
+        places: [
+          {
+            name: "beacon",
+            frame: { xyz: [0, 0, 5], xyzw: [0, 0, 0, 1] },
+            use: unitCube({ target: { frame: origin, accepts: "both" } }),
+          },
+          {
+            name: "turret",
+            frame: {
+              type: "facing",
+              xyz: [0, 0, 0],
+              out: { to: ["beacon", "target"] },
+              along: [1, 0, 0],
+            },
+            use: unitCube({}),
+          },
+          {
+            name: "turretByRef",
+            frame: {
+              type: "facing",
+              xyz: [0, 0, 0],
+              out: { to: { use: "beacon", name: "target" } },
+              along: [1, 0, 0],
+            },
+            use: unitCube({}),
+          },
+        ],
+      },
+    });
+    assert.ok(aimed.success);
+    const tTuple = byPath(aimed, ["turret"]);
+    const tRef = byPath(aimed, ["turretByRef"]);
+    near(tTuple.rotation.x, tRef.rotation.x);
+    near(tTuple.rotation.y, tRef.rotation.y);
+    near(tTuple.rotation.z, tRef.rotation.z);
+    near(tTuple.rotation.w, tRef.rotation.w);
+
+    // 9. Work proof: N chained children resolve N frames, and moving the last one resolves 1 (at N=12 and 2N=24).
+    const car: IAutoMoviePartSpace = {
+      type: "space",
+      id: "car",
+      places: [{
+        name: "chassis",
+        frame: origin,
+        use: unitCube({
+          front: { frame: { xyz: [0, 0, -2], xyzw: [0, 0, 0, 1] }, accepts: "base" },
+          rear: { frame: { xyz: [0, 0, 2], xyzw: [0, 0, 0, 1] }, accepts: "support" },
+        }),
+      }],
+      ports: {
+        front: { anchor: ["chassis", "front"], accepts: "base" },
+        rear: { anchor: ["chassis", "rear"], accepts: "support" },
+      },
+    };
+    for (const n of [12, 24]) {
+      let reads: number = 0;
+      const watchChild = (child: IAutoMoviePartSpace.IChild): IAutoMoviePartSpace.IChild => {
+        if ("frame" in child && child.frame !== undefined) {
+          const raw = child.frame;
+          const wrapped = { ...child };
+          Object.defineProperty(wrapped, "frame", {
+            enumerable: true,
+            get: () => (++reads, raw),
+          });
+          return wrapped;
+        }
+        const raw = child.place!;
+        const wrapped = { ...child };
+        Object.defineProperty(wrapped, "place", {
+          enumerable: true,
+          get: () => (++reads, raw),
+        });
+        return wrapped;
+      };
+      const baseChildren: IAutoMoviePartSpace.IChild[] = Array.from({ length: n }, (_, i) =>
+        watchChild(
+          i === 0
+            ? { name: "c0", frame: origin, space: car }
+            : { name: `c${i}`, place: { on: [`c${i - 1}`, "rear"], by: ["front"] }, space: car },
+        ),
+      );
+      const train: IAutoMoviePartSpace = { type: "space", id: `train-${n}`, places: [], children: baseChildren };
+      const cold = resolvePartSpace({ space: train });
+      assert.ok(cold.success);
+      assert.equal(reads, n, `Expected ${n} frame reads on cold N=${n} chain, got ${reads}`);
+      near(byPath(cold, [`c${n - 1}`, "chassis"]).translation.z, (n - 1) * 4);
+
+      // Move ONLY the last car (offset +1.5 m along Z): resolves ONLY 1 frame, bit-for-bit equal to fresh!
+      reads = 0;
+      const movedTrain: IAutoMoviePartSpace = {
+        ...train,
+        children: [
+          ...baseChildren.slice(0, -1),
+          watchChild({
+            name: `c${n - 1}`,
+            place: { on: [`c${n - 2}`, "rear"], offset: { x: 0, y: 0, z: 1.5 }, by: ["front"] },
+            space: car,
+          }),
+        ],
+      };
+      const incremental = resolvePartSpace({ space: movedTrain, previous: cold.value });
+      assert.ok(incremental.success);
+      assert.equal(reads, 1, `Expected 1 frame read when moving last car of N=${n} chain, got ${reads}`);
+      near(byPath(incremental, [`c${n - 1}`, "chassis"]).translation.z, (n - 1) * 4 + 1.5);
+      const fresh = resolvePartSpace({ space: movedTrain });
+      assert.deepEqual(incremental, fresh);
+    }
   });
 });

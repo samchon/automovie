@@ -3,6 +3,7 @@ import type { IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interfac
 import type { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import type { IAutoMovieGeometryPartCompiled } from "./IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
+import type { IAutoMovieGeometryPartSpaceCompiled } from "./IAutoMovieGeometryPartSpaceCompiled";
 
 /**
  * Input to compile and resolve a reusable `IAutoMoviePartSpace` hierarchy, including
@@ -11,6 +12,9 @@ import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput"
 export interface IAutoMovieGeometryPartSpaceInput {
   /** Root space declaration to resolve. */
   readonly space: IAutoMoviePartSpace;
+
+  /** Optional prior compiled result enabling incremental reuse of unchanged child frames. */
+  readonly previous?: IAutoMovieGeometryPartSpaceCompiled;
 
   /** Leave mass products to finishPartMass when only placement is needed. */
   readonly mass?: "omit";

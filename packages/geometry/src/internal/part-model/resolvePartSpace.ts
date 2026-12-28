@@ -1,24 +1,40 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRegistry,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentPlace,
   IAutoMovieModelPart,
   IAutoMovieModelReader,
+  IAutoMoviePartDeclaredFrame,
+  IAutoMoviePartFrameAim,
   IAutoMoviePartOpening,
+  IAutoMoviePartPlacement,
+  IAutoMoviePartRef,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMovieResult,
   IAutoMovieTransform,
   IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import type { IAutoMovieGeometryPartSpaceInput } from "../../model/IAutoMovieGeometryPartSpaceInput";
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { environmentLayout } from "../environment-runtime/environmentLayout";
+import { holdsChoice } from "../family/holdsChoice";
+import { weldDistance } from "../mesh-topology/weldDistance";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { invertFrame } from "../model-runtime/invertFrame";
 import { modelResult } from "../model-runtime/modelResult";
+import type { IPathTree } from "../path-tree/IPathTree";
+import { pathNode } from "../path-tree/pathNode";
+import { pathValue } from "../path-tree/pathValue";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { planarRegionFailure } from "../planar-region/planarRegionFailure";
+import { UNIT_TOLERANCE } from "../rig-reading/UNIT_TOLERANCE";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
@@ -37,7 +53,8 @@ import { unstatedPartLook } from "./unstatedPartLook";
  * Resolve a space with the spaces in it: place its parts, install what fills the openings
  * of its walls and leave out of the static parts what a staged body replaces.
  *
- * The layout of each declared space is laid out once and placed for every copy of it. A
+ * The layout of each declared space is laid out once and placed for every copy of it.
+ * Child spaces and placements resolve by dependency regardless of declaration order. A
  * statement that cannot be resolved is left out with its finding, and the rest stands.
  */
 export function resolvePartSpace(
@@ -53,6 +70,7 @@ export function resolvePartSpace(
 type Path = readonly (string | number)[];
 type Ring = readonly (readonly [number, number])[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+type PortRole = "support" | "base" | "aim" | "internal";
 
 /** What every copy of one declared space shares, in the frame of that space. */
 interface IOwn {
@@ -61,10 +79,96 @@ interface IOwn {
   readonly faults: readonly ILaidPartSpace.IFault[];
 }
 
+interface ILayoutAnchors {
+  readonly tree: IPathTree<string, IAutoMovieTransform>;
+  readonly byEntry: ReadonlyMap<string, readonly string[]>;
+}
+
+interface ICachedChildFrame {
+  readonly child: IAutoMoviePartSpace.IChild;
+  readonly local: IAutoMovieTransform;
+  readonly deps: readonly string[];
+  readonly space: IAutoMoviePartSpace;
+  readonly subMemo?: ISpaceMemo;
+}
+
+interface ICachedPlaceFrame {
+  readonly place: IAutoMoviePartPlacement;
+  readonly local: IAutoMovieTransform;
+  readonly deps: readonly string[];
+}
+
+interface ISpaceMemo {
+  readonly space: IAutoMoviePartSpace;
+  readonly layout: IAutoMovieEnvironmentDeclaration | undefined;
+  readonly children: Map<string, ICachedChildFrame>;
+  readonly places: Map<string, ICachedPlaceFrame>;
+}
+
+interface IRootMemo {
+  readonly root: ISpaceMemo;
+  readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
+  readonly units: IAutoMovieGeometryPartSpaceInput["units"];
+  readonly resolve: IAutoMovieGeometryPartSpaceInput["resolve"];
+  readonly resolveCompiled: IAutoMovieGeometryPartSpaceInput["resolveCompiled"];
+  readonly resolveCopy: IAutoMovieGeometryPartSpaceInput["resolveCopy"];
+  readonly assembleUse: IAutoMovieGeometryPartSpaceInput["assembleUse"];
+}
+
+/** Pure output-keyed memo used only when a caller explicitly supplies `input.previous`. */
+const SPACE_MEMOS: WeakMap<IAutoMovieGeometryPartSpaceCompiled, IRootMemo> = new WeakMap();
+
+/** Internal sentinel aborting nested frame lookup after a cycle finding was already emitted. */
+class CycleAbort {
+  public readonly key: string;
+  public constructor(key: string) {
+    this.key = key;
+  }
+}
+
+interface ILocalSpaceContext {
+  readonly space: IAutoMoviePartSpace;
+  readonly spacePath: readonly string[];
+  readonly source: Path;
+  readonly prevMemo: ISpaceMemo | undefined;
+  readonly nextMemo: ISpaceMemo;
+  readonly placeIndexByName: Map<string, number>;
+  readonly childIndexByName: Map<string, number>;
+  readonly validPlaces: Set<number>;
+  readonly validChildren: Set<number>;
+  readonly placeState: Map<string, "visiting" | "resolved" | "failed">;
+  readonly childState: Map<string, "visiting" | "resolved" | "failed">;
+  readonly placeLocal: Map<string, IAutoMovieTransform>;
+  readonly childLocal: Map<string, IAutoMovieTransform>;
+  readonly placeCompiled: Map<string, IAutoMovieGeometryPartCompiled>;
+  readonly placeCopyMap: Map<string, Map<string, {
+    readonly offset: IAutoMovieTransform;
+    readonly root: IAutoMoviePartUse;
+    readonly field: Path;
+    readonly compiled?: IAutoMovieGeometryPartCompiled;
+  }>>;
+  readonly reusedChildren: Set<string>;
+  readonly reusedPlaces: Set<string>;
+  readonly visiting: string[];
+  readonly cycleMembers: Set<string>;
+}
+
 function resolve(
   input: IAutoMovieGeometryPartSpaceInput,
   issues: ModelIssues,
 ): IAutoMovieGeometryPartSpaceCompiled {
+  const prevRoot: IRootMemo | undefined = input.previous
+    ? SPACE_MEMOS.get(input.previous)
+    : undefined;
+  const sameAssemblers: boolean =
+    prevRoot !== undefined &&
+    prevRoot.bindings === input.bindings &&
+    prevRoot.units === input.units &&
+    prevRoot.resolve === input.resolve &&
+    prevRoot.resolveCompiled === input.resolveCompiled &&
+    prevRoot.resolveCopy === input.resolveCopy &&
+    prevRoot.assembleUse === input.assembleUse;
+
   const asked: ReadonlySet<string> = new Set(
     (input.replacedPaths ?? []).map((path) => JSON.stringify(path)),
   );
@@ -78,6 +182,7 @@ function resolve(
   const ways: IAutoMovieGeometryPartSpaceCompiled.IWay[] = [];
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
   const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const layoutAnchorCache: Map<IAutoMoviePartSpace, ILayoutAnchors> = new Map();
   const assemblies = new Map<IAutoMoviePartUse, {
     readonly id: string;
     readonly result: ReturnType<typeof assemblePartModel>;
@@ -90,9 +195,13 @@ function resolve(
     > | null;
     readonly faults: readonly ILaidPartSpace.IFault[];
   }>();
+  /** Independent local contexts cached per space for parent-free `by`/port queries. */
+  const independentScopes = new Map<IAutoMoviePartSpace, ILocalSpaceContext>();
   const active: Set<IAutoMoviePartSpace> = new Set();
-  visit(input.space, [], [], identity());
-  return {
+
+  const rootMemo = visit(input.space, [], [], identity(), prevRoot?.root);
+
+  const compiled: IAutoMovieGeometryPartSpaceCompiled = {
     id: input.space.id,
     occurrences,
     openings,
@@ -102,45 +211,799 @@ function resolve(
     staticParts,
     replacedPaths,
   };
+  if (rootMemo) {
+    SPACE_MEMOS.set(compiled, {
+      root: rootMemo,
+      bindings: input.bindings,
+      units: input.units,
+      resolve: input.resolve,
+      resolveCompiled: input.resolveCompiled,
+      resolveCopy: input.resolveCopy,
+      assembleUse: input.assembleUse,
+    });
+  }
+  return compiled;
 
   function visit(
-    space: IAutoMoviePartSpace,
-    path: readonly string[],
-    source: Path,
-    world: IAutoMovieTransform,
-  ): void {
-    if (active.has(space)) {
-      tell("cycle", source, `The space "${space.id}" contains itself.`, space.id);
-      return;
-    }
-    active.add(space);
-    place(space, path, source, world);
-    install(space, path, source, world);
-    const names: Set<string> = new Set();
-    for (const [i, child] of (space.children ?? []).entries()) {
-      const at: Path = [...source, "children", i];
-      if (!named(names, child.name, at)) continue;
-      const frame = framed(child.frame, at, child.name);
-      if (frame)
-        visit(child.space, [...path, child.name], [...at, "space"], compose(world, frame));
-    }
-    active.delete(space);
-  }
-
-  function place(
     space: IAutoMoviePartSpace,
     spacePath: readonly string[],
     source: Path,
     world: IAutoMovieTransform,
+    prevMemo?: ISpaceMemo,
+  ): ISpaceMemo | undefined {
+    if (active.has(space)) {
+      tell("cycle", source, `The space "${space.id}" contains itself.`, space.id);
+      return undefined;
+    }
+    active.add(space);
+    const ctx = createContext(space, spacePath, source, prevMemo, true);
+    // Resolve placements and emit static/compiled occurrences in authored order.
+    emitPlaces(ctx, world);
+    install(space, spacePath, source, world);
+    // Resolve all children's local frames in dependency order (any authored order works).
+    const childList = space.children ?? [];
+    for (const [i, child] of childList.entries()) {
+      if (!ctx.validChildren.has(i)) continue;
+      resolveChildLocal(ctx, child.name, true);
+    }
+    // Emit children in deterministic authored order.
+    for (const [i, child] of childList.entries()) {
+      if (!ctx.validChildren.has(i)) continue;
+      const local = ctx.childLocal.get(child.name);
+      if (!local) continue;
+      const at: Path = [...source, "children", i];
+      const prevSubMemo = ctx.prevMemo?.children.get(child.name)?.subMemo;
+      const subMemo = visit(
+        child.space,
+        [...spacePath, child.name],
+        [...at, "space"],
+        compose(world, local),
+        prevSubMemo,
+      );
+      const cached = ctx.nextMemo.children.get(child.name);
+      if (cached && subMemo) {
+        ctx.nextMemo.children.set(child.name, { ...cached, subMemo });
+      }
+    }
+    active.delete(space);
+    return ctx.nextMemo;
+  }
+
+  function createContext(
+    space: IAutoMoviePartSpace,
+    spacePath: readonly string[],
+    source: Path,
+    prevMemo: ISpaceMemo | undefined,
+    reportNames: boolean,
+  ): ILocalSpaceContext {
+    const placeIndexByName = new Map<string, number>();
+    const childIndexByName = new Map<string, number>();
+    const validPlaces = new Set<number>();
+    const validChildren = new Set<number>();
+    const placeNames = new Set<string>();
+    for (const [i, item] of space.places.entries()) {
+      const at: Path = [...source, "places", i];
+      if (reportNames ? named(placeNames, item.name, at) : (!!item.name && !placeNames.has(item.name))) {
+        placeNames.add(item.name);
+        placeIndexByName.set(item.name, i);
+        validPlaces.add(i);
+      }
+    }
+    const childNames = new Set<string>();
+    for (const [i, child] of (space.children ?? []).entries()) {
+      const at: Path = [...source, "children", i];
+      if (reportNames ? named(childNames, child.name, at) : (!!child.name && !childNames.has(child.name))) {
+        childNames.add(child.name);
+        childIndexByName.set(child.name, i);
+        validChildren.add(i);
+      }
+    }
+    return {
+      space,
+      spacePath,
+      source,
+      prevMemo,
+      nextMemo: {
+        space,
+        layout: space.layout,
+        children: new Map(),
+        places: new Map(),
+      },
+      placeIndexByName,
+      childIndexByName,
+      validPlaces,
+      validChildren,
+      placeState: new Map(),
+      childState: new Map(),
+      placeLocal: new Map(),
+      childLocal: new Map(),
+      placeCompiled: new Map(),
+      placeCopyMap: new Map(),
+      reusedChildren: new Set(),
+      reusedPlaces: new Set(),
+      visiting: [],
+      cycleMembers: new Set(),
+    };
+  }
+
+  /**
+   * Check if a cached child/place frame from `prevMemo` can be reused without re-reading
+   * its `frame` or `place` declaration.
+   */
+  function canReuseDeps(
+    ctx: ILocalSpaceContext,
+    deps: readonly string[],
+    reportErrors: boolean,
+  ): boolean {
+    if (!ctx.prevMemo) return false;
+    for (const dep of deps) {
+      if (dep === "$layout") {
+        if (ctx.space.layout !== ctx.prevMemo.layout) return false;
+      } else if (dep.startsWith("child:")) {
+        const name = dep.slice(6);
+        const idx = ctx.childIndexByName.get(name);
+        if (idx === undefined) return false;
+        const resolved = resolveChildLocal(ctx, name, reportErrors);
+        if (!resolved || !ctx.reusedChildren.has(name)) return false;
+        const currChild = ctx.space.children![idx]!;
+        const prevChild = ctx.prevMemo.children.get(name);
+        if (!prevChild || currChild.space !== prevChild.space) return false;
+      } else if (dep.startsWith("place:")) {
+        if (!sameAssemblers) return false;
+        const name = dep.slice(6);
+        const idx = ctx.placeIndexByName.get(name);
+        if (idx === undefined) return false;
+        const resolved = resolvePlaceLocal(ctx, name, reportErrors);
+        if (!resolved || !ctx.reusedPlaces.has(name)) return false;
+        const currPlace = ctx.space.places[idx]!;
+        const prevPlace = ctx.prevMemo.places.get(name);
+        if (!prevPlace || currPlace !== prevPlace.place) return false;
+      } else {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  function resolvePlaceLocal(
+    ctx: ILocalSpaceContext,
+    name: string,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const existingState = ctx.placeState.get(name);
+    if (existingState === "resolved") return ctx.placeLocal.get(name);
+    if (existingState === "failed") return undefined;
+
+    const visitKey = `place:${name}`;
+    if (existingState === "visiting") {
+      reportCycle(ctx, visitKey, reportErrors);
+      throw new CycleAbort(visitKey);
+    }
+
+    const index = ctx.placeIndexByName.get(name);
+    if (index === undefined) return undefined;
+    const entry = ctx.space.places[index]!;
+    const at: Path = [...ctx.source, "places", index];
+
+    // Try incremental reuse before reading entry.frame!
+    const prevPlace = ctx.prevMemo?.places.get(name);
+    if (prevPlace && prevPlace.place === entry) {
+      ctx.placeState.set(name, "visiting");
+      ctx.visiting.push(visitKey);
+      let reusable = false;
+      try {
+        reusable = canReuseDeps(ctx, prevPlace.deps, reportErrors);
+      } catch (err) {
+        if (err instanceof CycleAbort) {
+          ctx.visiting.pop();
+          ctx.placeState.set(name, "failed");
+          if (ctx.cycleMembers.has(visitKey)) return undefined;
+          throw err;
+        }
+        throw err;
+      }
+      ctx.visiting.pop();
+      if (reusable) {
+        ctx.placeState.set(name, "resolved");
+        ctx.placeLocal.set(name, prevPlace.local);
+        ctx.reusedPlaces.add(name);
+        ctx.nextMemo.places.set(name, prevPlace);
+        return prevPlace.local;
+      }
+    }
+
+    ctx.placeState.set(name, "visiting");
+    ctx.visiting.push(visitKey);
+    const deps = new Set<string>();
+    try {
+      const aimResolver = makeResolveAim(ctx, deps);
+      const local = reportErrors
+        ? framed(entry.frame, at, name, aimResolver)
+        : tryFramedSilent(entry.frame, name, aimResolver);
+      if (!local) {
+        ctx.placeState.set(name, "failed");
+        return undefined;
+      }
+      ctx.placeState.set(name, "resolved");
+      ctx.placeLocal.set(name, local);
+      ctx.nextMemo.places.set(name, {
+        place: entry,
+        local,
+        deps: [...deps],
+      });
+      return local;
+    } catch (err) {
+      if (err instanceof CycleAbort) {
+        ctx.placeState.set(name, "failed");
+        if (ctx.cycleMembers.has(visitKey)) return undefined;
+        throw err;
+      }
+      throw err;
+    } finally {
+      ctx.visiting.pop();
+    }
+  }
+
+  function resolveChildLocal(
+    ctx: ILocalSpaceContext,
+    name: string,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const existingState = ctx.childState.get(name);
+    if (existingState === "resolved") return ctx.childLocal.get(name);
+    if (existingState === "failed") return undefined;
+
+    const visitKey = `child:${name}`;
+    if (existingState === "visiting") {
+      reportCycle(ctx, visitKey, reportErrors);
+      throw new CycleAbort(visitKey);
+    }
+
+    const index = ctx.childIndexByName.get(name);
+    if (index === undefined) return undefined;
+    const child = ctx.space.children![index]!;
+    const at: Path = [...ctx.source, "children", index];
+
+    // Check incremental reuse BEFORE accessing `child.frame` or `child.place`!
+    const prevChild = ctx.prevMemo?.children.get(name);
+    if (prevChild && prevChild.child === child) {
+      ctx.childState.set(name, "visiting");
+      ctx.visiting.push(visitKey);
+      let reusable = false;
+      try {
+        reusable = canReuseDeps(ctx, prevChild.deps, reportErrors);
+      } catch (err) {
+        if (err instanceof CycleAbort) {
+          ctx.visiting.pop();
+          ctx.childState.set(name, "failed");
+          if (ctx.cycleMembers.has(visitKey)) return undefined;
+          throw err;
+        }
+        throw err;
+      }
+      ctx.visiting.pop();
+      if (reusable) {
+        ctx.childState.set(name, "resolved");
+        ctx.childLocal.set(name, prevChild.local);
+        ctx.reusedChildren.add(name);
+        ctx.nextMemo.children.set(name, prevChild);
+        return prevChild.local;
+      }
+    }
+
+    ctx.childState.set(name, "visiting");
+    ctx.visiting.push(visitKey);
+    const deps = new Set<string>();
+    try {
+      const raw = child as {
+        readonly frame?: IAutoMoviePartDeclaredFrame;
+        readonly place?: IAutoMovieEnvironmentPlace;
+      };
+      const declaredFrame = raw.frame;
+      const declaredPlace = raw.place;
+      const hasFrame: boolean = declaredFrame !== undefined;
+      const hasPlace: boolean = declaredPlace !== undefined;
+      if (hasFrame && hasPlace) {
+        if (reportErrors) {
+          const frameLoc = [...at, "frame"].join("/");
+          const placeLoc = [...at, "place"].join("/");
+          tell(
+            "conflict",
+            [...at, "place"],
+            `Child space "${child.name}" cannot state both frame (${frameLoc}) and place (${placeLoc}).`,
+            child.name,
+          );
+        }
+        ctx.childState.set(name, "failed");
+        return undefined;
+      }
+      if (!hasFrame && !hasPlace) {
+        if (reportErrors) {
+          tell(
+            "missing",
+            [...at, "frame"],
+            `Child space "${child.name}" must state either a frame or a place.`,
+            child.name,
+          );
+        }
+        ctx.childState.set(name, "failed");
+        return undefined;
+      }
+
+      let local: IAutoMovieTransform | undefined;
+      if (hasFrame) {
+        const aimResolver = makeResolveAim(ctx, deps);
+        local = reportErrors
+          ? framed(declaredFrame!, at, child.name, aimResolver)
+          : tryFramedSilent(declaredFrame!, child.name, aimResolver);
+      } else {
+        local = resolveChildPlace(ctx, child, declaredPlace!, at, deps, reportErrors);
+      }
+
+      if (!local) {
+        ctx.childState.set(name, "failed");
+        return undefined;
+      }
+      ctx.childState.set(name, "resolved");
+      ctx.childLocal.set(name, local);
+      ctx.nextMemo.children.set(name, {
+        child,
+        local,
+        deps: [...deps],
+        space: child.space,
+      });
+      return local;
+    } catch (err) {
+      if (err instanceof CycleAbort) {
+        ctx.childState.set(name, "failed");
+        if (ctx.cycleMembers.has(visitKey)) return undefined;
+        throw err;
+      }
+      throw err;
+    } finally {
+      ctx.visiting.pop();
+    }
+  }
+
+  function resolveChildPlace(
+    ctx: ILocalSpaceContext,
+    child: IAutoMoviePartSpace.IChild,
+    placeSpec: IAutoMovieEnvironmentPlace,
+    at: Path,
+    deps: Set<string>,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    // 1. Resolve `on` target in parent space (or identity when omitted).
+    let onFrame: IAutoMovieTransform = identity();
+    if (placeSpec.on !== undefined) {
+      const resolvedOn = resolveTargetInContext(
+        ctx,
+        placeSpec.on,
+        "support",
+        [...at, "place", "on"],
+        deps,
+        reportErrors,
+      );
+      if (!resolvedOn) return undefined;
+      onFrame = resolvedOn;
+    }
+
+    // 2. Validate and build `offset * turn`.
+    let translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    if (placeSpec.offset !== undefined) {
+      const { x, y, z } = placeSpec.offset;
+      if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(z)) {
+        if (reportErrors) {
+          tell("range", [...at, "place", "offset"], `Expected finite offset coordinates on child "${child.name}".`, child.name);
+        }
+        return undefined;
+      }
+      translation = { x, y, z };
+    }
+    let rotation = { x: 0, y: 0, z: 0, w: 1 };
+    if (placeSpec.turn !== undefined) {
+      const { x, y, z, w } = placeSpec.turn;
+      const norm: number = hypotBinary64(x, y, z, w);
+      const off: number = Math.abs(norm - 1);
+      if (!(norm > 0) || norm === Infinity || off > UNIT_TOLERANCE) {
+        if (reportErrors) {
+          tell("range", [...at, "place", "turn"], `Expected a unit quaternion on child "${child.name}" place.turn.`, norm);
+        }
+        return undefined;
+      }
+      const scaleQ: number = off <= weldDistance(1) ? 1 : 1 / norm;
+      rotation = { x: x * scaleQ, y: y * scaleQ, z: z * scaleQ, w: w * scaleQ };
+    }
+    const offsetFrame: IAutoMovieTransform = of(translation, rotation);
+
+    // 3. Resolve `by` on the child space itself (in the child's OWN local frame, parent-free).
+    let byFrame: IAutoMovieTransform = identity();
+    if (placeSpec.by !== undefined) {
+      if (active.has(child.space)) {
+        if (reportErrors) {
+          tell("cycle", [...at, "place", "by"], `The space "${child.space.id}" contains itself.`, child.space.id);
+        }
+        return undefined;
+      }
+      const resolvedBy = resolveExternalOnSpace(
+        child.space,
+        placeSpec.by,
+        "base",
+        [...at, "place", "by"],
+        reportErrors,
+      );
+      if (!resolvedBy) return undefined;
+      byFrame = resolvedBy;
+    }
+
+    // 4. Product of frames: on * offset * turn * inverse(by).
+    return compose(compose(onFrame, offsetFrame), invertFrame(byFrame));
+  }
+
+  function reportCycle(
+    ctx: ILocalSpaceContext,
+    targetKey: string,
+    reportErrors: boolean,
   ): void {
-    const names: Set<string> = new Set();
+    const startIdx = ctx.visiting.indexOf(targetKey);
+    if (startIdx < 0) return;
+    const members = ctx.visiting.slice(startIdx);
+    for (const member of members) ctx.cycleMembers.add(member);
+    if (!reportErrors) return;
+    const names = members.map((m) => m.slice(m.indexOf(":") + 1));
+    const first = members[0]!;
+    const firstName = names[0]!;
+    const isChild = first.startsWith("child:");
+    const firstIndex = isChild
+      ? ctx.childIndexByName.get(firstName)
+      : ctx.placeIndexByName.get(firstName);
+    const segs: Path = firstIndex !== undefined
+      ? [...ctx.source, isChild ? "children" : "places", firstIndex]
+      : ctx.source;
+    tell(
+      "cycle",
+      segs,
+      `Circular placement dependency between ${[...names, firstName].join(" -> ")}.`,
+      names.join(","),
+    );
+  }
+
+  function makeResolveAim(
+    ctx: ILocalSpaceContext,
+    deps: Set<string>,
+  ): (aim: IAutoMoviePartFrameAim) => IAutoMovieVector3 {
+    return (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
+      const target: string | IAutoMoviePartRef | readonly [string, ...string[]] = aim.to;
+      if (typeof target === "string") {
+        // Plain string: own space port first, then single-segment target in this space.
+        const spacePorts = ctx.space.ports;
+        if (spacePorts && Object.hasOwn(spacePorts, target)) {
+          const resolved = resolveTargetInContext(ctx, spacePorts[target]!.anchor, "aim", ctx.source, deps, false);
+          if (!resolved) throw new RangeError(`Space port "${target}" anchor could not be resolved.`);
+          return resolved.translation;
+        }
+        const resolved = resolveTargetInContext(ctx, [target], "aim", ctx.source, deps, false);
+        if (!resolved) throw new RangeError(`Unknown aim target "${target}" in space "${ctx.space.id}".`);
+        return resolved.translation;
+      }
+      if (Array.isArray(target)) {
+        const tuple = target as readonly [string, ...string[]];
+        const resolved = resolveTargetInContext(ctx, tuple, "aim", ctx.source, deps, false);
+        if (!resolved) {
+          throw new RangeError(`Unknown space aim target ${JSON.stringify(tuple)} in space "${ctx.space.id}".`);
+        }
+        return resolved.translation;
+      }
+      // IAutoMoviePartRef: `{ use, key?, name }`.
+      const ref = target as IAutoMoviePartRef;
+      const refPath: readonly [string, ...string[]] = ref.key !== undefined
+        ? [ref.use, ref.key, ref.name]
+        : [ref.use, ref.name];
+      const resolved = resolveTargetInContext(ctx, refPath, "aim", ctx.source, deps, false);
+      if (!resolved) {
+        throw new RangeError(
+          `Unknown aim target port "${ref.name}" on "${ref.use}" in space "${ctx.space.id}".`,
+        );
+      }
+      return resolved.translation;
+    };
+  }
+
+  /**
+   * Resolve a path `[head, ...tail]` inside `ctx` (which represents a space in its own local frame).
+   * Handles sibling children (and their ports/inner anchors), placed parts (and their ports/copies),
+   * and layout entry anchors.
+   */
+  function resolveTargetInContext(
+    ctx: ILocalSpaceContext,
+    targetPath: readonly [string, ...string[]],
+    role: PortRole,
+    errorAt: Path,
+    deps: Set<string> | undefined,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const [head, ...tail] = targetPath;
+
+    // 1. Sibling child space?
+    if (ctx.childIndexByName.has(head)) {
+      deps?.add(`child:${head}`);
+      const siblingLocal = resolveChildLocal(ctx, head, reportErrors);
+      if (!siblingLocal) return undefined;
+      if (tail.length === 0) return siblingLocal;
+      const sibling = ctx.space.children![ctx.childIndexByName.get(head)!]!;
+      const sub = resolveExternalOnSpace(
+        sibling.space,
+        [tail[0]!, ...tail.slice(1)],
+        role,
+        errorAt,
+        reportErrors,
+      );
+      if (!sub) return undefined;
+      return compose(siblingLocal, sub);
+    }
+
+    // 2. Placed part in this space?
+    if (ctx.placeIndexByName.has(head)) {
+      deps?.add(`place:${head}`);
+      const partLocal = resolvePlaceLocal(ctx, head, reportErrors);
+      if (!partLocal) return undefined;
+      if (tail.length === 0) return partLocal;
+      const placeEntry = ctx.space.places[ctx.placeIndexByName.get(head)!]!;
+      return resolvePlacedPartPort(ctx, placeEntry, partLocal, tail, role, errorAt, reportErrors);
+    }
+
+    // 3. Layout entry anchor in this space?
+    if (ctx.space.layout) {
+      deps?.add("$layout");
+      const anchors = getLayoutAnchors(ctx.space);
+      const found = pathValue(anchors.tree, targetPath);
+      if (found) return found;
+      if (reportErrors) {
+        const entryAnchors = anchors.byEntry.get(head);
+        const hint = entryAnchors?.length
+          ? ` Available anchors on "${head}": ${entryAnchors.join(", ")}.`
+          : "";
+        tell("reference", errorAt, `Unknown anchor ${JSON.stringify(targetPath)} in space "${ctx.space.id}".${hint}`, targetPath.join("/"));
+      }
+      return undefined;
+    }
+
+    if (reportErrors) {
+      const available: string[] = [
+        ...ctx.childIndexByName.keys(),
+        ...ctx.placeIndexByName.keys(),
+      ];
+      const hint = available.length ? ` Available targets: ${available.join(", ")}.` : "";
+      tell("reference", errorAt, `Unknown target ${JSON.stringify(targetPath)} in space "${ctx.space.id}".${hint}`, targetPath.join("/"));
+    }
+    return undefined;
+  }
+
+  /**
+   * Resolve a port or inner anchor path on `targetSpace` from the outside (parent or sibling).
+   * If `targetSpace` exports `ports`, only declared ports are exposed (with role validation and
+   * available-port diagnostics). If `targetSpace` declares no `ports`, inner anchor paths continue
+   * to resolve.
+   */
+  function resolveExternalOnSpace(
+    targetSpace: IAutoMoviePartSpace,
+    relPath: readonly [string, ...string[]],
+    role: PortRole,
+    errorAt: Path,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const ports = targetSpace.ports;
+    const portNames = ports ? Object.keys(ports) : [];
+    if (portNames.length > 0) {
+      const portName = relPath.length === 1 ? relPath[0] : undefined;
+      if (portName === undefined || !Object.hasOwn(ports!, portName)) {
+        if (reportErrors) {
+          tell(
+            "reference",
+            errorAt,
+            `Space "${targetSpace.id}" has no port "${relPath.join("/")}". Available ports: ${portNames.join(", ")}.`,
+            relPath.join("/"),
+          );
+        }
+        return undefined;
+      }
+      const port = ports![portName]!;
+      if (!acceptsRole(port.accepts, role)) {
+        if (reportErrors) {
+          tell(
+            "conflict",
+            errorAt,
+            `Port "${portName}" on space "${targetSpace.id}" accepts "${port.accepts}" and cannot be used for "${role === "support" ? "on" : "by"}".`,
+            portName,
+          );
+        }
+        return undefined;
+      }
+      // Resolve the port's internal anchor inside `targetSpace`'s own local frame (parent-free).
+      const innerCtx = getIndependentScope(targetSpace);
+      return resolveTargetInContext(innerCtx, port.anchor, "internal", errorAt, undefined, reportErrors);
+    }
+
+    // Portless child space: inner paths continue to resolve.
+    const innerCtx = getIndependentScope(targetSpace);
+    return resolveTargetInContext(innerCtx, relPath, role, errorAt, undefined, reportErrors);
+  }
+
+  function getIndependentScope(targetSpace: IAutoMoviePartSpace): ILocalSpaceContext {
+    let scope = independentScopes.get(targetSpace);
+    if (!scope) {
+      scope = createContext(targetSpace, [], [], undefined, false);
+      independentScopes.set(targetSpace, scope);
+    }
+    return scope;
+  }
+
+  function resolvePlacedPartPort(
+    ctx: ILocalSpaceContext,
+    placeEntry: IAutoMoviePartPlacement,
+    partLocal: IAutoMovieTransform,
+    tail: readonly string[],
+    role: PortRole,
+    errorAt: Path,
+    reportErrors: boolean,
+  ): IAutoMovieTransform | undefined {
+    const { name, use } = placeEntry;
+    const index = ctx.placeIndexByName.get(name)!;
+    const at: Path = [...ctx.source, "places", index];
+    if (use.copies === undefined) {
+      if (tail.length !== 1) {
+        if (reportErrors) {
+          tell("reference", errorAt, `Expected a port name on placed part "${name}", got ${JSON.stringify(tail)}.`, tail.join("/"));
+        }
+        return undefined;
+      }
+      const portName = tail[0]!;
+      let compiled = ctx.placeCompiled.get(name);
+      if (!compiled) {
+        const assembled = assemble(use, [...ctx.spacePath, name], [...at, "use"]);
+        if (!assembled.value) return undefined;
+        compiled = assembled.value;
+        ctx.placeCompiled.set(name, compiled);
+      }
+      if (!Object.hasOwn(compiled.ports, portName)) {
+        if (reportErrors) {
+          const available = Object.keys(compiled.ports);
+          tell(
+            "reference",
+            errorAt,
+            `Placed part "${name}" has no port "${portName}". Available ports: ${available.join(", ")}.`,
+            portName,
+          );
+        }
+        return undefined;
+      }
+      const port = compiled.ports[portName]!;
+      if (!acceptsRole(port.accepts, role)) {
+        if (reportErrors) {
+          tell(
+            "conflict",
+            errorAt,
+            `Port "${portName}" on placed part "${name}" accepts "${port.accepts}" and cannot be used for "${role === "support" ? "on" : "by"}".`,
+            portName,
+          );
+        }
+        return undefined;
+      }
+      return compose(partLocal, port.restFrame);
+    }
+
+    // Keyed copies: tail[0] = copyKey, optional tail[1] = portName.
+    const copyKey = tail[0]!;
+    const copyIndex = use.copies.findIndex((c) => c.key === copyKey);
+    if (copyIndex < 0) {
+      if (reportErrors) {
+        tell("reference", errorAt, `Placed part "${name}" has no copy "${copyKey}".`, copyKey);
+      }
+      return undefined;
+    }
+    const copy = use.copies[copyIndex]!;
+    if (!copy.frame) return undefined;
+    const offset = tryFramedSilent(copy.frame, copy.key);
+    if (!offset) return undefined;
+    const copyFrame = compose(partLocal, offset);
+    if (tail.length === 1) return copyFrame;
+    if (tail.length !== 2) return undefined;
+    const portName = tail[1]!;
+    const { copies: _, ...common } = use;
+    const path = [...ctx.spacePath, name, copy.key];
+    const supplied = input.resolveCopy?.([path.join("/")], path);
+    const root = supplied ?? (copy.seed === undefined && copy.detail === undefined && !copy.values
+      ? common
+      : {
+          ...common,
+          ...(copy.seed !== undefined && { seed: copy.seed }),
+          ...(copy.detail !== undefined && { detail: copy.detail }),
+          ...(copy.values && { values: { ...common.values, ...copy.values } }),
+        });
+    const assembled = assemble(root, path, [...at, "use", "copies", copyIndex]);
+    if (!assembled.value) return undefined;
+    const compiled = assembled.value;
+    if (!Object.hasOwn(compiled.ports, portName)) {
+      if (reportErrors) {
+        const available = Object.keys(compiled.ports);
+        tell(
+          "reference",
+          errorAt,
+          `Placed part "${name}/${copyKey}" has no port "${portName}". Available ports: ${available.join(", ")}.`,
+          portName,
+        );
+      }
+      return undefined;
+    }
+    const port = compiled.ports[portName]!;
+    if (!acceptsRole(port.accepts, role)) {
+      if (reportErrors) {
+        tell(
+          "conflict",
+          errorAt,
+          `Port "${portName}" on placed part "${name}/${copyKey}" accepts "${port.accepts}".`,
+          portName,
+        );
+      }
+      return undefined;
+    }
+    return compose(copyFrame, port.restFrame);
+  }
+
+  function getLayoutAnchors(space: IAutoMoviePartSpace): ILayoutAnchors {
+    let cached = layoutAnchorCache.get(space);
+    if (cached) return cached;
+    const tree: IPathTree<string, IAutoMovieTransform> = { next: new Map() };
+    const byEntry = new Map<string, string[]>();
+    const layout = space.layout;
+    if (layout) {
+      const standing = new Map<string, IAutoMovieEnvironmentEntry>();
+      for (const entry of layout.entries) {
+        const stands = holdsChoice(layout.choices ?? {}, entry.when, () => {});
+        if (stands && !standing.has(entry.id)) standing.set(entry.id, entry);
+      }
+      const chosen = [...standing.values()];
+      const state = environmentLayout(
+        {
+          source: {
+            type: "environment",
+            id: layout.id,
+            entries: chosen,
+            ...(layout.seed !== undefined ? { seed: layout.seed } : {}),
+            ...(layout.frame !== undefined ? { frame: layout.frame } : {}),
+          },
+          scope: [],
+          models: { next: new Map() },
+          unavailable: chosen.map((e) => e.id),
+        },
+        () => "",
+        () => {},
+        true,
+      );
+      for (const { path, frame } of state.anchors) {
+        pathNode(tree, path).value = of(frame.position, frame.rotation);
+        let list = byEntry.get(path[0]);
+        if (!list) byEntry.set(path[0], list = []);
+        list.push(path.join("/"));
+      }
+    }
+    cached = { tree, byEntry };
+    layoutAnchorCache.set(space, cached);
+    return cached;
+  }
+
+  function emitPlaces(
+    ctx: ILocalSpaceContext,
+    world: IAutoMovieTransform,
+  ): void {
+    const { space, spacePath, source } = ctx;
     const cached = routes.get(space);
     const frames = !cached && space.ways?.length
       ? new Map<string, IAutoMovieTransform>() : undefined;
-    for (const [i, { name, frame, use, along }] of space.places.entries()) {
+    for (const [i, { name, use, along }] of space.places.entries()) {
+      if (!ctx.validPlaces.has(i)) continue;
       const at: Path = [...source, "places", i];
-      if (!named(names, name, at)) continue;
-      const local = framed(frame, at, name);
+      const local = resolvePlaceLocal(ctx, name, true);
       if (!local) continue;
       const base = compose(world, local);
       if (along && !space.ways?.length)
@@ -149,7 +1012,7 @@ function resolve(
         tell("conflict", [...at, "along"], "A rest distance needs one named placement.", name);
       if (use.copies === undefined) {
         frames?.set(name, local);
-        put(use, [...spacePath, name], at, base);
+        put(use, [...spacePath, name], at, base, "name", ctx.placeCompiled.get(name));
         continue;
       }
       if (use.course !== undefined) {
@@ -207,12 +1070,16 @@ function resolve(
       at: Path,
       worldFrame: IAutoMovieTransform,
       field = "name",
+      preCompiled?: IAutoMovieGeometryPartCompiled,
     ): void {
       const key = claim(path, at, field);
       if (key === undefined) return;
-      const assembled = assemble(root, path, field === "key" ? at : [...at, "use"]);
-      if (!assembled.value) return;
-      const compiled = assembled.value;
+      let compiled: IAutoMovieGeometryPartCompiled | null = preCompiled ?? null;
+      if (!compiled) {
+        const assembled = assemble(root, path, field === "key" ? at : [...at, "use"]);
+        compiled = assembled.value;
+      }
+      if (!compiled) return;
       const replaced = stand(compiled, path, worldFrame, key);
       occurrences.push({
         path,
@@ -486,10 +1353,24 @@ function resolve(
     frame: Parameters<typeof partFrameToTransform>[0],
     at: Path,
     name: string,
+    resolveAim?: (aim: IAutoMoviePartFrameAim) => IAutoMovieVector3,
   ): IAutoMovieTransform | undefined {
     return issues.attempt("model.space", [...at, "frame"], () =>
-      partFrameToTransform(frame, name),
+      partFrameToTransform(frame, name, resolveAim),
     );
+  }
+
+  function tryFramedSilent(
+    frame: Parameters<typeof partFrameToTransform>[0],
+    name: string,
+    resolveAim?: (aim: IAutoMoviePartFrameAim) => IAutoMovieVector3,
+  ): IAutoMovieTransform | undefined {
+    try {
+      return partFrameToTransform(frame, name, resolveAim);
+    } catch (error) {
+      if (error instanceof CycleAbort) throw error;
+      return undefined;
+    }
   }
 
   function tell(
@@ -500,6 +1381,16 @@ function resolve(
   ): void {
     issues.tell("model.space", kind, segments, reason, value);
   }
+}
+
+function acceptsRole(accepts: "base" | "support" | "both", role: PortRole): boolean {
+  if (role === "aim" || role === "internal") return true;
+  if (role === "support") return accepts === "support" || accepts === "both";
+  return accepts === "base" || accepts === "both";
+}
+
+function isFiniteNumber(value: number): boolean {
+  return Math.abs(value) < Infinity;
 }
 
 /** Admit the openings of a space and lay out the walls that they stand in. */

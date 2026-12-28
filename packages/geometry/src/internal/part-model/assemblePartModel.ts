@@ -2901,9 +2901,9 @@ export function assemblePartModel(
       const preCopyLinkFrames: ReadonlyMap<string, IAutoMovieTransform> =
         computeLocalLinkFrames(tree);
       const resolveAssemblyAim = (aim: IAutoMoviePartFrameAim): IAutoMovieVector3 => {
-        if (typeof aim.to === "string") {
+        if (typeof aim.to === "string" || !("use" in aim.to)) {
           throw new RangeError(
-            `An assembly copy frame aim must use an IAutoMoviePartRef, not a plain port string.`,
+            `An assembly copy frame aim must use an IAutoMoviePartRef, not a plain port string or space path.`,
           );
         }
         const targetGroup = children.get(aim.to.use);

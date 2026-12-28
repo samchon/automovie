@@ -3,6 +3,7 @@ import type { IAutoMovieEnvironmentCarrier } from "../environment/declaration/IA
 import type { IAutoMovieEnvironmentControlLimit } from "../environment/declaration/IAutoMovieEnvironmentControlLimit";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment/declaration/IAutoMovieEnvironmentDeclaration";
 import type { IAutoMovieEnvironmentEntry } from "../environment/declaration/IAutoMovieEnvironmentEntry";
+import type { IAutoMovieEnvironmentPlace } from "../environment/declaration/IAutoMovieEnvironmentPlace";
 import type { IAutoMovieEnvironmentSight } from "../environment/declaration/IAutoMovieEnvironmentSight";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
@@ -128,18 +129,15 @@ export namespace IAutoMoviePartSpace {
     readonly entries: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieEnvironmentEntry, string>[];
   };
 
-  /** One named child space occurrence positioned in its parent space's local frame. */
-  export interface IChild {
+  /** Fields shared by every named child space occurrence. */
+  export interface IChildCommon {
     /**
      * Literal child name unique among sibling children, prefixed onto nested
      * placement and opening paths and used to key this child's draw stream.
      */
     readonly name: string;
 
-    /** Child-to-parent rigid frame by quaternion, facing vectors or Euler turns. */
-    readonly frame: IAutoMoviePartDeclaredFrame;
-
-    /** Nested space declaration instantiated at `frame`. */
+    /** Nested space declaration instantiated by this child occurrence. */
     readonly space: IAutoMoviePartSpace;
 
     /** Explicit deterministic seed overriding the enclosing stream for this child occurrence. */
@@ -154,4 +152,25 @@ export namespace IAutoMoviePartSpace {
     /** Authored source location carried for diagnostics. */
     readonly location?: IAutoMovieCompilerLocation;
   }
+
+  /** One named child space occurrence positioned by an explicit rigid frame in its parent space. */
+  export interface IChildFramed extends IChildCommon {
+    /** Child-to-parent rigid frame by quaternion, facing vectors or Euler turns. */
+    readonly frame: IAutoMoviePartDeclaredFrame;
+
+    /** Absent when positioned by an explicit rigid `frame`. */
+    readonly place?: never;
+  }
+
+  /** One named child space occurrence positioned by an anchor of its parent or a sibling space. */
+  export interface IChildPlaced extends IChildCommon {
+    /** Child-to-parent placement by anchor (`on * offset * turn * inverse(by)`). */
+    readonly place: IAutoMovieEnvironmentPlace;
+
+    /** Absent when positioned by an anchor `place`. */
+    readonly frame?: never;
+  }
+
+  /** One named child space occurrence positioned in its parent space's local frame. */
+  export type IChild = IChildFramed | IChildPlaced;
 }
