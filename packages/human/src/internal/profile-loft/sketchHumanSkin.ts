@@ -2,6 +2,7 @@ import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
   IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanFingerGirths,
   IAutoMovieHumanHeadIdentity,
   IAutoMovieHumanPair,
@@ -34,6 +35,7 @@ import { readHumanJoint } from "./readHumanJoint";
  *
  * @param joints Joints of the person, in millimetres: left, up and forward.
  * @param fingers The girths that were taken of single fingers.
+ * @param legs Independent inseam and midpatella heights, in millimetres.
  * @returns The parts by name, and the face with its landmarks. A right part stands beside the left one, as `<name>.right`, where the sides differ. The cavity of the mouth is not among them. The notes name each measure that no part reaches.
  */
 export function sketchHumanSkin(
@@ -45,6 +47,7 @@ export function sketchHumanSkin(
   accuracy?: number,
   readArms: drawHumanArms.Read = drawHumanArms,
   readLayout?: IHumanHeadLayout.Read,
+  legs?: IAutoMovieHumanExtremityDimensions["legs"],
 ): {
   readonly sketches: Readonly<Record<string, IHumanSkinSketch>>;
   readonly face: IHumanFace;
@@ -111,7 +114,7 @@ export function sketchHumanSkin(
       notes,
       sketches: {
         ...face.sketches,
-        ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms),
+        ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms, legs),
       },
     };
   }
@@ -166,7 +169,7 @@ export function sketchHumanSkin(
     notes,
     sketches: {
       ...face.sketches,
-      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms),
+      ...sketchHumanBody(joints, measures, trunk, face.sketches.head!, notes, fingers, body?.left ?? forms, body?.right, readArms, legs),
     },
   };
 }

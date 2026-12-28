@@ -3,11 +3,33 @@ import { AutoMovieRenderSemanticMask } from "@automovie/render";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_MOUTH_CLOSED } from "../internal/head/mouth/HUMAN_MOUTH_CLOSED";
 import { F1_PARAMETERS } from "./F1_PARAMETERS";
 import { buildExplicitModelScene } from "./buildExplicitModelScene";
 import { HUMAN_SHAPE_REGIONS } from "./capture/HUMAN_SHAPE_REGIONS";
 import { ownHumanShapeFace } from "./capture/ownHumanShapeFace";
 import { subjects } from "./shapeSubjects";
+
+test("sealed inspection regions keep the lower lip chord below the opposing vertex", (): void => {
+  // The lower chord bridges a dip of 0.004 mm at the upper vertex.
+  const middle = (side: number): number => 1500 + 10 * side * side;
+  const mouth = {
+    half: 25, middle,
+    contact: (side: number) => [middle(side), 140] as const,
+    slit: { cut: 0.9, open: { from: 0.4, to: 0.7 }, front: () => 146, behind: () => 9 },
+  };
+  for (const region of ["shape", "shape.head", "shape.neck.sealed"]) {
+    const wall = Float64Array.of(
+      0.14, 1.5009, 0,
+      0.14, 1.499104, -0.0005,
+      0.14, 1.499104, 0.0005,
+    );
+    HUMAN_SHAPE_REGIONS[region]!.finish!(mouth, wall);
+    const gap: number = 1000 * (wall[1]! - (wall[4]! + wall[7]!) / 2);
+    assert.ok(gap > 0 && gap <= 2 * HUMAN_MOUTH_CLOSED, `${region} gap ${gap} mm`);
+  }
+  assert.equal(HUMAN_SHAPE_REGIONS["shape.head.lined"]!.finish, undefined);
+});
 
 test("capture without props offers the same named adult shapes as direct inspection", (): void => {
   const offered = subjects(null);

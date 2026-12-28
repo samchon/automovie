@@ -102,6 +102,7 @@ function sketchPerson(
   const head: ReturnType<typeof humanHeadAnatomyResolve> = humanHeadAnatomyResolve(person, body);
   const { sketches, face, features, notes } = sketchHumanSkin(
     joints, body, head, readHumanFingerGirths(person.extremities), undefined, person.design?.parts, factories,
+    undefined, undefined, undefined, person.extremities?.legs,
   );
   findings.push(...notes);
   let parts: ISketches = selection.beforeSeat ? { ...sketches, head: face.sketches.head! } : sketches;

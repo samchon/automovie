@@ -17,7 +17,7 @@ import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyRe
 import { buildHumanMouthPieces } from "../head/mouth-construction/buildHumanMouthPieces";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
 import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
-import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
+import { sealHumanMeshLips } from "../profile-loft/face/sealHumanMeshLips";
 import { sketchHumanOralLining } from "../profile-loft/face/sketchHumanOralLining";
 import type { drawHumanArms } from "../profile-loft/limb/drawHumanArms";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
@@ -80,6 +80,7 @@ export function prepareHumanSkinSurface(
       construction.accuracy,
       readArms,
       readLayout,
+      input.parameters.extremities?.legs,
     );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
@@ -96,7 +97,7 @@ export function prepareHumanSkinSurface(
       ...sketches,
       "mouth.sac": sketchHumanOralLining(face.mouth, construction.accuracy),
     }, "registration");
-    sealHumanLips(drawn.mouth, surface.positions);
+    sealHumanMeshLips(drawn.mouth, surface.positions);
     const tusks = input.parameters.design?.parts?.tusks;
     let preparedMouth: Parameters<typeof registerHumanSurface>[0]["preparedMouth"];
     if (tusks?.length) {
