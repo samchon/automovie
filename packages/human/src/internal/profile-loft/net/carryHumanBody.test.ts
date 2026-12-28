@@ -142,7 +142,7 @@ describe("the net of an average woman fits her and other adults", () => {
         const carried = AutoMovieGeometryLoftAssembly.carry(net, own.tree, own.mirror, landing.trace);
         if (carried.incompatible !== null) assert.fail(carried.incompatible.join("; "));
         assert.equal(landing.count(), net.count);
-        const { positions, normals, charts, residual, lost, added, addedWitnesses, outsideWitnesses } = carried;
+        const { positions, normals, charts, residual, pressed, lost, added, addedWitnesses, outsideWitnesses } = carried;
         assert.equal(net.indices.length, indices.length);
         const changed: number = indices.findIndex((id, i) => id !== net.indices[i]);
         assert.equal(changed, -1, `the first changed corner is at index ${changed}`);
@@ -170,6 +170,7 @@ describe("the net of an average woman fits her and other adults", () => {
           ...added.map((on) => `possible new join of ${on.join(" and ")}`),
           ...(residual.distance >= 0 && residual.distance <= 1000 * HUMAN_SKIN_ACCURACY
             ? [] : [`local residual ${residual.distance} mm at vertex ${residual.vertex}`]),
+          ...(pressed.at ? [`${pressed.count} places stay folded between rows pushed past each other, one of them at ${place([...pressed.at])}`] : []),
           ...[...new Set(names)].map((on) =>
             `${on} no longer meet at ${names.filter((other) => other === on).length} of ${net.crossings.length} crossings`),
           ...tellTurned(net, positions, turned),
