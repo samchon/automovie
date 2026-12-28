@@ -8,7 +8,9 @@ import type {
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentSight,
   IAutoMovieModelReader,
+  IAutoMoviePartSpace,
   IAutoMoviePartUse,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -507,7 +509,18 @@ export function environmentInput(
     (layout) => environmentInput(request.with(layout), { target: "environment", id: layout.id }, read, resolveSpace, resolvePartUse),
     errors, warnings,
   );
-  const value = { key, source, scope, models, ...space, ...(errors.length && { unavailable }) };
+  const spaceSights: readonly IEnvironmentInput.ISpaceSight[] = root.value.space
+    ? collectSpaceSights(root.value.space, [], ["space"], new Set())
+    : [];
+  const value: IEnvironmentInput = {
+    key,
+    source,
+    scope,
+    models,
+    ...space,
+    ...(spaceSights.length ? { spaceSights } : {}),
+    ...(errors.length && { unavailable }),
+  };
   const heard = warnings.length ? { warnings } : {};
   return errors.length
     ? { success: false, value, errors, ...heard }
@@ -516,6 +529,44 @@ export function environmentInput(
   function bound(model: IAutoMovieCompilerModel): model is Binding {
     return ENVIRONMENT_MODEL in model;
   }
+}
+
+function collectSpaceSights(
+  space: IAutoMoviePartSpace,
+  prefix: readonly string[],
+  sourceSegments: readonly (string | number)[],
+  active: Set<IAutoMoviePartSpace>,
+): readonly IEnvironmentInput.ISpaceSight[] {
+  if (active.has(space)) return [];
+  active.add(space);
+  const out: IEnvironmentInput.ISpaceSight[] = [];
+  for (let i: number = 0; i < (space.sights?.length ?? 0); ++i) {
+    const sight: IAutoMovieEnvironmentSight = space.sights![i]!;
+    out.push({
+      demand:
+        prefix.length === 0
+          ? sight
+          : {
+              ...sight,
+              from: [prefix[0]!, ...prefix.slice(1), ...sight.from],
+              to: [prefix[0]!, ...prefix.slice(1), ...sight.to],
+            },
+      segments: [...sourceSegments, "sights", i],
+    });
+  }
+  for (let i: number = 0; i < (space.children?.length ?? 0); ++i) {
+    const child = space.children![i]!;
+    out.push(
+      ...collectSpaceSights(
+        child.space,
+        [...prefix, child.name],
+        [...sourceSegments, "children", i, "space"],
+        active,
+      ),
+    );
+  }
+  active.delete(space);
+  return out;
 }
 
 export namespace environmentInput {

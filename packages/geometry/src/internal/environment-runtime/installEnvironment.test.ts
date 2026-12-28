@@ -1297,3 +1297,313 @@ test("answers ground and route in the frame of a turned layer", () => {
   assert.ok(uprightGround.success && uprightGround.value !== null);
   assert.ok(Math.abs(uprightGround.value.height - bottomCenter.y) < 1e-12);
 });
+
+test("evaluates declared sights through installEnvironment with state filtering and zero work when absent", () => {
+  const mat = { color: "#aaaaaa" };
+  const makeEntries = (withScreen: boolean): readonly IAutoMovieEnvironmentEntry[] => [
+    {
+      type: "place",
+      id: "viewer",
+      content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: -0.2, z: -5.2, width: 0.4, depth: 0.4 } },
+    },
+    {
+      type: "place",
+      id: "stage",
+      content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: -1, z: 5, width: 2, depth: 0.4 } },
+    },
+    ...(withScreen
+      ? [{
+          type: "place" as const,
+          id: "screen",
+          content: { type: "mass" as const, height: 4, finish: mat, outline: { type: "rectangle" as const, x: -3, z: -0.2, width: 6, depth: 0.4 } },
+        }]
+      : []),
+  ];
+
+  const makeBoxModel = (id: string, opacity: number, capsule: boolean) => {
+    const model: IAutoMovieModel = {
+      id,
+      name: id,
+      origin: "generated",
+      parts: [{
+        id: "body",
+        name: "body",
+        material: "mat",
+        geometry: {
+          type: "mesh",
+          mesh: {
+            positions: new Float32Array([-3, 0, -0.2, 3, 4, 0.2, 3, 0, -0.2]),
+            normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
+            uvs: new Float32Array([0, 0, 1, 1, 1, 0]),
+            indices: new Uint16Array([0, 1, 2]),
+          },
+        },
+        transform: {
+          translation: { x: 0, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        },
+        attachedBone: null,
+      }],
+      materials: [{
+        id: "mat",
+        name: "mat",
+        baseColor: { r: 0.7, g: 0.8, b: 0.9 },
+        metallic: 0,
+        roughness: 0.1,
+        emissive: null,
+        opacity,
+        baseColorTexture: null,
+      }],
+      acoustic: null,
+      asset: null,
+      body: null,
+    };
+    const pub = {
+      key: id,
+      model: {
+        id,
+        name: id,
+        origin: "generated" as const,
+        material: null,
+        surfaces: {},
+        substances: {},
+      },
+    };
+    const solid = capsule
+      ? {
+          id: "body",
+          material: "mat",
+          kind: "capsule" as const,
+          radius: 0.5,
+          halfLength: 2,
+          transform: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        }
+      : {
+          id: "body",
+          material: "mat",
+          kind: "box" as const,
+          halfExtents: { x: 3, y: 2, z: 0.2 },
+          transform: { position: { x: 0, y: 2, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        };
+    return { model, pub, solid };
+  };
+
+  const makeHarness = (props: {
+    readonly withScreen: boolean;
+    readonly choices?: Readonly<Record<string, string>>;
+    readonly sights?: IAutoMovieEnvironmentDeclaration["sights"];
+    readonly space?: IAutoMoviePartSpace;
+    readonly extraEntries?: readonly IAutoMovieEnvironmentEntry[];
+    readonly models?: ReadonlyMap<string, ReturnType<typeof makeBoxModel>>;
+    readonly resolvedLayouts?: readonly { readonly path: readonly string[]; readonly layout: IAutoMovieEnvironmentDeclaration }[];
+  }) => {
+    let curScreen: boolean = props.withScreen;
+    let curChoices = props.choices;
+    let curSights = props.sights;
+    const kept: Map<string, unknown> = new Map();
+    const extraDecls = new Map<string, IAutoMovieEnvironmentDeclaration>();
+    const ctx = {
+      digest: digestTestContent,
+      member: (target: string, id: string) => {
+        if (target === "model" && props.models?.has(id)) return { id };
+        if (target === "environment" && extraDecls.has(id)) {
+          const d = extraDecls.get(id)!;
+          return {
+            id: d.id,
+            field: (name: string) => {
+              if (name === "entries") return { value: d.entries };
+              if (name === "choices" && d.choices) return { value: d.choices };
+              if (name === "sights" && d.sights) return { value: d.sights };
+              if (name === "frame" && d.frame) return { value: d.frame };
+              return undefined;
+            },
+          };
+        }
+        return id === "hall"
+          ? {
+              id: "hall",
+              field: (name: string) => {
+                if (name === "entries") return { value: [...makeEntries(curScreen), ...(props.extraEntries ?? [])] };
+                if (name === "choices" && curChoices) return { value: curChoices };
+                if (name === "sights" && curSights) return { value: curSights };
+                if (name === "space" && props.space) return { value: props.space };
+                return undefined;
+              },
+            }
+          : undefined;
+      },
+    };
+    type Definition = { name: string; key?: (input: unknown) => unknown; execute: (c: unknown, asked: { input: unknown }) => { value: unknown } };
+    const registry = {
+      register: (definition: Definition) => (_c: unknown, asked: { input: unknown }) => {
+        const key = definition.name === "environment.source"
+          ? definition.name + digestTestContent(asked.input)
+          : definition.key
+            ? definition.name + String(definition.key(asked.input))
+            : undefined;
+        if (key !== undefined && kept.has(key)) return kept.get(key);
+        const answer = definition.execute(ctx, asked);
+        if (key !== undefined) kept.set(key, answer);
+        return answer;
+      },
+    } as unknown as IAutoMovieCompilerRegistry;
+    const resolveSpace = () => ({
+      success: true as const,
+      value: {
+        id: props.space?.id ?? "s",
+        occurrences: [],
+        openings: [],
+        openingsByPath: {},
+        layouts: props.resolvedLayouts ?? [],
+        staticParts: [],
+        replacedPaths: [],
+      },
+    });
+    const modelService = {
+      [ENVIRONMENT_MODEL]: (sel: { readonly id: string }) => {
+        const found = props.models?.get(sel.id);
+        return found ? { success: true as const, value: found.pub } : { success: false as const, value: null, errors: [] };
+      },
+      [LENT_PRODUCT]: (pub: { readonly key: string }, kind: { readonly type: string }) => {
+        const found = props.models?.get(pub.key)!;
+        if (kind.type === "scene") return { success: true as const, value: found.model };
+        if (kind.type === "fixedParts") return { success: true as const, value: ["body"] };
+        if (kind.type === "joints") return { success: true as const, value: [] };
+        if (kind.type === "statedRig") return { success: true as const, value: null };
+        if (kind.type === "solids") return { success: true as const, value: { body: [found.solid] } };
+        return { success: true as const, value: null };
+      },
+    };
+    const makeReq = (): IAutoMovieCompilerRequest => ({
+      model: modelService,
+      run: (_s: unknown, ask: (c: unknown) => unknown) => ask(ctx),
+      with: (decl: IAutoMovieEnvironmentDeclaration) => {
+        extraDecls.set(decl.id, decl);
+        return makeReq();
+      },
+    }) as unknown as IAutoMovieCompilerRequest;
+    return {
+      env: installEnvironment(registry, props.space ? resolveSpace : undefined)(makeReq()),
+      update(next: { withScreen?: boolean; choices?: Readonly<Record<string, string>>; sights?: IAutoMovieEnvironmentDeclaration["sights"] }) {
+        if (next.withScreen !== undefined) curScreen = next.withScreen;
+        if (next.choices !== undefined) curChoices = next.choices;
+        if (next.sights !== undefined) curSights = next.sights;
+        for (const k of kept.keys()) if (k.startsWith("environment.source")) kept.delete(k);
+      },
+    };
+  };
+
+  // 1. Zero sight work when no sights are declared.
+  const noSights = makeHarness({ withScreen: true });
+  const cleanRes = noSights.env.compile("hall");
+  assert.ok(cleanRes.success);
+
+  // 2. Two ordered sights: `viewStage` active in all states (blocked by `screen`), `nightHidden` active only in night.
+  const sights: NonNullable<IAutoMovieEnvironmentDeclaration["sights"]> = [
+    { id: "viewStage", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.8 },
+    { id: "nightHidden", from: ["viewer"], to: ["stage"], bound: "at-most", share: 0.05, states: [{ time: "night" }] },
+  ];
+  const blocked = makeHarness({ withScreen: true, choices: { time: "day" }, sights });
+  const dayBlocked = blocked.env.compile("hall");
+  assert.equal(dayBlocked.success, false);
+  // Compiled environment remains drawable beside its sight finding.
+  assert.ok(dayBlocked.value !== null && dayBlocked.value.placements.length === 3);
+  assert.equal(dayBlocked.errors.length, 1);
+  const broken = dayBlocked.errors[0]!;
+  assert.deepEqual(broken.segments, ["sights", 0]);
+  assert.match(broken.reason, /viewStage/);
+  assert.match(broken.reason, /broken/);
+  assert.match(broken.reason, /screen\/facade/);
+  assert.deepEqual(broken.value, [0, 0, 0]);
+
+  // 3. Removing the screen makes `viewStage` met under `day` (while `nightHidden` stays skipped).
+  blocked.update({ withScreen: false });
+  const dayClear = blocked.env.compile("hall");
+  assert.ok(dayClear.success, JSON.stringify(dayClear.success ? null : dayClear.errors));
+
+  // 4. Switching active state to `night` evaluates `nightHidden` and reports it broken (share 1 > 0.05).
+  blocked.update({ choices: { time: "night" } });
+  const nightExposed = blocked.env.compile("hall");
+  assert.equal(nightExposed.success, false);
+  assert.equal(nightExposed.errors.length, 1);
+  assert.deepEqual(nightExposed.errors[0]!.segments, ["sights", 1]);
+  assert.match(nightExposed.errors[0]!.reason, /nightHidden/);
+
+  // 5. Transparent surface (opacity < 1) between viewer and stage is skipped and does not block sight.
+  const glassPane = makeBoxModel("glass-pane", 0.25, false);
+  const transparentHarness = makeHarness({
+    withScreen: false,
+    extraEntries: [{
+      type: "place",
+      id: "window",
+      content: { type: "object", model: { type: "reference", target: "model", id: "glass-pane" } },
+    }],
+    models: new Map([["glass-pane", glassPane]]),
+    sights: [{ id: "throughGlass", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.8 }],
+  });
+  const throughGlass = transparentHarness.env.compile("hall");
+  assert.ok(throughGlass.success, JSON.stringify(throughGlass.success ? null : throughGlass.errors));
+
+  // 6. Unsupported opaque shape (capsule) overlapping the sight volume preserves conservative uncertainty
+  //    ("undecided", bounds [0, 1]) rather than falsely proving hidden at empty AABB corners.
+  const capsulePillar = makeBoxModel("capsule-pillar", 1, true);
+  const capsuleHarness = makeHarness({
+    withScreen: false,
+    extraEntries: [{
+      type: "place",
+      id: "column",
+      content: { type: "object", model: { type: "reference", target: "model", id: "capsule-pillar" } },
+    }],
+    models: new Map([["capsule-pillar", capsulePillar]]),
+    sights: [
+      { id: "mustHide", from: ["viewer"], to: ["stage"], bound: "at-most", share: 0.05 },
+      { id: "mustSee", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.8 },
+    ],
+  });
+  const capsuleRes = capsuleHarness.env.compile("hall");
+  assert.equal(capsuleRes.success, false);
+  assert.equal(capsuleRes.errors.length, 2);
+  for (const err of capsuleRes.errors) {
+    assert.match(err.reason, /undecided/);
+    assert.deepEqual(err.value, [1, 0, 1]);
+  }
+
+  // 7. Part-space declared sights (`space.sights`) and child-space layout sights with child layers
+  //    both evaluate through the same production query.
+  const childLayout: IAutoMovieEnvironmentDeclaration = {
+    type: "environment",
+    id: "wing-layout",
+    entries: [
+      { type: "place", id: "eye", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 10, z: -5, width: 0.4, depth: 0.4 } } },
+      { type: "place", id: "target", content: { type: "mass", height: 2, finish: mat, outline: { type: "rectangle", x: 9.5, z: 5, width: 1.4, depth: 0.4 } } },
+      { type: "place", id: "baffle", content: { type: "mass", height: 4, finish: mat, outline: { type: "rectangle", x: 7, z: -0.2, width: 6, depth: 0.4 } } },
+    ],
+    sights: [{ id: "wingView", from: ["eye"], to: ["target"], bound: "at-least", share: 0.8 }],
+  };
+  const spaceSightHarness = makeHarness({
+    withScreen: true,
+    space: {
+      type: "space",
+      id: "auditorium",
+      places: [],
+      sights: [{ id: "spaceView", from: ["viewer"], to: ["stage"], bound: "at-least", share: 0.8 }],
+      children: [{
+        name: "wing",
+        frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+        space: { type: "space", id: "wing", places: [], layout: childLayout },
+      }],
+    },
+    resolvedLayouts: [{ path: ["wing"], layout: childLayout }],
+  });
+  const spaceBlocked = spaceSightHarness.env.compile("hall");
+  assert.equal(spaceBlocked.success, false);
+  assert.ok(spaceBlocked.value !== null);
+  assert.equal(spaceBlocked.errors.length, 2);
+  assert.deepEqual(spaceBlocked.errors[0]!.segments, ["space", "sights", 0]);
+  assert.match(spaceBlocked.errors[0]!.reason, /spaceView/);
+  assert.match(spaceBlocked.errors[0]!.reason, /screen/);
+  assert.deepEqual(spaceBlocked.errors[1]!.segments, ["space", "wing", "layout", "sights", 0]);
+  assert.match(spaceBlocked.errors[1]!.reason, /wingView/);
+  assert.match(spaceBlocked.errors[1]!.reason, /baffle/);
+});

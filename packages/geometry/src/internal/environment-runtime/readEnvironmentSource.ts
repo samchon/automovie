@@ -47,8 +47,18 @@ export function readEnvironmentSource(
       "An earlier entry has this id, so this one is left out.", "Rename one entry."));
     return false;
   });
-  const source: IEnvironmentInput["source"] = { type: "environment", id: node.id, entries,
-    couplings: node.field("couplings")?.value, lightSets: node.field("lightSets")?.value, seed: node.field("seed")?.value, frame: node.field("frame")?.value };
+  const sights = node.field("sights")?.value;
+  const source: IEnvironmentInput["source"] = {
+    type: "environment",
+    id: node.id,
+    entries,
+    couplings: node.field("couplings")?.value,
+    lightSets: node.field("lightSets")?.value,
+    seed: node.field("seed")?.value,
+    frame: node.field("frame")?.value,
+    ...(Object.keys(choices).length ? { choices } : {}),
+    ...(sights?.length ? { sights } : {}),
+  };
 
   const placed: readEnvironmentSource.IPlan["placed"] = entries.flatMap(({ id, type, content }) => {
     const kind = environmentKind(content.type);

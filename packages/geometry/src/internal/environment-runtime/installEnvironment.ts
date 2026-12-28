@@ -10,6 +10,7 @@ import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentReader,
+  IAutoMovieEnvironmentSight,
   IAutoMovieEnvironmentWalkable,
   IAutoMovieGeometryError,
   IAutoMovieJointClearance,
@@ -21,6 +22,9 @@ import type {
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
+  IAutoMovieSpaceLayer,
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { beside } from "../family/beside";
@@ -49,6 +53,7 @@ import { environmentReader } from "./environmentReader";
 import { environmentReport } from "./environmentReport";
 import { environmentScene } from "./environmentScene";
 import { environmentShape } from "./environmentShape";
+import { environmentSight } from "./environmentSight";
 import { environmentStates } from "./environmentStates";
 import { firstBlock } from "./firstBlock";
 import { groundShape } from "./groundShape";
@@ -125,6 +130,7 @@ export function installEnvironment(
       try {
         const value: IEnvironmentState = environmentLayout(input,
           (content: unknown): string => context.digest(content), tell);
+        evaluateDeclaredSights(input, value, errors);
         return errors.length ? { success: false, value, errors, ...heard } : { success: true, value, ...heard };
       } catch (error) {
         environmentFaults(error, []).forEach(tell);
@@ -654,4 +660,389 @@ function handleOf(
   { key, model }: IAutoMovieModelPublication,
 ): readonly string[] {
   return [key, model.id, model.name];
+}
+
+/**
+ * Evaluate declared sight demands on a compiled environment layout in deterministic order.
+ *
+ * Performs zero visibility work when neither the environment nor any nested layout declares
+ * `sights`. Broken and undecided demands emit ordered findings carrying measured share,
+ * conservative bounds and primary blocker while keeping the compiled layout intact.
+ */
+/**
+ * Evaluate declared `sights` on the environment declaration, space hierarchy and child layouts
+ * through `environmentSight`, performing zero visibility work when no sight demand is declared.
+ *
+ * Skips transparent surfaces (`opacity < 1`). Never converts non-box/non-sphere shapes into
+ * exact boxes; when an unsupported opaque shape overlaps a demand's sight volume, widens the
+ * conservative visibility lower bound to `0` so uncertain demands remain `"undecided"` rather
+ * than falsely proven hidden or clear.
+ */
+function evaluateDeclaredSights(
+  input: IEnvironmentInput,
+  state: IEnvironmentState,
+  errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieEnvironmentFindingKind>[],
+): void {
+  interface IQueuedSight {
+    readonly demand: IAutoMovieEnvironmentSight;
+    readonly segments: readonly (string | number)[];
+    readonly activeState: Readonly<Record<string, string>> | undefined;
+  }
+  const queued: IQueuedSight[] = [];
+  const topSights = input.source.sights;
+  if (topSights && topSights.length > 0) {
+    const activeState = input.source.choices;
+    for (let i: number = 0; i < topSights.length; ++i)
+      queued.push({ demand: topSights[i]!, segments: ["sights", i], activeState });
+  }
+  const spaceSights = input.spaceSights;
+  if (spaceSights && spaceSights.length > 0) {
+    const activeState = input.source.choices;
+    for (const item of spaceSights)
+      queued.push({ demand: item.demand, segments: item.segments, activeState });
+  }
+  for (const { path, input: child } of input.layouts ?? []) {
+    const childSights = child.source.sights;
+    if (!childSights || childSights.length === 0) continue;
+    const activeState = child.source.choices ?? input.source.choices;
+    for (let i: number = 0; i < childSights.length; ++i) {
+      const s = childSights[i]!;
+      const scoped: IAutoMovieEnvironmentSight = path.length === 0
+        ? s
+        : {
+            ...s,
+            from: [path[0]!, ...path.slice(1), ...s.from],
+            to: [path[0]!, ...path.slice(1), ...s.to],
+          };
+      queued.push({
+        demand: scoped,
+        segments: ["space", ...path, "layout", "sights", i],
+        activeState,
+      });
+    }
+  }
+  if (queued.length === 0) return;
+
+  type Placement = IEnvironmentState["layout"]["placements"][number];
+  const placementByPath = new Map<string, Placement>();
+  const placementById = new Map<string, Placement>();
+  for (const p of state.layout.placements) {
+    placementByPath.set(JSON.stringify(p.path), p);
+    placementById.set(p.id, p);
+  }
+  const spaceByPath = new Map<string, IEnvironmentState["layout"]["spaces"][number]>();
+  for (const s of state.layout.spaces) spaceByPath.set(JSON.stringify(s.path), s);
+  const spaceBoundsById = new Map<string, IAutoMovieWorldBounds>();
+  for (const patch of state.patches) {
+    const sid: string = patch.support.spaceId;
+    let cur = spaceBoundsById.get(sid);
+    for (const pt of patch.support.boundary) {
+      const topY: number = pt.y + (patch.headroom ?? 0);
+      if (!cur) {
+        cur = {
+          min: { x: pt.x, y: pt.y, z: pt.z },
+          max: { x: pt.x, y: topY, z: pt.z },
+        };
+        spaceBoundsById.set(sid, cur);
+      } else {
+        cur = {
+          min: {
+            x: Math.min(cur.min.x, pt.x),
+            y: Math.min(cur.min.y, pt.y),
+            z: Math.min(cur.min.z, pt.z),
+          },
+          max: {
+            x: Math.max(cur.max.x, pt.x),
+            y: Math.max(cur.max.y, topY),
+            z: Math.max(cur.max.z, pt.z),
+          },
+        };
+        spaceBoundsById.set(sid, cur);
+      }
+    }
+  }
+  const anchorByPath = new Map<string, IAutoMovieEnvironmentAnchor>();
+  for (const a of state.anchors) anchorByPath.set(JSON.stringify(a.path), a);
+
+  // Identify transparent surfaces from drawing materials (`opacity < 1`).
+  const transparentParts = new Set<string>();
+  for (const { placement, model } of state.drawings) {
+    const transparentMats = new Set<string>();
+    for (const mat of model.materials) {
+      if (mat.opacity < 1) transparentMats.add(mat.id);
+    }
+    if (transparentMats.size === 0) continue;
+    for (const part of model.parts) {
+      if (part.material !== null && transparentMats.has(part.material)) {
+        transparentParts.add(`${placement}\0${part.id}`);
+      }
+    }
+  }
+
+  interface IEndpointResolution {
+    readonly region: environmentSight.IRegion | null;
+    readonly excludeIds: readonly string[];
+  }
+  const endpointCache = new Map<string, IEndpointResolution>();
+  const resolveEndpoint = (
+    path: readonly [string, ...string[]],
+  ): IEndpointResolution => {
+    const key: string = JSON.stringify(path);
+    const cached = endpointCache.get(key);
+    if (cached !== undefined) return cached;
+
+    let result: IEndpointResolution;
+    const exact = placementByPath.get(key);
+    if (exact) {
+      const bounds: IAutoMovieWorldBounds = exact.bounds ?? {
+        min: exact.frame.position,
+        max: exact.frame.position,
+      };
+      result = {
+        region: { center: boundsMidpoint(bounds), bounds },
+        excludeIds: [exact.id],
+      };
+    } else {
+      const space = spaceByPath.get(key);
+      if (space) {
+        const spaceBounds = spaceBoundsById.get(space.id);
+        const anchor = anchorByPath.get(key);
+        const bounds: IAutoMovieWorldBounds | undefined =
+          spaceBounds ??
+          (anchor ? { min: anchor.frame.position, max: anchor.frame.position } : undefined);
+        result = bounds
+          ? {
+              region: {
+                spaceId: space.id,
+                center: boundsMidpoint(bounds),
+                bounds,
+              },
+              excludeIds: [],
+            }
+          : { region: null, excludeIds: [] };
+      } else {
+        const children: Placement[] = [];
+        for (const p of state.layout.placements) {
+          if (p.path.length <= path.length) continue;
+          let prefixMatch: boolean = true;
+          for (let i: number = 0; i < path.length; ++i) {
+            if (p.path[i] !== path[i]) {
+              prefixMatch = false;
+              break;
+            }
+          }
+          if (prefixMatch) children.push(p);
+        }
+        if (children.length > 0) {
+          let union: IAutoMovieWorldBounds | undefined;
+          const excludeIds: string[] = [];
+          for (const child of children) {
+            excludeIds.push(child.id);
+            const b: IAutoMovieWorldBounds = child.bounds ?? {
+              min: child.frame.position,
+              max: child.frame.position,
+            };
+            union = union ? unionWorldBounds(union, b) : b;
+          }
+          result = {
+            region: { center: boundsMidpoint(union!), bounds: union! },
+            excludeIds,
+          };
+        } else {
+          const anchor = anchorByPath.get(key);
+          if (anchor) {
+            const pos = anchor.frame.position;
+            result = {
+              region: { center: pos, bounds: { min: pos, max: pos } },
+              excludeIds: [],
+            };
+          } else {
+            result = { region: null, excludeIds: [] };
+          }
+        }
+      }
+    }
+    endpointCache.set(key, result);
+    return result;
+  };
+  const resolveRegion = (
+    path: readonly [string, ...string[]],
+  ): environmentSight.IRegion | null => resolveEndpoint(path).region;
+
+  interface IExactObstacleRow {
+    readonly entryId: string;
+    readonly obstacle: environmentSight.IObstacle;
+  }
+  interface IUnsupportedObstacleRow {
+    readonly entryId: string;
+    readonly bounds: IAutoMovieWorldBounds;
+  }
+  const exactObstacles: IExactObstacleRow[] = [];
+  const unsupportedShapes: IUnsupportedObstacleRow[] = [];
+  for (const shape of state.collisions) {
+    if (shape.geometry.kind === "ground") continue;
+    if (shape.partId !== null && transparentParts.has(`${shape.entryId}\0${shape.partId}`)) {
+      continue;
+    }
+    const obstacleId: string =
+      placementById.get(shape.entryId)?.path.join("/") ?? shape.entryId;
+    if (shape.geometry.kind === "box") {
+      exactObstacles.push({
+        entryId: shape.entryId,
+        obstacle: {
+          id: obstacleId,
+          bounds: shape.bounds,
+          kind: "box",
+          frame: shape.frame,
+          halfExtents: shape.geometry.halfExtents,
+        },
+      });
+    } else if (shape.geometry.kind === "sphere") {
+      exactObstacles.push({
+        entryId: shape.entryId,
+        obstacle: {
+          id: obstacleId,
+          bounds: shape.bounds,
+          kind: "sphere",
+          frame: shape.frame,
+          radius: shape.geometry.radius,
+        },
+      });
+    } else {
+      // Capsule/hull AABBs over-approximate the true shape; retain only for conservative uncertainty.
+      unsupportedShapes.push({ entryId: shape.entryId, bounds: shape.bounds });
+    }
+  }
+
+  const combinedLayer: IAutoMovieSpaceLayer | undefined =
+    state.layers.length === 0
+      ? undefined
+      : state.layers.length === 1
+        ? state.layers[0]
+        : {
+            id: state.layout.id,
+            units: state.layers.flatMap((l) => l.units),
+            spaces: state.layers.flatMap((l) => l.spaces),
+            boundaries: state.layers.flatMap((l) => l.boundaries),
+            openings: state.layers.flatMap((l) => l.openings),
+            connectors: state.layers.flatMap((l) => l.connectors),
+            elements: state.layers.flatMap((l) => l.elements),
+          };
+
+  for (const { demand, segments, activeState } of queued) {
+    const fromEnd = resolveEndpoint(demand.from);
+    const toEnd = resolveEndpoint(demand.to);
+    const excluded = new Set<string>([...fromEnd.excludeIds, ...toEnd.excludeIds]);
+    const obstacles: environmentSight.IObstacle[] = [];
+    for (const row of exactObstacles) {
+      if (excluded.has(row.entryId)) continue;
+      obstacles.push(row.obstacle);
+    }
+    const [answer] = environmentSight({
+      demands: [demand],
+      ...(combinedLayer ? { layer: combinedLayer } : {}),
+      resolveRegion,
+      obstacles,
+      ...(activeState ? { activeState } : {}),
+    });
+    if (!answer || answer.skipped) continue;
+
+    let verdict: environmentSight.Verdict = answer.verdict;
+    let bounds: { readonly min: number; readonly max: number } = answer.bounds;
+    if (fromEnd.region && toEnd.region && unsupportedShapes.length > 0) {
+      const queryBounds: IAutoMovieWorldBounds = expandSightBounds(
+        toEnd.region.bounds,
+        fromEnd.region.center,
+      );
+      let overlapsUnsupported: boolean = false;
+      for (const u of unsupportedShapes) {
+        if (excluded.has(u.entryId)) continue;
+        if (worldBoundsOverlap(u.bounds, queryBounds)) {
+          overlapsUnsupported = true;
+          break;
+        }
+      }
+      if (overlapsUnsupported) {
+        bounds = { min: 0, max: answer.bounds.max };
+        if (demand.bound === "at-least") {
+          verdict = bounds.max < demand.share ? "broken" : "undecided";
+        } else {
+          verdict = bounds.max <= demand.share ? "met" : "undecided";
+        }
+      }
+    }
+    if (verdict === "met") continue;
+
+    const blockerText: string = answer.primaryBlocker
+      ? ` Primary blocker: "${answer.primaryBlocker}".`
+      : "";
+    errors.push(
+      familyFinding(
+        "environment.sight",
+        "placement",
+        segments,
+        [answer.share, bounds.min, bounds.max],
+        `Sight demand "${answer.id}" is ${verdict} (share ${answer.share.toFixed(4)}, bounds [${bounds.min.toFixed(4)}, ${bounds.max.toFixed(4)}], required ${demand.bound} ${demand.share}).${blockerText}`,
+        "Adjust occluders, openings, or the sight demand so visibility satisfies the declared bound.",
+      ),
+    );
+  }
+}
+
+function boundsMidpoint(b: IAutoMovieWorldBounds): IAutoMovieVector3 {
+  return {
+    x: (b.min.x + b.max.x) / 2,
+    y: (b.min.y + b.max.y) / 2,
+    z: (b.min.z + b.max.z) / 2,
+  };
+}
+
+function unionWorldBounds(
+  a: IAutoMovieWorldBounds,
+  b: IAutoMovieWorldBounds,
+): IAutoMovieWorldBounds {
+  return {
+    min: {
+      x: Math.min(a.min.x, b.min.x),
+      y: Math.min(a.min.y, b.min.y),
+      z: Math.min(a.min.z, b.min.z),
+    },
+    max: {
+      x: Math.max(a.max.x, b.max.x),
+      y: Math.max(a.max.y, b.max.y),
+      z: Math.max(a.max.z, b.max.z),
+    },
+  };
+}
+
+function expandSightBounds(
+  b: IAutoMovieWorldBounds,
+  p: IAutoMovieVector3,
+): IAutoMovieWorldBounds {
+  return {
+    min: {
+      x: Math.min(b.min.x, p.x),
+      y: Math.min(b.min.y, p.y),
+      z: Math.min(b.min.z, p.z),
+    },
+    max: {
+      x: Math.max(b.max.x, p.x),
+      y: Math.max(b.max.y, p.y),
+      z: Math.max(b.max.z, p.z),
+    },
+  };
+}
+
+function worldBoundsOverlap(
+  a: IAutoMovieWorldBounds,
+  b: IAutoMovieWorldBounds,
+): boolean {
+  return (
+    a.min.x <= b.max.x &&
+    a.max.x >= b.min.x &&
+    a.min.y <= b.max.y &&
+    a.max.y >= b.min.y &&
+    a.min.z <= b.max.z &&
+    a.max.z >= b.min.z
+  );
 }
