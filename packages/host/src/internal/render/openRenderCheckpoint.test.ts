@@ -22,16 +22,29 @@ describe("openRenderCheckpoint", () => {
 
   test.each([2, 4])("uses the stateless film clock across %i checkpoint openings", async (count) => {
     await withRoot(async (root) => {
-      const clock = vi.spyOn(AutoMovieCompiler, "statelessFilm");
-      try {
-        for (let i = 0; i < count; ++i) {
-          const opened = await open(root, "1", drawSession().open);
+      // Opening a compiler database reads its lifetime signal. A stateless
+      // clock must read none, on both a fresh and a retained checkpoint.
+      using signals = vi.spyOn(AbortController.prototype, "signal", "get");
+      for (let i = 0; i < count; ++i) {
+        using compiler = new AutoMovieCompiler();
+        assert.equal(compiler.film.clock.frameCount(0.25, { numerator: 4, denominator: 1 }, "exact").value, 1);
+      }
+      assert.ok(signals.mock.calls.length >= count);
+      signals.mockClear();
+      const draw = drawSession();
+      for (let i = 0; i < count; ++i) {
+        const opened = await open(root, "1", draw.open);
+        try {
+          await opened.session.frame(0.25, ["beauty"], undefined, undefined, undefined);
+          assert.deepEqual(opened.receipt.retainedFrames, [1]);
+          await assert.rejects(async () =>
+            opened.session.frame(0.26, ["beauty"], undefined, undefined, undefined), /outside the native clock/);
+        } finally {
           await opened.session.close();
         }
-        assert.equal(clock.mock.calls.length, count);
-      } finally {
-        clock.mockRestore();
       }
+      assert.deepEqual(draw.draws, [0.25]);
+      assert.equal(signals.mock.calls.length, 0);
     });
   });
 
