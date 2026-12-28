@@ -2,6 +2,7 @@ import type {
   AutoMovieCompilerFindingKind,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocation,
+  IAutoMovieCompilerOwner,
   IAutoMovieDeclaration,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -11,6 +12,7 @@ import { finding } from "../../diagnostics/finding";
 import type { IForest } from "./IForest";
 import type { IRoot } from "./IRoot";
 import type { InputKinds } from "./InputKinds";
+import { admitRoot } from "./admitRoot";
 import { indexForest } from "./indexForest";
 import { matchesRoot } from "./matchesRoot";
 import { rootKey } from "./rootKey";
@@ -44,11 +46,14 @@ export function stage(
       [];
     for (let index: number = 0; index < items.length; ++index) {
       const item: Pick<IAutoMovieDeclaration, "id" | "type"> = items[index]!;
-      const key: string = rootKey(prior.kinds, item);
-      const existing: IRoot | undefined = prior.roots.get(key);
       const path: (string | number)[] = replace ? [index] : [op, index];
       const before: number = errors.length;
-      const candidate: IAutoMovieDeclaration | undefined = op === "remove"
+      const admitted = admitRoot(item, path, errors, prior.brands, known);
+      const owner = admitted ? item : statedName(item);
+      if (!owner) continue;
+      const key: string = rootKey(prior.kinds, owner);
+      const existing: IRoot | undefined = prior.roots.get(key);
+      const candidate: IAutoMovieDeclaration | undefined = !admitted || op === "remove"
         ? undefined
         : batch[op]![index]!;
       const next: IRoot | undefined = candidate === undefined
@@ -81,7 +86,7 @@ export function stage(
             "duplicate",
             [...path, "id"],
             [...first, ...sources],
-            item.id,
+            owner.id,
             "One operation per identity",
             "This id is already in use.",
             "Update the existing declaration or use a different id.",
@@ -89,13 +94,13 @@ export function stage(
         );
         continue;
       }
-      if (op !== "add" && item.type !== existing?.node.type) {
+      if (op !== "add" && owner.type !== existing?.node.type) {
         errors.push(
           finding(
             "reference",
             [...path, "id"],
             sources,
-            item.id,
+            owner.id,
             "An existing declaration",
             "The target does not exist in this entry.",
             "Select an existing target.",
@@ -115,6 +120,14 @@ export function stage(
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };
+}
+
+/** Keep the old declaration on a refused replacement without calling a collection's accessors. */
+function statedName(item: object): IAutoMovieCompilerOwner | undefined {
+  if (item === null || typeof item !== "object") return undefined;
+  const type: unknown = Object.getOwnPropertyDescriptor(item, "type")?.value;
+  const id: unknown = Object.getOwnPropertyDescriptor(item, "id")?.value;
+  return typeof type === "string" && typeof id === "string" ? { type, id } : undefined;
 }
 
 /** Whether both hold the same roots in the same order. */

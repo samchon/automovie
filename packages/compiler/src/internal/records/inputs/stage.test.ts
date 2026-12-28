@@ -13,6 +13,7 @@ import { test } from "vitest";
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { box } from "../../test/box";
 import { stillBall } from "../../test/stillBall";
+import { createDatabase } from "../createDatabase";
 import { digestIds } from "../digestIds";
 import type { IForest } from "./IForest";
 import type { IMember } from "./IMember";
@@ -26,6 +27,51 @@ const sequence: IAutoMovieSequence = {
   type: "sequence", id: "one", name: null, location,
   rate: { numerator: 24, denominator: 1 }, entries: [],
 };
+
+test.each([8, 16])("collection roots are refused before naming %i edits or overlays", (count) => {
+  for (const brands of [undefined, types]) {
+    const db = createDatabase({ brands });
+    let names = 0;
+    let executions = 0;
+    const run = () => {
+      ++executions;
+      return { success: true, value: 1 } as const;
+    };
+    try {
+      assert.ok(db.submit("", [sequence]).success);
+      const initial = db.snapshot("");
+      const masked = Array.from({ length: count }, (_, i) => {
+        const target = [new Map(), new Set(), new ArrayBuffer(2), new SharedArrayBuffer(2)][i % 4]!;
+        const input = Object.assign(target, sequence);
+        Object.setPrototypeOf(input, i % 8 < 4 ? null : Object.prototype);
+        Object.defineProperty(input, "id", { get() { ++names; return sequence.id; } });
+        return input;
+      });
+      const edited = db.submit("", { update: masked });
+      assert.ok(!edited.success);
+      assert.deepEqual(edited.errors.map(({ kind, segments }) => [kind, segments]),
+        masked.map((_, i) => ["unsupported", ["update", i]]));
+      assert.equal(db.snapshot(""), initial);
+      const layered = db.bind("", masked)({}, run);
+      assert.ok(!layered.success);
+      assert.equal(layered.errors.length, count);
+      const request = db.bind("", []);
+      for (const local of masked) {
+        for (const result of [request.extend(local)({}, run), request({ local }, run)]) {
+          assert.ok(!result.success);
+          assert.deepEqual(result.errors.map(({ kind }) => kind), ["unsupported"]);
+        }
+      }
+      assert.deepEqual([names, executions], [0, 0]);
+      const replaced = db.submit("", [Object.assign(new Map(), sequence)]);
+      assert.ok(!replaced.success);
+      assert.deepEqual(replaced.errors.map(({ kind, segments }) => [kind, segments]), [["unsupported", [0]]]);
+      assert.equal(db.snapshot(""), initial);
+    } finally {
+      db.close();
+    }
+  }
+});
 
 test("a declared and a supplied model cannot share an id, and a function is refused at its place", (): void => {
   const supplied: IAutoMovieSuppliedModel = {

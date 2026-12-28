@@ -28,6 +28,7 @@ import type { DeclarationKinds } from "./inputs/DeclarationKinds";
 import type { IForest } from "./inputs/IForest";
 import type { IRoot } from "./inputs/IRoot";
 import type { InputKinds } from "./inputs/InputKinds";
+import { admitRoot } from "./inputs/admitRoot";
 import { emptyForest } from "./inputs/emptyForest";
 import { snapshotRoot } from "./inputs/snapshotRoot";
 import { stage } from "./inputs/stage";
@@ -156,7 +157,7 @@ export function createDatabase(
     const admission: IAdmission = { errors: [], told: [] };
     return bindRoots(
       source,
-      locals.map((node): IRoot => take(source, [], node, admission)),
+      locals.flatMap((node) => take(source, [], node, admission) ?? []),
       admission,
     );
   }
@@ -167,14 +168,17 @@ export function createDatabase(
     bound: readonly IRoot[],
     local: IAutoMovieDeclaration,
     { errors, told }: IAdmission,
-  ): IRoot {
+    segments: readonly (string | number)[] = [],
+    current?: IForest,
+  ): IRoot | undefined {
     const base: IForest | undefined = typeof source === "string"
       ? entries.get(source)
       : pins.get(source);
     const known: InputKinds = new WeakMap();
-    const prior = base && matchLocalRoot(base, bound, local, known);
+    if (!admitRoot(local, segments, errors, store.brands, known)) return undefined;
+    const prior = base && matchLocalRoot(base, bound, local, known, current);
     return prior?.match ??
-      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, [], errors, told, store.brands, known);
+      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, segments, errors, told, store.brands, known);
   }
 
   function bindRoots(
@@ -206,13 +210,8 @@ export function createDatabase(
         ? structuredClone(admission.told)
         : [];
       const outer: IRequest | undefined = active;
-      let local: IRoot | undefined;
-      if (site.local) {
-        const known: InputKinds = new WeakMap();
-        const prior = matchLocalRoot(base, bound, site.local, known, outer?.frame?.forest);
-        local = prior.match ??
-          snapshotRoot(kinds, prior.forest.collections, site.local, site.segments ?? [], errors, told, store.brands, known);
-      }
+      const local = site.local &&
+        take(source, bound, site.local, { errors, told }, site.segments, outer?.frame?.forest);
       if (errors.length)
         return { success: false, value: null, errors: [...errors, ...told] };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
@@ -278,11 +277,8 @@ export function createDatabase(
           errors: [...admission.errors],
           told: [...admission.told],
         };
-        return bindRoots(
-          source,
-          [...bound, take(source, bound, local, next)],
-          next,
-        );
+        const root = take(source, bound, local, next);
+        return bindRoots(source, root ? [...bound, root] : bound, next);
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
         owner = next;
