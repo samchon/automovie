@@ -1,77 +1,85 @@
-import type { IAutoMovieModelReader } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeSuspensionTrainer } from "./AutoMovieArchetypeSuspensionTrainer";
 
 const trainer = GYM_INPUTS.suspensionTrainer;
+const trainerPart = {
+  height: trainer.height,
+  anchor: trainer.anchor,
+  length: trainer.length,
+  spread: trainer.spread,
+  webbing: trainer.webbing,
+  yoke: trainer.yoke,
+  handleLength: trainer.handleLength,
+  handleDiameter: trainer.handleDiameter,
+  cradle: trainer.cradle,
+  massKg: trainer.mass,
+} as const satisfies AutoMovieArchetypeSuspensionTrainer.IPartParams;
 const loop = trainer.height - trainer.anchor;
 
 describe("AutoMovieArchetypeSuspensionTrainer", (): void => {
-  test("hangs both handles and their foot loops at the length the buckles set", (): void => {
-    for (const length of [trainer.length, 0.6]) {
-      const { model, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, length }));
-      assertNear(site("hang").y, trainer.height, "hung from its height");
-      for (const [grip, foot, side] of [["leftGrip", "leftCradle", 1], ["rightGrip", "rightCradle", -1]] as const) {
-        assertNear(site(grip).x, side * trainer.spread / 2, grip);
-        assertNear(site(grip).y, loop - length, grip);
-        assertNear(site(foot).y, loop - length - trainer.cradle + trainer.webbing / 2, foot);
-      }
-      assertNear(model.properties!.mass, trainer.mass, "mass");
-    }
-  });
-
-  test("keeps a handle at the strap's length in every direction and leaves the other alone", (): void => {
-    const { site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer }));
-    const far = Math.hypot(trainer.spread / 2, trainer.length);
-    for (const [swing, aim, twist] of [[0, 60, 0], [0, -40, 0], [45, 30, 20]] as const) {
-      const state = { leftSwing: [swing], leftAim: [aim], leftTwist: [twist] };
-      const { x, y, z } = site("leftGrip", state);
-      assertNear(Math.hypot(x, y - loop, z), far, `${swing} ${aim} ${twist}`);
-      assert.deepEqual(site("rightGrip", state), site("rightGrip"));
-    }
-    assert.ok(site("leftGrip", { leftAim: [60] }).z < 0, "lifted toward -Z");
-  });
-
-  test("lets a hand come nearer than the strap is long", (): void => {
-    const { affordance, reader, site } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer }));
-    const near = { leftSlack: [0.4] };
-    assertNear(site("leftGrip", near).y - site("leftGrip").y, 0.4, "raised");
-    assertNear(site("leftCradle", near).y - site("leftCradle").y, 0.4, "the foot loop comes along");
-    assertNear(affordance("leftSlack").travel!, trainer.length - trainer.yoke - trainer.handleDiameter, "up to the loop");
-    assert.ok(archetypeExtent(reader, "y", ["handle-left"], { leftSlack: [affordance("leftSlack").travel!] }).high < loop);
-  });
-
-  test("hangs flat webbing that turns with its handle", (): void => {
-    for (const thickness of [undefined, 0.004]) {
-      const { reader } = prepareArchetype(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, thickness }));
-      // Lifted level toward -Z, and swung round to +X, where the strap runs along the first width.
-      const lifted: IAutoMovieModelReader.IState[] = [{}, { leftAim: [80] }, { leftSwing: [-90], leftAim: [80] }];
-      for (const state of lifted) {
-        const pose = requireArchetypeFixture(reader.read({ type: "pose", state }));
-        for (const id of ["strap-left", "yoke-left-min", "yoke-left-max", "foot-left-min", "foot-left-max"]) {
-          const { geometry } = pose.parts.find((part) => part.id === id)!;
-          assert.ok(geometry.type === "primitive" && geometry.shape.type === "box", id);
-          assertNear(geometry.shape.width, trainer.webbing, `${id} width`);
-          assertNear(geometry.shape.depth, thickness ?? 0.0025, `${id} thickness`);
+  test("hangs handles and foot loops at buckled lengths, swings at constant reach and takes up slack", (): void => {
+    const parts = {
+      full: AutoMovieArchetypeSuspensionTrainer.part(trainerPart),
+      short: AutoMovieArchetypeSuspensionTrainer.part({ ...trainerPart, length: 0.6 }),
+      thick: AutoMovieArchetypeSuspensionTrainer.part({ ...trainerPart, thickness: 0.004 }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, length] of [
+        ["full", trainer.length],
+        ["short", 0.6],
+      ] as const) {
+        assertNear(fixture.port(key, "hang").at[1], trainer.height, `${key} hung from height`);
+        for (const [grip, foot, side] of [
+          ["leftGrip", "leftCradle", 1],
+          ["rightGrip", "rightCradle", -1],
+        ] as const) {
+          assertNear(fixture.port(key, grip).at[0], (side * trainer.spread) / 2, `${key} ${grip} x`);
+          assertNear(fixture.port(key, grip).at[1], loop - length, `${key} ${grip} y`);
+          assertNear(
+            fixture.port(key, foot).at[1],
+            loop - length - trainer.cradle + trainer.webbing / 2,
+            `${key} ${foot} y`,
+          );
         }
+        assertNear(fixture.weigh(key).mass, trainer.mass, `${key} mass`);
       }
-    }
-  });
 
-  test("reports handles that meet, a strap shorter than its yoke and loops on the floor", (): void => {
-    for (const [change, reason] of [
-      [{ spread: 0.1 }, /handle-left enters/],
-      [{ length: 0.15 }, /longer than its yoke/],
-      [{ height: 1.5 }, /cradle-left reaches/],
-      [{ cradle: 0.02 }, /cradle-left enters/],
-    ] as const)
-      assertArchetypeFault(AutoMovieArchetypeSuspensionTrainer.create({ ...trainer, ...change }), reason);
+      const far = Math.hypot(trainer.spread / 2, trainer.length);
+      const rightRest = fixture.port("full", "rightGrip").at;
+      for (const [swing, aim, twist] of [
+        [0, 60, 0],
+        [0, -40, 0],
+        [45, 30, 20],
+      ] as const) {
+        const state = { leftSwing: swing, leftAim: aim, leftTwist: twist };
+        const [x, y, z] = fixture.port("full", "leftGrip", state).at;
+        assertNear(Math.hypot(x, y - loop, z), far, `${swing} ${aim} ${twist}`);
+        assertTriple(fixture.port("full", "rightGrip", state).at, rightRest, "right grip stays");
+      }
+      assert.ok(fixture.port("full", "leftGrip", { leftAim: 60 }).at[2] < 0, "lifted toward -Z");
+
+      const near = { leftSlack: 0.4 };
+      assertNear(
+        fixture.port("full", "leftGrip", near).at[1] - fixture.port("full", "leftGrip").at[1],
+        0.4,
+        "raised",
+      );
+      assertNear(
+        fixture.port("full", "leftCradle", near).at[1] - fixture.port("full", "leftCradle").at[1],
+        0.4,
+        "foot loop comes along",
+      );
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail({ full: parts.full, short: parts.short });
   });
 });

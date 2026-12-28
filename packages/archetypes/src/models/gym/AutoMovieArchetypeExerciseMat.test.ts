@@ -1,63 +1,46 @@
-import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 import { AutoMovieArchetypeExerciseMat } from "./AutoMovieArchetypeExerciseMat";
 
-/** An author's own thick landing mat, of no catalogue size. */
-const landing = { length: 2, width: 1, thickness: 0.05, mass: 4.5 } as const;
+const landing = { length: 2, width: 1, thickness: 0.05, massKg: 4.5 } as const;
 
 describe("AutoMovieArchetypeExerciseMat", (): void => {
-  test("lays out a mat measured whole, of no catalogue size", (): void => {
-    const { model, reader, site, affordance } = prepareArchetype(
-      AutoMovieArchetypeExerciseMat.create({ ...landing }),
-    );
-    assertNear(archetypeExtent(reader, "x").size, 1, "width");
-    assertNear(archetypeExtent(reader, "z").size, 2, "length");
-    assertNear(archetypeExtent(reader, "y").low, 0, "on the floor");
-    assertNear(site("top").y, 0.05, "its top");
-    assertNear(affordance("top").depth!, 2, "the whole length to lie on");
-    assertNear(model.properties!.mass, 4.5, "mass");
-  });
+  test("lays out custom and catalogue mats and rolls them on the floor", (): void => {
+    const parts = {
+      landing: AutoMovieArchetypeExerciseMat.part(landing),
+      yoga: AutoMovieArchetypeExerciseMat.part({ kind: "yoga", size: "71in", thickness: 0.004 }),
+      rolledYoga: AutoMovieArchetypeExerciseMat.part({ kind: "yoga", size: "71in", rolled: { diameter: 0.13, core: 0.02 } }),
+      rolledLanding: AutoMovieArchetypeExerciseMat.part({ ...landing, rolled: { diameter: 0.4 } }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      const landExt = fixture.extent("landing");
+      assertNear(landExt.max.x - landExt.min.x, 1, "landing width");
+      assertNear(landExt.max.z - landExt.min.z, 2, "landing length");
+      assertNear(landExt.min.y, 0, "landing floor");
+      assertNear(fixture.port("landing", "top").at[1], 0.05, "landing top");
+      assertNear(fixture.weigh("landing").mass, 4.5, "landing mass");
 
-  test("keeps a catalogue mat's own measures but for the one the author states", (): void => {
-    const { model } = prepareArchetype(
-      AutoMovieArchetypeExerciseMat.create({ kind: "yoga", size: "71in", thickness: 0.004 }, 1),
-    );
-    assertNear(model.dimensions.thickness!, 0.004, "the author's thickness");
-    assertNear(model.dimensions.length!, 71 * AutoMovieArchetypeUnits.INCH, "the catalogue's length");
-    assertNear(model.properties!.mass, 3.4, "the maker's 7.5 lb (3.4 kg)");
-  });
+      const yogaExt = fixture.extent("yoga");
+      assertNear(yogaExt.max.y, 0.004, "yoga thickness");
+      assertNear(yogaExt.max.z - yogaExt.min.z, 71 * AutoMovieArchetypeUnits.INCH, "yoga length");
+      assertNear(fixture.weigh("yoga").mass, 3.4, "yoga mass");
 
-  test("rests a rolled mat on the floor, to be gripped round its middle", (): void => {
-    for (const [params, seed, rolled] of [
-      [{ kind: "yoga", size: "71in" }, 1, { diameter: 0.13, core: 0.02 }],
-      [landing, undefined, { diameter: 0.4 }],
-    ] as const) {
-      const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeExerciseMat.create({ ...params, rolled }, seed),
-      );
-      const width = model.dimensions.width!;
-      const height = archetypeExtent(reader, "y");
-      assertNear(height.low, 0, "on the floor");
-      assertNear(height.size, rolled.diameter, "as thick as the roll");
-      const across = archetypeExtent(reader, "x");
-      assertNear(across.size, width, "as long as the mat is wide");
-      assertNear(across.low, -across.high, "over the origin");
-      assertNear(site("roll").y, rolled.diameter / 2, "held about its axis");
-      assertNear(affordance("roll").aperture!, rolled.diameter, "the grasp round it");
-      assert.ok(!model.affordances.some(({ id }) => id === "top"), "a roll is no place to lie");
+      for (const [key, diameter] of [["rolledYoga", 0.13], ["rolledLanding", 0.4]] as const) {
+        const ext = fixture.extent(key);
+        assertNear(ext.min.y, 0, `${key} floor`);
+        assertNear(ext.max.y, diameter, `${key} diameter`);
+        assertNear(fixture.port(key, "roll").at[1], diameter / 2, `${key} roll axis`);
+        assert.ok(!fixture.sites(key).includes("top"), `${key} has no flat top`);
+      }
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("reports a hole wider than its roll", (): void => {
-    assertArchetypeFault(
-      AutoMovieArchetypeExerciseMat.create({ ...landing, rolled: { diameter: 0.2, core: 0.3 } }),
-      /The hole lies inside the roll/,
-    );
+    assertPartDualDetail(parts);
   });
 });

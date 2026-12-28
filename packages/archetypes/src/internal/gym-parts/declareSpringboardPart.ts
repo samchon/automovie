@@ -103,6 +103,7 @@ export function declareSpringboardPart(
       },
       deck: {
         solids: {
+          // Arched deck keeps its bowed extrusion without finish-edge.
           deck: {
             shape: {
               type: "extrusion",
@@ -114,7 +115,6 @@ export function declareSpringboardPart(
             material,
             color: colors.board,
             weight: { type: "allocated" },
-            drawing: dressOf(TRAINING_DRESSES.springboard, "board"),
           },
           ...upper,
         },

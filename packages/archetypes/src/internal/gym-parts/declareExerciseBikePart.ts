@@ -189,7 +189,7 @@ export function declareExerciseBikePart(
       child: "flywheel",
       at: [0, bracket, flywheel.ahead],
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [M.times(-180, flywheel.ratio), M.times(180, flywheel.ratio)],
+      range: "endless",
       drive: "follower",
     };
     couplings.push(followingJoint("flywheel", "crank", flywheel.ratio));
@@ -396,7 +396,7 @@ export function declareExerciseBikePart(
     child: "crank",
     at: [halfStance, bracket, 0],
     turn: PART_FRAMES.Y_TO_POS_X,
-    range: [-180, 180],
+    range: "endless",
   };
 
   for (const [side, sign, pedalSite] of [
@@ -429,7 +429,7 @@ export function declareExerciseBikePart(
       child: `pedal-${side}`,
       at: [pedalX, pinY, 0],
       turn: PART_FRAMES.Y_TO_POS_X,
-      range: [-180, 180],
+      range: "endless",
       drive: "follower",
     };
     couplings.push(followingJoint(`${side}Spindle`, "crank", -1));

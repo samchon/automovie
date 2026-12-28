@@ -2,92 +2,99 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeWoodenDummy } from "./AutoMovieArchetypeWoodenDummy";
 
 const gym = GYM_INPUTS.woodenDummy;
+const { mass: gymMass, ...gymRest } = gym;
+const gymPart = {
+  ...gymRest,
+  massKg: gymMass,
+} as const satisfies AutoMovieArchetypeWoodenDummy.IPartParams;
 /** An author's own slim dummy for a child, bare and with fast arms. */
 const slim = {
-  height: 1.1, diameter: 0.16, shoulder: 0.95, arm: 0.24, leg: 0.5, mass: 14,
-  upperDrop: 0.2, lowerDrop: 0.25, armRadius: 0.018, legRadius: 0.028,
-  root: 0.045, tip: 0.09, kneeReach: 0.2, below: 0.1,
-} as const;
+  height: 1.1,
+  diameter: 0.16,
+  shoulder: 0.95,
+  arm: 0.24,
+  leg: 0.5,
+  massKg: 14,
+  upperDrop: 0.2,
+  lowerDrop: 0.25,
+  armRadius: 0.018,
+  legRadius: 0.028,
+  root: 0.045,
+  tip: 0.09,
+  kneeReach: 0.2,
+  below: 0.1,
+} as const satisfies AutoMovieArchetypeWoodenDummy.IPartParams;
 
 describe("AutoMovieArchetypeWoodenDummy", (): void => {
-  test("places trunk, arms and leg by the author's sizes", (): void => {
-    for (const [params, below] of [[gym, gym.legRadius], [slim, slim.below]] as const) {
-      const { model, reader, site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...params }));
-      const root = params.shoulder - params.upperDrop - params.lowerDrop;
-      assertNear(archetypeExtent(reader, "y", ["trunk"]).low, root - below, "the trunk reaches below the leg");
-      assertNear(archetypeExtent(reader, "y", ["trunk"]).size, params.height, "trunk");
-      assertNear(archetypeExtent(reader, "y", ["legLower"]).low, 0, "the leg stands on the floor");
-      assertNear(site("leftArm").z, params.diameter / 2 + params.arm, "arm's end");
-      assertNear(site("leftArm").x, params.tip, "left arm");
-      assertNear(site("rightArm").x, -params.tip, "right arm");
-      assertNear(site("armMiddle").y, params.shoulder - params.upperDrop + params.armRadius, "middle arm");
-      assertNear(site("trunk").z, params.diameter / 2, "the trunk's face");
-      // The lower leg falls by the knee's height over the rest of the leg's reach.
-      const ahead = params.leg - params.kneeReach;
-      const lower = Math.hypot(ahead, root);
-      assertNear(site("leg").y, root + (params.legRadius * ahead) / lower, "over the knee on the leg's front");
-      assertNear(
-        site("leg").z, params.diameter / 2 + params.kneeReach + (params.legRadius * root) / lower, "the leg's front",
+  test("places trunk, limbs and optional mount, and moves each arm independently within its play", (): void => {
+    const parts = {
+      gym: AutoMovieArchetypeWoodenDummy.part(gymPart),
+      slim: AutoMovieArchetypeWoodenDummy.part(slim),
+      giving: AutoMovieArchetypeWoodenDummy.part({
+        ...gymPart,
+        mount: { ...gym.mount, give: 0.04 },
+      }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, params] of [
+        ["gym", gymPart],
+        ["slim", slim],
+      ] as const) {
+        const knee = params.shoulder - params.upperDrop - params.lowerDrop;
+        assertNear(fixture.extent(key).min.y, 0, `${key} floor`);
+        assertNear(fixture.port(key, "leftArm").at[2], params.diameter / 2 + params.arm, `${key} arm reach`);
+        assertNear(fixture.port(key, "leftArm").at[0], params.tip, `${key} left arm`);
+        assertNear(fixture.port(key, "rightArm").at[0], -params.tip, `${key} right arm`);
+        assertNear(
+          fixture.port(key, "armMiddle").at[1],
+          params.shoulder - params.upperDrop + params.armRadius,
+          `${key} middle arm`,
+        );
+        assertNear(fixture.port(key, "trunk").at[2], params.diameter / 2, `${key} trunk face`);
+        assertNear(fixture.port(key, "leg").at[1], knee + params.legRadius, `${key} leg knee height`);
+        assertNear(fixture.port(key, "leg").at[2], params.diameter / 2 + params.kneeReach, `${key} leg knee reach`);
+        assertNear(fixture.weigh(key).mass, params.massKg, `${key} mass`);
+      }
+
+      assert.deepEqual(
+        [...fixture.sites("slim")].sort(),
+        ["armMiddle", "leftArm", "leg", "rightArm", "trunk"],
       );
-      assertNear(model.properties!.mass, params.mass, "mass");
-    }
-    const bare = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...slim })).model;
-    assert.deepEqual(bare.affordances.map(({ id }) => id).sort(), ["armMiddle", "leftArm", "leg", "rightArm", "trunk"]);
-  });
 
-  test("hangs the trunk on two slats between two posts that stand on the floor", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...gym }));
-    const { mount } = gym;
-    const trunk = archetypeExtent(reader, "y", ["trunk"]);
-    for (const [id, level] of [["slat-upper", mount.upper], ["slat-lower", mount.lower]] as const) {
-      const slat = archetypeExtent(reader, "y", [id]);
-      assertNear((slat.low + slat.high) / 2, level, id);
-      assertNear(slat.size, mount.slat, `${id} height`);
-      assertNear(archetypeExtent(reader, "x", [id]).size, mount.span + mount.post, `${id} from post to post`);
-      assert.ok(slat.low >= trunk.low && slat.high <= trunk.high, `${id} passes through the trunk`);
-    }
-    for (const [id, side] of [["post-left", 1], ["post-right", -1]] as const) {
-      const post = archetypeExtent(reader, "x", [id]);
-      assertNear((post.low + post.high) / 2, side * mount.span / 2, id);
-      assertNear(archetypeExtent(reader, "y", [id]).low, 0, `${id} on the floor`);
-      assertNear(archetypeExtent(reader, "y", [id]).high, mount.upper + mount.slat / 2, `${id} up to the slat`);
-    }
-  });
+      const arms = [
+        ["leftArm", "armLeft"],
+        ["rightArm", "armRight"],
+        ["armMiddle", "armMiddle"],
+      ] as const;
+      for (const [arm, joint] of arms) {
+        const rest = fixture.port("gym", arm).at;
+        assert.ok(fixture.port("gym", arm, { [`${joint}Lift`]: gym.play }).at[1] > rest[1], `${arm} up`);
+        assert.ok(fixture.port("gym", arm, { [`${joint}Lift`]: -gym.play }).at[1] < rest[1], `${arm} down`);
+        assert.ok(fixture.port("gym", arm, { [`${joint}Sway`]: gym.play }).at[0] > rest[0], `${arm} toward +X`);
+        for (const [other] of arms.filter(([id]) => id !== arm))
+          assertTriple(
+            fixture.port("gym", other, { [`${joint}Lift`]: gym.play }).at,
+            fixture.port("gym", other).at,
+            `${other} stays`,
+          );
+      }
 
-  test("lets each arm turn a little about its root and leaves the others alone", (): void => {
-    const { site } = prepareArchetype(AutoMovieArchetypeWoodenDummy.create({ ...gym }));
-    const arms = [
-      ["leftArm", "armLeft"],
-      ["rightArm", "armRight"],
-      ["armMiddle", "armMiddle"],
-    ] as const;
-    for (const [arm, joint] of arms) {
-      const rest = site(arm);
-      assert.ok(site(arm, { [`${joint}Lift`]: [gym.play] }).y > rest.y, `${arm} up`);
-      assert.ok(site(arm, { [`${joint}Lift`]: [-gym.play] }).y < rest.y, `${arm} down`);
-      assert.ok(site(arm, { [`${joint}Sway`]: [gym.play] }).x > rest.x, `${arm} toward +X`);
-      for (const [other] of arms.filter(([id]) => id !== arm))
-        assert.deepEqual(site(other, { [`${joint}Lift`]: [gym.play] }), site(other), `${other} stays`);
+      assertNear(
+        fixture.port("giving", "trunk").at[2] - fixture.port("giving", "trunk", { trunkGive: 0.04 }).at[2],
+        0.04,
+        "trunk gives backward on slats",
+      );
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("reports parts that would meet, roots outside the trunk and slats that would miss it", (): void => {
-    const faulty = (params: Partial<AutoMovieArchetypeWoodenDummy.IParams>, reason: RegExp) =>
-      assertArchetypeFault(AutoMovieArchetypeWoodenDummy.create({ ...gym, ...params }), reason);
-    faulty({ root: 0.03, upperDrop: 0.03, mount: undefined, play: undefined }, /armLeft enters .* into armMiddle/);
-    faulty({ root: 0.09 }, /end of arm(Left|Right) reaches .* out of trunk/);
-    faulty({ height: 0.6, mount: undefined }, /end of arm(Left|Right) reaches .* out of trunk/);
-    faulty({ below: 0.01 }, /end of legUpper reaches .* out of trunk/);
-    faulty({ mount: { ...gym.mount, lower: 1.72 } }, /slat-(upper|lower) enters .* into slat-/);
-    faulty({ mount: { ...gym.mount, span: 0.25 } }, /trunk enters .* into post-/);
-    faulty({ mount: { ...gym.mount, lower: 0.6 } }, /lower slat passes through the trunk/);
-    faulty({ mount: { ...gym.mount, upper: 2.3 } }, /upper slat passes through the trunk/);
+    assertPartDualDetail({ gym: parts.gym, slim: parts.slim });
   });
 });

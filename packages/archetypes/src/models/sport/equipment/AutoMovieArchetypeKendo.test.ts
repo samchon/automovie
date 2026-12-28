@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompilerReference,
   IAutoMoviePart,
   IAutoMoviePartAssembly,
   IAutoMovieRigMaterial,
@@ -22,14 +23,16 @@ const PADDING: IAutoMovieRigMaterial.IPressed = {
   greatest: 0.014,
 };
 
-function collectLeafMaterials(part: IAutoMoviePart): (string | undefined)[] {
+function collectLeafMaterials(
+  part: IAutoMoviePart | IAutoMovieCompilerReference<"part-model">,
+): (string | undefined)[] {
+  if (!("type" in part)) return [];
   if (part.type === "leaf") return [part.element.material];
-  if (part.type === "frame") return [];
+  if (part.type !== "assembly") return [];
   const out: (string | undefined)[] = [];
   for (const use of Object.values(part.uses)) {
-    const target = "part" in use ? use.part : use.of.part;
-    const count = "copies" in use ? use.copies.length : 1;
-    const mats = collectLeafMaterials(target);
+    const count = use.copies?.length ?? 1;
+    const mats = collectLeafMaterials(use.part);
     for (let i = 0; i < count; i += 1) out.push(...mats);
   }
   return out;

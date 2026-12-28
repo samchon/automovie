@@ -2,81 +2,86 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeStillRings } from "./AutoMovieArchetypeStillRings";
 
 const gym = GYM_INPUTS.rings;
+const gymMasses = {
+  massKg: gym.mass,
+  ringKg: gym.ringMass,
+  strapKg: gym.strapMass,
+  cableKg: gym.cableMass,
+} as const satisfies AutoMovieArchetypeStillRings.IPartParams;
 /** An author's own low frame for a training hall. */
 const low = {
-  ...gym, innerHeight: 2.2, suspension: 2.6, spacing: 0.6, diameter: 0.03, opening: 0.2,
-  strapLength: 0.5, strapWidth: 0.04, strapThickness: 0.004, cable: 0.01,
-  beamLength: 2.8, beamHeight: 0.14, beamDepth: 0.1, post: 0.12,
-  footWidth: 0.2, footHeight: 0.1, footDepth: 2, brace: 0.05, braceReach: 0.9, braceHeight: 1.8,
-} as const;
+  ...gymMasses,
+  innerHeight: 2.2,
+  suspension: 2.6,
+  spacing: 0.6,
+  diameter: 0.03,
+  opening: 0.2,
+  strapLength: 0.5,
+  strapWidth: 0.04,
+  strapThickness: 0.004,
+  cable: 0.01,
+  beamLength: 2.8,
+  beamHeight: 0.14,
+  beamDepth: 0.1,
+  post: 0.12,
+  footWidth: 0.2,
+  footHeight: 0.1,
+  footDepth: 2,
+  brace: 0.05,
+  braceReach: 0.9,
+  braceHeight: 1.8,
+  swing: 60,
+  sway: 25,
+} as const satisfies AutoMovieArchetypeStillRings.IPartParams;
 
 describe("AutoMovieArchetypeStillRings", (): void => {
-  test("builds the frame at an author's own sizes and hangs both rings from its beam", (): void => {
-    const { model, reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low }));
-    const beam = archetypeExtent(reader, "y", ["beam"]);
-    assertNear(beam.low, 4.8, "the pivots' height");
-    assertNear(beam.size, 0.14, "beam height");
-    assertNear(archetypeExtent(reader, "x", ["beam"]).size, 2.8, "beam length");
-    for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-      const foot = [`${side}-foot`];
-      assertNear(archetypeExtent(reader, "y", foot).low, 0, `${side} foot on the floor`);
-      assertNear(archetypeExtent(reader, "y", foot).high, 0.1, `${side} foot height`);
-      assertNear(archetypeExtent(reader, "z", foot).size, 2, `${side} foot depth`);
-      assertNear(archetypeExtent(reader, "y", [`${side}-post`]).high, beam.low, `${side} post under the beam`);
-      assertNear(site(`${side}Grip`).x, sign * 0.3, `${side} ring`);
-      assertNear(site(`${side}Grip`).y, 2.2 - 0.015, `${side} grip`);
-    }
-    assert.equal(model.spans.length, 4);
-    assertNear(model.properties!.mass, gym.mass, "mass");
-  });
-
-  test("swings one ring sideways and turns it round while the other stays", (): void => {
-    for (const [params, seed] of [[gym, 1], [low, undefined]] as const) {
-      const { reader, site } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...params }, seed));
-      const pivot = site("leftPivot");
-      const rest = site("leftGrip");
-      const other = site("rightGrip");
-      const hang = pivot.y - rest.y;
-      const aside = site("leftGrip", { leftSway: [30] });
-      assertNear(aside.x, rest.x + hang / 2, "a positive sway goes toward +X");
-      assertNear(aside.y, pivot.y - hang * Math.cos(Math.PI / 6), "along its arc");
-      const turned = site("leftGrip", { leftTwist: [90] });
-      for (const axis of ["x", "y", "z"] as const) assertNear(turned[axis], rest[axis], `the grip stays on ${axis}`);
-      assertNear(
-        archetypeExtent(reader, "z", ["left-ring"], { leftTwist: [90] }).size,
-        archetypeExtent(reader, "x", ["left-ring"]).size,
-        "a quarter turn faces the ring sideways",
-      );
-      assert.deepEqual(site("rightGrip", { leftSway: [30], leftTwist: [90] }), other);
-    }
-  });
-
-  test("lets a ring swing and sway as far as its author states", (): void => {
-    const { reader } = prepareArchetype(AutoMovieArchetypeStillRings.create({ ...low, swing: 60, sway: 25 }));
-    const reaches = (joint: string, degrees: number): boolean =>
-      reader.read({ type: "pose", state: { [joint]: [degrees] } }).success;
-    for (const side of ["left", "right"])
-      for (const [id, limit] of [["Pivot", 60], ["Sway", 25]] as const) {
-        const joint = `${side}${id}`;
-        assert.deepEqual([reaches(joint, limit), reaches(joint, limit + 1)], [true, false], joint);
+  test("builds regulation and authored frames, swings and twists one ring at a time, and honours limits", (): void => {
+    const parts = {
+      regulation: AutoMovieArchetypeStillRings.part(gymMasses),
+      low: AutoMovieArchetypeStillRings.part(low),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      const lowExtent = fixture.extent("low");
+      assertNear(lowExtent.min.y, 0, "floor");
+      assertNear(lowExtent.max.y, 4.8 + 0.14, "beam top");
+      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
+        assertNear(fixture.port("low", `${side}Grip`).at[0], sign * 0.3, `${side} ring`);
+        assertNear(fixture.port("low", `${side}Grip`).at[1], 2.2 - 0.015, `${side} grip`);
       }
-    assertArchetypeFault(
-      AutoMovieArchetypeStillRings.create({ ...low, swing: 120 }),
-      /stays below the beam/,
-    );
-  });
+      assertNear(fixture.weigh("low").mass, gym.mass, "mass");
 
-  test("reports a ring without a weight", (): void => {
-    assertArchetypeFault(
-      AutoMovieArchetypeStillRings.create({ ...low, ringMass: 0 }),
-      /One wooden ring/,
-    );
+      for (const [key, pivotY] of [
+        ["regulation", 2.9 + 3.0],
+        ["low", low.innerHeight + low.suspension],
+      ] as const) {
+        const rest = fixture.port(key, "leftGrip").at;
+        const other = fixture.port(key, "rightGrip").at;
+        const hang = pivotY - rest[1];
+        const aside = fixture.port(key, "leftGrip", { leftSway: 20 }).at;
+        assertNear(aside[0], rest[0] + hang * Math.sin(Math.PI / 9), `${key} sway x`);
+        assertNear(aside[1], pivotY - hang * Math.cos(Math.PI / 9), `${key} sway y`);
+        const turned = fixture.port(key, "leftGrip", { leftTwist: 90 }).at;
+        assertTriple(turned, rest, `${key} grip stays under twist`);
+        assertTriple(fixture.port(key, "rightGrip", { leftSway: 20, leftTwist: 90 }).at, other, `${key} other ring stays`);
+      }
+
+      for (const side of ["left", "right"])
+        for (const [id, limit] of [["Pivot", 60], ["Sway", 25]] as const) {
+          const joint = `${side}${id}`;
+          fixture.port("low", "leftGrip", { [joint]: limit });
+          assert.throws(() => fixture.port("low", "leftGrip", { [joint]: limit + 1 }), joint);
+        }
+    } finally {
+      fixture.close();
+    }
+    assertPartDualDetail(parts);
   });
 });

@@ -63,6 +63,7 @@ export function declareStiltPart({
   };
   if (strap !== false) {
     const { width: broad = 0.04, rise = 0.09, thickness = 0.004 } = strap;
+    // Arched strap keeps its curved extrusion without workedEdge.
     solids["strap"] = {
       shape: {
         type: "extrusion",
@@ -76,7 +77,6 @@ export function declareStiltPart({
       material: "leather",
       color: colors.strap,
       weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.leather },
-      drawing: dress("strap"),
     };
   }
   if (brace !== false) {

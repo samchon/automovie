@@ -1,5 +1,6 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type { IAutoMoviePartAssembly, IAutoMovieVector2 } from "@automovie/interface";
 
+import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
@@ -50,16 +51,42 @@ export function declareBalanceBeamPart(
     x: M.times(x, y === 0 ? sectionWidth : width),
     y: M.times(y, sectionDepth),
   }));
+  const beamSweep = (
+    span: Measure,
+    endScale: number,
+  ): IStandingBodies.ISolid["drawing"] => {
+    const ring = (scale: number): readonly IAutoMovieVector2[] =>
+      outer.map(({ x, y }) => ({
+        x: M.times(scale, x),
+        y: M.times(scale, y),
+      })) as readonly IAutoMovieVector2[];
+    return Sketch.sweep<string>({
+      correspondence: "parameter",
+      spine: {
+        points: [
+          { x: 0, y: 0, z: M.times(-0.5, span) },
+          { x: 0, y: 0, z: M.times(0.5, span) },
+        ],
+        normal: { x: 1, y: 0, z: 0 },
+      },
+      stations: [
+        { at: 0, section: { type: "polygon", points: ring(endScale) } },
+        { at: 0.04, section: { type: "polygon", points: ring(1) } },
+        { at: 0.96, section: { type: "polygon", points: ring(1) } },
+        { at: 1, section: { type: "polygon", points: ring(endScale) } },
+      ],
+    });
+  };
   const piece = (
     name: string,
     color: AutoMovieArchetypeBalanceBeam.Colored,
-    solid: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn" | "material">,
+    solid: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn" | "material" | "drawing">,
   ): IStandingBodies.IWeighed => ({
     material,
+    drawing: dressOf(BALANCE_DRESSES.balanceBeam, name),
     ...solid,
     color: colors[color],
     weight: { type: "allocated" },
-    drawing: dressOf(BALANCE_DRESSES.balanceBeam, name),
   });
   const middle: Measure = M.less(height, M.times(0.5, sectionDepth));
   const tall: Measure = M.less(M.less(height, sectionDepth), baseHeight);
@@ -73,6 +100,7 @@ export function declareBalanceBeamPart(
         shape: { type: "extrusion", outer, depth: padding },
         at: [0, middle, M.times(0.5 * side, M.less(length, padding))],
         material: "foam",
+        drawing: beamSweep(padding, 0.9),
       }),
       [`${name}Foot`]: piece(`foot-${name}`, "feet", {
         shape: { type: "box", width: baseWidth, height: baseHeight, depth: baseDepth },
@@ -96,6 +124,7 @@ export function declareBalanceBeamPart(
           beam: piece("beam", "beam", {
             shape: { type: "extrusion", outer, depth: M.less(length, M.times(2, padding)) },
             at: [0, middle, 0],
+            drawing: beamSweep(M.less(length, M.times(2, padding)), 0.96),
           }),
           ...end("front", 1),
           ...end("back", -1),

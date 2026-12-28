@@ -92,13 +92,13 @@ export function declareRackPart(
 
   for (const [name, side] of [["left", 1], ["right", -1]] as const) {
     const ux: Measure = M.times(side, halfWidth);
+    // Bored uprights keep their cut pin holes as a holed extrusion without workedEdge.
     frameSolids[`upright-${name}`] = {
       material: "steel",
       color: colors.frame,
       weight: { type: "allocated" },
       shape: uprightShape,
       at: [ux, 0, 0],
-      drawing: dress(`upright-${name}`),
     };
     frameSolids[`foot-front-${name}`] = {
       material: "steel",

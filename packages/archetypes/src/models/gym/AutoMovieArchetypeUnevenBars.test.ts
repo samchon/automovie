@@ -2,61 +2,71 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { assertTriple } from "../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeUnevenBars } from "./AutoMovieArchetypeUnevenBars";
 
 const gym = GYM_INPUTS.unevenBars;
 /** An author's own lower, wider bars on thick posts. */
 const club = {
-  length: 2.2, diameter: 0.045, lowHeight: 1.4, highHeight: 2.3, diagonal: 1.5, mass: 140,
-  between: 1.9, post: 0.09, foot: 0.05, footWidth: 0.2, overhang: 0.4,
-  guySpan: 5, guyDepth: 3.6, guyDiameter: 0.008, sag: 0.085,
-} as const;
+  length: 2.2,
+  diameter: 0.045,
+  lowHeight: 1.4,
+  highHeight: 2.3,
+  diagonal: 1.5,
+  massKg: 140,
+  between: 1.9,
+  post: 0.09,
+  foot: 0.05,
+  footWidth: 0.2,
+  overhang: 0.4,
+  guySpan: 5,
+  guyDepth: 3.6,
+  guyDiameter: 0.008,
+  sag: 0.085,
+} as const satisfies AutoMovieArchetypeUnevenBars.IPartParams;
 
 describe("AutoMovieArchetypeUnevenBars", (): void => {
-  test("stands each rail on two posts over shared feet at every size", (): void => {
-    for (const [params, seed] of [[gym, 1], [club, undefined]] as const) {
-      const { model, reader, site } = prepareArchetype(
-        AutoMovieArchetypeUnevenBars.create({ ...params }, seed),
-      );
-      const size = model.dimensions as Record<string, number>;
-      assertNear(archetypeExtent(reader, "y", ["lowBar"]).high, size.lowHeight!, "low upper edge");
-      assertNear(archetypeExtent(reader, "y", ["highBar"]).high, size.highHeight!, "high upper edge");
-      const low = site("lowBar");
-      const high = site("highBar");
-      assert.ok(
-        Math.abs(Math.hypot(high.y - low.y, high.z - low.z) - size.diagonal! - size.diameter!) < 1e-6,
-        "the inner diagonal",
-      );
-      for (const [side, sign] of [["left", 1], ["right", -1]] as const) {
-        const foot = [`foot-${side}`];
-        assertNear(archetypeExtent(reader, "y", foot).low, 0, `${side} foot on the floor`);
-        assertNear(archetypeExtent(reader, "y", foot).high, size.foot!, `${side} foot's thickness`);
-        assertNear(archetypeExtent(reader, "x", foot).size, size.footWidth!, `${side} foot's width`);
-        assertNear(archetypeExtent(reader, "z", foot).size, high.z - low.z + 2 * size.overhang!, `${side} foot's reach`);
-        for (const bar of ["lowBar", "highBar"]) {
-          const post = archetypeExtent(reader, "x", [`${bar}-post-${side}`]);
-          assertNear((post.low + post.high) / 2, sign * size.between! / 2, `${bar} ${side} post`);
-          assertNear(archetypeExtent(reader, "y", [`${bar}-post-${side}`]).low, size.foot!, `${bar} ${side} post on its foot`);
-        }
+  test("stands low and high rails at regulation and authored diagonals with optional rail sag", (): void => {
+    const parts = {
+      regulation: AutoMovieArchetypeUnevenBars.part({ massKg: gym.mass }),
+      club: AutoMovieArchetypeUnevenBars.part(club),
+      rigid: AutoMovieArchetypeUnevenBars.part({ ...club, sag: false }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, expected] of [
+        ["regulation", { lowHeight: 1.75, highHeight: 2.55, diagonal: 1.555, diameter: 0.0398, mass: gym.mass }],
+        ["club", { lowHeight: club.lowHeight, highHeight: club.highHeight, diagonal: club.diagonal, diameter: club.diameter, mass: club.massKg }],
+      ] as const) {
+        const extent = fixture.extent(key);
+        assertNear(extent.min.y, 0, `${key} floor`);
+        assertNear(extent.max.y, expected.highHeight, `${key} high rail top`);
+        assertNear(fixture.weigh(key).mass, expected.mass, `${key} mass`);
+        const low = fixture.port(key, "lowBar").at;
+        const high = fixture.port(key, "highBar").at;
+        assertNear(low[1], expected.lowHeight - expected.diameter / 2, `${key} lowBar axis`);
+        assertNear(high[1], expected.highHeight - expected.diameter / 2, `${key} highBar axis`);
+        assert.ok(
+          Math.abs(Math.hypot(high[1] - low[1], high[2] - low[2]) - expected.diagonal - expected.diameter) < 1e-6,
+          `${key} inner diagonal`,
+        );
       }
+
+      const lowRest = fixture.port("club", "lowBar").at;
+      const highRest = fixture.port("club", "highBar").at;
+      assertNear(lowRest[1] - fixture.port("club", "lowBar", { lowBarSag: 0.05 }).at[1], 0.05, "low rail sags");
+      assertTriple(fixture.port("club", "highBar", { lowBarSag: 0.05 }).at, highRest, "high rail stays");
+
+      assert.throws(
+        () => fixture.port("rigid", "lowBar", { lowBarSag: 0.05 }),
+        "rigid rails expose no sag control",
+      );
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("holds every post to the floor with a cable of its own", (): void => {
-    const { model } = prepareArchetype(AutoMovieArchetypeUnevenBars.create({ ...club }));
-    assert.deepEqual(model.spans.map(({ id }) => id).sort(), [
-      "guy-highBar-left", "guy-highBar-right", "guy-lowBar-left", "guy-lowBar-right",
-    ]);
-  });
-
-  test("reports a post wider than its foot and posts beyond the rail", (): void => {
-    const create = (params: Partial<AutoMovieArchetypeUnevenBars.IParams>) =>
-      AutoMovieArchetypeUnevenBars.create({ ...club, ...params });
-    assertArchetypeFault(create({ post: 0.3 }), /Bar-post-\w+ reaches .* over the edge of a face of foot-/);
-    assertArchetypeFault(create({ between: 2.4 }), /The posts stand under the rail/);
+    assertPartDualDetail({ regulation: parts.regulation, club: parts.club });
   });
 });

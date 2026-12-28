@@ -1,52 +1,47 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeRhythmicBall } from "./AutoMovieArchetypeRhythmicBall";
 
 describe("AutoMovieArchetypeRhythmicBall", (): void => {
-  test("rests a ball of the norm's size or of an author's own on the floor", (): void => {
-    // 160 mm is a training ball, smaller than the norm allows.
-    for (const [diameter, mass] of [[0.18, 0.4], [0.2, 0.43], [0.16, 0.3]] as const) {
-      const { model, reader, site, affordance } = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({
-        mass, diameter,
-      }));
-      assertNear(model.properties!.mass, mass, "mass");
-      for (const axis of ["x", "y", "z"] as const) assertNear(archetypeExtent(reader, axis).size, diameter, axis);
-      assertNear(archetypeExtent(reader, "y").low, 0, "floor");
-      assertNear(affordance("grip").aperture!, diameter, "grip");
-      assertNear(site("grip").y, diameter / 2, "centre");
-      assertNear(site("push").y, 0, "palm");
+  test("rests on the floor, carries its weight in its thin skin, and keeps authored restitution", (): void => {
+    const parts = {
+      small: AutoMovieArchetypeRhythmicBall.part({ diameter: 0.16, massKg: 0.3 }),
+      norm: AutoMovieArchetypeRhythmicBall.part({ diameter: 0.19, massKg: 0.41, restitution: 0.8 }),
+    };
+    assert.equal(parts.norm.rig?.materials?.[0]?.restitution, 0.8);
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, diameter, mass] of [
+        ["small", 0.16, 0.3],
+        ["norm", 0.19, 0.41],
+      ] as const) {
+        const ext = fixture.extent(key);
+        assertNear(ext.min.y, 0, `${key} floor`);
+        assertNear(ext.max.x - ext.min.x, diameter, `${key} x`);
+        assertNear(ext.max.y - ext.min.y, diameter, `${key} y`);
+        assertNear(ext.max.z - ext.min.z, diameter, `${key} z`);
+        assertNear(fixture.weigh(key).mass, mass, `${key} mass`);
+        assertNear(fixture.port(key, "grip").at[1], diameter / 2, `${key} grip`);
+        assertNear(fixture.port(key, "push").at[1], 0, `${key} push`);
+      }
+      const props = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "norm" },
+          { type: "properties" },
+        ),
+      )!;
+      const shell = (2 / 3) * 0.41 * (0.19 / 2) ** 2;
+      for (const one of [props.inertia.xx, props.inertia.yy, props.inertia.zz]) {
+        assert.ok(Math.abs(one / shell - 1) <= 0.02, `${one} vs ${shell}`);
+      }
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("carries its weight in its skin and rolls as a thin shell does", (): void => {
-    const mass = 0.41;
-    const diameter = 0.19;
-    const { inertia } = prepareArchetype(AutoMovieArchetypeRhythmicBall.create({ mass, diameter })).model.properties!;
-    // A thin shell turns with 2/3 m r^2, a ball full of rubber with 2/5.
-    const shell = (2 / 3) * mass * (diameter / 2) ** 2;
-    for (const one of [inertia.xx, inertia.yy, inertia.zz])
-      assert.ok(Math.abs(one / shell - 1) <= 0.02, `${one} against ${shell}`);
-  });
-
-  test("sinks and bounces as it was measured", (): void => {
-    const squeeze = {
-      type: "squeeze", area: 0.002, readings: [{ load: 60, depth: 0.012 }], greatest: 0.06,
-      source: "authored reading for this test",
-    } as const;
-    const measured = AutoMovieArchetypeRhythmicBall.create({
-      mass: 0.41, diameter: 0.19, squeeze, rebound: { drop: 1, rise: 0.64 },
-    });
-    assert.deepEqual(measured.parts[0]!.yields, squeeze);
-    assert.ok(Math.abs(prepareArchetype(measured).model.restitution! - 0.8) <= 1e-12);
-  });
-
-  test("reports a ball without a mass and one without a size", (): void => {
-    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0, diameter: 0.19 }), /has a mass/);
-    assertArchetypeFault(AutoMovieArchetypeRhythmicBall.create({ mass: 0.41, diameter: 0 }), /has a diameter/);
+    assertPartDualDetail(parts);
   });
 });

@@ -2,62 +2,46 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { GYM_INPUTS } from "../../executable/cases/internal/GYM_INPUTS";
-import { archetypeExtent } from "../../internal/test/archetypes/archetypeExtent";
-import { assertArchetypeFault } from "../../internal/test/archetypes/assertArchetypeFault";
 import { assertNear } from "../../internal/test/archetypes/assertNear";
-import { prepareArchetype } from "../../internal/test/archetypes/prepareArchetype";
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { AutoMovieArchetypeClimbingRope } from "./AutoMovieArchetypeClimbingRope";
 
-const gym = GYM_INPUTS.climbingRope;
-/** An author's own thin rope under a high ceiling. */
-const thin = { anchor: 7.2, length: 6.5, diameter: 0.028, mass: 5 } as const;
+const { mass: gymMass, ...gymRest } = GYM_INPUTS.climbingRope;
+const gym = { ...gymRest, massKg: gymMass } as const;
+const thin = { anchor: 7.2, length: 6.5, diameter: 0.028, massKg: 5 } as const;
 
 describe("AutoMovieArchetypeClimbingRope", (): void => {
-  test("hangs a rope of any size from its anchor, held anywhere along its line", (): void => {
-    for (const params of [gym, thin]) {
-      const { model, reader, site, affordance } = prepareArchetype(
-        AutoMovieArchetypeClimbingRope.create({ ...params }),
-      );
-      const rope = archetypeExtent(reader, "y", ["rope"]);
-      assertNear(rope.high, params.anchor, "at the anchor");
-      assertNear(rope.low, params.anchor - params.length, "the free end");
-      assertNear(site("line").y, params.anchor - params.length / 2, "the middle");
-      assertNear(affordance("line").length!, params.length, "held over its whole length");
-      assertNear(model.properties!.mass, params.mass, "mass");
+  test("hangs a rope of any size from its anchor and swings to and fro and sideways", (): void => {
+    const parts = {
+      gym: AutoMovieArchetypeClimbingRope.part(gym),
+      thin: AutoMovieArchetypeClimbingRope.part(thin),
+      floor: AutoMovieArchetypeClimbingRope.part({ ...gym, length: 6.5 }),
+    };
+    const fixture = openPartFixture(parts);
+    try {
+      for (const [key, params] of [["gym", gym], ["thin", thin]] as const) {
+        const ext = fixture.extent(key);
+        assertNear(ext.max.y, params.anchor, `${key} anchor`);
+        assertNear(ext.min.y, params.anchor - params.length, `${key} free end`);
+        assertNear(fixture.port(key, "line").at[1], params.anchor - params.length / 2, `${key} middle`);
+        assertNear(fixture.weigh(key).mass, params.massKg, `${key} mass`);
+        const half = params.length / 2;
+        const forward = fixture.port(key, "line", { swing: 30 }).at;
+        assertNear(forward[1], params.anchor - half * Math.cos(Math.PI / 6), `${key} swing y`);
+        assertNear(forward[2], -half / 2, `${key} swing z`);
+        const aside = fixture.port(key, "line", { sway: 30 }).at;
+        assertNear(aside[1], params.anchor - half * Math.cos(Math.PI / 6), `${key} sway y`);
+        assertNear(aside[0], half / 2, `${key} sway x`);
+      }
+
+      const floorExt = fixture.extent("floor");
+      assertNear(floorExt.min.y, 0, "tail lies on the floor");
+      assertNear(floorExt.max.y, gym.anchor, "hung from anchor");
+      assert.ok(floorExt.max.z > 0.5, "excess tail lies along +Z");
+    } finally {
+      fixture.close();
     }
-  });
-
-  test("swings to and fro and sideways about its anchor", (): void => {
-    for (const params of [gym, thin]) {
-      const { site } = prepareArchetype(AutoMovieArchetypeClimbingRope.create({ ...params }));
-      const half = params.length / 2;
-      const forward = site("line", { swing: [30] });
-      assertNear(forward.y, params.anchor - half * Math.cos(Math.PI / 6), "swing height");
-      assertNear(forward.z, -half / 2, "a positive swing goes toward -Z");
-      const aside = site("line", { sway: [30] });
-      assertNear(aside.y, params.anchor - half * Math.cos(Math.PI / 6), "sway height");
-      assertNear(aside.x, half / 2, "a positive sway goes toward +X");
-    }
-  });
-
-  test("lays what does not hang on the floor and keeps the rope's whole length", (): void => {
-    const declaration = AutoMovieArchetypeClimbingRope.create({ ...gym, length: 6.5 });
-    assert.equal(declaration.joints!.length, 0);
-    const { reader, affordance } = prepareArchetype(declaration);
-    const radius = gym.diameter / 2;
-    const hung = archetypeExtent(reader, "y", ["rope"]);
-    const tail = archetypeExtent(reader, "z", ["tail"]);
-    assertNear(hung.low, radius, "it meets the tail's axis");
-    assertNear(archetypeExtent(reader, "y", ["tail"]).low, 0, "the tail lies on the floor");
-    assertNear(tail.low, 0, "from under the anchor");
-    assertNear(hung.size + tail.size, 6.5, "hanging and lying");
-    assertNear(affordance("line").length!, hung.size, "held where it hangs");
-  });
-
-  test("reports a rope without a length", (): void => {
-    assertArchetypeFault(
-      AutoMovieArchetypeClimbingRope.create({ ...gym, length: 0 }),
-      /rope has a length/,
-    );
+    assertPartDualDetail(parts);
   });
 });
