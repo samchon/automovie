@@ -555,10 +555,11 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       sourceAt: (t: number) => { readonly rx: number; readonly ry: number; readonly rz: number; readonly rootDeg: number; readonly jointDeg: number; readonly length: number },
       lengthAtPublished: (segFrom: number, segTo: number, u: number) => number,
       referenceExtent: number = limbExtent,
-    ): { readonly maxAngleDeg: number; readonly maxPosErr: number; readonly withinPolicy: boolean } => {
+    ): { readonly maxAngleDeg: number; readonly maxPosErr: number; readonly withinPosition: boolean; readonly withinRotation: boolean } => {
       let maxAngleDeg = 0;
       let maxPosErr = 0;
-      let withinPolicy = true;
+      let withinPosition = true;
+      let withinRotation = true;
       for (let s = 0; s + 1 < result.kept.length; ++s) {
         const a = result.kept[s]!;
         const b = result.kept[s + 1]!;
@@ -591,20 +592,21 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
           const angErr = Math.abs(pubTip.angleDeg - refTip.angleDeg);
           const [pqx, pqy, pqz, pqw] = zQuat(pubTip.angleDeg);
           const [rqx, rqy, rqz, rqw] = zQuat(refTip.angleDeg);
+          if (!AutoMovieGeometryTolerance.withinPosition(pubTip, refTip, referenceExtent))
+            withinPosition = false;
           if (
-            !AutoMovieGeometryTolerance.withinPosition(pubTip, refTip, referenceExtent) ||
             !AutoMovieGeometryTolerance.withinRotation(
               { x: pqx, y: pqy, z: pqz, w: pqw },
               { x: rqx, y: rqy, z: rqz, w: rqw },
             )
           ) {
-            withinPolicy = false;
+            withinRotation = false;
           }
           if (posErr > maxPosErr) maxPosErr = posErr;
           if (angErr > maxAngleDeg) maxAngleDeg = angErr;
         }
       }
-      return { maxAngleDeg, maxPosErr, withinPolicy };
+      return { maxAngleDeg, maxPosErr, withinPosition, withinRotation };
     };
 
     // Source curve: smooth C^1 bump peak * sin^2(pi * t / 4) on [0, 4] (exact analytic values & slopes).
@@ -670,7 +672,8 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     // 1. Below & near policy limit (0.28 deg -> 0.489% of L = 1 m): drops interior keys with ZERO bodyAt and ZERO sweep calls.
     const within = runBump(0.28, 0, policyTol);
     assert.deepEqual(within.kept, [0, 4]);
-    assert.equal(within.withinPolicy, true);
+    assert.equal(within.withinPosition, true);
+    assert.equal(within.withinRotation, true);
     assert.ok(within.maxAngleDeg > 0.25 && within.maxAngleDeg <= 0.5);
     assert.ok(within.maxPosErr > 0.004 && within.maxPosErr <= 0.005 * limbExtent);
     assert.equal(within.bodyAtCalls, 0);
@@ -679,28 +682,45 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     assert.ok(within.reportedDist >= within.maxPosErr - 1e-12 && within.reportedDist <= policyTol.distance);
     assert.ok(within.reportedAngle >= within.maxAngleDeg - 1e-12 && within.reportedAngle <= policyTol.angle);
 
-    // 2. Exact inclusive boundaries: just below, EXACTLY AT 0.5 deg / 0.5% (0.005 m), and just above.
+    // 2. Exact inclusive boundaries: just below, EXACTLY AT 0.5 deg / 0.5% (0.005 m), and just above,
+    // verified through the shared AutoMovieGeometryTolerance comparator (including exact 0.5 deg admission
+    // and strict rejection at 0.501 deg) alongside independent analytic references.
+    const zQuatObj = (deg: number) => {
+      const [qx, qy, qz, qw] = zQuat(deg);
+      return { x: qx, y: qy, z: qz, w: qw };
+    };
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.5), Q.identity()), true);
+    assert.equal(AutoMovieGeometryTolerance.withinRotation(zQuatObj(0.501), Q.identity()), false);
+
     const belowAngle = runBump(0.499, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
     assert.deepEqual(belowAngle.kept, [0, 4]);
+    assert.equal(belowAngle.withinRotation, true);
     assert.equal(belowAngle.bodyAtCalls, 0);
     assert.equal(belowAngle.sweepCalls, 0);
     const exactAngle = runBump(0.5, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
     assert.deepEqual(exactAngle.kept, [0, 4]);
+    assert.equal(exactAngle.withinRotation, true);
     assert.ok(Math.abs(exactAngle.maxAngleDeg - 0.5) < 1e-12);
     const aboveAngle = runBump(0.501, 0, { distance: 0.02, angle: 0.5, time: 0.001 });
     assert.ok(aboveAngle.kept.includes(2));
+    assert.equal(aboveAngle.withinRotation, true);
     assert.ok(aboveAngle.maxAngleDeg <= 0.5);
 
     const belowPos = runBump(0, 0.00499, policyTol);
     assert.deepEqual(belowPos.kept, [0, 4]);
+    assert.equal(belowPos.withinPosition, true);
+    assert.equal(belowPos.withinRotation, true);
     assert.equal(belowPos.bodyAtCalls, 0);
     assert.equal(belowPos.sweepCalls, 0);
     const exactPos = runBump(0, 0.005, policyTol);
     assert.deepEqual(exactPos.kept, [0, 4]);
-    assert.equal(exactPos.withinPolicy, true);
+    assert.equal(exactPos.withinPosition, true);
+    assert.equal(exactPos.withinRotation, true);
     assert.ok(Math.abs(exactPos.maxPosErr - 0.005) < 1e-12);
     const abovePos = runBump(0, 0.00501, policyTol);
     assert.ok(abovePos.kept.includes(2));
+    assert.equal(abovePos.withinPosition, true);
+    assert.equal(abovePos.withinRotation, true);
     assert.ok(abovePos.maxPosErr <= 0.005);
 
     // 3. Explicit tighter user constraint (0.1 deg, 0.001 m) on the same 0.28 deg bump is strictly honored.
@@ -713,7 +733,8 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
     // Must force FK fallback (bodyAt > 0, sweep > 0), accept [0, 4], and report exact FK distance (0.003 m, half the 0.006 m bound).
     const opposed = runBump(-0.1718873385, 0.003, policyTol);
     assert.deepEqual(opposed.kept, [0, 4]);
-    assert.equal(opposed.withinPolicy, true);
+    assert.equal(opposed.withinPosition, true);
+    assert.equal(opposed.withinRotation, true);
     assert.ok(opposed.bodyAtCalls > 0 && opposed.sweepCalls > 0, "opposed control must fall back to FK");
     assert.ok(Math.abs(opposed.reportedDist - 0.003) < 1e-9, `FK reported distance (${opposed.reportedDist}) must equal exact 0.003 m link shift (half the 0.006 m Lipschitz bound)`);
     assert.ok(opposed.maxPosErr < 1e-4 && opposed.maxAngleDeg <= 0.5);
@@ -766,12 +787,16 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       const nonUniformTimes = [0, 0.2, 1.2, 2.2, 2.4];
       const nuWithin = runBump(0.2, 0, policyTol, nonUniformTimes);
       assert.deepEqual(nuWithin.kept, [0, 4]);
+      assert.equal(nuWithin.withinPosition, true);
+      assert.equal(nuWithin.withinRotation, true);
       assert.equal(nuWithin.bodyAtCalls, 0);
       assert.equal(nuWithin.sweepCalls, 0);
       assert.ok(nuWithin.maxAngleDeg > 0.19 && nuWithin.maxAngleDeg <= 0.5 && nuWithin.maxPosErr <= 0.005 * limbExtent);
 
       const nuAbove = runBump(0.65, 0, policyTol, nonUniformTimes);
       assert.ok(nuAbove.kept.includes(2));
+      assert.equal(nuAbove.withinPosition, true);
+      assert.equal(nuAbove.withinRotation, true);
       assert.ok(nuAbove.maxAngleDeg <= 0.5 && nuAbove.maxPosErr <= 0.005 * limbExtent);
     }
 
@@ -864,6 +889,8 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       // Bounded prismatic child: downstream reach = 0.5 + 0.5 + 0.25 = 1.25 m; 0.12 deg * 1.25 m + 0.001 m = 0.00362 m <= 0.005 m -> 0 FK calls!
       const boundedRes = runPrismatic(true);
       assert.deepEqual(boundedRes.kept, [0, 4]);
+      assert.equal(boundedRes.withinPosition, true);
+      assert.equal(boundedRes.withinRotation, true);
       assert.equal(boundedRes.bodyAtCalls, 0);
       assert.equal(boundedRes.sweepCalls, 0);
       assert.ok(boundedRes.maxPosErr <= 0.005 && boundedRes.maxAngleDeg <= 0.5);
@@ -871,6 +898,8 @@ describe("Direct carrier translation compact frame storage (#8530)", (): void =>
       // Unbounded prismatic child: computeDownstreamReach returns null -> forces FK fallback (bodyAt > 0, sweep > 0) with identical keys.
       const unboundedRes = runPrismatic(false);
       assert.deepEqual(unboundedRes.kept, [0, 4]);
+      assert.equal(unboundedRes.withinPosition, true);
+      assert.equal(unboundedRes.withinRotation, true);
       assert.ok(unboundedRes.bodyAtCalls > 0 && unboundedRes.sweepCalls > 0);
       assert.ok(unboundedRes.maxPosErr <= 0.005 && unboundedRes.maxAngleDeg <= 0.5);
 
