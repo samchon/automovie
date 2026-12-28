@@ -61,6 +61,7 @@ export function partRelations(reading: IReading, first: number = 0): void {
     }
   }
   reading.members = undefined;
+  reading.resolvedEdges = undefined;
 }
 
 /** The part behind the last exclusion holds no time when that covers the end, and has its number too. */

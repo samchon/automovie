@@ -22,6 +22,7 @@ import { drawNumber } from "./drawNumber";
 import { entryFrameNames } from "./entryFrameNames";
 import { evaluateSum } from "./evaluateSum";
 import { findManners } from "./findManners";
+import { readTableRows } from "./readTableRows";
 import { resolveBodyFrame } from "./resolveBodyFrame";
 import { resolveCoordinate } from "./resolveCoordinate";
 import { restFrame } from "./restFrame";
@@ -168,8 +169,10 @@ export function plainNumber(
   }
 
   function readTable(
-    { by, rows, otherwise }: IAutoMovieNumberTable,
+    table: IAutoMovieNumberTable,
   ): number | null {
+    const { by, otherwise } = table;
+    const rows: IAutoMovieNumberTable["rows"] = readTableRows(reading, table);
     if (
       Reading.checkRising(report, [...segments, "rows"], "at", rows.map((
       { at },

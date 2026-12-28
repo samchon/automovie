@@ -1,5 +1,6 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAdditionDecay,
 } from "@automovie/interface";
@@ -24,7 +25,7 @@ import { spanPieces } from "./spanPieces";
  * @returns The swing, or the number of pieces where it takes more than a curve may have.
  */
 export function writeDecay(
-  { frequency, damping, start }: IAutoMovieStagingAdditionDecay,
+  { frequency, damping, start }: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionDecay>,
   from: number,
   begin: number,
   end: number,

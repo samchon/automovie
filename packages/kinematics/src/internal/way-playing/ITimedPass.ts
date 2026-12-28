@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingCoursePoints } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagingCoursePoints,
+} from "@automovie/interface";
 
 import type { IWay } from "./IWay";
 
@@ -11,7 +14,7 @@ export interface ITimedPass {
   readonly way: IWay;
 
   /** Its course through the points behind the begin. */
-  readonly course: IAutoMovieStagingCoursePoints;
+  readonly course: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints>;
 
   /** The seconds of both ends. */
   readonly from: number;
@@ -24,5 +27,5 @@ export interface ITimedPass {
   readonly keys: readonly number[];
 
   /** The point that states its begin, or `null` where the start of its body does. */
-  readonly first: IAutoMovieStagingCoursePoints.IPoint | null;
+  readonly first: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint> | null;
 }

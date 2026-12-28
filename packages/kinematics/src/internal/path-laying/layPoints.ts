@@ -1,5 +1,6 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingCoursePoints,
   IAutoMovieVector3,
@@ -33,7 +34,7 @@ import { tellWay } from "./tellWay";
  * @returns The way, and the attitude when it is keyed.
  */
 export function layPoints(
-  course: IAutoMovieStagingCoursePoints,
+  course: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints>,
   { start, skipped = 0, seconds, keys = null, keyPoints, duration: until }: AutoMovieKinematicsPathLaying.ICourse,
   tolerance: number,
   findings: StagedFinding[],
@@ -70,7 +71,7 @@ export function layPoints(
   /** Whether a point states its place, its rest and its velocity as an earlier one does, or not at all. */
   const repeats = (point: number, earlier: number): boolean => {
     const { corner = false, velocity } = points[point]!;
-    const first: IAutoMovieStagingCoursePoints.IPoint = points[earlier]!;
+    const first: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint> = points[earlier]!;
     if (!same(places[point]!, places[earlier]!) || (corner && !first.corner)) return false;
     if (!velocity) return true;
     return first.velocity !== undefined &&
@@ -142,7 +143,7 @@ export function layPoints(
       { value, point: number },
       index,
     ) => {
-      const point: IAutoMovieStagingCoursePoints.IPoint | null = number === null ? null : points[number]!;
+      const point: AutoMovieResolvedNumbers<IAutoMovieStagingCoursePoints.IPoint> | null = number === null ? null : points[number]!;
       const corner: boolean = point?.corner ?? false;
       const velocity: readonly number[] = point?.velocity ? list(point.velocity) : [0, 0, 0];
       const speed: number = size(velocity);

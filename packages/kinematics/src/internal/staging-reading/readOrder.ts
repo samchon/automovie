@@ -21,19 +21,22 @@ import { prepareUnsurePass } from "./prepareUnsurePass";
 export function readOrder(reading: IReading): IReadingOrder {
   if (reading.order !== null) return reading.order;
   const order: IReadingOrder = {
-    reading: reading.closed
-      ? { ...reading, report: silent(), textual: true }
-      : {
-          ...reading,
-          report: silent(),
-          textual: true,
-          moments: [...reading.moments],
-          durations: [],
-          derived: new Map(),
-          bases: new Map(),
-          named: new Map(),
-          open: [],
-        },
+    reading: {
+      ...reading,
+      report: silent(),
+      textual: true,
+      closed: false,
+      operands: undefined,
+      openSet: undefined,
+      resolvedEdges: undefined,
+      tableRows: undefined,
+      moments: [...reading.moments],
+      durations: reading.closed ? [...reading.durations] : [],
+      derived: reading.closed ? new Map(reading.derived) : new Map(),
+      bases: reading.closed ? new Map(reading.bases) : new Map(),
+      named: reading.closed ? new Map(reading.named) : new Map(),
+      open: [],
+    },
     distances: new Map(),
   };
   reading.order = order;

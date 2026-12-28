@@ -77,7 +77,9 @@ function prepareLeastDistances(
   const callCursor: number[] = [];
   for (let start: number = 0; start < n; ++start) {
     if (index[start] !== -1) continue;
-    index[start] = lowlink[start] = nextIndex++;
+    index[start] = nextIndex;
+    lowlink[start] = nextIndex;
+    ++nextIndex;
     tarjanStack.push(start);
     onStack[start] = 1;
     callVertex.push(start);
@@ -94,7 +96,9 @@ function prepareLeastDistances(
         callCursor[top] = cursor + 1;
         const v: number = list[cursor]!;
         if (index[v] === -1) {
-          index[v] = lowlink[v] = nextIndex++;
+          index[v] = nextIndex;
+          lowlink[v] = nextIndex;
+          ++nextIndex;
           tarjanStack.push(v);
           onStack[v] = 1;
           callVertex.push(v);

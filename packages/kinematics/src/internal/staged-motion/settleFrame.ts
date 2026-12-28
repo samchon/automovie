@@ -9,7 +9,7 @@ import type { PlainFrame } from "../staging-reading/PlainFrame";
 import type { ReadOperand } from "../staging-reading/ReadOperand";
 import { orientOffset } from "../staging-reading/orientOffset";
 import { readMoment } from "../staging-reading/readMoment";
-import type { SettledRange } from "./settledReader";
+import type { SettledRange } from "./SettledRange";
 import { settledReader } from "./settledReader";
 
 /**

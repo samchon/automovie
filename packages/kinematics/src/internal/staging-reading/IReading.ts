@@ -1,5 +1,6 @@
 import type { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
+  IAutoMovieNumberTable,
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedMoment,
   IAutoMovieResolvedRig,
@@ -96,6 +97,15 @@ export interface IReading {
 
   /** The edges whose moments are being looked for, to see one that needs itself. */
   readonly open: string[];
+
+  /** O(1) membership mirror of `open` for cycle checks. */
+  openSet?: Set<string>;
+
+  /** Pure resolved edge moments per occurrence and slot for this reading. */
+  resolvedEdges?: Map<IReadingEntry, Map<string, number>>;
+
+  /** Cached rows per authored number table for this reading so getters run once. */
+  tableRows?: WeakMap<IAutoMovieNumberTable, IAutoMovieNumberTable["rows"]>;
 
   /** Whether the staging was read before, so that no new moment can be made. */
   readonly closed: boolean;

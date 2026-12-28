@@ -1,12 +1,12 @@
 import { AutoMovieGeometryRigReadingOperations as Reading } from "@automovie/geometry";
 import type {
-  IAutoMovieCoordinateReference,
   IAutoMovieNumberSum,
   IAutoMovieStagingNumber,
 } from "@automovie/interface";
 
 import type { ReadOperand } from "../staging-reading/ReadOperand";
 import { evaluateSum } from "../staging-reading/evaluateSum";
+import type { SettledRange } from "./SettledRange";
 
 /**
  * Read the numbers that have a value in a written motion: a plain one, a sum of such or a place in
@@ -51,9 +51,3 @@ export function settledReader(
     return null;
   }
 }
-
-/** Gives the least and the greatest value of a coordinate. */
-export type SettledRange = (
-  coordinate: IAutoMovieCoordinateReference,
-  segments: Reading.ReadingPath,
-) => readonly [least: number, most: number] | null;

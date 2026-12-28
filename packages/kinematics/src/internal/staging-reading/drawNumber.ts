@@ -13,6 +13,7 @@ import type { IDrawOrigin } from "./IDrawOrigin";
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import { admitManner } from "./admitManner";
+import { canonicalValue } from "./canonicalValue";
 import { findManners } from "./findManners";
 import { statementBodyIds } from "./statementBodyIds";
 
@@ -66,7 +67,7 @@ export function drawNumber(
   const key: string = value.key ??
     (origin === undefined
       ? segments.slice(holder.segments.length)
-      : [JSON.stringify(origin.moment), ...segments.slice(origin.depth)]
+      : [canonicalValue(reading, origin.moment), ...segments.slice(origin.depth)]
     ).join(".");
   const names: readonly string[] | null = per === "body"
     ? bodyNames(body)

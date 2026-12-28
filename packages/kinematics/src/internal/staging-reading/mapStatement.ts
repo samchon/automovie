@@ -62,6 +62,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
     owners.push(value);
     let copy: Record<string, unknown> | null = null;
     for (const name in fields) {
+      if (!Object.hasOwn(fields, name)) continue;
       const prev: unknown = value[name];
       if (prev === undefined) continue;
       place.push(name);
@@ -75,6 +76,7 @@ export function mapStatement<Statement extends { readonly type: string }>(
     if (refuse !== undefined) {
       for (const name in value)
         if (
+          Object.hasOwn(value, name) &&
           name !== "type" &&
           fields[name] === undefined &&
           value[name] !== undefined
@@ -169,6 +171,7 @@ export namespace mapStatement {
     function walkRecord(fields: StatementFields, value: Fields): void {
       owners.push(value);
       for (const name in fields) {
+        if (!Object.hasOwn(fields, name)) continue;
         const entry: unknown = value[name];
         if (entry === undefined) continue;
         if (place !== null) place.push(name);

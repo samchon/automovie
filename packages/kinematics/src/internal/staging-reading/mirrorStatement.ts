@@ -55,8 +55,6 @@ export function mirrorStatement(
     readonly symmetry: IAutoMovieStagingCycle.ISymmetry;
   },
 ): PlainStatement {
-  if (statement.type === "coupling")
-    return { ...statement, tie: mirrorTie(statement.tie, imageOfMember) };
   let quiet: IReading | undefined;
   const turnedByFrame: Map<PlainFrame, boolean> = new Map();
   const mirroredByRelation: Map<string, boolean> = new Map();
@@ -72,6 +70,8 @@ export function mirrorStatement(
     }
     return known;
   };
+  if (statement.type === "coupling")
+    return { ...statement, tie: mirrorTie(statement.tie, imageOfMember) };
   return mapStatement(statement, segments, (atom: IStatementAtom): unknown => {
     const { field, value, owners } = atom;
     const holder: Owner = owners[owners.length - 1]!;

@@ -11,6 +11,8 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieRigidTransform,
   IAutoMovieStagingValue,
+  IAutoMovieStagingVector3,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../../services/AutoMovieKinematicsTreeSweep";
@@ -36,12 +38,12 @@ export function playClipFit(fit: IAutoMovieClipFit, rig: IAutoMovieResolvedRig, 
   const courses = fit.statements.flatMap((statement) => (statement.type === "path" && statement.course.type === "points" ? [statement.course] : []));
   const way = courses.find(({ attitude }) => attitude.type === "keyed");
   if (way?.attitude.type !== "keyed") throw new Error("The fit has no way for its root.");
-  const [x, y, z] = join(way.points.map(({ at, place, velocity }) => ({ time: offset(at!), row: numbers(place), rate: numbers(velocity!) })), second);
+  const [x, y, z] = join(way.points.map(({ at, place, velocity }) => ({ time: offset(at!), row: numbers(vector(place)), rate: numbers(vector(velocity!)) })), second);
   let last: IAutoMovieQuaternion = way.attitude.keys[0]!.rotation;
   const turns: IRow[] = [];
   for (const { at, rotation, rate } of way.attitude.keys) {
     last = Q.dot(last, rotation) < 0 ? { x: -rotation.x, y: -rotation.y, z: -rotation.z, w: -rotation.w } : rotation;
-    const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(rate!, M.radians(0.5)), w: 0 }, last);
+    const speed: IAutoMovieQuaternion = Q.multiply({ ...V.scale(vector(rate!), M.radians(0.5)), w: 0 }, last);
     turns.push({ time: offset(at), row: [...numbers(last), last.w], rate: [...numbers(speed), speed.w] });
   }
   const [qx, qy, qz, qw] = join(turns, second);
@@ -73,7 +75,18 @@ interface IRow {
   readonly rate: readonly number[];
 }
 
-const numbers = ({ x, y, z }: { readonly x: number; readonly y: number; readonly z: number }): readonly number[] => [x, y, z];
+const numbers = ({ x, y, z }: IAutoMovieVector3): readonly number[] => [x, y, z];
+
+/** Require plain numeric components on a fitted vector. */
+function vector(value: IAutoMovieStagingVector3): IAutoMovieVector3 {
+  if (
+    typeof value.x !== "number" ||
+    typeof value.y !== "number" ||
+    typeof value.z !== "number"
+  )
+    throw new Error("A fit gives plain vectors.");
+  return { x: value.x, y: value.y, z: value.z };
+}
 
 /** Seconds behind the instant that all statements of a fit name. */
 function offset(at: IAutoMovieInstantReference): number {

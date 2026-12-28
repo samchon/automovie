@@ -3,6 +3,7 @@ import {
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagedCurve,
   IAutoMovieStagingAdditionNoise,
 } from "@automovie/interface";
@@ -24,7 +25,7 @@ import { spanPieces } from "./spanPieces";
  * @returns The noise, or the number of pieces where it takes more than a curve may have.
  */
 export function writeNoise(
-  noise: IAutoMovieStagingAdditionNoise,
+  noise: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionNoise>,
   begin: number,
   end: number,
 ): IAutoMovieStagedCurve | number {
@@ -49,7 +50,7 @@ export function writeNoise(
 }
 
 function writeGrid(
-  { seed, frequency, parts }: IAutoMovieStagingAdditionNoise,
+  { seed, frequency, parts }: AutoMovieResolvedNumbers<IAutoMovieStagingAdditionNoise>,
   begin: number,
   end: number,
   finest: number,

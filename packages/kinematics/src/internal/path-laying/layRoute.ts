@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieStagingCourseRoute,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -40,13 +41,13 @@ import { walkLines } from "./walkLines";
  * @reference [D. S. Meek and D. J. Walton, Clothoid Spline Transition Spirals, Math. Comp. 59(199):117–133 (1992)](https://doi.org/10.1090/S0025-5718-1992-1134736-8): planar straight, circular arc, and Euler/clothoid curvature-transition route geometry (plus Bloss cubic curvature easement `3t² - 2t³`).
  */
 export function layRoute(
-  course: IAutoMovieStagingCourseRoute,
+  course: AutoMovieResolvedNumbers<IAutoMovieStagingCourseRoute>,
   start: AutoMovieKinematicsPathLaying.IEnd,
   tolerance: number,
   findings: StagedFinding[],
 ): IWayShape {
   const legs: IRouteLeg[] = [];
-  const pieces: IAutoMovieStagingCourseRoute["pieces"][number][] = [];
+  const pieces: AutoMovieResolvedNumbers<IAutoMovieStagingCourseRoute>["pieces"][number][] = [];
   /** For each piece, the number of legs that are done when it ends. */
   const ends: number[] = [];
   let before: number = 0;

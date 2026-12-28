@@ -14,8 +14,8 @@ import type {
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainStatement } from "./PlainStatement";
+import { alignUnkeyedDraws } from "./alignUnkeyedDraws";
 import { filledReader } from "./filledReader";
-import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mapStatement } from "./mapStatement";
 import { orientRotation } from "./orientRotation";
 import { readFrame } from "./readFrame";
@@ -38,13 +38,13 @@ export function readNumbers(
         case "number": {
           const owner = owners[owners.length - 1];
           const aligned: IAutoMovieStagingNumber =
-            segments[segments.length - 1] === "most" &&
-            owner !== undefined &&
-            isSameUnkeyedDraw(owner["least"], value)
-              ? {
-                  ...value,
-                  key: [...segments.slice(entry.segments.length, -1), "least"].join("."),
-                }
+            segments[segments.length - 1] === "most" && owner !== undefined
+              ? alignUnkeyedDraws(
+                  reading,
+                  owner["least"],
+                  value as IAutoMovieStagingNumber,
+                  [...segments.slice(entry.segments.length, -1), "least"],
+                )
               : (value as IAutoMovieStagingNumber);
           return readNumber(
             reading,

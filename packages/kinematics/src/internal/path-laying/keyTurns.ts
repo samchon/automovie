@@ -4,6 +4,7 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  AutoMovieResolvedNumbers,
   IAutoMovieInstantReference,
   IAutoMovieQuaternion,
   IAutoMovieStagedCurve,
@@ -35,7 +36,7 @@ import { turnBetween } from "./turnBetween";
  * @param findings Gets what the attitude does not meet, and what was assumed for it.
  */
 export function keyTurns(
-  { keys }: IAutoMovieStagingAttitudeKeyed,
+  { keys }: AutoMovieResolvedNumbers<IAutoMovieStagingAttitudeKeyed>,
   start: IAutoMovieQuaternion,
   { points, passes, keys: seconds, duration, keyPoints }: IMoments,
   findings: StagedFinding[],

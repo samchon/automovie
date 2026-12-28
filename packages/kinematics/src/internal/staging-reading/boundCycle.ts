@@ -13,11 +13,11 @@ import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
 import type { PlainFrame } from "./PlainFrame";
 import { addDuration } from "./addDuration";
+import { alignUnkeyedDraws } from "./alignUnkeyedDraws";
 import { checkMirrors } from "./checkMirrors";
 import { entryFrameNames } from "./entryFrameNames";
 import { findMirror } from "./findMirror";
 import { findMoment } from "./findMoment";
-import { isSameUnkeyedDraw } from "./isSameUnkeyedDraw";
 import { mirrorFrame } from "./mirrorFrame";
 import { readFrame } from "./readFrame";
 import { readNumber } from "./readNumber";
@@ -43,12 +43,16 @@ export function boundCycle(
       });
   const high: number = most === undefined
     ? Infinity
-    : isSameUnkeyedDraw(least, most)
-      ? low
-      : readNumber(reading, entry, [...place, "most"], most, {
+    : readNumber(
+        reading,
+        entry,
+        [...place, "most"],
+        alignUnkeyedDraws(reading, least, most, ["period", "least"]),
+        {
           above: 0,
           unit: "s",
-        });
+        },
+      );
   if (least !== undefined && most !== undefined)
     Reading.checkRange(reading.report, place, { least: low, most: high });
   const wish: IAutoMovieResolvedDuration["prefers"] = prefers === undefined

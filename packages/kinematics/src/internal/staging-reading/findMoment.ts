@@ -208,28 +208,53 @@ function findResolved(
       ? undefined
       : reading.resolved?.[entry.number];
     if (known !== undefined) return side === "begin" ? known.from : known.to;
+    const cached: number | undefined = reading.resolvedEdges?.get(entry)?.get(side);
+    if (cached !== undefined) return cached;
+    const errorsBefore: number = report.errors.length;
+    const warningsBefore: number = report.warnings.length;
+    const toldBefore: number = report.told.length;
     const stated = momentFields(node);
-    const own: IAutoMovieInstantReference | null = stated[side === "begin" ? 0 : 1][1];
-    const named: number = statedEdge(entry, side);
+    const [name, own] = stated[side === "begin" ? 0 : 1];
+    const named: number = own === null
+      ? 1
+      : guard(
+          entry,
+          name.join("."),
+          node.id,
+          (): number =>
+            findMoment(reading, entry, own, [...entry.segments, ...name]),
+        );
     const late: boolean = node.type === "choice" && isLateChoice(node);
+    let result: number;
     if (named < 0 || (late === false &&
       findCallers(entry).length === 0))
-      return named;
-    if (entry.part !== undefined) {
+      result = named;
+    else if (entry.part !== undefined) {
       // The first and the last part of a cut relation own its edges.
       const { entries } = entry.part.whole;
-      if (side === "end") return tiedMoment(entries.at(-1)!, side, named);
-      const { from, empty } = entries[0]!.part!;
-      return from === null && !empty
-        ? tiedMoment(entries[0]!, side, named)
-        : named;
+      if (side === "end") result = tiedMoment(entries.at(-1)!, side, named);
+      else {
+        const { from, empty } = entries[0]!.part!;
+        result = from === null && !empty
+          ? tiedMoment(entries[0]!, side, named)
+          : named;
+      }
+    } else {
+      // What is called off must not take the moment of another statement with it.
+      result = tiedMoment(
+        entry,
+        own !== null && stated[0][1] === stated[1][1] ? "begin" : side,
+        named,
+      );
     }
-    // What is called off must not take the moment of another statement with it.
-    return tiedMoment(
-      entry,
-      own !== null && stated[0][1] === stated[1][1] ? "begin" : side,
-      named,
-    );
+    if (
+      result >= 0 &&
+      report.errors.length === errorsBefore &&
+      report.warnings.length === warningsBefore &&
+      report.told.length === toldBefore
+    )
+      rememberEdge(entry, side, result);
+    return result;
   }
 
   /** The begin or the end of one part of a relation, and the edge itself for all that is not cut. */
@@ -251,7 +276,8 @@ function findResolved(
       : stated === null
         ? 1
         : guard(
-            ownMomentKey(entry.address, `except.${index}.${field}`),
+            entry,
+            `except.${index}.${field}`,
             node.id,
             (): number =>
               findMoment(reading, entry, stated, [...own, "except", index!, field]),
@@ -270,7 +296,8 @@ function findResolved(
     return own === null
       ? 1
       : guard(
-          ownMomentKey(entry.address, name.join(".")),
+          entry,
+          name.join("."),
           entry.node.id,
           (): number =>
             findMoment(reading, entry, own, [...entry.segments, ...name]),
@@ -296,7 +323,7 @@ function findResolved(
     const { until } = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
     if (side === "begin" || passes.length === 0) return beginOf(cycle, 0);
     return until.type === "moment" && until.pass === "cut"
-      ? guard(ownMomentKey(entry.address, "until"), entry.node.id, (): number =>
+      ? guard(entry, "until", entry.node.id, (): number =>
           findMoment(reading, entry, until.at, [
             ...entry.segments,
             "until",
@@ -323,7 +350,7 @@ function findResolved(
     const node = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
     return pass > 0
       ? begins[pass - 1]!
-      : guard(ownMomentKey(entry.address, "from"), node.id, (): number =>
+      : guard(entry, "from", node.id, (): number =>
           findMoment(reading, entry, node.from, [...entry.segments, "from"]),
         );
   }
@@ -383,10 +410,20 @@ function findResolved(
     return moment;
   }
 
-  function guard(key: string, name: string, find: () => number): number {
+  function guard(
+    target: IReadingEntry,
+    slot: string,
+    name: string,
+    find: () => number,
+  ): number {
+    const cacheSlot: string = `guard:${slot}`;
+    const cached: number | undefined = reading.resolvedEdges?.get(target)?.get(cacheSlot);
+    if (cached !== undefined) return cached;
     const { open } = reading;
-    const at: number = open.indexOf(key);
-    if (at >= 0) {
+    const openSet: Set<string> = (reading.openSet ??= new Set(open));
+    const key: string = ownMomentKey(target.address, slot);
+    if (openSet.has(key)) {
+      const at: number = open.indexOf(key);
       Reading.addFinding(report, {
         kind: "cycle",
         segments,
@@ -397,10 +434,36 @@ function findResolved(
       });
       return -1;
     }
+    const errorsBefore: number = report.errors.length;
+    const warningsBefore: number = report.warnings.length;
+    const toldBefore: number = report.told.length;
+    openSet.add(key);
     open.push(key);
     const moment: number = find();
     open.pop();
+    openSet.delete(key);
+    if (
+      moment >= 0 &&
+      report.errors.length === errorsBefore &&
+      report.warnings.length === warningsBefore &&
+      report.told.length === toldBefore
+    )
+      rememberEdge(target, cacheSlot, moment);
     return moment;
+  }
+
+  function rememberEdge(
+    target: IReadingEntry,
+    slot: string,
+    moment: number,
+  ): void {
+    const edges: Map<IReadingEntry, Map<string, number>> = (reading.resolvedEdges ??= new Map());
+    let slots: Map<string, number> | undefined = edges.get(target);
+    if (slots === undefined) {
+      slots = new Map();
+      edges.set(target, slots);
+    }
+    slots.set(slot, moment);
   }
 
   function refuse(

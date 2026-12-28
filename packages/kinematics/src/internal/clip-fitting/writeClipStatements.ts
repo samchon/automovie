@@ -15,7 +15,7 @@ import type {
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
 import { quaternionAt } from "../frame-reading/quaternionAt";
 import { vectorAt } from "../frame-reading/vectorAt";
-import { readSum } from "../staging-reading/readSum";
+import { readWritten } from "../staging-reading/readWritten";
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipHold } from "./IClipHold";
@@ -48,11 +48,20 @@ export function writeClipStatements(
   pace: number,
 ): readonly IAutoMovieStagingStatement[] {
   const { location } = rig.rig;
-  const offset: number = readSum(from.offset ?? 0);
-  const instant = (second: number): IAutoMovieInstantNamed => ({
-    ...from,
-    offset: offset + second * pace,
-  });
+  const baseOffset: number | null = from.offset === undefined
+    ? 0
+    : readWritten(from.offset);
+  const instant = (second: number): IAutoMovieInstantNamed => {
+    const delta: number = second * pace;
+    if (baseOffset !== null)
+      return { ...from, offset: baseOffset + delta };
+    return {
+      ...from,
+      offset: delta === 0
+        ? from.offset!
+        : { type: "sum", terms: [{ value: from.offset! }, { value: delta }] },
+    };
+  };
   const during: IAutoMovieStagingInterval = {
     type: "interval",
     from: instant(0),
