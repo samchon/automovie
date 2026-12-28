@@ -95,11 +95,21 @@ export function prepareClearance(
         add(link, solids, solid, null);
         continue;
       }
+      const before = errors.length;
       const ground: ReturnType<typeof buildGroundTree> = buildGroundTree(
         solid.ground,
+        ({ value, expected, reason, fix }) => tell(link, {
+          kind: "range",
+          segments: ["links", link, "solids", number],
+          value: typeof value === "number" || typeof value === "string" ||
+            typeof value === "boolean" || value === null ? value : solid.id,
+          expected,
+          reason: `Solid ${solid.id}. ${reason}`,
+          fix,
+        }),
       );
       if (ground) add(link, solids, solid, ground.tree, ground.isWhole);
-      if (!ground?.isWhole)
+      if (!ground?.isWhole && errors.length === before)
         tell(link, {
           kind: "range",
           segments: ["links", link, "solids", number],

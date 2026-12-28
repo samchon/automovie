@@ -1,4 +1,4 @@
-import type { IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
+import type { IAutoMovieRigSolid, IAutoMovieRigSolidMesh, IAutoMovieRigidTransform, IAutoMovieStagingResult } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -84,6 +84,42 @@ describe("Solids that are asked for distances", (): void => {
     assert.ok(prepared.success);
     const [cores, trees] = [prepared.value.cores[0], prepared.value.trees[0]];
     assert.ok(cores?.[0] && cores[1] === null && trees?.[0] === null && trees[1]);
+  });
+
+  test("a translated partial rule keeps the covered triangles and reports every missing area in order", () => {
+    for (const x of [100000, 0, -100000]) {
+      const square = (low: number, high: number) => [
+        { x: x + low, z: low }, { x: x + high, z: low },
+        { x: x + high, z: high }, { x: x + low, z: high },
+      ];
+      const solid: IAutoMovieRigSolid = {
+        kind: "terrain", id: "half", material: "earth",
+        ground: {
+          kind: "ground", spaceId: "field", surfaceId: "field", key: "field",
+          boundary: square(0, 1), holes: [square(0.125, 0.375)], depth: 0.25,
+          rule: {
+            kind: "graded", extent: { x, z: 0, width: 0.5, depth: 1 },
+            relief: { kind: "plane", originHeight: 0, slopeX: 0, slopeZ: 0 },
+            beds: [], tolerance: 0.01,
+          },
+        },
+      };
+      const select = AutoMoviePhysicsClearancePreparing.prepareSelections();
+      for (const n of [2, 4]) {
+        const links: AutoMoviePhysicsClearancePreparing.ILink[] = Array.from(
+          { length: n }, (): AutoMoviePhysicsClearancePreparing.ILink => ({ parent: -1, line: null, solids: [solid] }),
+        );
+        const result = select({ links });
+        assert.equal(result.success, false, String(x));
+        assert.deepEqual(result.errors.map((error) => error.segments),
+          links.map((_, i) => ["links", i, "solids", 0]));
+        for (const [i, error] of result.errors.entries()) {
+          assert.equal(result.value.faults[i], error.reason);
+          assert.ok(result.value.trees[i]?.[0]);
+          assert.equal(error.value, 0.5);
+        }
+      }
+    }
   });
 
   test("a ground that is no plane becomes triangles, and one that its rule covers in part has that part", (): void => {
