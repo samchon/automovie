@@ -656,7 +656,7 @@ function snapshotBatchState(
       values[j] = value;
       encoded[j] = Object.is(value, -0)
         ? "-0"
-        : value !== value
+        : Number.isNaN(value)
           ? "NaN"
           : String(value);
     }
