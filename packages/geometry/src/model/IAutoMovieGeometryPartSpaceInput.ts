@@ -1,5 +1,6 @@
-import type { IAutoMoviePartSpace } from "@automovie/interface";
+import type { IAutoMoviePartSpace, IAutoMoviePartUse } from "@automovie/interface";
 
+import type { assemblePartModel } from "../internal/part-model/assemblePartModel";
 import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput";
 
 /**
@@ -9,6 +10,16 @@ import type { IAutoMovieGeometryPartInput } from "./IAutoMovieGeometryPartInput"
 export interface IAutoMovieGeometryPartSpaceInput {
   /** Root space declaration to resolve. */
   readonly space: IAutoMoviePartSpace;
+
+  /**
+   * Supply the settled assembly for this exact bound use and occurrence path,
+   * including its relative findings. Return undefined to assemble with the
+   * readers below when a dependency cannot be tracked independently.
+   */
+  readonly assembleUse?: (
+    root: IAutoMoviePartUse,
+    path: readonly string[],
+  ) => ReturnType<typeof assemblePartModel> | undefined;
 
   /**
    * Optional resolver turning a referenced `part-model` id into its `IAutoMoviePartUse`

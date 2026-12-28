@@ -4,6 +4,7 @@ import { describe, it } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import { saloonSpace } from "../test/part-model/saloonSpace";
+import { assemblePartModel } from "./assemblePartModel";
 import { resolvePartSpace } from "./resolvePartSpace";
 
 /** The spaces side by side, 12 m from each other along `+X`, as `r0`, `r1` and so on. */
@@ -25,6 +26,37 @@ function near(actual: number, expected: number): void {
 }
 
 describe("resolvePartSpace", () => {
+  it("takes settled assemblies at their own paths across replacement edits", () => {
+    const space = row([saloonSpace("plan"), saloonSpace("plan")]);
+    const kept = new Map<string, ReturnType<typeof assemblePartModel>>();
+    let reads = 0;
+    const input = {
+      space,
+      assembleUse(root: IAutoMoviePartSpace["places"][number]["use"], path: readonly string[]) {
+        const id = path.join("/");
+        let result = kept.get(id);
+        if (!result) {
+          result = assemblePartModel({ id, root });
+          kept.set(id, result);
+          ++reads;
+        }
+        return result;
+      },
+    };
+    const first = resolvePartSpace(input);
+    assert.ok(first.success);
+    const count = first.value.occurrences.length + first.value.openings.length;
+    assert.equal(reads, count);
+    for (const n of [4, 8]) {
+      for (let i = 0; i < n; ++i) {
+        const replacedPaths: readonly (readonly string[])[] = [first.value.openings[i % 2]!.path];
+        assert.deepEqual(resolvePartSpace({ ...input, replacedPaths }),
+          resolvePartSpace({ space, replacedPaths }));
+      }
+      assert.equal(reads, count);
+    }
+  });
+
   it("assembles a repeated installation once without sharing provenance or replacement paths", () => {
     const plan = { ...saloonSpace("plan"), places: [] };
     const builds = (count: number): number => {

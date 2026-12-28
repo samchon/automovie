@@ -233,6 +233,12 @@ function resolve(
       ...finding,
       segments: [...at, "use", ...finding.segments],
     });
+    const supplied = input.assembleUse?.(root, path);
+    if (supplied) {
+      if (!supplied.success) issues.errors.push(...supplied.errors.map(from));
+      if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
+      return supplied.value;
+    }
     const cached = assemblies.get(root);
     if (cached) {
       if (cached.warnings) issues.warnings.push(...cached.warnings.map(from));
