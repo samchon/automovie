@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlainContentOperations as Plain,
+} from "@automovie/geometry";
 import { nclose } from "@automovie/config";
 import type {
   IAutoMovieCompilerFilm,
@@ -9,8 +12,10 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieHumanInput,
+  IAutoMovieMaterial,
   IAutoMovieModel,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieProductionReader,
@@ -253,6 +258,39 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
         Object.defineProperty(member, "fields", { value: proxied, configurable: true });
       }
     };
+    let stagingBodyRowVisits: number = 0;
+    let stagingBodiesScans: number = 0;
+    const rawBodiesByMember: WeakMap<object, readonly unknown[]> = new WeakMap();
+    const watchStagingBodies = (): void => {
+      const member = session.database
+        .snapshot("")
+        ?.collections.get(collectionKey("staging"))
+        ?.members.get("shared-staging");
+      if (member) {
+        let rawBodies = rawBodiesByMember.get(member);
+        if (rawBodies === undefined) {
+          const current = member.data.bodies as readonly unknown[] | undefined;
+          if (!Array.isArray(current)) return;
+          rawBodies = [...current];
+          rawBodiesByMember.set(member, rawBodies);
+        }
+        const proxiedBodies = new Proxy(rawBodies, {
+          get(target, prop, receiver) {
+            if (prop === Symbol.iterator) ++stagingBodiesScans;
+            else if (typeof prop === "string" && /^\d+$/u.test(prop))
+              ++stagingBodyRowVisits;
+            return Reflect.get(target, prop, receiver);
+          },
+        });
+        (member.immutable as Set<object> | undefined)?.add(proxiedBodies);
+        Object.defineProperty(member, "data", {
+          value: { ...member.data, bodies: proxiedBodies },
+          configurable: true,
+        });
+      }
+      stagingBodyRowVisits = 0;
+      stagingBodiesScans = 0;
+    };
 
     const calls: string[] = [];
     const session: ISession = createSession({
@@ -265,6 +303,7 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       const baseDocs = buildDocs();
       assert.ok(session.database.submit("", [...baseDocs]).success);
       watchShots();
+      watchStagingBodies();
 
       const layout = film.layout("cap03-film");
       assert.ok(layout.success, JSON.stringify(layout.success ? [] : layout.errors));
@@ -284,6 +323,9 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       assert.equal(beforeCut.value.shotSecond, 2);
       assert.equal(afterCut.value.entryId, "play-1");
       assert.equal(afterCut.value.shotSecond, 0);
+
+      // Clock mode never runs `projectStaging`'s full-mode `bodies` projection loop.
+      assert.equal(stagingBodiesScans, 0);
 
       const events = film.events("cap03-film");
       assert.ok(events.success);
@@ -338,14 +380,21 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
         if (i !== 1)
           assert.equal(pictureReadsByShot.get(`shot-${i}`) ?? 0, 0, `unrelated shot-${i} picture read during inspect`);
 
-      // Positive control: full prepare reads picture fields across all shots and retained anchor agrees with current anchor.
+      // Positive control & #8753 repeated staging projection proof:
+      // Full prepare reads picture fields across all shots, yet shares the pure staging
+      // projection across all N shots targeting `shared-staging` (N body-row visits, not N^2).
       pictureReadsByShot.clear();
       assert.ok(session.database.submit("", [...baseDocs]).success);
+      // Warm staging compilation separately so `watchStagingBodies` isolates Film's full-mode projection visits.
+      assert.ok(session.open("").staging.compile({ staging: "shared-staging" }).success);
       watchShots();
+      watchStagingBodies();
       const prepared = film.prepare("cap03-film");
       assert.ok(prepared.success);
       for (let i: number = 0; i < count; ++i)
         assert.ok((pictureReadsByShot.get(`shot-${i}`) ?? 0) > 0, `prepare must read shot-${i} picture fields`);
+      assert.equal(stagingBodiesScans, 1);
+      assert.equal(stagingBodyRowVisits, count);
       const retainedAfter = film.anchor(
         { type: "retained", production: prepared.value, entryId: "play-1" },
         2,
@@ -353,6 +402,37 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       );
       assert.ok(retainedAfter.success);
       assert.deepEqual(retainedAfter.value, afterCut.value);
+
+      // Repeat prepare on the same unchanged declarations also projects `shared-staging` at most once per request.
+      stagingBodiesScans = 0;
+      stagingBodyRowVisits = 0;
+      const preparedWarm = film.prepare("cap03-film");
+      assert.ok(preparedWarm.success);
+      assert.equal(stagingBodiesScans, 1);
+      assert.equal(stagingBodyRowVisits, count);
+
+      // Distinct environment/ground positive control: shot-0 uses `env-a` while shots 1..N-1 share `environment: null`,
+      // requiring exactly 2 full-mode staging projections (2 * N body-row visits).
+      const envA = { type: "environment" as const, id: "env-a", entries: [] };
+      const splitDocs = buildDocs().map((doc) =>
+        doc.type === "shot" && doc.id === "shot-0" && doc.scene.type === "scene"
+          ? {
+              ...doc,
+              scene: {
+                ...doc.scene,
+                environment: { type: "reference" as const, target: "environment" as const, id: "env-a" },
+              },
+            }
+          : doc,
+      );
+      assert.ok(session.database.submit("", [...splitDocs, envA]).success);
+      assert.ok(session.open("").staging.compile({ staging: "shared-staging" }).success);
+      watchShots();
+      watchStagingBodies();
+      const splitPrepared = film.prepare("cap03-film");
+      assert.ok(splitPrepared.success);
+      assert.equal(stagingBodiesScans, 2);
+      assert.equal(stagingBodyRowVisits, 2 * count);
 
       // Repeated entry id keeps the first occurrence and reports the duplicate; invalid late moment fails with edit finding.
       const sharedShot = {
@@ -448,9 +528,32 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
     },
   });
 
+  const fixtureMaterial: IAutoMovieMaterial = {
+    id: "matte",
+    name: null,
+    baseColor: AutoMovieGeometryMath.srgbHexToLinearColor("#808080"),
+    metallic: 0,
+    roughness: 0.8,
+    emissive: null,
+    opacity: 1,
+    baseColorTexture: null,
+  };
+  const fixturePart: IAutoMovieModelPart = {
+    id: "body",
+    name: null,
+    geometry: {
+      type: "primitive",
+      shape: { type: "box", width: 1, height: 1, depth: 1 },
+    },
+    material: fixtureMaterial.id,
+    attachedBone: null,
+    transform: null,
+  };
+
   function makeTypedGenerator(
     seenHosts: (IAutoMovieCompilerModelProvider.IHost | undefined)[],
     fallbackModel: (id: string) => IAutoMovieModel,
+    emptyAssembly: boolean = false,
   ): IAutoMovieCompilerGenerator {
     return {
       products: { model: ["scene"] },
@@ -473,8 +576,8 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
             host
               ? host.assemble(context, {
                   id: key.input,
-                  parts: [],
-                  materials: [],
+                  parts: emptyAssembly ? [] : [fixturePart],
+                  materials: emptyAssembly ? [] : [fixtureMaterial],
                 })
               : { success: true, value: fallbackModel(key.input) },
         });
@@ -569,9 +672,34 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
     const scene = prodSession.open("").model.product(decl, { type: "scene" });
     assert.ok(scene.success);
     assert.equal(scene.value.id, decl.id);
+    assert.equal(scene.value.parts.length, 1);
     assert.equal(productionSeen.length, 1);
+    assert.ok(productionSeen[0] !== undefined);
   } finally {
     prodSession.database.close();
+  }
+
+  // 2b. Rejection control: the real injected `host.assemble` rejects an empty assembly with zero readable parts.
+  const emptySeen: (IAutoMovieCompilerModelProvider.IHost | undefined)[] = [];
+  const emptyGen: IAutoMovieCompilerGenerator = makeTypedGenerator(
+    emptySeen,
+    fixtureModel,
+    true,
+  );
+  const emptySession: ISession = createSession(
+    { shared, generators: [emptyGen] },
+    productionServices,
+  );
+  try {
+    assert.ok(emptySession.database.submit("", [decl]).success);
+    const rejected = emptySession.open("").model.product(decl, { type: "scene" });
+    assert.equal(rejected.success, false);
+    assert.equal(rejected.value, null);
+    assert.ok(!rejected.success && rejected.errors.some((err) => err.segments.includes("parts")));
+    assert.equal(emptySeen.length, 1);
+    assert.ok(emptySeen[0] !== undefined);
+  } finally {
+    emptySession.database.close();
   }
 
   // 3. Cold + repeat + partial + impossible host.assemble proofs with real session `request.run` context
