@@ -1,4 +1,5 @@
 import type { IImpactAim } from "./IImpactAim";
+import type { IImpactContact } from "./IImpactContact";
 import type { IImpactPush } from "./IImpactPush";
 import type { IImpactSystem } from "./IImpactSystem";
 import { STILL } from "./STILL";
@@ -23,8 +24,26 @@ export function pushTogether(
   aims: readonly IImpactAim[],
   residual?: { max: number },
   initial?: IImpactPush,
+  allContacts?: readonly IImpactContact[],
 ): IImpactPush {
   const size: number = begin.length;
+  // Map tangential rows (row+1, row+2) of each 3D contact triad to its normal base row.
+  // Normal rows always keep their own scale (so grazing tangential speeds never mask
+  // normal approach), while tangential rows use the contact's 3D velocity scale
+  // max(normal, t1, t2) so zero-slip tangent rounding dust on symmetric impacts is not
+  // divided by 0 / floating-point noise. Scalar rows (joint bounds) stay -1.
+  const tangentTriadBase: Int32Array = new Int32Array(size).fill(-1);
+  const registerTriad = ({ row, wide }: IImpactContact): void => {
+    if (!wide || row + 2 >= size) return;
+    tangentTriadBase[row + 1] = row;
+    tangentTriadBase[row + 2] = row;
+  };
+  if (allContacts) {
+    for (let i: number = 0; i < allContacts.length; ++i)
+      registerTriad(allContacts[i]!);
+  }
+  for (let i: number = 0; i < aims.length; ++i)
+    registerTriad(aims[i]!.contact);
 
   /** Sweep once over all touches in place, and return the greatest share that changed. */
   function sweep(
@@ -57,8 +76,18 @@ export function pushTogether(
           const gain: number = inverse[l * size + row + k]!;
           if (gain === 0) continue;
           speeds[l] += gain * more;
-          activeScales[l] = Math.max(activeScales[l]!, Math.abs(gain * next[k]!));
-          greatest = Math.max(greatest, Math.abs(gain * more) / activeScales[l]!);
+          const term: number = Math.abs(gain * next[k]!);
+          if (term > activeScales[l]!) activeScales[l] = term;
+          const base: number = tangentTriadBase[l]!;
+          const rowScale: number =
+            base >= 0
+              ? Math.max(
+                  activeScales[base]!,
+                  activeScales[base + 1]!,
+                  activeScales[base + 2]!,
+                )
+              : activeScales[l]!;
+          greatest = Math.max(greatest, Math.abs(gain * more) / rowScale);
         }
       }
     }

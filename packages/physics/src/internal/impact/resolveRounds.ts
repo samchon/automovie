@@ -74,7 +74,7 @@ export function resolveRounds(
       }),
     );
     if (aims.length === 0) return 0;
-    let found: IImpactPush = pushTogether(system, aims, residual);
+    let found: IImpactPush = pushTogether(system, aims, residual, undefined, contacts);
     for (;;) {
       const { speeds: after } = found;
       const driven: readonly IImpactContact[] = contacts.filter(
@@ -85,7 +85,7 @@ export function resolveRounds(
       // Each pass takes in one touch more at least, so it ends.
       if (!driven.length) break;
       aims.push(...driven.map((contact) => ({ contact, aim: 0, fixed: null })));
-      found = pushTogether(system, aims, residual, found);
+      found = pushTogether(system, aims, residual, found, contacts);
     }
     const { pushes: stopped } = found;
     const springs = ({ contact }: IImpactAim): boolean =>
@@ -99,6 +99,7 @@ export function resolveRounds(
         aims.map((one) => (springs(one) ? { ...one, fixed: share * stopped[one.contact.row]! } : one)),
         residual,
         found,
+        contacts,
       );
     }
     add(found);
@@ -108,6 +109,8 @@ export function resolveRounds(
       system,
       contacts.map((contact) => ({ contact, aim: 0, fixed: null })),
       residual,
+      undefined,
+      contacts,
     ));
   const rest: number = Math.max(
     ...contacts.map(({ row }) => (scales[row] > 0 ? -speeds[row] / scales[row] : 0)),

@@ -1,7 +1,10 @@
+import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import type { IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
+import { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { IImpactAim } from "./IImpactAim";
 import type { IImpactPush } from "./IImpactPush";
 import type { IImpactSystem } from "./IImpactSystem";
@@ -743,6 +746,317 @@ describe("impact optimization guards (W16, R9)", (): void => {
     assert.ok(
       capFinding !== undefined,
       `expected exhausted step-cap undecided finding (resolveImpact.ts:221), got ${JSON.stringify(exhaustedRes.errors)}`,
+    );
+  });
+
+  test("Social 4459: four-legged rubber walkers landing and bumping converge within STILL without undecided findings", (): void => {
+    const feet: readonly (readonly [number, number])[] = [
+      [0.1, 0.25],
+      [-0.1, 0.25],
+      [0.1, -0.25],
+      [-0.1, -0.25],
+    ];
+    function makeWalker(
+      bodyId: number,
+      x: number,
+      linear: { readonly x: number; readonly y: number; readonly z: number },
+      angular: { readonly x: number; readonly y: number; readonly z: number },
+      sL: number = 1,
+      sM: number = 1,
+      sT: number = 1,
+    ): AutoMoviePhysicsImpact.IBody {
+      const sV: number = sL / sT;
+      const sW: number = 1 / sT;
+      const sI: number = sM * sL * sL;
+      return {
+        body: bodyId,
+        root: "answers",
+        freedoms: [],
+        links: [{
+          origin: { x: x * sL, y: 0.4655 * sL, z: 0 },
+          centre: { x: x * sL, y: 0.4655 * sL, z: 0 },
+          mass: 20 * sM,
+          inertia: Float64Array.of(0.6 * sI, 0.8 * sI, 0.3 * sI, 0, 0, 0),
+          linear: { x: linear.x * sV, y: linear.y * sV, z: linear.z * sV },
+          angular: { x: angular.x * sW, y: angular.y * sW, z: angular.z * sW },
+        }],
+      };
+    }
+
+    // Case 1: Single four-legged rubber walker landing obliquely, vertically, and at low gravity-step speed
+    // (12 redundant rows on 6 DOF across rubber-on-wood and rubber-on-rubber friction).
+    const singleCases: readonly {
+      readonly linear: { readonly x: number; readonly y: number; readonly z: number };
+      readonly angular: { readonly x: number; readonly y: number; readonly z: number };
+      readonly friction: number;
+      readonly sliding?: number;
+    }[] = [
+      { linear: { x: 0.6, y: -0.8, z: 0.1 }, angular: { x: 2, y: 5, z: -15 }, friction: 1 },
+      { linear: { x: 1.5, y: -0.5, z: 0.2 }, angular: { x: 10, y: -20, z: 30 }, friction: 1 },
+      { linear: { x: 0.2, y: -1.2, z: -0.05 }, angular: { x: -5, y: 12, z: -8 }, friction: 1 },
+      { linear: { x: 0, y: -0.04, z: 0 }, angular: { x: 0, y: 0, z: 0 }, friction: 0.7745966692414834 },
+      { linear: { x: 0, y: -0.04, z: 0 }, angular: { x: 0, y: 0, z: 0 }, friction: 0.6 },
+      { linear: { x: 0, y: -1.96, z: 0 }, angular: { x: 0, y: 0, z: 0 }, friction: 0.7745966692414834, sliding: 0.6 },
+      { linear: { x: 0.05, y: -0.01, z: 0 }, angular: { x: 0, y: 0, z: 0 }, friction: 0.7745966692414834 },
+      { linear: { x: 0.5, y: -0.02, z: 0.1 }, angular: { x: 0, y: 0, z: 0 }, friction: 0.7745966692414834 },
+    ];
+    for (const [idx, c] of singleCases.entries()) {
+      const res = resolveImpact({
+        bodies: [makeWalker(0, 0, c.linear, c.angular)],
+        touches: feet.map(([fx, fz], k) => ({
+          statement: k + 1,
+          a: { body: -1, link: 0, answers: false },
+          b: { body: 0, link: 0, answers: true },
+          point: { x: fx, y: 0, z: fz },
+          normal: { x: 0, y: 1, z: 0 },
+          response: {
+            friction: c.friction,
+            ...(c.sliding !== undefined ? { sliding: c.sliding } : {}),
+            restitution: 0,
+            compliance: 0,
+            stated: true,
+          },
+        })),
+        joins: [],
+        pushes: [],
+      });
+      assert.equal(
+        res.success,
+        true,
+        `single walker case ${idx} failed: ${res.success ? "" : res.errors.map((e) => e.reason).join(" | ")}`,
+      );
+      assert.equal(
+        (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
+        0,
+        `single walker case ${idx} undecided: ${JSON.stringify(res.warnings)}`,
+      );
+    }
+
+    // Case 1b: Two trunks meeting face-to-face in mid-air at 4 box corners (chest bump, rubber on rubber, mu = 1).
+    const trunkCorners: readonly (readonly [number, number])[] = [
+      [0.05, 0.3],
+      [-0.05, 0.3],
+      [0.05, -0.3],
+      [-0.05, -0.3],
+    ];
+    for (const [idx, bump] of [
+      { vx: 0.25, vy: 0, vz: 0, wx: 0, wy: 0, wz: 0 },
+      { vx: 0.25, vy: 0.3, vz: 0.05, wx: 5, wy: -3, wz: 8 },
+      { vx: 0.05, vy: -0.8, vz: 0.02, wx: -4, wy: 6, wz: -10 },
+    ].entries()) {
+      const res = resolveImpact({
+        bodies: [
+          makeWalker(0, 0, { x: bump.vx, y: bump.vy, z: bump.vz }, { x: bump.wx, y: bump.wy, z: bump.wz }),
+          makeWalker(1, 0.2, { x: -bump.vx, y: bump.vy, z: -bump.vz }, { x: -bump.wx, y: -bump.wy, z: -bump.wz }),
+        ],
+        touches: trunkCorners.map(([dy, dz], k) => ({
+          statement: k + 1,
+          a: { body: 0, link: 0, answers: true },
+          b: { body: 1, link: 0, answers: true },
+          point: { x: 0.1, y: 0.4655 + 0.06 + dy, z: dz },
+          normal: { x: 1, y: 0, z: 0 },
+          response: { friction: 1, restitution: 0, compliance: 0, stated: true },
+        })),
+        joins: [],
+        pushes: [],
+      });
+      assert.equal(
+        res.success,
+        true,
+        `chest bump case ${idx} failed: ${res.success ? "" : res.errors.map((e) => e.reason).join(" | ")}`,
+      );
+      assert.equal(
+        (res.warnings ?? []).filter((w) => w.kind === "undecided").length,
+        0,
+        `chest bump case ${idx} undecided: ${JSON.stringify(res.warnings)}`,
+      );
+    }
+
+    // Case 2: Two four-legged rubber walkers landing side-by-side with coupled inter-walker leg contacts
+    // (8 ground contacts + 2 inter-walker contacts = 30 frictional rows on 12 DOF).
+    function runPair(sL: number, sM: number, sT: number) {
+      const x1: number = 0.04738;
+      const x2: number = 0.25262;
+      const b1 = makeWalker(0, x1, { x: 0.4, y: -0.7, z: 0.05 }, { x: 4, y: -8, z: -12 }, sL, sM, sT);
+      const b2 = makeWalker(1, x2, { x: -0.4, y: -0.7, z: -0.05 }, { x: -4, y: 8, z: 12 }, sL, sM, sT);
+      const touches: AutoMoviePhysicsImpact.ITouch[] = [
+        ...feet.map(([fx, fz], k) => ({
+          statement: k + 1,
+          a: { body: -1, link: 0, answers: false },
+          b: { body: 0, link: 0, answers: true },
+          point: { x: (x1 + fx) * sL, y: 0, z: fz * sL },
+          normal: { x: 0, y: 1, z: 0 },
+          response: { friction: 1, restitution: 0, compliance: 0, stated: true },
+        })),
+        ...feet.map(([fx, fz], k) => ({
+          statement: k + 5,
+          a: { body: -1, link: 0, answers: false },
+          b: { body: 1, link: 0, answers: true },
+          point: { x: (x2 + fx) * sL, y: 0, z: fz * sL },
+          normal: { x: 0, y: 1, z: 0 },
+          response: { friction: 1, restitution: 0, compliance: 0, stated: true },
+        })),
+        {
+          statement: 9,
+          a: { body: 0, link: 0, answers: true },
+          b: { body: 1, link: 0, answers: true },
+          point: { x: 0.15 * sL, y: 0.31 * sL, z: 0.25 * sL },
+          normal: { x: 1, y: 0, z: 0 },
+          response: { friction: 1, restitution: 0, compliance: 0, stated: true },
+        },
+        {
+          statement: 10,
+          a: { body: 0, link: 0, answers: true },
+          b: { body: 1, link: 0, answers: true },
+          point: { x: 0.15 * sL, y: 0.31 * sL, z: -0.25 * sL },
+          normal: { x: 1, y: 0, z: 0 },
+          response: { friction: 1, restitution: 0, compliance: 0, stated: true },
+        },
+      ];
+      return resolveImpact({ bodies: [b1, b2], touches, joins: [], pushes: [] });
+    }
+
+    const basePair = runPair(1, 1, 1);
+    assert.equal(
+      basePair.success,
+      true,
+      `paired walkers failed: ${basePair.success ? "" : basePair.errors.map((e) => e.reason).join(" | ")}`,
+    );
+    assert.equal(
+      (basePair.warnings ?? []).filter((w) => w.kind === "undecided").length,
+      0,
+      `paired walkers undecided: ${JSON.stringify(basePair.warnings)}`,
+    );
+
+    const scaledPair = runPair(3, 5, 2);
+    assert.equal(
+      scaledPair.success,
+      true,
+      `scaled paired walkers failed: ${scaledPair.success ? "" : scaledPair.errors.map((e) => e.reason).join(" | ")}`,
+    );
+    assert.ok(
+      Math.abs(scaledPair.value.bodies[0]!.linear.y - (3 / 2) * basePair.value.bodies[0]!.linear.y) <= 1e-9,
+    );
+
+    // Case 3: Exact Social 4459 trailing [1.55, 1.8] geometry in simulateLoose
+    // (two 4-legged rubber walkers on wood ground, knees 77.51 deg, hips -38.75 deg, x=0.04738 and x=0.25262).
+    const level = { x: 0, y: 0, z: 0, w: 1 } as const;
+    const zero = { x: 0, y: 0, z: 0 } as const;
+    const constCurve = (
+      kind: IAutoMovieStagedCurve["kind"],
+      values: readonly number[],
+    ): IAutoMovieStagedCurve => ({
+      kind,
+      width: values.length as 1 | 3 | 4,
+      times: Float64Array.of(0, 10),
+      coefficients: Float64Array.from(values.flatMap((v) => [v, 0, 0, 0])),
+    });
+    const hipRad: number = Math3.radians(-38.75);
+    const kneeRad: number = Math3.radians(77.51);
+    const rotX = (rad: number) => ({ x: Math3.sin(rad / 2), y: 0, z: 0, w: Math3.cos(rad / 2) });
+    const walkerRig = (id: string): IAutoMovieResolvedRig => {
+      const solids: IAutoMovieRigSolid[] = [
+        { kind: "box", id: "trunkHull", material: "rubber", halfExtents: { x: 0.1, y: 0.05, z: 0.3 }, transform: { position: { x: 0, y: 0.06, z: 0 }, rotation: level } },
+        ...feet.flatMap(([hx, hz], leg): IAutoMovieRigSolid[] => {
+          const sinH: number = Math3.sin(hipRad);
+          const cosH: number = Math3.cos(hipRad);
+          const thighCenter = { x: hx, y: -0.15 * cosH, z: hz - 0.15 * sinH };
+          const kneePos = { x: hx, y: -0.3 * cosH, z: hz - 0.3 * sinH };
+          const shankAngle: number = hipRad + kneeRad;
+          const sinS: number = Math3.sin(shankAngle);
+          const cosS: number = Math3.cos(shankAngle);
+          const shankCenter = { x: kneePos.x, y: kneePos.y - 0.15 * cosS, z: kneePos.z - 0.15 * sinS };
+          return [
+            {
+              kind: "capsule", id: `thigh${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12,
+              transform: { position: thighCenter, rotation: rotX(hipRad) },
+            },
+            {
+              kind: "capsule", id: `shank${leg}Hull`, material: "rubber", radius: 0.015, halfLength: 0.12,
+              transform: { position: shankCenter, rotation: rotX(shankAngle) },
+            },
+          ];
+        }),
+      ];
+      return {
+        rig: {
+          type: "rig", id,
+          materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
+          links: [{
+            id: "trunk",
+            mass: { mass: 20, centre: zero, moments: { x: 0.6, y: 0.8, z: 0.3 }, products: zero },
+            solids,
+          }],
+        },
+        digest: id,
+        links: [{ id: "trunk", parent: -1, last: 0, joint: -1, first: -1, count: 0 }],
+        coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: null,
+      };
+    };
+    const sim = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [
+        { body: 1, rig: walkerRig("one"), loose: [], pieces: null, shape: [] },
+        { body: 2, rig: walkerRig("two"), loose: [], pieces: null, shape: [] },
+      ],
+      led: [{
+        body: 0, link: 0,
+        solid: { kind: "box", id: "hull", material: "wood", halfExtents: { x: 3, y: 0.5, z: 5 }, transform: { position: zero, rotation: level } },
+        material: { id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 },
+        move: { place: constCurve("place", [0, -0.5, 0]), attitude: constCurve("attitude", [0, 0, 0, 1]) },
+      }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 1.55, end: 1.8 },
+      start: [
+        { part: { body: 1, link: null, loose: null }, places: Float64Array.of(0.04738, 0.4655, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) },
+        { part: { body: 2, link: null, loose: null }, places: Float64Array.of(0.25262, 0.4655, 0, 0, 0, 0, 1), speeds: new Float64Array(6), rest: null, memory: new Float64Array(0) },
+      ],
+      most: 1e12,
+    });
+    const simFindings = [...(sim.success ? [] : sim.errors), ...(sim.warnings ?? [])];
+    const capFindings = simFindings.filter((f) => f.kind === "undecided");
+    assert.equal(
+      capFindings.length,
+      0,
+      `Social 4459 simulateLoose undecided findings: ${capFindings.map((f) => f.reason).join(" | ")}`,
+    );
+
+    // Case 4: Mid-air jump & chest bump [0.65, 1.05] (two walkers jumping from x=0 and x=0.30 toward each other
+    // with vy=+1.962, vx=+-0.25, colliding mid-air at t~0.85 and landing on ground).
+    const simAir = AutoMoviePhysicsLooseSimulation.simulate({
+      bodies: [
+        { body: 1, rig: walkerRig("one-air"), loose: [], pieces: null, shape: [] },
+        { body: 2, rig: walkerRig("two-air"), loose: [], pieces: null, shape: [] },
+      ],
+      led: [{
+        body: 0, link: 0,
+        solid: { kind: "box", id: "hull", material: "wood", halfExtents: { x: 3, y: 0.5, z: 5 }, transform: { position: zero, rotation: level } },
+        material: { id: "wood", friction: 0.6, restitution: 0, compliance: 0, damping: 0 },
+        move: { place: constCurve("place", [0, -0.5, 0]), attitude: constCurve("attitude", [0, 0, 0, 1]) },
+      }],
+      holds: [],
+      contacts: [],
+      changes: [],
+      laws: [],
+      gravity: { x: 0, y: -9.81, z: 0 },
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      interval: { start: 0.65, end: 1.1 },
+      start: [
+        { part: { body: 1, link: null, loose: null }, places: Float64Array.of(0, 0.52, 0, 0, 0, 0, 1), speeds: Float64Array.of(0.25, 1.962, 0, 0, 0, 0), rest: null, memory: new Float64Array(0) },
+        { part: { body: 2, link: null, loose: null }, places: Float64Array.of(0.3, 0.52, 0, 0, 0, 0, 1), speeds: Float64Array.of(-0.25, 1.962, 0, 0, 0, 0), rest: null, memory: new Float64Array(0) },
+      ],
+      most: 1e12,
+    });
+    const airFindings = [...(simAir.success ? [] : simAir.errors), ...(simAir.warnings ?? [])];
+    const airCap = airFindings.filter((f) => f.kind === "undecided");
+    assert.equal(
+      airCap.length,
+      0,
+      `Social 4459 mid-air bump undecided findings: ${airCap.map((f) => f.reason).join(" | ")}`,
     );
   });
 });
