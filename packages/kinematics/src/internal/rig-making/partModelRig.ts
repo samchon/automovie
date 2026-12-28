@@ -81,9 +81,15 @@ export function partModelRig(
     homes: compiled.jointHomes,
     bands: compiled.bands,
   });
-  if (fillErrors.length === 0 && fillWarnings.length === 0) return made;
+  const controls = Object.entries(compiled.controls);
+  const value = controls.length === 0 ? made.value : {
+    ...made.value,
+    controls: Object.fromEntries(controls.map(([name, { target, axisId }]) =>
+      [name, axisId === undefined ? { target } : { target, axisId }])),
+  };
+  if (fillErrors.length === 0 && fillWarnings.length === 0) return { ...made, value };
   return rigAnswer(
-    made.value,
+    value,
     [...fillErrors, ...(made.success ? [] : made.errors)],
     [...fillWarnings, ...(made.warnings ?? [])],
   );

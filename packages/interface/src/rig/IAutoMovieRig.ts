@@ -49,6 +49,16 @@ export interface IAutoMovieRig extends IAutoMovieCompilerNode {
   /** Named scalars that move no link. */
   readonly channels?: readonly IAutoMovieRigChannel[];
 
+  /**
+   * The public controls of an assembled part model, by name. Each names its joint
+   * or channel in this rig and, where needed, a particular axis of that joint.
+   * Absent, there is no separate table of public names.
+   */
+  readonly controls?: Readonly<Record<string, {
+    readonly target: string;
+    readonly axisId?: string;
+  }>>;
+
   /** What several coordinates owe each other. */
   readonly couplings?: readonly IAutoMovieRigCoupling[];
 

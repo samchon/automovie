@@ -39,6 +39,28 @@ const tankAssembly = (density: number): IAutoMoviePartAssembly => ({
 });
 
 describe("partModelRig", (): void => {
+  test("keeps the public name of a joint even when the rig names it otherwise", () => {
+    const compiled = AutoMovieGeometryModel.assemblePart({
+      id: "door",
+      root: { part: {
+        type: "assembly", base: "post",
+        uses: { post: { part: CUBE }, leaf: { part: CUBE } },
+        joins: { pin: {
+          type: "hinge", from: { use: "post", name: "top" }, to: { use: "leaf", name: "base" }, range: [0, 90],
+        } },
+        controls: { swing: { joint: "pin" } },
+      } },
+    });
+    assert.ok(compiled.success);
+    const made = partModelRig(compiled.value);
+    assert.ok(made.success);
+    const { target, axisId } = compiled.value.controls.swing!;
+    assert.notEqual(target, "swing");
+    assert.ok(made.value.joints?.some(({ id }) => id === target));
+    assert.equal(made.value.controls?.swing?.target, target);
+    assert.equal(made.value.controls?.swing?.axisId, axisId);
+  });
+
   test("includes measured fills in link contents, rest mass and centre of mass, and responds to density edits", (): void => {
     const compiled1000 = AutoMovieGeometryModel.assemblePart({
       id: "water-tank",
