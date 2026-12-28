@@ -2,7 +2,6 @@ import type {
   AutoMovieCompilerSide,
   AutoMovieStagingUnit,
   IAutoMovieDirections,
-  IAutoMovieMeasured,
   IAutoMovieMotionInterval,
   IAutoMovieResolvedSchedule,
   IAutoMovieResolvedStaging,
@@ -13,7 +12,6 @@ import type {
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 
-import { measureMotion } from "../internal/motion-measuring/measureMotion";
 import { traceMotion } from "../internal/motion-measuring/traceMotion";
 import type { AutoMovieKinematicsFrameReading } from "./AutoMovieKinematicsFrameReading";
 
@@ -129,33 +127,5 @@ export namespace AutoMovieKinematicsMotionMeasuring {
     props: ITraceProps,
   ): IAutoMovieStagingResult<ITraced, ITraced | null> {
     return traceMotion(props);
-  }
-
-  /**
-   * Tell the values of a measure over every part of an interval.
-   *
-   * A coordinate, its rates and a comfort are polynomials between two knots, so the two numbers of
-   * such a span hold at every instant of it, and the span says so. Every other measure is read at the
-   * knots, between knots and at the drawn frames. A bend in the readings can require more
-   * samples until the requested resolution or time limit is reached. Such a range reports
-   * observations only. It cannot rule out an excursion between them.
-   *
-   * One definition serves goals, conditions, events and reports. A measure that
-   * the rigs, the masses or a missing service leave open is `unknown` with what is
-   * missing, and never 0. A rate is that of the inner measure: at an impact it is
-   * read from the side that was asked.
-   *
-   * An interval that leaves the motion is read where the motion is, with an error of the
-   * kind `range`. A bound that cannot be read leaves the values without its question.
-   * Only a measure that the statement does not have, or a rate that no measure has, gives
-   * no value. A caller tells that as untested and goes on, since the motion stays as it is.
-   *
-   * It changes nothing and reads no picture. The cost grows with the pieces of the
-   * curves that move the measure and with the length of the interval.
-   */
-  export function measure(
-    props: IProps,
-  ): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
-    return measureMotion(props);
   }
 }

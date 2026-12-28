@@ -15,7 +15,7 @@ import { drawWheel } from "../internal/test/drawWheel";
 import { playStated } from "../internal/test/playStated";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMotionFolding } from "./AutoMovieKinematicsMotionFolding";
-import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
+import { measureMotion } from "../internal/motion-measuring/measureMotion";
 import { AutoMovieKinematicsSurfaceRolling } from "./AutoMovieKinematicsSurfaceRolling";
 
 describe("A round surface that rolls", (): void => {
@@ -443,7 +443,7 @@ describe("A round surface that rolls", (): void => {
         assert.equal(given.statement, numberOf("tread"));
         near(Math.hypot(...given.slip), Math.hypot(0.6 * second, 0.1 * second ** 2), 0.00035);
         (["x", "z"] as const).forEach((measure, axis) => {
-          const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+          const [span] = acceptStaged(measureMotion({
             staging, schedule, motion, statement: numberOf("tread"), measure, interval: { start: second, end: second }, side: "left", question: null, resolution: 1e-4,
           })).spans;
           assert.ok(span?.type === "known");

@@ -16,6 +16,7 @@ import { relateBodies } from "../internal/test/relateBodies";
 import { standBodies } from "../internal/test/standBodies";
 import { AutoMovieKinematicsConditionJudging } from "./AutoMovieKinematicsConditionJudging";
 import { AutoMovieKinematicsLoadReading } from "./AutoMovieKinematicsLoadReading";
+import { measureMotion } from "../internal/motion-measuring/measureMotion";
 import { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMotionMeasuring";
 import { AutoMovieKinematicsMotionPlaying } from "./AutoMovieKinematicsMotionPlaying";
 import { AutoMovieKinematicsMotionWriting } from "./AutoMovieKinematicsMotionWriting";
@@ -113,7 +114,7 @@ describe("Load of the relations of a motion at one second", (): void => {
     assert.deepEqual(judged.windows.map(({ outcome }) => outcome.type), ["met"]);
     assert.equal(reads, once);
     reads = 0;
-    const measured = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+    const measured = acceptStaged(measureMotion({
       ...props, question: null, resolution: 0.01,
     }));
     const weight: number = 480 * 9.81;
@@ -461,6 +462,11 @@ describe("Load of the relations of a motion at one second", (): void => {
       })),
     };
     const reader = AutoMovieKinematicsLoadReading.prepare({ ...given, staging });
+    assert.equal(reads, 0);
+    assert.deepEqual(
+      reader.read(0.9, "right"),
+      AutoMovieKinematicsLoadReading.read({ ...given, second: 0.9, side: "right" }),
+    );
     const prepared: number = reads;
     assert.ok(prepared > 0);
     for (const second of [0.9, 0.1, 0.5, 0.5, 0.25, 0.75, 1.1, 1.5, 1.9, 0, 1, 2])

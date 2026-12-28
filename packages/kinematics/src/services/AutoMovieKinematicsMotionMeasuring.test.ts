@@ -7,6 +7,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { measureMotion } from "../internal/motion-measuring/measureMotion";
 import { GROUND_RIG } from "../internal/test/GROUND_RIG";
 import { acceptStaged } from "../internal/test/acceptStaged";
 import { askBoom } from "../internal/test/askBoom";
@@ -20,7 +21,7 @@ describe("A measure of a motion", (): void => {
   const angle: IAutoMovieStagingMeasure = { type: "coordinate", coordinate: { body: "excavator", of: "boom" } };
   const measure = (measured: IAutoMovieStagingMeasure, interval: IAutoMovieMotionInterval, question: AutoMovieKinematicsMotionMeasuring.IQuestion | null = null): IAutoMovieMeasured => {
     const { staging, schedule, motion } = writeBoom(30);
-    return acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+    return acceptStaged(measureMotion({
       staging, schedule, motion, interval, question, measure: 0, side: interval.start === motion.interval.end ? "left" : "right", resolution: 0.1,
       statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }),
     }));
@@ -107,7 +108,7 @@ describe("A measure of a motion", (): void => {
     const { staging, schedule, motion } = writeBoom(30);
     const ask = (
       more: Partial<AutoMovieKinematicsMotionMeasuring.IProps>, measured: IAutoMovieStagingMeasure = angle,
-    ): ReturnType<typeof AutoMovieKinematicsMotionMeasuring.measure> => AutoMovieKinematicsMotionMeasuring.measure({
+    ): ReturnType<typeof measureMotion> => measureMotion({
       staging, schedule, motion, interval: { start: 0, end: 6 }, question: null, measure: 0, side: "right", resolution: 0.1,
       statement: askBoom(staging, { type: "within", measure: measured, within: { most: 0 }, tolerance: 0.1 }), ...more,
     });
@@ -163,11 +164,11 @@ describe("A measure of a motion", (): void => {
     const common = { staging, schedule, motion, question: null, side: "left", resolution: 1e-4 } as const;
     const slip = askBoom(staging, { type: "within", measure: { type: "slip", relation: "rolls" }, within: { most: 0 }, tolerance: 0.001 });
     const along = (measure: "x" | "y" | "z", interval: IAutoMovieMotionInterval) =>
-      acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({ ...common, interval, statement: numberOf("rolls"), measure })).spans;
+      acceptStaged(measureMotion({ ...common, interval, statement: numberOf("rolls"), measure })).spans;
     return {
       along,
       slid: (second: number): number => {
-        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({ ...common, interval: { start: second, end: second }, statement: slip, measure: 0 })).spans;
+        const [span] = acceptStaged(measureMotion({ ...common, interval: { start: second, end: second }, statement: slip, measure: 0 })).spans;
         assert.ok(span?.type === "known");
         return span.last;
       },
@@ -230,7 +231,7 @@ describe("A measure of a motion", (): void => {
       });
       const common = { staging, schedule, motion, question: null, side: "left", resolution: 1e-4, interval: { start: 2, end: 2 } } as const;
       const read = (props: Pick<AutoMovieKinematicsMotionMeasuring.IProps, "statement" | "measure">): number => {
-        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({ ...common, ...props })).spans;
+        const [span] = acceptStaged(measureMotion({ ...common, ...props })).spans;
         assert.ok(span?.type === "known");
         return span.last;
       };
@@ -255,7 +256,7 @@ describe("A measure of a motion", (): void => {
         measure: { type: "travel", frame: { type: "body", body: "cart" }, in: { type: "world" }, since: { type: "instant", id: since } },
       });
       return (second: number): number => {
-        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+        const [span] = acceptStaged(measureMotion({
           staging, schedule, motion, statement, measure: 0, question: null, side: "left", resolution: 1e-4, interval: { start: second, end: second },
         })).spans;
         assert.ok(span?.type === "known");
@@ -287,7 +288,7 @@ describe("A measure of a motion", (): void => {
         const statement = askBoom(staging, {
           type: "within", tolerance: 0.001, within: { most: 9 }, measure: order === 0 ? distance : { type: "rate", of: distance },
         });
-        const [span] = acceptStaged(AutoMovieKinematicsMotionMeasuring.measure({
+        const [span] = acceptStaged(measureMotion({
           staging, schedule, motion, statement, measure: 0, question: null, side: "right", resolution: 1e-4, interval: { start: second, end: second },
         })).spans;
         assert.ok(span?.type === "known");
