@@ -9,8 +9,8 @@ import type { IExpression as Expression } from "../../../internal/expression/IEx
 import type { IShown as Shown } from "../../../internal/expression/IShown";
 import type { IWorn } from "../../../internal/expression/IWorn";
 import { expressionHelpers } from "../../../internal/expression/expressionHelpers";
+import { expressionKeys } from "../../../internal/expression/expressionKeys";
 import { pair } from "../../../internal/expression/pair";
-import { still } from "../../../internal/expression/still";
 import { valuesOf } from "../../../internal/expression/valuesOf";
 import { after } from "../../../internal/statement/after";
 import { bodyOf } from "../../../internal/statement/bodyOf";
@@ -107,12 +107,7 @@ export namespace AutoMovieMotionExpression {
                   from: at("begin", waits),
                   body: bodyOf.id(body),
                   pace: { type: "keyed" },
-                  keys: [
-                    { when: 0, values: valuesOf(body, still(shown)) },
-                    { when: there, values: valuesOf(body, shown) },
-                    { when: at("leaves"), values: valuesOf(body, shown) },
-                    { when: gone, values: valuesOf(body, still(shown)) },
-                  ],
+                  keys: expressionKeys(body, shown, there, at("leaves"), gone),
                 }),
               ];
         return {

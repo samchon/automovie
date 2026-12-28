@@ -848,19 +848,15 @@ export namespace AutoMovieMotionPassage {
     id: string,
     { body, keys, pace, ramp }: ISteps.ILimb,
   ): StatementDraft {
-    const first: ISteps.ILimb.IKey = keys[0];
-    const last: ISteps.ILimb.IKey = keys[keys.length - 1] ?? first;
+    const visits = keys.map(({ share, values }) => ({ at: shareOf("pass", share), values }));
     return stated({
       type: "base" as const,
       id: `${id}Limb`,
       body,
       pace,
       ramp,
-      during: during(shareOf("pass", first.share), shareOf("pass", last.share)),
-      keys: keys.map(({ share, values }: ISteps.ILimb.IKey) => ({
-        at: shareOf("pass", share),
-        values,
-      })),
+      during: during(visits[0]!.at, visits.at(-1)!.at),
+      keys: visits,
     });
   }
 

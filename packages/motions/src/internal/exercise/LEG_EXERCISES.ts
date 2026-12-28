@@ -98,6 +98,7 @@ function lunge(p: IBody, twists: boolean): IExerciseCourse {
 
 /** One step ahead, and then the hips go down and up between feet that stay. */
 function splitSquat(p: IBody): IExerciseCourse {
+  const low = deep(p);
   const over: IPose = {
     hips: null,
     bears: { [`${p.other}Sole`]: 1 },
@@ -138,8 +139,8 @@ function splitSquat(p: IBody): IExerciseCourse {
     },
     set: p.set(p.same(3), () => ({
       positions: [
-        { ...deep(p), name: "bottom", arrives: 1.5 },
-        { ...deep(p), name: "held", arrives: 0.2 },
+        { ...low, name: "bottom", arrives: 1.5 },
+        { ...low, name: "held", arrives: 0.2 },
         { ...high, name: "top", arrives: 1.2 },
         { ...high, name: "rest", arrives: 0.3 },
       ],

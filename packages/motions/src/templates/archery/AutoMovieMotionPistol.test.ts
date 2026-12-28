@@ -16,8 +16,8 @@ const START = { from: STAGE_START, body: "a", gun: "gun", grips: GRIPS, reach: 0
 
 const carry = (side: AutoMovieBodySide, how: AutoMovieMotionPistol.Carriage, toward?: IAutoMovieFrameReference) =>
   AutoMovieMotionPistol.carry({ ...START, id: "raises", side, how, ...(toward === undefined ? {} : { toward }) });
-const fire = (side: AutoMovieBodySide) => AutoMovieMotionPistol.fire({
-  ...START, id: "fires", side, travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1, trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
+const fire = (side: AutoMovieBodySide, body: AutoMovieMotionPistol.IFire["body"] = START.body, reach: number = START.reach) => AutoMovieMotionPistol.fire({
+  ...START, body, reach, id: "fires", side, travel: 0.012, lock: 0.01, breaks: 0.3, recovers: 0.32, stays: 0.1, trigger: { meets: 0.1, releases: 0.15 }, kick: KICK, shots: [],
 });
 
 /** The frame that the rear sight is asked to, which has to lie beside another one. */
@@ -29,6 +29,32 @@ function sightOf(group: IAutoMovieStagingGroup) {
 }
 
 describe("A pistol in both hands", (): void => {
+  test.each([8, 16])("one sight line serves the lift and recovery for each of %i shots", (count) => {
+    let eyes = 0, lines = 0;
+    for (let i = 0; i < count; ++i) {
+      const side = i % 2 === 0 ? "right" : "left";
+      const name = i % 3 === 1 ? "near" : "far";
+      const reach = i % 3 === 1 ? 0.3 : 0.5;
+      const body = {
+        id: "a",
+        names: {
+          get leftEye() { ++eyes; return "left" + name; },
+          get rightEye() { ++eyes; return "right" + name; },
+        },
+      };
+      const group = fire(side, body, reach);
+      const up = sightOf(group);
+      const { aim } = findStatement(group, "way/stays/way/arrives", "goal");
+      assert.ok(aim.type === "frame");
+      assert.equal(up.shift?.z, reach);
+      assert.ok(up.from.type === "aligned" && up.from.place.type === "held");
+      assert.deepEqual(up.from.place.frame, onPart("a", side + name));
+      assert.deepEqual(aim.in, up);
+      lines += new Set([up, aim.in]).size;
+    }
+    assert.deepEqual({ eyes, lines }, { eyes: count, lines: count });
+  });
+
   test.each(["left", "right"] as const)("is aimed over its sights by the eye of the %s hand that shoots, as far ahead as asked", (side): void => {
     const free = sightOf(carry(side, "aim"));
     assert.deepEqual(free.shift, { z: 0.5 });

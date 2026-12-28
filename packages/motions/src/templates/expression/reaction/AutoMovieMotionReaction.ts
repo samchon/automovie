@@ -6,8 +6,7 @@ import type {
   IAutoMovieStagingGroup,
 } from "@automovie/interface";
 
-import { still } from "../../../internal/expression/still";
-import { valuesOf } from "../../../internal/expression/valuesOf";
+import { expressionKeys } from "../../../internal/expression/expressionKeys";
 import { GIVINGS } from "../../../internal/reaction/GIVINGS";
 import type { IGiving as Giving } from "../../../internal/reaction/IGiving";
 import { after } from "../../../internal/statement/after";
@@ -122,7 +121,7 @@ export namespace AutoMovieMotionReaction {
           }),
           ...(Object.keys(shown).length === 0 ? [] : [AutoMovieMotionPosture.play({
             id: "leans", location, from: at("goes/still"), body: bodyOf.id(body), pace: { type: "keyed" },
-            keys: [{ when: 0, values: valuesOf(body, still(shown)) }, { when: at("goes/given"), values: valuesOf(body, shown) }, { when: at("goes/leaves"), values: valuesOf(body, shown) }, { when: at("goes/stands"), values: valuesOf(body, still(shown)) }],
+            keys: expressionKeys(body, shown, at("goes/given"), at("goes/leaves"), at("goes/stands")),
           })]),
           ...(hands === undefined ? [] : [AutoMovieMotionSign.give({
             id: "hands", location, from: at("goes/still"), body, side, sign: hands, face: null, stood,
@@ -278,28 +277,36 @@ export namespace AutoMovieMotionReaction {
       ...who,
       ground: ground ?? underFeet(body, who.stood),
     });
-    const falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] } = props.onto === "back" ? {
-      positions: [
-        { ...ways.sitting(), name: "seated", arrives: props.seated }, { name: "rolls", arrives: props.rolls, hips: ways.lying().hips, leans: props.rollLean }, { ...ways.lying(), name: "supine", arrives: props.supine },
-      ],
-      contacts: [
-        ...stands(who, null), ways.lain("seat", { from: "seated", to: null, sets: "still" }), ways.lain("lowerBack", { from: "rolls", to: null, sets: "seated" }),
-        ...["upperBack", "headBack"].map((part) => ways.lain(part, { from: "supine", to: null, sets: "rolls" })),
-      ],
-    } : {
-      positions: [
-        { name: "kneels", arrives: props.kneels, hips: null, leans: props.kneelLean, bends: limbsBent({ hip: props.kneelHip }) },
-        { name: "braced", arrives: props.braced, hips: null, leans: props.braceLean, bends: limbsBent({ elbow: props.braceElbow }) },
-        { ...ways.flat(), name: "prone", arrives: props.prone },
-      ],
-      contacts: [
-        ...SIDES.flatMap((side) => [
-          footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, leg(props.kneeAhead), { from: "kneels", to: "braced", sets: "still" }),
-          ways.palm(side, legs({ x: props.palmOut, z: props.palmAhead }), { from: "braced", to: null, sets: "kneels" }),
-        ]),
-        ...["abdomen", "sternum"].map((part) => ways.lain(part, { from: "prone", to: null, sets: "braced" })),
-      ],
-    };
+    let falls: Pick<floorWays.IWay, "contacts"> & { readonly positions: readonly beatsOf.IPosition[] };
+    if (props.onto === "back") {
+      const supine = ways.lying();
+      falls = {
+        positions: [
+          { ...ways.sitting(), name: "seated", arrives: props.seated },
+          { name: "rolls", arrives: props.rolls, hips: supine.hips, leans: props.rollLean },
+          { ...supine, name: "supine", arrives: props.supine },
+        ],
+        contacts: [
+          ...stands(who, null), ways.lain("seat", { from: "seated", to: null, sets: "still" }), ways.lain("lowerBack", { from: "rolls", to: null, sets: "seated" }),
+          ...["upperBack", "headBack"].map((part) => ways.lain(part, { from: "supine", to: null, sets: "rolls" })),
+        ],
+      };
+    } else {
+      falls = {
+        positions: [
+          { name: "kneels", arrives: props.kneels, hips: null, leans: props.kneelLean, bends: limbsBent({ hip: props.kneelHip }) },
+          { name: "braced", arrives: props.braced, hips: null, leans: props.braceLean, bends: limbsBent({ elbow: props.braceElbow }) },
+          { ...ways.flat(), name: "prone", arrives: props.prone },
+        ],
+        contacts: [
+          ...SIDES.flatMap((side) => [
+            footing(`${side}Heel`, {}, { from: "begin", to: "still", sets: null }), ways.tucked(side, 0, { from: "begin", to: null, sets: null }), ways.knee(side, leg(props.kneeAhead), { from: "kneels", to: "braced", sets: "still" }),
+            ways.palm(side, legs({ x: props.palmOut, z: props.palmAhead }), { from: "braced", to: null, sets: "kneels" }),
+          ]),
+          ...["abdomen", "sternum"].map((part) => ways.lain(part, { from: "prone", to: null, sets: "braced" })),
+        ],
+      };
+    }
     return AutoMovieMotionPassage.course({
       ...start,
       beats: [beat("still", notices), ...beatsOf(who, falls.positions)],

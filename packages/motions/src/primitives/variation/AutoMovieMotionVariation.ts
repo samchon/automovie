@@ -50,20 +50,23 @@ export namespace AutoMovieMotionVariation {
 
   /** The place that is met instead of the one that is meant. */
   export function offPlace(
-    { target, habit = {}, chance = {}, key }: IOffPlace,
+    { target, habit, chance, key }: IOffPlace,
   ): IAutoMovieFrameReference {
-    const drawn = (
+    const offset = (
+      from: IAutoMovieFrameReference,
       per: IAutoMovieNumberDrawn["per"],
-      { x, y, z }: ISpreadPlace,
-    ) => ({
-      ...(x === undefined ? {} : { x: missed(x, per, `${key} x`) }),
-      ...(y === undefined ? {} : { y: missed(y, per, `${key} y`) }),
-      ...(z === undefined ? {} : { z: missed(z, per, `${key} z`) }),
-    });
-    return shifted(
-      shifted(target, drawn("body", habit)),
-      drawn("occurrence", chance),
-    );
+      spread: ISpreadPlace | undefined,
+    ): IAutoMovieFrameReference => {
+      if (spread === undefined) return from;
+      const { x, y, z } = spread;
+      if (x === undefined && y === undefined && z === undefined) return from;
+      return shifted(from, {
+        ...(x === undefined ? {} : { x: missed(x, per, `${key} x`) }),
+        ...(y === undefined ? {} : { y: missed(y, per, `${key} y`) }),
+        ...(z === undefined ? {} : { z: missed(z, per, `${key} z`) }),
+      });
+    };
+    return offset(offset(target, "body", habit), "occurrence", chance);
   }
 
   /** A moment that is missed, by seconds. */

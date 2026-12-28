@@ -149,22 +149,26 @@ export function floorWays(
   });
 
   /** Hips over the place where the seat comes down, as high as what bears them has them. */
-  const seat = { ...legs({ z: SEAT }), y: null } as const;
+  let seatedHips: sized.IOpenShift | undefined;
+  const seat = (): sized.IOpenShift => {
+    seatedHips ??= { ...legs({ z: SEAT }), y: null };
+    return seatedHips;
+  };
 
   /** The body on its seat, almost upright. */
   const sitting = (): floorWays.IPose => ({
-    hips: seat,
+    hips: seat(),
     leans: -13,
     arms: HANGING,
     hands: FREE,
   });
 
   /** The body on its back, with the arms beside it. */
-  const lying = (): floorWays.IPose => ({
-    hips: seat,
-    leans: -90,
-    arms: HANGING,
-  });
+  let supinePose: floorWays.IPose | undefined;
+  const lying = (): floorWays.IPose => {
+    supinePose ??= { hips: seat(), leans: -90, arms: HANGING };
+    return supinePose;
+  };
 
   /** The body on its front. */
   const flat = (): floorWays.IPose => ({
@@ -303,7 +307,7 @@ export function floorWays(
     return {
       positions: [
         ...down.positions,
-        { name: "rolls", arrives: 0.6, hips: seat, leans: -45, arms: [30, 5] },
+        { name: "rolls", arrives: 0.6, hips: seat(), leans: -45, arms: [30, 5] },
         { ...lying(), name: "supine", arrives: 0.6 },
       ],
       contacts: down.contacts,
@@ -361,7 +365,7 @@ export function floorWays(
     return {
       start: "supine",
       positions: [
-        { name: "rolls", arrives: 0.6, hips: seat, leans: -45, arms: [30, 5] },
+        { name: "rolls", arrives: 0.6, hips: seat(), leans: -45, arms: [30, 5] },
         { ...sitting(), name: "seated", arrives: 0.6 },
         ...upSeat.positions,
       ],

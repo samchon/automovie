@@ -154,7 +154,7 @@ export namespace AutoMovieMotionPistol {
         after("end", at("shown"), 0),
       ],
       way: [
-        ...raised({ ...given, location }, how, null),
+        ...raised({ ...given, location }, placeOf(given, how), null),
         shapes({ ...given, location }, "index", ALONG, null),
         AutoMovieMotionPosture.show({
           id: "trigger",
@@ -228,18 +228,13 @@ export namespace AutoMovieMotionPistol {
       (
         { travel, lock, breaks, recovers, stays, trigger, kick, shots, ...given },
       ) => {
-        const { body, gun, side, tolerance } = given;
+        const { body, gun, side } = given;
         const [begin, pulls]: readonly IAutoMovieInstantReference[] = [
           at("begin"),
           at("fires/way/pulls/contact"),
         ];
-        const aimed: IAutoMovieFrameReference = placeOf(given, "aim");
-        const back = {
-          end: onPart(gun, "sight"),
-          target: aimed,
-          hold: within(tolerance),
-          stance: UNSTATED,
-        };
+        const sights = placeOf(given, "aim");
+        const { back } = sights;
         const still = [{ of: "trigger", value: 0 }] as const;
         return {
           moments: [
@@ -249,7 +244,7 @@ export namespace AutoMovieMotionPistol {
             ): StatementDraft => after(name, at(`way/fires/${name}`), 0)),
           ],
           way: [
-            ...raised({ ...given, location }, "aim", at("fires/launch")),
+            ...raised({ ...given, location }, sights, at("fires/launch")),
             shapes({ ...given, location }, "index", ALONG, at("fires/begin")),
             AutoMovieMotionPosture.play({
               id: "trigger",
@@ -284,8 +279,8 @@ export namespace AutoMovieMotionPistol {
                   on: [
                     {
                       type: "frame",
-                      frame: onPart(gun, "sight"),
-                      in: aimed,
+                      frame: back.end,
+                      in: back.target,
                       move: kick.move,
                       turn: kick.turn,
                     },
@@ -320,10 +315,10 @@ type IRaised = Omit<AutoMovieMotionPistol.IHeld, "id" | "from" | "until">;
 /** The pistol in the hand, the other hand at it, the sights at their place until a moment, and head and eyes on the mark when stated. */
 function raised(
   given: IRaised,
-  how: AutoMovieMotionPistol.Carriage,
+  { back, eye }: ReturnType<typeof placeOf>,
   until: IAutoMovieInstantReference | null,
 ): readonly StatementDraft[] {
-  const { body, gun, grips, side, arrives, tolerance, closing, toward, location } = given;
+  const { body, gun, grips, side, arrives, closing, toward, location } = given;
   const hands = { location, from: at("begin"), lasts: null, stance: UNSTATED };
   const other: AutoMovieBodySide = otherOf(side);
   const touch = { depth: closing.depth, spread: closing.spread, parts: null };
@@ -363,19 +358,16 @@ function raised(
       id: "sights",
       location,
       from: at("begin"),
-      end: onPart(gun, "sight"),
-      target: placeOf(given, how),
-      hold: within(tolerance),
+      ...back,
       arrives,
       stays: until,
-      stance: UNSTATED,
     }),
     // Looking at a mark turns the head but need not put the eye on the
     // original line. Keep its place through recovery without locking its
     // direction. Only the sights leave the line during recoil.
-    ...(how === "aim" ? [wished("eyeLine", during(at("way/sights/arrival"), null), {
-      end: onPart(body, `${side}Eye`),
-      target: held(onPart(body, `${side}Eye`), given.stood ?? at("begin")),
+    ...(eye !== null ? [wished("eyeLine", during(at("way/sights/arrival"), null), {
+      end: eye.frame,
+      target: eye,
     }, at("begin"))] : []),
     ...(toward === undefined ? [] : attentionParts(body, toward).map((
       look,
@@ -406,12 +398,15 @@ function shapes(
 function placeOf(
   given: IRaised,
   how: AutoMovieMotionPistol.Carriage,
-): IAutoMovieFrameReference {
-  const { body, side, stood = at("begin"), reach } = given;
+) {
+  const { body, gun, side, stood = at("begin"), reach, tolerance } = given;
+  const end = onPart(gun, "sight");
+  const hold = within(tolerance);
   if (how === "aim") {
+    const place = held(onPart(body, `${side}Eye`), stood);
     const eye: IAutoMovieFrameReference = {
       type: "aligned",
-      place: held(onPart(body, `${side}Eye`), stood),
+      place,
       attitude: held(onPart(body), stood),
     };
     const line: IAutoMovieFrameReference = given.toward === undefined
@@ -423,10 +418,11 @@ function placeOf(
           toward: given.toward,
           upright: { axis: UP, toward: UP },
         };
-    return shifted(line, { z: reach });
+    const target = shifted(line, { z: reach });
+    return { eye: place, back: { end, target, hold, stance: UNSTATED } };
   }
   const { out, up, ahead, rise } = how;
-  return shifted(
+  const target = shifted(
     held(onPart(body), stood),
     limbsOf(body).legs({
       x: sum({ value: out, factor: outOf(side) }),
@@ -435,6 +431,7 @@ function placeOf(
     }),
     leaning({ pitch: rise }),
   );
+  return { eye: null, back: { end, target, hold, stance: UNSTATED } };
 }
 
 /** Every turn within some degrees. */

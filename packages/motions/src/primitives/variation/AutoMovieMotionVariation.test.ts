@@ -1,24 +1,33 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+import type { IAutoMovieFrameReference } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEG_EXERCISES } from "../../internal/exercise/LEG_EXERCISES";
+import { exerciseBody } from "../../internal/exercise/exerciseBody";
 import { ORIGIN } from "../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
 import { after } from "../../internal/statement/after";
 import { at } from "../../internal/statement/at";
 import { during } from "../../internal/statement/during";
+import { located } from "../../internal/statement/located";
 import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { compileActs } from "../../internal/test/staging/compileActs";
 import { drawActs } from "../../internal/test/staging/drawActs";
+import { findStatement } from "../../internal/test/staging/findStatement";
+import { numberOf } from "../../internal/test/staging/numberOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../internal/test/staging/placeWalker";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
+import { floorWays } from "../../internal/whole-body/floorWays";
+import { AutoMovieMotionExpression } from "../../templates/expression/expressive/AutoMovieMotionExpression";
+import { AutoMovieMotionReaction } from "../../templates/expression/reaction/AutoMovieMotionReaction";
 import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
@@ -28,6 +37,130 @@ useStageCompiler();
 describe("Deviations of a body and of an occasion", (): void => {
   const NARROW = { deviation: 0.01, most: 0.02 } as const;
   const WIDE = { deviation: 0.02, most: 0.06 } as const;
+
+  test.each([8, 16])("Avoid empty variation frames and repeated pose and location copies, %i calls", (count) => {
+    const draft = after("when", STAGE_START, 0.25);
+    const dirty = { ...draft, label: undefined };
+    const target = worldAt(ORIGIN);
+    let copies = 0, offsets = 0;
+    for (let i = 0; i < count; ++i) {
+      const source = { file: "sign.ts", line: i + 1, column: 1 };
+      const [clean, stripped] = located(undefined, [draft, dirty]);
+      if (clean !== draft) ++copies;
+      assert.deepEqual(stripped, draft);
+      const placed = located(source, [draft]);
+      assert.deepEqual(placed, [{ ...draft, location: source }]);
+      assert.deepEqual(located(undefined, placed), [draft]);
+      const habit = i % 2 === 0, chance = i % 4 >= 2;
+      let frame = AutoMovieMotionVariation.offPlace({
+        target, key: "trail", habit: habit ? { x: NARROW } : {}, ...(chance ? { chance: { y: WIDE } } : {}),
+      });
+      const draws: string[] = [];
+      while (frame.type === "offset" && frame !== target) {
+        ++offsets;
+        for (const [axis, draw] of Object.entries(frame.shift ?? {}))
+          if (typeof draw === "object" && "per" in draw) draws.push(`${axis} ${draw.per}`);
+        frame = frame.from;
+      }
+      assert.equal(frame, target);
+      assert.deepEqual(draws, [...(chance ? ["y occurrence"] : []), ...(habit ? ["x body"] : [])]);
+    }
+    assert.deepEqual({ copies, offsets }, { copies: 0, offsets: count });
+  });
+
+  test.each([8, 16])("both expressions and reactions prepare only two distinct value lists for %i channels", (count) => {
+    let reads = 0, names = 0;
+    const shows = Object.fromEntries(Array.from({ length: count }, (_, i) => [i === 0 ? "leftEye" : `channel${i}`, i / count]));
+    Object.defineProperty(shows, "leftEye", { enumerable: true, get() { ++reads; return 0.5; } });
+    const body = { id: "performer", names: { get leftEye() { ++names; return "channel0"; } } };
+    const start = { from: STAGE_START, id: "act", body };
+    const times = [0.5, 0.25, 0.5] as const;
+    const expression = AutoMovieMotionExpression.show({
+      ...start, face: { intensity: 1, times, shows }, intensity: 0.5, rises: 0.5, holds: 0.25, falls: 0.5,
+    });
+    const reaction = AutoMovieMotionReaction.give({
+      ...start, how: { lean: 2, goes: 0.01, face: shows, times }, way: { x: 0, z: 1 }, notices: 0.1, share: 0.5, chestAngle: 4, side: "left",
+    });
+    assert.equal(reads, 2);
+    const rows = [findStatement(expression, "way/face/way/plays", "keys"), findStatement(reaction, "way/leans/way/plays", "keys")];
+    for (const { keys } of rows) {
+      assert.equal(keys.length, 4);
+      for (const [i, { values }] of keys.entries()) {
+        assert.equal(values.length, count);
+        for (const [j, { of, value }] of values.entries()) {
+          assert.equal(of, `channel${j}`);
+          assert.equal(numberOf(value), i === 0 || i === 3 ? 0 : j === 0 ? 0.25 : j / (2 * count));
+        }
+      }
+    }
+    const lists = rows.map(({ keys }) => new Set(keys.map(({ values }) => values)).size);
+    assert.deepEqual({ names, lists }, { names: 2, lists: [2, 2] });
+  });
+
+  test.each([8, 16])("only bodies that sit or lie back prepare the seat, %i performers", (count) => {
+    let soles = 0, unused = 0, poses = 0;
+    const ground = onPart("ground");
+    for (let i = 0; i < count; ++i) {
+      const name = i % 3 === 1 ? "shoe" : "pad";
+      const body = { id: "a", names: { get leftSole() { ++soles; return name; } } };
+      const before = soles;
+      const floor = floorWays({ body, stood: STAGE_START, ground });
+      assert.equal(floor.flat().leans, 90);
+      unused += soles - before;
+      const back = floor.lying();
+      poses += new Set([back, floor.lying()]).size;
+      assert.equal(back.leans, -90);
+      assert.equal(back.hips, floor.sitting().hips);
+      assert.deepEqual(back.hips, {
+        y: null,
+        z: { type: "length", from: onPart("a"), to: onPart("a", name), share: -0.54 },
+      });
+    }
+    assert.deepEqual({ unused, soles, poses }, { unused: 0, soles: count, poses: count });
+  });
+
+  test.each([8, 16])("the bottom of each of %i split squats is held in place", (count) => {
+    let shifts = 0;
+    const ground = onPart("ground");
+    for (let i = 0; i < count; ++i) {
+      const p = exerciseBody({
+        body: "a", stood: STAGE_START, ground, side: i % 2 === 0 ? "left" : "right", count: 2,
+        alternates: false, expanded: false, order: undefined, on: { site: ground },
+      });
+      const { set } = LEG_EXERCISES.splitSquat(p);
+      assert.ok(set);
+      const [bottom, held] = set.turns[0]!.positions;
+      assert.ok(bottom && held);
+      assert.deepEqual([bottom.name, bottom.arrives, held.name, held.arrives], ["bottom", 1.5, "held", 0.2]);
+      assert.deepEqual(bottom.hips, p.legs({ y: -0.43, z: 0.409 }));
+      assert.deepEqual(bottom.chest, p.legs({ z: 0.43 }));
+      assert.deepEqual(held.hips, bottom.hips);
+      assert.deepEqual(held.chest, bottom.chest);
+      shifts += new Set([bottom.hips, bottom.chest, held.hips, held.chest]).size;
+    }
+    assert.equal(shifts, 2 * count);
+  });
+
+  test.each([8, 16])("a repeated limb reads its %i shares once including both ends", (count) => {
+    let reads = 0;
+    const step = (i: number) => ({
+      get share() { ++reads; return i / (count - 1); },
+      values: [{ of: "elbow", value: i }] as const,
+    });
+    const group = AutoMovieMotionPassage.repeat({
+      id: "swing", from: STAGE_START, period: { prefers: 1 }, count: 2,
+      parts: [{ id: "arm", phase: 0, contacts: [], positions: [], joints: [{
+        body: "performer", pace: { type: "keyed" },
+        keys: [step(0), step(1), ...Array.from({ length: count - 2 }, (_, i) => step(i + 2))],
+      }] }],
+    });
+    const [base] = findStatement(group, "way/pass", "cycle").members[0]!.statements;
+    assert.ok(base?.type === "base");
+    assert.deepEqual(base.keys.map(({ values }) => values[0]!.value), Array.from({ length: count }, (_, i) => i));
+    assert.equal(reads, count);
+    assert.equal(base.during.from, base.keys[0]!.at);
+    assert.equal(base.during.to, base.keys.at(-1)!.at);
+  });
 
   test("a place is missed along the stated axes alone, by habit and by chance as each is stated", (): void => {
     const missed = AutoMovieMotionVariation.offPlace({ target: { type: "world" }, habit: { x: NARROW }, chance: { x: WIDE, z: NARROW }, key: "mark" });
@@ -52,6 +185,30 @@ describe("Deviations of a body and of an occasion", (): void => {
     assert.deepEqual(drawsOf({ habit: NARROW, chance: WIDE }), ["body", "occurrence"]);
     assert.deepEqual(drawsOf({ habit: NARROW }), ["body", 0]);
     assert.deepEqual(drawsOf({ chance: WIDE }), [0, "occurrence"]);
+  });
+
+  test.each(["habit", "chance"] as const)("offPlace keeps the same %s draws when an empty frame is absent", (per) => {
+    const base = worldAt({ x: 0, y: 0.85, z: 0.65 });
+    const target = AutoMovieMotionVariation.offPlace({ target: base, key: "mark", [per]: { x: NARROW } });
+    const spread = { type: "drawn", law: "normal", mean: 0, ...NARROW, key: "mark x" } as const;
+    const full = per === "habit"
+      ? shifted(shifted(base, { x: { ...spread, per: "body" } }), {})
+      : shifted(shifted(base, {}), { x: { ...spread, per: "occurrence" } });
+    const play = (mark: IAutoMovieFrameReference) => playActs({
+      seconds: 2, bodies: [placeReacher({ id: "arm", length: 0.5, at: ORIGIN })],
+      statements: [
+        AutoMovieMotionReach.through({
+          id: "touch", from: STAGE_START, targets: [
+            { end: onPart("arm", "tip"), target: mark, arrives: 0.8, stance: UNSTATED },
+            { end: onPart("arm", "tip"), target: mark, arrives: 0.8, stance: UNSTATED },
+          ],
+        }),
+        AutoMovieMotionVariation.manner({ id: "m", body: "arm", during: during(STAGE_START, null), of: ["touch"], seed: 7 }),
+      ],
+    });
+    const old = play(full), actual = play(target);
+    for (const second of [0, 0.4, 0.8, 1.2, 1.6, 2]) for (const side of ["left", "right"] as const)
+      assert.deepEqual(actual.frame("arm", "tip", second, side), old.frame("arm", "tip", second, side));
   });
 
   test("offPlace plays its greatest miss, habit and chance, and absent axes through the public SDK", (): void => {
