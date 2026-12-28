@@ -8,7 +8,7 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive`; the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a structural lowering that `AutoMovieMotionSign.test.ts` checks. Broken: the builder accumulates the share that is left of each pose, detects oscillating keys and expands kept fingers (`posed`, `keptShapes` and `bent` in `AutoMovieMotionSign.ts:548-787`). Repair: a general hold-until-replaced law for keys.
+`times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`) is a required authored input of `IGive`; the builder fills no default timing values. Lowering uniform periodic cycles (`count > 1`) into `AutoMovieMotionReach.repeat` / `AutoMovieMotionPassage.repeat` is a structural lowering that `AutoMovieMotionSign.test.ts` checks. Broken: the builder expands one stroke for each pass and accumulates the share that is left of each pose, compares stroke counts to expand kept fingers, and compares pass counts to pick the oscillating keys (`strokesOf`, `keptShapes`, `periodicHand` and `bent` in `AutoMovieMotionSign.ts:424-805`). Repair: a general hold-until-replaced law for keys.
 
 - satisfied: false
 
@@ -28,15 +28,15 @@
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`), with no hidden timing defaults. Broken: the builder gathers the joints of all signs and accumulates the share that is left of each pose (`posed`, `keptShapes` and `bent` in `AutoMovieMotionSign.ts:548-787`). Repair: a general hold-until-replaced law for keys.
+Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `count`, `cycle`, `keep`, `lasts`, `back`), with no hidden timing defaults. Broken: the builder gathers the joints of all signs and accumulates the share that is left of each pose (`strokesOf`, `keptShapes` and `bent` in `AutoMovieMotionSign.ts:579-805`). Repair: a general hold-until-replaced law for keys.
 
 - satisfied: false
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. `AutoMovieMotionSign.bodies.test.ts` plays a three-sign phrase with a nod and return, and `AutoMovieMotionExpressive.manner.test.ts` plays `phrase` under a manner with two seeds, two skill table values, outside-id preservation, and height/return checks.
+`AutoMovieMotionSign.test.ts` reads from the declaration that the signs come one after the other and that only a sign with a hand moves one. `AutoMovieMotionSign.bodies.test.ts` plays a three-sign phrase with a nod and return, and `AutoMovieMotionExpressive.manner.test.ts` plays `phrase` under a manner with two seeds, two skill table values, outside-id preservation, and height/return checks. Broken: no test passes `toward` to `phrase`, or a `face` to one of its signs.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.point
 
@@ -56,9 +56,9 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. "the hand comes up to point with the … and goes back" in `AutoMovieMotionSign.bodies.test.ts` plays all four ways: every aim within the stated degrees, the seconds of the beats, the raised hand, its way home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `point` under a manner with two seeds, two skill table values, outside-id preservation, and aim/return checks.
+`AutoMovieMotionSign.test.ts` reads from the declaration which end each of the four ways aims at the place, and how the open palm is turned. "the hand comes up to point with the … and goes back" in `AutoMovieMotionSign.bodies.test.ts` plays all four ways: every aim within the stated degrees, the seconds of the beats, the raised hand, its way home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `point` under a manner with two seeds, two skill table values, outside-id preservation, and aim/return checks. Broken: no test passes `stood` to `point`, so the effect of that option is unobserved.
 
-- satisfied: true
+- satisfied: false
 
 # src/templates/expression/expressive/AutoMovieMotionSign.ts#AutoMovieMotionSign.size
 
@@ -78,6 +78,6 @@ Every entry of `IPhrase.signs` supplies complete authored `times` (`arrives`, `c
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. "the palms stand as far apart as the size that is shown, and then as the next one" in `AutoMovieMotionSign.bodies.test.ts` plays both sizes: the metres between the palms, the seconds of the beats, both hands home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `size` under a manner with two seeds, two skill table values, outside-id preservation, and palm spacing/return checks.
+`AutoMovieMotionSign.test.ts` reads from the declaration that each palm is half of the stated metres beside the chest, and that a second size follows without a rest. "the palms stand as far apart as the size that is shown, and then as the next one" in `AutoMovieMotionSign.bodies.test.ts` plays both sizes: the metres between the palms, the seconds of the beats, both hands home and no leap at a join. `AutoMovieMotionExpressive.manner.test.ts` plays `size` under a manner with two seeds, two skill table values, outside-id preservation, and palm spacing/return checks. Broken: no test calls `size` without `to`, with `back: null` or with `stood`, and `ISize` keeps the `palmUp` of `IPoint` that `size` never reads, so that option has no effect.
 
-- satisfied: true
+- satisfied: false
