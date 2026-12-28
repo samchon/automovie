@@ -7,6 +7,7 @@ import type {
   IAutoMoviePartModel,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
+import { types } from "node:util";
 
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
@@ -31,10 +32,7 @@ export function checkPartDetailCoverage(
   let unjustifiedEqual: number = 0;
 
   for (let start: number = 0; start < subjects.length; start += BATCH_SIZE) {
-    const batch: readonly IPartDetailCheck.ISubject[] = subjects.slice(
-      start,
-      start + BATCH_SIZE,
-    );
+    const end: number = Math.min(start + BATCH_SIZE, subjects.length);
     const built: {
       readonly subject: IPartDetailCheck.ISubject;
       readonly lowId: string;
@@ -43,8 +41,8 @@ export function checkPartDetailCoverage(
     }[] = [];
     const models: IAutoMoviePartModel[] = [];
 
-    for (let i: number = 0; i < batch.length; i++) {
-      const subject: IPartDetailCheck.ISubject = batch[i]!;
+    for (let i: number = start; i < end; i++) {
+      const subject: IPartDetailCheck.ISubject = subjects[i]!;
       let part: IAutoMoviePart;
       try {
         part = subject.build();
@@ -58,8 +56,8 @@ export function checkPartDetailCoverage(
         });
         continue;
       }
-      const lowId: string = `m${start + i}-low`;
-      const highId: string = `m${start + i}-high`;
+      const lowId: string = `m${i}-low`;
+      const highId: string = `m${i}-high`;
       built.push({ subject, lowId, highId, part });
       models.push(
         A.model(lowId, A.use(part, { detail: "low" })),
@@ -68,23 +66,40 @@ export function checkPartDetailCoverage(
     }
 
     if (models.length === 0) continue;
-    const compiler: AutoMovieCompiler = new AutoMovieCompiler();
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({ brands: types });
     try {
       const replaced = compiler.parts.replace(models);
+      let refused: Map<number, string[]> | undefined;
+      let common: string[] | undefined;
       if (!replaced.success) {
-        for (const { subject } of built) {
+        // In a fresh session every declaration is an addition. A rejected pair does
+        // not prevent the compiler from retaining the other declarations.
+        refused = new Map();
+        for (const error of replaced.errors) {
+          const [operation, index] = error.domain === "compiler" ? error.segments : [];
+          if (operation !== "add" || typeof index !== "number" || !models[index]) {
+            (common ??= []).push(error.reason);
+            continue;
+          }
+          const pair = Math.floor(index / 2);
+          const reasons = refused.get(pair);
+          if (reasons === undefined) refused.set(pair, [error.reason]);
+          else reasons.push(error.reason);
+        }
+      }
+
+      for (const [index, { subject, lowId, highId, part }] of built.entries()) {
+        const reasons = refused?.get(index);
+        if (common !== undefined || reasons !== undefined) {
           findings.push({
             kind: "compile-error",
             key: subject.key,
             owner: subject.owner,
             target: subject.target,
-            detail: replaced.errors.map((e) => e.reason).join("; "),
+            detail: [...(common ?? []), ...(reasons ?? [])].join("; "),
           });
+          continue;
         }
-        continue;
-      }
-
-      for (const { subject, lowId, highId, part } of built) {
         const lowRef: IAutoMovieCompilerReference<"part-model"> = {
           type: "reference",
           target: "part-model",

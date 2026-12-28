@@ -1,4 +1,5 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { types } from "node:util";
 import {
   afterAll,
   onTestFinished,
@@ -58,7 +59,7 @@ function active(): AutoMovieCompiler {
       fileHooked = true;
     }
     owner = currentFile;
-    session = new AutoMovieCompiler({ capacity: CAPACITY });
+    session = new AutoMovieCompiler({ capacity: CAPACITY, brands: types });
   } else if (owner === undefined && currentFile !== undefined) {
     owner = currentFile;
   }

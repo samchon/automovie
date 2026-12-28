@@ -1,4 +1,5 @@
 import { AutoMovieCompilerModel } from "@automovie/compiler";
+import { types } from "node:util";
 import {
   afterAll,
   onTestFinished,
@@ -65,7 +66,7 @@ export const archetypeFamilyCompiler = {
         fileHooked = true;
       }
       owner = currentFile;
-      model = new AutoMovieCompilerModel({ capacity: CAPACITY });
+      model = new AutoMovieCompilerModel({ capacity: CAPACITY, brands: types });
     } else if (owner === undefined && currentFile !== undefined) {
       owner = currentFile;
     }

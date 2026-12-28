@@ -117,6 +117,61 @@ function meshModel(
 }
 
 describe("part low-vs-high detail inventory coverage", (): void => {
+  for (const count of [8, 16]) {
+    test(`isolates a refused registration among ${count} declarations`, () => {
+      let builds = 0;
+      const report = checkPartDetailCoverage(Array.from({ length: count }, (_, index) => ({
+        key: `case${index}`,
+        owner: "AC36" as const,
+        target: "AC36:Box",
+        build: () => {
+          builds++;
+          const part = detailedBox();
+          // A Date cannot be a field of a registered plain declaration.
+          return index === 3 ? { ...part, stamp: new Date(0) } : part;
+        },
+      })));
+      assert.equal(builds, count);
+      assert.deepEqual(report.findings.map(({ kind, key }) => ({ kind, key })), [
+        { kind: "compile-error", key: "case3" },
+      ]);
+      assert.equal(report.differing, count - 1);
+    });
+
+    test(`checks ${count} ordinary declarations without throwing brand getters`, () => {
+      const getters = ([ [Map, "size"], [Set, "size"], [ArrayBuffer, "byteLength"] ] as const)
+        .map(([{ prototype }, name]) => Object.getOwnPropertyDescriptor(prototype, name)!.get!);
+      let refused = 0;
+      try {
+        for (const getter of getters)
+          Object.defineProperty(getter, "call", {
+            configurable: true,
+            value(value: unknown) {
+              try {
+                return Reflect.apply(getter, value, []);
+              } catch (error) {
+                refused++;
+                throw error;
+              }
+            },
+          });
+        const report = checkPartDetailCoverage(Array.from({ length: count }, (_, index) => ({
+          key: `case${index}`,
+          owner: "AC36" as const,
+          target: "AC36:Box",
+          build: detailedBox,
+        })));
+        assert.deepEqual(report.findings, []);
+        assert.equal(report.differing, count);
+        assert.equal(refused, 0);
+        assert.throws(() => getters[0]!.call({}), TypeError);
+        assert.equal(refused, 1);
+      } finally {
+        for (const getter of getters) Reflect.deleteProperty(getter, "call");
+      }
+    });
+  }
+
   test("draws the loaded mount with its two independent loads", () => {
     const subject = collectCommittedPartFamilies().find((s) => s.target === "AC34:LoadMount.create");
     assert.ok(subject);
