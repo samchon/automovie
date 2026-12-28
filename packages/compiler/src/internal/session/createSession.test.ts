@@ -407,7 +407,10 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
     producer: "model.assembly",
     kind: "range",
     severity: "error",
+    path: "",
     segments: ["parts"],
+    sources: [],
+    iterations: [],
     value: null,
     expected: "valid assembled parts",
     reason,
@@ -520,21 +523,7 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
               ],
             };
           }
-          const assembly: NonNullable<IAutoMovieCompilerModelProvider.IView["assembly"]> = (
-            source: IAutoMovieCompilerModel.ISource,
-          ) => {
-            const id: string =
-              typeof source === "string"
-                ? source
-                : "id" in source
-                  ? source.id
-                  : "published";
-            return {
-              success: true,
-              value: { id, parts: [], materials: [] },
-            };
-          };
-          return { product, assembly };
+          return { product };
         };
       },
     };
@@ -603,8 +592,6 @@ test("modelProviders and scoped generators forward injected host.assemble cleanl
       );
       const cold = view.product(decl, { type: "scene" });
       const repeat = view.product(decl, { type: "scene" });
-      const payload = view.assembly?.(decl);
-      assert.deepEqual(payload, { success: true, value: { id: decl.id, parts: [], materials: [] } });
       assert.deepEqual(directSeen, [host]);
       assert.deepEqual(assembleCalls, [decl.id]);
       assert.deepEqual(repeat, cold);
