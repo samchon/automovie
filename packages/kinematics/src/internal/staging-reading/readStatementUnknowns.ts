@@ -13,6 +13,7 @@ import { limitUnknowns } from "./limitUnknowns";
 import { listAtoms } from "./listAtoms";
 import { listChanged } from "./listChanged";
 import { listUnknowns } from "./listUnknowns";
+import type { prepareSolidOwners } from "./prepareSolidOwners";
 import type { prepareWays } from "./prepareWays";
 import { readSources } from "./readSources";
 
@@ -29,6 +30,7 @@ export function readStatementUnknowns(
   ways: ReturnType<typeof prepareWays>,
   statement: number,
   wished: (body: number) => boolean,
+  ownersOf: ReturnType<typeof prepareSolidOwners>,
 ): IAutoMovieResolvedReads.IStatement {
   const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
   const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
@@ -38,6 +40,7 @@ export function readStatementUnknowns(
     resolved,
     atoms,
     wished,
+    ownersOf,
   );
   const { reads, may }: IReadWays = ways(sources);
   const all: readonly IReadSource[] = [...sources.compared, ...sources.named];

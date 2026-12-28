@@ -31,7 +31,7 @@ export function leaveFollowers(
   // What a rig says of itself, its links, joints and couplings is read by its structure.
   const uses: readonly unknown[] = Object.entries(given.rig).flatMap(
     ([key, value]) =>
-      ["id", "type", "location", "links", "joints", "couplings"].includes(key)
+      ["id", "type", "location", "links", "joints", "couplings", "controls"].includes(key)
         ? []
         : [value],
   );

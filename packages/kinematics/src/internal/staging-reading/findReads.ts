@@ -5,6 +5,7 @@ import type {
 
 import { listTies } from "../solve-order/listTies";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { prepareWays } from "./prepareWays";
 import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -16,9 +17,10 @@ export function findReads(
   const roots: Int32Array = numberUnknowns(staging);
   const ways: ReturnType<typeof prepareWays> = prepareWays(staging, roots, []);
   const wished = prepareWishes(staging);
+  const ownersOf = prepareSolidOwners();
   const statements: readonly IAutoMovieResolvedReads.IStatement[] = Array.from(
     staging.statements.keys(),
-    (one: number) => readStatementUnknowns(staging, roots, ways, one, wished),
+    (one: number) => readStatementUnknowns(staging, roots, ways, one, wished, ownersOf),
   );
   const rows = staging.bodies.map(
     (

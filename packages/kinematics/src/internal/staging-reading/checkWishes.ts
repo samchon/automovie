@@ -13,6 +13,7 @@ import type { PlainStatement } from "./PlainStatement";
 import { approachKeys } from "./approachKeys";
 import { listAtoms } from "./listAtoms";
 import { numberUnknowns } from "./numberUnknowns";
+import { prepareSolidOwners } from "./prepareSolidOwners";
 import { prepareWays } from "./prepareWays";
 import { prepareWishes } from "./prepareWishes";
 import { readStatementUnknowns } from "./readStatementUnknowns";
@@ -84,8 +85,9 @@ export function checkWishes(
         [],
       );
       const wished = prepareWishes(staging);
+      const ownersOf = prepareSolidOwners();
       read =
-        (wish) => readStatementUnknowns(staging, roots, ways, wish, wished);
+        (wish) => readStatementUnknowns(staging, roots, ways, wish, wished, ownersOf);
     }
     /** The first wish that states an approach for each coordinate, and what it states. */
     const first: Map<string, { readonly wish: number; readonly key: string }> = new Map<string, { readonly wish: number; readonly key: string }>();
