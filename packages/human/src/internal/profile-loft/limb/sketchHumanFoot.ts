@@ -63,7 +63,12 @@ export function sketchHumanFoot(
     );
   const footForm = forms?.foot ?? HUMAN_FOOT_FORM;
   const across: AutoMovieVector3Tuple = V.sub(big!, little!);
-  const sizes = { ...body, ballBreadth: V.norm(across) / HEADS };
+  // Custom sections can name any tape. Override the local caliper
+  // without enumerating unrelated measurements or joint getters.
+  const sizes: typeof body & { readonly ballBreadth: number } = Object.create(body, {
+    ballBreadth: { value: V.norm(across) / HEADS },
+  });
+  const breadth = body.bimalleolarBreadth;
   const heel0: AutoMovieVector3Tuple = [joint![0], HEEL * joint![1], joint![2]];
   const way = [heel0, ball!] as const;
   const lay = (form: IHumanLimbForm, told: IAutoMovieConstructionDiagnostic[], earlier?: IHumanLimbRest): IFoot => {
@@ -85,8 +90,8 @@ export function sketchHumanFoot(
     );
     return {
       rest: fitted.rest,
-      tube: body.bimalleolarBreadth
-        ? seatHumanInstep(standing, joint!, body.bimalleolarBreadth / 2)
+      tube: breadth
+        ? seatHumanInstep(standing, joint!, breadth / 2)
         : standing,
     };
   };
@@ -130,7 +135,6 @@ export function sketchHumanFoot(
     rounds += secondRounds;
   }
   notes.push(...told);
-  const heel: AutoMovieVector3Tuple = foot.frame(0).origin;
   const scale: number = Math.min(
     1.2,
     Math.max(0.7, body.ballOfFootCircumference / FOOT_SCALE_REF),
@@ -142,7 +146,15 @@ export function sketchHumanFoot(
   const formsList: readonly (readonly [string, IHumanDigitForm])[] = Object.entries(
     forms?.toes ?? HUMAN_TOE_FORMS,
   );
-  const bones = { ...joints, leftCalcaneus: heel };
+  let heel: AutoMovieVector3Tuple | undefined;
+  const bones: typeof joints = Object.create(joints, {
+    leftCalcaneus: {
+      get(): AutoMovieVector3Tuple {
+        heel ??= foot.frame(0).origin;
+        return heel;
+      },
+    },
+  });
   const toes: readonly IHumanLimbTube[] = partHumanToes(
     formsList.map(([name, form]) => {
       const raw: IHumanLimbTube = prepareHumanLimbTube(
@@ -177,12 +189,17 @@ export function sketchHumanFoot(
   const from = footForm.stations[ballRow - 2]?.place;
   const middle = footForm.stations[ballRow]?.place;
   const to = footForm.stations[ballRow + 1]?.place;
+  let previous: number | undefined;
+  let share = 0;
   const atFoot: IHumanLimbTube["at"] = from === undefined || middle === undefined || to === undefined
     ? foot.at
     : (place, turn) => {
       if (place <= from || place >= to) return foot.at(place, turn);
-      const end = place < middle ? from : to;
-      const share = U.smoothstep((place - end) / (middle - end));
+      if (previous !== place) {
+        previous = place;
+        const end = place < middle ? from : to;
+        share = U.smoothstep((place - end) / (middle - end));
+      }
       return foot.at(place, turn + share * BALL_OFFSETS[(turn % 180) / 10]!);
     };
   parts.foot =
@@ -211,10 +228,11 @@ function broadenHeel(
   const target: number = girths[at]!;
   const place: number = stations[at]!.place;
   const lifts = shapeHumanLimb.prepareLifts(form.swellings, swellings);
+  const opened = { ...form, stations, reach: open };
   let prevR: number | undefined;
   let prevErr: number | undefined;
   for (let step: number = 0; step < 6; ++step) {
-    const skin = shapeHumanLimb({ ...form, stations, reach: open }, radii, swellings, undefined, lifts);
+    const skin = shapeHumanLimb(opened, radii, swellings, undefined, lifts);
     const drawn: number = tapeHumanSkin(skin.sample(place).radii);
     if (drawn <= 0) break;
     const err: number = drawn - target;

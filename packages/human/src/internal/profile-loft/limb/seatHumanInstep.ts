@@ -16,6 +16,9 @@ import { gapToHumanSkin } from "./gapToHumanSkin";
 export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tuple, half: number): IHumanLimbTube {
   const [middle, height, ahead] = joint;
   const room = half / 4;
+  const end = half * room / (half + room);
+  const ratio = room / (half + room);
+  const slope = ratio * ratio;
   const shift = (point: AutoMovieVector3Tuple, inverse: boolean): AutoMovieVector3Tuple => {
     const [x, y, z] = point;
     const side = x - middle;
@@ -26,9 +29,6 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
     if (past <= 0) return point;
     // Beyond a further half breadth continue on the tangent. Even a
     // query outside the heel then has a unique finite inverse.
-    const end = half * room / (half + room);
-    const ratio = room / (half + room);
-    const slope = ratio * ratio;
     const distance = inverse
       ? past >= end ? half + (past - end) / slope : past * room / (room - past)
       : past >= half ? end + (past - half) * slope : past * room / (room + past);
@@ -64,18 +64,29 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
         moved = hit !== skin || centre !== origin || own !== point;
       });
       if (!hit) return gap;
+      if (!moved) {
+        contact?.(hit, centre ?? foot.frame(place).origin);
+        return gap;
+      }
       const start = centre ?? foot.frame(place).origin;
       const ray = V.sub(point, start);
-      const out = V.unit(ray);
-      if (!moved || !out || gap === 0) {
+      // A crossing towards the bone needs the length of the same ray
+      // that gives its unit direction. Keep the norm and divide as in V.unit.
+      const radius = V.norm(ray);
+      if (!(radius > 0 && radius < Infinity)) {
         contact?.(hit, start);
-        return moved && !out ? -V.norm(V.sub(start, hit)) : gap;
+        return -V.norm(V.sub(start, hit));
       }
+      if (gap === 0) {
+        contact?.(hit, start);
+        return gap;
+      }
+      const out: AutoMovieVector3Tuple = [ray[0] / radius, ray[1] / radius, ray[2] / radius];
       // The image of a radius need not be straight. Intersect the
       // straight ray of the carried section with the inverse image
       // of the skin. A sloping foot can cross a different section.
-      const length = V.norm(V.sub(point, hit));
-      const limit = gap > 0 ? V.norm(ray) : half + length;
+      const length = gap > 0 ? undefined : V.norm(V.sub(point, hit));
+      const limit = length === undefined ? radius : half + length;
       const root = gapToHumanSkin(inverse, point, out, limit, gap, ON);
       if (root !== null) {
         contact?.(V.add(point, V.scale(out, root)), start);
@@ -83,7 +94,7 @@ export function seatHumanInstep(foot: IHumanLimbTube, joint: AutoMovieVector3Tup
       }
       // Beyond an end plane only the carried contact is available.
       contact?.(hit, start);
-      return Math.sign(gap) * length;
+      return Math.sign(gap) * (length ?? V.norm(V.sub(point, hit)));
     },
   };
 }

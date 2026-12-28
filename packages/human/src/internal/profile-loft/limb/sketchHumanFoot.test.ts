@@ -1,7 +1,7 @@
 import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { afterAll, describe, test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -14,8 +14,10 @@ import { readHumanMalleoli } from "../../test/skin-rig/readHumanMalleoli";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
+import { readHumanHeel } from "./readHumanHeel";
 import { seatHumanInstep } from "./seatHumanInstep";
 import { sketchHumanFoot } from "./sketchHumanFoot";
+import { spanHumanHeel } from "./spanHumanHeel";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /**
@@ -27,6 +29,74 @@ const SEEN: number = 0.2;
 
 /** Way in millimetres that a finger does not feel. */
 const FELT: number = 0.5;
+
+const feet = new Map<keyof typeof HUMAN_TEST_PEOPLE, ReturnType<typeof drawFoot>>();
+afterAll(() => feet.clear());
+
+function standingFoot(name: keyof typeof HUMAN_TEST_PEOPLE): ReturnType<typeof drawFoot> {
+  const found = feet.get(name);
+  if (found) return found;
+  const foot = drawFoot(name);
+  feet.set(name, foot);
+  return foot;
+}
+
+function drawFoot(name: keyof typeof HUMAN_TEST_PEOPLE) {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const joints = humanCanonicalJointsOf(params);
+  const body = humanBodyAnatomyResolve(params);
+  const { parts, sole } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+  return { joints, body, parts, sole };
+}
+
+test.each([1, 2])("heel, ball and grounding share a foot for each of %d people", (count): void => {
+  const names = (["averageWoman", "averageMan"] as const).slice(0, count);
+  const drawings = new Set(names.map((name) => standingFoot(name).parts));
+  for (const name of [...names].reverse()) {
+    drawings.add(standingFoot(name).parts);
+    drawings.add(standingFoot(name).parts);
+  }
+  assert.equal(drawings.size, count);
+});
+
+test.each([4, 8])("a carried instep needs one ray length for each of %d inward crossings", (count): void => {
+  let reads = 0;
+  let projections = 0;
+  const foot = seatHumanInstep({
+    reach: { from: 0, to: 1, root: 0, depth: 0 },
+    girdle: 45,
+    at: (z) => [45, 70, z],
+    frame: (z) => ({ origin: [0, 70, z], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] }),
+    placeOf: ([, , z]) => {
+      ++projections;
+      return z;
+    },
+    bearing: () => ({ direction: 0, out: [1, 0, 0] }),
+    over: ([x], z, contact) => {
+      contact?.([45, 70, z], [0, 70, z]);
+      return x - 45;
+    },
+  }, [0, 70, 0], 40);
+  // The contact at 45 is carried to 30 + 15 * 10 / (10 + 15).
+  let contacts = 0;
+  for (let i = 0; i < count; ++i) {
+    const z = i / count;
+    const sample: AutoMovieVector3Tuple = [37, 70, z];
+    Object.defineProperty(sample, 0, { get() {
+      ++reads;
+      return 37;
+    } });
+    const distance = foot.over(sample, z, (point, origin) => {
+      assert.ok(Math.abs(point[0] - 36) < 0.01);
+      assert.deepEqual(origin, [0, 70, z]);
+      ++contacts;
+    });
+    assert.ok(Math.abs(distance - 1) < 0.01);
+  }
+  // Besides each projection, count the inverse, the direction and
+  // the reported contact. A fallback chord is only needed on a miss.
+  assert.deepEqual([contacts, reads - projections], [count, 3 * count]);
+});
 
 test("the foot turns under both ankle bones without moving the pad or losing its inverse", () => {
   const points: AutoMovieVector3Tuple[] = [[45, 70, 15], [-46, 70, -10], [46, 25, 0], [-49, 70, 80]];
@@ -57,6 +127,74 @@ test("the foot turns under both ankle bones without moving the pad or losing its
     } else assert.deepEqual(drawn, point);
     assert.ok(Math.abs(foot.over(drawn, i)) < 1e-9);
   });
+});
+
+test.each([4, 8])("an unchanged instep needs no frame for %d distance readings", (count): void => {
+  let frames = 0;
+  const foot = seatHumanInstep({
+    reach: { from: 0, to: 1, root: 0, depth: 0 },
+    girdle: 20,
+    at: (z) => [20, 70, z],
+    frame: (z) => {
+      ++frames;
+      return { origin: [0, 70, z], side: [1, 0, 0], front: [0, 1, 0], along: [0, 0, 1] };
+    },
+    placeOf: ([, , z]) => z,
+    bearing: () => ({ direction: 0, out: [1, 0, 0] }),
+    over: ([x], z, contact) => {
+      contact?.([20, 70, z]);
+      return x - 20;
+    },
+  }, [0, 70, 0], 40);
+  for (let i = 0; i < count; ++i) {
+    const z = i / count;
+    assert.equal(foot.over([22, 70, z], z), 2);
+  }
+  const unused = frames;
+  let contacts = 0;
+  for (let i = 0; i < count; ++i) {
+    const z = i / count;
+    assert.equal(foot.over([22, 70, z], z, (point, start) => {
+      assert.deepEqual([point, start], [[20, 70, z], [0, 70, z]]);
+      ++contacts;
+    }), 2);
+  }
+  assert.deepEqual([unused, frames - unused, contacts], [0, count, count]);
+});
+
+test.each([1, 2])("the heel caliper cuts no edges ahead of the ankle on %d feet", (count): void => {
+  const joints: Record<string, AutoMovieVector3Tuple> = {
+    leftFoot: [0, 60, 0], leftHalluxProximal: [-35, 20, 140], leftToe5Proximal: [35, 20, 140],
+  };
+  // A round section reaches its full width at the upper jaw level.
+  const heel = (offset: number) => readHumanHeel({
+    reach: { from: 0, to: 1, root: 0, depth: 0 },
+    at: (place, turn) => {
+      const angle = turn * Math.PI / 180;
+      return [30 * M.cos(angle), 30 + 30 * M.sin(angle), offset + 100 * place];
+    },
+  }, joints);
+  let reads = 0;
+  const row = (i: number) => Array.from({ length: 72 }, (_, j): AutoMovieVector3Tuple => {
+    const point: AutoMovieVector3Tuple = [0, 30 + 30 * M.sin(j * Math.PI / 36), 1 + i];
+    Object.defineProperty(point, 0, { get() {
+      ++reads;
+      return 30 * M.cos(j * Math.PI / 36);
+    } });
+    return point;
+  });
+  for (let i = 0; i < count; ++i) {
+    assert.equal(heel(1 + i), null);
+    assert.equal(spanHumanHeel(row, 28, 0, 60), null);
+    assert.ok(Math.abs(heel(-19 - i)! - 60) < 0.01);
+  }
+  assert.equal(reads, 0);
+  const behind = (i: number) => row(i).map((point) => {
+    point[2] *= -1;
+    return point;
+  });
+  assert.ok(Math.abs(spanHumanHeel(behind, 28, 0, 60)! - 60) < 0.01);
+  assert.ok(reads > 0);
 });
 
 test("an oblique ray at the instep counts millimetres from the carried surface", () => {
@@ -155,9 +293,8 @@ test.each(["ilyas", "ren"])("the rotating ankle caliper on %s holds both bones a
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
   "the heel of %s has its stated breadth where it is broadest behind the ankle", (name): void => {
-    const { params } = HUMAN_TEST_PEOPLE[name];
-    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
-    const { rows } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []).parts.foot!;
+    const { joints, body, parts } = standingFoot(name);
+    const { rows } = parts.foot!;
     const ankle: AutoMovieVector3Tuple = joints.leftFoot!;
     const heads: AutoMovieVector3Tuple = V.scale(V.add(joints.leftHalluxProximal!, joints.leftToe5Proximal!), 0.5);
     // Square to the long axis of the foot, which a heavy man's second toe leaves by 6 degrees.
@@ -177,9 +314,7 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
 
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
   "the sole of %s bears on the heads of the metatarsals", (name): void => {
-    const { params } = HUMAN_TEST_PEOPLE[name];
-    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
-    const { sole, parts } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const { joints, body, sole, parts } = standingFoot(name);
     const { rows, places } = parts.foot!;
     // The section that is taped as the ball passes over the first and the fifth head.
     const heads: number = HUMAN_FOOT_FORM.stations.find(({ calipers }) => calipers?.[0] === "ballBreadth")!.place;
@@ -215,39 +350,91 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
   },
 );
 
-test.each(["averageWoman", "averageMan"] as const)("the second fit of the foot of %s starts where the first one rested", (name): void => {
-  const { params } = HUMAN_TEST_PEOPLE[name];
-  const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+describe("Skip unrelated joint getters unsupported heel cuts and idle toe frames", () => {
+  test.each(["averageWoman", "averageMan"] as const)("the second fit of the foot of %s starts where the first one rested", (name): void => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
+    const ankle = { girdle: body.ankleCircumference / (2 * Math.PI) };
+    let reads = 0;
+    let loads = 0;
+    let unrelated = 0;
+    const fitWith = (heelBreadth: number | undefined) => {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const sizes = {
+        ...body, heelBreadth,
+        get mass(): number {
+          ++loads;
+          return 70;
+        },
+        get kneeCircumference(): number {
+          ++reads;
+          return body.kneeCircumference;
+        },
+      };
+      const bones = {
+        ...joints,
+        get unusedJoint(): AutoMovieVector3Tuple {
+          ++unrelated;
+          return [1, 2, 3];
+        },
+      };
+      const result = sketchHumanFoot(bones, sizes, ankle, notes);
+      assert.deepEqual(notes, []);
+      return result;
+    };
+    // Without a stated heel there is one fit. From cold the second one takes as many rounds again.
+    const both = fitWith(body.heelBreadth);
+    const first = [reads, loads, unrelated];
+    const once = fitWith(undefined);
+    assert.ok(once.rounds > 0 && both.rounds < 1.7 * once.rounds, `${both.rounds} (${both.fitRounds.join("+")}) for ${once.rounds}`);
+    assert.deepEqual([first, [reads, loads, unrelated]], [[0, 0, 0], [0, 0, 0]]);
+    const again = fitWith(body.heelBreadth);
+    assert.deepEqual(again.parts, both.parts);
+    assert.deepEqual(again.fitRounds, both.fitRounds);
+    assert.deepEqual([reads, loads, unrelated], [0, 0, 0]);
+  });
+});
+
+test("a custom foot without digits reads its own tape and reports a missing joint in order", () => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
   const ankle = { girdle: body.ankleCircumference / (2 * Math.PI) };
-  let reads = 0;
-  const fitWith = (heelBreadth: number | undefined) => {
-    const notes: IAutoMovieConstructionDiagnostic[] = [];
-    const result = sketchHumanFoot(joints, {
-      ...body, heelBreadth,
-      get kneeCircumference(): number {
-        ++reads;
-        return body.kneeCircumference;
-      },
-    }, ankle, notes);
-    assert.deepEqual(notes, []);
-    return result;
+  let requested = 0;
+  let unused = 0;
+  const sizes = {
+    ...body,
+    get kneeCircumference() {
+      ++requested;
+      return body.ballOfFootCircumference;
+    },
   };
-  // Without a stated heel there is one fit. From cold the second one takes as many rounds again.
-  const [once, both] = [fitWith(undefined), fitWith(body.heelBreadth)];
-  assert.ok(once.rounds > 0 && both.rounds < 1.7 * once.rounds, `${both.rounds} (${both.fitRounds.join("+")}) for ${once.rounds}`);
-  // An unrelated tape is visited at most once per drawing, even across the heel refit.
-  assert.ok(reads <= 2, `${reads} reads for two drawings`);
-  const again = fitWith(body.heelBreadth);
-  assert.deepEqual(again.parts, both.parts);
-  assert.deepEqual(again.fitRounds, both.fitRounds);
-  assert.ok(reads <= 3, `${reads} reads for three drawings`);
+  const bones = {
+    ...joints,
+    get leftHalluxDistal(): AutoMovieVector3Tuple {
+      ++unused;
+      return joints.leftHalluxDistal!;
+    },
+  };
+  const stations = HUMAN_FOOT_FORM.stations.map((station) => ({
+    ...station, girth: { kneeCircumference: station.girth.ballOfFootCircumference! },
+  }));
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  const custom = sketchHumanFoot(bones, sizes, ankle, notes, { foot: { ...HUMAN_FOOT_FORM, stations }, toes: {} });
+  assert.ok(requested > 0);
+  assert.equal(unused, 0);
+  assert.deepEqual(Object.keys(custom.parts), ["foot"]);
+  const reference: IAutoMovieConstructionDiagnostic[] = [];
+  const plain = sketchHumanFoot(joints, body, ankle, reference, { foot: HUMAN_FOOT_FORM, toes: {} });
+  assert.deepEqual(custom.parts, plain.parts);
+  assert.deepEqual(notes, reference);
+  assert.throws(() => sketchHumanFoot({}, body, ankle, [], { foot: HUMAN_FOOT_FORM, toes: {} }),
+    { name: "RangeError", message: "Missing joint: leftFoot" });
 });
 
 test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(
   "heel, ball and every toe of %s stand on the ground", (name): void => {
-    const { params } = HUMAN_TEST_PEOPLE[name];
-    const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
-    const { parts } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const { parts } = standingFoot(name);
     const lowest = (rows: readonly (readonly AutoMovieVector3Tuple[])[]): number => Math.min(...rows.flat().map(([, y]) => y));
     const { rows, places } = parts.foot!;
     const heights: Record<string, number> = {

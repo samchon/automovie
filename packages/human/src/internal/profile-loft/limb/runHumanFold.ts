@@ -29,14 +29,15 @@ const RISE: { readonly inside: number; readonly outside: number } = {
  * @returns How far the fold lies over its lowest point as a share of the way from the seat, and how firmly it is held, up to 1.
  */
 export function runHumanFold(
-  { seat: { outside, back } }: Pick<IHumanFold, "seat">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
+  { seat }: Pick<IHumanFold, "seat">, [left, ahead]: readonly [left: number, ahead: number], bone: number,
 ): { readonly rise: number; readonly held: number } {
-  const share: number = left / outside;
   const behind: number = U.smoothstepBetween(
     runHumanFold.BACK[0],
     runHumanFold.BACK[1],
-    (bone - ahead) / (bone - back),
+    (bone - ahead) / (bone - seat.back),
   );
+  if (behind === 0) return { rise: 0, held: 0 };
+  const share: number = left / seat.outside;
   const aside: number = share - LOWEST;
   // Past its end nothing shows of the fold, and it comes back to the level of the side.
   const kept: number = behind * U.smoothstepBetween(1, END, share);
