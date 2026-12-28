@@ -23,6 +23,43 @@ function scene(density?: number, part: IAutoMovieModelPart = room): Pick<IAutoMo
 }
 
 describe("What lies in the rooms of a model", (): void => {
+  test("reports independent fill fields in output order and keeps the valid sibling", () => {
+    const sibling = { ...room, id: "sibling" };
+    for (const [share, density, fields] of [
+      [2, -1, ["share", "density"]],
+      [0.5, -1, ["density"]],
+      [2, 1000, ["share"]],
+      [0.5, 1000, []],
+    ] as const) {
+      const issues = new ModelIssues();
+      const fills = modelFills({
+        parts: [room, sibling],
+        outputs: [
+          { channel: "a", factor: 1, to: { type: "fill", part: sibling.id, share: 0.25, mass: 1 } },
+          { channel: "b", factor: 1, to: { type: "fill", part: room.id, share, density } },
+        ],
+      }, issues);
+      assert.deepEqual(issues.errors.map(({ segments }) => segments),
+        fields.map((key) => ["outputs", 1, "to", key]));
+      assert.deepEqual(fills.map(({ part }) => part), fields.length ? ["sibling"] : ["sibling", "drink"]);
+      assert.equal(fills[0]!.rows[2]!.mass.mass, 1);
+    }
+  });
+
+  test("skips the parts index for purely visual contents", () => {
+    for (const count of [16, 32]) {
+      let reads: number = 0;
+      const parts = Array.from({ length: count }, () => ({
+        ...room,
+        get id() { ++reads; return room.id; },
+      }));
+      const issues = new ModelIssues();
+      assert.deepEqual(modelFills({ ...scene(), parts }, issues), []);
+      assert.deepEqual(issues.errors, []);
+      assert.equal(reads, 0);
+    }
+  });
+
   test("measures depth and weighs resting kilograms in closed cylindrical rooms", (): void => {
     const issues = new ModelIssues();
     for (const [radius, height, amount, mass] of [
