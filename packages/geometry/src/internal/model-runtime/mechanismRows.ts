@@ -15,7 +15,7 @@ import type { ILineStop } from "../model-lines/ILineStop";
 import { tautLine } from "../model-lines/tautLine";
 import { axis } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
-import { distance, dot, length, normalize, subtract } from "../vectors/vector3";
+import { cross, distance, dot, length, normalize, subtract } from "../vectors/vector3";
 import type { IClosure } from "./IClosure";
 import type { ILineDrive } from "./ILineDrive";
 import type { IMechanismMove } from "./IMechanismMove";
@@ -183,7 +183,30 @@ export function mechanismRows(
       (lead, follow) => span(lead, follow) - rest,
       within ?? WITHIN,
       ROUNDING * size,
+      slide,
     );
+
+    /** Intersect an independent slider's line with the rod sphere, on the side occupied at rest. */
+    function slide(leads: boolean): IClosure["solve"] {
+      const slider = leads ? follower : leader;
+      const traits = jointTraits(slider);
+      if (traits.turns || near.move.leads || far.move.follows) return undefined;
+      const moving = leads ? near : far;
+      const driver = leads ? far : near;
+      const axis = rotateVector(slider.frame.rotation, traits.way);
+      const initial = subtract(moving.at, driver.at);
+      const side: number = Math.sign(dot(initial, axis));
+      const rate: number = way ? dot(way, axis) : side;
+      if (rate === 0) return undefined;
+      return (at: number): number | null => {
+        const point = driver.move.place(driver.at, leads ? at : 0, leads ? 0 : at);
+        if (way) return dot(way, subtract(point, driver.at)) / rate;
+        const offset = subtract(moving.at, point);
+        const normal = cross(offset, axis);
+        const square: number = rest * rest - dot(normal, normal);
+        return square < 0 ? null : side * Math.sqrt(square) - dot(offset, axis);
+      };
+    }
   }
 
   function passing(coupling: IAutoMovieModelCouplingPassing): IJointLaw.IRow[] {
@@ -225,6 +248,7 @@ export function mechanismRows(
   /** Follow one of the two joints over the range of the other one, and give the rows by the leader. */
   function follow(
     miss: (leader: number, follower: number) => number, within: number, met: number,
+    explicit?: (leads: boolean) => IClosure["solve"],
   ): IJointLaw.IRow[] {
     // Several ribs lead one runner. The first one gives it a range, and it leads none of them at its dead centre.
     const leads: boolean = leader.travel !== undefined &&
@@ -238,6 +262,7 @@ export function mechanismRows(
       throw new RangeError(`${leader.id} or ${follower.id} must state its range`);
     const turns: boolean = jointTraits(followed).turns;
     const { rows, stops }: IClosure.IResult = closureRows({
+      solve: explicit?.(leads),
       miss: leads ? miss : (lead, follow) => miss(follow, lead),
       ends: [minimum, maximum],
       within,

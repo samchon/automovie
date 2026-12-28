@@ -14,6 +14,7 @@ import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMo
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometryPchipField64 } from "../../../geometry/curve/AutoMovieGeometryPchipField64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { evaluateCubicScalar } from "../../bernstein-polynomials/evaluateCubicScalar";
 import { hypotBinary64 } from "../../binary64/binary64Operations";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { locateSpan } from "../../sorted-search/locateSpan";
@@ -44,16 +45,12 @@ function evalCubicInto(
     out[outOffset + 2] = c3[2]!;
     return;
   }
-  const s: number = 1 - t;
-  const s2: number = s * s;
-  const t2: number = t * t;
-  const b0: number = s2 * s;
-  const b1: number = 3 * s2 * t;
-  const b2: number = 3 * s * t2;
-  const b3: number = t2 * t;
-  out[outOffset] = b0 * c0[0]! + b1 * c1[0]! + b2 * c2[0]! + b3 * c3[0]!;
-  out[outOffset + 1] = b0 * c0[1]! + b1 * c1[1]! + b2 * c2[1]! + b3 * c3[1]!;
-  out[outOffset + 2] = b0 * c0[2]! + b1 * c1[2]! + b2 * c2[2]! + b3 * c3[2]!;
+  for (let axis: number = 0; axis < 3; ++axis)
+    out[outOffset + axis] = evaluateCubicScalar(c0[axis]!, c1[axis]!, c2[axis]!, c3[axis]!, t);
+}
+
+function coordinate(row: Float64Array, at: number, t: number): number {
+  return evaluateCubicScalar(row[at]!, row[at + 3]!, row[at + 6]!, row[at + 9]!, t) * 0.001;
 }
 
 /** Tessellate one admitted curve grid. */
@@ -474,14 +471,10 @@ export function tessellate(
 
     for (let i: number = uIndex; i < uStop; ++i) {
       const u: number = us[i]!;
-      const t: number = (u - spanStart) * invSpanWidth;
+      const t: number = (u - spanStart) / spanWidth;
       const s: number = 1 - t;
       const s2: number = s * s;
       const t2: number = t * t;
-      const b0: number = t === 0 ? 1 : t === 1 ? 0 : s2 * s;
-      const b1: number = t === 0 || t === 1 ? 0 : 3 * s2 * t;
-      const b2: number = t === 0 || t === 1 ? 0 : 3 * s * t2;
-      const b3: number = t === 1 ? 1 : t === 0 ? 0 : t2 * t;
       const duScale: number = 3 * invSpanWidth * 0.001;
       const d0: number = s2 * duScale;
       const d1: number = 2 * s * t * duScale;
@@ -496,24 +489,9 @@ export function tessellate(
 
       for (let r: number = 0; r < rowCount; ++r) {
         const base: number = r * 12;
-        const px: number =
-          (b0 * rowPolys[base]! +
-            b1 * rowPolys[base + 3]! +
-            b2 * rowPolys[base + 6]! +
-            b3 * rowPolys[base + 9]!) *
-          0.001;
-        const py: number =
-          (b0 * rowPolys[base + 1]! +
-            b1 * rowPolys[base + 4]! +
-            b2 * rowPolys[base + 7]! +
-            b3 * rowPolys[base + 10]!) *
-          0.001;
-        const pz: number =
-          (b0 * rowPolys[base + 2]! +
-            b1 * rowPolys[base + 5]! +
-            b2 * rowPolys[base + 8]! +
-            b3 * rowPolys[base + 11]!) *
-          0.001;
+        const px: number = coordinate(rowPolys, base, t);
+        const py: number = coordinate(rowPolys, base + 1, t);
+        const pz: number = coordinate(rowPolys, base + 2, t);
         const offset: number = (r * uCount + i) * 3;
         positions[offset] = px;
         positions[offset + 1] = py;
@@ -535,24 +513,9 @@ export function tessellate(
             d0 * (rowPolys[base + 5]! - rowPolys[base + 2]!) +
             d1 * (rowPolys[base + 8]! - rowPolys[base + 5]!) +
             d2 * (rowPolys[base + 11]! - rowPolys[base + 8]!);
-          const dvx: number =
-            (b0 * rowDvPolys[base]! +
-              b1 * rowDvPolys[base + 3]! +
-              b2 * rowDvPolys[base + 6]! +
-              b3 * rowDvPolys[base + 9]!) *
-            0.001;
-          const dvy: number =
-            (b0 * rowDvPolys[base + 1]! +
-              b1 * rowDvPolys[base + 4]! +
-              b2 * rowDvPolys[base + 7]! +
-              b3 * rowDvPolys[base + 10]!) *
-            0.001;
-          const dvz: number =
-            (b0 * rowDvPolys[base + 2]! +
-              b1 * rowDvPolys[base + 5]! +
-              b2 * rowDvPolys[base + 8]! +
-              b3 * rowDvPolys[base + 11]!) *
-            0.001;
+          const dvx: number = coordinate(rowDvPolys, base, t);
+          const dvy: number = coordinate(rowDvPolys, base + 1, t);
+          const dvz: number = coordinate(rowDvPolys, base + 2, t);
           if (isPathStart) {
             boundaries.pathStart.positions.push([px, py, pz]);
             boundaries.pathStart.pathPartials.push([dux, duy, duz]);

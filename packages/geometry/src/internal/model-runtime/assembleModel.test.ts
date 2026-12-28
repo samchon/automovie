@@ -1552,7 +1552,7 @@ test("a rib sets its runner's travel and a passing lip stays closed to the cross
   ] } });
   const reader = modelReader(record, { tables: ["state"], sites: [] });
   const stroke = reader.joints[0]!.axes[0]!.range!;
-  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12);
+  assert.ok(stroke[0] === 0 && Math.abs(stroke[1] - 4) < 1e-12, stroke.join(", "));
   const open = reader.read({ type: "state", state: { rib: [90] } });
   assert.ok(open.success);
   assert.equal(open.value.state.runner![0], stroke[1]);

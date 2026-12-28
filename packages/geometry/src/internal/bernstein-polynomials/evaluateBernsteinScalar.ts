@@ -1,3 +1,5 @@
+import { evaluateCubicScalar } from "./evaluateCubicScalar";
+
 /**
  * Evaluate nonempty scalar Bernstein coefficients by de Casteljau's algorithm,
  * preserving supplied coefficients at `t = 0` and `t = 1`.
@@ -19,16 +21,11 @@ export function evaluateBernsteinScalar(
       second: number = c[1]!;
     return first + t * (second - first);
   }
-  if (c.length === 3 || c.length === 4) {
+  if (c.length === 4) return evaluateCubicScalar(c[0]!, c[1]!, c[2]!, c[3]!, t);
+  if (c.length === 3) {
     let first: number = c[0]!,
-      second: number = c[1]!,
-      third: number = c[2]!;
-    if (c.length === 4) {
-      const fourth: number = c[3]!;
-      first = first + t * (second - first);
-      second = second + t * (third - second);
-      third = third + t * (fourth - third);
-    }
+      second: number = c[1]!;
+    const third: number = c[2]!;
     first = first + t * (second - first);
     second = second + t * (third - second);
     return first + t * (second - first);

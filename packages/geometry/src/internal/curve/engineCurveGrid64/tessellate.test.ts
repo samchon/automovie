@@ -46,6 +46,18 @@ const area = (positions: ArrayLike<number>, indices: ArrayLike<number>): number 
 };
 
 describe("tessellate", () => {
+  test("preserves a constant coordinate through both directions of a translated grid", () => {
+    const paths: IAutoMovieCubicBezierCurve64[] = [0, 3].map((z) => ({
+      ...path(z),
+      spans: [[[0, 90, z], [1, 90, z], [2, 90, z], [3, 90, z]]],
+    }));
+    const result = tessellate({ ...input, paths, guides: [0, 0.1, 0.3, 1] });
+    assert.ok(result.success);
+    const { positions } = result.value.mesh;
+    for (let i: number = 1; i < positions.length; i += 3)
+      assert.equal(positions[i], 0.09);
+  });
+
   test("covers the flat strip exactly, in metres, from path start to end and station to station", () => {
     const result = tessellate(input);
     assert.ok(result.success);

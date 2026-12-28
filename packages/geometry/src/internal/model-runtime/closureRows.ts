@@ -101,6 +101,10 @@ export function closureRows(loop: IClosure): IClosure.IResult {
    * slope is read at the place itself only where that one does not close in.
    */
   function settle(driver: number, near: number, before: number): ISettled | null {
+    if (loop.solve) {
+      const followed: number | null = loop.solve(driver);
+      return followed === null ? null : { followed, slope: before };
+    }
     let followed: number = near;
     let slope: number = before;
     let wrong: number = miss(driver, followed);

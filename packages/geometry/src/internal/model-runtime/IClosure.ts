@@ -3,6 +3,9 @@ export interface IClosure {
   /** How far the loop is open, metres, where both joints are given. At rest it is closed. */
   readonly miss: (driver: number, followed: number) => number;
 
+  /** Exact branch through rest where known. Null means the branch ends before this station. */
+  readonly solve?: (driver: number) => number | null;
+
   /** Both ends of the driving joint, the first one at or below 0 and the last one at or above it. */
   readonly ends: readonly [number, number];
 

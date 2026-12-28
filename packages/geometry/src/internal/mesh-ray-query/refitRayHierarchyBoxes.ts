@@ -24,6 +24,8 @@ export function refitRayHierarchyBoxes(
   indices: ArrayLike<number>,
   triangles?: Float64Array,
   outBox?: Float64Array,
+  /** Receives the posed triangles in leaf order for nearest-point and ray queries. */
+  corners?: Float64Array,
 ): Float64Array {
   const { leftChild, rightChild, first, span, order } = tree;
   const nodeCount: number = leftChild.length;
@@ -83,6 +85,18 @@ export function refitRayHierarchyBoxes(
       const az: number = positions[pa + 2]!;
       const bz: number = positions[pb + 2]!;
       const cz: number = positions[pc + 2]!;
+      if (corners !== undefined) {
+        const dst: number = 9 * i;
+        corners[dst] = ax;
+        corners[dst + 1] = ay;
+        corners[dst + 2] = az;
+        corners[dst + 3] = bx;
+        corners[dst + 4] = by;
+        corners[dst + 5] = bz;
+        corners[dst + 6] = cx;
+        corners[dst + 7] = cy;
+        corners[dst + 8] = cz;
+      }
       const minZ: number = az < bz ? (az < cz ? az : cz) : bz < cz ? bz : cz;
       const maxZ: number = az > bz ? (az > cz ? az : cz) : bz > cz ? bz : cz;
       if (triangles !== undefined) {

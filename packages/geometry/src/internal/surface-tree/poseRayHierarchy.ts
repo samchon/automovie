@@ -16,16 +16,5 @@ export function poseRayHierarchy(
   positions: ArrayLike<number>,
   indices: ArrayLike<number>,
 ): void {
-  const { order, corner }: IRayHierarchy = tree;
-  for (let k: number = 0; k < order.length; ++k) {
-    const triangle: number = 3 * order[k]!;
-    for (let i: number = 0; i < 3; ++i) {
-      const from: number = 3 * indices[triangle + i]!;
-      const to: number = 9 * k + 3 * i;
-      corner[to] = positions[from]!;
-      corner[to + 1] = positions[from + 1]!;
-      corner[to + 2] = positions[from + 2]!;
-    }
-  }
-  refitRayHierarchyBoxes(tree, positions, indices, undefined, tree.box);
+  refitRayHierarchyBoxes(tree, positions, indices, undefined, tree.box, tree.corner);
 }

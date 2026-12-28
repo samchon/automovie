@@ -36,6 +36,23 @@ function assertClosed({ miss, within, met }: IClosure, rows: readonly IClosure.R
 }
 
 describe("The rows of a closed loop", () => {
+  test("an explicit follower needs only the three interior checks per straight span", () => {
+    let calls: number = 0;
+    const loop = {
+      ...crankAndSlider(0.05, 0.15, 90),
+      miss: (driver: number, followed: number): number => {
+        ++calls;
+        return followed - driver / 2;
+      },
+      solve: (driver: number): number => driver / 2,
+    };
+    const { rows, stops } = closureRows(loop);
+    assert.deepEqual(stops, []);
+    assert.equal(rows.at(-1)![1], 45);
+    assert.ok(rows.every(([driver, followed]) => followed === driver / 2));
+    assert.ok(calls <= 4 + 3 * (rows.length - 1), `${calls} probes for ${rows.length} rows`);
+  });
+
   test("a loop without a dead centre is followed to its end with a few readings for each row", () => {
     const loop = crankAndSlider(0.05, 0.15, 90);
     const { rows, stops } = closureRows(loop);
