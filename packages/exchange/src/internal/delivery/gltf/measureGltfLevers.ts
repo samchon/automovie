@@ -71,8 +71,9 @@ export function measureGltfLevers(
         skin.inverse,
         (): Float64Array => palette(geometry, skin.inverse, skin.joints.length),
       );
-      for (const [slot, joint] of skin.joints.entries()) {
+      for (let slot: number = 0; slot < skin.joints.length; ++slot) {
         if (radii[slot]! < 0) continue;
+        const joint: number = skin.joints[slot]!;
         scale = Math.max(scale, frames[joint]!.scale);
         carry(frames[joint]!, radii[slot]!);
       }
@@ -178,24 +179,38 @@ function palette(
 ): Float64Array {
   const radii: Float64Array = new Float64Array(count).fill(-1);
   const { indices, weights } = influences!;
-  for (const [bank, slots] of indices.entries())
-    for (let i: number = 0; i < slots.length; ++i) {
-      if (weights[bank]![i]! <= 0) continue;
-      const slot: number = slots[i]!;
-      const v: number = 3 * Math.floor(i / 4);
-      const m: number = 16 * slot;
-      const [x, y, z]: [number, number, number] = [
-        positions[v]!,
-        positions[v + 1]!,
-        positions[v + 2]!,
-      ];
-      const distance: number = measureLength3(
-        inverse[m]! * x + inverse[m + 4]! * y + inverse[m + 8]! * z + inverse[m + 12]!,
-        inverse[m + 1]! * x + inverse[m + 5]! * y + inverse[m + 9]! * z + inverse[m + 13]!,
-        inverse[m + 2]! * x + inverse[m + 6]! * y + inverse[m + 10]! * z + inverse[m + 14]!,
-      );
-      radii[slot] = Math.max(radii[slot]!, distance);
+  const bankCount: number = indices.length;
+  const vertexCount: number = Math.floor(positions.length / 3);
+  for (let vertex: number = 0; vertex < vertexCount; ++vertex) {
+    const base: number = 4 * vertex;
+    let loaded: boolean = false;
+    let x: number = 0;
+    let y: number = 0;
+    let z: number = 0;
+    for (let bank: number = 0; bank < bankCount; ++bank) {
+      const slots: ArrayLike<number> = indices[bank]!;
+      const bankWeights: ArrayLike<number> = weights[bank]!;
+      const end: number = Math.min(base + 4, slots.length);
+      for (let i: number = base; i < end; ++i) {
+        if (bankWeights[i]! <= 0) continue;
+        if (!loaded) {
+          const v: number = 3 * vertex;
+          x = positions[v]!;
+          y = positions[v + 1]!;
+          z = positions[v + 2]!;
+          loaded = true;
+        }
+        const slot: number = slots[i]!;
+        const m: number = 16 * slot;
+        const distance: number = measureLength3(
+          inverse[m]! * x + inverse[m + 4]! * y + inverse[m + 8]! * z + inverse[m + 12]!,
+          inverse[m + 1]! * x + inverse[m + 5]! * y + inverse[m + 9]! * z + inverse[m + 13]!,
+          inverse[m + 2]! * x + inverse[m + 6]! * y + inverse[m + 10]! * z + inverse[m + 14]!,
+        );
+        radii[slot] = Math.max(radii[slot]!, distance);
+      }
     }
+  }
   return radii;
 }
 
@@ -203,17 +218,17 @@ function palette(
 function morphed({ source, positions, morphs }: IGltfGeometry): number {
   const sums: Float64Array = new Float64Array(positions.length / 3);
   let largest: number = 0;
-  for (
-    const [slot, { indices, positions: delta }] of
-    (source.targets ?? []).entries()
-  ) {
-    if (morphs?.lost.has(slot)) continue;
-    for (let i: number = 0; 3 * i < delta.length; ++i) {
-      const vertex: number = indices?.[i] ?? i;
-      sums[vertex] =
-        sums[vertex]! + measureLength3(delta[3 * i]!, delta[3 * i + 1]!, delta[3 * i + 2]!);
-      largest = Math.max(largest, sums[vertex]!);
+  const targets = source.targets;
+  if (targets !== undefined)
+    for (let slot: number = 0; slot < targets.length; ++slot) {
+      if (morphs?.lost.has(slot)) continue;
+      const { indices, positions: delta } = targets[slot]!;
+      for (let i: number = 0; 3 * i < delta.length; ++i) {
+        const vertex: number = indices?.[i] ?? i;
+        sums[vertex] =
+          sums[vertex]! + measureLength3(delta[3 * i]!, delta[3 * i + 1]!, delta[3 * i + 2]!);
+        largest = Math.max(largest, sums[vertex]!);
+      }
     }
-  }
   return largest;
 }

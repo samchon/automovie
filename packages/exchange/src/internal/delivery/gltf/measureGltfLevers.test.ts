@@ -104,6 +104,36 @@ test("measureGltfLevers walks the vertices of a surface once for all of its copi
   assert.equal(reads, 2);
 });
 
+test("measureGltfLevers reads each skinned vertex position once across all joint influences", (): void => {
+  let elementReads: number = 0;
+  const positions: Float32Array = new Proxy(Float32Array.of(2, 1, 0.25, 0, 0, 0), {
+    get(target: Float32Array, prop: string | symbol): unknown {
+      if (typeof prop === "string" && /^\d+$/u.test(prop)) ++elementReads;
+      return Reflect.get(target, prop);
+    },
+  });
+  const geometry: IGltfGeometry = {
+    ...surface([2, 1, 0.25, 0, 0, 0]),
+    positions,
+    influences: {
+      indices: [Uint8Array.of(0, 1, 0, 1, 0, 0, 0, 0)],
+      weights: [Float32Array.of(0.25, 0.25, 0.25, 0.25, 0, 0, 0, 0)],
+    } as unknown as IGltfGeometry["influences"],
+  };
+  const inverse: Float32Array = Float32Array.from([
+    ...[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, -1, 0, 1],
+    ...[1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -2, -1, 0, 1],
+  ]);
+  const levers: IGltfLevers = measureGltfLevers(
+    asset([...NODES.slice(0, 2), { translation: [2, 0, 0] }, { mesh: 0 }], [0, 3]),
+    [{ node: 3, geometry, skin: { joints: [1, 2], inverse } }],
+    [{ node: 1, path: "rotation" }],
+  );
+  assert.deepEqual(levers, { ...none(), rotation: 2.25 });
+  // Vertex 0 has 4 positive influences (3 coordinate reads once); vertex 1 has 0 positive influences (0 reads).
+  assert.equal(elementReads, 3);
+});
+
 function none(): IGltfLevers {
   return { translation: 0, rotation: 0, scale: 0, weights: 0 };
 }

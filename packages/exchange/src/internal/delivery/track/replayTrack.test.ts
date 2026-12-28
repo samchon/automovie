@@ -128,4 +128,39 @@ describe("playing a written channel at the observed instants", (): void => {
     assert.deepEqual(worst, { maximum: 0.5, second: 0.5 });
     assert.equal(contradiction, null);
   });
+
+  test("advances monotonic observations in linear time without per-sample binary searches", (): void => {
+    const keyCount: number = 64;
+    const keys: Observation[] = Array.from(
+      { length: keyCount },
+      (_: unknown, i: number): Observation => [i, [i * 2, -i, i * 0.5]],
+    );
+    const samples: Observation[] = [];
+    for (let i: number = 0; i < keyCount - 1; ++i)
+      for (let j: number = 1; j <= 3; ++j) {
+        const t: number = i + j / 4;
+        samples.push([t, [t * 2, -t, t * 0.5]]);
+      }
+    const plain: IMeasuredTrack = track("distance", "LINEAR", 0, keys, samples);
+    let timeReads: number = 0;
+    let secondReads: number = 0;
+    const times: Float32Array = new Proxy(plain.times, {
+      get(target: Float32Array, prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++timeReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const seconds: readonly number[] = new Proxy(plain.seconds, {
+      get(target: readonly number[], prop: string | symbol): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++secondReads;
+        return Reflect.get(target, prop);
+      },
+    });
+    const result = replayTrack({ ...plain, times, seconds });
+    assert.deepEqual(result, { worst: null, changed: false, contradiction: null });
+    // Old O(M log K) binary search per observation reads times/seconds > 1200 times each;
+    // a monotonic span cursor stays linear in M + K.
+    assert.ok(timeReads <= 900, `expected <= 900 timeReads, got ${timeReads}`);
+    assert.ok(secondReads <= 900, `expected <= 900 secondReads, got ${secondReads}`);
+  });
 });

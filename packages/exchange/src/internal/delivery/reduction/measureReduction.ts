@@ -4,6 +4,9 @@ import type { IReductionStudy } from "./IReductionStudy";
 import type { IWeightChanges } from "./IWeightChanges";
 import { farthestPoint } from "./farthestPoint";
 
+const LOW: number = AutoMovieGeometryMath.pow(2, -511);
+const HIGH: number = AutoMovieGeometryMath.pow(2, 510);
+
 /**
  * Compare linear blend skinning with the source and the written weights at one pose,
  * and keep the worst displacement in the study.
@@ -36,27 +39,30 @@ export function measureReduction(
   }
   if (vertices.length > 0) {
     let points: Float32Array | Float64Array = positions;
-    for (const [slot, target] of (morph ? (study.targets ?? []) : []).entries()) {
-      const weight: number = morph![slot]!;
-      if (weight === 0) continue;
-      if (points !== scratch) {
-        scratch.set(positions);
-        points = scratch;
-      }
-      const moved: ArrayLike<number> = target.positions;
-      for (let row: number = 0; row < moved.length; row += 3) {
-        const at: number = target.indices ? 3 * target.indices[row / 3]! : row;
-        for (let axis: number = 0; axis < 3; ++axis)
-          points[at + axis] =
-            points[at + axis]! + weight * Math.fround(moved[row + axis]!);
+    if (morph !== undefined && study.targets !== undefined) {
+      for (let slot: number = 0; slot < study.targets.length; ++slot) {
+        const weight: number = morph[slot]!;
+        if (weight === 0) continue;
+        if (points !== scratch) {
+          scratch.set(positions);
+          points = scratch;
+        }
+        const target = study.targets[slot]!;
+        const moved: ArrayLike<number> = target.positions;
+        for (let row: number = 0; row < moved.length; row += 3) {
+          const at: number = target.indices ? 3 * target.indices[row / 3]! : row;
+          for (let axis: number = 0; axis < 3; ++axis)
+            points[at + axis] =
+              points[at + axis]! + weight * Math.fround(moved[row + axis]!);
+        }
       }
     }
     const radius: number = points === positions
       ? study.radius
       : farthestPoint(points.subarray(0, positions.length));
     let reach: number = 0;
-    for (const [slot, joint] of joints.entries()) {
-      const m: ArrayLike<number> = world[joint]!;
+    for (let slot: number = 0; slot < joints.length; ++slot) {
+      const m: ArrayLike<number> = world[joints[slot]!]!;
       const b: number = 16 * slot;
       const p: number = 12 * slot;
       let turn: number = 0;
@@ -98,6 +104,16 @@ export function measureReduction(
       // nonzero vector use deterministic hypot so subnormals and ties agree
       // across hosts when deciding which vertex witnesses the maximum.
       if (dx === 0 && dy === 0 && dz === 0 && maximum >= 0) continue;
+      if (maximum > 0) {
+        if (maximum === Infinity) continue;
+        const largest: number = Math.max(Math.abs(dx), Math.abs(dy), Math.abs(dz));
+        if (largest < maximum * 0.5) continue;
+        if (maximum >= LOW && maximum <= HIGH && largest <= HIGH) {
+          const bound: number = maximum * maximum;
+          if (dx * dx + dy * dy + dz * dz < bound * (1 - 8 * Number.EPSILON))
+            continue;
+        }
+      }
       const residual: number = AutoMovieGeometryMath.hypot(dx, dy, dz);
       if (residual > maximum) {
         maximum = residual;
