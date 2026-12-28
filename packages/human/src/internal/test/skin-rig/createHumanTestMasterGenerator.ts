@@ -28,7 +28,7 @@ type IMasterSkinData = Omit<
  * edges that would exclude it from cross-session sharing.
  */
 export function createHumanTestMasterGenerator(builders?: {
-  /** Only an intentional seed of the corresponding fixture may share its answers. */
+  /** Equivalent implementations of this fixture may share both queries. */
   readonly version?: string;
   readonly buildSurface?: (
     params: IAutoMovieHumanParameters,
@@ -59,7 +59,9 @@ export function createHumanTestMasterGenerator(builders?: {
     });
 
   return {
-    version: builders === undefined ? "human-test-master" : builders.version,
+    version: builders === undefined
+      ? "human-test-master"
+      : builders.version ? `human-test-fixture:${builders.version}` : undefined,
     products: {
       humanTestMaster: ["skinPreparation", "skin"],
     } as unknown as IAutoMovieCompilerGenerator["products"],

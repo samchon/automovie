@@ -187,36 +187,39 @@ test("a shared appearance read depends only on the chosen attachment revision", 
   const sizes: number[] = [];
   const ids: string[] = [];
   let built = 0;
+  let freshBuilds = 0;
   let first: IAutoMovieModelProducts["appearance"] | undefined;
   let notices: readonly string[] | undefined;
   try {
     for (const revision of ["one", undefined, "two", "one"]) {
-      const factories: IAutoMovieHumanPartFactories = { attachments: revision ? { cut: {
-        region: "scalp", revision,
-        prepare({ source, anatomical }: IAutoMovieHumanPartFactories.IAttachmentInput<"scalp">) {
-          ++built;
-          return { part: anatomical({ ...source, length: 13 }) };
-        },
-      } } : undefined };
-      // Only the bound tube is supplied. The compiler owns the queries,
-      // their input identities, the shared byte charge and the output copy.
-      const generator: IAutoMovieCompilerGenerator = {
-        // The query input includes the selected attachment revision.
-        version: "human-test-tube-appearance",
-        products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
-        install(registry) {
-          const draw = installHumanAppearance({
-            register: (definition) => registry.register({ ...definition, name: "tube." + definition.name }),
-          }, hand(skin), factories);
-          return (request) => ({
-            product: (() => request.run({}, (current) => draw(current, { input: {
-              preparation, author, size: 256, installed: [revision ? ["scalp", revision] : null],
-            } }))) as never,
-          });
-        },
+      const makeGenerator = (builtCut: () => void): IAutoMovieCompilerGenerator => {
+        const factories: IAutoMovieHumanPartFactories = { attachments: revision ? { cut: {
+          region: "scalp", revision,
+          prepare({ source, anatomical }: IAutoMovieHumanPartFactories.IAttachmentInput<"scalp">) {
+            builtCut();
+            return { part: anatomical({ ...source, length: 13 }) };
+          },
+        } } : undefined };
+        // Only the bound tube is supplied. The compiler owns the queries,
+        // their input identities, the shared byte charge and the output copy.
+        return {
+          // The query input includes the selected attachment revision.
+          version: "human-test-tube-appearance",
+          products: { tube: ["appearance"] } as IAutoMovieCompilerGenerator["products"],
+          install(registry) {
+            const draw = installHumanAppearance({
+              register: (definition) => registry.register({ ...definition, name: "tube." + definition.name }),
+            }, hand(skin), factories);
+            return (request) => ({
+              product: (() => request.run({}, (current) => draw(current, { input: {
+                preparation, author, size: 256, installed: [revision ? ["scalp", revision] : null],
+              } }))) as never,
+            });
+          },
+        };
       };
       const session = new AutoMovieCompiler({
-        shared, generators: [generator],
+        shared, generators: [makeGenerator(() => { ++built; })],
         observe({ name, type }) {
           if (name === "tube.human.appearance" && (type === "execute" || type === "reuse")) work.push(type);
         },
@@ -231,6 +234,12 @@ test("a shared appearance read depends only on the chosen attachment revision", 
           if (first) {
             assert.deepEqual(result.value, first);
             assert.deepEqual(warnings, notices);
+            const fresh = new AutoMovieCompiler({ generators: [makeGenerator(() => { ++freshBuilds; })] });
+            try {
+              assert.deepEqual(result, fresh.model.product({ type: "tube", id: "subject" } as never, { type: "appearance" }));
+            } finally {
+              fresh.close();
+            }
           } else {
             first = structuredClone(result.value);
             notices = warnings;
@@ -244,6 +253,7 @@ test("a shared appearance read depends only on the chosen attachment revision", 
     assert.deepEqual(work, ["execute", "execute", "execute", "reuse"]);
     // Only the installed revision that matches the authored selection builds the cut.
     assert.equal(built, 1);
+    assert.equal(freshBuilds, 1);
     assert.equal(new Set(ids).size, 3);
     assert.equal(ids[3], ids[0]);
     assert.ok(0 < sizes[0]! && sizes[0]! < sizes[1]! && sizes[1]! < sizes[2]!);

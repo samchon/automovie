@@ -47,6 +47,15 @@ test("supplied factories keep their revisions across shared admission, projectio
         try {
           const prepared = compiler.model.product(skin, { type: "skinPreparation" });
           if (!prepared.success) assert.fail(JSON.stringify(prepared.errors));
+          // Check both replayed installations, including the unavailable factory's warnings.
+          if (saved && revision !== "two") {
+            const fresh = new AutoMovieCompiler({ modelFactories: { human: factories } });
+            try {
+              assert.deepEqual(prepared, fresh.model.product(skin, { type: "skinPreparation" }));
+            } finally {
+              fresh.close();
+            }
+          }
           const chosen = prepared.value.parameters.design?.parts?.ears;
           assert.deepEqual(chosen?.left, left);
           const admitted = AutoMovieHumanParameters.resolve(parameters, prior, factories);
