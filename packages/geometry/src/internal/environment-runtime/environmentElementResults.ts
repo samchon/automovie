@@ -69,6 +69,7 @@ export namespace environmentElementResults {
     readonly frameKey: string;
     readonly parentAnchorPath: readonly [string, ...string[]] | null;
     readonly frame: IAutoMovieRigidTransform;
+    readonly isWorldState?: boolean;
     readonly failed: boolean;
     readonly localState: IEnvironmentState;
     readonly localFaults: readonly EnvironmentFault[];
@@ -265,7 +266,8 @@ export namespace environmentElementResults {
         const hasNestedExtras: boolean =
           Boolean(layoutSpec.input.parts?.length) ||
           Boolean(layoutSpec.input.ways?.length) ||
-          Boolean(layoutSpec.input.layouts?.length);
+          Boolean(layoutSpec.input.layouts?.length) ||
+          !isUprightFrame(childWorldFrame);
         if (hasNestedExtras) {
           // Lower directly at childWorldFrame when nested parts/ways/layouts are present so all tracks,
           // sites, mechanisms, and duplicate-path checks match production `environmentLayout` exactly.
@@ -666,6 +668,8 @@ export namespace environmentElementResults {
         if (
           prev &&
           !prev.failed &&
+          !prev.isWorldState &&
+          isUprightFrame(rootFrame) &&
           prev.structuralKey === structuralKey &&
           prev.appearanceKey === appearanceKey &&
           canProjectStateRigidly(prev.localState, worldFrame)
@@ -693,10 +697,20 @@ export namespace environmentElementResults {
         ++counts.framesEvaluated;
         ++counts.elementsLowered;
         const localFaults: EnvironmentFault[] = [];
-        const localEntry: IEnvironmentInput["source"]["entries"][number] = {
-          ...entry,
-          ...(placeReq?.by ? { place: { by: placeReq.by } } : { place: undefined }),
-        };
+        const directWorld: boolean = !isUprightFrame(worldFrame) || !isUprightFrame(rootFrame);
+        const localEntry: IEnvironmentInput["source"]["entries"][number] = directWorld
+          ? {
+              ...entry,
+              place: {
+                offset: offset.position,
+                turn: offset.rotation,
+                ...(placeReq?.by ? { by: placeReq.by } : {}),
+              },
+            }
+          : {
+              ...entry,
+              ...(placeReq?.by ? { place: { by: placeReq.by } } : { place: undefined }),
+            };
         const localState: IEnvironmentState = environmentLayout(
           {
             scope: input.scope,
@@ -706,7 +720,7 @@ export namespace environmentElementResults {
               type: "environment",
               id: input.source.id,
               ...(input.source.seed !== undefined ? { seed: input.source.seed } : {}),
-              frame: environmentFrame(),
+              frame: directWorld ? parentFrame : environmentFrame(),
               entries: [localEntry],
             },
           },
@@ -719,18 +733,30 @@ export namespace environmentElementResults {
         counts.routesEvaluated += localState.links.length;
         counts.appearancesEvaluated += localState.drawings.length;
 
-        const cached = projectElementToWorld(
-          id,
-          structuralKey,
-          appearanceKey,
-          frameKey,
-          parentAnchorPath,
-          worldFrame,
-          localState,
-          localFaults,
-          digest,
-          failed,
-        );
+        const cached = directWorld
+          ? buildElementRecord(
+              id,
+              structuralKey,
+              appearanceKey,
+              frameKey,
+              parentAnchorPath,
+              worldFrame,
+              failed,
+              localState,
+              localFaults,
+            )
+          : projectElementToWorld(
+              id,
+              structuralKey,
+              appearanceKey,
+              frameKey,
+              parentAnchorPath,
+              worldFrame,
+              localState,
+              localFaults,
+              digest,
+              failed,
+            );
         nextElements.set(id, cached);
         if (failed) {
           for (const f of localFaults) reportDraft(f);
@@ -964,7 +990,10 @@ function requiresFullLayoutFallback(input: IEnvironmentInput): boolean {
   for (const entry of input.source.entries) {
     if (entry.type === "place") {
       if (entry.content.type === "furnishing" || entry.content.type === "carrier") return true;
-      if (entry.content.type === "object" && entry.content.prop !== undefined) return true;
+      if (
+        entry.content.type === "object" &&
+        (entry.content.prop !== undefined || (entry.content.ways?.length ?? 0) > 0)
+      ) return true;
     }
   }
   return false;
@@ -1230,12 +1259,19 @@ function canProjectStateRigidly(
   if (localState.terrain.length > 0 || localState.instances.length > 0 || localState.lights.length > 0) {
     return false;
   }
-  if (localState.patches.length === 0) return true;
-  // Non-upright rotations or non-constant height rules with non-zero vertical translation are re-lowered.
   if (!isUprightFrame(worldFrame)) return false;
-  if (worldFrame.position.y !== 0) {
+  if (localState.patches.length === 0) return true;
+  const isIdentity: boolean =
+    worldFrame.position.x === 0 &&
+    worldFrame.position.y === 0 &&
+    worldFrame.position.z === 0 &&
+    worldFrame.rotation.x === 0 &&
+    worldFrame.rotation.y === 0 &&
+    worldFrame.rotation.z === 0 &&
+    Math.abs(worldFrame.rotation.w) === 1;
+  if (!isIdentity) {
     for (const patch of localState.patches) {
-      if (patch.rule.kind !== "constant") return false;
+      if (patch.rule.kind !== "constant" && patch.rule.kind !== "plane") return false;
     }
   }
   return true;
@@ -1262,6 +1298,7 @@ function projectElementToWorld(
     frameKey,
     parentAnchorPath,
     frame: worldFrame,
+    isWorldState: false,
     failed,
     localState,
     localFaults,
@@ -1322,19 +1359,32 @@ function projectStateToWorld(
     path: withPrefix(a.path),
     frame: compose(a.frame),
   }));
+  const dx: number = worldFrame.position.x;
   const dy: number = worldFrame.position.y;
-  const worldPatches = localState.patches.map((patch) => ({
-    ...patch,
-    rule:
-      dy !== 0 && patch.rule.kind === "constant"
-        ? { ...patch.rule, value: patch.rule.value + dy }
-        : patch.rule,
-    support: {
-      ...patch.support,
-      boundary: patch.support.boundary.map(mapPoint),
-      holes: patch.support.holes.map((ring) => ring.map(mapPoint)),
-    },
-  }));
+  const dz: number = worldFrame.position.z;
+  const worldPatches = localState.patches.map((patch) => {
+    let rule = patch.rule;
+    if (rule.kind === "constant") {
+      if (dy !== 0) rule = { ...rule, value: rule.value + dy };
+    } else if (rule.kind === "plane") {
+      const grad = mapNormal({ x: rule.slopeX, y: 0, z: rule.slopeZ });
+      rule = {
+        ...rule,
+        slopeX: grad.x,
+        slopeZ: grad.z,
+        originHeight: rule.originHeight + dy - grad.x * dx - grad.z * dz,
+      };
+    }
+    return {
+      ...patch,
+      rule,
+      support: {
+        ...patch.support,
+        boundary: patch.support.boundary.map(mapPoint),
+        holes: patch.support.holes.map((ring) => ring.map(mapPoint)),
+      },
+    };
+  });
   const groundById = new Map<string, IAutoMovieEnvironmentCollisionShape>();
   for (const patch of worldPatches) {
     const shape = groundShape(patch, digest);
@@ -1500,6 +1550,7 @@ function buildElementRecord(
     frameKey,
     parentAnchorPath,
     frame,
+    isWorldState: true,
     failed,
     localState: state,
     localFaults: faults,
