@@ -649,6 +649,11 @@ export namespace AutoMovieGeometryCurve {
    * from emitted geometry. If no candidate qualifies, finite positive-area
    * tiles can remain available with diagnostics. Slit identities remain
    * separate even when their points coincide.
+   *
+   * @param maxSolves Budget for distinct path solves, including the first.
+   *   The default is the number of states in the four-state walk table.
+   *   On exhaustion the minimum-area candidate is unqualified and the
+   *   observer distinguishes the limit from proof that no strip qualifies.
    */
   export function tessellateContourStrip64(
     rawA: AutoMovieVector3Tuple[],
@@ -660,6 +665,7 @@ export namespace AutoMovieGeometryCurve {
     ) => void,
     identity?: (point: AutoMovieVector3Tuple) => string | undefined,
     observe?: (observation: IAutoMovieObservation) => void,
+    maxSolves?: number,
   ): void {
     return implementation.tessellateContourStrip64(
       rawA,
@@ -667,6 +673,7 @@ export namespace AutoMovieGeometryCurve {
       emit,
       identity,
       observe,
+      maxSolves,
     );
   }
 

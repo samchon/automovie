@@ -67,6 +67,51 @@ describe("AutoMovieGeometryCurve.tessellateContourLoft64", (): void => {
 });
 
 describe("AutoMovieGeometryCurve", (): void => {
+  test("a limited contour search retains the minimum-area candidate with its unresolved conflict", () => {
+    const counts: number[] = [];
+    for (const vertices of [3, 6]) {
+      const lower: AutoMovieVector3Tuple[] = [[2, 0, 0], [-1, 0, 1], [-1, 0, -1]];
+      if (vertices === 6) lower.splice(1, 2,
+        [1, 0, 1], [-1, 0, 1], [-2, 0, 0], [-1, 0, -1], [1, 0, -1]);
+      const upper = lower.map(([x, , z], i): AutoMovieVector3Tuple => [x, i ? 1 : 0, z]);
+      const strips: AutoMovieVector3Tuple[][] = [];
+      for (const solves of [1, 2]) {
+        const points: AutoMovieVector3Tuple[] = [];
+        let observed = 0;
+        AutoMovieGeometryCurve.tessellateContourStrip64(
+          lower, upper, (a, b, c) => { points.push(a, b, c); },
+          (point) => point.join(","),
+          (report) => {
+            ++observed;
+            assert.equal(report.qualified, false);
+            assert.ok(report.diagnostics.some((s) => s.includes("unresolved-area face")));
+            counts.push(report.dpCalls);
+            if (report.dpCalls === solves)
+              assert.ok(report.diagnostics.some((s) => s.includes("limit") && s.includes("unqualified")));
+          },
+          solves,
+        );
+        assert.equal(observed, 1);
+        assert.ok(points.length > 0);
+        strips.push(points);
+      }
+      assert.deepEqual(strips[0], strips[1]);
+      const fallback: AutoMovieVector3Tuple[] = [];
+      AutoMovieGeometryCurve.tessellateContourStrip64(
+        lower, upper, (a, b, c) => { fallback.push(a, b, c); },
+        (point) => point.join(","),
+        (report) => {
+          assert.equal(report.qualified, false);
+          assert.ok(report.dpCalls <= 4 * (vertices + 1) * (vertices + 1));
+          assert.ok(report.diagnostics.some((s) =>
+            s.includes("limit") || s.startsWith("No qualified periodic path")));
+        },
+      );
+      assert.deepEqual(fallback, strips[0]);
+    }
+    assert.deepEqual(counts, [1, 2, 1, 2]);
+  });
+
   /**
    * Engine curve owners admit in-domain data and preserve caller isolation.
    *

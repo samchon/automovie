@@ -128,7 +128,7 @@ describe("tessellateContourStrip64", () => {
       slit.record !== undefined &&
         slit.record.qualified &&
         O.admits(branch, upper, slit.tiles),
-      "slit qualified",
+      `slit qualified: ${JSON.stringify(slit.record)}`,
     );
     assert(
       optimum.admitted > 0 &&
@@ -139,6 +139,7 @@ describe("tessellateContourStrip64", () => {
         ),
       "slit area",
     );
+    assert.ok(slit.record.dpCalls <= 4 * (branch.length + 1) * (upper.length + 1));
 
     const lower: O.V[] = O.polygon(3, 0);
     const top: O.V[] = O.polygon(3, 1);

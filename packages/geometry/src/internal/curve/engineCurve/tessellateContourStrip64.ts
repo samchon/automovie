@@ -44,7 +44,14 @@ export function tessellateContourStrip64(
   ) => void,
   identity?: (point: AutoMovieVector3Tuple) => string | undefined,
   observe?: (observation: IAutoMovieObservation) => void,
+  maxSolves?: number,
 ): void {
+  // One solve per state of the four-state grid bounds the search in the
+  // size of its DP table. A slit can require multiple successive exclusions
+  // of the same tile in different paths. Exhaustion proves no impossibility.
+  const limit = maxSolves ?? 4 * (rawA.length + 1) * (rawB.length + 1);
+  if (!Number.isSafeInteger(limit) || limit < 1)
+    throw new RangeError("A contour search needs a positive integer solve limit.");
   let dpCalls: number = 0,
     expandedConflicts: number = 0,
     peakQueue: number = 0;
@@ -444,6 +451,13 @@ export function tessellateContourStrip64(
       if (!insertedStep) nextForbidden[wi] = step;
       const key: string = nextForbidden.join(",");
       if (visited.has(key)) continue;
+      if (dpCalls >= limit) {
+        diagnostics.add(
+          `Contour solve limit ${limit} reached. The minimum-area strip remains unqualified.`,
+        );
+        publish(initial, false);
+        return;
+      }
       visited.add(key);
       const next: Path | undefined = solve(nextForbidden);
       if (next !== undefined) push(next);
