@@ -69,12 +69,16 @@ export function prepareMeshContact(
   if (contact === undefined && strain === undefined)
     throw new Error("Mesh contact needs a mesh with contact or strain.");
   if (mesh.skin === null) throw new Error("Mesh contact needs a skinned mesh.");
+  const restBoneIndex: Map<string, number> = new Map();
+  if (contact !== undefined && contact.carriers.length > 0)
+    for (let i: number = 0; i < rest.length; ++i) {
+      const key: string = rest[i]!.bone;
+      if (!restBoneIndex.has(key)) restBoneIndex.set(key, i);
+    }
   const carriers: number[] = (contact?.carriers ?? []).map(
     (bone: string): number => {
-      const index: number = rest.findIndex(
-        (b: IAutoMovieResolvedBone): boolean => b.bone === bone,
-      );
-      if (index < 0)
+      const index: number | undefined = restBoneIndex.get(bone);
+      if (index === undefined)
         throw new Error(`Mesh contact's carrier ${bone} is not a rest bone.`);
       return index;
     },

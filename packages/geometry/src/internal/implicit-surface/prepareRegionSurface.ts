@@ -1,10 +1,9 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { FWN_BETA2 } from "../fast-winding/FWN_BETA2";
+import { FWN_ERROR } from "../fast-winding/FWN_ERROR";
 import { FWN_STRIDE } from "../fast-winding/FWN_STRIDE";
 import { buildFastWindingBvh } from "../fast-winding/buildFastWindingBvh";
-import { evaluateFastWindingMultipole } from "../fast-winding/evaluateFastWindingMultipole";
+import { prepareFastWindingNumber } from "../fast-winding/prepareFastWindingNumber";
 import { refitFastWindingNodes } from "../fast-winding/refitFastWindingNodes";
-import { signedSolidAngleTriangle } from "../fast-winding/signedSolidAngleTriangle";
 import { prepareSeamWeld } from "../mesh-topology/prepareSeamWeld";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import type { IRegionSurfaceQuery } from "./IRegionSurfaceQuery";
@@ -129,12 +128,6 @@ function pointBoxDist2(
   }
   return d2;
 }
-
-/** Largest error of a winding number at that ratio. */
-const WINDING_ERROR: number = 1.3e-3;
-
-/** Exact inverse 4*pi factor converting solid angle (steradians) to winding number. */
-const INV_FOUR_PI: number = 1 / (4 * Math.PI);
 
 /**
  * @reference [Bullet](https://github.com/bulletphysics/bullet3): the partial refit of a
@@ -377,87 +370,8 @@ function prepareTriangleSurface(
       );
     }
 
-    const directions: Float64Array = new Float64Array(3 * localCount);
-    const stamps: Uint32Array = new Uint32Array(localCount);
-    let query: number = 0;
-    function direction(
-      corner: number,
-      positions: ArrayLike<number>,
-      px: number,
-      py: number,
-      pz: number,
-    ): number {
-      const slot: number = localSlots[corner]!;
-      const offset: number = 3 * slot;
-      if (stamps[slot] === query) return offset;
-      const v: number = 3 * triVerts[corner]!;
-      const x: number = positions[v]! - px;
-      const y: number = positions[v + 1]! - py;
-      const z: number = positions[v + 2]! - pz;
-      const d2: number = x * x + y * y + z * z;
-      const length: number =
-        d2 > 1e-200 && d2 < 1e200 ? Math.sqrt(d2) : hypotBinary64(x, y, z);
-      if (length === 0) return -1;
-      const inv: number = 1 / length;
-      directions[offset] = x * inv;
-      directions[offset + 1] = y * inv;
-      directions[offset + 2] = z * inv;
-      stamps[slot] = query;
-      return offset;
-    }
-
-    function windingNumber(
-      px: number,
-      py: number,
-      pz: number,
-      positions: ArrayLike<number>,
-    ): number {
-      if (++query > 0xffffffff) {
-        stamps.fill(0);
-        query = 1;
-      }
-      let omega: number = 0;
-      let sp: number = 0;
-      stack[sp++] = 0;
-      while (sp > 0) {
-        const node: number = stack[--sp]!;
-        const fo: number = FWN_STRIDE * node;
-        const qx: number = px - fwn[fo + 1]!;
-        const qy: number = py - fwn[fo + 2]!;
-        const qz: number = pz - fwn[fo + 3]!;
-        const q2: number = qx * qx + qy * qy + qz * qz;
-        if (q2 > FWN_BETA2 * fwn[fo + 26]!) {
-          const contrib: number | null = evaluateFastWindingMultipole(
-            fwn,
-            fo,
-            qx,
-            qy,
-            qz,
-            q2,
-          );
-          if (contrib !== null) {
-            omega += contrib;
-            continue;
-          }
-        }
-        const c: number = bvh.count[node]!;
-        if (c > 0) {
-          const s: number = bvh.start[node]!;
-          for (let k: number = s; k < s + c; ++k) {
-            const t: number = bvh.order[k]!;
-            const a: number = direction(3 * t, positions, px, py, pz);
-            const b: number = direction(3 * t + 1, positions, px, py, pz);
-            const ci: number = direction(3 * t + 2, positions, px, py, pz);
-            if (a >= 0 && b >= 0 && ci >= 0)
-              omega += signedSolidAngleTriangle(directions, a, b, ci);
-          }
-        } else {
-          stack[sp++] = bvh.right[node]!;
-          stack[sp++] = bvh.left[node]!;
-        }
-      }
-      return omega * INV_FOUR_PI;
-    }
+    const windingNumber: ReturnType<typeof prepareFastWindingNumber> =
+      prepareFastWindingNumber(bvh, localSlots, positions, fwn);
 
     function signedDistance(
       px: number,
@@ -470,7 +384,7 @@ function prepareTriangleSurface(
       // The winding number scales the distance, so it tells how far away a
       // triangle can still bring the result below the limit. The search then
       // starts from that radius and prunes every farther node.
-      const w: number = windingNumber(px, py, pz, positions);
+      const w: number = windingNumber(px, py, pz);
       const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
       // The margin keeps a distance that rounds onto the limit in the search.
       const reach: number = scale > 0 ? limit / scale * (1 + 1e-12) : Infinity;
@@ -503,10 +417,10 @@ function prepareTriangleSurface(
         touches(px, py, pz, positions, (radius + limit) * (1 + ROUNDING_SLACK))
       )
         return false;
-      const most: number = windingNumber(px, py, pz, positions) +
-        radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;
+      const most: number = windingNumber(px, py, pz) +
+        radius * windingSlope(px, py, pz, radius) + 2 * FWN_ERROR;
       const scale: number = Math.min(1, 1 - 2 * most);
-      if (!(scale > 0)) return false;
+      if (scale <= 0) return false;
       return !touches(
         px,
         py,
@@ -872,7 +786,7 @@ function preparePointSurface(
       const uz: number = positions[3 * bestV + 2]!;
       fieldGrad(ux, uy, uz, grad);
       const gLen: number = hypotBinary64(grad[0]!, grad[1]!, grad[2]!);
-      if (!(gLen > 0)) return Math.sqrt(bestDist2);
+      if (gLen <= 0) return Math.sqrt(bestDist2);
       const nx: number = -grad[0]! / gLen;
       const ny: number = -grad[1]! / gLen;
       const nz: number = -grad[2]! / gLen;

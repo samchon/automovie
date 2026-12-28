@@ -181,7 +181,7 @@ export function prepareImplicitContactSmoothing(
       vec[3 * idx + 1] = by;
       vec[3 * idx + 2] = bz;
       mag[idx] = length;
-      if (border[s] || !(length > 0)) {
+      if (border[s] || length <= 0) {
         kind[idx] = HELD;
       } else {
         kind[idx] = CONTACT;
@@ -292,7 +292,7 @@ export function prepareImplicitContactSmoothing(
       const bz: number = base[3 * idx + 2]!;
       const extra: number = envelope[idx]! - baseLen[idx]!;
       const m: number = mag[idx]!;
-      if (kind[idx] === HELD || !(extra > 0) || !(m > 0)) {
+      if (kind[idx] === HELD || extra <= 0 || m <= 0) {
         value[3 * idx] = bx;
         value[3 * idx + 1] = by;
         value[3 * idx + 2] = bz;
@@ -321,10 +321,10 @@ export function prepareImplicitContactSmoothing(
       const py: number = positions[3 * anchor + 1]!;
       const pz: number = positions[3 * anchor + 2]!;
       const e1: number = excessAt(anchor, px + vx, py + vy, pz + vz);
-      if (!(e1 > 0)) continue;
+      if (e1 <= 0) continue;
       const e0: number = excessAt(anchor, px + bx, py + by, pz + bz);
       const ceiling: number = e0 > 0 ? e0 : 0;
-      if (!(e1 > ceiling)) continue;
+      if (e1 <= ceiling) continue;
       const dx: number = vx - bx;
       const dy: number = vy - by;
       const dz: number = vz - bz;

@@ -126,4 +126,73 @@ describe("carryFittedContact", (): void => {
     near([carried.index.gridOf(0)(-2, 1, 3, gradient)], [1 + 2 * 2 + 3 * 3]);
     near(gradient, [-2, 1, 3]);
   });
+
+  test("indexes rest bones once instead of scanning quadratically across many regions", (): void => {
+    const count: number = 24;
+    let restBoneReads: number = 0;
+    let toBoneReads: number = 0;
+    const makeRest = (onRead: () => void): IAutoMovieResolvedBone[] =>
+      Array.from({ length: count }, (_, i) => {
+        const name: string = `bone_${i}`;
+        const base: IAutoMovieResolvedBone = link(name, { x: i * 10, y: 0, z: 0 });
+        return {
+          ...base,
+          get bone(): string {
+            onRead();
+            return name;
+          },
+        };
+      });
+    const manyPositions: number[] = [];
+    const vertexRegions: number[] = [];
+    const regions: IAutoMovieImplicitRegion[] = [];
+    const carriers: string[] = [];
+    for (let r: number = 0; r < count; ++r) {
+      const cx: number = r * 10;
+      for (const dx of [-1, 1]) {
+        manyPositions.push(cx + dx, 0, 0);
+        vertexRegions.push(r);
+      }
+      regions.push({
+        centres: [cx, 0, 0],
+        alphas: [1],
+        betas: [0, 0, 0],
+        radius: 0.5,
+        bounds: [cx - 2, -2, -2, cx + 2, 2, 2],
+      });
+      carriers.push(`bone_${r}`);
+    }
+    const contact: IAutoMovieMeshContact = {
+      regions,
+      carriers,
+      vertexRegions,
+      pairs: [],
+      clearance: 0.001,
+    };
+    const beforeRest = makeRest(() => {
+      ++restBoneReads;
+    });
+    const afterRest = makeRest(() => {
+      ++toBoneReads;
+    });
+    const source: IFittedContact = {
+      contact,
+      positions: manyPositions,
+      rest: beforeRest,
+      index: prepareImplicitRegionIndex({
+        regions,
+        restPositions: manyPositions,
+        vertexRegions,
+      }),
+    };
+    const carried = carryFittedContact(source, {
+      mesh: { positions: [...manyPositions], normals: null, indices: null },
+      rest: afterRest,
+    });
+    assert.equal(carried.contact, contact);
+    // Old carryFittedContact called rest.find and to.rest.find per region (300 reads each);
+    // indexing rest bones once reads each bone name once (<= 2 * count).
+    assert.ok(restBoneReads <= 2 * count, `expected <= ${2 * count} rest.bone reads, got ${restBoneReads}`);
+    assert.ok(toBoneReads <= 2 * count, `expected <= ${2 * count} to.rest.bone reads, got ${toBoneReads}`);
+  });
 });
