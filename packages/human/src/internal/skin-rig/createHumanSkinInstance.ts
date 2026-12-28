@@ -64,7 +64,7 @@ export function createHumanSkinInstance(
   let disposed: boolean = false;
   let poseRevision: number = 0;
   let currentPose: IAutoMovieRigPose = STILL;
-  let place: () => RigPose.IPosedRig = () => poser.pose(STILL);
+  let place: () => RigPose.IPosedRig = () => poser.rest;
 
   // Cached per poseRevision; allocated once per instance, released on dispose.
   let cachedRevision: number = -1;
@@ -173,7 +173,9 @@ export function createHumanSkinInstance(
   function ensureEvaluated(): void {
     assertAlive();
     if (cachedRevision === poseRevision) return;
-    cachedPosed = place();
+    // Recomputing follower twists from the bind rotations introduces a small
+    // nonzero angle on a return to rest, even though no driver moved.
+    cachedPosed = currentPose.root === null && currentPose.values.length === 0 ? poser.rest : place();
     cachedRevision = poseRevision;
   }
 
@@ -195,13 +197,18 @@ export function createHumanSkinInstance(
   function bodyPositions(): Float64Array {
     ensureMorphs();
     if (bodyRevision === poseRevision) return positionBuffer!;
-    ensureBones();
     positionBuffer ??= new Float64Array(bodyMesh.positions.length);
     const { driven, all }: IShapeWeights = cachedMorphs;
-    if (body) {
+    // A weighted sum of identical rest positions can lose the last bit.
+    // Still project contact and strain and honour nonzero default shapes.
+    if (!body && cachedPosed === poser.rest && all.every((weight) => weight === 0)) {
+      positionBuffer.set(bodyMesh.positions);
+    } else if (body) {
+      ensureBones();
       contact ??= body();
       bodyMiss = contact.project(cachedBones, positionBuffer, driven, all);
     } else {
+      ensureBones();
       skinInto ??=
         AutoMovieGeometrySkinning.prepareSkinMeshInto(solveBody(), restBones);
       skinInto(cachedBones, positionBuffer, all);

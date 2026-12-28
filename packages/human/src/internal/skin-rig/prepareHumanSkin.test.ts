@@ -307,13 +307,14 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       { ...prepared, bodyMesh: { ...prepared.bodyMesh, skin: plain } },
       undefined,
     );
-    const restOut: Float64Array = Float64Array.from(inst.positions());
-    for (const rest of [restOut, prepared.instantiate().positions()])
-      for (let i: number = 0; i < rest.length; ++i)
-        assert.ok(
-          Math.abs(rest[i]! - prepared.bodyMesh.positions[i]!) < 1e-12,
-          `zero pose drift at scalar ${i}`,
-        );
+    const expectRest = (rest: ArrayLike<number>): void => {
+      const original = prepared.bodyMesh.positions;
+      assert.equal(rest.length, original.length);
+      for (let i = 0; i < original.length; ++i)
+        assert.ok(Object.is(rest[i], original[i]), "zero pose drift at scalar " + i);
+    };
+    expectRest(inst.positions());
+    expectRest(prepared.instantiate().positions());
 
     // Apply symmetric bilateral pose across arms, elbows, hips, knees, ankles and fingers.
     const symPose: IAutoMovieRigPose = {
@@ -363,10 +364,7 @@ describe("prepareHumanSkin universal anatomical invariants", (): void => {
       inst.applyPose({ root: null, values: [] }).success,
       true,
     );
-    const restored = inst.positions();
-    for (let i: number = 0; i < restored.length; ++i) {
-      assert.ok(Math.abs(restored[i]! - prepared.bodyMesh.positions[i]!) < 1e-12);
-    }
+    expectRest(inst.positions());
   });
 
   test("a gaze channel turns its eye and weighs a shape of its name", (): void => {
