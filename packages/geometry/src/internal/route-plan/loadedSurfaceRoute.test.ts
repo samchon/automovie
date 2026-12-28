@@ -5,6 +5,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
+import { AutoMovieGeometryEnvironment } from "../../environment/AutoMovieGeometryEnvironment";
 import { hypotBinary64, logBinary64 } from "../binary64/binary64Operations";
 import { environmentGround } from "../environment-runtime/environmentGround";
 import { loadedDeckGround } from "../environment-runtime/loadedDeckGround";
@@ -380,5 +381,27 @@ describe("loadedSurfaceRoute F21", () => {
     });
     assert.equal(route.success, true);
     assert.ok(Math.abs(route.value.pieces.at(-1)!.to.position.x - 3.6) <= 1e-6);
+
+    // Public AutoMovieGeometryEnvironment.prepareLoadedDeck boundary preserves usable bays beside findings
+    // and exposes production ground + route readers for loaded bridge spines (e.g. nodes 6 and 13).
+    const pubPartial = AutoMovieGeometryEnvironment.prepareLoadedDeck({
+      entryId: "bridge-partial",
+      spaceId: "bridge-partial/deck",
+      width: 1.6,
+      nodes: spine,
+    });
+    assert.equal(pubPartial.success, false);
+    assert.equal(pubPartial.errors[0]!.path, "$input.nodes[1]");
+    assert.ok(pubPartial.value !== null);
+    assert.ok(Math.abs(pubPartial.value.ground({ spaceId: "bridge-partial/deck", x: 1, z: 0 })!.height - (-0.1)) <= 1e-12);
+    const pubRoute = pubPartial.value.route({
+      body: makeWalker(0.5),
+      from: { position: { x: 0.4, y: -0.04, z: 0 }, heading: 90 },
+      to: { position: { x: 3.6, y: -0.04, z: 0 }, heading: 90 },
+      spacing: 0.4,
+      most: 128,
+    });
+    assert.equal(pubRoute.success, true);
+    assert.ok(Math.abs(pubRoute.value.pieces.at(-1)!.to.position.x - 3.6) <= 1e-6);
   });
 });

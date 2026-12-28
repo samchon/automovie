@@ -1,8 +1,22 @@
-import type { IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentGround,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
+  IAutoMovieSurface,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { environmentGround } from "../internal/environment-runtime/environmentGround";
 import { environmentSight } from "../internal/environment-runtime/environmentSight";
 import { installEnvironment } from "../internal/environment-runtime/installEnvironment";
+import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
+import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
+import { askRoute } from "../internal/route-plan/askRoute";
 
 /** Spatial compilation and retained environment queries. */
 export namespace AutoMovieGeometryEnvironment {
@@ -45,5 +59,60 @@ export namespace AutoMovieGeometryEnvironment {
     options?: Parameters<typeof bindPartSpaceQuantitiesInternal>[1],
   ): ReturnType<typeof bindPartSpaceQuantitiesInternal> {
     return bindPartSpaceQuantitiesInternal(space, options);
+  }
+
+  /**
+   * Build walkable ground and route consumers from a neutral loaded deck spine
+   * (ordered 3D world nodes such as a settled bridge deck) without importing any
+   * physics solver. Preserves usable bays alongside indexed findings when any bay
+   * is degenerate.
+   */
+  export function prepareLoadedDeck(props: {
+    readonly entryId: string;
+    readonly spaceId: string;
+    readonly width: number;
+    readonly nodes: readonly IAutoMovieVector3[];
+    readonly material?: IAutoMovieSurface["material"];
+    readonly depth?: number;
+  }): IAutoMovieResult<
+    ILoadedDeckReader,
+    IAutoMovieGeometryError,
+    ILoadedDeckReader | null
+  > {
+    const built = loadedDeckGround({ ...props, digest: digestPlainContent });
+    if (built.value === null) {
+      return { success: false, value: null, errors: built.errors };
+    }
+    const { patches, shapes } = built.value;
+    const sample = environmentGround(patches, new Set([props.spaceId]));
+    const value: ILoadedDeckReader = {
+      shapes,
+      ground: (point) => sample(point),
+      route: ({ obstacles, ...rest }) =>
+        askRoute({
+          ...rest,
+          scene: obstacles && obstacles.length > 0 ? [...shapes, ...obstacles] : shapes,
+        }),
+    };
+    return built.success
+      ? { success: true, value }
+      : { success: false, value, errors: built.errors };
+  }
+
+  /** Walkable ground and route consumers over a neutral loaded deck spine. */
+  export interface ILoadedDeckReader {
+    readonly shapes: readonly IAutoMovieEnvironmentCollisionShape[];
+    readonly ground: (
+      point: IAutoMovieEnvironmentGround.IPoint,
+    ) => IAutoMovieEnvironmentGround | null;
+    readonly route: (
+      request: Omit<IAutoMovieRoutePlan.IProps, "scene"> & {
+        readonly obstacles?: readonly IAutoMovieEnvironmentCollisionShape[];
+      },
+    ) => IAutoMovieResult<
+      IAutoMovieRoutePlan.IRoute,
+      IAutoMovieGeometryError | IAutoMovieRouteError,
+      IAutoMovieRoutePlan.IRoute | null
+    >;
   }
 }
