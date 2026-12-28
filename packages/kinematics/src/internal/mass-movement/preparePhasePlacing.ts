@@ -20,9 +20,11 @@ import type {
 import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { partedAt } from "../least-work/partedAt";
+import { readCurveFrame } from "../least-work/readCurveFrame";
 import { holdsAt } from "../staged-motion/holdsAt";
 import type { IBodyPlacing } from "./IBodyPlacing";
 import type { IRelationSide } from "./IRelationSide";
+import { findBodyPieces } from "./findBodyPieces";
 import { readLinkFrame } from "./readLinkFrame";
 import { refuseMass } from "./refuseMass";
 import { takeRelationSide } from "./takeRelationSide";
@@ -39,6 +41,8 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  *
  * @param alwaysSpeeds Whether every sweep includes link velocities so outer placements and inner
  *   slip probes share a single sweep per distinct `(body, second, side)`.
+ * @param single Select pieces by the middle of one whole interval for body placement.
+ *   Phase queries select the piece at the requested side of the sample instead.
  */
 export function preparePhasePlacing(
   producer: string,
@@ -46,18 +50,19 @@ export function preparePhasePlacing(
   pieces: readonly IAutoMovieResolvedPieces[],
   alwaysSpeeds: boolean,
   linksByBody?: ReadonlyMap<number, Int32Array | null>,
-  knots: ReadonlySet<number> = new Set(),
+  knots?: ReadonlySet<number>,
+  single?: IAutoMovieMotionInterval,
 ): (
   interval: IAutoMovieMotionInterval,
   second: number,
   speeds?: boolean,
   side?: AutoMovieCompilerSide,
 ) => IBodyPlacing {
-  const begunCache: Map<number, IBegunEntry> = new Map();
+  let begunCache: Map<number, IBegunEntry> | undefined;
   // A placement may change inside a phase without changing its relations.
   // Keep their original order, as the played body's placement reader does.
-  const placements: Map<number, IAutoMovieResolvedPieces[]> = new Map();
-  for (const one of pieces) {
+  const placements: Map<number, IAutoMovieResolvedPieces[]> | null = single ? null : new Map();
+  if (placements) for (const one of pieces) {
     const own = placements.get(one.body);
     if (own) own.push(one);
     else placements.set(one.body, [one]);
@@ -65,10 +70,7 @@ export function preparePhasePlacing(
   const sweepCache: Record<
     AutoMovieCompilerSide,
     Map<string, Map<number, ISweepEntry>>
-  > = {
-    left: new Map(),
-    right: new Map(),
-  };
+  > | undefined = knots ? { left: new Map(), right: new Map() } : undefined;
 
   function runSweep(
     body: number,
@@ -76,13 +78,13 @@ export function preparePhasePlacing(
     side: AutoMovieCompilerSide,
     root: IAutoMovieRigidTransform,
     values: Float64Array,
-    velocity: Speed,
-    rates: Float64Array,
+    velocity: Speed | null,
+    rates: Float64Array | null,
     withSpeeds: boolean,
     own?: IAutoMovieResolvedPieces,
   ): IAutoMovieStagingResult<Sweep> {
     const { id, rig } = staging.bodies[body]!;
-    const parted = partedAt(own, second, side);
+    const parted = partedAt(own, second, side, withSpeeds);
     if (typeof parted === "string")
       return refuseMass(
         producer,
@@ -96,8 +98,8 @@ export function preparePhasePlacing(
       body,
       root,
       values,
-      velocity: withSpeeds ? velocity : null,
-      rates: withSpeeds ? rates : null,
+      velocity,
+      rates,
       ...(parted.length > 0 && { parted }),
     };
     const wantedLinks: Int32Array | null | undefined = linksByBody?.get(body);
@@ -122,6 +124,7 @@ export function preparePhasePlacing(
     second: number,
     side: AutoMovieCompilerSide,
   ): IAutoMovieStagingResult<Sweep> {
+    begunCache ??= new Map();
     const cached: IBegunEntry | undefined = begunCache.get(body);
     if (cached !== undefined && (!withSpeeds || cached.hasSpeeds))
       return cached.result;
@@ -176,8 +179,8 @@ export function preparePhasePlacing(
       side,
       Rigid.prepareCompose(placed.value[0]!.at)(start.place),
       start.values,
-      { linear: ZERO, angular: ZERO },
-      new Float64Array(start.values.length),
+      effectiveSpeeds ? { linear: ZERO, angular: ZERO } : null,
+      effectiveSpeeds ? new Float64Array(start.values.length) : null,
       effectiveSpeeds,
     );
     begunCache.set(body, { hasSpeeds: effectiveSpeeds, result });
@@ -191,13 +194,13 @@ export function preparePhasePlacing(
     side: AutoMovieCompilerSide = second < interval.end || interval.start === interval.end ? "right" : "left",
   ): IBodyPlacing => {
     const effectiveSpeeds: boolean = speeds || alwaysSpeeds;
-    const key: string | null = knots.has(second)
+    const key: string | null = knots?.has(second)
       ? Object.is(second, -0)
         ? "-0"
         : String(second)
       : null;
     let byBody: Map<number, ISweepEntry> | undefined =
-      key === null ? undefined : sweepCache[side].get(key);
+      key === null ? undefined : sweepCache![side].get(key);
     const local: Map<number, IAutoMovieStagingResult<Sweep>> = new Map();
 
     const begun = (body: number): IAutoMovieStagingResult<Sweep> =>
@@ -207,9 +210,9 @@ export function preparePhasePlacing(
       const hit: IAutoMovieStagingResult<Sweep> | undefined = local.get(body);
       if (hit !== undefined) return hit;
 
-      const own: IAutoMovieResolvedPieces | undefined = placements.get(body)?.find(
-        (one) => holdsAt(one.interval, second, side),
-      );
+      const own = single
+        ? findBodyPieces(pieces, body, single)
+        : placements!.get(body)?.find((one) => holdsAt(one.interval, second, side));
       const cached: ISweepEntry | undefined = byBody?.get(body);
       if (
         cached !== undefined &&
@@ -244,143 +247,53 @@ export function preparePhasePlacing(
               );
       } else {
         const values: Float64Array = own.still.slice();
-        const rates: Float64Array = new Float64Array(rig.coordinates.length);
+        const rates = effectiveSpeeds ? new Float64Array(rig.coordinates.length) : null;
         own.coordinates.forEach(
           (curve: IAutoMovieStagedCurve | null, index: number): void => {
             if (curve)
               Cubic.readStagedCurve(curve, second, side, values, rates, index);
           },
         );
-        const at: Float64Array = new Float64Array(7);
-        const change: Float64Array = new Float64Array(7);
-        Cubic.readStagedCurve(own.place, second, side, at, change, 0);
-        Cubic.readStagedCurve(own.attitude, second, side, at, change, 3);
-        const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(
-          at,
-          0,
+        const { at: place, raw, size, change } = readCurveFrame(
+          own.place, own.attitude, second, side, effectiveSpeeds,
         );
-        const size: number = Math.sqrt(
-          rotation.x * rotation.x +
-            rotation.y * rotation.y +
-            rotation.z * rotation.z +
-            rotation.w * rotation.w,
-        );
-        const place: IAutoMovieRigidTransform = {
-          position,
-          rotation: {
-            x: rotation.x / size,
-            y: rotation.y / size,
-            z: rotation.z / size,
-            w: rotation.w / size,
-          },
-        };
-        const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
-        const twice: Vector = V.subtract(
-          V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
-          V.cross(turn, rotation),
-        );
-        const speed: Speed = {
-          linear: { x: change[0]!, y: change[1]!, z: change[2]! },
-          angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
-        };
+        const speed = change && readSpeed(change, raw, size);
 
-        if (own.holder < 0) {
-          result = runSweep(
-            body,
-            second,
-            side,
-            place,
-            values,
-            speed,
-            rates,
-            effectiveSpeeds,
-            own,
-          );
-        } else {
-          let ruled: boolean = false;
-          let resolved: IAutoMovieStagingResult<Sweep> | null = null;
-          for (const frame of staging.statements[own.holder]!.frames.slice(
-            0,
-            2,
-          )) {
+        let root = place;
+        let velocity = speed;
+        let failure: IAutoMovieStagingResult<Sweep> | null = null;
+        if (own.holder >= 0) {
+          const frames = staging.statements[own.holder]!.frames;
+          let placed = false;
+          for (let index = 0; index < 2 && index < frames.length; ++index) {
             const held: IAutoMovieStagingResult<IRelationSide> =
-              takeRelationSide(staging, frame);
+              takeRelationSide(staging, frames[index]!);
             if (!held.success) {
-              resolved = held;
+              failure = held;
               break;
             }
-            ruled ||= held.value.slides;
-            if (held.value.slides) continue;
+            if (held.value.slides) {
+              placed = true;
+              continue;
+            }
             if (held.value.body === body) continue;
-            if (held.value.body < 0) {
-              resolved = runSweep(
-                body,
-                second,
-                side,
-                place,
-                values,
-                speed,
-                rates,
-                effectiveSpeeds,
-                own,
-              );
-              break;
-            }
+            placed = true;
+            if (held.value.body < 0) break;
             holderBody = held.value.body;
             holderResult = now(holderBody);
             if (!holderResult.success) {
-              resolved = holderResult;
+              failure = holderResult;
               break;
             }
-            const link: IAutoMovieRigidTransform = readLinkFrame(
-              holderResult.value.frames,
-              held.value.link,
-            );
-            const lead: Speed = readLinkSpeed(
-              holderResult.value.velocities,
-              held.value.link,
-            );
-            const direct: (local: Vector) => Vector =
-              Rigid.prepareDirection(link);
-            const arm: Vector = direct(place.position);
-            resolved = runSweep(
-              body,
-              second,
-              side,
-              Rigid.prepareCompose(link)(place),
-              values,
-              {
-                linear: V.add(
-                  V.addScaled(
-                    lead.linear,
-                    V.cross(lead.angular, arm),
-                    1 / Rotation.RAD2DEG,
-                  ),
-                  direct(speed.linear),
-                ),
-                angular: V.add(lead.angular, direct(speed.angular)),
-              },
-              rates,
-              effectiveSpeeds,
-              own,
-            );
+            const link = readLinkFrame(holderResult.value.frames, held.value.link);
+            root = Rigid.prepareCompose(link)(place);
+            if (speed)
+              velocity = carriedSpeed(link, place.position, speed,
+                readLinkSpeed(holderResult.value.velocities, held.value.link));
             break;
           }
-          if (resolved !== null) result = resolved;
-          else if (ruled)
-            result = runSweep(
-              body,
-              second,
-              side,
-              place,
-              values,
-              speed,
-              rates,
-              effectiveSpeeds,
-              own,
-            );
-          else
-            result = refuseMass(
+          if (!placed && !failure)
+            failure = refuseMass(
               producer,
               "conflict",
               own.holder,
@@ -389,11 +302,14 @@ export function preparePhasePlacing(
               "Name a relation to the body that carries it, or -1 for the world.",
             );
         }
+        result = failure ?? runSweep(
+          body, second, side, root, values, velocity, rates, effectiveSpeeds, own,
+        );
       }
 
       if (key !== null && byBody === undefined) {
         byBody = new Map();
-        sweepCache[side].set(key, byBody);
+        sweepCache![side].set(key, byBody);
       }
       byBody?.set(body, {
         own,
@@ -424,6 +340,40 @@ function readLinkSpeed(velocities: Float64Array | null, link: number): Speed {
       y: velocities[at + 4]!,
       z: velocities[at + 5]!,
     },
+  };
+}
+
+/** Turning speed is twice the vector part of the quaternion rate times the inverse turn. */
+function readSpeed(
+  change: Float64Array,
+  rotation: IAutoMovieRigidTransform["rotation"],
+  size: number,
+): Speed {
+  const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
+  const twice: Vector = V.subtract(
+    V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
+    V.cross(turn, rotation),
+  );
+  return {
+    linear: { x: change[0]!, y: change[1]!, z: change[2]! },
+    angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
+  };
+}
+
+function carriedSpeed(
+  link: IAutoMovieRigidTransform,
+  position: Vector,
+  speed: Speed,
+  lead: Speed,
+): Speed {
+  const direct = Rigid.prepareDirection(link);
+  const arm = direct(position);
+  return {
+    linear: V.add(
+      V.addScaled(lead.linear, V.cross(lead.angular, arm), 1 / Rotation.RAD2DEG),
+      direct(speed.linear),
+    ),
+    angular: V.add(lead.angular, direct(speed.angular)),
   };
 }
 

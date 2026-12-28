@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 
 import type { IRelationSide } from "./IRelationSide";
 import { collectPhaseLinks } from "./collectPhaseLinks";
+import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { preparePhasePlacing } from "./preparePhasePlacing";
 
 function constantCurve(values: readonly number[]): IAutoMovieStagedCurve {
@@ -202,6 +203,90 @@ function fixedSide(body: number, link: number): IRelationSide {
 }
 
 describe("Post-V8 Rank #2 collectPhaseLinks and link-pruned preparePhasePlacing guards", (): void => {
+  for (const count of [8, 16]) for (const detached of [false, true])
+    test(`position only then velocities for ${count} coordinates, detached ${detached}`, () => {
+      const interval = { start: 0, end: 1 };
+      const rig = buildBranchedRig("read", count, 0);
+      const staging = {
+        staging: { tolerance: { distance: 1e-4, angle: 1e-2 } },
+        bodies: [{ id: "read", rig, start: null, fixed: false, from: 0 }],
+        statements: [],
+      } as unknown as IAutoMovieResolvedStaging;
+      // A value reads the linear coefficient once. Its derivative reads it again.
+      let reads = 0;
+      const watched = (...values: number[]): IAutoMovieStagedCurve => {
+        const curve = constantCurve(values);
+        curve.coefficients[1] = .25;
+        return { ...curve, coefficients: new Proxy(curve.coefficients, {
+          get(data, key) {
+            if (typeof key === "string" && Number(key) % 4 === 1) ++reads;
+            return Reflect.get(data, key, data);
+          },
+        }) };
+      };
+      const pieces = [{
+        ...makePieces(0, count, interval, -1, detached
+          ? [{ link: count, place: watched(0, 2, 1), attitude: watched(0, 0, 0, 1) }]
+          : undefined),
+        place: watched(1, 0, 0),
+        attitude: watched(0, 0, 0, 2),
+        coordinates: Array.from({ length: count }, () => watched(0)),
+      }];
+      const phase = preparePhasePlacing("test", staging, pieces, false, undefined, new Set([.5]));
+      const width = count + 7 + (detached ? 7 : 0);
+      const frame = phase(interval, .5).now(0);
+      assert.ok(frame.success);
+      assert.equal(frame.value.velocities, null);
+      assert.equal(reads, width);
+      const moving = phase(interval, .5, true).now(0);
+      assert.ok(moving.success && moving.value.velocities);
+      assert.equal(reads, 3 * width);
+      assert.deepEqual(moving.value.frames, frame.value.frames);
+      assert.equal(moving.value.velocities[0], .25);
+      assert.equal(phase(interval, .5, true).now(0), moving);
+      assert.equal(phase(interval, .5).now(0), moving);
+      assert.equal(reads, 3 * width);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5).now(0), frame);
+      assert.equal(reads, 4 * width);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5, true).now(0), moving);
+      assert.equal(reads, 6 * width);
+    });
+
+  test("a translated arm inherits the rotating holder on both sides of a cut", () => {
+    const rig = buildBranchedRig("held", 1, 0);
+    let copies = 0;
+    const frames = new Proxy([fixedSide(1, 0).frame, fixedSide(0, 0).frame], {
+      get(list, key) {
+        if (key === "slice") ++copies;
+        return Reflect.get(list, key, list);
+      },
+    });
+    const staging = {
+      staging: { tolerance: { distance: 1e-4, angle: 1e-2 } },
+      bodies: ["holder", "child"].map((id) => ({ id, rig, start: null, fixed: false, from: 0 })),
+      statements: [{ statement: { type: "relation" }, frames }],
+    } as unknown as IAutoMovieResolvedStaging;
+    const left = { start: 0, end: .5 };
+    const right = { start: .5, end: 1 };
+    const attitude = constantCurve([0, 0, -.5, 2]);
+    attitude.coefficients[9] = 1;
+    const pieces = [
+      { ...makePieces(0, 1, left, -1), place: constantCurve([1, 0, 0]), attitude },
+      { ...makePieces(0, 1, right, -1), place: constantCurve([5, 0, 0]), attitude },
+      { ...makePieces(1, 1, { start: 0, end: 1 }, 0), place: constantCurve([2, 0, 0]) },
+    ];
+    const phase = preparePhasePlacing("test", staging, pieces, false, undefined, new Set([.5]));
+    for (const interval of [right, left, right]) {
+      const now = phase(interval, .5, true).now(1);
+      assert.ok(now.success && now.value.velocities);
+      assert.equal(now.value.frames[0], interval === right ? 7 : 3);
+      assert.ok(Math.abs(now.value.velocities[1]! - 2) < 1e-12);
+      assert.ok(Math.abs(now.value.velocities[5]! - 180 / Math.PI) < 1e-12);
+      assert.deepEqual(prepareBodyPlacing("test", staging, pieces, interval, .5, true).now(1), now);
+    }
+    assert.equal(copies, 0);
+  });
+
   test("only prepared knots share moving sweeps beyond one placement", (): void => {
     const interval: IAutoMovieMotionInterval = { start: 0, end: 1 };
     const rig = buildBranchedRig("moving", 2, 5);
