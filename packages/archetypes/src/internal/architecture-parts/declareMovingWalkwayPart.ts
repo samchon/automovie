@@ -14,6 +14,7 @@ import { MOVING_WALKWAY_SIDES } from "../passenger-conveyance/MOVING_WALKWAY_SID
 import { MOVING_WALKWAY_UNITS } from "../passenger-conveyance/MOVING_WALKWAY_UNITS";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareMovingWalkwayPartParams } from "./IDeclareMovingWalkwayPartParams";
+import { declarePassengerBand } from "./declarePassengerBand";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 
@@ -101,13 +102,6 @@ export function declareMovingWalkwayPart(
           share: 2,
           drawing: sheetDress("exitLanding"),
         },
-        pallets: {
-          shape: { type: "box", width, height: plate, depth: length },
-          at: [0, -plate / 2, halfLen],
-          material: "steel",
-          color: colors.pallets,
-          share: 6,
-        },
         soffit: {
           shape: {
             type: "box",
@@ -127,25 +121,6 @@ export function declareMovingWalkwayPart(
         exitLanding: padSite([width, landing], [0, 0, M.plus(length, landing / 2)]),
         band: padSite([width, length], [0, 0, halfLen]),
       };
-
-      const lengthNum: number = typeof params.length === "number" ? params.length : 12;
-      const palletSamples: number = Math.max(4, Math.min(24, Math.round(lengthNum / pitch)));
-      for (let i = 0; i < palletSamples; i += 1) {
-        const z = M.times((i + 0.5) / palletSamples, length);
-        sites[`pallet${i}`] = padSite([width, pitch], [0, 0, z]);
-        sites[`leftGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [railX, handrail, z],
-          facing("+y", "+z"),
-        );
-        sites[`rightGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [M.times(-1, railX), handrail, z],
-          facing("+y", "+z"),
-        );
-      }
 
       for (const [sideName, sign] of [
         ["left", 1 as const],
@@ -208,14 +183,21 @@ export function declareMovingWalkwayPart(
             sites,
           },
         },
-        exports: {
-          controls: {
-            run: { channel: "run" },
+        ...declarePassengerBand({
+          name: "pallet", pitch, width, rail: railX, handrail, railDiameter,
+          shape: {
+            type: "path", closed: true, link: pitch,
+            pieces: [
+              { length }, { radius: turn, turn: 180 },
+              { length }, { radius: turn, turn: 180 },
+            ],
           },
-        },
-        rig: {
-          channels: [{ id: "run", unit: "m", range: null, rest: 0 }],
-        },
+          solid: {
+            shape: { type: "box", width: plate, height: width, depth: pitch },
+            at: [plate / 2, 0, 0],
+            material: "steel", color: colors.pallets, share: 0.4,
+          },
+        }),
       });
     },
   );

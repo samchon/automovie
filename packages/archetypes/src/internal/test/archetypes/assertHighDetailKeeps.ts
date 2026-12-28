@@ -5,6 +5,7 @@ import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArche
 import type { IPartFixture } from "./IPartFixture";
 import { assertDrawnExtent } from "./assertDrawnExtent";
 import { openPartFixture } from "./openPartFixture";
+import { requireArchetypeFixture } from "./requireArchetypeFixture";
 import { tallyPartColors } from "./tallyPartColors";
 
 /**
@@ -27,12 +28,21 @@ export function assertHighDetailKeeps(
   try {
     for (const [name, part] of entries) {
       assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
-      for (const port of Object.keys(part.ports ?? {}))
-        assert.deepEqual(
-          fixture.port(`${name}/high`, port),
-          fixture.port(name, port),
-          `${name} ${port}`,
-        );
+      const ports = Object.entries(part.ports ?? {}).flatMap(([port, ref]) => {
+        if (!("each" in ref) || ref.each !== "copy") return [port];
+        const copies = fixture.sites(name).filter((site) => site.startsWith(port));
+        assert.ok(copies.length, `${name} lacks copies of ${port}`);
+        return copies;
+      });
+      const places = (id: string) => {
+        const reader = requireArchetypeFixture(fixture.compiler.parts.prepare(id, { ports, controls: [] }));
+        try {
+          return requireArchetypeFixture(reader.pose({})).ports;
+        } finally {
+          reader.close();
+        }
+      };
+      if (ports.length) assert.deepEqual(places(`${name}/high`), places(name), `${name} ports`);
       const { appearance } = assertDrawnExtent(fixture, name, `${name}/high`);
       assert.equal(tallyPartColors(fixture, name).none, undefined, `${name} has a grey piece`);
       inspect?.(fixture, name, appearance);

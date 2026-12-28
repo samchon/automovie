@@ -10,6 +10,44 @@ import { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 const PLACED: number = 1e-6;
 
 describe("AutoMovieArchetypeEscalator band", (): void => {
+  test("carries a level step and both grips through the bends and back under the landings", () => {
+    const part = AutoMovieArchetypeEscalator.part({
+      width: 1, rise: 4, handrail: 1, incline: 30, railOffset: 0.1,
+      build: { pitch: 0.4, turn: 0.35 },
+      transition: { level: 2, lowerRadius: 1, upperRadius: 1 },
+    });
+    const slope = Math.PI / 6;
+    const climb = (4 - 2 * (1 - Math.cos(slope))) / Math.sin(slope);
+    const top = 1.6 + 2 * slope + climb;
+    const end = 1.6 + 2 * Math.sin(slope) + climb * Math.cos(slope);
+    const halfLap = top + 0.35 * Math.PI;
+    const fixture = openPartFixture({ escalator: part });
+    try {
+      const stationary = fixture.port("escalator", "lowerLanding");
+      for (const [run, y, z] of [
+        [0, 0, 0],
+        [0.1, 0, 0.1],
+        [0.8 + slope, 1 - Math.cos(slope), 0.8 + Math.sin(slope)],
+        [top / 2, 2, end / 2],
+        [top - 0.4, 4, end - 0.4],
+        [halfLap, 3.3, end],
+        [halfLap + top, -0.7, 0],
+        [2 * halfLap, 0, 0],
+      ] as const) {
+        const step = fixture.port("escalator", "step0", { run });
+        assert.ok(Math.hypot(step.at[0], step.at[1] - y, step.at[2] - z) < PLACED, `run ${run}: ${step.at}`);
+        assert.ok(Math.hypot(step.out[0], step.out[1] - 1, step.out[2]) < PLACED);
+        for (const [grip, x] of [["leftGrip0", 0.6], ["rightGrip0", -0.6]] as const) {
+          const at = fixture.port("escalator", grip, { run }).at;
+          assert.ok(Math.hypot(at[0] - x, at[1] - y - 1, at[2] - z) < PLACED, grip);
+        }
+        assert.deepEqual(fixture.port("escalator", "lowerLanding", { run }), stationary);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
   test("climbs in level steps from comb to comb and comes back below, at any size", (): void => {
     for (const {
       incline,
@@ -69,20 +107,57 @@ describe("AutoMovieArchetypeEscalator band", (): void => {
           2 * flat +
           Math.sin(slope) * (lowerRadius + upperRadius) +
           Math.cos(slope) * straight;
-        const expectedSteps: number = Math.max(
-          6,
-          Math.min(48, Math.round((2 * level * pitch + rise * 2) / pitch)),
-        );
+        const top = 2 * flat + (lowerRadius + upperRadius) * slope + straight;
+        const halfLap = top + Math.PI * turn;
+        const expectedSteps = Math.ceil(2 * halfLap / pitch);
         assert.equal(steps.length, expectedSteps);
 
-        for (let k = 0; k < steps.length; ++k) {
-          const t: number = (k + 0.5) / steps.length;
-          const at = fixture.port("escalator", `step${k}`).at;
-          const out = fixture.port("escalator", `step${k}`).out;
-          assert.ok(Math.hypot(out[0], out[1] - 1, out[2]) < PLACED, `${k} stays level`);
-          assert.ok(Math.abs(at[0]) < PLACED, `${k} centered`);
-          assert.ok(Math.abs(at[1] - t * rise) < PLACED, `${k} height`);
-          assert.ok(Math.abs(at[2] - t * endZ) < PLACED, `${k} along`);
+        // Height and distance along the floor for a station measured over the steps.
+        const ascent = (s: number): readonly [number, number] => {
+          if (s <= flat) return [0, s];
+          if (s >= top - flat) return [rise, endZ - (top - s)];
+          if (s < flat + lowerRadius * slope) {
+            const angle = (s - flat) / lowerRadius;
+            return [lowerRadius * (1 - Math.cos(angle)), flat + lowerRadius * Math.sin(angle)];
+          }
+          if (s > top - flat - upperRadius * slope) {
+            const angle = (top - flat - s) / upperRadius;
+            return [rise - upperRadius * (1 - Math.cos(angle)), endZ - flat - upperRadius * Math.sin(angle)];
+          }
+          const along = s - flat - lowerRadius * slope;
+          return [
+            lowerRadius * (1 - Math.cos(slope)) + along * Math.sin(slope),
+            flat + lowerRadius * Math.sin(slope) + along * Math.cos(slope),
+          ];
+        };
+        const station = (s: number): readonly [number, number] => {
+          if (s <= top) return ascent(s);
+          if (s < halfLap) {
+            const angle = (s - top) / turn;
+            return [rise - turn * (1 - Math.cos(angle)), endZ + turn * Math.sin(angle)];
+          }
+          if (s <= halfLap + top) {
+            const [y, z] = ascent(halfLap + top - s);
+            return [y - 2 * turn, z];
+          }
+          const angle = (s - halfLap - top) / turn;
+          return [-turn * (1 + Math.cos(angle)), -turn * Math.sin(angle)];
+        };
+        const reader = requireArchetypeFixture(fixture.compiler.parts.prepare("escalator", {
+          ports: steps.map(({ id }) => id), controls: [],
+        }));
+        try {
+          const { ports } = requireArchetypeFixture(reader.pose({}));
+          for (let k = 0; k < steps.length; ++k) {
+            const [y, z] = station(k * 2 * halfLap / steps.length);
+            const { xyz, xyzw } = ports[`step${k}`]!;
+            assert.ok(2 * Math.hypot(xyzw[0], xyzw[2]) < PLACED, `${k} stays level`);
+            assert.ok(Math.abs(xyz[0]) < PLACED, `${k} centered`);
+            assert.ok(Math.abs(xyz[1] - y) < PLACED, `${k} height`);
+            assert.ok(Math.abs(xyz[2] - z) < PLACED, `${k} along`);
+          }
+        } finally {
+          reader.close();
         }
         const grip = fixture.port("escalator", "leftGrip0").at;
         const first = fixture.port("escalator", "step0").at;

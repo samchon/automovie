@@ -18,6 +18,7 @@ import { ESCALATOR_COLORS } from "../passenger-conveyance/ESCALATOR_COLORS";
 import { ESCALATOR_UNITS } from "../passenger-conveyance/ESCALATOR_UNITS";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareEscalatorPartParams } from "./IDeclareEscalatorPartParams";
+import { declarePassengerBand } from "./declarePassengerBand";
 import { gripSite } from "./gripSite";
 import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
@@ -187,11 +188,6 @@ export function declareEscalatorPart(
         },
       };
 
-      // Visible top-band steps along the escalator profile.
-      const visibleSteps: number = Math.max(
-        6,
-        Math.min(48, Math.round((2 * trans.level * pitch + riseNum * 2) / pitch)),
-      );
       const sites: Record<string, IStandingBodies.ISite> = {
         lowerLanding: padSite([width, landing], [0, 0, -landing / 2]),
         upperLanding: padSite([width, landing], [0, rise, M.plus(endZ, landing / 2)]),
@@ -225,32 +221,6 @@ export function declareEscalatorPart(
         inclineHead: pointSite([0, M.less(rise, climbLiftUpper), inclineHeadZ]),
         upperCurve: pointSite([0, rise, headZ]),
       };
-
-      for (let i = 0; i < visibleSteps; i += 1) {
-        const t = (i + 0.5) / visibleSteps;
-        const stepZ = M.times(t, endZ);
-        const stepY = M.times(t, rise);
-        solids[`step-${i}`] = {
-          shape: { type: "box", width, height: plate, depth: pitch },
-          at: [0, M.less(stepY, plate / 2), stepZ],
-          material: "steel",
-          color: colors.steps,
-          share: 0.4,
-        };
-        sites[`step${i}`] = padSite([width, pitch], [0, stepY, stepZ]);
-        sites[`leftGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [rail, M.plus(stepY, handrail), stepZ],
-          facing("+y", "+z"),
-        );
-        sites[`rightGrip${i}`] = gripSite(
-          pitch,
-          railDiameter / 2,
-          [M.times(-1, rail), M.plus(stepY, handrail), stepZ],
-          facing("+y", "+z"),
-        );
-      }
 
       // Skirts, balustrades, decks, and handrails on left (+X) and right (-X).
       for (const [sideName, sign] of [
@@ -329,14 +299,42 @@ export function declareEscalatorPart(
             sites,
           },
         },
-        exports: {
-          controls: {
-            run: { channel: "run" },
+        ...declarePassengerBand({
+          name: "step", pitch, width, rail, handrail, railDiameter,
+          shape: {
+            type: "path", closed: true, turns: false,
+            pieces: [
+              { length: flat },
+              { radius: lowerRadius, turn: -incline },
+              { length: climb },
+              { radius: upperRadius, turn: incline },
+              { length: flat },
+              { radius: turn, turn: 180 },
+              { length: flat },
+              { radius: upperRadius, turn: -incline },
+              { length: climb },
+              { radius: lowerRadius, turn: incline },
+              { length: flat },
+              { radius: turn, turn: 180 },
+            ],
           },
-        },
-        rig: {
-          channels: [{ id: "run", unit: "m", range: null, rest: 0 }],
-        },
+          solid: {
+            // The round riser lets the next step level out against it at a bend.
+            shape: {
+              type: "convex",
+              points: [M.times(-1, side), side].flatMap((y) => [
+                ...[0, 0.25, 0.5, 0.75, 1].map((share) => ({
+                  x: M.times(pitch, M.sine(share * incline)),
+                  y,
+                  z: M.times(pitch, M.less(0.5, M.cosine(share * incline))),
+                })),
+                { x: 0, y, z: pitch / 2 },
+                { x: plate, y, z: pitch / 2 },
+              ]),
+            },
+            material: "steel", color: colors.steps, share: 0.4,
+          },
+        }),
       });
     },
   );
