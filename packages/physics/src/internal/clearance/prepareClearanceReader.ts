@@ -132,13 +132,24 @@ export function prepareClearanceReader(
 
   return {
     readPair,
-    readBatch: (pairs, places, near) => {
+    readBatch: (pairs, places, near, exhausted) => {
+      const limit: number | undefined = near !== undefined && near >= 0
+        ? near
+        : undefined;
       const out: (AutoMoviePhysicsClearanceReading.IReading | null)[] =
         new Array(pairs.length);
       for (let i: number = 0; i < pairs.length; ++i) {
         const pair = pairs[i]!;
         out[i] = isValidPair(pair.type, pair.a, pair.b, places.length)
-          ? readPair(pair.type, pair.a, pair.b, pair.gap, places, near)
+          ? readPair(
+              pair.type,
+              pair.a,
+              pair.b,
+              pair.gap,
+              places,
+              limit,
+              exhausted ? (uncertainty) => exhausted(i, uncertainty) : undefined,
+            )
           : null;
       }
       return out;

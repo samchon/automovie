@@ -14,15 +14,17 @@ export function createFindingReport(
   above: IFindingReport | null = null,
 ): IFindingReport {
   const findings: IFinding[] = [];
-  const reasons: Set<string> = new Set();
+  const seen: Set<string> = new Set();
   const left: Set<number> = new Set();
   const keys: Set<string> = new Set();
   function add(told: readonly IFinding[]): void {
-    for (const one of told)
-      if (!reasons.has(one.reason)) {
-        reasons.add(one.reason);
+    for (const one of told) {
+      const key: string = findingKey(one);
+      if (!seen.has(key)) {
+        seen.add(key);
         findings.push(one);
       }
+    }
   }
   function knows(key: string): boolean {
     return keys.has(key) || (above?.knows(key) ?? false);
@@ -55,4 +57,8 @@ export function createFindingReport(
     },
   };
   return report;
+}
+
+function findingKey(one: IFinding): string {
+  return `${one.producer}\0${one.severity}\0${one.kind}\0${one.path}\0${one.segments.join("/")}\0${one.reason}`;
 }

@@ -618,6 +618,26 @@ describe("The distance of solids over time", (): void => {
     });
     assert.deepEqual(answer.value.map(({ type }) => type), ["untested", "clear"]);
     assert.match(answer.value[0]?.reason ?? "", /torn/);
+
+    // When both links of an untested pair are broken, both link reasons are preserved.
+    const badA: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{ kind: "sphere", id: "badA", material: "stone", radius: -0.1, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] };
+    const badB: AutoMoviePhysicsClearancePreparing.ILink = { parent: -1, line: null, solids: [{ kind: "sphere", id: "badB", material: "stone", radius: -0.2, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }] };
+    const bothBroken = AutoMoviePhysicsClearancePreparing.prepare({ links: [badA, badB] });
+    assert.equal(bothBroken.success, false);
+    const provedBoth = AutoMoviePhysicsClearanceProof.prove({
+      bodies: bothBroken.value,
+      pairs: [{ type: "apart", a: 0, b: 1, gap: 0 }],
+      domain: [{ from: 0, to: 1 }],
+      place: (_, out) => out.set([0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1]),
+      vary: (_, __, out) => out.fill(0),
+      slack: 0.001,
+      resolution: Float64Array.of(0.001),
+      until: "whole",
+      most: 10,
+    });
+    assert.equal(provedBoth.value[0]?.type, "untested");
+    assert.match(provedBoth.value[0]?.reason ?? "", /badA/);
+    assert.match(provedBoth.value[0]?.reason ?? "", /badB/);
   });
 
   test("honors exact pose budgets for most = 1, 2, 3, coincident endpoints, and unresolved hidden crossings", (): void => {

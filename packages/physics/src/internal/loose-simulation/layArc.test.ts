@@ -1,7 +1,7 @@
-import { qclose } from "@automovie/config";
 import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryTolerance as Tolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedRig, IAutoMovieRigLooseCord, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -17,8 +17,12 @@ import { prepareLoose } from "./prepareLoose";
 
 const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
 
-const POSITION_LIMIT: number = 0.005;
-const ROTATION_LIMIT_RAD: number = Math3.radians(0.5);
+const POSITION_LIMIT: number = Tolerance.POLICY.maxRelativePosition;
+const ROTATION_LIMIT_RAD: number = Math3.radians(Tolerance.POLICY.maxRotationDegrees);
+
+function toVec3(p: readonly [number, number]): { readonly x: number; readonly y: number; readonly z: number } {
+  return { x: p[0], y: p[1], z: 0 };
+}
 
 /** Relative 2D position error normalized by nonzero local arc extent `whole` (never world origin). */
 function relativeArcPositionError(
@@ -204,15 +208,18 @@ function makeBentCordCase(
 describe("layArc closed-form and shortest-piece refined arc placement", (): void => {
   test("stays within <= 0.5% relative position error with real pose controls, setup+sample trig counts vs old Newton, and nonzero approximation", (): void => {
     // Real measured arc pose controls below (0.49%), at inclusive (0.50%), and above (0.51%) local extent `whole`,
-    // verified both at origin and under world translation (+1000, -500) so world origin never enters the denominator.
+    // verified via shared `AutoMovieGeometryTolerance.withinPosition` both at origin and under translation (+1000, -500).
     const wholeProbe: number = 200;
     const basePt = referenceArc(wholeProbe, 100)(100);
     for (const shift of [[0, 0], [1000, -500]] as const) {
       const shiftedExp: readonly [number, number] = [basePt[0] + shift[0], basePt[1] + shift[1]];
       for (const [rel, shouldPass] of [[0.0049, true], [0.005, true], [0.0051, false]] as const) {
         const shiftedAct: readonly [number, number] = [shiftedExp[0] + rel * wholeProbe, shiftedExp[1]];
-        const measured: number = relativeArcPositionError(shiftedAct, shiftedExp, wholeProbe);
-        assert.equal(measured <= POSITION_LIMIT, shouldPass, `shift=${shift.join(",")} rel=${rel}`);
+        assert.equal(
+          Tolerance.withinPosition(toVec3(shiftedAct), toVec3(shiftedExp), wholeProbe),
+          shouldPass,
+          `shift=${shift.join(",")} rel=${rel}`,
+        );
       }
     }
 
@@ -235,8 +242,10 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
 
         // Compare endpoint against BOTH actual target [apart, 0] and independent reference.
         const endPoint = arc(whole);
-        const endRelErr: number = relativeArcPositionError(endPoint, [apart, 0], whole);
-        assert.ok(endRelErr <= POSITION_LIMIT, `whole=${whole} ratio=${ratio} pinned end err=${endRelErr}`);
+        assert.ok(
+          Tolerance.withinPosition(toVec3(endPoint), toVec3([apart, 0]), whole),
+          `whole=${whole} ratio=${ratio} pinned end err=${relativeArcPositionError(endPoint, [apart, 0], whole)}`,
+        );
 
         for (const share of shares) {
           const way: number = share * whole;
@@ -245,7 +254,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
           const relErr: number = relativeArcPositionError(actual, exp, whole);
           if (relErr > maxObservedRelErr) maxObservedRelErr = relErr;
           assert.ok(
-            relErr <= POSITION_LIMIT,
+            Tolerance.withinPosition(toVec3(actual), toVec3(exp), whole),
             `whole=${whole}, ratio=${ratio}, share=${share}: relErr=${relErr} > ${POSITION_LIMIT}`,
           );
           // Mirror symmetry against actual target chord [apart, 0] within policy + exact internal symmetry.
@@ -327,10 +336,9 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
         const rz: number = refPlaces[3 * lastIdx + 2]! - refPlaces[3 * prevIdx + 2]!;
         const aLen: number = Math.sqrt(ax * ax + ay * ay + az * az);
         const rLen: number = Math.sqrt(rx * rx + ry * ry + rz * rz);
-        const lenRelErr: number = Math.abs(aLen - rLen) / rLen;
         assert.ok(
-          lenRelErr <= POSITION_LIMIT,
-          `scale=${scale} ratio=${ratio}: pinned short last edge lenRelErr=${lenRelErr} > 0.005`,
+          Tolerance.withinSize(aLen, rLen),
+          `scale=${scale} ratio=${ratio}: pinned short last edge lenRelErr=${Math.abs(aLen - rLen) / rLen} > 0.005`,
         );
         const cosAng: number = Math.min(1, Math.max(-1, (ax * rx + ay * ry + az * rz) / (aLen * rLen)));
         const dirErrRad: number = Math3.acos(cosAng);
@@ -344,7 +352,7 @@ describe("layArc closed-form and shortest-piece refined arc placement", (): void
           const qa = { x: attitudes[4 * p]!, y: attitudes[4 * p + 1]!, z: attitudes[4 * p + 2]!, w: attitudes[4 * p + 3]! };
           const qr = { x: refAttitudes[4 * p]!, y: refAttitudes[4 * p + 1]!, z: refAttitudes[4 * p + 2]!, w: refAttitudes[4 * p + 3]! };
           assert.ok(
-            qclose(qa, qr, ROTATION_LIMIT_RAD),
+            Tolerance.withinRotation(qa, qr),
             `scale=${scale} ratio=${ratio} piece=${p}: attitude exceeds 0.5 deg`,
           );
         }

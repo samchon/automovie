@@ -68,6 +68,44 @@ describe("garment carrying", () => {
     }
   });
 
+  it("retains usable fallback binding with diagnostics on wrong-length thread and merges errors with null when follow fails", () => {
+    const support = grid(8, 0.04, 0);
+    const stretched = support.positions.map((v, i) => i % 3 === 0 ? 1.5 * v : v);
+    const sheet = wear(grid(4, 0.02, 0.003));
+    const carrier = prepareGarmentCarrying(support);
+    assert.ok(carrier.success);
+
+    // 1. Wrong-length thread array on a valid carrier & cloth retains usable fallback binding matching omitted thread.
+    const omitted = carrier.value.bind(sheet);
+    assert.ok(omitted.success);
+    const badThread = carrier.value.bind({ ...sheet, thread: new Float64Array(1) });
+    assert.equal(badThread.success, false);
+    assert.ok(badThread.value !== null, "recoverable sheet thread fault must retain usable fallback binding");
+    assert.ok(badThread.errors.length >= 1, "must report wrong-length thread diagnostic");
+    assert.ok(badThread.errors.some(({ path }) => path === "cloth"));
+    assert.deepEqual(badThread.value(stretched, []), omitted.value(stretched, []));
+
+    // 2. Simultaneous bad skin-follow support (zero-area collapsed patch under cloth) and bad thread:
+    //    returns value: null AND merges both follow and sheet errors.
+    const zeroAreaSkin = {
+      positions: Float64Array.of(
+        0, 0, 0, 0.2, 0, 0, 0, 0.2, 0,
+        5, 5, 0, 5, 5, 0, 5, 5, 0,
+      ),
+      indices: [0, 1, 2, 3, 4, 5],
+    };
+    const brokenCarrier = prepareGarmentCarrying(zeroAreaSkin);
+    assert.ok(brokenCarrier.success);
+    const offCloth = grid(1, 0.05, 0.003);
+    offCloth.positions = offCloth.positions.map((v, i) => i % 3 < 2 ? v + 5 : v);
+    const bothFailed = brokenCarrier.value.bind({ ...wear(offCloth), thread: new Float64Array(1) });
+    assert.equal(bothFailed.success, false);
+    assert.equal(bothFailed.value, null, "no usable skin support must keep value null");
+    assert.ok(bothFailed.errors.length >= 2, `expected merged follow+sheet errors, got ${JSON.stringify(bothFailed.errors)}`);
+    assert.ok(bothFailed.errors.some(({ path }) => path === "skin.positions"));
+    assert.ok(bothFailed.errors.some(({ path }) => path === "cloth"));
+  });
+
   it("keeps distinct poses of repeated lower surfaces", () => {
     const support = grid(2, 0.04, 0);
     const bottom = grid(2, 0.02, 0.002);
@@ -526,6 +564,7 @@ describe("garment carrying", () => {
         const failed: ReturnType<IAutoMovieGarmentSolver.ICarrier["bind"]> =
           carrier.value.bind(wear(off, collect()));
         assert.ok(!failed.success);
+        assert.equal(failed.value, null);
         assert.deepEqual(failed.errors.map(({ path, value, reason }) => [path, value, reason]),
           [["skin.positions", 9, "The skin below the cloth has no area."]]);
       }

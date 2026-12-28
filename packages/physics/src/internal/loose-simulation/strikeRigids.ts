@@ -382,12 +382,32 @@ export function strikeRigids(
     ],
     touches, joins: joins.map(({ join }) => join), pushes: [],
   }));
-  // The same is wrong in every impact of the same things, so the first one tells it.
-  if (
-    told.findings.length > 0 &&
-    report.once(`impact/${told.findings.map(({ kind }) => kind).join()}`)
-  )
-    report.join(told);
+  // Deduplicate repeated diagnostics for the same impact participants, constraints, and locations
+  // without dropping a later distinct impact that shares only the same finding kind.
+  const impactScope: string = [
+    activeRigids.join(","),
+    touches.map(({ statement, a, b }) => `${statement}:${a.body}.${a.link}-${b.body}.${b.link}`).join(";"),
+    joins.map(({ join: { statement, a, b } }) => `${statement}:${a.body}.${a.link}-${b.body}.${b.link}`).join(";"),
+    told.findings.map(({ kind, path, segments }) => `${kind}:${path}:${segments.join("/")}`).join(","),
+  ].join("|");
+  if (told.findings.length > 0 && report.once(`impact/${impactScope}`)) {
+    const remapped = told.findings.map((finding) => {
+      if (finding.segments[0] === "bodies" && typeof finding.segments[1] === "number") {
+        const local: number = finding.segments[1];
+        if (local >= 0 && local < activeRigids.length) {
+          const globalBody: number = rigids[activeRigids[local]!]!.body;
+          if (globalBody !== local)
+            return {
+              ...finding,
+              segments: ["bodies", globalBody, ...finding.segments.slice(2)],
+              reason: finding.reason.replace(`body ${local}`, `body ${globalBody}`),
+            };
+        }
+      }
+      return finding;
+    });
+    report.join({ ...told, findings: remapped });
+  }
 
   const after: Float64Array = state.rigids.slice();
   const momenta: Float64Array = state.momenta.slice();

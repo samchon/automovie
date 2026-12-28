@@ -74,4 +74,62 @@ describe("The sweep of two bodies", () => {
     assert.equal(reasonOf({ first: null }), "unsupported-motion");
     assert.equal(reasonOf({ first: { ...first, solids: [] } }), "unsupported-motion");
   });
+
+  test("preserves all typed input causes on deferred sweeps while keeping confirmed overlap, proxy witness and clean sweep intact", () => {
+    // 1. Two negative-size solids produce separate located errors on both bodies instead of collapsing into one generic deferral.
+    const badFirst = body({ ...sphere(-0.1), id: "badA" }, at(-1), at(2));
+    const badSecond = body({ ...sphere(-0.2), id: "badB" }, zero);
+    const twoBad = inspection.sweep({ ...request, first: badFirst, second: badSecond });
+    assert.equal(twoBad.success, false);
+    assert.deepEqual(twoBad.value, { type: "deferred", reason: "unsupported-motion", compared: 0 });
+    assert.equal(twoBad.errors.length, 2, `expected 2 separate input errors, got ${JSON.stringify(twoBad.errors)}`);
+    assert.deepEqual(twoBad.errors.map(({ path, kind }) => [path, kind]), [
+      ["first.solids.0", "unsupported-motion"],
+      ["second.solids.0", "unsupported-motion"],
+    ]);
+    assert.match(twoBad.errors[0]!.reason, /badA.*-0\.1/);
+    assert.match(twoBad.errors[1]!.reason, /badB.*-0\.2/);
+
+    // 2. One unsupported solid pair (open mesh vs box) defers with its specific unsupported-motion reason.
+    const openMesh: IAutoMovieRigSolid = {
+      kind: "mesh",
+      id: "openShell",
+      material: "stone",
+      closed: false,
+      transform: { position: zero, rotation: still },
+      positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+      indices: Uint32Array.of(0, 1, 2),
+    };
+    const boxSolid: IAutoMovieRigSolid = {
+      kind: "box",
+      id: "cube",
+      material: "stone",
+      halfExtents: { x: 0.1, y: 0.1, z: 0.1 },
+      transform: { position: zero, rotation: still },
+    };
+    const unsupported = inspection.sweep({
+      ...request,
+      first: body(openMesh, zero),
+      second: body(boxSolid, at(0.5)),
+    });
+    assert.equal(unsupported.success, false);
+    assert.equal(unsupported.value.type, "deferred");
+    assert.equal(unsupported.value.reason, "unsupported-motion");
+    assert.equal(unsupported.errors.length, 1);
+    assert.match(unsupported.errors[0]!.reason, /openShell/);
+
+    // 3. Clean sweep and penetration (both displayed and proxy) remain valid query answers.
+    const clean = inspection.sweep({ ...request, first: body(sphere(0.1), at(-2)), second: body(sphere(0.1), at(2)) });
+    assert.ok(clean.success && clean.value.type === "clear" && clean.value.basis === "displayed");
+
+    const penDisplayed = inspection.sweep({ ...request, first: body(sphere(0.25), zero), second: body(sphere(0.25), at(0.3)) });
+    assert.ok(penDisplayed.success && penDisplayed.value.type === "confirmed" && penDisplayed.value.separation < 0);
+
+    const penProxy = inspection.sweep({
+      ...request,
+      first: { ...body(sphere(0.25), zero), basis: "proxy" },
+      second: body(sphere(0.25), at(0.3)),
+    });
+    assert.ok(penProxy.success && penProxy.value.type === "proxy" && penProxy.value.separation < 0);
+  });
 });

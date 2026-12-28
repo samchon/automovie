@@ -116,9 +116,12 @@ export function proveClearance(
       (link) => links[link] === undefined,
     );
     if (lost !== undefined) return `There is no link ${lost}.`;
-    return pair.type === "measured"
-      ? null
-      : (broken[pair.a] ?? broken[pair.b] ?? faultOf(pair));
+    if (pair.type === "measured") return null;
+    const linkFaults: readonly string[] = [broken[pair.a], broken[pair.b]].filter(
+      (reason): reason is string => reason !== null,
+    );
+    if (linkFaults.length > 0) return linkFaults.join(" ");
+    return faultOf(pair);
   });
   const tested: IClearancePair[] = [];
   const testedIndex: Int32Array = new Int32Array(pairs.length).fill(-1);

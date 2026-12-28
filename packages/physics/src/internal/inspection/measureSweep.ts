@@ -45,16 +45,17 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
   const turns: readonly number[] = bodies.map(({ turn }) =>
     Vector.length(turn),
   );
-  const prepared = prepareClearance({
+  const preparedResult = prepareClearance({
     links: bodies.map(({ solids }) => ({ parent: -1, line: null, solids })),
-  }).value;
+  });
+  const prepared = preparedResult.value;
   /** Metres that a point of one body can go against the other. */
   const way: number = bodies.reduce((sum, _, k) => {
     const [x, y, z, radius]: readonly number[] = [...prepared.balls.slice(4 * k, 4 * k + 4)];
     return sum + slides[k]! +
       (turns[k] === 0 ? 0 : turns[k]! * (AutoMovieGeometryMath.hypot(x!, y!, z!) + radius!));
   }, 0);
-  const answer: AutoMoviePhysicsClearanceProof.IAnswer = proveClearance(prepareClearanceGrounds()(prepared), {
+  const provedResult = proveClearance(prepareClearanceGrounds()(prepared), {
     pairs: [{ type: "apart", a: 0, b: 1, gap: -maxPenetration }],
     domain: [{ from: 0, to: 1 }],
     place,
@@ -67,14 +68,19 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     resolution: Float64Array.of(way < Infinity ? tolerance / Math.max(way, tolerance) : 1),
     until: "first",
     most: maxIntervals + 1,
-  }).value[0]!;
+  });
+  const answer: AutoMoviePhysicsClearanceProof.IAnswer = provedResult.value[0]!;
+  const inputErrors: readonly (Extract<Sweep.IResult, { readonly success: false }>["errors"][number])[] = [
+    ...(preparedResult.success ? [] : preparedResult.errors.map(asCollisionError)),
+    ...(provedResult.success ? [] : provedResult.errors.map(asCollisionError)),
+  ];
 
   const basis: Sweep.IBody["basis"] = bodies.every(
     (body) => body.basis === "displayed",
   )
     ? "displayed"
     : "proxy";
-  if (answer.type === "clear")
+  if (answer.type === "clear" && inputErrors.length === 0)
     return { success: true, value: { type: "clear", basis, compared: placed - 1 } };
   for (const { from, to, worst } of answer.spans)
     if (worst !== null)
@@ -90,11 +96,12 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
           compared: placed - 1,
         },
       };
-  if (answer.type === "untested")
+  if (answer.type === "untested" || inputErrors.length > 0)
     return defer(
       "unsupported-motion",
       answer.reason ?? "No distance of these solids is known.",
       "Give each body a solid whose distance to the other one can be read, and a motion with a bound.",
+      inputErrors,
     );
   return placed > maxIntervals
     ? defer(
@@ -131,23 +138,53 @@ export function measureSweep(input: Sweep.IProps): Sweep.IResult {
     kind: Sweep.Deferral,
     reason: string,
     fix: string,
+    causes: readonly (Extract<Sweep.IResult, { readonly success: false }>["errors"][number])[] = [],
   ): Sweep.IResult {
     const compared: number = Math.max(placed - 1, 0);
     return {
       success: false,
       value: { type: "deferred", reason: kind, compared },
-      errors: [
-        {
-          domain: "collision",
-          severity: "error",
-          path: "",
-          kind,
-          value: compared,
-          expected: "Two bodies whose whole motion can be compared within the intervals",
-          reason,
-          fix,
-        },
-      ],
+      errors: causes.length > 0
+        ? causes
+        : [
+            {
+              domain: "collision",
+              severity: "error",
+              path: "",
+              kind,
+              value: compared,
+              expected: "Two bodies whose whole motion can be compared within the intervals",
+              reason,
+              fix,
+            },
+          ],
+    };
+  }
+
+  function asCollisionError(
+    err: {
+      readonly segments: readonly (string | number)[];
+      readonly path: string;
+      readonly value: unknown;
+      readonly expected: string;
+      readonly reason: string;
+      readonly fix: string;
+    },
+  ): Extract<Sweep.IResult, { readonly success: false }>["errors"][number] {
+    const path: string = err.segments.length > 0
+      ? err.segments[0] === "links" && (err.segments[1] === 0 || err.segments[1] === 1)
+        ? [err.segments[1] === 0 ? "first" : "second", ...err.segments.slice(2)].join(".")
+        : err.segments.join(".")
+      : err.path;
+    return {
+      domain: "collision",
+      severity: "error",
+      path,
+      kind: "unsupported-motion",
+      value: err.value,
+      expected: err.expected,
+      reason: err.reason,
+      fix: err.fix,
     };
   }
 }

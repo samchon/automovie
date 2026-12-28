@@ -1,5 +1,5 @@
 import { qclose } from "@automovie/config";
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import { AutoMovieGeometryMath as Math3, AutoMovieGeometryTolerance as Tolerance } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -10,8 +10,7 @@ import { readPrincipal } from "./readPrincipal";
 import { turnAbout } from "./turnAbout";
 import { turnVectorBy } from "./turnVectorBy";
 
-const ROTATION_LIMIT_DEG: number = 0.5;
-const ROTATION_LIMIT_RAD: number = Math3.radians(ROTATION_LIMIT_DEG);
+const ROTATION_LIMIT_DEG: number = Tolerance.POLICY.maxRotationDegrees;
 
 function toQuatObj(q: readonly number[]): { readonly x: number; readonly y: number; readonly z: number; readonly w: number } {
   return { x: q[0]!, y: q[1]!, z: q[2]!, w: q[3]! };
@@ -251,7 +250,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     const refHalfX = referenceHornTurn(restAxes, targetHalfX);
     assert.ok(qclose(toQuatObj(refHalfX), toQuatObj(halfTurnX), 1e-12));
     assert.ok(
-      qclose(toQuatObj(halfRes.turn), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+      Tolerance.withinRotation(toQuatObj(halfRes.turn), toQuatObj(halfTurnX)),
       `exact half-turn X missed: err=${shortestAngleDeg(halfRes.turn, halfTurnX)} deg`,
     );
     const optHalfX = measureOptimality(halfRes.turn, covariance(restAxes, targetHalfX));
@@ -277,7 +276,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const thinRef = referenceHornTurn(scaledFrom, scaledTo);
       assert.ok(qclose(toQuatObj(thinRef), toQuatObj(halfTurnX), 1e-10), `Horn ref failed at scale=${scale}`);
       assert.ok(
-        qclose(toQuatObj(thinRes.turn), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+        Tolerance.withinRotation(toQuatObj(thinRes.turn), toQuatObj(halfTurnX)),
         `thin ε=2^-22 half-turn scale=${scale} missed: err=${shortestAngleDeg(thinRes.turn, halfTurnX)} deg`,
       );
       assert.equal(thinRes.stepCalls, 0);
@@ -292,7 +291,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     const tiltedThinTo = rotateCloud(tiltedThinFrom, qHalfTilt);
     const tiltedThinRes = fitTurnCounted(tiltedThinFrom, tiltedThinTo, id);
     assert.ok(
-      qclose(toQuatObj(tiltedThinRes.turn), toQuatObj(qHalfTilt), ROTATION_LIMIT_RAD),
+      Tolerance.withinRotation(toQuatObj(tiltedThinRes.turn), toQuatObj(qHalfTilt)),
       `tilted thin ε=2^-22 half-turn missed: err=${shortestAngleDeg(tiltedThinRes.turn, qHalfTilt)} deg`,
     );
     assert.ok(tiltedThinRes.totalOps <= 4, `tilted thin took ${tiltedThinRes.totalOps} total ops`);
@@ -324,7 +323,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       for (let piece: number = 0; piece < 3; ++piece) {
         const q = [attitudes[4 * piece]!, attitudes[4 * piece + 1]!, attitudes[4 * piece + 2]!, attitudes[4 * piece + 3]!];
         assert.ok(
-          qclose(toQuatObj(q), toQuatObj(halfTurnX), ROTATION_LIMIT_RAD),
+          Tolerance.withinRotation(toQuatObj(q), toQuatObj(halfTurnX)),
           `composed layAttitudes side=${side} piece ${piece} missed 180 deg half-turn X: err=${shortestAngleDeg(q, halfTurnX)} deg`,
         );
       }
@@ -346,7 +345,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
           const to = rotateCloud(from, qTrue);
           const res = fitTurnCounted(from, to, id);
           assert.ok(
-            qclose(toQuatObj(res.turn), toQuatObj(qTrue), ROTATION_LIMIT_RAD),
+            Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
             `near-half-turn aspect=${aspect} axis=[${axis.join(",")}] deg=${deg}: err=${shortestAngleDeg(res.turn, qTrue)} deg > 0.5`,
           );
           assert.ok(res.totalOps <= 14, `near-half-turn aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
@@ -419,7 +418,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       assert.ok(qclose(toQuatObj(refScaled), toQuatObj(unitRef), 1e-10));
       const res = fitTurnCounted(f, t, id);
       assert.ok(
-        qclose(toQuatObj(res.turn), toQuatObj(refScaled), ROTATION_LIMIT_RAD),
+        Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(refScaled)),
         `scale=${scale} err=${shortestAngleDeg(res.turn, refScaled)} deg`,
       );
     }
@@ -437,7 +436,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
     };
 
     // Real measured pose boundary controls below (0.49 deg), at inclusive (0.50 deg), and above (0.51 deg)
-    // using `@automovie/config` qclose, plus q / -q sign equivalence and translation invariance.
+    // using shared `AutoMovieGeometryTolerance.withinRotation`, plus q / -q sign equivalence and translation invariance.
     const unitCloud = buildCloud(1);
     const refPoseQ = turnAbout(0.3, -0.4, 0.2);
     const refCloud = rotateCloud(unitCloud, refPoseQ, [20, -15, 8]);
@@ -448,15 +447,16 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       const perturbedCloud = rotateCloud(unitCloud, perturbedQ, [-40, 12, 30]);
       const measured = referenceHornTurn(unitCloud, perturbedCloud);
       assert.equal(
-        qclose(toQuatObj(measured), toQuatObj(refFit), ROTATION_LIMIT_RAD),
+        Tolerance.withinRotation(toQuatObj(measured), toQuatObj(refFit)),
         shouldPass,
         `measured pose offset ${deltaDeg} deg expected pass=${shouldPass}`,
       );
     }
-    // Exact inclusive 0.50 deg boundary control (avoids +/-1 ULP Jacobi rounding right on the boundary).
-    const exactHalfDeg = turnAbout(ROTATION_LIMIT_RAD, 0, 0);
-    assert.equal(qclose(toQuatObj(exactHalfDeg), toQuatObj(id), ROTATION_LIMIT_RAD), true);
-    assert.equal(qclose(toQuatObj([-exactHalfDeg[0]!, -exactHalfDeg[1]!, -exactHalfDeg[2]!, -exactHalfDeg[3]!]), toQuatObj(id), ROTATION_LIMIT_RAD), true);
+    // Exact inclusive 0.50 deg boundary control (using exact half-angle sin/cos matching AutoMovieGeometryTolerance).
+    const baseAt30 = { x: Math3.sin(Math3.radians(15)), y: 0, z: 0, w: Math3.cos(Math3.radians(15)) };
+    const exactAt305 = { x: Math3.sin(Math3.radians(15.25)), y: 0, z: 0, w: Math3.cos(Math3.radians(15.25)) };
+    assert.equal(Tolerance.withinRotation(exactAt305, baseAt30), true);
+    assert.equal(Tolerance.withinRotation({ x: -exactAt305.x, y: 0, z: 0, w: -exactAt305.w }, baseAt30), true);
 
     // Zero-rotation explicit control: identical clouds exit immediately with 0 total ops and 0 deg error.
     const zeroRes = fitTurnCounted(unitCloud, unitCloud, id);
@@ -479,7 +479,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
         const err: number = shortestAngleDeg(res.turn, qTrue);
         if (err > maxRigidErr) maxRigidErr = err;
         assert.ok(
-          qclose(toQuatObj(res.turn), toQuatObj(qTrue), ROTATION_LIMIT_RAD),
+          Tolerance.withinRotation(toQuatObj(res.turn), toQuatObj(qTrue)),
           `rigid aspect=${aspect} deg=${deg}: err=${err} deg > 0.5`,
         );
         assert.ok(res.totalOps <= 12, `aspect=${aspect} deg=${deg} took ${res.totalOps} total ops`);
@@ -517,7 +517,7 @@ describe("fitTurn SO(3) Newton rotation extraction under <= 0.5 deg policy", ():
       if (shearErr > maxShearedErr) maxShearedErr = shearErr;
       if (shearErr > 1e-6) sawNonzeroApprox = true;
       assert.ok(
-        qclose(toQuatObj(resShear.turn), toQuatObj(refQ), ROTATION_LIMIT_RAD),
+        Tolerance.withinRotation(toQuatObj(resShear.turn), toQuatObj(refQ)),
         `sheared aspect=${aspect}: err=${shearErr} deg > 0.5`,
       );
       assert.ok(resShear.totalOps <= 8, `sheared aspect=${aspect} took ${resShear.totalOps} total ops`);

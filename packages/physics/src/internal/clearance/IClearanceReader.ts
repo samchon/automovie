@@ -18,5 +18,6 @@ export interface IClearanceReader {
     pairs: readonly AutoMoviePhysicsClearanceReading.IProps["pairs"][number][],
     places: Float64Array,
     near?: number,
+    exhausted?: (pairIndex: number, uncertainty: number) => void,
   ) => readonly (AutoMoviePhysicsClearanceReading.IReading | null)[];
 }
