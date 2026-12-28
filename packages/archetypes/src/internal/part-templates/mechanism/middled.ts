@@ -18,8 +18,8 @@ export function middled<Name extends string>(
   for (const name of Object.keys(figures) as Name[]) {
     const figure = figures[name];
     if (figure === undefined) continue;
-    const value: number = middling(figure);
-    if (Number.isFinite(value)) sizes[name] = value;
+    const value: number | undefined = middling(figure);
+    if (value !== undefined) sizes[name] = value;
   }
   return sizes as Partial<Record<Name, number>>;
 }
