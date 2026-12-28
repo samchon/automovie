@@ -9,6 +9,10 @@ import { readPart } from "../../../internal/test/archetypes/readPart";
 import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeHurdle as Hurdle } from "./AutoMovieArchetypeHurdle";
+import { AutoMovieArchetypeJumpPit as JumpPit } from "./AutoMovieArchetypeJumpPit";
+import { AutoMovieArchetypeRaceRail as RaceRail } from "./AutoMovieArchetypeRaceRail";
+import { AutoMovieArchetypeStartingBlock as StartingBlock } from "./AutoMovieArchetypeStartingBlock";
+import { AutoMovieArchetypeStartingGate as StartingGate } from "./AutoMovieArchetypeStartingGate";
 
 const near = (
   actual: number,
@@ -117,5 +121,179 @@ test("draws a hurdle's sizes from its rule, its pieces in their colors", () => {
   }
 });
 
+test("sinks a jump's sand beyond its board, level with the runway", () => {
+  readPart(JumpPit.part(), (pit) => {
+    // A board 1.22 m by 0.2 m by 0.1 m before the line, the sand from 2 m to 10 m past it.
+    pit.spans([-1.4375, -0.3, -0.2], [1.4375, 0, 10]);
+    pit.stands("board", [0, 0, -0.1], [0, 1, 0]);
+    pit.stands("sand", [0, 0, 6], [0, 1, 0]);
+    // Pine of 510 and sand of 1600 kilograms per cubic metre.
+    near(pit.weigh().mass, 1.22 * 0.1 * 0.2 * 510 + 2.875 * 0.3 * 8 * 1600, "mass");
+  });
+  readPart(JumpPit.part({ kind: "tripleJump", width: 3 }), (pit) => {
+    // The men's line lies 13 m before the sand.
+    pit.spans([-1.5, -0.3, -0.2], [1.5, 0, 22]);
+    pit.stands("sand", [0, 0, 17.5], [0, 1, 0]);
+  });
+});
+
+test("draws a jump pit's sizes from the rule", () => {
+  const { boardLength, boardWidth, width, gap } = JumpPit.BANDS.longJump;
+  assertDrawnSizes({
+    width: {
+      make: (across) => JumpPit.part({ width: across }),
+      band: width!,
+      read: (fixture, id) => 2 * fixture.extent(id).max.x,
+    },
+    boardWidth: {
+      make: (along) => JumpPit.part({ boardWidth: along }),
+      band: boardWidth!,
+      read: (fixture, id) => -fixture.extent(id).min.z,
+    },
+    boardLength: {
+      // Sand narrower than the board leaves the board as the widest.
+      make: (across) => JumpPit.part({ boardLength: across, width: 1 }),
+      band: boardLength!,
+      read: (fixture, id) => 2 * fixture.extent(id).max.x,
+    },
+    gap: {
+      make: (before) => JumpPit.part({ gap: before, reach: 10 }),
+      band: gap!,
+      read: (fixture, id) => 2 * fixture.port(id, "sand").at[2] - 10,
+    },
+  });
+});
+
+test("runs a rail round two straights and two half circles", () => {
+  // 40 m of straight on either side of two turns of 10 m.
+  const lap: number = 2 * Math.PI * 10 + 80;
+  const fixture = openPartFixture({
+    small: RaceRail.part({ lap, radius: 10, spacing: 6 }),
+    circle: RaceRail.part({ lap: 2 * Math.PI * 10, radius: 10, spacing: 6 }),
+    track: RaceRail.part(),
+  });
+  try {
+    // The home straight starts at -X and runs toward +Z.
+    assertTriple(fixture.port("small", "start").at, [-10, 0, -20], "start");
+    const { min, max } = fixture.extent("small");
+    // A rail 80 mm thick about a line 1 m high; a turn has its corners at its posts.
+    for (const [actual, expected, what] of [
+      [min.x, -10.04, "-x"], [max.x, 10.04, "+x"], [min.z, -30.04, "-z"], [max.z, 30.04, "+z"],
+      [min.y, 0, "foot"], [max.y, 1.04, "top"],
+    ] as const)
+      near(actual, expected, what, 2e-3);
+    // Posts at most 6 m apart: 7 lengths of 40 m and 6 of 31.4 m, twice, 15 kg each.
+    const { mass, centre } = fixture.weigh("small");
+    near(mass, 26 * 15, "mass");
+    near(centre[0], 0, "even across");
+    near(centre[2], 0, "even along");
+    assert.deepEqual(tallyPartColors(fixture, "small"), { "#f4f4f4": 26 + 4 });
+    // A lap without straights keeps its two turns.
+    assert.deepEqual(tallyPartColors(fixture, "circle"), { "#f4f4f4": 12 + 2 });
+    near(fixture.weigh("circle").mass, 12 * 15, "circle");
+    // Half the mile of a flat track less a turn of 140 m, from its middle.
+    near(
+      fixture.port("track", "start").at[2],
+      -(RaceRail.REFERENCE.lap! / 2 - Math.PI * 140) / 2,
+      "straight",
+    );
+  } finally {
+    fixture.close();
+  }
+});
+
+test("leans the plates of a starting block behind the line and slides them on its rail", () => {
+  const [sine, cosine] = [Math.sin((25 * Math.PI) / 180), Math.cos((25 * Math.PI) / 180)];
+  // Halfway up a face 190 mm high, whose foot lies 26 mm above the rail's top at this lean.
+  const up: number = 0.0375 + 0.095 * cosine + 0.026 * sine;
+  readPart(StartingBlock.part(), (block) => {
+    block.spans([-0.1525, -0.009, -0.85], [0.1525, 0.0375 + 0.19 * cosine + 0.026 * sine, 0]);
+    // The right foot goes ahead, the runner facing +Z.
+    block.stands("front", [-0.095, up, -0.1 - 0.095 * sine], [0, sine, cosine]);
+    block.stands("rear", [0.095, up, -0.35 - 0.095 * sine], [0, sine, cosine]);
+    block.shifts("front", { frontSlide: 0.1 }, [0, 0, 0.1]);
+    block.shifts("front", { rearSlide: 0.05 }, [0, 0, 0]);
+    block.shifts("rear", { rearSlide: -0.4 }, [0, 0, -0.4]);
+    // To the line, to each other's clamp and to the rail's end.
+    block.refuses(
+      { frontSlide: 0.101 }, { frontSlide: -0.096 }, { rearSlide: 0.096 }, { rearSlide: -0.441 },
+    );
+    near(block.weigh().mass, 7.7, "mass");
+  });
+  readPart(
+    StartingBlock.part({ model: "PBS15-02-W", frontFoot: "left", rearAngle: 45 }),
+    (block) => {
+      const half: number = Math.SQRT1_2;
+      near(block.port("front").at[0], 0.105, "left foot ahead");
+      block.stands(
+        "rear",
+        [-0.105, 0.04 + (0.1225 + 0.026) * half, -0.35 - 0.1225 * half],
+        [0, half, half],
+      );
+      near(block.weigh().mass, 5.4, "mass");
+    },
+  );
+});
+
+test("opens the front of a starting gate together and each rear door alone", () => {
+  readPart(StartingGate.part({ stalls: 4 }), (gate) => {
+    // Four stalls of 0.9906 m and a partition of 80 mm.
+    gate.spans([-2.0212, 0, -2.64], [2.0212, 2.6, 0.04]);
+    gate.stands("stall0", [-1.4859, 0, -1.3], [0, 1, 0]);
+    gate.stands("stall3", [1.4859, 0, -1.3], [0, 1, 0]);
+    // Leaves of half the clear 0.9106 m, 30 mm thick, from 0.3 m to 1.5 m.
+    gate.stands("door0", [-1.71355, 0.9, -0.015], [0, 0, -1]);
+    gate.stands("door1", [-1.25825, 0.9, -0.015], [0, 0, -1]);
+    gate.stands("rear0", [-1.4859, 0.9, -2.615], [0, 0, -1]);
+    // Open, each stands along its partition, its thickness inside the stall.
+    for (const [leaf, x, out] of [["door0", -1.9112, 1], ["door1", -1.0606, -1]] as const) {
+      const { at, out: faces } = gate.port(leaf, { door0: 90 });
+      assertTriple(at, [x, 0.9, 0.24265], leaf);
+      assertTriple(faces, [out, 0, 0], `${leaf} faces`);
+    }
+    near(gate.port("door7", { door0: 90 }).at[2], 0.24265, "the last stall");
+    const rear = gate.port("rear0", { rear0: 90 });
+    assertTriple(rear.at, [-1.0306, 0.9, -3.0703], "rear0");
+    gate.shifts("rear1", { rear0: 90 }, [0, 0, 0]);
+    gate.shifts("rear0", { door0: 90 }, [0, 0, 0]);
+    assert.equal(gate.follows("door7", "door0", 35), 35);
+    gate.refuses({ door0: 91 }, { door0: -1 }, { rear3: 91 }, { rear3: -1 });
+    near(gate.weigh().mass, 3500, "mass");
+  });
+});
+
+test("paints track apparatus piece by piece and takes a keyed edit", () => {
+  const own: string = "#0a141e";
+  const fixture = openPartFixture({
+    pit: JumpPit.part({ colors: { sand: own } }),
+    block: StartingBlock.part({ colors: { cover: own } }),
+    gate: StartingGate.part({ stalls: 4, colors: { door: own } }),
+  });
+  try {
+    assert.deepEqual(tallyPartColors(fixture, "pit"), { "#f2f2ee": 1, [own]: 1 });
+    assert.deepEqual(tallyPartColors(fixture, "block"), {
+      // The rail, five spikes and two clamps, two plates, two covers.
+      "#8a8d91": 1, "#5b5f64": 7, "#2c2f33": 2, [own]: 2,
+    });
+    assert.deepEqual(tallyPartColors(fixture, "gate"), {
+      // Two beams and ten posts, five partitions, eight front leaves and four rear doors.
+      "#d8d8d8": 12, "#2f6b3a": 5, [own]: 12,
+    });
+    const taken = fixture.compiler.parts.update(
+      A.model("gate", A.use(StartingGate.part({ stalls: 2 }))),
+    );
+    assert.ok(taken.success);
+    near(fixture.port("gate", "stall1").at[0], 0.4953, "two stalls");
+  } finally {
+    fixture.close();
+  }
+});
+
 test("keeps the weight, the places and the size of field apparatus in high detail", () =>
-  assertHighDetailKeeps({ hurdle: Hurdle.part() }));
+  assertHighDetailKeeps({
+    hurdle: Hurdle.part(),
+    pit: JumpPit.part(),
+    block: StartingBlock.part(),
+    gate: StartingGate.part({ stalls: 2 }),
+    rail: RaceRail.part({ lap: 160, radius: 10 }),
+  }));

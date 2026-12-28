@@ -4,10 +4,14 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+  IAutoMovieRigMaterial,
 } from "@automovie/interface";
 
-import{ kindsOf } from "../../../internal/authored-measures/kindsOf";
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareJumpPitPart } from "../../../internal/sport-parts/declareJumpPitPart";
 import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
@@ -145,4 +149,29 @@ export namespace AutoMovieArchetypeJumpPit {
       tripleJump: true,
     }),
   } as const;
+
+  /** A pit that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** The event whose rule gives the sizes that are left out; `longJump` when absent. */
+    readonly kind?: Kind;
+
+    /** How deep the sand gives under a measured load; firm when absent. */
+    readonly pressed?: IAutoMovieRigMaterial.IPressed;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<"board" | "sand", string>>>;
+  }
+
+  /**
+   * Declare a jump's board and sand as one part level with the runway, the take-off line on `X`
+   * through `base` and the sand toward `+Z`.
+   *
+   * The sites are `board` and `sand`, the top of each. Wood and sand weigh what they do.
+   *
+   * @param params The event and any size in place of its rule's or of {@link REFERENCE}.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareJumpPitPart(params);
+  }
 }

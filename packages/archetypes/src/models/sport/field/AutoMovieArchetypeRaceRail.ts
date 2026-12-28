@@ -2,10 +2,13 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
-import{ RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
+import { declareRaceRailPart } from "../../../internal/sport-parts/declareRaceRailPart";
+import { RACE_RAIL_REFERENCE } from "../../../internal/track-apparatus/RACE_RAIL_REFERENCE";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
 import { TRACK_DRESSES } from "../../../internal/track-apparatus/TRACK_DRESSES";
 import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
@@ -92,5 +95,38 @@ export namespace AutoMovieArchetypeRaceRail {
     mass: number;
     /** The model's id, unique in a scene; `raceRail` when absent. */
     id?: string;
+  }
+
+  /** A rail that is one part, each size as {@link Dimension} describes it. */
+  export interface IPartParams {
+    readonly lap?: number;
+    readonly radius?: number;
+
+    /**
+     * The most that two posts stand apart, metres. Each straight and each turn has its posts
+     * at even distances.
+     */
+    readonly spacing?: number;
+    readonly height?: PartMeasure;
+    readonly post?: PartMeasure;
+
+    /** One post and its length of the rail, kilograms; 15 when absent. */
+    readonly massKg?: PartMeasure;
+
+    /** Colors in place of the authored ones, by part, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<"rail", string>>>;
+  }
+
+  /**
+   * Declare a racecourse's inner rail as one part round `base`, the middle of the infield, as
+   * {@link create} lays it.
+   *
+   * The site `start` is the ground at the post where the home straight begins, `+Z` the way
+   * that the runners go.
+   *
+   * @param params The sizes; those of {@link REFERENCE} when absent.
+   */
+  export function part(params?: IPartParams): IAutoMoviePartAssembly {
+    return declareRaceRailPart(params);
   }
 }
