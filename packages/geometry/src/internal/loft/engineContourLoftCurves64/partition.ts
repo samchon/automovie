@@ -40,18 +40,13 @@ export function partition(
   const result: IAutoMovieContourLoftCurves64.ILeaf[] = [];
   function visit(current: IAutoMovieContourLoftCurves64.ILeaf): void {
     const p: AutoMovieVector3Tuple[] = controls(current);
-    const error: number = Math.max(
-      closest(p[1], p[0], p[3])
-        .distance,
-      closest(p[2], p[0], p[3])
-        .distance,
-    );
-    const constant: boolean = p.every((q: AutoMovieVector3Tuple): boolean =>
-      q.every((x: number, k: number): boolean => x === p[0][k]),
-    );
     if (
-      error <= toleranceMm &&
-      (AutoMovieGeometrySolidVector.distance(p[0], p[3]) > 0 || constant)
+      closest(p[1], p[0], p[3]).distance <= toleranceMm &&
+      closest(p[2], p[0], p[3]).distance <= toleranceMm &&
+      (AutoMovieGeometrySolidVector.distance(p[0], p[3]) > 0 ||
+        p.every((q: AutoMovieVector3Tuple): boolean =>
+          q.every((x: number, k: number): boolean => x === p[0][k]),
+        ))
     ) {
       result.push(current);
       return;

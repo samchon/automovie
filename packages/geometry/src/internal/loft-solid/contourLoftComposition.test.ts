@@ -729,6 +729,78 @@ test("an edge that fades out in the middle of one skin turns no face over and st
   }
 });
 
+test("symmetric twin lookup indexes parts by solid identity instead of scanning all parts", () => {
+  const baseSolid: ILoftSolid = ball(8, 3);
+  const measureProbeReads = (distinctSolids: number): { reads: number; mesh: ILoftMesh } => {
+    const solids: ILoftSolid[] = Array.from({ length: distinctSolids }, (_, k) =>
+      k === 0 ? baseSolid : { ...baseSolid },
+    );
+    const makePart = (name: string, solid: ILoftSolid, x: number, reflected: boolean): { part: ILoftComposition.IPart; reads: () => number } => {
+      let count: number = 0;
+      const frame: ILoftFrame = reflected
+        ? { axes: [[-1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [-x, 0, 0] }
+        : { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [x, 0, 0] };
+      const middle = placeBeyondLoft(solid);
+      const p: ILoftComposition.IPart = {
+        type: "part",
+        name,
+        frame,
+        root: 0,
+        middle,
+        get solid(): ILoftSolid {
+          ++count;
+          return solid;
+        },
+      };
+      return { part: p, reads: () => count };
+    };
+    // Place all reflected copies first (indices 0..N-1) and positive copies second (indices N..2N-1),
+    // keeping every extra solid within the fixed x range [48, 288] so the octree root box is identical.
+    const posOf = (k: number): number =>
+      k === 0 ? 8 : k === distinctSolids - 1 ? 288 : 48 + (200 * k) / distinctSolids;
+    const reflectedEntries = solids.map((s, k) => makePart(`p${k}.r`, s, posOf(k), true));
+    const positiveEntries = solids.map((s, k) => makePart(`p${k}`, s, posOf(k), false));
+    const entries = [...reflectedEntries, ...positiveEntries];
+    const mesh: ILoftMesh = contourLoftComposition(
+      { type: "union", radius: 0, children: entries.map((e) => e.part) },
+      true,
+    );
+    return { reads: reflectedEntries[distinctSolids - 1]!.reads(), mesh };
+  };
+  const small = measureProbeReads(8);
+  const large = measureProbeReads(24);
+  assert.ok(small.mesh.positions.length > 0);
+  // Every reflected vertex of pair 0 (index 8 in small, 24 in large) must map to its twin at index 0.
+  const half: number = small.mesh.owners.length / 2;
+  assert.ok(small.mesh.owners.slice(0, half).includes(8));
+  assert.ok(small.mesh.owners.slice(half).includes(0));
+  // With solid-identity bucketing, reads on the last far reflected part stay constant (delta === 0)
+  // as distinct solids triple from 8 to 24. The old O(P^2) findIndex scanned it for every other part
+  // (+32 reads between N=8 and N=24).
+  assert.equal(
+    large.reads,
+    small.reads,
+    `expected constant solid reads on far part across N=8 (${small.reads}) and N=24 (${large.reads})`,
+  );
+});
+
+test("rejects non-representable infinite grid extents immediately instead of looping in octave computation", () => {
+  const base: ILoftSolid = ball(0, 0.01);
+  const hugeSolid: ILoftSolid = {
+    ...base,
+    detail: 0.01,
+    bounds: Float64Array.from([-1e308, -1e308, -1e308, 1e308, 1e308, 1e308]),
+    nodes: Int32Array.from([0, -1]),
+  };
+  assert.throws(
+    () => contourLoftComposition({ type: "part", name: "huge", solid: hugeSolid, frame: null, root: 0, middle: { x: 0, y: 0, z: 0, turns: 0 } }),
+    RangeError,
+  );
+  // Positive control: ordinary finite solid contours cleanly.
+  const finiteMesh: ILoftMesh = contourLoftComposition(part("finite", ball(0, 3)));
+  assert.ok(finiteMesh.positions.length > 0);
+});
+
 /**
  * Triangles that face against every exact ball of radius 10 whose skin they span, by their
  * corners and those of the faces beside them. A ball that is taken away shows its inside.

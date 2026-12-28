@@ -71,4 +71,50 @@ describe("partition", () => {
     assert.throws(() => partition({ ...leaf, path: undefined }, 1), /half-path metadata is unresolved/);
     assert.throws(() => partition({ ...leaf, path: 1 }, 1), /half-path metadata is unresolved/);
   });
+
+  test("short-circuits second chord distance on failing control and skips constant check on noncollapsed chord", () => {
+    // 1. Accepted non-collapsed leaf: p[0] != p[3] and p[1] == p[0] so old `constant` reads through p[1] into p[2].
+    let acceptedP2Reads: number = 0;
+    const flatP2: [number, number, number] = new Proxy<[number, number, number]>([2, 0.1, 0], {
+      get(target, prop): unknown {
+        if (prop === "0" || prop === "1" || prop === "2") ++acceptedP2Reads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const flatLeaf: IAutoMovieContourLoftCurves64.ILeaf = {
+      net: [[0, 0, 0], [0, 0, 0], flatP2, [3, 0, 0]],
+      start: 0,
+      end: 1,
+      depth: 0,
+    };
+    const flatPieces = partition(flatLeaf, 1);
+    assert.equal(flatPieces.length, 1);
+    // closest(p[2], p[0], p[3]) reads p[2][0..2] twice (sub + distance) = 6 reads; old code added extra reads in `constant`.
+    assert.equal(acceptedP2Reads, 6);
+
+    // 2. Failing leaf where p[1] already exceeds tolerance: closest(p[2], ...) must be skipped before splitting.
+    // On root visit (before Bernstein split creates plain arrays), p[2] is only read by split() (3 reads: 1 per coord),
+    // NOT by closest(p[2], ...) (+6 reads) or constant (+3 reads).
+    let failingP2Reads: number = 0;
+    const bentP2: [number, number, number] = new Proxy<[number, number, number]>([3, 3, 0], {
+      get(target, prop): unknown {
+        if (prop === "0" || prop === "1" || prop === "2") ++failingP2Reads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const bentPieces = partition(
+      { net: [[0, 0, 0], [0, 3, 0], bentP2, [3, 0, 0]], start: 0, end: 1, depth: 0 },
+      1,
+    );
+    assert.equal(bentPieces.length, 2);
+    // Split reads p[2][0..2] once (3 reads); old code added 6 reads in closest(p[2]) + 3 in constant = 12 reads.
+    assert.ok(failingP2Reads <= 6, `expected <= 6 reads on skipped p[2], got ${failingP2Reads}`);
+
+    // 3. Positive control: coincident endpoints forming a non-constant loop MUST still split!
+    const loopPieces = partition(
+      { net: [[0, 0, 0], [0, 0.2, 0], [0.2, 0.2, 0], [0, 0, 0]], start: 0, end: 1, depth: 0 },
+      1,
+    );
+    assert.ok(loopPieces.length >= 2);
+  });
 });

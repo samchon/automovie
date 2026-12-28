@@ -48,3 +48,34 @@ test("a closed grid with empty rows and split cells reads each corner once and p
     assert.deepEqual(faces(walk(0)), faces(source));
   }
 });
+
+test("records ordered unreferenced vertices in loose and handles sparse empty halves cleanly", () => {
+  const rows: number = 8;
+  const columns: number = 8;
+  const corner = (r: number, c: number): number => c * (rows + 1) + r;
+  const positions: Float64Array = new Float64Array(3 * (columns + 1) * (rows + 1));
+  for (let c: number = 0; c <= columns; ++c)
+    for (let r: number = 0; r <= rows; ++r)
+      positions.set([c, r, 0], 3 * corner(r, c));
+  const source: number[] = [];
+  const starts: number[] = [0];
+  // Populate only two sparse clusters at opposite corners so both dimensions split and skip empty halves.
+  for (let c: number = 0; c < columns; ++c)
+    for (let r: number = 0; r < rows; ++r) {
+      const inCorner: boolean = (c < 2 && r < 2) || (c >= 6 && r >= 6);
+      if (inCorner) {
+        const a: number = corner(r, c);
+        const b: number = corner(r, c + 1);
+        source.push(a, b, a + 1, a + 1, b, b + 1);
+      }
+      starts.push(source.length / 3);
+    }
+  const grid = arrangeLoftGrid({ positions, rows, columns, corner, starts: Int32Array.from(starts), source });
+  const referenced: Set<number> = new Set(source);
+  const expectedLoose: number[] = [];
+  for (let v: number = 0; v < positions.length / 3; ++v)
+    if (!referenced.has(v)) expectedLoose.push(v);
+  assert.deepEqual(Array.from(grid.loose), expectedLoose);
+  assert.equal(grid.triangles.length, source.length);
+  assert.ok(grid.nodes[1]! > 0);
+});

@@ -9,6 +9,8 @@ export interface ILoftCrossing {
   readonly from: readonly [number, number, number];
   readonly axis: number;
   readonly size: number;
+  /** Octree level `log2(size)`, retained to avoid repeated halving scans. */
+  readonly octave?: number;
   /** Whether the lower end lies inside the solid. */
   readonly inside: boolean;
 }

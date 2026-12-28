@@ -186,9 +186,14 @@ export function readLoftBeside({ part: { solid, frame }, joins, cutters, open }:
   visit(0, all, cutters);
 
   // A vertex of no triangle lies on the place of another one, which has the same surroundings.
-  const used: Uint8Array = new Uint8Array(count);
-  for (let i: number = 0; i < triangles.length; ++i) used[triangles[i]!] = 1;
-  for (let v: number = 0; v < count; ++v) if (!used[v]) settle(v, all, cutters);
+  if (solid.loose !== undefined) {
+    for (let i: number = 0; i < solid.loose.length; ++i)
+      settle(solid.loose[i]!, all, cutters);
+  } else {
+    const used: Uint8Array = new Uint8Array(count);
+    for (let i: number = 0; i < triangles.length; ++i) used[triangles[i]!] = 1;
+    for (let v: number = 0; v < count; ++v) if (!used[v]) settle(v, all, cutters);
+  }
   return {
     others: result,
     depth: (v, enough) => {

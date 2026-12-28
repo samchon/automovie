@@ -80,3 +80,61 @@ test("of two balls that hold a vertex the deeper one is read, whichever comes fi
     assert.ok(Math.abs(depth(last, 100) - 1.5) < 0.03, `${depth(last, 100)}`);
   }
 });
+
+test("reuses precomputed loose vertex list across placements without rescanning all triangle corners", () => {
+  const base: ILoftComposition.IPart = ball(0);
+  // Append one unreferenced loose vertex sitting at (13, 0, 0) beside the far ball at (13, 0, 0).
+  const baseVerts: number = base.solid.positions.length / 3;
+  const positions: Float64Array = new Float64Array(base.solid.positions.length + 3);
+  positions.set(base.solid.positions);
+  positions.set([13, 0, 0], base.solid.positions.length);
+  const normals: Float64Array = new Float64Array(base.solid.normals.length + 3);
+  normals.set(base.solid.normals);
+  normals.set([1, 0, 0], base.solid.normals.length);
+  const charts: Float64Array = new Float64Array(base.solid.charts.length + 2);
+  charts.set(base.solid.charts);
+  let cornerReads: number = 0;
+  const countedTriangles: Int32Array = new Proxy(base.solid.triangles, {
+    get(target, prop): unknown {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++cornerReads;
+      const val: unknown = Reflect.get(target, prop, target);
+      return typeof val === "function" ? val.bind(target) : val;
+    },
+  });
+  const solidWithLoose = {
+    ...base.solid,
+    positions,
+    normals,
+    charts,
+    triangles: countedTriangles,
+    loose: Int32Array.of(baseVerts),
+  };
+  // Place a far join at x = 100 so BVH prunes every triangle of base (0 triangle visits in visit()).
+  // Only the loose vertex at (13, 0, 0) is settled in the unreferenced pass, touching 0 triangle corners.
+  const farOther: ILoftComposition.IPart = ball(100);
+  const firstRun = readLoftBeside({
+    part: { ...base, solid: solidWithLoose },
+    joins: [{ part: farOther, cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  const secondRun = readLoftBeside({
+    part: { ...base, frame: { axes: [[1, 0, 0], [0, 1, 0], [0, 0, 1]], origin: [0, 5, 0] }, solid: solidWithLoose },
+    joins: [{ part: farOther, cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  // Old code walked all solid.triangles (3 * T > 2000) per call = >4000 corner reads across two placements.
+  assert.equal(cornerReads, 0);
+  // Positive control: a join near the loose vertex at (13, 0, 0) settles the loose vertex while a pruned used vertex stays open.
+  const nearLoose = readLoftBeside({
+    part: { ...base, solid: solidWithLoose },
+    joins: [{ part: ball(20), cell: CELL, width: 1, cuts: [] }],
+    cutters: [],
+    open: OPEN,
+  });
+  assert.ok(nearLoose.others[baseVerts]!.far < 0);
+  assert.equal(nearLoose.others[0]!.far, OPEN.far);
+  assert.equal(firstRun.others.length, baseVerts + 1);
+  assert.equal(secondRun.others.length, baseVerts + 1);
+});

@@ -850,4 +850,79 @@ describe("pruneLoftComposition", () => {
     pruneLoftComposition(copyPart, 11, 2, 0, 2, 5, evidence);
     expect(dipoleReads).toBe(4);
   });
+
+  it("carries proven hits across single-branch descent and fork gathering without retesting nodes", () => {
+    // Skewed chain of 4 single-surviving branches ending in a fork of 2 hitting leaves.
+    const positions: Float64Array = Float64Array.from([
+      100, 0, 0, 101, 0, 0, 100, 1, 0,
+      200, 0, 0, 201, 0, 0, 200, 1, 0,
+      300, 0, 0, 301, 0, 0, 300, 1, 0,
+      400, 0, 0, 401, 0, 0, 400, 1, 0,
+      0, 0, 0, 0.05, 0, 0, 0, 0.05, 0,
+      0.1, 0, 0, 0.15, 0, 0, 0.1, 0.05, 0,
+    ]);
+    const normals: Float64Array = new Float64Array(positions.length);
+    for (let i: number = 2; i < normals.length; i += 3) normals[i] = 1;
+    const triangles: Int32Array = Int32Array.from([
+      0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17,
+    ]);
+    const nodes: Int32Array = Int32Array.from([
+      1, 2, 0, -1, 3, 4, 1, -1, 5, 6, 2, -1, 7, 8, 3, -1, 9, 10, 4, -1, 5, -1,
+    ]);
+    const rawBounds: Float64Array = Float64Array.from([
+      0, 0, 0, 401, 1, 0,
+      100, 0, 0, 101, 1, 0,
+      0, 0, 0, 401, 1, 0,
+      200, 0, 0, 201, 1, 0,
+      0, 0, 0, 401, 1, 0,
+      300, 0, 0, 301, 1, 0,
+      0, 0, 0, 401, 1, 0,
+      400, 0, 0, 401, 1, 0,
+      0, 0, 0, 0.15, 0.05, 0,
+      0, 0, 0, 0.05, 0.05, 0,
+      0.1, 0, 0, 0.15, 0.05, 0,
+    ]);
+    let nodeChecks: number = 0;
+    const countedBounds: Float64Array = new Proxy(rawBounds, {
+      get(target, prop): unknown {
+        if (typeof prop === "string" && /^\d+$/.test(prop) && Number(prop) % 6 === 0)
+          ++nodeChecks;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    });
+    const solid: ILoftSolid = {
+      detail: 1,
+      positions,
+      normals,
+      charts: new Float64Array(36),
+      period: 0,
+      rise: 0,
+      triangles,
+      bounds: countedBounds,
+      nodes,
+      dipoles: new Float64Array(7 * 11),
+    };
+    const input: ILoftComposition.IPart = {
+      type: "part",
+      name: "chain",
+      solid,
+      frame: null,
+      root: 0,
+      middle: { x: 0, y: 0, z: 0, turns: 0 },
+    };
+    // 1 needsLoftLength + 1 root + 8 descent children + 2 fork children = 12 bound reads at index % 6 === 0.
+    // Old code retested 4 surviving chain nodes + 1 fork root + 2 fork children = 19 reads.
+    const pruned = pruneLoftComposition(input, 0, 0, 0, 0.5, 0.5);
+    assert(pruned !== null && pruned.type === "part");
+    expect(pruned.root).toBe(8);
+    expect(Array.from(pruned.leaves ?? [])).toEqual([9, 10]);
+    expect(nodeChecks).toBeLessThanOrEqual(12);
+    expect(readLoftSolid(pruned, 0, 0, 0, 0.5)).toEqual(readLoftSolid(input, 0, 0, 0, 0.5));
+
+    // Positive control: both children miss -> returns null.
+    nodeChecks = 0;
+    expect(pruneLoftComposition(input, -50, -50, -50, 0.5, 0.5)).toBeNull();
+    expect(nodeChecks).toBeLessThanOrEqual(3);
+  });
 });

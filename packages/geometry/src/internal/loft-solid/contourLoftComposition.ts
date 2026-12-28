@@ -7,6 +7,7 @@ import type { ILoftComposition } from "./ILoftComposition";
 import type { ILoftCrossing } from "./ILoftCrossing";
 import type { ILoftFrame } from "./ILoftFrame";
 import type { ILoftMesh } from "./ILoftMesh";
+import type { ILoftSolid } from "./ILoftSolid";
 import type { ILoftSolidReading } from "./ILoftSolidReading";
 import type { ILoftWindingEvidence } from "./ILoftWindingEvidence";
 import { enterLoftFrame } from "./enterLoftFrame";
@@ -18,6 +19,7 @@ import { isSameLoftFrame } from "./isSameLoftFrame";
 import { keepNearestLoftPlanes } from "./keepNearestLoftPlanes";
 import { leaveLoftFrame } from "./leaveLoftFrame";
 import { listLoftCellSkins } from "./listLoftCellSkins";
+import { loftGridKey } from "./loftGridKey";
 import { meetLoftPlanesWithin } from "./meetLoftPlanesWithin";
 import { mendLoftFaces } from "./mendLoftFaces";
 import { nearestLoftTriangle } from "./nearestLoftTriangle";
@@ -43,12 +45,6 @@ const BESIDE: number = Math.sqrt(3) / 2 + 1;
 
 /** Share of a reading below which a part does not ask for its own fineness there. ESTIMATE: a fiftieth of a skin shows no detail. */
 const LIGHT: number = 0.02;
-
-function octaveOf(size: number): number {
-  let level: number = 0;
-  for (let s: number = size; s > 1; s /= 2) ++level;
-  return level;
-}
 
 /**
  * Sizes of a cell over the finest detail of its parts: the largest on a flat skin, the
@@ -150,13 +146,33 @@ export function contourLoftComposition(
   })(tree);
 
   // Cells are cubes at whole multiples of the finest size.
+  // Retain explicit level sizes to avoid 32-bit bit-shift overflow and repeated octave scans.
+  const levelSizes: number[] = [1];
   let span: number = 1;
-  const room: number = 2 * unit + Math.max(box[3]! - box[0]!, box[4]! - box[1]!, box[5]! - box[2]!);
-  while (span * unit < room) span *= 2;
-  const maxOctave: number = octaveOf(span);
+  let maxOctave: number = 0;
+  // Scale by 0.5 before subtracting opposite extents so binary64 width cannot overflow prematurely.
+  const halfRoom: number = unit + Math.max(
+    0.5 * box[3]! - 0.5 * box[0]!,
+    0.5 * box[4]! - 0.5 * box[1]!,
+    0.5 * box[5]! - 0.5 * box[2]!,
+  );
+  // Reject non-representable grid extents before entering the doubling loop.
+  if (halfRoom === Infinity) {
+    throw new RangeError("Loft composition extent exceeds binary64 grid representability.");
+  }
+  while (0.5 * span * unit < halfRoom) {
+    const next: number = span * 2;
+    // Prevent non-terminating doubling when span or span * unit overflows binary64.
+    if (next === Infinity || next * unit === Infinity) {
+      throw new RangeError("Loft composition grid span exceeds binary64 grid representability.");
+    }
+    span = next;
+    ++maxOctave;
+    levelSizes.push(span);
+  }
   const origin: number[] = [0, 1, 2].map(
     // Aside of the middle by an uneven share of a cell, so that a face through the middle of a body lies on no side of a cell.
-    (a) => (box[a]! + box[a + 3]!) / 2 - (span * unit) / 2 + 0.31 * unit,
+    (a) => 0.5 * box[a]! + 0.5 * box[a + 3]! - (span * unit) / 2 + 0.31 * unit,
   );
   // The plane that reflects a symmetric body parts cells from cells.
   if (symmetric) origin[0] = -(span * unit) / 2;
@@ -165,6 +181,7 @@ export function contourLoftComposition(
   const oz: number = origin[2]!;
   const from0: number = symmetric ? span / 2 : 0;
   const wide: number = span + 1;
+  const { encode: gridKey, decode: decodeGridKey } = loftGridKey(wide);
   // Every cell reads what is left of the composition around it.
   const read = (
     near: ILoftComposition, x: number, y: number, z: number, limit: number,
@@ -176,7 +193,7 @@ export function contourLoftComposition(
       oz + z * unit,
       limit,
     );
-  const corners: Map<number, number> = new Map();
+  const corners: Map<number | string, number> = new Map();
   const height = (
     near: ILoftComposition,
     x: number,
@@ -184,7 +201,7 @@ export function contourLoftComposition(
     z: number,
     size: number,
   ): number => {
-    const key: number = (x * wide + y) * wide + z;
+    const key: number | string = gridKey(x, y, z);
     let value: number | undefined = corners.get(key);
     if (value === undefined)
       corners.set(key, (value = read(near, x, y, z, 2 * size * unit)?.distance ?? Infinity));
@@ -193,8 +210,8 @@ export function contourLoftComposition(
   const placeOf: (part: ILoftComposition.IPart) => number = prepareLoftOwners(
     placed,
   );
-  // Octave-indexed tables keep every Map/Set key within 32-bit SMI range `code(x, y, z)`.
-  const crossingsByOctAxis: Map<number, number[] | null>[] = Array.from(
+  // Octave-indexed tables keep grid keys exact across all representable spans.
+  const crossingsByOctAxis: Map<number | string, number[] | null>[] = Array.from(
     { length: 3 * (maxOctave + 1) },
     () => new Map(),
   );
@@ -207,9 +224,9 @@ export function contourLoftComposition(
     size: number,
     oct: number,
   ): number[] | null => {
-    const table: Map<number, number[] | null> = crossingsByOctAxis[3 * oct +
+    const table: Map<number | string, number[] | null> = crossingsByOctAxis[3 * oct +
       axis]!;
-    const key: number = (x * wide + y) * wide + z;
+    const key: number | string = gridKey(x, y, z);
     const known: number[] | null | undefined = table.get(key);
     if (known !== undefined) return known;
     const start: number = height(near, x, y, z, size);
@@ -256,12 +273,9 @@ export function contourLoftComposition(
         const nx: number = slopeScratch[0]!;
         const ny: number = slopeScratch[1]!;
         const nz: number = slopeScratch[2]!;
-        let finest: number = Infinity;
-        for (const { part, weight } of reading.parts)
-          if (Math.abs(weight) > LIGHT)
-            finest = Math.min(finest, part.solid.detail);
         const shift: number = reading.distance / unit;
         // The last reading moves the crossing plane the rest of the way.
+        // Filter contributing parts once to compute both finest detail and owner list.
         result = [
           px - shift * nx,
           py - shift * ny,
@@ -269,23 +283,29 @@ export function contourLoftComposition(
           nx,
           ny,
           nz,
-          finest,
-          // The parts that shape the surface there.
-          ...reading.parts.filter(({ weight }) => Math.abs(weight) > LIGHT).map((
-            { part },
-          ) => placeOf(part)),
+          Infinity,
         ];
+        let finest: number = Infinity;
+        for (let i: number = 0; i < reading.parts.length; ++i) {
+          const entry = reading.parts[i]!;
+          if (Math.abs(entry.weight) > LIGHT) {
+            const detail: number = entry.part.solid.detail;
+            if (detail < finest) finest = detail;
+            result.push(placeOf(entry.part));
+          }
+        }
+        result[6] = finest;
       } else result = [px, py, pz, 0, 0, 0, Infinity];
     }
     table.set(key, result);
     return result;
   };
 
-  const dividedByOct: Set<number>[] = Array.from(
+  const dividedByOct: Set<number | string>[] = Array.from(
     { length: maxOctave + 1 },
     () => new Set(),
   );
-  const leavesByOct: Map<number, ILoftCell>[] = Array.from(
+  const leavesByOct: Map<number | string, ILoftCell>[] = Array.from(
     { length: maxOctave + 1 },
     () => new Map(),
   );
@@ -306,7 +326,7 @@ export function contourLoftComposition(
       size * unit > (turn < TURN.opposed && mark.length === 8 ? parting : COARSE.turning) * Math.min(finest, mark[6]!);
   };
   /** Cells whose middle looks too far from the surface (codes only, without retaining pruned trees). */
-  const passedByOct: Set<number>[] = Array.from(
+  const passedByOct: Set<number | string>[] = Array.from(
     { length: maxOctave + 1 },
     () => new Set(),
   );
@@ -349,7 +369,7 @@ export function contourLoftComposition(
     );
     if (!centre || Math.abs(centre.distance) > reach) {
       centerWinds.clear();
-      passedByOct[oct]!.add((x * wide + y) * wide + z);
+      passedByOct[oct]!.add(gridKey(x, y, z));
       return;
     }
     // Queries in the cell and beside it look two sizes far.
@@ -458,18 +478,19 @@ export function contourLoftComposition(
         }
     }
     if (!split) {
-      leavesByOct[oct]!.set((x * wide + y) * wide + z, {
+      leavesByOct[oct]!.set(gridKey(x, y, z), {
         corner: [x, y, z],
         size,
+        octave: oct,
         near,
       });
       return;
     }
     const half: number = size / 2;
-    dividedByOct[oct]!.add((x * wide + y) * wide + z);
+    dividedByOct[oct]!.add(gridKey(x, y, z));
     // The middle of a cell is a corner of all of its parts, and it is read already.
     corners.set(
-      ((x + half) * wide + y + half) * wide + z + half,
+      gridKey(x + half, y + half, z + half),
       centre.distance,
     );
     for (let k = 0; k < 8; ++k)
@@ -658,7 +679,7 @@ export function contourLoftComposition(
     return value;
   };
   const edges: ILoftCrossing[] = [];
-  const seenByOctAxis: Set<number>[] = Array.from(
+  const seenByOctAxis: Set<number | string>[] = Array.from(
     { length: 3 * (maxOctave + 1) },
     () => new Set(),
   );
@@ -667,6 +688,11 @@ export function contourLoftComposition(
     for (const cell of leavesByOct[oct]!.values()) open.push(cell);
   const probeSb: readonly number[] = [-0.25, 0.25, 0.25, -0.25];
   const probeSc: readonly number[] = [-0.25, -0.25, 0.25, 0.25];
+  // Call-local scratch holding the four edge probes across the divided check and cell gathering.
+  const probeAx: Float64Array = new Float64Array(4);
+  const probeAy: Float64Array = new Float64Array(4);
+  const probeAz: Float64Array = new Float64Array(4);
+  const probeMirrored: Uint8Array = new Uint8Array(4);
   /** Write down an edge that crosses the surface, or the halves that smaller cells beside it give it. */
   const cross = (
     near: ILoftComposition,
@@ -677,12 +703,12 @@ export function contourLoftComposition(
     size: number,
     oct: number,
   ): void => {
-    const key: number = (fx * wide + fy) * wide + fz;
-    const seenSet: Set<number> = seenByOctAxis[3 * oct + axis]!;
+    const key: number | string = gridKey(fx, fy, fz);
+    const seenSet: Set<number | string> = seenByOctAxis[3 * oct + axis]!;
     if (seenSet.has(key)) return;
     seenSet.add(key);
     const half: number = size / 2;
-    const divSet: Set<number> = dividedByOct[oct]!;
+    const divSet: Set<number | string> = dividedByOct[oct]!;
     const mx: number = axis === 0 ? fx + half : fx;
     const my: number = axis === 1 ? fy + half : fy;
     const mz: number = axis === 2 ? fz + half : fz;
@@ -693,15 +719,21 @@ export function contourLoftComposition(
       let ax: number = axis === 0 ? mx : axis === 1 ? mx + sc : mx + sb;
       const ay: number = axis === 1 ? my : axis === 2 ? my + sc : my + sb;
       const az: number = axis === 2 ? mz : axis === 0 ? mz + sc : mz + sb;
-      if (ax < from0) ax = span - ax;
-      const spot: number =
-        (Math.floor(ax / size) * size * wide +
-          Math.floor(ay / size) * size) * wide +
-        Math.floor(az / size) * size;
+      const mirrored: boolean = ax < from0;
+      if (mirrored) ax = span - ax;
+      const spot: number | string = gridKey(
+        Math.floor(ax / size) * size,
+        Math.floor(ay / size) * size,
+        Math.floor(az / size) * size,
+      );
       if (divSet.has(spot)) {
         isDivided = true;
         break;
       }
+      probeAx[p] = ax;
+      probeAy[p] = ay;
+      probeAz[p] = az;
+      probeMirrored[p] = mirrored ? 1 : 0;
     }
     if (isDivided) {
       const nextOct: number = oct - 1;
@@ -729,32 +761,29 @@ export function contourLoftComposition(
     if (inside === endInside) return;
     const around: ILoftCrossing["cells"][number][] = [];
     for (let p: number = 0; p < 4; ++p) {
-      const sb: number = probeSb[p]!;
-      const sc: number = probeSc[p]!;
-      let ax: number = axis === 0 ? mx : axis === 1 ? mx + sc : mx + sb;
-      const ay: number = axis === 1 ? my : axis === 2 ? my + sc : my + sb;
-      const az: number = axis === 2 ? mz : axis === 0 ? mz + sc : mz + sb;
-      const mirrored: boolean = ax < from0;
-      if (mirrored) ax = span - ax;
+      const ax: number = probeAx[p]!;
+      const ay: number = probeAy[p]!;
+      const az: number = probeAz[p]!;
+      const mirrored: boolean = probeMirrored[p] === 1;
       for (let o: number = oct; o <= maxOctave; ++o) {
-        const other: number = 1 << o;
-        const spot: number =
-          (Math.floor(ax / other) * other * wide +
-            Math.floor(ay / other) * other) * wide +
-          Math.floor(az / other) * other;
-        const leafMap: Map<number, ILoftCell> = leavesByOct[o]!;
+        const other: number = levelSizes[o]!;
+        const spot: number | string = gridKey(
+          Math.floor(ax / other) * other,
+          Math.floor(ay / other) * other,
+          Math.floor(az / other) * other,
+        );
+        const leafMap: Map<number | string, ILoftCell> = leavesByOct[o]!;
         let cell: ILoftCell | undefined = leafMap.get(spot);
         if (cell === undefined && passedByOct[o]!.has(spot)) {
           passedByOct[o]!.delete(spot);
-          const pz: number = spot % wide;
-          const py: number = Math.floor(spot / wide) % wide;
-          const px: number = Math.floor(spot / (wide * wide));
+          const [px, py, pz] = decodeGridKey(spot);
           const cx: number = ox + unit * (px + other / 2);
           const cy: number = oy + unit * (py + other / 2);
           const cz: number = oz + unit * (pz + other / 2);
           cell = {
             corner: [px, py, pz],
             size: other,
+            octave: o,
             near: pruneLoftComposition(rooted, cx, cy, cz, BESIDE * other * unit, 2 * other * unit) ?? rooted,
           };
           leafMap.set(spot, cell);
@@ -775,15 +804,15 @@ export function contourLoftComposition(
       }
     }
     if (around.length > 2)
-      edges.push({ cells: around, from: [fx, fy, fz], axis, size, inside });
+      edges.push({ cells: around, from: [fx, fy, fz], axis, size, octave: oct, inside });
   };
   // A cell that comes back joins the end of the list, so its other edges follow.
   for (let idx: number = 0; idx < open.length; ++idx) {
-    const { corner, size, near } = open[idx]!;
+    const { corner, size, octave, near } = open[idx]!;
     const cx0: number = corner[0]!;
     const cy0: number = corner[1]!;
     const cz0: number = corner[2]!;
-    const oct: number = octaveOf(size);
+    const oct: number = octave!;
     for (let axis = 0; axis < 3; ++axis)
       for (let k = 0; k < 4; ++k) {
         const d1: number = k & 1 ? size : 0;
@@ -808,7 +837,7 @@ export function contourLoftComposition(
   const owns: ILoftCell[] = [];
   /** Vertices in whose cell three skins cross on the surface. */
   const cornered: Set<number> = new Set();
-  edges.forEach(({ cells: around, from, axis, size, inside }, i) => {
+  edges.forEach(({ cells: around, from, axis, size, octave, inside }, i) => {
     const mark: number[] = crossing(
       cells[around[0]!.cell]!.near,
       from[0],
@@ -816,7 +845,7 @@ export function contourLoftComposition(
       from[2],
       axis,
       size,
-      octaveOf(size),
+      octave!,
     )!;
     const ids: number[] = sheets[i]!.map((id, k) => {
       const { cell, mirrored } = around[k]!;
@@ -846,13 +875,21 @@ export function contourLoftComposition(
       (v, a) => origin[a]! + unit * (v + size / 2),
     ) as [number, number, number];
     homes.push([cx, cy, cz, near]);
-    creased.push(
-      met.some((p, i) =>
-        met.some(
-          (q, j) => j < i && p[3]! * q[3]! + p[4]! * q[4]! + p[5]! * q[5]! < TURN.creased,
-        ),
-      ),
-    );
+    let hasCrease: boolean = false;
+    for (let i: number = 1; i < met.length && !hasCrease; ++i) {
+      const p: number[] = met[i]!;
+      const px0: number = p[3]!;
+      const py0: number = p[4]!;
+      const pz0: number = p[5]!;
+      for (let j: number = 0; j < i; ++j) {
+        const q: number[] = met[j]!;
+        if (px0 * q[3]! + py0 * q[4]! + pz0 * q[5]! < TURN.creased) {
+          hasCrease = true;
+          break;
+        }
+      }
+    }
+    creased.push(hasCrease);
     if (!creased[id]) {
       choose(id, nx, ny, nz);
       continue;
@@ -1161,14 +1198,32 @@ export function contourLoftComposition(
   for (const { part, reading } of shaped) own(placeOf(part), reading);
   // A reflected vertex lies at the same place of the reflected part. A part
   // that is its own reflection has another place there.
-  const twins: number[] = symmetric
-    ? placed.map(({ solid, frame }) => {
-        const across: ILoftFrame = reflectLoftFrame(frame);
-        return placed.findIndex(
-          (other) => other.solid === solid && isSameLoftFrame(other.frame, across),
-        );
-      })
-    : [];
+  // Index placed parts by solid identity so twin search stays within same-solid buckets.
+  const twins: Int32Array = new Int32Array(symmetric ? placed.length : 0);
+  if (symmetric) {
+    const bySolid: Map<ILoftSolid, number[]> = new Map();
+    const placedSolids: ILoftSolid[] = new Array<ILoftSolid>(placed.length);
+    for (let i: number = 0; i < placed.length; ++i) {
+      const solid: ILoftSolid = placed[i]!.solid;
+      placedSolids[i] = solid;
+      const bucket: number[] | undefined = bySolid.get(solid);
+      if (bucket) bucket.push(i);
+      else bySolid.set(solid, [i]);
+    }
+    for (let i: number = 0; i < placed.length; ++i) {
+      const across: ILoftFrame = reflectLoftFrame(placed[i]!.frame);
+      const bucket: readonly number[] = bySolid.get(placedSolids[i]!)!;
+      let found: number = -1;
+      for (let b: number = 0; b < bucket.length; ++b) {
+        const idx: number = bucket[b]!;
+        if (isSameLoftFrame(placed[idx]!.frame, across)) {
+          found = idx;
+          break;
+        }
+      }
+      twins[i] = found;
+    }
+  }
   let hit: Float64Array | undefined;
   for (let id = count; id < total; ++id) {
     const source: number = id - count;
@@ -1239,16 +1294,36 @@ export function contourLoftComposition(
   const places: Int32Array = new Int32Array(total);
   let left: number = 0;
   for (let id: number = 0; id < total; ++id) places[id] = dropped.has(id) || lost.has(id) ? -1 : left++;
-  const stays = (width: number) => (_: number, i: number): boolean => places[Math.floor(i / width)]! >= 0;
+  const outPositions: Float64Array = new Float64Array(3 * left);
+  const outNormals: Float64Array = new Float64Array(3 * left);
+  const outOwners: Int32Array = new Int32Array(left);
+  const outCharts: Float64Array = new Float64Array(2 * left);
+  for (let id: number = 0; id < total; ++id) {
+    const dest: number = places[id]!;
+    if (dest < 0) continue;
+    const s3: number = 3 * id;
+    const d3: number = 3 * dest;
+    outPositions[d3] = positions[s3]!;
+    outPositions[d3 + 1] = positions[s3 + 1]!;
+    outPositions[d3 + 2] = positions[s3 + 2]!;
+    outNormals[d3] = normals[s3]!;
+    outNormals[d3 + 1] = normals[s3 + 1]!;
+    outNormals[d3 + 2] = normals[s3 + 2]!;
+    outOwners[dest] = owners[id]!;
+    const s2: number = 2 * id;
+    const d2: number = 2 * dest;
+    outCharts[d2] = charts[s2]!;
+    outCharts[d2 + 1] = charts[s2 + 1]!;
+  }
   const mesh = {
-    positions: Float64Array.from(positions.filter(stays(3))),
-    normals: Float64Array.from(normals.filter(stays(3))),
+    positions: outPositions,
+    normals: outNormals,
     indices: Uint32Array.from(kept, (id) => places[id]!),
   };
   return {
     ...mesh,
-    owners: Int32Array.from(owners.filter(stays(1))),
-    charts: Float64Array.from(charts.filter(stays(2))),
+    owners: outOwners,
+    charts: outCharts,
     partners: symmetric
       ? Uint32Array.from({ length: left }, (_, id) => (id < left / 2
           ? id + left / 2

@@ -15,8 +15,10 @@ export function arrangeLoftGrid(grid: {
   readonly starts: Int32Array;
   /** Vertex at a corner of the quads, up to and including the last line and column. */
   readonly corner: (row: number, column: number) => number;
-}): { triangles: Int32Array; bounds: Float64Array; nodes: Int32Array } {
+}): { triangles: Int32Array; bounds: Float64Array; nodes: Int32Array; loose: Int32Array } {
   const { positions, rows, columns, source, starts, corner } = grid;
+  const vertexCount: number = positions.length / 3;
+  const used: Uint8Array = new Uint8Array(vertexCount);
   // Triangles before each row in all columns before each column.
   const before: Int32Array = new Int32Array((rows + 1) * (columns + 1));
   for (let c: number = 0; c < columns; ++c)
@@ -74,6 +76,7 @@ export function arrangeLoftGrid(grid: {
       ) {
         const vertex: number = source[k]!;
         triangles[laid++] = vertex;
+        used[vertex] = 1;
         for (let a: number = 0; a < 3; ++a) {
           const p: number = positions[3 * vertex + a]!;
           if (p < bounds[box + a]!) bounds[box + a] = p;
@@ -83,10 +86,15 @@ export function arrangeLoftGrid(grid: {
     nodes[2 * node] = from;
     nodes[2 * node + 1] = from - laid / 3;
   };
-  const split = (r0: number, r1: number, c0: number, c1: number): number => {
+  const split = (
+    r0: number,
+    r1: number,
+    c0: number,
+    c1: number,
+    count: number,
+  ): number => {
     const node: number = made++;
     for (;;) {
-      const count: number = countOf(r0, r1, c0, c1);
       if (count <= 4) {
         leaf(node, r0, r1, c0, c1);
         return node;
@@ -109,11 +117,11 @@ export function arrangeLoftGrid(grid: {
         continue;
       }
       const first: number = across
-        ? split(r0, r, c0, c1)
-        : split(r0, r1, c0, c);
+        ? split(r0, r, c0, c1, head)
+        : split(r0, r1, c0, c, head);
       const second: number = across
-        ? split(r, r1, c0, c1)
-        : split(r0, r1, c, c1);
+        ? split(r, r1, c0, c1, count - head)
+        : split(r0, r1, c, c1, count - head);
       nodes[2 * node] = first;
       nodes[2 * node + 1] = second;
       for (let a: number = 0; a < 3; ++a) {
@@ -128,10 +136,18 @@ export function arrangeLoftGrid(grid: {
       return node;
     }
   };
-  split(0, rows, 0, columns);
+  split(0, rows, 0, columns, countOf(0, rows, 0, columns));
+  let looseCount: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (used[v] === 0) ++looseCount;
+  const loose: Int32Array = new Int32Array(looseCount);
+  let li: number = 0;
+  for (let v: number = 0; v < vertexCount; ++v)
+    if (used[v] === 0) loose[li++] = v;
   return {
     triangles,
     bounds: bounds.slice(0, 6 * made),
     nodes: nodes.slice(0, 2 * made),
+    loose,
   };
 }
