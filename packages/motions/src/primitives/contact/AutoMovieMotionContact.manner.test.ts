@@ -57,6 +57,19 @@ const LEVER: IAutoMovieRig = {
   sites: [{ id: "handle", surface: { type: "point" }, on: { type: "link", id: "rod", frame: { position: { x: 0.3, y: 0, z: 0 }, rotation: LEVEL } } }],
 };
 
+/** A wheel of 10 cm radius whose tread rolls about its X axis. */
+const WHEEL: IAutoMovieRig = {
+  type: "rig", id: "wheel", materials: [{ id: "rubber", friction: 1, restitution: 0, compliance: 0, damping: 0 }],
+  links: [{
+    id: "rim", mass: { mass: 2, centre: ORIGIN, moments: { x: 0.008, y: 0.008, z: 0.008 }, products: ORIGIN },
+    solids: [{ kind: "sphere", id: "tread", material: "rubber", radius: 0.1, transform: { position: ORIGIN, rotation: LEVEL } }],
+  }],
+  sites: [{
+    id: "roll", material: "rubber", rolls: { x: 1, y: 0, z: 0 }, surface: { type: "solid", solid: "tread" },
+    on: { type: "link", id: "rim", frame: { position: ORIGIN, rotation: LEVEL } },
+  }],
+};
+
 describe("AutoMovieMotionContact under a manner", (): void => {
   test("a manner draws when a hold begins and how long it lasts", (): void => {
     const place: IAutoMovieVector3 = { x: 0.1, y: 0.8, z: 0.6 };
@@ -191,6 +204,32 @@ describe("AutoMovieMotionContact under a manner", (): void => {
           const second = played.second(`${who} pulls/${name}`);
           assertNear(distanceOf(played.frame(who, "tip", second, "left").position, played.frame(`lever of ${who}`, "handle", second, "left").position), 0, `${who} is at the handle at ${name}`);
         }
+      },
+    });
+  });
+
+  test("a manner draws how long a wheel rolls, and it turns by way over radius", (): void => {
+    checkManner({
+      seconds: 2.2, props: TABLES,
+      body: (who) => ({
+        id: who, rig: { ...WHEEL, id: `wheel of ${who}` },
+        start: { in: { type: "world" as const }, place: { position: beside(who, { x: 0, y: 0.7, z: 0.55 }), rotation: LEVEL } },
+      }),
+      drawn: { lasts: { mean: 1, spread: 0.2, error: SECOND } },
+      act: (who, { lasts }) => [AutoMovieMotionContact.roll({
+        id: `${who} rolls`, from: STAGE_START, a: onPart(`table of ${who}`, "top"), b: onPart(who, "roll"), lasts,
+        way: { points: [{ place: { x: 0, y: 0.1, z: -0.1 } }, { place: { x: 0, y: 0.1, z: 0.05 } }], attitude: { type: "free" }, pace: { type: "eased" } },
+      })],
+      read: (played, who) => ({ lasts: played.second(`${who} rolls/end`) - played.second(`${who} rolls/begin`) }),
+      holds: (played, who) => {
+        const end = played.second(`${who} rolls/end`);
+        const { position, rotation } = played.frame(who, null, end, "left");
+        const start = played.frame(who, null, played.second(`${who} rolls/begin`)).position;
+        assertNear(position.z - start.z, 0.15, `${who} rolls along +Z`);
+        assertNear(position.z, 0.7, `${who} reaches the end of the way`);
+        assertNear(position.y, 0.7, `${who} stays on table`);
+        // 0.15 m travel on a 0.1 m radius wheel turns by 1.5 radians about +X.
+        assertNear(2 * Math.atan2(rotation.x, rotation.w), 1.5, `${who} turns by way over radius`, 0.01);
       },
     });
   });
