@@ -113,12 +113,16 @@ export function prepareSurfaceMarks({
           : (second - seconds[row]!) / (seconds[next]! - seconds[row]!);
       const oneMinusShare: number = 1 - share;
       for (let i: number = 0; i < tracks.length; ++i) {
-        const { depths, highestRows, highestDepths } = tracks[i]!;
-        const d0: number = depths.get(row) ?? 0;
-        const d1: number = share > 0 ? (depths.get(row + 1) ?? 0) : 0;
+        const { rows: trackRows, values: trackValues, prefixMax } = tracks[i]!;
+        const idx: number = lastRowAt(trackRows, row);
+        const d0: number =
+          idx >= 0 && trackRows[idx] === row ? trackValues[idx]! : 0;
+        const d1: number =
+          share > 0 && idx + 1 < trackRows.length && trackRows[idx + 1] === row + 1
+            ? trackValues[idx + 1]!
+            : 0;
         const now: number = oneMinusShare * d0 + share * d1;
-        const idx: number = lastRowAt(highestRows, row);
-        const past: number = idx >= 0 ? highestDepths[idx]! : 0;
+        const past: number = idx >= 0 ? prefixMax[idx]! : 0;
         const kept: number = keeps * (now > past ? now : past);
         out[i] = now > kept ? now : kept;
       }
@@ -130,34 +134,33 @@ export function prepareSurfaceMarks({
     : { success: false, value, errors };
 }
 
-/** What is known of one corner over the rows, stored in flat typed arrays for O(log M) reads. */
+/** What is known of one corner over the rows, stored in flat typed arrays for one O(log M) lookup per frame. */
 interface ITrack {
-  readonly depths: ReadonlyMap<number, number>;
+  /** Sorted row indices at which this corner was pressed. */
+  readonly rows: Int32Array;
 
-  /** Sorted rows at which the corner reached a new greatest depth. */
-  readonly highestRows: Int32Array;
+  /** Press depth at each entry of `rows`. */
+  readonly values: Float64Array;
 
-  /** Monotonically increasing peak depth at each entry of `highestRows`. */
-  readonly highestDepths: Float64Array;
+  /** Running maximum depth over `0..i` for each entry of `rows`. */
+  readonly prefixMax: Float64Array;
 }
 
 function trackOf(depths: ReadonlyMap<number, number>): ITrack {
   const sorted = [...depths].sort(([a], [b]) => a - b);
-  const rows: number[] = [];
-  const peaks: number[] = [];
+  const length: number = sorted.length;
+  const rows: Int32Array = new Int32Array(length);
+  const values: Float64Array = new Float64Array(length);
+  const prefixMax: Float64Array = new Float64Array(length);
   let peak: number = 0;
-  for (const [row, depth] of sorted) {
-    if (depth > peak) {
-      peak = depth;
-      rows.push(row);
-      peaks.push(depth);
-    }
+  for (let i: number = 0; i < length; ++i) {
+    const [row, depth] = sorted[i]!;
+    rows[i] = row;
+    values[i] = depth;
+    if (depth > peak) peak = depth;
+    prefixMax[i] = peak;
   }
-  return {
-    depths,
-    highestRows: Int32Array.from(rows),
-    highestDepths: Float64Array.from(peaks),
-  };
+  return { rows, values, prefixMax };
 }
 
 /** First index in sorted `values` strictly greater than `target`, or `values.length`. */

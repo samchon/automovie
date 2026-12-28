@@ -2,7 +2,12 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { AutoMovieGeometryMath as Math3 } from "../../math/algebra/AutoMovieGeometryMath";
 import type { AutoMovieGeometryVesselContents } from "../../space/AutoMovieGeometryVesselContents";
-import { writeSineCosine } from "../binary64/binary64Operations/writeSineCosine";
+import {
+  acosBinary64,
+  cbrtBinary64,
+  cosBinary64,
+  writeSineCosine,
+} from "../binary64/binary64Operations";
 import { searchSorted } from "../sorted-search/searchSorted";
 import type { IVesselFaces } from "./IVesselFaces";
 import type { IVesselRoom } from "./IVesselRoom";
@@ -267,8 +272,8 @@ export function fillVessel({
 /** Degrees between two rows of the table over the tilt. */
 const STEP: number = 5;
 
-/** Maximum safeguarded Newton iterations solving the exact slab cubic `V(u) = wanted`. */
-const MAX_NEWTON_STEPS: number = 50;
+/** Maximum safeguarded Newton polish steps after closed-form cubic solve. */
+const MAX_POLISH_STEPS: number = 4;
 
 const UP: readonly number[] = [0, 1, 0];
 
@@ -281,6 +286,9 @@ function roomForSweep({ vertices, corners }: IVesselFaces): IVesselSweep {
     shown: new Float64Array(corners.length / 3),
     reached: new Float64Array(vertCount),
     changes: new Float64Array(4 * vertCount),
+    cubics: new Float64Array(4 * vertCount),
+    low: 0,
+    invSpan: 0,
   };
 }
 
@@ -348,23 +356,109 @@ function readSurfaces(
       cubic = cubicOf(++k);
 
     const { c0, c1, c2, c3, dz, zLo } = cubic;
-    let lo: number = 0;
-    let hi: number = dz;
-    let u: number = 0.5 * dz;
-    const uTol: number = 1e-14 * Math.max(1, dz);
-    const vTol: number = 1e-15 * volume;
-    for (let iter: number = 0; iter < MAX_NEWTON_STEPS; ++iter) {
-      const val: number = c0 + u * (c1 + u * (c2 + u * c3));
-      const diff: number = val - wanted;
-      if (Math.abs(diff) <= vTol || hi - lo <= uTol) break;
-      if (diff < 0) lo = u;
-      else hi = u;
-      const deriv: number = c1 + u * (2 * c2 + 3 * c3 * u);
-      const next: number = deriv > 0 ? u - diff / deriv : 0.5 * (lo + hi);
-      u = next > lo && next < hi ? next : 0.5 * (lo + hi);
-    }
+    const u: number = solveSlabCubicRoot(c0, c1, c2, c3, dz, wanted, volume);
     return { normal, height: zLo + u };
   };
+}
+
+/**
+ * Closed-form root of the monotone slab cubic `c0 + c1*u + c2*u^2 + c3*u^3 = wanted` on `[0, dz]`,
+ * followed by at most a couple of safeguarded Newton polish steps to recover full binary64 precision.
+ */
+function solveSlabCubicRoot(
+  c0: number,
+  c1: number,
+  c2: number,
+  c3: number,
+  dz: number,
+  wanted: number,
+  volume: number,
+): number {
+  const d0: number = c0 - wanted;
+  if (d0 >= 0 || dz <= 0) return 0;
+  const fHi: number = d0 + dz * (c1 + dz * (c2 + dz * c3));
+  if (fHi <= 0) return dz;
+
+  // Rescale u = t * dz onto [0, 1] for well-conditioned closed-form root selection.
+  const p0: number = d0;
+  const p1: number = c1 * dz;
+  const p2: number = c2 * dz * dz;
+  const p3: number = c3 * dz * dz * dz;
+  const mag: number = Math.max(
+    Math.abs(p0),
+    Math.abs(p1),
+    Math.abs(p2),
+    Math.abs(p3),
+  );
+  let t: number = 0.5;
+  if (mag > 0) {
+    const a: number = p3 / mag;
+    const b: number = p2 / mag;
+    const c: number = p1 / mag;
+    const d: number = p0 / mag;
+    if (Math.abs(a) <= 1e-12) {
+      if (Math.abs(b) <= 1e-12) {
+        t = c > 0 ? Math.min(1, Math.max(0, -d / c)) : 0.5;
+      } else {
+        const disc: number = Math.max(0, c * c - 4 * b * d);
+        const denom: number = c + Math.sqrt(disc);
+        t = denom > 0 ? Math.min(1, Math.max(0, (-2 * d) / denom)) : 0.5;
+      }
+    } else {
+      const qb: number = b / a;
+      const qc: number = c / a;
+      const qd: number = d / a;
+      const shift: number = qb / 3;
+      const p: number = qc - qb * shift;
+      const q: number = (2 * qb * qb * qb - 9 * qb * qc + 27 * qd) / 27;
+      const halfQ: number = 0.5 * q;
+      const thirdP: number = p / 3;
+      const disc: number = halfQ * halfQ + thirdP * thirdP * thirdP;
+      if (disc > 0) {
+        const s: number = Math.sqrt(disc);
+        const cand: number =
+          cbrtBinary64(-halfQ + s) + cbrtBinary64(-halfQ - s) - shift;
+        if (cand >= 0 && cand <= 1) t = cand;
+      } else {
+        const r: number = 2 * Math.sqrt(Math.max(0, -thirdP));
+        const denom: number = p * r;
+        const arg: number = denom !== 0
+          ? Math.min(1, Math.max(-1, (3 * q) / denom))
+          : 0;
+        const theta: number = acosBinary64(arg) / 3;
+        const twoThirdPi: number = (2 * Math.PI) / 3;
+        let bestErr: number = Infinity;
+        for (let k: number = 0; k < 3; ++k) {
+          const cand: number = r * cosBinary64(theta - k * twoThirdPi) - shift;
+          if (cand < -1e-9 || cand > 1 + 1e-9) continue;
+          const clamped: number = Math.min(1, Math.max(0, cand));
+          const err: number = Math.abs(
+            d + clamped * (c + clamped * (b + clamped * a)),
+          );
+          if (err < bestErr) {
+            bestErr = err;
+            t = clamped;
+          }
+        }
+      }
+    }
+  }
+
+  let lo: number = 0;
+  let hi: number = dz;
+  let u: number = t * dz;
+  const uTol: number = 1e-14 * Math.max(1, dz);
+  const vTol: number = 1e-15 * volume;
+  for (let iter: number = 0; iter < MAX_POLISH_STEPS; ++iter) {
+    const diff: number = d0 + u * (c1 + u * (c2 + u * c3));
+    if (Math.abs(diff) <= vTol || hi - lo <= uTol) break;
+    if (diff < 0) lo = u;
+    else hi = u;
+    const deriv: number = c1 + u * (2 * c2 + 3 * c3 * u);
+    const next: number = deriv > 0 ? u - diff / deriv : 0.5 * (lo + hi);
+    u = next > lo && next < hi ? next : 0.5 * (lo + hi);
+  }
+  return u;
 }
 
 /** The least and the greatest height of corners along a normal. */

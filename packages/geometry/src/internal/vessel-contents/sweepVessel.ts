@@ -21,7 +21,7 @@ export function sweepVessel(
   low: number,
   span: number,
 ): number {
-  const { heights, levels, ranks, shown, reached, changes } = into;
+  const { heights, levels, ranks, shown, reached, changes, cubics } = into;
   const vertCount: number = heights.length;
   const triCount: number = shown.length;
   // The levels are a prefix of the sorted heights, so both share one buffer.
@@ -123,10 +123,19 @@ export function sweepVessel(
     a1 += changes[first + k]!;
     a2 += changes[second + k]!;
     a3 += changes[third + k]!;
+    if (cubics !== undefined) {
+      const base: number = 4 * k;
+      cubics[base] = a0;
+      cubics[base + 1] = a1;
+      cubics[base + 2] = a2;
+      cubics[base + 3] = a3;
+    }
     const s: number = (levels[k + 1]! - low) * invSpan;
     const below: number = a0 + s * (a1 + s * (a2 + s * a3));
     if (below > most) most = below;
     reached[k] = most;
   }
+  into.low = low;
+  into.invSpan = invSpan;
   return count;
 }

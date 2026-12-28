@@ -122,19 +122,22 @@ export function prepareSurfaceLayer({
   let laid: number = 0;
   let taken: number = 0;
   for (const { depth, within } of patches) {
-    const middle: number = within && count > 0 ? nearestTo(within.place) : -1;
-    for (let corner: number = 0; corner < count; ++corner) {
-      if (slope < Infinity && dot(outward[corner]!, up) < least) continue;
-      if (!within) {
+    if (!within) {
+      for (let corner: number = 0; corner < count; ++corner) {
+        if (slope < Infinity && dot(outward[corner]!, up) < least) continue;
         depths[corner] = depths[corner]! + depth;
-        continue;
       }
-      const inside: number = middle < 0
-        ? 0
-        : within.radius - awayFrom(middle, corner);
+      continue;
+    }
+    if (count === 0) continue;
+    const middle: number = nearestTo(within.place);
+    // Bounded circular patches only affect corners within `within.radius` of `at[middle]`.
+    found.within(pointSpan(at[middle]!), within.radius, (corner) => {
+      if (slope < Infinity && dot(outward[corner]!, up) < least) return;
+      const inside: number = within.radius - awayFrom(middle, corner);
       if (inside > 0)
         depths[corner] = depths[corner]! + Math.min(depth, inside * slope);
-    }
+    });
   }
 
   const rows: INearSolid[][] = seconds.map(() => []);
@@ -342,9 +345,45 @@ function spreadOf(
     row,
   ) =>
     (place && volumes[row]! > 0 ? [[place, volumes[row]!] as const] : []));
-  const fullest: number = landed.reduce((most, [middle]) =>
-    Math.max(most, landed.reduce((sum, [place, volume]) =>
-      (distance(place, middle) <= radius ? sum + volume : sum), 0)), 0);
+  let fullest: number = 0;
+  if (landed.length <= 16 || !(radius > 0)) {
+    for (let i: number = 0; i < landed.length; ++i) {
+      const middle: IAutoMovieVector3 = landed[i]![0];
+      let sum: number = 0;
+      for (let j: number = 0; j < landed.length; ++j) {
+        if (distance(landed[j]![0], middle) <= radius) sum += landed[j]![1];
+      }
+      if (sum > fullest) fullest = sum;
+    }
+  } else {
+    const cells: Map<string, (readonly [IAutoMovieVector3, number])[]> = new Map();
+    for (let i: number = 0; i < landed.length; ++i) {
+      const entry = landed[i]!;
+      const p: IAutoMovieVector3 = entry[0];
+      const key: string = `${Math.floor(p.x / radius)},${Math.floor(p.y / radius)},${Math.floor(p.z / radius)}`;
+      const bucket = cells.get(key);
+      if (bucket !== undefined) bucket.push(entry);
+      else cells.set(key, [entry]);
+    }
+    for (let i: number = 0; i < landed.length; ++i) {
+      const middle: IAutoMovieVector3 = landed[i]![0];
+      const cx: number = Math.floor(middle.x / radius);
+      const cy: number = Math.floor(middle.y / radius);
+      const cz: number = Math.floor(middle.z / radius);
+      let sum: number = 0;
+      for (let dx: number = -1; dx <= 1; ++dx)
+        for (let dy: number = -1; dy <= 1; ++dy)
+          for (let dz: number = -1; dz <= 1; ++dz) {
+            const bucket = cells.get(`${cx + dx},${cy + dy},${cz + dz}`);
+            if (bucket === undefined) continue;
+            for (let j: number = 0; j < bucket.length; ++j) {
+              if (distance(bucket[j]![0], middle) <= radius)
+                sum += bucket[j]![1];
+            }
+          }
+      if (sum > fullest) fullest = sum;
+    }
+  }
   return Math.max(
     radius,
     powBinary64((4 * fullest) / (Math.PI * slope), 1 / 3),
