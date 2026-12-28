@@ -373,3 +373,58 @@ test("one report can read a held body after a nested delay threw", () => {
   assert.ok(!("type" in answer));
   assert.equal(answer[0]!.at.position.x, 0.75);
 });
+
+test("unread body root or carried holder returns open instead of silent placeholder pose", () => {
+  const source = partedLoad();
+  // Crate (body 1) moves on [0, 1] and is carried by floor/carrier (body 0) on [0, 0.5].
+  // Marking body 1's root unread on [0, 1] must return open on body 1's frame.
+  const crateFrame = [linkFrame(1, 0)];
+  const unreadRoot: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: true, coordinates: new Int32Array(0), interval: { start: 0, end: 1 } }],
+  };
+  const rootBlocked = prepareFramePlayer(createContext({ ...source, motion: unreadRoot }, null), crateFrame)
+    .place(crateFrame, 0.25, "right");
+  assert.ok("type" in rootBlocked && rootBlocked.type === "open", "unread moving root must not clear frame placement");
+
+  // Positive control: unread only on [0.5, 1] still places cleanly on [0, 0.5) and blocks on [0.5, 1].
+  const partialUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: true, coordinates: new Int32Array(0), interval: { start: 0.5, end: 1 } }],
+  };
+  const partialPlayer = prepareFramePlayer(createContext({ ...source, motion: partialUnread }, null), crateFrame);
+  assert.ok(!("type" in partialPlayer.place(crateFrame, 0.25, "right")));
+  const blockedSecondHalf = partialPlayer.place(crateFrame, 0.75, "right");
+  assert.ok("type" in blockedSecondHalf && blockedSecondHalf.type === "open");
+
+  // Carrier unread check: when body 0 actively holds body 1 via relation 0 on [0, 0.5] and releases it
+  // to a free placement on [0.5, 1], marking body 0's root unread must block placing body 1 on [0, 0.5)
+  // while still allowing body 1 on [0.5, 1] once released.
+  const crateBody = source.motion.bodies[1]!;
+  const heldPlacements = [
+    { ...crateBody.placements[0]!, type: "held" as const, relation: 0, body: 0, link: 0 },
+    { ...crateBody.placements[1]!, type: "free" as const },
+  ];
+  const carrierUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    bodies: [source.motion.bodies[0]!, { ...crateBody, placements: heldPlacements }],
+    unread: [{ body: 0, root: true, coordinates: new Int32Array(0), interval: { start: 0, end: 1 } }],
+  };
+  const carrierPlayer = prepareFramePlayer(createContext({ ...source, motion: carrierUnread }, null), crateFrame);
+  const heldBlocked = carrierPlayer.place(crateFrame, 0.25, "right");
+  assert.ok("type" in heldBlocked && heldBlocked.type === "open", "unread active carrier must block carried body placement");
+  // Positive control: after release at t=0.5, body 1 is no longer held by body 0.
+  assert.ok(!("type" in carrierPlayer.place(crateFrame, 0.75, "right")));
+
+  // Chain coordinate unread check: unread coordinate 0 on crate blocks distal link 2 while leaving root link 0 readable.
+  const coordUnread: IAutoMovieStagedMotion = {
+    ...source.motion,
+    unread: [{ body: 1, root: false, coordinates: Int32Array.of(0), interval: { start: 0, end: 1 } }],
+  };
+  const tipFrame = [linkFrame(1, 2)];
+  const coordBlocked = prepareFramePlayer(createContext({ ...source, motion: coordUnread }, null), tipFrame)
+    .place(tipFrame, 0.25, "right");
+  assert.ok("type" in coordBlocked && coordBlocked.type === "open", "unread ancestor joint coordinate must block distal link frame");
+  assert.ok(!("type" in prepareFramePlayer(createContext({ ...source, motion: coordUnread }, null), crateFrame)
+    .place(crateFrame, 0.25, "right")));
+});

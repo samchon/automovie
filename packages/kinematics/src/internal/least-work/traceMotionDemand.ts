@@ -144,6 +144,13 @@ export function traceMotionDemand(
       statement.required === true)
     )
       see(number);
+  for (const part of staging.staging.report ?? [])
+    if (
+      typeof part !== "string" &&
+      part.type === "contact-sampling" &&
+      statements[part.statement]?.statement.type === "relation"
+    )
+      see(part.statement);
   for (const { moment, when } of choices)
     for (const one of when) {
       if (one === null) continue;

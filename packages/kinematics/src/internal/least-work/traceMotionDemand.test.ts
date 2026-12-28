@@ -2,8 +2,12 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { findReads } from "../staging-reading/findReads";
+import { GROUND_RIG } from "../test/GROUND_RIG";
 import { drawChain } from "../test/drawChain";
 import { stateBodies } from "../test/stateBodies";
+import { atMoment } from "../test/trial/atMoment";
+import { onBody } from "../test/trial/onBody";
+import { spanOf } from "../test/trial/spanOf";
 import { traceMotionDemand } from "./traceMotionDemand";
 
 test("one demand crosses a shared tie once and reaches no independent or removed member", (): void => {
@@ -32,4 +36,49 @@ test("one demand crosses a shared tie once and reaches no independent or removed
     assert.equal(visits, 2, "empty demand never visits any tie");
     assert.deepEqual(empty.unknowns, []);
   }
+});
+
+test("contact-sampling reports seed relation and body demand even when outputs are empty", (): void => {
+  const { staging } = stateBodies({
+    bodies: [
+      { id: "deck", fixed: true, rig: GROUND_RIG },
+      { id: "box", rig: drawChain("box", [{ length: 0.5 }]) },
+    ],
+    statements: [
+      {
+        type: "relation",
+        id: "slide",
+        meet: "surfaces",
+        during: spanOf(atMoment("start")),
+        a: onBody("deck", "top"),
+        b: onBody("box", "tip"),
+      },
+    ],
+  });
+  const reads = findReads(staging);
+  const relationIndex = staging.statements.findIndex((s) => s.statement.type === "relation");
+  assert.ok(relationIndex >= 0);
+
+  // Control without contact-sampling report: empty outputs demand neither statement nor body.
+  const withoutReport = traceMotionDemand({ staging, reads, outputs: [] });
+  assert.deepEqual([...withoutReport.statements], []);
+  assert.deepEqual(withoutReport.unknowns, []);
+
+  // With contact-sampling report: relation statement and its moving box root are demanded.
+  const withReport = traceMotionDemand({
+    staging: {
+      ...staging,
+      staging: {
+        ...staging.staging,
+        report: [{ type: "contact-sampling", statement: relationIndex, seconds: [0, 1], maxDistance: 0.75 }],
+      },
+    },
+    reads,
+    outputs: [],
+  });
+  assert.ok(withReport.statements.includes(relationIndex), "contact-sampling report must seed its relation");
+  assert.ok(
+    withReport.unknowns.some(({ unknown }) => unknown.body === 1 && unknown.root),
+    "contact-sampling report must demand the moving body root",
+  );
 });

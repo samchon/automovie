@@ -101,3 +101,49 @@ test("a folded run compares each seam to the first retained origin after insert,
     assert.deepEqual(foldCurve(way(2, 0), { before: changed.now, now: { targets: [], spans: [], folds: [] } }), original);
   }
 });
+
+test.each([16, 32])("keyedWay bypasses keyedRates and channel transposition when all %i interior keys state rates (#8557)", (count) => {
+  let valueIndexReads = 0;
+  const makeKeys = (openMiddle: boolean): readonly IBaseKey[] =>
+    Array.from({ length: count }, (_, i) => {
+      const raw = [i, 2 * i, -i];
+      const value = new Proxy(raw, {
+        get(target, prop) {
+          if (typeof prop === "string" && /^\d+$/u.test(prop)) ++valueIndexReads;
+          return Reflect.get(target, prop, target);
+        },
+      });
+      return {
+        second: i * 0.5,
+        value,
+        rate: openMiddle && i === count / 2 ? null : [2, 4, -2],
+      };
+    });
+
+  // Capture knots directly without reading knot.value elements inside the writer stub.
+  let seenKnots: readonly { readonly second: number; readonly rate: readonly number[] }[] = [];
+  const stubWrite = (_name: string, kind: IAutoMovieStagedCurve["kind"], knots: readonly { readonly second: number; readonly value: readonly number[]; readonly rate: readonly number[] }[]): IAutoMovieStagedCurve => {
+    seenKnots = knots;
+    return { kind, width: 3, times: Float64Array.of(0, 1), coefficients: new Float64Array(12) };
+  };
+
+  valueIndexReads = 0;
+  keyedWay("place", makeKeys(false), [1, 2, -1], stubWrite);
+  assert.equal(seenKnots.length, count);
+  assert.equal(valueIndexReads, 0, `expected 0 value reads on ${count} all-stated keys, got ${valueIndexReads}`);
+  // Real curve output must also match when first/last rates are null (end rates default to `from` and `0`).
+  const endDefaults = makeKeys(false).map((one, i) => ({
+    ...one,
+    rate: i === 0 || i === count - 1 ? null : one.rate,
+  }));
+  valueIndexReads = 0;
+  keyedWay("place", endDefaults, [1, 2, -1], stubWrite);
+  assert.equal(valueIndexReads, 0);
+  assert.deepEqual(seenKnots[0]!.rate, [1, 2, -1]);
+  assert.deepEqual(seenKnots[count - 1]!.rate, [0, 0, 0]);
+
+  // Positive control: one open interior key invokes keyedRates and reads channel values.
+  valueIndexReads = 0;
+  keyedWay("place", makeKeys(true), [1, 2, -1], stubWrite);
+  assert.ok(valueIndexReads >= 3 * count, `expected channel value reads when interior rate is null, got ${valueIndexReads}`);
+});

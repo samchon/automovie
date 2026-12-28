@@ -135,21 +135,8 @@ export function layBases(
     const wantsRoot = needRoot === null || needRoot[body] === 1;
     const wantsCoords = needCoords === null ? null : needCoords[body];
     if (!wantsRoot && wantsCoords === undefined) {
-      const { rig, start, from, to } = staging.bodies[body]!;
-      const coordCount = rig.coordinates.length;
-      pieces[body] = {
-        body,
-        interval: { start: secondOf(from), end: secondOf(to) },
-        holder: -1,
-        place: null,
-        attitude: null,
-        coordinates: new Array<null>(coordCount).fill(null),
-        still: coordCount === 0
-          ? new Float64Array(0)
-          : start
-            ? start.values.slice()
-            : Float64Array.from(rig.coordinates, ({ rest }): number => rest),
-      };
+      const { from, to } = staging.bodies[body]!;
+      pieces[body] = skippedPiece(staging, body, secondOf(from), secondOf(to));
       continue;
     }
     remaining[body] = 1;
@@ -226,4 +213,38 @@ export function layBases(
     );
   }
   return answerWith(pieces, findings);
+}
+
+/** Lazy placeholder for an unrequested body that defers rig and coordinate allocation until read. */
+function skippedPiece(
+  staging: AutoMovieKinematicsBaseLaying.IProps["staging"],
+  body: number,
+  startSecond: number,
+  endSecond: number,
+): IAutoMovieResolvedPieces {
+  let coords: null[] | undefined;
+  let still: Float64Array | undefined;
+  return {
+    body,
+    interval: { start: startSecond, end: endSecond },
+    holder: -1,
+    place: null,
+    attitude: null,
+    get coordinates(): readonly null[] {
+      coords ??= new Array<null>(staging.bodies[body]!.rig.coordinates.length).fill(null);
+      return coords;
+    },
+    get still(): Float64Array {
+      if (still === undefined) {
+        const { rig, start } = staging.bodies[body]!;
+        const coordCount = rig.coordinates.length;
+        still = coordCount === 0
+          ? new Float64Array(0)
+          : start
+            ? start.values.slice()
+            : Float64Array.from(rig.coordinates, ({ rest }): number => rest);
+      }
+      return still;
+    },
+  };
 }

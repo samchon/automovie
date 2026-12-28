@@ -64,4 +64,27 @@ describe("keyedRates tridiagonal and active-set solver", (): void => {
     const clamped = keyedRates(stepSec, stepVal, stepStated);
     checkKkt(stepSec, stepVal, stepStated, clamped);
   });
+
+  test.each([16, 32])("bypasses slope and tridiagonal setup when all %i keys state explicit rates (#8557)", (n): void => {
+    const seconds = Array.from({ length: n }, (_, i) => i * 0.25);
+    const rawValues = seconds.map((t) => t * t);
+    const stated = seconds.map((t) => 2 * t);
+    let valueReads = 0;
+    const observedValues = new Proxy(rawValues, {
+      get(target, prop) {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++valueReads;
+        return Reflect.get(target, prop, target);
+      },
+    });
+    const out = keyedRates(seconds, observedValues, stated);
+    assert.deepEqual(out, stated);
+    assert.equal(valueReads, 0, `expected 0 value reads when all ${n} rates are stated, got ${valueReads}`);
+
+    // Positive control: leaving one interior rate null reads values and solves the tridiagonal system.
+    const openStated: (number | null)[] = stated.map((r, i) => (i === n / 2 ? null : r));
+    valueReads = 0;
+    const solved = keyedRates(seconds, observedValues, openStated);
+    assert.ok(valueReads >= 2 * (n - 1), `expected value reads on open interior key, got ${valueReads}`);
+    assert.equal(solved.length, n);
+  });
 });

@@ -49,30 +49,55 @@ function joinKeys(
   write: IKeyedCurves | undefined,
   name: string,
 ): IPacedWay {
-  const seconds: number[] = keys.map(({ second }: IBaseKey): number => second);
-  const rates: number[][] = keys[0]!.value.map(
-    (_: number, c: number): number[] =>
-      keyedRates(
-        seconds,
-        keys.map(({ value }: IBaseKey): number => value[c]!),
-        keys.map(({ rate }: IBaseKey, index: number): number | null =>
-          rate !== null
-            ? rate[c]!
-            : index === 0
-              ? from[c]!
-              : index === keys.length - 1
-                ? 0
-                : null,
+  let allStated: boolean = true;
+  for (let index: number = 1; index < keys.length - 1; ++index) {
+    if (keys[index]!.rate === null) {
+      allStated = false;
+      break;
+    }
+  }
+  let knots: ICurveKnot[];
+  if (allStated) {
+    let zeros: number[] | undefined;
+    const zeroRate = (): readonly number[] =>
+      (zeros ??= new Array<number>(from.length).fill(0));
+    knots = keys.map(
+      ({ second, value, rate }: IBaseKey, index: number): ICurveKnot => ({
+        second,
+        value,
+        rate: rate !== null
+          ? rate
+          : index === 0
+            ? from
+            : zeroRate(),
+      }),
+    );
+  } else {
+    const seconds: number[] = keys.map(({ second }: IBaseKey): number => second);
+    const rates: number[][] = keys[0]!.value.map(
+      (_: number, c: number): number[] =>
+        keyedRates(
+          seconds,
+          keys.map(({ value }: IBaseKey): number => value[c]!),
+          keys.map(({ rate }: IBaseKey, index: number): number | null =>
+            rate !== null
+              ? rate[c]!
+              : index === 0
+                ? from[c]!
+                : index === keys.length - 1
+                  ? 0
+                  : null,
+          ),
         ),
-      ),
-  );
-  const knots: ICurveKnot[] = keys.map(
-    ({ second, value }: IBaseKey, index: number): ICurveKnot => ({
-      second,
-      value,
-      rate: rates.map((row: number[]): number => row[index]!),
-    }),
-  );
+    );
+    knots = keys.map(
+      ({ second, value }: IBaseKey, index: number): ICurveKnot => ({
+        second,
+        value,
+        rate: rates.map((row: number[]): number => row[index]!),
+      }),
+    );
+  }
   const way: IAutoMovieStagedCurve | null = knots.length > 1
     ? write
       ? write(name, kind, knots)
@@ -81,6 +106,6 @@ function joinKeys(
   return {
     way,
     end: knots.at(-1)!,
-    last: keys.length > 1 ? seconds.at(-1)! - seconds.at(-2)! : null,
+    last: keys.length > 1 ? keys.at(-1)!.second - keys.at(-2)!.second : null,
   };
 }

@@ -24,6 +24,20 @@ export function keyedRates(
     return rates;
   }
 
+  let hasOpen: boolean = false;
+  for (let k: number = 1; k < n - 1; ++k) {
+    if (stated[k] === null) {
+      hasOpen = true;
+      break;
+    }
+  }
+  if (!hasOpen) {
+    rates[0] = stated[0] ?? 0;
+    for (let k: number = 1; k < n - 1; ++k) rates[k] = stated[k]!;
+    rates[n - 1] = stated[n - 1] ?? 0;
+    return rates;
+  }
+
   const m: number = n - 1;
   const invH: Float64Array = new Float64Array(m);
   const slopes: Float64Array = new Float64Array(m);
@@ -43,6 +57,7 @@ export function keyedRates(
   rates[n - 1] = stated[n - 1] ?? 0;
   fixed[n - 1] = 1;
 
+  let hasFree: boolean = false;
   for (let k: number = 1; k < n - 1; ++k) {
     const given: number | null = stated[k]!;
     if (given !== null) {
@@ -67,7 +82,9 @@ export function keyedRates(
     high[k] = sign > 0 ? cap : 0;
     rates[k] = 0;
     fixed[k] = 0;
+    hasFree = true;
   }
+  if (!hasFree) return rates;
 
   // Reusable Thomas scratch buffers sized to n.
   const cPrime: Float64Array = new Float64Array(n);

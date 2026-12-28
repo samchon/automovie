@@ -58,7 +58,7 @@ function observeBaseReads(
 }
 
 describe("Demand-filtered base laying", (): void => {
-  test.each([8, 16])("skips root and key work for unread bodies among %i independent moving bodies", (count): void => {
+  test.each([8, 16])("skips root, key and rig work for unread bodies among %i independent moving bodies", (count): void => {
     const rig = drawRig([-1]);
     const declared = stageBases(
       Array.from({ length: count }, (_, i) => ({ ...rig, id: `body-${i}` })),
@@ -75,21 +75,42 @@ describe("Demand-filtered base laying", (): void => {
     );
     const full = acceptStaged(layBases({ ...declared, carried: [] }));
     const singleObs = observeBaseReads(declared.staging);
+    const rigReads = new Int32Array(count);
+    const observedBodies = singleObs.staging.bodies.map((entry, idx) => {
+      const rawRig = entry.rig;
+      return {
+        ...entry,
+        get rig() {
+          ++rigReads[idx]!;
+          return rawRig;
+        },
+      };
+    });
     const filtered = acceptStaged(
-      layBases({ ...declared, staging: singleObs.staging, carried: [], demand: demandFor([0]) }),
+      layBases({
+        ...declared,
+        staging: { ...singleObs.staging, bodies: observedBodies },
+        carried: [],
+        demand: demandFor([0]),
+      }),
     );
     assert.equal(filtered.length, count);
     // Exact parity for the demanded body.
     assert.deepEqual(filtered[0], full[0]);
     assert.ok(filtered[0]!.place !== null);
     assert.equal(evaluateStagedCurve(filtered[0]!.place, 1)[0], 1);
-    // Solving and discarding would still read root/keys on skipped bodies; require 0 reads on 1..count-1.
+    // Solving and discarding would still read root/keys/rig on skipped bodies; require 0 reads on 1..count-1.
     assert.ok((singleObs.rootReads.get(0) ?? 0) > 0);
+    assert.ok(rigReads[0]! > 0);
     for (let b = 1; b < count; ++b) {
       assert.equal(singleObs.rootReads.get(b) ?? 0, 0, `body ${b} root must not be read`);
       assert.equal(singleObs.keyReads.get(b) ?? 0, 0, `body ${b} keys must not be read`);
+      assert.equal(rigReads[b], 0, `skipped body ${b} rig must not be read during placeholder construction`);
       assert.equal(filtered[b]!.place, null);
     }
+    // Reading coordinates/still on demand still yields exact placeholder values.
+    assert.deepEqual(filtered[1]!.coordinates, full[1]!.coordinates.map(() => null));
+    assert.deepEqual(filtered[1]!.still, full[1]!.still);
 
     // Positive control: demanding two bodies reads and lays exactly those two.
     const pairObs = observeBaseReads(declared.staging);
