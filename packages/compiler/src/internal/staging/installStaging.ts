@@ -20,6 +20,8 @@ import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
 import { recordLocated } from "../motion-archive/recordLocated";
 import { tellBeside } from "../motion-archive/tellBeside";
+import type { IBinding } from "../records/IBinding";
+import { createUsePlan } from "../records/createUsePlan";
 import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
@@ -134,6 +136,13 @@ export function installStaging(
     (target) => hasModelProduct(target, "fit"),
   );
   const join = recordJoin(records);
+  const REPORT_PLAN = createUsePlan({
+    entries: [
+      { query: "stagingCompilation.played", uses: 1 },
+      { query: "stagingCompilation.checkedReport", uses: 1 },
+      { query: "stagingCompilation.compilation", uses: 1 },
+    ],
+  });
   return (request) => {
     const lay = ({
       staging,
@@ -193,7 +202,12 @@ export function installStaging(
         return { ...answer, value: continuedMotion(answer.value, props.continues) };
       },
       report(props) {
-        return lay(props).run({ selection: select(props.staging) }, (
+        const bound = lay(props);
+        const run =
+          REPORT_PLAN !== undefined && "withPlan" in bound.run
+            ? (bound.run as IBinding).withPlan(REPORT_PLAN)
+            : bound.run;
+        return run({ selection: select(props.staging) }, (
           context,
         ) => {
           const { input, told } = open(context, props);

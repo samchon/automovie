@@ -27,6 +27,8 @@ export interface IAutoMovieFilmView {
   readonly environment: IAutoMovieCompiledEnvironment | null;
   /** Retained rest draws for the stage, including generated terrain and construction. */
   readonly draws: readonly IAutoMovieCompilerEnvironment.IDraw[];
+  /** Retained instanced prototype sets for the stage, memoized once per compiled environment. */
+  readonly instances?: readonly IAutoMovieCompilerEnvironment.IInstances[];
   /** Selected or unfiltered lighting. Null for a shot with no illumination sources. */
   readonly lighting: Omit<IAutoMovieEnvironmentLightSet, "id"> | null;
   /** One evaluated surface per flame cue, including emitters currently off. */

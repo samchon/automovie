@@ -78,7 +78,7 @@ describe("A frame that an addition moves", (): void => {
       on: IAutoMovieStagingAddition["on"],
       ramp: number,
       until?: string,
-      tolerance: IAutoMovieTolerance = { ...TRIAL_SETTING.tolerance, angle: 1e-4 },
+      tolerance: IAutoMovieTolerance = TRIAL_SETTING.tolerance,
     ): ITrialReader => {
       const addition: IAutoMovieStagingAddition = { ...lift(HEIGHT), on, ramp };
       const reader = createTrialReader({
@@ -109,13 +109,11 @@ describe("A frame that an addition moves", (): void => {
         near(end.z, rest.z + HEIGHT * weight * 2 * x * w, distance / 8, "tip Z");
         const expectedTurn = turnBy("x", (base + turn) * weight);
         const actualTurn = reader.frame("row", "bLink", second).rotation;
-        if (tolerance.angle <= 1e-4)
-          near(actualTurn.x, expectedTurn.x, 1e-6, "rotation");
-        else
-          assert.ok(
-            AutoMovieGeometryTolerance.withinRotation(actualTurn, expectedTurn),
-            `rotation error ${AutoMovieGeometryTolerance.rotationErrorDegrees(actualTurn, expectedTurn)} deg exceeds 0.5 deg`,
-          );
+        near(actualTurn.x, expectedTurn.x, 1e-6, "rotation");
+        assert.ok(
+          AutoMovieGeometryTolerance.withinRotation(actualTurn, expectedTurn),
+          `rotation error ${AutoMovieGeometryTolerance.rotationErrorDegrees(actualTurn, expectedTurn)} deg exceeds 0.5 deg`,
+        );
         for (const [name, amplitude] of [["a.turn", on.includes(a!) ? 12 : 0], ["b.turn", on.includes(b!) ? 8 : 0]] as const) {
           near(reader.value("row", name, second), (amplitude + turn / 2) * weight, 1e-5, name);
           near(reader.rate("row", name, second), (amplitude + turn / 2) * rate, 1e-5, name);
@@ -124,13 +122,13 @@ describe("A frame that an addition moves", (): void => {
       return reader;
     };
     // Once with the shift behind what turns its axes, and once before it and called off in the middle.
-    const strict = check([spin, a!, tip], 0.2);
+    const visual = check([spin, a!, tip], 0.2);
     check([tip, a!, b!], 0.2, "half");
     // Without a fade: two frames alone, and one that is called off before it begins.
     check([tip, spin], 0);
     check([tip], 0, "begin");
-    // Default TRIAL_SETTING (1 deg angle) stays within the 0.5 deg visual policy without exceeding strict piece work.
-    const visual = check([spin, a!, tip], 0.2, undefined, TRIAL_SETTING.tolerance);
+    // Additional strict-tolerance comparison: default TRIAL_SETTING does no more curve piece work than strict 1e-4 deg.
+    const strict = check([spin, a!, tip], 0.2, undefined, { ...TRIAL_SETTING.tolerance, angle: 1e-4 });
     const totalPieces = (reader: ITrialReader): number =>
       reader.compiled.motion.curves.reduce(
         (sum, curve) => sum + Math.max(0, curve.times.length - 1),

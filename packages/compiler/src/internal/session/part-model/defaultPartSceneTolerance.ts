@@ -73,6 +73,9 @@ export function defaultPartSceneTolerance(props: {
     if (Number.isFinite(cap) && cap > 0 && cap < maxDistanceCap)
       maxDistanceCap = cap;
   };
+  const recordLinearMargin = (margin: number): void => {
+    if (Number.isFinite(margin) && margin > 0) recordLinearCap(margin * 0.25);
+  };
   const recordAngularMargin = (margin: number): void => {
     if (Number.isFinite(margin) && margin > 0) {
       const cap: number = margin * 0.1;
@@ -89,6 +92,7 @@ export function defaultPartSceneTolerance(props: {
       collectPartModelMechanismScales(
         compiled,
         record,
+        recordLinearMargin,
         recordLinearCap,
         recordAngularMargin,
         recordAngularCap,
@@ -102,6 +106,7 @@ export function defaultPartSceneTolerance(props: {
       rig.channels,
       rig.couplings,
       record,
+      recordLinearMargin,
       recordLinearCap,
       recordAngularMargin,
       recordAngularCap,
@@ -179,6 +184,7 @@ function collectCouplingMargins(
 function collectPartModelMechanismScales(
   compiled: IAutoMovieGeometryPartCompiled,
   recordLinear: (span: number) => void,
+  recordLinearMargin: (margin: number) => void,
   recordLinearCap: (cap: number) => void,
   recordAngularMargin: (margin: number) => void,
   recordAngularCap: (cap: number) => void,
@@ -232,14 +238,14 @@ function collectPartModelMechanismScales(
     recordConditionMargins(
       axes.get(latch.by),
       { least: latch.free[0], most: latch.free[1] },
-      recordLinear,
+      recordLinearMargin,
       recordAngularMargin,
     );
   }
   collectCouplingMargins(
     compiled.statedRig?.couplings,
     axes,
-    recordLinear,
+    recordLinearMargin,
     recordAngularMargin,
   );
 }
@@ -258,6 +264,7 @@ function collectRigMechanismScales(
     | IAutoMovieCompilerQueryContext.IData<readonly IAutoMovieRigCoupling[]>
     | undefined,
   recordLinear: (span: number) => void,
+  recordLinearMargin: (margin: number) => void,
   recordLinearCap: (cap: number) => void,
   recordAngularMargin: (margin: number) => void,
   recordAngularCap: (cap: number) => void,
@@ -305,7 +312,7 @@ function collectRigMechanismScales(
   collectCouplingMargins(
     couplings as readonly IAutoMovieRigCoupling[] | undefined,
     axes,
-    recordLinear,
+    recordLinearMargin,
     recordAngularMargin,
   );
 }

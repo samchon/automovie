@@ -202,26 +202,21 @@ export function createJobQueue(
       }
     }
 
-    function awaitForCaller(
+    async function awaitForCaller(
       sharedWork: ReturnType<AutoMovieCompiler["runJob"]>,
     ): ReturnType<AutoMovieCompiler["runJob"]> {
       if (!callerSignal) {
-        return sharedWork.then(
-          (result) => {
-            detachCaller();
-            return handOut(result);
-          },
-          (error) => {
-            detachCaller();
-            throw error;
-          },
-        );
+        try {
+          return handOut(await sharedWork);
+        } finally {
+          detachCaller();
+        }
       }
       if (callerSignal.aborted) {
         detachCaller();
         // Prevent unhandled rejection if sharedWork later rejects without other callers.
         void sharedWork.catch(() => undefined);
-        return Promise.resolve(failure("stale", "The request was aborted."));
+        return failure("stale", "The request was aborted.");
       }
       return new Promise((resolve, reject) => {
         let settled: boolean = false;
@@ -233,22 +228,22 @@ export function createJobQueue(
           resolve(failure("stale", "The request was aborted."));
         };
         callerSignal.addEventListener("abort", onAbort, { once: true });
-        sharedWork.then(
-          (result) => {
+        void (async (): Promise<void> => {
+          try {
+            const result = await sharedWork;
             if (settled) return;
             settled = true;
             callerSignal.removeEventListener("abort", onAbort);
             detachCaller();
             resolve(handOut(result));
-          },
-          (error) => {
+          } catch (error: unknown) {
             if (settled) return;
             settled = true;
             callerSignal.removeEventListener("abort", onAbort);
             detachCaller();
             reject(error);
-          },
-        );
+          }
+        })();
       });
     }
 

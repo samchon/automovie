@@ -848,16 +848,79 @@ describe("AutoMovieGeometryTolerance bounds and stagePartScene visual defaults",
     assert.ok(compiledHingeOnly.success);
     const emptySpace = { occurrences: [], openings: [], ways: [] };
 
-    // 1. Latched 1 m housing bounds distance by the 0.0025 m catch threshold (0.5% -> 1.25e-5 m),
-    //    never swallowing the 0.005 m slide stroke; hinge-only 1 m housing retains 0.5% of 1.0 m = 0.005 m.
+    // 1. Latched 1 m housing bounds distance by 0.5% of the 0.005 m slide travel (2.5e-5 m),
+    //    well inside the 0.25 * 0.0025 m catch-transition cap (6.25e-4 m), without over-tightening
+    //    the catch margin by an extra 0.5% factor; hinge-only 1 m housing retains 0.5% of 1.0 m = 0.005 m.
     const latchedTol = defaultPartSceneTolerance({
       partModels: [compiledLatched.value],
       rigs: [],
       space: emptySpace,
     });
     assert.ok(latchedTol !== null);
-    assert.ok(Math.abs(latchedTol.distance - 0.005 * 0.0025) <= 1e-12, `got ${latchedTol.distance}`);
+    assert.ok(
+      Math.abs(latchedTol.distance - AutoMovieGeometryTolerance.positionTolerance(0.005)) <= 1e-12,
+      `got ${latchedTol.distance}`,
+    );
     assert.equal(latchedTol.angle, 0.5);
+
+    // Positive control for catch-transition cap: a 0.4 m slide (0.5% = 2 mm) with a 2 mm catch threshold
+    // caps distance at 0.25 * 2 mm = 0.5 mm (preserving the state transition without tightening to 10 um).
+    const longSlideCatchTol = defaultPartSceneTolerance({
+      partModels: [],
+      rigs: [{
+        links: [
+          {
+            id: "base",
+            mass: null,
+            solids: [{
+              kind: "box",
+              id: "b",
+              material: "steel",
+              halfExtents: { x: 0.5, y: 0.2, z: 0.2 },
+              transform: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+            }],
+          },
+          { id: "slider", mass: null, solids: [] },
+          { id: "door", mass: null, solids: [] },
+        ],
+        joints: [
+          {
+            id: "draw",
+            parent: "base",
+            child: "slider",
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+            motion: {
+              type: "axes",
+              axes: [{ id: "z", motion: "slide", direction: { x: 0, y: 0, z: 1 }, range: { least: 0, most: 0.4 }, rest: 0 }],
+            },
+          },
+          {
+            id: "door",
+            parent: "base",
+            child: "door",
+            frame: { position: { x: 0, y: 0, z: 0 }, rotation: still },
+            motion: {
+              type: "axes",
+              axes: [{ id: "y", motion: "turn", direction: { x: 0, y: 1, z: 0 }, range: { least: 0, most: 90 }, rest: 0 }],
+            },
+          },
+        ],
+        couplings: [{
+          type: "sum",
+          id: "drawCatch",
+          terms: [{ coordinate: { of: "door" }, factor: 1 }],
+          range: { least: 0, most: 0 },
+          while: [
+            { coordinate: { of: "door" }, range: { least: 0, most: 0 } },
+            { coordinate: { of: "draw" }, range: { least: 0, most: 0.002 } },
+          ],
+        }],
+      }],
+      space: emptySpace,
+    });
+    assert.ok(longSlideCatchTol !== null);
+    assert.ok(Math.abs(longSlideCatchTol.distance - 0.0005) <= 1e-12, `got ${longSlideCatchTol.distance}`);
+    assert.equal(longSlideCatchTol.angle, 0.5);
 
     const hingeTol = defaultPartSceneTolerance({
       partModels: [compiledHingeOnly.value],
@@ -919,9 +982,10 @@ describe("AutoMovieGeometryTolerance bounds and stagePartScene visual defaults",
       const at1 = released.value.sample(1);
       const at2 = released.value.sample(2);
       assert.ok(at1.success && at2.success);
-      assert.ok(Math.abs(at1.value.values.latch! - 0.005) <= 1e-4, `latch at 1: ${at1.value.values.latch}`);
+      const latchBound: number = AutoMovieGeometryTolerance.positionTolerance(0.005);
+      assert.ok(Math.abs(at1.value.values.latch! - 0.005) <= latchBound, `latch at 1: ${at1.value.values.latch}`);
       assert.ok(Math.abs(at2.value.values.doorHinge! - 45) <= 0.5, `doorHinge at 2: ${at2.value.values.doorHinge}`);
-      assert.ok(Math.abs(at2.value.values.latch! - 0.005) <= 1e-4, `latch at 2: ${at2.value.values.latch}`);
+      assert.ok(Math.abs(at2.value.values.latch! - 0.005) <= latchBound, `latch at 2: ${at2.value.values.latch}`);
     } finally {
       released.value.close();
     }

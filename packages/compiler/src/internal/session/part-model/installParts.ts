@@ -20,6 +20,7 @@ import type {
 import type { IAutoMovieCompilerEdit } from "../../../session";
 import { finding } from "../../diagnostics/finding";
 import type { IBinding } from "../../records/IBinding";
+import { createUsePlan } from "../../records/createUsePlan";
 import type { IForest } from "../../records/inputs/IForest";
 import { collectionKey } from "../../records/inputs/collectionKey";
 import type { IServiceHost } from "../IServiceHost";
@@ -264,7 +265,16 @@ export function installParts(
         IAutoMovieError,
         IAutoMoviePartReader | null
       > {
-        return request.run<
+        const binding = request.run as IBinding;
+        const plan = "withPlan" in binding
+          ? createUsePlan({
+              entries: [
+                { query: "partModel.compile", input: { id }, hasInput: true, uses: 1 },
+              ],
+            })
+          : undefined;
+        const run = plan !== undefined ? binding.withPlan(plan) : request.run;
+        return run<
           IAutoMoviePartReader,
           IAutoMovieModelReader.Finding,
           IAutoMoviePartReader | null

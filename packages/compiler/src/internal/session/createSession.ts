@@ -143,6 +143,8 @@ export function createSession(
       isClosed,
       extend: (local: IAutoMovieDeclaration): IBinding =>
         guard(run.extend(local), isClosed),
+      withPlan: (plan: Parameters<IBinding["withPlan"]>[0]): IBinding =>
+        guard(run.withPlan(plan), isClosed),
       setOwner: run.setOwner,
       observe: run.observe,
     });
