@@ -25,4 +25,11 @@ export interface IAutoMovieStagingInstantBound {
    * that only limits place.
    */
   readonly prefers?: IAutoMovieStagingDuration;
+
+  /**
+   * When the preferred number of seconds evaluates to zero, require the two
+   * moments to coincide. Other preferences still give way. Absent, even a
+   * zero preference may move within the stated bounds.
+   */
+  readonly exactZero?: boolean;
 }

@@ -15,31 +15,36 @@ export function rangeBound(
   const count: number = row.length;
   if (first >= end) return 0;
   if (first + 1 === end) return bound(row[first]!);
-  let parents = track.ranges.get(row);
-  if (parents === undefined) {
-    parents = new Float64Array(count);
-    for (let i: number = count - 1; i > 0; --i) {
-      const left: number = 2 * i;
-      const right: number = left + 1;
-      parents[i] = combine(
-        left >= count ? bound(row[left - count]!) : parents[left]!,
-        right >= count ? bound(row[right - count]!) : parents[right]!,
-        sum,
-      );
-    }
-    track.ranges.set(row, parents);
+  // Materialize only the disjoint subtrees the query reaches. A small
+  // window on a long track must not prepare the unvisited stretches.
+  const stored = track.ranges.get(row) ?? {};
+  const operation = sum ? "sum" : "maximum";
+  let index = stored[operation];
+  if (index === undefined) {
+    index = new Map<number, number>();
+    stored[operation] = index;
+    track.ranges.set(row, stored);
+  }
+  const parents = index;
+  function read(at: number): number {
+    if (at >= count) return bound(row[at - count]!);
+    const known = parents.get(at);
+    if (known !== undefined) return known;
+    const value = combine(read(2 * at), read(2 * at + 1), sum);
+    parents.set(at, value);
+    return value;
   }
   let low: number = count + first;
   let high: number = count + end;
   let result: number = 0;
   while (low < high) {
     if (low % 2) {
-      result = combine(result, low >= count ? bound(row[low - count]!) : parents[low]!, sum);
+      result = combine(result, read(low), sum);
       ++low;
     }
     if (high % 2) {
       --high;
-      result = combine(result, high >= count ? bound(row[high - count]!) : parents[high]!, sum);
+      result = combine(result, read(high), sum);
     }
     low /= 2;
     high /= 2;

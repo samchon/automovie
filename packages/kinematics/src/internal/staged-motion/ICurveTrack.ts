@@ -32,8 +32,11 @@ export interface ICurveTrack {
   /** Products of duration and the corresponding linear or angular speed bound. */
   readonly area: Float64Array;
 
-  /** Parents of queried rows. Ways and areas add, all other rows take maxima. */
-  readonly ranges: Map<Float64Array, Float64Array>;
+  /** Only the queried subtrees, with separate bounds for each reduction. */
+  readonly ranges: Map<Float64Array, {
+    sum?: Map<number, number>;
+    maximum?: Map<number, number>;
+  }>;
 
   /** Precomputed per-stretch attitude turning rate bound (for `width === 4`, else `null`). */
   readonly attRate1: Float64Array | null;

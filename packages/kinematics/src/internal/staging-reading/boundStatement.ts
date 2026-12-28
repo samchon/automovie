@@ -98,7 +98,7 @@ export function boundStatement(
     let reach: number = 0;
     bounds?.forEach(
       (
-        { after, least = -Infinity, most = Infinity, prefers = null },
+        { after, least = -Infinity, most = Infinity, prefers = null, exactZero },
         index: number,
       ): void => {
         const wish: IAutoMovieResolvedDuration["prefers"] = prefers === null || typeof prefers === "number"
@@ -111,14 +111,17 @@ export function boundStatement(
               seconds: prefers.seconds,
               power: prefers.power,
             };
+        // Resolve the preference once, including a draw. A coincident
+        // moment still has to satisfy both independently stated bounds.
+        const coincides = exactZero === true && wish === 0;
         addDuration(
           reading,
           address,
           momentOf(after, ["bounds", index, "after"]),
           to,
-          least,
-          most,
-          wish,
+          coincides ? Math.max(0, least) : least,
+          coincides ? Math.min(0, most) : most,
+          coincides ? null : wish,
         );
       },
     );

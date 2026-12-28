@@ -5,8 +5,37 @@ import { raiseBoom } from "../test/raiseBoom";
 import type { ITravelBody } from "./ITravelBody";
 import { bendLink } from "./bendLink";
 import { bendLinks } from "./bendLinks";
+import { rangeBound } from "./rangeBound";
 import { trackCurve } from "./trackCurve";
 import { varyLink } from "./varyLink";
+
+test.each([32, 64])("a pair of %i stretches costs two reads and keeps maxima separate from sums", (count) => {
+  for (const sumFirst of [true, false]) {
+    const track = trackCurve({
+      kind: "scalar", width: 1, times: Float64Array.from({ length: count + 1 }, (_, i) => i),
+      coefficients: new Float64Array(4 * count),
+    }, { start: 0, end: count });
+    let reads = 0;
+    const row = new Proxy(Float64Array.from({ length: count }, (_, i) => i + 1), {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const ask = (sum: boolean) => rangeBound(track, row, 0, 2, sum);
+    const first = ask(sumFirst);
+    const cold = reads;
+    const second = ask(!sumFirst);
+    const [total, peak] = sumFirst ? [first, second] : [second, first];
+    assert.ok(total >= 3 && total <= 3 + 1e-15 && peak === 2, JSON.stringify({ total, peak, cold }));
+    for (let i = 0; i < count; ++i) {
+      assert.equal(ask(false), peak);
+      assert.equal(ask(true), total);
+    }
+    assert.equal(cold, 2);
+    assert.ok(reads <= 4, String(reads));
+  }
+});
 
 test.each([16, 32])("a common clock shares both endpoint searches across %i tracks", (count) => {
   const { staging, pieces } = raiseBoom(30);

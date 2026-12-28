@@ -57,6 +57,31 @@ function near(actual: readonly number[], expected: readonly number[], error: num
 }
 
 describe("Reading of a staging", (): void => {
+  test.each([4, 8])("only opted-in zero durations fix the time of %i moments", (count) => {
+    const terms = [{ value: 0.3 }, { value: -0.3 }];
+    const zero = { type: "sum", terms } as const;
+    const statements = Array.from({ length: count }, (_, i): IAutoMovieStagingStatement => ({
+      type: "instant", id: "wish" + i,
+      bounds: [{
+        after: at("start"), least: 0,
+        prefers: i % 4 === 0 ? 0 : i % 4 === 3 ? { type: "sum", terms: [{ value: 0.3 }] } : zero,
+        exactZero: i % 4 !== 2,
+      }],
+    }));
+    const read = acceptStaged(readStaged({
+      ...PERSON_LIFTS_STAGING, statements: [START, ...statements], end: at("wish" + (count - 1)),
+    }));
+    const found = read.durations.filter(({ statement }) => statement?.path[0]?.startsWith("wish"));
+    assert.equal(found.length, count);
+    for (const [i, duration] of found.entries()) {
+      const exact = i % 4 < 2;
+      assert.equal(duration.least, 0);
+      assert.equal(duration.most, exact ? 0 : Infinity);
+      assert.equal(duration.prefers, exact ? null : i % 4 === 3 ? 0.3 : 0);
+    }
+    assert.deepEqual(terms, [{ value: 0.3 }, { value: -0.3 }]);
+  });
+
   const stagings: readonly IAutoMovieStaging[] = [PERSON_LIFTS_STAGING, HORSE_TROTS_STAGING, EXCAVATOR_DIGS_STAGING];
 
   test("three stagings of unlike rigs are read without a name left", (): void => {

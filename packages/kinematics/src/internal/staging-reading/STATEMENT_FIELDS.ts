@@ -177,6 +177,7 @@ export const STATEMENT_FIELDS: Readonly<Record<string, StatementFields>> = {
         least: number(),
         most: number(),
         prefers: { type: "duration", bounds: {} },
+        exactZero: value,
       }),
     ),
   },

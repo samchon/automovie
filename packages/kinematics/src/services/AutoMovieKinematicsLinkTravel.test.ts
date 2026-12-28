@@ -140,7 +140,7 @@ describe("How far links move against each other", (): void => {
     }
   });
 
-  test.each([2 ** 56, 1e308])("prior motion of %d metres cannot hide a later metre", (distance) => {
+  test.each([72_057_594_037_927_936, 1e308])("prior motion of %d metres cannot hide a later metre", (distance) => {
     const { staging, pieces } = raiseBoom(30);
     const place: IAutoMovieStagedCurve = {
       kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 6),
@@ -176,7 +176,7 @@ describe("How far links move against each other", (): void => {
     const place: IAutoMovieStagedCurve = {
       kind: "place", width: 3, times: Float64Array.of(0, 1, 2, 3, 4, 5),
       coefficients: Float64Array.of(
-        -(2 ** 56), 2 ** 56, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        -72_057_594_037_927_936, 72_057_594_037_927_936, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         0, 0, 0, 0, 0, 0, 3, -2, 0, 0, 0, 0,
         0, 0, 0, 0, 1, 0, -3, 2, 0, 0, 0, 0,
@@ -197,7 +197,7 @@ describe("How far links move against each other", (): void => {
     }));
     assert.equal(answer?.type, "below");
     assert.equal(vary(one, 1, 2)[0], 0);
-    assert.ok(vary(one, 0, 1)[0]! >= 2 ** 56);
+    assert.ok(vary(one, 0, 1)[0]! >= 72_057_594_037_927_936);
   });
 
   test("no link covers more than its bound, and a joint of one axis covers all of it", (): void => {
