@@ -29,7 +29,13 @@ const sun: IAutoMovieDirectionalLight = { ...base, id: "sun", type: "directional
 const panel: IAutoMovieAreaLight = { ...base, id: "panel", type: "area", width: 2, height: 1 };
 const scene = {
   lights: [lamp, sun, panel],
-  materials: [{ id: "glass", name: "Glass", roughness: 0.2, sheen: { color: base.color, roughness: 0.5 } }],
+  materials: [{
+    id: "glass",
+    name: "Glass",
+    roughness: 0.2,
+    sheen: { color: base.color, roughness: 0.5 },
+    reflection: { reflectance: 0.8, maxRoughness: 0.15, fresnel: true },
+  }],
 };
 
 function find(
@@ -75,6 +81,9 @@ describe("the address of a value", (): void => {
     assert.deepEqual(move(scene, "/lights/sun/color", [0.1, 0.2, 0.3], "vec3").lights[1]!.color,
       { r: 0.1, g: 0.2, b: 0.3, a: null, hex: null });
     assert.deepEqual(move(scene, "/materials/glass/sheen/roughness", [0.9]).materials[0]!.sheen, { color: base.color, roughness: 0.9 });
+    assert.deepEqual(move(scene, "/materials/glass/reflection/reflectance", [0.4]).materials[0]!.reflection, { reflectance: 0.4, maxRoughness: 0.15, fresnel: true });
+    assert.deepEqual(move(scene, "/materials/glass/reflection/maxRoughness", [0.25]).materials[0]!.reflection, { reflectance: 0.8, maxRoughness: 0.25, fresnel: true });
+    assert.deepEqual(move(scene, "/materials/glass/reflection/fresnel", [0], "scalar", "step").materials[0]!.reflection, { reflectance: 0.8, maxRoughness: 0.15, fresnel: false });
     assert.deepEqual(move(scene, "/materials/glass/doubleSided", [1], "scalar", "step").materials[0],
       { ...scene.materials[0], doubleSided: true });
   });
