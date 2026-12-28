@@ -417,8 +417,10 @@ function settleSkin(
     const local: number = width && beside < 1 ? Math.sqrt(Math.max(0, 1 - cosine * cosine)) : 0;
     // Where a steep third skin buries this surface across an overlapping parallel apron,
     // `others[v]` can record the parallel neighbour while `bv` records the steep wall.
+    // Apply only through the `(1 - beside)` local-angle branch so narrow bands keep
+    // their exact `across` slope (including beside cuts on another part).
     let buriedLocal: number = 0;
-    if (!others[v]!.bare) {
+    if (beside < 1 && !others[v]!.bare) {
       if (others[bv]!.far === -Infinity && others[bv]!.width > 0)
         depth(bv, Infinity);
       const buriedEntry: ILoftBeside = others[bv]!;
@@ -429,10 +431,7 @@ function settleSkin(
       }
     }
     const steep = (sine: number): number => ease((sine - CROSSING.from) / (CROSSING.to - CROSSING.from));
-    const crossing: number = Math.max(
-      beside * steep(across) + (1 - beside) * steep(local),
-      steep(buriedLocal),
-    );
+    const crossing: number = beside * steep(across) + (1 - beside) * steep(Math.max(local, buriedLocal));
     return whole * (crossing + (1 - crossing) * ease(inside / (band || 1)));
   });
   return { holds, folds };
