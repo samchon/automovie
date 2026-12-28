@@ -25,6 +25,28 @@ const bar = (weight: IAutoMoviePartLeaf.Weight): IAutoMoviePartLeaf => ({
 
 const open = { type: "allocated" } as const;
 
+test("equal arms and exact endpoint balances meet the declared plane", () => {
+  for (const [name, offset, kg] of [
+    ["at", 0, 1.5], ["half", 0, 3], ["half", 0.5, 0],
+  ] as const) {
+    const made = make(stack({ low: [bar(open), ""], high: [bar(open), name] }, {
+      at: { use: "low", name: "at" }, offset, against: ["low"],
+    }));
+    assert.ok(made.success, JSON.stringify(made.success || made.errors));
+    holds(made, { "low:low": kg, "high:high": 3 - kg }, offset);
+    assert.deepEqual(made.value.unknownMass, []);
+  }
+});
+
+test("a total must be positive and representable before allocation", () => {
+  for (const total of [0, -1, Infinity]) {
+    const made = make(stack({ low: [bar(open), ""] }, null, total));
+    assert.ok(!made.success);
+    assert.deepEqual(made.errors.map(({ segments }) => segments), [["root", "totalKg"]]);
+    assert.deepEqual(made.value?.masses, {});
+  }
+});
+
 /** Parts that stand on the ports of the first one, `low`. */
 const stack = (
   parts: Readonly<Record<string, readonly [IAutoMoviePartUse["part"], string]>>,

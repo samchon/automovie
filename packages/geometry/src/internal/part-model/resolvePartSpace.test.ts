@@ -78,6 +78,12 @@ describe("resolvePartSpace", () => {
     const source = AutoMovieGeometryModel.assemblePart({ id: "root", root });
     assert.ok(source.success);
     assert.equal(source.value.model.parts.length, 3);
+    const reference = AutoMovieGeometryModel.assemblePart({
+      id: "root", root: { part: { type: "reference", target: "part-model", id: "root" } },
+      resolveCompiled: () => source.value,
+    });
+    assert.ok(reference.success);
+    assert.deepEqual(reference.value.features, source.value.features);
     assert.equal(source.value.contacts.length, 1);
     const id = "inside/row";
     assert.deepEqual(AutoMovieGeometryModel.scopePartResult(source, id),

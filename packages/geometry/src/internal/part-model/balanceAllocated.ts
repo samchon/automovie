@@ -56,11 +56,9 @@ export function balanceAllocated(
     masses[firstPlaces[k]!] = firstKg * weightsA[k]!;
   for (let k: number = 0; k < secondPlaces.length; ++k)
     masses[secondPlaces[k]!] = secondKg * weightsB[k]!;
-  return {
-    masses,
-    off: a !== b && exact > 0 && exact < 1
-      ? null
-      : (fixed.moment + kilograms * (split * a + (1 - split) * b)) /
-        (fixed.kilograms + kilograms),
-  };
+  // With distinct arms both endpoints of the achievable interval belong
+  // to it. Coincident arms have one attainable moment, at every split.
+  if (a !== b && exact >= 0 && exact <= 1) return { masses, off: null };
+  const moment = fixed.moment + kilograms * (a === b ? a : split * a + (1 - split) * b);
+  return { masses, off: moment === 0 ? null : moment / (fixed.kilograms + kilograms) };
 }

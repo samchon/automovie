@@ -3608,13 +3608,23 @@ export function assemblePartModel(
           const tol: number = SAME_MASS * totalKg;
           if (tree.pendingAllocated.length > 0) {
             if (residual > tol) {
-              const leafMasses: readonly number[] =
-                balanced(residual, knownKg) ??
-                divideAllocated(tree.pendingAllocated, residual);
+              const split = balanced(residual, knownKg);
+              const leafMasses: readonly number[] = split ?? divideAllocated(tree.pendingAllocated, residual);
+              let weightless: Set<string> | undefined;
               for (const [index, p] of tree.pendingAllocated.entries()) {
                 const leafMass: number = leafMasses[index]!;
-                // A group that the balance leaves nothing is told there.
-                if (leafMass === 0) continue;
+                if (leafMass === 0) {
+                  if (split === null) {
+                    issues.tell("model.mass", "range", p.path,
+                      "The mass allocated to this part vanished in binary64.", leafMass);
+                    continue;
+                  }
+                  // At the end of the lever's range the opposite group
+                  // carries no weight. Its colliders still have known mass.
+                  weightless ??= new Set();
+                  for (const cell of p.cells) weightless.add(cell.partId);
+                  continue;
+                }
                 for (const cell of p.cells) {
                   const cellMass: number = leafMass * cell.volumeFraction;
                   tree.massItems.push({
@@ -3628,6 +3638,9 @@ export function assemblePartModel(
                   });
                 }
               }
+              if (weightless)
+                for (const [index, part] of tree.parts.entries())
+                  if (weightless.has(part.id)) tree.parts[index] = { ...part, weightless: true };
             } else {
               issues.tell(
                 "model.mass",
@@ -5006,7 +5019,7 @@ function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
         .sort((a, b) => compareCodeUnits(a.partId, b.partId))
         .map((row) => [row.partId, row] as const))
     : compiled.moments;
-  const parts: Omit<ISubtreePart, "occurrence" | "sourcePath">[] = [];
+  const parts: Omit<ISubtreePart, "sourcePath">[] = [];
   const massItems: Omit<ISubtreeMassItem, "path">[] = [];
   const frames = new Map<string, IAutoMovieTransform>();
   const invLinkCache: Map<
@@ -5032,7 +5045,10 @@ function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
     }
     return cached;
   };
-  for (const part of compiled.model.parts) {
+  for (const [index, part] of compiled.model.parts.entries()) {
+    // Assembly publishes features in part order. Their source records keep
+    // occurrence names separate from the generated names of pattern cells.
+    const source = compiled.features[index]?.source;
     const link: string = compiled.links[part.id] ?? rootLink;
     const { invLink, toLink } = getInvLink(link);
     const frameInLink: IAutoMovieTransform = compose(
@@ -5063,7 +5079,8 @@ function prepareCompiledParts(compiled: IAutoMovieGeometryPartCompiled) {
       solids: partSolids,
       drawnOnly: !Object.hasOwn(weighted, part.id) && partSolids.length === 0 && !unknown.has(part.id),
       weightless: !unknown.has(part.id) && !Object.hasOwn(weighted, part.id),
-      featureIndex: 0,
+      featureIndex: typeof source?.feature === "number" ? source.feature : 0,
+      occurrence: source?.path.slice(1) ?? [part.id],
     });
   }
   for (const [partId, moment] of Object.entries(weighted)) {
@@ -5119,7 +5136,7 @@ function subtreeFromCompiled(
     });
   }
   for (const part of prepared.parts)
-    tree.parts.push({ ...part, occurrence: [...occPath, part.id], sourcePath });
+    tree.parts.push({ ...part, occurrence: [...occPath, ...part.occurrence], sourcePath });
   for (const item of prepared.massItems)
     tree.massItems.push({ ...item, path: sourcePath });
   for (const [name, port] of Object.entries(compiled.ports)) {
