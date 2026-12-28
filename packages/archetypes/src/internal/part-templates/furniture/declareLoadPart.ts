@@ -1,4 +1,7 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeLoad as Load } from "../../../models/furniture/AutoMovieArchetypeLoad";
 import { LOAD_SACK_BUILD } from "../../furniture-geometry/LOAD_SACK_BUILD";
@@ -12,6 +15,7 @@ import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
 import { minus } from "../mechanism/minus";
 import { padContact } from "../mechanism/padContact";
+import { passedOn } from "../mechanism/passedOn";
 import { plus } from "../mechanism/plus";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
@@ -21,7 +25,7 @@ type Size = Readonly<Record<"length" | "height" | "depth", PartMeasure>>;
 
 /** Declare an open crate with a hole through each end, or a filled sack taken by its ends. */
 export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAssembly {
-  const { kind = "crate", build: own, edge, load = 0, mass, drawings, ...stated } = params;
+  const { kind = "crate", build: own, edge, load = 0, mass, squeeze, drawings, ...stated } = params;
   const { mass: usual, ...reference } = Load.REFERENCE[kind];
   const size: Size = sized<keyof Size>(reference, stated);
   const { length, height, depth } = size;
@@ -44,7 +48,7 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
           [times(sign, x), times(0.5, height), 0],
           facing(sign === 1 ? "+x" : "-x", "+z"),
         );
-  return declareMechanismPart({
+  const assembly: IAutoMoviePartAssembly = declareMechanismPart({
     members: {
       body: {
         solids: crate
@@ -68,7 +72,7 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
                   }
                 : {}),
             }
-          : sack(size, edge ?? LOAD_SACK_BUILD.edge),
+          : sack(size, edge ?? LOAD_SACK_BUILD.edge, squeeze),
         sites: {
           leftGrip: grip(1),
           rightGrip: grip(-1),
@@ -79,6 +83,23 @@ export function declareLoadPart(params: Load.IPartParams = {}): IAutoMoviePartAs
     pairs: [["leftGrip", "rightGrip"]],
     totalKg: (mass ?? usual) + (crate ? load : 0),
     drawings,
+  });
+  return passedOn(assembly, {
+    draw: {
+      family: "load",
+      units: { load: "kg" },
+      fixed: { load },
+      constraints: [
+        {
+          terms: { load: 1 },
+          minimum: 0,
+          ...(crate ? {} : { maximum: 0 }),
+          reason: crate
+            ? "Crate contents mass must not be negative."
+            : "A filled sack carries its contents in mass.",
+        },
+      ],
+    },
   });
 }
 
@@ -120,7 +141,11 @@ function boards(size: Size, { wall, hole }: Load.ICrateBuild): Readonly<Record<s
 }
 
 /** A block whose four long edges are rounded along its depth. */
-function sack(size: Size, edge: PartMeasure): Readonly<Record<string, IPartSolid>> {
+function sack(
+  size: Size,
+  edge: PartMeasure,
+  squeeze: IAutoMovieModelYieldSqueeze | undefined,
+): Readonly<Record<string, IPartSolid>> {
   const x: PartMeasure = times(0.5, size.length);
   const rear: PartMeasure = times(-0.5, size.depth);
   const fore: PartMeasure = times(0.5, size.depth);
@@ -128,12 +153,15 @@ function sack(size: Size, edge: PartMeasure): Readonly<Record<string, IPartSolid
   const crown: PartMeasure = minus(size.height, edge);
   const cloth: IPartSolid["material"] = "polypropylene";
   return {
-    belly: blockSolid(
-      cloth,
-      [times(-1, inner), 0, rear],
-      [inner, size.height, fore],
-      heft(16),
-    ),
+    belly: {
+      ...blockSolid(
+        cloth,
+        [times(-1, inner), 0, rear],
+        [inner, size.height, fore],
+        heft(16),
+      ),
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
+    },
     sideLeft: blockSolid(cloth, [inner, edge, rear], [x, crown, fore], heft(1)),
     sideRight: blockSolid(cloth, [times(-1, x), edge, rear], [times(-1, inner), crown, fore], heft(1)),
     edge: tubeSolid(cloth, [edge, 0], size.depth, [0, 0, 0], {

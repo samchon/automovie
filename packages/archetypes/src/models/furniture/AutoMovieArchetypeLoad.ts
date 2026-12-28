@@ -186,6 +186,9 @@ export namespace AutoMovieArchetypeLoad {
     /** Radius of the four long edges of a sack, metres. Default 0.04. */
     readonly edge?: IAutoMovieModelDeclaration.IBind<number, string>;
 
+    /** How deep an indenter sank into a filled sack. Without it nothing sinks in. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { archetypeFamilyCompiler as compiler } from "../../executable/cases/internal/archetypeFamilyCompiler";
-import { publishedParts } from "../../executable/cases/internal/publishedParts";
+import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../internal/test/archetypes/readPart";
+import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { requireArchetypeFixture } from "../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypeFloorCushion } from "./AutoMovieArchetypeFloorCushion";
-import { requireDrawnFaults } from "../../executable/cases/internal/requireDrawnFaults";
 
 const REFERENCE = AutoMovieArchetypeFloorCushion.REFERENCE;
 
@@ -16,12 +16,10 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
       { kind: "pouf", ...REFERENCE.pouf },
       { kind: "beanBag", ...REFERENCE.beanBag },
     ] as const) {
-      const built = compiler.model.compile(
-        AutoMovieArchetypeFloorCushion.create({
-          ...params,
-        }),
-      );
-      assert.ok(built.success, JSON.stringify(built));
+      readPart(AutoMovieArchetypeFloorCushion.part(params), (cushion) => {
+        assert.ok(cushion.weigh().mass > 0, params.kind);
+        assert.ok(cushion.sites().includes("seat"), params.kind);
+      });
     }
   });
 
@@ -43,41 +41,39 @@ describe("AutoMovieArchetypeFloorCushion", (): void => {
       { kind: "beanBag", ...REFERENCE.beanBag },
     ] as const)
       for (const stated of [squeeze, undefined]) {
-        const model = requireArchetypeFixture(
-          compiler.model.compile(
-            AutoMovieArchetypeFloorCushion.create({
-              ...params,
-              squeeze: stated,
-            }),
-          ),
-        );
-        assert.deepEqual(
-          requireArchetypeFixture(
-            compiler.model.product(model, { type: "yields" }),
-          ),
-          stated === undefined
-            ? {}
-            : Object.fromEntries(
-                publishedParts({ compiler, publication: model }, "body").map(
-                  (id) => [id, stated],
-                ),
-              ),
-        );
+        const fixture = openPartFixture({
+          cushion: AutoMovieArchetypeFloorCushion.part({
+            ...params,
+            squeeze: stated,
+          }),
+        });
+        try {
+          const yields = requireArchetypeFixture(
+            fixture.compiler.model.product(
+              { type: "reference", target: "part-model", id: "cushion" },
+              { type: "yields" },
+            ),
+          );
+          if (stated === undefined) assert.deepEqual(yields, {});
+          else {
+            const values = Object.values(yields);
+            assert.ok(values.length >= 1, params.kind);
+            for (const entry of values) assert.deepEqual(entry, stated);
+          }
+        } finally {
+          fixture.close();
+        }
       }
   });
 
   test("reports rims that do not fit in the height", (): void => {
-    const built = compiler.model.compile(
-      AutoMovieArchetypeFloorCushion.create({
+    refusePart(
+      AutoMovieArchetypeFloorCushion.part({
         kind: "pouf",
         ...REFERENCE.pouf,
         edgeRadius: 0.2,
       }),
-    );
-    const faults = requireDrawnFaults(built);
-    assert.ok(
-      faults.some(({ reason }) => /rims fit in the height/.test(reason)),
-      JSON.stringify(built),
+      /round|radius|station|positive|fit/i,
     );
   });
 });

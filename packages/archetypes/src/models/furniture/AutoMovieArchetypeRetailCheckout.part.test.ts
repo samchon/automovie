@@ -68,7 +68,7 @@ test("carries belt grip ribs around the closed oval course as run advances", ():
         { type: "scene" },
       ),
     );
-    const ribs = scene.parts.filter((p) => p.id.startsWith("beltCourse:rib["));
+    const ribs = scene.parts.filter((p) => p.id.includes("beltCourse:rib["));
     assert.ok(ribs.length >= 20, `expected >= 20 oval belt ribs, got ${ribs.length}`);
   } finally {
     fixture.close();

@@ -26,7 +26,7 @@ const HAND: number = 0.1;
 
 /** Declare a loose mattress on the floor, whose foot section turns up where a lift is stated. */
 export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMoviePartAssembly {
-  const { size: name, footLift, mass, drawings, ...stated } = params;
+  const { size: name, footLift, mass, squeeze, drawings, ...stated } = params;
   const { mass: usual, thickness } = Mattress.REFERENCE;
   const size = sized<Exclude<Mattress.Dimension, "mass">>(
     { ...catalogued(MATTRESS_SIZES, name).figures, thickness },
@@ -35,13 +35,15 @@ export function declareMattressPart(params: Mattress.IPartParams = {}): IAutoMov
   const x: PartMeasure = times(0.5, size.width);
   const z: PartMeasure = times(0.5, size.length);
   const crease: PartMeasure = times(0.5 - FLAP, size.length);
-  const section = (from: PartMeasure, to: PartMeasure, kg: number) =>
-    blockSolid(
+  const section = (from: PartMeasure, to: PartMeasure, kg: number) => ({
+    ...blockSolid(
       "polyurethaneFoam",
       [times(-1, x), 0, from],
       [x, size.thickness, to],
       heft(kg),
-    );
+    ),
+    ...(squeeze === undefined ? {} : { yields: squeeze }),
+  });
   const hand = (sign: 1 | -1) =>
     padContact(
       [HAND, HAND],

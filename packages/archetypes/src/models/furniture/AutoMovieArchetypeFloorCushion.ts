@@ -251,6 +251,12 @@ export namespace AutoMovieArchetypeFloorCushion {
     /** Its mass, kilograms. */
     readonly mass?: number;
 
+    /**
+     * How deep an indenter sank into the seat at each load. Without it the
+     * cushion is rigid. A bean bag's bolster and the carry handles stay rigid.
+     */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** What differs from {@link BUILD}. */
     readonly build?: Readonly<Partial<Omit<IBuild, "back">>>;
 

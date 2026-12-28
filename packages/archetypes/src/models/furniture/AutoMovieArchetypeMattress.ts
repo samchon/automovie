@@ -1,5 +1,6 @@
 import type {
   IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
@@ -102,6 +103,9 @@ export namespace AutoMovieArchetypeMattress {
 
     /** Its mass, kilograms. */
     readonly mass?: number;
+
+    /** How deep an indenter sank into the mattress at each load; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
 
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

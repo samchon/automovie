@@ -12,6 +12,7 @@ import type { PartPoint } from "../mechanism/PartPoint";
 import { beamSolid } from "../mechanism/beamSolid";
 import { blockSolid } from "../mechanism/blockSolid";
 import { boxSolid } from "../mechanism/boxSolid";
+import { declareDrawnPart } from "../mechanism/declareDrawnPart";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
 import { edgeContact } from "../mechanism/edgeContact";
 import { facing } from "../mechanism/facing";
@@ -43,11 +44,42 @@ export function declareRetailCheckoutPart(
   const { kind = "checkoutCounter", slats = 11, mass, drawings, ...stated } = params;
   const { mass: usual, ...reference } = RetailCheckout.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
-  return declareMechanismPart({
-    ...(kind === "barcodeScanner" ? scanner(size) : counter(size, slats)),
-    totalKg: mass ?? usual,
-    drawings,
-  });
+  if (kind === "barcodeScanner")
+    return declareMechanismPart({
+      ...scanner(size),
+      totalKg: mass ?? usual,
+      drawings,
+    });
+  return declareDrawnPart<"length" | "packingLength" | "scannerLength" | "beltLength">(
+    {
+      family: "retailCheckout",
+      units: {
+        length: "m",
+        packingLength: "m",
+        scannerLength: "m",
+        beltLength: "m",
+      },
+      constraints: [
+        {
+          terms: { length: 1, packingLength: -1, scannerLength: -1, beltLength: -1 },
+          minimum: 0,
+          reason: "The belt, scanner and packing area fit along the counter.",
+        },
+      ],
+    },
+    {
+      length: size.length,
+      packingLength: size.packingLength,
+      scannerLength: size.scannerLength,
+      beltLength: size.beltLength,
+    },
+    (bound) =>
+      declareMechanismPart({
+        ...counter({ ...size, ...bound }, slats),
+        totalKg: mass ?? usual,
+        drawings,
+      }),
+  );
 }
 
 /** A head on a leaning pistol grip, whose trigger is pressed back toward the grip. */

@@ -41,7 +41,7 @@ function alike({ base, footrest, shared, arms }: Seat.IForm): Seat.Kind {
 
 /** Declare a pan at its height, what carries it, and the back and arms that stand on it. */
 export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePartAssembly {
-  const { kind = "dining", form: own, places: count, mass, drawings, ...stated } = params;
+  const { kind = "dining", form: own, places: count, mass, squeeze, drawings, ...stated } = params;
   const form: Seat.IForm = own ?? Seat.FORMS[kind];
   const reference = Seat.REFERENCE[own === undefined ? kind : alike(own)];
   const size = sized<Dimension>(
@@ -76,9 +76,12 @@ export function declareSeatedPart(params: Seat.IPartParams = {}): IAutoMoviePart
 
   const ground: Record<string, IPartSolid> = {};
   const solids: Record<string, IPartSolid> = {
-    pan: round
-      ? tubeSolid(soft, [x, 0], slab, [0, under, 0], heft(1.5))
-      : blockSolid(soft, [times(-1, x), under, rear], [x, height, z], heft(1.5 * places)),
+    pan: {
+      ...(round
+        ? tubeSolid(soft, [x, 0], slab, [0, under, 0], heft(1.5))
+        : blockSolid(soft, [times(-1, x), under, rear], [x, height, z], heft(1.5 * places))),
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
+    },
   };
   const sites: Record<string, IPartContact> = { seat: seatContact([width, depth], [0, height, z]) };
   const members: Record<string, IPartMember> = {};

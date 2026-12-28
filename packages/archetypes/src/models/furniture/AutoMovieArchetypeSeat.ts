@@ -436,6 +436,9 @@ export namespace AutoMovieArchetypeSeat {
     /** Mass of the empty seat for each of its places, kilograms. */
     readonly mass?: number;
 
+    /** How the pan gives under a sitter, as measured; rigid when absent. */
+    readonly squeeze?: IAutoMovieModelYieldSqueeze;
+
     /** High-detail forms of single solids, keyed `<member>-<solid>`. */
     readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
   }

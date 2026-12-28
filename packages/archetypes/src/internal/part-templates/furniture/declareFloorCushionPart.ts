@@ -1,4 +1,7 @@
-import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import type {
+  IAutoMovieModelYieldSqueeze,
+  IAutoMoviePartAssembly,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeFloorCushion as FloorCushion } from "../../../models/furniture/AutoMovieArchetypeFloorCushion";
 import type { IPartContact } from "../mechanism/IPartContact";
@@ -27,27 +30,44 @@ type Size = Readonly<Record<Dimension, PartMeasure>>;
 export function declareFloorCushionPart(
   params: FloorCushion.IPartParams = {},
 ): IAutoMoviePartAssembly {
-  const { kind = "zabuton", slump = FloorCushion.SLUMP, sink, build: own, mass, drawings, ...stated } =
-    params;
+  const {
+    kind = "zabuton",
+    slump = FloorCushion.SLUMP,
+    sink,
+    build: own,
+    mass,
+    squeeze,
+    drawings,
+    ...stated
+  } = params;
   const build = { ...FloorCushion.BUILD, ...own };
   const { mass: usual, ...reference } = FloorCushion.REFERENCE[kind];
   const size: Size = sized<Dimension>(reference, stated);
   const members =
     kind === "zabuton"
-      ? zabuton(size, build.pinch)
+      ? zabuton(size, build.pinch, squeeze)
       : kind === "pouf"
-        ? pouf(size, build.handleFree)
-        : beanBag(size, build.handleFree, slump, sink);
+        ? pouf(size, build.handleFree, squeeze)
+        : beanBag(size, build.handleFree, slump, sink, squeeze);
   return declareMechanismPart({ members, totalKg: mass ?? usual, drawings });
 }
 
 type Members = Readonly<Record<string, IPartMember>> & Readonly<{ body: IPartMember }>;
 
-function zabuton({ width, length, thickness }: Size, pinch: number): Members {
+function zabuton(
+  { width, length, thickness }: Size,
+  pinch: number,
+  squeeze: IAutoMovieModelYieldSqueeze | undefined,
+): Members {
   const middle: PartMeasure = times(0.5, thickness);
   return {
     body: {
-      solids: { cushion: boxSolid("polyester", [width, thickness, length], [0, middle, 0], heft(1)) },
+      solids: {
+        cushion: {
+          ...boxSolid("polyester", [width, thickness, length], [0, middle, 0], heft(1)),
+          ...(squeeze === undefined ? {} : { yields: squeeze }),
+        },
+      },
       sites: {
         seat: seatContact(
           [times(0.5, width), times(0.5, length)],
@@ -64,7 +84,11 @@ function zabuton({ width, length, thickness }: Size, pinch: number): Members {
   };
 }
 
-function pouf(size: Size, free: number): Members {
+function pouf(
+  size: Size,
+  free: number,
+  squeeze: IAutoMovieModelYieldSqueeze | undefined,
+): Members {
   const { height, edgeRadius } = size;
   const radius: PartMeasure = times(0.5, size.diameter);
   const flat: PartMeasure = minus(radius, edgeRadius);
@@ -84,6 +108,7 @@ function pouf(size: Size, free: number): Members {
             ],
           },
           ...heft(20),
+          ...(squeeze === undefined ? {} : { yields: squeeze }),
         },
         ...handle.solids,
       },
@@ -105,6 +130,7 @@ function beanBag(
   free: number,
   slump: readonly FloorCushion.ISlump[],
   sink: PartMeasure | undefined,
+  squeeze: IAutoMovieModelYieldSqueeze | undefined,
 ): Members {
   const { height } = size;
   const radius: PartMeasure = times(0.5, size.diameter);
@@ -129,7 +155,10 @@ function beanBag(
   const soft = { radius: times(0.5, roll) };
   const handle = carryHandle(size, times(slump[belly]!.up, height), free);
   const solids: Readonly<Record<string, IPartSolid>> = {
-    crown: bag(slump.slice(belly), 3),
+    crown: {
+      ...bag(slump.slice(belly), 3),
+      ...(squeeze === undefined ? {} : { yields: squeeze }),
+    },
     bolster: {
       material: "polyester",
       at: [times(-1, brim), axis[1], axis[2]],
