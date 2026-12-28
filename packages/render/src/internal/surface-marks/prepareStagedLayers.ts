@@ -1,5 +1,6 @@
 import {
   AutoMovieGeometryMath,
+  AutoMovieGeometrySpatialSearchOperations,
   AutoMovieGeometrySurfaceLayer,
 } from "@automovie/geometry";
 import type {
@@ -251,9 +252,10 @@ export function prepareStagedLayers(
         positions[i2 +
         2]!) / 3;
     }
+    const tree: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy =
+      AutoMovieGeometrySpatialSearchOperations.buildRayHierarchy(surface.positions, surface.indices);
     const triAnchors: ReturnType<typeof anchorLayerVertices> = anchorLayerVertices(
-      surface.positions,
-      surface.indices,
+      tree,
       surface.triangles,
       centroids,
     );
@@ -303,25 +305,8 @@ export function prepareStagedLayers(
       const count: number = compact.sourceVertices.length;
       // Anchor every vertex of this carrier slice against ONLY this carrier's
       // triangles so welded boundary vertices always index this carrier's skin.
-      const carrierTriangles: ILinkSurfaceTriangle[] = [];
-      const carrierIndices: number[] = [];
-      for (let st: number = 0; st < surface.triangles.length; ++st) {
-        const tri: ILinkSurfaceTriangle = surface.triangles[st]!;
-        if (tri.mesh !== carrier) continue;
-        carrierTriangles.push(tri);
-        carrierIndices.push(
-          surface.indices[3 * st]!,
-          surface.indices[3 * st + 1]!,
-          surface.indices[3 * st + 2]!,
-        );
-      }
       const sliceAnchored: ReturnType<typeof anchorLayerVertices> =
-        anchorLayerVertices(
-          surface.positions,
-          carrierIndices,
-          carrierTriangles,
-          compact.positions,
-        );
+        anchorLayerVertices(tree, surface.triangles, compact.positions, carrier);
       const basePos: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
       const baseOffset: Float32Array<ArrayBuffer> = new Float32Array(count * 3);
       const point: THREE.Vector3 = new THREE.Vector3();
