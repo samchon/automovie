@@ -18,12 +18,13 @@ export function packSurfaceGapTriangles(
       boxes[6 * part + axis] = Math.min(one, two, three);
       boxes[6 * part + 3 + axis] = Math.max(one, two, three);
     }
-  const { nodes, order } = buildSurfaceGapNodes(boxes);
+  const { nodes, skips, order } = buildSurfaceGapNodes(boxes);
   const ordered: Float64Array = new Float64Array(corners.length);
   for (const [place, part] of order.entries())
     ordered.set(corners.subarray(9 * part, 9 * part + 9), 9 * place);
   return {
     nodes,
+    skips,
     cores: null,
     corners: ordered,
     holds,

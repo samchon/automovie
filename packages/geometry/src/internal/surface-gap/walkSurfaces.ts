@@ -3,6 +3,7 @@ import type { ISeparationCore } from "../shape-separation/ISeparationCore";
 import { separateCores } from "../shape-separation/separateCores";
 import type { ISurfaceGapBody } from "./ISurfaceGapBody";
 import type { ISurfaceGapWorkspace } from "./ISurfaceGapWorkspace";
+import { advancePair } from "./advancePair";
 import { copySeparation } from "./copySeparation";
 import { fillSurfaceGapTriangle } from "./fillSurfaceGapTriangle";
 import { gatherSurfaceSpot } from "./gatherSurfaceSpot";
@@ -15,6 +16,8 @@ import { listSurfaceExits } from "./listSurfaceExits";
  * With `nearest` the limit falls with each reading and `work.best` receives the least. A cut ends that,
  * because how deep two parts lie in each other says nothing of the whole surfaces, and so does a pair
  * as near as `work.enough`. With
+ * `advance` the limit falls with `work.ahead`, the way that A may go along `work.course` before a pair
+ * comes nearer than `work.clear`, and `work.best` receives that pair. With
  * `gather` all that are as near are gathered, and with `exits` the ways out over all parts that cut
  * each other.
  */
@@ -25,7 +28,7 @@ export function walkSurfaces(
   nodeA: number,
   nodeB: number,
 ): void {
-  if (work.mode === "nearest" && work.limit <= work.enough) return;
+  if (isAnswered(work)) return;
   const fromA: number = 8 * nodeA, fromB: number = 8 * nodeB;
   const countA: number = a.nodes[fromA +
     7]!, countB: number = b.nodes[fromB +
@@ -34,10 +37,15 @@ export function walkSurfaces(
     const firstA: number = a.nodes[fromA +
       6]!, firstB: number = b.nodes[fromB +
       6]!;
+    if (b.cores === null)
+      for (let j: number = 0; j < countB; ++j) fill(b, firstB + j, 1, 1 + j, work);
     for (let i: number = firstA; i < firstA + countA; ++i) {
-      const one: ISeparationCore = partOf(a, i, 0, work);
-      for (let j: number = firstB; j < firstB + countB; ++j)
-        visit(a, b, work, one, partOf(b, j, 1, work));
+      if (a.cores === null) fill(a, i, 0, 0, work);
+      const one: ISeparationCore = a.cores === null ? work.triangles[0]! : a.cores[i]!;
+      for (let j: number = 0; j < countB; ++j) {
+        visit(a, b, work, one, b.cores === null ? work.triangles[1 + j]! : b.cores[firstB + j]!);
+        if (isAnswered(work)) return;
+      }
     }
     return;
   }
@@ -70,27 +78,32 @@ function visit(
     return;
   if (work.mode === "gather") gatherSurfaceSpot(work);
   else if (work.mode === "exits") listSurfaceExits(a, b, one, two, work);
+  else if (work.mode === "advance") advancePair(one, two, work);
   else {
     work.limit = trial.distance;
     copySeparation(trial, work.best);
   }
 }
 
-function partOf(
+/** Whether no further pair can change what the walk was asked. */
+function isAnswered({ mode, limit, enough, ahead }: ISurfaceGapWorkspace): boolean {
+  return mode === "nearest" ? limit <= enough : mode === "advance" && ahead === 0;
+}
+
+function fill(
   body: ISurfaceGapBody,
   part: number,
   side: 0 | 1,
+  place: number,
   { triangles, floors }: ISurfaceGapWorkspace,
-): ISeparationCore {
-  if (body.cores !== null) return body.cores[part]!;
+): void {
   fillSurfaceGapTriangle(
-    triangles[side],
+    triangles[place]!,
     body.corners,
     9 * part,
     body.floor,
     floors[side],
   );
-  return triangles[side];
 }
 
 /** Squared length of the diagonal of a box. */

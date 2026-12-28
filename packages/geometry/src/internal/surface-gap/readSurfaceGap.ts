@@ -56,7 +56,7 @@ export function readSurfaceGap(
     within > 0 ? within : Number.EPSILON * (a.reach + b.reach),
     work,
   );
-  if (distance <= 0 || holdsSurface(a, b, work)) partSurfaces(a, b, work, out);
+  if (distance <= 0 || holdsSurface(a, b, work)) partSurfaces(a, b, distance, work, out);
   else {
     if (!(distance < within)) return false;
     gatherNearestSurfaces(a, b, distance, work);

@@ -103,6 +103,38 @@ describe("readSurfaceGap", () => {
     }
   });
 
+  it("parts two bodies of many hollows with a few searches for each way out", () => {
+    const bars = mesh([
+      { middle: at(0, 0, 0), half: at(0.5, 0.1, 0.1) }, { middle: at(0, 0.3, 0), half: at(0.1, 0.18, 0.1) }, { middle: at(0, -0.3, 0), half: at(0.1, 0.18, 0.1) },
+      { middle: at(0, 0, 0.3), half: at(0.1, 0.1, 0.18) }, { middle: at(0, 0, -0.3), half: at(0.1, 0.1, 0.18) },
+    ]);
+    const one = prepare(bars), random = createRandom("99887766554433221100");
+    const said: string[] = [];
+    let drawn = 0, parted = 0, most = 0, all = 0, depth = 0;
+    const between = (low: number, high: number): number => low + (high - low) * random.float(drawn++);
+    const spot = (size: number): IAutoMovieVector3 => at(between(-size, size), between(-size, size), between(-size, size));
+    for (let trial = 0; trial < 60; ++trial) {
+      const placeA = place(spot(0.4), Q.prepareAxisAngle(V.normalize(spot(1)))(between(-180, 180)));
+      const work = createSurfaceGapWorkspace([one]), out = createSurfaceGap();
+      let walks = 0, { mode } = work;
+      Object.defineProperty(work, "mode", { get: () => mode, set: (next: typeof mode) => { mode = next; ++walks; } });
+      assert.ok(readSurfaceGap(one, placeA, one, place(), Infinity, work, out));
+      if (out.distance >= 0) continue;
+      ++parted;
+      all += walks;
+      most = Math.max(most, walks);
+      depth -= out.distance;
+      const free = place(V.subtract(placeA.position, V.scale(out.normal, 1e-6 - out.distance)), placeA.rotation);
+      const left = gap(bars, free, bars, place())!.distance;
+      if (left <= 0) said.push(`round ${trial}: ${out.distance} leaves ${left}`);
+    }
+    assert.ok(parted > 40, `${parted} pairs overlap`);
+    assert.deepEqual(said, []);
+    // Old halving took 2,045 walks (202 at most) over these 60 pairs and left one pair cutting by 0.043 m.
+    assert.ok(most <= 40, `${most} walks at most for one pair`);
+    assert.ok(all <= parted * 22, `${all} walks for ${parted} pairs`);
+  });
+
   it("takes a solid out of a volume whose wall it does not touch", () => {
     const read = gap(sphere(0.05), place(at(0.1, 0.3, 0)), BOX, place())!;
     near(read.distance, -0.25, 1e-7);
