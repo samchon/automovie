@@ -68,7 +68,7 @@ export function prepareFieldLaw(
       at,
     ) => at % 4 === 0 || value === 0)
       && axes.move.attitude.times.length === 2,
-    seconds: [size, axes].flatMap(listFrameSeconds),
+    seconds: [size, axes].flatMap((curve) => listFrameSeconds(curve, during.start, during.end)),
     inside: spheres.length === 0 ? null : (
       second,
       links,

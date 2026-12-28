@@ -160,7 +160,7 @@ export function measureInfluence(
     const last: number = known ?? Math.min(until, law.during.end);
     const moved: readonly number[] = reads.flatMap((one) =>
       [roots[one], ...bodies[one].links.map(({ moves }) => moves)].flatMap(
-        listFrameSeconds,
+        (curve) => listFrameSeconds(curve, first, last),
       ),
     );
 

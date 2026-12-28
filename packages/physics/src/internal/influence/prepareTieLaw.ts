@@ -50,7 +50,7 @@ export function prepareTieLaw(
 
     inside: null,
     entry: null,
-    seconds: [law.size, law.length, ...frames].flatMap(listFrameSeconds),
+    seconds: [law.size, law.length, ...frames].flatMap((curve) => listFrameSeconds(curve, law.during.start, law.during.end)),
     signs: (second, links): readonly number[] => [read(second, links).excess],
     parts: law.breaks === null
       ? null

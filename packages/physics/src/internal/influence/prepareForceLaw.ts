@@ -28,7 +28,7 @@ export function prepareForceLaw(
     inside: null,
     entry: null,
     parts: null,
-    seconds: [size, at, axes].flatMap(listFrameSeconds),
+    seconds: [size, at, axes].flatMap((curve) => listFrameSeconds(curve, during.start, during.end)),
     act: (second, links, out): void => {
       const share: number = readSize(size, second);
       const shares: IFrameShares | null = readPlace(second, links, place);
