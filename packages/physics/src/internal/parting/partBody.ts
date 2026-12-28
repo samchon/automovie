@@ -44,7 +44,9 @@ export function partBody(
         "Give a tolerance above 0.",
       );
   }
-  const wholeValid: boolean = whole.mass >= 0 && isValidInertia(whole.inertia);
+  const wholeMassValid: boolean = whole.mass >= 0;
+  const wholeInertiaValid: boolean = wholeMassValid && isValidInertia(whole.inertia);
+  const wholeValid: boolean = wholeMassValid && wholeInertiaValid;
   if (!wholeValid)
     report.tell(
       "range",
@@ -53,10 +55,14 @@ export function partBody(
       "The whole body states a mass below 0 or an inertia that no body has.",
       "Give the whole body a mass of 0 or more and its inertia about its centre.",
     );
-  let piecesValid: boolean = true;
+  let piecesMassValid: boolean = true;
+  let piecesInertiaValid: boolean = true;
   for (const [index, piece] of pieces.entries()) {
-    if (piece.mass >= 0 && isValidInertia(piece.inertia)) continue;
-    piecesValid = false;
+    const massOk: boolean = piece.mass >= 0;
+    const inertiaOk: boolean = massOk && isValidInertia(piece.inertia);
+    if (!massOk) piecesMassValid = false;
+    if (!inertiaOk) piecesInertiaValid = false;
+    if (massOk && inertiaOk) continue;
     report.tell(
       "range",
       index,
@@ -102,11 +108,14 @@ export function partBody(
       piece.inertia[k] + piece.mass * far;
   }
 
-  if (wholeValid && piecesValid) {
+  if (wholeMassValid && piecesMassValid) {
+    // Check independently valid masses even when inertia fails so a missing piece still produces its own finding.
     // The sums over the pieces can overflow, and what then compares as nothing keeps no limit.
     const isWhole: boolean = Math.abs(mass) <= share * whole.mass;
     if (!isWhole)
       report.tell("missed", mass, "pieces that weigh as much as the whole", `The body weighs ${whole.mass} kilograms and its pieces ${whole.mass - mass}. The rest is lost at this second.`, "Give the pieces the mass of the body, or name the piece that is missing.");
+  }
+  if (wholeValid && piecesMassValid && piecesInertiaValid) {
     const greatest: number = Math.max(
       whole.inertia[0],
       whole.inertia[1],

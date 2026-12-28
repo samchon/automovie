@@ -98,6 +98,8 @@ describe("A body that comes apart", (): void => {
       Float64Array.of(1, 1, 1e-17, 1e-8, 0, 0),
       // Finding 7: yz = Number.MIN_VALUE underflows to 0 when divided by scale=3, but exact triangle tensor has negative yz minor.
       Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5),
+      // #8323: raw tensor with negative stored minor -(0.48 + 2^-54) stays strictly refused under exact dyadic gate.
+      Float64Array.of(0.64, 0.36, 1, 0, 0, Math3.adjacentFloat64(-0.48, false)),
     ]) {
       const invalidWhole: AutoMoviePhysicsBodyParting.IWhole = {
         mass: 2,
@@ -177,5 +179,36 @@ describe("A body that comes apart", (): void => {
     });
     assert.equal(ambRes.success, false);
     assert.equal(ambiguous.count(), fastBad.count() + 6, `ambiguous minor must enter exact fallback (+6 reads)`);
+  });
+
+  test("reports missing piece mass independently even when whole or piece inertia fails validation (#8323/Finding 7)", (): void => {
+    const badInertia: Float64Array = Float64Array.of(1, 2, 3, Number.MIN_VALUE, 0, 0.5);
+    const validInertia: Float64Array = Float64Array.of(1, 1, 1, 0, 0, 0);
+    for (const count of [1, 2]) {
+      const pieces: AutoMoviePhysicsBodyParting.IPiece[] = Array.from({ length: count }, (_, i) => ({
+        mass: 0.5,
+        centre: V.create(i, 0, 0),
+        origin: V.create(i, 0, 0),
+        inertia: i === 0 ? badInertia : validInertia,
+      }));
+      // Whole has valid mass 3 kg but invalid inertia; pieces total 0.5 * count < 3 kg.
+      const wholeBad = AutoMoviePhysicsBodyParting.part({
+        whole: { mass: 3, centre: V.create(0, 0, 0), inertia: badInertia, linear, angular },
+        pieces,
+      });
+      assert.equal(wholeBad.success, false);
+      assert.ok(wholeBad.errors.some(({ kind }) => kind === "range"), "expected range finding for invalid inertia");
+      assert.ok(wholeBad.errors.some(({ kind }) => kind === "missed"), "expected missed finding for missing mass despite bad whole inertia");
+      assert.equal(wholeBad.value.mass, 3 - 0.5 * count);
+
+      // Whole has valid mass and valid inertia; piece 0 has invalid inertia and total mass is short.
+      const pieceBad = AutoMoviePhysicsBodyParting.part({
+        whole: { mass: 3, centre: V.create(0, 0, 0), inertia: validInertia, linear, angular },
+        pieces,
+      });
+      assert.equal(pieceBad.success, false);
+      assert.ok(pieceBad.errors.some(({ kind }) => kind === "range"), "expected range finding for invalid piece inertia");
+      assert.ok(pieceBad.errors.some(({ kind }) => kind === "missed"), "expected missed finding for missing mass despite bad piece inertia");
+    }
   });
 });
