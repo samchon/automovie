@@ -457,7 +457,9 @@ test("Prove which passes a declared stroke requires before the first seek", () =
     },
   });
   const count = (name: string): number => runs.filter((item) => item === name).length;
+  // Preserve the original omitted-links demand request alongside explicit `links: []` (channel-only).
   const demand = { outputs: [{ body: "barrier", channels: ["hinge"] }] } as const;
+  const channelOnlyDemand = { outputs: [{ body: "barrier", links: [] as const, channels: ["hinge"] }] } as const;
 
   // Phase 1: Submission runs zero staging passes.
   const initial = makeStrokeWithUnrelated(24);
@@ -470,8 +472,8 @@ test("Prove which passes a declared stroke requires before the first seek", () =
   assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
   assert.equal(count("stagingCompilation.played"), 1);
   assert.equal(count("stagingCompilation.base"), 1);
-  // Undemanded body steps are skipped (at most 1 demanded step check + 1 whole check).
-  assert.ok(count("stagingCompilation.check") >= 1 && count("stagingCompilation.check") <= 2);
+  // Exact check count: 1 demanded body step check (undemanded `idle` step and redundant whole check skipped).
+  assert.equal(count("stagingCompilation.check"), 1);
   assert.equal(count("stagingCompilation.motion"), 1);
   for (const skipped of [
     "pose", "approach", "mass", "flight", "loose", "lag",
@@ -485,6 +487,13 @@ test("Prove which passes a declared stroke requires before the first seek", () =
   assert.ok(barrierBody.coordinates.length === 1 && barrierBody.coordinates[0]! >= 0);
   // Coordinate-only demand skips laying idle's curves.
   assert.equal(idleBody.coordinates[0], -1);
+  // Explicit `links: []` leaves barrier's root unread while omitted `links` reads all links.
+  assert.ok(!(first.value.unread?.some((u) => u.body === 0 && u.root)));
+  const channelOnly = compiler.staging.motion({ staging: initial.id, demand: channelOnlyDemand });
+  assert.ok(channelOnly.success);
+  assert.ok(channelOnly.value.unread?.some((u) => u.body === 0 && u.root));
+  assert.ok(channelOnly.value.unread?.some((u) => u.body === 1 && u.coordinates.includes(0)));
+  assert.equal(channelOnly.value.bodies[1]!.coordinates[0], -1);
 
   // Phase 3: First and shuffled seeks match exact analytic cubic h(u) = angle*(3u^2 - 2u^3), h'(u) = 6*angle*u*(1-u).
   const beforeReads = runs.length;
@@ -679,8 +688,8 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   const fullPlayer = Playing.prepare({ motion: fullMotion.value });
   assert.ok(fullPlayer.success);
 
-  // 1. Cold selective channel-only request for armA: skips armB curve and runs zero pose solves.
-  const demandA = { outputs: [{ body: "armA", channels: ["hinge"] }] } as const;
+  // 1. Cold selective truly channel-only request (`links: []`) for armA: skips armB curve and runs zero pose solves.
+  const demandA = { outputs: [{ body: "armA", links: [] as const, channels: ["hinge"] }] } as const;
   const coldA = compiler.staging.motion({ staging: initial.id, demand: demandA });
   assert.ok(coldA.success);
   assert.equal(count("stagingCompilation.pose"), 0);
@@ -688,6 +697,12 @@ test("end-to-end output demand covers referenced rigs, cold/repeat/reorder/edit/
   assert.ok(coldA.value.bodies[0]!.coordinates[0]! >= 0);
   assert.equal(coldA.value.bodies[1]!.coordinates[0], -1);
   assert.equal(coldA.value.bodies[2]!.coordinates[0], -1);
+  // Verify `motion.unread` explicitly distinguishes unread bodies/roots from rest.
+  assert.ok(coldA.value.unread?.some((u) => u.body === 1 && u.coordinates.includes(0)));
+  assert.ok(coldA.value.unread?.some((u) => u.body === 0 && u.root));
+  const fullLinksA = compiler.staging.motion({ staging: initial.id, demand: { outputs: [{ body: "armA" }] } });
+  assert.ok(fullLinksA.success);
+  assert.ok(!(fullLinksA.value.unread?.some((u) => u.body === 0 && u.root)));
   const playerA = Playing.prepare({ motion: coldA.value });
   assert.ok(playerA.success);
   for (const second of [0, 0.5, 1, 1.5, 2]) {

@@ -49,7 +49,7 @@ export function installStaging(
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
-  const { compile, motion, loads, prepareLoads } = registerStaging(
+  const { compile, motion, report, loads, prepareLoads } = registerStaging(
     {
       records,
       rig: AutoMovieCompilerRigReading.install({
@@ -76,7 +76,18 @@ export function installStaging(
     (context, staging) => resolveStagedControls(context, staging, () => openPartModelQueries(registry)),
     (context, staging, asked) => resolveStagedReport(context, staging, asked, () => openPartModelQueries(registry)),
   );
-  const recorded = recordCompilation(records, { compile });
+  // Track stagings whose standalone `motion` already ran without a compilation wrapper.
+  // When `staging.report` follows `staging.motion`, reuse the warm `played` record and
+  // shared `checkedReport` directly without creating/freezing `stagingCompilation.compilation`.
+  // When `staging.report` runs cold or after `staging.compile`, share `stagingCompilation.compilation`.
+  const motionReady: Set<string> = new Set();
+  const compiledReady: Set<string> = new Set();
+  const recorded = recordCompilation(records, {
+    compile: (context, input) => {
+      compiledReady.add(scopedDeclarationKey(input.id, input.scope));
+      return compile(context, input);
+    },
+  });
   const ask = (
     context: IAutoMovieCompilerQueryContext,
     input: ICompilationInput,
@@ -91,7 +102,13 @@ export function installStaging(
   const askLocatedReport = recordLocated(records, {
     name: "stagingCompilation.reportResult",
     database,
-    ask: (context, input) => projectStagingReport(recorded, context, withReport(input)),
+    ask: (context, input) => {
+      const normalized = withReport(input);
+      const key = scopedDeclarationKey(input.id, input.scope);
+      return motionReady.has(key) && !compiledReady.has(key)
+        ? report(context, normalized)
+        : projectStagingReport(recorded, context, normalized);
+    },
     locate: locateReport,
   });
   const askMotion = records.record<
@@ -104,7 +121,12 @@ export function installStaging(
     frozen: true,
     settled: true,
     identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
-    compute: motion,
+    compute: (context, input) => {
+      const answer = motion(context, input);
+      if (answer.value !== null)
+        motionReady.add(scopedDeclarationKey(input.id, input.scope));
+      return answer;
+    },
   });
   const solve = recordSkins(
     records,

@@ -1,3 +1,4 @@
+import { AutoMovieGeometryImplicitSkinning } from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerFinding,
@@ -5,9 +6,13 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieHumanInput,
+  IAutoMovieImplicitRegion,
+  IAutoMovieModel,
+  IAutoMovieRig,
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
   IAutoMovieStagingResult,
+  IAutoMovieSuppliedModel,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -429,6 +434,183 @@ test.each([8, 16])("staging.skins forwards selective body and horizon demand acr
     );
     assert.equal(answer.success, false);
     assert.deepEqual(seenDemands, [{ outputs: [{ body: "arm0" }], horizon: 1.0 }]);
+  } finally {
+    db.close();
+  }
+});
+
+test("#8707 deformed skin keys stay exact under empty/unrelated/partial/short caller demand and refuse unread motion", (): void => {
+  const sides = 16;
+  const rings = 17;
+  const radius = 0.2;
+  const positions: number[] = [];
+  const normals: number[] = [];
+  const boneIndices: number[] = [];
+  const weights: number[] = [];
+  const indices: number[] = [];
+  const vertexRegions: number[] = [];
+  for (let ring: number = 0; ring < rings; ++ring) {
+    const y: number = (2 * ring) / (rings - 1);
+    const t: number = Math.min(1, Math.max(0, (y - 0.75) / 0.5));
+    const child: number = t * t * (3 - 2 * t);
+    for (let side: number = 0; side < sides; ++side) {
+      const angle: number = (2 * Math.PI * side) / sides;
+      positions.push(radius * Math.cos(angle), y, radius * Math.sin(angle));
+      normals.push(Math.cos(angle), 0, Math.sin(angle));
+      boneIndices.push(0, 1, 0, 0);
+      weights.push(1 - child, child, 0, 0);
+      vertexRegions.push(ring < 8 ? 0 : ring > 8 ? 1 : -1);
+      if (ring === rings - 1) continue;
+      const a: number = ring * sides + side;
+      const b: number = ring * sides + ((side + 1) % sides);
+      indices.push(a, a + sides, b, b, a + sides, b + sides);
+    }
+  }
+  const joints: IAutoMovieRig["joints"] = [{
+    id: "fold",
+    parent: "lower",
+    child: "upper",
+    frame: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    motion: {
+      type: "axes",
+      axes: [{ id: "bend", motion: "turn", direction: { x: 1, y: 0, z: 0 }, range: { least: -180, most: 180 }, rest: 0 }],
+    },
+  }];
+  const tubeRig: IAutoMovieRig = {
+    type: "rig",
+    id: "tube-rig",
+    joints,
+    links: [{ id: "lower", mass: null, solids: [] }, { id: "upper", mass: null, solids: [] }],
+  };
+  const tubeAsset: Omit<IAutoMovieModel, "id"> = {
+    name: "tube",
+    origin: "generated",
+    materials: [],
+    asset: null,
+    body: null,
+    rig: {
+      rig: tubeRig,
+      root: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    },
+    parts: [{
+      id: "tube",
+      name: "tube",
+      material: null,
+      attachedBone: null,
+      transform: null,
+      geometry: {
+        type: "mesh",
+        mesh: {
+          positions,
+          normals,
+          uvs: null,
+          indices,
+          skin: { joints: ["lower", "upper"], boneIndices, weights, method: "dual-quaternion" },
+          contact: {
+            regions: [0, 1].map((region): IAutoMovieImplicitRegion => {
+              const field = AutoMovieGeometryImplicitSkinning.fitRegion(
+                positions,
+                normals,
+                vertexRegions.flatMap((of, i): number[] => (of === region ? [i] : [])),
+                [0, region, 0, 0, region + 1, 0],
+                [region === 1, region === 0],
+                40,
+              );
+              assert.ok(field);
+              return field;
+            }),
+            vertexRegions,
+            carriers: ["lower", "upper"],
+            pairs: [[0, 1]],
+            clearance: 0.00025,
+          },
+        },
+      },
+    }],
+  };
+  const suppliedTube: IAutoMovieSuppliedModel = {
+    type: "supplied-model",
+    id: "tube-model",
+    source: { type: "asset", model: tubeAsset },
+  };
+  const staging: IAutoMovieStaging = {
+    type: "staging",
+    id: "tube-fold",
+    tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+    gravity: { x: 0, y: -9.81, z: 0 },
+    clearance: null,
+    end: { type: "instant", id: "t2" },
+    bodies: [
+      { id: "tubeA", rig: tubeRig, fixed: true, start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+      { id: "otherB", rig: { ...tubeRig, id: "other-rig" }, fixed: true, start: { in: { type: "world" }, place: { position: { x: 5, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } } },
+    ],
+    statements: [
+      { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+      { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+      { type: "instant", id: "t2", at: { type: "second", second: 2 } },
+      {
+        type: "base",
+        id: "fold-a",
+        body: "tubeA",
+        during: { type: "interval", from: { type: "instant", id: "t0" }, to: { type: "instant", id: "t2" } },
+        pace: { type: "keyed" },
+        keys: [
+          { at: { type: "instant", id: "t0" }, values: [{ of: "fold", axis: "bend", value: 0, rate: 0 }] },
+          { at: { type: "instant", id: "t1" }, values: [{ of: "fold", axis: "bend", value: 140, rate: 0 }] },
+          { at: { type: "instant", id: "t2" }, values: [{ of: "fold", axis: "bend", value: 0, rate: 0 }] },
+        ],
+      },
+    ],
+  };
+
+  using compiler = new AutoMovieCompiler();
+  assert.ok(compiler.replace([suppliedTube, staging]).success);
+  const baseReq = {
+    staging: staging.id,
+    body: "tubeA",
+    model: { target: "supplied-model" as const, id: suppliedTube.id },
+    interval: { start: 0, end: 2 },
+  };
+  const full = compiler.staging.skins(baseReq);
+  assert.ok(full.success, JSON.stringify(full.success ? null : full.errors));
+  assert.equal(full.value.length, 1);
+  // Genuinely deformed skin produces nonzero shifts across the fold.
+  assert.ok(full.value[0]!.keys.some(({ surface }) => surface.shifts.some((s) => Math.abs(s) > 0.01)));
+
+  // Empty, unrelated-body, partial-channel, and shorter-horizon demands must all preserve exact deformed skin keys.
+  for (const demand of [
+    { outputs: [] as const },
+    { outputs: [{ body: "otherB" }] as const },
+    { outputs: [{ body: "tubeA", links: [] as const, channels: [] as const }] as const },
+    { horizon: 0.25 },
+  ]) {
+    const res = compiler.staging.skins({ ...baseReq, demand });
+    assert.ok(res.success, JSON.stringify(demand));
+    assert.deepEqual(res.value, full.value, JSON.stringify(demand));
+  }
+
+  // Positive guard: if a motion source returns `motion.unread` overlapping the skin interval,
+  // `recordSkins` refuses with an `"unsupported"` error instead of silently outputting rest.
+  const fullMotion = compiler.staging.motion({ staging: staging.id });
+  assert.ok(fullMotion.success);
+  const unreadMotion: IAutoMovieStagedMotion = {
+    ...fullMotion.value,
+    unread: [{ body: 0, interval: { start: 0, end: 2 }, root: false, coordinates: Int32Array.of(0) }],
+  };
+  const db = createDatabase();
+  try {
+    const records = AutoMovieCompilerRecording.create({ registry: db });
+    const skins = recordSkins(records, () => ({ success: true, value: unreadMotion }));
+    const refused = db.bind("", [])({}, (context) =>
+      skins(context, {
+        staging: { id: staging.id, scope: [], continues: null },
+        body: "tubeA",
+        model: { target: "supplied-model", id: suppliedTube.id },
+        interval: { start: 0, end: 2 },
+      }),
+    );
+    assert.equal(refused.success, false);
+    assert.ok(refused.errors.some((e) => e.kind === "unsupported"));
   } finally {
     db.close();
   }

@@ -21,6 +21,7 @@ import { createBarrierStaging } from "../test/createBarrierStaging";
 import { createRidingBarrier } from "../test/createRidingBarrier";
 import { read } from "../test/read";
 import { atMoment } from "../test/trial/atMoment";
+import { createBlockRig } from "../test/trial/createBlockRig";
 import { registerPasses } from "./registerPasses";
 
 /** All that can be asked of a staging, in a session of its own that counts the parts it runs. */
@@ -202,7 +203,7 @@ describe("What is asked of a staging", (): void => {
     }
   });
 
-  test("STG-2 staging.report shares played, report and compilation records while motion skips report", (): void => {
+  test("STG-2 staging.report skips full compilation wrapping while sharing played and report records", (): void => {
     const runs: string[] = [];
     using compiler = new AutoMovieCompiler({
       observe({ type, name }) {
@@ -219,25 +220,46 @@ describe("What is asked of a staging", (): void => {
     assert.equal(count("stagingCompilation.compilation"), 0);
     assert.equal(count("stagingCompilation.report"), 0);
 
-    // Asking for the standalone report reuses `played` and records one shared `compilation` + `report`.
+    // Asking for the standalone report reuses warm `played` and never wraps/freezes `motion` in `compilation`.
     const standalone = compiler.staging.report({ staging: base.id });
     assert.ok(standalone.success);
     assert.equal(count("stagingCompilation.played"), 1);
     assert.equal(count("stagingCompilation.report"), 1);
-    assert.equal(count("stagingCompilation.compilation"), 1);
+    assert.equal(count("stagingCompilation.compilation"), 0);
+    assert.equal(count("stagingCompilation.located"), 0);
 
     // Warm repeat of report executes zero queries.
     const beforeWarm = runs.length;
     assert.deepEqual(compiler.staging.report({ staging: base.id }), standalone);
     assert.equal(runs.length, beforeWarm);
 
-    // Subsequent compile reuses `played`, `stagingCompilation.report`, and `stagingCompilation.compilation`.
+    // Subsequent compile reuses `played` and `stagingCompilation.report` (and `checkedReport`) and agrees bit-for-bit.
     const full = compiler.staging.compile({ staging: base.id });
     assert.ok(full.success);
     assert.equal(count("stagingCompilation.played"), 1);
     assert.equal(count("stagingCompilation.report"), 1);
     assert.equal(count("stagingCompilation.compilation"), 1);
+    assert.equal(count("stagingCompilation.located"), 1);
     assert.deepEqual(full.value.report, standalone.value);
+
+    // Direct service wrapping/copy control: standalone `open().report` skips `stagingCompilation.compilation`
+    // even when cold and shares one `stagingCompilation.report` execution with subsequent `compile`.
+    const direct = open();
+    try {
+      const directReport = direct.ask((context, all) => all.report(context, { staging: base }));
+      assert.ok(directReport.success);
+      assert.equal(direct.count("played"), 1);
+      assert.equal(direct.count("report"), 1);
+      assert.equal(direct.count("compilation"), 0);
+      const directCompile = direct.ask((context, all) => all.compile(context, { staging: base }));
+      assert.ok(directCompile.success);
+      assert.equal(direct.count("played"), 1);
+      assert.equal(direct.count("report"), 1);
+      assert.equal(direct.count("compilation"), 1);
+      assert.deepEqual(directCompile.value.report, directReport.value);
+    } finally {
+      direct.close();
+    }
 
     // Fresh session parity and missing-staging attribution to `staging.report`.
     using fresh = new AutoMovieCompiler({ capacity: 0 });
@@ -377,5 +399,138 @@ describe("What is asked of a staging", (): void => {
     } finally {
       db.close();
     }
+  });
+
+  test("#8706 contact-sampling report dependencies seed tracing under empty outputs while presentation edits reuse playback", (): void => {
+    const still = { x: 0, y: 0, z: 0, w: 1 };
+    const padRig = (
+      id: string,
+      siteId: string,
+      mass: number | null,
+      siteY: number,
+      siteRot: { readonly x: number; readonly y: number; readonly z: number; readonly w: number },
+    ) =>
+      createBlockRig({
+        id,
+        half: { x: 0.2, y: 0.1, z: 0.2 },
+        mass,
+        sites: [
+          {
+            id: siteId,
+            frame: { position: { x: 0, y: siteY, z: 0 }, rotation: siteRot },
+            patch: { x: 0.2, z: 0.2 },
+          },
+        ],
+      });
+    const baseStaging: IAutoMovieStaging = {
+      type: "staging",
+      id: "contact-seed",
+      tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+      gravity: { x: 0, y: -9.81, z: 0 },
+      clearance: null,
+      end: atMoment("t1"),
+      bodies: [
+        {
+          id: "deck",
+          rig: padRig("deck-rig", "top", null, 0.1, still),
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0, z: 0 }, rotation: still } },
+        },
+        {
+          id: "slider",
+          rig: padRig("slider-rig", "bottom", 1, -0.1, { x: 1, y: 0, z: 0, w: 0 }),
+          fixed: true,
+          start: { in: { type: "world" }, place: { position: { x: 0, y: 0.2, z: 0 }, rotation: still } },
+        },
+      ],
+      statements: [
+        { type: "instant", id: "t0", at: { type: "second", second: 0 } },
+        { type: "instant", id: "t1", at: { type: "second", second: 1 } },
+        {
+          type: "path",
+          id: "slide-path",
+          during: { type: "interval", from: atMoment("t0"), to: atMoment("t1") },
+          pace: { type: "keyed" },
+          course: {
+            type: "points",
+            in: { type: "world" },
+            frame: { type: "body", body: "slider" },
+            attitude: { type: "free" },
+            points: [
+              { at: atMoment("t0"), place: { x: 0, y: 0.2, z: 0 }, velocity: { x: 1, y: 0, z: 0 } },
+              { at: atMoment("t1"), place: { x: 1, y: 0.2, z: 0 }, velocity: { x: 1, y: 0, z: 0 } },
+            ],
+          },
+        },
+        {
+          type: "relation",
+          id: "slide-contact",
+          meet: "surfaces",
+          during: { type: "interval", from: atMoment("t0"), to: atMoment("t1") },
+          a: { type: "body", body: "deck", frame: "top" },
+          b: { type: "body", body: "slider", frame: "bottom" },
+          hold: { x: { type: "open" }, z: { type: "open" }, turnY: { type: "open" } },
+        },
+      ],
+    };
+    // Find the report statement index of `slide-contact` from a full baseline.
+    using probe = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(probe.replace([baseStaging]).success);
+    const probeReport = probe.staging.report({ staging: baseStaging.id });
+    assert.ok(probeReport.success);
+    const relIdx: number = probeReport.value.statements.findIndex(
+      (s) => s.statement.path.at(-1) === "slide-contact",
+    );
+    assert.ok(relIdx >= 0);
+
+    const contactSampling = {
+      type: "contact-sampling" as const,
+      statement: relIdx,
+      seconds: [0, 0.25, 0.5, 0.75, 1],
+      maxDistance: 0.5,
+    };
+    const withContact: IAutoMovieStaging = { ...baseStaging, report: [contactSampling] };
+    const withContactAndCorrections: IAutoMovieStaging = {
+      ...baseStaging,
+      report: ["corrections", contactSampling],
+    };
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    const count = (name: string): number => runs.filter((n) => n === name).length;
+    assert.ok(compiler.replace([withContact]).success);
+
+    // Full baseline with all outputs solved must detect the 1.0 m slip (> 0.5 m maxDistance) with a warning.
+    using full = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(full.replace([withContact]).success);
+    const fullCompiled = full.staging.compile({ staging: withContact.id });
+    const fullReported = full.staging.report({ staging: withContact.id });
+    assert.ok(fullCompiled.success && fullReported.success);
+    assert.ok((fullReported.warnings?.length ?? 0) > 0, "expected slip warning on 1 m slide");
+
+    // Under empty `outputs: []`, contact-sampling seeds `slide-contact`'s bodies before tracing so
+    // sampled contact rows and slip warnings match full playback identically.
+    const emptyDemand = { outputs: [] as const };
+    const selectiveReport = compiler.staging.report({ staging: withContact.id, demand: emptyDemand });
+    const selectiveCompile = compiler.staging.compile({ staging: withContact.id, demand: emptyDemand });
+    assert.ok(selectiveReport.success && selectiveCompile.success);
+    assert.deepEqual(selectiveReport.value.samples, fullReported.value.samples);
+    assert.deepEqual(selectiveCompile.value.report.samples, fullCompiled.value.report.samples);
+    assert.deepEqual(selectiveReport.warnings ?? [], fullReported.warnings ?? []);
+    assert.equal(count("stagingCompilation.played"), 1);
+
+    // Presentation-only report edit (prepending `"corrections"`) keeps identical contact seeds,
+    // shifts the authored request index 0 -> 1, and reuses `played`.
+    assert.ok(compiler.replace([withContactAndCorrections]).success);
+    const afterPresEdit = compiler.staging.report({ staging: withContact.id, demand: emptyDemand });
+    assert.ok(afterPresEdit.success);
+    assert.deepEqual(
+      afterPresEdit.value.samples,
+      fullReported.value.samples?.map((row) => ({ ...row, request: 1 })),
+    );
+    assert.equal(count("stagingCompilation.played"), 1);
   });
 });

@@ -9,12 +9,12 @@ import type {
 
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
-import { projectStagingReport } from "./projectStagingReport";
 import { withReport } from "./withReport";
 
 /**
- * Normalize compile and report requests so checked calls share one cached
- * compilation record and one cached report projection without rebuilding a draft.
+ * Normalize compile and report requests so standalone reports reuse the shared
+ * checked report without wrapping full motion in a compilation record, while
+ * compiled calls still share one checked draft and report pass.
  */
 export function recordStagingReport<Input extends Compilation.IRequest | ICompilationInput>(
   records: IAutoMovieCompilerRecords,
@@ -22,13 +22,14 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     context: IAutoMovieCompilerQueryContext,
     input: Input,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+  report: (
+    context: IAutoMovieCompilerQueryContext,
+    input: Input,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>,
   identity: (input: Input) => string,
 ): {
   readonly compile: typeof run;
-  readonly report: (
-    context: IAutoMovieCompilerQueryContext,
-    input: Input,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>;
+  readonly report: typeof report;
 } {
   const project = records.record<
     Input,
@@ -40,7 +41,7 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     frozen: true,
     settled: true,
     identity,
-    compute: (context, input) => projectStagingReport(run, context, input),
+    compute: (context, input) => report(context, input),
   });
 
   return {

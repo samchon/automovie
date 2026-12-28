@@ -50,21 +50,16 @@ export function recordSkins(
     identity: identify,
     compute(context, { staging, body, interval }) {
       const priorDemand: IAutoMovieStagingDemand | undefined = staging.demand;
-      const outputs: readonly IAutoMovieStagingDemand.IOutput[] = priorDemand?.outputs
-        ? priorDemand.outputs.filter((one) => one.body === body)
-        : [{ body }];
       const validEnd: boolean =
         interval.end >= 0 && interval.end < Infinity && interval.end >= interval.start;
-      const horizon: number | undefined = validEnd
-        ? priorDemand?.horizon !== undefined
-          ? Math.min(priorDemand.horizon, interval.end)
-          : interval.end
-        : priorDemand?.horizon;
+      // Always request full link/coordinate coverage for `body` through `interval.end` so an
+      // empty, unrelated, partial, or shorter caller demand never turns skin deformation into rest.
+      const horizon: number | undefined = validEnd ? interval.end : priorDemand?.horizon;
       const narrowed: ICompilationInput = {
         ...staging,
         demand: {
           ...(priorDemand ?? {}),
-          outputs,
+          outputs: [{ body }],
           ...(horizon !== undefined ? { horizon } : {}),
         },
       };
@@ -75,12 +70,43 @@ export function recordSkins(
         return nullAnswer(errors, warnings);
       const motion: IAutoMovieStagedMotion = compiled.value;
       const number: number = motion.bodies.findIndex(({ id }) => id === body);
-      if (number >= 0)
+      if (number >= 0) {
+        const hasUnreadOverlap: boolean =
+          motion.unread?.some(
+            (entry) =>
+              entry.body === number &&
+              (entry.root || entry.coordinates.length > 0) &&
+              (interval.start === interval.end
+                ? entry.interval.start <= interval.start && interval.start <= entry.interval.end
+                : entry.interval.start < interval.end && entry.interval.end > interval.start),
+          ) ?? false;
+        if (hasUnreadOverlap)
+          return nullAnswer(
+            [
+              ...errors,
+              {
+                domain: "compiler",
+                producer: NAME,
+                kind: "unsupported",
+                severity: "error",
+                segments: ["body"],
+                path: "",
+                sources: [],
+                iterations: [],
+                value: body,
+                expected: "A staged body whose motion is solved over the requested skin interval",
+                reason: `Motion for body "${body}" in ${staging.id} has unread trajectories over [${interval.start}, ${interval.end}] s.`,
+                fix: "Solve the target body over the full skin interval before solving skin keys.",
+              },
+            ],
+            warnings,
+          );
         return skinAnswer(
           AutoMovieKinematicsSkinKeys.cut({ motion, body: number, interval }),
           errors,
           warnings,
         );
+      }
       return nullAnswer(
         [
           ...errors,
