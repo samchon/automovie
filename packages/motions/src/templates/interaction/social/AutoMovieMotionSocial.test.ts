@@ -7,6 +7,7 @@ import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { armBase } from "../../../internal/test/staging/armBase";
 import { assertRootBearing } from "../../../internal/test/staging/assertRootBearing";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { drawActs } from "../../../internal/test/staging/drawActs";
@@ -410,15 +411,16 @@ describe("What bodies do with each other in company", (): void => {
     }
   });
 
-  test("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity", (): void => {
+  test.each([false, true])("pinkyPromise covers shake, non-empty closes, bearings/balanced, and join continuity, weighted base %s", (weighted): void => {
+    const base = weighted ? armBase("promises") : null;
     // A finger hooks from a little more than the thickness of what it closes on. Bent by -68 degrees this bar is 0.05 m
     // away from the other one, which is 0.04 m thick.
     const finger = placeReacher({ id: "finger", length: 0.4, at: { x: 0.6, y: 0.35, z: 0.6 }, facing: -90, values: { lift: 40, bend: -68 } });
     const played = playActs({
-      seconds: 3, bodies: [...pair("one", "two"), ...pair("thumb", "other", 1), finger],
+      seconds: 3, bodies: [...pair("one", "two").map((arm) => base && arm.id === "one" ? base.mount(arm) : arm), ...pair("thumb", "other", 1), finger, ...(base ? [base.floor] : [])],
       statements: [AutoMovieMotionSocial.pinkyPromise({
         id: "promises", from: STAGE_START, arrives: 0.8, receives: UNSTATED,
-        bearings: [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: [],
+        bearings: base ? [base.bearing] : [{ type: "stays", end: onPart("one"), on: worldAt({ x: 0, y: 0, z: 0 }) }], balanced: base?.balanced ?? [],
         offers: place("one", MEETS, 0.8),
         hook: {
           clasp: clasp("one", "two"),
@@ -435,6 +437,7 @@ describe("What bodies do with each other in company", (): void => {
       })],
     });
     assertRootBearing(played, "promises", "one", 0);
+    base?.check(played);
     assertSeconds(played, "promises", { contact: 0.8, stamped: 1.6, leaves: 1.8, end: 2.2 });
     const shake = [0.8, 0.9, 1, 1.1, 1.2, 1.3, 1.6, 1.8].map((second) => ({
       second,
