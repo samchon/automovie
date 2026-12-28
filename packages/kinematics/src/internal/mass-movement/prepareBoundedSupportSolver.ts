@@ -42,9 +42,9 @@ const PYRAMID_INRADIUS: number = AutoMovieGeometryMath.cos(
  *   prepared directional symbolic pattern across consecutive loads with matching contact topology.
  */
 export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
-  const feasibility = prepareBoundedProgram(0);
-  const projection = prepareBoundedProgram(1);
-  const directional = prepareBoundedProgram(0);
+  let feasibility: ReturnType<typeof prepareBoundedProgram> | undefined;
+  let projection: ReturnType<typeof prepareBoundedProgram> | undefined;
+  let directional: ReturnType<typeof prepareBoundedProgram> | undefined;
   let prevFeasible: Float64Array | null = null;
   let active: IActiveProjectionState | null = null;
   let activePattern: Quadratic.IPrepared | null = null;
@@ -80,6 +80,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
         return true;
       }
     }
+    feasibility ??= prepareBoundedProgram(0);
     const ready = feasibility(question, about, length, null);
     // A strict dual rules out only this pyramid. Clear the same chronological
     // seed as a failed cold solve and let the round cones decide the reserve.
@@ -126,6 +127,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     // Solve unboxed (farthest = Infinity): the squared-distance objective is strictly convex
     // and coercive in `(x, z)`, so infeasibility certifies global emptiness over all of R^2
     // without artificial box cutoffs.
+    projection ??= prepareBoundedProgram(1);
     const ready = projection(question, about, length, Infinity);
     if (ready === null) return { type: "fallback" };
     const { system } = ready;
@@ -283,6 +285,7 @@ export function prepareBoundedSupportSolver(): IBoundedSupportSolver {
     farthest: number,
     witnesses: boolean = true,
   ): (x: number, z: number) => IBoundedReach {
+    directional ??= prepareBoundedProgram(0);
     const ready = directional(question, about, length, farthest);
     if (ready === null)
       return (): IBoundedReach => ({

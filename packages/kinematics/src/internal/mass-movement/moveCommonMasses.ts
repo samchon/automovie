@@ -75,8 +75,13 @@ export function moveCommonMasses(
     )),
   );
   const near: number = ROUNDING * latest;
+  let solver: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
+  const search: ReturnType<typeof prepareBoundedSupportSolver>["search"] = (...args) => {
+    solver ??= prepareBoundedSupportSolver();
+    return solver.search(...args);
+  };
   const shared = {
-    search: prepareBoundedSupportSolver().search,
+    search,
     frame: prepareLevelFrame(
       fall > 0 ? V.scale(gravity, -1 / fall) : { x: 0, y: 1, z: 0 },
     ),

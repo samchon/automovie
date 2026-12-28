@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { acceptStaged } from "../internal/test/acceptStaged";
+import { countSupportSolvers } from "../internal/test/countSupportSolvers";
 import { evaluateStagedCurve } from "../internal/test/evaluateStagedCurve";
 import { refuseStaged } from "../internal/test/refuseStaged";
 import { AutoMovieKinematicsMassMovement } from "./AutoMovieKinematicsMassMovement";
@@ -87,6 +88,25 @@ const missing = (answer: IAnswer): { readonly kind: string; readonly value: unkn
 };
 
 describe("Movement of a common mass", (): void => {
+  test.each([8, 16])("a declared flight skips all support planning across %i cold edits", (count) => {
+    const cold = countSupportSolvers(() => {
+      for (let i = 0; i < count; ++i) {
+        const speed = i % 2 ? 2 : -1;
+        const { masses } = alone({
+          bodies: Int32Array.of(0), phases: [phase(0, 0, 1, 72, [])], end: null, wishes: [],
+          start: { centre: { ...still, y: 1 }, velocity: { x: speed, y: 3, z: 0 } },
+        });
+        assert.equal(masses[0]!.load, null);
+        for (const u of [1, 0.25, 0, 0.25]) {
+          near(read(masses, u)[0], speed * u, 1e-9, "way");
+          near(read(masses, u)[1], 1 + 3 * u - 4.905 * u * u, 1e-9, "height");
+        }
+      }
+    });
+    assert.equal(cold.solvers, 0);
+    assert.equal(cold.programs, 0);
+  });
+
   test("a flight follows weight alone, at any mass", (): void => {
     for (const mass of [0.2, 72, 20000]) {
       const { masses } = alone({

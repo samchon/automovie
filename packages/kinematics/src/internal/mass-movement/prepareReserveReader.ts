@@ -81,7 +81,13 @@ export function prepareReserveReader(
     contacts.flatMap(({ slides }) =>
       (slides ?? []).flatMap(({ interval }) => [interval.start, interval.end])),
   );
-  const supportSolver = prepareBoundedSupportSolver();
+  let shared: ReturnType<typeof prepareBoundedSupportSolver> | undefined;
+  const supportSolver = {
+    get: () => {
+      shared ??= prepareBoundedSupportSolver();
+      return shared;
+    },
+  };
   const still: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
     ({ at }) => at,
   );

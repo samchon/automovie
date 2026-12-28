@@ -59,7 +59,7 @@ export function prepareBearingReader(
   contacts: readonly AutoMovieKinematicsMassSupport.IContact[],
   gravity: Vector,
   tolerance: number,
-  testFeasible?: BearingFeasibility,
+  feasibility?: BearingFeasibility | { readonly get: () => IBoundedSupportSolver },
 ): IBearingReader {
   const fall: number = V.length(gravity);
   const up: Vector = fall > 0
@@ -224,13 +224,15 @@ export function prepareBearingReader(
 
   const bearing: IBearingQuestion["contacts"] = listRayContacts(fixed);
   const limited: boolean = bearing.some(isLimitedContact);
+  const testFeasible = typeof feasibility === "function" ? feasibility : undefined;
   let ownedSolver: IBoundedSupportSolver | null = isBoundedSupportSolver(
     testFeasible,
   )
     ? testFeasible
     : null;
   const getSolver = (): IBoundedSupportSolver => {
-    if (ownedSolver === null) ownedSolver = prepareBoundedSupportSolver();
+    if (ownedSolver === null)
+      ownedSolver = typeof feasibility === "object" ? feasibility.get() : prepareBoundedSupportSolver();
     return ownedSolver;
   };
   function turnContacts(frame: ILevelFrame): IBearingQuestion["contacts"] {
@@ -387,8 +389,8 @@ export function prepareBearingReader(
         !exact &&
         !limited &&
         bearers === turned &&
-        testFeasible !== undefined &&
-        testFeasible(question, line, (matrix, bounds): boolean =>
+        feasibility !== undefined &&
+        (testFeasible ?? getSolver())(question, line, (matrix, bounds): boolean =>
           separation(turned)?.(matrix, bounds) ?? false,
         )
       )

@@ -37,6 +37,7 @@ export function watchHost<Answer>(
 export namespace watchHost {
   /** What the host itself has. No module of the workspace can be watched. */
   export type Owner =
+    | typeof Object
     | typeof Math
     | typeof Number
     | typeof Array.prototype

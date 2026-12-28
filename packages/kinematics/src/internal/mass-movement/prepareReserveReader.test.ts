@@ -25,6 +25,7 @@ import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { seenSeconds } from "../motion-measuring/seenSeconds";
 import { EXCAVATOR_DIGS_STAGING } from "../test/EXCAVATOR_DIGS_STAGING";
 import { acceptStaged } from "../test/acceptStaged";
+import { countSupportSolvers } from "../test/countSupportSolvers";
 import { cutStaged } from "../test/cutStaged";
 import { partedLoad } from "../test/partedLoad";
 import { readStaged } from "../test/readStaged";
@@ -243,6 +244,44 @@ function leaning(): IAsked {
 }
 
 describe("The support of a movement at single seconds", (): void => {
+  test.each([8, 16])("a level carrier needs no solver for %i cold reserve readings", (count) => {
+    const cold = countSupportSolvers(() => {
+      for (let i = 0; i < count; ++i) {
+        const one = point(10, { x: 0, y: 0.6, z: 0 });
+        const asked = stand(chain([{ mass: one }], 0.1, 0.8), [], 1, plate(100, 0.8), i % 2);
+        const reader = prepare(asked);
+        for (const second of [0, 0.5, 1, 0.5])
+          assert.ok(Math.abs(acceptStaged(reader.read(second, second === 1 ? "left" : "right")) - 0.1) < 1e-6);
+      }
+    });
+    assert.equal(cold.solvers, 0);
+    assert.equal(cold.programs, 0);
+    // Two opposed slopes cannot use a common plane. Each normal contributes
+    // 80% of its force vertically, so 10 kg needs 61.3125 N per slope.
+    const base = stand(chain([{ mass: point(10, { x: 0, y: 0.6, z: 0 }) }], 0.1, 0.8), [], 1);
+    const { at } = acceptStaged(AutoMovieKinematicsContactReading.read(base))[0]!;
+    const contacts = [-1, 1].map((sign, relation) => ({
+      moves: null,
+      at: {
+        ...at, relation, most: 80, friction: 0.2,
+        normal: { x: -sign * 0.6, y: 0.8, z: 0 },
+        corners: [-1, 1].flatMap((u) => [-1, 1].map((v) => ({
+          x: sign * (0.35 + u * 0.08), y: u * 0.06, z: v * 0.1,
+        }))),
+      },
+    }));
+    const ready = countSupportSolvers(() => acceptStaged(prepareReserveReader({ ...base, contacts })));
+    assert.equal(ready.solvers, 0);
+    const initial = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
+    assert.ok(Number.isFinite(initial.value) && initial.value >= 0);
+    assert.equal(initial.solvers, 1);
+    assert.ok(initial.programs > 0 && initial.checks > 0);
+    const repeat = countSupportSolvers(() => acceptStaged(ready.value.read(0, "right", false)));
+    assert.equal(repeat.value, initial.value);
+    assert.equal(repeat.solvers, 0);
+    assert.equal(repeat.checks, 0);
+  });
+
   test("a detached subtree does not prevent reuse within one side of a cut", (): void => {
     const context: IMeasureContext = partedLoad();
     const { staging }: IMeasureContext = context;
