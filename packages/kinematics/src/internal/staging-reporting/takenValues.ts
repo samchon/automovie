@@ -11,6 +11,7 @@ import { coordinateKnots } from "../motion-measuring/coordinateKnots";
 import { cubicFrom } from "../motion-measuring/cubicFrom";
 import { curveEnd } from "../staged-motion/curveEnd";
 import type { ITaken } from "./ITaken";
+import { activeShifts } from "./activeShifts";
 import { shareTurns } from "./shareTurns";
 
 /**
@@ -67,12 +68,11 @@ export function takenValues(
       ) => a - b),
       end,
     ];
+    const active = activeShifts(spans);
     for (const [index, to] of cuts.slice(1).entries()) {
       const from: number = cuts[index]!;
       const seconds: number = to - from;
-      const over: readonly number[] = [...parts.keys()].filter(
-        (number) => spans[number]!.start <= from && to <= spans[number]!.end,
-      );
+      const over = active(from, "right").filter((number) => to <= spans[number]!.end);
       if (over.length === 0) continue;
       const below: Float64Array = coordinateCubic(
         laid,

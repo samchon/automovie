@@ -25,6 +25,49 @@ function still(kind: IAutoMovieStagedCurve["kind"], values: readonly number[], s
 describe("What corrections took from additions", (): void => {
   const near = (value: number | undefined, wanted: number): void => assert.ok(value !== undefined && Math.abs(value - wanted) < 1e-9, `${value} is not ${wanted}`);
 
+  test.each([16, 32])("consecutive scalar shifts visit only their own cuts across %i intervals", (count) => {
+    const { links, joints } = createRowRig("lever", ["bend"]);
+    const motion = (value: number) => stageOne(
+      { links: links.map(({ id }) => id), joints },
+      [{ times: [0, 1], coefficients: [value, 0, 0, 0] }],
+    );
+    let lengths = 0;
+    const parts = new Proxy(Array.from({ length: count }, (_, i) => ({
+      body: 0, coordinate: 0, statement: i, curve: still("scalar", [1], i / count, (i + 1) / count),
+    })).reverse(), {
+      get(target, key, receiver) {
+        if (key === "length") ++lengths;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const found = takenValues(motion(0), motion(1), parts);
+    assert.deepEqual(found, parts.map(({ statement }) => ({ addition: statement, size: 1, taken: 1 })));
+    assert.ok(lengths <= 4 * count, String(lengths));
+  });
+
+  test.each([16, 32])("consecutive frame shifts read %i intervals and goals in declaration order", (count) => {
+    const context = createContext(writeBoom(30), null);
+    let intervals = 0;
+    let goals = 0;
+    const parts = Array.from({ length: count }, (_, i) => {
+      const start = 1 + i / count;
+      const end = 1 + (i + 1) / count;
+      const goal = still("place", [0, (i + 1) / count, 0], start, end);
+      return {
+        addition: i, target: 0, frame: WORLD, seen: WORLD,
+        get interval() { ++intervals; return { start, end }; },
+        move: still("place", [0, 1, 0], start, end), turn: still("place", [0, 0, 0], start, end),
+        wanted: [{ statement: i, target: 0, place: { ...goal, get kind() { ++goals; return goal.kind; } }, attitude: null }],
+      };
+    }).reverse();
+    const found = takenFrames(context, parts);
+    assert.deepEqual(found, parts.flatMap(({ addition }) => [
+      { addition, size: 1, taken: (addition + 1) / count },
+      { addition, size: 0, taken: 0 },
+    ]));
+    assert.ok(intervals <= 8 * count && goals <= 8 * count, JSON.stringify({ intervals, goals }));
+  });
+
   test("a correction against an addition takes from it, shared by size, and one along it takes nothing", (): void => {
     const { staging, motion: laid } = writeBoom(30);
     const body: number = staging.bodies.findIndex(({ id }) => id === "excavator");

@@ -21,9 +21,10 @@ import type { IFramePlayer } from "../motion-measuring/IFramePlayer";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import { cutFrames } from "../motion-measuring/cutFrames";
 import { prepareFramePlayer } from "../motion-measuring/prepareFramePlayer";
-import { holdsAt } from "../staged-motion/holdsAt";
+import { curveEnd } from "../staged-motion/curveEnd";
 import type { IAddedFrame } from "./IAddedFrame";
 import type { ITaken } from "./ITaken";
+import { activeShifts } from "./activeShifts";
 import { shiftSeconds } from "./shiftSeconds";
 
 const WORLD: IAutoMovieResolvedFrame = {
@@ -75,6 +76,12 @@ export function takenFrames(
   const cuts = [...knots].filter((at) => interval.start <= at && at <= interval.end)
     .sort((a, b) => a - b);
   const missing = new Map<number, string>();
+  const partsAt = activeShifts(parts.map((part) => part.interval));
+  const shared = indexGoals([...goals]);
+  const ownGoals = parts.map(({ wanted }) => ({
+    place: indexGoals(wanted.flatMap(({ place }) => place ?? [])),
+    attitude: indexGoals(wanted.flatMap(({ attitude }) => attitude ?? [])),
+  }));
   const found = parts.map(({ addition }) => ({
     move: { addition, size: 0, taken: 0 },
     turn: { addition, size: 0, taken: 0 },
@@ -98,8 +105,8 @@ export function takenFrames(
   ];
 
   function inspect(second: number, side: AutoMovieCompilerSide): void {
-    const active = parts.flatMap((part, index) => {
-      if (!holdsAt(part.interval, second, side)) return [];
+    const active = partsAt(second, side).flatMap((index) => {
+      const part = parts[index]!;
       const shift = (curve: IAutoMovieStagedCurve) =>
         coversShift(curve, second, side)
           ? readVectorCurve(curve, second, side)
@@ -126,19 +133,14 @@ export function takenFrames(
       );
       const whole = sizes.reduce((sum, size) => sum + size, 0);
       if (whole === 0) continue;
-      const joint = [...goals].filter(
-        (curve) => curve.kind === field && coversShift(curve, second, side),
-      );
+      const joint = shared(second, side).filter((curve) => curve.kind === field);
       const lacks = new Map<IAutoMovieStagedCurve, IAutoMovieVector3>();
       for (const [number, { part, index, [kind]: added }] of active.entries()) {
         const size = sizes[number]!;
         if (!added || size === 0) continue;
         const most = found[index]![kind];
         most.size = Math.max(most.size, size);
-        const own = part.wanted.find(
-          (one) => one[field] && coversShift(one[field], second, side),
-        );
-        const goal = own?.[field] ??
+        const goal = ownGoals[index]![field](second, side)[0] ??
           (part.wanted.length === 0 && joint.length === 1 ? joint[0] : null);
         if (!goal) {
           missing.set(
@@ -166,6 +168,13 @@ export function takenFrames(
       }
     }
   }
+}
+
+/** The goals whose own curves cover the requested side of a cut. */
+function indexGoals(curves: readonly IAutoMovieStagedCurve[]) {
+  const at = activeShifts(curves.map((curve) => ({ start: curve.times[0]!, end: curveEnd(curve) })));
+  return (second: number, side: AutoMovieCompilerSide): readonly IAutoMovieStagedCurve[] =>
+    at(second, side).map((index) => curves[index]!);
 }
 
 /** The turn from one attitude to another in the axes of the world, degrees. */
