@@ -21,9 +21,7 @@ export function kneelCases(): readonly IStagedCase[] {
     crouch("crouch-partial", { low: "half", seconds: { lowers: 0.5, holds: 0.4, rises: 0.5 } }, [65, 85]),
     crouch("crouch-full", { low: "deep", seconds: { lowers: 0.7, holds: 0.5, rises: 0.7 } }, DEEP),
     crouch("transition-squat-sit", { low: "seat", braced: false, seconds: { lowers: 0.6, holds: 3, rises: 0.6 } }, [108, 132]),
-    kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }),
-    kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } }),
-    kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } }),
+    kneelCases.start("one"), kneelCases.start("both"), kneelCases.start("sitBack"),
     kneel("ritual-genuflect", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.45, settle: 0.5, hold: 0 }, rises: true }),
     kneel("transition-kneel-briefly", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.45, settle: 0.5, hold: 1 }, rises: true }),
     // Beaten: the head bows as the second knee comes down.
@@ -33,6 +31,17 @@ export function kneelCases(): readonly IStagedCase[] {
     kneel("standing-take-a-knee-right", { side: "right", on: "one", seconds: RESTS }), kneel("standing-take-a-knee-left", { side: "left", on: "one", seconds: RESTS }),
     kneel("standing-kneel-sit", { side: "right", on: "heels", leans: 5, seconds: RESTS }),
   ];
+}
+
+export namespace kneelCases {
+  /** The one stance that a continuation starts from. */
+  export function start(way: "one" | "both" | "sitBack"): IStagedCase {
+    switch (way) {
+      case "one": return kneel("kneel-one", { side: "right", on: "one", seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } });
+      case "both": return kneel("kneel-both", { side: "right", on: "both", leans: 15, seconds: { step: 0.4, lower: 0.5, settle: 0.5, hold: 0.6 } });
+      case "sitBack": return kneel("kneel-sitBack", { side: "right", on: "heels", leans: 10, seconds: { step: 0.4, lower: 0.5, settle: 0.6, hold: 0.6 } });
+    }
+  }
 }
 
 /** @param knee Degrees of both knees at the lowest. */

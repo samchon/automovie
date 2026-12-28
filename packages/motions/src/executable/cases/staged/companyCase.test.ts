@@ -11,10 +11,35 @@ import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
 import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
+import { AutoMovieMotionKneel } from "../../../templates/locomotion/floor/AutoMovieMotionKneel";
+import { knelt } from "./knelt";
+import { kneelCases } from "./kneelCases";
 import { apparatusCases } from "./apparatusCases";
 import { besideVehicleCases } from "./besideVehicleCases";
 import { ridingCases } from "./ridingCases";
 import { vehicleCases } from "./vehicleCases";
+
+test.each(["one", "both", "sitBack"] as const)("a continuation prepares only its own kneel, %s", (way) => {
+  const reference = kneelCases().find((one) => one.name === "kneel-" + way);
+  assert.ok(reference);
+  const kneels = vi.spyOn(AutoMovieMotionKneel, "kneel");
+  const crouches = vi.spyOn(AutoMovieMotionKneel, "crouch");
+  try {
+    const continued = knelt("continues", way, { seconds: 1, does: () => [] });
+    assert.deepEqual([kneels.mock.calls.length, crouches.mock.calls.length], [1, 0]);
+    assert.equal(kneels.mock.calls[0]![0].on, way === "sitBack" ? "heels" : way);
+    withStageCompiler.fresh(() => {
+      const before = reference.stage("f-average");
+      const after = continued.stage("f-average");
+      assert.equal(after.seconds, before.seconds! + 1);
+      assert.deepEqual(after.statements, before.statements);
+      assert.deepEqual(after.bodies, before.bodies);
+    });
+  } finally {
+    crouches.mockRestore();
+    kneels.mockRestore();
+  }
+});
 
 /** Count actual entity requests, including requests served by the compiler cache. */
 class PlacementCompiler extends AutoMovieCompiler {
