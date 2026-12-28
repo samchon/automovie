@@ -1,3 +1,5 @@
+import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
+
 /**
  * Read how far the nearest cloth lies from the middle of a triangle of skin, straight out of it.
  *
@@ -8,7 +10,7 @@
  */
 export function readGarmentGap(
   face: readonly number[],
-  layers: readonly Iterable<{ readonly cloth: readonly number[]; readonly ordinal: number }>[],
+  layers: readonly IAutoMovieMeshQueryHierarchy<IPanel>[],
 ): IHit {
   const [[a, b, c], [d, e, f]]: number[][] = [
     side(face, 3),
@@ -34,7 +36,7 @@ export function readGarmentGap(
   for (const [i, layer] of layers.entries()) {
     // The first face wins a tie within a layer. A later layer must lie closer.
     let first: number = -1;
-    for (const candidate of layer) {
+    for (const candidate of faces(layer, at)) {
       const { cloth, ordinal } = candidate;
       const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [
         side(cloth, 3),
@@ -75,6 +77,37 @@ export function readGarmentGap(
     }
   }
   return { at, gap, panel, layer: index };
+}
+
+interface IPanel extends IAutoMovieMeshQueryHierarchy.IEntry {
+  readonly cloth: readonly number[];
+  readonly ordinal: number;
+}
+
+/** A hit within the reporting distance is within that distance on every
+ * axis. Keep the box closed on both sides, including for inward hits. */
+function* faces(
+  root: IAutoMovieMeshQueryHierarchy<IPanel>,
+  at: readonly number[],
+): Iterable<IPanel> {
+  function nearby({ low, high }: Pick<IPanel, "low" | "high">): boolean {
+    for (let axis = 0; axis < 3; ++axis) {
+      // Form the endpoints before comparing. Subtracting translated
+      // coordinates can round an exact boundary hit beyond FAR.
+      const centre = at[axis]!;
+      if (low[axis]! > centre + FAR || high[axis]! < centre - FAR)
+        return false;
+    }
+    return true;
+  }
+  const pending = [root];
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (!nearby(node)) continue;
+    if (node.type === "branch") pending.push(node.left, node.right);
+    else for (const panel of node.triangles)
+      if (nearby(panel)) yield panel;
+  }
 }
 
 interface IHit {

@@ -381,7 +381,7 @@ export function prepareDressingCoverage(
       const { face, triangle, depth } = worst;
       const { at: [x, y, z], gap, panel, layer } = readGarmentGap(
         face,
-        eligible.map((id) => faces(prepared.get(id)!)),
+        eligible.map((id) => prepared.get(id)!),
       );
       if (bare) {
         const centre: string = worst.patches.some((patch) =>
@@ -529,18 +529,6 @@ function buildBaseHierarchy(
   return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
     entries,
   );
-}
-
-/** Visit each refitted triangle without reading the draw buffer a second time. */
-function* faces(
-  root: IAutoMovieMeshQueryHierarchy<IClothFace>,
-): Iterable<IClothFace> {
-  const pending = [root];
-  while (pending.length) {
-    const node = pending.pop()!;
-    if (node.type === "branch") pending.push(node.left, node.right);
-    else yield* node.triangles;
-  }
 }
 
 type Box = Pick<IClothFace, "low" | "high">;
