@@ -65,9 +65,10 @@ export function blendLoftReadings(
   const both: number = own * other;
   const passage: number = h * h * (3 - 2 * h);
   const over: number = other * (1 - own) * passage;
-  // Of what neither skin holds, each has half where they run level, so the two shares are always one and
-  // the skins change places without a crease. Their mean cannot swell, as a round of two ends would.
-  const even: number = running * (both + (1 - own) * (1 - other));
+  // Only the share held by both splits between a round and a mean by angle.
+  // What neither holds always takes the mean. Otherwise swapping the nearer
+  // skin at equal distance loses part of that share and changes the slope.
+  const even: number = running * both + (1 - own) * (1 - other);
   const beside: number = both * crossing * share +
     even * level * (1.5 * level -
     1) +
