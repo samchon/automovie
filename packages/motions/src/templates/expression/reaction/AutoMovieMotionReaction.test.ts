@@ -97,10 +97,11 @@ describe("Reactions: give, stagger, and fall", (): void => {
     const landing = find(reaction, "way/named1At5");
     assert.ok(landing.type === "goal" && landing.aim.type === "frame");
     assert.deepEqual(landing.aim.frame, onPart("a", "rightSole"));
+    assert.ok(landing.aim.hold);
     const { y, z } = landing.aim.hold;
-    assert.ok(y.type === "held" && typeof y.value === "object" && y.value.type === "length");
+    assert.ok(y?.type === "held" && typeof y.value === "object" && y.value.type === "length");
     assert.equal(y.value.share, 0);
-    assert.ok(z.type === "held" && typeof z.value === "object" && z.value.type === "length");
+    assert.ok(z?.type === "held" && typeof z.value === "object" && z.value.type === "length");
     assert.deepEqual(z.value.share, { type: "sum", terms: [{ value: -1, factor: 0.02 }] });
     assert.deepEqual(sites("caught" + (count - 1)), ["leftSole", "rightSole"]);
   });
