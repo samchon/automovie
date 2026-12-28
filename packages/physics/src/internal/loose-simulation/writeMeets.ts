@@ -21,6 +21,7 @@ import { isPoint } from "./isPoint";
 import { isSoft } from "./isSoft";
 import { listAnswering } from "./listAnswering";
 import { measureInert } from "./measureInert";
+import type { IPreparedRigidYield } from "./yieldOfRigid";
 import { prepareLayers } from "./prepareLayers";
 import { pressMatter } from "./pressMatter";
 import { pushSpring } from "./pushSpring";
@@ -372,6 +373,7 @@ export function writeMeets(
     );
     if (roll) rolls.push(roll);
   }
+  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   return { hits, lying, rolls };
 
   /** What all points of a pair stop together, seen from the middle of their push. */
@@ -402,6 +404,7 @@ export function writeMeets(
         second,
         place.map((value) => value / whole),
         normal.map((value) => value / size),
+        yieldCache,
       ),
     };
   }

@@ -19,14 +19,18 @@ import type { ILooseJoint } from "./ILooseJoint";
 import type { ILooseMark } from "./ILooseMark";
 import type { ILooseState } from "./ILooseState";
 import { MOMENTA } from "./MOMENTA";
+import { dampPoints } from "./dampPoints";
 import { fitRows } from "./fitRows";
 import { isKnownSecond } from "./isKnownSecond";
+import { measureInert } from "./measureInert";
 import { packMarks } from "./packMarks";
 import { prepareLoose } from "./prepareLoose";
 import { prepareSpan } from "./prepareSpan";
 import { readJoint } from "./readJoint";
 import { readLooseRule } from "./readLooseRule";
+import { standStill } from "./standStill";
 import { strikeRigids } from "./strikeRigids";
+import type { IPreparedRigidYield } from "./yieldOfRigid";
 
 describe("sparse marks, binary-search contents weighing, and midpoint-first fitRows (W55, W38, R17)", (): void => {
   test("packMarks iterates sparse marks directly instead of scanning all items * solids slots (W55)", (): void => {
@@ -464,5 +468,72 @@ describe("sparse marks, binary-search contents weighing, and midpoint-first fitR
     assert.ok(Math.abs(res.state.rigids[STATE + 7]! - 2) < 1e-9);
     assert.equal(res.state.rigids[2 * STATE + 7], 0);
     assert.equal(res.state.rigids[3 * STATE + 7], 0);
+  });
+
+  test("measureInert caches inverted rigid inertia once per body across contacts, standStill freezes shape/even force, and dampPoints damps zero-alloc (W5, W13, W46)", (): void => {
+    // W5: 10 contacts on 1 rigid body read shape/inertia ONCE when sharing yieldCache.
+    let shapeReads: number = 0;
+    const rigid = {
+      mass: 2,
+      shape: {
+        firm: true,
+        stands: () => true,
+        read: (_second: number, out: Float64Array): void => {
+          ++shapeReads;
+          out.fill(0);
+          out[6] = 0.5;
+          out[7] = 0.8;
+          out[8] = 1.2;
+        },
+      },
+      outside: null,
+    };
+    const fakeOne = {
+      solids: [{ rigid: 0 }, { rigid: -1 }],
+      rigids: [rigid],
+    } as unknown as Pick<ILooseCase, "solids" | "rigids">;
+    const meet = { a: 0, b: 1, rule: { still: null } } as unknown as Parameters<typeof measureInert>[1];
+    const states: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0);
+    const cache: Map<number, IPreparedRigidYield> = new Map();
+    for (let c: number = 0; c < 10; ++c) {
+      const mCached: number = measureInert(fakeOne, meet, states, 0.5, [0.1 * c, 0.2, 0], [0, 1, 0], cache);
+      const mDirect: number = measureInert(fakeOne, meet, states, 0.5, [0.1 * c, 0.2, 0], [0, 1, 0]);
+      assert.ok(Math.abs(mCached - mDirect) < 1e-12);
+    }
+    // 1 cached read + 10 direct control reads = 11 total; cached loop alone did 1.
+    assert.equal(shapeReads, 11);
+
+    // W13: standStill freezes rigid shape once at prepare time (0 reads during subsequent calls).
+    shapeReads = 0;
+    const minimalCase = {
+      props: { contacts: [], changes: [] },
+      movers: [],
+      shifts: [],
+      rigids: [rigid],
+      holds: [],
+      poses: [],
+      locks: [],
+      drives: [],
+      pushes: [],
+      laws: [],
+    } as unknown as ILooseCase;
+    const frozen = standStill(minimalCase, 0.25);
+    assert.equal(shapeReads, 1);
+    const buf: Float64Array = new Float64Array(15);
+    for (let k: number = 0; k < 20; ++k) frozen.rigids[0]!.shape.read(k * 0.1, buf);
+    assert.equal(shapeReads, 1, "frozen standStill shape must perform 0 further shape reads");
+    assert.equal(buf[6], 0.5);
+    assert.equal(buf[7], 0.8);
+    assert.equal(buf[8], 1.2);
+
+    // W46: dampPoints preserves rigid translation/rotation while damping internal relative stretch.
+    const places: Float64Array = Float64Array.of(-1, 0, 0, 1, 0, 0, 0, 1, 0);
+    const speeds: Float64Array = Float64Array.of(1 - 0.5, 0, 0, 1 + 0.5, 0, 0, 1, 0, 0);
+    const masses: Float64Array = Float64Array.of(1, 1, 1);
+    dampPoints(0.5, [0, 1, 2], masses, [false, false, false], places, speeds, 1);
+    // Centre-of-mass velocity (1, 0, 0) is preserved while internal stretch (-0.5, +0.5) is halved.
+    const meanVx: number = (speeds[0]! + speeds[3]! + speeds[6]!) / 3;
+    assert.ok(Math.abs(meanVx - 1) < 1e-12);
+    assert.ok(Math.abs(speeds[3]! - speeds[0]! - 0.5) < 1e-12);
   });
 });

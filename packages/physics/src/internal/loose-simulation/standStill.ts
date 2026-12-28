@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
+import { STATE } from "../free-flight/STATE";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEnd } from "./ILooseEnd";
 import { readOpen } from "./readOpen";
@@ -46,6 +47,13 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
   function still(
     outside: AutoMoviePhysicsInfluencePreparing.IReader,
   ): AutoMoviePhysicsInfluencePreparing.IReader {
+    let frozenForce: Float64Array | null = null;
+    if (outside.even && outside.limits.length === 0) {
+      frozenForce = new Float64Array(6);
+      const unitState: Float64Array = new Float64Array(STATE);
+      unitState[6] = 1;
+      outside.read(second, unitState, frozenForce);
+    }
     return {
       jumps: [],
       pushes: [],
@@ -56,7 +64,12 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
         over: (_second, state): number => over(second, state),
       })),
       release: (statement) => still(outside.release(statement)),
-      read: (_second, state, out): void => outside.read(second, state, out),
+      read:
+        frozenForce !== null
+          ? (_second, _state, out): void => {
+              out.set(frozenForce!);
+            }
+          : (_second, state, out): void => outside.read(second, state, out),
     };
   }
   function stopEnd(end: ILooseEnd): ILooseEnd {
@@ -91,15 +104,18 @@ export function standStill(one: ILooseCase, second: number): ILooseCase {
     shifts: one.shifts.map((shift) => ({ ...shift, move: stopMove(shift.move) })),
     rigids: one.rigids.map((rigid) => {
       const { shape: { read }, outside } = rigid;
+      const frozenShape: Float64Array = new Float64Array(15);
+      read(second, frozenShape);
+      // Its centre and its parts stand too.
+      frozenShape.fill(0, 3, 6);
+      frozenShape.fill(0, 12);
       return {
         ...rigid,
         shape: {
-          firm: true, stands: () => true,
+          firm: true,
+          stands: () => true,
           read: (_second: number, out: Float64Array): void => {
-            read(second, out);
-            // Its centre and its parts stand too.
-            out.fill(0, 3, 6);
-            out.fill(0, 12);
+            out.set(frozenShape);
           },
         },
         outside: outside && still(outside),

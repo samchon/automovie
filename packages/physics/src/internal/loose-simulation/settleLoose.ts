@@ -60,7 +60,12 @@ export function settleLoose(
   const { longest } = bound;
   const span: ILooseSpan = prepareSpan(one, start, start + longest, laid);
   const wide: Float64Array = fitReach(one, span, laid, [start]);
-  const warm: ILooseState = solveCatenaryRest(one, { ...laid, lengths: wide });
+  const catenaryStatus: { exact: boolean } = { exact: false };
+  const warm: ILooseState = solveCatenaryRest(
+    one,
+    { ...laid, lengths: wide },
+    catenaryStatus,
+  );
   // Do not report overlaps on the unsettled initial guess (e.g. free bodies laid at the origin before settling).
   const silent: ILooseCase = { ...one, report: one.report.open() };
   const initialMarks = turnMarks(silent, span, warm, start, true);
@@ -97,7 +102,11 @@ export function settleLoose(
   let state: ILooseState = begin;
   // A sheet or a volume counts as settled while it still creeps, so its rest is not known.
   let rests: boolean = !one.meshes;
-  for (const layer of restLayers(one, span)) {
+  const exactCordRest: boolean =
+    catenaryStatus.exact &&
+    span.weave.crosses.size === 0 &&
+    props.settling === undefined;
+  for (const layer of exactCordRest ? [] : restLayers(one, span)) {
     // Within a stated time it moves, and nobody asks for its rest.
     const asked: boolean = finalOnly && props.settling === undefined && one.meshes !== null;
     const answer: ReturnType<typeof solveSheetRest> | null = !asked

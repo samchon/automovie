@@ -30,7 +30,11 @@ import { readMover } from "./readMover";
 import { readRigidFrame } from "./readRigidFrame";
 import { readRows } from "./readRows";
 import { readSpeed } from "./readSpeed";
-import { yieldOfRigid } from "./yieldOfRigid";
+import {
+  type IPreparedRigidYield,
+  prepareRigidYield,
+  yieldFromPrepared,
+} from "./yieldOfRigid";
 
 /**
  * Let cords rebound from what is firm, behind the step in which they met it.
@@ -96,6 +100,7 @@ export function reboundCords(
     solid,
   ) =>
     (rigid < 0 ? readMover(movers[carriers[solid]], null, second, "left") : readRigidFrame(one, states, rigid, second, shift, "left")));
+  const yieldCache: Map<number, IPreparedRigidYield> = new Map();
   function armOf(
     rigid: number,
     place: readonly number[],
@@ -158,13 +163,25 @@ export function reboundCords(
         ) => sum + value * value, 0)));
         shares = [1 - share, share];
       }
-      const { rigid } = solids[solid];
+      const { rigid } = solids[solid]!;
       const grips: ILooseGrip[] = points.map((point, k) => ({ node: system.points[point], point, share: shares[k], arm: null }));
       if (rigid >= 0)
         grips.push({ node: system.rigids[rigid], point: -1, share: -1, arm: armOf(rigid, place) });
-      const [goes, other]: readonly (readonly number[])[] = [goesOf(points, shares), readSpeed(frames[solid], place)];
-      const light: number = still === 0 ? yieldOfRigid(rigids[rigid], states.subarray(STATE * rigid, STATE * (rigid + 1)), second, place, up) : 0;
-      return stopOf(grips, still, up, goes.map((value, axis) => value - other[axis]), wanted[index], light);
+      const [goes, other]: readonly (readonly number[])[] = [goesOf(points, shares), readSpeed(frames[solid]!, place)];
+      let light: number = 0;
+      if (still === 0) {
+        let prepared: IPreparedRigidYield | undefined = yieldCache.get(rigid);
+        if (prepared === undefined) {
+          prepared = prepareRigidYield(
+            rigids[rigid]!,
+            states.subarray(STATE * rigid, STATE * (rigid + 1)),
+            second,
+          );
+          yieldCache.set(rigid, prepared);
+        }
+        light = yieldFromPrepared(prepared, place, up);
+      }
+      return stopOf(grips, still, up, goes.map((value, axis) => value - other[axis]!), wanted[index]!, light);
     }),
     ...laps.map((
       { pair: { a, b, cross: { first, rule: { still } } }, feet },

@@ -6,6 +6,7 @@ import { createFindingReport } from "../findings/createFindingReport";
 import { createState } from "./createState";
 import { layStart } from "./layStart";
 import { prepareLoose } from "./prepareLoose";
+import { settleLoose } from "./settleLoose";
 import { solveCatenaryRest } from "./solveCatenaryRest";
 
 describe("Analytical catenary and plumb-line rest initialization", (): void => {
@@ -303,5 +304,29 @@ describe("Analytical catenary and plumb-line rest initialization", (): void => {
     // Positive control: a cord with bend resistance is still skipped per-strand.
     const bentOne: typeof soloOne = { ...soloOne, bends: [[0, 1, 2, 0.5]] };
     assert.equal(solveCatenaryRest(bentOne, soloLaid), soloLaid);
+  });
+
+  test("settleLoose takes zero time steps for an exact hanging cord and still steps when a law acts (E2)", (): void => {
+    const rest: number[] = [0, 0, 0, 0.25, 0, 0, 0.5, 0, 0, 0.75, 0, 0];
+    const { one } = makeCordCase([0], rest);
+    const budget: { left: number } = { left: 100_000 };
+    const settled = settleLoose(one, budget);
+    assert.equal(settled.rests, true);
+    // Zero time steps ran, so the operation budget is completely untouched (old code stepped >= 30 frames).
+    assert.equal(budget.left, 100_000);
+    for (let i: number = 0; i <= 3; ++i) {
+      assert.ok(Math.abs(settled.state.places[3 * i]!) < 1e-12);
+      assert.ok(Math.abs(settled.state.places[3 * i + 1]! - (2 - 0.25 * i)) < 1e-12);
+    }
+
+    // Positive control: with an explicit settling duration, comeToRest still runs and consumes budget.
+    const timedBudget: { left: number } = { left: 100_000 };
+    const timedOne = prepareLoose(createFindingReport("catenary-timed"), {
+      ...one.props,
+      settling: 0.05,
+    });
+    const timed = settleLoose(timedOne, timedBudget);
+    assert.ok(timedBudget.left < 100_000, "explicit settling duration must still step comeToRest");
+    assert.equal(timed.state.places.length, settled.state.places.length);
   });
 });

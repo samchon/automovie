@@ -1,7 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 
-import { solveDense } from "../free-flight/solveDense";
-
 /** Share of its inertia that a line of points gets about itself, so that it has a turn. */
 const LEAST: number = 1 / 1_073_741_824;
 
@@ -25,63 +23,96 @@ export function dampPoints(
 ): void {
   if (damping === 0) return;
   let mass: number = 0;
-  const centre: number[] = [0, 0, 0];
-  const mean: number[] = [0, 0, 0];
-  for (const point of points) {
-    mass += masses[point];
-    for (let axis: number = 0; axis < 3; ++axis) {
-      centre[axis] += masses[point] * places[3 * point + axis];
-      mean[axis] += masses[point] * speeds[3 * point + axis];
-    }
+  let cx: number = 0;
+  let cy: number = 0;
+  let cz: number = 0;
+  let mx: number = 0;
+  let my: number = 0;
+  let mz: number = 0;
+  for (let i: number = 0; i < points.length; ++i) {
+    const point: number = points[i]!;
+    const m: number = masses[point]!;
+    const p3: number = 3 * point;
+    mass += m;
+    cx += m * places[p3]!;
+    cy += m * places[p3 + 1]!;
+    cz += m * places[p3 + 2]!;
+    mx += m * speeds[p3]!;
+    my += m * speeds[p3 + 1]!;
+    mz += m * speeds[p3 + 2]!;
   }
-  for (let axis: number = 0; axis < 3; ++axis) {
-    centre[axis] /= mass;
-    mean[axis] /= mass;
+  const invMass: number = 1 / mass;
+  cx *= invMass;
+  cy *= invMass;
+  cz *= invMass;
+  mx *= invMass;
+  my *= invMass;
+  mz *= invMass;
+
+  // Symmetric 3x3 inertia tensor (xx, yy, zz, xy, xz, yz) and angular momentum (tx, ty, tz).
+  let ixx: number = 0;
+  let iyy: number = 0;
+  let izz: number = 0;
+  let ixy: number = 0;
+  let ixz: number = 0;
+  let iyz: number = 0;
+  let tx: number = 0;
+  let ty: number = 0;
+  let tz: number = 0;
+  for (let i: number = 0; i < points.length; ++i) {
+    const point: number = points[i]!;
+    const own: number = masses[point]!;
+    const p3: number = 3 * point;
+    const x: number = places[p3]! - cx;
+    const y: number = places[p3 + 1]! - cy;
+    const z: number = places[p3 + 2]! - cz;
+    const u: number = speeds[p3]! - mx;
+    const v: number = speeds[p3 + 1]! - my;
+    const w: number = speeds[p3 + 2]! - mz;
+    const x2: number = x * x;
+    const y2: number = y * y;
+    const z2: number = z * z;
+    ixx += own * (y2 + z2);
+    iyy += own * (x2 + z2);
+    izz += own * (x2 + y2);
+    ixy -= own * x * y;
+    ixz -= own * x * z;
+    iyz -= own * y * z;
+    tx += own * (y * w - z * v);
+    ty += own * (z * u - x * w);
+    tz += own * (x * v - y * u);
   }
-  const inertia: Float64Array = new Float64Array(9);
-  const turning: Float64Array = new Float64Array(3);
-  for (const point of points) {
-    const [x, y, z]: readonly number[] = centre.map(
-      (one, axis) => places[3 * point + axis] - one,
-    );
-    const [u, v, w]: readonly number[] = mean.map(
-      (one, axis) => speeds[3 * point + axis] - one,
-    );
-    const own: number = masses[point];
-    const square: number = x * x + y * y + z * z;
-    const rows: readonly number[] = [
-      square - x * x,
-      -x * y,
-      -x * z,
-      -y * x,
-      square - y * y,
-      -y * z,
-      -z * x,
-      -z * y,
-      square - z * z,
-    ];
-    for (let k: number = 0; k < 9; ++k) inertia[k] += own * rows[k];
-    turning[0] += own * (y * w - z * v);
-    turning[1] += own * (z * u - x * w);
-    turning[2] += own * (x * v - y * u);
-  }
-  const least: number = LEAST * (inertia[0] + inertia[4] + inertia[8]);
-  for (const k of [0, 4, 8]) inertia[k] += least;
-  const [a, b, c] = solveDense(inertia, turning);
+  const least: number = LEAST * (ixx + iyy + izz);
+  ixx += least;
+  iyy += least;
+  izz += least;
+
+  // Closed-form 3x3 symmetric inverse by cofactors (zero allocations).
+  const c00: number = iyy * izz - iyz * iyz;
+  const c01: number = iyz * ixz - ixy * izz;
+  const c02: number = ixy * iyz - iyy * ixz;
+  const c11: number = ixx * izz - ixz * ixz;
+  const c12: number = ixy * ixz - ixx * iyz;
+  const c22: number = ixx * iyy - ixy * ixy;
+  const det: number = ixx * c00 + ixy * c01 + ixz * c02;
+  const invDet: number = 1 / det;
+  const a: number = (c00 * tx + c01 * ty + c02 * tz) * invDet;
+  const b: number = (c01 * tx + c11 * ty + c12 * tz) * invDet;
+  const c: number = (c02 * tx + c12 * ty + c22 * tz) * invDet;
+
   const kept: number = Math3.pow(1 - damping, length);
-  for (const point of points) {
+  for (let i: number = 0; i < points.length; ++i) {
+    const point: number = points[i]!;
     if (led[point]) continue;
-    const [x, y, z]: readonly number[] = centre.map(
-      (one, axis) => places[3 * point + axis] - one,
-    );
-    const whole: readonly number[] = [
-      mean[0] + b * z - c * y,
-      mean[1] + c * x - a * z,
-      mean[2] + a * y - b * x,
-    ];
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const at: number = 3 * point + axis;
-      speeds[at] = whole[axis] + kept * (speeds[at] - whole[axis]);
-    }
+    const p3: number = 3 * point;
+    const x: number = places[p3]! - cx;
+    const y: number = places[p3 + 1]! - cy;
+    const z: number = places[p3 + 2]! - cz;
+    const wx: number = mx + b * z - c * y;
+    const wy: number = my + c * x - a * z;
+    const wz: number = mz + a * y - b * x;
+    speeds[p3] = wx + kept * (speeds[p3]! - wx);
+    speeds[p3 + 1] = wy + kept * (speeds[p3 + 1]! - wy);
+    speeds[p3 + 2] = wz + kept * (speeds[p3 + 2]! - wz);
   }
 }

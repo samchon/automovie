@@ -18,7 +18,9 @@ import { readEnd } from "./readEnd";
 export function solveCatenaryRest(
   one: ILooseCase,
   state: ILooseState,
+  status?: { exact: boolean },
 ): ILooseState {
+  if (status) status.exact = false;
   const { cords, strung, solids, holds, bends, curls, laws, pushes, pieces, lengths, ties, props: { gravity, interval } } = one;
   if (cords.length === 0) return state;
   const gMag: number = Math3.hypot(gravity.x, gravity.y, gravity.z);
@@ -117,8 +119,23 @@ export function solveCatenaryRest(
       : null;
 
   let places: Float64Array | null = null;
+  let totalStrands: number = 0;
+  let solvedStrands: number = 0;
+  let exactDiscrete: boolean =
+    one.meshes === null &&
+    one.rigids.length === 0 &&
+    solids.length === 0 &&
+    bends.length === 0 &&
+    curls.length === 0 &&
+    laws.length === 0 &&
+    pushes.length === 0 &&
+    blockedMatters.size === 0 &&
+    blockedPoints.size === 0 &&
+    one.loads.every((load) => load === 0);
   for (let cordIndex: number = 0; cordIndex < cords.length; ++cordIndex) {
     const cord = cords[cordIndex]!;
+    totalStrands += cord.strands.length;
+    if (cord.cord.stretch !== null || cord.cord.closed) exactDiscrete = false;
     if (cord.cord.closed || blockedMatters.has(cordIndex)) continue;
     // Build strand adjacency from piece edges.
     const adj: Map<number, { readonly to: number; readonly len: number }[]> = new Map();
@@ -202,6 +219,7 @@ export function solveCatenaryRest(
           places[3 * pt + 1] = y0 + cum * dy;
           places[3 * pt + 2] = z0 + cum * dz;
         }
+        ++solvedStrands;
         continue;
       }
 
@@ -336,6 +354,25 @@ export function solveCatenaryRest(
         places[3 * pt + 1] = nextCoords[slot + 1]!;
         places[3 * pt + 2] = nextCoords[slot + 2]!;
       }
+      // Verify discrete chord lengths match rest segment lengths within tolerance/4
+      // before certifying a 2-pin catenary as exact discrete equilibrium.
+      if (exactDiscrete) {
+        const tol: number = one.distance / 4;
+        for (let i: number = 0; i < chain.length - 1; ++i) {
+          const p0: number = 3 * chain[i]!;
+          const p1: number = 3 * chain[i + 1]!;
+          const chord: number = Math3.hypot(
+            places[p1]! - places[p0]!,
+            places[p1 + 1]! - places[p0 + 1]!,
+            places[p1 + 2]! - places[p0 + 2]!,
+          );
+          if (Math.abs(chord - segLengths[i]!) > tol) {
+            exactDiscrete = false;
+            break;
+          }
+        }
+      }
+      ++solvedStrands;
     }
   }
   if (!places) return state;
@@ -347,7 +384,8 @@ export function solveCatenaryRest(
     let maxX: number = -Infinity;
     let maxY: number = -Infinity;
     let maxZ: number = -Infinity;
-    for (let k: number = 0; k < places.length; k += 3) {
+    const cordCoords: number = 3 * strung;
+    for (let k: number = 0; k < cordCoords; k += 3) {
       const px: number = places[k]!;
       const py: number = places[k + 1]!;
       const pz: number = places[k + 2]!;
@@ -397,6 +435,8 @@ export function solveCatenaryRest(
       }
     }
   }
+  if (status && exactDiscrete && totalStrands > 0 && solvedStrands === totalStrands)
+    status.exact = true;
   return { ...state, places, before: places, rest: places };
 }
 
