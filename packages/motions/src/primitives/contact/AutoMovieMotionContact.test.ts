@@ -90,12 +90,12 @@ describe("Frames that meet and stay together", (): void => {
     assertNear(distanceOf(played.frame("cube", "top", 2.2).position, goal), 0, "goal");
   });
 
-  test.each([20, -15])("a base tells how the body stands where the contact leaves it open, at a turn of %d", (turn): void => {
+  function checkBase(kind: "hold" | "rest", turn: number): void {
     // The tip may touch anywhere across the table, 0.65 m ahead and as high as the post.
     const lift: number = (Math.acos(0.65 / Math.cos((turn * Math.PI) / 180)) * 180) / Math.PI;
     const played = playActs({
       seconds: 1.5, bodies: [table, placeReacher({ id: "arm", length: 0.5, at: { x: 0, y: 0, z: 0 } })],
-      statements: [AutoMovieMotionContact.rest({
+      statements: [AutoMovieMotionContact[kind]({
         id: "touches", from: STAGE_START, a: onPart("table", "top"), b: tip, hold: { ...OPEN, x: { type: "open" } }, arrives: 1, lasts: null,
         stance: { ...UNSTATED, joints: [{ body: "arm", ramp: 1, pace: { type: "eased" }, keys: [{ before: 0, values: [{ of: "turn", value: turn }, { of: "lift", value: lift }, { of: "bend", value: -2 * lift }] }] }] },
       })],
@@ -105,6 +105,14 @@ describe("Frames that meet and stay together", (): void => {
       const { y, z } = played.frame("arm", "tip", second).position;
       assertNear(Math.hypot(y - 0.6, z - 0.65), 0, `it touches at ${second}`);
     }
+  }
+
+  test.each([20, -15])("a base tells how the body stands where the contact leaves it open, at a turn of %d", (turn): void => {
+    checkBase("rest", turn);
+  });
+
+  test.each([20, -15])("a hold keeps the named joint base at a turn of %d while the tip stays on the table", (turn): void => {
+    checkBase("hold", turn);
   });
 
   test("one site rests on another one, face to face", (): void => {
