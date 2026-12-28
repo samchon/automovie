@@ -179,6 +179,23 @@ describe("Ways of every kind", (): void => {
     near(back.length, 9.802, 1e-10);
   });
 
+  test("a near reversal has the same measured length whichever axis turns back", () => {
+    const drift = 0.01;
+    // Integral of sqrt(drift^2 + (2t - 1)^2), from zero to one.
+    const length = (Math.sqrt(1 + drift * drift) + drift * drift * Math.asinh(1 / drift)) / 2;
+    for (const scale of [1, 100]) {
+      for (const swap of [false, true]) {
+        const point = (x: number, z: number) => swap
+          ? { x: z * scale, y: 0, z: x * scale }
+          : { x: x * scale, y: 0, z: z * scale };
+        const laid = acceptStaged(lay(through([{
+          place: point(drift, 0), velocity: point(drift, 1),
+        }], [1], { ...end(0, 0, 0), rate: point(drift, -1) })));
+        near(laid.length, length * scale, 1e-3);
+      }
+    }
+  });
+
   test("a symmetric change of heading keeps both flanks of the turn", () => {
     for (const side of [-1, 1]) {
       const attitude = { type: "along", axis: { x: 0, y: 0, z: 1 }, upright: { x: 0, y: 1, z: 0 } } as const;

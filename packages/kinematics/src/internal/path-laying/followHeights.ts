@@ -31,6 +31,7 @@ export function followHeights(
   { grounds, span }: AutoMovieKinematicsPathLaying.IHeights,
   corners: readonly number[],
   findings: StagedFinding[],
+  tolerance: number,
 ): IWayPart {
   const fields = grounds.map(({ rule, boundary, holes }) => ({
     read: AutoMovieGeometrySurfaceGroundOperations.prepareSurfaceGround({
@@ -48,7 +49,7 @@ export function followHeights(
       Math.floor(index / 4) % 3 === 1 ? 0 : value,
     ),
   };
-  const metres: Float64Array = measureWay(curve);
+  const metres: Float64Array = measureWay(curve, tolerance);
   const own: Float64Array = Float64Array.from(place.coefficients);
   const spots: ISpot[] = [];
   let left: number | null = null;

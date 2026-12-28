@@ -68,6 +68,7 @@ export function layWay(
           heights,
           laid.value.corners,
           findings,
+          tolerance.distance,
         ),
       }
     : laid.value;
@@ -241,7 +242,7 @@ export function layWay(
     { place, passes, corners, farthest }: Omit<IWayShape, "backward">, turning: IAutoMovieStagedCurve | null, timed: boolean,
   ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid> {
     const curve: IAutoMovieStagedCurve = curveOf(place);
-    const metres: Float64Array = measureWay(curve);
+    const metres: Float64Array = measureWay(curve, tolerance.distance);
     return answerWith(
       {
         place: curve,
