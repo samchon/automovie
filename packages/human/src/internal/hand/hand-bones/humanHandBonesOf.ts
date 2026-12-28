@@ -9,14 +9,13 @@ import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BON
 import type { IHumanHandMeasures } from "../../body-anatomy/IHumanHandMeasures";
 import type { IHumanPosture } from "../../body-anatomy/posture/IHumanPosture";
 import { turnHumanDigitTowardPalm } from "../../digit/turnHumanDigitTowardPalm";
-import { HAND_DIGIT_JOINTS } from "../../hand-anthropometry/HAND_DIGIT_JOINTS";
-import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
 import type { IHumanHandBones } from "../IHumanHandBones";
 import type { IHumanHandFrame } from "../IHumanHandFrame";
 import { humanHandJointsToward } from "../hand-joints/humanHandJointsToward";
 import { HUMAN_HAND_KNUCKLES } from "../hand-proportions/HUMAN_HAND_KNUCKLES";
 import { HUMAN_HAND_PROPORTIONS } from "../hand-proportions/HUMAN_HAND_PROPORTIONS";
 import { humanPalmLengthOf } from "../hand-proportions/humanPalmLengthOf";
+import { humanKnuckleWidths } from "./humanKnuckleWidths";
 
 /**
  * Place a hand without constructing or measuring a palm, digit or mesh.
@@ -57,11 +56,7 @@ export function humanHandBonesOf(
 
   // The knuckles lie side by side as the middle joints of the fingers would, with one
   // gap between any two. ESTIMATE: the breadth of a finger goes with that of the hand.
-  const k: 0 | 1 = sex === "female" ? 0 : 1;
-  const scale: number = given.breadth /
-    HUMAN_MEASURE_TABLE[sex].handBreadth[0]!;
-  const widths: number[] = HAND_DIGIT_JOINTS[k].slice(1)
-    .map(([, middle]): number => scale * middle.breadth);
+  const widths = humanKnuckleWidths(sex, given.breadth);
   const gap: number =
     (given.breadth -
       widths.reduce((total: number, width: number): number => total + width, 0)) /

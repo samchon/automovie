@@ -1,13 +1,17 @@
-import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { humanBodyAnatomyPrepare } from "../../body-anatomy/body-anatomy/humanBodyAnatomyPrepare";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_FINGER_FORMS } from "./HUMAN_FINGER_FORMS";
+import { HUMAN_PALM_FORM } from "./HUMAN_PALM_FORM";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { sketchHumanFoot } from "./sketchHumanFoot";
@@ -19,6 +23,51 @@ function span(tube: IHumanLimbTube, [from, to]: readonly [number, number], acros
     .flatMap((place) => Array.from({ length: 120 }, (_, i) => V.dot(tube.at(place, 3 * i), across)));
   return Math.max(...along) - Math.min(...along);
 }
+
+test.each([
+  ...Object.entries(HUMAN_CAST).map(([name, { parameters }]) => [name, parameters] as const),
+  ...Object.entries(HUMAN_TEST_PEOPLE).map(([name, { params }]) => [name, params] as const),
+])("the knuckle line of %s sets palm width at the stated girth", (_, parameters) => {
+  const definition = humanBodyAnatomyPrepare(parameters);
+  const joints = humanCanonicalJointsOf(parameters);
+  const { palm } = sketchHumanHand(joints, definition.measures, [], {}, { fingers: {} });
+  const axis = V.unit(V.sub(joints.leftMiddleProximal!, joints.leftHand!))!;
+  const line = V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!);
+  const across = V.unit(V.cross(axis, V.cross(line, axis)))!;
+  const breadth = span(palm, [0.7, 1.1], across);
+  const asked = definition.hand("left").breadth;
+  assert.ok(within.size(breadth, asked), `${breadth} for ${asked} mm`);
+  const loop = Array.from({ length: 120 }, (_, i) => palm.at(0.874, 3 * i));
+  // A taut tape spans hollows. Integrate the widths of the section over
+  // a half-turn (Cauchy's perimeter formula), independently of the fitter.
+  const { side, front } = palm.frame(0.874);
+  let girth = 0;
+  for (let i = 0; i < 180; ++i) {
+    const angle = Math.PI * i / 180;
+    const ray = V.add(V.scale(side, M.cos(angle)), V.scale(front, M.sin(angle)));
+    const widths = loop.map((point) => V.dot(ray, point));
+    girth += (Math.max(...widths) - Math.min(...widths)) * Math.PI / 180;
+  }
+  assert.ok(within.size(girth, definition.measures.handCircumference),
+    `${girth} for ${definition.measures.handCircumference} mm`);
+});
+
+test("an impossible hand width keeps the explicit form and reports the failed default fit", () => {
+  const { params } = HUMAN_TEST_PEOPLE.averageMan;
+  const joints = humanCanonicalJointsOf(params);
+  const body = { ...humanBodyAnatomyResolve(params), handCircumference: 170 };
+  const notes: Parameters<typeof sketchHumanHand>[2] = [];
+  const { palm } = sketchHumanHand(joints, body, notes, {}, { fingers: {} });
+  assert.ok(notes.some(({ node, detail }) => node === "palm" && detail.includes("knuckle pads")));
+  const explicit: typeof notes = [];
+  const { palm: other } = sketchHumanHand(joints, body, explicit, {}, {
+    palm: HUMAN_PALM_FORM, fingers: {},
+  });
+  assert.ok(!explicit.some(({ detail }) => detail.includes("knuckle pads")));
+  for (const place of [0.7, 0.874, 1])
+    for (const turn of [15, 90, 195, 345])
+      assert.deepEqual(palm.at(place, turn), other.at(place, turn));
+});
 
 /** Middle of a section, and the way out of its plane as its points turn. */
 function planeOf(row: readonly AutoMovieVector3Tuple[]): { readonly middle: AutoMovieVector3Tuple; readonly normal: AutoMovieVector3Tuple } {
@@ -88,6 +137,6 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeMan", "child"] as c
       ["footBreadth", feet!.left.footBreadth!, span(sole, [0.7, 1.15], V.unit([heads[0], 0, heads[2]])!)],
     ] as const;
     assert.deepEqual(
-      sizes.flatMap(([size, asked, drawn]) => (Math.abs(drawn - asked) > Math.max(2, 0.005 * asked) ? [`${size} ${asked.toFixed(1)}, drawn ${drawn.toFixed(1)}`] : [])), []);
+      sizes.flatMap(([size, asked, drawn]) => (!within.size(drawn, asked) ? [`${size} ${asked.toFixed(1)}, drawn ${drawn.toFixed(1)}`] : [])), []);
   },
 );
