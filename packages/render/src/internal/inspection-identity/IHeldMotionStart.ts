@@ -1,4 +1,5 @@
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
+import type { IOpenPair } from "./IOpenPair";
 import type { IOutcome } from "./IOutcome";
 
 /**
@@ -18,6 +19,6 @@ export interface IHeldMotionStart {
   /** What the checks of that span decided, by layer and pair. */
   readonly outcomes: Map<string, IOutcome>;
 
-  /** Undecided pairs, by the way that comes next for them. */
-  readonly open: Map<string, "deforming" | "between">;
+  /** Undecided pairs. */
+  readonly open: Map<string, IOpenPair>;
 }

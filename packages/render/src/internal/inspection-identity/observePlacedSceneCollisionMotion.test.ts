@@ -292,6 +292,71 @@ test("finds a needle that crosses a thin diagonal sheet by a small motion", (): 
 });
 
 /**
+ * Two bars cross two posts, each within one fiftieth of the span: from 0.8 to 0.82
+ * and a little later. Physics tells these times from the ends alone.
+ */
+test("places the scene only within the time in which a pair can meet, once for all pairs", (): void => {
+  const root: THREE.Scene = new THREE.Scene();
+  const material: THREE.MeshBasicMaterial = new THREE.MeshBasicMaterial();
+  const post: THREE.BoxGeometry = new THREE.BoxGeometry(1, 1, 1);
+  const bar: THREE.BoxGeometry = new THREE.BoxGeometry(0.01, 0.5, 0.5);
+  const movers: THREE.Mesh[] = [0, 5].map((y: number, i: number): THREE.Mesh => {
+    const still: THREE.Mesh = new THREE.Mesh(post, material);
+    const mover: THREE.Mesh = new THREE.Mesh(bar, material);
+    still.name = `post-${i}`;
+    mover.name = `bar-${i}`;
+    still.position.y = mover.position.y = y;
+    root.add(still, mover);
+    return mover;
+  });
+  const placed: number[] = [];
+  /** How high the bars are lifted at a second between the ends. */
+  let lift: (seconds: number) => number = () => 0;
+  function place(seconds: number): void {
+    placed.push(seconds);
+    for (const [i, mover] of movers.entries()) {
+      mover.position.x = -40.905 + 50.5 * (seconds - 0.002 * i);
+      mover.position.z = lift(seconds);
+    }
+    root.updateMatrixWorld(true);
+  }
+  function observe(): AutoMovieRenderInspection.IPlacedSceneCollisionResult {
+    place(1);
+    placed.length = 0;
+    return AutoMovieRenderInspection.observePlacedSceneCollisionMotion({
+      time: { filmTime: 1 },
+      fromSeconds: 0,
+      continuous: true,
+      place,
+      layers: (localSeconds: number) => [{ id: "main", root, localSeconds }],
+      geometry: { contact: (): never => assert.fail("both are drawn surfaces") },
+      limits: {
+        placements: null,
+        depth: 2,
+        comparisons: null,
+        posedVertices: null,
+        surfaceTriangles: null,
+      },
+    });
+  }
+  const { findings } = observe();
+  // Halving comes to 13/16 after 1/2, 3/4 and 7/8, at which neither bar touches its post.
+  assert.deepEqual(
+    findings.map(({ paths, witness: { time, interval } }) => [paths, time?.filmTime, interval]),
+    [0, 1].map((i) => [[`bar-${i}`, `post-${i}`], 0.8125, { start: 0.75, end: 0.875 }]),
+  );
+  assert.deepEqual(placed, [0, 0.8125, 1]);
+
+  // They really go over the posts, which only the placed instants show.
+  lift = (seconds: number): number => 4 * seconds * (1 - seconds) * 4;
+  const over = observe();
+  assert.deepEqual(over.findings, []);
+  assert.ok(over.coverage.every(({ success }) => success));
+  assert.deepEqual(placed, [0, 0.8125, 1]);
+  for (const disposable of [material, post, bar]) disposable.dispose();
+});
+
+/**
  * A pair that touches is never proven by halving its span: its parts are at
  * distance zero at every instant. The plane between them proves it at once.
  */

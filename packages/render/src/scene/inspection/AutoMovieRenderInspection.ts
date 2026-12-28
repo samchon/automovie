@@ -242,7 +242,7 @@ export namespace AutoMovieRenderInspection {
      * Halvings of a span whose parts are not proven apart at both of its ends.
      * It is always limited, for a pair that stays in contact is never proven
      * apart by halving. While there is room between the parts at both ends,
-     * halving goes on until the span is decided.
+     * the search goes on until the span is decided.
      */
     depth: number;
     /** Candidate pairs and their contact and witness comparisons. */
@@ -404,15 +404,16 @@ export namespace AutoMovieRenderInspection {
   }
   /**
    * Check the motion between the preceding output instant and the placed one
-   * for crossings that neither placed frame shows, by bounded subdivision.
+   * for crossings that neither placed frame shows.
    *
    * Both endpoints are placed through the subject's own synchronous placement.
    * A pair is examined when it is external, neither endpoint confirms it, a
    * part of it moves, and its conservative swept bounds overlap: each endpoint
    * box enlarged by half of the part's largest displacement, which covers a
-   * rotation of up to half a turn. The interval is bisected at placed instants
-   * until a midpoint confirms the pair, every remaining span is proven free of
-   * a crossing, or a work limit is reached. What a limit leaves unproven is
+   * rotation of up to half a turn. Physics bounds the time in which the pair can
+   * meet, and the scene is placed within that time alone, until an instant
+   * confirms the pair, every remaining span is proven free of a crossing, or a
+   * work limit is reached. What a limit leaves unproven is
    * reported as not checked. The comparison budget covers broad pair visits as
    * well as their contact and witness queries.
    * No interval crossing a cut or a declared break is examined. The drawn

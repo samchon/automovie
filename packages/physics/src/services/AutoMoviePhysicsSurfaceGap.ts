@@ -1,6 +1,7 @@
+import { boundGapMeeting } from "../internal/surface-gap/boundGapMeeting";
 import { holdsGap } from "../internal/surface-gap/holdsGap";
+import { prepareGapWay } from "../internal/surface-gap/prepareGapWay";
 import { proveGap } from "../internal/surface-gap/proveGap";
-import { provePassage } from "../internal/surface-gap/provePassage";
 import { proveShallowPassage } from "../internal/surface-gap/proveShallowPassage";
 import type { AutoMoviePhysicsSurfaceCrossing } from "./AutoMoviePhysicsSurfaceCrossing";
 
@@ -78,12 +79,23 @@ export namespace AutoMoviePhysicsSurfaceGap {
   }
 
   /** One surface at the two ends of a time. Which vertices hang together stays as it was. */
-  export interface IWay {
+  export interface IWayProps {
     /** At the beginning. */
     readonly from: AutoMoviePhysicsSurfaceCrossing.ISurface;
 
     /** At the end. */
     readonly to: AutoMoviePhysicsSurfaceCrossing.ISurface;
+  }
+
+  /** A surface on its way, made by `prepareWay`, for any number of pairs. */
+  export interface IWay {
+    /** Metres by which a place of it may be wrong at either end, by error and by rounding. */
+    readonly unsure: number;
+  }
+
+  /** Join the ends of a way. What its proofs need of it alone is worked out once for all pairs. */
+  export function prepareWay(props: IWayProps): IWay {
+    return prepareGapWay(props);
   }
 
   /** Two surfaces on their ways. */
@@ -102,20 +114,31 @@ export namespace AutoMoviePhysicsSurfaceGap {
     readonly tolerance: number;
   }
 
+  /** The part of a time in which two surfaces may meet, in shares from 0 to 1. */
+  export interface IMeeting {
+    /** Before this moment they are proven apart. */
+    readonly from: number;
+
+    /** After this moment they are proven apart. */
+    readonly to: number;
+  }
+
   /**
-   * Prove that two surfaces do not meet between two moments at which the caller knows how they
+   * Bound when two surfaces may meet between two moments at which the caller knows how they
    * stand.
    *
    * An unbent surface turns evenly about one axis while its middle goes straight. The vertices of
    * a bent one go straight, each by itself. A pair that moves as one, by less than the
-   * tolerance against each other, keeps what it has at the ends and needs no gap.
+   * tolerance against each other, keeps what it has at the ends and needs no gap. Whether two
+   * surfaces lie in each other at both ends alike is asked of the crossing at these moments.
    *
    * @reference B. Mirtich, "Impulse-based dynamic simulation of rigid body systems", 1996,
    *   conservative advancement: a gap over the greatest speed of closing is a time without touch
-   * @returns Whether it is proven. `false` says that they may meet, not that they do.
+   * @returns The time in which they may meet, not in which they do, or `null` where they are
+   *   proven apart all the way. Where one of them bends it is the whole time.
    */
-  export function staysApart(props: ITravel): boolean {
-    return provePassage(props);
+  export function boundMeeting(props: ITravel): IMeeting | null {
+    return boundGapMeeting(props);
   }
 
   /** Two surfaces on their ways, which may lie in each other. */

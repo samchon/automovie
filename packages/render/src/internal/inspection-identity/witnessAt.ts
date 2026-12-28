@@ -94,11 +94,13 @@ export function witnessAt(
       0,
     ),
   );
+  let live: ILayerState = state;
   for (const hit of result.findings) {
     // A drawn surface is read at the state's instant: from its snapshot when
     // both parts' surfaces were taken at collection, else from the scene
     // placed there again.
     if (
+      live === state &&
       (hit.status === "proxy" ||
         (hit.status === "candidate" && hit.basis !== "displayed")) &&
       !(snapshot(state, a) && snapshot(state, b))
@@ -108,16 +110,18 @@ export function witnessAt(
         return { kind: "limit", reason: "motion-placement-limit" };
       if (replay === undefined)
         return { kind: "limit", reason: "motion-layer-unavailable" };
-      // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
-      if (replay !== state)
-        return witnessAt(replay, a, b, budget, exact, inspection);
+      if (!replay.parts.has(a) || !replay.parts.has(b))
+        return { kind: "limit", reason: "motion-part-unavailable" };
+      // The hit names its parts by ID, and a seek may replace a mesh or a layer root. So it is
+      // resolved on the replayed graph. The instant is the same, so the hit is as well.
+      live = replay;
     }
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
-      surfaces: state.collected.surfaces,
-      allowances: state.allowances ?? [],
-      seconds: state.localSeconds,
-      give: readCollisionAllowance(state.collected, a, b),
+      surfaces: live.collected.surfaces,
+      allowances: live.allowances ?? [],
+      seconds: live.localSeconds,
+      give: readCollisionAllowance(live.collected, a, b),
       budget,
     });
     if (outcome.success && outcome.type === "witness")

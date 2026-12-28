@@ -8,30 +8,25 @@ import { isCornerApartFromFace } from "../continuous-contact/isCornerApartFromFa
 import { isEdgeApartFromEdge } from "../continuous-contact/isEdgeApartFromEdge";
 import type { ICrossingSlot } from "../surface-crossing/ICrossingSlot";
 import { doCrossingBoxesMeet } from "../surface-crossing/doCrossingBoxesMeet";
-import { poseCrossingPart } from "../surface-crossing/poseCrossingPart";
-import { measureTurnArc } from "./measureTurnArc";
+import type { IGapSweep } from "./IGapSweep";
+import type { IGapWay } from "./IGapWay";
 
 /**
  * Prove that two surfaces of which one bends do not meet on their ways.
  *
  * Each triangle is held by the box of its corners at both ends. Where two of these boxes meet,
  * the corners of each triangle are proven to keep off the other face, and each edge off each
- * other edge. What a turning surface leaves the straight way by is added to the distance that
- * they keep.
- *
- * @param unsure Metres that they have to keep for the errors of their places.
+ * other edge. What a turning surface leaves the straight way by, and the errors of the places,
+ * are added to the distance that they keep.
  */
-export function proveBendingPassage(
-  [a, b]: readonly (readonly [ICrossingSlot, ICrossingSlot])[],
-  unsure: number,
-): boolean {
-  const arcA: number | null = measureTurnArc(a!);
-  const arcB: number | null = measureTurnArc(b!);
+export function proveBendingPassage(a: IGapWay, b: IGapWay): boolean {
+  const arcA: number | null = a.arc();
+  const arcB: number | null = b.arc();
   if (arcA === null || arcB === null) return false;
-  const least: number = unsure + arcA + arcB;
-  if (!doCrossingBoxesMeet(boxWay(a!, arcA + unsure), boxWay(b!, arcB))) return true;
-  const one: ISweep = sweep(a!);
-  const other: ISweep = sweep(b!);
+  const least: number = a.unsure + b.unsure + arcA + arcB;
+  if (!doCrossingBoxesMeet(boxWay(a.slots, least), boxWay(b.slots, 0))) return true;
+  const one: IGapSweep = a.sweep();
+  const other: IGapSweep = b.sweep();
   return AutoMovieGeometrySurfaceTreeOperations.visitRayHierarchyPairs(
     one.boxes,
     other.boxes,
@@ -45,20 +40,7 @@ export function proveBendingPassage(
   );
 }
 
-type Tree = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 type Corners = readonly [IAutoMovieVector3, IAutoMovieVector3, IAutoMovieVector3];
-
-/** A surface with the boxes of its whole way. */
-interface ISweep {
-  /** The triangles at the beginning. */
-  readonly from: Tree;
-
-  /** The same triangles, in the same order, at the end. */
-  readonly to: Tree;
-
-  /** The tree whose boxes hold both. In place of a triangle stand two corners of its box. */
-  readonly boxes: Tree;
-}
 
 /** The box of a surface at both ends, wider by some metres. */
 function boxWay([from, to]: readonly [ICrossingSlot, ICrossingSlot], more: number): Float64Array {
@@ -67,34 +49,10 @@ function boxWay([from, to]: readonly [ICrossingSlot, ICrossingSlot], more: numbe
   );
 }
 
-function sweep([start, end]: readonly [ICrossingSlot, ICrossingSlot]): ISweep {
-  const from: Tree = poseCrossingPart(start).tree;
-  const to: Tree = poseCrossingPart(end).tree;
-  const corner: Float64Array = new Float64Array(from.corner.length);
-  for (let at: number = 0; at < corner.length; at += 9)
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const values: readonly number[] = [0, 3, 6].flatMap((i: number): readonly number[] => [
-        from.corner[at + i + axis]!,
-        to.corner[at + i + axis]!,
-      ]);
-      corner[at + axis] = Math.min(...values);
-      corner[at + axis + 3] = Math.max(...values);
-      corner[at + axis + 6] = corner[at + axis]!;
-    }
-  return {
-    from,
-    to,
-    boxes: {
-      ...from,
-      corner,
-      box: from.box.map((value: number, i: number): number =>
-        i % 6 < 3 ? Math.min(value, to.box[i]!) : Math.max(value, to.box[i]!),
-      ),
-    },
-  };
-}
-
-function readCorners({ corner }: Tree, triangle: number): Corners {
+function readCorners(
+  { corner }: AutoMovieGeometrySpatialSearchOperations.IRayHierarchy,
+  triangle: number,
+): Corners {
   const at = (i: number): IAutoMovieVector3 => ({
     x: corner[9 * triangle + i]!,
     y: corner[9 * triangle + i + 1]!,

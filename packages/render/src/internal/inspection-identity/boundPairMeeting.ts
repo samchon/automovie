@@ -9,29 +9,33 @@ import { readCollisionAllowance } from "../collision-inspection/readCollisionAll
 import { readWholeSurface } from "../collision-inspection/readWholeSurface";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
-import type { INeedsSplitPair } from "./INeedsSplitPair";
+import type { IMeetingPair } from "./IMeetingPair";
 import { isPosedAt } from "./isPosedAt";
 import { measurePartDisplacement } from "./measurePartDisplacement";
 import { readPairTravel } from "./readPairTravel";
 
 /**
- * Whether the pair's motion over a span can still hide a crossing.
+ * Bound the time in which the pair's motion over a span can still hide a crossing.
  *
  * Parts that touch at an end of the span are never proven apart. For them it is
  * enough that they do not sink into each other more than the pair may.
+ *
+ * @param known That time as physics gave it before, for the same span.
+ * @returns `null` where nothing is hidden.
  */
-export function needsSplit(
-  pair: INeedsSplitPair,
+export function boundPairMeeting(
+  pair: Pick<IMeetingPair, "id" | "a" | "b" | "way">,
   begin: ICollisionMotionInstant,
   end: ICollisionMotionInstant,
-): boolean {
+  known?: AutoMoviePhysicsSurfaceGap.IMeeting,
+): AutoMoviePhysicsSurfaceGap.IMeeting | null {
   const first: ILayerState | undefined = begin.layers.get(pair.id);
   const last: ILayerState | undefined = end.layers.get(pair.id);
   const a0: ICollisionMotionPose | undefined = first?.motion.get(pair.a);
   const a1: ICollisionMotionPose | undefined = last?.motion.get(pair.a);
   const b0: ICollisionMotionPose | undefined = first?.motion.get(pair.b);
   const b1: ICollisionMotionPose | undefined = last?.motion.get(pair.b);
-  if (!a0 || !a1 || !b0 || !b1) return false;
+  if (!a0 || !a1 || !b0 || !b1) return null;
   const aMoved: number = measurePartDisplacement(first!, last!, pair.a)!;
   const bMoved: number = measurePartDisplacement(first!, last!, pair.b)!;
   if (
@@ -41,17 +45,19 @@ export function needsSplit(
       boundSweptCollision(b0, b1, bMoved),
     )
   )
-    return false;
+    return null;
   const parts: readonly [string, string] = [pair.a, pair.b];
   const rigid: AutoMoviePhysicsSurfaceGap.ITravel | null =
-    readPairTravel(first!, last!, parts, placeRigidSurface);
-  if (rigid !== null && AutoMoviePhysicsSurfaceGap.staysApart(rigid)) return false;
+    readPairTravel(first!, last!, parts, placeRigidSurface, pair.way);
+  let meeting: AutoMoviePhysicsSurfaceGap.IMeeting | null | undefined =
+    known ?? (rigid === null ? undefined : AutoMoviePhysicsSurfaceGap.boundMeeting(rigid));
+  if (meeting === null) return null;
   // A surface that deforms is read only where it was posed at its instant.
   if (parts.some((id: string): boolean => !isPosedAt(first!, id) || !isPosedAt(last!, id)))
-    return true;
+    return meeting ?? WHOLE;
   const travel: AutoMoviePhysicsSurfaceGap.ITravel | null =
-    rigid ?? readPairTravel(first!, last!, parts, readWholeSurface);
-  if (travel === null) return true;
+    rigid ?? readPairTravel(first!, last!, parts, readWholeSurface, pair.way);
+  if (travel === null) return meeting ?? WHOLE;
   const allowed: number | "split" = cellAllowance(
     first!.allowances ?? [],
     [pair.a, pair.b],
@@ -62,6 +68,9 @@ export function needsSplit(
     allowed === "split" ? 0 : allowed,
     readCollisionAllowance(first!.collected, pair.a, pair.b),
   );
-  if (AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ ...travel, depth })) return false;
-  return rigid !== null || !AutoMoviePhysicsSurfaceGap.staysApart(travel);
+  if (AutoMoviePhysicsSurfaceGap.sinksNoDeeper({ ...travel, depth })) return null;
+  meeting ??= AutoMoviePhysicsSurfaceGap.boundMeeting(travel);
+  return meeting;
 }
+
+const WHOLE: AutoMoviePhysicsSurfaceGap.IMeeting = { from: 0, to: 1 };
