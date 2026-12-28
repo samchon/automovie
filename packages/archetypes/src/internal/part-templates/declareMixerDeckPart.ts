@@ -7,6 +7,7 @@ import type { AutoMovieArchetypeMixer } from "../../models/architecture/interior
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { asPartUse } from "./asPartUse";
 import { declareMixerPart } from "./declareMixerPart";
 import { partFrame } from "./partFrame";
@@ -49,7 +50,7 @@ export function declareMixerDeckPart(
         material,
       },
     },
-    ...(params.slabDrawing !== undefined ? { drawing: params.slabDrawing } : {}),
+    drawing: params.slabDrawing ?? JOINERY_DRESSES.top,
   });
 
   return A.assemble({

@@ -8,6 +8,7 @@ import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/A
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { declareSpokedRingPart } from "./declareSpokedRingPart";
+import { EASED_ROD } from "./mechanism/EASED_ROD";
 import { partPort } from "./partPort";
 
 /**
@@ -41,6 +42,7 @@ export function declareHelmPart(
       foot: partPort([0, 0, 0], "base"),
       shaft: partPort([0, columnHeight, 0], "support", PART_FRAMES.Y_TO_POS_Z),
     },
+    drawing: EASED_ROD,
   });
 
   return A.assemble({

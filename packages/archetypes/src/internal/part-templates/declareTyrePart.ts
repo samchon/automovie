@@ -7,6 +7,7 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
 import { PART_FRAMES } from "./PART_FRAMES";
+import { contouredRing } from "./mechanism/contouredRing";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -60,6 +61,6 @@ export function declareTyrePart(
         material,
       },
     },
-    ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
+    drawing: params.drawing ?? contouredRing(0.4),
   });
 }

@@ -7,6 +7,7 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { declareTyrePart } from "./declareTyrePart";
@@ -48,6 +49,7 @@ export function declareCasterPart(
       top: partPort([0, 0.005, 0], "base"),
       kingpin: partPort([0, -0.005, 0], "support"),
     },
+    drawing: JOINERY_DRESSES.board,
   });
 
   const fork = A.frame({

@@ -8,14 +8,18 @@ import type {
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
 import { MATERIAL_DENSITIES } from "../../authored-measures/MATERIAL_DENSITIES";
 import { sidesAlike } from "../../contact-surfaces/sidesAlike";
+import type { IDetailForm } from "../../detail-forms/IDetailForm";
+import { dressHasForm } from "../../detail-forms/dressHasForm";
 import { PART_FRAMES } from "../PART_FRAMES";
 import { asPartUse } from "../asPartUse";
 import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
 import type { IPartMechanism } from "./IPartMechanism";
 import type { IPartPlace } from "./IPartPlace";
+import type { IPartSolid } from "./IPartSolid";
 import type { IPartTread } from "./IPartTread";
 import { MATERIAL_FINISH } from "./MATERIAL_FINISH";
+import { defaultPartDrawing } from "./defaultPartDrawing";
 
 /**
  * Declare a thing whose members are laid in one frame of the whole model at rest.
@@ -73,6 +77,11 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     }
     for (const [key, solid] of Object.entries(member.solids ?? {})) {
       const id: string = `${name}-${key}`;
+      const drawing =
+        thing.drawings?.[id] ??
+        solid.drawing ??
+        dressed(thing.dress, id, key, solid) ??
+        defaultPartDrawing(solid);
       const leaf = A.use(
         A.leaf({
           element: {
@@ -87,7 +96,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
             },
           },
           ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
-          ...(thing.drawings?.[id] === undefined ? {} : { drawing: thing.drawings[id] }),
+          ...(drawing === undefined ? {} : { drawing }),
         }),
       );
       // A solid may share its name with a contact, which has a place of its own.
@@ -205,6 +214,28 @@ function rolling(
     interval: [0, width],
     material,
   };
+}
+
+function dressed(
+  rows: readonly IDetailForm.Row[] | undefined,
+  id: string,
+  key: string,
+  solid: IPartSolid,
+): IDetailForm.Dress | undefined {
+  if (rows === undefined || solid.opacity === 0) return undefined;
+  const row = rows.find(([pattern, dress]) => {
+    if (!pattern.test(id) && !pattern.test(key)) return false;
+    if (dress.unit === "wall") return false;
+    return !dressHasForm(
+      dress,
+      (form) =>
+        form.unit === "wall" ||
+        form.type === "edge" ||
+        (form.type === "turned" && form.wall === true) ||
+        (form.type === "drawn" && form.bored === true),
+    );
+  });
+  return row?.[1];
 }
 
 function port({

@@ -7,7 +7,10 @@ import type {
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { WHEEL_DRESS } from "../vehicle-detail/WHEEL_DRESS";
 import { PART_FRAMES } from "./PART_FRAMES";
+import { EASED_ROD } from "./mechanism/EASED_ROD";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -64,6 +67,7 @@ export function declareWheelHubPart(
         material,
       },
     },
+    drawing: JOINERY_DRESSES.board,
   });
 
   const flange: IAutoMoviePartLeaf = A.leaf({
@@ -88,9 +92,7 @@ export function declareWheelHubPart(
         mountFit,
       ),
     },
-    ...(params.flangeDrawing !== undefined
-      ? { drawing: params.flangeDrawing }
-      : {}),
+    drawing: params.flangeDrawing ?? WHEEL_DRESS.hub,
   });
 
   const pilot: IAutoMoviePartLeaf = A.leaf({
@@ -109,6 +111,7 @@ export function declareWheelHubPart(
       root: partPort([0, 0, 0], "base"),
       tip: partPort([0, pilotLength, 0], "support"),
     },
+    drawing: EASED_ROD,
   });
 
   return A.assemble({

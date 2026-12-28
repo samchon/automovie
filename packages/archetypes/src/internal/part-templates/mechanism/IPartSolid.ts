@@ -27,4 +27,7 @@ export interface IPartSolid {
 
   /** Origins of its keyed copies in place of `at`. Absent, it stands once. */
   readonly copies?: Readonly<Record<string, PartPoint>>;
+
+  /** High-detail form of this solid in its own frame. Absent, the mechanism's dress or default finish. */
+  readonly drawing?: IAutoMoviePartLeaf["drawing"];
 }

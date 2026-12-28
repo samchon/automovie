@@ -5,6 +5,7 @@ import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import type { PartPoint } from "../mechanism/PartPoint";
 import { declareMechanismPart } from "../mechanism/declareMechanismPart";
+import { contouredRing } from "../mechanism/contouredRing";
 import { facing } from "../mechanism/facing";
 import { heft } from "../mechanism/heft";
 import { ledgeContact } from "../mechanism/ledgeContact";
@@ -49,20 +50,26 @@ export function declareServiceWheelPart(
       body: {
         solids: {
           // A tyre of this size and its rim weigh about the same.
-          tyre: ring("rubber", 9, [
-            [rimRadius, 0],
-            [tread, 0],
-            [radius, shoulder],
-            [radius, face],
-            [tread, width],
-            [rimRadius, width],
-          ]),
-          rim: ring("steel", 8, [
-            [seatRadius, 0],
-            [rimRadius, 0],
-            [rimRadius, rimDepth],
-            [seatRadius, seatThickness],
-          ]),
+          tyre: {
+            ...ring("rubber", 9, [
+              [rimRadius, 0],
+              [tread, 0],
+              [radius, shoulder],
+              [radius, face],
+              [tread, width],
+              [rimRadius, width],
+            ]),
+            drawing: contouredRing(0.55),
+          },
+          rim: {
+            ...ring("steel", 8, [
+              [seatRadius, 0],
+              [rimRadius, 0],
+              [rimRadius, rimDepth],
+              [seatRadius, seatThickness],
+            ]),
+            drawing: contouredRing(0.4),
+          },
           seat: ring("steel", 1, [
             [boreRadius, 0],
             [seatRadius, 0],

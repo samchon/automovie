@@ -6,6 +6,7 @@ import type {
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/AutoMovieArchetypeWheelModule";
 import { scaled } from "../authored-measures/scaled";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { declareWheelModulePart } from "./declareWheelModulePart";
@@ -52,6 +53,7 @@ export function declarePairedAxlePart(
       left: partPort([halfTrack, 0, 0], "support"),
       right: partPort([negHalfTrack, 0, 0], "support"),
     },
+    drawing: JOINERY_DRESSES.board,
   });
 
   // The kingpin stands upright and carries a level axle that points out of the vehicle.

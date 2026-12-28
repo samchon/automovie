@@ -1,6 +1,7 @@
 import type { IAutoMoviePartAssembly, IAutoMoviePartLeaf } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMixer } from "../../../models/architecture/interior/AutoMovieArchetypeMixer";
+import { FIXTURE_DRESSES } from "../../fixture-detail/FIXTURE_DRESSES";
 import type { IPartJoint } from "../mechanism/IPartJoint";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -63,15 +64,21 @@ export function mixerTap(
     members: {
       body: {
         solids: {
-          body: tubeSolid(material, [radius, 0], height, [0, 0, 0], heft(5)),
+          body: {
+            ...tubeSolid(material, [radius, 0], height, [0, 0, 0], heft(5)),
+            drawing: FIXTURE_DRESSES.mixer,
+          },
           // It ends round its mouth.
-          spout: tubeSolid(
-            material,
-            [spout, 0],
-            plus(reach, spout),
-            [0, plus(outlet, spout), 0],
-            { turn: facing("+z"), ...heft(2) },
-          ),
+          spout: {
+            ...tubeSolid(
+              material,
+              [spout, 0],
+              plus(reach, spout),
+              [0, plus(outlet, spout), 0],
+              { turn: facing("+z"), ...heft(2) },
+            ),
+            drawing: FIXTURE_DRESSES.spout,
+          },
         },
         sites: { mouth: roundContact(spout, mouth, facing("-y")) },
         ports: { mount: { at: [0, 0, 0], accepts: "base" } },

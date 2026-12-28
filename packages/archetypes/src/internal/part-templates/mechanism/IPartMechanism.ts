@@ -5,6 +5,7 @@ import type {
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
+import type { IDetailForm } from "../../detail-forms/IDetailForm";
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartMember } from "./IPartMember";
 import type { IPartOutlet } from "./IPartOutlet";
@@ -48,4 +49,7 @@ export interface IPartMechanism {
 
   /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
   readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+
+  /** Family-level high-detail finish rules matched against `<member>-<solid>` or `<solid>`. */
+  readonly dress?: readonly IDetailForm.Row[];
 }

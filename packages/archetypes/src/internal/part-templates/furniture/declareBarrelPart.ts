@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypeBarrel as Barrel } from "../../../models/furniture/AutoMovieArchetypeBarrel";
 import { BARREL_BANDS } from "../../furniture-geometry/BARREL_BANDS";
 import { BARREL_DRUMS } from "../../furniture-geometry/BARREL_DRUMS";
+import { FIXTURE_DRESSES } from "../../fixture-detail/FIXTURE_DRESSES";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
 import { catalogued } from "../mechanism/catalogued";
@@ -45,7 +46,10 @@ export function declareBarrelPart(params: Barrel.IPartParams = {}): IAutoMoviePa
     members: {
       body: {
         solids: {
-          wall: tubeSolid("steel", [radius, inner], height, [0, 0, 0], heft(6)),
+          wall: {
+            ...tubeSolid("steel", [radius, inner], height, [0, 0, 0], heft(6)),
+            drawing: kind === "keg" ? FIXTURE_DRESSES.keg : FIXTURE_DRESSES.steelDrum,
+          },
           lowerHead: head(0),
           upperHead: head(minus(height, wall)),
           ...(contents === undefined

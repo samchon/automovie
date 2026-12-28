@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../test/archetypes/IPartFixture";
+import { assertPartDetail } from "../../test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../test/archetypes/requireArchetypeFixture";
 import { tallyPartColors } from "../../test/archetypes/tallyPartColors";
@@ -46,4 +47,20 @@ test("shows the bare material of a solid unless its own color or opacity is stat
   } finally {
     fixture.close();
   }
+});
+
+test("gives physical solids richer default high-detail geometry without changing mass or extent", (): void => {
+  assertPartDetail(
+    declareMechanismPart({
+      members: {
+        body: {
+          solids: {
+            plank: boxSolid("oak", [0.4, 0.04, 0.2], [0, 0.02, 0]),
+            cushion: boxSolid("foamRubber", [0.4, 0.08, 0.2], [0, 0.08, 0]),
+          },
+        },
+      },
+    }),
+    { label: "mechanism-default-detail" },
+  );
 });

@@ -9,7 +9,9 @@ import type { AutoMovieArchetypeWheelModule } from "../../models/vehicles/land/A
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { SPOKE_FRAMES } from "./SPOKE_FRAMES";
+import { contouredRing } from "./mechanism/contouredRing";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
 
@@ -53,6 +55,7 @@ export function declareSpokedRingPart(
       center: partPort([0, halfThickness, 0], "support"),
       tread: partPort([0, 0, 0], "both"),
     },
+    drawing: contouredRing(0.3),
   });
 
   const rim: IAutoMoviePartLeaf = A.leaf({
@@ -82,7 +85,7 @@ export function declareSpokedRingPart(
         material,
       },
     },
-    ...(params.rimDrawing !== undefined ? { drawing: params.rimDrawing } : {}),
+    drawing: params.rimDrawing ?? contouredRing(0.85),
   });
 
   const spoke: IAutoMoviePartLeaf = A.leaf({
@@ -99,6 +102,7 @@ export function declareSpokedRingPart(
     ports: {
       inner: partPort([spokeInnerX, 0, 0], "base"),
     },
+    drawing: JOINERY_DRESSES.board,
   });
 
   const spokeOrientations = SPOKE_FRAMES[spokeCount];
