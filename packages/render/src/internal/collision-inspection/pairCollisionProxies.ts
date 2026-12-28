@@ -2,7 +2,6 @@ import { AutoMovieGeometryText } from "@automovie/geometry";
 
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
-import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { areProxyBoxesOverlapping } from "./areProxyBoxesOverlapping";
 import { collisionPairKey } from "./collisionPairKey";
 
@@ -12,7 +11,8 @@ import { collisionPairKey } from "./collisionPairKey";
  * no pair.
  */
 export function pairCollisionProxies(
-  world: Pick<IPersistentCollisionWorld, "pairCache" | "dirtyPairs">,
+  pairCache: Map<string, IPersistentBroadphasePair>,
+  fresh: IPersistentBroadphasePair[],
   a: IPersistentBodyProxy,
   b: IPersistentBodyProxy,
 ): void {
@@ -36,8 +36,8 @@ export function pairCollisionProxies(
     outcome: null,
     proof: null,
   };
-  world.pairCache.set(pair.key, pair);
+  pairCache.set(pair.key, pair);
   first.pairs.set(second.index, pair);
   second.pairs.set(first.index, pair);
-  world.dirtyPairs.add(pair);
+  fresh.push(pair);
 }

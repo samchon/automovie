@@ -1,4 +1,3 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
@@ -20,10 +19,12 @@ import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import { collisionPairKey } from "./collisionPairKey";
+import { compareCollisionPairs } from "./compareCollisionPairs";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { inspectPlacement } from "./inspectPlacement";
 import { observeSweptCollision } from "./observeSweptCollision";
 import { placeRigidSurface } from "./placeRigidSurface";
+import { queueCollisionPairs } from "./queueCollisionPairs";
 import { readCollisionAllowance } from "./readCollisionAllowance";
 import { reportCollisionCoverage } from "./reportCollisionCoverage";
 import { reportCollisionHit } from "./reportCollisionHit";
@@ -146,18 +147,19 @@ function readPersistentLayerCollisions(
   }
   // Contact depth and point belong to geometry. A clock change only
   // regrades that receipt. Surface witnesses can change with the scopes.
+  const reopened: IPersistentBroadphasePair[] = [];
   for (const pair of world.pairCache.values()) {
     const active: readonly IContactScope[] | undefined = scopes.get(pair.key);
     const changed: boolean = !samePlainValue(active, pair.scopes);
     pair.scopes = active;
     const hit: IAutoMovieSceneCollision.IFinding | null = pair.hit;
-    if (hit === null || world.dirtyPairs.has(pair)) continue;
+    if (hit === null || pair.dirty) continue;
     const allowance: number | null = depths.get(hit.first)?.get(hit.second) ??
       null;
     if (!changed && allowance === hit.allowance) continue;
     if (hit.basis !== "displayed") {
       pair.dirty = true;
-      world.dirtyPairs.add(pair);
+      reopened.push(pair);
       continue;
     }
     pair.hit = {
@@ -171,6 +173,7 @@ function readPersistentLayerCollisions(
       give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
   }
+  queueCollisionPairs(world.dirtyPairs, reopened);
   // One pair is done in every frame, so the line gets shorter on any machine.
   let done: number = 0;
   const posed: Set<IPersistentBodyProxy> = new Set();
@@ -305,17 +308,8 @@ function readPersistentLayerCollisions(
       activeHits.push(pair);
   }
 
-  function sortPairs(
-    a: IPersistentBroadphasePair,
-    b: IPersistentBroadphasePair,
-  ): number {
-    return (
-      AutoMovieGeometryText.compareCodeUnits(a.first.id, b.first.id) ||
-      AutoMovieGeometryText.compareCodeUnits(a.second.id, b.second.id)
-    );
-  }
-  unavailablePairs.sort(sortPairs);
-  activeHits.sort(sortPairs);
+  unavailablePairs.sort(compareCollisionPairs);
+  activeHits.sort(compareCollisionPairs);
 
   for (const pair of unavailablePairs) {
     settledOutcomes.set(pair.key, {
