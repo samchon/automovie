@@ -1,5 +1,4 @@
 import type {
-  IAutoMovieModelCoupling,
   IAutoMovieModelRig,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
@@ -19,9 +18,11 @@ import type { ICarBuild } from "../../road-vehicle-geometry/ICarBuild";
 import type { ICarTraits } from "../../road-vehicle-geometry/ICarTraits";
 import { referCarBody } from "../../road-vehicle-geometry/referCarBody";
 import { traitCarBody } from "../../road-vehicle-geometry/traitCarBody";
+import type { IPartTravel } from "../IPartTravel";
 import { BY_VOLUME } from "../mechanism/BY_VOLUME";
 import { CLEAR_PANE } from "../mechanism/CLEAR_PANE";
 import type { IPartContact } from "../mechanism/IPartContact";
+import type { IPartMechanism } from "../mechanism/IPartMechanism";
 import type { IPartMember } from "../mechanism/IPartMember";
 import type { IPartSolid } from "../mechanism/IPartSolid";
 import type { PartMeasure } from "../mechanism/PartMeasure";
@@ -48,6 +49,7 @@ import { seatContact } from "../mechanism/seatContact";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
+import { zeroOrMore } from "../zeroOrMore";
 import { fitCarBelt } from "./fitCarBelt";
 import { vehicleLamps } from "./vehicleLamps";
 
@@ -110,6 +112,9 @@ const CLASS_TYRES: Readonly<Partial<Record<Car.Kind | "own", Tyres>>> = {
   pickup: CAR_RANGER_TYRES,
 };
 
+/** The seat backs turn or are fixed by the angle that they recline. */
+const SEAT_BACKS: IPartTravel = { axis: "seatBacks", moving: "reclining", fixed: "fixed" };
+
 /** What any other car is offered on, which has the sizes of the car itself. */
 const SINGLE_TYRE: Tyres = { single: {} };
 
@@ -147,6 +152,7 @@ export function declareCarPart(params: Car.IPartParams = {}): IAutoMoviePartAsse
             Object.entries(draw.fixed ?? {}).filter(([name]) => !given.has(name) || stated.has(name)),
           ),
           choices: {
+            ...draw.choices,
             tyre: {
               value: tyre,
               options: Object.fromEntries(
@@ -205,12 +211,6 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
     ...ranged,
     ...listed,
   };
-  const hasRecline: boolean = stated.recline !== 0;
-
-  const steeringRatio: number =
-    typeof stated.steeringRatio === "number"
-      ? stated.steeringRatio
-      : (defaults.steeringRatio ?? 14.5);
 
   return declareDrawnPart<Dimension>(
     {
@@ -234,6 +234,14 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
           source: "Pedal plane angle in degrees.",
         },
       },
+      choices: {
+        [SEAT_BACKS.axis]: zeroOrMore<Dimension>(
+          "recline",
+          "degrees",
+          { zero: SEAT_BACKS.fixed, more: SEAT_BACKS.moving },
+          "A seat back without recline is one piece with its seat.",
+        ),
+      },
     },
     sized<Dimension>(defaults, stated),
     (size) =>
@@ -244,8 +252,6 @@ function drawnCar(params: Omit<Car.IPartParams, "tyre">): IAutoMoviePartAssembly
         paint,
         drive === "right" ? -1 : 1,
         engine,
-        hasRecline,
-        steeringRatio,
         cockpit,
         drawings,
       ),
@@ -259,8 +265,6 @@ function carAssembly(
   paint: Paint,
   driverSign: 1 | -1,
   hasEngine: boolean,
-  hasRecline: boolean,
-  steeringRatio: number,
   cockpit: Car.IPartParams["cockpit"],
   drawings: Car.IPartParams["drawings"],
 ): IAutoMoviePartAssembly {
@@ -388,7 +392,7 @@ function carAssembly(
   };
 
   const members: Record<string, IPartMember> = {};
-  const couplings: IAutoMovieModelCoupling[] = [];
+  const couplings: NonNullable<IPartMechanism["couplings"]>[number][] = [];
   const { margin, proud, head: headLamp, front: frontInd, rear: rearLamp } = build.lamps;
   const lampRoom: PartMeasure = minus(bonnetY, S.bumperTop);
   const noseY: PartMeasure = plus(S.bumperTop, times(0.5, lampRoom));
@@ -461,7 +465,7 @@ function carAssembly(
       );
   }
 
-  // Seat backs: reclining hinge when recline > 0, otherwise fixed solids.
+  // The angle of recline decides whether the seat backs turn or are fixed.
   const addSeatBack = (name: string, x: PartMeasure, z: PartMeasure, width: PartMeasure): void => {
     const hingeZ: PartMeasure = minus(z, 0.5 * build.seat.depth);
     const backSolid = boxSolid(
@@ -470,10 +474,6 @@ function carAssembly(
       [x, plus(seatY, 0.5 * build.seat.backHeight), minus(hingeZ, 0.5 * build.seat.backDepth)],
       seatFinish,
     );
-    if (!hasRecline) {
-      solids[`${name}Solid`] = backSolid;
-      return;
-    }
     members[name] = {
       joint: {
         type: "hinge",
@@ -481,6 +481,7 @@ function carAssembly(
         turn: facing("-x", "+y"),
         range: [0, S.recline],
         home: 0,
+        travel: SEAT_BACKS,
       },
       solids: { back: backSolid },
     };
@@ -701,7 +702,7 @@ function carAssembly(
   // Four road wheels with vertical suspension; front pair steers from `wheel`.
   const wheelX: PartMeasure = minus(halfW, S.wheelInset, times(0.5, S.tyreWidth));
   const spinTurn = facing("+x", "+z");
-  const wheelScale: number = 1 / steeringRatio;
+  const wheelScale: PartMeasure = { operator: "/", left: 1, right: S.steeringRatio };
   for (const [end, z, steered] of [
     ["front", halfWb, true],
     ["rear", times(-1, halfWb), false],
@@ -1074,7 +1075,7 @@ function carAssembly(
     ],
     pairs: [
       ["driverSeat", "passengerSeat"],
-      ...(hasRecline ? [["driverSeatBack", "passengerSeatBack"] as const] : []),
+      ["driverSeatBack", "passengerSeatBack"],
       ...["Door", "DoorRelease", "DoorGrip", "Window", "WindowMouth", "Aperture"]
         .flatMap((key) => [
           [`driver${key}`, `passenger${key}`] as const,

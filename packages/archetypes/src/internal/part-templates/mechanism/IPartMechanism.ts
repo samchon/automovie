@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelCoupling,
   IAutoMovieModelRig,
+  IAutoMoviePartAssembly,
   IAutoMoviePartGuide,
   IAutoMoviePartLeaf,
 } from "@automovie/interface";
@@ -46,7 +46,7 @@ export interface IPartMechanism {
   readonly outputs?: readonly IPartOutput[];
 
   /** What ties its coordinates to each other. */
-  readonly couplings?: readonly IAutoMovieModelCoupling[];
+  readonly couplings?: NonNullable<IAutoMoviePartAssembly["rig"]>["couplings"];
 
   /** Names of the left and the right of each mirrored pair of joints and sites. */
   readonly pairs?: readonly (readonly [string, string])[];

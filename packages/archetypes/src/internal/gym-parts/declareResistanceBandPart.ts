@@ -5,7 +5,9 @@ import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
@@ -183,7 +185,8 @@ export function declareResistanceBandPart(
   const outside: Measure = M.plus(inside, thickness);
   const run: Measure = M.plus(inside, M.times(0.5, thickness));
   const halfWidth: Measure = M.times(0.5, width);
-  const hasOpening: boolean = typeof opening !== "number" || opening > 0;
+  // A band whose two runs lie on each other has no eye at its bends.
+  const open = { axis: "loop", option: "open" };
 
   const nearSites: Record<string, IStandingBodies.ISite> = {
     near: {
@@ -195,6 +198,12 @@ export function declareResistanceBandPart(
       at: [0, M.times(2, outside), 0],
       surface: { type: "rectangle", width, depth: M.times(2, outside) },
     },
+    nearLoop: {
+      at: [0, outside, 0],
+      turn: PART_FRAMES.Y_TO_POS_X,
+      surface: { type: "round", radius: inside },
+      when: open,
+    },
   };
   const farSites: Record<string, IStandingBodies.ISite> = {
     far: {
@@ -202,19 +211,13 @@ export function declareResistanceBandPart(
       turn: PART_FRAMES.Y_TO_POS_Z,
       surface: { type: "span", length: width, radius: outside },
     },
-  };
-  if (hasOpening) {
-    nearSites["nearLoop"] = {
-      at: [0, outside, 0],
-      turn: PART_FRAMES.Y_TO_POS_X,
-      surface: { type: "round", radius: inside },
-    };
-    farSites["farLoop"] = {
+    farLoop: {
       at: [0, outside, length],
       turn: PART_FRAMES.Y_TO_POS_X,
       surface: { type: "round", radius: inside },
-    };
-  }
+      when: open,
+    },
+  };
 
   const runWeb = (side: 1 | -1): IStandingBodies.IWeb => {
     const y: Measure = M.plus(outside, M.times(side, run));
@@ -234,7 +237,7 @@ export function declareResistanceBandPart(
     };
   };
 
-  return declareStandingBodies({
+  const band = declareStandingBodies({
     base: "root",
     bodies: {
       root: {},
@@ -323,4 +326,14 @@ export function declareResistanceBandPart(
     },
     totalKg: massKg,
   });
+  return passedOn(band, chosenBySize({
+    family: "resistanceBand",
+    axis: open.axis,
+    zero: "closed",
+    more: open.option,
+    dimension: "loopOpening",
+    unit: "m",
+    size: opening,
+    source: "The two runs of a flat band lie on each other or stand apart.",
+  }));
 }

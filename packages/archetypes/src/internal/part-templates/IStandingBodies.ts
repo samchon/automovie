@@ -10,6 +10,8 @@ import type {
   IAutoMoviePartWeb,
 } from "@automovie/interface";
 
+import type { IPartTravel } from "./IPartTravel";
+
 /**
  * Rigid bodies, each stated where it stands at rest in the coordinates of the whole model.
  *
@@ -136,6 +138,9 @@ export namespace IStandingBodies {
     readonly height?: Measure;
     readonly material?: string;
     readonly holds?: IAutoMoviePartSurface["holds"];
+
+    /** The options of the draw under which it is there; always when absent. */
+    readonly when?: IAutoMoviePartSurface["when"];
   }
 
   /**
@@ -156,6 +161,9 @@ export namespace IStandingBodies {
     readonly range: IAutoMoviePartAxis["range"];
     readonly home?: IAutoMoviePartAxis["home"];
     readonly drive?: IAutoMoviePartAxis["drive"];
+
+    /** The choice that decides whether it moves. Absent, it always does. */
+    readonly travel?: IPartTravel;
   }
 
   /** A surface stretched between lines of places, each fast to a body. */

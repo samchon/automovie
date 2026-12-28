@@ -1,5 +1,6 @@
 import type {
   IAutoMoviePartAssembly,
+  IAutoMoviePartAxis,
   IAutoMoviePartOutput,
   IAutoMoviePartPort,
   IAutoMoviePartRef,
@@ -13,6 +14,7 @@ import type { IDetailForm } from "../../detail-forms/IDetailForm";
 import { dressHasForm } from "../../detail-forms/dressHasForm";
 import { PART_FRAMES } from "../PART_FRAMES";
 import { asPartUse } from "../asPartUse";
+import { travelVariants } from "../travelVariants";
 import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
 import type { IPartMechanism } from "./IPartMechanism";
@@ -31,6 +33,7 @@ import { defaultPartDrawing } from "./defaultPartDrawing";
 export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssembly {
   const uses: Record<string, IAutoMoviePartUse> = {};
   const joins: Record<string, IAutoMoviePartAssembly["joins"][string]> = {};
+  const variants: IAutoMoviePartAssembly.IVariant[] = [];
   const ports: Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef> = {};
   const sites: Record<string, IAutoMoviePartRef | IAutoMoviePartAssembly.ICourseRef> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
@@ -58,8 +61,8 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       joins[name] = A.fixed(source, target);
       return;
     }
-    const { type, range, home, drive } = by;
-    joins[name] = {
+    const { type, range, home, drive, travel } = by;
+    const joint: IAutoMoviePartAxis = {
       type,
       from: source,
       to: target,
@@ -67,6 +70,8 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       ...(home === undefined ? {} : { home }),
       ...(drive === undefined ? {} : { drive }),
     };
+    if (travel === undefined) joins[name] = joint;
+    else variants.push(...travelVariants(name, joint, travel));
     controls[name] = { joint: name };
   };
 
@@ -243,6 +248,7 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     sites,
     controls,
     bands,
+    ...(variants.length === 0 ? {} : { variants }),
     rig: {
       ...(thing.channels === undefined ? {} : { channels: thing.channels }),
       ...(thing.couplings === undefined ? {} : { couplings: thing.couplings }),

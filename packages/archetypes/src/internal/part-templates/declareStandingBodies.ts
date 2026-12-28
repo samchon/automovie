@@ -12,6 +12,7 @@ import type { IStandingBodies } from "./IStandingBodies";
 import { asPartUse } from "./asPartUse";
 import { layBody } from "./layBody";
 import { placedPort } from "./placedPort";
+import { travelVariants } from "./travelVariants";
 
 /**
  * Join bodies that are stated where they stand into one assembly.
@@ -45,12 +46,13 @@ export function declareStandingBodies(
 
   // Build each connection and both its ports together. Keep the body solids first in the result.
   const connections: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
+  const variants: IAutoMoviePartAssembly.IVariant[] = [];
   for (const [key, joint] of Object.entries(input.joints ?? {})) {
     const { parent, child, at, turn } = joint;
     const port = `joint/${key}`;
     frame(parent)[port] = placedPort({ at, turn });
     frame(child)[port] = placedPort({ at, turn, accepts: "base" });
-    connections[key] = {
+    const axis: IAutoMoviePartAxis = {
       type: joint.type,
       from: A.ref(parent, port),
       to: A.ref(child, port),
@@ -58,6 +60,8 @@ export function declareStandingBodies(
       ...(joint.home !== undefined ? { home: joint.home } : {}),
       ...(joint.drive !== undefined ? { drive: joint.drive } : {}),
     };
+    if (joint.travel === undefined) connections[key] = axis;
+    else variants.push(...travelVariants(key, axis, joint.travel));
     controls[key] = { joint: key };
   }
   const mounted: Record<string, IAutoMoviePartUse> = {};
@@ -100,6 +104,7 @@ export function declareStandingBodies(
     controls: { ...controls, ...input.exports?.controls },
     ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
     ...(webs === undefined ? {} : { webs }),
+    ...(variants.length === 0 ? {} : { variants }),
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });

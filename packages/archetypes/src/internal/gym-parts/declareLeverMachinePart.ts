@@ -15,6 +15,7 @@ import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { STACK_GUIDE } from "../strength-equipment/STACK_GUIDE";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
+import { restingStack } from "./restingStack";
 
 type Measure = IStandingBodies.Measure;
 
@@ -68,10 +69,6 @@ export function declareLeverMachinePart(
   const rodSpacing: Measure = stack.rodSpacing ?? M.times(0.5, stack.width);
   const cableR: Measure = M.times(0.5, stack.cable ?? STACK_GUIDE.cable);
   const raises: boolean = lever.way === "raise";
-  const wholeStack: boolean =
-    typeof stack.selected === "number" &&
-    typeof stack.mass === "number" &&
-    stack.selected >= stack.mass;
   const liftedH: Measure = M.times(stack.height, M.over(stack.selected, stack.mass));
   const restingH: Measure = M.less(stack.height, liftedH);
 
@@ -284,16 +281,20 @@ export function declareLeverMachinePart(
     };
   }
 
-  if (!wholeStack) {
-    frameSolids["stackResting"] = {
-      material: "steel",
-      color: colors.stack,
-      weight: { type: "measured", kg: M.less(stack.mass, stack.selected) },
-      shape: { type: "box", width: stack.width, height: restingH, depth: stack.depth },
+  const mounts: Record<string, IStandingBodies.IMount> = {
+    stackResting: {
+      body: "frame",
       at: [0, M.plus(tube, M.times(0.5, restingH)), rearZ],
-      drawing: layeredForm(restingPlates, A.sheetY),
-    };
-  }
+      part: restingStack(
+        M.less(stack.mass, stack.selected),
+        stack.width,
+        restingH,
+        stack.depth,
+        colors.stack,
+        restingPlates,
+      ),
+    },
+  };
 
   // Moving lever body: arm tip at rest hangs down at angle `lever.start` (positive forward +Z)
   const sinStart: Measure = M.sine(lever.start);
@@ -365,8 +366,8 @@ export function declareLeverMachinePart(
     }
   }
 
-  const liftedBottomY: Measure = wholeStack ? tube : M.plus(tube, restingH);
-  const liftedTopY: Measure = M.plus(liftedBottomY, liftedH);
+  const liftedBottomY = M.plus(tube, restingH);
+  const liftedTopY = M.plus(tube, stack.height);
 
   const symPairs: [string, string][] = [];
   if (holds !== undefined) symPairs.push(["leftSeatGrip", "rightSeatGrip"]);
@@ -374,6 +375,7 @@ export function declareLeverMachinePart(
 
   return declareStandingBodies({
     base: "frame",
+    mounts,
     bodies: {
       frame: { solids: frameSolids, sites: frameSites },
       lever: { solids: leverSolids, sites: leverSites },

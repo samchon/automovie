@@ -6,19 +6,26 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { APPARATUS_DRESSES as A } from "../detail-forms/APPARATUS_DRESSES";
 import { ROUND_DRESSES } from "../detail-forms/ROUND_DRESSES";
 import { layeredForm } from "../detail-forms/layeredForm";
+import type { IPartTravel } from "../part-templates/IPartTravel";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
+import { chosenBySize } from "../part-templates/chosenBySize";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { followingJoint } from "../part-templates/followingJoint";
+import { passedOn } from "../part-templates/mechanism/passedOn";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { STACK_GUIDE } from "../strength-equipment/STACK_GUIDE";
 import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
+import { restingStack } from "./restingStack";
 
 type Measure = IStandingBodies.Measure;
 
 const DEFAULT_LIFTED_PLATES: number = 4;
 const DEFAULT_RESTING_PLATES: number = 12;
+
+/** The pulley carriage slides or is fixed by the way between its lowest and highest places. */
+const CARRIAGE: IPartTravel = { axis: "carriage", moving: "sliding", fixed: "fixed" };
 
 /**
  * A cable machine of one column or two (crossover), with optional sliding pulley carriage,
@@ -77,9 +84,17 @@ export function declareCableMachinePart(
   const cableRadius: Measure = M.times(0.5, cable);
   const handleRadius: Measure = M.times(0.5, handleDiameter);
   const pulleyRadius: Measure = M.times(0.5, pulley);
-  const wholeStack: boolean =
-    typeof selected === "number" && typeof stackMass === "number" && selected >= stackMass;
-  const moves: boolean = typeof low !== "number" || typeof high !== "number" || high !== low;
+  const resting = restingStack(
+    M.less(stackMass, selected),
+    stackWidth,
+    restingH,
+    stackDepth,
+    colors.stack,
+    restingPlates,
+  );
+  const mounts: Record<string, IStandingBodies.IMount> = {};
+  const liftedBottomY = M.plus(tube, restingH);
+  const liftedTopY = M.plus(tube, stackHeight);
 
   const frameSolids: Record<string, IStandingBodies.Solid> = {};
   const frameSites: Record<string, IStandingBodies.ISite> = {};
@@ -200,19 +215,12 @@ export function declareCableMachinePart(
         drawing: ROUND_DRESSES.bar,
       };
     }
-    if (!wholeStack) {
-      frameSolids[`stackResting${s}`] = {
-        material: "steel",
-        color: colors.stack,
-        weight: { type: "measured", kg: M.less(stackMass, selected) },
-        shape: { type: "box", width: stackWidth, height: restingH, depth: stackDepth },
-        at: [cx, M.plus(tube, M.times(0.5, restingH)), between],
-        drawing: layeredForm(restingPlates, A.sheetY),
-      };
-    }
+    mounts[`stackResting${s}`] = {
+      body: "frame",
+      at: [cx, M.plus(tube, M.times(0.5, restingH)), between],
+      part: resting,
+    };
 
-    const liftedBottomY: Measure = wholeStack ? tube : M.plus(tube, restingH);
-    const liftedTopY: Measure = M.plus(liftedBottomY, liftedH);
     const stackBody = `stack${s}`;
     bodies[stackBody] = {
       solids: {
@@ -257,22 +265,17 @@ export function declareCableMachinePart(
       },
     };
 
-    let swivelParent: string = "frame";
-    if (moves) {
-      const carriageBody = `carriageBody${s}`;
-      bodies[carriageBody] = { solids: carriageSolids };
-      joints[col.carriage] = {
-        type: "slide",
-        parent: "frame",
-        child: carriageBody,
-        at: [cx, low, carriageFrontZ],
-        turn: PART_FRAMES.IDENTITY,
-        range: [0, shift],
-      };
-      swivelParent = carriageBody;
-    } else {
-      Object.assign(frameSolids, carriageSolids);
-    }
+    const carriageBody = `carriageBody${s}`;
+    bodies[carriageBody] = { solids: carriageSolids };
+    joints[col.carriage] = {
+      type: "slide",
+      parent: "frame",
+      child: carriageBody,
+      at: [cx, low, carriageFrontZ],
+      turn: PART_FRAMES.IDENTITY,
+      range: [0, shift],
+      travel: CARRIAGE,
+    };
 
     const pulleyBody = `pulleyBody${s}`;
     const aimBody = `aimBody${s}`;
@@ -365,7 +368,7 @@ export function declareCableMachinePart(
 
     joints[col.swing] = {
       type: "hinge",
-      parent: swivelParent,
+      parent: carriageBody,
       child: pulleyBody,
       at: [cx, low, aheadZ],
       turn: PART_FRAMES.IDENTITY,
@@ -531,10 +534,9 @@ export function declareCableMachinePart(
   const symPairs: [string, string][] = [];
   const symFlips: string[] = [];
   if (spacing !== undefined) {
-    for (const key of ["Grip", "Swing", "Aim", "Twist", "Draw", "Stack"] as const) {
+    for (const key of ["Grip", "Swing", "Aim", "Twist", "Draw", "Stack", "Carriage"] as const) {
       symPairs.push([`left${key}`, `right${key}`]);
     }
-    if (moves) symPairs.push(["leftCarriage", "rightCarriage"]);
     symFlips.push("leftSwing", "rightSwing", "leftTwist", "rightTwist");
   } else {
     symFlips.push("swing", "twist");
@@ -544,8 +546,9 @@ export function declareCableMachinePart(
     symPairs.push(["leftFoot", "rightFoot"]);
   }
 
-  return declareStandingBodies({
+  const machine = declareStandingBodies({
     base: "frame",
+    mounts,
     bodies: {
       frame: { solids: frameSolids, sites: frameSites },
       ...bodies,
@@ -558,4 +561,14 @@ export function declareCableMachinePart(
       ...(symPairs.length > 0 ? { symmetries: [declareMirrorSymmetry(symPairs, symFlips)] } : {}),
     },
   });
+  return passedOn(machine, chosenBySize({
+    family: "cableMachine",
+    axis: CARRIAGE.axis,
+    zero: CARRIAGE.fixed,
+    more: CARRIAGE.moving,
+    dimension: "carriageShift",
+    unit: "m",
+    size: shift,
+    source: "A pulley that has one height is bolted to its post.",
+  }));
 }

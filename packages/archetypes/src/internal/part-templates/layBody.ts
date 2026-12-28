@@ -64,7 +64,10 @@ export function layBody(
     joins[use] = A.fixed(A.ref(name, `solid/${key}`), A.ref(use, "origin"));
   }
   for (const [key, { at, turn, ...site }] of Object.entries(body.sites ?? {})) {
-    const port: IAutoMoviePartPort = placedPort({ at, turn });
+    const port: IAutoMoviePartPort = {
+      ...placedPort({ at, turn }),
+      ...(site.when !== undefined ? { when: site.when } : {}),
+    };
     framePorts[key] = port;
     frameSites[key] = { frame: port.frame, ...site };
     ports[key] = A.ref(name, key);

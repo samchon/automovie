@@ -15,7 +15,8 @@ import { passedOn } from "./passedOn";
  * the others by it, and one that has a published range is drawn from it. The seed is that of the
  * use of the part, and without one a range gives its middle.
  *
- * @param draw The family with the unit of every size, and its ranges, laws, limits and constraints.
+ * @param draw The family with the unit of every size, and its ranges, laws, limits, choices and
+ *   constraints.
  * @param sizes What the author states and the reference gives. A name that is `undefined` is not
  *   stated.
  * @param build The part from the names of its sizes.
@@ -24,7 +25,7 @@ import { passedOn } from "./passedOn";
 export function declareDrawnPart<Dimension extends string>(
   draw: Pick<
     IAutoMovieModelDraw<Dimension>,
-    "family" | "units" | "bands" | "limits" | "laws" | "constraints"
+    "family" | "units" | "bands" | "limits" | "choices" | "laws" | "constraints"
   >,
   sizes: Readonly<Partial<Record<Dimension, PartMeasure>>>,
   build: (size: Readonly<Record<Dimension, PartMeasure>>) => IAutoMoviePartAssembly,

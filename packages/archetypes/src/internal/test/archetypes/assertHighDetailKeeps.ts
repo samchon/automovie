@@ -29,9 +29,14 @@ export function assertHighDetailKeeps(
     const misses: string[] = [];
     for (const [name, part] of entries) {
       assert.deepEqual(fixture.weigh(`${name}/high`), fixture.weigh(name), name);
+      const sites = fixture.sites(name);
+      assert.deepEqual(fixture.sites(`${name}/high`), sites, `${name} sites`);
+      // Only a choice of the part may leave out a place that it declares.
+      const chooses = Object.values(part.uses).some(({ draw }) => draw?.choices !== undefined);
       const ports = Object.entries(part.ports ?? {}).flatMap(([port, ref]) => {
-        if (!("each" in ref) || ref.each !== "copy") return [port];
-        const copies = fixture.sites(name).filter((site) => site.startsWith(port));
+        if (!("each" in ref) || ref.each !== "copy")
+          return chooses && Object.hasOwn(part.sites ?? {}, port) && !sites.includes(port) ? [] : [port];
+        const copies = sites.filter((site) => site.startsWith(port));
         assert.ok(copies.length, `${name} lacks copies of ${port}`);
         return copies;
       });

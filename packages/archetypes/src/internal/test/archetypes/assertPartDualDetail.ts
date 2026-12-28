@@ -20,7 +20,6 @@ export function assertPartDualDetail(
     const lowParts = requireArchetypeFixture(fixture.compiler.parts.appearance(name)).parts;
     const highParts = appearance.parts;
     assert.equal(highParts.length, lowParts.length, `${name} part count`);
-    assert.deepEqual(fixture.sites(`${name}/high`), fixture.sites(name), `${name} sites`);
     let changed: boolean = false;
     for (let i: number = 0; i < highParts.length; ++i) {
       const highPart: IAutoMovieModelPart = highParts[i]!;
