@@ -23,6 +23,7 @@ import { linkFrame } from "../staging-reporting/linkFrame";
 import { SIZE_WITHOUT_REACH } from "./SIZE_WITHOUT_REACH";
 import { influencedBody } from "./influencedBody";
 import { readLaws } from "./readLaws";
+import { usedLinksOfLaws } from "./usedLinksOfLaws";
 
 /**
  * Tell what the declared influences do to some bodies whose movement is finished.
@@ -66,11 +67,21 @@ export function measureInfluence(
     tell,
   });
 
+  const usedLinks: ReadonlyMap<number, readonly number[]> = usedLinksOfLaws(
+    laws,
+    staging.bodies,
+    living,
+  );
+  const reachedBodies: Set<number> = new Set(usedLinks.keys());
+  for (const law of laws) {
+    if (law.type === "field" || law.type === "fluid")
+      for (const body of law.on) reachedBodies.add(body);
+  }
   const known: AutoMoviePhysicsInfluencePreparing.IBody[] = [];
   const roots: IRootCurves[] = [];
   let size: number = 0;
   for (const body of living) {
-    if (!laws.some((law) => isReached(law, body))) continue;
+    if (!reachedBodies.has(body)) continue;
     const { id, rig } = staging.bodies[body]!;
     const here: IPasses["tell"] = tellAt({ tell }, ["bodies", body]);
     const track = {
@@ -88,27 +99,38 @@ export function measureInfluence(
     });
     root.warnings?.forEach((warning) => here(warning));
     const clean: boolean = before === findings.length;
-    const links = trackFrames({
-      ...track,
-      frames: rig.links.slice(1).map((_, index) => linkFrame(body, 1 + index)),
-      within: linkFrame(body, 0),
-      name: `A link of ${id}`,
-    });
-    links.warnings?.forEach((warning) => here(warning));
-    if (!root.success || !links.success) {
-      for (const failed of [root, links])
-        if (!failed.success)
-        failed.errors.forEach((
-        error,
-      ) => here({ ...error, segments: [] }));
-      continue;
+    const needed: readonly number[] = (usedLinks.get(body) ?? []).filter(
+      (link: number): boolean => link > 0,
+    );
+    const linkMoves: (IRootCurves | null)[] = new Array<IRootCurves | null>(
+      rig.links.length,
+    ).fill(null);
+    let linksFailed: boolean = false;
+    if (needed.length > 0) {
+      const links = trackFrames({
+        ...track,
+        frames: needed.map((link) => linkFrame(body, link)),
+        within: linkFrame(body, 0),
+        name: `A link of ${id}`,
+      });
+      links.warnings?.forEach((warning) => here(warning));
+      if (!links.success) {
+        linksFailed = true;
+        links.errors.forEach((error) => here({ ...error, segments: [] }));
+      } else {
+        for (let i: number = 0; i < needed.length; ++i)
+          linkMoves[needed[i]!] = links.value[i]!;
+      }
     }
+    if (!root.success)
+      root.errors.forEach((error) => here({ ...error, segments: [] }));
+    if (!root.success || linksFailed) continue;
     known.push(
       influencedBody(
         body,
         rig,
         massesOfLinks(staging, pieces, body, track.interval.start),
-        [null, ...links.value],
+        linkMoves,
       ),
     );
     roots.push(root.value[0]!);
@@ -144,19 +166,3 @@ export function measureInfluence(
 type IMeasured = AutoMoviePhysicsInfluenceMeasuring.IMeasured;
 
 type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
-
-/**
- * Whether an influence acts on a body, by one of its frames or as a whole. A frame that only gives axes comes
- * with its curves, so no link of a body stands in one.
- */
-function isReached(law: ILaw, body: number): boolean {
-  if (law.type === "field" || law.type === "fluid")
-    return law.on.includes(body);
-  const isOn = (frame: AutoMoviePhysicsInfluencePreparing.IFrame): boolean =>
-    frame.type === "made"
-      ? frame.members.some((member) => isOn(member.frame))
-      : frame.type === "link" && frame.body === body;
-  return (law.type === "tie" ? [law.a, ...law.over, law.b] : [law.at]).some(
-    isOn,
-  );
-}

@@ -35,4 +35,21 @@ describe("Influences on bodies that fly as one", (): void => {
     const laws = [{ ...pull, on: [4], in: on(4, 0) }];
     assert.equal(joinLaws(laws, bodies.slice(0, 1)), laws);
   });
+
+  test("O2: joinLaws computes link offsets in one linear pass over bodies", (): void => {
+    const count: number = 24;
+    let linkReads: number = 0;
+    const many = Array.from({ length: count }, (_, i) => ({
+      body: i,
+      get links(): number {
+        ++linkReads;
+        return 2;
+      },
+    }));
+    const joined = joinLaws([{ ...pull, on: [0, count - 1], in: on(count - 1, 1) }], many);
+    assert.equal(joined.length, 1);
+    assert.deepEqual(joined[0]!.type === "field" ? joined[0]!.in : null, on(0, 2 * (count - 1) + 1));
+    // One pass for prefix offsets + at most one read per reached body (not O(count^2)).
+    assert.ok(linkReads <= 2 * count, `expected <= ${2 * count} link reads, got ${linkReads}`);
+  });
 });

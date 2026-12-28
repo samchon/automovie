@@ -15,14 +15,12 @@ export function joinLaws(
   if (bodies.length < 2) return laws;
   const whole: number = bodies[0]!.body;
   /** Number of the first link of each body among all of them. */
-  const begins: ReadonlyMap<number, number> = new Map(
-    bodies.map(
-      ({ body }, index) => [body, bodies.slice(0, index).reduce((
-        sum,
-        { links },
-      ) => sum + links, 0)] as const,
-    ),
-  );
+  const begins: Map<number, number> = new Map();
+  let offset: number = 0;
+  for (const { body, links } of bodies) {
+    begins.set(body, offset);
+    offset += links;
+  }
   const move = (frame: IFrame): IFrame => {
     if (frame.type === "made")
       return { ...frame, members: frame.members.map((
@@ -38,28 +36,40 @@ export function joinLaws(
   const reach = (
     { on, only }: AutoMoviePhysicsInfluencePreparing.ILaw.IOn,
   ): AutoMoviePhysicsInfluencePreparing.ILaw.IOn => {
+    const onSet: ReadonlySet<number> = new Set(on);
     // What reaches everything of all of them reaches the whole.
-    if (only === undefined && bodies.every(({ body }) => on.includes(body)))
+    if (only === undefined && bodies.every(({ body }) => onSet.has(body)))
       return { on: [whole] };
-    return {
-      on: [whole],
-      only: bodies.filter(({ body }) => on.includes(body)).flatMap(
-        ({ body, links }): readonly IReached[] => {
-          const own: readonly Pick<IReached, "link" | "solids">[] = only === undefined
-            ? [{ link: null, solids: null }]
-            : only.filter((one) => one.body === body);
-          return own.flatMap(({ link, solids }): readonly IReached[] =>
-            (link === null ? Array.from({ length: links }, (_, index) => index) : [link]).map(
-              (index) => ({
-                body: whole,
-                link: begins.get(body)! + index,
-                solids,
-              }),
-            ),
-          );
-        },
-      ),
-    };
+    let onlyByBody: Map<number, Pick<IReached, "link" | "solids">[]> | undefined;
+    if (only !== undefined) {
+      onlyByBody = new Map();
+      for (const one of only) {
+        let list = onlyByBody.get(one.body);
+        if (list === undefined) {
+          list = [];
+          onlyByBody.set(one.body, list);
+        }
+        list.push(one);
+      }
+    }
+    const reached: IReached[] = [];
+    for (const { body, links } of bodies) {
+      if (!onSet.has(body)) continue;
+      const begin: number = begins.get(body)!;
+      const own: readonly Pick<IReached, "link" | "solids">[] =
+        onlyByBody === undefined
+          ? [{ link: null, solids: null }]
+          : (onlyByBody.get(body) ?? []);
+      for (const { link, solids } of own) {
+        if (link === null) {
+          for (let index: number = 0; index < links; ++index)
+            reached.push({ body: whole, link: begin + index, solids });
+        } else {
+          reached.push({ body: whole, link: begin + link, solids });
+        }
+      }
+    }
+    return { on: [whole], only: reached };
   };
   return laws.map((law): ILaw => {
     switch (law.type) {

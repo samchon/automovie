@@ -32,18 +32,24 @@ export function measureOutside(
   ) => type === "influence")
   )
     return outside;
-  const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
-  const known: ReadonlySet<number> = new Set([...outside.bodies, ...bodies]);
-  const others: readonly number[] = [...new Set(bodies.flatMap((body) => joined[body]!))].filter(
-    (body) => !known.has(body),
-  );
-  return measure(
-    timed,
-    movement,
-    bodies,
-    measure(timed, movement, others, outside, () => undefined),
-    passes.tell,
-  );
+  const known: Set<number> = new Set(outside.bodies);
+  for (const body of bodies) known.add(body);
+  let others: readonly number[];
+  if (known.size >= staging.bodies.length) {
+    others = [];
+  } else {
+    const joined: ReturnType<typeof joinBodies> = joinBodies(staging);
+    const extra: Set<number> = new Set();
+    for (const body of bodies)
+      for (const neighbour of joined[body]!)
+        if (!known.has(neighbour)) extra.add(neighbour);
+    others = [...extra];
+  }
+  const base: IOutside =
+    others.length === 0
+      ? outside
+      : measure(timed, movement, others, outside, () => undefined);
+  return measure(timed, movement, bodies, base, passes.tell);
 }
 
 /** Put what is measured of some bodies in the place of what was known of them. */

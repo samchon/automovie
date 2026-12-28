@@ -47,4 +47,29 @@ describe("When groups of statements last", (): void => {
       [{ start: 1, end: 4 }, null, { start: 1, end: 4 }],
     );
   });
+
+  test("GT: trie lookup reads each event path segment at most once without JSON serialization", (): void => {
+    const depth: number = 6;
+    const prefix: readonly string[] = ["g0", "g1", "g2", "g3", "g4"];
+    const groups = Array.from({ length: depth - 1 }, (_, i) => ({
+      path: prefix.slice(0, i + 1),
+      passes: [0, 1].slice(0, Math.min(i, 2)),
+    }));
+    let segmentReads: number = 0;
+    const countedPath = new Proxy([...prefix, "leaf"], {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++segmentReads;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const ev: IAutoMovieStagedEvent = {
+      kind: "begin", second: 2, statement: { path: countedPath, passes: [0, 1] },
+      bodies: new Int32Array(), relation: -1, normal: null, point: null, impulse: null, speed: null,
+    };
+    const result = readGroupTimings({ events: [ev], instants: [] }, groups);
+    assert.equal(result.length, groups.length);
+    for (const one of result) assert.deepEqual(one, { start: 2, end: 2 });
+    // One read per prefix segment (5 reads), instead of O(depth^2 * passes) via path.slice + JSON.stringify.
+    assert.ok(segmentReads <= depth, `expected <= ${depth} segment reads, got ${segmentReads}`);
+  });
 });

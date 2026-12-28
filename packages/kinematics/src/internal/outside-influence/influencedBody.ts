@@ -20,15 +20,15 @@ export function influencedBody(
   masses: readonly IAutoMovieRigMass[],
   moves: readonly (AutoMoviePhysicsInfluencePreparing.IMove | null)[],
 ): AutoMoviePhysicsInfluencePreparing.IBody {
+  const byId: Map<string, IAutoMovieRigLink> = new Map();
+  for (const one of rig.links) byId.set(one.id, one);
   return {
     body,
     links: links.map((
       { id },
       link,
     ): AutoMoviePhysicsInfluencePreparing.ILink => {
-      const { mass, contents, solids, flow }: IAutoMovieRigLink = rig.links.find((
-        one,
-      ) => one.id === id)!;
+      const { mass, contents, solids, flow }: IAutoMovieRigLink = byId.get(id)!;
       const own: IAutoMovieRigMass | null = mass === null && !contents?.length
         ? null
         : masses[link]!;

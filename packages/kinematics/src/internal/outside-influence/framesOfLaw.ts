@@ -233,8 +233,16 @@ export function framesOfLaw(props: {
     });
   }
 
+  const linkIndices: Map<number, Map<string, number>> = new Map();
   function numberOf(body: number, id: string): number {
-    return staging.bodies[body]!.rig.links.findIndex((link) => link.id === id);
+    let byId: Map<string, number> | undefined = linkIndices.get(body);
+    if (byId === undefined) {
+      byId = new Map();
+      const { links } = staging.bodies[body]!.rig;
+      for (let i: number = 0; i < links.length; ++i) byId.set(links[i]!.id, i);
+      linkIndices.set(body, byId);
+    }
+    return byId.get(id) ?? -1;
   }
   return {
     place: (frame) => write(frame, null, finds),

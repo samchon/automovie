@@ -124,3 +124,25 @@ test("a force uses its measured world root only over the same interval", () => {
   assert.deepEqual(measureOutside(integration.timed, integration.movement, [ASIDE], EMPTY_OUTSIDE).influences, reused);
   assert.equal(integration.read[ASIDE], before);
 });
+
+test("C54: measureOutside skips joinBodies when all staging bodies are already known", (): void => {
+  const { timed, movement } = stage();
+  const initial: IOutside = measureOutside(timed, movement, [TABLE, BOX, ASIDE], EMPTY_OUTSIDE);
+  let relationScans: number = 0;
+  const counted: ITimed = {
+    ...timed,
+    staging: {
+      ...timed.staging,
+      statements: timed.staging.statements.map((one) => new Proxy(one, {
+        get(target, prop, receiver) {
+          if (prop === "frames" && target.statement.type === "relation") ++relationScans;
+          return Reflect.get(target, prop, receiver);
+        },
+      })),
+    },
+  };
+  const again: IOutside = measureOutside(counted, movement, [ASIDE], initial);
+  assert.deepEqual(again.bodies, initial.bodies);
+  // joinBodies reads statement.frames on relations; skipping it yields zero relation frame reads.
+  assert.equal(relationScans, 0);
+});
