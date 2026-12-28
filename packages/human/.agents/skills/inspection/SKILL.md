@@ -7,17 +7,19 @@ description: Judges the face and figure together and traces defects through cons
 
 ## First impressions
 
-Start with a [screening](../../../../../.agents/skills/visual-debugging/capture.md#screening) of adults in matte grey clay, without clothes or hair. For each person, look at a neutral portrait and at the whole figure from head to toe. The body is a closed surface without genitals or nipples. Include front, back, both profiles and oblique views. Keep the scale fixed across angles of each subject and framing.
+Check each person's age before rendering or capturing any view. Never render photorealistic nudity.
 
-Never render or capture a picture of a minor. Check the person's age before each capture, and verify minors only by numeric and geometric checks.
+Inspect minors in age-appropriate opaque sportswear. Before drawing, verify that it covers the torso and legs throughout every pose, including intermediate frames, portraits, isolated parts and all diagnostic passes and marks. If age or coverage is unknown, or any pass would expose a covered surface, stop before drawing and [restore the instrument](../../../../../.agents/skills/visual-debugging/capture.md#restoring-the-instrument). Resume inspection once coverage is verified.
+
+Start with a [screening](../../../../../.agents/skills/visual-debugging/capture.md#screening) in matte grey clay without hair. Only adults appear without clothes. The body is a closed surface without genitals or nipples. For each person, look at a neutral portrait and at the whole figure from head to toe. Include front, back, both profiles and oblique views. Keep the scale fixed across angles of each subject and framing.
 
 Judge whether the face and body look natural together before inspecting details. Follow the silhouette from head through neck, shoulders, trunk, hips and limbs. Look for abrupt changes of slope, missing contours and folds without an anatomical cause.
 
 ## Views
 
-For [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), keep the reference person and every affected adult who showed a defect. Cover contrasting ages, sexes, builds and proportions, including at least one person used in no fit. Check nominal inputs and each boundary of the supported range. Exercise both supplied and inferred values when a law uses either.
+For [correction rounds](../../../../../.agents/skills/visual-debugging/correction-rounds.md), keep the reference person and every person who showed a defect. Cover contrasting ages, sexes, builds and proportions, including at least one person used in no fit. Check nominal inputs and each boundary of the supported range. Exercise both supplied and inferred values when a law uses either.
 
-Inspect the same bare clay figure from every required angle and in every required pass, and compare it with clothing from the same angles when checking finished appearance or fit. Check the finished portrait and figure for the person's distinguishing features at rest and in motion. Inspect each changed region with its neighbors in every pass and mark below. Only a finished appearance needs `beauty` and `albedo`.
+Inspect the same clay figure from every required angle and in every required pass. Compare the finished appearance or fit from the same angles. Check the finished portrait and figure for the person's distinguishing features at rest and in motion. Inspect each changed region with its neighbors in every pass and mark below. Only a finished appearance needs `beauty` and `albedo`.
 
 | Pass or mark | What it shows |
 | --- | --- |
@@ -39,11 +41,11 @@ Inspect the same bare clay figure from every required angle and in every require
 | Limbs | Inspect joints and skin folds with limbs raised and bent, hips seated, hands open and clenched, and feet seen from all sides including the soles |
 | Hair | Inspect parting, crown, hairline, nape and ends on both a short and a long cut |
 
-Add angles until every affected surface is visible. Before merge, inspect the full affected pose and expression matrices.
+Add angles until every affected visible surface can be judged. Measure surfaces under sportswear geometrically while keeping them covered. Before merge, inspect the full affected pose and expression matrices.
 
 ## Find what makes a fault
 
-Draw the suspected part alone in clay, then with its neighbors, then the assembled skin. Use `pnpm capture:shape` for groups of parts and its `mask` pass to identify them. Add a missing group. Use `pnpm capture` for the person who showed the defect. Limit a trial of one cause to the affected region and its controls with `--at`.
+For adults, draw the suspected part alone in clay, then with its neighbors, then the assembled skin. For minors, keep the sportswear in every view and isolate covered parts only in the measurements. Use `pnpm capture:shape` for groups of parts and its `mask` pass to identify them. Add a missing group. Use `pnpm capture` for the person who showed the defect. Limit a trial of one cause to the affected region and its controls with `--at`.
 
 At each delivered resolution, compare the same anatomical sections on the original curves, assembled skin, bound skin at rest and posed skin. Measure breadths, depths and lengths against the stated values even when the girths agree. Trace the first discrepancy through these checks.
 
