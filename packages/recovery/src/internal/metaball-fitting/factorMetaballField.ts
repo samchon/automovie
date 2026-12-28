@@ -24,6 +24,7 @@ export function factorMetaballField(
   free: readonly number[],
   evaluation: IMetaballEvaluation,
   objective: IMetaballObjective,
+  baseline?: IMetaballEvaluation,
 ): IRecoveryLeastSquaresModel<number[]> {
   const { probes, tolerance, hardness }: IMetaballObjective = objective;
   const size: number = hardness === null ? 5 : 4;
@@ -32,7 +33,10 @@ export function factorMetaballField(
     new Array<number>(width).fill(0),
   );
   const right: number[] = new Array<number>(width).fill(0);
-  for (const [at, { centroid, weight }] of probes.entries()) {
+  for (const [at, probe] of probes.entries()) {
+    // Only measurements certified outside every moving support are shared.
+    if (evaluation.distances[at] === baseline?.distances[at]) continue;
+    const { centroid, weight } = probe;
     const scale: number = Math.sqrt(probes.length * weight) / tolerance;
     const residual: number = scale * evaluation.distances[at]!.value;
     const columns: number[] = [];

@@ -23,6 +23,7 @@ import { shiftMetaballHardness } from "./shiftMetaballHardness";
 export function measureMetaballField(
   balls: readonly IAutoMovieMetaball.IBall[],
   objective: IMetaballObjective,
+  unchanged?: (at: number) => IMetaballDistance | undefined,
 ): IMetaballEvaluation | null {
   const { probes, tolerance, bound, hardness }: IMetaballObjective = objective;
   let field: AutoMovieGeometryMetaball.IPrepared;
@@ -35,15 +36,15 @@ export function measureMetaballField(
   }
   let sum: number = 0;
   const distances: IMetaballDistance[] = probes.map(
-    ({ centroid, weight }: IMetaballProbe): IMetaballDistance => {
-      const distance: IMetaballDistance = readMetaballDistance(
+    (probe: IMetaballProbe, at: number): IMetaballDistance => {
+      const distance: IMetaballDistance = unchanged?.(at) ?? readMetaballDistance(
         balls,
         field,
-        centroid,
+        probe.centroid,
         bound,
       );
       const residual = distance.value / tolerance;
-      sum += weight * (residual * residual);
+      sum += probe.weight * (residual * residual);
       return distance;
     },
   );

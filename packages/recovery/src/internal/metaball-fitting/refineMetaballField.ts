@@ -10,6 +10,7 @@ import type { IMetaballSurface } from "./IMetaballSurface";
 import { factorMetaballField } from "./factorMetaballField";
 import { measureMetaballField } from "./measureMetaballField";
 import { moveMetaball } from "./moveMetaball";
+import { prepareMetaballTrials } from "./prepareMetaballTrials";
 
 /**
  * Refine some balls of a field together and keep the others.
@@ -30,6 +31,7 @@ export function refineMetaballField(
   cancelled: () => boolean,
 ): IRecoveryLeastSquaresFit<readonly IAutoMovieMetaball.IBall[], IMetaballEvaluation, true> {
   const size: number = objective.hardness === null ? 5 : 4;
+  let trials: ReturnType<typeof prepareMetaballTrials> | undefined;
   return refineRecoveryLeastSquares<
     readonly IAutoMovieMetaball.IBall[],
     IMetaballEvaluation,
@@ -41,14 +43,20 @@ export function refineMetaballField(
     {
       evaluate: (
         state: readonly IAutoMovieMetaball.IBall[],
-      ): IMetaballEvaluation | null =>
-        measureMetaballField(state, objective),
+      ): IMetaballEvaluation | null => {
+        if (free.length < balls.length && maxIterations > 1)
+          trials ??= prepareMetaballTrials(balls, free, measured, objective);
+        return measureMetaballField(state, objective, trials?.(state));
+      },
       factor: (
         state: readonly IAutoMovieMetaball.IBall[],
         evaluation: IMetaballEvaluation,
       ): IRecoveryLeastSquaresModel<number[]> => {
         const model: IRecoveryLeastSquaresModel<number[]> =
-          factorMetaballField(state, free, evaluation, objective);
+          factorMetaballField(
+            state, free, evaluation, objective,
+            trials && evaluation !== measured ? measured : undefined,
+          );
         return indifference > 0 &&
           model.solve(RECOVERY_LEAST_SQUARES_RULES.damping).predicted <= indifference
           ? { ...model, gradient: 0 }
