@@ -17,6 +17,7 @@ import type {
   IAutoMovieModelReader,
   IAutoMoviePassageObstacle,
   IAutoMovieResult,
+  IAutoMovieRigidTransform,
   IAutoMovieRouteError,
   IAutoMovieRoutePlan,
   IAutoMovieSetPieceSupport,
@@ -144,6 +145,9 @@ export function installEnvironment(
         let solids: IPlace["within"] | undefined;
         let preparedMoves: IPlace["moves"] | undefined;
         const grounds: Map<string, ReturnType<IPlace["groundOf"]>> = new Map();
+        const spaceFrames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map(
+          state.layout.spaces.flatMap((s) => (s.frame ? [[s.id, s.frame] as const] : [])),
+        );
         const value: IPlace = {
           state,
           moves: (asked, tell) => {
@@ -155,7 +159,14 @@ export function installEnvironment(
           groundOf: (spaceId) => {
             let known = grounds.get(spaceId);
             if (!known)
-              grounds.set(spaceId, known = environmentGround(state.patches, new Set([spaceId])));
+              grounds.set(
+                spaceId,
+                (known = environmentGround(
+                  state.patches,
+                  new Set([spaceId]),
+                  spaceFrames.size > 0 ? spaceFrames : undefined,
+                )),
+              );
             return known;
           },
         };
@@ -164,12 +175,12 @@ export function installEnvironment(
     },
   );
   const navigation = registry.register<Pick<IEnvironmentState, "patches" | "portals"> &
-    { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent }, IAutoMovieEnvironmentWalkable,
+    { spaceId: string; agent: IAutoMovieEnvironmentWalkable.IAgent; frame?: IAutoMovieRigidTransform }, IAutoMovieEnvironmentWalkable,
     AutoMovieEnvironmentFindingKind, IAutoMovieEnvironmentWalkable | null>({
     name: "environment.walkable",
     execute(_, { input }) {
       return environmentAttempt("environment.walkable", (tell) =>
-        walkableRegions(input, input.spaceId, input.agent, tell),
+        walkableRegions(input, input.spaceId, input.agent, tell, input.frame),
       );
     },
   });
@@ -324,8 +335,14 @@ export function installEnvironment(
       ): Result<IAutoMovieEnvironmentWalkable> => {
         const selected = environmentAttempt("environment.walkable", () => {
           layer(state, spaceId);
-          return { spaceId, agent, patches: state.patches.filter((p) => p.support.spaceId === spaceId),
-            portals: state.portals.filter((p) => p.spaceId === spaceId) };
+          const frame: IAutoMovieRigidTransform | undefined = state.layout.spaces.find((s) => s.id === spaceId)?.frame;
+          return {
+            spaceId,
+            agent,
+            patches: state.patches.filter((p) => p.support.spaceId === spaceId),
+            portals: state.portals.filter((p) => p.spaceId === spaceId),
+            ...(frame ? { frame } : {}),
+          };
         });
         const input = selected.value;
         if (input === null) return unanswered(selected);

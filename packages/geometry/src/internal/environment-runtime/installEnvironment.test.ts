@@ -4,14 +4,21 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieEnvironmentDeclaration,
   IAutoMovieEnvironmentEntry,
+  IAutoMovieEnvironmentRouteGraph,
   IAutoMovieModel,
   IAutoMovieModelPublication,
   IAutoMoviePartSpace,
+  IAutoMovieQuaternion,
+  IAutoMovieRigidTransform,
+  IAutoMovieRoutePlan,
+  IAutoMovieSurface,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
 import { familyFinding } from "../family/familyFinding";
 import { modelForms } from "../model-form/modelForms";
 import { ENVIRONMENT_MODEL } from "../model-runtime/ENVIRONMENT_MODEL";
@@ -21,14 +28,23 @@ import { LENT_PRODUCT } from "../model-runtime/LENT_PRODUCT";
 import { ModelIssues } from "../model-runtime/ModelIssues";
 import { assembleModel } from "../model-runtime/assembleModel";
 import { modelReader } from "../model-runtime/modelReader";
-import { identity } from "../rigid-transforms/transform/identity";
 import { pathNode } from "../path-tree/pathNode";
+import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
+import { identity } from "../rigid-transforms/transform/identity";
+import { DEG2RAD } from "../rotation/quaternion/DEG2RAD";
+import { multiply } from "../rotation/quaternion/multiply";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
+import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { digestTestContent } from "../test/model/digestTestContent";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { environmentInput } from "./environmentInput";
 import { installEnvironment } from "./installEnvironment";
+import { isUprightFrame } from "./isUprightFrame";
+import { layerQuery } from "./layerQuery";
 import { placedModelPath } from "./placedModelPath";
+import { planLinkRoute } from "./planLinkRoute";
+import { routeLink } from "./routeLink";
 
 const finish = { color: "#bbbbbb" };
 const entries = [
@@ -888,4 +904,396 @@ test("environmentInput preserves valid placements when inline admission attaches
   const missingRefs = result.errors.filter((e) => e.kind === "reference" && e.reason === "Missing placed model.");
   assert.equal(duplicates.length, 1);
   assert.equal(missingRefs.length, 1);
+});
+
+test("answers ground and route in the frame of a turned layer", () => {
+  // 1. Numerical acceptance: 60 flat floors at R = 30 m -> 0.0411 m sagitta; 71 floors at R = 50 m for <= 0.05 m.
+  const radius: number = 30;
+  const count: number = 60;
+  const sagitta60: number = layerQuery.ringChordSagitta(radius, count);
+  assert.ok(Math.abs(sagitta60 - 0.04111456) < 1e-6, `Expected ~0.0411 m, got ${sagitta60}`);
+  assert.equal(layerQuery.minimumRingFloors(50, 0.05), 71);
+  assert.ok(layerQuery.ringChordSagitta(50, 70) > 0.05);
+  assert.ok(layerQuery.ringChordSagitta(50, 71) <= 0.05);
+
+  // 2. Build a 60-floor rotating ring through installEnvironment with child layouts carrying turned frames.
+  const stepDeg: number = 360 / count;
+  const halfRad: number = (stepDeg / 2) * DEG2RAD;
+  const chordLength: number = 2 * radius * sinBinary64(halfRad);
+  const apothem: number = radius * cosBinary64(halfRad);
+  const rotateZ = prepareAxisAngle({ x: 0, y: 0, z: 1 });
+  const deckHalfW: number = chordLength / 2;
+  const deckHalfD: number = 2;
+  const floorSurface: IAutoMovieSurface = {
+    id: "floor",
+    kind: "floor",
+    height: { kind: "constant", value: 0 },
+    polygon: [
+      { x: -deckHalfW, y: 0, z: -deckHalfD },
+      { x: deckHalfW, y: 0, z: -deckHalfD },
+      { x: deckHalfW, y: 0, z: deckHalfD },
+      { x: -deckHalfW, y: 0, z: deckHalfD },
+    ],
+  };
+
+  const issues = new ModelIssues();
+  const deckInput: IModelInput = {
+    id: "deck",
+    family: "model",
+    name: "deck",
+    stands: false,
+    dimensions: {},
+    provenance: { models: {}, bands: {}, figures: {}, units: {} },
+    parts: [
+      {
+        id: "slab",
+        shape: { type: "box", width: chordLength, height: 0.1, depth: 4 },
+        material: "concrete",
+      },
+    ],
+    connections: [],
+    joints: [],
+    sites: [],
+    materials: [],
+    images: [],
+    fragments: [],
+    lines: [],
+    physics: { mass: 1, material: "concrete" },
+  };
+  const deckRecord: IModelRecord = assembleModel(
+    deckInput,
+    (shape, physical, index) =>
+      issues.take(modelForms({ shape, physical }), ["parts", index, "shape"]),
+    issues,
+  );
+  const deckPub = { key: "deck-pub", model: deckRecord.model } as IAutoMovieModelPublication;
+  const modelService = {
+    [ENVIRONMENT_MODEL]: () => ({ success: true as const, value: deckPub }),
+    [LENT_PRODUCT]: (_pub: unknown, demand: { type: string }) => {
+      switch (demand.type) {
+        case "scene": return { success: true as const, value: deckRecord.scene };
+        case "fixedParts": return { success: true as const, value: ["slab"] };
+        case "joints": return { success: true as const, value: [] };
+        case "statedRig": return { success: true as const, value: null };
+        case "solids": return { success: true as const, value: deckRecord.solids };
+        default: throw new Error(`Unexpected demand ${demand.type}`);
+      }
+    },
+  } as unknown as IAutoMovieCompilerModel;
+
+  const DECK_REF = { type: "reference", target: "model", id: "deck" } as const;
+  const frames: IAutoMovieRigidTransform[] = [];
+  const childLayouts: {
+    readonly path: readonly string[];
+    readonly layout: IAutoMovieEnvironmentDeclaration & { readonly frame: IAutoMovieRigidTransform };
+  }[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const thetaDeg: number = i * stepDeg;
+    const thetaRad: number = thetaDeg * DEG2RAD;
+    const frame: IAutoMovieRigidTransform = {
+      position: {
+        x: apothem * sinBinary64(thetaRad),
+        y: -apothem * cosBinary64(thetaRad),
+        z: 0,
+      },
+      rotation: rotateZ(thetaDeg),
+    };
+    frames.push(frame);
+    childLayouts.push({
+      path: [`seg_${i}`],
+      layout: {
+        type: "environment",
+        id: `seg_${i}`,
+        frame,
+        entries: [{
+          type: "place",
+          id: "deck",
+          content: {
+            type: "object",
+            model: DECK_REF,
+            space: {
+              id: "floor",
+              surfaces: [floorSurface],
+              walkable: ["floor"],
+            },
+          },
+        }],
+      },
+    });
+  }
+
+  const ringSpace: IAutoMoviePartSpace = { type: "space", id: "ring-space", places: [] };
+  const patchReadsBySpace: Map<string, number> = new Map();
+  const captured: { state: IEnvironmentState | null } = { state: null };
+  const kept: Map<string, unknown> = new Map();
+  const makeContext = (local?: IAutoMovieEnvironmentDeclaration) => ({
+    digest: digestTestContent,
+    member: (target: string, id: string) => {
+      if (target === "model" && id === "deck") return { id: "deck" };
+      if (target === "environment" && local && id === local.id) {
+        return {
+          id: local.id,
+          field: (name: string) =>
+            name === "entries" ? { value: local.entries } : undefined,
+        };
+      }
+      if (target === "environment" && id === "ring") {
+        return {
+          id: "ring",
+          field: (name: string) =>
+            name === "entries" ? { value: [] }
+              : name === "space" ? { value: ringSpace }
+                : undefined,
+        };
+      }
+      return undefined;
+    },
+  });
+  type Definition = { name: string; key?: (input: unknown) => unknown; execute: (ctx: unknown, asked: { input: unknown }) => { value: unknown } };
+  const registry = {
+    register: (definition: Definition) => (ctx: unknown, asked: { input: unknown }) => {
+      const key = definition.name === "environment.source"
+        ? undefined
+        : definition.key
+          ? definition.name + String(definition.key(asked.input))
+          : undefined;
+      if (key !== undefined && kept.has(key)) return kept.get(key);
+      const answer = definition.execute(ctx, asked);
+      let result = answer;
+      if (definition.name === "environment.layout" && answer.value !== null) {
+        const raw = answer.value as IEnvironmentState;
+        const watchedPatches = raw.patches.map((patch) => {
+          const rawBoundary = patch.support.boundary;
+          const sid: string = patch.support.spaceId;
+          return {
+            ...patch,
+            support: Object.defineProperty({ ...patch.support }, "boundary", {
+              enumerable: true,
+              get: () => {
+                patchReadsBySpace.set(sid, (patchReadsBySpace.get(sid) ?? 0) + 1);
+                return rawBoundary;
+              },
+            }),
+          };
+        });
+        captured.state = { ...raw, patches: watchedPatches };
+        result = { ...answer, value: captured.state };
+      }
+      if (key !== undefined) kept.set(key, result);
+      return result;
+    },
+  } as unknown as IAutoMovieCompilerRegistry;
+
+  const makeRequest = (local?: IAutoMovieEnvironmentDeclaration): IAutoMovieCompilerRequest => {
+    const ctx = makeContext(local);
+    return {
+      model: modelService,
+      run: (_site: unknown, ask: (c: unknown) => unknown) => ask(ctx),
+      with: (decl: IAutoMovieEnvironmentDeclaration) => makeRequest(decl),
+    } as unknown as IAutoMovieCompilerRequest;
+  };
+  const resolveSpace = () => ({
+    success: true as const,
+    value: {
+      id: "ring-space",
+      occurrences: [],
+      openings: [],
+      openingsByPath: {},
+      layouts: childLayouts,
+      staticParts: [],
+      replacedPaths: [],
+    },
+  });
+
+  const env = installEnvironment(registry, resolveSpace)(makeRequest());
+  const compiled = env.compile("ring");
+  assert.ok(compiled.success, JSON.stringify(compiled.success ? null : compiled.errors));
+  assert.equal(compiled.value.spaces.length, count);
+  assert.equal(compiled.value.spaces[0]!.frame, undefined);
+  assert.ok(compiled.value.spaces[15]!.frame !== undefined);
+  assert.ok(compiled.value.spaces[30]!.frame !== undefined);
+
+  // Midpoint lies at exact sagitta 0.0411 m inside the R = 30 m arc.
+  const midDist: number = hypotBinary64(
+    frames[15]!.position.x,
+    frames[15]!.position.y,
+    frames[15]!.position.z,
+  );
+  assert.ok(Math.abs((radius - midDist) - sagitta60) < 1e-12);
+
+  // 3. Query ground & walkable on 90 deg wall (seg_15) and 180 deg ceiling (seg_30) via installEnvironment.
+  const wallSpaceId: string = "ring/seg_15/deck/floor";
+  const ceilSpaceId: string = "ring/seg_30/deck/floor";
+  const wallFrame = frames[15]!;
+  const ceilFrame = frames[30]!;
+  const wallCenter = preparePoint(wallFrame)({ x: 0, y: 0, z: 0 });
+  const ceilCenter = preparePoint(ceilFrame)({ x: 0, y: 0, z: 0 });
+
+  patchReadsBySpace.clear();
+  const wallOffset = preparePoint(wallFrame)({ x: chordLength / 4, y: 0, z: 0 });
+  const wallOutside = preparePoint(wallFrame)({ x: chordLength, y: 0, z: 0 });
+  const wallGround = env.ground({
+    environment: compiled.value,
+    spaceId: wallSpaceId,
+    x: wallOffset.x,
+    z: wallOffset.z,
+    below: wallOffset.y,
+  });
+  assert.ok(wallGround.success && wallGround.value !== null, "Expected ground hit on 90 deg wall");
+  assert.ok(Math.abs(wallGround.value.height) < 1e-12);
+  assert.ok(wallGround.value.risePerX !== null && Math.abs(wallGround.value.risePerX) < 1e-12);
+  assert.ok(wallGround.value.risePerZ !== null && Math.abs(wallGround.value.risePerZ) < 1e-12);
+
+  // A point on the same world (x, z) vertical line but outside the wall segment along world Y must miss.
+  const wallMiss = env.ground({
+    environment: compiled.value,
+    spaceId: wallSpaceId,
+    x: wallOutside.x,
+    z: wallOutside.z,
+    below: wallOutside.y,
+  });
+  assert.ok(wallMiss.success && wallMiss.value === null, "Expected miss outside 90 deg wall along local X");
+
+  const ceilGround = env.ground({
+    environment: compiled.value,
+    spaceId: ceilSpaceId,
+    x: ceilCenter.x,
+    z: ceilCenter.z,
+    below: ceilCenter.y,
+  });
+  assert.ok(ceilGround.success && ceilGround.value !== null, "Expected ground hit on 180 deg ceiling");
+  assert.ok(Math.abs(ceilGround.value.height) < 1e-12);
+
+  const wallWalkable = env.walkable({
+    environment: compiled.value,
+    spaceId: wallSpaceId,
+    agent: { radius: 0.3, height: 1.8 },
+  });
+  assert.ok(wallWalkable.success, JSON.stringify(wallWalkable.success ? null : wallWalkable.errors));
+  assert.equal(wallWalkable.value.regions.length, 1);
+  assert.ok(wallWalkable.value.regions[0]!.boundary.every((pt) => Math.abs(pt.x - wallCenter.x) < 1e-9));
+
+  // Work proof: the 58 unvisited ring layers caused ZERO patch boundary reads!
+  assert.deepEqual([...patchReadsBySpace.keys()].sort(), [ceilSpaceId, wallSpaceId].sort());
+  assert.equal(patchReadsBySpace.size, 2);
+
+  // 4. Turned-layer route on 90 deg wall + gravity slope finding + 60-floor closed loop turns = 360 deg.
+  const ringState = captured.state;
+  assert.ok(ringState !== null);
+  const walker: IAutoMovieRoutePlan.IBody = {
+    shapes: [{
+      id: "body",
+      kind: "capsule",
+      material: "body",
+      radius: 0.25,
+      halfLength: 0.6,
+      transform: { position: { x: 0, y: 0.85, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    }],
+    contacts: [{ x: 0, z: 0 }],
+    turning: { radius: 0, courses: [0] },
+    slope: 0.4,
+    step: 0.2,
+    gap: 0.2,
+  };
+  const wallStart = preparePoint(wallFrame)({ x: -chordLength / 4, y: 0, z: 0 });
+  const wallGoal = preparePoint(wallFrame)({ x: chordLength / 4, y: 0, z: 0 });
+  const wallPlan = layerQuery.planTurnedRoute({
+    state: ringState,
+    spaceId: wallSpaceId,
+    from: { position: wallStart },
+    to: { position: wallGoal },
+    body: walker,
+    spacing: 0.4,
+    most: 64,
+    gravity: { x: 0, y: -9.81, z: 0 },
+    digest: digestTestContent,
+  });
+  assert.equal(wallPlan.result.success, true);
+  assert.ok(wallPlan.result.value.pieces.length >= 1);
+  const endPlace = wallPlan.result.value.pieces.at(-1)!.to;
+  assert.ok(Math.abs(endPlace.position.x - wallGoal.x) < 1e-6);
+  assert.ok(Math.abs(endPlace.position.y - wallGoal.y) < 1e-6);
+  const bodyUp = rotateVector(endPlace.rotation, { x: 0, y: 1, z: 0 });
+  assert.ok(Math.abs(bodyUp.x - (-1)) < 1e-9 && Math.abs(bodyUp.y) < 1e-9);
+  assert.ok(wallPlan.gravityFinding !== null && wallPlan.gravityFinding.kind === "gravity-slope");
+  assert.ok(Math.abs(wallPlan.gravityFinding.angleDeg - 90) < 1e-9);
+  assert.equal(layerQuery.checkGravitySlope(wallPlan.layerUp, { x: 9.81, y: 0, z: 0 }, walker.slope), null);
+
+  // Connect all 60 ring segments into a closed loop and verify turns add up to 360 deg and compose to identity.
+  const portals: IAutoMovieEnvironmentRouteGraph.IPortal[] = [];
+  for (let i: number = 0; i < count; ++i) {
+    const sid: string = `ring/seg_${i}/deck/floor`;
+    const toWorld = preparePoint(frames[i]!);
+    const enter: IAutoMovieEnvironmentRouteGraph.IPortal = {
+      id: `${sid}/enter`,
+      spaceId: sid,
+      kind: "landing",
+      frame: { position: toWorld({ x: -deckHalfW, y: 0, z: 0 }), rotation: frames[i]!.rotation },
+      width: 3,
+      height: 3,
+    };
+    const exit: IAutoMovieEnvironmentRouteGraph.IPortal = {
+      id: `${sid}/exit`,
+      spaceId: sid,
+      kind: "landing",
+      frame: { position: toWorld({ x: deckHalfW, y: 0, z: 0 }), rotation: frames[i]!.rotation },
+      width: 3,
+      height: 3,
+    };
+    portals.push(enter, exit);
+    ringState.portals.push(enter, exit);
+  }
+  for (let i: number = 0; i < count; ++i) {
+    const next: number = (i + 1) % count;
+    const fromPortal = portals[2 * i + 1]!;
+    const toPortal = portals[2 * next]!;
+    routeLink(
+      ringState,
+      `ring/seam/${i}`,
+      fromPortal,
+      toPortal,
+      [{
+        kind: "level",
+        points: [fromPortal.frame.position, toPortal.frame.position],
+        spaceId: fromPortal.spaceId,
+        surfaceId: null,
+        width: 3,
+        height: 3,
+        availableStart: null,
+      }],
+      "both",
+      null,
+      isUprightFrame.upTurn(frames[i]!, frames[next]!),
+    );
+  }
+  const forwardSeams = ringState.links.filter(
+    (link) => link.connectorId.startsWith("ring/seam/") && link.from.endsWith("/exit"),
+  );
+  assert.equal(forwardSeams.length, count);
+  let totalTurnDeg: number = 0;
+  let composedTurn: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
+  for (const seam of forwardSeams) {
+    assert.ok(seam.upTurn !== undefined);
+    totalTurnDeg += isUprightFrame.angleDeg(seam.upTurn);
+    composedTurn = multiply(seam.upTurn, composedTurn);
+  }
+  assert.ok(Math.abs(totalTurnDeg - 360) < 1e-9);
+  const returnedUp = rotateVector(composedTurn, { x: 0, y: 1, z: 0 });
+  assert.ok(Math.abs(returnedUp.x) < 1e-12 && Math.abs(returnedUp.y - 1) < 1e-12 && Math.abs(returnedUp.z) < 1e-12);
+  const loopGraph: IAutoMovieEnvironmentRouteGraph = { portals: ringState.portals, links: forwardSeams };
+  const halfA = planLinkRoute({ graph: loopGraph, from: "ring/seg_0/deck/floor/exit", to: "ring/seg_30/deck/floor/enter", body: walker });
+  const halfB = planLinkRoute({ graph: loopGraph, from: "ring/seg_30/deck/floor/exit", to: "ring/seg_0/deck/floor/enter", body: walker });
+  assert.ok(halfA.success && halfB.success);
+  assert.equal(halfA.value.pieces.length + halfB.value.pieces.length, count);
+
+  // 5. Upright baseline (seg_0) has no frame and stays bit-for-bit equal.
+  const bottomCenter = preparePoint(frames[0]!)({ x: 0, y: 0, z: 0 });
+  const uprightGround = env.ground({
+    environment: compiled.value,
+    spaceId: "ring/seg_0/deck/floor",
+    x: bottomCenter.x,
+    z: bottomCenter.z,
+  });
+  assert.ok(uprightGround.success && uprightGround.value !== null);
+  assert.ok(Math.abs(uprightGround.value.height - bottomCenter.y) < 1e-12);
 });
