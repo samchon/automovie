@@ -384,6 +384,7 @@ export function prepareDressingCoverage(
       const { at: [x, y, z], gap, panel, layer } = readGarmentGap(
         face,
         eligible.map((id) => prepared.get(id)!),
+        depth > 0 ? maximum + depth : 0,
       );
       if (bare) {
         const centre: string = worst.patches.some((patch) =>

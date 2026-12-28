@@ -6,11 +6,14 @@ import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
  * @param face Corners of the triangle, metres.
  * @param layers Eligible garments in dressing order. Each triangle keeps its original
  *   ordinal even when the hierarchy visits triangles in a different order.
+ * @param bridge Reach of a possible bridge across a hollow, in metres. Only the outward ray
+ *   can meet a bridge beyond the usual reporting distance.
  * @returns Metres, negative inside of the skin, or `null` where no cloth lies over the middle.
  */
 export function readGarmentGap(
   face: readonly number[],
   layers: readonly IAutoMovieMeshQueryHierarchy<IPanel>[],
+  bridge: number = 0,
 ): IHit {
   const [[a, b, c], [d, e, f]]: number[][] = [
     side(face, 3),
@@ -30,13 +33,14 @@ export function readGarmentGap(
     mean(face, 1),
     mean(face, 2),
   ];
+  const outward: number = Math.max(FAR, bridge);
   let gap: number | null = null;
   let panel: IHit["panel"];
   let index: number = -1;
   for (const [i, layer] of layers.entries()) {
     // The first face wins a tie within a layer. A later layer must lie closer.
     let first: number = -1;
-    for (const candidate of faces(layer, at)) {
+    for (const candidate of faces(layer, at, outward)) {
       const { cloth, ordinal } = candidate;
       const [[ux, uy, uz], [vx, vy, vz]]: number[][] = [
         side(cloth, 3),
@@ -63,7 +67,7 @@ export function readGarmentGap(
       const met: number = (vx! * qx! + vy! * qy! + vz! * qz!) / turn;
       const away: number = Math.abs(met);
       if (
-        away <= FAR &&
+        met >= -FAR && met <= outward &&
         (gap === null ||
         away < Math.abs(gap) ||
         (away === Math.abs(gap) &&
@@ -89,13 +93,14 @@ interface IPanel extends IAutoMovieMeshQueryHierarchy.IEntry {
 function* faces(
   root: IAutoMovieMeshQueryHierarchy<IPanel>,
   at: readonly number[],
+  radius: number,
 ): Iterable<IPanel> {
   function nearby({ low, high }: Pick<IPanel, "low" | "high">): boolean {
     for (let axis = 0; axis < 3; ++axis) {
       // Form the endpoints before comparing. Subtracting translated
-      // coordinates can round an exact boundary hit beyond FAR.
+      // coordinates can round an exact boundary hit beyond the radius.
       const centre = at[axis]!;
-      if (low[axis]! > centre + FAR || high[axis]! < centre - FAR)
+      if (low[axis]! > centre + radius || high[axis]! < centre - radius)
         return false;
     }
     return true;
@@ -117,7 +122,7 @@ interface IHit {
   readonly layer: number;
 }
 
-/** Own: cloth farther off lies on another side of the body, metres. */
+/** Own: search 50 mm on either side unless the garment can bridge a deeper hollow. */
 const FAR: number = 0.05;
 
 function side(face: readonly number[], corner: 3 | 6): number[] {

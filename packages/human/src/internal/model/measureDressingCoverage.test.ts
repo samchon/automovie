@@ -256,6 +256,29 @@ test("the bare triangle keeps its skin ordinal and the depth allowed for an outw
   assert.deepEqual(faces, [[0, 4], [0, 4]]);
 });
 
+test("the gap reaches a partial bridge across a deep hollow only along the outward normal", (): void => {
+  // The walls support a bridge 62.5 mm above a floor it only partly covers.
+  const unit = 1 / 1024;
+  const walls = [-96, 96].flatMap((x) => [x, -96, -4, x, 96, -4, x, 96, 64, x, -96, 64]);
+  const positions = [...walls, 0, 0, 0, 16, 0, 0, 0, 16, 0].map((n) => n * unit);
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10];
+  const read = prepareDressingCoverage(
+    { ...wearer, positions, indices },
+    [{ ...layer, indices, positions: Float64Array.from(positions) }],
+    { ...coverage, standoff: { minimum: unit, maximum: 4 * unit } },
+    new Set([8]),
+  );
+  const results = [68, 69, -68].map((h) => {
+    const cloth = [...walls, 0, 0, h, 12, 0, h, 0, 12, h].map((n) => n * unit);
+    const { regions: [region] } = read(positions, [cloth]);
+    assert.equal(region!.success, false);
+    assert.equal(region!.unresolved, 0);
+    return [region!.uncovered, region!.bare!.gap];
+  });
+  const area = unit * unit / 2;
+  assert.deepEqual(results, [[(256 - 144) * area, 68 * unit], [256 * area, null], [256 * area, null]]);
+});
+
 test("coverage follows neutral material bounds and measures area on the posed skin", (): void => {
   const posed: number[] = [0, 0, 0, 2, 0, 0, 0, 1, 0];
   const chart: number[] = [0, 0, 0.5, 2, 0, 0.5, 0, 1, 0.5];
