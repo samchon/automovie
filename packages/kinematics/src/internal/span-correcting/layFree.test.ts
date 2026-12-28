@@ -423,4 +423,77 @@ describe("layFree", (): void => {
       near(evaluateStagedCurve(freeSum, at, 1)[0]!, walkCase.rates[i]!, 1e-12, `free end rate ${at}`);
     }
   });
+
+  test("eases an excessive sub-piece beside an earlier correction knot without altering that knot or its tangents", (): void => {
+    const hLeft = 0.040681011832777614;
+    const hRight = 0.004270462766946537;
+    const total = hLeft + hRight;
+    const walkCase: ICase = {
+      name: "walk-12-inner-correction-knot",
+      turns: true,
+      seconds: total,
+      places: [-22.800164095555626, -22.899996626724832],
+      rates: [-1.3773742755922778, -11.672212132456783],
+      limits: { speed: 1080, acceleration: 10800, least: -80, most: 80 },
+    };
+    const open = { type: "open" } as const;
+    const holdStatement: IAutoMovieStagingStatement = {
+      type: "relation",
+      id: "sole-hold",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      a: TRIAL_WORLD,
+      b: onBody("leg", "tip"),
+      meet: "frames",
+      hold: { x: { type: "held", value: 0 }, y: open, z: open, turnX: open, turnY: open, turnZ: open },
+    };
+    const timed = time(walkCase, [holdStatement]);
+    const interval = { start: 0, end: total };
+    const leftPiece = piece(hLeft, -22.800164095555626, -1.3773742755922778, -22.83893092160959, -0.42703765823136164);
+    const rightPieceRaw = piece(hRight, -22.83893092160959, -0.427037658231361, -22.899996626724832, -11.672212132456783);
+    const rightPiece: IAutoMovieStagedCurve = { ...rightPieceRaw, times: Float64Array.of(hLeft, total) };
+    const twoPieceUnder: IAutoMovieStagedCurve = chainCurves([leftPiece, rightPiece]);
+    const partOf = (curve: IAutoMovieStagedCurve): IAutoMovieResolvedPieces => ({
+      body: 0,
+      interval,
+      holder: -1,
+      place: standCurve("place", [0, 0, 0], interval),
+      attitude: standCurve("attitude", [0, 0, 0, 1], interval),
+      coordinates: [curve],
+      still: new Float64Array(1),
+    });
+    const under = partOf(twoPieceUnder);
+    const zeroCorr = partOf(piece(total, 0, 0, 0, 0));
+    const earlierCorrection = partOf(twoPieceUnder);
+    assert.equal(countPassed(twoPieceUnder, walkCase.limits, 0.5), 1);
+
+    const repaired = layFree(timed, [under], zeroCorr, [0, total], {
+      corrections: [earlierCorrection],
+      raised: [],
+      runs: [],
+      locks: [],
+    });
+    assert.notEqual(repaired, zeroCorr, "earlier correction knot inside gap must not block easeContactGap");
+    const sum = addCurves(twoPieceUnder, repaired.coordinates[0]!);
+    assert.equal(countPassed(sum, walkCase.limits, 0.5), 0);
+    // The earlier correction's interior knot and both its one-sided tangents stay exact.
+    for (const at of [0, hLeft, total]) {
+      near(evaluateStagedCurve(sum, at)[0]!, evaluateStagedCurve(twoPieceUnder, at)[0]!, 1e-12, `value at ${at}`);
+      near(evaluateStagedCurve(sum, at, 1)[0]!, evaluateStagedCurve(twoPieceUnder, at, 1)[0]!, 1e-12, `rate at ${at}`);
+    }
+    // Negative control: range excess beyond TRIAL_SETTING angle tolerance (1 deg) still refuses so layBetween cannot erase the earlier correction knot.
+    const rangeCase: ICase = {
+      ...walkCase,
+      places: [-20, -20],
+      limits: { ...walkCase.limits, least: -20, most: 80 },
+    };
+    assert.equal(
+      layFree(time(rangeCase, [holdStatement]), [under], zeroCorr, [0, total], {
+        corrections: [earlierCorrection],
+        raised: [],
+        runs: [],
+        locks: [],
+      }),
+      zeroCorr,
+    );
+  });
 });

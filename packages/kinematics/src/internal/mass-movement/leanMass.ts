@@ -42,8 +42,17 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
 /** Part of a pendulum's time over which the force that lifts a mass counts as even. */
 const FINE: number = 0.25;
 
-/** Solves behind the first one, each with the forces that lift the mass at both ends of a piece. Such a force differs by some hundredths from that of the piece, and each solve leaves that part of the error. */
-const AGAIN: number = 2;
+/** Maximum Picard refinements for changing vertical lift; stops early once successive passes agree within `close / 4`. */
+const AGAIN: number = 8;
+
+/** Target maximum half-range relative variation in effective vertical acceleration across one lift piece. */
+const LIFT_CHANGE: number = 0.25;
+
+/** Cap on lift-variation subdivisions per rising knot span. */
+const MAX_LIFT_PARTS: number = 8;
+
+/** Minimum positive share of gravity for a local unloading piece's pendulum speed so `1 + change` stays centered near zero. */
+const LIFT_FLOOR: number = 0.01;
 
 /** Part of a pendulum's time between two knots at most, so that nobody misses where the way bends. */
 const COARSE: number = 0.5;
@@ -329,14 +338,14 @@ export function leanMass(
       const cuts: readonly number[] = heights[index]
         ? listCuts(stretch, [
             ...nodes.get(index)!.map(([second]) => second),
-            ...listLifts(stretch, speedOf(index)),
+            ...listLifts(index, stretch, speedOf(index)),
             ...(platforms[index]?.knots ?? []),
           ])
         : [stretch.begin, stretch.end];
       for (const [part, begin] of cuts.slice(0, -1).entries()) {
         const seconds: number = cuts[part + 1]! - begin;
         owners.push({ stretch: index, begin });
-        const speed: number = speedOver(index, begin, cuts[part + 1]!);
+        const speed: number = speedOver(index, begin, cuts[part + 1]!, LIFT_FLOOR);
         const press: number = mass *
           speed *
           speed *
@@ -446,6 +455,20 @@ export function leanMass(
         };
       });
       written = solveMassLean(led, begun, ended);
+      let settled: boolean = true;
+      for (let index: number = 0; index < pieces.length; ++index) {
+        if (!lifts[index] || !pieces[index]!.load) continue;
+        const { seconds } = pieces[index]!;
+        if (
+          V.distance(written[index]!(0).place, before[index]!(0).place) > close / 4 ||
+          V.distance(written[index]!(seconds / 2).place, before[index]!(seconds / 2).place) > close / 4 ||
+          V.distance(written[index]!(seconds).place, before[index]!(seconds).place) > close / 4
+        ) {
+          settled = false;
+          break;
+        }
+      }
+      if (settled) break;
     }
     return { led, written };
   }
@@ -474,18 +497,20 @@ export function leanMass(
     return owners.map((owner, piece) => ({
       ...owner,
       read: written[piece]!,
-      step: stepOf(led[piece]!, written[piece]!),
+      step: stepOf(led[piece]!, written[piece]!, lifts[piece]!),
     }));
 
     /**
      * Seconds between two knots from which the cubics give the load back.
      *
      * Beside the way on which it would go along with a load on a parabola the mass moves by `c'' = w^2 c`. The acceleration
-     * of a cubic with both ends right errs by `c'''' t^2 / 12` over the time `t`, so the load errs by `(w t)^2 / 12` of `c`.
+     * of a cubic with both ends right errs by `c'''' t^2 / 12` over the time `t`, so the load errs by `(w t)^2 / 12` of `c`
+     * divided by the lowest relative vertical load `1 + change` on the piece.
      */
     function stepOf(
       { load, seconds, speed }: typeof pieces[number],
       read: IWay[number]["read"],
+      lift: ILift | null,
     ): number {
       if (!load) return Infinity;
       const [place, rate, bend] = load;
@@ -493,7 +518,10 @@ export function leanMass(
         read(second).place,
         V.addScaled(V.addScaled(place, rate, second), bend, second * second + 2 / (speed * speed)),
       )));
-      return Math.min(COARSE, Math.sqrt((12 * READ * world.tolerance) / beside)) /
+      const minScale: number = lift
+        ? Math.max(0.1, 1 + Math.min(0, ...lift.changes))
+        : 1;
+      return Math.min(COARSE, Math.sqrt((12 * READ * world.tolerance * minScale) / beside)) /
         speed;
     }
 
@@ -1145,14 +1173,19 @@ export function leanMass(
   }
 
   /** The same between two seconds of the stretch, with the force that lifts the mass there or lets it down. */
-  function speedOver(index: number, begin: number, until: number): number {
+  function speedOver(
+    index: number,
+    begin: number,
+    until: number,
+    floor: number = BORNE,
+  ): number {
     // A flight needs none. That of a second at one metre keeps the numbers in size.
     if (!heights[index]) return 1;
     const lifted: number = rising
       ? (rising.read(until, "left").rate.y - rising.read(begin, "right").rate.y) / (until - begin)
       : 0;
     return Math.sqrt(
-      Math.max(fall * BORNE, fall + lifted) / tallOver(index, begin, until),
+      Math.max(fall * floor, fall + lifted) / tallOver(index, begin, until),
     );
   }
 
@@ -1193,6 +1226,7 @@ export function leanMass(
 
   /** The seconds in a stretch between which the force that lifts the mass counts as even. */
   function listLifts(
+    stretchIndex: number,
     { begin, end: until }: IMassStretch,
     speed: number,
   ): readonly number[] {
@@ -1208,12 +1242,49 @@ export function leanMass(
     return knots.flatMap((since, index) => {
       const next: number | undefined = knots[index + 1];
       if (next === undefined) return [];
+      const dt: number = next - since;
       const [one, other]: readonly [IMassPoint, IMassPoint] = [rising.read(since, "right"), rising.read(next, "left")];
-      const slope: number = (other.place.y - one.place.y) / (next - since);
-      // An even way up or down asks for no force.
-      const turns: boolean = (Math.abs(one.rate.y - slope) + Math.abs(other.rate.y - slope)) * (next - since) > world.tolerance / 2;
-      const count: number = turns ? Math.ceil((next - since) * speed / FINE) : 1;
-      return Array.from({ length: count }, (_, part) => since + ((next - since) * part) / count);
+      const slope: number = (other.place.y - one.place.y) / dt;
+      // An even way up or down asks for no force. Detect steep lift ramps on
+      // short spans via velocity spread as well as position sag (which scales as dt^2).
+      const rateSpread: number = Math.abs(one.rate.y - slope) + Math.abs(other.rate.y - slope);
+      const turns: boolean =
+        rateSpread * dt > world.tolerance / 2 ||
+        rateSpread > (fall * LIFT_CHANGE * dt) / 8;
+      if (!turns) return [since];
+      const midRate: number = rising.read(since + dt / 2, "right").rate.y;
+      const a0: number = (4 * midRate - 3 * one.rate.y - other.rate.y) / dt;
+      const a1: number = (3 * other.rate.y - 4 * midRate + one.rate.y) / dt;
+      const l0: number = Math.max(0, fall + a0);
+      const l1: number = Math.max(0, fall + a1);
+      const meanLift: number = Math.max(fall * LIFT_FLOOR, fall + (other.rate.y - one.rate.y) / dt);
+      const localSpeed: number = Math.sqrt(meanLift / tallOver(stretchIndex, since, next));
+      const liftParts: number = Math.min(
+        MAX_LIFT_PARTS,
+        Math.ceil(Math.abs(a1 - a0) / (2 * meanLift * LIFT_CHANGE)),
+      );
+      const count: number = Math.max(1, Math.ceil(dt * Math.max(speed, localSpeed) / FINE), liftParts);
+      // When normal load approaches zero at one edge (takeoff release or smooth landing),
+      // grade cuts geometrically toward the low-load edge with ratio 2/3 so every interior
+      // piece stays inside the 0.25 relative lift-change budget while the near-zero tail
+      // shrinks exponentially within MAX_LIFT_PARTS.
+      const lowLift: number = Math.min(l0, l1);
+      if (count >= 3 && lowLift < 0.25 * meanLift && l0 !== l1) {
+        const graded: number = Math.min(MAX_LIFT_PARTS, Math.max(count, 6));
+        const cuts: number[] = [since];
+        if (l1 < l0) {
+          let tail: number = 2 / 3;
+          for (let part: number = 1; part < graded; ++part, tail *= 2 / 3)
+            cuts.push(since + dt * (1 - tail));
+        } else {
+          let head: number = 2 / 3;
+          for (let part: number = 1; part < graded; ++part, head *= 2 / 3)
+            cuts.push(since + dt * head);
+          cuts.sort((a, b) => a - b);
+        }
+        return cuts;
+      }
+      return Array.from({ length: count }, (_, part) => since + (dt * part) / count);
     });
   }
 }

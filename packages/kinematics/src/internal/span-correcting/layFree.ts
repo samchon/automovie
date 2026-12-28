@@ -350,10 +350,14 @@ export function layFree(
     }
     for (const one of bodyRaised)
       if (one.coordinates[axis] !== null) fixed.push(one.interval);
+    // Earlier correction knots block layBetween (which would discard interior
+    // knots), but not easeContactGap (which preserves every knot and tangent).
+    const correctedKnots: IAutoMovieMotionInterval[] = [];
     for (const one of bodyCorrections)
       for (const second of one.coordinates[axis]?.times ?? [])
-        fixed.push({ start: second, end: second });
+        correctedKnots.push({ start: second, end: second });
     const stated = overlaps(fixed);
+    const corrected = overlaps(correctedKnots);
     const held = overlaps(holds);
     const based = overlaps(bases);
     const crossing = overlaps(edges);
@@ -361,7 +365,7 @@ export function layFree(
       if (stated(gap)) return true;
       if (insideHold) {
         if (crossing(gap) || (!held(gap) && based(gap))) return true;
-      } else if (held(gap) || based(gap)) return true;
+      } else if (held(gap) || based(gap) || corrected(gap)) return true;
       return approaches.get(gap.end)?.some((number) => {
         const resolved = staging.statements[number]!;
         const approach = approachOf(resolved);

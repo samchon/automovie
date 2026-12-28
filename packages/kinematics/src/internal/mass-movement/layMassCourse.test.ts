@@ -1,9 +1,16 @@
+import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
+import type { IMassCourse } from "./IMassCourse";
 import type { IMassLaid } from "./IMassLaid";
 import { layMassCourse } from "./layMassCourse";
+import { leanMass } from "./leanMass";
 import { prepareLevelFrame } from "./prepareLevelFrame";
+import { sortSeconds } from "./sortSeconds";
+import { wantDepartures } from "./wantDepartures";
+import { writeMassRecords } from "./writeMassRecords";
 
 const zero = { x: 0, y: 0, z: 0 };
 const world = {
@@ -72,4 +79,290 @@ test.each([4, 8])("a stack of %i holders evaluates the bottom once per side and 
       counts.push(visits);
     }
   assert.deepEqual(counts, Array(8).fill(1));
+});
+
+test("a leaning takeoff push keeps its zero-moment support nonnegative across the eased release ramp", () => {
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const frame = prepareLevelFrame({ x: 0, y: 1, z: 0 });
+  const socialWorld = {
+    frame,
+    gravity,
+    fall: 9.81,
+    tolerance: 0.001,
+    near: 1e-9,
+    fine: 1e-6,
+    close: 1e-6,
+  };
+  const corners = [
+    { x: 0.4, y: 0, z: 0.25 },
+    { x: 0.2, y: 0, z: 0.25 },
+    { x: 0.4, y: 0, z: -0.25 },
+    { x: 0.2, y: 0, z: -0.25 },
+  ];
+  const contacts = corners.map((corner, relation) => ({
+    moves: null,
+    at: {
+      relation,
+      corners: [corner],
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 1,
+      most: null,
+      share: null,
+      force: null,
+      habit: null,
+      pull: 0,
+    },
+  }));
+  const reaches = corners.map((_corner, branch) => ({
+    middle: {
+      kind: "place" as const,
+      width: 3 as const,
+      times: Float64Array.of(0, 1.8),
+      coefficients: Float64Array.of(
+        0.3, 0, 0, 0,
+        0, 0, 0, 0,
+        0, 0, 0, 0,
+      ),
+    },
+    span: 0.6,
+    fixed: true,
+    branch,
+  }));
+  const course: IMassCourse = {
+    start: { place: { x: 0.3, y: 0.52, z: 0 }, rate: zero },
+    end: null,
+    base: null,
+    wants: [
+      {
+        second: 0.4,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: 0.3 },
+          { direction: { x: 0, y: 1, z: 0 }, place: 0.4 },
+          { direction: { x: 0, y: 0, z: 1 }, place: 0 },
+        ],
+      },
+      {
+        second: 0.65,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.52 }],
+      },
+      {
+        second: 0.85,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.249 }],
+      },
+      {
+        second: 0.9,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 1, y: 0, z: 0 }, place: 0.25 }],
+      },
+      {
+        second: 1.05,
+        rank: 1,
+        weight: 1,
+        along: [{ direction: { x: 0, y: 1, z: 0 }, place: 0.52 }],
+      },
+    ],
+    stretches: [
+      {
+        begin: 0,
+        end: 0.65,
+        law: "borne",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 0, interval: { start: 0, end: 0.65 }, mass: 20, contacts, reaches, applied: [], inner: null },
+      },
+      {
+        begin: 0.65,
+        end: 1.05,
+        law: "free",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 1, interval: { start: 0.65, end: 1.05 }, mass: 20, contacts: [], applied: [], inner: null },
+      },
+      {
+        begin: 1.05,
+        end: 1.8,
+        law: "borne",
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: { phase: 2, interval: { start: 1.05, end: 1.8 }, mass: 20, contacts, reaches, applied: [], inner: null },
+      },
+    ],
+  };
+  const runTakeoff = (tolerance: number) => {
+    const testWorld = { ...socialWorld, tolerance };
+    const { wants, departures } = wantDepartures(course, testWorld.near, testWorld.fall);
+    const laid = layMassCourse({ ...course, wants: [...wants, ...departures] }, testWorld, [], () => []);
+    const atLeave = laid.read(0.65, "left");
+    assert.ok(atLeave.place.y > 0.5 && atLeave.rate.y > 1.8 && atLeave.place.x < 0.255, JSON.stringify(atLeave));
+    const [push] = writeMassRecords(
+      Int32Array.of(0),
+      course.stretches,
+      { ...laid, seconds: sortSeconds(laid.seconds, testWorld.near) },
+      testWorld,
+      () => ({ force: zero, moment: zero }),
+    );
+    const { centre } = push!;
+    let worst = Infinity;
+    let worstAt = 0;
+    let worstState = "";
+    let at0645 = Infinity;
+    const supportContacts = contacts.map(({ at }) => at);
+    const checkAt = (t: number): void => {
+      if (t >= 0.65) return;
+      const { piece, seconds: u } = Cubic.locateCurvePiece(centre.times, t, "right");
+      const at = 12 * piece;
+      const pos = {
+        x: Cubic.cubicValue(centre.coefficients, at, u),
+        y: Cubic.cubicValue(centre.coefficients, at + 4, u),
+        z: Cubic.cubicValue(centre.coefficients, at + 8, u),
+      };
+      const acc = {
+        x: Cubic.cubicAcceleration(centre.coefficients, at, u),
+        y: Cubic.cubicAcceleration(centre.coefficients, at + 4, u),
+        z: Cubic.cubicAcceleration(centre.coefficients, at + 8, u),
+      };
+      const sup = AutoMovieKinematicsMassSupport.measure({
+        mass: 20,
+        gravity,
+        centre: pos,
+        acceleration: acc,
+        turning: zero,
+        force: zero,
+        moment: zero,
+        contacts: supportContacts,
+        tolerance: Math.min(0.0001, tolerance),
+        loads: false,
+      });
+      assert.ok(sup.success);
+      if (t === 0.645) at0645 = sup.value.reserve;
+      if (sup.value.reserve < worst) {
+        worst = sup.value.reserve;
+        worstAt = t;
+        worstState = JSON.stringify({ t, pos, acc, reserve: sup.value.reserve });
+      }
+    };
+    // Independent fixed instants (including the pre-fix 0.645 s failing witness and 0.49 s / 0.6492 s controls)
+    // so subdivision cannot move samples away from previously observed dips.
+    for (const fixed of [0.49, 0.4900130645484858, 0.6387621313500691, 0.645, 0.6492]) checkAt(fixed);
+    for (let step = 0; step < 125; ++step) checkAt(0.4 + step * 0.002);
+    for (let i = 0; i + 1 < centre.times.length; ++i) {
+      const t0 = centre.times[i]!;
+      const t1 = centre.times[i + 1]!;
+      for (const u of [0, (t1 - t0) / 2, t1 - t0]) checkAt(t0 + u);
+    }
+    return { worst, worstAt, worstState, at0645 };
+  };
+  const coarse = runTakeoff(0.001);
+  // Pre-fix HEAD 784eda99f36 dipped to -0.000918 m at 0.645 s; geometric lift grading keeps both the
+  // 0.645 s witness and the whole eased release ramp strictly inside the requested tolerance.
+  assert.ok(coarse.at0645 >= -0.0006, `0.645 s witness dipped at 1 mm budget: ${coarse.at0645}`);
+  assert.ok(coarse.worst >= -0.001, `takeoff support exceeded 1 mm tolerance at ${coarse.worstAt}: ${coarse.worstState}`);
+  const tight = runTakeoff(0.0001);
+  assert.ok(tight.at0645 >= -1e-4, `0.645 s witness dipped at 0.1 mm budget: ${tight.at0645}`);
+  assert.ok(tight.worst >= -1e-4, `tight takeoff support dipped at ${tight.worstAt}: ${tight.worstState}`);
+});
+
+test("lift subdivision and Picard refinement scale linearly from N to 2N stretches and skip work on flat spans", () => {
+  const gravity = { x: 0, y: -9.81, z: 0 };
+  const frame = prepareLevelFrame({ x: 0, y: 1, z: 0 });
+  const testWorld = {
+    frame,
+    gravity,
+    fall: 9.81,
+    tolerance: 0.001,
+    near: 1e-9,
+    fine: 1e-6,
+    close: 1e-6,
+  };
+  const contacts = [
+    { x: 0.1, y: 0, z: 0.1 },
+    { x: -0.1, y: 0, z: 0.1 },
+    { x: 0.1, y: 0, z: -0.1 },
+    { x: -0.1, y: 0, z: -0.1 },
+  ].map((corner, relation) => ({
+    moves: null,
+    at: {
+      relation,
+      corners: [corner],
+      normal: { x: 0, y: 1, z: 0 },
+      friction: 1,
+      most: null,
+      share: null,
+      force: null,
+      habit: null,
+      pull: 0,
+    },
+  }));
+  const measure = (count: number, varying: boolean) => {
+    let reads = 0;
+    const stretches = Array.from({ length: count }, (_, i) => ({
+      begin: i * 0.5,
+      end: (i + 1) * 0.5,
+      law: "borne" as const,
+      joins: [],
+      pushes: [],
+      holders: [],
+      source: {
+        phase: i,
+        interval: { start: i * 0.5, end: (i + 1) * 0.5 },
+        mass: 20,
+        contacts,
+        applied: [],
+        inner: null,
+      },
+    }));
+    const rising = {
+      seconds: Array.from({ length: 2 * count + 1 }, (_, i) => i * 0.25),
+      read: (second: number) => {
+        ++reads;
+        if (!varying) return { place: { x: 0, y: 0.52, z: 0 }, rate: zero };
+        const phase = second % 0.5;
+        const u = phase / 0.5;
+        // Steep symmetric lift oscillation centered at y = 0.52 (g + a_y spans 0.34..19.28 m/s^2).
+        const angle = 2 * Math.PI * u;
+        const y = 0.52 - 0.06 * Math.cos(angle);
+        const vy = 0.06 * (2 * Math.PI / 0.5) * Math.sin(angle);
+        return { place: { x: 0, y, z: 0 }, rate: { x: 0, y: vy, z: 0 } };
+      },
+    };
+    const leans = leanMass(
+      {
+        start: { place: { x: 0, y: 0.52, z: 0 }, rate: zero },
+        end: { place: { x: 0, y: 0.52, z: 0 }, rate: zero },
+        base: null,
+        wants: Array.from({ length: count }, (_, i) => ({
+          second: i * 0.5 + 0.25,
+          rank: 1,
+          weight: 1,
+          along: [{ direction: { x: 1, y: 0, z: 0 }, place: i % 2 === 0 ? 0.04 : -0.04 }],
+        })),
+        stretches,
+      },
+      testWorld,
+      () => [],
+      rising,
+    );
+    const knots = leans.reduce((sum, one) => sum + (one?.seconds.length ?? 0), 0);
+    return { reads, knots };
+  };
+  const flat4 = measure(4, false);
+  const flat8 = measure(8, false);
+  const ramp4 = measure(4, true);
+  const ramp8 = measure(8, true);
+  // Flat stretches do no extra lift subdivisions or midpoint reads, and both modes scale linearly from N to 2N.
+  assert.ok(flat4.knots < ramp4.knots, `flat knots (${flat4.knots}) should stay below varying-lift knots (${ramp4.knots})`);
+  assert.ok(flat4.reads < ramp4.reads, `flat reads (${flat4.reads}) should stay below varying-lift reads (${ramp4.reads})`);
+  assert.ok(flat8.reads <= 2.2 * flat4.reads, `flat reads did not scale linearly: ${flat4.reads} -> ${flat8.reads}`);
+  assert.ok(ramp8.reads <= 2.2 * ramp4.reads, `ramp reads did not scale linearly: ${ramp4.reads} -> ${ramp8.reads}`);
+  assert.ok(ramp8.knots <= 2.2 * ramp4.knots, `ramp knots did not scale linearly: ${ramp4.knots} -> ${ramp8.knots}`);
 });
