@@ -11,6 +11,8 @@ import { quantity } from "../../../internal/authored-measures/quantity";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeExerciseBall as ExerciseBall } from "../../gym/AutoMovieArchetypeExerciseBall";
 import { AutoMovieArchetypeRhythmicBall as RhythmicBall } from "../../gym/AutoMovieArchetypeRhythmicBall";
@@ -162,6 +164,117 @@ test("stands both hands and a sitter on a ball to train with", () => {
       // The seat is a patch of 0.325 m over the crown and begins at its front edge.
       assertTriple(fixture.port("exercise", "seat").at, [0, 0.65, 0.1625], "seat");
       assertTriple(fixture.port("exercise", "seat").out, [0, 1, 0], "seat");
+    },
+  );
+});
+
+test("turns a hollow ball like its shell and a full one like a full one", () => {
+  withParts(
+    {
+      football: Ball.part({ kind: "football" }),
+      golf: Ball.part({ kind: "golf" }),
+      squash: Ball.part({ kind: "squash" }),
+      rugby: Ball.part({ kind: "rugby" }),
+      exercise: ExerciseBall.part(),
+      medicine: ExerciseBall.part({ fill: "solid", diameter: 0.28, massKg: 6 }),
+      stated: Ball.part({ diameter: 0.2, massKg: 0.5, wall: 0.02 }),
+    },
+    (fixture) => {
+      const moments = (id: string): readonly number[] => {
+        const parts = requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "moments" },
+          ),
+        );
+        const [ball, ...others] = Object.values(parts);
+        assert.equal(others.length, 0, id);
+        const { x, y, z } = ball!.inertia;
+        return [x, y, z].sort((one, other) => one - other);
+      };
+      const thin = (kg: number, across: number): number => (2 / 3) * kg * (across / 2) ** 2;
+      const full = (kg: number, across: number): number => (2 / 5) * kg * (across / 2) ** 2;
+      const walled = (kg: number, across: number, wall: number): number => {
+        const [outer, inner] = [across / 2, across / 2 - wall];
+        return ((2 / 5) * kg * (outer ** 5 - inner ** 5)) / (outer ** 3 - inner ** 3);
+      };
+      for (const [id, expected] of [
+        ["football", thin(0.43, 0.69 / Math.PI)],
+        ["golf", full(0.04593, 0.04267)],
+        // Rubber of 6 mm.
+        ["squash", walled(0.024, 0.04, 0.006)],
+        ["exercise", thin(1.2, 0.65)],
+        ["medicine", full(6, 0.28)],
+        ["stated", walled(0.5, 0.2, 0.02)],
+      ] as const)
+        for (const moment of moments(id))
+          near(moment / expected, 1, `${id} moment`, 1e-6);
+      // Round its long axis a skin of 4 mm lies nearly all at the surface.
+      const [long, , end] = moments("rugby");
+      const across: number = 0.6 / Math.PI;
+      assert.ok(long! > 1.35 * full(0.435, across), `rugby round its length: ${long}`);
+      assert.ok(long! < thin(0.435, across) * 1.1, `rugby round its length: ${long}`);
+      assert.ok(end! > 1.2 * long!, `rugby end over end: ${end}`);
+    },
+  );
+});
+
+test("bounces a ball by the share of its fall that its rule gives back", () => {
+  withParts(
+    {
+      basketball: Ball.part({ kind: "basketball" }),
+      tennis: Ball.part({ kind: "tennis" }),
+      cricket: Ball.part({ kind: "cricket" }),
+      flat: Ball.part({ kind: "basketball", restitution: 0.2, rolling: 0.004 }),
+      golf: Ball.part({ kind: "golf" }),
+    },
+    (fixture) => {
+      const answers = (id: string) =>
+        requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "statedRig" },
+          ),
+        )?.materials ?? [];
+      // 1035 to 1085 mm back from 1800 mm, and 135 to 147 cm from 254 cm.
+      for (const [id, material, back] of [
+        ["basketball", "rubber", 1.06 / 1.8],
+        ["tennis", "felt", 1.41 / 2.54],
+        ["cricket", "composite", 0.609 ** 2],
+      ] as const) {
+        const [row, ...others] = answers(id);
+        assert.equal(others.length, 0, id);
+        assert.equal(row!.id, material, id);
+        near(row!.restitution! ** 2, back, `${id} height back`, 1e-9);
+      }
+      assert.deepEqual(answers("flat"), [{ id: "rubber", restitution: 0.2, rolling: 0.004 }]);
+      assert.deepEqual(answers("golf"), [], "no rule tells it");
+    },
+  );
+});
+
+test("draws each ball in its own color or its author's", () => {
+  withParts(
+    {
+      basketball: Ball.part({ kind: "basketball" }),
+      puck: Ball.part({ kind: "puck" }),
+      painted: Ball.part({ kind: "tennis", color: "#0a141e" }),
+      shot: Shot.part({ color: "#0a141f" }),
+      polo: WaterPoloBall.part({ color: "#0a1420" }),
+      rhythmic: RhythmicBall.part({ color: "#0a1421" }),
+      exercise: ExerciseBall.part({ color: "#0a1422" }),
+    },
+    (fixture) => {
+      for (const [id, color] of Object.entries({
+        basketball: "#d2691e",
+        puck: "#111111",
+        painted: "#0a141e",
+        shot: "#0a141f",
+        polo: "#0a1420",
+        rhythmic: "#0a1421",
+        exercise: "#0a1422",
+      }))
+        assert.deepEqual(tallyPartColors(fixture, id), { [color]: 1 }, id);
     },
   );
 });

@@ -165,6 +165,9 @@ export namespace AutoMovieArchetypeHammerThrow {
     /** What the head is made of. */
     readonly material?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the head in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
@@ -173,8 +176,8 @@ export namespace AutoMovieArchetypeHammerThrow {
    * Declare a throwing hammer as one part that stands with its head on `base`, the wire
    * straight up.
    *
-   * Both hands close on `grip` along `X`, and `tip` is the head's far end, `+Y` out along the
-   * wire's line away from the handle.
+   * Both hands close on `grip` along `X`. `head` is the ball's centre and `tip` its far end,
+   * each `+Y` out along the wire's line away from the handle.
    *
    * @param params The category and the sizes; those of {@link REFERENCE} when absent, and the
    *   middle of the rule for the head.

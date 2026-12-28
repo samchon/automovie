@@ -246,6 +246,9 @@ export namespace AutoMovieArchetypeBench {
 
     /** Matter of the legs or of the base; `steel` when absent. */
     readonly frameMaterial?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** A flat bench. An absent size is that of {@link REFERENCE} or the middle of its band. */

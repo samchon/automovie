@@ -159,6 +159,9 @@ export namespace AutoMovieArchetypeJavelin {
 
     /** What the shaft is made of; its head is steel. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

@@ -148,6 +148,9 @@ export namespace AutoMovieArchetypeDiscus {
     /** What the body is made of. */
     readonly material?: string;
 
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
+
     /** Surface of the body in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

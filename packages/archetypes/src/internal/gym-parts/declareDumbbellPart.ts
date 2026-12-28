@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -41,6 +42,13 @@ export function declareDumbbellPart(
     turn: PART_FRAMES.Y_TO_POS_X_ROLL,
     drawing: dressOf(LOAD_DRESSES.dumbbell, name),
   });
+  const colors = { ...LOAD_COLORS.dumbbell, ...input.colors };
+  const head = (name: string, from: Measure): IStandingBodies.IWeighed => ({
+    ...lying(name, from, headWidth, middle),
+    material,
+    color: colors.heads,
+    weight: { type: "allocated" },
+  });
   const half: Measure = M.times(0.5, handle);
   return declareStandingBodies({
     base: "dumbbell",
@@ -50,14 +58,11 @@ export function declareDumbbellPart(
           handle: {
             ...lying("handle", M.times(-1, half), handle, radius),
             material: "steel",
+            color: colors.handle,
             weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.steel },
           },
-          leftHead: { ...lying("head-left", half, headWidth, middle), material, share: 1 },
-          rightHead: {
-            ...lying("head-right", M.times(-1, M.plus(half, headWidth)), headWidth, middle),
-            material,
-            share: 1,
-          },
+          leftHead: head("head-left", half),
+          rightHead: head("head-right", M.times(-1, M.plus(half, headWidth))),
         },
         sites: {
           grip: {

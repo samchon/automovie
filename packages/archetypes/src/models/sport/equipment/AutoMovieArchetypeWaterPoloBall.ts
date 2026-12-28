@@ -4,7 +4,6 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
@@ -14,6 +13,7 @@ import { WATER_POLO_BALL_UNITS } from "../../../internal/ball-equipment/WATER_PO
 import { WATER_POLO_BALL_WOMEN } from "../../../internal/ball-equipment/WATER_POLO_BALL_WOMEN";
 import { createWaterPoloBallArchetype } from "../../../internal/ball-equipment/createWaterPoloBallArchetype";
 import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { IBallTraits } from "../../../internal/sport-parts/IBallTraits";
 import { declareWaterPoloBallPart } from "../../../internal/sport-parts/declareWaterPoloBallPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -99,15 +99,12 @@ export namespace AutoMovieArchetypeWaterPoloBall {
     WATER_POLO_BALL_WOMEN;
 
   /** The ball of one game, metres and kilograms. */
-  export interface IPartParams {
+  export interface IPartParams extends IBallTraits {
     /** Whose game the regulation ball is of; `men` when absent. */
     readonly game?: "men" | "women";
     readonly circumference?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
-
-    /** Surface of the ball in high detail. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /**

@@ -157,6 +157,9 @@ export namespace AutoMovieArchetypeWeightPlate {
     readonly massKg?: PartMeasure;
     readonly material?: string;
 
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
     /** Two openings for the fingers; none when absent. */
     readonly openings?: Readonly<Record<keyof IOpenings, PartMeasure>>;
   }

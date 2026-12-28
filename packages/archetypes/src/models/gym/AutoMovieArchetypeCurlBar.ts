@@ -151,6 +151,9 @@ export namespace AutoMovieArchetypeCurlBar {
 
     /** Matter of the bent bar; `steel` when absent. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`; each plate states its own. */
+    readonly colors?: Readonly<Partial<Record<Exclude<Colored, "discs">, string>>>;
   }
 
   /**

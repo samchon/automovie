@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { EXERCISE_BALL_DRESSES } from "../../internal/ball-equipment/EXERCISE_BALL_DRESSES";
 import { dressModel } from "../../internal/detail-forms/dressModel";
 import { declareExerciseBallPart } from "../../internal/gym-parts/declareExerciseBallPart";
+import type { IBallTraits } from "../../internal/sport-parts/IBallTraits";
 import { EXERCISE_BALL_UNITS } from "../../internal/strength-equipment/EXERCISE_BALL_UNITS";
 import { createExerciseBall } from "../../internal/strength-equipment/createExerciseBall";
 import type { AutoMovieArchetypeDetail } from "../core/AutoMovieArchetypeDetail";
@@ -116,15 +116,12 @@ export namespace AutoMovieArchetypeExerciseBall {
   } as const;
 
   /** A ball that is one part, metres and kilograms. */
-  export interface IPartParams {
-    /** What fills the ball, by which its surface is drawn; `air` when absent. */
+  export interface IPartParams extends IBallTraits {
+    /** What fills the ball; `air`, round which its mass is a skin, when absent. */
     readonly fill?: "air" | "solid";
     readonly diameter?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
-
-    /** Surface of the ball in high detail. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /**

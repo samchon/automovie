@@ -164,6 +164,9 @@ export namespace AutoMovieArchetypeTrapBar {
 
     /** Matter of the frame; `steel` when absent. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`; each plate states its own. */
+    readonly colors?: Readonly<Partial<Record<Exclude<Colored, "discs">, string>>>;
   }
 
   /**

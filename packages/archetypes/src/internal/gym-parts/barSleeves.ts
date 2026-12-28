@@ -12,7 +12,7 @@ import { declareSleevePart } from "./declareSleevePart";
 export function barSleeves(
   sleeve: Pick<
     AutoMovieArchetypeSleeve.ISleeveParams,
-    "length" | "diameter" | "collarWidth" | "kg"
+    "length" | "diameter" | "collarWidth" | "kg" | "color"
   >,
   loading: AutoMovieArchetypeSleeve.ILoading,
 ): Readonly<Record<"leftSleeve" | "rightSleeve", IAutoMoviePartAssembly>> {

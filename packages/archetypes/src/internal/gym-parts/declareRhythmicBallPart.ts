@@ -5,6 +5,7 @@ import { bandMiddle } from "../authored-measures/bandMiddle";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareRestingBall } from "../sport-parts/declareRestingBall";
 import { RHYTHMIC_BALL_BANDS } from "../training-apparatus/RHYTHMIC_BALL_BANDS";
+import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
 
 /** The rubber ball of rhythmic gymnastics, which also lies on an open palm at `push`. */
 export function declareRhythmicBallPart({
@@ -12,14 +13,17 @@ export function declareRhythmicBallPart({
   // The least that the norm admits is 0.4 kg.
   massKg = 0.41,
   material = "rubber",
-  drawing,
+  color = TRAINING_COLORS.rhythmicBall.ball,
+  ...traits
 }: AutoMovieArchetypeRhythmicBall.IPartParams = {}): IAutoMoviePartAssembly {
   return declareRestingBall({
+    ...traits,
     shape: "sphere",
     diameter,
     massKg,
     material,
-    drawing,
+    hollow: true,
+    color,
     sites: {
       push: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
     },

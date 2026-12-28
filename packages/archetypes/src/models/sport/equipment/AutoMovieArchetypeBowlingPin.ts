@@ -2,7 +2,6 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
@@ -92,8 +91,8 @@ export namespace AutoMovieArchetypeBowlingPin {
     readonly massKg?: PartMeasure;
     readonly material?: string;
 
-    /** Surface of the pin in high detail; the turned one when absent. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

@@ -9,6 +9,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { DISCUS_BANDS } from "../sport-implements/DISCUS_BANDS";
 import { DISCUS_REFERENCE } from "../sport-implements/DISCUS_REFERENCE";
+import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 
 type Measure = IStandingBodies.Measure;
 
@@ -27,6 +28,7 @@ export function declareDiscusPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeDiscus.Kind = input.kind ?? "men";
   const rule = DISCUS_BANDS[kind];
+  const colors = { ...SPORT_COLORS.discus, ...input.colors };
   const diameter: Measure = input.diameter ?? bandMiddle(rule.diameter!);
   const thickness: Measure = input.thickness ?? bandMiddle(rule.thickness!);
   const rim: Measure = input.rim ?? bandMiddle(rule.rim!);
@@ -52,7 +54,8 @@ export function declareDiscusPart(
               ],
             },
             material: input.material ?? "composite",
-            share: 1,
+            color: colors.disc,
+            weight: { type: "allocated" },
             // A plate is let into the middle of each side, and the body is cut back beside
             // the metal rim.
             drawing: input.drawing ??
@@ -85,6 +88,7 @@ export function declareDiscusPart(
             },
             at: [0, middle, 0],
             material: "steel",
+            color: colors.rim,
             weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.steel },
           },
         },

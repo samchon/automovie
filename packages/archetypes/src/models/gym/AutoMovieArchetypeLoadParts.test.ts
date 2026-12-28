@@ -7,6 +7,7 @@ import { quantity } from "../../internal/authored-measures/quantity";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../internal/test/archetypes/readPart";
+import { tallyPartColors } from "../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBarbell as Barbell } from "./AutoMovieArchetypeBarbell";
 import { AutoMovieArchetypeBench as Bench } from "./AutoMovieArchetypeBench";
@@ -236,6 +237,39 @@ test("draws a flat bench from the middle of its rule to both ends", () => {
       near(min.y, 0, `${id} on the floor`);
       near(fixture.weigh(id).mass, 30, `${id} mass`);
     }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("paints the steel, the discs and the pads of a load apart", () => {
+  const own: string = "#0a141e";
+  const disc = { key: "disc", part: WeightPlate.part({ color: own }), port: "bore" };
+  const fixture = openPartFixture({
+    barbell: Barbell.part({ colors: { sleeves: "#0a141f" }, leftPlates: [disc] }),
+    dumbbell: Dumbbell.part({ colors: { heads: own } }),
+    kettlebell: Kettlebell.part({ colors: { body: own } }),
+    curlBar: CurlBar.part(),
+    trapBar: TrapBar.part(),
+    flat: Bench.part({ colors: { pads: own } }),
+    adjustable: Bench.part({ ...adjustable, colors: { pads: own } }),
+  });
+  try {
+    const barbell = tallyPartColors(fixture, "barbell");
+    assert.equal(barbell[own], 1, "one plate");
+    assert.ok(barbell["#0a141f"]! > 0 && barbell["#0a141f"]! % 2 === 0, "both sleeves alike");
+    assert.equal(barbell["#b8bcc2"], 1, "one shaft");
+    assert.deepEqual(tallyPartColors(fixture, "dumbbell"), { "#b8bcc2": 1, [own]: 2 });
+    // The ball and its foot; the handle, two horns and two corners.
+    assert.deepEqual(tallyPartColors(fixture, "kettlebell"), { "#b8bcc2": 5, [own]: 2 });
+    assert.deepEqual(Object.keys(tallyPartColors(fixture, "curlBar")), ["#b8bcc2"]);
+    // A dark frame between two bright sleeves.
+    assert.equal(tallyPartColors(fixture, "trapBar")["#b8bcc2"], 2, "both sleeves");
+    assert.deepEqual(Object.keys(tallyPartColors(fixture, "trapBar")).sort(), ["#2f3236", "#b8bcc2"]);
+    assert.equal(tallyPartColors(fixture, "flat")[own], 1, "one pad");
+    assert.equal(tallyPartColors(fixture, "adjustable")[own], 2, "a back and a seat");
+    for (const id of ["barbell", "flat", "adjustable"])
+      assert.equal(tallyPartColors(fixture, id).none, undefined, id);
   } finally {
     fixture.close();
   }

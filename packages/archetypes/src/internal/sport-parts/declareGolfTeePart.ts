@@ -7,6 +7,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
 import { GOLF_TEE_REFERENCE } from "../sport-implements/GOLF_TEE_REFERENCE";
+import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 
 type Measure = IStandingBodies.Measure;
 
@@ -40,8 +41,14 @@ export function declareGolfTeePart(
   const brim: Measure = M.plus(stem, swell);
   const wood = {
     material,
+    color: input.color ?? SPORT_COLORS.golfTee.tee,
     weight: { type: "density", kgPerM3: densityKgPerM3 },
   } as const;
+  const cup: IStandingBodies.ISite = {
+    at: [0, height, 0],
+    surface: { type: "round", radius: seat },
+    holds: { turnY: { type: "open" } },
+  };
   return declareStandingBodies({
     base: "tee",
     bodies: {
@@ -86,13 +93,7 @@ export function declareGolfTeePart(
               }
             : {}),
         },
-        sites: {
-          mount: {
-            at: [0, height, 0],
-            surface: { type: "round", radius: seat },
-            holds: { turnY: { type: "open" } },
-          },
-        },
+        sites: { seat: cup, mount: cup },
       },
     },
   });

@@ -54,6 +54,9 @@ export namespace AutoMovieArchetypeSleeve {
     /** `iron` when absent. */
     readonly material?: string;
 
+    /** `#rrggbb`; near black when absent. */
+    readonly color?: string;
+
     /** A rule for its weight in place of `kg`. */
     readonly weight?: Weight;
 
@@ -99,6 +102,9 @@ export namespace AutoMovieArchetypeSleeve {
     /** `steel` when absent. */
     readonly material?: string;
 
+    /** `#rrggbb`; that of bright steel when absent. */
+    readonly color?: string;
+
     /** The plates from the collar out. A plate that comes off is a model of its own instead. */
     readonly plates?: readonly IPlateInstall[];
 
@@ -134,6 +140,9 @@ export namespace AutoMovieArchetypeSleeve {
 
     /** `steel` when absent. */
     readonly material?: string;
+
+    /** `#rrggbb`; that of bright steel when absent. */
+    readonly color?: string;
 
     /** Surface of the shaft in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];

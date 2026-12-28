@@ -2,10 +2,13 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBall } from "../../models/sport/equipment/AutoMovieArchetypeBall";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { bandMiddle } from "../authored-measures/bandMiddle";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BALL_BUILD_BANDS } from "../ball-equipment/BALL_BUILD_BANDS";
 import { BALL_BUILD_FORMS } from "../ball-equipment/BALL_BUILD_FORMS";
+import { BALL_BUILD_REBOUNDS } from "../ball-equipment/BALL_BUILD_REBOUNDS";
 import { BALL_BUILD_REFERENCE } from "../ball-equipment/BALL_BUILD_REFERENCE";
+import { BALL_COLOR } from "../ball-equipment/BALL_COLOR";
 import { BALL_DRESSES } from "../ball-equipment/BALL_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareRestingBall } from "./declareRestingBall";
@@ -19,18 +22,19 @@ export function declareBallPart(
     M.times(1 / Math.PI, circumference);
   if (input.kind === undefined)
     return declareRestingBall({
+      ...input,
       shape: input.shape ?? "sphere",
       diameter: input.circumference !== undefined
         ? across(input.circumference)
         : input.diameter,
-      length: input.length,
-      massKg: input.massKg,
       material: input.material ?? "composite",
-      drawing: input.drawing,
+      hollow: input.hollow ?? input.wall !== undefined,
+      color: input.color ?? BALL_COLOR,
     });
   const { kind } = input;
   const form: (typeof BALL_BUILD_FORMS)[AutoMovieArchetypeBall.Kind] =
     BALL_BUILD_FORMS[kind];
+  const rebound = BALL_BUILD_REBOUNDS[kind];
   const size = (
     dimension: AutoMovieArchetypeBall.Dimension,
   ): number | undefined => {
@@ -50,9 +54,15 @@ export function declareBallPart(
     length: input.length ?? size("length"),
     massKg: (input.massKg ?? size("mass"))!,
     material: input.material ?? form.rests ?? form.material ?? "composite",
-    // The drawn cover of an oval ball is stated for one that lies along its own `X`, while
-    // the turned solid of one stands along `Y`.
-    drawing: input.drawing ??
-      (form.shape === "oval" ? undefined : dressOf(BALL_DRESSES[kind], "ball")),
+    hollow: form.hollow,
+    wall: input.wall ?? form.wall,
+    color: input.color ?? form.color ?? BALL_COLOR,
+    // A ball that comes back up by a share of its fall has the root of it left of its speed.
+    restitution: input.restitution ??
+      (rebound !== undefined
+        ? Math.sqrt(bandMiddle(rebound.rise) / rebound.drop)
+        : form.restitution),
+    rolling: input.rolling,
+    drawing: input.drawing ?? dressOf(BALL_DRESSES[kind], "ball"),
   });
 }

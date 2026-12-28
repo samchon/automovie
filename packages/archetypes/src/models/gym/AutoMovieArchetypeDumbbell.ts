@@ -116,6 +116,9 @@ export namespace AutoMovieArchetypeDumbbell {
 
     /** Matter of the heads; `steel` when absent. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

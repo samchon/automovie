@@ -10,6 +10,7 @@ import { roundRod } from "../part-templates/roundRod";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
+import { WEIGHT_PLATE_COLOR } from "../strength-equipment/WEIGHT_PLATE_COLOR";
 import { sleeveFit } from "./sleeveFit";
 
 type Measure = IStandingBodies.Measure;
@@ -35,23 +36,21 @@ export function declareWeightPlatePart(
   const radius: Measure = M.times(0.5, diameter);
   const hole: Measure = M.times(0.5, bore);
   const [back, front]: Measure[] = [M.times(-0.5, thickness), M.times(0.5, thickness)];
-  /** A piece as thick as the plate, whose share of the matter is that of its face. */
+  /** A piece as thick as the plate, which takes its share of the matter by volume. */
   const piece = (
     name: string,
     shape: IStandingBodies.ISolid["shape"],
-    share: Measure,
-  ): Record<string, IStandingBodies.IShared> => ({
+  ): Record<string, IStandingBodies.IWeighed> => ({
     [name]: {
       shape,
       at: [0, radius, back!],
       turn: PART_FRAMES.Y_TO_POS_Z,
       material,
-      share,
+      color: input.color ?? WEIGHT_PLATE_COLOR,
+      weight: { type: "allocated" },
       drawing: dressOf(STRENGTH_DRESSES.weightPlate, name),
     },
   });
-  const between = (outer: Measure, inner: Measure): Measure =>
-    M.less(M.times(outer, outer), M.times(inner, inner));
   /** On the middle plane of the plate, `away` from its axis at an angle from level. */
   const spoke = (
     side: 1 | -1,
@@ -67,10 +66,10 @@ export function declareWeightPlatePart(
     turn: turnedFrame("z", M.times(side, M.less(angle, 90))),
     surface: { type: "rectangle", width: length, depth: thickness },
   });
-  const solids: Record<string, IStandingBodies.IShared> = {};
+  const solids: Record<string, IStandingBodies.IWeighed> = {};
   const mouths: Record<string, IStandingBodies.ISite> = {};
   if (openings === undefined)
-    Object.assign(solids, piece("disc", roundRod(thickness, radius, radius, hole), 1));
+    Object.assign(solids, piece("disc", roundRod(thickness, radius, radius, hole)));
   else {
     const { inner, outer, span, rise } = openings;
     const web = (from: Measure, to: Measure): IStandingBodies.ISolid["shape"] => ({
@@ -82,28 +81,14 @@ export function declareWeightPlatePart(
       arc: { from, to },
     });
     const half: Measure = M.times(0.5, span);
-    /** A web reaches from one opening to the other, farther round below raised ones. */
-    const webShare = (side: 1 | -1): Measure =>
-      M.times(
-        M.over(M.less(M.plus(180, M.times(2 * side, rise)), span), 360),
-        between(outer, inner),
-      );
     // A wall's angles run from `+X` toward the floor, so an opening on that side that rises
     // by an angle lies at minus that angle.
     Object.assign(
       solids,
-      piece("hub", roundRod(thickness, inner, inner, hole), between(inner, hole)),
-      piece("rim", roundRod(thickness, radius, radius, outer), between(radius, outer)),
-      piece(
-        "webLower",
-        web(M.less(half, rise), M.less(M.plus(180, rise), half)),
-        webShare(1),
-      ),
-      piece(
-        "webUpper",
-        web(M.plus(180, rise, half), M.less(M.less(360, rise), half)),
-        webShare(-1),
-      ),
+      piece("hub", roundRod(thickness, inner, inner, hole)),
+      piece("rim", roundRod(thickness, radius, radius, outer)),
+      piece("webLower", web(M.less(half, rise), M.less(M.plus(180, rise), half))),
+      piece("webUpper", web(M.plus(180, rise, half), M.less(M.less(360, rise), half))),
     );
     const middle: Measure = M.times(0.5, M.plus(outer, radius));
     const chord: Measure = M.times(2, M.times(middle, M.sine(half)));

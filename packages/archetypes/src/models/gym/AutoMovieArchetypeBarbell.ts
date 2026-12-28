@@ -178,6 +178,9 @@ export namespace AutoMovieArchetypeBarbell {
 
     /** The shaft of it between the two sleeves, which share the rest; an estimate when absent. */
     readonly shaftKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`; each plate states its own. */
+    readonly colors?: Readonly<Partial<Record<Exclude<Colored, "discs">, string>>>;
   }
 
   /**

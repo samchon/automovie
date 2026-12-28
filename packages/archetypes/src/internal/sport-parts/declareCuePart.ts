@@ -12,6 +12,7 @@ import { CUE_BANDS } from "../sport-implements/CUE_BANDS";
 import { CUE_BUTTS } from "../sport-implements/CUE_BUTTS";
 import { CUE_REFERENCE } from "../sport-implements/CUE_REFERENCE";
 import { CUE_SHAFTS } from "../sport-implements/CUE_SHAFTS";
+import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
 
@@ -29,6 +30,7 @@ export function declareCuePart(
   input: AutoMovieArchetypeCue.IPartParams = {},
 ): IAutoMoviePartAssembly {
   const piece = input.piece ?? "whole";
+  const colors = { ...SPORT_COLORS.cue, ...input.colors };
   const { length, buttLength, joint, collar, pin, taper, ferrule, leather } = {
     ...CUE_REFERENCE,
     ...input,
@@ -59,8 +61,10 @@ export function declareCuePart(
     shape: IStandingBodies.ISolid["shape"],
     material: "wood" | "steel" | "leather" | "plastic",
     density: number,
+    paint: AutoMovieArchetypeCue.Colored,
   ): Record<string, IStandingBodies.IWeighed> => ({
     [name]: {
+      color: colors[paint],
       shape,
       at: [from, butt, 0],
       turn: PART_FRAMES.Y_TO_POS_X_ROLL,
@@ -72,13 +76,13 @@ export function declareCuePart(
   /** The wood that takes what is left of the stated weight. */
   const takesRest = (
     solids: Record<string, IStandingBodies.IWeighed>,
-  ): Record<string, IStandingBodies.Solid> =>
+  ): Record<string, IStandingBodies.IWeighed> =>
     whole === undefined
       ? solids
       : Object.fromEntries(
-          Object.entries(solids).map(([name, { weight: _weight, ...solid }]) => [
+          Object.entries(solids).map(([name, solid]) => [
             name,
-            { ...solid, share: 1 },
+            { ...solid, weight: { type: "allocated" } as const },
           ]),
         );
   const { steel, maple } = MATERIAL_DENSITIES;
@@ -95,6 +99,7 @@ export function declareCuePart(
     },
     "wood",
     maple,
+    "shaft",
   );
   const bar = (
     at: Measure,
@@ -121,6 +126,7 @@ export function declareCuePart(
                     roundRod(grip, butt, neck),
                     "wood",
                     maple,
+                    "butt",
                   ),
                 ),
                 ...turned(
@@ -129,8 +135,9 @@ export function declareCuePart(
                   roundRod(collar, neck),
                   "steel",
                   steel,
+                  "joint",
                 ),
-                ...turned("pin", 0, roundRod(collar, bolt), "steel", steel),
+                ...turned("pin", 0, roundRod(collar, bolt), "steel", steel, "pin"),
               }
             : {}),
           ...(piece !== "butt"
@@ -141,6 +148,7 @@ export function declareCuePart(
                   roundRod(collar, neck, neck, bolt),
                   "steel",
                   steel,
+                  "joint",
                 ),
                 ...(piece === "shaft" ? takesRest(shaft) : shaft),
                 ...turned(
@@ -149,6 +157,7 @@ export function declareCuePart(
                   roundRod(ferrule, tip),
                   "plastic",
                   MATERIAL_DENSITIES.abs,
+                  "ferrule",
                 ),
                 ...turned(
                   "tip",
@@ -156,6 +165,7 @@ export function declareCuePart(
                   roundRod(leather, tip),
                   "leather",
                   MATERIAL_DENSITIES.leather,
+                  "tip",
                 ),
               }
             : {}),

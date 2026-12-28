@@ -4,6 +4,7 @@ import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUni
 import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { bandMiddle } from "../authored-measures/bandMiddle";
+import { BOWLING_PIN_COLORS } from "../ball-equipment/BOWLING_PIN_COLORS";
 import { BOWLING_PIN_FIGURES } from "../ball-equipment/BOWLING_PIN_FIGURES";
 import { BOWLING_PIN_MASS } from "../ball-equipment/BOWLING_PIN_MASS";
 import { BOWLING_PIN_PROFILE } from "../ball-equipment/BOWLING_PIN_PROFILE";
@@ -25,6 +26,23 @@ const CROWN: readonly (readonly [up: number, out: number])[] = [
 
 /** Between the rows of the listed profile on either side of the belly, in heights of the belly. */
 const HELD: number = (5.875 - 3.375) / 4.5;
+
+/**
+ * The turned body from the floor up, each piece from one row of the profile to before another,
+ * so that the two bands round the neck have a color of their own.
+ */
+const PIECES: readonly (readonly [
+  name: string,
+  from: number,
+  to: number | undefined,
+  paint: AutoMovieArchetypeBowlingPin.Colored,
+])[] = [
+  ["foot", 0, 9, "body"],
+  ["lowerBand", 8, 10, "bands"],
+  ["neck", 9, 11, "body"],
+  ["upperBand", 10, 12, "bands"],
+  ["head", 11, undefined, "body"],
+];
 
 /**
  * A turned wooden pin that stands on its base.
@@ -60,45 +78,39 @@ export function declareBowlingPinPart(
   ];
   const between = (share: number, low: Measure, high: Measure): Measure =>
     M.plus(M.times(1 - share, low), M.times(share, high));
+  const stations = [
+    ...BOWLING_PIN_PROFILE.map(([height, diameter]) => {
+      const next: number = rows.findIndex(({ from: [y] }) => y > height * INCH);
+      const [low, high] = [rows[next - 1]!, rows[next]!];
+      const share = (value: number, of: 0 | 1): number =>
+        (value * INCH - low.from[of]) / (high.from[of] - low.from[of]);
+      return {
+        y: between(share(height, 0), low.to[0], high.to[0]),
+        outer: M.times(0.5, between(share(diameter, 1), low.to[1], high.to[1])),
+      };
+    }),
+    { y: middle, outer: radius },
+    ...CROWN.map(([up, out]) => ({
+      y: M.plus(middle, M.times(up, radius)),
+      outer: M.times(out, radius),
+    })),
+  ];
+  const colors = { ...BOWLING_PIN_COLORS, ...input.colors };
   return declareStandingBodies({
     base: "pin",
     bodies: {
       pin: {
-        solids: {
-          pin: {
-            shape: {
-              type: "tube",
-              stations: [
-                ...BOWLING_PIN_PROFILE.map(([height, diameter]) => {
-                  const next: number = rows.findIndex(
-                    ({ from: [y] }) => y > height * INCH,
-                  );
-                  const [low, high] = [rows[next - 1]!, rows[next]!];
-                  const share = (value: number, of: 0 | 1): number =>
-                    (value * INCH - low.from[of]) / (high.from[of] - low.from[of]);
-                  return {
-                    y: between(share(height, 0), low.to[0], high.to[0]),
-                    outer: M.times(
-                      0.5,
-                      between(share(diameter, 1), low.to[1], high.to[1]),
-                    ),
-                  };
-                }),
-                { y: middle, outer: radius },
-                ...CROWN.map(([up, out]) => ({
-                  y: M.plus(middle, M.times(up, radius)),
-                  outer: M.times(out, radius),
-                })),
-              ],
+        solids: Object.fromEntries(
+          PIECES.map(([name, from, to, paint]): [string, IStandingBodies.IWeighed] => [
+            name,
+            {
+              shape: { type: "tube", stations: stations.slice(from, to) },
+              material: input.material ?? "wood",
+              color: colors[paint],
+              weight: { type: "allocated" },
             },
-            material: input.material ?? "wood",
-            weight: {
-              type: "measured",
-              kg: input.massKg ?? bandMiddle(BOWLING_PIN_MASS),
-            },
-            drawing: input.drawing,
-          },
-        },
+          ]),
+        ),
         sites: {
           rest: {
             turn: PART_FRAMES.Y_TO_NEG_Y,
@@ -117,5 +129,6 @@ export function declareBowlingPinPart(
         },
       },
     },
+    totalKg: input.massKg ?? bandMiddle(BOWLING_PIN_MASS),
   });
 }

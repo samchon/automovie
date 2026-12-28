@@ -7,6 +7,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
+import { RELAY_BATON_COLOR } from "../sport-implements/RELAY_BATON_COLOR";
 import { RELAY_BATON_REFERENCE } from "../sport-implements/RELAY_BATON_REFERENCE";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
@@ -19,10 +20,13 @@ export function declareRelayBatonPart({
   // The least that the rule admits.
   massKg = 0.05,
   material = "aluminium",
+  color = RELAY_BATON_COLOR,
   drawing = dressOf(SPORT_DRESSES.relayBaton, "tube"),
 }: AutoMovieArchetypeRelayBaton.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
   const mouth: IStandingBodies.ISite["surface"] = { type: "round", radius };
+  const front: IStandingBodies.ISite = { at: [0, length, 0], surface: mouth };
+  const back: IStandingBodies.ISite = { turn: PART_FRAMES.Y_TO_NEG_Y, surface: mouth };
   return declareStandingBodies({
     base: "baton",
     bodies: {
@@ -31,6 +35,7 @@ export function declareRelayBatonPart({
           tube: {
             shape: roundRod(length, radius, radius, M.less(radius, wall)),
             material,
+            color,
             weight: { type: "measured", kg: massKg },
             drawing,
           },
@@ -42,8 +47,10 @@ export function declareRelayBatonPart({
             surface: { type: "span", length, radius },
             holds: { turnX: { type: "open" } },
           },
-          frontTip: { at: [0, length, 0], surface: mouth },
-          backTip: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: mouth },
+          front,
+          back,
+          frontTip: front,
+          backTip: back,
         },
       },
     },

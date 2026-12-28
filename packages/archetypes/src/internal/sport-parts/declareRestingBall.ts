@@ -5,25 +5,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
-
-/** Sine and cosine of 22.5 degrees. */
-const [SINE, COSINE] = [
-  Math.sqrt(2 - Math.SQRT2) / 2,
-  Math.sqrt(2 + Math.SQRT2) / 2,
-];
-
-/** An ellipse from end to end: shares of half its length and of its greatest radius. */
-const OVAL: readonly (readonly [along: number, across: number])[] = [
-  [-1, 0],
-  [-COSINE, SINE],
-  [-Math.SQRT1_2, Math.SQRT1_2],
-  [-SINE, COSINE],
-  [0, 1],
-  [SINE, COSINE],
-  [Math.SQRT1_2, Math.SQRT1_2],
-  [COSINE, SINE],
-  [1, 0],
-];
+import type { IBallTraits } from "./IBallTraits";
 
 /**
  * A ball or a flat disc that rests on the floor over the origin.
@@ -31,7 +13,7 @@ const OVAL: readonly (readonly [along: number, across: number])[] = [
  * An oval ball lies with its long axis along `X`. A hand or two close on it at `grip` in its
  * middle, `top` is its highest point and `edge` the side of a disc toward `+Z`.
  */
-export function declareRestingBall(input: {
+export function declareRestingBall(input: IBallTraits & {
   readonly shape: "sphere" | "oval" | "disc";
   readonly diameter: IStandingBodies.Measure;
 
@@ -39,32 +21,28 @@ export function declareRestingBall(input: {
   readonly length?: IStandingBodies.Measure;
   readonly massKg: IStandingBodies.Measure;
   readonly material: string;
-  readonly drawing?: IStandingBodies.ISolid["drawing"];
+
+  /** Whether it is a skin round air; solid all through when absent. */
+  readonly hollow?: boolean;
 
   /** Sites of one family, beside the shared ones or in place of them. */
   readonly sites?: IStandingBodies.IBody["sites"];
   readonly rig?: IStandingBodies["rig"];
 }): IAutoMoviePartAssembly {
-  const { shape, diameter, length = diameter, material, drawing } = input;
+  const { shape, diameter, length = diameter, material, restitution, rolling } = input;
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
   const half: IStandingBodies.Measure = M.times(0.5, length);
   const middle: IStandingBodies.Measure = shape === "disc" ? half : radius;
-  const solid: Pick<IStandingBodies.ISolid, "shape" | "at" | "turn"> =
-    shape === "sphere"
-      ? { shape: { type: "sphere", radius }, at: [0, radius, 0] }
-      : shape === "disc"
-        ? { shape: roundRod(length, radius) }
-        : {
-            shape: {
-              type: "tube",
-              stations: OVAL.map(([along, across]) => ({
-                y: M.times(along, half),
-                outer: M.times(across, radius),
-              })),
-            },
-            at: [0, radius, 0],
-            turn: PART_FRAMES.Y_TO_POS_X_ROLL,
-          };
+  const solid: Pick<IStandingBodies.ISolid, "shape" | "at"> =
+    shape === "disc"
+      ? { shape: roundRod(length, radius) }
+      : {
+          shape: shape === "sphere"
+            ? { type: "sphere", radius }
+            : { type: "ellipsoid", radii: { x: half, y: radius, z: radius } },
+          at: [0, radius, 0],
+        };
+  const answers: boolean = restitution !== undefined || rolling !== undefined;
   return declareStandingBodies({
     base: "ball",
     bodies: {
@@ -73,8 +51,10 @@ export function declareRestingBall(input: {
           ball: {
             ...solid,
             material,
+            color: input.color,
+            hollow: input.hollow === true ? (input.wall ?? true) : undefined,
             weight: { type: "measured", kg: input.massKg },
-            drawing,
+            drawing: input.drawing,
           },
         },
         sites: {
@@ -103,6 +83,21 @@ export function declareRestingBall(input: {
         },
       },
     },
-    ...(input.rig !== undefined ? { rig: input.rig } : {}),
+    ...(answers || input.rig !== undefined
+      ? {
+          rig: {
+            ...input.rig,
+            ...(answers
+              ? {
+                  materials: [{
+                    id: material,
+                    ...(restitution !== undefined ? { restitution } : {}),
+                    ...(rolling !== undefined ? { rolling } : {}),
+                  }],
+                }
+              : {}),
+          },
+        }
+      : {}),
   });
 }

@@ -184,6 +184,9 @@ export namespace AutoMovieArchetypeCue {
 
     /** Of what is declared, kilograms; a lone half weighs as maple and metal when absent. */
     readonly massKg?: PartMeasure;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

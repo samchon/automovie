@@ -120,6 +120,9 @@ export namespace AutoMovieArchetypeShot {
     readonly massKg?: PartMeasure;
     readonly material?: string;
 
+    /** Its color, `#rrggbb`; that of {@link COLORS} when absent. */
+    readonly color?: string;
+
     /** Surface of the shot in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }

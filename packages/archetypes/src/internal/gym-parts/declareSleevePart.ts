@@ -8,7 +8,9 @@ import type {
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeSleeve } from "../../models/gym/AutoMovieArchetypeSleeve";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { STOCK_ROUGHNESS } from "../authored-measures/STOCK_ROUGHNESS";
 import { APPARATUS_DRESSES } from "../detail-forms/APPARATUS_DRESSES";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { asPartUse } from "../part-templates/asPartUse";
 import { placedPort } from "../part-templates/placedPort";
@@ -48,6 +50,8 @@ export function declareSleevePart(
         element: {
           shape: roundRod(length, radius),
           material: params.material ?? "steel",
+          color: params.color ?? LOAD_COLORS.barbell.sleeves,
+          roughness: STOCK_ROUGHNESS,
           weight: { type: "measured", kg },
         },
         ports: { pivot: placedPort({ accepts: "base" }), mount: collar },

@@ -7,6 +7,7 @@ import { composedTurn } from "../part-templates/composedTurn";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "../sport-parts/dressOf";
+import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
 import { sleevedFrame } from "./sleevedFrame";
 import { weldedRod } from "./weldedRod";
@@ -35,6 +36,7 @@ export function declareCurlBarPart(
     camber = 0.045,
     material = "steel",
   } = input;
+  const colors = { ...STRENGTH_COLORS.curlBar, ...input.colors };
   const radius: Measure = M.times(0.5, diameter);
   const first: Measure = M.times(0.5, middle);
   const second: Measure = M.plus(first, inner);
@@ -48,7 +50,7 @@ export function declareCurlBarPart(
     to: IStandingBodies.Point,
   ): Record<string, IStandingBodies.Solid> => ({
     [name]: {
-      ...weldedRod(from, to, radius, material),
+      ...weldedRod(from, to, radius, material, colors.bar),
       drawing: dressOf(STRENGTH_DRESSES.curlBar, name),
     },
   });
@@ -61,6 +63,7 @@ export function declareCurlBarPart(
       shape: { type: "sphere", radius },
       at: where,
       material,
+      color: colors.bar,
       weight: { type: "drawing" },
     },
   });
@@ -115,6 +118,15 @@ export function declareCurlBarPart(
       ["leftInnerGrip", "rightInnerGrip"],
       ["leftOuterGrip", "rightOuterGrip"],
     ],
-    { ...input, between, collar, loadable, sleeve, massKg, frameKg },
+    {
+      ...input,
+      between,
+      collar,
+      loadable,
+      sleeve,
+      massKg,
+      frameKg,
+      sleeveColor: colors.sleeves,
+    },
   );
 }

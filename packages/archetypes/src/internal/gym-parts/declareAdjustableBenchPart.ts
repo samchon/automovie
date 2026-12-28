@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetyp
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -28,6 +29,7 @@ export function declareAdjustableBenchPart(
 ): IAutoMoviePartAssembly {
   const { back, seat, width, height, pad, axle, tube, front, rear } = input;
   const { padMaterial = "leather", frameMaterial = "steel", roller } = input;
+  const colors = { ...LOAD_COLORS.bench, ...input.colors };
   const halfGap: Measure = M.times(0.5, input.gap);
   /** From the pads' top to both axles, and the height of the axles. */
   const drop: Measure = M.plus(pad, M.times(0.5, axle));
@@ -45,13 +47,13 @@ export function declareAdjustableBenchPart(
   const yoke: Measure = M.plus(tube, post);
   const top: Measure = M.less(height, M.times(0.5, pad));
 
-  /** A square tube of the base, whose share of its weight goes by its length. */
+  /** A square tube of the base, which shares its weight by volume with the others. */
   const beam = (
     name: string,
     axis: "x" | "y" | "z",
     length: Measure,
     at: IStandingBodies.Point,
-  ): Record<string, IStandingBodies.IShared> => ({
+  ): Record<string, IStandingBodies.IWeighed> => ({
     [name]: {
       shape: {
         type: "box",
@@ -61,7 +63,8 @@ export function declareAdjustableBenchPart(
       },
       at,
       material: frameMaterial,
-      share: length,
+      color: colors.frame,
+      weight: { type: "allocated" },
       drawing: dressOf(LOAD_DRESSES.bench, name),
     },
   });
@@ -70,16 +73,17 @@ export function declareAdjustableBenchPart(
     from: IStandingBodies.Point,
     to: IStandingBodies.Point,
     radius: Measure,
-    material: "steel" | "foam",
+    paint: AutoMovieArchetypeBench.Colored,
   ): Record<string, IStandingBodies.IWeighed> => ({
     [name]: {
       ...strutBetween(from, to, radius),
-      material,
+      material: paint === "pads" ? "foam" : "steel",
+      color: colors[paint],
       weight: {
         type: "density",
-        kgPerM3: material === "steel"
-          ? MATERIAL_DENSITIES.steel
-          : MATERIAL_DENSITIES.foamRubber,
+        kgPerM3: paint === "pads"
+          ? MATERIAL_DENSITIES.foamRubber
+          : MATERIAL_DENSITIES.steel,
       },
       drawing: dressOf(LOAD_DRESSES.bench, name),
     },
@@ -90,14 +94,14 @@ export function declareAdjustableBenchPart(
     z: Measure,
     length: Measure,
     radius: Measure,
-    material: "steel" | "foam",
+    paint: AutoMovieArchetypeBench.Colored,
   ) =>
     rod(
       name,
       [M.times(-0.5, length), y, z],
       [M.times(0.5, length), y, z],
       radius,
-      material,
+      paint,
     );
   /** A pad along `Z`, whose share of the pads' weight goes by its length. */
   const cushion = (
@@ -109,6 +113,7 @@ export function declareAdjustableBenchPart(
       shape: { type: "box", width, height: pad, depth: length },
       at: [0, top, z],
       material: padMaterial,
+      color: colors.pads,
       weight: {
         type: "measured",
         kg: M.times(input.padKg, M.over(length, M.plus(back, seat))),
@@ -162,8 +167,8 @@ export function declareAdjustableBenchPart(
               };
             }),
           ),
-          ...across("axle-back", level, behind, between, thin, "steel"),
-          ...across("axle-seat", level, ahead, between, thin, "steel"),
+          ...across("axle-back", level, behind, between, thin, "metal"),
+          ...across("axle-seat", level, ahead, between, thin, "metal"),
           ...(roller === undefined
             ? {}
             : {
@@ -173,14 +178,14 @@ export function declareAdjustableBenchPart(
                   rollerZ,
                   roller.length,
                   M.times(0.5, roller.diameter),
-                  "foam",
+                  "pads",
                 ),
                 ...rod(
                   "roller-post",
                   [0, tube, front],
                   [0, roller.height, rollerZ],
                   thin,
-                  "steel",
+                  "frame",
                 ),
               }),
         },

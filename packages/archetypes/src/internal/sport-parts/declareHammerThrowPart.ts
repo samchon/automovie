@@ -10,6 +10,7 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { strutBetween } from "../part-templates/strutBetween";
 import { HAMMER_THROW_BANDS } from "../sport-implements/HAMMER_THROW_BANDS";
 import { HAMMER_THROW_REFERENCE } from "../sport-implements/HAMMER_THROW_REFERENCE";
+import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
 
@@ -36,6 +37,7 @@ export function declareHammerThrowPart(
   const { handleDiameter = 0.012, handleWidth = 0.11, wireDiameter = 0.003 } = input;
   const diameter: Measure =
     input.diameter ?? bandMiddle(HAMMER_THROW_BANDS[kind].diameter!);
+  const colors = { ...SPORT_COLORS.hammerThrow, ...input.colors };
   const radius: Measure = M.times(0.5, diameter);
   const grip: Measure = M.times(0.5, handleDiameter);
   const loop: IStandingBodies.Point = [0, M.less(length, handleDepth), 0];
@@ -52,6 +54,7 @@ export function declareHammerThrowPart(
   const brace = (side: 1 | -1): IStandingBodies.IWeighed => ({
     ...strutBetween(loop, end(side), M.times(0.5, braceDiameter)),
     ...steel,
+    color: colors.handle,
   });
   return declareStandingBodies({
     base: "hammer",
@@ -62,18 +65,21 @@ export function declareHammerThrowPart(
             shape: { type: "sphere", radius },
             at: [0, radius, 0],
             material: input.material ?? "iron",
-            share: 1,
+            color: colors.head,
+            weight: { type: "allocated" },
             drawing: input.drawing ?? dressOf(SPORT_DRESSES.hammerThrow, "head"),
           },
           wire: {
             ...strutBetween([0, diameter, 0], loop, M.times(0.5, wireDiameter)),
             ...steel,
+            color: colors.wire,
           },
           leftBrace: brace(1),
           rightBrace: brace(-1),
           handle: {
             ...strutBetween(end(-1), end(1), grip),
             ...steel,
+            color: colors.handle,
             drawing: dressOf(SPORT_DRESSES.hammerThrow, "handle"),
           },
         },
@@ -82,6 +88,11 @@ export function declareHammerThrowPart(
             at: [0, M.plus(length, grip), 0],
             surface: { type: "span", length: handleWidth, radius: grip },
             holds: { turnX: { type: "open" } },
+          },
+          head: {
+            at: [0, radius, 0],
+            turn: PART_FRAMES.Y_TO_NEG_Y,
+            surface: { type: "point" },
           },
           tip: { turn: PART_FRAMES.Y_TO_NEG_Y, surface: { type: "point" } },
         },

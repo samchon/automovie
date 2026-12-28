@@ -130,6 +130,9 @@ export namespace AutoMovieArchetypeKettlebell {
 
     /** Matter of the bell and its handle; `steel` when absent. */
     readonly material?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

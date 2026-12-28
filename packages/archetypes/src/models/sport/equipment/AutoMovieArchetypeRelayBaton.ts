@@ -105,6 +105,9 @@ export namespace AutoMovieArchetypeRelayBaton {
     > {
     readonly material?: string;
 
+    /** `#rrggbb`; {@link COLOR} when absent. */
+    readonly color?: string;
+
     /** Surface of the tube in high detail. */
     readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
@@ -112,8 +115,8 @@ export namespace AutoMovieArchetypeRelayBaton {
   /**
    * Declare a relay baton as one part that stands with its back end on `base`.
    *
-   * `grip` is the tube along its whole length, taken from `-Z`. `frontTip` and `backTip` are
-   * its two ends, each `+Y` out of the tube.
+   * `grip` is the tube along its whole length, taken from `-Z`. `front` and `back` are its
+   * two ends, each `+Y` out of the tube, and `frontTip` and `backTip` the same two.
    *
    * @param params The sizes; those of {@link REFERENCE} when absent.
    */

@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSqueeze,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../internal/animal-parts/PartMeasure";
 import { declareRhythmicBallPart } from "../../internal/gym-parts/declareRhythmicBallPart";
+import type { IBallTraits } from "../../internal/sport-parts/IBallTraits";
 import { RHYTHMIC_BALL_BANDS } from "../../internal/training-apparatus/RHYTHMIC_BALL_BANDS";
 import { RHYTHMIC_BALL_UNITS } from "../../internal/training-apparatus/RHYTHMIC_BALL_UNITS";
 import { TRAINING_COLORS } from "../../internal/training-apparatus/TRAINING_COLORS";
@@ -105,13 +105,10 @@ export namespace AutoMovieArchetypeRhythmicBall {
   export const REFERENCE = { mass: 0.41 } as const;
 
   /** A ball that is one part, metres and kilograms. */
-  export interface IPartParams {
+  export interface IPartParams extends IBallTraits {
     readonly diameter?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
-
-    /** Surface of the ball in high detail. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
   /**

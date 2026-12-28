@@ -7,7 +7,6 @@ import type {
   IAutoMovieModelLimit,
   IAutoMovieModelValue,
   IAutoMoviePartAssembly,
-  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import type { PartMeasure } from "../../../internal/animal-parts/PartMeasure";
@@ -19,6 +18,7 @@ import { BALL_BUILD_RULES } from "../../../internal/ball-equipment/BALL_BUILD_RU
 import { BALL_BUILD_UNITS } from "../../../internal/ball-equipment/BALL_BUILD_UNITS";
 import { createBall } from "../../../internal/ball-equipment/createBall";
 import { detailBall } from "../../../internal/ball-equipment/detailBall";
+import type { IBallTraits } from "../../../internal/sport-parts/IBallTraits";
 import { declareBallPart } from "../../../internal/sport-parts/declareBallPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
@@ -211,7 +211,7 @@ export namespace AutoMovieArchetypeBall {
   > = BALL_BUILD_REFERENCE;
 
   /** What an author may state of any ball that is one part. */
-  export interface IPartSizes {
+  export interface IPartSizes extends IBallTraits {
     /** Across the ball, an oval one's across its middle, metres. */
     readonly diameter?: PartMeasure;
 
@@ -225,12 +225,13 @@ export namespace AutoMovieArchetypeBall {
     readonly length?: PartMeasure;
     readonly massKg?: PartMeasure;
     readonly material?: string;
-
-    /** Surface of the ball in high detail; that of its kind when absent. */
-    readonly drawing?: IAutoMoviePartLeaf["drawing"];
   }
 
-  /** A ball of a sport, whose rule gives every size that its author leaves out. */
+  /**
+   * A ball of a sport, whose rule gives every size that its author leaves out.
+   *
+   * Its color, its wall, how it comes back and its surface are those of its kind when absent.
+   */
   export interface IKindPartParams extends IPartSizes {
     readonly kind: Kind;
   }
@@ -241,6 +242,9 @@ export namespace AutoMovieArchetypeBall {
 
     /** Its outline; a sphere when absent. An oval or a disc needs its `length`. */
     readonly shape?: IForm["shape"];
+
+    /** Whether it is a skin round air; as its `wall` says when absent. */
+    readonly hollow?: boolean;
     readonly diameter: PartMeasure;
     readonly massKg: PartMeasure;
   }

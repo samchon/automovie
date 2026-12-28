@@ -11,6 +11,7 @@ import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
+import { tallyPartColors } from "../../../internal/test/archetypes/tallyPartColors";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeBowlingPin as BowlingPin } from "./AutoMovieArchetypeBowlingPin";
 import { AutoMovieArchetypeCue as Cue } from "./AutoMovieArchetypeCue";
@@ -99,8 +100,10 @@ test("stands a relay baton on its open back end", () => {
   readPart(RelayBaton.part(), (baton) => {
     baton.spans([-0.02, 0, -0.02], [0.02, 0.3, 0.02]);
     baton.stands("grip", [0, 0.15, 0], [0, 0, -1]);
-    baton.stands("frontTip", [0, 0.3, 0], [0, 1, 0]);
-    baton.stands("backTip", [0, 0, 0], [0, -1, 0]);
+    for (const [front, back] of [["front", "back"], ["frontTip", "backTip"]] as const) {
+      baton.stands(front, [0, 0.3, 0], [0, 1, 0]);
+      baton.stands(back, [0, 0, 0], [0, -1, 0]);
+    }
     near(baton.weigh().mass, 0.05, "mass");
     assertTriple(baton.weigh().centre, [0, 0.15, 0], "centre", 1e-6);
   });
@@ -110,7 +113,7 @@ test("weighs a golf tee by its wood and buries only a stated spike", () => {
   readPart(GolfTee.part(), (tee) => {
     // A stem of 122.15 mm3, a flare of 117.64 mm3 and a lip of 15.41 mm3 at 600 kg/m3.
     near(tee.weigh().mass, 1.5312e-4, "tee", 1e-8);
-    tee.stands("mount", [0, 0.015, 0], [0, 1, 0]);
+    for (const cup of ["seat", "mount"]) tee.stands(cup, [0, 0.015, 0], [0, 1, 0]);
     tee.spans([-0.0055, 0, -0.0055], [0.0055, 0.01545, 0.0055]);
   });
   readPart(GolfTee.part({ height: 0.02, buried: 0.035 }), (tee) => {
@@ -125,6 +128,8 @@ test("hangs nearly all of a throwing hammer's weight in its head", () => {
     hammer.stands("grip", [0, 1.221, 0], [0, 1, 0]);
     assertTriple(hammer.port("grip").along, [1, 0, 0], "grip");
     hammer.stands("tip", [0, 0, 0], [0, -1, 0]);
+    // Half of the 110 to 130 mm of the rule's head.
+    hammer.stands("head", [0, 0.06, 0], [0, -1, 0]);
     near(hammer.weigh().mass, 7.26, "mass");
     // 55.2 g of wire at 0.6175 m, 94.2 g of braces at 1.168 m and 97.7 g of grip at 1.221 m
     // lift the centre out of the head's middle at 0.06 m.
@@ -181,6 +186,46 @@ test("lies a cue along X and takes it apart at the joint", () => {
     butt.spans([-reach, 0, -half], [0.02, 2 * half, half]);
     near(butt.weigh().mass, 0.43, "butt");
   });
+});
+
+test("paints each piece of an implement in its own color or its author's", () => {
+  const own: string = "#0a141e";
+  const painted: readonly (readonly [
+    part: IAutoMoviePartAssembly,
+    pieces: Readonly<Record<string, number>>,
+  ])[] = [
+    // A foot, a neck and a head between two bands.
+    [BowlingPin.part(), { "#f7f2e9": 3, "#b12731": 2 }],
+    [BowlingPin.part({ colors: { bands: own } }), { "#f7f2e9": 3, [own]: 2 }],
+    [Discus.part({ colors: { rim: own } }), { "#8a8d91": 1, [own]: 1 }],
+    // The grip and the two braces that hold it.
+    [HammerThrow.part({ colors: { handle: own } }), { "#4a4d52": 1, "#8a8d91": 1, [own]: 3 }],
+    [Javelin.part({ colors: { cord: own } }), { "#8d9197": 1, "#c9ccd1": 2, [own]: 1 }],
+    // A stem with its flare, and the lip round the cup.
+    [GolfTee.part(), { "#dca96c": 2 }],
+    [GolfTee.part({ color: own }), { [own]: 2 }],
+    [RelayBaton.part({ color: own }), { [own]: 1 }],
+  ];
+  const fixture = openPartFixture({
+    ...Object.fromEntries(painted.map(([part], k) => [`painted${k}`, part])),
+    cue: Cue.part({ colors: { tip: own } }),
+  });
+  try {
+    // Compared at once, so that one failure tells of every implement.
+    assert.deepEqual(
+      painted.map((_, k) => tallyPartColors(fixture, `painted${k}`)),
+      painted.map(([, pieces]) => pieces),
+    );
+    const cue = tallyPartColors(fixture, "cue");
+    assert.equal(cue[own], 1, "tip");
+    // Wood on either side of a metal joint, and a ferrule under the tip.
+    for (const color of ["#3b2414", "#b9bcc2", "#e8d8b8", "#f3efe4"])
+      assert.ok(cue[color]! > 0, color);
+    assert.equal(cue["#3d5a86"], undefined, "stock tip");
+    assert.equal(cue.none, undefined);
+  } finally {
+    fixture.close();
+  }
 });
 
 /** A size left to the draw, and how the finished thing tells it. */

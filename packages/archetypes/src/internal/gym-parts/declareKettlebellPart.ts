@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArc
 import { declareMirrorSymmetry } from "../animal-parts/declareMirrorSymmetry";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { MEASURE as M } from "../authored-measures/MEASURE";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
@@ -31,6 +32,7 @@ export function declareKettlebellPart(
     massKg = 16,
     material = "steel",
   } = input;
+  const colors = { ...LOAD_COLORS.kettlebell, ...input.colors };
   const radius: Measure = M.times(0.5, diameter);
   const slim: Measure = M.times(0.5, handleDiameter);
   /** Heights of the handle's middle and of its underside. */
@@ -50,6 +52,7 @@ export function declareKettlebellPart(
   ): IStandingBodies.IWeighed => ({
     ...place,
     material,
+    color: name === "foot" ? colors.body : colors.handle,
     weight: { type: "density", kgPerM3: MATERIAL_DENSITIES.steel },
     drawing: dressOf(LOAD_DRESSES.kettlebell, name),
   });
@@ -72,6 +75,7 @@ export function declareKettlebellPart(
           shape: { type: "sphere", radius: slim },
           at: [x, level, 0],
           material,
+          color: colors.handle,
           weight: { type: "drawing" },
         } satisfies IStandingBodies.IWeighed,
       },
@@ -97,7 +101,8 @@ export function declareKettlebellPart(
             shape: { type: "sphere", radius },
             at: [0, radius, 0],
             material,
-            share: 1,
+            color: colors.body,
+            weight: { type: "allocated" },
             drawing: dressOf(LOAD_DRESSES.kettlebell, "body"),
           },
           ...(foot === false

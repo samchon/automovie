@@ -4,6 +4,7 @@ import type { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetyp
 import { MEASURE as M } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BENCH_BANDS } from "../load-models/BENCH_BANDS";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { LOAD_DRESSES } from "../load-models/LOAD_DRESSES";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
@@ -30,6 +31,7 @@ export function declareFlatBenchPart(
     padMaterial = "leather",
     frameMaterial = "steel",
   } = input;
+  const colors = { ...LOAD_COLORS.bench, ...input.colors };
   const under: Measure = M.less(height, pad);
   const front: Measure = M.times(0.5, length);
   const corner = (
@@ -45,6 +47,7 @@ export function declareFlatBenchPart(
         M.times(z, M.less(front, inset)),
       ],
       material: frameMaterial,
+      color: colors.metal,
       // An estimate: the steel weighs twice the pad with its board.
       share: 0.5,
       drawing: dressOf(LOAD_DRESSES.bench, `leg-${name}`),
@@ -59,6 +62,7 @@ export function declareFlatBenchPart(
             shape: { type: "box", width, height: pad, depth: length },
             at: [0, M.less(height, M.times(0.5, pad)), 0],
             material: padMaterial,
+            color: colors.pads,
             share: 1,
             drawing: dressOf(LOAD_DRESSES.bench, "pad"),
           },

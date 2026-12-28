@@ -116,12 +116,15 @@ export namespace AutoMovieArchetypeGolfTee {
     readonly buried?: PartMeasure;
     readonly densityKgPerM3?: number;
     readonly material?: string;
+
+    /** Its color, `#rrggbb`; that of {@link COLORS} when absent. */
+    readonly color?: string;
   }
 
   /**
    * Declare a golf tee as one part whose `base` is the turf line.
    *
-   * A ball stands on `mount`, the level cup inside the lip.
+   * A ball stands on `seat`, the level cup inside the lip, which `mount` names too.
    *
    * @param params The sizes; those of {@link REFERENCE} when absent.
    */

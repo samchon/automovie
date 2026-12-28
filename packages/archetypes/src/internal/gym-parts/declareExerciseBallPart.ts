@@ -9,6 +9,7 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { frontEdgeSeat } from "../part-templates/frontEdgeSeat";
 import { declareRestingBall } from "../sport-parts/declareRestingBall";
 import { dressOf } from "../sport-parts/dressOf";
+import { EXERCISE_BALL_COLORS } from "../strength-equipment/EXERCISE_BALL_COLORS";
 
 /**
  * A ball to sit on, lie over, lift or throw.
@@ -21,7 +22,9 @@ export function declareExerciseBallPart({
   diameter = 0.65,
   massKg = 1.2,
   material = "plastic",
+  color = EXERCISE_BALL_COLORS[fill],
   drawing = dressOf(EXERCISE_BALL_DRESSES[fill], "ball"),
+  ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
   const palm = (turn: IStandingBodies.Turn): IStandingBodies.ISite => ({
@@ -30,10 +33,13 @@ export function declareExerciseBallPart({
     surface: { type: "span", length: radius, radius },
   });
   return declareRestingBall({
+    ...traits,
     shape: "sphere",
     diameter,
     massKg,
     material,
+    hollow: fill === "air",
+    color,
     drawing,
     sites: {
       leftGrip: palm(PART_FRAMES.Y_TO_POS_X),

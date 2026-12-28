@@ -17,9 +17,10 @@ import { sleevedBar } from "./sleevedBar";
  *
  * The frame weighs what is stated of it, and the sleeves share what it leaves of the bar.
  *
- * @param frame Its rods, with their shares, and the places where it is held.
+ * @param frame Its rods, and the places where it is held.
  * @param pairs The held places that change sides in a mirror.
- * @param bar The sizes and the weights that every such bar states, metres and kilograms.
+ * @param bar The sizes and the weights that every such bar states, metres and kilograms, and
+ *   the color of its sleeves.
  */
 export function sleevedFrame(
   frame: Required<Pick<IStandingBodies.IBody, "solids" | "sites">>,
@@ -31,13 +32,14 @@ export function sleevedFrame(
         | "massKg" | "frameKg",
         IStandingBodies.Measure
       >
-    >,
+    > & { readonly sleeveColor: string },
 ): IAutoMoviePartAssembly {
   const { leftSleeve, rightSleeve } = barSleeves(
     {
       length: M.plus(bar.collar, bar.loadable),
       diameter: bar.sleeve,
       collarWidth: bar.collar,
+      color: bar.sleeveColor,
       kg: M.times(0.5, M.less(bar.massKg, bar.frameKg)),
     },
     bar,

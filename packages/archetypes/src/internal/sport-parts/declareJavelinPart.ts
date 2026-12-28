@@ -10,6 +10,7 @@ import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
 import { JAVELIN_BANDS } from "../sport-implements/JAVELIN_BANDS";
 import { JAVELIN_REFERENCE } from "../sport-implements/JAVELIN_REFERENCE";
+import { SPORT_COLORS } from "../sport-implements/SPORT_COLORS";
 import { SPORT_DRESSES } from "../sport-implements/SPORT_DRESSES";
 import { dressOf } from "./dressOf";
 
@@ -39,6 +40,7 @@ export function declareJavelinPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeJavelin.Kind = input.kind ?? "men";
   const rule = JAVELIN_BANDS[kind];
+  const colors = { ...SPORT_COLORS.javelin, ...input.colors };
   const shape = { ...JAVELIN_REFERENCE[kind], ...input };
   const length: Measure = input.length ?? bandMiddle(rule.length!);
   const balance: Measure = input.balance ?? bandMiddle(rule.balance!);
@@ -64,6 +66,7 @@ export function declareJavelinPart(
               ],
             },
             material: "steel",
+            color: colors.head,
             share: SHARES.head,
           },
           shaft: {
@@ -76,6 +79,7 @@ export function declareJavelinPart(
               ],
             },
             material,
+            color: colors.shaft,
             share: SHARES.shaft,
           },
           tail: {
@@ -89,12 +93,14 @@ export function declareJavelinPart(
               ],
             },
             material,
+            color: colors.shaft,
             share: SHARES.tail,
           },
           cord: {
             shape: roundRod(cordWidth, cord),
             at: [0, M.less(balance, M.times(0.5, cordWidth)), 0],
             material: "fabric",
+            color: colors.cord,
             weight: { type: "drawing" },
             drawing: dressOf(SPORT_DRESSES.javelin, "cord"),
           },

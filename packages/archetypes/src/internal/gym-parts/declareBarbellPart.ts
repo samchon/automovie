@@ -5,6 +5,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { publishedSize } from "../authored-measures/publishedSize";
 import { BARBELL_BANDS } from "../load-models/BARBELL_BANDS";
 import { BARBELL_RULE } from "../load-models/BARBELL_RULE";
+import { LOAD_COLORS } from "../load-models/LOAD_COLORS";
 import { barSleeves } from "./barSleeves";
 import { declareLoadedBarPart } from "./declareLoadedBarPart";
 
@@ -32,7 +33,9 @@ export function declareBarbellPart(
     grip = 0.6,
     hand = 0.1,
   } = input;
+  const colors = { ...LOAD_COLORS.barbell, ...input.colors };
   return declareLoadedBarPart({
+    color: colors.shaft,
     between,
     shaftDiameter: diameter,
     grip,
@@ -40,6 +43,7 @@ export function declareBarbellPart(
     shaftKg,
     ...barSleeves(
       {
+        color: colors.sleeves,
         length: M.times(0.5, M.less(length, between)),
         diameter: sleeve,
         collarWidth: shoulder,

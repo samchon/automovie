@@ -5,6 +5,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { dressOf } from "../sport-parts/dressOf";
+import { STRENGTH_COLORS } from "../strength-equipment/STRENGTH_COLORS";
 import { STRENGTH_DRESSES } from "../strength-equipment/STRENGTH_DRESSES";
 import { sleevedFrame } from "./sleevedFrame";
 import { weldedRod } from "./weldedRod";
@@ -36,6 +37,7 @@ export function declareTrapBarPart(
     raise = 0.1,
     material = "steel",
   } = input;
+  const colors = { ...STRENGTH_COLORS.trapBar, ...input.colors };
   const [thick, thin]: Measure[] = [M.times(0.5, tube), M.times(0.5, handleDiameter)];
   const deep: Measure = M.times(0.5, width);
   /** Half the length of a handle. */
@@ -50,7 +52,7 @@ export function declareTrapBarPart(
     radius: Measure,
   ): Record<string, IStandingBodies.Solid> => ({
     [name]: {
-      ...weldedRod(from, to, radius, material),
+      ...weldedRod(from, to, radius, material, colors.frame),
       drawing: dressOf(STRENGTH_DRESSES.trapBar, name),
     },
   });
@@ -106,6 +108,15 @@ export function declareTrapBarPart(
       ["leftGrip", "rightGrip"],
       ...(raise === false ? [] : [["leftHighGrip", "rightHighGrip"] as const]),
     ],
-    { ...input, between, collar, loadable, sleeve, massKg, frameKg },
+    {
+      ...input,
+      between,
+      collar,
+      loadable,
+      sleeve,
+      massKg,
+      frameKg,
+      sleeveColor: colors.sleeves,
+    },
   );
 }
