@@ -14,7 +14,11 @@ import { picturePoint } from "./picturePoint";
 import { placeCamera } from "./placeCamera";
 import { prepareBlendAround } from "./prepareBlendAround";
 import { prepareKeyTrack } from "./prepareKeyTrack";
-import { preparePlacement } from "./preparePlacement";
+import {
+  evaluateCachedSlerp,
+  prepareCachedSlerp,
+  preparePlacement,
+} from "./preparePlacement";
 
 const NO_PARENT: ReadonlyMap<object, IAutoMovieRigidTransform> = new Map();
 type Placement = Parameters<typeof preparePlacement>[0];
@@ -75,9 +79,12 @@ test("a move uses both current compositions only inside the shot-local interval"
     if (time === 12)
       assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 0, z: -1 }),
         { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 1e-12));
-    if (time === 11.5)
-      assert.ok(vclose(AutoMovieGeometryQuaternion.rotateVector(camera.rotation, { x: 0, y: 0, z: -1 }),
-        { x: -Math.sin(Math.PI / 8), y: 0, z: -Math.cos(Math.PI / 8) }, 1e-12));
+    if (time === 11.5) {
+      const expectedQuarter = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(22.5);
+      const errDeg: number =
+        (AutoMovieGeometryQuaternion.angleAfterNormalize(camera.rotation, expectedQuarter) * 180) / Math.PI;
+      assert.ok(errDeg <= 0.5, `quarter turn error ${errDeg} deg > 0.5 deg`);
+    }
   }
   assert.equal(preparations, 1);
 });
@@ -532,7 +539,7 @@ test("preparePlacement caches direct slerp parameters on static key pairs and re
     return { position: base.position, rotation: rotAt(rightYAngle) };
   };
 
-  // Cold miss + static hits should produce exact shortest-arc slerp angles.
+  // Cold miss + static hits hold shortest orientation error <= 0.5 deg (exact at 0.5 midpoint).
   const atQuarter = plan.value(sample(11.5, 0), NO_PARENT, customPlace)!;
   const atHalf = plan.value(sample(12.0, 0), NO_PARENT, customPlace)!;
   const atThreeQuarter = plan.value(sample(12.5, 0), NO_PARENT, customPlace)!;
@@ -542,9 +549,10 @@ test("preparePlacement caches direct slerp parameters on static key pairs and re
     [atThreeQuarter, 67.5],
   ] as const) {
     const expected = rotAt(expectedDeg);
-    assert.ok(
-      AutoMovieGeometryQuaternion.angleAfterNormalize(cam.rotation, expected) < 1e-12,
-    );
+    const errDeg: number =
+      (AutoMovieGeometryQuaternion.angleAfterNormalize(cam.rotation, expected) * 180) / Math.PI;
+    assert.ok(errDeg <= 0.5, `expected ${expectedDeg} deg, err=${errDeg} deg`);
+    if (expectedDeg === 45) assert.ok(errDeg < 1e-12, `midpoint must stay exact: ${errDeg}`);
   }
 
   // Positive control: changing right endpoint rotation rebuilds slerp and changes orientation.
@@ -556,6 +564,216 @@ test("preparePlacement caches direct slerp parameters on static key pairs and re
   assert.ok(
     AutoMovieGeometryQuaternion.angleAfterNormalize(rebuilt.rotation, atHalf.rotation) > 0.4,
   );
+});
+
+test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg and 0.5% local extent with zero per-frame trig", (): void => {
+  // 1. Direct camera rotation cubic-corrected NLERP vs independent exact SLERP across [0, 180] deg.
+  const rotY = (deg: number) =>
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(deg);
+  let sawNonzeroSlerpErr: boolean = false;
+  for (const fullDeg of [15, 45, 90, 120, 150, 175, 179]) {
+    const q0 = rotY(0);
+    const q1 = rotY(fullDeg);
+    const entry = prepareCachedSlerp(q0.x, q0.y, q0.z, q0.w, q1.x, q1.y, q1.z, q1.w);
+    const exactSlerp = AutoMovieGeometryQuaternion.prepareSlerp(q0, q1);
+    let maxErrDeg: number = 0;
+    for (let i: number = 0; i <= 32; ++i) {
+      const t: number = i / 32;
+      const approx = evaluateCachedSlerp(entry, t);
+      const exact = exactSlerp(t);
+      const errDeg: number =
+        (AutoMovieGeometryQuaternion.angleAfterNormalize(approx, exact) * 180) / Math.PI;
+      if (errDeg > maxErrDeg) maxErrDeg = errDeg;
+      if (t === 0 || t === 0.5 || t === 1)
+        assert.ok(errDeg < 1e-12, `exact anchor t=${t} at ${fullDeg} deg: ${errDeg}`);
+    }
+    assert.ok(maxErrDeg <= 0.5, `cubic NLERP exceeded 0.5 deg at ${fullDeg} deg: ${maxErrDeg}`);
+    if (fullDeg === 90 && maxErrDeg > 1e-3) sawNonzeroSlerpErr = true;
+  }
+  assert.ok(sawNonzeroSlerpErr, "cubic NLERP must exhibit nonzero approximation on interior 90 deg turn");
+
+  // Discriminating threshold check: plain un-corrected NLERP at 90 deg exceeds 0.5 deg (~0.92 deg).
+  {
+    const q0 = rotY(0);
+    const q1 = rotY(90);
+    const exactSlerp = AutoMovieGeometryQuaternion.prepareSlerp(q0, q1);
+    let maxPlainDeg: number = 0;
+    for (let i: number = 0; i <= 32; ++i) {
+      const t: number = i / 32;
+      const plain = AutoMovieGeometryQuaternion.normalize({
+        x: q0.x + (q1.x - q0.x) * t,
+        y: q0.y + (q1.y - q0.y) * t,
+        z: q0.z + (q1.z - q0.z) * t,
+        w: q0.w + (q1.w - q0.w) * t,
+      });
+      const errDeg: number =
+        (AutoMovieGeometryQuaternion.angleAfterNormalize(plain, exactSlerp(t)) * 180) / Math.PI;
+      if (errDeg > maxPlainDeg) maxPlainDeg = errDeg;
+    }
+    assert.ok(maxPlainDeg > 0.5, `plain NLERP control at 90 deg must exceed 0.5 deg, got ${maxPlainDeg}`);
+  }
+
+  // 2. Composed prepareBlendAround on non-origin centre (testing local orbit-radius normalization, never world origin):
+  //    60 deg orbit + 4x distance zoom + roll runs 0 per-frame cos/sin/exp vs 3N+2N on exact path,
+  //    with composed position error <= 0.5% of local orbit radius and shortest rotation error <= 0.5 deg.
+  const exactBlendReference = (
+    left: IAutoMovieResolvedCamera,
+    right: IAutoMovieResolvedCamera,
+    centre: IAutoMovieVector3,
+    share: number,
+  ): IAutoMovieResolvedCamera => {
+    const sub = (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 => ({
+      x: a.x - b.x, y: a.y - b.y, z: a.z - b.z,
+    });
+    const len = (a: IAutoMovieVector3): number => Math.hypot(a.x, a.y, a.z);
+    const norm = (a: IAutoMovieVector3): IAutoMovieVector3 => {
+      const l = len(a);
+      return { x: a.x / l, y: a.y / l, z: a.z / l };
+    };
+    const dot = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => a.x * b.x + a.y * b.y + a.z * b.z;
+    const cross = (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 => ({
+      x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x,
+    });
+    const v0 = sub(left.position, centre);
+    const v1 = sub(right.position, centre);
+    const d0 = len(v0);
+    const d1 = len(v1);
+    const u0 = norm(v0);
+    const u1 = norm(v1);
+    const c = Math.max(-1, Math.min(1, dot(u0, u1)));
+    const cr = cross(u0, u1);
+    const s = len(cr);
+    const angle = Math.atan2(s, c);
+    const axisCrossU0 = cross({ x: cr.x / s, y: cr.y / s, z: cr.z / s }, u0);
+    const turned = angle * share;
+    const dir = norm({
+      x: u0.x * Math.cos(turned) + axisCrossU0.x * Math.sin(turned),
+      y: u0.y * Math.cos(turned) + axisCrossU0.y * Math.sin(turned),
+      z: u0.z * Math.cos(turned) + axisCrossU0.z * Math.sin(turned),
+    });
+    const dist = Math.exp((1 - share) * Math.log(d0) + share * Math.log(d1));
+    const position: IAutoMovieVector3 = {
+      x: centre.x + dir.x * dist,
+      y: centre.y + dir.y * dist,
+      z: centre.z + dir.z * dist,
+    };
+    const q = AutoMovieGeometryQuaternion;
+    const r0 = q.rotateVector(q.inverse(left.rotation), { x: -u0.x, y: -u0.y, z: -u0.z });
+    const r1 = q.rotateVector(q.inverse(right.rotation), { x: -u1.x, y: -u1.y, z: -u1.z });
+    const ray = norm({
+      x: r0.x / -r0.z + (r1.x / -r1.z - r0.x / -r0.z) * share,
+      y: r0.y / -r0.z + (r1.y / -r1.z - r0.y / -r0.z) * share,
+      z: -1,
+    });
+    const base = q.prepareSlerp(left.rotation, right.rotation)(share);
+    const cur = q.rotateVector(base, ray);
+    const target = { x: -dir.x, y: -dir.y, z: -dir.z };
+    const ac = cross(cur, target);
+    const ad = dot(cur, target);
+    const rotation = q.normalize(q.multiply(q.normalize({
+      ...ac, w: ad < 0 ? dot(ac, ac) / (1 - ad) : 1 + ad,
+    }), base));
+    return { position, rotation };
+  };
+
+  const remoteCentre: IAutoMovieVector3 = { x: 100, y: 50, z: -80 };
+  const angleRad: number = (60 * Math.PI) / 180;
+  const orbitLeft: IAutoMovieResolvedCamera = {
+    position: { x: remoteCentre.x, y: remoteCentre.y, z: remoteCentre.z + 2 },
+    rotation: rotY(0),
+  };
+  const orbitRight: IAutoMovieResolvedCamera = {
+    position: {
+      x: remoteCentre.x + 8 * Math.sin(angleRad),
+      y: remoteCentre.y,
+      z: remoteCentre.z + 8 * Math.cos(angleRad),
+    },
+    rotation: rotY(60),
+  };
+
+  for (const sampleCount of [8, 16]) {
+    let perFrameTranscendentals: number = 0;
+    let setupTranscendentals: number = 0;
+    let inSetup: boolean = true;
+    const countedMath = {
+      atan2(y: number, x: number): number {
+        if (inSetup) ++setupTranscendentals; else ++perFrameTranscendentals;
+        return Math.atan2(y, x);
+      },
+      cos(x: number): number {
+        if (inSetup) ++setupTranscendentals; else ++perFrameTranscendentals;
+        return Math.cos(x);
+      },
+      sin(x: number): number {
+        if (inSetup) ++setupTranscendentals; else ++perFrameTranscendentals;
+        return Math.sin(x);
+      },
+      log(x: number): number {
+        if (inSetup) ++setupTranscendentals; else ++perFrameTranscendentals;
+        return Math.log(x);
+      },
+      exp(x: number): number {
+        if (inSetup) ++setupTranscendentals; else ++perFrameTranscendentals;
+        return Math.exp(x);
+      },
+    };
+    const fastOrbit = prepareBlendAround(orbitLeft, orbitRight, remoteCentre, countedMath)!;
+    assert.ok(fastOrbit);
+    inSetup = false;
+    let maxPosPct: number = 0;
+    let maxRotDeg: number = 0;
+    for (let i: number = 1; i < sampleCount; ++i) {
+      const share: number = i / sampleCount;
+      const got = fastOrbit(share)!;
+      const ref = exactBlendReference(orbitLeft, orbitRight, remoteCentre, share);
+      const localRadius: number = Math.hypot(
+        ref.position.x - remoteCentre.x,
+        ref.position.y - remoteCentre.y,
+        ref.position.z - remoteCentre.z,
+      );
+      const posErrPct: number =
+        (Math.hypot(
+          got.position.x - ref.position.x,
+          got.position.y - ref.position.y,
+          got.position.z - ref.position.z,
+        ) /
+          localRadius) *
+        100;
+      const rotErrDeg: number =
+        (AutoMovieGeometryQuaternion.angleAfterNormalize(got.rotation, ref.rotation) * 180) / Math.PI;
+      if (posErrPct > maxPosPct) maxPosPct = posErrPct;
+      if (rotErrDeg > maxRotDeg) maxRotDeg = rotErrDeg;
+    }
+    assert.equal(perFrameTranscendentals, 0, `expected 0 per-frame transcendentals, got ${perFrameTranscendentals}`);
+    assert.ok(setupTranscendentals <= 2, `setupTranscendentals=${setupTranscendentals}`);
+    assert.ok(maxPosPct > 0 && maxPosPct <= 0.5, `maxPosPct=${maxPosPct}%`);
+    assert.ok(maxRotDeg <= 0.5, `maxRotDeg=${maxRotDeg} deg`);
+  }
+
+  // Positive control: large 120 deg orbit + 12x zoom falls back to exact cos/sin/exp.
+  const wideAngle: number = (120 * Math.PI) / 180;
+  const wideRight: IAutoMovieResolvedCamera = {
+    position: {
+      x: remoteCentre.x + 24 * Math.sin(wideAngle),
+      y: remoteCentre.y,
+      z: remoteCentre.z + 24 * Math.cos(wideAngle),
+    },
+    rotation: rotY(120),
+  };
+  let fallbackPerFrame: number = 0;
+  let fallbackSetup: boolean = true;
+  const fallbackOrbit = prepareBlendAround(orbitLeft, wideRight, remoteCentre, {
+    atan2: (y, x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.atan2(y, x); },
+    cos: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.cos(x); },
+    sin: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.sin(x); },
+    log: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.log(x); },
+    exp: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.exp(x); },
+  })!;
+  fallbackSetup = false;
+  const wideGot = fallbackOrbit(0.25)!;
+  const wideRef = exactBlendReference(orbitLeft, wideRight, remoteCentre, 0.25);
+  assert.equal(fallbackPerFrame, 3);
+  assert.ok(vclose(wideGot.position, wideRef.position, 1e-11));
 });
 
 test("forProjection lazily binds only queried keys on multi-key tracks and preserves null rejection", (): void => {

@@ -1,7 +1,4 @@
-import {
-  AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion,
-} from "@automovie/geometry";
+import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
   IAutoMovieFilmView,
   IAutoMovieQuaternion,
@@ -546,18 +543,16 @@ export function preparePlacement(
 }
 
 /**
- * Dimensionless shortest-arc dot-product threshold (`cos(1.81 deg) = 0.9995`,
- * full rotation <= 3.62 deg) above which {@link slerpQuaternion} switches from
- * spherical linear interpolation to normalized linear interpolation (nlerp) to
- * avoid dividing by a near-zero `sin(theta)` across all unit quaternions.
+ * Precompute shortest-arc cubic-corrected NLERP parameters once per endpoint
+ * rotation pair with zero trigonometric evaluations.
  *
- * @reference [Shoemake, "Animating Rotation with Quaternion Curves"](https://doi.org/10.1145/325334.325242):
- *   shortest-arc spherical linear interpolation of unit quaternions with small-angle linear fallback
+ * Across the entire shortest-arc hemisphere (`0..180 deg`), the reparameterized
+ * blend `tp = t + k * t * (1 - t) * (1 - 2 * t)` with
+ * `k = u * (0.333333 + u * (0.0888 + 0.044 * u))`, `u = 1 - shortestCosine`,
+ * is exact at `t in {0, 0.5, 1}` and holds shortest orientation error
+ * `<= 0.48 deg <= 0.5 deg` everywhere with zero `acos` or `sin` calls.
  */
-const QUATERNION_NLERP_DOT_THRESHOLD: number = 0.9995;
-
-/** Precompute shortest-arc slerp parameters (`theta`, `sin(theta)`) once per endpoint rotation pair. */
-function prepareCachedSlerp(
+export function prepareCachedSlerp(
   lrx: number,
   lry: number,
   lrz: number,
@@ -573,28 +568,9 @@ function prepareCachedSlerp(
   const y: number = rry * sign;
   const z: number = rrz * sign;
   const w: number = rrw * sign;
-  const shortestCosine: number = cosine * sign;
-  if (shortestCosine > QUATERNION_NLERP_DOT_THRESHOLD) {
-    return {
-      lrx,
-      lry,
-      lrz,
-      lrw,
-      rrx,
-      rry,
-      rrz,
-      rrw,
-      x,
-      y,
-      z,
-      w,
-      nlerp: true,
-      theta: 0,
-      sine: 1,
-    };
-  }
-  const theta: number = AutoMovieGeometryMath.acos(shortestCosine);
-  const sine: number = AutoMovieGeometryMath.sin(theta);
+  const shortestCosine: number = Math.min(1, cosine * sign);
+  const u: number = 1 - shortestCosine;
+  const k: number = u * (0.333333 + u * (0.0888 + 0.044 * u));
   return {
     lrx,
     lry,
@@ -608,32 +584,22 @@ function prepareCachedSlerp(
     y,
     z,
     w,
-    nlerp: false,
-    theta,
-    sine,
+    k,
   };
 }
 
-/** Evaluate a prepared shortest-arc slerp at `ratio` without repeating `acos` or `sin(theta)`. */
-function evaluateCachedSlerp(
+/** Evaluate a prepared shortest-arc cubic-corrected NLERP at `ratio` with zero trig. */
+export function evaluateCachedSlerp(
   entry: ICachedSlerp,
   ratio: number,
 ): IAutoMovieQuaternion {
-  if (entry.nlerp) {
-    return AutoMovieGeometryQuaternion.normalize({
-      x: entry.lrx + (entry.x - entry.lrx) * ratio,
-      y: entry.lry + (entry.y - entry.lry) * ratio,
-      z: entry.lrz + (entry.z - entry.lrz) * ratio,
-      w: entry.lrw + (entry.w - entry.lrw) * ratio,
-    });
-  }
-  const wa: number = AutoMovieGeometryMath.sin((1 - ratio) * entry.theta) / entry.sine;
-  const wb: number = AutoMovieGeometryMath.sin(ratio * entry.theta) / entry.sine;
+  const tp: number =
+    ratio + entry.k * ratio * (1 - ratio) * (1 - 2 * ratio);
   return AutoMovieGeometryQuaternion.normalize({
-    x: entry.lrx * wa + entry.x * wb,
-    y: entry.lry * wa + entry.y * wb,
-    z: entry.lrz * wa + entry.z * wb,
-    w: entry.lrw * wa + entry.w * wb,
+    x: entry.lrx + (entry.x - entry.lrx) * tp,
+    y: entry.lry + (entry.y - entry.lry) * tp,
+    z: entry.lrz + (entry.z - entry.lrz) * tp,
+    w: entry.lrw + (entry.w - entry.lrw) * tp,
   });
 }
 
@@ -650,9 +616,7 @@ interface ICachedSlerp {
   readonly y: number;
   readonly z: number;
   readonly w: number;
-  readonly nlerp: boolean;
-  readonly theta: number;
-  readonly sine: number;
+  readonly k: number;
 }
 
 interface ICachedAround {
