@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { afterAll, describe, it } from "vitest";
 
 import { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieArchetypePart } from "../../../models/core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeCrib } from "../../../models/furniture/AutoMovieArchetypeCrib";
 import { AutoMovieArchetypeTable } from "../../../models/furniture/AutoMovieArchetypeTable";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -168,5 +169,33 @@ describe("checkArchetypeCase", (): void => {
     });
     assert.equal(found.length, 1);
     assert.ok(found[0]!.includes("at sound-site"));
+  });
+
+  it("compiles and checks composable part-model cases", (): void => {
+    const tablePart = () =>
+      AutoMovieArchetypePart.model(
+        "bar-table-part",
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeTable.part({ kind: "bar", mass: 79, length: 1.8 }),
+        ),
+      );
+    assert.deepEqual(
+      checkArchetypeCase({
+        create: tablePart,
+        promises: [
+          { name: "stands upright", read: height, least: 0.9, most: 1.3 },
+          { name: "length", read: { type: "extent", along: "x" }, equals: 1.8, within: 1e-6 },
+        ],
+      }),
+      [],
+    );
+    const broken: string[] = checkArchetypeCase({
+      create: tablePart,
+      promises: [{ name: "too-short", read: height, most: 0.1 }],
+    });
+    assert.deepEqual(
+      broken.map((finding: string): string => finding.split(":")[0]!),
+      ["too-short"],
+    );
   });
 });

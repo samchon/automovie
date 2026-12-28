@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelReader } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelReader,
+  IAutoMoviePartModel,
+} from "@automovie/interface";
 import type { ArchetypeReading } from "../ArchetypeReading";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -23,7 +27,8 @@ export function checkArchetypeCase(
   one: IArchetypeCase,
   compiler: Pick<AutoMovieCompiler, "model"> = archetypeFamilyCompiler,
 ): string[] {
-  const declaration: IAutoMovieModelDeclaration = one.create();
+  const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
+    one.create();
   const built = compiler.model.compile(declaration);
   const publication =
     one.faults === undefined ? requireArchetypeFixture(built) : built.value;
@@ -75,7 +80,7 @@ function compareFaults(
     readonly reason: string;
     readonly segments: readonly (string | number)[];
   }[],
-  declaration: IAutoMovieModelDeclaration,
+  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
 ): string[] {
   if (found.length === 0) return ["the model names no fault"];
   if (expected === true) return [];
@@ -100,7 +105,7 @@ function compareFaults(
 
 /** The ids of the declared entries a finding's path runs through. */
 function listPassedIds(
-  declaration: IAutoMovieModelDeclaration,
+  declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel,
   segments: readonly (string | number)[],
 ): string[] {
   const ids: string[] = [];
