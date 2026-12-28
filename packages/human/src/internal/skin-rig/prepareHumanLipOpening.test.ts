@@ -90,13 +90,18 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
         // Transport the section frame with the rim and its backing.
         // The free lining must not define its own reference normal.
         const along = V.sub(b, a);
-        const normal = V.cross(along, V.sub(row[i + 2]!, a));
+        const e = row[i + 2]!;
+        const f = row[i + 5]!;
+        const normal = V.cross(along, V.sub(e, a));
         if (V.dot(normal, V.cross(along, V.sub(c, a))) <= 0 ||
-            V.dot(normal, V.cross(V.sub(d, b), V.sub(c, b))) <= 0)
+            V.dot(normal, V.cross(V.sub(d, b), V.sub(c, b))) <= 0 ||
+            V.dot(normal, V.cross(V.sub(d, c), V.sub(e, c))) <= 0 ||
+            V.dot(normal, V.cross(V.sub(f, d), V.sub(e, d))) <= 0)
           folded.push(i);
       }
       return { folded, visits };
     }
+    const missed: string[] = [];
     for (const share of [1, 0.13, 0.5, 0, 1]) {
       const apply = bind({
         channel: "jawOpen", flexion: 0, abduction: 0, twist: 0, rotation: [0, 0, 0, 1],
@@ -126,28 +131,47 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
       const end = posed[tip - 1]!;
       inverted[tip] = V.add(end, V.sub(end, posed[tip + 1]!));
       assert.deepEqual(rim(inverted), rim(posed));
+      // Move the same free point beyond its support. The first two
+      // triangles still face out, while the last one turns inside out.
+      const beyond = posed.slice();
+      const support = posed[tip + 1]!;
+      beyond[tip] = V.add(support, V.sub(support, end));
+      assert.deepEqual(rim(beyond), rim(posed));
       for (const turn of [false, true]) {
         const intact = turn ? posed.map(rotate) : posed;
         const damaged = turn ? inverted.map(rotate) : inverted;
         assert.deepEqual(inspect(intact, strips), { folded: [], visits: 2 * count + 1 });
         assert.deepEqual(inspect(damaged, incident.get(tip)!), { folded: [cornerStrip], visits: 1 });
+        const collapsed = intact.slice();
+        collapsed[tip] = collapsed[tip + 1]!;
+        assert.deepEqual(rim(collapsed), rim(intact));
+        const buried = turn ? beyond.map(rotate) : beyond;
+        for (const [fault, sheet] of [["collapsed", collapsed], ["buried", buried]] as const) {
+          const { folded, visits } = inspect(sheet, incident.get(tip)!);
+          assert.equal(visits, 1);
+          if (folded.length !== 1 || folded[0] !== cornerStrip)
+            missed.push(`${fault} at ${share}, rotated ${turn}`);
+        }
         // A second sheet can pierce a correctly oriented face. Test the
         // actual triangles when the projected sections overlap.
-        const a = intact[cornerStrip + 3]!;
-        const b = intact[tip]!;
-        const c = intact[cornerStrip + 1]!;
-        const centre = V.scale(V.add(V.add(a, b), c), 1 / 3);
-        const offset = V.scale(V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!, 0.0001);
-        const front = V.add(centre, offset);
-        const side = V.add(b, offset);
-        for (const crossing of [false, true]) {
-          const other = crossing ? V.sub(centre, offset) : V.add(a, offset);
-          assert.equal(AutoMovieGeometrySurfaceTreeOperations.crossTriangles(
-            [...a, ...b, ...c], 0, [...front, ...side, ...other], 0, new Float64Array(12),
-          ), crossing);
+        for (const layer of [0, 1]) {
+          const a = intact[cornerStrip + 3 + layer]!;
+          const b = intact[tip + layer]!;
+          const c = intact[cornerStrip + 1 + layer]!;
+          const centre = V.scale(V.add(V.add(a, b), c), 1 / 3);
+          const offset = V.scale(V.unit(V.cross(V.sub(b, a), V.sub(c, a)))!, 0.0001);
+          const front = V.add(centre, offset);
+          const side = V.add(b, offset);
+          for (const crossing of [false, true]) {
+            const other = crossing ? V.sub(centre, offset) : V.add(a, offset);
+            assert.equal(AutoMovieGeometrySurfaceTreeOperations.crossTriangles(
+              [...a, ...b, ...c], 0, [...front, ...side, ...other], 0, new Float64Array(12),
+            ), crossing);
+          }
         }
       }
     }
+    assert.deepEqual(missed, []);
   });
 
   test.each([0, 0.1])("each corner keeps its own half travel under rim refinement at asymmetry %s", (offset): void => {
