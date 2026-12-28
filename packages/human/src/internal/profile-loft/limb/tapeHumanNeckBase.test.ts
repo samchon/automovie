@@ -67,8 +67,10 @@ describe("tapeHumanNeckBase", (): void => {
       assert.deepEqual(end, { turn: 0, place: sideNeck, point: at(sideNeck, 0) });
       assert.equal(reads, 2 * 59);
     }
-    const missed = findHumanNeckSide.locate((place, turn) =>
-      [50 - (turn - 1) ** 2, turn === 3 ? SIDE + 1 : place, turn], { ...BETWEEN, sideNeck: SIDE });
+    const missed = findHumanNeckSide.locate((place, turn) => {
+      const off = turn - 1;
+      return [50 - off * off, turn === 3 ? SIDE + 1 : place, turn];
+    }, { ...BETWEEN, sideNeck: SIDE });
     assert.deepEqual(missed, { point: [49, SIDE, 0], place: SIDE, turn: 0 });
   });
 
