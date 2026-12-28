@@ -10,7 +10,7 @@ type Vector = readonly [number, number, number];
 const MET: number = 0.01;
 
 /** Most steps. From within a cell or two each squares what is left, and a bent or shallow crossing takes more. */
-const STEPS: number = 48;
+const STEPS: number = 32;
 
 /** Least volume that the normals span where the skins meet. ESTIMATE: under a degree and a half two skins run along each other and meet in no line. */
 const SPANNED: number = 0.025;
@@ -51,8 +51,14 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
   const near: number = MET *
     Math.min(...stands.map(({ part }) => part.solid.detail));
   let at: Vector = from;
-  /** The closest place yet, the step from there, and what is left there. */
-  let last: { readonly at: Vector; readonly cells: readonly number[]; readonly step: Vector; readonly left: number } | null = null;
+  /** The closest place yet, the step from there, its length, and what is left there. */
+  let last: {
+    readonly at: Vector;
+    readonly cells: readonly number[];
+    readonly step: Vector;
+    readonly stepLength: number;
+    readonly left: number;
+  } | null = null;
   let share: number = 1;
   for (let round: number = 0; round < STEPS; ++round) {
     const known: readonly number[] = last?.cells ?? cells;
@@ -66,8 +72,12 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
     );
     if (last && left >= last.left) {
       share /= 2;
-      at =
-        [last.at[0] + share * last.step[0], last.at[1] + share * last.step[1], last.at[2] + share * last.step[2]];
+      if (share * last.stepLength <= 1e-6 * near) return null;
+      at = [
+        last.at[0] + share * last.step[0],
+        last.at[1] + share * last.step[1],
+        last.at[2] + share * last.step[2],
+      ];
       continue;
     }
     const [one, two, three] = places as [ILoftPlace, ILoftPlace, ILoftPlace | undefined];
@@ -107,9 +117,11 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
       b * two.normal[i] +
       (three ? c * three.normal[i] : 0));
     const step: Vector = [way(0), way(1), way(2)];
-    last = { at, cells: places.map(({ cell }) => cell), step, left };
+    const stepLength: number = hypotBinary64(...step);
+    if (stepLength <= 1e-6 * near) return null;
+    last = { at, cells: places.map(({ cell }) => cell), step, stepLength, left };
     share =
-      Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / (hypotBinary64(...step) || 1));
+      Math.min(1, FAR * Math.max(Math.abs(d), Math.abs(e), Math.abs(f)) / stepLength);
     at =
       [at[0] + share * step[0], at[1] + share * step[1], at[2] + share * step[2]];
   }
@@ -117,7 +129,7 @@ export function meetLoftStands({ stands, joined, cells, from, holds }: {
 }
 
 /** Longest step, in the greatest distance from a skin; backtracking halves any step that overshoots. */
-const FAR: number = 8;
+const FAR: number = 2;
 
 const cross = ([a, b, c]: Vector, [x, y, z]: Vector): Vector => [
   b * z - c * y,

@@ -813,3 +813,29 @@ test("cell-only lookups in prepareLoftSkinNet and symmetric carryLoftSkinNet avo
     `expected bounded normals reads during symmetric carryLoftSkinNet, got ${carryReads}`,
   );
 });
+
+test("carrying a limb rim across a trunk turn seam keeps every crossing without inventing a separated join", () => {
+  const trunkWithTurn = (topRadius: number): ILoftComposition.IPart => part("trunk", prepareLoftSolid({
+    detail: DETAIL,
+    start: [0, -14, 0],
+    end: [0, 14, 0],
+    rows: [7, 7, 7, topRadius, topRadius - 1].map((wide, i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple =>
+      [wide * cos(Math.PI * j / 8), -10 + 5 * i, wide * sin(Math.PI * j / 8)])),
+    turns: [{ row: 2, points: [4] }],
+  }));
+  const tree = (limbY: number, topRadius: number): ILoftComposition => union(
+    1,
+    trunkWithTurn(topRadius),
+    rod("limb", 2.5, [2, limbY, 0], [13, limbY + 1, 0]),
+  );
+  // In `from`, the limb enters below the turn seam (y = 0); in `to`, it shifts across the turn seam to y = 2.5.
+  const { net } = carry(tree(-1.5, 5.8), tree(2.5, 5.2), false, true);
+  assert.ok(net.rims.length > 0);
+  // Negative control: moving the limb completely clear of the trunk still reports lost crossings.
+  const separated = carryLoftSkinNet(net, union(
+    1,
+    trunkWithTurn(5.2),
+    rod("limb", 2.5, [15, 2.5, 0], [26, 3.5, 0]),
+  ));
+  assert.ok(separated.lost.length > 0);
+});

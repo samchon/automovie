@@ -9,7 +9,7 @@ import type { ILoftPlace } from "./ILoftPlace";
  * of its corners, as `finishLoftSolidReading` lifts a reading.
  */
 export function standOnLoft(
-  { solid: { positions, normals, period }, stations, turns, columns, wide }: ILoftChart,
+  { solid: { positions, normals, period }, stations, rows, turns, columns, wide }: ILoftChart,
   cell: number,
   vertices: readonly [number, number, number],
   shares: readonly [number, number, number],
@@ -36,6 +36,7 @@ export function standOnLoft(
   const column: number = cell - row * across;
   const count: number = positions.length / 3;
   const tip: number = period === 0 ? 1 : 0;
+  const rawRow: number = rows[row]!;
   const first: number = columns[column]!;
   let along: number = 0;
   let round: number = 0;
@@ -44,7 +45,7 @@ export function standOnLoft(
     const id: number = vertices[i]! - tip;
     const at: number = Math.floor(id / wide);
     // The upper side of the last row of a ring is its first sketch.
-    if (at + tip !== row) along += shares[i]!;
+    if (at + tip !== rawRow) along += shares[i]!;
     if (tip && (id < 0 || id >= count - 2)) continue;
     ring += shares[i]!;
     if (id - at * wide !== first) round += shares[i]!;

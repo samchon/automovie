@@ -23,9 +23,9 @@ export function walkOnLoft(
   y: number,
   z: number,
 ): ILoftPlace {
-  const { solid, columns, faces } = chart;
+  const { solid, rows: strips, columns, wide, faces } = chart;
   const across: number = columns.length;
-  const rows: number = faces.length / 2 / across;
+  const rows: number = strips.length;
   const coeffs: Float64Array = solid.triangleCoeffs ??
     prepareLoftTriangleCoeffs(solid.positions, solid.triangles);
   let best: number = Infinity;
@@ -60,10 +60,24 @@ export function walkOnLoft(
     return closer;
   };
   const periodic: boolean = solid.period !== 0;
+  const rawRows: number = (solid.charts.length / 2 - (periodic ? 0 : 2)) / wide + (periodic ? 0 : 1);
+  const hasSeam: boolean = rows !== rawRows || across !== wide;
+  const atSeam = (atCell: number): boolean => {
+    const row: number = Math.floor(atCell / across);
+    const column: number = atCell - row * across;
+    const rawRow: number = strips[row]!;
+    if (row > 0 && strips[row - 1]! + 1 !== rawRow) return true;
+    if (row + 1 < rows && strips[row + 1]! !== rawRow + 1) return true;
+    if (periodic && (row === 0 || row === rows - 1) && strips[rows - 1]! + 1 !== strips[0]! + rawRows) return true;
+    const col: number = columns[column]!;
+    const prevCol: number = columns[(column + across - 1) % across]!;
+    const nextCol: number = columns[(column + 1) % across]!;
+    return (prevCol + 1) % wide !== col || (col + 1) % wide !== nextCol;
+  };
   look(cell);
   for (let from: number = -1; from !== cell;) {
-    // Inside a triangle no neighbour of a smooth sheet is closer.
-    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1) break;
+    // Inside a triangle no neighbour of a smooth sheet is closer; cells bordering a turn or corner seam may bend concavely.
+    if (nearest >= 0 && s > 0 && t > 0 && s + t < 1 && (!hasSeam || !atSeam(cell))) break;
     from = cell;
     const row: number = Math.floor(from / across);
     const column: number = from - row * across;

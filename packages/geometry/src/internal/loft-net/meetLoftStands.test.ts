@@ -7,12 +7,15 @@ import type { ILoftComposition } from "../loft-solid/ILoftComposition";
 import type { ILoftSolid } from "../loft-solid/ILoftSolid";
 import { prepareLoftSolid } from "../loft-solid/prepareLoftSolid";
 import { readLoftComposition } from "../loft-solid/readLoftComposition";
+import { readLoftSolid } from "../loft-solid/readLoftSolid";
 import type { ILoftStand } from "./ILoftStand";
 import { LOFT_ROOM } from "../loft-solid/LOFT_ROOM";
+import { leaveLoftStand } from "./leaveLoftStand";
 import { liftLoftCrossing } from "./liftLoftCrossing";
 import { listLoftStands } from "./listLoftStands";
 import { meetLoftStands } from "./meetLoftStands";
 import { placeOnStand } from "./placeOnStand";
+import { prepareLoftSlide } from "./prepareLoftSlide";
 
 const { acos, atan2, cos, hypot, sin } = AutoMovieGeometryMath;
 /** A cubic through sixteen points leaves its circle by about a thousandth of the radius. */
@@ -138,4 +141,123 @@ test("shallow and nearly anti-parallel joined crossings converge from an offset 
   );
   for (const place of met.places)
     assert.ok(Math.abs(place.distance - lift) <= 0.01 * BALL.detail, `residual ${place.distance - lift}`);
+});
+
+test("meetLoftStands and leaveLoftStand cross a turn seam on a tapering trunk without losing the intersection or inventing one", () => {
+  // Tapering trunk with a single-point turn at row 2 (y = 2), matching the chest-to-shoulder turn seam geometry.
+  const trunkSolid: ILoftSolid = prepareLoftSolid({
+    detail: 1,
+    start: [0, -10, 0],
+    end: [0, 14, 0],
+    rows: [6, 6, 6, 4.8, 3.6].map((wide, i) => Array.from({ length: 16 }, (_, j): AutoMovieVector3Tuple =>
+      [wide * cos(Math.PI * j / 8), -8 + 5 * i, wide * sin(Math.PI * j / 8)])),
+    turns: [{ row: 2, points: [4] }],
+  });
+  const limbSolid = (offsetX: number): ILoftSolid => prepareLoftSolid({
+    detail: 1,
+    start: [offsetX - 4, 3.8, -6],
+    end: [offsetX + 5, 3.8, 6],
+    rows: Array.from({ length: 7 }, (_, i) => Array.from({ length: 16 }, (__, j): AutoMovieVector3Tuple => {
+      const t: number = i / 6;
+      const cx: number = offsetX - 3 + 7 * t;
+      const cz: number = -4.5 + 9 * t;
+      return [cx + 2 * cos(Math.PI * j / 8), 3.8 + 2 * sin(Math.PI * j / 8), cz];
+    })),
+  });
+  const trunk: ILoftStand = listLoftStands({ type: "part", name: "trunk", solid: trunkSolid, root: 0, frame: null })[0]!;
+  const limb: ILoftStand = listLoftStands({ type: "part", name: "limb", solid: limbSolid(5.5), root: 0, frame: null })[0]!;
+  const trunkBelow: number = placeOnStand(trunk, 1.5, 0).cell;
+  const limbStart: number = placeOnStand(limb, 3, 0.25).cell;
+  const seed: AutoMovieVector3Tuple = [5.9, 5.4, 0.3];
+
+  // Positive control: true crossing lies just above the turn seam while initial trunk cell starts below it.
+  let trunkWalks: number = 0;
+  const countedTrunk: ILoftStand = {
+    ...trunk,
+    chart: {
+      ...trunk.chart,
+      get faces() {
+        ++trunkWalks;
+        return trunk.chart.faces;
+      },
+    },
+  };
+  const met = meetLoftStands({
+    stands: [limb, countedTrunk],
+    joined: () => true,
+    cells: [limbStart, trunkBelow],
+    from: seed,
+  });
+  assert.ok(met, "expected crossing across turn seam to converge");
+  assert.ok(trunkWalks <= 12, `expected quick convergence across turn seam, got ${trunkWalks} trunk walks`);
+  const lift: number = liftLoftCrossing([limb, trunk], met.places, () => true);
+  for (const [i, stand] of [limb, trunk].entries()) {
+    assert.ok(Math.abs(met.places[i]!.distance - lift) <= 0.01 * stand.part.solid.detail);
+    const exact = readLoftSolid(stand.part, ...met.at)!;
+    assert.ok(Math.abs(exact.distance - lift) <= 0.01 * stand.part.solid.detail, `exact ${i}: ${exact.distance} vs ${lift}`);
+  }
+
+  // Minimum-work negative control: facing separated balls terminate when backtracking collapses to zero step
+  // instead of spinning through the full step budget.
+  const leftBall = ball(-15, 0);
+  const rightBall = ball(15, 0);
+  let separatedWalks: number = 0;
+  const countedRight: ILoftStand = {
+    ...rightBall.stand,
+    chart: {
+      ...rightBall.stand.chart,
+      get faces() {
+        ++separatedWalks;
+        return rightBall.stand.chart.faces;
+      },
+    },
+  };
+  assert.equal(
+    meetLoftStands({
+      stands: [leftBall.stand, countedRight],
+      joined: () => false,
+      cells: [leftBall.cellAt([0, 0, 0]), rightBall.cellAt([0, 0, 0])],
+      from: [0, 0, 0],
+    }),
+    null,
+  );
+  assert.ok(separatedWalks <= 4, `expected immediate stop on zero-step separation, got ${separatedWalks} walks`);
+
+  // leaveLoftStand along the limb starting from a trunk cell below the turn seam must also find the rim crossing.
+  const left = leaveLoftStand({
+    slide: prepareLoftSlide(limb),
+    own: limb,
+    other: trunk,
+    from: { along: 3, turn: 0.25, length: 0, share: 0 },
+    cell: trunkBelow,
+    coming: { ahead: 1, side: 1 },
+    near: 0.01,
+  });
+  assert.ok(left, "expected leaveLoftStand across turn seam to find exit");
+  const exactTrunk = readLoftSolid(trunk.part, ...left.at)!;
+  assert.ok(Math.abs(exactTrunk.distance) <= 0.015, `leaveLoftStand residual ${exactTrunk.distance}`);
+
+  // Nearby negative control: shift limb just clear of the tapering trunk (no intersection); must return null.
+  const clearLimb: ILoftStand = listLoftStands({ type: "part", name: "clear", solid: limbSolid(11.5), root: 0, frame: null })[0]!;
+  assert.equal(
+    meetLoftStands({
+      stands: [clearLimb, trunk],
+      joined: () => true,
+      cells: [placeOnStand(clearLimb, 3, 0.25).cell, trunkBelow],
+      from: [10.0, 4.5, 0.2],
+    }),
+    null,
+  );
+  assert.equal(
+    leaveLoftStand({
+      slide: prepareLoftSlide(clearLimb),
+      own: clearLimb,
+      other: trunk,
+      from: { along: 3, turn: 0.25, length: 0, share: 0 },
+      cell: trunkBelow,
+      coming: { ahead: 1, side: 1 },
+      near: 0.01,
+    }),
+    null,
+  );
 });

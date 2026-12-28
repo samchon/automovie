@@ -9,17 +9,16 @@ export function prepareLoftChart(solid: ILoftSolid): ILoftChart {
   let wide: number = 1;
   while (
     tip + wide < count - tip &&
-    charts[2 *
-    (tip +
-    wide)] === charts[2 *
-    tip]
+    charts[2 * (tip + wide)] === charts[2 * tip] &&
+    charts[2 * (tip + wide) + 1]! >= charts[2 * (tip + wide - 1) + 1]!
   )
     ++wide;
   const rings: number = (count - 2 * tip) / wide;
-  const rows: number = tip ? rings + 1 : rings;
+  const rawRows: number = tip ? rings + 1 : rings;
   // Lower row, column and place in the cell of every triangle.
   const spots: Int32Array = new Int32Array(triangles.length);
-  const filled: Uint8Array = new Uint8Array(wide);
+  const filledRows: Uint8Array = new Uint8Array(rawRows);
+  const filledColumns: Uint8Array = new Uint8Array(wide);
   for (let k: number = 0; k < triangles.length; k += 3) {
     let low: number = Infinity;
     let high: number = -Infinity;
@@ -41,37 +40,45 @@ export function prepareLoftChart(solid: ILoftSolid): ILoftChart {
     let lower: number = 0;
     for (let i: number = 0; i < 3; ++i)
       if (Math.floor((triangles[k + i]! - tip) / wide) === low) ++lower;
-    spots[k] = low + tip;
+    const spotRow: number = low + tip;
+    spots[k] = spotRow;
     spots[k + 1] = column;
     spots[k + 2] = tip && (low < 0 || high >= rings) || lower === 2 ? 0 : 1;
-    filled[column] = 1;
+    filledRows[spotRow] = 1;
+    filledColumns[column] = 1;
   }
+  const rows: number[] = [];
+  const rowOrder: Int32Array = new Int32Array(rawRows);
+  for (let r: number = 0; r < rawRows; ++r)
+    if (filledRows[r]) {
+      rowOrder[r] = rows.length;
+      rows.push(r);
+    }
   const columns: number[] = [];
-  const order: Int32Array = new Int32Array(wide);
+  const columnOrder: Int32Array = new Int32Array(wide);
   for (let c: number = 0; c < wide; ++c)
-    if (filled[c]) {
-      order[c] = columns.length;
+    if (filledColumns[c]) {
+      columnOrder[c] = columns.length;
       columns.push(c);
     }
-  const faces: Int32Array = new Int32Array(2 * rows * columns.length).fill(-1);
+  const faces: Int32Array = new Int32Array(2 * rows.length * columns.length).fill(-1);
   for (let k: number = 0; k < triangles.length; k += 3)
-    faces[2 * (spots[k]! * columns.length +
-      order[spots[k +
-      1]!]!) +
-      spots[k +
-      2]!] =
-      k / 3;
-  const stations: Float64Array = new Float64Array(rows + 1);
-  for (let r: number = 0; r < rings; ++r)
-    stations[r +
-    tip] = charts[2 *
-    (tip +
-    r * wide)]!;
-  if (tip) stations[0] = charts[0]!;
-  stations[rows] = tip ? charts[2 * (count - 1)]! : period;
+    faces[2 * (rowOrder[spots[k]!]! * columns.length + columnOrder[spots[k + 1]!]!) + spots[k + 2]!] = k / 3;
+  const stations: Float64Array = new Float64Array(rows.length + 1);
+  for (let i: number = 0; i < rows.length; ++i) {
+    const r: number = rows[i]!;
+    stations[i] = tip && r === 0
+      ? charts[0]!
+      : charts[2 * (tip + (r - tip) * wide)]!;
+  }
+  const lastRow: number = rows[rows.length - 1]!;
+  stations[rows.length] = tip
+    ? lastRow === rings ? charts[2 * (count - 1)]! : charts[2 * (tip + (lastRow - tip + 1) * wide)]!
+    : lastRow === rings - 1 ? period : charts[2 * ((lastRow + 1) * wide)]!;
   return {
     solid,
     stations,
+    rows: Int32Array.from(rows),
     wide,
     faces,
     turns: Float64Array.from([
