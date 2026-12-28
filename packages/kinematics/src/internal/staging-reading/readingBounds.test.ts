@@ -11,6 +11,10 @@ import { test } from "vitest";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
 import { momentAt } from "../test/trial/momentAt";
+import { placeBody } from "../test/trial/placeBody";
+import { placeGround } from "../test/trial/placeGround";
+import { placeStand } from "../test/trial/placeStand";
+import { GROUND_RIG } from "../test/GROUND_RIG";
 import { addDuration } from "./addDuration";
 import { addMoment } from "./addMoment";
 import { checkRigMass } from "./checkRigMass";
@@ -26,6 +30,19 @@ import { orderDistance } from "./orderDistance";
 import { prepareBounds } from "./prepareBounds";
 import { readDecisions } from "./readDecisions";
 import { readOrder } from "./readOrder";
+
+test.each([4, 8])("trial inputs give %i renamed bodies independent poses and fresh supports", (count) => {
+  const entries = Array.from({ length: count }, (_, i) => placeBody("actor" + i, GROUND_RIG));
+  const floor = Array.from({ length: count }, () => placeGround());
+  const stands = Array.from({ length: count }, (_, i) =>
+    placeStand("stand" + i, { x: i, y: i + 1, z: 0 }, { x: 1, z: i + 2 }));
+  assert.deepEqual(entries.map(({ id }) => id), entries.map((_, i) => "actor" + i));
+  assert.equal(new Set(entries.map(({ start }) => start!.place)).size, count);
+  assert.equal(new Set(floor.map(({ rig }) => rig)).size, count);
+  assert.equal(new Set(stands.map(({ start }) => start!.place!.rotation)).size, count);
+  for (const [i, stand] of stands.entries())
+    assert.deepEqual(stand.start!.place!.position, { x: i, y: (i + 1) / 2, z: 0 });
+});
 
 test("seeded equal weights keep their draw at both extremes and after exclusion", () => {
   const pick = (weight: number, seed?: number, groups: number[] = [2, 0]) => drawGroup({
