@@ -7,6 +7,7 @@ import { sum } from "../../../internal/statement/sum";
 import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
+import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
 import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
@@ -142,6 +143,33 @@ describe("What a body on two legs does of it", (): void => {
   // The rest frame of the left sole is 90 mm beside, 900 mm below and 30 mm ahead of the hips.
   const leg: number = Math.sqrt(0.09 * 0.09 + 0.9 * 0.9 + 0.03 * 0.03);
   const gone = (place: IAutoMovieVector3, legs: number): IAutoMovieVector3 => ({ ...place, z: place.z + leg * legs });
+
+  test.each([false, true])("a manner varies the lean while the flight and landing stay fixed, stopping %s", (stop) => {
+    const { actOf, aside, secondOf, span } = checkVaried;
+    checkVaried({
+      seconds: 2,
+      body: (who) => aside(who, placeStrider(who)),
+      numbers: { leans: span(0.35, "begin", "leans") },
+      act: (who, { leans }) => {
+        const props = { ...START, id: actOf(who), body: who, leans, steps: [STEPS[0]] as const, first: "left" as const, lifts: 0.12, heels: true };
+        return [stop ? AutoMovieMotionRun.runAndStop({ ...props, halt: HALT }) : AutoMovieMotionRun.run(props)];
+      },
+      holds: (played, who) => {
+        const leaves = secondOf(played, who, "leaves1");
+        const land = secondOf(played, who, "land1");
+        assertNear(land - leaves, STEPS[0].flies, "flight");
+        for (const part of PARTS) assert.ok(played.frame(who, part, (land + leaves) / 2).position.y > 0, part);
+        const start = played.frame(who, "leftSole", 0).position;
+        assertNear(distanceOf(played.frame(who, "leftSole", land).position, gone(start, STEPS[0].z)), 0, "landing");
+        if (stop) {
+          const stands = secondOf(played, who, "stands");
+          assertNear(stands - land, 1, "stop duration", 0.05);
+          for (const part of PARTS)
+            assertNear(distanceOf(played.frame(who, part, stands).position, gone(played.frame(who, part, 0).position, STEPS[0].z)), 0, part, 0.03);
+        }
+      },
+    });
+  });
 
   test.each([false, true])("a sprint flies from pad to pad with both feet clear of the floor, ground present %s", (ground): void => {
     const played = playActs({
