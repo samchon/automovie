@@ -233,3 +233,26 @@ test.each([0.5, 3])("a jointed body stays at the link that holds it while this o
       near(b![axis], a![axis], 1e-6 * size, `${axis} at ${index / 20} s`);
   }
 });
+
+test("indexes holders once across many sections instead of rescanning per section", (): void => {
+  const input = timeStaging(carry(1, true, { lead: 1, during: spanOf(atMoment("begin"), atMoment("middle")) }));
+  const sectionCount: number = 40;
+  const sections = Array.from({ length: sectionCount }, (_, i) => ({
+    body: 1,
+    by: "rest" as const,
+    holder: -1,
+    depth: 0,
+    interval: { start: i / sectionCount, end: (i + 1) / sectionCount },
+  }));
+  let holderReads: number = 0;
+  const countedHolders = new Proxy(input.holders, {
+    get(target, prop, receiver) {
+      if (typeof prop === "string" && /^\d+$/.test(prop)) ++holderReads;
+      return Reflect.get(target, prop, receiver);
+    },
+  });
+  const open = findOpenRoots({ ...input, holders: countedHolders }, sections);
+  assert.deepEqual(open, [{ body: 1, interval: { start: 0.5, end: 1 } }]);
+  // Indexed once in O(|holders|); rescanning holders per section reads O(sections * |holders|).
+  assert.equal(holderReads, input.holders.length);
+});

@@ -43,29 +43,87 @@ export function findOpenRoots(
   timed: ITimed,
   sections: readonly IRootSection[] = rootSections(timed, true),
 ): readonly IMovement.ILed[] {
-  const { staging, schedule, rolling, requests } = timed;
+  const { staging, schedule, rolling, requests, holders, reads } = timed;
+  const holdersByBody: Map<number, ITimed["holders"][number][]> = new Map();
+  for (const held of holders) {
+    let list: ITimed["holders"][number][] | undefined = holdersByBody.get(held.body);
+    if (list === undefined) {
+      list = [];
+      holdersByBody.set(held.body, list);
+    }
+    list.push(held);
+  }
+  const drivenByBody: Map<number, IMovement.ILed[]> = new Map();
+  const addDriven = (one: IMovement.ILed): void => {
+    let list: IMovement.ILed[] | undefined = drivenByBody.get(one.body);
+    if (list === undefined) {
+      list = [];
+      drivenByBody.set(one.body, list);
+    }
+    list.push(one);
+  };
+  for (const one of rolling.led) addDriven(one);
+  for (const { members } of requests)
+    for (const { part, from, to } of members)
+      if (part.loose === null)
+        addDriven({
+          body: part.body,
+          interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! },
+        });
+  let approachCandidatesByBody: Map<number, number[]> | undefined;
+  const approachCandidates = (body: number): readonly number[] => {
+    if (approachCandidatesByBody === undefined) {
+      approachCandidatesByBody = new Map();
+      for (let number: number = 0; number < staging.statements.length; ++number) {
+        if (staging.statements[number]!.statement.type !== "relation") continue;
+        const { may } = reads.statements[number]!;
+        if (!may.every(({ coordinates }) => coordinates.length === 0)) continue;
+        for (const one of may) {
+          if (!one.root) continue;
+          let list: number[] | undefined = approachCandidatesByBody.get(one.body);
+          if (list === undefined) {
+            list = [];
+            approachCandidatesByBody.set(one.body, list);
+          }
+          if (list.at(-1) !== number) list.push(number);
+        }
+      }
+    }
+    return approachCandidatesByBody.get(body) ?? [];
+  };
+
   const found: IMovement.ILed[] = [];
+  const foundByBodyEnd: Map<number, Map<number, number>> = new Map();
   for (const { body, interval, by } of sections) {
     const { fixed, rig } = staging.bodies[body]!;
     if (by !== "rest" || fixed || !isWeighed(rig)) continue;
     const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-    const free = unanchored(timed, body, interval, isJointed);
+    const free = unanchored(timed, holdersByBody.get(body) ?? [], interval, isJointed);
     if (free.length === 0) continue;
-    const driven: readonly IMovement.ILed[] = [
-      ...rolling.led,
-      ...requests.flatMap(({ members }) => members.flatMap((
-        { part, from, to },
-      ) =>
-        part.loose === null ? [{ body: part.body, interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! } }] : [])),
-      ...(isJointed ? [] : approachesOf(timed, body, interval.start)),
-    ].filter((one) => one.body === body);
-    for (const { start, end } of driven.reduce(without, free)) {
-      const before: number = found.findIndex(
-        (one) => one.body === body && one.interval.end === start,
-      );
-      if (before === -1) found.push({ body, interval: { start, end } });
-      else found[before] =
-        { body, interval: { start: found[before]!.interval.start, end } };
+    const baseDriven: readonly IMovement.ILed[] = drivenByBody.get(body) ?? [];
+    const approaches: readonly IMovement.ILed[] = isJointed
+      ? []
+      : approachesOf(timed, body, interval.start, approachCandidates(body));
+    let left: readonly IAutoMovieMotionInterval[] = free;
+    for (const one of baseDriven) left = without(left, one);
+    for (const one of approaches) left = without(left, one);
+    for (const { start, end } of left) {
+      let byEnd: Map<number, number> | undefined = foundByBodyEnd.get(body);
+      const before: number | undefined = byEnd?.get(start);
+      if (before === undefined) {
+        const index: number = found.length;
+        found.push({ body, interval: { start, end } });
+        if (byEnd === undefined) {
+          byEnd = new Map();
+          foundByBodyEnd.set(body, byEnd);
+        }
+        if (!byEnd.has(end)) byEnd.set(end, index);
+      } else {
+        found[before] =
+          { body, interval: { start: found[before]!.interval.start, end } };
+        byEnd!.delete(start);
+        byEnd!.set(end, before);
+      }
     }
   }
   return found;
@@ -77,15 +135,14 @@ export function findOpenRoots(
  */
 function unanchored(
   timed: ITimed,
-  body: number,
+  bodyHolders: readonly ITimed["holders"][number][],
   interval: IAutoMovieMotionInterval,
   isJointed: boolean,
 ): readonly IAutoMovieMotionInterval[] {
-  const { schedule, holders } = timed;
+  const { schedule } = timed;
   const free: IAutoMovieMotionInterval[] = [];
   let from: number = interval.start;
-  for (const held of holders) {
-    if (held.body !== body) continue;
+  for (const held of bodyHolders) {
     const { start, end } = schedule.phases[held.phase]!.interval;
     if (end <= interval.start || interval.end <= start) continue;
     if (held.relations.length === 0) continue;
@@ -202,23 +259,22 @@ function approachesOf(
   timed: ITimed,
   body: number,
   since: number,
+  candidates: readonly number[],
 ): readonly IMovement.ILed[] {
   const { staging, schedule: { seconds } } = timed;
-  return staging.statements.flatMap(
-    (resolved, number): readonly IMovement.ILed[] => {
-      if (!placesRootAlone(timed, body, number)) return [];
-      const { from } = approachOf(resolved)!;
-      return [
-        {
-          body,
-          interval: {
-            start: from === null ? since : seconds[from]!,
-            end: statementInterval(staging, seconds, number).start,
-          },
-        },
-      ];
-    },
-  );
+  const result: IMovement.ILed[] = [];
+  for (const number of candidates) {
+    if (!placesRootAlone(timed, body, number)) continue;
+    const { from } = approachOf(staging.statements[number]!)!;
+    result.push({
+      body,
+      interval: {
+        start: from === null ? since : seconds[from]!,
+        end: statementInterval(staging, seconds, number).start,
+      },
+    });
+  }
+  return result;
 }
 
 /** What is left of some times without another one. */

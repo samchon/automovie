@@ -41,37 +41,101 @@ export function cutSpans(
   const released: ReturnType<typeof releasedCoordinates> = releasedCoordinates(
     timed,
   );
-  const timesOf = (from: number, to: number): readonly IOpen[] =>
-    steps.slice(from, to).flatMap(({ stretches }) =>
-      stretches.map((one) => ({
-        body: one.body,
-        start: schedule.seconds[one.from]!,
-        end: schedule.seconds[one.to]!,
-      })),
-    );
-  const now: readonly IOpen[] = timesOf(step, step + 1);
-  const later: readonly IOpen[] = timesOf(step + 1, steps.length);
+  const indexOpens = (from: number, to: number): Map<number, IOpen[]> => {
+    const byBody: Map<number, IOpen[]> = new Map();
+    for (let s: number = from; s < to; ++s)
+      for (const one of steps[s]!.stretches) {
+        const entry: IOpen = {
+          body: one.body,
+          start: schedule.seconds[one.from]!,
+          end: schedule.seconds[one.to]!,
+        };
+        let list: IOpen[] | undefined = byBody.get(one.body);
+        if (list === undefined) {
+          list = [];
+          byBody.set(one.body, list);
+        }
+        list.push(entry);
+      }
+    return byBody;
+  };
+  const nowByBody: Map<number, IOpen[]> = indexOpens(step, step + 1);
+  const laterByBody: Map<number, IOpen[]> = indexOpens(step + 1, steps.length);
 
-  /** The coordinates of joints that move by their mechanics. */
-  const looseOf = (body: number): readonly number[] =>
-    looseCoordinates(staging.bodies[body]!);
+  const writtenByBody: Map<number, Map<number, IAutoMovieMotionInterval[]>> = new Map();
+  const addWritten = (
+    body: number,
+    coordinate: number,
+    interval: IAutoMovieMotionInterval,
+  ): void => {
+    let byCoord: Map<number, IAutoMovieMotionInterval[]> | undefined = writtenByBody.get(body);
+    if (byCoord === undefined) {
+      byCoord = new Map();
+      writtenByBody.set(body, byCoord);
+    }
+    let list: IAutoMovieMotionInterval[] | undefined = byCoord.get(coordinate);
+    if (list === undefined) {
+      list = [];
+      byCoord.set(coordinate, list);
+    }
+    list.push(interval);
+  };
+  for (const one of rolling.written) addWritten(one.body, one.coordinate, one.interval);
+  for (const one of released) addWritten(one.body, one.coordinate, one.interval);
+  const lockedStartsByBody: Map<number, Map<number, number[]>> = new Map();
+  for (const one of locked) {
+    addWritten(one.body, one.coordinate, one.interval);
+    let byCoord: Map<number, number[]> | undefined = lockedStartsByBody.get(one.body);
+    if (byCoord === undefined) {
+      byCoord = new Map();
+      lockedStartsByBody.set(one.body, byCoord);
+    }
+    let starts: number[] | undefined = byCoord.get(one.coordinate);
+    if (starts === undefined) {
+      starts = [];
+      byCoord.set(one.coordinate, starts);
+    }
+    starts.push(one.interval.start);
+  }
+
+  /** The coordinates of joints that move by their mechanics, cached per body. */
+  const looseByBody: Map<number, ReadonlySet<number>> = new Map();
+  const looseOf = (body: number): ReadonlySet<number> => {
+    let set: ReadonlySet<number> | undefined = looseByBody.get(body);
+    if (set === undefined) {
+      set = new Set(looseCoordinates(staging.bodies[body]!));
+      looseByBody.set(body, set);
+    }
+    return set;
+  };
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
-    const own: readonly IOpen[] = span.unknowns.flatMap(({ body }) => {
-      const parts: readonly IOpen[] = now.filter((one) => one.body === body && overlapInTime(one, span.interval));
-      return parts.length === 0
-        ? []
-        : [
-            {
-              body,
-              start: Math.min(...parts.map(({ start }) => start)),
-              end: Math.max(...parts.map(({ end }) => end)),
-            },
-          ];
-    });
+    const own: IOpen[] = [];
+    const ownBodies: Set<number> = new Set();
+    for (const { body } of span.unknowns) {
+      const list: readonly IOpen[] | undefined = nowByBody.get(body);
+      if (list === undefined) continue;
+      let minStart: number = Infinity;
+      let maxEnd: number = -Infinity;
+      let hasOverlap: boolean = false;
+      for (const one of list) {
+        if (!overlapInTime(one, span.interval)) continue;
+        hasOverlap = true;
+        if (one.start < minStart) minStart = one.start;
+        if (one.end > maxEnd) maxEnd = one.end;
+      }
+      if (hasOverlap) {
+        own.push({ body, start: minStart, end: maxEnd });
+        ownBodies.add(body);
+      }
+    }
     if (own.length === 0) return [];
-    const start: number = Math.max(span.interval.start, ...own.map((one) => one.start));
-    const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
+    let start: number = span.interval.start;
+    let cut: number = span.interval.end;
+    for (const one of own) {
+      if (one.start > start) start = one.start;
+      if (one.end < cut) cut = one.end;
+    }
     if (cut < start) return [];
     const window: IAutoMovieMotionInterval = { start, end: cut };
     const candidates: Int32Array = span.violations.filter((
@@ -82,15 +146,13 @@ export function cutSpans(
     });
     if (candidates.length === 0) return [];
 
-    function moves(body: number): boolean {
-      return own.some((one: IOpen): boolean => one.body === body);
-    }
     const pending: number[] = [];
-    for (const { body } of span.unknowns)
-      if (
-        !moves(body) && later.some((one: IOpen): boolean => one.body === body && overlapInTime(one, window))
-      )
+    for (const { body } of span.unknowns) {
+      if (ownBodies.has(body)) continue;
+      const list: readonly IOpen[] | undefined = laterByBody.get(body);
+      if (list !== undefined && list.some((one: IOpen): boolean => overlapInTime(one, window)))
         pending.push(body);
+    }
     const waits: ReadonlySet<number> | null = pending.length === 0
       ? null
       : waitingBodies(timed, span, window, violations, pending);
@@ -100,19 +162,39 @@ export function cutSpans(
           !violations[index]!.bodies.some((body: number): boolean => waits.has(body)),
         );
     if (mended.length === 0) return [];
-    const isWritten = (body: number, coordinate: number): boolean =>
-      looseOf(body).includes(coordinate) ||
-      [...rolling.written, ...released, ...locked].some((one) => one.body === body && one.coordinate === coordinate && one.interval.start <= start && cut <= one.interval.end);
+    const isWritten = (body: number, coordinate: number): boolean => {
+      if (looseOf(body).has(coordinate)) return true;
+      const intervals: readonly IAutoMovieMotionInterval[] | undefined = writtenByBody
+        .get(body)
+        ?.get(coordinate);
+      if (intervals === undefined) return false;
+      for (const interval of intervals)
+        if (interval.start <= start && cut <= interval.end) return true;
+      return false;
+    };
     // A free body that is simulated during a part of the span has a root that something leads beside it.
+    let simChecked: boolean = false;
+    let simOwn: ReturnType<typeof simulatedIn> | null = null;
     const isFree = (body: number): boolean => {
-      const own = simulated.filter(({ phase }) => overlapInTime(schedule.phases[phase]!.interval, { start, end: cut }));
-      const all = schedule.phases.filter(({ interval }) => interval.start < interval.end && overlapInTime(interval, { start, end: cut }));
-      return own.length > 0 && own.length === all.length && own.every((
-        { bodies },
-      ) => bodies.includes(body));
+      if (!simChecked) {
+        simChecked = true;
+        if (simulated.length > 0) {
+          const ownPhases = simulated.filter(({ phase }) =>
+            overlapInTime(schedule.phases[phase]!.interval, window),
+          );
+          if (ownPhases.length > 0) {
+            let allCount: number = 0;
+            for (const { interval } of schedule.phases)
+              if (interval.start < interval.end && overlapInTime(interval, window))
+                ++allCount;
+            if (ownPhases.length === allCount) simOwn = ownPhases;
+          }
+        }
+      }
+      return simOwn !== null && simOwn.every(({ bodies }) => bodies.includes(body));
     };
     const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
-      .filter(({ body }: IAutoMovieResolvedPart.IUnknown): boolean => moves(body) && !waits?.has(body))
+      .filter(({ body }: IAutoMovieResolvedPart.IUnknown): boolean => ownBodies.has(body) && !waits?.has(body))
       .map((one) => ({ ...one, root: one.root && !isFree(one.body), coordinates: one.coordinates.filter((
         coordinate,
       ) => !isWritten(one.body, coordinate)) }))
@@ -133,16 +215,26 @@ export function cutSpans(
       const held = statementInterval(relation, schedule);
       return held !== null && held.start < decision && decision <= held.end;
     });
+    const lockedStarts: number[] = [];
+    if (lockedStartsByBody.size > 0) {
+      for (const { body, coordinates } of unknowns) {
+        const byCoord: Map<number, number[]> | undefined = lockedStartsByBody.get(body);
+        if (byCoord === undefined) continue;
+        for (const coordinate of coordinates) {
+          const starts: readonly number[] | undefined = byCoord.get(coordinate);
+          if (starts === undefined) continue;
+          for (const second of starts)
+            if (start < second && second < cut) lockedStarts.push(second);
+        }
+      }
+    }
     // What names one instant with a stated second is solved at that one.
     const seconds: readonly number[] = distinctSeconds([
       // What another body reads at the cut is a solved second and never one of a cubic.
       ...(cut < span.interval.end ? [cut] : []),
       ...(passesHold ? [decision] : []),
       ...span.seconds.filter((second) => isAfter(second) && second <= cut),
-      ...locked
-        .filter((one) => unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)))
-        .map((one) => one.interval.start)
-        .filter((second) => start < second && second < cut),
+      ...lockedStarts,
     ]);
     return [
       {

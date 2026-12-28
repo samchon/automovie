@@ -54,10 +54,24 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
   for (const number of statements)
     for (const { second, a, b } of strikesOf(timed, number))
       if (bodies.has(a.body) || bodies.has(b.body)) cuts.add(second);
+  const sortedCuts: Float64Array = Float64Array.from(cuts).sort();
   const cut = (start: number, end: number): boolean => {
-    for (const second of cuts)
-      if (start <= second && second <= end) return true;
-    return false;
+    if (sortedCuts.length === 0) return false;
+    let low: number = 0;
+    let high: number = sortedCuts.length;
+    while (low < high) {
+      const mid: number = (low + high) >>> 1;
+      if (sortedCuts[mid]! < start) low = mid + 1;
+      else high = mid;
+    }
+    return low < sortedCuts.length && sortedCuts[low]! <= end;
+  };
+  const bodyValues = (
+    pose: ISolvedKnot["pose"],
+  ): ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> => {
+    const map: Map<number, ISolvedKnot["pose"]["bodies"][number]> = new Map();
+    for (const one of pose.bodies) map.set(one.body, one);
+    return map;
   };
 
   /** Where the two speed intervals cannot meet at any intermediate second. */
@@ -72,14 +86,14 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       const end = right.second;
       if (end <= start || cut(start, end)) continue;
       let phases: ITimed["schedule"]["phases"] | undefined;
+      let leftBodies: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> | undefined;
+      let rightBodies: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]> | undefined;
       for (const { body, coordinate, speed, part, ambiguous } of joints) {
         if (speed === undefined) continue;
-        const a = left.pose.bodies.find(
-          (one) => one.body === body,
-        )?.values[coordinate];
-        const b = (right.before ?? right.pose).bodies.find(
-          (one) => one.body === body,
-        )?.values[coordinate];
+        leftBodies ??= bodyValues(left.pose);
+        rightBodies ??= bodyValues(right.before ?? right.pose);
+        const a = leftBodies.get(body)?.values[coordinate];
+        const b = rightBodies.get(body)?.values[coordinate];
         if (a === undefined || b === undefined) continue;
         if (Math.abs(a - b) <= speed * (end - start)) continue;
         // Only a phase spanning the whole gap imposes its time allowance
@@ -115,16 +129,21 @@ export function prepareJointReach(timed: ITimed, span: IAutoMovieResolvedSpan) {
       // As for a speed, only a phase over all of the gap has one allowance for each part of it.
       const whole = phases.filter(({ interval }) => interval.start <= gap.start && gap.end <= interval.end);
       if (whole.length === 0) return [];
+      const leftBodies = bodyValues(left.pose);
+      const rightBodies = bodyValues(right.before ?? right.pose);
       const isStrained = joints.some(({ body, coordinate, acceleration }) => {
         if (acceleration === undefined) return false;
-        const read = ({ second }: ISolvedKnot, { bodies }: ISolvedKnot["pose"]) => {
-          const one = bodies.find((other) => other.body === body);
+        const read = (
+          second: number,
+          map: ReadonlyMap<number, ISolvedKnot["pose"]["bodies"][number]>,
+        ) => {
+          const one = map.get(body);
           const rate = one?.rates?.[coordinate];
           return one === undefined || rate === undefined
             ? null
             : { second, time: 0, value: one.values[coordinate]!, tolerance: 0, rate };
         };
-        const [from, to] = [read(left, left.pose), read(right, right.before ?? right.pose)];
+        const [from, to] = [read(left.second, leftBodies), read(right.second, rightBodies)];
         return from !== null && to !== null && accelerationConflict(
           from, to, acceleration + rateAllowance(whole, gap, acceleration, 2, tolerance.time),
         ) !== null;
