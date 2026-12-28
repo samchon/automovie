@@ -104,42 +104,121 @@ test.each([8, 16])("Preserve reader isolation and edited space ownership through
   }
 });
 
-test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
-  const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
+test.each([20, 40])("unhosted admission probes each of %i anonymous row trees once per pass and zero times for canonical or session-allocated records (#7886)", (count): void => {
+  const plain = () => declare({ rows: Array.from({ length: count }, (_, id) => ({ id, at: [id, { x: id }] })) });
+  // Without host brands or session provenance, ECMA-262 cannot separate `{ x: id }` from a
+  // prototype-replaced collection without intrinsic slot probes; each distinct raw record is
+  // probed exactly once per pass (shared across admitRoot + snapshotRoot) and zero times in
+  // canonical comparison or on repeated references in the same pass.
+  const distinctRecords: number = 2 * count + 2; // root, rate, and 2 records per row
   const shared = { refusals: 0 };
+  let root!: ReturnType<typeof stage>["value"]["roots"] extends ReadonlyMap<string, infer R> ? R : never;
   const ordinary = countRefusals(() => {
     const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
     assert.ok(staged.success);
-    const root = [...staged.value.roots.values()][0]!;
+    root = [...staged.value.roots.values()][0]!;
     assert.equal(matchesRoot(root, plain()), true);
-    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
   }, shared);
+  assert.equal(ordinary, 3 * 2 * distinctRecords, JSON.stringify({ ordinary, shared }));
+  assert.equal(shared.refusals, 2 * distinctRecords);
 
-  // Another kind of object is asked, so the count does see it.
+  // Repeated references to the same raw record within one pass incur only one probe.
+  const reusedLeaf = { x: 7 };
+  const sharedReused = { refusals: 0 };
+  const repeatedOrdinary = countRefusals(() => {
+    const staged = stage(
+      emptyForest(DECLARATION_KINDS, 1),
+      [declare({ rows: Array.from({ length: count }, () => reusedLeaf) })],
+      2,
+    );
+    assert.ok(staged.success);
+  }, sharedReused);
+  // Only 3 distinct records: root, rate, and reusedLeaf (arrays incur 0 probes).
+  assert.equal(repeatedOrdinary, 3 * 3);
+  assert.equal(sharedReused.refusals, 3);
+
+  // Canonical snapshot comparison incurs zero refusals even without host brands.
+  const canonicalShared = { refusals: 0 };
+  const canonicalOrdinary = countRefusals(() => {
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
+  }, canonicalShared);
+  assert.deepEqual([canonicalOrdinary, canonicalShared.refusals], [0, 0]);
+
+  // Portable unhosted producers allocating records via `db.plainRecord` incur zero refusals.
+  const db = createDatabase();
+  try {
+    const buildProven = (): IAutoMovieSequence =>
+      db.plainRecord({
+        type: "sequence" as const,
+        id: "s",
+        name: "s",
+        rate: db.plainRecord({ numerator: 24, denominator: 1 }),
+        entries: [],
+        rows: Array.from({ length: count }, (_, id) =>
+          db.plainRecord({ id, at: [id, db.plainRecord({ x: id })] }),
+        ),
+      });
+    const provenShared = { refusals: 0 };
+    const provenOrdinary = countRefusals(() => {
+      assert.ok(db.submit("", [buildProven()]).success);
+      const saved = [...db.snapshot("")!.roots.values()][0]!;
+      assert.equal(matchesRoot(saved, buildProven(), undefined, new WeakMap(), db.store.provenPlain), true);
+      assert.equal(samePlainValue(saved.node.data, structuredClone(saved.node.data)), true);
+    }, provenShared);
+    assert.deepEqual([provenOrdinary, provenShared.refusals], [0, 0]);
+  } finally {
+    db.close();
+  }
+
+  // Positive control: a Date is refused and observed by the refusal counter.
   assert.ok(countRefusals(() => {
     assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
-  assert.equal(ordinary, 0, JSON.stringify({ ordinary, shared }));
-  assert.equal(shared.refusals, 0);
 });
 
-test("the records and lists of an opaque answer are not asked whether they are a buffer", (): void => {
+test.each([20, 40])("unhosted opaque inspection probes each of %i anonymous row records once and zero times for session-allocated envelopes and rows (#7886)", (count): void => {
   const db = createDatabase();
   const ask = db.register<string, object, never>({
     name: "test.opaqueShapes", opaque: true,
-    execute: (_context, { input }) => ({
-      success: true,
-      value: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }], ...(input === "dated" && { on: new Date(0) }) })),
-    }),
+    execute: (_context, { input }) => {
+      if (input === "proven" || input === "proven-dated") {
+        return db.plainRecord({
+          success: true as const,
+          value: Array.from({ length: count }, (_, id) =>
+            db.plainRecord({
+              id,
+              at: [id, db.plainRecord({ x: id })],
+              ...(input === "proven-dated" && { on: new Date(0) }),
+            }),
+          ),
+        });
+      }
+      return {
+        success: true,
+        value: Array.from({ length: count }, (_, id) => ({
+          id,
+          at: [id, { x: id }],
+          ...(input === "dated" && { on: new Date(0) }),
+        })),
+      };
+    },
   });
   try {
+    // Unhosted anonymous literals: 1 probe per distinct raw record (envelope + 2 records/row); arrays incur 0.
+    const distinctRecords: number = 2 * count + 1;
     const shared = { refusals: 0 };
     const ordinary = countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }, shared);
-    // Run the positive control even when a plain record incurred a refusal.
     const dated = countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); });
-    assert.equal(ordinary, 0, JSON.stringify({ ordinary, shared, dated }));
-    assert.equal(dated, 20);
-    assert.equal(shared.refusals, 0);
+    assert.equal(ordinary, 3 * distinctRecords, JSON.stringify({ ordinary, shared, dated }));
+    assert.equal(shared.refusals, distinctRecords);
+    assert.equal(dated, ordinary + 3 * count);
+
+    // Portable unhosted producer using `db.plainRecord` for envelope and rows: 0 refusals on plain, exact 3*count on Dates.
+    const provenShared = { refusals: 0 };
+    const provenOrdinary = countRefusals(() => { read(db, (context) => ask(context, { input: "proven" })); }, provenShared);
+    const provenDated = countRefusals(() => { read(db, (context) => ask(context, { input: "proven-dated" })); });
+    assert.deepEqual([provenOrdinary, provenShared.refusals], [0, 0]);
+    assert.equal(provenDated, 3 * count);
   } finally {
     db.close();
   }
