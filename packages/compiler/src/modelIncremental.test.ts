@@ -1295,7 +1295,9 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.ok(session.database.submit("", { update: [wider] }).success);
       assert.ok(fresh.update(wider).success);
       assert.deepEqual(view.model.product("painted", { type: "scene" }), fresh.model.product("painted", { type: "scene" }));
-      // Invalid edit followed by repair matches fresh (capacity: 0) including ordered findings.
+      // Invalid edit followed by repair matches pre-edit success and fresh (capacity: 0) including ordered findings.
+      const initialFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.ok(initialFills.success);
       const brokenTank: IAutoMoviePartModel = {
         ...tank,
         root: {
@@ -1309,11 +1311,15 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       assert.ok(fresh.update(brokenTank).success);
       const brokenFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
       assert.equal(brokenFills.success, false);
+      assert.ok(brokenFills.errors.some(({ kind }) => kind === "range"));
       assert.deepEqual(brokenFills, fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }));
       assert.ok(session.database.submit("", { update: [tank] }).success);
       assert.ok(fresh.update(tank).success);
+      const repairedFills = view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" });
+      assert.ok(repairedFills.success);
+      assert.deepEqual(repairedFills, initialFills);
       assert.deepEqual(
-        view.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }),
+        repairedFills,
         fresh.model.product({ target: "part-model", id: "water-tank" }, { type: "fills" }),
       );
       // The corner and edge tables of a hull are computed at their first read, and an edit changes none of them.

@@ -38,7 +38,8 @@ function countRefusals(work: () => void): number {
   return count;
 }
 
-test("prepareArchive refuses unknown archive producers cleanly and host brands avoid intrinsic getter throws", (): void => {
+test("prepareArchive passes host brands to its compiler and refuses unknown producers cleanly", (): void => {
+  // Default production path without overrides constructs and closes its own compiler cleanly.
   assert.throws(
     () =>
       prepareArchive({
@@ -56,7 +57,7 @@ test("prepareArchive refuses unknown archive producers cleanly and host brands a
     },
   );
 
-  // Verify the same host `brands: types` contract used by `prepareArchive` and other host callers.
+  let opened: AutoMovieCompiler | undefined;
   const declaration: IAutoMovieSequence = {
     type: "sequence",
     id: "host-brands",
@@ -66,23 +67,27 @@ test("prepareArchive refuses unknown archive producers cleanly and host brands a
   };
   assert.equal(
     countRefusals(() => {
-      const compiler = new AutoMovieCompiler({ brands: types });
-      try {
-        assert.ok(compiler.add(declaration).success);
-      } finally {
-        compiler.close();
-      }
+      assert.throws(() =>
+        prepareArchive(
+          { producer: "unknown-archive", preparation: { identity: "sha256:0" } },
+          {
+            openCompiler(props) {
+              assert.equal(props.brands, types);
+              const compiler = new AutoMovieCompiler(props);
+              opened = compiler;
+              const added = compiler.add(declaration);
+              if (!added.success) compiler.close();
+              assert.ok(added.success);
+              return compiler;
+            },
+          },
+        ), /"kind":"unsupported"/,
+      );
     }),
     0,
   );
-  assert.ok(
-    countRefusals(() => {
-      const compiler = new AutoMovieCompiler();
-      try {
-        assert.ok(compiler.add(declaration).success);
-      } finally {
-        compiler.close();
-      }
-    }) > 0,
-  );
+  assert.ok(opened);
+  const after = opened.add(declaration);
+  assert.equal(after.success, false);
+  assert.equal(after.errors[0]?.kind, "stale");
 });

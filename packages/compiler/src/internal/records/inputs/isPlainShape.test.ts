@@ -48,38 +48,21 @@ function countRefusals(work: () => void): number {
 test("a list or a record with fields is never asked whether it is a map, a set or a buffer", (): void => {
   const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
   assert.equal(countRefusals(() => {
-    const staged = stage(emptyForest(DECLARATION_KINDS, 1, types), [plain()], 2);
-    assert.ok(staged.success);
-    const root = [...staged.value.roots.values()][0]!;
-    assert.equal(matchesRoot(root, plain(), types), true);
-    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data), undefined, types), true);
-  }), 0);
-
-  // Positive control: without injected host brand tests, plain records fall back to intrinsic getters,
-  // preserve identical staging/matching semantics, and canonical field revision incurs zero refusals.
-  assert.ok(countRefusals(() => {
     const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
     assert.ok(staged.success);
     const root = [...staged.value.roots.values()][0]!;
     assert.equal(matchesRoot(root, plain()), true);
     assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
-  }) > 0);
-  const noHostFirst = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
-  assert.ok(noHostFirst.success);
-  const noHostRoot = [...noHostFirst.value.roots.values()][0]!;
-  assert.equal(countRefusals(() => {
-    const revised = reviseFields(noHostRoot.node, structuredClone(noHostRoot.node.data), comparePairs());
-    assert.equal(revised.get("rows"), noHostRoot.node.fields.get("rows"));
   }), 0);
 
   // Another kind of object is asked, so the count does see it.
   assert.ok(countRefusals(() => {
-    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1, types), [declare({ when: new Date(0) })], 2).success, false);
+    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1), [declare({ when: new Date(0) })], 2).success, false);
   }) > 0);
 });
 
 test("the records and lists of an opaque answer are not asked whether they are a buffer", (): void => {
-  const db = createDatabase({ brands: types });
+  const db = createDatabase();
   const ask = db.register<string, object, never>({
     name: "test.opaqueShapes", opaque: true,
     execute: (_context, { input }) => ({
@@ -91,6 +74,40 @@ test("the records and lists of an opaque answer are not asked whether they are a
   // Each date is another kind of object, so it is asked.
   assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 20);
   db.close();
+});
+
+test("injected host brand tests and canonical field revision incur zero intrinsic getter refusals", (): void => {
+  const plain = () => declare({ rows: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }] })) });
+  assert.equal(countRefusals(() => {
+    const staged = stage(emptyForest(DECLARATION_KINDS, 1, types), [plain()], 2);
+    assert.ok(staged.success);
+    const root = [...staged.value.roots.values()][0]!;
+    assert.equal(matchesRoot(root, plain(), types), true);
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data), undefined, types), true);
+  }), 0);
+  assert.ok(countRefusals(() => {
+    assert.equal(stage(emptyForest(DECLARATION_KINDS, 1, types), [declare({ when: new Date(0) })], 2).success, false);
+  }) > 0);
+
+  const db = createDatabase({ brands: types });
+  const ask = db.register<string, object, never>({
+    name: "test.opaqueShapesHost", opaque: true,
+    execute: (_context, { input }) => ({
+      success: true,
+      value: Array.from({ length: 20 }, (_, id) => ({ id, at: [id, { x: id }], ...(input === "dated" && { on: new Date(0) }) })),
+    }),
+  });
+  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "plain" })); }), 0);
+  assert.equal(countRefusals(() => { read(db, (context) => ask(context, { input: "dated" })); }), 20);
+  db.close();
+
+  const staged = stage(emptyForest(DECLARATION_KINDS, 1, types), [plain()], 2);
+  assert.ok(staged.success);
+  const root = [...staged.value.roots.values()][0]!;
+  assert.equal(countRefusals(() => {
+    const revised = reviseFields(root.node, structuredClone(root.node.data), comparePairs());
+    assert.equal(revised.get("rows"), root.node.fields.get("rows"));
+  }), 0);
 });
 
 test("a record that is compared is asked for its kind once, however many kinds there are", (): void => {
