@@ -73,11 +73,15 @@ export function inspectFilm(
   if (subject.type === "current") {
     const bound: IBoundEdit | null = gather(
       found,
-      bindEdit(request, {
-        type: "sequence-key",
-        sequenceId: subject.sequenceId,
-        scope: subject.scope ?? [],
-      }),
+      bindEdit(
+        request,
+        {
+          type: "sequence-key",
+          sequenceId: subject.sequenceId,
+          scope: subject.scope ?? [],
+        },
+        { mode: "clock", entryId: subject.entryId },
+      ),
     );
     if (!bound) return nothing();
     const { edit, bindings } = bound;

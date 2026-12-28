@@ -24,7 +24,9 @@ import { projectStaging } from "./projectStaging";
 export function projectShot(
   context: IAutoMovieCompilerQueryContext,
   selection: IAutoMovieCompilerSelection<"shot">,
+  mode: "full" | "clock" = "full",
 ): IAutoMovieResult<IBinding.IProjected, IAutoMovieCompilerRegistry.IRelative<"edit">, IBinding.IProjected | null> {
+  const clockOnly: boolean = mode === "clock";
   type IMissing = IAutoMovieCompilerRegistry.IRelative<"edit">;
   function missing(target: IAutoMovieCompilerSelection<"shot" | "scene" | "staging" | "environment">,
     segments: readonly string[], instead: string = ""): IMissing {
@@ -104,33 +106,63 @@ export function projectShot(
   const value: IBinding.IProjected = {
     selection,
     scene,
-    sceneName: stage.field("name")!.value,
-    ...projectStaging(context, staging, source, environment),
+    sceneName: clockOnly ? null : stage.field("name")!.value,
+    ...projectStaging(context, staging, source, environment, clockOnly),
     before: earlier.before,
     environment,
     shot: {
       type: "shot",
       id: selection.id,
-      name: member.field("name")!.value,
+      name: clockOnly ? null : member.field("name")!.value,
       source: member.field("source")!.value,
       subjects: member.field("subjects")!.value,
       editorialMarkers: member.field("editorialMarkers")?.value ?? [],
-      practicalSurfaces: member.field("practicalSurfaces")?.value ?? [],
-      surfaceGraphics: member.field("surfaceGraphics")?.value ?? [],
-      fonts: member.field("fonts")?.value ?? [],
-      flames: member.field("flames")?.value ?? [],
+      practicalSurfaces: clockOnly ? [] : member.field("practicalSurfaces")?.value ?? [],
+      surfaceGraphics: clockOnly ? [] : member.field("surfaceGraphics")?.value ?? [],
+      fonts: clockOnly ? [] : member.field("fonts")?.value ?? [],
+      flames: clockOnly ? [] : member.field("flames")?.value ?? [],
       events: member.field("events")?.value ?? [],
-      placement: member.field("placement")!.value,
+      placement: clockOnly ? CLOCK_PLACEMENT : member.field("placement")!.value,
       solve: member.field("solve")!.value,
-      lens: member.field("lens")!.value,
-      focus: member.field("focus")!.value,
-      exposure: member.field("exposure")!.value,
-      adjustments: member.field("adjustments")?.value ?? [],
+      lens: clockOnly ? CLOCK_LENS : member.field("lens")!.value,
+      focus: clockOnly ? CLOCK_FOCUS : member.field("focus")!.value,
+      exposure: clockOnly ? CLOCK_EXPOSURE : member.field("exposure")!.value,
+      adjustments: clockOnly ? [] : member.field("adjustments")?.value ?? [],
       clearance: member.field("clearance")!.value,
-      lightSet: member.field("lightSet")!.value,
+      lightSet: clockOnly ? null : member.field("lightSet")!.value,
     },
   };
   return errors.length
     ? { success: false, value, errors }
     : { success: true, value };
 }
+
+const CLOCK_PLACEMENT: IBinding["shot"]["placement"] = {
+  type: "fixed",
+  frame: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
+};
+
+const CLOCK_LENS: IBinding["shot"]["lens"] = {
+  focalLength: 50,
+  sensorWidth: 36,
+  sensorHeight: 24,
+  shiftX: 0,
+  shiftY: 0,
+  near: 0.1,
+  far: 100,
+};
+
+const CLOCK_FOCUS: IBinding["shot"]["focus"] = {
+  type: "distance",
+  metres: 1,
+};
+
+const CLOCK_EXPOSURE: IBinding["shot"]["exposure"] = {
+  aperture: 4,
+  shutter: 1 / 48,
+  iso: 100,
+  circleOfConfusion: 0.03,
+};

@@ -35,13 +35,22 @@ import { readShot } from "./readShot";
 export function bindEdit(
   request: IAutoMovieCompilerRequest,
   input: string | IAutoMovieFilmSequenceKey | IAutoMovieSequence,
+  options?: {
+    readonly mode?: "full" | "clock";
+    readonly entryId?: string;
+  },
 ): IFilmResult<IBoundEdit, IBoundEdit | null> {
+  const defaultMode: "full" | "clock" = options?.mode ?? "full";
+  const targetEntryId: string | undefined = options?.entryId;
   const selection: IAutoMovieCompilerSelection<"sequence"> = typeof input === "string"
     ? { target: "sequence", id: input }
     : input.type === "sequence"
       ? { target: "sequence", id: input.id }
       : { target: "sequence", id: input.sequenceId, scope: input.scope ?? [] };
-  const selected: IAutoMovieCompilerSelection<"shot">[] = [];
+  const selected: {
+    readonly shot: IAutoMovieCompilerSelection<"shot">;
+    readonly mode: "full" | "clock";
+  }[] = [];
   const projection: IFilmResult<IBoundEdit["sequence"] | null> =
     request.run<IBoundEdit["sequence"] | null, AutoMovieFilmFindingKind>({ selection }, (
       context: IAutoMovieCompilerQueryContext,
@@ -57,14 +66,82 @@ export function bindEdit(
           item,
         ) => item.id) },
       }] };
-      const entries: IBoundEdit["sequence"]["entries"] = member.field("entries")!.value;
+      const rawEntries: IBoundEdit["sequence"]["entries"] = member.field("entries")!.value;
       const scope: readonly IAutoMovieCompilerOwner[] = eachOwner(selection);
-      for (const entry of entries)
-        if (entry.type === "play") selected.push(findScope(context, "shot", entry.shot,
-          [...scope, { type: "play", id: entry.id }]));
-      const layers: IBoundEdit["sequence"]["layers"] = member.field("layers")?.value;
-      for (const layer of layers ?? []) for (const clip of layer.clips)
-        selected.push(findScope(context, "shot", clip.shot, scope));
+      let entries: IBoundEdit["sequence"]["entries"] = rawEntries;
+      let layers: IBoundEdit["sequence"]["layers"];
+      if (targetEntryId !== undefined) {
+        const entryPos: number = rawEntries.findIndex(
+          (entry): boolean => entry.id === targetEntryId,
+        );
+        if (entryPos >= 0) {
+          let lastNeeded: number = entryPos;
+          while (lastNeeded + 1 < rawEntries.length) {
+            const currentEntry = rawEntries[lastNeeded]!;
+            if (currentEntry.type !== "play" || !currentEntry.transition) break;
+            ++lastNeeded;
+          }
+          entries = rawEntries.slice(0, lastNeeded + 1);
+          for (let i: number = 0; i < entries.length; ++i) {
+            const entry = entries[i]!;
+            if (entry.type === "play")
+              selected.push({
+                shot: findScope(context, "shot", entry.shot, [
+                  ...scope,
+                  { type: "play", id: entry.id },
+                ]),
+                mode: i === entryPos ? "full" : "clock",
+              });
+          }
+        } else {
+          const rawLayers: IBoundEdit["sequence"]["layers"] = member.field("layers")?.value;
+          let matchedLayer:
+            | NonNullable<IBoundEdit["sequence"]["layers"]>[number]
+            | undefined;
+          for (const layer of rawLayers ?? []) {
+            const clip = layer.clips.find(
+              (item): boolean => item.id === targetEntryId,
+            );
+            if (clip) {
+              matchedLayer = { ...layer, clips: [clip] };
+              break;
+            }
+          }
+          for (const entry of entries)
+            if (entry.type === "play")
+              selected.push({
+                shot: findScope(context, "shot", entry.shot, [
+                  ...scope,
+                  { type: "play", id: entry.id },
+                ]),
+                mode: "clock",
+              });
+          if (matchedLayer) {
+            layers = [matchedLayer];
+            selected.push({
+              shot: findScope(context, "shot", matchedLayer.clips[0]!.shot, scope),
+              mode: "full",
+            });
+          }
+        }
+      } else {
+        for (const entry of entries)
+          if (entry.type === "play")
+            selected.push({
+              shot: findScope(context, "shot", entry.shot, [
+                ...scope,
+                { type: "play", id: entry.id },
+              ]),
+              mode: defaultMode,
+            });
+        layers = member.field("layers")?.value;
+        for (const layer of layers ?? [])
+          for (const clip of layer.clips)
+            selected.push({
+              shot: findScope(context, "shot", clip.shot, scope),
+              mode: defaultMode,
+            });
+      }
       const profile: IBoundEdit["sequence"]["propagationProfile"] = member.field("propagationProfile")?.value;
       return { success: true, value: { type: "sequence", id: selection.id, name: member.field("name")!.value,
         ...(profile ? { propagationProfile: profile } : {}),
@@ -81,8 +158,8 @@ export function bindEdit(
   const bindings: Map<string, IBinding> = new Map();
   const ranges: Map<string, ISourceRange | null> = new Map();
   const failures: Map<number, IAutoMovieResult.IFailure<null, IFilmFinding>> = new Map();
-  const reads: readonly ReturnType<typeof readShot>[] = selected.map((shot) =>
-    readShot(request, shot),
+  const reads: readonly ReturnType<typeof readShot>[] = selected.map(
+    ({ shot, mode }) => readShot(request, shot, mode),
   );
   const scenes: ReturnType<typeof compileScenes> = compileScenes(
     request,

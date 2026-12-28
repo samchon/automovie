@@ -33,7 +33,18 @@ export function projectStaging(
   selection: IAutoMovieCompilerSelection<"staging">,
   member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
   environment: IBinding["environment"],
+  clockOnly: boolean = false,
 ): Pick<IBinding.IProjected, "staging" | "models"> {
+  if (clockOnly)
+    return {
+      models: [],
+      staging: {
+        selection,
+        replaces: new Map(),
+        grounds: new Set(),
+        tolerance: member.field("tolerance")!.value,
+      },
+    };
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
   const grounds: Set<string> = new Set();

@@ -15,6 +15,7 @@ import { projectShot } from "./projectShot";
 export function readShot(
   request: Pick<IAutoMovieCompilerRequest, "run">,
   input: string | IAutoMovieFilmShotKey | IAutoMovieShot | IAutoMovieCompilerSelection<"shot">,
+  mode: "full" | "clock" = "full",
 ): IFilmResult<IBinding.IProjected, IBinding.IProjected | null> {
   const selection: IAutoMovieCompilerSelection<"shot"> = typeof input === "string"
     ? { target: "shot", id: input }
@@ -25,6 +26,7 @@ export function readShot(
         : { target: "shot", id: input.shotId, scope: input.scope ?? [] };
   return request.run<IBinding.IProjected, AutoMovieFilmFindingKind, IBinding.IProjected | null>(
     { selection },
-    (context: IAutoMovieCompilerQueryContext) => projectShot(context, selection),
+    (context: IAutoMovieCompilerQueryContext) =>
+      projectShot(context, selection, mode),
   );
 }

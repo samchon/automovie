@@ -172,4 +172,130 @@ describe("bindEdit", (): void => {
       ["entries", 5, "shot", ...later, "at"],
     ]);
   });
+
+  test("CAP03 edit clock operations skip shot picture data and current-entry inspect skips unrelated scenes", (): void => {
+    const pictureFields: ReadonlySet<string> = new Set([
+      "staging.bodies",
+      "shot.practicalSurfaces",
+      "shot.surfaceGraphics",
+      "shot.fonts",
+      "shot.flames",
+      "shot.placement",
+      "shot.lens",
+      "shot.focus",
+      "shot.exposure",
+      "shot.adjustments",
+      "shot.lightSet",
+    ]);
+    for (const count of [8, 16]) {
+      const members: IMember[] = [];
+      const entries: object[] = [];
+      const motions: Map<string, IAutoMovieStagedMotion> = new Map();
+      for (let i: number = 0; i < count; ++i) {
+        const stagingId = `st-${i}`;
+        const sceneId = `sc-${i}`;
+        const shotId = `sh-${i}`;
+        motions.set(stagingId, {
+          interval: { start: 0, end: 2 },
+          instants: [],
+          events: [],
+          groups: [],
+          bodies: [],
+        } as unknown as IAutoMovieStagedMotion);
+        members.push(
+          { type: "staging", id: stagingId, bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
+          { type: "scene", id: sceneId, name: null, staging: reference("staging", stagingId), environment: null } as IMember,
+          {
+            type: "shot",
+            id: shotId,
+            name: null,
+            scene: reference("scene", sceneId),
+            subjects: [],
+            source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 2 } },
+            editorialMarkers: [{ id: `m-${i}`, label: `M${i}`, startSeconds: 0.25, endSeconds: 0.75 }],
+            events: [{ id: `ev-${i}`, kind: "arrival", subjects: ["hero"], at: { type: "second", seconds: 0.5 } }],
+            placement: { type: "fixed", frame: { position: { x: 0, y: 0, z: 4 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+            solve: { type: "continuous" },
+            lens: { focalLength: 50, sensorWidth: 36, sensorHeight: 24, shiftX: 0, shiftY: 0, near: 0.1, far: 100 },
+            focus: { type: "distance", metres: 4 },
+            exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+            clearance: { type: "refuse", radius: 0.1 },
+            lightSet: null,
+          } as IMember,
+        );
+        entries.push({
+          type: "play",
+          id: `play-${i}`,
+          shot: reference("shot", shotId),
+          trim: { type: "seconds", start: 0, duration: 2 },
+          playbackRate: 1,
+          transition: null,
+        });
+      }
+      members.push({
+        type: "sequence",
+        id: "cap03",
+        name: null,
+        rate: { numerator: 24, denominator: 1 },
+        entries,
+      } as IMember);
+
+      let pictureReads: number = 0;
+      const compiledScenes: string[] = [];
+      const context = {
+        index: () => [],
+        member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+          const found = scope.length ? undefined : members.find((item) => item.type === target && item.id === id);
+          return (
+            found && {
+              field: (name: string) => {
+                if (pictureFields.has(`${target}.${name}`)) ++pictureReads;
+                return { value: (found as unknown as Record<string, unknown>)[name] };
+              },
+            }
+          );
+        },
+      };
+      const request = {
+        run: (_site: unknown, read: (ctx: unknown) => unknown) => read(context),
+        staging: {
+          compile(input: IAutoMovieCompilerStaging.IRequest) {
+            const { id } = input.staging as IMember;
+            compiledScenes.push(id);
+            return { success: true, value: { motion: motions.get(id), report: { statements: [] } } };
+          },
+        },
+      } as unknown as IAutoMovieCompilerRequest;
+      const film = AutoMovieFilmOperations.install({
+        register: () => () => assert.fail("CAP03 clock operations need no camera query"),
+      } as unknown as IAutoMovieCompilerRegistry)(request);
+
+      const layout = film.layout("cap03");
+      assert.ok(layout.success);
+      assert.equal(layout.value.duration, 2 * count);
+      const schedule = film.schedule("cap03");
+      assert.ok(schedule.success);
+      assert.equal(schedule.value.editorialMarkers.length, count);
+      const anchor = film.anchor({ type: "current", sequenceId: "cap03", entryId: "play-1" }, 2, "after");
+      assert.ok(anchor.success);
+      assert.equal(anchor.value.entryId, "play-1");
+      assert.equal(pictureReads, 0);
+
+      // Targeted current-entry binding for play-0 compiles only st-0 (never st-1..st-(N-1))
+      // and projects picture fields only for play-0 (not for unrelated entries).
+      compiledScenes.length = 0;
+      pictureReads = 0;
+      const targeted = bindEdit(request, "cap03", { mode: "clock", entryId: "play-0" });
+      assert.ok(targeted.success);
+      assert.deepEqual(compiledScenes, ["st-0"]);
+      assert.ok(pictureReads > 0 && pictureReads <= pictureFields.size);
+
+      // Positive control: full bindEdit projects picture fields for all N plays.
+      const singleShotReads: number = pictureReads;
+      pictureReads = 0;
+      const full = bindEdit(request, "cap03");
+      assert.ok(full.success);
+      assert.equal(pictureReads, count * singleShotReads);
+    }
+  });
 });
