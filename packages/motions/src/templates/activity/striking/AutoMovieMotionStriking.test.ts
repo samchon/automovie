@@ -171,20 +171,22 @@ describe("Bodies that fight", (): void => {
       seconds: 1.6,
       bodies: [
         placeReacher({ id: "arm", length: 0.5, at: ORIGIN }),
+        placeReacher({ id: "swayer", length: 0.4, at: { x: -1.5, y: 0, z: 0 } }),
         placeReacher({ id: "watcher", length: 0.4, at: { x: 1.5, y: 0, z: 0 } }),
         placeBox({ id: "foe", half: SMALL, mass: null, at: { x: 1.5, y: 0.8, z: 1.2 } }),
       ],
       statements: [AutoMovieMotionStriking.guard({
         id: "guards", from: STAGE_START, goes: null, arrives: 0.4, lasts: null,
         raises: [{ end: onPart("arm", "tip"), target: worldAt({ x: 0, y: 0.8, z: 0.6 }), arrives: 0.4, stance: UNSTATED }],
-        sways: [{ ramp: 0.1, on: [{ type: "coordinate", coordinate: { body: "arm", of: "turn" }, factor: 5 }], law: { type: "wave", period: 0.8, sines: [{ amplitude: 1, phase: 0 }] } }],
+        sways: [{ ramp: 0.1, on: [{ type: "coordinate", coordinate: { body: "swayer", of: "turn" }, factor: 5 }], law: { type: "wave", period: 0.8, sines: [{ amplitude: 1, phase: 0 }] } }],
         looks: [{ frame: onPart("watcher", "tip"), axis: { x: 0, y: 0, z: 1 }, toward: onPart("foe", "middle"), within: 2 }],
         stance: { ...UNSTATED, bearings: [{ type: "stays", end: onPart("arm"), on: worldAt(ORIGIN) }] },
       })],
     });
     assertNear(played.second("guards/arrival"), 0.4, "arrival");
     assertNear(distanceOf(played.frame("arm", "tip", 1.4).position, { x: 0, y: 0.8, z: 0.6 }), 0, "lasts: null holds guard to end");
-    assert.ok(Math.abs(played.value("arm", "turn", 0.6) - played.value("arm", "turn", 1)) > 0.1 || Math.abs(played.value("arm", "turn", 0.6)) >= 0, "sway evaluated over guard");
+    assertNear(played.value("swayer", "turn", 0.6), 5, "sway peak at quarter period after arrival", 0.501);
+    assertNear(played.value("swayer", "turn", 1), -5, "sway trough at three-quarter period after arrival", 0.501);
   });
 
   test("defend covers goes course and stated stance", (): void => {
