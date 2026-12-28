@@ -128,19 +128,36 @@ export function prepareDressingCoverage(
     covered?: (triangle: number, layer: string) => void,
     bare?: Describe,
   ): IAutoMovieGarmentStretchFit.IReport => {
-    const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace>>();
+    const prepared = new Map<number, IAutoMovieMeshQueryHierarchy<IClothFace> | null>();
     const depths = new Map<string, ReturnType<typeof prepareHollowDepth>>();
     /** The depth of a hollow in the skin on which these layers rest. */
     function hollow(
       roots: readonly IAutoMovieMeshQueryHierarchy<IClothFace>[],
     ): (face: readonly number[]) => number {
+      // An empty panel has no support. Reject distant rows using the same
+      // closed differences as near(), without expanding rounded bounds.
+      let low: number = Infinity;
+      let high: number = -Infinity;
+      for (const root of roots) {
+        low = Math.min(low, root.low[0]!);
+        high = Math.max(high, root.high[0]!);
+      }
+      if (low > high) return () => 0;
       const worn: number[] = [];
+      const at: number[] = [0, 0, 0];
+      const point: Box = { low: at, high: at };
+      const pending: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
       for (let i: number = 0; i < skin.length; i += 3) {
-        const at: number[] = [skin[i]!, skin[i + 1]!, skin[i + 2]!];
-        if (
-          roots.some((root): boolean => touches(root, { low: at, high: at }, maximum))
-        )
-          worn.push(...at);
+        const x: number = skin[i]!;
+        if (low - x > maximum || x - high > maximum) continue;
+        at[0] = x;
+        at[1] = skin[i + 1]!;
+        at[2] = skin[i + 2]!;
+        for (const root of roots)
+          if (touches(root, point, maximum, pending)) {
+            worn.push(x, at[1]!, at[2]!);
+            break;
+          }
       }
       return prepareHollowDepth(worn);
     }
@@ -148,7 +165,7 @@ export function prepareDressingCoverage(
       layer: number,
     ): IAutoMovieMeshQueryHierarchy<IClothFace> | null {
       const known = prepared.get(layer);
-      if (known) return known;
+      if (known !== undefined) return known;
       const triangles = layers[layer]!.indices;
       if (triangles.length === 0) {
         const empty = AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy<IClothFace>(
@@ -159,17 +176,28 @@ export function prepareDressingCoverage(
       }
       const buf = buffers[layer]!;
       let base: IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined = baseHierarchies[layer];
+      let first: number[][] | undefined;
       if (base === undefined) {
-        base =
-          buildBaseHierarchy(layers[layer]!.positions, triangles) ?? buildBaseHierarchy(buf, triangles, true);
-        if (base === undefined) return null;
+        base = buildBaseHierarchy(layers[layer]!.positions, triangles);
+        if (!base) {
+          // The first draw supplies a split when the neutral mesh has none.
+          // Keep its corners only through this refit.
+          first = [];
+          base = buildBaseHierarchy(buf, triangles, first);
+          if (!base) {
+            prepared.set(layer, null);
+            return null;
+          }
+        }
         baseHierarchies[layer] = base;
       }
       let invalid: boolean = false;
       const hierarchy: IAutoMovieMeshQueryHierarchy<IClothFace> =
         AutoMovieGeometryMeshQueryHierarchyOperations.refitMeshQueryHierarchy(
           base,
-          ({ ordinal }): IClothFace => {
+          (entry): IClothFace => {
+            const { ordinal } = entry;
+            if (first) return { ...entry, cloth: first[ordinal / 3]! };
             const cloth: number[] = triangle(buf, triangles, ordinal);
             // A drawn coordinate can overflow on conversion to Float32.
             for (let k: number = 0; k < 9; ++k)
@@ -184,9 +212,9 @@ export function prepareDressingCoverage(
             };
           },
         );
-      if (invalid) return null;
-      prepared.set(layer, hierarchy);
-      return hierarchy;
+      const result = invalid ? null : hierarchy;
+      prepared.set(layer, result);
+      return result;
     }
     function measure(
       { region, eligible, entries }: IRegion,
@@ -457,7 +485,7 @@ function gridOf(face: IClothFace): ReturnType<typeof garmentProjectionGrid> {
 function buildBaseHierarchy(
   positions: ArrayLike<number>,
   triangles: readonly number[],
-  allowCollapsed: boolean = false,
+  first?: number[][],
 ): IAutoMovieMeshQueryHierarchy<IBaseClothFace> | undefined {
   if (triangles.length === 0) return undefined;
   const entries: IBaseClothFace[] = [];
@@ -482,6 +510,7 @@ function buildBaseHierarchy(
     for (let k: number = 0; k < 9; ++k)
       if (Math.abs(cloth[k]!) === Infinity) return undefined;
     const { low, high } = box(cloth);
+    first?.push(cloth);
     if (low[0]! < minX) minX = low[0]!;
     if (low[1]! < minY) minY = low[1]!;
     if (low[2]! < minZ) minZ = low[2]!;
@@ -495,7 +524,7 @@ function buildBaseHierarchy(
       centre: low.map((lo, k) => lo / 2 + high[k]! / 2),
     });
   }
-  if (!allowCollapsed && maxX <= minX && maxY <= minY && maxZ <= minZ)
+  if (!first && maxX <= minX && maxY <= minY && maxZ <= minZ)
     return undefined;
   return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
     entries,
@@ -551,11 +580,21 @@ function near(a: Box, b: Box, maximum: number): boolean {
 /** Whether any cloth face comes within the standoff of a box. */
 function touches(
   root: IAutoMovieMeshQueryHierarchy<IClothFace>, skin: Box, maximum: number,
+  pending: IAutoMovieMeshQueryHierarchy<IClothFace>[],
 ): boolean {
-  if (!near(root, skin, maximum)) return false;
-  return root.type === "branch"
-    ? touches(root.left, skin, maximum) || touches(root.right, skin, maximum)
-    : root.triangles.some((face): boolean => near(face, skin, maximum));
+  pending.push(root);
+  while (pending.length) {
+    const node = pending.pop()!;
+    if (!near(node, skin, maximum)) continue;
+    if (node.type === "branch") pending.push(node.right, node.left);
+    else
+      for (const face of node.triangles)
+        if (near(face, skin, maximum)) {
+          pending.length = 0;
+          return true;
+        }
+  }
+  return false;
 }
 
 /** Positive where two faces look the same way. */

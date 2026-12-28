@@ -56,6 +56,74 @@ test("coverage prepares only a requested panel, once, and refits it on every dra
   assert.deepEqual(reads, ["panel"]);
 });
 
+test.each([32, 64])("coverage reads each drawn corner once for %i faces, including failed refits", (count): void => {
+  const indices: number[] = Array.from({ length: 3 * count }, (_, i) => i);
+  const positions = Array.from({ length: 9 * count }, (_, i) =>
+    i % 3 === 2 ? 0.25 : wearer.positions[i % 9]!);
+  const regions = ["first", "second"].map((name) => ({ name, by: ["panel"], parts: [part] }));
+  // A collapsed rest panel has no useful split. The first draw supplies it.
+  const read = prepareDressingCoverage(wearer, [{
+    ...layer, indices, positions: new Float64Array(positions.length),
+  }], { ...coverage, regions });
+  const broken: number[] = positions.slice();
+  broken[2] = Infinity;
+  const visits: number[] = [];
+  for (const draw of [positions, broken, positions]) {
+    let reads: number = 0;
+    const buffer = new Proxy(draw, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const hits: string[] = [];
+    const report = read(wearer.positions, [buffer], (_, name) => hits.push(name));
+    const success: boolean = draw !== broken;
+    assert.deepEqual(report, {
+      success,
+      regions: regions.map(({ name }) => ({
+        name, success, required: success ? 0.5 : 0, uncovered: 0, unresolved: 0,
+        reason: success ? null : "Nonfinite garment triangle.",
+      })),
+    });
+    assert.deepEqual(hits, success ? ["panel", "panel"] : []);
+    visits.push(reads);
+  }
+  assert.ok(visits.every((reads) => reads <= positions.length), JSON.stringify(visits));
+});
+
+test.each([32, 64])("coverage rejects %i remote triangles by their first separated coordinate", (count): void => {
+  // Only the original triangle is selected. The other vertices can still
+  // support a hollow, so their distance from the cloth matters.
+  const positions: number[] = Array.from(wearer.positions);
+  const indices: number[] = [0, 1, 2];
+  for (let i = 0; i < count; ++i) {
+    const at: number = positions.length / 3;
+    positions.push(3 + i, 0, 0, 4 + i, 0, 0, 3 + i, 1, 0);
+    indices.push(at, at + 1, at + 2);
+  }
+  const read = prepareDressingCoverage(
+    { ...wearer, indices, positions }, [layer], coverage, new Set([0]),
+  );
+  let remote: number = 0;
+  const skin = new Proxy(positions, {
+    get(target, key, receiver) {
+      if (typeof key === "string" && /^\d+$/u.test(key) && Number(key) >= 9) ++remote;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  // Keep the hit within the 50 mm reporting distance.
+  const report = read(skin, [[0, 0, 0.03125, 1, 0, 0.03125, 0, 1, 0.03125]]);
+  assert.deepEqual(report, {
+    success: false,
+    regions: [{
+      name: "front", success: false, required: 0.5, uncovered: 0.5, unresolved: 0,
+      reason: null, bare: { at: { x: 1 / 3, y: 1 / 3, z: 0 }, gap: 0.03125 },
+    }],
+  });
+  assert.ok(remote <= 3 * count, String(remote));
+});
+
 test("an uncovered face reuses each drawn triangle and takes the first equally near cloth", (): void => {
   for (const count of [32, 64]) for (const first of [-0.03125, 0.03125]) {
     const indices: number[] = Array.from({ length: 3 * count }, (_, i) => i);
