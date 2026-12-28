@@ -10,7 +10,9 @@ import { test } from "vitest";
 
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { atMoment } from "../test/trial/atMoment";
+import { createCartRig } from "../test/trial/createCartRig";
 import { createReachRig } from "../test/trial/createReachRig";
+import { createRowRig } from "../test/trial/createRowRig";
 import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { placeGround } from "../test/trial/placeGround";
@@ -31,6 +33,29 @@ import { orderDistance } from "./orderDistance";
 import { prepareBounds } from "./prepareBounds";
 import { readDecisions } from "./readDecisions";
 import { readOrder } from "./readOrder";
+
+test.each([8, 16])("trial rows and carts read %i names once and keep renamed links connected", (count) => {
+  let hinges = 0;
+  let wheels = 0;
+  const names: string[] = [];
+  for (let i = 0; i < count; ++i)
+    Object.defineProperty(names, i, { get() { ++hinges; return "row" + i; } });
+  const row = createRowRig("train", names, { speed: 60 });
+  const cart = createCartRig("bed", Array.from({ length: count }, (_, i) => ({
+    get id() { ++wheels; return "axle" + i; },
+    steers: i % 2 === 1,
+  })));
+  for (let i = 0; i < count; ++i) {
+    const joint = row.joints![i]!;
+    assert.equal(joint.parent, i ? "row" + (i - 1) + "Link" : "root");
+    assert.equal(joint.child, "row" + i + "Link");
+    const hub = cart.joints![i + Math.floor((i + 1) / 2)]!;
+    assert.equal(hub.child, "axle" + i + "Wheel");
+    assert.equal(hub.parent, i % 2 ? "axle" + i + "Arm" : "bed");
+    assert.equal(cart.sites![i]!.id, "axle" + i + "Tread");
+  }
+  assert.deepEqual({ hinges, wheels }, { hinges: count, wheels: count });
+});
 
 test.each([4, 8])("a trial arm reads %i axes once and gives each joint its own rotation", (count) => {
   let reads = 0;
