@@ -1,10 +1,12 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareFireExtinguisherPart } from "../../../internal/hand-prop-parts/declareFireExtinguisherPart";
 import { FIRE_EXTINGUISHER_COLORS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_COLORS";
 import { FIRE_EXTINGUISHER_DRESS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_DRESS";
 import type { FIRE_EXTINGUISHER_MODELS } from "../../../internal/handheld-accessories/FIRE_EXTINGUISHER_MODELS";
@@ -45,6 +47,33 @@ export namespace AutoMovieArchetypeFireExtinguisher {
       detail,
       FIRE_EXTINGUISHER_DRESS,
     );
+  }
+
+  /**
+   * The extinguisher as a composable part, the 5 lb unit where the author states no other.
+   *
+   * It stands as {@link create} stands it and has the same places and controls, and its lever
+   * stays locked until the pin has left the web. A unit's mass holds for the unit's sizes, and
+   * any other extinguisher weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareFireExtinguisherPart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the chosen unit, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<UnitDimension, "mass">, PartMeasure>>> {
+    /** Which unit; the 5 lb one when absent. */
+    readonly kind?: Exclude<Kind, "specimen">;
+
+    /** Sizes of the head in place of the estimated ones. */
+    readonly head?: Readonly<Partial<IHead>>;
+
+    /** Mass of the charged unit, kilograms. */
+    readonly kg?: number;
   }
 
   /**

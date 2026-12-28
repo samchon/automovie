@@ -2,9 +2,11 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareHoseLinePart } from "../../../internal/hand-prop-parts/declareHoseLinePart";
 import { HOSE_LINE_COLORS } from "../../../internal/handheld-accessories/HOSE_LINE_COLORS";
 import { HOSE_LINE_DRESS } from "../../../internal/handheld-accessories/HOSE_LINE_DRESS";
 import { createHoseLineArchetype } from "../../../internal/handheld-accessories/createHoseLineArchetype";
@@ -48,6 +50,29 @@ export namespace AutoMovieArchetypeHoseLine {
       HOSE_LINE_DRESS,
       drawHoseNozzle,
     );
+  }
+
+  /**
+   * The stiff line as a composable part, the estimated attack line where the author states no
+   * other.
+   *
+   * It lies along `+Z` with its axis at `Y` zero and has the places and controls of
+   * {@link create}. Its port `tail` rides the bent run, where the next length or the pump is
+   * coupled on. The estimated mass holds for the estimated sizes, and any other line weighs by
+   * its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHoseLinePart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the estimated line, metres and degrees. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the charged line, kilograms. */
+    readonly kg?: number;
   }
 
   /**

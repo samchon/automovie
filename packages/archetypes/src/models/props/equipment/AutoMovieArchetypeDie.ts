@@ -1,6 +1,7 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -8,6 +9,7 @@ import { DIE_COLORS } from "../../../internal/handheld-accessories/DIE_COLORS";
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
 import { drawDie } from "../../../internal/handheld-accessories/drawDie";
+import { declareDiePart } from "../../../internal/table-prop-parts/declareDiePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a plastic die with its pips, an upper pinch and stacking sockets. */
@@ -33,6 +35,30 @@ export namespace AutoMovieArchetypeDie {
   > {
     const { detail, ...die } = params;
     return dressModel(createDieArchetype(die), detail, [], drawDie);
+  }
+
+  /**
+   * The die as a composable part, the common die where the author states no other.
+   *
+   * It rests as {@link create} lays it, one up, and fingers take it across its side. Its port
+   * `top` carries another die. The bevel and the pips take their share of the side unless they
+   * are stated, and only a stated mass holds for another side; the rest weigh as acrylic.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareDiePart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the common die, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Mass of the die, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

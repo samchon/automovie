@@ -2,6 +2,7 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -11,6 +12,7 @@ import { STATIONERY_DRAW_UNITS } from "../../../internal/handheld-accessories/ST
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 import { drawPen } from "../../../internal/handheld-accessories/drawPen";
+import { declarePenPart } from "../../../internal/table-prop-parts/declarePenPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs a pen with a precision grasp, an axial tip and an optional click button. */
@@ -41,6 +43,35 @@ export namespace AutoMovieArchetypePen {
     return dressModel(createPenArchetype(pen, seed), detail, PEN_DRESS, () =>
       drawPen(pen.clickButton !== undefined),
     );
+  }
+
+  /**
+   * The pen as a composable part, the reference pen where the author states no other.
+   *
+   * It lies along `+Z` like that of {@link create}, on the ground instead of about its axis,
+   * and has the same places and control. Another pen weighs by a filled barrel unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declarePenPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference pen, metres. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass"> | keyof IPoint, PartMeasure>>
+    > {
+    /** The click button of a retractable pen. Absent, the pen has none. */
+    readonly clickButton?: Readonly<Record<keyof IClickButton, PartMeasure>>;
+
+    /** Mass of the pen, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

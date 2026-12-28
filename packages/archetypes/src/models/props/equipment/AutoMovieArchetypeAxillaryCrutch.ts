@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareAxillaryCrutchPart } from "../../../internal/aid-parts/declareAxillaryCrutchPart";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { AXILLARY_CRUTCH_BANDS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_BANDS";
 import { AXILLARY_CRUTCH_COLORS } from "../../../internal/handheld-accessories/AXILLARY_CRUTCH_COLORS";
@@ -44,6 +46,30 @@ export namespace AutoMovieArchetypeAxillaryCrutch {
       detail,
       AXILLARY_CRUTCH_DRESS,
     );
+  }
+
+  /**
+   * The crutch as a composable part, at the sizes of {@link REFERENCE} and the middle of
+   * {@link BANDS} where the author states no other.
+   *
+   * It stands as {@link create} stands it and has the same places. The reference mass holds
+   * for the reference sizes, and any other crutch weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareAxillaryCrutchPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from {@link REFERENCE}, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Exclude<Dimension, "mass">, PartMeasure>>> {
+    /** Wall of the tubes; an estimate when absent. */
+    readonly tubeWall?: PartMeasure;
+
+    /** Mass of the whole crutch, kilograms. */
+    readonly kg?: number;
   }
 
   /**

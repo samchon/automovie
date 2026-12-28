@@ -3,8 +3,10 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelLine,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
+import { declareCordPart } from "../../../internal/hand-prop-parts/declareCordPart";
 import { CORD_UNITS } from "../../../internal/textile-geometry/CORD_UNITS";
 import { createCord } from "../../../internal/textile-geometry/createCord";
 
@@ -30,6 +32,27 @@ export namespace AutoMovieArchetypeCord {
     AutoMovieArchetypeCord.Dimension
   > {
     return createCord(params, seed);
+  }
+
+  /**
+   * The straight stiff line as a composable part, the rope of {@link REFERENCE} where the
+   * author states no other.
+   *
+   * It lies as {@link create} lays it. Each end is a site to hold and a port of the same name
+   * that points out past the end, where a device or a bollard is joined.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareCordPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference line of a model, metres and `kg/m`. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<Dimension, PartMeasure>>> {
+    /** The line; `rope` when absent. */
+    readonly model?: Model;
   }
 
   /**

@@ -4,9 +4,11 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareInfusionStandPart } from "../../../internal/hand-prop-parts/declareInfusionStandPart";
 import type { IMobilityAidInputs } from "../../../internal/mobility-aid-geometry/IMobilityAidInputs";
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { INFUSION_STAND_BANDS } from "../../../internal/mobility-aid-geometry/INFUSION_STAND_BANDS";
@@ -40,6 +42,31 @@ export namespace AutoMovieArchetypeInfusionStand {
       detail,
       MOBILITY_AID_DRESSES.infusionStand,
     );
+  }
+
+  /**
+   * The stand as a composable part, the published one at the middle of its height range where
+   * the author states no other.
+   *
+   * It stands as {@link create} stands it, with the same places and controls and a tread on
+   * each castor. The published mass holds at every height, and a stand of other sizes weighs
+   * by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareInfusionStandPart(params);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the published stand, metres. */
+  export interface IPartParams
+    extends Readonly<Partial<Record<"height" | "diameter" | "width", PartMeasure>>> {
+    /** How it is made; what is absent is as in {@link STAND}. */
+    readonly build?: Readonly<Partial<Omit<IStand, "base">>>;
+
+    /** Mass of the whole stand, kilograms. */
+    readonly kg?: number;
   }
 
   /**

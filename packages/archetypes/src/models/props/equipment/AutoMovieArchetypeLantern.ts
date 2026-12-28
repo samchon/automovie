@@ -1,9 +1,11 @@
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareLanternPart } from "../../../internal/hand-prop-parts/declareLanternPart";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { createLanternArchetype } from "../../../internal/practical-lighting/createLanternArchetype";
@@ -44,6 +46,45 @@ export namespace AutoMovieArchetypeLantern {
       HAND_LIGHT_DRESSES.lantern,
       drawLantern,
     );
+  }
+
+  /**
+   * The lantern as a composable part, at its maker's sizes and those of {@link REFERENCE}
+   * where the author states no other.
+   *
+   * It stands as {@link create} stands it and has the same places and controls. The maker's
+   * mass holds for the maker's sizes, and any other lantern weighs by its matter unless `kg`
+   * states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLanternPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the published lantern, metres, each as {@link IParams} explains it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | "height"
+          | "shade"
+          | "crown"
+          | "wall"
+          | "overall"
+          | "base"
+          | "bail"
+          | "fount"
+          | "wire"
+          | "tube"
+          | "lift",
+          PartMeasure
+        >
+      >
+    > {
+    /** Mass of the whole lantern, kilograms. */
+    readonly kg?: number;
   }
 
   /** Dimensions resolved in the shared practical-light draw. */

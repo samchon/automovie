@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -14,6 +15,7 @@ import { LIPSTICK_COLORS } from "../../../internal/handheld-accessories/LIPSTICK
 import { LIPSTICK_DRESS } from "../../../internal/handheld-accessories/LIPSTICK_DRESS";
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
 import { drawBullet } from "../../../internal/handheld-accessories/drawBullet";
+import { declareLipstickPart } from "../../../internal/table-prop-parts/declareLipstickPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Constructs an exposed lipstick tip and a precision grip on its case. */
@@ -47,6 +49,43 @@ export namespace AutoMovieArchetypeLipstick {
       LIPSTICK_DRESS,
       drawBullet,
     );
+  }
+
+  /**
+   * The lipstick as a composable part, the reference one where the author states no other.
+   *
+   * It lies along `+Z` like that of {@link create}, on the ground instead of about its axis,
+   * and has the same places and controls. `twistGrip` is the hold on its ring. Another one
+   * weighs by plastic and wax unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareLipstickPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference lipstick, metres, each as {@link IParams} explains it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<"tipDiameter" | "caseLength" | "width" | "baseLength" | "capLength", PartMeasure>
+      >
+    > {
+    /** How far the bullet stands out, and so how far the ring draws it in. */
+    readonly exposure?: number;
+
+    /** Degrees from the bullet out to the bullet in; one turn when absent. */
+    readonly turn?: number;
+
+    /** Share of the room round the bullet that the wall of case and cap takes; half when absent. */
+    readonly wall?: number;
+
+    /** Mass of the lipstick, kilograms. */
+    readonly kg?: number;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    readonly colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /**

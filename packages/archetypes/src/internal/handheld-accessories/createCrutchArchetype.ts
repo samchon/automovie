@@ -1,23 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { touching } from "../contact-surfaces/touching";
 import { CRUTCH_BANDS } from "./CRUTCH_BANDS";
 import { CRUTCH_COLORS } from "./CRUTCH_COLORS";
-
-/**
- * The published sizes of `CRUTCH_SOURCE`, for an author who measured no other
- * crutch: the cuff's height above the handle, the handle, the cuff's inside
- * diameter and the whole mass, metres and kilograms.
- */
-const PUBLISHED = {
-  rise: 9 * AutoMovieArchetypeUnits.INCH,
-  handleLength: 4.25 * AutoMovieArchetypeUnits.INCH,
-  handleDiameter: 1.5 * AutoMovieArchetypeUnits.INCH,
-  cuffDiameter: 3.5 * AutoMovieArchetypeUnits.INCH,
-  mass: 0.5528,
-} as const;
+import { CRUTCH_PUBLISHED } from "./CRUTCH_PUBLISHED";
 
 /**
  * A single digital forearm crutch with an open half cuff, a handle along `+Z`
@@ -63,7 +50,7 @@ export function createCrutchArchetype(
     type: "model", id: params.id ?? "crutch", location: params.location,
     name: "forearm crutch",
     draw: {
-      family: "crutch", seed, fixed: { ...PUBLISHED, ...params }, bands: CRUTCH_BANDS,
+      family: "crutch", seed, fixed: { ...CRUTCH_PUBLISHED, ...params }, bands: CRUTCH_BANDS,
       units: {
         height: "m", shaft: "m", baseHeight: "m", baseRadius: "m", cuffSection: "m", topSetback: "m",
         rise: "m", handleLength: "m", handleDiameter: "m", cuffDiameter: "m", mass: "kg",

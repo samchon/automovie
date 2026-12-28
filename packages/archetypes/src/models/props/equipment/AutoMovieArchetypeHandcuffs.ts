@@ -3,10 +3,12 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareHandcuffsPart } from "../../../internal/hand-prop-parts/declareHandcuffsPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { HANDCUFFS_BANDS } from "../../../internal/wearable-geometry/HANDCUFFS_BANDS";
 import { HANDCUFFS_BUILD } from "../../../internal/wearable-geometry/HANDCUFFS_BUILD";
@@ -49,6 +51,43 @@ export namespace AutoMovieArchetypeHandcuffs {
       detail,
       PROP_DETAILS.handcuffs,
     );
+  }
+
+  /**
+   * The pair as a composable part, the Model 700C of {@link REFERENCE} closed at the middle of
+   * the maker's perimeters where the author states no other.
+   *
+   * It lies as {@link create} lays it, its chain taut, with the same places, controls, pawls
+   * and keys. A model's mass holds for the model's sizes at every perimeter. Any other pair
+   * weighs by the steel of its solids, which leave out the lockwork, unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareHandcuffsPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /**
+   * What differs from the chosen model, metres and degrees. The pawl's range follows from
+   * the sizes that take a number alone.
+   */
+  export interface IPartParams
+    extends
+      Readonly<Partial<Record<"link" | "boxHeight" | "boxWidth" | "chain", PartMeasure>>>,
+      Readonly<
+        Partial<
+          Record<keyof IReference | "strand" | "boxLength" | "slotDepth" | "perimeter", number>
+        >
+      > {
+    /** The Peerless model; `700C` when absent. */
+    readonly model?: Model;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** Mass of the pair, kilograms. */
+    readonly kg?: number;
   }
 
   /**

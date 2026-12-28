@@ -3,9 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePart,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartUse,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareKeyRingPart } from "../../../internal/hand-prop-parts/declareKeyRingPart";
 import { KEY_RING_COLORS } from "../../../internal/key-ring/KEY_RING_COLORS";
 import { KEY_RING_DRESS } from "../../../internal/key-ring/KEY_RING_DRESS";
 import { KEY_RING_UNITS } from "../../../internal/key-ring/KEY_RING_UNITS";
@@ -37,6 +41,50 @@ export namespace AutoMovieArchetypeKeyRing {
       KEY_RING_DRESS,
       () => [{ part: "ring", form: SPLIT_RING }],
     );
+  }
+
+  /**
+   * The ring as a composable part, at the sizes of {@link REFERENCE} with four keys where
+   * the author states no other.
+   *
+   * It hangs from the ring's middle at the origin and has the places and controls of
+   * {@link create}. The reference mass holds for the reference bunch, and any other weighs
+   * by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareKeyRingPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference bunch, metres and degrees. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "keyStep" | "mass">, PartMeasure>>
+    > {
+    /** The turn round the ring from one key to the next, degrees. */
+    readonly keyStep?: number;
+
+    /**
+     * Number of keys on the ring; 4 when absent.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly keyCount?: number;
+
+    /** The blade's outline, as {@link IParams} explains it. */
+    readonly blade?: readonly ICut[];
+
+    /**
+     * Another key for every place, with sites `bow` and `blade`. Its port `base` comes to
+     * the edge that hangs on the wire, `+X` down the blade.
+     */
+    readonly key?: IAutoMoviePart | IAutoMoviePartUse;
+
+    /** Mass of the whole bunch, kilograms. */
+    readonly kg?: number;
   }
 
   /**

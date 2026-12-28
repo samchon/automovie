@@ -4,10 +4,12 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareSpectaclesPart } from "../../../internal/hand-prop-parts/declareSpectaclesPart";
 import { PROP_DETAILS } from "../../../internal/prop-detail/PROP_DETAILS";
 import { SPECTACLES_COLORS } from "../../../internal/wearable-geometry/SPECTACLES_COLORS";
 import { SPECTACLES_OPACITIES } from "../../../internal/wearable-geometry/SPECTACLES_OPACITIES";
@@ -58,6 +60,53 @@ export namespace AutoMovieArchetypeSpectacles {
       detail,
       PROP_DETAILS.spectacles,
     );
+  }
+
+  /**
+   * The spectacles as a composable part, at the sizes of {@link REFERENCE} and Ray-Ban's
+   * figures where the author states no other.
+   *
+   * They stand as {@link create} stands them and have the same places and controls. The
+   * reference mass holds for the reference sizes, and any other pair weighs by its matter
+   * unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareSpectaclesPart(params, REFERENCE, READING_REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the reference pair, metres, each as {@link IParams} explains it. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          | "width"
+          | "thickness"
+          | "depth"
+          | "height"
+          | "bridge"
+          | "lensHeight"
+          | "templeBend"
+          | "templeHeight"
+          | "tipHeight"
+          | "noseHeight"
+          | "templeHold"
+          | "templeCut"
+          | "padHeight",
+          PartMeasure
+        >
+      >
+    > {
+    /**
+     * Lens shape; `eyeglasses` when absent. `reading` takes the lens height of
+     * {@link READING_REFERENCE} where none is stated.
+     */
+    readonly style?: Style;
+
+    /** Mass of the whole pair, kilograms. */
+    readonly kg?: number;
   }
 
   /**

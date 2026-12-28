@@ -2,10 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareTorchPart } from "../../../internal/hand-prop-parts/declareTorchPart";
 import { HAND_LIGHT_DRESSES } from "../../../internal/practical-lighting/HAND_LIGHT_DRESSES";
 import { LIGHT_COLORS } from "../../../internal/practical-lighting/LIGHT_COLORS";
 import { TORCH_MODELS } from "../../../internal/practical-lighting/TORCH_MODELS";
@@ -49,6 +51,33 @@ export namespace AutoMovieArchetypeTorch {
       HAND_LIGHT_DRESSES.torch,
       drawTorchHead,
     );
+  }
+
+  /**
+   * The flashlight as a composable part, Maglite's 2-cell where the author states no other,
+   * with the head and switch of {@link REFERENCE}.
+   *
+   * It stands as {@link create} stands it, with the same places and control and a site
+   * `switchPush` on the button. A model's mass holds for the model's sizes, and any other
+   * flashlight weighs by its matter unless `kg` states it.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTorchPart(params, REFERENCE);
+  }
+
+  /** A number or an expression over the enclosing draw. */
+  export type PartMeasure = IAutoMovieModelDeclaration.IBind<number, string>;
+
+  /** What differs from the chosen model, metres. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "radius" | "mass">, PartMeasure>>
+    > {
+    /** The Maglite model; `twoCellD` when absent. */
+    readonly model?: Model;
+
+    /** Mass with the batteries, kilograms. */
+    readonly kg?: number;
   }
 
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
