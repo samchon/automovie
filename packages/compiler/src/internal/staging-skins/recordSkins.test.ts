@@ -242,7 +242,11 @@ test("preserves motion warnings, dressing fit findings, and combined findings on
   ) => {
     const db = createDatabase();
     try {
-      const solve = recordSkins(AutoMovieCompilerRecording.create({ registry: db }), () => motionAnswer);
+      const solve = recordSkins(
+        AutoMovieCompilerRecording.create({ registry: db }),
+        () => motionAnswer,
+        (target) => target === "dressing",
+      );
       const bound = db.bind("", []);
       bound.setOwner(fakeRequest);
       const wrapped = bound({}, (context) => ({

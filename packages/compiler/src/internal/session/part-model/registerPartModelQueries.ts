@@ -11,7 +11,9 @@ import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelReader,
+  IAutoMoviePartSpace,
   IAutoMoviePartUse,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -22,11 +24,14 @@ import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
 import type { IPartModelSource } from "./IPartModelSource";
 import type { IPartOccurrences } from "./IPartOccurrences";
+import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartOutline } from "./IPartOutline";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
 import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
+import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
+import { placedSolids } from "./placedSolids";
 import { readPartFacts } from "./readPartFacts";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
@@ -50,6 +55,7 @@ export function registerPartModelQueries(
     ReturnType<Build>["value"]
   >({
     name: "partModel.forms",
+    frozen: true,
     settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.buildForms(input),
   });
@@ -60,6 +66,7 @@ export function registerPartModelQueries(
     null
   >({
     name: "partModel.drawing",
+    frozen: true,
     settled: true,
     execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
   });
@@ -71,6 +78,7 @@ export function registerPartModelQueries(
     IAutoMovieGeometryPartCompiled | null
   >({
     name: "partModel.compile",
+    frozen: true,
     settled: true,
     execute(context, { input }) {
       const member = context.member("part-model", input.id, input.scope);
@@ -150,6 +158,7 @@ export function registerPartModelQueries(
   // The tree of a model is read once, however many models refer to it.
   const factsQuery = registry.register<IPartModelKey, IPartFacts | null, Finding>({
     name: "partModel.facts",
+    frozen: true,
     settled: true,
     execute(context, { input: { id, scope } }) {
       const root: IAutoMoviePartUse | null = rootOf(context, id, scope);
@@ -158,6 +167,7 @@ export function registerPartModelQueries(
   });
   const outlineQuery = registry.register<IPartModelKey, IPartOutline, Finding>({
     name: "partModel.outline",
+    frozen: true,
     settled: true,
     execute: (context, { input }) => ({
       success: true,
@@ -172,6 +182,8 @@ export function registerPartModelQueries(
     IAutoMovieGeometryPartSpaceCompiled | null
   >({
     name: "partModel.space",
+    frozen: true,
+    settled: true,
     execute(context, { input: { space, replaced } }) {
       const { models, readers, told } = openModels(context, undefined, null, {
         referenceAt: (path) => bound.referenceAt(path),
@@ -186,6 +198,69 @@ export function registerPartModelQueries(
         }),
         [bound, told],
       );
+    },
+  });
+
+  // Place each resting occurrence's solids once per compiled space across all openings and states.
+  const spaceSolidsQuery = registry.register<
+    IAutoMoviePartSpace,
+    readonly IAutoMoviePhysicalShape[],
+    Finding,
+    readonly IAutoMoviePhysicalShape[] | null
+  >({
+    name: "partModel.spaceSolids",
+    frozen: true,
+    settled: true,
+    execute(context, { input: space }) {
+      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
+      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
+      if (!compiled.success || compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...beside,
+        };
+      return {
+        success: true,
+        value: compiled.value.occurrences.flatMap(({ compiled: model, worldFrame }) =>
+          placedSolids(model, worldFrame),
+        ),
+        ...beside,
+      };
+    },
+  });
+
+  // Filter placed space solids once per opening by its wall-frame XY passage extent.
+  const openingBlockersQuery = registry.register<
+    IPartOpeningKey,
+    readonly IAutoMoviePhysicalShape[],
+    Finding,
+    readonly IAutoMoviePhysicalShape[] | null
+  >({
+    name: "partModel.openingBlockers",
+    frozen: true,
+    settled: true,
+    execute(context, { input: { space, path } }) {
+      const compiled = spaceQuery(context, { input: { space, replaced: [] } });
+      const beside = compiled.warnings ? { warnings: compiled.warnings } : {};
+      if (!compiled.success || compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...beside,
+        };
+      const key: string = JSON.stringify(path);
+      if (!Object.hasOwn(compiled.value.openingsByPath, key))
+        return { success: true, value: [], ...beside };
+      const placed = spaceSolidsQuery(context, { input: space });
+      if (!placed.success || placed.value === null) return placed;
+      return {
+        success: true,
+        value: openingBlockers(compiled.value.openingsByPath[key]!, placed.value),
+        ...beside,
+      };
     },
   });
 
@@ -309,6 +384,7 @@ export function registerPartModelQueries(
     IAutoMovieModel | null
   >({
     name: "partModel.appearance",
+    frozen: true,
     settled: true,
     identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
     execute(context, { input }) {
@@ -348,6 +424,7 @@ export function registerPartModelQueries(
     compile: (context, key) => compileQuery(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
+    openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
   };
 }
 

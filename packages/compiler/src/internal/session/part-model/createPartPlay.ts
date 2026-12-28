@@ -25,24 +25,21 @@ import type { ICreatePartPlayProps } from "./ICreatePartPlayProps";
 
 const DEG_TO_RAD: number = Math.PI / 180;
 
+type MotionReader = IAutoMovieCompilerReader<
+  AutoMovieKinematicsMotionPlaying.IRead,
+  IAutoMovieStagedSample
+>;
+
 /**
  * Prepare a revision-pinned playback handle backed by `AutoMovieKinematicsMotionPlaying`.
  *
- * Performs all reader preparation and link/coordinate indexing once up front so `sample()`
- * and `world()` perform zero solving and retain the snapshot through edits, eviction and
- * session close until `close()` releases it.
+ * Prepares per-body readers lazily narrowed to the requested body (and its holders) so
+ * `sample()` and `world()` evaluate zero unrelated bodies, perform zero solving, and
+ * retain the snapshot through edits, eviction and session close until `close()` releases it.
  */
 export function createPartPlay(
   props: ICreatePartPlayProps,
 ): IAutoMoviePartPlay {
-  const preparedMotion = AutoMovieKinematicsMotionPlaying.prepare({
-    motion: props.motion,
-  });
-  const motionReader: IAutoMovieCompilerReader<
-    AutoMovieKinematicsMotionPlaying.IRead,
-    IAutoMovieStagedSample
-  > = preparedMotion.value;
-
   const bodyIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < props.motion.bodies.length; ++i) {
     bodyIndexById.set(props.motion.bodies[i]!.id, i);
@@ -90,18 +87,30 @@ export function createPartPlay(
   }
 
   interface IActiveState {
-    readonly motionReader: typeof motionReader;
+    readonly readers: Map<number, MotionReader>;
     readonly motion: IAutoMovieStagedMotion;
     readonly targetCompiled: IAutoMovieGeometryPartCompiled;
     readonly checkClearance: ICreatePartPlayProps["checkClearance"];
   }
 
   let active: IActiveState | null = {
-    motionReader,
+    readers: new Map(),
     motion: props.motion,
     targetCompiled: props.targetCompiled,
     checkClearance: props.checkClearance,
   };
+
+  function readerFor(state: IActiveState, bodyIndex: number): MotionReader {
+    let reader: MotionReader | undefined = state.readers.get(bodyIndex);
+    if (reader === undefined) {
+      reader = AutoMovieKinematicsMotionPlaying.prepare({
+        motion: state.motion,
+        bodies: Int32Array.of(bodyIndex),
+      }).value;
+      state.readers.set(bodyIndex, reader);
+    }
+    return reader;
+  }
 
   const { revision, duration, request, targetBody } = props;
 
@@ -162,13 +171,14 @@ export function createPartPlay(
         };
       }
 
-      const raw: IAutoMovieStagedSample = active.motionReader.read({
-        second: seconds,
-        side: effectiveSide(seconds, side),
-        rates: false,
-      });
       const state =
-        targetBodyIndex >= 0 ? raw.bodies[targetBodyIndex] : undefined;
+        targetBodyIndex >= 0
+          ? readerFor(active, targetBodyIndex).read({
+              second: seconds,
+              side: effectiveSide(seconds, side),
+              rates: false,
+            }).bodies[targetBodyIndex]
+          : undefined;
       if (state === undefined || state.type !== "present") {
         return {
           success: false,
@@ -281,7 +291,7 @@ export function createPartPlay(
       }
 
       const resolvedSide: AutoMovieCompilerSide = effectiveSide(seconds, side);
-      const raw: IAutoMovieStagedSample = active.motionReader.read({
+      const raw: IAutoMovieStagedSample = readerFor(active, bodyIdx).read({
         second: seconds,
         side: resolvedSide,
         rates: true,

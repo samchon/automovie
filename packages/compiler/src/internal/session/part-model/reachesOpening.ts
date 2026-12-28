@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryPhysics,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartSpaceCompiled,
 } from "@automovie/geometry";
 import type { IAutoMoviePhysicalShape } from "@automovie/interface";
 
 import { rigidFrame } from "../../rig-reading/rigidFrame";
+import type { IBoundedSolid } from "./IBoundedSolid";
 
-/** Tell whether the bounds of a solid in the world reach into the hole that an opening cuts. */
+/** Tell whether the bounds of a pre-prepared solid in the world reach into the hole that an opening cuts. */
 export function reachesOpening(
   {
     worldFrame,
@@ -17,15 +17,14 @@ export function reachesOpening(
     IAutoMovieGeometryPartSpaceCompiled.IOpening,
     "worldFrame" | "wallThickness" | "cut"
   >,
-): (solid: IAutoMoviePhysicalShape) => boolean {
+): (item: IBoundedSolid<IAutoMoviePhysicalShape>) => boolean {
   const toWall = AutoMovieGeometryRigidTransform.inverse(rigidFrame(worldFrame));
   const across: readonly number[] = cut.map(([x]) => x);
   const up: readonly number[] = cut.map(([, y]) => y);
   const [left, right] = [Math.min(...across), Math.max(...across)];
   const [bottom, top] = [Math.min(...up), Math.max(...up)];
-  return (solid) => {
-    const { min, max } =
-      AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid)(toWall);
+  return ({ bounds }) => {
+    const { min, max } = bounds(toWall);
     return (
       min.x < right &&
       max.x > left &&

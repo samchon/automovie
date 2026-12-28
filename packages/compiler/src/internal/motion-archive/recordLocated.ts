@@ -7,6 +7,7 @@ import type {
 
 import type { IDatabase } from "../records/IDatabase";
 import type { IPlace } from "../records/IPlace";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import type { ICompilationInput } from "./ICompilationInput";
 import { findStagingRoot } from "./findStagingRoot";
 
@@ -33,8 +34,7 @@ export function recordLocated<Value>(
     name,
     frozen: true,
     settled: true,
-    identity: ({ input: { id, scope } }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    identity: ({ input: { id, scope } }) => scopedDeclarationKey(id, scope),
     compute: (context, { input }) =>
       locate(database.seen(context), input, ask(context, input)),
   });

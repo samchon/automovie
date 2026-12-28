@@ -7,10 +7,12 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
   IAutoMovieModelReader,
+  IAutoMoviePhysicalShape,
   IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IPartModelKey } from "./IPartModelKey";
+import type { IPartOpeningKey } from "./IPartOpeningKey";
 import type { IPartSpaceKey } from "./IPartSpaceKey";
 
 /** Registered incremental queries shared by `compiler.parts`, `model`, `environment` and `staging`. */
@@ -40,5 +42,15 @@ export interface IPartModelQueries {
     IAutoMovieGeometryPartSpaceCompiled,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieGeometryPartSpaceCompiled | null
+  >;
+
+  /** Placed space solids whose XY bounds can overlap one named opening's passage. */
+  readonly openingBlockers: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartOpeningKey,
+  ) => IAutoMovieResult<
+    readonly IAutoMoviePhysicalShape[],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    readonly IAutoMoviePhysicalShape[] | null
   >;
 }

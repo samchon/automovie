@@ -1,11 +1,16 @@
-import type { IAutoMovieGeometryPartSpaceCompiled } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics,
+  type IAutoMovieGeometryPartSpaceCompiled,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieError,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigSolid,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
+import { AutoMovieKinematicsRigMaking } from "@automovie/kinematics";
 
-import type { IView } from "../IView";
+import type { IBoundedSolid } from "./IBoundedSolid";
 import type { IPlayedOpening } from "./IPlayedOpening";
 import { placedSolids } from "./placedSolids";
 import { reachesOpening } from "./reachesOpening";
@@ -14,70 +19,72 @@ import { wallSolids } from "./wallSolids";
 /**
  * Collect what stands in the way at each opening of a scene, by the path of the opening as JSON.
  *
- * That is the wall, the model that fills the hole and each placed part that reaches into it, unless
- * a body stands for it. Only the layouts whose walls hold an opening are compiled.
+ * Each resting and wall solid prepares its bounds evaluator once for all openings in the space,
+ * avoiding repeated per-opening preparation when multiple openings share the same surroundings.
  */
 export function playedOpenings(
-  { environment }: Pick<IView, "environment">,
-  { occurrences, openings, layouts }: IAutoMovieGeometryPartSpaceCompiled,
+  { occurrences, openings }: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings">,
   bodies: readonly IAutoMovieStagingBody[],
-): {
-  readonly openings: ReadonlyMap<string, IPlayedOpening>;
-  readonly errors: readonly IAutoMovieError[];
-  readonly warnings: readonly IAutoMovieError[];
-} {
-  const errors: IAutoMovieError[] = [];
-  const warnings: IAutoMovieError[] = [];
+  fixed: ReadonlyMap<string, readonly IAutoMovieEnvironmentCollisionShape[]>,
+): ReadonlyMap<string, IPlayedOpening> {
+  if (openings.length === 0) return new Map();
   const standsFor: ReadonlyMap<string, string> = new Map(
     bodies.flatMap(({ id, replaces }) =>
       replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
     ),
   );
-  const holders: ReadonlySet<string> = new Set(
-    openings.map(({ spacePath }) => JSON.stringify(spacePath)),
-  );
-  const fixed: Map<string, readonly IAutoMovieEnvironmentCollisionShape[]> = new Map();
-  for (const { path, layout } of layouts) {
-    const key: string = JSON.stringify(path);
-    if (!holders.has(key)) continue;
-    const compiled = environment.compile(layout);
-    const world = compiled.value && environment.collisionWorld(compiled.value);
-    for (const one of [compiled, ...(world === null ? [] : [world])]) {
-      if (!one.success) errors.push(...one.errors);
-      if (one.warnings) warnings.push(...one.warnings);
+  const preparedFixed: Map<string, readonly IBoundedSolid<IAutoMovieRigSolid>[]> = new Map();
+  for (const [key, shapes] of fixed) {
+    const items: IBoundedSolid<IAutoMovieRigSolid>[] = [];
+    for (const shape of shapes) {
+      const solid: IAutoMovieRigSolid = AutoMovieKinematicsRigMaking.solid(shape, "");
+      if (
+        solid.kind === "terrain" ||
+        solid.kind === "mesh" ||
+        solid.kind === "cylinder"
+      )
+        continue;
+      items.push({
+        solid,
+        bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
+      });
     }
-    fixed.set(key, world?.value?.anchored ?? []);
+    preparedFixed.set(key, items);
   }
-  const resting = (openings.length === 0 ? [] : occurrences)
+  const resting = occurrences
     .filter(({ activeStatic }) => activeStatic)
     .map(({ path, compiled, worldFrame }) => ({
       id: path.join("/"),
-      solids: placedSolids(compiled, worldFrame),
+      solids: placedSolids(compiled, worldFrame).map(
+        (solid): IBoundedSolid<IAutoMoviePhysicalShape> => ({
+          solid,
+          bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
+        }),
+      ),
     }));
-  return {
-    errors,
-    warnings,
-    openings: new Map(
-      openings.map((opening) => {
-        const { path, spacePath, compiled, modelWorldFrame } = opening;
-        const key: string = JSON.stringify(path);
-        const body: string | null = standsFor.get(key) ?? null;
-        const reaches = reachesOpening(opening);
-        const rests: readonly IPlayedOpening.IRest[] = [
-          {
-            id: path.join("/"),
-            solids: [
-              ...wallSolids(opening, fixed.get(JSON.stringify(spacePath)) ?? []),
-              ...(body === null ? placedSolids(compiled, modelWorldFrame) : []),
-            ],
-          },
-          ...resting.map(({ id, solids }) => ({ id, solids: solids.filter(reaches) })),
-        ];
-        return [
-          key,
-          { path, body, rests: rests.filter(({ solids }) => solids.length > 0) },
-        ];
-      }),
-    ),
-  };
+  return new Map(
+    openings.map((opening) => {
+      const { path, spacePath, compiled, modelWorldFrame } = opening;
+      const key: string = JSON.stringify(path);
+      const body: string | null = standsFor.get(key) ?? null;
+      const reaches = reachesOpening(opening);
+      const rests: readonly IPlayedOpening.IRest[] = [
+        {
+          id: path.join("/"),
+          solids: [
+            ...wallSolids(opening, preparedFixed.get(JSON.stringify(spacePath)) ?? []),
+            ...(body === null ? placedSolids(compiled, modelWorldFrame) : []),
+          ],
+        },
+        ...resting.map(({ id, solids }) => ({
+          id,
+          solids: solids.filter(reaches).map(({ solid }) => solid),
+        })),
+      ];
+      return [
+        key,
+        { path, body, rests: rests.filter(({ solids }) => solids.length > 0) },
+      ];
+    }),
+  );
 }

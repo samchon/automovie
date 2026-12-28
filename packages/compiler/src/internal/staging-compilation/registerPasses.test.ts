@@ -884,4 +884,33 @@ describe("The recorded passes of a compilation", (): void => {
       session.close();
     }
   });
+
+  test("wraps one staging once per context across repeated prepareSurfaces calls (C-K)", (): void => {
+    const session = open();
+    try {
+      const { staging } = openStaging(session, 30);
+      let reads: number = 0;
+      const bodies = staging.bodies;
+      const tracked = Object.defineProperty({ ...staging }, "bodies", {
+        enumerable: true,
+        get() {
+          ++reads;
+          return bodies;
+        },
+      }) as IAutoMovieResolvedStaging;
+      const other = { ...staging };
+      session.ask((passes) => {
+        const first = passes.prepareSurfaces(tracked);
+        const afterFirst: number = reads;
+        assert.ok(afterFirst > 0);
+        const second = passes.prepareSurfaces(tracked);
+        assert.equal(second, first);
+        assert.equal(reads, afterFirst);
+        const another = passes.prepareSurfaces(other);
+        assert.notEqual(another, first);
+      });
+    } finally {
+      session.close();
+    }
+  });
 });

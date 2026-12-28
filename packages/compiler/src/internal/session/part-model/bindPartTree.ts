@@ -107,11 +107,18 @@ export function bindPartTree(
           seed,
         })
       : part;
-    if (bound === part && use.draw === undefined && Object.keys(values).length === 0) return use;
+    const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail;
+    if (
+      bound === part &&
+      use.draw === undefined &&
+      Object.keys(values).length === 0 &&
+      detail === use.detail
+    )
+      return use;
     return {
       part: bound,
       ...(use.location && { location: use.location }),
-      ...(use.detail && { detail: use.detail }),
+      ...(detail && { detail }),
       values,
       draw: { family: use.draw?.family ?? "", units },
     };

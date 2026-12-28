@@ -7,7 +7,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IPartModelQueries } from "./IPartModelQueries";
-import { placedSolids } from "./placedSolids";
 import { tellOpenings } from "./tellOpenings";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 
@@ -17,7 +16,8 @@ type Passage = readonly (readonly [number, number])[][];
  * Give what an opening of a space leaves free while its controls have the stated values.
  *
  * Every other part of the space rests where it is placed and stands in the way where it reaches
- * into the wall.
+ * into the wall. Placed space solids and per-opening XY blocker filtering are reused across
+ * repeated state queries via session records.
  */
 export function passPartOpening(
   request: IAutoMovieCompilerRequest,
@@ -53,12 +53,18 @@ export function passPartOpening(
           ],
           ...beside,
         };
+      const blockers = queries.openingBlockers(context, { space, path });
+      if (!blockers.success || blockers.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: blockers.success ? [] : blockers.errors,
+          ...beside,
+        };
       const passed = AutoMovieGeometryModel.evaluatePartOpeningPassage(
         value.openingsByPath[key]!,
         state,
-        value.occurrences.flatMap(({ compiled, worldFrame }) =>
-          placedSolids(compiled, worldFrame),
-        ),
+        blockers.value,
       );
       return passed.success
         ? { success: true, value: passed.value, ...beside }

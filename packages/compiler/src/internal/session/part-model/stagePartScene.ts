@@ -21,7 +21,9 @@ import type { IDatabase } from "../../records/IDatabase";
 import type { IView } from "../IView";
 import type { IBuiltAttachments } from "./IBuiltAttachments";
 import type { IPartModelQueries } from "./IPartModelQueries";
+import type { IPlayedOpening } from "./IPlayedOpening";
 import { buildAttachmentRelations } from "./buildAttachmentRelations";
+import { compileOpeningWalls } from "./compileOpeningWalls";
 import { createPartPlay } from "./createPartPlay";
 import { measurePartClearance } from "./measurePartClearance";
 import { nameStagedControls } from "./nameStagedControls";
@@ -231,16 +233,18 @@ export function stagePartScene(
   if (!stated.success) return failed(stated.errors);
 
   const view: IView = request as IView;
-  const openings = playedOpenings(view, kept.placed!, bodies);
-  warnings.push(...openings.warnings);
+  const placed: IAutoMovieGeometryPartSpaceCompiled = kept.placed!;
+  const walls = compileOpeningWalls(view, placed.openings, placed.layouts);
+  warnings.push(...walls.warnings);
   const moved = view.staging.motion({ staging: stated.value });
   if (moved.warnings) warnings.push(...moved.warnings);
   const errors: readonly IAutoMovieError[] = [
-    ...openings.errors,
+    ...walls.errors,
     ...(moved.success ? [] : moved.errors),
   ];
   if (errors.length > 0 || moved.value === null) return failed(errors);
   const motion = moved.value;
+  let preparedOpenings: ReadonlyMap<string, IPlayedOpening> | undefined;
   return {
     success: true,
     value: createPartPlay({
@@ -251,7 +255,12 @@ export function stagePartScene(
       targetCompiled: compiledByBody.get(target)!,
       request: input.request,
       attachmentMetadata: kept.attached.metadataById,
-      checkClearance: (asked) => measurePartClearance(motion, openings.openings, asked),
+      checkClearance: (asked) =>
+        measurePartClearance(
+          motion,
+          (preparedOpenings ??= playedOpenings(placed, bodies, walls.fixed)),
+          asked,
+        ),
     }),
     ...(warnings.length > 0 ? { warnings } : {}),
   };

@@ -21,6 +21,7 @@ import { recordCompilation } from "../motion-archive/recordCompilation";
 import { recordJoin } from "../motion-archive/recordJoin";
 import { recordLocated } from "../motion-archive/recordLocated";
 import { tellBeside } from "../motion-archive/tellBeside";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { DRAWN_READERS } from "../rig-reading/DRAWN_READERS";
 import { isWornBy } from "../rig-reading/isWornBy";
 import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
@@ -42,7 +43,7 @@ import { recordSkins } from "../staging-skins/recordSkins";
  */
 export function installStaging(
   registry: IAutoMovieCompilerRegistry,
-  { database, identity, generators, openPartModelQueries }: IServiceHost,
+  { database, identity, generators, openPartModelQueries, hasModelProduct }: IServiceHost,
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
   const passes = registerPasses(records);
@@ -65,10 +66,7 @@ export function installStaging(
       inspect: (context, played) =>
         tellWorn(
           played.bodies,
-          {
-            compilation: { motion: played.motion, report: undefined as never },
-            timed: played.timed,
-          },
+          { motion: played.motion, timed: played.timed },
           isWornBy(context),
         ),
     },
@@ -77,8 +75,7 @@ export function installStaging(
   const { compile: ask, report: askReport } = recordStagingReport(
     records,
     recordCompilation(records, compile),
-    ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    ({ id, scope }) => scopedDeclarationKey(id, scope),
   );
   const askLocated = recordLocated(records, {
     name: "stagingCompilation.located", database, ask, locate: locateCompilation,
@@ -95,8 +92,7 @@ export function installStaging(
     name: "stagingCompilation.motionResult",
     frozen: true,
     settled: true,
-    identity: ({ id, scope }) =>
-      JSON.stringify([...scope.map((owner) => [owner.type, owner.id]), id]),
+    identity: ({ id, scope }) => scopedDeclarationKey(id, scope),
     compute(context, { id, scope, continues, demand }) {
       const found: ReturnType<typeof findStaging> = findStaging(
         context,
@@ -113,7 +109,11 @@ export function installStaging(
         : found;
     },
   });
-  const solve = recordSkins(records, askMotion);
+  const solve = recordSkins(
+    records,
+    askMotion,
+    (target) => hasModelProduct(target, "fit"),
+  );
   const join = recordJoin(records);
   return (request) => {
     const lay = ({

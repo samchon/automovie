@@ -354,6 +354,42 @@ describe("bindPartTree, the draw of a part", () => {
     assert.equal(read, reads);
   });
 
+  test("propagates copy detail on non-reference leaves and lends frozen appearance answers on warm reads (R-C8)", () => {
+    const models: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const leafUse: IAutoMoviePartUse = {
+      part: {
+        type: "leaf",
+        element: {
+          shape: { type: "box", width: 0.2, height: 0.2, depth: 0.2 },
+          material: "wood",
+          weight: { type: "measured", kg: 1 },
+        },
+        ports: {},
+      },
+      copies: [
+        { key: "plain" },
+        { key: "fine", detail: "high" },
+      ],
+    };
+    const bound = bindPartTree("rack", row({ item: leafUse }), models);
+    assert.equal(bound.copies.get(JSON.stringify(["rack", "item[plain]"]))?.detail, undefined);
+    assert.equal(bound.copies.get(JSON.stringify(["rack", "item[fine]"]))?.detail, "high");
+
+    const compiler = new AutoMovieCompiler();
+    try {
+      assert.ok(compiler.parts.replace([{ type: "part-model", id: "tile", root: post({ fixed: { width: 1, height: 1 } }) }]).success);
+      const first = compiler.parts.appearance("tile");
+      const second = compiler.parts.appearance("tile");
+      assert.ok(first.success && second.success);
+      assert.deepEqual(second.value, first.value);
+      // Immutable subtrees without mutable buffers are lent frozen rather than deep-copied.
+      assert.ok(Object.isFrozen(first.value.materials));
+      assert.equal(second.value.materials, first.value.materials);
+    } finally {
+      compiler.close();
+    }
+  });
+
   test("warns of each size and choice that has no seed, once, and still refuses what is wrong", () => {
     const loose: Partial<IAutoMovieModelDraw> = {
       bands: { width: band(1, 2) },

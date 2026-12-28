@@ -15,4 +15,7 @@ export interface IServiceHost {
   readonly openPartModelQueries: (
     registry: IAutoMovieCompilerRegistry,
   ) => IPartModelQueries;
+
+  /** Whether any installed model provider or generator declares `product` for `target`. */
+  readonly hasModelProduct: (target: string, product: string) => boolean;
 }

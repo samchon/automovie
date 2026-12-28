@@ -304,7 +304,10 @@ export function registerPasses(
 
   // Only looks in this particular execution can share a surface loan.
   // A later record must acquire its own lines and gaps on first use.
-  const checkFor = (context: IAutoMovieCompilerQueryContext): AutoMovieKinematicsStepPlaying.IPasses["checkBase"] => {
+  const checkFor = (
+    context: IAutoMovieCompilerQueryContext,
+    wrap: (staging: IAutoMovieResolvedStaging) => IAutoMovieResolvedStaging,
+  ): AutoMovieKinematicsStepPlaying.IPasses["checkBase"] => {
     let previous: {
       source: IAutoMovieResolvedStaging;
       staging: IAutoMovieResolvedStaging;
@@ -312,7 +315,7 @@ export function registerPasses(
     } | undefined;
     return (_unit, props) => {
       const known = previous?.source === props.staging ? previous : undefined;
-      const staging = known?.staging ?? surfaces(context)(props.staging);
+      const staging = known?.staging ?? wrap(props.staging);
       // Retiming can replace the violations without replacing the requirement rows.
       const last = props.last?.staging === props.staging &&
         props.last.checked.answers.requirements === known?.requirements
@@ -329,72 +332,88 @@ export function registerPasses(
     };
   };
 
-  return (context) => ({
-    admitRig: (_unit, props) => {
-      const stripped: IAutoMovieRig = stripLocation(props.rig);
-      const canonical = admitCanonical(context, stripped);
-      if (
-        canonical.value === null ||
-        props.keep === undefined ||
-        canonical.value.couplings.length === 0
-      )
-        return canonical;
-      const normalized: readonly string[] = [...new Set(props.keep)].sort(
-        (a, b) => (a < b ? -1 : a > b ? 1 : 0),
-      );
-      const isClean: boolean =
-        canonical.success && (canonical.warnings?.length ?? 0) === 0;
-      return admitKeep(context, {
-        rig: stripped,
-        ...(isClean && { prepared: canonical.value }),
-        digest: isClean ? canonical.value.digest : "",
-        keep: normalized,
-      });
-    },
-    readStaging: readStaging(context),
-    findReads: findReads(context),
-    layWay: layWay(context),
-    timeWay: timeWay(context),
-    playWay: playWay(context),
-    solveTimes: solveTimes(context),
-    layBase: (unit, props) => {
-      const answer = layBase(context, { unit, props });
-      return { ...answer, value: answer.value.pieces };
-    },
-    placeContacts: placeContacts(context),
-    solvePose: poseFor(context),
-    layApproach: layApproach(context),
-    moveMass: moveMass(context),
-    fly: fly(context),
-    simulateLoose: simulateLoose(context),
-    followLoose: followLoose(context),
-    prepareClearance: (_unit, { rigs }) =>
-      rigs.length === 0
-        ? AutoMovieKinematicsClearanceMeasuring.prepare({ rigs })
-        : prepareAssembledClearance(context, rigs),
-    // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
-    measureClearances: (_unit, props) =>
-      context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
-    checkBase: checkFor(context),
-    writeMotion: writeMotion(context),
-    reportStaging: reportStaging(context),
-    cutPhases: AutoMovieKinematicsPhaseCut.cut,
-    readHolders: AutoMovieKinematicsHolderReading.read,
-    orderStretches: AutoMovieKinematicsStretchOrder.bind(),
-    orderSolve: AutoMovieKinematicsSolveOrder.order,
-    readContacts: (props) => AutoMovieKinematicsContactReading.read(staged(context, props)),
-    measureSupport: AutoMovieKinematicsMassSupport.measure,
-    boundReach: AutoMovieKinematicsReach.bound,
-    shapeStep: AutoMovieKinematicsEasedStep.shape,
-    joinPoses: AutoMovieKinematicsPoseJoining.join,
-    readClearances: AutoMovieKinematicsClearanceMeasuring.read,
-    findWay: AutoMoviePhysicsWaySearch.find,
-    foldMotion: AutoMovieKinematicsMotionFolding.fold,
-    sweepTree: AutoMovieKinematicsTreeSweep.sweep,
-    placeFrames: (props) => AutoMovieKinematicsFrameReading.place(surfaces(context)(props)),
-    prepareSurfaces: surfaces(context),
-    tell: () => undefined,
-  });
+  return (context) => {
+    const prepareContextSurfaces = surfaces(context);
+    const wrapped: Map<object, object> = new Map();
+    const wrapStage = <
+      Stage extends { readonly bodies: readonly { readonly rig: IAutoMovieResolvedRig }[] },
+    >(
+      stage: Stage,
+    ): Stage => {
+      let known: object | undefined = wrapped.get(stage);
+      if (known === undefined) {
+        known = prepareContextSurfaces(stage);
+        wrapped.set(stage, known);
+      }
+      return known as Stage;
+    };
+    return {
+      admitRig: (_unit, props) => {
+        const stripped: IAutoMovieRig = stripLocation(props.rig);
+        const canonical = admitCanonical(context, stripped);
+        if (
+          canonical.value === null ||
+          props.keep === undefined ||
+          canonical.value.couplings.length === 0
+        )
+          return canonical;
+        const normalized: readonly string[] = [...new Set(props.keep)].sort(
+          (a, b) => (a < b ? -1 : a > b ? 1 : 0),
+        );
+        const isClean: boolean =
+          canonical.success && (canonical.warnings?.length ?? 0) === 0;
+        return admitKeep(context, {
+          rig: stripped,
+          ...(isClean && { prepared: canonical.value }),
+          digest: isClean ? canonical.value.digest : "",
+          keep: normalized,
+        });
+      },
+      readStaging: readStaging(context),
+      findReads: findReads(context),
+      layWay: layWay(context),
+      timeWay: timeWay(context),
+      playWay: playWay(context),
+      solveTimes: solveTimes(context),
+      layBase: (unit, props) => {
+        const answer = layBase(context, { unit, props });
+        return { ...answer, value: answer.value.pieces };
+      },
+      placeContacts: placeContacts(context),
+      solvePose: poseFor(context),
+      layApproach: layApproach(context),
+      moveMass: moveMass(context),
+      fly: fly(context),
+      simulateLoose: simulateLoose(context),
+      followLoose: followLoose(context),
+      prepareClearance: (_unit, { rigs }) =>
+        rigs.length === 0
+          ? AutoMovieKinematicsClearanceMeasuring.prepare({ rigs })
+          : prepareAssembledClearance(context, rigs),
+      // Ephemeral per-round diff helpers run unrecorded to avoid record thrashing. Observers still see each run.
+      measureClearances: (_unit, props) =>
+        context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
+      checkBase: checkFor(context, wrapStage),
+      writeMotion: writeMotion(context),
+      reportStaging: reportStaging(context),
+      cutPhases: AutoMovieKinematicsPhaseCut.cut,
+      readHolders: AutoMovieKinematicsHolderReading.read,
+      orderStretches: AutoMovieKinematicsStretchOrder.bind(),
+      orderSolve: AutoMovieKinematicsSolveOrder.order,
+      readContacts: (props) => AutoMovieKinematicsContactReading.read({ ...props, staging: wrapStage(props.staging) }),
+      measureSupport: AutoMovieKinematicsMassSupport.measure,
+      boundReach: AutoMovieKinematicsReach.bound,
+      shapeStep: AutoMovieKinematicsEasedStep.shape,
+      joinPoses: AutoMovieKinematicsPoseJoining.join,
+      readClearances: AutoMovieKinematicsClearanceMeasuring.read,
+      findWay: AutoMoviePhysicsWaySearch.find,
+      foldMotion: AutoMovieKinematicsMotionFolding.fold,
+      sweepTree: AutoMovieKinematicsTreeSweep.sweep,
+      placeFrames: (props) => AutoMovieKinematicsFrameReading.place(wrapStage(props)),
+      prepareSurfaces: wrapStage,
+      tell: () => undefined,
+    };
+  };
 }
 
 /** Drop source location without copying when already absent, preserving kept-handle identity. */

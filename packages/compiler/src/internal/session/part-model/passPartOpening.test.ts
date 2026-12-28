@@ -133,4 +133,70 @@ describe("parts.passage AC26", () => {
       compiler.close();
     }
   });
+
+  test("places space solids and filters opening blockers once across states while keeping grazing spheres (C-H)", () => {
+    const executed: string[] = [];
+    const compiler: AutoMovieCompiler = new AutoMovieCompiler({
+      observe: (event) => {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
+    const fresh: AutoMovieCompiler = new AutoMovieCompiler({ capacity: 0 });
+    const count = (name: string): number => executed.filter((one) => one === name).length;
+    const sphereModel = {
+      type: "part-model" as const,
+      id: "ball",
+      root: {
+        part: {
+          type: "leaf" as const,
+          element: {
+            shape: { type: "sphere" as const, radius: 0.2 },
+            material: "wood",
+            weight: { type: "measured" as const, kg: 1 },
+          },
+          ports: { middle: { frame: { xyz: [0, 0, 0] as const, xyzw: [0, 0, 0, 1] as const }, accepts: "both" as const } },
+        },
+      },
+    };
+    // Place a far crate out of XY reach plus a sphere grazing the passage edge within the 24-gon circumscription margin.
+    const places: IAutoMoviePartSpace["places"] = [
+      ...crateAt(1),
+      {
+        name: "far-crate",
+        frame: { xyz: [4, 1, 0.2], xyzw: [0, 0, 0, 1] },
+        use: { part: { type: "reference", target: "part-model", id: "crate" } },
+      },
+      {
+        name: "grazing-ball",
+        frame: { xyz: [4, 1, 1.351], xyzw: [0, 0, 0, 1] },
+        use: { part: { type: "reference", target: "part-model", id: "ball" } },
+      },
+    ];
+    try {
+      for (const session of [compiler, fresh])
+        assert.ok(session.parts.replace([saloonModel(), cubeModel("crate", 0.2), sphereModel]).success);
+      const space: IAutoMoviePartSpace = saloonRooms({ places });
+      for (const [index, left] of [0, 30, 60, 90].entries()) {
+        executed.length = 0;
+        const cached = compiler.parts.passage(space, AT, { left, right: -90 });
+        const cold = fresh.parts.passage(space, AT, { left, right: -90 });
+        assert.ok(cached.success && cold.success);
+        assert.deepEqual(cached.value, cold.value);
+        assert.equal(count("partModel.spaceSolids"), index === 0 ? 1 : 0);
+        assert.equal(count("partModel.openingBlockers"), index === 0 ? 1 : 0);
+      }
+      // Positive control: moving the crate invalidates spaceSolids and openingBlockers once.
+      executed.length = 0;
+      const movedSpace: IAutoMoviePartSpace = saloonRooms({ places: crateAt(4) });
+      const moved = compiler.parts.passage(movedSpace, AT, { left: 90, right: -90 });
+      const movedCold = fresh.parts.passage(movedSpace, AT, { left: 90, right: -90 });
+      assert.ok(moved.success && movedCold.success);
+      assert.deepEqual(moved.value, movedCold.value);
+      assert.equal(count("partModel.spaceSolids"), 1);
+      assert.equal(count("partModel.openingBlockers"), 1);
+    } finally {
+      compiler.close();
+      fresh.close();
+    }
+  });
 });

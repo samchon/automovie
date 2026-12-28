@@ -20,6 +20,7 @@ import type { IServiceHost } from "./IServiceHost";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
+import { modelProviders } from "./modelProviders";
 import { offerFamilies } from "./offerFamilies";
 import type { IPartModelQueries } from "./part-model/IPartModelQueries";
 import { registerPartModelQueries } from "./part-model/registerPartModelQueries";
@@ -33,15 +34,38 @@ export function createSession(
   const database: IDatabase = createDatabase(props, sessionKinds(generators));
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
   let partModelQueries: IPartModelQueries | undefined;
+  let productTargets: Map<string, Set<string>> | undefined;
+  const openPartModelQueries = (
+    targetRegistry: IAutoMovieCompilerRegistry,
+  ): IPartModelQueries =>
+    (partModelQueries ??= registerPartModelQueries(targetRegistry));
+  const hasModelProduct = (target: string, product: string): boolean => {
+    if (productTargets === undefined) {
+      productTargets = new Map();
+      for (const provider of [
+        ...modelProviders(props.modelFactories, openPartModelQueries),
+        ...generators,
+      ]) {
+        for (const [kind, products] of Object.entries(provider.products)) {
+          if (!Array.isArray(products)) continue;
+          let known: Set<string> | undefined = productTargets.get(kind);
+          if (known === undefined) {
+            known = new Set();
+            productTargets.set(kind, known);
+          }
+          for (const one of products as readonly string[]) known.add(one);
+        }
+      }
+    }
+    return productTargets.get(target)?.has(product) === true;
+  };
   const host: IServiceHost = {
     database,
     identity,
     generators,
     modelFactories: props.modelFactories,
-    openPartModelQueries: (
-      targetRegistry: IAutoMovieCompilerRegistry,
-    ): IPartModelQueries =>
-      (partModelQueries ??= registerPartModelQueries(targetRegistry)),
+    openPartModelQueries,
+    hasModelProduct,
   };
   const names = Object.keys(services) as (keyof IAutoMovieCompilerFamilies)[];
   const installed: Map<

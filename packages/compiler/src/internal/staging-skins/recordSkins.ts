@@ -12,6 +12,7 @@ import type {
 import { AutoMovieKinematicsSkinKeys } from "@automovie/kinematics";
 
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
+import { scopedDeclarationKey } from "../records/scopedDeclarationKey";
 import { queryFindings } from "../rig-reading/queryFindings";
 import type { ISkinInput } from "./ISkinInput";
 
@@ -31,6 +32,7 @@ export function recordSkins(
     context: IAutoMovieCompilerQueryContext,
     input: ICompilationInput,
   ) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>,
+  hasFit: (target: string) => boolean = () => false,
 ): (
   context: IAutoMovieCompilerQueryContext,
   input: ISkinInput,
@@ -42,6 +44,7 @@ export function recordSkins(
     IAutoMovieStagedMotion | null
   >({
     name: `${NAME}.motion`,
+    frozen: true,
     settled: true,
     identity: identify,
     compute(context, { staging, body, interval }) {
@@ -93,9 +96,9 @@ export function recordSkins(
         return nullAnswer(errors, warnings);
       }
       const prepared: AutoMovieGeometrySkinKeys.IModel = AutoMovieGeometrySkinKeys.prepareModel(drawn.value);
-      // The garments of a dressing settle on the skin that wears them.
-      const fitResult = typeof model === "object" && model.target === "dressing"
-        ? models.product({ ...model, target: "dressing" }, { type: "fit" })
+      // Query the registered stretch-fit product only for declaration kinds that declare it.
+      const fitResult = typeof model === "object" && hasFit(model.target)
+        ? models.product(model as never, { type: "fit" })
         : null;
       const fit: IAutoMovieGarmentStretchFit | null = fitResult?.value ?? null;
       const { errors, warnings } = queryFindings(
@@ -116,6 +119,7 @@ export function recordSkins(
     ISkinInput, readonly IAutoMovieSkinTrack[], AutoMovieStagingFindingKind, readonly IAutoMovieSkinTrack[] | null
   >({
     name: NAME,
+    frozen: true,
     settled: true,
     identity: (input) => JSON.stringify([identify(input), input.model]),
     compute(context, { model, ...input }) {
@@ -188,8 +192,7 @@ function identify(
   { staging: { id, scope }, body, interval: { start, end } }: Omit<ISkinInput, "model">,
 ): string {
   return JSON.stringify([
-    ...scope.map((owner) => [owner.type, owner.id]),
-    id,
+    scopedDeclarationKey(id, scope),
     body,
     start,
     end,
