@@ -146,9 +146,9 @@ function sharesOf({ bodyMesh: { skin, positions }, model }: IAutoMovieHumanPrepa
   });
 }
 
-test("a picture holds the whole part that it names, on a child as on a giant", async (): Promise<void> => {
-  const cut: string[] = [];
-  for (const scale of SCALES) {
+for (const scale of SCALES)
+  test(`a picture holds the whole part that it names, on a child as on a giant at scale ${scale}`, async (): Promise<void> => {
+    const cut: string[] = [];
     const figure: IHumanCaptureFigure = createHumanCaptureTubeFigure(bindHumanTube(false, scale).skin);
     const { prepared, camera, instance }: IHumanCaptureFigure = figure;
     const { pose }: IHumanCaptureSurveyed = surveyedOf(figure);
@@ -191,9 +191,8 @@ test("a picture holds the whole part that it names, on a child as on a giant", a
     } finally {
       matrix.dispose();
     }
-  }
-  assert.deepEqual(cut, []);
-});
+    assert.deepEqual(cut, []);
+  });
 
 test("a round fills its pictures with the figure at one scale, on a child as on a giant", async (): Promise<void> => {
   for (const scale of SCALES) {
