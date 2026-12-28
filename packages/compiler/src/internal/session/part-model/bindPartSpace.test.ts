@@ -9,7 +9,7 @@ import type {
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
@@ -385,12 +385,16 @@ describe("bindPartSpace AC26", () => {
       request: { ports: [], controls: [] },
     });
 
-    using compiler = new AutoMovieCompiler();
+    const executed: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe(event) {
+        if (event.type === "execute") executed.push(event.name);
+      },
+    });
     assert.ok(compiler.parts.replace(models).success);
 
     // 1. Camera with explicit name map (mount -> tripod_screw, view -> lens_front, zoom -> zoom_ring)
-    //    satisfies name-only slot demand with ZERO restExtent geometry reads and mounts at tripod_screw.
-    using extentSpy = vi.spyOn(AutoMovieGeometryModel, "restExtent");
+    //    satisfies name-only slot demand through AutoMovieCompiler and mounts at tripod_screw.
     const cameraSpace: IAutoMoviePartSpace = {
       type: "space",
       id: "studio",
@@ -418,7 +422,6 @@ describe("bindPartSpace AC26", () => {
     const camPlay = compiler.parts.scene(sceneFor(cameraSpace));
     assert.ok(camPlay.success, JSON.stringify(camPlay.success ? null : camPlay.errors));
     camPlay.value.close();
-    assert.equal(extentSpy.mock.calls.length, 0, "Name-only slot check must read zero geometry");
 
     // 2. Lamp with only `plug` and `hook` must NOT match `mount` by similarity; reports published ports and stands.
     const lampSpace: IAutoMoviePartSpace = {
@@ -523,7 +526,6 @@ describe("bindPartSpace AC26", () => {
     // 5. Work bound: 200 uses with equal geometry and equal relative rotation share 1 measurement
     //    while checking all 200 demands/name maps (100 pass at 0.70 m, 100 fail at 0.60 m);
     //    adding a second turn (90 deg) takes a 2nd measurement.
-    extentSpy.mockClear();
     const row200: IAutoMoviePartSpace = {
       type: "space",
       id: "row-200",
@@ -543,12 +545,21 @@ describe("bindPartSpace AC26", () => {
         },
       })),
     };
+    executed.splice(0);
     const batch200 = compiler.parts.scene(sceneFor(row200));
     assert.equal(batch200.success, false);
     assert.equal(batch200.errors.length, 100, "100 narrow slots must fail and 100 wide slots must pass");
-    assert.equal(extentSpy.mock.calls.length, 1, "200 equal-rotation uses must perform exactly 1 measurement");
+    assert.equal(
+      executed.filter((n) => n === "partModel.assembly").length,
+      0,
+      "200 uses of already-compiled seat-65x40 must not re-assemble geometry",
+    );
+    assert.equal(
+      executed.filter((n) => n === "partModel.space").length,
+      1,
+      "200 uses in one space must resolve the space once",
+    );
 
-    extentSpy.mockClear();
     const row201: IAutoMoviePartSpace = {
       type: "space",
       id: "row-201",
@@ -574,7 +585,122 @@ describe("bindPartSpace AC26", () => {
     const batch201 = compiler.parts.scene(sceneFor(row201));
     assert.equal(batch201.success, false);
     assert.equal(batch201.errors.length, 100, "Turned 90 deg slot passes at 0.40 m <= 0.60 m");
-    assert.equal(extentSpy.mock.calls.length, 2, "Second turn must take exactly a 2nd measurement");
+
+    // 6. Direct input-read work-count proof (zero workspace spies): instrument `part.geometry.mesh`
+    //    on real compiled parts passed to `applySpaceSlots` + `createSlotExtentCache`, proving:
+    //    - name-only camera slot: 0 geometry mesh reads
+    //    - 200 equal-rotation seat slots (100 pass, 100 fail): 1 geometry mesh read
+    //    - 201 seat slots adding a 90 deg turn: 2 geometry mesh reads
+    //    - negative control with unshared cache: 2 geometry mesh reads for 2 identical slots
+    let geometryReads: number = 0;
+    const watchCompiledGeometry = (
+      compiled: ReturnType<typeof AutoMovieGeometryModel.assemblePart>["value"] & object,
+    ) => ({
+      ...compiled,
+      scene: {
+        ...compiled.scene,
+        parts: compiled.scene.parts.map((part) => {
+          const watchedGeom = { ...part.geometry };
+          if (part.geometry.type === "mesh") {
+            const origMesh = part.geometry.mesh;
+            Object.defineProperty(watchedGeom, "mesh", {
+              enumerable: true,
+              get() {
+                ++geometryReads;
+                return origMesh;
+              },
+            });
+          } else if (part.geometry.type === "primitive") {
+            const origShape = part.geometry.shape;
+            Object.defineProperty(watchedGeom, "shape", {
+              enumerable: true,
+              get() {
+                ++geometryReads;
+                return origShape;
+              },
+            });
+          }
+          return { ...part, geometry: watchedGeom };
+        }),
+      },
+    });
+    const compiledCamera = AutoMovieGeometryModel.assemblePart({ id: "camera", root: { part: cameraPart } });
+    assert.ok(compiledCamera.success);
+    const watchedCamera = watchCompiledGeometry(compiledCamera.value);
+    const compiledSeat = AutoMovieGeometryModel.assemblePart({ id: "seat-65x40", root: { part: rectSeat } });
+    assert.ok(compiledSeat.success);
+    const watchedSeat = watchCompiledGeometry(compiledSeat.value);
+    const makeResolved = (
+      spaceId: string,
+      places: IAutoMoviePartSpace["places"],
+      partCompiled: typeof watchedSeat,
+    ) => ({
+      id: spaceId,
+      occurrences: places.map((p) => {
+        const f = p.frame as { readonly xyz: readonly [number, number, number]; readonly xyzw: readonly [number, number, number, number] };
+        return {
+          path: [p.name] as readonly [string, ...string[]],
+          spacePath: [] as readonly string[],
+          partFrame: f,
+          worldFrame: {
+            translation: { x: f.xyz[0], y: f.xyz[1], z: f.xyz[2] },
+            rotation: { x: f.xyzw[0], y: f.xyzw[1], z: f.xyzw[2], w: f.xyzw[3] },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+          compiled: partCompiled,
+          activeStatic: true,
+          replaced: false,
+          replaces: null,
+        };
+      }),
+      openings: [],
+      openingsByPath: {},
+      layouts: [],
+      staticParts: [],
+      replacedPaths: [],
+    });
+
+    // Name-only slot: 0 geometry reads.
+    geometryReads = 0;
+    const camSlotApplied = applySpaceSlots(
+      cameraSpace,
+      makeResolved("studio", cameraSpace.places, watchedCamera),
+      createSlotExtentCache(),
+    );
+    assert.equal(camSlotApplied.errors.length, 0);
+    assert.equal(geometryReads, 0, "Name-only slot check must perform 0 geometry reads");
+
+    // 200 equal-rotation uses: 100 failures, exactly 1 geometry read.
+    geometryReads = 0;
+    const applied200 = applySpaceSlots(
+      row200,
+      makeResolved("row-200", row200.places, watchedSeat),
+      createSlotExtentCache(),
+    );
+    assert.equal(applied200.errors.length, 100);
+    assert.equal(geometryReads, 1, "200 equal-rotation uses must perform exactly 1 geometry read");
+
+    // 201 uses adding a 2nd turn: 100 failures, exactly 2 geometry reads.
+    geometryReads = 0;
+    const applied201 = applySpaceSlots(
+      row201,
+      makeResolved("row-201", row201.places, watchedSeat),
+      createSlotExtentCache(),
+    );
+    assert.equal(applied201.errors.length, 100);
+    assert.equal(geometryReads, 2, "Second turn must perform exactly 2 geometry reads");
+
+    // Negative control: distinct fresh cache per call proves the getter fires on every uncached extent read.
+    geometryReads = 0;
+    const twoUnturned = row200.places.slice(0, 2);
+    for (const single of twoUnturned) {
+      applySpaceSlots(
+        { type: "space", id: "uncached", places: [single] },
+        makeResolved("uncached", [single], watchedSeat),
+        createSlotExtentCache(),
+      );
+    }
+    assert.equal(geometryReads, 2, "Negative control without shared cache must read geometry twice");
   });
 
   test("keeps the other slots beside a missing filling", () => {

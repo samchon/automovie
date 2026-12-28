@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryModel,
   AutoMovieGeometryRigidTransform,
   type IAutoMovieGeometryPartCompiled,
@@ -85,7 +86,11 @@ export function createSlotExtentCache(): (
 }
 
 function canonicalQuaternionKey(q: IAutoMovieQuaternion): string {
-  const len: number = Math.hypot(q.x, q.y, q.z, q.w) || 1;
+  const len: number =
+    AutoMovieGeometryMath.hypot(
+      AutoMovieGeometryMath.hypot(q.x, q.y),
+      AutoMovieGeometryMath.hypot(q.z, q.w),
+    ) || 1;
   let x: number = q.x / len;
   let y: number = q.y / len;
   let z: number = q.z / len;
