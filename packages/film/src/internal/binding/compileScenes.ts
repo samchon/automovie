@@ -68,10 +68,10 @@ function compileScene(
     earlier.result.value;
   const asked: IAutoMovieCompilerStaging.IRequest = {
     staging,
-    ...(before && at && {
+    ...(earlier && before && at && {
       continues: {
         motion: before.motion,
-        second: secondOf(before, at, faults),
+        second: secondOf(earlier, before, at, faults),
       },
     }),
   };
@@ -85,6 +85,7 @@ function compileScene(
 }
 
 function secondOf(
+  earlier: ICompiledScene,
   compiled: IAutoMovieStagingCompilation,
   bound: IBinding.IEarlier["at"],
   faults: ICompiledScene["faults"][number][],
@@ -100,7 +101,7 @@ function secondOf(
   }
   const time: IRatio | null = resolveBound(
     bound,
-    (moment): IFilmResult<number> => stagedBound(compiled, moment),
+    (moment): IFilmResult<number> => stagedBound(compiled, moment, earlier),
     (errors): void => {
       for (const { expected, reason, fix } of errors)
         tell(expected, reason, fix);

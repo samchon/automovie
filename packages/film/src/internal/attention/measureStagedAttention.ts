@@ -60,9 +60,20 @@ export function measureStagedAttention(
     return refuse("film.attention", "clock", ["interval"], { start, end },
       `An interval inside ${motion.interval.start} to ${motion.interval.end} s`,
       "The staging does not run over the whole interval.", "Select ordered film seconds within the staging.");
-  for (const [i, hold] of holds.entries()) if (hold.start >= hold.end)
-    return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
-      "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
+  let held: Map<string, IAutoMovieMotionInterval[]> | undefined;
+  for (const [i, hold] of holds.entries()) {
+    const { start: from, end: to } = hold;
+    if (from >= to)
+      return refuse("film.attention", "clock", ["holds", i], { ...hold }, "A finite intentional hold",
+        "This hold has no positive duration.", "Supply increasing film seconds for the hold.");
+    if (to <= start || from >= end || !subjects.length) continue;
+    const { subject } = hold;
+    held ??= new Map();
+    const group = held.get(subject);
+    const span = { start: from, end: to };
+    if (group) group.push(span);
+    else held.set(subject, [span]);
+  }
   const bodyIndexById: Map<string, number> = new Map();
   for (let i: number = 0; i < motion.bodies.length; ++i)
     bodyIndexById.set(motion.bodies[i]!.id, i);
@@ -190,12 +201,28 @@ export function measureStagedAttention(
     }
 
     const taskIndex: number = tasks.length;
-    const subjectHolds: readonly IAutoMovieMotionInterval[] = holds.filter(
-      (hold): boolean => hold.subject === subject,
-    );
+    const subjectHolds = held?.get(subject) ?? [];
+    if (subjectHolds.some((hold, i) => i > 0 && hold.start < subjectHolds[i - 1]!.start))
+      subjectHolds.sort((a, b) => a.start - b.start);
+    // Merge in the private list so a long hold cannot hide earlier ends
+    // from the cursor as successive appearances pass them.
+    let used: number = 0;
+    for (const hold of subjectHolds) {
+      const prior = subjectHolds[used - 1];
+      if (!prior || hold.start > prior.end) subjectHolds[used++] = hold;
+      else if (hold.end > prior.end)
+        subjectHolds[used - 1] = { start: prior.start, end: hold.end };
+    }
+    subjectHolds.length = used;
     const freeTasks: IAttentionFreeTask[] = [];
+    let first: number = 0;
+    let lastStart: number = -Infinity;
+    let ends: Set<number> | undefined;
     for (const part of present) {
-      for (const free of outside(part, subjectHolds)) {
+      if (part.start < lastStart) first = 0;
+      lastStart = part.start;
+      while (first < subjectHolds.length && subjectHolds[first]!.end <= part.start) ++first;
+      for (const free of outside(part, subjectHolds, first)) {
         if (free.end - free.start < shortest) continue;
         if (
           AutoMovieKinematicsStagedSampling.isBodyStillOn(
@@ -218,9 +245,9 @@ export function measureStagedAttention(
             i === count
               ? free.end
               : free.start + ((free.end - free.start) * i) / count;
-          const last: boolean = present.some(
-            (intervalPart): boolean => intervalPart.end === second,
-          );
+          const last: boolean = present.length === 1
+            ? part.end === second
+            : (ends ??= new Set(present.map((span) => span.end))).has(second);
           const bucketMap: Map<number, ISampleTarget[]> = last
             ? leftQueries
             : rightQueries;
@@ -401,11 +428,18 @@ interface ISampleTarget {
 function outside(
   interval: IAutoMovieMotionInterval,
   holds: readonly IAutoMovieMotionInterval[],
+  first: number,
 ): readonly IAutoMovieMotionInterval[] {
-  let left: readonly IAutoMovieMotionInterval[] = [interval];
-  for (const hold of holds)
-    left = left.flatMap((part): IAutoMovieMotionInterval[] => [
-      { start: part.start, end: Math.min(part.end, hold.start) }, { start: Math.max(part.start, hold.end), end: part.end },
-    ].filter((rest): boolean => rest.start < rest.end));
-  return left;
+  if (first === holds.length) return [interval];
+  const free: IAutoMovieMotionInterval[] = [];
+  let cursor: number = interval.start;
+  for (let i = first; i < holds.length; ++i) {
+    const hold = holds[i]!;
+    if (hold.start >= interval.end) break;
+    if (hold.start > cursor) free.push({ start: cursor, end: hold.start });
+    cursor = Math.max(cursor, hold.end);
+    if (cursor >= interval.end) return free;
+  }
+  if (cursor < interval.end) free.push({ start: cursor, end: interval.end });
+  return free;
 }

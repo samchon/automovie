@@ -91,6 +91,35 @@ test("a scene is compiled again only where another one went before it", (): void
   assert.deepEqual([early, late].map((scene) => scene!.asked.continues!.second), [1, 3]);
 });
 
+test("shares the earlier scene clock across independent handoffs", (): void => {
+  const costs: number[] = [];
+  for (const count of [8, 16]) {
+    let reads: number = 0;
+    const instants = Array.from({ length: count }, (_, pass) => ({
+      get statement() {
+        ++reads;
+        return { path: ["join"], passes: [pass] };
+      },
+      second: pass / count,
+    }));
+    const request = {
+      staging: { compile: () => ({
+        success: true,
+        value: { motion: { interval: { start: 0, end: 5 }, instants, events: [] }, report: { statements: [] } },
+      }) },
+    } as unknown as Pick<IAutoMovieCompilerRequest, "staging">;
+    const scenes = compileScenes(request, instants.map((_, pass) => ({
+      scene: { target: "scene", id: `branch${pass}` },
+      staging: { selection: OWN },
+      before: [{ ...FIRST, at: { type: "moment", path: ["join"], passes: [pass - count], side: "at", offset: 0 } }],
+    } as unknown as IBinding.IProjected)));
+    assert.deepEqual(scenes.map((scene) => scene!.asked.continues!.second),
+      instants.map(({ second }) => second));
+    costs.push(reads);
+  }
+  assert.deepEqual(costs, [8, 16]);
+});
+
 test("a moment that the earlier scene does not have is told, and its end counts", (): void => {
   for (const at of [
     { type: "second", seconds: -1 },

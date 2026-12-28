@@ -17,7 +17,6 @@ import { orderTime } from "../edit-clock/orderTime";
 import { subtractTime } from "../edit-clock/subtractTime";
 import { absentSpans } from "../staged/absentSpans";
 import { namedBodies } from "../staged/namedBodies";
-import { prepareStagedInstant } from "../staged/prepareStagedInstant";
 import { stagedBound } from "../staged/stagedBound";
 import type { IBinding } from "./IBinding";
 import type { ICompiledScene } from "./ICompiledScene";
@@ -67,7 +66,7 @@ export function bindShot(
       ),
     );
   }
-  const instant = prepareStagedInstant(compiled.motion, compiled.report);
+  const current: ICompiledScene = scene;
   function resolve(
     bound: Parameters<typeof resolveBound>[0],
     path: IPath,
@@ -76,7 +75,7 @@ export function bindShot(
     const before: number = found.errors.length;
     const time: IRatio | null = resolveBound(
       bound,
-      (moment): IFilmResult<number> => stagedBound(compiled, moment, instant),
+      (moment): IFilmResult<number> => stagedBound(compiled, moment, current),
       (findings): void => {
         for (const { expected, reason, fix } of findings)
           found.errors.push(filmFinding("film.bind", "edit", path, bound, expected, `${reason} ${instead}`, fix));

@@ -4,8 +4,5 @@ export function samePath(
   right: readonly string[],
 ): boolean {
   return left.length === right.length &&
-    left.every((
-    id: string,
-    i: number,
-  ): boolean => id === right[i]);
+    left.every((id: string, i: number): boolean => id === right[i]);
 }

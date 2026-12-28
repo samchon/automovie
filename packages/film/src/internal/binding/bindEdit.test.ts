@@ -2,6 +2,7 @@ import type {
   IAutoMovieCompilerOwner,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerStaging,
+  IAutoMovieStagedInstant,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -21,7 +22,13 @@ const act = (scene: number): string => `act${scene}`;
  * Bind a film whose scenes each go on from the one before, at `begins` seconds of it.
  * Every scene lasts 5 s and is shown by the same number of shots, scene after scene.
  */
-function bind(scenes: number, shots: number, begins: number = 1): {
+function bind(
+  scenes: number,
+  shots: number,
+  begins: number = 1,
+  instants: readonly IAutoMovieStagedInstant[] = [],
+  pass?: number,
+): {
   readonly result: ReturnType<typeof bindEdit>;
   readonly motions: readonly IAutoMovieStagedMotion[];
   readonly asked: readonly IAutoMovieCompilerStaging.IRequest[];
@@ -30,7 +37,7 @@ function bind(scenes: number, shots: number, begins: number = 1): {
   const entries: object[] = [];
   const motions: IAutoMovieStagedMotion[] = [];
   for (let scene: number = 0; scene < scenes; ++scene) {
-    motions.push({ interval: { start: 0, end: 5 }, instants: [], events: [], bodies: [] } as unknown as IAutoMovieStagedMotion);
+    motions.push({ interval: { start: 0, end: 5 }, instants, events: [], bodies: [] } as unknown as IAutoMovieStagedMotion);
     members.push(
       { type: "staging", id: act(scene), bodies: [], tolerance: { distance: 0.01, angle: 0.1, time: 0.001 } } as IMember,
       { type: "scene", id: `scene${scene}`, name: null, staging: reference("staging", act(scene)), environment: null,
@@ -40,7 +47,12 @@ function bind(scenes: number, shots: number, begins: number = 1): {
     for (let shot: number = 0; shot < shots; ++shot) {
       const id: string = `shot${scene}.${shot}`;
       members.push({ type: "shot", id, name: null, scene: reference("scene", `scene${scene}`), subjects: [],
-        source: { start: { type: "second", seconds: 0 }, end: { type: "second", seconds: 5 } },
+        source: {
+          start: pass === undefined
+            ? { type: "second", seconds: 0 }
+            : { type: "moment", path: ["turn"], passes: [pass], side: "at", offset: 0 },
+          end: { type: "second", seconds: 5 },
+        },
         solve: { type: "continuous" }, clearance: { type: "refuse", radius: 0.1 } } as IMember);
       entries.push({ type: "play", id, shot: reference("shot", id), trim: { type: "seconds", start: 0, duration: 5 },
         playbackRate: 1, transition: null });
@@ -70,6 +82,33 @@ function bind(scenes: number, shots: number, begins: number = 1): {
 }
 
 describe("bindEdit", (): void => {
+  test("opens each moment index once per scene for all its shots", (): void => {
+    const costs: number[] = [];
+    for (const count of [8, 16]) {
+      let reads: number = 0;
+      const instants = Array.from({ length: count }, (_, pass) => ({
+        get statement() {
+          ++reads;
+          return { path: ["turn"], passes: [pass] };
+        },
+        second: pass === count - 1 ? 0 : 1,
+      }));
+      assert.ok(bind(1, count, 1, instants).result.success);
+      assert.equal(reads, 0);
+      const { result, asked } = bind(1, count, 1, instants, -1);
+      assert.ok(result.success);
+      assert.equal(result.value.bindings.size, count);
+      assert.equal(asked.length, 1);
+      costs.push(reads);
+      const miss = bind(1, count, 1, instants, count).result;
+      assert.ok(!miss.success);
+      assert.deepEqual(miss.errors.map(({ segments }) => segments),
+        Array.from({ length: count }, (_, i) => ["entries", i, "shot", "source", "start"]));
+      assert.ok(miss.errors.every(({ reason }) => reason.includes("turn#0, turn#1")));
+    }
+    assert.deepEqual(costs, [8, 16]);
+  });
+
   test("compiles each scene once, however many shots show it or a later one", (): void => {
     for (const shots of [1, 4]) {
       const { result, motions, asked } = bind(3, shots);

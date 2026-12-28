@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IFilmFinding } from "../diagnostics/IFilmFinding";
+import type { prepareStagedInstant } from "../staged/prepareStagedInstant";
 
 /** A scene as it was compiled once, for every shot that shows it or a later one. */
 export interface ICompiledScene {
@@ -11,6 +12,8 @@ export interface ICompiledScene {
   /** What the compiler was asked, with the motion at whose state the scene begins. */
   readonly asked: IAutoMovieCompilerStaging.IRequest;
   readonly result: ReturnType<IAutoMovieCompilerStaging["compile"]>;
+  /** Opened only if a shot or later scene needs a named moment. */
+  instant?: ReturnType<typeof prepareStagedInstant>;
   /** The scene right before it. Null where nothing went before. */
   readonly earlier: ICompiledScene | null;
   /** What is wrong with the moment of the earlier scene at which it begins. */

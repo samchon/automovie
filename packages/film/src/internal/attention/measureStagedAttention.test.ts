@@ -32,6 +32,60 @@ test("a body is still up to the declared share of its own size", (): void => {
   }
 });
 
+test("Reuse reached shot moments and subtract attention holds without full rescans", (): void => {
+  const costs: number[] = [];
+  for (const count of [8, 16]) {
+    const motion = post(0);
+    const subjects = Array.from({ length: count }, (_, i) => `post${i}`);
+    let keys: number = 0;
+    const grouped = observe({
+      ...motion,
+      bodies: subjects.map((id) => ({ ...motion.bodies[0]!, id })),
+      orders: [{ interval: motion.interval, bodies: Int32Array.from(subjects.keys()) }],
+    }, {
+      subjects: [...subjects, subjects[0]!],
+      holds: subjects.map((id) => ({
+        get subject(): string { ++keys; return id; },
+        start: 1.5, end: 2.5,
+      })),
+    });
+    assert.ok(grouped.success);
+    assert.deepEqual(grouped.value.map(({ subject, start, end }) => [subject, start, end]),
+      subjects.flatMap((id) => [[id, 0, 1.5], [id, 2.5, 4]]));
+    costs.push(keys);
+  }
+  assert.deepEqual(costs, [8, 16]);
+});
+
+test("visits each ordered hold endpoint once and clips unsorted touching holds", (): void => {
+  const costs: number[] = [];
+  for (const count of [8, 16]) {
+    const unit: number = 1 / count;
+    let endpoints: number = 0;
+    const holds = Array.from({ length: count }, (_, i) => ({
+      subject: "post",
+      get start(): number { ++endpoints; return (2 * i + 1) * unit; },
+      get end(): number { ++endpoints; return (2 * i + 2) * unit; },
+    }));
+    const found = observe(post(0), { shortest: unit, holds });
+    assert.ok(found.success);
+    assert.deepEqual(found.value.map(({ start, end }) => [start, end]), [
+      ...holds.map((_, i) => [2 * i * unit, (2 * i + 1) * unit]),
+      [2, 4],
+    ]);
+    costs.push(endpoints);
+  }
+  assert.deepEqual(costs, [16, 32]);
+  const clipped = observe(post(0), {
+    shortest: 0.25,
+    holds: [[3, 5], [1, 2], [-1, 0.5], [2, 2.5], [1.25, 1.5]].map(
+      ([start, end]) => ({ subject: "post", start: start!, end: end! }),
+    ),
+  });
+  assert.ok(clipped.success);
+  assert.deepEqual(clipped.value.map(({ start, end }) => [start, end]), [[0.5, 1], [2.5, 3]]);
+});
+
 test("a declared hold is left out, and both thresholds count", (): void => {
   const found: ReturnType<typeof observe> = observe(post(0), {
     holds: [{ subject: "post", start: 1.5, end: 2.5 }, { subject: "other", start: 0, end: 4 }] });

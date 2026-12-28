@@ -18,10 +18,11 @@ function moment(offset: number): Omit<IAutoMovieShotMoment, "location"> {
 }
 
 test("a moment moves by its offset and stays inside the staging", (): void => {
+  const scene = {};
   // The last pass turns at 5 s.
-  assert.deepEqual(stagedBound({ motion, report }, moment(-1.5)), { success: true, value: 3.5 });
-  assert.deepEqual(stagedBound({ motion, report }, moment(1)), { success: true, value: 6 });
-  const late: ReturnType<typeof stagedBound> = stagedBound({ motion, report }, moment(1.5));
+  assert.deepEqual(stagedBound({ motion, report }, moment(-1.5), scene), { success: true, value: 3.5 });
+  assert.deepEqual(stagedBound({ motion, report }, moment(1), scene), { success: true, value: 6 });
+  const late: ReturnType<typeof stagedBound> = stagedBound({ motion, report }, moment(1.5), scene);
   assert.ok(!late.success);
   assert.match(late.errors[0]!.reason, /comes at 5 s and the offset leads to 6\.5 s/);
   assert.deepEqual(late.errors[0]!.segments, ["offset"]);
