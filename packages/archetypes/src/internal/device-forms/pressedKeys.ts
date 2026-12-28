@@ -39,7 +39,9 @@ export function pressedKeys(
     const size: string = JSON.stringify(
       "diameter" in key ? [key.diameter] : [key.width, key.depth],
     );
-    banks.set(size, [...(banks.get(size) ?? []), key]);
+    const bank = banks.get(size);
+    if (bank === undefined) banks.set(size, [key]);
+    else bank.push(key);
   }
   return Object.fromEntries(
     [...banks.values()].map((bank) => [

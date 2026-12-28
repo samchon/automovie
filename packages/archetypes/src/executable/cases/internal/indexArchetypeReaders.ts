@@ -28,8 +28,9 @@ export function indexArchetypeReaders(
   }
 
   const add = (key: string, path: string): void => {
-    const paths: Set<string> = index.get(key) ?? new Set();
-    index.set(key, paths.add(path));
+    const paths = index.get(key);
+    if (paths === undefined) index.set(key, new Set([path]));
+    else paths.add(path);
   };
 
   for (const [path, text] of readers) {
@@ -152,35 +153,49 @@ function indexModule(
     }
   };
 
-  const resolveExprChain = (node: unknown): Chain => {
-    if (typeof node !== "object" || node === null) return null;
-    const expr = node as ISourceNode;
-    switch (expr.type) {
-      case "ChainExpression":
-      case "ParenthesizedExpression":
-      case "TSAsExpression":
-      case "TSSatisfiesExpression":
-      case "TSNonNullExpression":
-        return resolveExprChain(expr["expression"]);
-      case "Identifier": {
-        const name: string | null = wordOf(expr);
-        if (name === null) return null;
-        return resolve(name);
+  // recordChain already indexes every prefix. Descend through static members
+  // once, visiting side expressions only when reading the declaration.
+  const resolveExprChain = (node: unknown, read = false): Chain => {
+    let expr = node as ISourceNode | null | undefined;
+    let suffix: string[] | undefined;
+    while (expr !== null && expr !== undefined) {
+      switch (expr.type) {
+        case "ChainExpression":
+        case "ParenthesizedExpression":
+        case "TSAsExpression":
+        case "TSSatisfiesExpression":
+        case "TSNonNullExpression":
+          if (read) walk(expr["typeAnnotation"], expr, "typeAnnotation");
+          expr = expr["expression"] as ISourceNode;
+          break;
+        case "Identifier": {
+          const name = wordOf(expr);
+          const base = name === null ? null : resolve(name);
+          if (base === null || suffix === undefined) return base;
+          return base.concat(suffix.reverse());
+        }
+        case "TSQualifiedName":
+        case "MemberExpression": {
+          const qualified = expr.type === "TSQualifiedName";
+          const prop = qualified ? wordOf(expr["right"]) : memberPropertyName(expr);
+          if (prop === null) {
+            if (read && !qualified) {
+              walk(expr["object"], expr, "object");
+              if (expr["computed"] === true) walk(expr["property"], expr, "property");
+            }
+            return null;
+          }
+          if (read && !qualified && prop === "create") accessesDynamicCreate = true;
+          (suffix ??= []).push(prop);
+          expr = expr[qualified ? "left" : "object"] as ISourceNode;
+          break;
+        }
+        default:
+          if (read) walk(expr, null, null);
+          return null;
       }
-      case "TSQualifiedName":
-      case "MemberExpression": {
-        const qualified: boolean = expr.type === "TSQualifiedName";
-        const prop: string | null = qualified
-          ? wordOf(expr["right"])
-          : memberPropertyName(expr);
-        if (prop === null) return null;
-        const base: Chain = resolveExprChain(expr[qualified ? "left" : "object"]);
-        if (base === null) return null;
-        return [...base, prop];
-      }
-      default:
-        return null;
     }
+    return null;
   };
 
   // Declare all names before reading a scope. Visit expression children of
@@ -256,14 +271,8 @@ function indexModule(
     }
 
     if (node.type === "MemberExpression" || node.type === "TSQualifiedName") {
-      if (node.type === "MemberExpression" && memberPropertyName(node) === "create")
-        accessesDynamicCreate = true;
-      const chain = resolveExprChain(node);
+      const chain = resolveExprChain(node, true);
       if (chain !== null) recordChain(chain);
-      if (node.type === "TSQualifiedName") return;
-      // Still walk object and computed property expressions for nested calls.
-      walk(node["object"], node, "object");
-      if (node["computed"] === true) walk(node["property"], node, "property");
       return;
     }
 

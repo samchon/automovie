@@ -4,6 +4,43 @@ import { test } from "vitest";
 import { discoverPublishedArchetypes } from "./discoverPublishedArchetypes";
 import { indexArchetypeReaders } from "./indexArchetypeReaders";
 
+for (const depth of [8, 16])
+  test(`indexes a chain of ${depth} members in one descent`, () => {
+    const members = Array.from({ length: depth }, (_, i) => `branch${i}`);
+    const head = "ReaderRoot";
+    const target = [head, ...members].join(".");
+    const source = new Map([["one.ts", `${target}.part();`]]);
+    const has = Set.prototype.has;
+    let visits = 0;
+    let index: ReturnType<typeof indexArchetypeReaders>;
+    try {
+      Set.prototype.has = function (key: unknown) {
+        if (key === head || (typeof key === "string" && key.startsWith("branch"))) visits++;
+        return has.call(this, key);
+      };
+      index = indexArchetypeReaders(source, new Set([target]));
+    } finally {
+      Set.prototype.has = has;
+    }
+    assert.deepEqual(index(target, "part"), ["one.ts"]);
+    assert.deepEqual(index(head, members[0]!), ["one.ts"]);
+    assert.deepEqual(index(target, "create"), []);
+    assert.ok(visits <= depth + 2, `${visits} lookups for ${depth} members`);
+  });
+
+test("keeps type, bracket and nested call readers when resolving a chain", () => {
+  const readers = indexArchetypeReaders(new Map([
+    ["typed.ts", "const row = (Lamp.group as Shade.Option)!.desk; row.part();"],
+    ["dynamic.ts", "Lamp.group[Shade.create()].desk.part();"],
+    ["optional.ts", "Lamp?.group?.[\"desk\"]?.part();"],
+    ["shadow.ts", "function inspect(Lamp: unknown) { Lamp.group.desk.part(); }"],
+  ]), new Set(["Lamp", "Shade"]));
+  assert.deepEqual(readers("Lamp.group", null), ["typed.ts", "dynamic.ts", "optional.ts"]);
+  assert.deepEqual(readers("Lamp.group.desk", "part"), ["typed.ts", "optional.ts"]);
+  assert.deepEqual(readers("Shade", "Option"), ["typed.ts"]);
+  assert.deepEqual(readers("Shade", "create"), ["dynamic.ts"]);
+});
+
 test("finds whole names and called members in one reading of each text", (): void => {
   let read: number = 0;
   const texts: Map<string, string> = new Map([
