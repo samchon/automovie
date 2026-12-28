@@ -12,13 +12,16 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * @param cells The corners of each segment or triangle.
  * @param known A distance that is missed in any case, metres.
- * @param fine Metres by which the answer may be too great. It is never too small.
+ * @param fine Metres by which the measured answer may be too great. It is never too small.
+ * @param breach When only proving cover, a witnessed miss beyond this distance
+ *   needs only an upper bound. Quantitative pose solves omit it.
  */
 export function farthestMiss(
   cells: readonly (readonly IAutoMovieVector3[])[],
   parts: readonly ((point: IAutoMovieVector3) => number)[],
   known: number,
   fine: number,
+  breach: number = Infinity,
 ): number {
   const open: (readonly ICorner[])[] = cells.map((corners) =>
     corners.map(read),
@@ -45,7 +48,7 @@ export function farthestMiss(
         ),
       Infinity,
     );
-    if (over <= most + fine) bound = Math.max(bound, over);
+    if (most > breach || over <= most + fine) bound = Math.max(bound, over);
     else {
       const halves = halve(corners);
       if (halves === null) bound = Math.max(bound, over);
