@@ -77,7 +77,7 @@ function lined(name: string, { holds, end, first, stops, hold, also = [], ...sta
 
 /** A slender tool, which runs along its `+Z` to the tip. */
 function craftTool(id: string, kind: "paintbrush" | "needle" | "knittingNeedle"): IPlacedModel {
-  return inHand.loose(AutoMovieArchetypeCraftTool.create({ location: here(), id, kind }));
+  return inHand.loose(partModel(id, AutoMovieArchetypeCraftTool.part({ kind })));
 }
 
 /** Between the pads, with the palm over it and the fingers toward the tip. The site that holds it looks down. */
@@ -91,7 +91,7 @@ function paints(): IStagedCase {
   const on = (x: number, up: number): IAutoMovieFrameReference => outAt({ x: middle.x + x, y: middle.y + up, z: middle.z }, AXES.up, { x: 0, y: -0.4, z: 1 });
   return lined("task-paint-stroke", {
     things: () => [
-      craftTool("brush", "paintbrush"), placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "full", height: 2, length: 1.2, thickness: 0.1, mass: 160 }), at: { x: 0, y: 0, z: middle.z + 0.05 }, facing: 180, fixed: true }),
+      craftTool("brush", "paintbrush"), placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "full", height: 2, length: 1.2, thickness: 0.1, mass: 160 })), at: { x: 0, y: 0, z: middle.z + 0.05 }, facing: 180, fixed: true }),
     ],
     holds: () => pinches("brush"), end: onPart("brush", "tip"), first: on(0.05, 0.05), stops: [[on(-0.02, -0.15), 0.9]],
   });
@@ -125,7 +125,7 @@ function vacuums(): IStagedCase {
   const { REFERENCE } = AutoMovieArchetypeVacuumCleaner;
   return companyCase("task-vacuum-stroke", {
     seconds: 3.2,
-    things: () => [inHand.lying(AutoMovieArchetypeVacuumCleaner.create({ location: here(), id: "cleaner", ...REFERENCE }, 1), { at: { x: -0.2, y: 0, z: 0.75 }, values: [{ of: "neckHinge", value: 40 }] })],
+    things: () => [inHand.lying(partModel("cleaner", AutoMovieArchetypeVacuumCleaner.part()), { at: { x: -0.2, y: 0, z: 0.75 }, values: [{ of: "neckHinge", value: 40 }] })],
     does: () => [
       inHand.round("right", "cleaner", "grip", REFERENCE.handleDiameter / 2), propAct.shapes("grips", STAGE_START, "right", barGrip.closed(REFERENCE.handleDiameter / 2), 0.3, null),
       propAct.slides({ id: "goes", from: BEGIN, on: shifted(GROUND_TOP, { x: -0.2, z: 0.75 }), end: head, arrives: 0.4, tilt: 3, points: [[0, 0], [0, stroke, 0.9], [0, 0, 0.7]] }),
@@ -210,7 +210,7 @@ function laysBrick(): IStagedCase {
   const course = { x: 0, y: 0.93, z: 0.45 } as const;
   return companyCase("task-set-brick", {
     seconds: 2.6, boxes: [{ ...stick.loose(placeBox({ id: "brick", half, mass: 2.2, at: course })) }],
-    things: () => [placeModel({ declaration: AutoMovieArchetypeWall.create({ location: here(), id: "wall", kind: "low", height: course.y, length: 1, thickness: 2 * half.x, mass: 180 }), at: { ...course, y: 0 }, fixed: true })],
+    things: () => [placeModel({ declaration: partModel("wall", AutoMovieArchetypeWall.part({ kind: "low", height: course.y, length: 1, thickness: 2 * half.x, mass: 180 })), at: { ...course, y: 0 }, fixed: true })],
     does: () => [
       inHand.pinched("brick", { at: { x: 0, y: half.y, z: 0 }, before: { y: 0.005, z: 0.03 } }, at("lays/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.cupped, 0.2, at("lays/leaves")),
       propAct.puts({ id: "lays", from: BEGIN, thing: "brick", base: "bottom", on: shifted(onPart("wall", "top"), { x: -0.2, z: -half.x }), arrives: 1.1, releases: 0.3, clear: 0.05 }),
@@ -228,7 +228,7 @@ function carriesPlank(): IStagedCase {
   const hand = (person: "a" | "b") => barGrip.join(person === "a" ? "left" : "right", { person, on: plank, x: person === "a" ? -grip : grip, radius });
   return companyCase("task-carry-plank", {
     seconds: 1 + goesAlong.lasts(gait) + 0.7, persons: [{ id: "a", at: { x: -aside, y: 0, z: 0 }, moves: true }, { id: "b", at: { x: aside, y: 0, z: 0 }, moves: true }],
-    things: () => [inHand.loose(AutoMovieArchetypeWoodStock.create({ location: here(), id: "plank", kind: "board", length: 2 * grip + 0.1, width: 2 * radius, thickness: 2 * radius, mass: 0.8 }))],
+    things: () => [inHand.loose(partModel("plank", AutoMovieArchetypeWoodStock.part({ kind: "board", length: 2 * grip + 0.1, width: 2 * radius, thickness: 2 * radius, kg: 0.8 })))],
     does: () => [
       ...(["a", "b"] as const).flatMap((person) => [standsUntil(person, at(`${person} goes/begin`)), goesAlong({ ...gait, person, id: `${person} goes`, from: at(STAGE_START.id, 1) })]),
       inHand.holds("plank", hand("a")), AutoMovieMotionContact.hold({ ...hand("b"), id: "b holds", location: here(), from: STAGE_START, lead: 1, lasts: null, stance: UNSTATED }),
@@ -246,7 +246,7 @@ function worksBelow(): IStagedCase {
   /** The lower side of the floor, which is so many metres thick. */
   const under: number = raised + AutoMovieArchetypeCar.FLOOR - AutoMovieArchetypeCar.BUILD.sheet.floor;
   const runway = (side: "left" | "right"): IPlacedModel => placeModel({
-    declaration: AutoMovieArchetypeKerb.create({ location: here(), id: `${side}Runway`, form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 }), at: { x: 0.77 * outOf(side), y: 0, z: -2.5 }, fixed: true,
+    declaration: partModel(`${side}Runway`, AutoMovieArchetypeKerb.part({ form: { name: "runway", bedded: false }, height: raised, length: 0.4, depth: 5, mass: 2000 })), at: { x: 0.77 * outOf(side), y: 0, z: -2.5 }, fixed: true,
   });
   return companyCase("task-work-under-car", {
     seconds: 3, persons: [], things: (person) => [liesOnBack.placed({ id: "a", person, at: ORIGIN }), inCar.sedan("button", [], { x: 0, y: raised, z: 0 }), runway("left"), runway("right")],

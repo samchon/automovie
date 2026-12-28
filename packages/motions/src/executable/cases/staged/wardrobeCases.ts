@@ -7,7 +7,6 @@ import { at } from "../../../internal/statement/at";
 import { facing } from "../../../internal/statement/facing";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { shifted } from "../../../internal/statement/shifted";
-import { here } from "../../../internal/test/here";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { onPart } from "../../../internal/statement/onPart";
 import { SIDES } from "../../../internal/whole-body/SIDES";
@@ -32,6 +31,7 @@ import { inHand } from "./inHand";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { seatWay } from "./seatWay";
 import { seated } from "./seated";
@@ -107,7 +107,7 @@ function shoe(way: "on" | "off"): IStagedCase {
   const grip = barGrip.join("right", { on: onPart("shoe", "grip"), radius: 0.013 });
   // Ahead of the foot, with the toe lower than the heel.
   const before = facing(shifted(heel, { y: 0.04, z: 0.24 }));
-  const declared = AutoMovieArchetypeStageFootwear.create({ location: here(), id: "shoe", kind: "shoe", length: 0.29, width: 0.11, height: 0.07, mass: 0.35 });
+  const declared = partModel("shoe", AutoMovieArchetypeStageFootwear.part({ kind: "shoe", length: 0.29, width: 0.11, height: 0.07, kg: 0.35 }));
   const acts = (): ReturnType<IStagedCase["stage"]>["statements"] => way === "on" ? [
     inHand.holds("shoe", grip, at("puts/leaves")), propAct.shapes("grips", STAGE_START, "right", FINGERS.grippedThick, 0.2, at("puts/leaves")),
     propAct.puts({ id: "puts", from: at("set/raised"), thing: "shoe", on: heel, base: "wear", hold: propAct.within(8), arrives: 0.7, clear: 0, releases: 0.4, returns: { arrives: 0.6 }, through: [propAct.comes(onPart("shoe", "wear"), before, 0.7, propAct.within(30))] }),
@@ -135,7 +135,7 @@ function shows(until: string): readonly IAutoMovieStagingGroup[] {
 }
 
 function glove() {
-  return AutoMovieArchetypeDressGlove.create({ location: here(), id: "glove", kind: "leather", side: "left", ...AutoMovieArchetypeDressGlove.REFERENCE.leather });
+  return partModel("glove", AutoMovieArchetypeDressGlove.part({ kind: "leather", side: "left" }));
 }
 
 /** The end of the cuff on the left arm. Its second axis runs to the fingers and its last one out of the palm. */
@@ -224,7 +224,7 @@ function belt(way: "on" | "off"): IStagedCase {
 
 /** Its straps stand 12 centimetres off the panel. */
 function pack() {
-  return AutoMovieArchetypeBag.create({ location: here(), id: "pack", kind: "backpack", wear: { strapClearance: 0.12 }, width: 0.3, height: 0.42, depth: 0.14, handleDiameter: 0.025, mass: 0.8, load: 3 }, 1);
+  return partModel("pack", AutoMovieArchetypeBag.part({ kind: "backpack", wear: { strapClearance: 0.12 }, width: 0.3, height: 0.42, depth: 0.14, handleDiameter: 0.025, kg: 3.8 }));
 }
 
 /** A place that the back panel faces, so many arms from the joint of the chest, with the top of the pack up. */
@@ -281,7 +281,7 @@ function packOff(): IStagedCase {
 
 /** Two loops stand over its open top, and the upper one goes over a shoulder. */
 function tote() {
-  return AutoMovieArchetypeBag.create({ location: here(), id: "bag", kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, mass: 0.6, load: 1 }, 1);
+  return partModel("bag", AutoMovieArchetypeBag.part({ kind: "tote", width: 0.34, height: 0.32, depth: 0.16, handleDrop: 0.18, strapDrop: 0.58, handleDiameter: 0.025, kg: 1.6 }));
 }
 
 const STRAP = { on: onPart("bag", "strapGrip"), radius: 0.0125 } as const;
