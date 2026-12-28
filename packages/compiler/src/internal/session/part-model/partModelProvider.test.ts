@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelBrokenRequest,
   IAutoMovieModelBrokenSample,
   IAutoMovieModelReader,
+  IAutoMovieModelSpanRequest,
   IAutoMoviePartAssembly,
   IAutoMoviePartLeaf,
   IAutoMoviePartModel,
@@ -646,14 +647,13 @@ describe("partModelProvider fills, lines and beams", () => {
       const request = { type: "span", line: "cord", state: { slide: [0] } } as const;
       for (let i = 0; i < n; ++i) {
         const value = i % 2 ? 0 : 0.25;
-        const ask = { ...request, state: { slide: [value] } };
+        const ask: IAutoMovieModelSpanRequest = { ...request, state: { slide: [value] } };
         const direct: IAutoMovieModelReader.IBatch<[typeof ask]>[0] = original.value.read(ask);
         assert.deepEqual(direct, published.value.read(ask));
         assert.ok(direct.success);
-        const { from, to, length } = direct.value.span;
-        assert.deepEqual(from, { x: 0, y: 0.2, z: 0 });
-        assert.equal(to.x, 0.6);
-        assert.ok(nclose(length, value ? 0.65 : 0.6, 1e-12));
+        assert.deepEqual(direct.value.span.from, { x: 0, y: 0.2, z: 0 });
+        assert.equal(direct.value.span.to.x, 0.6);
+        assert.ok(nclose(direct.value.span.length, value ? 0.65 : 0.6, 1e-12));
       }
       assert.equal(events.length, before);
       const missing = original.value.read({ ...request, line: "absent" });
