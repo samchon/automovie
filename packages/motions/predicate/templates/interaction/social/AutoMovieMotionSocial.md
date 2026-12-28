@@ -16,9 +16,9 @@ The function assembles the author's grips, shake, stamp and returns into primiti
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met. A play case reads the compiled bearing of stated `bearings`, but every case states `balanced: []`, so the effect of `balanced` is unobserved.
+`AutoMovieMotionSocial.test.ts` plays `pinkyPromise` covering hooking, stamping, `shake`, non-empty `closes`, returns, and join continuity through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `pinkyPromise` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required hook, stamp and return met. With stated `bearings` and `balanced`, a play case stands one arm on a weighted base and reads every balance answer as met from `begin` to `end` (`src/internal/test/staging/armBase.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.rockPaperScissors
 
@@ -60,9 +60,9 @@ Every contact, its pose and its way back are inputs; the function adds no value 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met. Every case states an empty `stance`, so its effect is unobserved.
+`AutoMovieMotionSocial.test.ts` plays `secretHandshake` covering draws, returns, a posed and gripping contact (`closes`), `loads`, and continuity between contacts through the SDK. `AutoMovieMotionSocial.manner.test.ts` plays `secretHandshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp and return met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/social/AutoMovieMotionSocial.ts#AutoMovieMotionSocial.chestBump
 

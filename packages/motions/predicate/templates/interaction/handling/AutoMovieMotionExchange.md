@@ -38,6 +38,6 @@ The phases are chained from authored durations; the wave law states the authored
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionExchange.test.ts` plays a shake, a refusal, non-empty `closes`, `shake: null`, and `offers: null` through the SDK. `AutoMovieMotionExchange.manner.test.ts` plays `handshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp contacts met. Every `handshake` case states `bearings: []`, `balanced: []` and `receives: UNSTATED`, so their effects are unobserved.
+`AutoMovieMotionExchange.test.ts` plays a shake, a refusal, non-empty `closes`, `shake: null`, and `offers: null` through the SDK. `AutoMovieMotionExchange.manner.test.ts` plays `handshake` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required clasp contacts met. A play case reads the compiled bearing of stated `bearings`, but every `handshake` case states `balanced: []` and `receives: UNSTATED`, so their effects are unobserved.
 
 - satisfied: false

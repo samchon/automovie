@@ -38,9 +38,9 @@ It states `pickUp` without support or way and adds no value.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `takeFromCarrier` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip met. Every `takeFromCarrier` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHandling.test.ts` plays `takeFromCarrier` with `closes: null` and closing members as well as `holds: null` and finite `holds` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `takeFromCarrier` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required grip met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.putDown
 
@@ -60,9 +60,9 @@ The approach over the authored `clear` and the other values are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDown` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required rest and return met. No case observes the effect of a stated `stance` of `putDown`.
+`AutoMovieMotionHandling.test.ts` plays `putDown` with `opens: null` and opening members as well as `stays: null` and finite `stays` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDown` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required rest and return met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.putDownAperture
 
@@ -82,9 +82,9 @@ The places on the way and the times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDownAperture` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required aperture passage and rest met. Every `putDownAperture` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHandling.test.ts` plays `putDownAperture` with single and multiple `through` places, `opens`, and `returns` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `putDownAperture` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required aperture passage and rest met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.drawFromCarrier
 
@@ -118,7 +118,7 @@ Guide, places and times are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The table that keeps the thing with the tool is built from the two authored depths only. No row is sorted or added here.
+The table that keeps the thing with the tool is built from the two authored depths only. No row is sorted or added here. Where the guide leaves a direction open, the builder declares a wish at contact that states that direction and leaves the others open, chosen from the authored `hold` without a number computed (`AutoMovieMotionHandling.ts:338-349`).
 
 `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
@@ -126,7 +126,7 @@ The table that keeps the thing with the tool is built from the two authored dept
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its case `"a tool goes into a passage, leaves what it drove there and comes out"` failed in an earlier run (`rams/way/guides` missed by `0.00455 m` on `y`), and no passing run on the current revision is established.
+`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its cases read the mouth at contact and, with a load, that neither the guide nor the driven load misses between contact and home. Every `ram` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
 - satisfied: false
 
@@ -140,7 +140,7 @@ The table that keeps the thing with the tool is built from the two authored dept
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-The rows, the member and the times are inputs; the statements follow them without another value. The author states the `hold` of the ride (`AutoMovieMotionHandling.ts:404-422`).
+The rows, the member and the times are inputs; the statements follow them without another value. The author states the `hold` of the ride (`AutoMovieMotionHandling.ts:419-437`).
 
 `act` puts the moments and statements into one labelled group and changes none of them (`src/internal/statement/act.ts`, verified by `src/internal/statement/labelled.test.ts` and `packages/kinematics/src/internal/staging-reading/findEntry.labels.test.ts`). The compiler reads a caller's name in the caller's scope.
 
@@ -192,9 +192,9 @@ Gap, attitudes and times are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pour` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lip position and tilt angles met. No case states another `stance`, so its effect is unobserved.
+`AutoMovieMotionHandling.test.ts` plays `pour` with `stance: UNSTATED` through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `pour` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required lip position and tilt angles met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHandling.ts#AutoMovieMotionHandling.play
 
@@ -214,6 +214,6 @@ The score and the supports are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `play` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required key contact met. Every case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHandling.test.ts` plays `play` with empty and non-empty `supports` (borne instrument) through the SDK. `AutoMovieMotionHandling.manner.test.ts` plays `play` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required key contact met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

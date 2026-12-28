@@ -16,9 +16,9 @@ Anchors, times, raises, aims and the holding moment are the author's; the string
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionShooting.test.ts` plays `drawBow` with `placed` and `laid` anchors, `aims`, finite `holds` and `holds: null`, and stated `stance` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `drawBow` under a manner with two seeds, two skill table values, outside-id preservation, and anchor/nock checks. No assertion reads the body that an aim turns, so the effect of `aims` is not observed, and every draw states `lead: 1`, so the path of a draw with `lead: 0`, which declares a goal and an approach, is not played.
+`AutoMovieMotionShooting.test.ts` plays `drawBow` with `placed` and `laid` anchors, `aims`, finite `holds` and `holds: null`, and stated `stance` through the SDK. `AutoMovieMotionShooting.manner.test.ts` plays `drawBow` under a manner with two seeds, two skill table values, outside-id preservation, and anchor/nock checks. For `aims`, a play case reads the goal as met and the aiming tip within 2 degrees of its mark at arrival and through the hold (`src/internal/test/staging/assertTipAim.ts`). A draw is played with `lead: 1` and with `lead: 0`, where the hand follows the half-drawn string.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/archery/AutoMovieMotionShooting.ts#AutoMovieMotionShooting.shoot
 

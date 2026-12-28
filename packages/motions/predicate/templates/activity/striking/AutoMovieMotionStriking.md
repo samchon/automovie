@@ -16,7 +16,7 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks. Every blow states empty `bearings`, `balanced`, `named` and `free` and `root: null`, and none states `hold` or `approach`, so these inputs of a blow have no observed effect.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks. A play case reads the compiled bearing of stated `bearings`, but every blow states empty `balanced`, `named` and `free` and `root: null`, and none states `hold` or `approach`, so these inputs of a blow have no observed effect.
 
 - satisfied: false
 
@@ -38,9 +38,9 @@ Places, times, sways and stance are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks. No assertion reads the watching body, so the effect of `looks` is not observed.
+`AutoMovieMotionStriking.test.ts` plays `guard` with finite `lasts` and `lasts: null`, `sways` (verified at quarter- and three-quarter-period extrema on a free coordinate), `looks`, and a stated `stance` through the SDK, and `AutoMovieMotionStriking.manner.test.ts` plays `guard` under a manner with two seeds, two skill table values, outside-id preservation, and target checks. For `looks`, a play case reads the goal as met and the watcher's tip within 2 degrees of its mark at three seconds (`src/internal/test/staging/assertTipAim.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.defend
 
@@ -82,6 +82,6 @@ The order of the blows and their delays are the author's.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts:116-137` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks. No assertion reads an effect of `stance`, so it is unobserved.
+`AutoMovieMotionStriking.test.ts:120-147` checks the moments of two blows and an answer against the authored delays and the places of the ends at them. It is green in CI on `34c2cd1e2b1`. `AutoMovieMotionStriking.manner.test.ts` plays `exchange` under a manner with two seeds, two skill table values, outside-id preservation, and contact/target checks. With a stated `stance` on an answer, the same play reads that its bearing was compiled into a relation that keeps the answering body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true

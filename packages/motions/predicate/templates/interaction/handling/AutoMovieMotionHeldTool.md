@@ -16,9 +16,9 @@ Points, times, turns and the lift are the author's; the tip is kept on the surfa
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHeldTool.test.ts` plays `write` with stated `lifts` and `lifts: null`, and with open and held turns through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `write` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface vertices and lift met. Every case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHeldTool.test.ts` plays `write` with stated `lifts` and `lifts: null`, and with open and held turns through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `write` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required surface vertices and lift met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/interaction/handling/AutoMovieMotionHeldTool.ts#AutoMovieMotionHeldTool.workHeld
 
@@ -38,6 +38,6 @@ Values, pace and every duration are inputs.
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHeldTool.test.ts` plays `workHeld` with stated `position`, and `position: null` through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `workHeld` under a manner with drawn seeds and skill table values (including `worked` travel) while keeping the outside body unchanged and required pad contact and joint values met. Every case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionHeldTool.test.ts` plays `workHeld` with stated `position`, and `position: null` through the SDK. `AutoMovieMotionHeldTool.manner.test.ts` plays `workHeld` under a manner with drawn seeds and skill table values (including `worked` travel) while keeping the outside body unchanged and required pad contact and joint values met. With a stated `stance`, a play case reads that its bearing was compiled into a relation that keeps the body where it stands (`src/internal/test/staging/assertRootBearing.ts`).
 
-- satisfied: false
+- satisfied: true
