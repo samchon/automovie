@@ -82,6 +82,7 @@ import { prepareCompose } from "../rigid-transforms/rigidTransform/prepareCompos
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
 import { multiply } from "../rotation/quaternion/multiply";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
@@ -103,6 +104,8 @@ import { expandPartCourse } from "./expandPartCourse";
 import { finalizePartLine } from "./finalizePartLine";
 import { fitPartDrawings } from "./fitPartDrawings";
 import { mirrorPartGeometry } from "./mirrorPartGeometry";
+import { mirrorPartSolids } from "./mirrorPartSolids";
+import { importedBodyMass } from "./importedBodyMass";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { partLook } from "./partLook";
 import { partMatter } from "./partMatter";
@@ -230,6 +233,25 @@ export function assemblePartModel(
       string,
       ReturnType<typeof prepareCompose>
     > = new Map();
+    function publishSolids(item: IBodyGroup, linkFrame: IAutoMovieTransform): void {
+      if (!item.solids.length) return;
+      if (item.link === rootTree.rootLink) {
+        solids[item.id] = [...item.solids];
+        return;
+      }
+      let mount = mountByLink.get(item.link);
+      if (!mount) {
+        mount = prepareCompose(rigidFrame(linkFrame));
+        mountByLink.set(item.link, mount);
+      }
+      solids[item.id] = item.solids.map(({ transform, ...shape }) => ({
+        ...shape, transform: mount(transform),
+      }));
+    }
+    for (const group of rootTree.bodyGroups ?? []) {
+      partLinks[group.id] = group.link;
+      publishSolids(group, linkFramesMap.get(group.link) ?? identity());
+    }
     for (const item of rootTree.parts) {
       const linkFrame: IAutoMovieTransform = linkFramesMap.get(item.link) ?? identity();
       const restTransform: IAutoMovieTransform = compose(linkFrame, item.frameInLink);
@@ -249,22 +271,7 @@ export function assemblePartModel(
       else partsByLink.set(item.link, [item.id]);
       if (item.surface !== null) surfaces[item.id] = item.surface;
       if (!item.drawnOnly && item.cell !== null) cells.set(item.id, item.cell);
-      if (!item.drawnOnly && item.solids.length > 0) {
-        let mount = mountByLink.get(item.link);
-        if (mount === undefined) {
-          mount = prepareCompose({
-            position: linkFrame.translation,
-            rotation: linkFrame.rotation,
-          });
-          mountByLink.set(item.link, mount);
-        }
-        solids[item.id] = item.solids.map(
-          (shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape => ({
-            ...shape,
-            transform: mount(shape.transform),
-          }),
-        );
-      }
+      if (!item.drawnOnly) publishSolids(item, linkFrame);
       const featurePath: readonly [string, ...string[]] = [
         item.occurrence[0] ?? item.id,
         ...item.occurrence.slice(1),
@@ -733,6 +740,7 @@ export function assemblePartModel(
       unweighed,
       unknownMass,
       ...(deferred && { deferredMass: rootTree.massItems }),
+      ...(rootTree.bodyGroups && { bodyGroups: rootTree.bodyGroups }),
       ...(input.reference && rootTree.pendingAllocated.length > 0 && {
         pendingAllocated: rootTree.pendingAllocated,
       }),
@@ -1908,7 +1916,7 @@ export function assemblePartModel(
       const record: IModelRecord | undefined = issues.attempt(
         "model.supplied",
         [...sourcePath, "source"],
-        (): IModelRecord => suppliedModel(scene, rawSource.type === "rig", issues),
+        (): IModelRecord => suppliedModel(scene, rawSource.type === "rig", issues, "entity"),
       );
       if (!record) return tree;
       if (isRootOccurrence(occPath)) tree.flight = record.model;
@@ -1968,6 +1976,46 @@ export function assemblePartModel(
         record,
         { images: tree.images, materials: tree.materials, imageIds: new Set(), materialIds: new Set() },
       );
+      const entity = record.model.entity;
+      const rootFrame = entity?.root.frame;
+      const rootRest = rootFrame && of(rootFrame.position, rootFrame.rotation);
+      const inCarrier = (link: string, frame: IAutoMovieTransform): IAutoMovieTransform =>
+        rootRest && link === tree.rootLink ? compose(rootRest, frame) : frame;
+      const availablePartIds = new Set(record.model.parts.map((part) => part.id));
+      const names = new Set(availablePartIds);
+      const covered = new Set<string>();
+      const byDrawing = new Map<string, readonly IAutoMoviePhysicalShape[]>();
+      const mountRoot = rootFrame && prepareCompose(rootFrame);
+      const placeRoot = rootFrame && preparePoint(rootFrame);
+      // Each folded body owns one set of colliders and at most one mass.
+      // Only a sole drawing can name that set without ambiguity.
+      for (const [index, body] of (entity?.bodies ?? []).entries()) {
+        const link = linkMap.get(body.link) ?? tree.rootLink;
+        const single = body.parts.length === 1 && availablePartIds.has(body.parts[0]!);
+        const partId = single ? body.parts[0]! : allocateId(names, `${imported.source.id}#body${index}`);
+        const root = link === tree.rootLink;
+        const shapes = root && mountRoot
+          ? body.shapes.map(({ transform, ...shape }) => ({ ...shape, transform: mountRoot(transform) }))
+          : body.shapes;
+        if (single) byDrawing.set(partId, shapes);
+        else if (body.body || shapes.length)
+          (tree.bodyGroups ??= []).push({ id: partId, link, solids: shapes });
+        for (const id of body.parts) covered.add(id);
+        if (!body.body) continue;
+        const path = [...sourcePath, "source", "source",
+          ...(rawSource.type === "asset" ? ["model"] : []), "entity", "bodies", index];
+        const measured = issues.attempt("model.mass", [...path, body.inertia ? "body" : "inertia"],
+          () => importedBodyMass(body));
+        if (!measured) continue;
+        tree.massItems.push({
+          partId, link, mass: body.body.mass, path,
+          localCom: root && placeRoot ? placeRoot(measured.localCom) : measured.localCom,
+          inertia: measured.inertia,
+          localInertiaRotation: root && rootFrame
+            ? multiply(rootFrame.rotation, measured.localInertiaRotation)
+            : measured.localInertiaRotation,
+        });
+      }
       for (const [index, part] of record.model.parts.entries()) {
         const mappedLink: string =
           Object.hasOwn(record.links, part.id)
@@ -1986,13 +2034,6 @@ export function assemblePartModel(
         )
           deforming = true;
         partIds.push(part.id);
-        const solidList: readonly IAutoMoviePhysicalShape[] =
-          Object.hasOwn(record.solids, part.id) ? record.solids[part.id]! : [];
-        const invLink = invertFrame(linkRest);
-        const toLink = prepareCompose({
-          position: invLink.translation,
-          rotation: invLink.rotation,
-        });
         tree.parts.push({
           id: part.id,
           name: part.name ?? part.id,
@@ -2006,28 +2047,12 @@ export function assemblePartModel(
           ) ?? null,
           surface: null,
           cell: record.model.cells.get(part.id) ?? null,
-          solids: solidList.map((s) => ({ ...s, transform: toLink(s.transform) })),
+          solids: byDrawing.get(part.id) ?? [],
+          weightless: covered.has(part.id),
           drawnOnly: false,
           occurrence: occPath,
           featureIndex: 0,
           sourcePath,
-        });
-      }
-
-      // Extract mass properties from entity bodies (each transformed once in link frame).
-      for (const [index, body] of (record.model.entity?.bodies ?? []).entries()) {
-        if (!body.body || body.body.mass <= 0) continue;
-        const mappedLink: string = linkMap.get(body.link) ?? tree.rootLink;
-        const inertia: IAutoMovieVector3 = body.inertia ?? { x: 1e-6, y: 1e-6, z: 1e-6 };
-        const partId: string = body.parts[0] ?? `${imported.source.id}#body${index}`;
-        tree.massItems.push({
-          partId,
-          link: mappedLink,
-          mass: body.body.mass,
-          localCom: body.body.centerOfMass ?? { x: 0, y: 0, z: 0 },
-          inertia,
-          localInertiaRotation: body.principal ?? identity().rotation,
-          path: [...sourcePath, "source", "bodies", index],
         });
       }
 
@@ -2068,7 +2093,7 @@ export function assemblePartModel(
         if (boundPort) {
           tree.ports.set(portName, {
             link: mappedLink,
-            frame: boundPort.frame,
+            frame: inCarrier(mappedLink, boundPort.frame),
             accepts: boundPort.accepts,
             ...(boundPort.fit !== undefined ? { fit: boundPort.fit } : {}),
             occurrence: occPath,
@@ -2098,7 +2123,7 @@ export function assemblePartModel(
         if (frame) {
           tree.sites.set(siteName, {
             link: mappedLink,
-            frame,
+            frame: inCarrier(mappedLink, frame),
             ...touchOf(rawSite.surface, [...sourcePath, "sites", siteName], issues),
             ...(rawSite.width !== undefined ? { width: rawSite.width } : {}),
             ...(rawSite.depth !== undefined ? { depth: rawSite.depth } : {}),
@@ -2138,7 +2163,6 @@ export function assemblePartModel(
       }
 
       // Bind imported boundaries (requires explicit feature match on the supplied asset).
-      const availablePartIds: ReadonlySet<string> = new Set(partIds);
       for (const [bName, rawBoundary] of Object.entries(imported.boundaries ?? {})) {
         const mappedLink: string | undefined = linkMap.get(rawBoundary.link);
         if (mappedLink === undefined) {
@@ -2160,7 +2184,7 @@ export function assemblePartModel(
           link: mappedLink,
           occurrence: occPath,
           partIds,
-          frameInLink: identity(),
+          frameInLink: inCarrier(mappedLink, identity()),
           ...detail,
           boundary: rawBoundary,
           drawingForm: rawBoundary.profile,
@@ -2950,6 +2974,21 @@ export function assemblePartModel(
           });
         }
         childPartIds.set(placedChild.child, partIdMap);
+        const bodyIds = sub.bodyGroups && new Map<string, string>();
+        if (sub.bodyGroups && bodyIds)
+          for (const group of sub.bodyGroups) {
+            const id = allocateId(usedNames, `${placedChild.child.label}:${group.id}`);
+            bodyIds.set(group.id, id);
+            const root = group.link === sub.rootLink;
+            (tree.bodyGroups ??= []).push({
+              id, link: mapLink(group.link),
+              solids: group.solids.map((shape) => ({
+                ...shape,
+                id: group.solids.length === 1 ? id : allocateId(usedNames, `${id}#s`),
+                transform: root ? rootMount(shape.transform) : shape.transform,
+              })),
+            });
+          }
         if (sub.looseParts)
           for (const id of sub.looseParts) (tree.looseParts ??= []).push(partIdMap.get(id)!);
 
@@ -2988,7 +3027,8 @@ export function assemblePartModel(
           rotation: placedChild.rootToMount.rotation,
         });
         for (const m of sub.massItems) {
-          const newPartId: string = partIdMap.get(m.partId) ?? allocateId(usedNames, `${placedChild.child.label}:${m.partId}`);
+          const newPartId: string = partIdMap.get(m.partId) ?? bodyIds?.get(m.partId) ??
+            allocateId(usedNames, `${placedChild.child.label}:${m.partId}`);
           const isRoot: boolean = m.link === sub.rootLink;
           tree.massItems.push({
             ...m,
@@ -4737,7 +4777,10 @@ interface ISubtreeOccurrence extends IDetail {
   readonly sourcePath: readonly (string | number)[];
 }
 
+type IBodyGroup = NonNullable<IAutoMovieGeometryPartCompiled["bodyGroups"]>[number];
+
 interface ISubtree {
+  bodyGroups?: IBodyGroup[];
   courseKeys?: IAutoMovieGeometryPartCompiled["courseKeys"];
   looseParts?: string[];
   fractures?: IAutoMovieCompiledModel["fractures"];
@@ -5112,6 +5155,7 @@ function subtreeFromCompiled(
     tree.fractures = compiled.model.fractures;
   }
   if (compiled.courseKeys) tree.courseKeys = compiled.courseKeys;
+  if (compiled.bodyGroups) tree.bodyGroups = [...compiled.bodyGroups];
   if (compiled.looseParts) tree.looseParts = [...compiled.looseParts];
   tree.links.clear();
   tree.links.set(rootLink, { parent: null, restInParent: identity() });
@@ -5847,6 +5891,12 @@ function mirrorSubtree(
     }),
     links,
     parts,
+    ...(sub.bodyGroups && { bodyGroups: sub.bodyGroups.map((group) => {
+      const solids = mirrorPartSolids(group.solids, across);
+      if (!flippedLinks.has(group.link)) return { ...group, solids };
+      const flip = prepareCompose(rigidFrame(FLIP_X_180));
+      return { ...group, solids: solids.map((s) => ({ ...s, transform: flip(s.transform) })) };
+    }) }),
     massItems,
     pendingAllocated,
     ports,

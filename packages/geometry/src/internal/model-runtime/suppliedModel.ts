@@ -28,6 +28,7 @@ export function suppliedModel(
   scene: IAutoMovieModel,
   rigOnly = false,
   issues?: ModelIssues,
+  solidsIn: "model" | "entity" = "model",
 ): IModelRecord {
   const { id, parts, materials } = scene;
   let body = scene.body;
@@ -80,6 +81,8 @@ export function suppliedModel(
         body =
           { ...physical, centerOfMass: physical.centerOfMass && preparePoint(frame)(physical.centerOfMass) };
       if (link !== root) for (const name of own) links.set(name, link);
+      // A part import consumes the folded body's link-local solids directly.
+      if (solidsIn === "entity") continue;
       const mount = prepareCompose(frame);
       for (const shape of shapes) {
         const key: string = own.length === 1 ? own[0]! : shape.id;

@@ -58,7 +58,14 @@ export interface IAutoMovieGeometryPartCompiled {
   /** Shares still awaiting the first enclosing total, only for a reference. */
   readonly pendingAllocated?: readonly IAutoMovieGeometryPartCompiled.IPendingAllocated[];
 
-  /** Physical collision shapes keyed by compiled part identifier, in model rest coordinates. */
+  /** Imported bodies without one drawing, in their carrier frame for reuse by a parent. */
+  readonly bodyGroups?: readonly {
+    readonly id: string;
+    readonly link: string;
+    readonly solids: readonly IAutoMoviePhysicalShape[];
+  }[];
+
+  /** Collision shapes keyed by part or independent body identifier, in model rest coordinates. */
   readonly solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>;
 
   /** Articulated joints ordered from the root link outward. */
