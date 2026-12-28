@@ -21,7 +21,7 @@ Reject even correct results over the consumer's time or memory budget.
 - After a skip, a store, a data-structure change or a stage move, require exact parity, including `Object.is` bit identity for floating-point values where the algebra is unchanged. Judge a new method by the limits and quality checks, not by the old output.
 - [Guard the saving](#guard-the-saving) for every optimization with a permanent unit test and a control that fails on the unoptimized path. Never raise a timeout or weaken a tolerance or quality gate to pass a slow or drifting calculation.
 - Build both versions from one commit plus each version's changes alone. Never build from a tree others are changing.
-- Keep every correct work reduction, however small. Remove a change only if its result is wrong or it adds work without a greater saving elsewhere.
+- Keep every proven, correct reduction, however small, even on a fast or rarely used path. Extra lines of code alone never disqualify a saving. Omit a change that only adds code when the comparison shows no benefit. Remove a change only if its result is wrong or it adds work without a greater saving elsewhere.
 - Claim only what the unit tests establish. Report any unverified time gain as not proven.
 
 ## Guard the saving

@@ -10,7 +10,7 @@
 
 ## Approximate
 
-- Fit a simpler function per curve or table piece. Split at each jump, event and contact change. Preserve values and rates on both sides.
+- Compare interpolation or another fit per piece with evaluating the original law. Include the cost of preparing the pieces. Split at each jump, event and contact change. Preserve values and rates on both sides.
 - Preserve exact event times, order and ownership across cuts. Never interpolate discrete choices or restore events cancelled by shortening an action.
 - Bound each requested derivative separately. For an inverse, bound how input error affects the answer on the chosen branch. If the branch or bound fails, split the domain or use the original law.
 - Add a key inside a piece only where it misses the tolerance. Check the error, extrema and limits on the finished approximation.

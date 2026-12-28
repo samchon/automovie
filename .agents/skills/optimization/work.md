@@ -13,7 +13,7 @@ Calculate only what the picture needs. Choose the first sufficient method.
 4. Solve only unknowns without closed forms, such as joints reaching a target or the [time of first contact](solving.md#root-finding).
 5. Simulate only responses the preceding methods cannot show, limited to affected parts and times. If only final rest matters, solve for it.
 
-For the work that remains, compare [simpler arithmetic](solving.md#simplify) and [piecewise approximation](accuracy.md#approximate).
+For the work that remains, compare all applicable methods by [total work](measurement.md#judge-the-change). Consider [simpler arithmetic](solving.md#simplify), [pruning](solving.md#search), [approximation](accuracy.md#approximate), [reuse](reuse.md#decide) and [representation](#representation).
 
 ## Start from the base
 
