@@ -66,9 +66,14 @@ export function prepareModelSkins(
     [...mesh.skin!.joints, ...(mesh.contact?.carriers ?? [])].every((id) =>
       links.has(id),
     );
+  const priorByPart: Map<string, IModelSkin> | undefined = before
+    ? new Map(before.skins.map((one) => [one.part, one]))
+    : undefined;
+  let readingJointById: Map<string, string> | undefined;
+  let coordIndicesByJoint: Map<string, number[]> | undefined;
   const skins: readonly IModelSkin[] = asking
     .filter(isWhole)
-    .map(({ part, mesh }) => makeSkin(part, mesh, before?.skins.find((one) => one.part === part)));
+    .map(({ part, mesh }) => makeSkin(part, mesh, priorByPart?.get(part)));
   return {
     poser,
     skins,
@@ -170,13 +175,27 @@ export function prepareModelSkins(
       if (!weight) for (const { channel } of shares[index]!) found.add(channel);
       else for (const { coordinate } of weight.factors) {
         const number: number = numberOf(coordinate);
-        const joint: string | undefined = number >= 0
-          ? undefined
-          : rig!.readings?.find(({ id }) => id === coordinate.of)?.joint;
-        if (number >= 0) found.add(number);
-        else coordinates.forEach(({ of }, own): void => {
-          if (of === joint) found.add(own);
-        });
+        if (number >= 0) {
+          found.add(number);
+          continue;
+        }
+        if (readingJointById === undefined) {
+          readingJointById = new Map();
+          for (const reading of rig!.readings ?? []) {
+            const id: string = reading.id;
+            if (!readingJointById.has(id)) readingJointById.set(id, reading.joint);
+          }
+          coordIndicesByJoint = new Map();
+          for (let own: number = 0; own < coordinates.length; ++own) {
+            const owner: string = coordinates[own]!.of;
+            let list: number[] | undefined = coordIndicesByJoint.get(owner);
+            if (!list) coordIndicesByJoint.set(owner, list = []);
+            list.push(own);
+          }
+        }
+        const joint: string | undefined = readingJointById.get(coordinate.of);
+        if (joint !== undefined)
+          for (const own of coordIndicesByJoint!.get(joint) ?? []) found.add(own);
       }
     });
     return [...found];

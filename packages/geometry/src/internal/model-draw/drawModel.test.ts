@@ -549,3 +549,48 @@ test("drawModel indexes inactive choice keys once and constrains bands with prep
   // preparing sorted row terms once reads row.terms <= 80 times.
   assert.ok(constraintTermReads <= 80, `expected <= 80 constraint.terms reads, got ${constraintTermReads}`);
 });
+
+test("chooseModelOptions prepares option tables once instead of re-reading options on every backtracking leaf", (): void => {
+  let fixedReads: number = 0;
+  const units: Record<string, "m"> = { x: "m" };
+  const choices: Record<string, IAutoMovieModelChoice> = {};
+  const makeFixed = (value: Record<string, number>): IAutoMovieModelOption => ({
+    get fixed(): Readonly<Record<string, number>> {
+      ++fixedReads;
+      return value;
+    },
+  });
+  choices["a0"] = {
+    options: {
+      bad: makeFixed({ x: 2 }),
+      good: makeFixed({ x: 1 }),
+    },
+  };
+  for (let i: number = 1; i <= 6; ++i) {
+    const key: string = `k${i}`;
+    units[key] = "m";
+    choices[`a${i}`] = {
+      options: {
+        lo: makeFixed({ [key]: 1 }),
+        hi: makeFixed({ [key]: 2 }),
+      },
+    };
+  }
+  choices["a7"] = {
+    options: {
+      only: makeFixed({ x: 1 }),
+    },
+  };
+  const result = drawModel({
+    family: "backtrack",
+    unseeded: "midpoint",
+    units,
+    choices,
+  });
+  assert.ok(result.success);
+  assert.equal(result.value.provenance.models.a0, "good");
+  assert.equal(result.value.dimensions.x, 1);
+  // Old conflict() scanned option.fixed across all keys on every leaf (> 1,000 reads);
+  // preparing option tables once reads option.fixed <= 64 times.
+  assert.ok(fixedReads <= 64, `expected <= 64 option.fixed reads, got ${fixedReads}`);
+});

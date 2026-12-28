@@ -64,9 +64,9 @@ import { modelReader } from "./modelReader";
 import { modelResult } from "./modelResult";
 import { modelState } from "./modelState";
 import { modelSurface } from "./modelSurface";
-import { mountFrame } from "./mountFrame";
 import { mountModel } from "./mountModel";
 import { planMount } from "./planMount";
+import { prepareMountFrame } from "./prepareMountFrame";
 import { suppliedModel } from "./suppliedModel";
 
 /**
@@ -794,11 +794,12 @@ export function installModel(
             // What could not be read has been told, and the model stands in its own frame.
             if (bones === null || (asked !== null && surface === null))
               return { success: true, value: { measured } };
-            return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, [], surface ?? undefined),
+            const resolveFrame = prepareMountFrame(bones, []);
+            return stand(measured, (frame) => resolveFrame({ ...plan, frame }, surface ?? undefined),
               // The solids of a joint are given in its own frame.
               solids && ((id) => (solids[id] ?? []).map((shape) => {
-                const { translation: position, rotation } = mountFrame(
-                  { id, target: "joint", frame: of(shape.transform.position, shape.transform.rotation) }, bones, []);
+                const { translation: position, rotation } = resolveFrame(
+                  { id, target: "joint", frame: of(shape.transform.position, shape.transform.rotation) });
                 return { ...shape, transform: { position, rotation } };
               })));
           }));
@@ -821,13 +822,22 @@ export function installModel(
             if (value !== undefined && unit !== undefined)
               measured[name] = { value, unit };
           }
-          return stand(measured, (frame) => mountFrame({ ...plan, frame }, bones, model.affordances), (
+          const resolveFrame = prepareMountFrame(bones, model.affordances);
+          let featurePartsByRoot: Map<string, string[]> | undefined;
+          return stand(measured, (frame) => resolveFrame({ ...plan, frame }), (
             part,
           ) => {
-            const ids: ReadonlySet<string> = new Set([part, ...features.flatMap((
-              { partId, source },
-            ) =>
-              source.path[0] === part ? [partId] : [])]);
+            if (featurePartsByRoot === undefined) {
+              featurePartsByRoot = new Map();
+              for (const { partId, source } of features) {
+                const rootId: string | undefined = source.path[0];
+                if (rootId === undefined) continue;
+                let list: string[] | undefined = featurePartsByRoot.get(rootId);
+                if (!list) featurePartsByRoot.set(rootId, list = []);
+                list.push(partId);
+              }
+            }
+            const ids: ReadonlySet<string> = new Set([part, ...(featurePartsByRoot.get(part) ?? [])]);
             return [...ids].flatMap((id) => Object.hasOwn(solids, id) ? solids[id]! : []);
           });
         }));

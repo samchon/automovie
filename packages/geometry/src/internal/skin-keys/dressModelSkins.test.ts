@@ -165,3 +165,63 @@ test("a model without its layers or without a named wearer keeps its skins", ():
   const lone = { ...fit, wearer: { skin: "body", obstacles: [] }, layers: [{ name: "hat" }] as unknown as IAutoMovieGarmentStretchFit["layers"] };
   assert.equal(dressModelSkins(model, bare, lone), bare);
 });
+
+test("prepareModelSkins indexes rig readings and coordinates once across many corrective targets", (): void => {
+  const count: number = 30;
+  let readingIdReads: number = 0;
+  const links = [{ id: "root", mass: null, solids: [] }];
+  const joints = [];
+  const readings = [];
+  const targets = [];
+  for (let i: number = 0; i < count; ++i) {
+    const linkId: string = `link_${i}`;
+    const jointId: string = `joint_${i}`;
+    const readingId: string = `read_${i}`;
+    links.push({ id: linkId, mass: null, solids: [] });
+    joints.push(turn(jointId, i === 0 ? "root" : `link_${i - 1}`, linkId, 0.1));
+    readings.push({
+      get id(): string {
+        ++readingIdReads;
+        return readingId;
+      },
+      joint: jointId,
+      axes: [{ id: "a", motion: "turn" as const, direction: { x: 1, y: 0, z: 0 }, range: null, rest: 0 }],
+    });
+    targets.push({
+      name: `corr_${i}`,
+      positions: new Array<number>(skin.positions.length).fill(0),
+      normals: null,
+      weight: {
+        factors: [{
+          coordinate: { of: readingId, axis: "a" },
+          curve: [{ at: 0, value: 0 }, { at: 90, value: 1 }],
+        }],
+      },
+    });
+  }
+  const riggedMesh: IAutoMovieMesh = {
+    ...skin,
+    skin: {
+      ...skin.skin!,
+      joints: ["link_0", "link_1"],
+      correctives: { moved: [], folds: [] },
+    },
+    targets,
+  };
+  const prepared: IModelSkins = prepareModelSkins({
+    parts: [part("body", riggedMesh)],
+    rig: {
+      root: { position: FIELD, rotation: STILL },
+      readings,
+      rig: { type: "rig", id: "many", links, joints },
+    },
+  });
+  assert.equal(prepared.skins.length, 1);
+  const readsBefore: number = readingIdReads;
+  const reads: readonly number[] = prepared.skins[0]!.reads;
+  const listReadsCount: number = readingIdReads - readsBefore;
+  assert.equal(reads.length, count);
+  // Old listReads() scanned rig.readings.find per target (465 id reads);
+  // indexing readings once reads reading.id once per reading (30 reads).
+  assert.ok(listReadsCount <= count, `expected <= ${count} listReads reading.id reads, got ${listReadsCount}`);
+});
