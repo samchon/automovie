@@ -3,12 +3,13 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArchetypeTrampoline";
 import { MEASURE as M } from "../authored-measures/MEASURE";
-import { countLimit } from "../authored-measures/countLimit";
+import { builtCount } from "../authored-measures/builtCount";
 import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { SITE_FRAMES } from "../part-templates/SITE_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
+import { statedCounts } from "../part-templates/statedCounts";
 import { strutBetween } from "../part-templates/strutBetween";
 import { dressOf } from "../sport-parts/dressOf";
 import { TRAINING_COLORS } from "../training-apparatus/TRAINING_COLORS";
@@ -151,7 +152,7 @@ export function declareTrampolinePart(
   const right = M.times(-1, left);
   const front = M.less(halfL, springRadius);
   const back = M.times(-1, front);
-  for (let i = 0; i < (hangs(side, mostSide) ? side : 0); ++i) {
+  for (let i = 0; i < builtCount(side, 2, mostSide); ++i) {
     const z = M.times(2 * i / (side - 1) - 1, halfL);
     lines[`spring-left-${i + 1}`] = {
       ...coil,
@@ -164,7 +165,7 @@ export function declareTrampolinePart(
       to: { at: rail, offset: [negFrameX, height, z] },
     };
   }
-  for (let i = 0; i < (hangs(end, mostEnd) ? end : 0); ++i) {
+  for (let i = 0; i < builtCount(end, 2, mostEnd); ++i) {
     const x = M.times(2 * i / (end - 1) - 1, halfW);
     lines[`spring-front-${i + 1}`] = {
       ...coil,
@@ -209,25 +210,10 @@ export function declareTrampolinePart(
     totalKg: massKg,
   });
   // The springs hang on the bed, so its use states their counts for the compiler to check.
-  return {
-    ...assembly,
-    uses: {
-      ...assembly.uses,
-      bed: {
-        ...assembly.uses["bed"]!,
-        draw: {
-          family: "trampoline",
-          units: { sideSprings: "", endSprings: "" },
-          fixed: { sideSprings: side, endSprings: end },
-          limits: {
-            sideSprings: { ...countLimit(2, CORNERS), maximum: mostSide },
-            endSprings: { ...countLimit(2, CORNERS), maximum: mostEnd },
-          },
-        },
-      },
-    },
-    lines,
-  };
+  return statedCounts({ ...assembly, lines }, "trampoline", {
+    sideSprings: { count: side, least: 2, most: mostSide, reason: CORNERS },
+    endSprings: { count: end, least: 2, most: mostEnd, reason: CORNERS },
+  }, "bed");
 }
 
 const CORNERS: string = "Each hem has a spring at both of its corners.";
@@ -237,10 +223,5 @@ const HALF: number = 0x7fffffff;
 
 /** The most springs of a hem beside `other` on the next one, or beside its corners alone. */
 function hemRoom(other: number): number {
-  return HALF - (hangs(other, HALF - 2) ? other : 2);
-}
-
-/** Whether a hem can hang on so many springs. */
-function hangs(count: number, most: number): boolean {
-  return Number.isSafeInteger(count) && count >= 2 && count <= most;
+  return HALF - Math.max(builtCount(other, 2, HALF - 2), 2);
 }
