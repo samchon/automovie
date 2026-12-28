@@ -28,7 +28,7 @@ import { sessionRigReaders } from "../rig-reading/sessionRigReaders";
 import type { IServiceHost } from "../session/IServiceHost";
 import { WORN_RELATIONS } from "../session/WORN_RELATIONS";
 import { createPartModelDrawnReader } from "../session/part-model/createPartModelDrawnReader";
-import { projectStagingReport } from "../staging-compilation/recordStagingReport";
+import { projectStagingReport } from "../staging-compilation/projectStagingReport";
 import { registerPasses } from "../staging-compilation/registerPasses";
 import { registerStaging } from "../staging-compilation/registerStaging";
 import { tellWorn } from "../staging-compilation/tellWorn";

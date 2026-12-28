@@ -340,6 +340,7 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
       // Quarter turn of lhs (+90 deg about +Y): leftMark -> (-0.15, 0.08, -0.05), rightMark unchanged.
       const turned = reader.pose({ lhs: 90 });
       assert.ok(turned.success);
+      const turnedSnapshot = structuredClone(turned.value);
       assert.ok(nclose(turned.value.ports.leftMark!.xyz[0], -0.15, 1e-9));
       assert.ok(nclose(turned.value.ports.leftMark!.xyz[1], 0.08, 1e-9));
       assert.ok(nclose(turned.value.ports.leftMark!.xyz[2], -0.05, 1e-9));
@@ -371,7 +372,7 @@ describe("compiler.parts AC21 binding, scoping, publication and session isolatio
       compiler.close();
       const retained = reader.pose({ lhs: 90 });
       assert.ok(retained.success);
-      assert.deepEqual(retained.value, turned.value);
+      assert.deepEqual(retained.value, turnedSnapshot);
 
       // Closing the reader returns stale on subsequent pose calls.
       reader.close();

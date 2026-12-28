@@ -47,8 +47,8 @@ export function keepValue(
     },
     get version(): string {
       if (version === undefined) {
-        const { digest, bytes } = name();
-        version = `content:${digest ?? AutoMovieGeometryPicture.digestAutoMovieBytes(bytes!)}`;
+        const part: string | null = kept.digest;
+        version = `content:${part ?? AutoMovieGeometryPicture.digestAutoMovieBytes(kept.bytes!)}`;
       }
       return version;
     },
