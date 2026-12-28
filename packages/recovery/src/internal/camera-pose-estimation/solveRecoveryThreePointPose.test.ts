@@ -53,4 +53,79 @@ describe("solveRecoveryThreePointPose", (): void => {
     const line: AutoMovieVector3Tuple[] = [[0, 0, 9], [1, 0, 9], [2, 0, 9]];
     assert.deepEqual(solveRecoveryThreePointPose(line.map(aim), line), []);
   });
+
+  test("recovers poses on the y = 1 unit-ratio seam without duplicates and still rejects impossible rays", (): void => {
+    const base: readonly AutoMovieVector3Tuple[] = [
+      [2, 2, 1],
+      [-2, 1, 2],
+      [1, -2, 2],
+    ];
+    const permutations: readonly (readonly [number, number, number])[] = [
+      [0, 1, 2],
+      [0, 2, 1],
+      [1, 0, 2],
+      [1, 2, 0],
+      [2, 0, 1],
+      [2, 1, 0],
+    ];
+    const identity: IAutoMovieRecoveryMapPose = {
+      rotation: [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      translation: [0, 0, 0],
+    };
+    for (const scale of [1, 0.25, 7.5]) {
+      for (const order of permutations) {
+        const points: AutoMovieVector3Tuple[] = order.map(
+          (i: number): AutoMovieVector3Tuple => [
+            base[i]![0] * scale,
+            base[i]![1] * scale,
+            base[i]![2] * scale,
+          ],
+        );
+        const rays: AutoMovieVector3Tuple[] = points.map(aim);
+        const poses: IAutoMovieRecoveryMapPose[] = solveRecoveryThreePointPose(
+          rays,
+          points,
+        );
+        assert.ok(poses.length >= 1 && poses.length <= 4, `scale=${scale} order=${order.join(",")}`);
+        const identityMatches: IAutoMovieRecoveryMapPose[] = poses.filter(
+          (pose): boolean =>
+            pose.rotation.every(
+              (value: number, i: number): boolean =>
+                Math.abs(value - identity.rotation[i]!) <= 1e-9,
+            ) &&
+            pose.translation.every(
+              (value: number, i: number): boolean =>
+                Math.abs(value - identity.translation[i]!) <= 1e-8 * scale,
+            ),
+        );
+        assert.equal(
+          identityMatches.length,
+          1,
+          `expected one identity pose at y=1 seam for scale=${scale} order=${order.join(",")}, got ${identityMatches.length}`,
+        );
+        for (const pose of poses)
+          points.forEach((point, i: number): void =>
+            aim(see(pose, point)).forEach((value: number, axis: number): void =>
+              assert.ok(Math.abs(value - rays[i]![axis]!) <= 1e-9),
+            ),
+          );
+      }
+    }
+    // Non-collinear impossible configuration: two identical rays orthogonal to the third
+    // for an isosceles triangle with a = b = 1.25 and c = 1 forces d0 = d1 and |d0 - d1| = 1.
+    const impossiblePoints: readonly AutoMovieVector3Tuple[] = [
+      [0, 0, 1],
+      [0, 1, 1],
+      [1, 0.5, 1],
+    ];
+    const impossibleRays: readonly AutoMovieVector3Tuple[] = [
+      [0, 0, 1],
+      [0, 0, 1],
+      [1, 0, 0],
+    ];
+    assert.deepEqual(
+      solveRecoveryThreePointPose(impossibleRays, impossiblePoints),
+      [],
+    );
+  });
 });

@@ -1,14 +1,6 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 
-/**
- * Sampled radial correspondence along one ray from the tangent intersection.
- */
-export interface IRecoveryAhnSample {
-  readonly u: number;
-  readonly apex: number;
-  readonly scale: number;
-  readonly idealWeight: number;
-}
+import type { IRecoveryAhnSample } from "./IRecoveryAhnSample";
 
 /**
  * Solve the minimax log-weight balancing positive and negative radial residuals
