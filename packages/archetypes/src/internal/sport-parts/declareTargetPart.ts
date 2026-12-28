@@ -7,10 +7,12 @@ import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
 import { strutBetween } from "../part-templates/strutBetween";
+import { turnedFrame } from "../part-templates/turnedFrame";
 import { TARGET_COLORS } from "../shooting-target/TARGET_COLORS";
 import { TARGET_DRESSES } from "../shooting-target/TARGET_DRESSES";
 import { TARGET_FORMS } from "../shooting-target/TARGET_FORMS";
 import { TARGET_REFERENCE } from "../shooting-target/TARGET_REFERENCE";
+import { WIRE_DIGITS } from "../shooting-target/WIRE_DIGITS";
 import { dressOf } from "./dressOf";
 
 type Measure = IStandingBodies.Measure;
@@ -126,6 +128,56 @@ export function declareTargetPart(
       at: [0, middle, depth],
       turn: PART_FRAMES.Y_TO_POS_Z,
     };
+  }
+
+  if (form.numbers !== null) {
+    const { height: share, wire, order, advance } = form.numbers;
+    const tall = M.times(share, width);
+    const radius = M.times(0.5 * wire, width);
+    const out = M.times(0.5, M.plus(faceR, halfW));
+    const level = M.plus(depth, layer, radius);
+    // Bend each different wire once. Position the digits of each number in its own frame.
+    const figures = new Map<string, IStandingBodies.ISolid["shape"]>();
+    order.forEach((number, position) => {
+      const angle = (-360 * position) / order.length;
+      const sine = M.sine(angle);
+      const cosine = M.cosine(angle);
+      const turn = turnedFrame("z", angle);
+      Array.from(String(number)).forEach((digit, index, digits) => {
+        let shape = figures.get(digit);
+        if (shape === undefined) {
+          const stations = WIRE_DIGITS[digit];
+          if (stations === undefined) throw new Error(`Unknown target digit ${digit}`);
+          shape = {
+            type: "path",
+            round: true,
+            radius,
+            points: stations.map((station) => "at" in station
+              ? { x: M.times(station.at[0], tall), y: M.times(station.at[1], tall), z: 0 }
+              : {
+                  center: { x: M.times(station.center[0], tall), y: M.times(station.center[1], tall) },
+                  radii: { x: M.times(station.radii[0], tall), y: M.times(station.radii[1], tall) },
+                  from: station.from,
+                  to: station.to,
+                }),
+          };
+          figures.set(digit, shape);
+        }
+        const across = M.times(advance * (index - (digits.length - 1) / 2), tall);
+        solids[`digit${digit}-${position}-${index}`] = {
+          material: "steel",
+          color: colors.numbers,
+          weight: { type: "drawing" },
+          shape,
+          at: [
+            M.less(M.times(across, cosine), M.times(out, sine)),
+            M.plus(middle, M.times(across, sine), M.times(out, cosine)),
+            level,
+          ],
+          turn,
+        };
+      });
+    });
   }
 
   if (form.stand !== null) {

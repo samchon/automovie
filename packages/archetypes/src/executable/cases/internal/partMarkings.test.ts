@@ -1,0 +1,116 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+import assert from "node:assert/strict";
+import { test } from "vitest";
+
+import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { readPart } from "../../../internal/test/archetypes/readPart";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeFloorHazardPatch as Floor } from "../../../models/architecture/structure/AutoMovieArchetypeFloorHazardPatch";
+import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeTarget as Target } from "../../../models/sport/field/AutoMovieArchetypeTarget";
+import { AutoMovieArchetypeCar as Car } from "../../../models/vehicles/land/AutoMovieArchetypeCar";
+
+const INK = "#13579b";
+
+/** The visible regions painted with the author's color. */
+function painted(fixture: IPartFixture, id: string) {
+  const scene = requireArchetypeFixture(fixture.compiler.parts.appearance(id));
+  const ids = new Set(scene.materials.filter((m) =>
+    m.opacity !== 0 && m.baseColor.hex?.toLowerCase() === INK,
+  ).map((m) => m.id));
+  return scene.parts.filter((p) => p.material !== null && ids.has(p.material));
+}
+
+function both(part: IAutoMoviePartAssembly) {
+  return { low: A.use(part, { detail: "low" }), high: A.use(part, { detail: "high" }) };
+}
+
+test("prints the stated warning across both outside faces of a folding sign", () => {
+  const warning = Floor.SIGN_BUILD.warning;
+  const narrow = (points: typeof warning.outline) => points.map(({ x, y }) => ({ x: x / 2, y }));
+  const params = { kind: "wetFloorSign", width: 0.3, colors: { warning: INK } } as const;
+  const fixture = openPartFixture({
+    ...both(Floor.part(params)),
+    narrow: Floor.part({
+      ...params,
+      build: { warning: { outline: narrow(warning.outline), hole: narrow(warning.hole) } },
+    }),
+  });
+  try {
+    for (const id of ["low", "high", "narrow"]) {
+      const marks = painted(fixture, id);
+      for (const side of [-1, 1]) {
+        const panel = marks.filter((part) => {
+          const { min, max } = AutoMovieGeometryModel.restExtent([part]);
+          return side > 0 ? min.z > 0 : max.z < 0;
+        });
+        assert.ok(panel.length > 0, `${id} warning on side ${side}`);
+        const { min, max } = AutoMovieGeometryModel.restExtent(panel);
+        assert.ok(Math.abs(max.x - min.x - (id === "narrow" ? 0.105 : 0.21)) < 1e-7);
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("places the authored wire numbers clockwise on the dartboard surround", () => {
+  const numbers = Target.FORMS.dartboard.numbers!;
+  const board = (order: readonly number[] | null) => Target.part({
+    kind: "dartboard",
+    colors: { numbers: INK },
+    form: { numbers: order === null ? null : { ...numbers, order } },
+  });
+  const fixture = openPartFixture({ ...both(board([1, 2, 3, 4])), blank: board(null) });
+  try {
+    assert.equal(painted(fixture, "blank").length, 0);
+    for (const id of ["low", "high"]) {
+      const [, middle, surface] = fixture.port(id, "face").at;
+      const digits = painted(fixture, id);
+      assert.ok(digits.length > 0, id);
+      for (const [index, [x, y]] of ([[0, 1], [1, 0], [0, -1], [-1, 0]] as const).entries()) {
+        const cells = digits.filter((p) => p.id.includes(`digit${index + 1}`));
+        assert.ok(cells.length > 0, `${id} digit ${index + 1}`);
+        const { min, max } = AutoMovieGeometryModel.restExtent(cells);
+        assert.ok(x * (max.x + min.x) / 2 + y * ((max.y + min.y) / 2 - middle) > 0.17);
+        assert.ok(min.z >= surface - 1e-7 && max.z > surface);
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("keeps the cockpit belt anchors fixed and presses only the selected release", () => {
+  const cockpit = { transmission: "manual", start: "button", parkingBrake: "lever" } as const;
+  const fixture = openPartFixture(both(Car.part({ kind: "sedan", cockpit, colors: { buckleButtons: INK } })));
+  try {
+    for (const id of ["low", "high"]) {
+      assert.equal(painted(fixture, id).length, 4, id);
+      const pressed = { driverSeatbeltRelease: 0.002, driverSeatBack: 10 };
+      for (const seat of ["driver", "passenger", "rearLeft", "rearRight"]) {
+        const belt = `${seat}Seatbelt`;
+        for (const point of ["LowerAnchor", "Anchor", "Tongue", "Buckle"])
+          assert.deepEqual(fixture.port(id, belt + point, pressed), fixture.port(id, belt + point));
+        const release = belt + "Release";
+        const drop = fixture.port(id, release).at[1] - fixture.port(id, release, pressed).at[1];
+        assert.ok(Math.abs(drop - (seat === "driver" ? 0.002 : 0)) < 1e-10, release);
+      }
+    }
+  } finally {
+    fixture.close();
+  }
+});
+
+test("swings both van doors away from the load floor", () => {
+  readPart(Car.part({ kind: "van" }), (van) => {
+    for (const side of ["Left", "Right"]) {
+      const door = `cargo${side}Door`;
+      const grip = door + "Grip";
+      const open = van.port(grip, { [door + "Release"]: 1, [door]: 45 });
+      assert.ok(open.at[2] < van.port(grip).at[2], side);
+    }
+  });
+});

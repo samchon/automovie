@@ -136,7 +136,7 @@ function declareWaterPart(params: FloorHazard.IWaterPartParams): IAutoMoviePartA
 
 function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAssembly {
   const { kind: _kind, build, colors: chosen, ...stated } = params;
-  const { bar, rod, rise, cap, capDepth } = { ...WET_FLOOR_SIGN_BUILD, ...build };
+  const { bar, rod, rise, cap, capDepth, warning } = { ...WET_FLOOR_SIGN_BUILD, ...build };
   const colors = { ...WET_FLOOR_SIGN_COLORS, ...chosen };
   const headDrop: number = rise + rod + cap;
   return declareDrawnPart<SignDimension>(
@@ -213,6 +213,16 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
       const endX = (side: 1 | -1): number => side * 0.5 * bar;
       const capCenterY: Measure = M.plus(upperEdge, 0.5 * cap);
       const handleY: Measure = M.plus(capTop, rise);
+      // A thin printed layer on each outside face turns with its own panel.
+      const ink = M.times(0.01, panel);
+      const offset = M.times(0.5, M.plus(panel, ink));
+      const scale = ({ x, y }: Floor.IMark) => ({ x: M.times(x, width), y: M.times(y, width) });
+      const mark = {
+        type: "extrusion",
+        outer: warning.outline.map(scale),
+        holes: [warning.hole.map(scale)],
+        depth: ink,
+      } as const;
       const makePanel = (side: 1 | -1): IStandingBodies.IBody => ({
         solids: {
           panel: {
@@ -223,6 +233,18 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
             color: colors.sign,
             weight: { type: "allocated" },
             drawing: FIXTURE_DRESSES.sheet,
+          },
+          warning: {
+            shape: mark,
+            at: [
+              0,
+              M.plus(panelCenterY, M.times(offset, sinLean)),
+              M.times(side, M.plus(panelCenterZ, M.times(offset, M.cosine(lean)))),
+            ],
+            turn: side === 1 ? [M.times(-1, sinHalf), 0, 0, cosHalf] : [0, cosHalf, sinHalf, 0],
+            material: "plastic",
+            color: colors.warning,
+            weight: { type: "drawing" },
           },
         },
       });

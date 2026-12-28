@@ -49,6 +49,7 @@ import { sidePairs } from "../mechanism/sidePairs";
 import { sized } from "../mechanism/sized";
 import { times } from "../mechanism/times";
 import { tubeSolid } from "../mechanism/tubeSolid";
+import { fitCarBelt } from "./fitCarBelt";
 import { vehicleLamps } from "./vehicleLamps";
 
 type Dimension = Car.Dimension;
@@ -417,6 +418,20 @@ function carAssembly(
     channels.push(releasing(id));
   };
 
+  // Carry the roof and the shoulder guides on the body, independent of the reclining seats.
+  const pillarX = minus(halfW, build.pillar.inset);
+  const ceiling = minus(roofY, build.sheet.roof);
+  for (const sign of [1, -1] as const) {
+    const x = times(sign, pillarX);
+    for (const [name, station] of [
+      ["front", frontDoorFront], ["rear", cabinBack],
+      ...(traits.rows === 2 ? [["middle", frontDoorBack] as const] : []),
+    ] as const)
+      solids[`${name}Pillar${sign === 1 ? "Left" : "Right"}`] = barSolid(
+        "steel", [build.pillar.radius, 0], [x, floorY, station], [x, ceiling, station], bodyFinish,
+      );
+  }
+
   // Seat backs: reclining hinge when recline > 0, otherwise fixed solids.
   const addSeatBack = (name: string, x: PartMeasure, z: PartMeasure, width: PartMeasure): void => {
     const hingeZ: PartMeasure = minus(z, 0.5 * build.seat.depth);
@@ -535,6 +550,31 @@ function carAssembly(
   };
   addPedal("accelerator", minus(driverX, S.footOffset), build.pedal.accelerator.width, build.pedal.accelerator.depth);
   if (cockpit !== undefined) {
+    const held = build.belt;
+    const guideX = minus(pillarX, held.inside);
+    const frontStalkZ = plus(minus(seatZ, 0.5 * build.seat.depth), held.front.ahead);
+    for (const side of [1, -1] as const) {
+      const inner = times(side, minus(S.occupantOffset, 0.5 * build.seat.width));
+      const x = times(side, guideX);
+      fitCarBelt(solids, sites, members, held, paint, {
+        name: side === driverSign ? "driver" : "passenger",
+        side,
+        floor: [x, floorY, plus(frontDoorBack, held.aheadPillar)],
+        stalk: [inner, minus(seatY, 0.5 * build.seat.cushion), frontStalkZ],
+        buckle: [minus(inner, side * held.front.beside), minus(seatY, held.front.below), frontStalkZ],
+      });
+      if (traits.rows === 2) {
+        const rearX = side * held.rear.apart;
+        const rearStalkZ = plus(rearDoorBack, S.rearSeatPillar, held.rear.ahead - 0.5 * build.seat.depth);
+        fitCarBelt(solids, sites, members, held, paint, {
+          name: side === 1 ? "rearLeft" : "rearRight",
+          side,
+          floor: [x, floorY, plus(rearDoorBack, held.aheadPillar)],
+          stalk: [rearX, minus(seatY, held.rear.sunk), rearStalkZ],
+          buckle: [rearX, plus(seatY, held.rear.above), rearStalkZ],
+        });
+      }
+    }
     addPedal("brakePedal", driverX, build.pedal.foot.width, build.pedal.foot.depth);
     if (cockpit.transmission === "manual") {
       addPedal("clutchPedal", plus(driverX, S.footOffset), build.pedal.foot.width, build.pedal.foot.depth);
@@ -913,7 +953,7 @@ function carAssembly(
         joint: {
           type: "hinge",
           at: [times(sign, doorW), S.cargoFloor, rearZ],
-          turn: facing(sign > 0 ? "+y" : "-y", "+x"),
+          turn: facing(sign > 0 ? "-y" : "+y", "+x"),
           range: [0, build.opening.cargoDoors],
           home: 0,
         },
