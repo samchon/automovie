@@ -28,11 +28,12 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
     return [name, { type: "table", by: "skill", rows: [{ at: 0, value: mean - spread }, { at: 1, value: mean + spread }], otherwise: mean }];
   })) as Readonly<Record<Name, IAutoMovieNumberTable>>;
   for (const [value, side] of [[0, -1], [1, 1]] as const) {
+    const named = act("named", tables);
     const played = playActs({
       seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
       statements: [
-        ...PAIR.flatMap((id) => act(id, tables)),
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [act("named", tables)[0].id], values: [{ name: "skill", value }] }),
+        ...named, ...act(PAIR[1], tables),
+        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], values: [{ name: "skill", value }] }),
       ],
     });
     for (const who of PAIR) {

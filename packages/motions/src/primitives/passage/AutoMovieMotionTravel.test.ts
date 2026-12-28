@@ -18,6 +18,7 @@ import { findStatement } from "../../internal/test/staging/findStatement";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { playActs } from "../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../internal/test/staging/worldAt";
 import { AutoMovieMotionContact } from "../contact/AutoMovieMotionContact";
 import { AutoMovieMotionVariation } from "../variation/AutoMovieMotionVariation";
@@ -279,7 +280,7 @@ describe("Bodies that travel, follow and are towed", (): void => {
         rate: 2 * (played.value(body, "rotor", 1) - played.value(body, "rotor", 0.5)), flap: played.value(body, "flap", 1), size: played.value(body, "wingA", 0.2), lasts: played.second(`${body} flies/end`),
       }));
     };
-    const [seven, again, nineteen] = [playSeed(7), playSeed(7), playSeed(19)];
+    const [seven, again, nineteen] = [playSeed(7), withStageCompiler.fresh(() => playSeed(7)), playSeed(19)];
     assert.deepEqual(again, seven);
     const means = { rate: 90, flap: 30, size: 20, lasts: 1.5 };
     for (const [act, other] of [seven, nineteen]) {

@@ -1,4 +1,4 @@
-import type { AutoMovieCompiler } from "@automovie/compiler";
+import { AutoMovieCompiler } from "@automovie/compiler";
 
 interface IStageCompilerEntry {
   readonly compiler: AutoMovieCompiler;
@@ -20,6 +20,16 @@ export function withStageCompiler<T>(compiler: AutoMovieCompiler, run: () => T):
   }
 }
 export namespace withStageCompiler {
+  /** Repeat a solve independently of any results held by the enclosing compiler. */
+  export function fresh<T>(run: () => T): T {
+    const session = new AutoMovieCompiler();
+    try {
+      return withStageCompiler(session, run);
+    } finally {
+      session.close();
+    }
+  }
+
   /** The active suite-owned compiler session, if any. */
   export function current(): AutoMovieCompiler | undefined {
     return stack.at(-1)?.compiler;

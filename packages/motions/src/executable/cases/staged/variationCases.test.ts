@@ -12,11 +12,13 @@ import { shifted } from "../../../internal/statement/shifted";
 import { here } from "../../../internal/test/here";
 import type { IPlayedActs } from "../../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { checkVaried } from "../../../internal/test/staging/checkVaried";
 import { placeBox } from "../../../internal/test/staging/placeBox";
 import { placeReacher } from "../../../internal/test/staging/placeReacher";
 import { placeWalker } from "../../../internal/test/staging/placeWalker";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { withStageCompiler } from "../../../internal/test/staging/withStageCompiler";
 import { worldAt } from "../../../internal/test/staging/worldAt";
 import { AutoMovieMotionPosture } from "../../../primitives/pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieMotionReach";
@@ -158,7 +160,7 @@ test("a combat blow varies delivery by skill table and aim by seed without chang
   });
 
   const noviceSeed7A = playStrike(0, 7);
-  const noviceSeed7B = playStrike(0, 7);
+  const noviceSeed7B = withStageCompiler.fresh(() => playStrike(0, 7));
   const noviceSeed19 = playStrike(0, 19);
   const eliteSeed7 = playStrike(1, 7);
 
@@ -297,7 +299,7 @@ test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period
   });
 
   const seed7A = playBySeed(7);
-  const seed7B = playBySeed(7);
+  const seed7B = withStageCompiler.fresh(() => playBySeed(7));
   const seed19 = playBySeed(19);
   assert.equal(seed7A.second("walks/end"), seed7B.second("walks/end"));
   assert.ok(Math.abs(seed7A.second("walks/end") - seed19.second("walks/end")) > TOLERANCE, `two seeds must differ: ${seed7A.second("walks/end")} vs ${seed19.second("walks/end")}`);
@@ -307,6 +309,60 @@ test.each(["occurrence", "body"] as const)("a locomotion gait varies pass period
     assert.ok(Math.abs(run.frame("walker", null, end).position.z - 0.24) <= 0.02);
   }
   assert.deepEqual(seed19.frame("other", "tip", 0.5).position, seed7A.frame("other", "tip", 0.5).position);
+});
+
+test("five variation plays build each act once and replay the first seed in a fresh session", (): void => {
+  const built = { named: 0, beside: 0 };
+  const sessions: ReturnType<typeof withStageCompiler.current>[] = [];
+  const { actOf, span } = checkVaried;
+  checkVaried({
+    seconds: 2, gravity: 0,
+    numbers: { wait: span(1, "begin", "end") },
+    body: (who) => placeBox({
+      id: who, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1,
+      at: { x: who === "named" ? 0 : 2, y: 0, z: 0 },
+    }),
+    act: (who, { wait }) => {
+      ++built[who];
+      return [{
+        type: "group", id: actOf(who), location: here(),
+        statements: [
+          { ...after("begin", STAGE_START, 0), location: here() },
+          { ...after("end", STAGE_START, wait), location: here() },
+        ],
+      }];
+    },
+    holds: (played, who) => {
+      if (who === "named") sessions.push(withStageCompiler.current());
+      assert.equal(played.frame(who, null, 1).position.x, who === "named" ? 0 : 2);
+    },
+  });
+  assert.deepEqual(built, { named: 5, beside: 5 });
+  assert.equal(sessions.length, 5);
+  assert.ok(sessions[0] && sessions[1] && sessions[0] !== sessions[1]);
+  for (const session of sessions.slice(2)) assert.equal(session, sessions[0]);
+});
+
+test("two statements on one body share a body draw and draw separately per occurrence", (): void => {
+  const clocks = (per: "body" | "occurrence") => {
+    const period = { type: "drawn", law: "even", key: "cadence", mean: 2, deviation: 0.2, per } as const;
+    const of = ["first", "second"];
+    const played = playActs({
+      gravity: 0,
+      bodies: [placeBox({ id: "walker", half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, at: ORIGIN })],
+      statements: [
+        ...of.map((id) => ({ ...after(id, STAGE_START, period), location: here() })),
+        mannerOf("walker", of, 7),
+      ],
+    });
+    return of.map((id) => played.second(id));
+  };
+  const shared = clocks("body");
+  const separate = clocks("occurrence");
+  for (const value of [...shared, ...separate])
+    assert.ok(value >= 1.8 && value <= 2.2 && value !== 2, String(value));
+  assert.equal(shared[0], shared[1]);
+  assert.notEqual(separate[0], separate[1]);
 });
 
 function playPalmLevel(level: keyof typeof SKILLS): IPlayedActs {

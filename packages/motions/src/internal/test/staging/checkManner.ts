@@ -7,6 +7,7 @@ import type { IPlayedActs } from "./IPlayedActs";
 import { STAGE_START } from "./STAGE_START";
 import { assertNear } from "./assertNear";
 import { playActs } from "./playActs";
+import { withStageCompiler } from "./withStageCompiler";
 
 /**
  * Two bodies do the same act with drawn numbers, and a manner names the act of the first one alone.
@@ -23,11 +24,12 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
   };
   const numbers = Object.fromEntries(names.map((name) => [name, drawnNumber(name)])) as Readonly<Record<Name, IAutoMovieNumberDrawn>>;
   const measure = (seed: number) => {
+    const named = act("named", numbers);
     const played = playActs({
       seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
       statements: [
-        ...PAIR.flatMap((id) => act(id, numbers)),
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [act("named", numbers)[0].id], seed }),
+        ...named, ...act(PAIR[1], numbers),
+        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
       ],
     });
     return PAIR.map((id) => {
@@ -35,8 +37,11 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
       return read(played, id);
     }) as [Readonly<Record<Name, number>>, Readonly<Record<Name, number>>];
   };
-  const [first, again, other] = [measure(7), measure(7), measure(19)] as const;
-  assert.deepEqual(again, first, "one seed repeats every number");
+  const first = measure(7);
+  // A second read from the same store can return the first solve verbatim.
+  const again = withStageCompiler.fresh(() => measure(7));
+  assert.deepEqual(again, first, "one seed repeats every number in a fresh session");
+  const other = measure(19);
   for (const name of names) {
     const { mean, spread, error } = drawn[name];
     for (const [named, beside] of [first, other]) {
