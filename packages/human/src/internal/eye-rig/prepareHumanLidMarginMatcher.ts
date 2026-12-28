@@ -103,20 +103,52 @@ export function prepareHumanLidMarginMatcher(
   const isUpper: Uint8Array = new Uint8Array(movedCount);
   const weights: Float64Array = new Float64Array(movedCount);
 
+  // Bucket near triangles by their covered station slots around the closed lid ring
+  // (preserving ascending triangle index `n` inside every bucket). Interior hits are
+  // guaranteed to lie in the mirrored station's own bucket; fallback edge searches
+  // expand outward by ring distance and break ties by smallest `n`.
+  const stationCount: number = HUMAN_LID_RING.stations;
+  const buckets: number[][] = Array.from({ length: stationCount }, () => []);
+  for (let n: number = 0; n < nearCount; ++n) {
+    const first: number = nearFirst[n]!;
+    const w1: number = nearWay1[n]!;
+    const w2: number = nearWay2[n]!;
+    const minS: number = first + Math.min(0, w1, w2);
+    const maxS: number = first + Math.max(0, w1, w2);
+    const lo: number = Math.floor(minS - 1e-9);
+    const hi: number = Math.floor(maxS + 1e-9);
+    const span: number = Math.min(stationCount - 1, hi - lo);
+    for (let s: number = 0; s <= span; ++s) {
+      const slot: number = (((lo + s) % stationCount) + stationCount) % stationCount;
+      buckets[slot]!.push(n);
+    }
+  }
+  const visited: Uint32Array = new Uint32Array(nearCount);
+  let visitStamp: number = 0;
+  const maxRing: number = Math.floor(stationCount / 2);
+
   let idx: number = 0;
   for (const v of moved) {
     const station: number = coordinates[3 * v + 1]!;
     // Both corners lie halfway between two stations.
-    const mirror: number = HUMAN_LID_RING.stations - 1 - station;
+    const mirror: number = stationCount - 1 - station;
     const goal: number = WIDTH * across(v);
     let least: number = Infinity;
     let bestTri: number = 0;
     let bestU: number = 1;
     let bestV: number = 0;
     let bestW: number = 0;
-    for (let n: number = 0; n < nearCount; ++n) {
+    if (visitStamp === 0xffffffff) {
+      visited.fill(0);
+      visitStamp = 0;
+    }
+    ++visitStamp;
+
+    const testTriangle = (n: number): boolean => {
+      if (visited[n] === visitStamp) return false;
+      visited[n] = visitStamp;
       const from: number = turn(nearFirst[n]! - mirror);
-      if (Math.abs(from) - nearReach[n]! >= least) continue;
+      if (Math.abs(from) - nearReach[n]! > least) return false;
       const ax: number = from;
       const ay: number = nearH0[n]!;
       const bx: number = from + nearWay1[n]!;
@@ -128,15 +160,15 @@ export function prepareHumanLidMarginMatcher(
         const u: number = (bx * (cy - goal) - (by - goal) * cx) / area;
         const w: number = (cx * (ay - goal) - (cy - goal) * ax) / area;
         if (u >= 0 && w >= 0 && u + w <= 1) {
-          // Exact interior hit (distance = 0); no later triangle can have distance < 0.
-          if (0 < least) {
+          // Exact interior hit (distance = 0); buckets hold triangles in ascending `n`.
+          if (0 < least || (0 === least && n < bestTri)) {
             least = 0;
             bestTri = n;
             bestU = u;
             bestV = w;
             bestW = 1 - u - w;
           }
-          break;
+          return true;
         }
       }
       // Closest point on the three edges in exact order k = 0 (a->b), 1 (b->c), 2 (c->a).
@@ -172,12 +204,41 @@ export function prepareHumanLidMarginMatcher(
           sC = 1 - along;
         }
       }
-      if (triBestDist >= least) continue;
+      if (triBestDist > least || (triBestDist === least && n >= bestTri))
+        return false;
       least = triBestDist;
       bestTri = n;
       bestU = sA;
       bestV = sB;
       bestW = sC;
+      return false;
+    };
+
+    const centerSlot: number =
+      (((Math.floor(mirror) % stationCount) + stationCount) % stationCount);
+    const centerBucket: readonly number[] = buckets[centerSlot]!;
+    let hitInterior: boolean = false;
+    for (let bi: number = 0; bi < centerBucket.length; ++bi) {
+      if (testTriangle(centerBucket[bi]!)) {
+        hitInterior = true;
+        break;
+      }
+    }
+    if (!hitInterior) {
+      for (let d: number = 1; d <= maxRing; ++d) {
+        if (d - 1 - 1e-9 > least) break;
+        const plusBucket: readonly number[] =
+          buckets[(centerSlot + d) % stationCount]!;
+        for (let bi: number = 0; bi < plusBucket.length; ++bi)
+          testTriangle(plusBucket[bi]!);
+        const minusSlot: number =
+          (centerSlot - d + stationCount) % stationCount;
+        if (minusSlot !== (centerSlot + d) % stationCount) {
+          const minusBucket: readonly number[] = buckets[minusSlot]!;
+          for (let bi: number = 0; bi < minusBucket.length; ++bi)
+            testTriangle(minusBucket[bi]!);
+        }
+      }
     }
     movedVerts[idx] = v;
     const base: number = 3 * idx;

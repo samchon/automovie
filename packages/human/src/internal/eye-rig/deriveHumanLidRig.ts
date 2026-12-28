@@ -67,34 +67,59 @@ export function deriveHumanLidRig(input: {
   const helpers: IHumanHelper[] = [];
   const expressionJoints: IHumanChannelMotion[] = [];
   const sides: IHumanLidRig.ISide[] = [];
-  for (const eye of input.eyes) {
-    const left: boolean = HUMAN_JOINT_TABLE.get(eye.bone)?.side === "left";
-    const [cx, cy, cz]: typeof eye.centre = eye.centre;
+  // Precompute globe radii and partition candidate vertices for all eyes in one pass
+  // over the full body mesh instead of scanning every vertex once per eye.
+  const preparedEyes = input.eyes.map((eye) => {
     const radius: IHumanLidRig.ISide["radius"] = prepareHumanGlobeRadius(
       eye.globe,
     );
     const equator: number = radius(0, 1, 0);
     const reach: number = equator + REACH;
-    const vertices: number[] = [];
-    const signCz: number = Math.sign(cz);
+    const [cx, cy, cz]: typeof eye.centre = eye.centre;
+    return {
+      eye,
+      radius,
+      equator,
+      reach,
+      cx,
+      cy,
+      cz,
+      signCz: Math.sign(cz),
+      vertices: [] as number[],
+    };
+  });
+  const eyeCount: number = preparedEyes.length;
+  const positions: ArrayLike<number> = input.positions;
+  const influence: Map<number, number> | undefined = input.influence;
+  if (eyeCount > 0) {
     for (let v: number = 0; v < vertexCount; ++v) {
       const pOff: number = 3 * v;
-      const z: number = input.positions[pOff + 2]!;
-      if (Math.sign(z) !== signCz) continue;
-      // An indexed port can reach past the globe search. Keep every
-      // fixed column endpoint, including zero-coverage skin anchors.
-      if (input.influence?.has(v)) {
-        vertices.push(v);
-        continue;
+      const z: number = positions[pOff + 2]!;
+      const signZ: number = z > 0 ? 1 : z < 0 ? -1 : 0;
+      const hasInfluence: boolean = influence !== undefined && influence.has(v);
+      for (let e: number = 0; e < eyeCount; ++e) {
+        const entry = preparedEyes[e]!;
+        if (signZ !== entry.signCz) continue;
+        // An indexed port can reach past the globe search. Keep every
+        // fixed column endpoint, including zero-coverage skin anchors.
+        if (hasInfluence) {
+          entry.vertices.push(v);
+          continue;
+        }
+        const reach: number = entry.reach;
+        const dz: number = z - entry.cz;
+        if (Math.abs(dz) > reach) continue;
+        const dx: number = positions[pOff]! - entry.cx;
+        if (Math.abs(dx) > reach) continue;
+        const dy: number = positions[pOff + 1]! - entry.cy;
+        if (Math.abs(dy) > reach) continue;
+        if (AutoMovieGeometryMath.hypot(dx, dy, dz) <= reach)
+          entry.vertices.push(v);
       }
-      const dz: number = z - cz;
-      if (Math.abs(dz) > reach) continue;
-      const dx: number = input.positions[pOff]! - cx;
-      if (Math.abs(dx) > reach) continue;
-      const dy: number = input.positions[pOff + 1]! - cy;
-      if (Math.abs(dy) > reach) continue;
-      if (AutoMovieGeometryMath.hypot(dx, dy, dz) <= reach) vertices.push(v);
     }
+  }
+  for (const { eye, radius, equator, cx, cy, cz, vertices } of preparedEyes) {
+    const left: boolean = HUMAN_JOINT_TABLE.get(eye.bone)?.side === "left";
     const gaps: Float64Array = new Float64Array(vertices.length);
     let peakUpper: number = 0;
     let peakLower: number = 0;

@@ -51,40 +51,67 @@ export function weighHumanLids(
     3 * boneIndices.length === 8 * mesh.positions.length ? 8 : 4;
   const accumulated: Float64Array = new Float64Array(palette.length);
   const used: Int32Array = new Int32Array(palette.length);
+  const seen: Uint32Array = new Uint32Array(palette.length);
   const largest: Float64Array = new Float64Array(stride + 1);
   const slots: Int32Array = new Int32Array(palette.length);
   const shares: Float64Array = new Float64Array(palette.length);
-  for (const side of rig.sides)
-    for (const [i, v] of side.vertices.entries()) {
+  let stamp: number = 0;
+  for (const side of rig.sides) {
+    const upperSlot: number = index.get(side.upper)!;
+    const lowerSlot: number = index.get(side.lower)!;
+    const verts: readonly number[] = side.vertices;
+    const gaps: Float64Array = side.gaps;
+    for (let i: number = 0; i < verts.length; ++i) {
+      const v: number = verts[i]!;
       // A canthus has no share of a lid and still lies on the globe.
       const cover: number = Math.max(
         rig.influence.get(v) ?? 0,
-        conformHumanLid(side.gaps[i]!),
+        conformHumanLid(gaps[i]!),
       );
       const u: number = rig.upper[v]!;
       const l: number = rig.lower[v]!;
       if (cover <= 0 && u <= 0 && l <= 0) continue;
-      const row: Map<number, number> = new Map();
-      let whole: number = 0;
-      for (let k: number = stride * v; k < stride * (v + 1); ++k)
-        if (weights[k]! > 0) {
-          row.set(
-            boneIndices[k]!,
-            (row.get(boneIndices[k]!) ?? 0) + weights[k]!,
-          );
-          whole += weights[k]!;
-        }
-      for (const [slot, weight] of row) row.set(slot, (1 - cover) * weight);
-      const total: number = (row.get(head) ?? 0) + cover * whole;
-      if (total <= 0) continue;
-      row.set(head, total * (1 - u - l));
-      row.set(index.get(side.upper)!, total * u);
-      row.set(index.get(side.lower)!, total * l);
-      let listed: number = 0;
-      for (const [slot, weight] of row) {
-        accumulated[slot] = weight;
-        used[listed++] = slot;
+      if (stamp === 0xffffffff) {
+        seen.fill(0);
+        stamp = 0;
       }
+      ++stamp;
+      let listed: number = 0;
+      let whole: number = 0;
+      const base: number = stride * v;
+      for (let k: number = base; k < base + stride; ++k) {
+        const w: number = weights[k]!;
+        if (w > 0) {
+          const slot: number = boneIndices[k]!;
+          if (seen[slot] !== stamp) {
+            seen[slot] = stamp;
+            used[listed++] = slot;
+            accumulated[slot] = w;
+          } else {
+            accumulated[slot]! += w;
+          }
+          whole += w;
+        }
+      }
+      const keep: number = 1 - cover;
+      for (let j: number = 0; j < listed; ++j)
+        accumulated[used[j]!]! *= keep;
+      const total: number =
+        (seen[head] === stamp ? accumulated[head]! : 0) + cover * whole;
+      if (total <= 0) {
+        for (let j: number = 0; j < listed; ++j) accumulated[used[j]!] = 0;
+        continue;
+      }
+      const setSlot = (slot: number, value: number): void => {
+        if (seen[slot] !== stamp) {
+          seen[slot] = stamp;
+          used[listed++] = slot;
+        }
+        accumulated[slot] = value;
+      };
+      setSlot(head, total * (1 - u - l));
+      setSlot(upperSlot, total * u);
+      setSlot(lowerSlot, total * l);
       packHumanSkinSlotWeights(
         accumulated,
         used,
@@ -95,7 +122,8 @@ export function weighHumanLids(
         shares,
         boneIndices,
         weights,
-        stride * v,
+        base,
       );
     }
+  }
 }
