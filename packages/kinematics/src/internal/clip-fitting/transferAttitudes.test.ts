@@ -71,7 +71,7 @@ test.each([16, 32])("turn refinement bounds one-sided winding rows over %i recor
       channel: { kind: "node", node: "hand", path: "rotation" }, interpolation: "linear", times,
       values: times.flatMap((_, i) => {
         const half = -sign * i * Math.PI / 360;
-        return [Math.sin(half), 0, 0, Math.cos(half)];
+        return [M.sin(half), 0, 0, M.cos(half)];
       }),
     });
     assert.deepEqual(readClipRange(props.rig, 0, () => null), range);
@@ -110,7 +110,9 @@ test.each([16, 32])("key reduction balances smooth misses and bounds skewed work
   let calls = 0;
   const keys = reduceClipKeys([0, count], (a, b, i) => {
     ++calls;
-    return (i - a) ** 2 * (b - i) ** 2 / 16;
+    const left = i - a;
+    const right = b - i;
+    return left * left * (right * right) / 16;
   });
   assert.deepEqual(keys, Array.from({ length: count / 4 + 1 }, (_, i) => 4 * i));
   assert.equal(calls, count - 1);
@@ -222,7 +224,7 @@ test.each([16, 32])("key reduction reads each of %i source clocks once through a
   const keys = { poses, rates, kept: frames.map((_, i) => i), angle: 0, distance: 0 };
   const tolerance = { distance: 0.001, time: 0.001, angle: 0.1 };
   const exact = checkClipClock(frames, keys, 0, 1, tolerance, []);
-  const shifted = checkClipClock(frames, keys, 2 ** 42, 1, tolerance, []);
+  const shifted = checkClipClock(frames, keys, M.pow(2, 42), 1, tolerance, []);
   assert.deepEqual(exact, { drift: 0, unresolved: false, inserts: new Map() });
   assert.deepEqual(shifted, { drift: 1 / 4096, unresolved: true, inserts: new Map() });
   assert.equal(reads, 2 * count);
@@ -696,6 +698,38 @@ test("a spherical linear turn agrees at quarters even if its midpoint was exact"
       assert.ok(M.degrees(Q.angle(played, turnAbout(x, M.radians(second * 160)))) <= props.tolerance.angle);
     }
   }
+});
+
+test.each([16, 32])("a mapped slide keeps its slope across %i long affine pieces", (count) => {
+  const times = Array.from({ length: count + 1 }, (_, i) => i * 1e170);
+  const duration = times.at(-1)!;
+  const props = request({
+    type: "axes", axes: [{ id: "slide", motion: "slide", direction: x, range: { least: -2, most: 2 }, rest: 0 }],
+  }, {
+    channel: { kind: "node", node: "hand", path: "translation" },
+    interpolation: "linear", times, values: times.flatMap((_, i) => [i / count, 0, 0]),
+  });
+  const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit({ ...props, clip: { ...props.clip, duration } }));
+  const base = fit.statements.find((statement) => statement.type === "base");
+  assert.ok(base?.type === "base");
+  for (const { values } of base.keys) {
+    const rate = values.find(({ of }) => of === "part-0")?.rate;
+    assert.ok(typeof rate === "number" && Math.abs(rate * duration - 1) < 1e-12, String(rate));
+  }
+  assert.equal(base.keys.length, 2);
+  // A later per-axis entry must never override the earlier whole-joint value.
+  let ignored = 0;
+  const statements = fit.statements.map((statement) => statement.type !== "base" ? statement : {
+    ...statement, keys: statement.keys.map((key) => ({
+      ...key, values: [...key.values, { of: "part-0", axis: "slide", get value() { ++ignored; return -1; }, rate: 0 }],
+    })),
+  });
+  const play = playClipFit({ ...fit, statements }, props.rig);
+  for (let i = 2 * count; i >= 0; --i) {
+    const u = i / (2 * count);
+    assert.ok(Math.abs(play(u * duration)("tip").position.x - u) <= props.tolerance.distance);
+  }
+  assert.equal(ignored, 0);
 });
 
 test("a mapped slide reports only the component its axes cannot reproduce", () => {

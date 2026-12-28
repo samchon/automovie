@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import type { IAutoMovieDirections, IAutoMovieRigidTransform } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -122,10 +123,12 @@ test.each([16, 32])("standing hold readers integrate a %i metre cubic without a 
   let hi = 1;
   for (let step = 0; step < 50; ++step) {
     const t = (lo + hi) / 2;
-    if (t - 0.5 + (1 + t - t ** 3) * (1 - 3 * t * t) > 0) lo = t;
+    if (t - 0.5 + (1 + t - M.pow(t, 3)) * (1 - 3 * t * t) > 0) lo = t;
     else hi = t;
   }
-  const farthest = Math.hypot(lo - 0.5, 1 + lo - lo ** 3);
+  const dx = lo - 0.5;
+  const dz = 1 + lo - M.pow(lo, 3);
+  const farthest = Math.sqrt(dx * dx + dz * dz);
   const actual = radiusAt(0, 0, 0.5, -1, Math.sqrt(1.25));
   assert.ok(Math.abs(actual - farthest) <= 0.001);
   assert.equal(unresolved, 0);

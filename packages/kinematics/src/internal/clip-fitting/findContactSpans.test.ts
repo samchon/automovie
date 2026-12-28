@@ -125,8 +125,9 @@ describe("Contact edges in a recorded clip", (): void => {
       const a = u - 0.5;
       const b = u - 0.625;
       const c = u - 0.875;
-      const y = 1 + a * b * c / 2 ** 26;
-      const v = (a * b + b * c + a * c) / 2 ** 16;
+      // Position and velocity use dyadic scales of 2^-26 and 2^-16.
+      const y = 1 + a * b * c / 67108864;
+      const v = (a * b + b * c + a * c) / 65536;
       return [0, v, 0, 0, y, 0, 0, v, 0];
     });
     const pieces = [...contactPieces([0, 1], values, "cubicspline")];

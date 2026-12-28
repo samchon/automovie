@@ -1069,13 +1069,13 @@ describe("A recorded chain on a chain", (): void => {
       const unit = 1 / 32768;
       const answer = acceptStaged(recording(curve((t) => {
         const u = t * 1024;
-        return [unit * u ** 4, 0, unit * 4096 * u ** 3, 0];
+        return [unit * M.pow(u, 4), 0, unit * 4096 * M.pow(u, 3), 0];
       }, times), count / 1024));
       assert.ok(answer.report.error.distance <= TOLERANCE.distance);
       assert.equal(answer.report.error.angle, 0);
       const play = staged(answer);
       for (let i = 0; i <= 4 * count; ++i) {
-        const expected = unit * (i / 4) ** 4;
+        const expected = unit * M.pow(i / 4, 4);
         assert.ok(Math.abs(play(i / 4096).x - expected) <= TOLERANCE.distance);
       }
       const path = answer.statements.find((s) => s.type === "path");
@@ -1084,11 +1084,11 @@ describe("A recorded chain on a chain", (): void => {
       for (const { at, place, velocity } of path.course.points) {
         assert.ok(at?.type === "instant" && typeof at.offset === "number");
         const u = at.offset * 1024;
-        assert.equal(place.x, unit * u ** 4);
-        assert.equal(velocity?.x, unit * 4096 * u ** 3);
+        assert.equal(place.x, unit * M.pow(u, 4));
+        assert.equal(velocity?.x, unit * 4096 * M.pow(u, 3));
         // Both the original and reduced Hermite cubics differ from the
         // quartic by the product of the two squared endpoint distances.
-        assert.ok(unit * ((u - prior) / 2) ** 4 <= TOLERANCE.distance);
+        assert.ok(unit * M.pow((u - prior) / 2, 4) <= TOLERANCE.distance);
         prior = u;
       }
       assert.equal(prior, count);
@@ -1117,7 +1117,7 @@ describe("A recorded chain on a chain", (): void => {
       assert.equal(answer.report.keys, count + 3);
     });
     test.each([16, 32])("a mapped step below angular rounding survives %i held intervals", (count) => {
-      const delta = 2 ** -30;
+      const delta = M.pow(2, -30);
       const times = Array.from({ length: count + 1 }, (_, i) => i / count);
       const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip: { ...source.clip, duration: 1, tracks: [{
@@ -1402,7 +1402,7 @@ describe("A recorded chain on a chain", (): void => {
       const read = laid(answer);
       const play = staged(answer);
       for (const t of [1 / 8, 0.126, 0.124, 0.1251]) {
-        const raw = Q.normalize({ x: 0, y: 0, z: t * (1 - t) / 4096, w: (1 - 8 * t) ** 2 * (1 - 48 * t / 49) });
+        const raw = Q.normalize({ x: 0, y: 0, z: t * (1 - t) / 4096, w: M.pow(1 - 8 * t, 2) * (1 - 48 * t / 49) });
         const expected = Q.multiply(Q.multiply(q, raw), Q.inverse(q));
         assert.ok(apart(play(t).turn, expected) <= TOLERANCE.angle);
         const miss = apart(read(t).turn, expected);
@@ -1445,7 +1445,7 @@ describe("A recorded chain on a chain", (): void => {
       const times = Array.from({ length: count + 1 }, (_, i) => i / 2048);
       const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
         clip: { ...source.clip, duration: times.at(-1)!, tracks: [{
-          ...linear([]), times, values: times.flatMap((_, i) => [(i % 2) * 2 ** -20, 1, 0]),
+          ...linear([]), times, values: times.flatMap((_, i) => [(i % 2) * M.pow(2, -20), 1, 0]),
         }] }, links: source.links, rig, body: "chain", from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
         map: mapOf([1], { carrier: "root" }),
       }));
@@ -1665,6 +1665,24 @@ describe("A recorded chain on a chain", (): void => {
         check(fit([track], { ...ground, when: {
           type: "found", speed: 0.5, distance: 0, least: 0, gap: 0,
         } }), [[0, 2]]);
+      }
+    });
+    test.each([16, 32])("a static attitude stays finite over %i tiny affine intervals", (count) => {
+      const times = Array.from({ length: count + 1 }, (_, i) => i * 1e-170);
+      const duration = times.at(-1)!;
+      const answer = acceptStaged(recording([{
+        ...step, interpolation: "linear", times, values: times.flatMap((_, i) => [i / count, 1, 0]),
+      }], duration));
+      const path = answer.statements.find((s) => s.type === "path");
+      assert.ok(path?.type === "path" && path.course.type === "points" && path.course.attitude.type === "keyed");
+      for (const key of path.course.attitude.keys) assert.deepEqual(key.rate, ORIGIN.position);
+      assert.equal(answer.report.keys, 2);
+      const play = playClipFit(answer, rig);
+      for (let i = 0; i <= 2 * count; ++i) {
+        const u = i / (2 * count);
+        const pose = play(u * duration)("base");
+        assert.ok(Math.abs(pose.position.x - u) <= TOLERANCE.distance);
+        assert.ok(apart(pose.rotation, STILL) <= TOLERANCE.angle);
       }
     });
     test("the staged curve plays a tiny cubic and then stands", () => {
