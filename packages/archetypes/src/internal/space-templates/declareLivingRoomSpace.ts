@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -32,69 +34,24 @@ export function declareLivingRoomSpace(
   const sofaUse: IAutoMoviePartUse =
     input.sofa !== undefined
       ? asPartUse(input.sofa)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 2.1,
-            height: 0.82,
-            depth: sofaDepth,
-            material: "fabric",
-            weight: { type: "density", kgPerM3: 240 },
-            sites: {
-              seat: {
-                frame: spaceFrame(0, 0.04, sofaDepth / 2),
-                surface: { type: "rectangle", width: 1.8, depth: 0.55 },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeSeat.part({ kind: "sofa", places: 3 }));
   const coffeeUse: IAutoMoviePartUse =
     input.coffee !== undefined
       ? asPartUse(input.coffee)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 1.2,
-            height: 0.45,
+          AutoMovieArchetypeTable.part({
+            kind: "coffee",
             depth: coffeeDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 550 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.225, 0),
-                surface: { type: "rectangle", width: 1.2, depth: coffeeDepth },
-              },
-            },
           }),
         );
   const armchairUse: IAutoMoviePartUse =
     input.armchair !== undefined
       ? asPartUse(input.armchair)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: armchairWidth,
-            height: 0.82,
-            depth: armchairDepth,
-            material: "fabric",
-            weight: { type: "density", kgPerM3: 240 },
-            sites: {
-              seat: {
-                frame: spaceFrame(0, 0.04, armchairDepth / 2),
-                surface: { type: "rectangle", width: 0.55, depth: 0.55 },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeSeat.part({ kind: "armchair" }));
   const bookcaseUse: IAutoMoviePartUse =
     input.bookcase !== undefined
       ? asPartUse(input.bookcase)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 1.2,
-            height: 1.8,
-            depth: bookcaseDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 500 },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeBookcase.part({ depth: bookcaseDepth }));
 
   const sofaZ: number = -halfDepth + sofaDepth / 2;
   const coffeeZ: number =

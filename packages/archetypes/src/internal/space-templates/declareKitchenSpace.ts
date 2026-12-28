@@ -5,8 +5,10 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeRange } from "../../models/architecture/interior/AutoMovieArchetypeRange";
+import { AutoMovieArchetypeRefrigerator } from "../../models/architecture/interior/AutoMovieArchetypeRefrigerator";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -31,56 +33,30 @@ export function declareKitchenSpace(
     input.refrigerator !== undefined
       ? asPartUse(input.refrigerator)
       : asPartUse(
-          declareFurnishingPartLeaf({
+          AutoMovieArchetypeRefrigerator.part({
             width: fridgeWidth,
-            height: 1.85,
             depth: runDepth,
-            material: "steel",
-            weight: { type: "density", kgPerM3: 260 },
           }),
         );
   const counterUse: IAutoMoviePartUse =
     input.counter !== undefined
       ? asPartUse(input.counter)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: counterWidth,
+          AutoMovieArchetypeTable.part({
+            kind: "counter",
+            length: counterWidth,
             height: counterHeight,
             depth: runDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 480 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, counterHeight / 2, 0),
-                surface: {
-                  type: "rectangle",
-                  width: counterWidth,
-                  depth: runDepth,
-                },
-              },
-            },
           }),
         );
   const rangeUse: IAutoMoviePartUse =
     input.range !== undefined
       ? asPartUse(input.range)
       : asPartUse(
-          declareFurnishingPartLeaf({
+          AutoMovieArchetypeRange.part({
             width: rangeWidth,
             height: counterHeight,
             depth: runDepth,
-            material: "steel",
-            weight: { type: "density", kgPerM3: 320 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, counterHeight / 2, 0),
-                surface: {
-                  type: "rectangle",
-                  width: rangeWidth,
-                  depth: runDepth,
-                },
-              },
-            },
           }),
         );
 

@@ -5,9 +5,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
+import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeHingedCabinet } from "../../models/furniture/AutoMovieArchetypeHingedCabinet";
+import { AutoMovieArchetypePlatformBed } from "../../models/furniture/AutoMovieArchetypePlatformBed";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -32,53 +34,25 @@ export function declareBedroomSpace(
   const bedUse: IAutoMoviePartUse =
     input.bed !== undefined
       ? asPartUse(input.bed)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 1.6,
-            height: 0.55,
-            depth: bedDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 320 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.275, 0),
-                surface: { type: "rectangle", width: 1.6, depth: bedDepth },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypePlatformBed.part({ length: bedDepth }));
   const wardrobeUse: IAutoMoviePartUse =
     input.wardrobe !== undefined
       ? asPartUse(input.wardrobe)
       : asPartUse(
-          declareFurnishingPartLeaf({
+          AutoMovieArchetypeHingedCabinet.part({
+            kind: "wardrobe",
             width: wardrobeWidth,
-            height: 2.0,
             depth: wardrobeDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 480 },
           }),
         );
   const chestUse: IAutoMoviePartUse =
     input.chest !== undefined
       ? asPartUse(input.chest)
       : asPartUse(
-          declareFurnishingPartLeaf({
+          AutoMovieArchetypeDrawerUnit.part({
+            kind: "chest",
             width: chestWidth,
-            height: 0.9,
             depth: chestDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 480 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.45, 0),
-                surface: {
-                  type: "rectangle",
-                  width: chestWidth,
-                  depth: chestDepth,
-                },
-              },
-            },
           }),
         );
 

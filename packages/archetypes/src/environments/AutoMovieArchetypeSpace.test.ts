@@ -713,6 +713,15 @@ function ceilingLamp(channelId: string): IAutoMoviePartAssembly {
     joins: {},
     ports: { mount: A.ref("body", "mount") },
     controls: { dimmer: { channel: channelId } },
+    lights: {
+      [channelId]: {
+        type: "point",
+        at: A.ref("body", "mount"),
+        color: { r: 1, g: 0.96, b: 0.9 },
+        intensity: 80,
+        range: 8,
+      },
+    },
     rig: {
       channels: [
         { id: channelId, unit: "share", range: { least: 0, most: 1 }, rest: 1 },
@@ -987,6 +996,15 @@ test("reuses an opening in independent rooms", () => {
       assert.ok(opening?.profile !== undefined, `Missing opening ${id}`);
       return Math.min(...opening.profile.outline.map(({ y }) => y));
     };
+    const openingHeadroomOf = (
+      layer: typeof westLayer,
+      id: string,
+    ): number => {
+      const opening = layer.openings.find((entry) => entry.id === id);
+      assert.ok(opening?.profile !== undefined, `Missing opening ${id}`);
+      const ys: number[] = opening.profile.outline.map(({ y }) => y);
+      return Math.max(...ys) - Math.min(...ys);
+    };
 
     // Changing only east's upper floor doorway width leaves east's ground floor and west's upper floor unchanged.
     assert.equal(
@@ -1017,8 +1035,30 @@ test("reuses an opening in independent rooms", () => {
       nclose(openingSillOf(westLayer, "ground/doorway"), 0, 1e-9),
       true,
     );
+    assert.equal(
+      nclose(openingHeadroomOf(westLayer, "ground/doorway"), 2.1, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingHeadroomOf(westLayer, "upper/doorway"), 2.1, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingHeadroomOf(westLayer, "ground/serviceSlider"), 2.1, 1e-9),
+      true,
+    );
+    assert.equal(
+      nclose(openingHeadroomOf(westLayer, "ground/view"), 1.2, 1e-9),
+      true,
+    );
 
-    // Both floors are connected by the interior stair and keep distinct lighting placements.
+    // Both floors keep their own support surfaces and stair connection.
+    const groundSupport = westLayer.spaces.find((s) => s.id === "ground/hall");
+    const upperSupport = westLayer.spaces.find((s) => s.id === "upper/hall");
+    assert.ok(groundSupport !== undefined && upperSupport !== undefined);
+    assert.ok((groundSupport.surfaces?.length ?? 0) > 0);
+    assert.ok((upperSupport.surfaces?.length ?? 0) > 0);
+    assert.notDeepEqual(groundSupport.surfaces, upperSupport.surfaces);
     assert.ok(
       westLayer.connectors.some(
         ({ id, spaces }) =>
@@ -1027,9 +1067,15 @@ test("reuses an opening in independent rooms", () => {
           spaces.includes("upper/hall"),
       ),
     );
-    // Verify signed swing on shared AC32 doubleSwing and linear travel on user-provided slider via compiler.parts.
+    // Verify signed swing on shared AC32 doubleSwing, linear travel on user-provided slider,
+    // and independent lighting dimmer channels for ground vs upper floor via compiler.parts.
     requireArchetypeFixture(
-      compiler.parts.replace([doubleDoorModel, sliderModel]),
+      compiler.parts.replace([
+        doubleDoorModel,
+        sliderModel,
+        groundLampModel,
+        upperLampModel,
+      ]),
     );
     const doorReader = requireArchetypeFixture(
       compiler.parts.prepare(doubleDoorModel.id, {
@@ -1043,17 +1089,44 @@ test("reuses an opening in independent rooms", () => {
         controls: ["open"],
       }),
     );
+    const groundLampReader = requireArchetypeFixture(
+      compiler.parts.prepare(groundLampModel.id, {
+        ports: ["mount"],
+        controls: ["dimmer"],
+      }),
+    );
+    const upperLampReader = requireArchetypeFixture(
+      compiler.parts.prepare(upperLampModel.id, {
+        ports: ["mount"],
+        controls: ["dimmer"],
+      }),
+    );
     try {
       const swung = requireArchetypeFixture(
         doorReader.pose({ leftSwing: 90, rightSwing: 0 }),
       );
       assert.equal(nclose(swung.values.leftSwing!, 90, 1e-9), true);
       assert.equal(nclose(swung.values.rightSwing!, 0, 1e-9), true);
+      const reverseSwung = requireArchetypeFixture(
+        doorReader.pose({ leftSwing: -90, rightSwing: 45 }),
+      );
+      assert.equal(nclose(reverseSwung.values.leftSwing!, -90, 1e-9), true);
+      assert.equal(nclose(reverseSwung.values.rightSwing!, 45, 1e-9), true);
       const slid = requireArchetypeFixture(sliderReader.pose({ open: 1.0 }));
       assert.equal(nclose(slid.values.open!, 1.0, 1e-9), true);
+      const dimGround = requireArchetypeFixture(
+        groundLampReader.pose({ dimmer: 0.25 }),
+      );
+      const brightUpper = requireArchetypeFixture(
+        upperLampReader.pose({ dimmer: 0.85 }),
+      );
+      assert.equal(nclose(dimGround.values.dimmer!, 0.25, 1e-9), true);
+      assert.equal(nclose(brightUpper.values.dimmer!, 0.85, 1e-9), true);
     } finally {
       doorReader.close();
       sliderReader.close();
+      groundLampReader.close();
+      upperLampReader.close();
     }
 
     const groundLamp = westBuilding.places.find(
@@ -1414,6 +1487,30 @@ test("composes all room-kit spaces, keyed repetitions, lift and passage spaces",
       customRoom.places.map(({ name }) => name),
       ["pedestal", "stools"],
     );
+
+    // Default room kits compose real AC33/AC35 part assemblies (not plain box stubs).
+    const defaultGym: IAutoMoviePartSpace =
+      AutoMovieArchetypeEnvironmentFurnishing.gymSpace({
+        id: "gym-default",
+        stations: 2,
+        aisle: 0.95,
+      });
+    for (const [spaceName, space] of [
+      ["gym", defaultGym],
+      ["bedroom", bedroom],
+      ["cafe", cafe],
+      ["kitchen", kitchenNoSink],
+      ["living", living],
+      ["office", office],
+    ] as const) {
+      for (const placement of space.places) {
+        assert.equal(
+          placement.use.part.type,
+          "assembly",
+          `${spaceName}/${placement.name} should compose a real part assembly`,
+        );
+      }
+    }
 
     // Compose lift space and verify both stops compile cleanly.
     const liftSpace: IAutoMoviePartSpace = AutoMovieArchetypeSpace.lift({

@@ -7,8 +7,9 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBench } from "../../models/gym/AutoMovieArchetypeBench";
+import { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -30,42 +31,15 @@ export function declareGymSpace(
     input.bench !== undefined
       ? asPartUse(input.bench)
       : asPartUse(
-          declareFurnishingPartLeaf({
+          AutoMovieArchetypeBench.part({
             width: benchWidth,
-            height: 0.45,
-            depth: benchLength,
-            material: "steel",
-            weight: { type: "density", kgPerM3: 800 },
-            sites: {
-              seat: {
-                frame: spaceFrame(0, 0.225, benchLength / 2),
-                surface: {
-                  type: "rectangle",
-                  width: benchWidth,
-                  depth: benchLength,
-                },
-              },
-            },
+            length: benchLength,
           }),
         );
   const dumbbellUse: IAutoMoviePartUse =
     input.dumbbell !== undefined
       ? asPartUse(input.dumbbell)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 0.32,
-            height: 0.14,
-            depth: 0.14,
-            material: "steel",
-            weight: { type: "measured", kg: 10 },
-            sites: {
-              grip: {
-                frame: spaceFrame(0, 0, 0),
-                surface: { type: "span", radius: 0.016, length: 0.13 },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeDumbbell.part());
 
   const startX: number = -((input.stations - 1) * pitch) / 2;
   const sideOffset: number = benchWidth / 2 + reach;

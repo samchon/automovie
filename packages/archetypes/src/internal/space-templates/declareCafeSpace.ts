@@ -7,9 +7,10 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -36,64 +37,26 @@ export function declareCafeSpace(
     input.counter !== undefined
       ? asPartUse(input.counter)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: input.width,
-            height: 1.05,
+          AutoMovieArchetypeTable.part({
+            kind: "counter",
+            length: input.width,
             depth: counterDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 550 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.525, 0),
-                surface: {
-                  type: "rectangle",
-                  width: input.width,
-                  depth: counterDepth,
-                },
-              },
-            },
           }),
         );
   const tableUse: IAutoMoviePartUse =
     input.table !== undefined
       ? asPartUse(input.table)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: tableWidth,
-            height: 0.75,
+          AutoMovieArchetypeTable.part({
+            kind: "dining",
+            length: tableWidth,
             depth: tableDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 550 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.375, 0),
-                surface: {
-                  type: "rectangle",
-                  width: tableWidth,
-                  depth: tableDepth,
-                },
-              },
-            },
           }),
         );
   const chairUse: IAutoMoviePartUse =
     input.chair !== undefined
       ? asPartUse(input.chair)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 0.45,
-            height: 0.45,
-            depth: 0.45,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 550 },
-            sites: {
-              seat: {
-                frame: spaceFrame(0, 0.225, 0.225),
-                surface: { type: "rectangle", width: 0.45, depth: 0.45 },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeSeat.part({ kind: "dining" }));
 
   const rowZ: number = -halfDepth + counterDepth + approach + tableDepth / 2;
   const startX: number = -((input.tables - 1) * pitch) / 2;

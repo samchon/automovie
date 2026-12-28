@@ -7,9 +7,12 @@ import type {
 
 import type { AutoMovieArchetypeEnvironmentFurnishing } from "../../environments/AutoMovieArchetypeEnvironmentFurnishing";
 import { AutoMovieArchetypePart } from "../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeBookcase } from "../../models/furniture/AutoMovieArchetypeBookcase";
+import { AutoMovieArchetypeDrawerUnit } from "../../models/furniture/AutoMovieArchetypeDrawerUnit";
+import { AutoMovieArchetypeSeat } from "../../models/furniture/AutoMovieArchetypeSeat";
+import { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { SPACE_QUATERNIONS } from "./SPACE_QUATERNIONS";
 import { asPartUse } from "./asPartUse";
-import { declareFurnishingPartLeaf } from "./declareFurnishingPartLeaf";
 import { spaceFrame } from "./spaceFrame";
 
 /**
@@ -34,66 +37,29 @@ export function declareOfficeSpace(
     input.desk !== undefined
       ? asPartUse(input.desk)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: deskWidth,
-            height: 0.74,
+          AutoMovieArchetypeTable.part({
+            kind: "desk",
+            length: deskWidth,
             depth: deskDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 550 },
-            sites: {
-              top: {
-                frame: spaceFrame(0, 0.37, 0),
-                surface: {
-                  type: "rectangle",
-                  width: deskWidth,
-                  depth: deskDepth,
-                },
-              },
-            },
           }),
         );
   const chairUse: IAutoMoviePartUse =
     input.chair !== undefined
       ? asPartUse(input.chair)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 0.5,
-            height: 0.45,
-            depth: 0.5,
-            material: "fabric",
-            weight: { type: "density", kgPerM3: 320 },
-            sites: {
-              seat: {
-                frame: spaceFrame(0, 0.225, 0.25),
-                surface: { type: "rectangle", width: 0.5, depth: 0.5 },
-              },
-            },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeSeat.part({ kind: "office" }));
   const filingUse: IAutoMoviePartUse =
     input.filing !== undefined
       ? asPartUse(input.filing)
       : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 0.46,
-            height: 1.32,
+          AutoMovieArchetypeDrawerUnit.part({
+            kind: "filingCabinet",
             depth: filingDepth,
-            material: "steel",
-            weight: { type: "density", kgPerM3: 380 },
           }),
         );
   const bookcaseUse: IAutoMoviePartUse =
     input.bookcase !== undefined
       ? asPartUse(input.bookcase)
-      : asPartUse(
-          declareFurnishingPartLeaf({
-            width: 1.2,
-            height: 1.8,
-            depth: bookcaseDepth,
-            material: "wood",
-            weight: { type: "density", kgPerM3: 500 },
-          }),
-        );
+      : asPartUse(AutoMovieArchetypeBookcase.part({ depth: bookcaseDepth }));
 
   const startZ: number = -((input.desks - 1) * pitch) / 2;
   const deskCopies: IAutoMoviePartCopy[] = [];
