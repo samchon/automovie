@@ -1,4 +1,4 @@
-import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import { AutoMovieGeometryPlanarGeometry as Planar, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IHumanSkinContour } from "../../garment-wearer/IHumanSkinContour";
@@ -35,17 +35,29 @@ export function readHumanNeckBaseGirth({ cut, neckBack, sideNeckCenter }: {
   readonly right: IAutoMovieVector3;
   readonly included: number;
 } {
-  const level: IHumanSkinTape | null = findHumanSkinTape(cut(sideNeckCenter, UP), sideNeckCenter, { left: LEFT, front: FRONT, up: UP });
-  if (level === null) throw new Error(`No neck skin at ${JSON.stringify(sideNeckCenter)}.`);
-  const { points, chords } = level.contour;
+  // Both parts can surround the neck before the join. The jaw can
+  // have a longer perimeter while the trunk still supports the sides.
+  const outlines = cut(sideNeckCenter, UP);
+  const plane = { left: LEFT, front: FRONT, up: UP };
+  const levels = outlines.filter((contour) => {
+    const tape: IHumanSkinTape | null = findHumanSkinTape([contour], sideNeckCenter, plane);
+    return tape && Planar.placeInRing({ x: 0, y: 0 }, tape.hull) > 0;
+  });
+  if (!levels.length) {
+    const nearest = findHumanSkinTape(outlines, sideNeckCenter, plane);
+    if (!nearest) throw new Error(`No neck skin at ${JSON.stringify(sideNeckCenter)}.`);
+    levels.push(nearest.contour);
+  }
+  const points = levels.flatMap((contour) => contour.points);
   /** The side neck point of one side, in the middle of the stretch that lies as far out. */
   const sideOf = (way: 1 | -1): IAutoMovieVector3 => {
     const far: IAutoMovieVector3 = points.reduce((most, one) => (way * one.x > way * most.x ? one : most));
     const inner: number = far.x - way * FLAT;
-    const ends: number[] = chords.flatMap(([i, k]) => {
-      const [a, b]: [IAutoMovieVector3, IAutoMovieVector3] = [points[i]!, points[k]!];
+    const ends: number[] = levels.flatMap((ring) => ring.chords.flatMap(([i, k]) => {
+      const a = ring.points[i]!;
+      const b = ring.points[k]!;
       return (a.x < inner) === (b.x < inner) ? [] : [a.z + (b.z - a.z) * (inner - a.x) / (b.x - a.x)];
-    });
+    }));
     return { ...far, z: (Math.min(...ends) + Math.max(...ends)) / 2 };
   };
   const [left, right]: [IAutoMovieVector3, IAutoMovieVector3] = [sideOf(1), sideOf(-1)];

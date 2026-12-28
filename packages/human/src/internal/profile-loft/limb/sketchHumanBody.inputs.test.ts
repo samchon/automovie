@@ -2,6 +2,7 @@ import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanParameters } from "@au
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAPTURE_PEOPLE } from "../../../executable/capture/HUMAN_CAPTURE_PEOPLE";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { M_FINISHED_PARAMETERS } from "../../../executable/capture/people/M_FINISHED_PARAMETERS";
@@ -49,7 +50,7 @@ test.each(FINISHED)("a finish keeps the sizes of %s", (_, finished, plain): void
     assert.deepEqual(finished[part], plain[part], part);
 });
 
-test.each(INPUTS)("every size that %s states is the one that is drawn", (_, params): void => {
+test.each(INPUTS)("resolution retains every stated measure of %s", (_, params): void => {
   const resolved: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(params);
   const { anatomy } = params.body;
   assert.deepEqual(Object.fromEntries(Object.keys(anatomy).map((key) => [key, resolved[key as keyof typeof resolved]])), anatomy);
@@ -81,7 +82,7 @@ test.each(INPUTS.filter(([name]) => !MEASURED.has(name)))("the sections of %s ha
     if (typeof value !== "number")
       return !HUMAN_SKETCH_MEASURES.has(key) && typeof value === "string" && value.trim().length > 0
         ? [] : [`${key}: ${asked.toFixed(1)} asked, ${value} read`];
-    return !(Math.abs(value - asked) <= Math.max(2, 0.005 * asked))
+    return !within.size(value, asked)
       ? [`${key}: ${asked.toFixed(1)} asked, ${value.toFixed(1)} read`]
       : [];
   });

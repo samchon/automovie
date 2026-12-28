@@ -41,6 +41,28 @@ function near(drawn: number, expected: number): void {
 }
 
 describe("readHumanNeckBaseGirth", (): void => {
+  test.each([false, true])("the wider neck carries the sides under a longer jaw contour, reversed %s", (reverse) => {
+    const ring = (x: number, z: number, dx: number, dz: number) => ({
+      points: [[x - dx, z], [x, z - dz], [x + dx, z], [x, z + dz]]
+        .map(([left, front]) => ({ x: left!, y: SIDE, z: front! })),
+      chords: [[0, 1], [1, 2], [2, 3], [3, 0]] as const,
+      faces: [0, 1, 2, 3],
+    });
+    const neck = ring(0, 0, 60, 48);
+    const jaw = ring(0, 24, 52, 72);
+    const arm = ring(180, 0, 40, 35);
+    const rings = [neck, jaw, arm];
+    if (reverse) rings.reverse();
+    const tape = readHumanNeckBaseGirth({
+      cut: () => rings,
+      neckBack: { x: 0, y: SIDE, z: -48 },
+      sideNeckCenter: { x: 0, y: SIDE, z: 0 },
+    });
+    assert.deepEqual([tape.left.x, tape.right.x, tape.middle.z], [60, -60, 0]);
+    // Both contours still support the tape. The jaw projects forward to 96.
+    assert.ok(tape.girth > 4 * Math.sqrt(60 ** 2 + 48 ** 2));
+  });
+
   test("goes level round a neck whose points lie at one height", (): void => {
     near(read(SIDE, SIDE - 150), 2 * Math.PI * RADIUS);
   });

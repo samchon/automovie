@@ -9,6 +9,7 @@ import type {
 } from "@automovie/interface";
 import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -141,7 +142,7 @@ function lower({ joints, stated, sketches: { leg, trunk } }: ReturnType<typeof d
     const firstTrunk = floorOf(edges(trunk, flip));
     const firstRow = Math.min(...trunk.rows[0]!.filter(([x]) => x === 0).map(([, y]) => y));
     const floor = Math.min(firstLeg, firstTrunk);
-    if (Math.abs(floor - target) > Math.max(2, 0.005 * stated.inseam))
+    if (!within.position([0, floor, 0], [0, target, 0], stated.inseam))
       misses.push(`inseam ${floor - target} mm: leg ${firstLeg - target}, trunk ${firstTrunk - target}, cap ${trunk.start[1] - target}, row ${firstRow - target}`);
     // The sampled levels lie farther apart than the budget of the height, so
     // they only check that the exact peak is one.
@@ -149,8 +150,7 @@ function lower({ joints, stated, sketches: { leg, trunk } }: ReturnType<typeof d
     assert.ok(peak.girth >= sampled.girth);
     const height = peak.y - stated.calfHeight;
     const size = peak.girth - stated.calfCircumference;
-    if (Math.abs(height) > Math.max(2, stated.calfHeight * 0.005) ||
-      Math.abs(size) > Math.max(2, stated.calfCircumference * 0.005))
+    if (!within.size(peak.y, stated.calfHeight) || !within.size(peak.girth, stated.calfCircumference))
       misses.push(`calf height ${height}, girth ${size}, girth at requested height ${asked.girth - stated.calfCircumference}`);
   }
   assert.deepEqual(misses, []);
@@ -236,8 +236,7 @@ function landmarks({ joints, stated, sketches, notes }: ReturnType<typeof draw>)
     // Nobody has asked for a high hip that the survey leaves out.
     if (asked === undefined) return [];
     const error = observed[key] - asked;
-    // Keep the final skin's 2 mm chord or half-percent tape budget.
-    if (Math.abs(error) <= Math.max(2, 0.005 * asked)) return [];
+    if (within.size(observed[key], asked)) return [];
     const findings = notes.filter((note: IAutoMovieConstructionDiagnostic) => note.detail.includes(key));
     return [{ key, error, findings }];
   });
