@@ -11,6 +11,49 @@ import { playActs } from "./playActs";
 import { readPlayed } from "./readPlayed";
 import { REACHER_HEIGHT } from "./REACHER_HEIGHT";
 
+test.each([8, 16])("a play resolves names once across %i samples and keeps unused channels cold", (count) => {
+  const body = placeReacher({ id: "bar", at: ORIGIN, length: 0.25, values: { lift: 20 } });
+  const source = playActs({ seconds: 1, gravity: 0, bodies: [body], statements: [] });
+  const before = source.motion.bodies[0]!;
+  const rig = before.rig;
+  const seen = { body: 0, site: 0, link: 0, joint: 0, moment: 0 };
+  const played = readPlayed({ ...source, motion: {
+    ...source.motion,
+    instants: source.motion.instants.map(({ statement, ...instant }) => ({
+      ...instant, statement: { ...statement, get path() { ++seen.moment; return statement.path; } },
+    })),
+    bodies: [{ ...before, get id() { ++seen.body; return before.id; }, rig: {
+      ...rig,
+      rig: { ...rig.rig, sites: rig.rig.sites!.map((site) => ({
+        ...site, get id() { ++seen.site; return site.id; },
+      })) },
+      links: rig.links.map((link) => ({ ...link, get id() { ++seen.link; return link.id; } })),
+      coordinates: rig.coordinates.map((coordinate) => ({
+        ...coordinate, get of() { ++seen.joint; return coordinate.of; },
+      })),
+    } }],
+  } });
+  const setup = { ...seen };
+  for (let i = 0; i < count; ++i) assert.equal(played.second("start"), 0);
+  const clock = { ...seen };
+  for (let i = 0; i < count; ++i) assert.deepEqual(played.frame("bar", null, i / count).position, ORIGIN);
+  const roots = { ...seen };
+  for (let i = 0; i < count; ++i) {
+    const at = i / count;
+    assert.deepEqual(played.frame("bar", "tip", at), source.frame("bar", "tip", at));
+    assert.equal(played.value("bar", "lift", at), 20);
+    assert.equal(played.value("bar", "lift", at, "about"), 20);
+  }
+  const moment = source.motion.instants.findIndex(({ statement }) => statement.path.join("/") === "start") + 1;
+  const cold = { body: 0, site: 0, link: 0, joint: 0, moment: 0 };
+  assert.deepEqual({ setup, clock, roots, seen }, {
+    setup: cold, clock: { ...cold, moment }, roots: { ...cold, moment, body: 1 },
+    seen: { body: 1, site: 1, link: rig.links.findIndex(({ id }) => id === "far") + 1, joint: 3, moment },
+  });
+  assert.throws(() => played.second("not there"), /has no second/);
+  assert.throws(() => played.value("bar", "lift", 0.5, "wrong"), /0 coordinates/);
+});
+
 test("read the three joints and frames from one sample per instant and side of each play", (): void => {
   const make = (lift: number) => {
     const body = placeReacher({ id: "bar", at: ORIGIN, length: 0.25, values: { lift } });
