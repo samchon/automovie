@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieNumberSum } from "@automovie/interface";
 
 /**
@@ -33,7 +34,7 @@ function group({ terms, factor, power, wrap }: IAutoMovieNumberSum.IGroup): numb
     total += scale(amount, term.factor);
   }
   const scaled: number = scale(total, factor);
-  const result: number = power === undefined ? scaled : scaled ** power;
+  const result: number = power === undefined ? scaled : AutoMovieGeometryMath.pow(scaled, power);
   if (wrap === undefined) return result;
   const angle: number = result % 360;
   return angle <= -180 ? angle + 360 : angle > 180 ? angle - 360 : angle;

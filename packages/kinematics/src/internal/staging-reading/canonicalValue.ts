@@ -14,7 +14,7 @@ export function canonicalValue(reading: IReading, value: unknown): string {
   const record = value as Readonly<Record<string, unknown>>;
   const isTable: boolean =
     record["type"] === "table" && "by" in record && "rows" in record;
-  const keys: readonly string[] = Object.keys(record).sort();
+  const keys: readonly string[] = Object.keys(record).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
   const parts: string[] = [];
   for (let i: number = 0; i < keys.length; ++i) {
     const key: string = keys[i]!;

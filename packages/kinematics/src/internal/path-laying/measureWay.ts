@@ -41,7 +41,10 @@ export function measureWay(
     }
     if (linear) {
       let squared = 0;
-      for (const at of axes) squared += coefficients[at + 1]! ** 2;
+      for (const at of axes) {
+        const rate = coefficients[at + 1]!;
+        squared += rate * rate;
+      }
       metres[piece + 1] = metres[piece]! + span * Math.sqrt(squared);
       continue;
     }

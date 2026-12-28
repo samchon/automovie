@@ -1,3 +1,4 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieNumberSum } from "@automovie/interface";
 
 /**
@@ -70,7 +71,7 @@ export function evaluateSum<QuantityT>(
     }
     const scaledSum: number | null = scale(total, factor, [...path, "factor"]);
     if (scaledSum === null) return null;
-    const result: number = power === undefined ? scaledSum : scaledSum ** power;
+    const result: number = power === undefined ? scaledSum : AutoMovieGeometryMath.pow(scaledSum, power);
     if (wrap === undefined) return result;
     const angle: number = result % 360;
     return angle <= -180 ? angle + 360 : angle > 180 ? angle - 360 : angle;
