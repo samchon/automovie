@@ -10,14 +10,18 @@ import { requestGarment } from "../garment-wear/requestGarment";
 import { prepareLoose } from "../loose-simulation/prepareLoose";
 import { settleLoose } from "../loose-simulation/settleLoose";
 import { SIDES, finger, tube } from "../test/bentTube";
-import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import { measureGarmentStretch } from "./measureGarmentStretch";
 import { prepareGarmentFaceLimit } from "./prepareGarmentFaceLimit";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
+import { readSheetLattice } from "./readSheetLattice";
 
-test("the one solver of sheets brings a sleeve to rest on a finger that has bent twice", (): void => {
+test.each(["mesh", "fixed"])("the one solver of sheets brings a sleeve to rest on a finger that has bent twice (%s)", (spacing): void => {
   const [straight, bent, sleeve] = [finger(false), finger(true), tube(0.01, 2, 28, false)];
-  const follow = Mesh.prepare(straight, undefined, undefined, GARMENT_FOLLOW);
+  // Keep the original starting shape and its work limit alongside the support-derived binding.
+  const lattice = spacing === "mesh"
+    ? readSheetLattice(straight)
+    : { cell: 0.022, detour: 0.004, home: 0.05 };
+  const follow = Mesh.prepare(straight, undefined, undefined, lattice);
   assert.ok(follow.success);
   const carry = follow.value(sleeve.positions);
   assert.ok(carry.success);

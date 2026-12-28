@@ -116,6 +116,37 @@ describe("prepareSheetRelaxing", (): void => {
     assert.ok(Math.abs(mutated[2]! - first[2]!) > 1e-4);
   });
 
+  test("a balanced strip skips the solve and still falls when its initial speed changes", (): void => {
+    // The two-column strip has no fill. Each pivot has two successors at
+    // most, so the factorization and one substitution each fit one sweep.
+    // Another sweep checks the residual. Showing the step, testing the gain
+    // and accepting it take the other three turns.
+    for (const count of [8, 16]) {
+      let turns = 0;
+      for (let trial = 1; trial <= count; ++trial) {
+        const masses = new Float64Array(2 * (ROWS + 1)).fill(1 / trial);
+        const solver = strip(masses, trial);
+        const places = lay(1);
+        const seconds = 1 / 4;
+        solver.look(places, places);
+        const speeds = new Float64Array(places.length);
+        for (let i = 1; i < speeds.length; i += 3) speeds[i] = trial * seconds;
+        solver.pace(speeds, seconds);
+        const balanced = solver.descend(places, none());
+        assert.ok(balanced.accepted);
+        assert.deepEqual(places, lay(1));
+        turns += balanced.turns;
+        solver.pace(new Float64Array(places.length), seconds);
+        const step = solver.descend(places, none());
+        assert.ok(step.accepted);
+        turns += step.turns;
+        for (let k = 0; k < places.length; k += 3)
+          assert.ok(Math.abs(places[k + 1]! - Math.floor(k / 6) + trial * seconds * seconds) < 1e-10);
+      }
+      assert.ok(turns <= (3 + 6) * count, String(turns));
+    }
+  });
+
   test("a strip between two fixed ends shares its length evenly", (): void => {
     const masses: Float64Array = Float64Array.from({ length: 2 * (ROWS + 1) }, (_, point) => point < 2 || point >= 2 * ROWS ? 0 : 1);
     const places: Float64Array = lay(1);

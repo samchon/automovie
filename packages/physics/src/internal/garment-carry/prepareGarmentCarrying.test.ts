@@ -4,10 +4,10 @@ import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 
 import { SIDES, finger, tube } from "../test/bentTube";
-import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import { prepareGarmentCarrying } from "./prepareGarmentCarrying";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
+import { readSheetLattice } from "./readSheetLattice";
 
 /** A grid of `side * side` steps in the plane `Z = height`, outward along `+Z`. */
 function grid(side: number, step: number, height: number): { positions: Float64Array; indices: number[] } {
@@ -116,6 +116,31 @@ describe("garment carrying", () => {
     assert.deepEqual(actual, expected);
   });
 
+  it("carries the same offset across a folded support when the length unit changes", () => {
+    const poses: Float64Array[] = [];
+    for (const unit of [1, 1 / 16, 16]) {
+      const support = grid(4, unit / 64, 0);
+      const sheet = wear(grid(1, unit / 64, unit / 128));
+      const carrier = prepareGarmentCarrying(support);
+      assert.ok(carrier.success);
+      const bound = carrier.value.bind({
+        ...sheet, clearance: unit / 1024, held: [0, 1, 2, 3],
+        fabric: { ...sheet.fabric, thickness: unit / 1024 },
+      });
+      assert.ok(bound.success);
+      const bent = support.positions.slice();
+      for (let i = 0; i < bent.length; i += 3) {
+        if (bent[i]! <= 0) continue;
+        bent[i + 2] = -0.6 * bent[i]!;
+        bent[i]! *= 0.8;
+      }
+      const pose = bound.value(bent, []).map((x) => x / unit);
+      assert.ok(pose[5]! < pose[2]!);
+      poses.push(pose);
+    }
+    for (const pose of poses.slice(1)) assert.deepEqual(pose, poses[0]);
+  });
+
   it("keeps the same contact band when a sheet and its support change scale", () => {
     const heights: number[] = [];
     for (const scale of [1, 16, 1 / 16]) {
@@ -188,8 +213,8 @@ describe("garment carrying", () => {
       const other = Float64Array.of(...positions, -d, -d, z / 2, d, -d, z / 2, 0, d, z / 2);
       const together = { positions: other, indices: [...indices, 4, 5, 6] };
       for (const [skin, follow] of [
-        [positions, Mesh.prepare({ positions, indices }, sheet, root, GARMENT_FOLLOW)],
-        [other, Mesh.prepare(together, undefined, undefined, GARMENT_FOLLOW)],
+        [positions, Mesh.prepare({ positions, indices }, sheet, root, readSheetLattice({ positions, indices }))],
+        [other, Mesh.prepare(together, undefined, undefined, readSheetLattice(together))],
       ] as const) {
         assert.ok(follow.success);
         const folded = skin.slice();
@@ -755,7 +780,7 @@ describe("garment carrying", () => {
           under: [{ touch: prepareGarmentTouch(sheet, body.positions), gap: 0.001, solid: true }],
         });
         bindings.push(anchors);
-        const follow = Mesh.prepare(body, sheet, undefined, GARMENT_FOLLOW);
+        const follow = Mesh.prepare(body, sheet, undefined, readSheetLattice(body));
         assert.ok(follow.success);
         const move = follow.value(sleeve.positions, anchors);
         assert.ok(move.success);
@@ -818,7 +843,7 @@ describe("garment carrying", () => {
     const beside = skin.positions.map((v, i) => i % 3 === 2 ? v + 0.019 : v);
     const count = skin.positions.length / 3;
     const faces = skin.indices.length / 3;
-    const follow = Mesh.prepare(skin, undefined, undefined, GARMENT_FOLLOW);
+    const follow = Mesh.prepare(skin, undefined, undefined, readSheetLattice(skin));
     assert.ok(follow.success);
     const carry = follow.value(sleeve.positions);
     assert.ok(carry.success);

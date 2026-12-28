@@ -69,6 +69,8 @@ export function prepareSheetRelaxing(
   const pushes: Float64Array = new Float64Array(size);
   const stood: Float64Array = new Float64Array(size);
   const firm: Float64Array = new Float64Array(count);
+  /** Minimum stiffness supplied by inertia or by a constrained direction. */
+  let least: number = 0;
   /** How far each fold had opened at the last look, and how far a way opens it. */
   const [opened, angles]: [Float64Array, Float64Array] = [
     new Float64Array(folds.length),
@@ -286,9 +288,11 @@ export function prepareSheetRelaxing(
 
   /** Read what weighs and moves on in a step from there. */
   function pace(speeds: Float64Array, seconds: number): void {
-    for (let node: number = 0; node < count; ++node)
-      firm[node] = masses[node]! / (seconds *
-      seconds);
+    least = tight;
+    for (let node: number = 0; node < count; ++node) {
+      firm[node] = masses[node]! / (seconds * seconds);
+      if (masses[node] !== 0) least = Math.min(least, firm[node]!);
+    }
     for (let k: number = 0; k < size; ++k) {
       const node: number = (k / 3) | 0;
       pushes[k] =
@@ -347,7 +351,7 @@ export function prepareSheetRelaxing(
             Math.abs(drawn[k]!) + Math.abs(rises[k]!) + Math.abs(pushes[k]!);
         rounds = ROUNDED * Number.EPSILON * (size * Math.abs(before) + coarse);
       }
-      turn += solve(levels) + 1;
+      turn += solve(levels, change === 0) + 1;
       let shows: number = show();
       const whole: boolean = shows <= shown + rounds;
       if (!whole) {
@@ -429,7 +433,12 @@ export function prepareSheetRelaxing(
    *
    * @returns How much work it was, in reads of all slots.
    */
-  function solve(levels: Float64Array): number {
+  function solve(levels: Float64Array, first: boolean): number {
+    for (let k: number = 0; k < size; ++k) left[k] = -slope[k]!;
+    filter(left, levels);
+    // A new descent starts from a zero step, including after a retry.
+    // Nothing asks for a correction if every free force already balances.
+    if (first && left.every((value) => value === 0)) return 0;
     for (let node: number = 0; node < count; ++node)
       for (let slot: number = rows[node]!; slot < rows[node +
         1]!; ++slot)
@@ -446,12 +455,18 @@ export function prepareSheetRelaxing(
       }
     }
     // What the step at the end of the last contacts misses.
-    ask(step);
-    for (let k: number = 0; k < size; ++k) left[k] = -slope[k]!;
-    filter(left, levels);
-    for (let k: number = 0; k < size; ++k) left[k]! -= asks[k]!;
-    way.fill(0);
+    const product: number = columns.length + 2 * ties.count;
     let work: number = 0;
+    let whole: number = 0;
+    if (!first) {
+      ask(step);
+      work += product;
+      for (let k: number = 0; k < size; ++k) {
+        left[k]! -= asks[k]!;
+        whole -= step[k]! * slope[k]!;
+      }
+    }
+    way.fill(0);
     // Each distance that changed asks for a turn of its own. So many of them are taken apart anew at once.
     if (stale * once > laid) wasted = Infinity;
     for (let own: number = 1, fresh: boolean = false; ; ) {
@@ -465,31 +480,37 @@ export function prepareSheetRelaxing(
         way.fill(0);
       }
       eased.set(left);
-      const cost: number = factor.solve(eased) +
-        columns.length +
-        2 * ties.count;
+      const cost: number = factor.solve(eased);
       filter(eased, levels);
-      once = cost;
+      once = cost + product;
       wasted += cost;
       work += cost;
-      let [next, whole]: [number, number] = [0, 0];
-      for (let k: number = 0; k < size; ++k) {
-        next += left[k]! * eased[k]!;
-        whole -= step[k]! * slope[k]!;
-      }
+      let next: number = 0;
+      for (let k: number = 0; k < size; ++k) next += left[k]! * eased[k]!;
       if (next <= SHARE * SHARE * whole) break;
       for (let k: number = 0; k < size; ++k)
         way[k] = eased[k]! + (next /
         own) * way[k]!;
       own = next;
       ask(way);
+      wasted += product;
+      work += product;
       let curves: number = 0;
       for (let k: number = 0; k < size; ++k) curves += way[k]! * asks[k]!;
       const goes: number = own / curves;
+      let square: number = 0;
+      whole = 0;
       for (let k: number = 0; k < size; ++k) {
         step[k]! += goes * way[k]!;
         left[k]! -= goes * asks[k]!;
+        square += left[k]! * left[k]!;
+        whole -= step[k]! * slope[k]!;
       }
+      // For a fresh factor the quadratic form includes at least the inertia
+      // of every free direction and the holding stiffness of every other.
+      // Stretch, bending and contact add positive semidefinite terms. Thus
+      // r' A^-1 r <= |r|² / least. Otherwise keep the full energy check.
+      if (fresh && least > 0 && square / least <= SHARE * SHARE * whole) break;
     }
     return Math.ceil(work / columns.length);
   }

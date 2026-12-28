@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMeshFollow as Mesh } from "@automovie/geometry";
 import type { IAutoMovieGarmentSolver } from "@automovie/interface";
 
-import { GARMENT_FOLLOW } from "./GARMENT_FOLLOW";
 import type { IGarmentTouch } from "./IGarmentTouch";
 import { prepareGarmentSettle } from "./prepareGarmentSettle";
 import { prepareGarmentTouch } from "./prepareGarmentTouch";
+import { readSheetLattice } from "./readSheetLattice";
 
 /**
  * Prepare a skin that carries cloth into its poses: every cloth first keeps its
@@ -21,7 +21,7 @@ export const prepareGarmentCarrying: IAutoMovieGarmentSolver["prepareCarrying"] 
     { ...skin, positions: neutral },
     sheet,
     root,
-    GARMENT_FOLLOW,
+    readSheetLattice({ positions: neutral, indices: sheet.indices }),
   );
   if (!followed.success) return followed;
   const follow = followed.value;
