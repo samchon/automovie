@@ -10,6 +10,7 @@ import { familyFinding } from "../family/familyFinding";
 import type { IModelMeasure } from "../model-draw/IModelMeasure";
 import { drawModel } from "../model-draw/drawModel";
 import { modelArithmetic } from "../model-draw/modelArithmetic";
+import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
 
 type Path = readonly (string | number)[];
 type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
@@ -90,6 +91,20 @@ export function bindPartSpaceQuantities(
       let anyChildChanged = false;
       active.add(current);
       const nextChildren: IAutoMoviePartSpace.IChild[] = current.children.map((child, i) => {
+        if ("repeat" in child && child.repeat !== undefined) {
+          const repeated = bindRepeatedChild(
+            child,
+            i,
+            spacePath,
+            source,
+            parentValues,
+            parentUnits,
+            nextSeed,
+            undefined,
+          );
+          if (repeated.changed) anyChildChanged = true;
+          return repeated.child;
+        }
         const childHasOwn =
           child.seed !== undefined ||
           child.values !== undefined ||
@@ -273,6 +288,18 @@ export function bindPartSpaceQuantities(
 
     const boundChildren = current.children
       ? current.children.map((child, i) => {
+          if ("repeat" in child && child.repeat !== undefined) {
+            return bindRepeatedChild(
+              child,
+              i,
+              spacePath,
+              source,
+              values,
+              units,
+              effectiveSeed,
+              bindPayload,
+            ).child;
+          }
           const at: Path = [...source, "children", i];
           const raw = child as {
             readonly frame?: unknown;
@@ -324,6 +351,142 @@ export function bindPartSpaceQuantities(
       values: undefined,
     };
     return { space: resultSpace, changed: true };
+  }
+
+  function bindRepeatedChild(
+    child: IAutoMoviePartSpace.IChildRepeated,
+    index: number,
+    spacePath: readonly string[],
+    source: Path,
+    parentValues: Readonly<Record<string, number>>,
+    parentUnits: Readonly<Record<string, string>>,
+    effectiveSeed: number | undefined,
+    bindPayload: (<T>(payload: T, rootSegs: Path, defaultUnit?: string) => T) | undefined,
+  ): { readonly child: IAutoMoviePartSpace.IChildRepeated; readonly changed: boolean } {
+    const at: Path = [...source, "children", index];
+    const rep = child.repeat;
+    let repeatChanged = false;
+    const nextCount = bindPayload && rep.count !== undefined
+      ? bindPayload(rep.count, ["children", index, "repeat", "count"], "")
+      : rep.count;
+    const nextSpan = bindPayload && rep.span !== undefined
+      ? bindPayload(rep.span, ["children", index, "repeat", "span"], "m")
+      : rep.span;
+    const nextRelation = bindPayload
+      ? bindPayload(rep.relation, ["children", index, "repeat", "relation"])
+      : rep.relation;
+    if (nextCount !== rep.count || nextSpan !== rep.span || nextRelation !== rep.relation) {
+      repeatChanged = true;
+    }
+    const boundRepeatBase: IAutoMoviePartSpace.IChildRepeat = repeatChanged
+      ? {
+          ...rep,
+          ...(nextCount !== undefined ? { count: nextCount } : {}),
+          ...(nextSpan !== undefined ? { span: nextSpan } : {}),
+          relation: nextRelation,
+        }
+      : rep;
+
+    const childHasOwn =
+      child.seed !== undefined ||
+      child.values !== undefined ||
+      child.bindings !== undefined ||
+      Object.keys(parentValues).length > 0 ||
+      spaceTreeHasQuantities(child.space, active);
+    const hasPerKeyDraw = spaceTreeHasRandomDraw(child.space, active);
+    const hasByKey = rep.byKey !== undefined && Object.keys(rep.byKey).length > 0;
+    if (!repeatChanged && !childHasOwn && !hasPerKeyDraw && !hasByKey) {
+      return { child, changed: false };
+    }
+
+    const derivedBaseSeed: number | undefined =
+      effectiveSeed !== undefined ? childStreamSeed(effectiveSeed, child.name) : undefined;
+    // Bind the shared template space ONCE so equal members share a single bound space identity.
+    const sharedSub = bindSpace(
+      child.space,
+      [...spacePath, child.name],
+      [...at, "space"],
+      parentValues,
+      parentUnits,
+      derivedBaseSeed,
+      child.seed,
+      child.values,
+      child.bindings,
+      at,
+    );
+
+    const nextByKey: Record<string, IAutoMoviePartSpace.IChildRepeatOverride> = {};
+    let byKeyChanged = false;
+    const keysToBind = new Set<string>();
+    if (hasPerKeyDraw) {
+      const expanded = expandPartSpaceRepeat(boundRepeatBase, [...at, "repeat"]);
+      for (const key of expanded.keys) keysToBind.add(key);
+    }
+    if (rep.byKey) {
+      for (const key of Object.keys(rep.byKey)) keysToBind.add(key);
+    }
+    for (const key of keysToBind) {
+      const ov = rep.byKey && Object.hasOwn(rep.byKey, key) ? rep.byKey[key] : undefined;
+      const targetSpace = ov?.space ?? child.space;
+      const ovHasWork =
+        hasPerKeyDraw ||
+        ov?.seed !== undefined ||
+        ov?.values !== undefined ||
+        ov?.bindings !== undefined ||
+        (ov?.space !== undefined && (Object.keys(parentValues).length > 0 || spaceTreeHasQuantities(ov.space, active)));
+      if (!ovHasWork) {
+        if (ov) nextByKey[key] = ov;
+        continue;
+      }
+      // Key-derived stream seed depends ONLY on `child.name` and literal `key`, never array index.
+      const keySeed: number | undefined =
+        effectiveSeed !== undefined
+          ? childStreamSeed(effectiveSeed, `${child.name}/${key}`)
+          : undefined;
+      const mergedValues =
+        child.values || ov?.values
+          ? { ...child.values, ...ov?.values }
+          : undefined;
+      const mergedBindings =
+        child.bindings || ov?.bindings
+          ? { ...child.bindings, ...ov?.bindings }
+          : undefined;
+      const sub = bindSpace(
+        targetSpace,
+        [...spacePath, child.name, key],
+        ov?.space ? [...at, "repeat", "byKey", key, "space"] : [...at, "space"],
+        parentValues,
+        parentUnits,
+        keySeed,
+        ov?.seed ?? child.seed,
+        mergedValues,
+        mergedBindings,
+        ov ? [...at, "repeat", "byKey", key] : at,
+      );
+      nextByKey[key] = { space: sub.space };
+      byKeyChanged = true;
+    }
+
+    const nextRepeat: IAutoMoviePartSpace.IChildRepeat = byKeyChanged
+      ? { ...boundRepeatBase, byKey: nextByKey }
+      : boundRepeatBase;
+    const changed =
+      repeatChanged ||
+      byKeyChanged ||
+      sharedSub.changed ||
+      child.bindings !== undefined ||
+      child.values !== undefined;
+    if (!changed) return { child, changed: false };
+    return {
+      child: {
+        ...child,
+        repeat: nextRepeat,
+        space: sharedSub.space,
+        bindings: undefined,
+        values: undefined,
+      },
+      changed: true,
+    };
   }
 
   function evaluateExpressionAt(
@@ -556,6 +719,33 @@ function spaceTreeHasQuantities(
     ) {
       return true;
     }
+    if ("repeat" in child && child.repeat?.byKey) {
+      for (const ov of Object.values(child.repeat.byKey)) {
+        if (
+          ov.seed !== undefined ||
+          ov.values !== undefined ||
+          ov.bindings !== undefined ||
+          (ov.space !== undefined && spaceTreeHasQuantities(ov.space, nextSeen))
+        ) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+function spaceTreeHasRandomDraw(
+  space: IAutoMoviePartSpace,
+  seen: ReadonlySet<IAutoMoviePartSpace>,
+): boolean {
+  if (seen.has(space)) return false;
+  if (space.draw !== undefined) return true;
+  if (!space.children?.length) return false;
+  const nextSeen = new Set(seen);
+  nextSeen.add(space);
+  for (const child of space.children) {
+    if (spaceTreeHasRandomDraw(child.space, nextSeen)) return true;
   }
   return false;
 }
@@ -581,6 +771,9 @@ const METRE_FIELDS: ReadonlySet<string> = new Set([
   "height",
   "depth",
   "radius",
+  "chord",
+  "stepX",
+  "stepZ",
   "length",
   "spacing",
   "gap",
@@ -610,6 +803,7 @@ const DEGREE_FIELDS: ReadonlySet<string> = new Set([
   "pitch",
   "roll",
   "angle",
+  "stepAngle",
 ]);
 
 const PLAIN_FIELDS: ReadonlySet<string> = new Set([

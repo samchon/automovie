@@ -5,6 +5,8 @@ import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieErrorBase,
   IAutoMovieGeometryError,
+  IAutoMovieModelReader,
+  IAutoMoviePartSpace,
   IAutoMovieResult,
   IAutoMovieRouteError,
   IAutoMovieRouteManner,
@@ -19,6 +21,7 @@ import { installEnvironment } from "../internal/environment-runtime/installEnvir
 import { loadedDeckGround } from "../internal/environment-runtime/loadedDeckGround";
 import { planLinkRoute as planLinkRouteInternal } from "../internal/environment-runtime/planLinkRoute";
 import { bindPartSpaceQuantities as bindPartSpaceQuantitiesInternal } from "../internal/part-model/bindPartSpaceQuantities";
+import { expandPartSpaceRepeat as expandPartSpaceRepeatInternal } from "../internal/part-model/expandPartSpaceRepeat";
 import { digestPlainContent } from "../internal/plain-content/digestPlainContent";
 import { askRoute } from "../internal/route-plan/askRoute";
 
@@ -63,6 +66,20 @@ export namespace AutoMovieGeometryEnvironment {
     options?: Parameters<typeof bindPartSpaceQuantitiesInternal>[1],
   ): ReturnType<typeof bindPartSpaceQuantitiesInternal> {
     return bindPartSpaceQuantitiesInternal(space, options);
+  }
+
+  /**
+   * Enumerate the surviving ordered member keys of a repeated child space (`IChildRepeat`),
+   * applying F24 count validation and `floor(length / spacing)` span sizing.
+   */
+  export function expandPartSpaceRepeat(
+    repeat: IAutoMoviePartSpace.IChildRepeat,
+    sourcePath: readonly (string | number)[] = [],
+  ): {
+    readonly keys: readonly string[];
+    readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
+  } {
+    return expandPartSpaceRepeatInternal(repeat, sourcePath);
   }
 
   /**

@@ -22,7 +22,11 @@ import type {
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
 import type { IAutoMovieGeometryPartSpaceCompiled } from "../../model/IAutoMovieGeometryPartSpaceCompiled";
 import type { IAutoMovieGeometryPartSpaceInput } from "../../model/IAutoMovieGeometryPartSpaceInput";
+import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
+import { cosBinary64 } from "../binary64/binary64Operations/cosBinary64";
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { sinBinary64 } from "../binary64/binary64Operations/sinBinary64";
+import { carrierCourse } from "../environment-runtime/carrierCourse";
 import { environmentLayout } from "../environment-runtime/environmentLayout";
 import { holdsChoice } from "../family/holdsChoice";
 import { weldDistance } from "../mesh-topology/weldDistance";
@@ -39,9 +43,11 @@ import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { compose } from "../rigid-transforms/transform/compose";
 import { identity } from "../rigid-transforms/transform/identity";
 import { of } from "../rigid-transforms/transform/of";
+import { prepareAxisAngle } from "../rotation/quaternion/prepareAxisAngle";
 import type { ILaidPartSpace } from "./ILaidPartSpace";
 import { assemblePartModel } from "./assemblePartModel";
 import { bindPartSpaceQuantities } from "./bindPartSpaceQuantities";
+import { expandPartSpaceRepeat } from "./expandPartSpaceRepeat";
 import { layPartSpace } from "./layPartSpace";
 import { partFrameToTransform } from "./partFrameToTransform";
 import { resolvePartWays } from "./resolvePartWays";
@@ -106,8 +112,20 @@ interface ISpaceMemo {
   readonly places: Map<string, ICachedPlaceFrame>;
 }
 
+interface IResolvedRepeatedMember {
+  readonly key: string;
+  readonly local: IAutoMovieTransform;
+  readonly space: IAutoMoviePartSpace;
+  readonly source: Path;
+}
+
 interface IRootMemo {
   readonly root: ISpaceMemo;
+  readonly owns: Map<IAutoMoviePartSpace, IOwn>;
+  readonly assemblies: Map<IAutoMoviePartUse, Map<string, {
+    readonly id: string;
+    readonly result: ReturnType<typeof assemblePartModel>;
+  }>>;
   readonly bindings: IAutoMovieGeometryPartSpaceInput["bindings"];
   readonly units: IAutoMovieGeometryPartSpaceInput["units"];
   readonly detail: IAutoMovieGeometryPartSpaceInput["detail"];
@@ -143,6 +161,7 @@ interface ILocalSpaceContext {
   readonly childState: Map<string, "visiting" | "resolved" | "failed">;
   readonly placeLocal: Map<string, IAutoMovieTransform>;
   readonly childLocal: Map<string, IAutoMovieTransform>;
+  readonly childRepeated: Map<string, readonly IResolvedRepeatedMember[]>;
   readonly placeCompiled: Map<string, IAutoMovieGeometryPartCompiled>;
   readonly placeCopyMap: Map<string, Map<string, {
     readonly offset: IAutoMovieTransform;
@@ -186,12 +205,18 @@ function resolve(
   const occupied = new Set<string>();
   const ways: IAutoMovieGeometryPartSpaceCompiled.IWay[] = [];
   const routes = new Map<IAutoMoviePartSpace, ReturnType<typeof resolvePartWays>>();
-  const owns: Map<IAutoMoviePartSpace, IOwn> = new Map();
+  const owns: Map<IAutoMoviePartSpace, IOwn> = sameAssemblers && prevRoot
+    ? new Map(prevRoot.owns)
+    : new Map();
   const layoutAnchorCache: Map<IAutoMoviePartSpace, ILayoutAnchors> = new Map();
-  const assemblies = new Map<IAutoMoviePartUse, {
-    readonly id: string;
-    readonly result: ReturnType<typeof assemblePartModel>;
-  }>();
+  const assemblies = sameAssemblers && prevRoot
+    ? new Map(
+        [...prevRoot.assemblies.entries()].map(([use, bucket]) => [use, new Map(bucket)]),
+      )
+    : new Map<IAutoMoviePartUse, Map<string, {
+        readonly id: string;
+        readonly result: ReturnType<typeof assemblePartModel>;
+      }>>();
   const fits = new Map<IAutoMoviePartOpening, {
     readonly compiled: IAutoMovieGeometryPartCompiled;
     readonly value: Pick<
@@ -228,6 +253,8 @@ function resolve(
   if (rootMemo) {
     SPACE_MEMOS.set(compiled, {
       root: rootMemo,
+      owns,
+      assemblies,
       bindings: input.bindings,
       units: input.units,
       detail: input.detail,
@@ -265,14 +292,32 @@ function resolve(
     const childList = space.children ?? [];
     for (const [i, child] of childList.entries()) {
       if (!ctx.validChildren.has(i)) continue;
-      resolveChildLocal(ctx, child.name, true);
+      if ("repeat" in child && child.repeat !== undefined) {
+        resolveRepeatedChild(ctx, child, i, true);
+      } else {
+        resolveChildLocal(ctx, child.name, true);
+      }
     }
     // Emit children in deterministic authored order.
     for (const [i, child] of childList.entries()) {
       if (!ctx.validChildren.has(i)) continue;
+      const at: Path = [...source, "children", i];
+      if ("repeat" in child && child.repeat !== undefined) {
+        const members = ctx.childRepeated.get(child.name);
+        if (!members) continue;
+        for (const member of members) {
+          visit(
+            member.space,
+            [...spacePath, child.name, member.key],
+            member.source,
+            compose(world, member.local),
+            undefined,
+          );
+        }
+        continue;
+      }
       const local = ctx.childLocal.get(child.name);
       if (!local) continue;
-      const at: Path = [...source, "children", i];
       const prevSubMemo = ctx.prevMemo?.children.get(child.name)?.subMemo;
       const subMemo = visit(
         child.space,
@@ -338,6 +383,7 @@ function resolve(
       childState: new Map(),
       placeLocal: new Map(),
       childLocal: new Map(),
+      childRepeated: new Map(),
       placeCompiled: new Map(),
       placeCopyMap: new Map(),
       reusedChildren: new Set(),
@@ -382,9 +428,10 @@ function resolve(
         const name = dep.slice(6);
         const idx = ctx.childIndexByName.get(name);
         if (idx === undefined) return false;
+        const currChild = ctx.space.children![idx]!;
+        if ("repeat" in currChild && currChild.repeat !== undefined) return false;
         const resolved = resolveChildLocal(ctx, name, reportErrors);
         if (!resolved || !ctx.reusedChildren.has(name)) return false;
-        const currChild = ctx.space.children![idx]!;
         const prevChild = ctx.prevMemo.children.get(name);
         if (!prevChild || currChild.space !== prevChild.space) return false;
       } else if (dep.startsWith("place:")) {
@@ -698,6 +745,412 @@ function resolve(
     return compose(compose(onFrame, offsetFrame), invertFrame(byFrame));
   }
 
+  function resolvePlaceAgainst(
+    ctx: ILocalSpaceContext,
+    memberSpace: IAutoMoviePartSpace,
+    memberOccurrencePath: readonly string[],
+    memberSourcePath: Path,
+    label: string,
+    placeSpec: IAutoMovieEnvironmentPlace,
+    at: Path,
+    deps: Set<string>,
+    reportErrors: boolean,
+    prevMember?: {
+      readonly local: IAutoMovieTransform;
+      readonly space: IAutoMoviePartSpace;
+      readonly occurrencePath: readonly string[];
+      readonly sourcePath: Path;
+    },
+  ): IAutoMovieTransform | undefined {
+    let onFrame: IAutoMovieTransform = identity();
+    if (placeSpec.on !== undefined) {
+      if (placeSpec.on[0] === "$prev") {
+        if (!prevMember) {
+          if (reportErrors) {
+            tell("reference", [...at, "on"], `Repeated member "${label}" references "$prev" without a preceding member.`, "$prev");
+          }
+          return undefined;
+        }
+        const tail = placeSpec.on.slice(1);
+        if (tail.length === 0) {
+          onFrame = prevMember.local;
+        } else {
+          const sub = resolveExternalOnSpace(
+            prevMember.space,
+            prevMember.occurrencePath,
+            prevMember.sourcePath,
+            [tail[0]!, ...tail.slice(1)],
+            "support",
+            [...at, "on"],
+            deps,
+            reportErrors,
+          );
+          if (!sub) return undefined;
+          onFrame = compose(prevMember.local, sub);
+        }
+      } else {
+        const resolvedOn = resolveTargetInContext(
+          ctx,
+          placeSpec.on,
+          "support",
+          [...at, "on"],
+          deps,
+          reportErrors,
+        );
+        if (!resolvedOn) return undefined;
+        onFrame = resolvedOn;
+      }
+    }
+
+    let translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+    if (placeSpec.offset !== undefined) {
+      const { x, y, z } = placeSpec.offset;
+      if (!isFiniteNumber(x) || !isFiniteNumber(y) || !isFiniteNumber(z)) {
+        if (reportErrors) {
+          tell("range", [...at, "offset"], `Expected finite offset coordinates on "${label}".`, label);
+        }
+        return undefined;
+      }
+      translation = { x, y, z };
+    }
+    let rotation = { x: 0, y: 0, z: 0, w: 1 };
+    if (placeSpec.turn !== undefined) {
+      const { x, y, z, w } = placeSpec.turn;
+      const norm: number = hypotBinary64(x, y, z, w);
+      const off: number = Math.abs(norm - 1);
+      if (!(norm > 0) || norm === Infinity || off > UNIT_TOLERANCE) {
+        if (reportErrors) {
+          tell("range", [...at, "turn"], `Expected a unit quaternion on "${label}" turn.`, norm);
+        }
+        return undefined;
+      }
+      const scaleQ: number = off <= weldDistance(1) ? 1 : 1 / norm;
+      rotation = { x: x * scaleQ, y: y * scaleQ, z: z * scaleQ, w: w * scaleQ };
+    }
+    const offsetFrame: IAutoMovieTransform = of(translation, rotation);
+
+    let byFrame: IAutoMovieTransform = identity();
+    if (placeSpec.by !== undefined) {
+      if (active.has(memberSpace)) {
+        if (reportErrors) {
+          tell("cycle", [...at, "by"], `The space "${memberSpace.id}" contains itself.`, memberSpace.id);
+        }
+        return undefined;
+      }
+      const resolvedBy = resolveExternalOnSpace(
+        memberSpace,
+        memberOccurrencePath,
+        memberSourcePath,
+        placeSpec.by,
+        "base",
+        [...at, "by"],
+        deps,
+        reportErrors,
+      );
+      if (!resolvedBy) return undefined;
+      byFrame = resolvedBy;
+    }
+
+    return compose(compose(onFrame, offsetFrame), invertFrame(byFrame));
+  }
+
+  function resolveRepeatedChild(
+    ctx: ILocalSpaceContext,
+    child: IAutoMoviePartSpace.IChildRepeated,
+    index: number,
+    reportErrors: boolean,
+  ): readonly IResolvedRepeatedMember[] | undefined {
+    const name: string = child.name;
+    const existingState = ctx.childState.get(name);
+    if (existingState === "resolved") return ctx.childRepeated.get(name);
+    if (existingState === "failed") return undefined;
+
+    const visitKey = `child:${name}`;
+    if (existingState === "visiting") {
+      reportCycle(ctx, visitKey, reportErrors);
+      throw new CycleAbort(visitKey);
+    }
+
+    const at: Path = [...ctx.source, "children", index];
+    const repeatAt: Path = [...at, "repeat"];
+    const repeat = child.repeat;
+
+    ctx.childState.set(name, "visiting");
+    ctx.visiting.push(visitKey);
+    const deps = new Set<string>();
+    try {
+      if (
+        boundSpace.failedPrefixes.has(JSON.stringify([...repeatAt, "count"])) ||
+        boundSpace.failedPrefixes.has(JSON.stringify([...repeatAt, "span"])) ||
+        boundSpace.failedPrefixes.has(JSON.stringify([...repeatAt, "relation"]))
+      ) {
+        ctx.childState.set(name, "failed");
+        return undefined;
+      }
+
+      const expanded = expandPartSpaceRepeat(repeat, repeatAt);
+      if (reportErrors && expanded.errors.length > 0) {
+        issues.errors.push(...expanded.errors);
+      }
+      const keys: readonly string[] = expanded.keys;
+      if (keys.length === 0) {
+        ctx.childState.set(name, "resolved");
+        ctx.childRepeated.set(name, []);
+        return [];
+      }
+
+      const relation = repeat.relation as IAutoMoviePartSpace.IChildRepeatRelation;
+      const memberSpaceFor = (key: string): { readonly space: IAutoMoviePartSpace; readonly source: Path } => {
+        const ov = repeat.byKey && Object.hasOwn(repeat.byKey, key) ? repeat.byKey[key] : undefined;
+        return ov?.space
+          ? { space: ov.space, source: [...repeatAt, "byKey", key, "space"] }
+          : { space: child.space, source: [...at, "space"] };
+      };
+
+      const members: IResolvedRepeatedMember[] = [];
+
+      if (relation.type === "ring") {
+        const radius: number = relation.radius;
+        if (!(radius > 0 && radius < Infinity)) {
+          if (reportErrors) {
+            tell("range", [...repeatAt, "relation", "radius"], "A ring repetition requires a positive finite radius.", radius);
+          }
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
+        const cx: number = relation.center?.x ?? 0;
+        const cy: number = relation.center?.y ?? 0;
+        const cz: number = relation.center?.z ?? 0;
+        const axis: "x" | "y" | "z" = relation.axis ?? "y";
+        let stepRad: number;
+        if (relation.stepAngle !== undefined) {
+          if (!isFiniteNumber(relation.stepAngle) || relation.stepAngle === 0) {
+            if (reportErrors) {
+              tell("range", [...repeatAt, "relation", "stepAngle"], "A ring step angle must be finite and nonzero.", relation.stepAngle);
+            }
+            ctx.childState.set(name, "failed");
+            return undefined;
+          }
+          stepRad = (relation.stepAngle * Math.PI) / 180;
+        } else if (relation.chord !== undefined) {
+          if (!(relation.chord > 0 && relation.chord <= 2 * radius)) {
+            if (reportErrors) {
+              tell(
+                "range",
+                [...repeatAt, "relation", "chord"],
+                `Ring chord ${relation.chord} m must lie in (0, ${2 * radius}] m.`,
+                relation.chord,
+              );
+            }
+            ctx.childState.set(name, "failed");
+            return undefined;
+          }
+          stepRad = 2 * asinBinary64(Math.min(1, relation.chord / (2 * radius)));
+        } else {
+          stepRad = (2 * Math.PI) / keys.length;
+        }
+
+        const axisVec: IAutoMovieVector3 =
+          axis === "x" ? { x: 1, y: 0, z: 0 }
+            : axis === "z" ? { x: 0, y: 0, z: 1 }
+              : { x: 0, y: 1, z: 0 };
+        const turnAxis = prepareAxisAngle(axisVec);
+        const pointAt = (theta: number): IAutoMovieVector3 => {
+          const c: number = cosBinary64(theta);
+          const s: number = sinBinary64(theta);
+          if (axis === "x") return { x: cx, y: cy + radius * c, z: cz + radius * s };
+          if (axis === "z") return { x: cx + radius * c, y: cy + radius * s, z: cz };
+          return { x: cx + radius * c, y: cy, z: cz + radius * s };
+        };
+        const turnAt = (theta: number) => {
+          const deg: number = (theta * 180) / Math.PI;
+          return turnAxis(axis === "y" ? -deg : deg);
+        };
+
+        for (let idx: number = 0; idx < keys.length; ++idx) {
+          const key: string = keys[idx]!;
+          const theta: number = idx * stepRad;
+          const local: IAutoMovieTransform = of(pointAt(theta), turnAt(theta));
+          const target = memberSpaceFor(key);
+          members.push({ key, local, space: target.space, source: target.source });
+        }
+
+        if (relation.closed !== false) {
+          const p0 = pointAt(0);
+          const pEnd = pointAt(keys.length * stepRad);
+          const dx: number = pEnd.x - p0.x;
+          const dy: number = pEnd.y - p0.y;
+          const dz: number = pEnd.z - p0.z;
+          const gap: number = hypotBinary64(hypotBinary64(dx, dy), dz);
+          if (gap > weldDistance(radius) && reportErrors) {
+            tell(
+              "range",
+              [...repeatAt, "relation"],
+              `Ring "${name}" does not close: gap of ${Number(gap.toFixed(6))} m between last member "${keys[keys.length - 1]}" and first member "${keys[0]}".`,
+              gap,
+            );
+          }
+        }
+      } else if (relation.type === "grid") {
+        const columns: number = relation.columns;
+        if (!Number.isSafeInteger(columns) || columns < 1) {
+          if (reportErrors) {
+            tell("range", [...repeatAt, "relation", "columns"], "A grid repetition requires a positive whole column count.", columns);
+          }
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
+        if (!isFiniteNumber(relation.stepX) || !isFiniteNumber(relation.stepZ)) {
+          if (reportErrors) {
+            tell("range", [...repeatAt, "relation"], "Grid step sizes must be finite.", null);
+          }
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
+        const ox: number = relation.origin?.x ?? 0;
+        const oy: number = relation.origin?.y ?? 0;
+        const oz: number = relation.origin?.z ?? 0;
+        const unitQ = { x: 0, y: 0, z: 0, w: 1 } as const;
+        for (let idx: number = 0; idx < keys.length; ++idx) {
+          const key: string = keys[idx]!;
+          const col: number = idx % columns;
+          const rowIdx: number = Math.floor(idx / columns);
+          const local: IAutoMovieTransform = of(
+            { x: ox + col * relation.stepX, y: oy, z: oz + rowIdx * relation.stepZ },
+            unitQ,
+          );
+          const target = memberSpaceFor(key);
+          members.push({ key, local, space: target.space, source: target.source });
+        }
+      } else if (relation.type === "path") {
+        const course = carrierCourse({ way: relation.path, level: relation.level });
+        if (!course || course.length === null || !(course.length > 0 && course.length < Infinity)) {
+          if (reportErrors) {
+            tell("range", [...repeatAt, "relation", "path"], "A path repetition requires a finite path of positive length.", name);
+          }
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
+        const totalLength: number = course.length;
+        const eps: number = weldDistance(totalLength);
+        const explicitSpacing: number | undefined = relation.spacing;
+        if (explicitSpacing !== undefined && !(explicitSpacing > 0 && explicitSpacing < Infinity)) {
+          if (reportErrors) {
+            tell("range", [...repeatAt, "relation", "spacing"], "Path repetition spacing must be finite and positive.", explicitSpacing);
+          }
+          ctx.childState.set(name, "failed");
+          return undefined;
+        }
+        let reportedOverflow = false;
+        for (let idx: number = 0; idx < keys.length; ++idx) {
+          const key: string = keys[idx]!;
+          const dist: number = explicitSpacing !== undefined
+            ? idx * explicitSpacing
+            : keys.length > 1
+              ? (idx * totalLength) / (keys.length - 1)
+              : 0;
+          if (dist > totalLength + eps && !reportedOverflow) {
+            reportedOverflow = true;
+            if (reportErrors) {
+              tell(
+                "range",
+                [...repeatAt, "relation", "spacing"],
+                `Path repetition "${name}" exceeds path length ${Number(totalLength.toFixed(6))} m starting at member "${key}".`,
+                dist - totalLength,
+              );
+            }
+          }
+          const rigid = course.car(Math.min(dist, totalLength));
+          const local: IAutoMovieTransform = of(rigid.position, rigid.rotation);
+          const target = memberSpaceFor(key);
+          members.push({ key, local, space: target.space, source: target.source });
+        }
+      } else {
+        // relation.type === "chain": sequential placement where each member follows the previous surviving member.
+        const aimResolver = makeResolveAim(ctx, deps);
+        const isPlace = (
+          spec: IAutoMoviePartDeclaredFrame | IAutoMovieEnvironmentPlace,
+        ): spec is IAutoMovieEnvironmentPlace =>
+          !("xyz" in spec || "xyzw" in spec || "forward" in spec || "euler" in spec);
+
+        for (let idx: number = 0; idx < keys.length; ++idx) {
+          const key: string = keys[idx]!;
+          const target = memberSpaceFor(key);
+          const memberOccPath: readonly string[] = [...ctx.spacePath, name, key];
+          let local: IAutoMovieTransform | undefined;
+          if (idx === 0) {
+            const firstSpec = relation.first;
+            if (firstSpec === undefined) {
+              local = identity();
+            } else if (isPlace(firstSpec)) {
+              local = resolvePlaceAgainst(
+                ctx,
+                target.space,
+                memberOccPath,
+                target.source,
+                `${name}/${key}`,
+                firstSpec,
+                [...repeatAt, "relation", "first"],
+                deps,
+                reportErrors,
+              );
+            } else {
+              local = reportErrors
+                ? framed(firstSpec, [...repeatAt, "relation"], key, aimResolver)
+                : tryFramedSilent(firstSpec, key, aimResolver);
+            }
+          } else {
+            const prev = members[idx - 1]!;
+            const prevOccPath: readonly string[] = [...ctx.spacePath, name, prev.key];
+            const stepSpec = relation.step;
+            if (isPlace(stepSpec)) {
+              local = resolvePlaceAgainst(
+                ctx,
+                target.space,
+                memberOccPath,
+                target.source,
+                `${name}/${key}`,
+                stepSpec,
+                [...repeatAt, "relation", "step"],
+                deps,
+                reportErrors,
+                {
+                  local: prev.local,
+                  space: prev.space,
+                  occurrencePath: prevOccPath,
+                  sourcePath: prev.source,
+                },
+              );
+            } else {
+              const delta = reportErrors
+                ? framed(stepSpec, [...repeatAt, "relation"], key, aimResolver)
+                : tryFramedSilent(stepSpec, key, aimResolver);
+              if (delta) local = compose(prev.local, delta);
+            }
+          }
+          if (!local) {
+            ctx.childState.set(name, "failed");
+            return undefined;
+          }
+          members.push({ key, local, space: target.space, source: target.source });
+        }
+      }
+
+      ctx.childState.set(name, "resolved");
+      ctx.childRepeated.set(name, members);
+      return members;
+    } catch (err) {
+      if (err instanceof CycleAbort) {
+        ctx.childState.set(name, "failed");
+        if (ctx.cycleMembers.has(visitKey)) return undefined;
+        throw err;
+      }
+      throw err;
+    } finally {
+      ctx.visiting.pop();
+    }
+  }
+
   function reportCycle(
     ctx: ILocalSpaceContext,
     targetKey: string,
@@ -785,11 +1238,42 @@ function resolve(
     // 1. Sibling child space?
     if (ctx.childIndexByName.has(head)) {
       deps?.add(`child:${head}`);
+      const siblingIndex = ctx.childIndexByName.get(head)!;
+      const sibling = ctx.space.children![siblingIndex]!;
+      if ("repeat" in sibling && sibling.repeat !== undefined) {
+        const members = resolveRepeatedChild(ctx, sibling, siblingIndex, reportErrors);
+        if (!members) return undefined;
+        if (tail.length === 0) {
+          if (reportErrors) {
+            tell("reference", errorAt, `Repeated child "${head}" requires a member key segment.`, head);
+          }
+          return undefined;
+        }
+        const memberKey = tail[0]!;
+        const member = members.find((m) => m.key === memberKey);
+        if (!member) {
+          if (reportErrors) {
+            tell("reference", errorAt, `Repeated child "${head}" has no member "${memberKey}".`, memberKey);
+          }
+          return undefined;
+        }
+        if (tail.length === 1) return member.local;
+        const sub = resolveExternalOnSpace(
+          member.space,
+          [...ctx.spacePath, sibling.name, memberKey],
+          member.source,
+          [tail[1]!, ...tail.slice(2)],
+          role,
+          errorAt,
+          deps,
+          reportErrors,
+        );
+        if (!sub) return undefined;
+        return compose(member.local, sub);
+      }
       const siblingLocal = resolveChildLocal(ctx, head, reportErrors);
       if (!siblingLocal) return undefined;
       if (tail.length === 0) return siblingLocal;
-      const siblingIndex = ctx.childIndexByName.get(head)!;
-      const sibling = ctx.space.children![siblingIndex]!;
       const siblingOccurrencePath: readonly string[] = [...ctx.spacePath, sibling.name];
       const siblingSourcePath: Path = [...ctx.source, "children", siblingIndex, "space"];
       const sub = resolveExternalOnSpace(
@@ -1285,7 +1769,10 @@ function resolve(
   } {
     const { resolve, resolveCompiled, resolveCopy, formsOf, detail } = input;
     const scopeVars = ownerSpacePath !== undefined
-      ? boundSpace.scopes.get(JSON.stringify(ownerSpacePath))
+      ? (boundSpace.scopes.get(JSON.stringify(ownerSpacePath)) ??
+          (ownerSpacePath.length > 0
+            ? boundSpace.scopes.get(JSON.stringify(ownerSpacePath.slice(0, -1)))
+            : undefined))
       : undefined;
     const hasSpaceBindings: boolean =
       scopeVars !== undefined && Object.keys(scopeVars.values).length > 0;
@@ -1306,7 +1793,10 @@ function resolve(
       if (supplied.warnings) issues.warnings.push(...supplied.warnings.map(from));
       return { value: supplied.value, source: null };
     }
-    const cached = !hasSpaceBindings ? assemblies.get(root) : undefined;
+    const scopeCacheKey: string = hasSpaceBindings
+      ? JSON.stringify({ v: scopeVars!.values, u: scopeVars!.units })
+      : "";
+    const cached = assemblies.get(root)?.get(scopeCacheKey);
     if (cached) {
       const rebased = rebaseCachedResult(cached.result, cached.id, id);
       if (rebased) {
@@ -1319,7 +1809,7 @@ function resolve(
       }
     }
     // A caller may bind a reference or a keyed copy differently for each occurrence.
-    let pathDependent = hasSpaceBindings;
+    let pathDependent = false;
     const result = assemblePartModel({
       id,
       root,
@@ -1338,8 +1828,11 @@ function resolve(
       units,
       detail,
     });
-    if (!pathDependent && !cached)
-      assemblies.set(root, { id, result });
+    if (!pathDependent && !cached) {
+      let bucket = assemblies.get(root);
+      if (!bucket) assemblies.set(root, (bucket = new Map()));
+      bucket.set(scopeCacheKey, { id, result });
+    }
     if (!result.success) issues.errors.push(...result.errors.map(from));
     if (result.warnings) issues.warnings.push(...result.warnings.map(from));
     return { value: result.value, source: !pathDependent ? result.value : null };
