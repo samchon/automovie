@@ -21,7 +21,7 @@ test("slides the necktie knot and blades down by knotDrop and supports yielding 
   const tie = Necktie.part({
     kind: "necktie",
     sheet: { fabric: { bending: 1e-4 }, source: "silk" },
-    collar: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05 },
+    collar: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "silk collar" },
   });
   assertObjectPart(tie, { kg: Necktie.REFERENCE.necktie.mass, tolerance: 2e-3 });
   assert.deepEqual(Object.keys(tie.sites!).sort(), ["knot", "narrowBlade", "wear", "wideBlade"]);

@@ -76,13 +76,13 @@ export function declareInfantPart(
       nape: {
         at: [0, body, backZ],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        surface: { type: "line", length: width },
+        surface: { type: "span", length: width, radius: times(0.25, depth) },
         matter: "fabric",
       },
       back: {
         at: [0, backY, backZ],
         turn: OBJECT_TURNS.Y_TO_NEG_Z,
-        surface: { type: "line", length: width },
+        surface: { type: "span", length: width, radius: times(0.25, depth) },
         matter: "fabric",
       },
       mouth: {

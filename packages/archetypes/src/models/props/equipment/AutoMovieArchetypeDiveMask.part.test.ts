@@ -26,7 +26,7 @@ test("declares a diving mask centred on its lens at reference size and mass", ()
 
 test("declares a yielding limp strap when strap matter is given", () => {
   const part = DiveMask.part({
-    matter: { stretch: 1e4, bend: 1e-3, twist: 1e-3, damping: 0.1 },
+    matter: { stretch: 1e4, bend: 1e-3, twist: 1e-3, damping: 0.1, source: "silicone strap" },
   });
   assertObjectPart(part, {
     kg: DiveMask.REFERENCE.mass,

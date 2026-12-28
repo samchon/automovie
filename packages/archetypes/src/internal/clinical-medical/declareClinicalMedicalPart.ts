@@ -38,38 +38,20 @@ export function declareClinicalMedicalPart(
   params: AutoMovieArchetypeClinicalMedical.IPartParams,
   reference: typeof AutoMovieArchetypeClinicalMedical.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const kind: AutoMovieArchetypeClinicalMedical.Kind = params.kind ?? "stethoscope";
-  switch (kind) {
+  switch (params.kind) {
+    case undefined:
     case "stethoscope":
-      return declareStethoscopePart(
-        params.kind === "stethoscope" ? params : { ...params, kind: "stethoscope" },
-        reference.stethoscope,
-      );
+      return declareStethoscopePart(params, reference.stethoscope);
     case "syringe":
-      return declareSyringePart(
-        params.kind === "syringe" ? params : { ...params, kind: "syringe" },
-        reference.syringe,
-      );
+      return declareSyringePart(params, reference.syringe);
     case "needleCap":
-      return declareNeedleCapPart(
-        params.kind === "needleCap" ? params : { ...params, kind: "needleCap" },
-        reference.needleCap,
-      );
+      return declareNeedleCapPart(params, reference.needleCap);
     case "medicalThermometer":
-      return declareThermometerPart(
-        params.kind === "medicalThermometer" ? params : { ...params, kind: "medicalThermometer" },
-        reference.medicalThermometer,
-      );
+      return declareThermometerPart(params, reference.medicalThermometer);
     case "bandageRoll":
-      return declareBandageRollPart(
-        params.kind === "bandageRoll" ? params : { ...params, kind: "bandageRoll" },
-        reference.bandageRoll,
-      );
+      return declareBandageRollPart(params, reference.bandageRoll);
     case "stretcher":
-      return declareStretcherPart(
-        params.kind === "stretcher" ? params : { ...params, kind: "stretcher" },
-        reference.stretcher,
-      );
+      return declareStretcherPart(params, reference.stretcher);
   }
 }
 

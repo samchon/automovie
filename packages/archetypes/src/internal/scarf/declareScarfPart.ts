@@ -33,9 +33,12 @@ export function declareScarfPart(
   params: AutoMovieArchetypeScarf.IPartParams,
   reference: typeof AutoMovieArchetypeScarf.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const drape: AutoMovieArchetypeScarf.Drape = params.drape ?? "flat";
   const color: string = params.color ?? SCARF_LOOK.color;
-  if (drape === "flat") {
+  if (
+    params.drape !== "drapedOpen" &&
+    params.drape !== "singleLoop" &&
+    params.drape !== "parisKnot"
+  ) {
     const ref = reference.flat;
     const length: Measure = params.length ?? ref.length;
     const width: Measure = params.width ?? ref.width;
@@ -54,7 +57,9 @@ export function declareScarfPart(
           matter: "fabric",
           color,
           at: [0, halfT, 0],
-          ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+          ...(params.sheet !== undefined
+            ? { yields: { type: "sheet", along: "z", ...params.sheet } }
+            : {}),
         }),
       },
       sites: {
@@ -92,22 +97,19 @@ export function declareScarfPart(
     });
   }
 
+  const drape = params.drape;
   const ref = reference[drape];
   const open: boolean = drape === "drapedOpen";
   const knotted: boolean = drape === "parisKnot";
-  const turn: number = (params.drape !== "flat" ? params.turn : undefined) ?? SCARF_TURNS[drape];
+  const turn: number = params.turn ?? SCARF_TURNS[drape];
   const length: Measure = params.length ?? ref.length;
   const width: Measure = params.width ?? ref.width;
   const thickness: Measure = params.thickness ?? ref.thickness;
   const arealMass: number = params.arealMass ?? ref.arealMass;
-  const neckRadius: Measure =
-    (params.drape !== "flat" ? params.neckRadius : undefined) ?? ref.neckRadius;
-  const gatherDiameter: Measure =
-    (params.drape !== "flat" ? params.gatherDiameter : undefined) ?? ref.gatherDiameter;
-  const tailWidth: Measure =
-    (params.drape !== "flat" ? params.tailWidth : undefined) ?? ref.tailWidth;
-  const leftTailLength: Measure =
-    (params.drape !== "flat" ? params.leftTailLength : undefined) ?? ref.leftTailLength;
+  const neckRadius: Measure = params.neckRadius ?? ref.neckRadius;
+  const gatherDiameter: Measure = params.gatherDiameter ?? ref.gatherDiameter;
+  const tailWidth: Measure = params.tailWidth ?? ref.tailWidth;
+  const leftTailLength: Measure = params.leftTailLength ?? ref.leftTailLength;
   const knotSize: Measure =
     (params.drape === "parisKnot" ? params.knotSize : undefined) ??
     (drape === "parisKnot" ? reference.parisKnot.knotSize : 0.06);
@@ -200,7 +202,9 @@ export function declareScarfPart(
       color,
       at: [tailX, centerY, tailZ],
       ...(open ? { turn: tilted("y", sign * opening) } : {}),
-      ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+      ...(params.sheet !== undefined
+        ? { yields: { type: "sheet", along: "y", ...params.sheet } }
+        : {}),
     });
     sites[`${side}Root`] = {
       at: [tailX, rootY, tailZ],

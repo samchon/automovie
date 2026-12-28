@@ -80,7 +80,9 @@ export function declareMedalPart(
           color: colors.ribbon,
           at: [times(0.5, ribbonWidth), times(0.5, foot), 0],
           turn: tilted("z", 90),
-          ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+          ...(params.sheet !== undefined
+            ? { yields: { type: "sheet", along: "x", ...params.sheet } }
+            : {}),
         },
         disc: rodPiece(radius, thickness, {
           matter: "steel",

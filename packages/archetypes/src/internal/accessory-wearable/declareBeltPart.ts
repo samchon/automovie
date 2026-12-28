@@ -106,7 +106,7 @@ export function declareBeltPart(
           volume: product<string>(less(east, west), width, thickness),
           color: colors.leather,
           ...(params.sheet !== undefined
-            ? { yields: { type: "sheet", ...params.sheet } }
+            ? { yields: { type: "sheet", along: "x", ...params.sheet } }
             : {}),
         },
         buckle: {

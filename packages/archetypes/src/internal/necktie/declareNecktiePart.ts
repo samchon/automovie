@@ -84,7 +84,9 @@ function declareLongNecktiePart(
         volume: product<string>(bladeWidth, knotBottom, thickness, 0.7),
         color: colors.blade,
         on: "knotDrop",
-        ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+        ...(params.sheet !== undefined
+          ? { yields: { type: "sheet", along: "y", ...params.sheet } }
+          : {}),
       },
       tail: {
         shape: {
@@ -102,7 +104,9 @@ function declareLongNecktiePart(
         color: colors.tail,
         at: [0, 0, times(-1, thickness)],
         on: "knotDrop",
-        ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+        ...(params.sheet !== undefined
+          ? { yields: { type: "sheet", along: "y", ...params.sheet } }
+          : {}),
       },
       knot: {
         shape: {
@@ -210,7 +214,9 @@ function declareBowtiePart(
       matter: "fabric",
       volume: product<string>(less(halfSpan, knot), wingHeight, thickness, 0.7),
       color: colors.wing,
-      ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+      ...(params.sheet !== undefined
+        ? { yields: { type: "sheet", along: "x", ...params.sheet } }
+        : {}),
     };
   };
 

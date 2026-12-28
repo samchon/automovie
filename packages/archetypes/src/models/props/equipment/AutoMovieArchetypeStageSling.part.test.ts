@@ -32,6 +32,7 @@ test("declares a yielding limp sling when cord matter is given", () => {
       bend: 1e-3,
       twist: 1e-3,
       damping: 0.1,
+      source: "braided cord",
     },
   });
   assertObjectPart(part, {

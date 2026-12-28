@@ -31,7 +31,7 @@ test("supports yielding cord matter and forward wear/face sockets", () => {
   const disc = publishedSize(Necklace.BANDS.ribbon.disc);
   const part = Necklace.part({
     kind: "ribbon",
-    matter: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05 },
+    matter: { stretch: 1e3, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "silk ribbon" },
   });
   assertObjectPart(part, { kg: mass, foot: -0.5 * disc, tolerance: 2e-3 });
   return readObjects({ neck: part }, ({ site }) => {

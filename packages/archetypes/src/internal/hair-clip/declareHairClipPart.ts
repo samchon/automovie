@@ -25,23 +25,13 @@ export function declareHairClipPart(
   params: AutoMovieArchetypeHairClip.IPartParams,
   reference: typeof AutoMovieArchetypeHairClip.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const kind: AutoMovieArchetypeHairClip.Kind = params.kind ?? "clawClip";
-  if (kind === "bobbyPin") {
-    return declareBobbyPinPart(
-      params.kind === "bobbyPin" ? params : { ...params, kind: "bobbyPin" },
-      reference.bobbyPin,
-    );
+  if (params.kind === "bobbyPin") {
+    return declareBobbyPinPart(params, reference.bobbyPin);
   }
-  if (kind === "headband") {
-    return declareHeadbandPart(
-      params.kind === "headband" ? params : { ...params, kind: "headband" },
-      reference.headband,
-    );
+  if (params.kind === "headband") {
+    return declareHeadbandPart(params, reference.headband);
   }
-  return declareClawClipPart(
-    params.kind === "clawClip" ? params : { ...params, kind: "clawClip" },
-    reference.clawClip,
-  );
+  return declareClawClipPart(params, reference.clawClip);
 }
 
 function declareClawClipPart(

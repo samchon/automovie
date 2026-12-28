@@ -90,7 +90,9 @@ export function declareStageJacketPart(
   const sleeveMidY: Measure = times(-0.5, sleeveLength);
   const bagTopLocal: Measure = less(times(0.5, pocketMouth), pocketDrop);
   const sheetOpt =
-    params.sheet !== undefined ? { yields: { type: "sheet" as const, ...params.sheet } } : {};
+    params.sheet !== undefined
+      ? { yields: { type: "sheet" as const, along: "y" as const, ...params.sheet } }
+      : {};
 
   const rect = (x: Measure, y: Measure, w: Measure, h: Measure) => {
     const hw: Measure = times(0.5, w);

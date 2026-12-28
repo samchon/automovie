@@ -6,7 +6,7 @@ type Reference = Readonly<
 >;
 
 /** What the hand and the stone ask of either engine, metres. */
-const HANDLED: Reference = {
+const HANDLED = {
   pinDiameter: 0.1,
   pinLength: 0.3,
   pinTravel: 0.3,
@@ -14,7 +14,7 @@ const HANDLED: Reference = {
   winchHeight: 0.6,
   pouchWidth: 0.3,
   cordDiameter: (5 / 8) * AutoMovieArchetypeUnits.INCH,
-};
+} as const;
 
 /**
  * What a siege engine measures where its author says nothing.

@@ -35,7 +35,7 @@ test("supports yielding cloth shell and elastic ear loops", () => {
   const part = FaceMask.part({
     kind: "cloth",
     sheet: { fabric: { bending: 1e-4 }, source: "cotton" },
-    elastic: { stretch: 5e2, bend: 1e-4, twist: 1e-4, damping: 0.05 },
+    elastic: { stretch: 5e2, bend: 1e-4, twist: 1e-4, damping: 0.05, source: "elastic band" },
   });
   assertObjectPart(part, { kg: FaceMask.REFERENCE.cloth.mass, tolerance: 4e-3 });
   return readObjects({ mask: part }, ({ site }) => {

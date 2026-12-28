@@ -86,7 +86,9 @@ export function declareFaceMaskPart(
           color: colors.shell,
           at: [0, halfH, 0],
           turn: tilted("x", 90),
-          ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+          ...(params.sheet !== undefined
+            ? { yields: { type: "sheet", along: "x", ...params.sheet } }
+            : {}),
         }
       : {
           shape: {
@@ -97,7 +99,9 @@ export function declareFaceMaskPart(
           matter: "fabric",
           volume: product<string>(width, height, thickness),
           color: colors.shell,
-          ...(params.sheet !== undefined ? { yields: { type: "sheet", ...params.sheet } } : {}),
+          ...(params.sheet !== undefined
+            ? { yields: { type: "sheet", along: "x", ...params.sheet } }
+            : {}),
         },
   };
 
@@ -117,7 +121,7 @@ export function declareFaceMaskPart(
     turn: OBJECT_TURNS.Y_TO_POS_X,
   });
 
-  if (!cup && form.pleated) {
+  if (form.shell !== "cup" && form.pleated) {
     const pleatR: Measure = times(0.5 * build.pleatWidth, thickness);
     const pleatZ = (share: number): Measure => {
       const t: number = 1 - Math.abs(2 * share - 1);

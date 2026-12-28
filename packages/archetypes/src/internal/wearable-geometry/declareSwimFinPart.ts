@@ -84,7 +84,7 @@ export function declareSwimFinPart(
           color: colors.blade,
           at: [0, times(0.5, bladeThickness), plus(soleFrontZ, times(0.5, length))],
           ...(params.sheet !== undefined
-            ? { yields: { type: "sheet", ...params.sheet } }
+            ? { yields: { type: "sheet", along: "z", ...params.sheet } }
             : {}),
         }),
       },

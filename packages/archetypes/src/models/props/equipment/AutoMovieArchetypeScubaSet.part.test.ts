@@ -23,7 +23,7 @@ test("declares a scuba set centred on its back plate at reference mass and sites
 
 test("declares a yielding hose when hose matter is given", () => {
   const part = ScubaSet.part({
-    hose: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1 },
+    hose: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1, source: "scuba hose" },
   });
   assertObjectPart(part, {
     kg: ScubaSet.REFERENCE.mass,

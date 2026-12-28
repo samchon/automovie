@@ -19,23 +19,13 @@ export function declareHatPart(
   params: AutoMovieArchetypeHat.IPartParams,
   reference: typeof AutoMovieArchetypeHat.REFERENCE,
 ): IAutoMoviePartAssembly {
-  const style: AutoMovieArchetypeHat.Style = params.style ?? "brimHat";
-  if (style === "baseballCap") {
-    return declareBaseballCapPart(
-      params.style === "baseballCap" ? params : { ...params, style: "baseballCap" },
-      reference.baseballCap,
-    );
+  if (params.style === "baseballCap") {
+    return declareBaseballCapPart(params, reference.baseballCap);
   }
-  if (style === "beanie") {
-    return declareBeaniePart(
-      params.style === "beanie" ? params : { ...params, style: "beanie" },
-      reference.beanie,
-    );
+  if (params.style === "beanie") {
+    return declareBeaniePart(params, reference.beanie);
   }
-  return declareBrimHatPart(
-    params.style === "brimHat" ? params : { ...params, style: "brimHat" },
-    reference.brimHat,
-  );
+  return declareBrimHatPart(params, reference.brimHat);
 }
 
 function seatSites(
@@ -334,7 +324,9 @@ function declareBeaniePart(
         volume: product<string>(2 * Math.PI, dome, less(height, root), thickness),
         color,
         at: [0, root, 0],
-        ...(params.knit !== undefined ? { yields: { type: "sheet", ...params.knit } } : {}),
+        ...(params.knit !== undefined
+          ? { yields: { type: "sheet", along: "y", ...params.knit } }
+          : {}),
       },
     },
     sites: {

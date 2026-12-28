@@ -290,6 +290,9 @@ export namespace AutoMovieArchetypeSiegeEngine {
     /** Pull arrangement (`"box"` counterweight or `"crew"` traction); defaults by kind. */
     readonly pull?: Pull;
 
+    /** Sling state (`"folded"` on arm or `"hung"` hinged); `"hung"` defaults `slingLength` to `3`. */
+    readonly sling?: Sling;
+
     /** What differs from {@link COLORS}, as `#rrggbb`. */
     readonly colors?: Readonly<Partial<Record<Colored, string>>>;
 
@@ -316,10 +319,21 @@ export namespace AutoMovieArchetypeSiegeEngine {
 
     /** Whole engine mass in kilograms. */
     readonly kg?: number;
+
+    /** Alias for {@link kg}, whole engine mass in kilograms. */
+    readonly totalKg?: number;
   }
 
   /** Declare a pure reusable siege engine assembly with `arm`, `counterweight`, `pin`, `winch` and optional `sling`. */
   export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
-    return declareSiegeEnginePart(params);
+    return declareSiegeEnginePart({
+      ...params,
+      ...(params.kg === undefined && params.totalKg !== undefined
+        ? { kg: params.totalKg }
+        : {}),
+      ...(params.sling === "hung" && params.slingLength === undefined
+        ? { slingLength: 3 }
+        : {}),
+    });
   }
 }

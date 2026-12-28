@@ -20,7 +20,7 @@ test.each(Clinical.CHOICES.kind)(
 test("supports limp stethoscope tube, syringe plunger travel, thermometer button, and sagging stretcher", () => {
   const limpSteth = Clinical.part({
     kind: "stethoscope",
-    tube: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1 },
+    tube: { stretch: 1e4, bend: 1e-2, twist: 1e-2, damping: 0.1, source: "rubber tube" },
   });
   assertObjectPart(limpSteth, { kg: Clinical.REFERENCE.stethoscope.mass, tolerance: 2e-3 });
   assert.deepEqual(
