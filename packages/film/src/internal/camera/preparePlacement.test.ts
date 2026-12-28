@@ -874,6 +874,23 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
     assert.equal(res.counts.frameSlerp, expectFastRoll ? 0 : 2);
   }
 
+  // Combined wide fallback control (120 deg orbit + 12x zoom): exercises exact cos/sin/exp
+  // with 3 frame trig/exp calls and vclose(..., 1e-11) parity against exactBlendReference.
+  const wideAngle: number = (120 * Math.PI) / 180;
+  const wideRight: IAutoMovieResolvedCamera = {
+    position: {
+      x: remoteCentre.x + 24 * Math.sin(wideAngle),
+      y: remoteCentre.y,
+      z: remoteCentre.z + 24 * Math.cos(wideAngle),
+    },
+    rotation: rotY(120),
+  };
+  const wideRes = runBranch(orbitLeft, wideRight, remoteCentre, [0.25]);
+  const wideRef = exactBlendReference(orbitLeft, wideRight, remoteCentre, 0.25);
+  assert.equal(wideRes.counts.frameTrig + wideRes.counts.frameExp, 3);
+  assert.ok(wideRes.poses[0] !== null && wideRes.poses[0] !== undefined);
+  assert.ok(vclose(wideRes.poses[0]!.position, wideRef.position, 1e-11));
+
   // Off-axis framing with twist, equivalent q/-q away from 180 deg, translated copy, and coincident centre refusal.
   const twistLeft: IAutoMovieResolvedCamera = {
     position: { x: remoteCentre.x + 0.3, y: remoteCentre.y + 0.5, z: remoteCentre.z + 3 },
