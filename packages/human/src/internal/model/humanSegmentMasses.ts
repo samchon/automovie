@@ -7,6 +7,7 @@ import type {
 
 import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanFinding } from "./humanFinding";
+import { missingHumanWeight } from "./missingHumanWeight";
 
 /**
  * Collect what is known of a person's weight. An entry that cannot be used is
@@ -24,7 +25,7 @@ export function humanSegmentMasses(
 ): IAutoMovieResult<IMeasured, Finding, null> {
   const { total, warnings } = humanCarrierTotal(massKg, prior, stature);
   const notes: Finding[] = [...warnings];
-  const known: ReadonlySet<string> = new Set(carriers);
+  const known = observations.length ? new Set(carriers) : undefined;
   const parts: Map<string, Observation> = new Map();
   for (const [index, row] of observations.entries()) {
     const warn = (
@@ -38,7 +39,7 @@ export function humanSegmentMasses(
         severity: "warning",
       });
     };
-    if (!known.has(row.bone)) {
+    if (!known?.has(row.bone)) {
       warn(
         "reference",
         "bone",
@@ -64,9 +65,7 @@ export function humanSegmentMasses(
   }
   if (total === null && parts.size === 0) return {
     success: false, value: null, warnings: notes,
-    errors: [humanFinding("human.segments", "unsupported", ["massKg"],
-      "a weight in kilograms, a survey prior or a weighed part",
-      "The weight of this person is not stated, so the masses of the parts are unknown.")],
+    errors: [missingHumanWeight()],
   };
   return { success: true, value: { total, parts }, warnings: notes };
 }

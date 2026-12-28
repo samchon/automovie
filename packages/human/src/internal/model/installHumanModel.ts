@@ -96,6 +96,7 @@ import { installHumanParameters } from "./installHumanParameters";
 import { installModelSkin } from "./installModelSkin";
 import { materialSiteInput } from "./materialSiteInput";
 import { materialSiteMesh } from "./materialSiteMesh";
+import { missingHumanWeight } from "./missingHumanWeight";
 import { passHumanFindings } from "./passHumanFindings";
 import { placeDressingLayers } from "./placeDressingLayers";
 import { prepareDressingFields } from "./prepareDressingFields";
@@ -272,21 +273,16 @@ export function installHumanModel(
   >({
     name: "human.segments",
     execute: (context, key) => {
-      const { rig, bones, observations, massKg, prior, stature } = key.input;
-      const person = humanoid(context, { input: rig });
-      if (!person.success) return person;
-      const layout = humanSegmentLayout(person.value);
+      const { shape, observations, massKg, prior, stature } = key.input;
       const measured = humanSegmentMasses(
-        layout.map(({ bone }) => bone),
+        observations?.length ? shape.layout.map(({ bone }) => bone) : [],
         observations ?? [],
         massKg,
         prior,
         stature === undefined ? undefined : stature / 1000,
       );
       if (!measured.success) return measured;
-      const geometry = properties(context, {
-        input: { layout, joints: person.value.joints, bones },
-      });
+      const geometry = properties(context, { input: shape });
       if (!geometry.success)
         return withHumanWarnings(measured.warnings, geometry);
       return withHumanWarnings(
@@ -314,9 +310,12 @@ export function installHumanModel(
       const person = humanoid(context, { input: rig });
       if (!person.success) return person;
       const { joints } = person.value;
-      const geometry = solids(context, { input: { layout: humanSegmentLayout(person.value), joints, bones } });
+      const shape: ISolids = { layout: humanSegmentLayout(person.value), joints, bones };
+      const geometry = solids(context, { input: shape });
       if (!geometry.success) return geometry;
-      const masses = segments(context, { input: { rig, bones, stature, ...weights } });
+      const masses = weights.massKg === undefined && weights.prior === undefined && !weights.observations?.length
+        ? { success: false as const, value: null, warnings: [], errors: [missingHumanWeight()] }
+        : segments(context, { input: { shape, stature, ...weights } });
       // Without a weight the masses are unknown, and the figure moves without them.
       const unweighed = [
         ...(masses.warnings ?? []),
@@ -1288,8 +1287,7 @@ interface ISolids {
 }
 
 interface ISegments {
-  readonly rig: IAutoMovieHumanSharedSkeleton;
-  readonly bones: IAutoMovieModelProducts["polygonBind"];
+  readonly shape: ISolids;
   readonly observations: readonly IAutoMovieHumanInput.ISegmentMass[] | undefined;
   readonly massKg: number | undefined;
   readonly prior: IAutoMovieHumanSurveyPrior | undefined;
@@ -1297,7 +1295,9 @@ interface ISegments {
   readonly stature: number | undefined;
 }
 
-interface IFigure extends Pick<ISegments, "rig" | "bones"> {
+interface IFigure {
+  readonly rig: IAutoMovieHumanSharedSkeleton;
+  readonly bones: IAutoMovieModelProducts["polygonBind"];
   /** What is known of the person's weight. */
   readonly weights: Pick<ISegments, "observations" | "massKg" | "prior">;
   readonly sex: IAutoMovieHumanBodyAnatomy["sex"];
