@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
+import fsPromises from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { hashText } from "../file/hashText";
 import type { IRenderCheckpointTrim } from "./IRenderCheckpointTrim";
@@ -80,6 +82,43 @@ describe("trimRenderCheckpoints", () => {
       assert.deepEqual(fs.readdirSync(plain), ["frame-0.bin"]);
       assert.deepEqual(fs.readdirSync(damaged).sort(), ["frame-0.bin", "manifest.bin"]);
       assert.equal(fs.existsSync(path.join(folder, "references")), true);
+    });
+  });
+
+  test("stats each checkpoint manifest once", async () => {
+    await withFolder(async (folder: string): Promise<void> => {
+      const current: string = keep(folder, "a", 0, 2);
+      const former: string = keep(folder, "b", 10, 3);
+      const lstat = vi.spyOn(fsPromises, "lstat");
+      syncBuiltinESMExports();
+      try {
+        const first: IRenderCheckpointTrim = await trimRenderCheckpoints(
+          folder,
+          current,
+          NO_LIMIT,
+          NOW,
+        );
+        const manifestCalls: number = lstat.mock.calls.filter(([target]): boolean =>
+          path.basename(String(target)) === "manifest.bin",
+        ).length;
+        assert.equal(manifestCalls, 2);
+        assert.equal(first.former[0]!.bytes, 215);
+        // Control: adding one more frame increases bytes and lstat calls by one.
+        lstat.mockClear();
+        fs.writeFileSync(path.join(former, "frame-3.bin"), "x".repeat(50));
+        const second: IRenderCheckpointTrim = await trimRenderCheckpoints(
+          folder,
+          current,
+          NO_LIMIT,
+          NOW,
+        );
+        assert.equal(second.former[0]!.bytes, 265);
+        // 2 manifests + 2 frames in current + 4 frames in former = 8 lstat calls.
+        assert.equal(lstat.mock.calls.length, 2 + 2 + 4);
+      } finally {
+        lstat.mockRestore();
+        syncBuiltinESMExports();
+      }
     });
   });
 });

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
-import * as fs from "node:fs";
+import fs from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
 import { describe, test, vi } from "vitest";
@@ -155,6 +156,66 @@ describe("writeLinkedDrawProgram", () => {
         assert.ok(kill.mock.calls.every(([, signal]): boolean => signal === 0));
       } finally {
         kill.mockRestore();
+      }
+    });
+  });
+
+  test("skips bundle input stats for live other-module and duplicate bundles", () => {
+    withProduction(true, (production: string): void => {
+      const packages: string = packagesOf(production);
+      const moduleA: string = path.join(production, "src", "subjects.ts");
+      const moduleB: string = path.join(production, "src", "other.ts");
+      fs.mkdirSync(path.dirname(moduleA));
+      fs.writeFileSync(moduleA, "export const a = 1;\n");
+      fs.writeFileSync(moduleB, "export const b = 2;\n");
+      const trackedB: string[] = Array.from({ length: 6 }, (_: unknown, i: number): string => {
+        const file: string = path.join(production, "src", `dep-${i}.ts`);
+        fs.writeFileSync(file, `export const d = ${i};\n`);
+        return file;
+      });
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 5000);
+      const kill = vi.spyOn(process, "kill").mockImplementation((pid: number): true => {
+        if (pid === 99) throw Object.assign(new Error("kill ESRCH"), { code: "ESRCH" });
+        return true;
+      });
+      try {
+        // Keep one live bundle for moduleB and two bundles for moduleA.
+        const progB: ILinkedDrawProgram = writeLinkedDrawProgram(
+          production,
+          path.join("src", "other.ts"),
+          (specifier: string): string => `import ${JSON.stringify(specifier)};\n`,
+        );
+        progB.keep([moduleB, ...trackedB]);
+        const progA1: ILinkedDrawProgram = write(production);
+        progA1.keep([moduleA]);
+        // Duplicate live bundle for moduleA (different folder name, same text).
+        const dupName: string = "draw-program-77-dup";
+        fs.cpSync(path.join(packages, progA1.name), path.join(packages, dupName), { recursive: true });
+        // Mark moduleB's bundle as live (current process PID already in its name).
+        const stat = vi.spyOn(fs, "statSync");
+        syncBuiltinESMExports();
+        try {
+          const taken: ILinkedDrawProgram = write(production);
+          assert.equal(taken.name, progA1.name);
+          const statsOnB: number = stat.mock.calls.filter(([target]): boolean =>
+            trackedB.includes(String(target)),
+          ).length;
+          assert.equal(statsOnB, 0);
+          taken.remove();
+        } finally {
+          stat.mockRestore();
+          syncBuiltinESMExports();
+        }
+        // Control: an unused stale bundle of moduleB is still inspected and removed.
+        const staleB: string = path.join(packages, "draw-program-99-stale");
+        fs.cpSync(path.join(packages, progB.name), staleB, { recursive: true });
+        fs.writeFileSync(trackedB[0]!, "export const d = 999;\n");
+        const after: ILinkedDrawProgram = write(production);
+        after.remove();
+        assert.equal(fs.existsSync(staleB), false);
+      } finally {
+        kill.mockRestore();
+        clock.mockRestore();
       }
     });
   });
