@@ -98,6 +98,7 @@ export namespace drawHumanArms {
         stature, sex, bodyFatPercentage, cervicaleForward, axillaHeight, acromialHeight, biacromialBreadth, bideltoidBreadth,
         sideNeckPointHeight, neckCircumference, axillaryArmCircumference, upperArmCircumference, elbowCircumference, elbowBreadth,
         forearmCircumference, forearmBreadth, forearmDepth, wristCircumference, wristBreadth, wristSkinBreadth, wristDepth,
+        ...(forearmBreadth !== undefined || forearmDepth !== undefined ? { forearmLength: body.forearmLength } : {}),
         handCircumference, thumbBreadth,
       },
     };

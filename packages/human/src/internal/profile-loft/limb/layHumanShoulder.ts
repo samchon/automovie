@@ -7,9 +7,11 @@ import type {
   IAutoMovieHumanBodyMeasures,
 } from "@automovie/interface";
 
+import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import type { IHumanMeasurePlane } from "../../measure-landmarks/IHumanMeasurePlane";
+import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
 import { HUMAN_SHOULDER_TURN } from "./HUMAN_SHOULDER_TURN";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import { frameHumanLimb } from "./frameHumanLimb";
@@ -77,6 +79,20 @@ export function layHumanShoulder(
   ) =>
     ({ ...station, ratio: station.ratio * (sex && body.sex ? sex[body.sex] : 1) }));
   const upper: IHumanLimbForm.IStation = stations[middle]!;
+  // Calipers close one fifth of the way from radiale to stylion.
+  // The station follows the curved centreline, the tape the straight bone.
+  if (form === HUMAN_ARM_FORM && joints.length > 3 && body.forearmLength !== undefined &&
+    (body.forearmBreadth !== undefined || body.forearmDepth !== undefined)) {
+    const bone = V.sub(joints[3]!, elbow);
+    const share = 1 - (0.8 * body.forearmLength + HUMAN_ARM_BONES_STYLION_WRIST) / V.norm(bone);
+    const index = stations.findIndex(({ section }) => section === "forearm");
+    const from = stations[index - 1]!.place + APART;
+    const to = stations[index + 1]!.place - APART;
+    if (2 + share > from && 2 + share < to) {
+      const point = V.add(elbow, V.scale(bone, share));
+      stations[index] = { ...stations[index]!, place: placeOf(point, [from, to]), across: 2 + share };
+    }
+  }
   if (body.axillaHeight !== undefined) {
     const { point }: IHumanMeasurePlane = HUMAN_MEASURE_PLANES.axillaryArmCircumference(
       { joints: { leftUpperArm: shoulder, leftLowerArm: elbow } },
@@ -321,4 +337,5 @@ const SEARCHES: number = 40;
 
 type IMeasures = Partial<Pick<IAutoMovieHumanBodyMeasures,
   "axillaHeight" | "acromialHeight" | "biacromialBreadth" | "bideltoidBreadth" | "axillaryArmCircumference" | "upperArmCircumference"
+  | "forearmLength" | "forearmBreadth" | "forearmDepth"
   | "sideNeckPointHeight" | "neckCircumference" | "cervicaleForward" | "sex">>;

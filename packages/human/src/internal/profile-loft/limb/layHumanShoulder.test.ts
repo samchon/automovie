@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple, IAutoMovieHumanBodyMeasures } from "@automo
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { F_AVERAGE_PARAMETERS } from "../../../executable/F_AVERAGE_PARAMETERS";
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
@@ -42,6 +43,21 @@ const outsideOf = (change: Partial<IAutoMovieHumanBodyMeasures>): number => {
 };
 
 describe("layHumanShoulder", (): void => {
+  test.each([225, 245])("the forearm calipers follow a %i mm survey without moving a custom station", (length) => {
+    const pick = (form: IHumanLimbForm, forearmBreadth?: number) => layHumanShoulder(
+      form, ARM, { ...BODY, forearmLength: length, forearmBreadth, forearmDepth: undefined },
+    ).stations.find(({ section }) => section === "forearm")!;
+    const initial = pick(HUMAN_ARM_FORM);
+    assert.deepEqual(pick({ ...HUMAN_ARM_FORM }, 75), initial);
+    const measured = pick(HUMAN_ARM_FORM, 75);
+    const way = HUMERUS - 1.5 - 0.8 * length;
+    assert.ok(typeof measured.across === "number");
+    assert.ok(Math.abs((measured.across - 2) * HUMERUS - way) < 1e-9);
+    const bone = V.unit(V.sub(ARM[3]!, ARM[2]!))!;
+    const centre = V.add(ARM[2]!, V.scale(bone, way));
+    assert.ok(Math.abs(frameHumanLimb(ARM, AHEAD).ahead(centre, measured.place)) < 0.001);
+  });
+
   test("Prepare fixed shoulder section planes once and solve eligible spans directly", () => {
     const joints: AutoMovieVector3Tuple[] = [
       [20, 1290, -125], [160, 1290, 15], [340, 1290, 195], [520, 1290, 375],
@@ -268,7 +284,7 @@ describe("layHumanShoulder", (): void => {
       return [V.dot(point, out), V.dot(point, AHEAD)];
     });
     const tape: number = tapeHumanPoints(points);
-    assert.ok(Math.abs(tape - BODY.axillaryArmCircumference) <= Math.max(2, 0.005 * BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
+    assert.ok(within.size(tape, BODY.axillaryArmCircumference), `${tape} for ${BODY.axillaryArmCircumference}`);
   });
 
   test("keeps the stations in their order from the clavicle to the elbow", (): void => {

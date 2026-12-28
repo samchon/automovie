@@ -45,6 +45,20 @@ test("two different finger tapes share one shoulder and keep their own digits", 
   assert.notDeepEqual(left!.digits.index!.rows, right!.digits.index!.rows);
 });
 
+test("forearm length locates a supplied caliper but adds no read for a girth alone", () => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const body = humanBodyAnatomyResolve(params);
+  const own = humanCanonicalJointsOf(params);
+  const read = (forearmLength: number, forearmBreadth?: number, forearmDepth?: number) => drawHumanArms.input(
+    { ...body, forearmLength, forearmBreadth, forearmDepth },
+    [{ own }], { arm: false, hand: false }, { left: {}, right: {} },
+  );
+  const length = body.forearmLength;
+  assert.deepEqual(read(length), read(length + 5));
+  assert.notDeepEqual(read(length, 75), read(length + 5, 75));
+  assert.notDeepEqual(read(length, undefined, 65), read(length + 5, undefined, 65));
+});
+
 test("an arm drawing has no dependency on the hip or the foot", () => {
   const { params } = HUMAN_TEST_PEOPLE.averageMan;
   const body = humanBodyAnatomyResolve(params);
