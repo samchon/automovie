@@ -1,0 +1,204 @@
+import * as THREE from "three";
+
+import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
+import type { IConservativeVisibilityPlan } from "./IConservativeVisibilityPlan";
+
+/**
+ * Plan conservative visibility for one camera view and pass without ever
+ * dropping visible geometry by distance (#8762).
+ *
+ * - Perspective, telephoto, orthographic, cropped and near-plane-crossing views
+ *   all derive frustum planes solely from `projectionMatrix * matrixWorldInverse`.
+ * - Unknown, missing or non-finite bounds always draw (`beauty: true`).
+ * - Probe, reflection, panorama and shadow passes never discard off-camera
+ *   contributors by main-camera frustum alone.
+ * - Off-camera shadow casters stay active for shadow passes (`shadow: true`).
+ * - Opaque occlusion skips beauty only when both complete conservative coverage
+ *   and conservative depth are explicitly certified.
+ */
+export function planConservativeVisibility(
+  camera: THREE.Camera,
+  pass: IConservativeVisibilityPlan.PassKind,
+  candidates: readonly IConservativeVisibilityPlan.ICandidate[],
+): IConservativeVisibilityPlan {
+  const requireAll: boolean =
+    pass === "probe" ||
+    pass === "reflection" ||
+    pass === "shadow" ||
+    camera instanceof PanoramaCamera;
+
+  let frustum: THREE.Frustum | undefined;
+  if (!requireAll) {
+    camera.updateMatrixWorld(true);
+    if (
+      camera instanceof THREE.PerspectiveCamera ||
+      camera instanceof THREE.OrthographicCamera
+    ) {
+      camera.updateProjectionMatrix();
+    }
+    const matrix: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+      camera.projectionMatrix,
+      camera.matrixWorldInverse,
+    );
+    frustum = new THREE.Frustum().setFromProjectionMatrix(matrix);
+  }
+
+  const scratchSphere: THREE.Sphere = new THREE.Sphere();
+  const scratchBox: THREE.Box3 = new THREE.Box3();
+  const decisions: IConservativeVisibilityPlan.IDecision[] = [];
+  let beautyVisible: number = 0;
+  let shadowOnly: number = 0;
+  let culled: number = 0;
+
+  for (const candidate of candidates) {
+    const castShadow: boolean = candidate.castShadow === true;
+    const base =
+      candidate.object === undefined
+        ? { id: candidate.id }
+        : { id: candidate.id, object: candidate.object };
+
+    if (requireAll) {
+      decisions.push({
+        ...base,
+        beauty: pass !== "shadow",
+        shadow: castShadow || pass === "shadow",
+        reason: "pass-requires-all",
+      });
+      if (pass === "shadow") ++shadowOnly;
+      else ++beautyVisible;
+      continue;
+    }
+
+    const padding: number = candidate.deformationPadding ?? 0;
+    const finitePadding: boolean =
+      padding >= 0 && padding !== Infinity && padding - padding === 0;
+    if (
+      candidate.unknownBounds === true ||
+      candidate.bounds === null ||
+      !finitePadding
+    ) {
+      decisions.push({
+        ...base,
+        beauty: true,
+        shadow: castShadow,
+        reason: "unknown-bounds",
+      });
+      ++beautyVisible;
+      continue;
+    }
+
+    let inView: boolean;
+    if (candidate.bounds instanceof THREE.Sphere) {
+      const { center, radius } = candidate.bounds;
+      if (!isFiniteSphere(center, radius)) {
+        decisions.push({
+          ...base,
+          beauty: true,
+          shadow: castShadow,
+          reason: "unknown-bounds",
+        });
+        ++beautyVisible;
+        continue;
+      }
+      scratchSphere.center.copy(center);
+      scratchSphere.radius = radius + padding;
+      inView = frustum!.intersectsSphere(scratchSphere);
+    } else {
+      const { min, max } = candidate.bounds;
+      if (!isFiniteBox(min, max)) {
+        decisions.push({
+          ...base,
+          beauty: true,
+          shadow: castShadow,
+          reason: "unknown-bounds",
+        });
+        ++beautyVisible;
+        continue;
+      }
+      scratchBox.min.set(min.x - padding, min.y - padding, min.z - padding);
+      scratchBox.max.set(max.x + padding, max.y + padding, max.z + padding);
+      inView = frustum!.intersectsBox(scratchBox);
+    }
+
+    if (!inView) {
+      if (castShadow) {
+        decisions.push({
+          ...base,
+          beauty: false,
+          shadow: true,
+          reason: "shadow-only",
+        });
+        ++shadowOnly;
+      } else {
+        decisions.push({
+          ...base,
+          beauty: false,
+          shadow: false,
+          reason: "outside-frustum",
+        });
+        ++culled;
+      }
+      continue;
+    }
+
+    const occluded: boolean =
+      pass === "beauty" &&
+      candidate.opaqueOcclusion?.completeCoverage === true &&
+      candidate.opaqueOcclusion?.conservativeDepth === true;
+    if (occluded) {
+      decisions.push({
+        ...base,
+        beauty: false,
+        shadow: castShadow,
+        reason: "occluded",
+      });
+      if (castShadow) ++shadowOnly;
+      else ++culled;
+      continue;
+    }
+
+    decisions.push({
+      ...base,
+      beauty: true,
+      shadow: castShadow,
+      reason: "in-view",
+    });
+    ++beautyVisible;
+  }
+
+  return {
+    pass,
+    decisions,
+    beautyVisible,
+    shadowOnly,
+    culled,
+  };
+}
+
+function isFiniteNumber(value: number): boolean {
+  return value - value === 0 && value !== Infinity && value !== -Infinity;
+}
+
+function isFiniteSphere(center: THREE.Vector3, radius: number): boolean {
+  return (
+    radius >= 0 &&
+    isFiniteNumber(radius) &&
+    isFiniteNumber(center.x) &&
+    isFiniteNumber(center.y) &&
+    isFiniteNumber(center.z)
+  );
+}
+
+function isFiniteBox(min: THREE.Vector3, max: THREE.Vector3): boolean {
+  return (
+    isFiniteNumber(min.x) &&
+    isFiniteNumber(min.y) &&
+    isFiniteNumber(min.z) &&
+    isFiniteNumber(max.x) &&
+    isFiniteNumber(max.y) &&
+    isFiniteNumber(max.z) &&
+    min.x <= max.x &&
+    min.y <= max.y &&
+    min.z <= max.z
+  );
+}

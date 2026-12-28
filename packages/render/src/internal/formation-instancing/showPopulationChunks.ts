@@ -46,23 +46,47 @@ export function showPopulationChunks(
         for (const mesh of batch.tiers.values())
           boundPopulationMesh(mesh, chunk, spread, batch.mirrored);
       if (!shown) {
-        for (const mesh of batch.tiers.values()) mesh.visible = false;
+        // Off-camera chunks must never vanish from Three's WebGLShadowMap when
+        // they cast shadows (WebGLShadowMap skips objects with visible === false).
+        // Keeping one deterministic tier visible with frustumCulled = true lets
+        // the main camera cull it via its tight boundingSphere while shadow maps
+        // still render its shadow into the view.
+        let shadowMesh: THREE.InstancedMesh | undefined;
+        for (const mesh of batch.tiers.values()) {
+          if (mesh.castShadow && shadowMesh === undefined) shadowMesh = mesh;
+        }
+        batch.selected = null;
+        for (const mesh of batch.tiers.values()) {
+          if (mesh === shadowMesh) {
+            mesh.frustumCulled = true;
+            mesh.visible = true;
+          } else {
+            mesh.frustumCulled = false;
+            mesh.visible = false;
+          }
+        }
         stats.culled += drawn;
         continue;
       }
+      // Stateless deterministic tier selection from the current view alone so
+      // A/B/A camera permutations, reverse/random seeks, tiled crops and
+      // isolated delivery always match a fresh population (#8761).
       const { tier: selected }: IAutoMovieCompiledFormationLod =
         AutoMovieGeometryPopulationFormation.selectFormationLod({
           lod: batch.lod,
           ...measureChunk!(batch.projectionRadius * scale),
-          previous: batch.selected,
+          previous: null,
         }).lod;
-      batch.selected = selected;
+      const activeTier: IAutoMovieCompiledFormationLod["tier"] | undefined =
+        batch.tiers.has(selected) ? selected : batch.tiers.keys().next().value;
+      batch.selected = activeTier ?? null;
       for (const [tier, mesh] of batch.tiers) {
-        mesh.visible = tier === selected;
+        mesh.frustumCulled = false;
+        mesh.visible = tier === activeTier;
         if (mesh.visible && batch.ordered && drawn !== 0)
           updateFormationSortCenter(mesh, batch);
       }
-      stats.visible[selected]! += drawn;
+      if (activeTier !== undefined) stats.visible[activeTier]! += drawn;
     }
   }
 }

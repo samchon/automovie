@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
-import { AutoMovieGeometryPopulationRuntime } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryPopulationRuntime,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledPopulation,
   IAutoMovieExplicitInstanceTransform,
@@ -612,5 +615,99 @@ describe("buildPopulation", (): void => {
     assert.equal(set.object.children.length, 0);
     set.dispose();
     assert.throws((): void => set.update(camera(0), 720), /Population "crates" is disposed\./u);
+  });
+
+  test("selects population tiers deterministically across A/B/A camera permutations, seeks and isolated delivery while keeping helper hysteresis (#8761)", (): void => {
+    const [base] = compiled.prototypes;
+    const tiered: IAutoMovieCompiledPopulation = {
+      ...compiled,
+      prototypes: [{
+        ...base!,
+        lod: [
+          { ...base!.lod[0]!, tier: "high", minimumPixels: 100, deadband: 0.1 },
+          { ...base!.lod[0]!, tier: "low", minimumPixels: 0, deadband: 0 },
+        ],
+      }],
+    };
+    // Explicit helper hysteresis remains preserved when called directly with `previous`.
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod: tiered.prototypes[0]!.lod,
+        projectedPixels: 95,
+        previous: "high",
+      }).lod.tier,
+      "high",
+    );
+    assert.equal(
+      AutoMovieGeometryPopulationFormation.selectFormationLod({
+        lod: tiered.prototypes[0]!.lod,
+        projectedPixels: 95,
+        previous: null,
+      }).lod.tier,
+      "low",
+    );
+
+    // Orthographic camera whose projected pixel height for a 0.5 m radius (1 m diameter)
+    // equals `targetPixels` exactly at viewportHeight = 1000 (`2 * 0.5 * (1 / halfH) * 500 = 500 / halfH`).
+    function orthoForPixels(targetPixels: number): THREE.OrthographicCamera {
+      const halfH: number = 500 / targetPixels;
+      const cam = new THREE.OrthographicCamera(-20, 20, halfH, -halfH, 0.1, 100);
+      cam.position.set(0, 0, 10);
+      cam.lookAt(0, 0, 0);
+      return cam;
+    }
+
+    function freshTier(targetPixels: number): string {
+      const fresh = buildPopulation({ population: tiered, models });
+      if (!fresh.success) throw new Error(fresh.errors[0]!.reason);
+      try {
+        fresh.value.update(orthoForPixels(targetPixels), 1000);
+        return fresh.value.stats.visible.high! > 0 ? "high" : "low";
+      } finally {
+        fresh.value.dispose();
+      }
+    }
+
+    const persistent = buildPopulation({ population: tiered, models });
+    if (!persistent.success) throw new Error(persistent.errors[0]!.reason);
+    try {
+      // A/B/A camera permutation, reverse/random seeks, and both sides of the 100 px threshold
+      // must match a fresh population instance identically (never leaking prior 120 px into 95 px).
+      for (const pixels of [120, 95, 120, 50, 95, 105, 99.9, 100.0, 100.1, 95, 120, 99.9]) {
+        persistent.value.update(orthoForPixels(pixels), 1000);
+        const actual: string = persistent.value.stats.visible.high! > 0 ? "high" : "low";
+        const expected: string = freshTier(pixels);
+        assert.equal(actual, expected, `tier mismatch at ${pixels} px`);
+      }
+      assert.equal(freshTier(95), "low");
+      assert.equal(freshTier(99.9), "low");
+      assert.equal(freshTier(100.0), "high");
+      assert.equal(freshTier(120), "high");
+    } finally {
+      persistent.value.dispose();
+    }
+  });
+
+  test("preserves off-camera shadow casters for WebGLShadowMap while keeping main-camera frustum culling (#8762)", (): void => {
+    const built = buildPopulation({ population: compiled, models });
+    if (!built.success) throw new Error(built.errors[0]!.reason);
+    const set: IAutoMovieRenderPopulationObject = built.value;
+    try {
+      const [mesh] = set.object.children as THREE.InstancedMesh[];
+      mesh!.castShadow = true;
+      // Rotate camera 180 degrees away so the chunk is off-camera behind the viewer.
+      set.update(camera(Math.PI), 720);
+      assert.equal(set.stats.culled, 3);
+      assert.equal(mesh!.visible, true);
+      assert.equal(mesh!.frustumCulled, true);
+      assert.ok(mesh!.boundingSphere !== null && mesh!.boundingSphere.radius > 0);
+      // Returning to view restores chunk-culled non-frustumCulled mode.
+      set.update(camera(0), 720);
+      assert.equal(set.stats.culled, 0);
+      assert.equal(mesh!.visible, true);
+      assert.equal(mesh!.frustumCulled, false);
+    } finally {
+      set.dispose();
+    }
   });
 });
