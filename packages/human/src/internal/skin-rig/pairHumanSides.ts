@@ -5,7 +5,7 @@
  * every digit and no nearest vertex is searched. Two vertices are a pair only when the faces round
  * them are each other's reflections too, because a shape's normals follow from these faces.
  *
- * Calculated: one table of the places and one sum over the corners of the faces.
+ * Calculated: one table of the places and one visit to each incident corner.
  *
  * @param positions Where the vertices rest: forward, up and right.
  * @param indices The corners of the faces, three by three.
@@ -18,56 +18,65 @@ export function pairHumanSides(
 ): Int32Array {
   const count: number = positions.length / 3;
   const partners: Int32Array = new Int32Array(count).fill(-1);
-  // Vertices whose places give one key hang in one chain.
+  // A signed site distinguishes the two sides. A repeated vertex makes
+  // its own partner ambiguous but still names a unique corner location.
+  const places: Map<string, number> = new Map();
+  const sites: Int32Array = new Int32Array(count);
   const first: Map<number, number> = new Map();
-  const next: Int32Array = new Int32Array(count).fill(-1);
   for (let v: number = 0; v < count; ++v) {
-    const key: number = positions[3 *
-      v]! +
-      1.7 * positions[3 * v +
-      1]! +
-      0.3 * Math.abs(positions[3 * v + 2]!);
-    next[v] = first.get(key) ?? -1;
-    first.set(key, v);
+    const x: number = positions[3 * v]!;
+    const y: number = positions[3 * v + 1]!;
+    const z: number = positions[3 * v + 2]!;
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+    const key: string = `${x},${y},${Math.abs(z)}`;
+    let site: number | undefined = places.get(key);
+    if (site === undefined) {
+      site = places.size + 1;
+      places.set(key, site);
+    }
+    // A median site reflects to itself. Use a separate positive range.
+    const id: number = z === 0 ? count + site : z > 0 ? site : -site;
+    sites[v] = id;
+    first.set(id, first.has(id) ? -1 : v);
   }
-  const crowded: number[] = [];
-  for (const head of first.values())
-    for (let v: number = head; v >= 0; v = next[v]!)
-      for (let w: number = head; w >= 0; w = next[w]!) {
-        if (positions[3 *
-          v] !== positions[3 *
-          w] || positions[3 * v +
-          1] !== positions[3 * w +
-          1] ||
-          positions[3 * v + 2] !== -positions[3 * w + 2]!) continue;
-        if (partners[v] === -1) partners[v] = w;
-        else crowded.push(v);
-      }
-  for (const v of crowded) partners[v] = -1;
+  const heads: Int32Array = new Int32Array(count).fill(-1);
+  const next: Int32Array = new Int32Array(indices.length);
+  for (let i: number = 0; i < indices.length; ++i) {
+    const v: number = indices[i]!;
+    next[i] = heads[v]!;
+    heads[v] = i;
+  }
 
-  // Two reflected faces name the same three pairs, so the sums over the faces round two partners agree.
-  const fans: Int32Array = new Int32Array(count);
-  const nameOf = (v: number): number => {
-    const h: number = Math.imul(
-      Math.min(v, partners[v]! < 0 ? v : partners[v]!) + 1,
-      0x9e3779b1,
-    );
-    return h ^ (h >>> 15);
-  };
-  for (let at: number = 0; at < indices.length; at += 3) {
-    const corners: readonly number[] = [
-      indices[at]!,
-      indices[at + 1]!,
-      indices[at + 2]!,
-    ];
-    const sum: number = (nameOf(corners[0]!) +
-      nameOf(corners[1]!) +
-      nameOf(corners[2]!)) |
-      0;
-    const face: number = Math.imul(sum ^ (sum >>> 16), 0x85ebca6b);
-    for (const v of corners) fans[v] = (fans[v]! + face) | 0;
+  // Compare directed opposite edges in each fan, reversing the reflected
+  // triangle. A corner sum cannot distinguish winding or repeated edges.
+  const reflect = (id: number): number => id > count ? id : -id;
+  const edges: Map<string, number> = new Map();
+  function visit(v: number, reflected: boolean): boolean {
+    for (let i: number = heads[v]!; i >= 0; i = next[i]!) {
+      const a: number = sites[indices[i % 3 === 2 ? i - 2 : i + 1]!]!;
+      const b: number = sites[indices[i % 3 === 0 ? i + 2 : i - 1]!]!;
+      if (!a || !b) return false;
+      const key: string = reflected ? `${reflect(b)},${reflect(a)}` : `${a},${b}`;
+      const seen: number = edges.get(key) ?? 0;
+      if (reflected && !seen) return false;
+      if (reflected && seen === 1) edges.delete(key);
+      else edges.set(key, seen + (reflected ? -1 : 1));
+    }
+    return true;
   }
-  return partners.map((w: number, v: number): number =>
-    w >= 0 && partners[w] === v && fans[v] === fans[w] ? w : -1,
-  );
+  for (const [site, v] of first) {
+    if (site < 0 || v < 0) continue;
+    if (site > count) {
+      partners[v] = v;
+      continue;
+    }
+    const w: number | undefined = first.get(-site);
+    if (w === undefined || w < 0) continue;
+    edges.clear();
+    if (visit(v, false) && visit(w, true) && !edges.size) {
+      partners[v] = w;
+      partners[w] = v;
+    }
+  }
+  return partners;
 }

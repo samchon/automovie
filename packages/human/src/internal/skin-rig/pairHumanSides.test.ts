@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { applyHumanFaceGains } from "./applyHumanFaceGains";
 import { matchHumanShapes } from "./matchHumanShapes";
 import { pairHumanSides } from "./pairHumanSides";
 import { reflectHumanShape } from "./reflectHumanShape";
@@ -36,3 +37,37 @@ test("a shape is reflected by rising vertex and matches its reflection alone", (
   assert.ok(!matchHumanShapes(shape, lone(0.21), partners, 0.1));
   assert.ok(!matchHumanShapes(shape, { ...across, positions: [4, 5, -6, 1, 2, 3] }, partners, 0.1));
 });
+
+for (const count of [16, 32]) {
+  test(`Prove reflected face winding and multiplicity before sharing normals on ${count} rows`, (): void => {
+    const positions = [0, 0, 1, 1, 0, 1, 0, 1, 1, 0, 0, -1, 1, 0, -1, 0, 1, -1];
+    const right = Array.from({ length: count }, () => [0, 1, 2]).flat();
+    const left = Array.from({ length: count }, () => [5, 4, 3]).flat();
+    const valid = pairHumanSides(positions, [...right, ...left]);
+    assert.deepEqual([...valid], [3, 4, 5, 0, 1, 2]);
+    const mismatch = pairHumanSides(positions, [...right, ...left.slice(3), 3, 4, 5]);
+    const absent = pairHumanSides(positions, [...right, ...left.slice(3)]);
+    const shifts = [
+      { name: "eyeBlinkRight", indices: [0], positions: [0, 1, 0], normals: [0, 0, 1] },
+      { name: "eyeBlinkLeft", indices: [3], positions: [0, 1, 0], normals: [0, 1, 0] },
+    ];
+    applyHumanFaceGains(shifts, undefined, valid, 1e-4);
+    assert.deepEqual({
+      wrongWinding: [...mismatch], missingFace: [...absent], normal: shifts[1]!.normals,
+    }, {
+      wrongWinding: Array(6).fill(-1), missingFace: Array(6).fill(-1), normal: [0, 1, 0],
+    });
+  });
+
+  test(`Prove reflected face winding and multiplicity before sharing normals at ${count} coincident sites`, (): void => {
+    let reads: number = 0;
+    const positions = new Array<number>(3 * count);
+    for (let i: number = 0; i < positions.length; ++i)
+      Object.defineProperty(positions, i, { get(): number {
+        ++reads;
+        return i % 2 ? -0 : 0;
+      } });
+    assert.ok(pairHumanSides(positions, []).every((v) => v === -1));
+    assert.ok(reads > 0 && reads <= 6 * count, `${reads} coordinate reads for ${count} vertices`);
+  });
+}
