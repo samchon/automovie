@@ -329,3 +329,35 @@ test("hoisted unlayered sides tables match reference bit-for-bit and skip per-qu
   assert.ok(fallback.force > 0);
   assert.ok(sidePropReads > 0, "positive control without preparedSides must read sides properties");
 });
+
+test("pressMatter binary-searches large pressure tables instead of scanning linearly (W15)", (): void => {
+  const rowCount: number = 64;
+  const rows = Array.from({ length: rowCount }, (_, i) => ({
+    force: (i + 1) * (i + 1) * 10,
+    depth: (i + 1) * 0.001,
+  }));
+  const layers: readonly ILooseLayer[] = [
+    { side: 0, pressed: { area: 1, rows, greatest: rowCount * 0.001 } },
+  ];
+  const rawPrepared = prepareLayers(layers);
+  let pressureReads: number = 0;
+  const countedPrepared = {
+    ...rawPrepared,
+    pressures: new Proxy(rawPrepared.pressures, {
+      get: (target, prop) => {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) ++pressureReads;
+        const val: unknown = Reflect.get(target, prop, target);
+        return typeof val === "function" ? val.bind(target) : val;
+      },
+    }),
+  };
+  const rule = { give: 1e-6, layers, sides: null };
+  const depth: number = 0.0585;
+  const actual = pressMatter(rule, 1e-7, { area: 1, part: 1 }, depth, countedPrepared);
+  const expected = pressMatter(rule, 1e-7, { area: 1, part: 1 }, depth, rawPrepared);
+  assert.ok(Object.is(actual.force, expected.force));
+  assert.ok(Object.is(actual.give, expected.give));
+  assert.ok(Object.is(actual.first, expected.first));
+  // Binary search on 65 knots reads <= 12 pressure entries (linear scan read 59 entries at depth 0.0585).
+  assert.ok(pressureReads <= 12, `expected <= 12 pressure reads, got ${pressureReads}`);
+});

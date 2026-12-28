@@ -189,7 +189,8 @@ test("turns the angle of a wave at a rest place once, however many seconds are d
   const plan = Array.from({ length: 40 }, (_, i): number => 0.3 * i);
   const surface = prepareWaveSum(0, 1.35, 0.5, 2, waves);
   const at = surface.lagrangian(plan);
-  assert.deepEqual([phases, frequencies], [60, 0]);
+  // Prepacked flat typed arrays read each wave's phase and frequency once at prepareWaveSum setup.
+  assert.deepEqual([phases, frequencies], [3, 3]);
   const position = new Float64Array(3);
   const normal = new Float64Array(3);
   const { sin, cos, hypot } = AutoMovieGeometryMath;
@@ -213,14 +214,14 @@ test("turns the angle of a wave at a rest place once, however many seconds are d
         { x: nx / length, y: 1 / length, z: nz / length }, 2e-15);
     }
   }
-  // Three spatial phases per rest point and three frequencies per clock reading.
-  assert.deepEqual([phases, frequencies], [60, 12]);
+  // Zero additional wave-object reads across all frames and rest points.
+  assert.deepEqual([phases, frequencies], [3, 3]);
   plan[0] = Math.PI / 2;
   surface.lagrangian(plan)(0).sampleInto(0, position);
   close(position[0]!, Math.PI / 2 - 0.5, 1e-15);
   at(0).sampleInto(0, position);
   assert.equal(position[0], 0);
-  assert.deepEqual([phases, frequencies], [120, 18]);
+  assert.deepEqual([phases, frequencies], [3, 3]);
 });
 
 test("combined sine-cosine evaluation preserves Object.is bit identity across flat, displaced, particle and lagrangian reads", () => {
@@ -302,4 +303,28 @@ test("combined sine-cosine evaluation preserves Object.is bit identity across fl
   assert.ok(Object.is(normOut[0], nx / normLen));
   assert.ok(Object.is(normOut[1], ny / normLen));
   assert.ok(Object.is(normOut[2], nz / normLen));
+});
+
+test("prepareWaveSum reads wave objects only at setup, never during at/ground/particle queries (W37)", () => {
+  let propReads: number = 0;
+  const countedTrochoid: IFluidWave = new Proxy(trochoid, {
+    get: (target, prop) => {
+      if (typeof prop === "string") ++propReads;
+      return Reflect.get(target, prop, target);
+    },
+  });
+  const surface = prepareWaveSum(0, 0.25, 0.5, 1, [countedTrochoid]);
+  const afterSetup: number = propReads;
+  assert.ok(afterSetup > 0);
+  const ground = surface.ground(0.25);
+  for (let i: number = 0; i < 20; ++i) {
+    const x: number = 0.15 * i;
+    const s = surface.at(x, 0, 0.25);
+    const h = ground.height(x, 0);
+    const p = surface.particle(x, 0, 0.25);
+    assert.ok(Math.abs(s.height - h) <= 1e-12);
+    assert.ok(Math.abs(p.y) <= 1);
+  }
+  // Zero wave-object reads during all 60 runtime queries (all inner loops read prepacked Float64Arrays).
+  assert.equal(propReads, afterSetup);
 });

@@ -64,23 +64,32 @@ export function pressMatter(
   /** Metres that the first side gives beside its layer for each pascal. */
   const lean: number = ((sides?.[0].compliance ?? 0) * area) / part;
   const { pressures, leastFirst, leastSum, mostFirst, mostSum } = prepared ?? preparedLayers ?? prepareLayers(layers);
-  let from: number = 0;
-  let low: number = 0;
-  let beforeFirst: number = 0;
-  for (let i: number = 0; i < pressures.length; ++i) {
-    const pressure: number = pressures[i]!;
-    const near: number = leastSum[i]! + own * pressure;
-    const far: number = mostSum[i]! + own * pressure;
-    const l0: number = leastFirst[i]!;
-    const m0: number = mostFirst[i]!;
+  const count: number = pressures.length;
+  // Binary search for the first knot whose upper depth `mostSum[i] + own * pressures[i]` reaches `depth`.
+  let lo: number = 0;
+  let hi: number = count;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >> 1;
+    if (mostSum[mid]! + own * pressures[mid]! >= depth) hi = mid;
+    else lo = mid + 1;
+  }
+  if (lo < count) {
+    const pressure: number = pressures[lo]!;
+    const near: number = leastSum[lo]! + own * pressure;
+    const far: number = mostSum[lo]! + own * pressure;
+    const l0: number = leastFirst[lo]!;
+    const m0: number = mostFirst[lo]!;
     // A layer may give way at one pressure from one depth to another.
-    if (depth <= far && depth > near)
+    if (depth > near)
       return {
         force: pressure * area,
         give: depth / (pressure * area),
         first: lean * pressure + l0 + ((m0 - l0) * (depth - near)) / (far - near),
       };
-    if (depth <= near && near > low) {
+    const from: number = lo === 0 ? 0 : pressures[lo - 1]!;
+    const low: number = lo === 0 ? 0 : mostSum[lo - 1]! + own * from;
+    const beforeFirst: number = lo === 0 ? 0 : mostFirst[lo - 1]!;
+    if (near > low) {
       const share: number = (depth - low) / (near - low);
       const now: number = from + share * (pressure - from);
       return {
@@ -89,10 +98,10 @@ export function pressMatter(
         first: lean * now + beforeFirst + share * (l0 - beforeFirst),
       };
     }
-    from = pressure;
-    low = far;
-    beforeFirst = m0;
   }
+  const from: number = count === 0 ? 0 : pressures[count - 1]!;
+  const low: number = count === 0 ? 0 : mostSum[count - 1]! + own * from;
+  const beforeFirst: number = count === 0 ? 0 : mostFirst[count - 1]!;
   const now: number = from + (depth - low) / own;
   return { force: now * area, give: own / area, first: lean * now + beforeFirst };
 }
