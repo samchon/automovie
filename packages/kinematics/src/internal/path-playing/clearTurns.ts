@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { lengthOf } from "../least-work/lengthOf";
@@ -93,7 +93,7 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
     const b1: number = cubicAcceleration(own, 4, at);
     const b2: number = cubicAcceleration(own, 8, at);
     const b3: number = cubicAcceleration(own, 12, at);
-    return Math.sqrt(b0 * b0 + b1 * b1 + b2 * b2 + b3 * b3);
+    return AutoMovieGeometryMath.hypot(b0, b1, b2, b3);
   }
 
   function isZero(values: readonly number[]): boolean {
@@ -127,7 +127,7 @@ export function clearTurns(curve: IAutoMovieStagedCurve): IClearTurns {
       const { high, value: last, bend: highBend } = top;
       const width: number = high - low;
       const bend: number = lowBend >= highBend ? lowBend : highBend;
-      if (leastLength(first, last, (3 * (width * width) * bend) / 8) > 0) {
+      if (leastLength(first, last, (bend * width * width) * (3 / 8)) > 0) {
         cuts.push(high);
         open.pop();
         low = high;

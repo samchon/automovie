@@ -54,15 +54,15 @@ export function composeWay(
     const at = (second: number): number => cubicValue(progress.coefficients, 4 * pace, second - start) -
       base;
     const cubic = (c: number): number => 4 * (width * piece + c);
-    const size = (read: (c: number) => number): number => Math.sqrt(
-      components.reduce((sum, c) => {
-        const value: number = read(c);
-        return sum + value * value;
-      }, 0),
-    );
+    const size = (read: (c: number) => number): number =>
+      AutoMovieGeometryMath.norm(components.map(read));
     let allowance: number = 0;
     let minimumLength: number = 1;
     const parts = (first: number, last: number): number => {
+      // An affine clock gives the exact cubic. Only a quaternion still
+      // needs a lower bound on its length before normalisation.
+      if (way.kind !== "attitude" && progress.coefficients[4 * pace + 2] === 0 &&
+        progress.coefficients[4 * pace + 3] === 0) return 1;
       const speed = cubicRange(
         progress.coefficients,
         4 * pace,
@@ -102,7 +102,7 @@ export function composeWay(
         : leastLength(
             components.map((c) => cubicValue(way.coefficients, cubic(c), low)),
             components.map((c) => cubicValue(way.coefficients, cubic(c), high)),
-            ((high - low) * (high - low) / 8) * bend,
+            bend * (high - low) * (high - low) / 8,
           );
       minimumLength = length;
       const count: number = length <= 0
@@ -118,6 +118,7 @@ export function composeWay(
       return count;
     };
     const count: number = parts(from, to);
+    if (!(count >= 1)) return Infinity;
     if (count + times.length > MOST_PIECES) return count + times.length;
     const write = (first: number, last: number, bound: number): boolean => {
       // Write the change in progress as t P(t) from the start of this part. For a way
@@ -154,7 +155,7 @@ export function composeWay(
           out[4 * c + 3] = q3 * p1 * p1 * p1;
           continue;
         }
-        const r: number = q1 * (p2 + h * p3) + p * p * (q2 + h * p * q3);
+        const r: number = q1 * (p2 + h * p3) + (q2 + h * p * q3) * p * p;
         const rate: number = q1 * p3 +
           p * (2 * q2 * slope +
           q3 * p * (p +
@@ -208,6 +209,8 @@ export function composeWay(
           }
         } else return false;
       }
+      // Even an exact composition can require unrepresentable coefficients.
+      if (out.some((value) => !(Math.abs(value) < Infinity))) return false;
       incoming = translate ? out : undefined;
       incomingLength = last - (begin + first - begin);
       const fit = limits === undefined
@@ -247,7 +250,7 @@ export function composeWay(
       const last: number = part === count - 1
         ? to
         : from + ((to - from) * (part + 1)) / count;
-      if (!write(first, last, allowance)) return MOST_PIECES + 1;
+      if (!(first < last) || !write(first, last, allowance)) return MOST_PIECES + 1;
     }
   }
   if (!times.length) return Infinity;

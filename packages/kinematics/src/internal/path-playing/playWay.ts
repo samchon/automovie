@@ -147,7 +147,7 @@ export function playWay(
   /** The bounding box diagonal bounds the distance from any point of the way to its start. */
   function extent(): number {
     if (diameter !== undefined) return diameter;
-    let squared: number = 0;
+    const widths: number[] = [];
     const { cubicRange }: typeof AutoMovieGeometryCubicPieceOperations = AutoMovieGeometryCubicPieceOperations;
     for (let axis: number = 0; axis < place.width; ++axis) {
       let low: number = place.coefficients[4 * axis]!;
@@ -162,9 +162,9 @@ export function playWay(
         low = Math.min(low, range.least);
         high = Math.max(high, range.greatest);
       }
-      squared += (high - low) * (high - low);
+      widths.push(high - low);
     }
-    diameter = Math.sqrt(squared);
+    diameter = AutoMovieGeometryMath.norm(widths);
     return diameter;
   }
 

@@ -106,14 +106,14 @@ export function turnWay(
       const bound: Bounds = factors.map((one) => one.bound(from, to)).reduce(
         multiplyBounds,
       );
-      const most: number = (AutoMovieGeometryMath.pow(to - from, 4) /
-        384) *
-        bound[4];
+      // All factors differentiate with respect to this same unit span.
+      const most: number = bound[4] / 384;
       const least: number = leastFrame(pace, piece, from, to) *
         (held ? held.least : 1);
       const count: number = least <= 0
         ? Infinity
         : Math.max(1, Math.ceil(Math.sqrt(Math.sqrt(most / least / tolerance))));
+      if (!(count >= 1)) return Infinity;
       if (count + times.length > MOST_PIECES) return count + times.length;
       const interpolation = most / least / AutoMovieGeometryMath.pow(count, 4);
       let before: ITurning = product(factors, from);
@@ -122,12 +122,13 @@ export function turnWay(
           from + ((to - from) * part) / count,
           part === count - 1 ? to : from + ((to - from) * (part + 1)) / count,
         ];
+        if (!(low < high)) return Infinity;
         const after: ITurning = product(factors, high);
         const drift = Math.max(
           Math.abs(begin + low - begin - low),
           Math.abs(begin + high - begin - high),
         );
-        const loss = interpolation + (drift * bound[1]) / least;
+        const loss = interpolation + ((drift / (to - from)) * bound[1]) / least;
         if (loss <= tolerance) error = Math.max(error, loss);
         else return Infinity;
         if (begin + high <= begin + low) {
@@ -143,6 +144,7 @@ export function turnWay(
         ];
         for (const c of COMPONENTS)
           writeCubicPiece(out, 4 * c, high - low, a.value[c]!, a.rate[c]!, b.value[c]!, b.rate[c]!);
+        if (out.some((value) => !(Math.abs(value) < Infinity))) return Infinity;
         coefficients.push(...out);
         before = after;
       }
@@ -203,7 +205,7 @@ export function turnWay(
             range.least - base,
             range.greatest - base,
           ),
-          curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES),
+          onSpan(curveBounds(progress, pace, [0], from - start, to - start, DERIVATIVES), to - from),
         );
       },
     };
@@ -238,9 +240,9 @@ export function turnWay(
       to - start,
     );
     const bound = (first: number, last: number): Bounds =>
-      first === from && last === to
+      onSpan(first === from && last === to
         ? whole
-        : curveBounds(curve, piece, COMPONENTS, first - start, last - start);
+        : curveBounds(curve, piece, COMPONENTS, first - start, last - start), last - first);
     const [begin, end] = [listed(read(from)), listed(read(to))];
     return {
       read,
@@ -248,7 +250,7 @@ export function turnWay(
       least: leastLength(
         begin.value,
         end.value,
-        ((to - from) * (to - from) / 8) * whole[2],
+        whole[2] * (to - from) * (to - from) / 8,
       ),
     };
   }
@@ -292,7 +294,7 @@ export function turnWay(
         );
         return chainBounds(
           [1, 1, 1, 1, 1],
-          [0, half * r1, half * r2, half * r3, half * r4],
+          onSpan([0, half * r1, half * r2, half * r3, half * r4], to - from),
         );
       },
     };
@@ -322,7 +324,7 @@ export function turnWay(
     return leastLength(
       read(low),
       read(high),
-      ((high - low) * (high - low) / 8) * curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2],
+      curveBounds(attitude, piece, COMPONENTS, low, high, ORDER_2)[2] * (high - low) * (high - low) / 8,
     );
   }
 
@@ -348,4 +350,9 @@ export function turnWay(
       rate: [rate.x, rate.y, rate.z, rate.w],
     };
   }
+}
+
+/** Derivatives in fractions of this interval, before multiplying the factors. */
+function onSpan([value, speed, bend, jerk, fourth]: Bounds, h: number): Bounds {
+  return [value, speed * h, bend * h * h, jerk * h * h * h, fourth * h * h * h * h];
 }

@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IWayJoint } from "../way-playing/IWayJoint";
 
@@ -84,7 +84,7 @@ export function fitJointPiece(
   }
 
   // The end velocities alone cannot enclose the needed area.
-  const change: number = 2 * d + Math.sqrt(4 * d * d + difference * difference);
+  const change: number = 2 * d + AutoMovieGeometryMath.hypot(2 * d, difference);
   let peak: number = mean + change / 2;
   let gainNeeded: number = change / h;
   let first: number = (h + difference / gainNeeded) / 2;

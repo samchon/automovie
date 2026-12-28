@@ -1,4 +1,4 @@
-import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { Bounds } from "./Bounds";
@@ -18,12 +18,7 @@ export function curveBounds(
   orders: readonly (0 | 1 | 2 | 3)[] = ALL_ORDERS,
 ): Bounds {
   const size = (read: (offset: number) => number): number =>
-    Math.sqrt(
-      components.reduce((sum, component) => {
-        const one: number = read(4 * (width * piece + component));
-        return sum + one * one;
-      }, 0),
-    );
+    AutoMovieGeometryMath.norm(components.map((component) => read(4 * (width * piece + component))));
   const greatest = (order: 0 | 1 | 2): number => size((offset) => {
     const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
       coefficients,

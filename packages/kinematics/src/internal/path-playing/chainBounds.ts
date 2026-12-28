@@ -16,6 +16,6 @@ export function chainBounds(
     f1 * g1,
     f2 * g1 * g1 + f1 * g2,
     f3 * g1 * g1 * g1 + 3 * f2 * g1 * g2 + f1 * g3,
-    f4 * g1 * g1 * g1 * g1 + 6 * f3 * g1 * g1 * g2 + f2 * (3 * g2 * g2 + 4 * g1 * g3) + f1 * g4,
+    f4 * g1 * g1 * g1 * g1 + 6 * (f3 * g1 * g1 * g2) + 3 * (f2 * g2 * g2) + 4 * (f2 * g1 * g3) + f1 * g4,
   ];
 }

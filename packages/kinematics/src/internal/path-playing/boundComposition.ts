@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 /**
  * Greatest error of the cubic that takes value and rate of a cubic of a cubic at both
  * ends of a span.
@@ -18,9 +16,12 @@ export function boundComposition(
   [way2, way3]: readonly [number, number],
   [pace1, pace2, pace3]: readonly [number, number, number],
 ): number {
-  return (AutoMovieGeometryMath.pow(seconds, 4) /
-    384) *
-    (6 * way3 * pace1 * pace1 * pace2 +
-    way2 * (3 * pace2 * pace2 +
-    4 * pace1 * pace3));
+  // Differentiate on the unit interval. The duration to the fourth
+  // power can vanish even when the interpolation error is large.
+  if (pace2 === 0 && pace3 === 0) return 0;
+  const speed = pace1 * seconds;
+  const bend = pace2 * seconds * seconds;
+  const jerk = pace3 * seconds * seconds * seconds;
+  return (6 * (way3 * speed * speed * bend) +
+    3 * (way2 * bend * bend) + 4 * (way2 * speed * jerk)) / 384;
 }
