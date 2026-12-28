@@ -97,28 +97,29 @@ export function keyClipPoses(
     coordinate: resolved ? resolved[i]! : resolve!({ of: to })!.coordinates[0]!,
     error,
   }));
-  // Scalar Hermite tracks already supply their rates. Even a piece too
+  // Scalar affine and Hermite tracks supply their rates. Even a piece too
   // short to split can have equal values and a substantial excursion.
   numbers?.forEach(({ track, width, component }, channel) => {
-    if (track.interpolation !== "cubicspline" || track.times.length < 2 ||
+    if (track.interpolation === "step" || track.times.length < 2 ||
         (track.channel.kind === "node" && track.channel.path === "rotation")) return;
     const { coordinate } = channels[channel]!;
     const { factor, offset } = map.channels[channel]!;
     const { least, most } = rig.coordinates[coordinate]!;
     const { times, values } = track;
+    const linear = track.interpolation === "linear";
     let key = 1;
     for (const [i, frame] of frames.entries()) {
       const { time, jumps } = frame;
       while (key < times.length - 1 && (times[key]! < time || (times[key] === time && !jumps))) ++key;
-      const a = 3 * width * (key - 1) + width + component;
-      const b = a + 3 * width;
+      const a = linear ? width * (key - 1) + component : 3 * width * (key - 1) + width + component;
+      const b = a + (linear ? width : 3 * width);
       const h = times[key]! - times[key - 1]!;
       const u = (time - times[key - 1]!) / h;
-      const v = values[a + width]!;
-      const w = values[b - width]!;
+      const v = linear ? (values[b]! - values[a]!) / h : values[a + width]!;
+      const w = linear ? v : values[b - width]!;
       const held = (jumps && time === times[0]) ||
         (time === times.at(-1) && time < clip.duration && !jumps);
-      const slope = held || u < 0 || u > 1 ? 0 : u === 0 ? v : u === 1 ? w :
+      const slope = held || u < 0 || u > 1 ? 0 : linear || u === 0 ? v : u === 1 ? w :
         6 * u * (1 - u) * (values[b]! - values[a]!) / h +
         (1 - u) * (1 - 3 * u) * v + u * (3 * u - 2) * w;
       const value = frame.numbers[channel]! * factor + offset;

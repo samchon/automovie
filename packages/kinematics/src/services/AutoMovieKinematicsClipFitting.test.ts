@@ -1064,6 +1064,80 @@ describe("A recorded chain on a chain", (): void => {
       assert.equal(play(1, "left").value, 2);
       assert.equal(play(1).value, 0);
     });
+    test.each([16, 32])("Bound retained clip keys as well as error callback work for smooth spans of %i pieces", (count) => {
+      const times = Array.from({ length: count + 1 }, (_, i) => i / 1024);
+      const unit = 1 / 32768;
+      const answer = acceptStaged(recording(curve((t) => {
+        const u = t * 1024;
+        return [unit * u ** 4, 0, unit * 4096 * u ** 3, 0];
+      }, times), count / 1024));
+      assert.ok(answer.report.error.distance <= TOLERANCE.distance);
+      assert.equal(answer.report.error.angle, 0);
+      const play = staged(answer);
+      for (let i = 0; i <= 4 * count; ++i) {
+        const expected = unit * (i / 4) ** 4;
+        assert.ok(Math.abs(play(i / 4096).x - expected) <= TOLERANCE.distance);
+      }
+      const path = answer.statements.find((s) => s.type === "path");
+      assert.ok(path?.type === "path" && path.course.type === "points");
+      let prior = 0;
+      for (const { at, place, velocity } of path.course.points) {
+        assert.ok(at?.type === "instant" && typeof at.offset === "number");
+        const u = at.offset * 1024;
+        assert.equal(place.x, unit * u ** 4);
+        assert.equal(velocity?.x, unit * 4096 * u ** 3);
+        // Both the original and reduced Hermite cubics differ from the
+        // quartic by the product of the two squared endpoint distances.
+        assert.ok(unit * ((u - prior) / 2) ** 4 <= TOLERANCE.distance);
+        prior = u;
+      }
+      assert.equal(prior, count);
+      assert.equal(answer.report.keys, count / 4 + 1);
+    });
+    test.each([16, 32])("a mapped affine track preserves both velocities at %i short corners", (count) => {
+      const h = 1 / 4096;
+      const times = Array.from({ length: count + 1 }, (_, i) => (i + 1) * h);
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: (count + 2) * h, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" },
+          interpolation: "linear", times, values: times.map((_, i) => i % 2),
+        }] }, links: source.links, body: "chain", rig: admit(scalarRig()),
+        from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { pace: 2, channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: -2, offset: 3, error: 0.001 },
+        ] }),
+      }));
+      const play = playGlow(answer);
+      for (const [i, time] of times.entries()) {
+        const rate = (i % 2 ? 1 : -1) / h;
+        assert.equal(play(time * 2, "left").rate, i ? -rate : 0);
+        assert.equal(play(time * 2).rate, i === count ? 0 : rate);
+        if (i < count) assert.equal(play((time + h / 4) * 2).value, i % 2 ? 1.5 : 2.5);
+      }
+      assert.equal(answer.report.keys, count + 3);
+    });
+    test.each([16, 32])("a mapped step below angular rounding survives %i held intervals", (count) => {
+      const delta = 2 ** -30;
+      const times = Array.from({ length: count + 1 }, (_, i) => i / count);
+      const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({
+        clip: { ...source.clip, duration: 1, tracks: [{
+          channel: { kind: "node", node: "root", path: "weights" },
+          interpolation: "step", times, values: times.map((_, i) => i % 2),
+        }] }, links: source.links, body: "chain", rig: admit(scalarRig()),
+        from: { type: "instant", id: "start" }, tolerance: TOLERANCE,
+        map: mapOf([1], { channels: [
+          { node: "root", path: "weights", component: 0, to: "glow", factor: delta, offset: 1, error: delta / 4 },
+        ] }),
+      }));
+      const keys = baseOf(answer).keys;
+      const events = keys.flatMap(({ values }) => values.filter((v) => v.of === "glow" && v.incoming));
+      assert.equal(events.length, count);
+      for (const [i, event] of events.entries()) {
+        assert.deepEqual(event.incoming, { value: 1 + (i % 2) * delta, rate: 0 });
+        assert.equal(event.value, 1 + (1 - i % 2) * delta);
+        assert.equal(event.rate, 0);
+      }
+    });
     test("a short mapped cubic has its two rates even with equal values", () => {
       const h = 1 / 2048;
       const answer = acceptStaged(AutoMovieKinematicsClipFitting.fit({

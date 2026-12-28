@@ -13,6 +13,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { watchHost } from "../test/watchHost";
 import { boundClipTurns } from "./boundClipTurns";
 import { checkClipClock } from "./checkClipClock";
+import { compareClipSizes } from "./compareClipSizes";
 import { guardClipTurns } from "./guardClipTurns";
 import { keyClipPoses } from "./keyClipPoses";
 import { listClipSeconds } from "./listClipSeconds";
@@ -22,6 +23,7 @@ import { prepareClipLinks } from "./prepareClipLinks";
 import { prepareClipNeighbours } from "./prepareClipNeighbours";
 import { readClipRange } from "./readClipRange";
 import { readRigNumber } from "./readRigNumber";
+import { reduceClipKeys } from "./reduceClipKeys";
 import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
 import { solveJointAngles } from "./solveJointAngles";
@@ -84,6 +86,34 @@ test.each([16, 32])("turn refinement bounds one-sided winding rows over %i recor
   });
   assert.ok(costs.every(({ rows, smooth }) =>
     smooth >= 2 * count && rows <= 2 * smooth), JSON.stringify(costs));
+});
+
+test.each([16, 32])("key reduction balances smooth misses and bounds skewed work at %i samples", (count) => {
+  const accepted = new Set<number>();
+  const firm = [0, 3, count - 1, count];
+  assert.deepEqual(reduceClipKeys(firm, (a, b, i) => {
+    assert.ok(a < i && i < b && !accepted.has(i));
+    accepted.add(i);
+    return 1;
+  }), firm);
+  assert.equal(accepted.size, count + 1 - firm.length);
+  for (const left of [true, false]) {
+    let visits = 0;
+    const all = reduceClipKeys([0, count], (a, b, i) => {
+      ++visits;
+      return i === (left ? a + 1 : b - 1) ? 2 : 0;
+    });
+    assert.equal(all.length, count + 1);
+    assert.ok(visits <= 4 * count, String(visits));
+  }
+  // The error of Hermite interpolation of t^4 is (t-a)^2 (b-t)^2.
+  let calls = 0;
+  const keys = reduceClipKeys([0, count], (a, b, i) => {
+    ++calls;
+    return (i - a) ** 2 * (b - i) ** 2 / 16;
+  });
+  assert.deepEqual(keys, Array.from({ length: count / 4 + 1 }, (_, i) => 4 * i));
+  assert.equal(calls, count - 1);
 });
 
 test.each([16, 32])("key reduction skips turn proofs after a decisive miss on %i pieces", (count) => {
@@ -276,6 +306,62 @@ test.each([16, 32])("fitted base and start leave %i unrelated links and sites un
   assert.ok(joints > 0);
   assert.equal(masses, 0);
   assert.equal(playClipFit(positive, rig)(0.5)("part-0").position.x, 0.5);
+});
+
+test.each([16, 32])("sample refinement reads each source once on %i incoming sides", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const slide = props.clip.tracks[0]!;
+  const jump: IAutoMovieTrack = {
+    channel: { kind: "node", node: "hand", path: "translation" },
+    interpolation: "step", times: [0, 0.5, 1], values: [0, 0, 0, 0, 1, 0, 0, 2, 0],
+  };
+  const clip = { ...props.clip, tracks: [slide, jump] };
+  const links = prepareClipLinks({ ...props, clip });
+  const readers: NonNullable<Parameters<typeof prepareClipFrames>[3]> = new Map();
+  const reference = prepareClipFrames(clip, links, []);
+  prepareClipFrames(clip, links, [], readers);
+  const clocks: number[][] = [[], []];
+  clip.tracks.forEach((track, i) => {
+    const read = readers.get(track)!;
+    readers.set(track, (time) => {
+      clocks[i]!.push(time);
+      return read(time);
+    });
+  });
+  const sample = prepareClipFrames(clip, links, [], readers);
+  for (let i = 0; i < count; ++i) {
+    const at = i % 2 ? 0.5 : 1;
+    const left = sample(at, true, at - 0.25);
+    assert.deepEqual(left, reference(at, true, at - 0.25));
+    assert.equal(left.places[0], at);
+    assert.equal(left.places[4], at === 1 ? 1 : 0);
+    assert.equal(sample(at, false).places[4], at === 1 ? 2 : 1);
+  }
+  assert.deepEqual(clocks.map((row) => row.length), [2 * count, 2 * count]);
+});
+
+test.each([16, 32])("sample refinement skips size indexes with one match among %i links", (count) => {
+  const props = request(ball(90), {
+    channel: { kind: "node", node: "root", path: "translation" },
+    interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, 0, 0],
+  });
+  const head = prepareClipLinks(props)[0]!;
+  let visits = 0;
+  const links = Array.from({ length: count }, (_, i) => ({
+    ...head, get id() { ++visits; return i === 1 ? "hand" : "node-" + i; },
+  }));
+  const places = new Float64Array(count * 3);
+  places[3] = 2;
+  const rested = new Float64Array(14);
+  rested[7] = 6;
+  for (const pairs of [[], props.map.pairs])
+    assert.equal(compareClipSizes({ ...props.map, pairs }, props.rig, links, { places }, rested), 1);
+  const pairs = [...props.map.pairs, { from: "node-0", to: "base", align: "attitude" as const }];
+  assert.equal(compareClipSizes({ ...props.map, pairs }, props.rig, links, { places }, rested), 3);
+  assert.equal(visits, count);
 });
 
 test.each([16, 32])("sample refinement bounds an almost singular turn repeated in %i pieces", (count) => {

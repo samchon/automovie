@@ -189,12 +189,15 @@ export function writeClipStatements(
 
   // A mapped curve can return to its initial value with nonzero tangents.
   const driven = new Set(map.channels.map(({ to }) => to));
-  const live: readonly number[] = moved.filter((coordinate) =>
-    poses.some(
-      ({ values }, i) => Math.abs(values[coordinate]! - poses[0]!.values[coordinate]!) > CLIP_DEGENERATE ||
-        (driven.size > 0 && rates[i]!.values[coordinate] !== 0 && driven.has(coordinateName(coordinate).of)),
-    ),
-  );
+  const live: readonly number[] = moved.filter((coordinate) => {
+    const mapped = driven.size > 0 && driven.has(coordinateName(coordinate).of);
+    const start = poses[0]!.values[coordinate]!;
+    // Scalar units and the declared channel error are independent of
+    // angular rounding. A STEP can have zero rates on both sides.
+    return poses.some(({ values }, i) => mapped
+      ? values[coordinate] !== start || rates[i]!.values[coordinate] !== 0
+      : Math.abs(values[coordinate]! - start) > CLIP_DEGENERATE);
+  });
   const active = new Set(live);
   const base: IAutoMovieStagingBase = {
     type: "base",

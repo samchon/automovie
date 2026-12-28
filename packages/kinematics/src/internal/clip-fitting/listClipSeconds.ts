@@ -53,16 +53,22 @@ export function listClipSeconds(
         if (before !== after) arrivals.add(time);
       }, uncertain);
     const width: number = values.length / times.length;
+    const slope = (i: number, c: number) => (values[(i + 1) * width + c]! - values[i * width + c]!) /
+      (times[i + 1]! - times[i]!);
     times.forEach((time, key) => {
       if (time < 0 || time > clip.duration) return;
       // Different tangents at one scalar key are independent pieces,
       // just as two different values at a STEP would be.
-      if (interpolation === "cubicspline" && time > 0 && time < clip.duration &&
+      if (interpolation !== "step" && time > 0 && time < clip.duration &&
           (channel.kind !== "node" || channel.path !== "rotation")) {
         for (const c of mapped.get(track) ?? []) {
-          const left = key === 0 ? 0 : values[key * width + c]!;
-          const right = key === times.length - 1 ? 0 : values[key * width + 2 * width / 3 + c]!;
-          if (left !== right) arrivals.add(time);
+          const left = key === 0 ? 0 : interpolation === "linear" ? slope(key - 1, c) : values[key * width + c]!;
+          const right = key === times.length - 1 ? 0 : interpolation === "linear" ? slope(key, c)
+            : values[key * width + 2 * width / 3 + c]!;
+          if (left !== right) {
+            arrivals.add(time);
+            break;
+          }
         }
       }
       let jumps: boolean = false;

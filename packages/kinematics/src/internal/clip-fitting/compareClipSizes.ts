@@ -25,6 +25,7 @@ export function compareClipSizes(
   compared: Pick<IClipFrame, "places">,
   rested: Float64Array,
 ): number {
+  if (!chains.length && pairs.length < 2) return 1;
   const rigLinks: Map<string, number> = new Map();
   for (let i: number = 0; i < rig.links.length; ++i)
     rigLinks.set(rig.links[i]!.id, i);

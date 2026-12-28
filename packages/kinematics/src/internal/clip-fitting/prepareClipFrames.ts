@@ -56,8 +56,11 @@ export function prepareClipFrames(
     readers.set(track, read);
     return read;
   }) : undefined;
-  const sample = shared ? (time: number) => shared.map((read) => read(time))
-    : AutoMovieGeometryKeyframesOperations.prepareSampleClip({
+  const steps: number[] = [];
+  if (!shared) tracks.forEach((track, i) => {
+    if (track.interpolation === "step") steps.push(i);
+  });
+  const sample = shared ? undefined : AutoMovieGeometryKeyframesOperations.prepareSampleClip({
     ...clip,
     loop: "none",
     duration: end - begin,
@@ -86,13 +89,14 @@ export function prepareClipFrames(
       component,
     }));
   return (time, jumps, stepTime) => {
-    const found = sample(time - begin);
     // A STEP's incoming value belongs to the preceding interval. Read
     // every continuing channel at the cut itself, without backing up time.
-    if (stepTime !== undefined) {
-      const before = sample(stepTime - begin);
-      for (let i = 0; i < tracks.length; ++i)
-        if (tracks[i]!.interpolation === "step") found[i] = before[i]!;
+    const found = shared
+      ? shared.map((read, i) => read(stepTime !== undefined && tracks[i]!.interpolation === "step" ? stepTime : time))
+      : sample!(time - begin);
+    if (!shared && stepTime !== undefined && steps.length) {
+      const before = sample!(stepTime - begin);
+      for (const i of steps) found[i] = before[i]!;
     }
     const signs = reflections?.get(time);
     const vector = (

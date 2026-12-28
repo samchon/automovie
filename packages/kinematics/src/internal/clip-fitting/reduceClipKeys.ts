@@ -1,8 +1,9 @@
 /**
  * The samples that are kept as keys so that every other one lies within the errors.
  *
- * Visit samples from both ends and stop at the first miss. Each split
- * costs at most twice the size of its smaller child. An index can be
+ * Start at the middle, where a smooth interpolation often misses most.
+ * Interleave both ends so a split costs at most four times the size
+ * of its smaller child even for a miss next to a key. An index can be
  * on that side only logarithmically often. Accepted intervals read all
  * their samples once.
  *
@@ -21,8 +22,15 @@ export function reduceClipKeys(
   for (let pair = open.pop(); pair; pair = open.pop()) {
     const [from, to] = pair;
     let split = -1;
+    // The left half gets the extra sample when the count is odd.
+    // Alternate halves, visiting opposite edges of each half in turn.
+    let left = from;
+    let right = to;
+    let low = Math.floor((from + to) / 2);
+    let high = low + 1;
     for (let offset = 0; offset < to - from - 1; ++offset) {
-      const at = offset % 2 ? to - (offset + 1) / 2 : from + 1 + offset / 2;
+      const part = offset % 4;
+      const at = part === 0 ? low-- : part === 1 ? --right : part === 2 ? ++left : high++;
       if (error(from, to, at) <= 1) continue;
       split = at;
       break;
