@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
   AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieNumberTable, IAutoMovieStagedCurve, IAutoMovieStagingAdditionWave, IAutoMovieStagingStatement } from "@automovie/interface";
 import assert from "node:assert/strict";
@@ -286,7 +287,17 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
   // After setup, the input scale curve is never re-scanned per distinct delay.
   assert.equal(scaleCoeffReads, setupReads);
 
-  // #8651: zero scale returns null immediately; multi-scale product computes final extrema lazily once across 8/16 positive & negative delays.
+  // #8651: zero scale returns null immediately with zero post-setup scans; failure (parts=32) emits finding with zero delay scans;
+  // multi-scale product computes final extrema lazily once across 8/16 positive & negative delays.
+  let zeroScaleReads = 0;
+  const rawZeroScale = constantPieces(0, 0, 1);
+  const trackedZeroScale: IAutoMovieStagedCurve = {
+    ...rawZeroScale,
+    get coefficients() {
+      ++zeroScaleReads;
+      return rawZeroScale.coefficients;
+    },
+  };
   const zeroLaid = layAddition({
     statement: 0,
     addition: {
@@ -295,12 +306,47 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
       law: { type: "noise", parts: 2, frequency: 1, seed: 7 },
       on: [{ type: "coordinate" as const, coordinate: { body: "b", of: "j" }, factor: 1, delay: 0 }],
     },
-    begin: 0, end: 1, given: null, scales: [constantPieces(0, 0, 1)], steps: 1,
+    begin: 0, end: 1, given: null, scales: [trackedZeroScale], steps: 1,
     uses: [], frames: [], ahead: null,
   }, 1e-3, null, []);
   assert.equal(zeroLaid, null);
+  assert.ok(zeroScaleReads > 0 && zeroScaleReads <= 4, `bounded zero-scale scan: ${zeroScaleReads}`);
+
+  let failScaleReads = 0;
+  const rawFailScale = rampPieces(0.25, 0, 1);
+  const trackedFailScale: IAutoMovieStagedCurve = {
+    ...rawFailScale,
+    get coefficients() {
+      ++failScaleReads;
+      return rawFailScale.coefficients;
+    },
+  };
+  const failFindings: StagedFinding[] = [];
+  const failLaid = layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "fail-noise", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "noise", parts: 32, frequency: 1, seed: 7 },
+      on: [{ type: "coordinate" as const, coordinate: { body: "b", of: "j" }, factor: 1, delay: 0 }],
+    },
+    begin: 0, end: 1, given: null, scales: [trackedFailScale], steps: 1,
+    uses: [], frames: [], ahead: null,
+  }, 1e-3, null, failFindings);
+  assert.equal(failLaid, null);
+  assert.equal(failFindings.length, 1);
+  assert.ok(failScaleReads <= 4, `bounded failure scale scan: ${failScaleReads}`);
 
   for (const delayCount of [8, 16]) {
+    let multiScaleReads = 0;
+    const rawMultiScale = rampPieces(0.25, 0, 1);
+    const trackedMultiScale: IAutoMovieStagedCurve = {
+      ...rawMultiScale,
+      get coefficients() {
+        ++multiScaleReads;
+        return rawMultiScale.coefficients;
+      },
+    };
     const delays = Array.from({ length: delayCount }, (_, k) => (k - delayCount / 2) * 0.05);
     const multi = layAddition({
       statement: 0,
@@ -315,19 +361,72 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
           delay,
         })),
       },
-      begin: 0, end: 1, given: null, scales: [rampPieces(0.25, 0, 1), rampPieces(0.2, 0, 1)], steps: 2,
+      begin: 0, end: 1, given: null, scales: [trackedMultiScale, rampPieces(0.2, 0, 1)], steps: 2,
       uses: [], frames: [], ahead: null,
     }, 1e-3, null, []);
     assert.ok(multi);
+    const afterSetupReads = multiScaleReads;
     const first = multi(delays[0]!);
     assert.ok(first);
     for (const delay of delays) assert.ok(multi(delay));
     assert.equal(multi(delays[0]!), first);
+    assert.equal(multiScaleReads, afterSetupReads, `input scale must not rescan across ${delayCount} delays`);
   }
 
-  // Policy-budget motion fitting (<= 0.5 deg rotation / <= 0.5% of 90 deg reference amplitude):
-  // run real below, at-policy, over-budget, and exact-boundary candidates through ONE shared
-  // measurement function at withheld non-knot points.
+  // Final scaled sum with two in-phase delays, out-of-phase cancellation, repeat seam continuity,
+  // and real lever tip displacement (0.5% of lever length L = 0.8 m alongside 0.5 deg rotation):
+  const period = 0.5;
+  const repeatCycles = 80;
+  const repeatEnd = period * repeatCycles;
+  const repeatFindings: StagedFinding[] = [];
+  const repeatFn = layAddition({
+    statement: 0,
+    addition: {
+      type: "addition", id: "repeat-wave", ramp: 0,
+      during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+      law: { type: "wave", period, sines: [{ amplitude: 20, phase: 0 }] },
+      on: [0, period, period / 2].map((delay) => ({
+        type: "coordinate" as const,
+        coordinate: { body: "b", of: "j" },
+        factor: 1,
+        delay,
+      })),
+    },
+    begin: 0, end: repeatEnd, given: constantPieces(period, 0, repeatEnd),
+    scales: [], steps: 1,
+    uses: [], frames: [], ahead: null,
+  }, 0.001, null, repeatFindings);
+  assert.deepEqual(repeatFindings, []);
+  assert.ok(repeatFn);
+  const w0 = repeatFn(0)!;
+  const wInPhase = repeatFn(period)!;
+  const wCancel = repeatFn(period / 2)!;
+  assert.ok(w0.repeats !== undefined && w0.repeats.count === repeatCycles);
+  const lv = new Float64Array(1);
+  const lr = new Float64Array(1);
+  const rv = new Float64Array(1);
+  const rr = new Float64Array(1);
+  // Repeat seam continuity across interior pass boundaries:
+  for (const seam of [0.5, 1.0, 1.5, 20.0, 39.5]) {
+    readStagedCurve(w0, seam, "left", lv, lr);
+    readStagedCurve(w0, seam, "right", rv, rr);
+    assert.ok(Math.abs(lv[0]! - rv[0]!) <= 1e-10, `repeat seam value jump at ${seam}`);
+    assert.ok(Math.abs(lr[0]! - rr[0]!) <= 1e-8, `repeat seam rate jump at ${seam}`);
+  }
+  // In-phase sum doubles and half-period delay cancels to 0 on [period, repeatEnd]:
+  for (const second of [0.6, 0.85, 1.125, 20.37, 39.7]) {
+    readStagedCurve(w0, second, "right", lv);
+    readStagedCurve(wInPhase, second, "right", rv);
+    const exactOne = 20 * AutoMovieGeometryMath.sin(2 * Math.PI * (second / period));
+    assert.ok(Math.abs((lv[0]! + rv[0]!) - 2 * exactOne) <= 0.004, `in-phase sum at ${second}`);
+    readStagedCurve(wCancel, second, "right", rv);
+    assert.ok(Math.abs(lv[0]! + rv[0]!) <= 0.004, `out-of-phase cancellation at ${second}`);
+  }
+
+  // Policy-budget motion fitting (<= 0.5 deg rotation / <= 0.5% relative lever displacement on L = 0.8 m):
+  // Note: 0.5% of lever length L corresponds to chord angle 2 * asin(0.0025) ≈ 0.2865 deg (< 0.5 deg),
+  // so measuring actual lever tip displacement proves the composed 0.5% spatial bound alongside 0.5 deg.
+  const leverLength = 0.8;
   const refExtent = 90;
   const exactWaveAt = (second: number): number => {
     const u = Math.min(1, second / 0.4, (2.4 - second) / 0.4);
@@ -338,18 +437,58 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
     );
   };
   const probeVal = new Float64Array(1);
+  const rotZDeg = (deg: number) => {
+    const half = AutoMovieGeometryMath.radians(deg) / 2;
+    return { x: 0, y: 0, z: AutoMovieGeometryMath.sin(half), w: AutoMovieGeometryMath.cos(half) };
+  };
+  const leverTipAt = (deg: number) => {
+    const rad = AutoMovieGeometryMath.radians(deg);
+    return {
+      x: leverLength * AutoMovieGeometryMath.cos(rad),
+      y: leverLength * AutoMovieGeometryMath.sin(rad),
+      z: 0,
+    };
+  };
   const measureWavePolicy = (
     evaluateAt: (second: number) => number,
     extent: number = refExtent,
-  ): { readonly degErr: number; readonly relSizeErr: number; readonly passes: boolean } => {
+  ): {
+    readonly degErr: number;
+    readonly relSizeErr: number;
+    readonly relLeverErr: number;
+    readonly leverWithinPolicy: boolean;
+    readonly passes: boolean;
+  } => {
     let maxErr = 0;
+    let maxLeverErr = 0;
+    let withinRot = true;
+    let withinExtent = true;
+    let leverWithinPolicy = true;
     for (let i = 1; i < 97; ++i) {
       const second = (2.4 * i) / 97;
-      maxErr = Math.max(maxErr, Math.abs(evaluateAt(second) - exactWaveAt(second)));
+      const candDeg = evaluateAt(second);
+      const exactDeg = exactWaveAt(second);
+      const candQ = rotZDeg(candDeg);
+      const exactQ = rotZDeg(exactDeg);
+      const err = AutoMovieGeometryTolerance.rotationErrorDegrees(candQ, exactQ);
+      if (err > maxErr) maxErr = err;
+      if (!AutoMovieGeometryTolerance.withinRotation(candQ, exactQ)) withinRot = false;
+      if (!AutoMovieGeometryTolerance.withinPosition({ x: candDeg, y: 0, z: 0 }, { x: exactDeg, y: 0, z: 0 }, extent))
+        withinExtent = false;
+      const candTip = leverTipAt(candDeg);
+      const exactTip = leverTipAt(exactDeg);
+      const tipErr = AutoMovieGeometryTolerance.positionError(candTip, exactTip);
+      if (tipErr > maxLeverErr) maxLeverErr = tipErr;
+      if (!AutoMovieGeometryTolerance.withinPosition(candTip, exactTip, leverLength))
+        leverWithinPolicy = false;
     }
-    const localExtent = extent > 1e-6 ? extent : 1e-6;
-    const relSizeErr = maxErr / localExtent;
-    return { degErr: maxErr, relSizeErr, passes: maxErr <= 0.5 && relSizeErr <= 0.005 };
+    return {
+      degErr: maxErr,
+      relSizeErr: maxErr / extent,
+      relLeverErr: maxLeverErr / leverLength,
+      leverWithinPolicy,
+      passes: withinRot && withinExtent,
+    };
   };
   const evalCurve = (curve: IAutoMovieStagedCurve) => (second: number): number => {
     readStagedCurve(curve, second, "right", probeVal);
@@ -376,12 +515,17 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
   };
   const tightWave = fitWave(1e-4);
   const belowWave = fitWave(0.05);
+  const leverPolicyWave = fitWave(0.28);
   const policyWave = fitWave(0.45);
   const overWave = fitWave(4.0);
   const belowCheck = measureWavePolicy(evalCurve(belowWave));
+  const leverCheck = measureWavePolicy(evalCurve(leverPolicyWave));
   const policyCheck = measureWavePolicy(evalCurve(policyWave));
   const overCheck = measureWavePolicy(evalCurve(overWave));
   assert.equal(belowCheck.passes, true);
+  assert.equal(leverCheck.passes, true);
+  assert.equal(leverCheck.leverWithinPolicy, true, `lever tip err ${leverCheck.relLeverErr} > 0.5%`);
+  assert.ok(leverPolicyWave.times.length < tightWave.times.length);
   assert.equal(
     policyCheck.passes,
     true,
@@ -398,9 +542,11 @@ test("writeNoise sliding cell recurrence preserves exact values and rates across
     `real over-budget layAddition (tol=4.0) must fail policy check: degErr=${overCheck.degErr}`,
   );
   assert.ok(overWave.times.length < policyWave.times.length);
-  // Exact inclusive boundaries (=== 0.5 deg AND === 0.5% using binary64-exact 0.5 on 100 deg extent)
-  // and independent just-above checks (rotation-only fail on 120 deg; size-only fail on 99 deg):
-  assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.5, 100).passes, true);
+  // Exact inclusive boundaries (=== 0.5 deg AND === 0.5% on exact binary64 pair 30 vs 30.5 over extent 100)
+  // plus full-wave below/above discriminating checks through the same shared comparator:
+  assert.equal(AutoMovieGeometryTolerance.withinRotation(rotZDeg(30.5), rotZDeg(30)), true);
+  assert.equal(AutoMovieGeometryTolerance.withinPosition({ x: 30.5, y: 0, z: 0 }, { x: 30, y: 0, z: 0 }, 100), true);
+  assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.4999, 100).passes, true);
   assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.5, 99).passes, false);
   assert.equal(measureWavePolicy((s) => exactWaveAt(s) + 0.501, 120).passes, false);
 });

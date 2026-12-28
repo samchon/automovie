@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type { IAutoMovieRig } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -219,4 +223,141 @@ test("writing rolling visits just the stretches of each piece in either piece or
       });
     }
   }
+});
+
+test("rollBody and writeRolled preserve composed root and rim accuracy across split sections at withheld times, extrema, and seam sides", () => {
+  const open = { type: "open" } as const;
+  const transverse = (3 * radius ** 2 + (2 * radius / 5) ** 2) / 12;
+  const rigid = {
+    ...wheel,
+    joints: [],
+    links: [{
+      ...wheel.links[1]!,
+      mass: {
+        mass: 1,
+        centre: TRIAL_ORIGIN.position,
+        products: TRIAL_ORIGIN.position,
+        moments: { x: transverse, y: transverse, z: radius ** 2 / 2 },
+      },
+    }],
+  };
+  // Accelerating cubic translation x(t) = 1.5 * t^3 on [0, 1.5] s -> total travel 5.0625 m (> 3 full revolutions).
+  const end = 1.5;
+  const runComposed = (cuts: readonly number[], angleTol: number, distTol: number) => {
+    const { staging, motion, numberOf } = playStated({
+      end,
+      tolerance: { distance: distTol, angle: angleTol, time: 0.001 },
+      bodies: [
+        { id: "ground", rig: GROUND_RIG, fixed: true },
+        { id: "wheel", rig: rigid, place: [[0, 0, 0, 1.5], radius, 0] },
+      ],
+      statements: [{
+        type: "relation",
+        id: "turns",
+        meet: "surfaces",
+        during: { type: "interval", from: { type: "instant", id: "start" }, to: null },
+        a: { type: "body", body: "ground", frame: "top" },
+        b: { type: "body", body: "wheel", frame: "tread" },
+        hold: { turnX: open, turnY: open, turnZ: open },
+      }],
+    });
+    const statement = numberOf("turns");
+    const rawPieces = viewPieces(staging, motion);
+    let placeReads = 0;
+    const pieces = rawPieces.map((one) => {
+      if (one.body !== 1 || one.place === null) return one;
+      const basePlace = one.place;
+      return {
+        ...one,
+        get place() {
+          ++placeReads;
+          return basePlace;
+        },
+      };
+    });
+    const { corrections } = acceptStaged(rollBody({
+      staging,
+      pieces,
+      body: 1,
+      taken: [],
+      leads: cuts.slice(1).map((to, i) => ({
+        statement,
+        interval: { start: cuts[i]!, end: to },
+        coordinates: new Int32Array(),
+        shifts: false,
+        turns: true,
+        pivot: null,
+      })),
+    }));
+    const attPart = corrections.find((one) => one.attitude !== null);
+    assert.ok(attPart?.attitude);
+    let maxDegErr = 0;
+    let maxRimErr = 0;
+    let withinPolicy = true;
+    const rimLocal = { x: 0, y: -radius, z: 0 };
+    // Measure at withheld interior times, extrema, and both sides of every interior section seam.
+    const probes: readonly (readonly [number, "left" | "right"])[] = [
+      [0.13, "right"],
+      [0.37, "right"],
+      [0.5, "left"],
+      [0.5, "right"],
+      [0.73, "right"],
+      [1.0, "left"],
+      [1.0, "right"],
+      [1.27, "right"],
+      [1.49, "left"],
+      [1.5, "left"],
+    ];
+    for (const [second, side] of probes) {
+      const delta = readKnot(attPart.attitude, second, side).value;
+      const candRawQ = { x: delta[0]!, y: delta[1]!, z: delta[2]!, w: 1 + delta[3]! };
+      const exactAngle = -(1.5 * second * second * second) / radius;
+      const exactQ = {
+        x: 0,
+        y: 0,
+        z: AutoMovieGeometryMath.sin(exactAngle / 2),
+        w: AutoMovieGeometryMath.cos(exactAngle / 2),
+      };
+      const degErr = AutoMovieGeometryTolerance.rotationErrorDegrees(candRawQ, exactQ);
+      const candQ = AutoMovieGeometryQuaternion.normalize(candRawQ);
+      const candRim = AutoMovieGeometryQuaternion.rotateVector(candQ, rimLocal);
+      const exactRim = AutoMovieGeometryQuaternion.rotateVector(exactQ, rimLocal);
+      const rimErr = AutoMovieGeometryTolerance.positionError(candRim, exactRim);
+      if (
+        !AutoMovieGeometryTolerance.withinRotation(candRawQ, exactQ) ||
+        !AutoMovieGeometryTolerance.withinPosition(candRim, exactRim, radius)
+      ) {
+        withinPolicy = false;
+      }
+      if (degErr > maxDegErr) maxDegErr = degErr;
+      if (rimErr > maxRimErr) maxRimErr = rimErr;
+    }
+    return {
+      placeReads,
+      knots: attPart.attitude.times.length,
+      maxDegErr,
+      maxRimErr,
+      withinPolicy,
+    };
+  };
+
+  const unsplitPolicy = runComposed(
+    [0, end],
+    AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
+    AutoMovieGeometryTolerance.positionTolerance(radius),
+  );
+  const splitPolicy = runComposed(
+    [0, 0.5, 1.0, end],
+    AutoMovieGeometryTolerance.POLICY.maxRotationDegrees,
+    AutoMovieGeometryTolerance.positionTolerance(radius),
+  );
+  const splitTight = runComposed([0, 0.5, 1.0, end], 0.05, 0.0005 * radius);
+  for (const res of [unsplitPolicy, splitPolicy]) {
+    assert.equal(res.withinPolicy, true, `composed failed shared comparator: ${JSON.stringify(res)}`);
+  }
+  assert.ok(splitTight.maxDegErr <= 0.05 && splitTight.maxRimErr <= 0.0005 * radius);
+  assert.ok(
+    splitPolicy.knots < splitTight.knots && splitPolicy.placeReads < splitTight.placeReads,
+    `expected policy split (${JSON.stringify(splitPolicy)}) to do less work than tight (${JSON.stringify(splitTight)})`,
+  );
 });

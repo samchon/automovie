@@ -30,11 +30,8 @@ const TURN: number = 1 / 16;
 /** Upper bound on step turn (radians) keeping RK2 quaternion integration stable for coarse budgets. */
 const MAX_TURN: number = 0.5;
 
-/** Lower bound on step turn (radians) to avoid excessive subdivisions on ultra-tight tolerances. */
-const MIN_TURN: number = 1 / 64;
-
-/** Nonzero characteristic fallback extent (metres) when a body reports zero contact reach. */
-const MIN_EXTENT: number = 1e-3;
+/** Maximum adaptive mid-step halvings for rapidly accelerating or reversing spin within one step. */
+const MAX_ADAPTIVE_SPLITS: number = 10;
 
 /**
  * Walk a stretch in which the same relations roll a body. A heading needs the direction
@@ -166,7 +163,38 @@ export function walkRolling({
     );
   }
 
-  const totalDuration: number = Math.max(cuts.at(-1)! - cuts[0]!, 0);
+  const endTime: number = cuts.at(-1)!;
+  let maxReach: number = here.reach;
+  let maxSpin: number = 0;
+  let turnedSoFar: number = 0;
+  const radBudgetFor = (reach: number): number => {
+    if (turnBudget === undefined) return 0;
+    const extent: number =
+      reach > 0
+        ? reach
+        : turnBudget.characteristicExtent !== undefined && turnBudget.characteristicExtent > 0
+          ? turnBudget.characteristicExtent
+          : 0;
+    return extent > 0
+      ? Math.min(turnBudget.angle, turnBudget.distance / extent)
+      : turnBudget.angle;
+  };
+  const turnLimitFor = (currentSpin: number, atSecond: number, reach: number): number => {
+    if (turnBudget === undefined) return TURN;
+    const budget: number = radBudgetFor(reach);
+    if (!(budget > 0)) return 0;
+    const peakSpin: number = Math.max(currentSpin, maxSpin);
+    const estTotalTurn: number = Math.max(
+      Math.PI / 2,
+      turnedSoFar + peakSpin * Math.max(0, endTime - atSecond),
+    );
+    // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
+    // fitCurve) and scale by cumulative + remaining rotation so multi-turn error never compounds past the budget.
+    return Math.min(
+      MAX_TURN,
+      Math.sqrt((3 * budget * (Math.PI / 2)) / estTotalTurn),
+    );
+  };
   const stretches: IRollView[][] = [[view(cuts[0]!, here)]];
   /** How fast the way of each lead turned in the last step. */
   let bends: readonly number[] = here.headings.map((): number => 0);
@@ -213,94 +241,136 @@ export function walkRolling({
 
       const still: Float64Array = before.move(headings.map((): number => 0));
       const spin: number = 2 * lengthOf(still.subarray(3, 7));
-      const extent: number = before.reach > MIN_EXTENT ? before.reach : MIN_EXTENT;
-      // Allocate half the caller's rotation/rim budget to RK2 integration (leaving half for writeRolled's
-      // fitCurve) and scale by total stretch rotation so multi-turn error never compounds past the budget.
-      const totalTurn: number = Math.max(Math.PI / 2, spin * totalDuration);
-      const turnLimit: number = turnBudget === undefined
-        ? TURN
-        : Math.min(
-            MAX_TURN,
-            Math.max(
-              MIN_TURN,
-              Math.sqrt(
-                (3 * Math.min(turnBudget.angle, turnBudget.distance / extent) * (Math.PI / 2)) /
-                  totalTurn,
-              ),
-            ),
-          );
-      const parts: number = Math.max(
-        1,
-        Math.ceil(((to - second) * spin) / turnLimit),
-      );
+      const initialLimit: number = turnLimitFor(spin, second, before.reach);
+      const parts: number = initialLimit > 0
+        ? Math.max(1, Math.ceil(((to - second) * spin) / initialLimit))
+        : 1;
       const rawEnd: number = parts === 1 ? to : second + (to - second) / parts;
-      const end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
-      const length: number = end - second;
+      let end: number = rawEnd > second && rawEnd <= to ? rawEnd : to;
+      let length: number = end - second;
+      let stepSpin: number = spin;
       if (headings.length === 0) {
         // The weighted times have first and second moments 1/2 and 1/3.
         // Thus a wheel on a straight cubic rolls the exact distance in each step.
-        const at = second + (2 * length) / 3;
-        const inside = second < at && at < end;
         const first = spinOf(state, still);
-        const near = advance(
-          state,
-          first,
-          still,
-          inside ? (2 * length) / 3 : length,
-        );
-        const there = look(inside ? at : end, "left", near);
-        if (typeof there === "string") return there;
-        const last = there.move([]);
-        const later = spinOf(near, last);
-        // Adjacent representable seconds admit only the two ends.
-        const weight = inside ? 3 / 4 : 1 / 2;
-        state = advance(
-          state,
-          AutoMovieGeometryVector3.add(
-            AutoMovieGeometryVector3.scale(first, 1 - weight),
-            AutoMovieGeometryVector3.scale(later, weight),
-          ),
-          still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
-          length,
-        );
-      } else {
-        const guess: Float64Array = before.move(
-          headings.map(
-            (_, heading: number): number =>
-              turnOver(heading, null, length)[0] / length,
-          ),
-        );
-        const near: State = advance(state, spinOf(state, guess), guess, length);
-        const there: IRollLook | string = look(end, "left", near);
-        if (typeof there === "string") return there;
-        const turned = headings.map((_, heading: number) =>
-          turnOver(heading, there.headings[heading]!, length),
-        );
-        if (missing !== null) return missing;
-        const turns: readonly number[] = turned.map(
-          ([turn]): number => turn / length,
-        );
-        bends = turned.map(([, bend]): number => bend / length);
-        const [first, last]: readonly [Float64Array, Float64Array] = [
-          before.move(turns),
-          there.move(turns),
-        ];
-        state = advance(
-          state,
-          AutoMovieGeometryVector3.scale(
+        for (let split: number = 0; ; ++split) {
+          const at = second + (2 * length) / 3;
+          const inside = second < at && at < end;
+          const near = advance(
+            state,
+            first,
+            still,
+            inside ? (2 * length) / 3 : length,
+          );
+          const there = look(inside ? at : end, "left", near);
+          if (typeof there === "string") return there;
+          if (there.reach > maxReach) maxReach = there.reach;
+          const last = there.move([]);
+          const later = spinOf(near, last);
+          const laterSpin: number = AutoMovieGeometryVector3.length(later);
+          stepSpin = Math.max(spin, laterSpin);
+          if (turnBudget !== undefined && split < MAX_ADAPTIVE_SPLITS) {
+            const limit: number = turnLimitFor(
+              stepSpin,
+              second,
+              Math.max(before.reach, there.reach),
+            );
+            const deltaSpin: number = AutoMovieGeometryVector3.length(
+              AutoMovieGeometryVector3.subtract(later, first),
+            );
+            const half: number = second + length / 2;
+            if (
+              limit > 0 &&
+              half > second &&
+              (stepSpin * length > limit * 1.05 ||
+                deltaSpin * length > limit * 0.5)
+            ) {
+              end = half;
+              length = end - second;
+              continue;
+            }
+          }
+          // Adjacent representable seconds admit only the two ends.
+          const weight = inside ? 3 / 4 : 1 / 2;
+          state = advance(
+            state,
             AutoMovieGeometryVector3.add(
-              spinOf(state, first),
-              spinOf(near, last),
+              AutoMovieGeometryVector3.scale(first, 1 - weight),
+              AutoMovieGeometryVector3.scale(later, weight),
             ),
-            1 / 2,
-          ),
-          first.map(
-            (rate: number, slot: number): number => (rate + last[slot]!) / 2,
-          ),
-          length,
-        );
-        bound(there);
+            still.map((rate, slot) => (1 - weight) * rate + weight * last[slot]!),
+            length,
+          );
+          break;
+        }
+      } else {
+        for (let split: number = 0; ; ++split) {
+          const guess: Float64Array = before.move(
+            headings.map(
+              (_, heading: number): number =>
+                turnOver(heading, null, length)[0] / length,
+            ),
+          );
+          const near: State = advance(state, spinOf(state, guess), guess, length);
+          const there: IRollLook | string = look(end, "left", near);
+          if (typeof there === "string") return there;
+          if (there.reach > maxReach) maxReach = there.reach;
+          const turned = headings.map((_, heading: number) =>
+            turnOver(heading, there.headings[heading]!, length),
+          );
+          if (missing !== null) return missing;
+          const turns: readonly number[] = turned.map(
+            ([turn]): number => turn / length,
+          );
+          const [first, last]: readonly [Float64Array, Float64Array] = [
+            before.move(turns),
+            there.move(turns),
+          ];
+          const firstSpin = spinOf(state, first);
+          const lastSpin = spinOf(near, last);
+          stepSpin = Math.max(
+            AutoMovieGeometryVector3.length(firstSpin),
+            AutoMovieGeometryVector3.length(lastSpin),
+          );
+          if (turnBudget !== undefined && split < MAX_ADAPTIVE_SPLITS) {
+            const limit: number = turnLimitFor(
+              stepSpin,
+              second,
+              Math.max(before.reach, there.reach),
+            );
+            const deltaSpin: number = AutoMovieGeometryVector3.length(
+              AutoMovieGeometryVector3.subtract(lastSpin, firstSpin),
+            );
+            const half: number = second + length / 2;
+            if (
+              limit > 0 &&
+              half > second &&
+              (stepSpin * length > limit * 1.05 ||
+                deltaSpin * length > limit * 0.5)
+            ) {
+              end = half;
+              length = end - second;
+              continue;
+            }
+          }
+          bends = turned.map(([, bend]): number => bend / length);
+          state = advance(
+            state,
+            AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.add(firstSpin, lastSpin),
+              1 / 2,
+            ),
+            first.map(
+              (rate: number, slot: number): number => (rate + last[slot]!) / 2,
+            ),
+            length,
+          );
+          bound(there);
+          break;
+        }
       }
+      if (stepSpin > maxSpin) maxSpin = stepSpin;
+      turnedSoFar += stepSpin * length;
 
       second = end;
       const isCut: boolean = ends && end === to;
@@ -310,11 +380,13 @@ export function walkRolling({
         state,
       );
       if (typeof reached === "string") return reached;
+      if (reached.reach > maxReach) maxReach = reached.reach;
       stretches.at(-1)!.push(view(end, reached));
       here = reached;
       if (isCut && index + 1 < steps.length) {
         const behind: IRollLook | string = look(end, "right", state);
         if (typeof behind === "string") return behind;
+        if (behind.reach > maxReach) maxReach = behind.reach;
         const isSmooth: boolean =
           mustSplit !== undefined &&
           !mustSplit.has(end) &&
@@ -324,7 +396,7 @@ export function walkRolling({
         here = behind;
       }
     }
-  return { stretches, state, set, reach: here.reach };
+  return { stretches, state, set, reach: maxReach };
 
   /** Keep a coordinate that steers within its range. */
   function bound({ headings, values }: IRollLook): void {
@@ -350,6 +422,12 @@ interface ITurnBudget {
 
   /** Maximum composed rim/local-extent displacement error, metres. */
   readonly distance: number;
+
+  /**
+   * Positive owner characteristic extent (metres) used only when a contact reports zero reach.
+   * When omitted and reach is zero, step sizing uses `angle` alone rather than an arbitrary scale.
+   */
+  readonly characteristicExtent?: number;
 }
 
 /** Unit-separated C1 rounding guards across an interior rolling knot. */

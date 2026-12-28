@@ -141,9 +141,12 @@ export function rollBody({
   /** Seconds at which the body jumps, so that its curves are written apart there. */
   const jumps: Set<number> = new Set();
 
-  for (const { interval, leads: active } of listRollSections(leads, end, [
-    ...changes.keys(),
-  ])) {
+  const sections = listRollSections(leads, end, [...changes.keys()]);
+  const wholeDuration: number = sections.reduce(
+    (sum: number, { interval }): number => sum + Math.max(0, interval.end - interval.start),
+    0,
+  );
+  for (const { interval, leads: active } of sections) {
     const changed = changes.get(interval.start);
     const last: IWorked | undefined = worked.at(-1);
     const open: ReadonlySet<number> = new Set(
@@ -293,6 +296,10 @@ export function rollBody({
       }
       return true;
     };
+    const sectionShare: number =
+      wholeDuration > 0
+        ? Math.max(1e-6, (interval.end - interval.start) / wholeDuration)
+        : 1;
     const walked: IWalked | string = walkRolling({
       rig,
       look,
@@ -303,8 +310,8 @@ export function rollBody({
       mustSplit: edges,
       isEntrySmooth,
       turnBudget: {
-        angle: AutoMovieGeometryMath.radians(angle),
-        distance,
+        angle: AutoMovieGeometryMath.radians(angle) * sectionShare,
+        distance: distance * sectionShare,
       },
       smooth: {
         distance: placeTol,
