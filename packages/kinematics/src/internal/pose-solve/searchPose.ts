@@ -271,7 +271,7 @@ function findBeyond(
   );
   return new Map(
     misses
-      ? proveMisses(problem, state).flatMap(({ statement, toward }) =>
+      ? proveMisses(problem, state, "individual").flatMap(({ statement, toward }) =>
           placeOfAsk(ground.asks.get(statement)![0]!) === null
             ? []
             : [[statement, toward ?? null] as const],
@@ -488,7 +488,7 @@ function provenRows(
   problem: IPoseProblem,
   state: IPoseState,
 ): ReadonlySet<IPoseRow> | undefined {
-  const proofs = proveMisses(problem, state);
+  const proofs = proveMisses(problem, state, "individual");
   return proofs.length === 0
     ? undefined
     : new Set(proofs.flatMap(({ rows }) => rows));
