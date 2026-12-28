@@ -20,6 +20,7 @@ import { completeRecovery } from "../operation-results/completeRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
 import { settleRecoverySettings } from "../operation-settings/settleRecoverySettings";
+import { prepareRecoveryHullBlock } from "./prepareRecoveryHullBlock";
 import { readRecoveryCoverage } from "./readRecoveryCoverage";
 
 /**
@@ -177,23 +178,80 @@ export function carveRecoveryHull(
   };
   const filled: Uint8Array = new Uint8Array(nx! * ny! * nz!);
   let bounded: boolean = true;
+  const points: number = (nx! - 2) * (ny! - 2) * (nz! - 2);
+  const blocks: ReturnType<typeof prepareRecoveryHullBlock>[] = views.some(
+    (view: IAutoMovieRecoveryHullView): boolean => view.coverage.length <= points,
+  )
+    ? views.map((view: IAutoMovieRecoveryHullView) =>
+        prepareRecoveryHullBlock(view, points),
+      )
+    : [];
+  function touchesBox(
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    k: number,
+  ): boolean {
+    return (
+      left === 1 || top === 1 || k === 1 ||
+      right === nx! - 2 || bottom === ny! - 2 || k === nz! - 2
+    );
+  }
+  function carve(
+    left: number,
+    right: number,
+    top: number,
+    bottom: number,
+    k: number,
+  ): void {
+    // Two extrema per row already cost two point projections. At the
+    // last split, sample the remaining points directly.
+    if (
+      blocks.length > 0 &&
+      (right - left + 1) * (bottom - top + 1) > 4
+    ) {
+      const from: AutoMovieVector3Tuple = place(left, top, k);
+      const to: AutoMovieVector3Tuple = place(right, bottom, k);
+      let seen: boolean = false;
+      let mixed: boolean = false;
+      for (const classify of blocks) {
+        const vote = classify(from, to);
+        if (vote === "outside") return;
+        if (vote === "inside") seen = true;
+        if (vote === "mixed") mixed = true;
+      }
+      if (!mixed) {
+        if (!seen) return;
+        for (let j: number = top; j <= bottom; ++j) {
+          const row: number = nx! * (j + ny! * k);
+          filled.fill(1, row + left, row + right + 1);
+        }
+        if (touchesBox(left, right, top, bottom, k)) bounded = false;
+        return;
+      }
+      if (right - left >= bottom - top) {
+        const middle: number = Math.floor((left + right) / 2);
+        carve(left, middle, top, bottom, k);
+        carve(middle + 1, right, top, bottom, k);
+      } else {
+        const middle: number = Math.floor((top + bottom) / 2);
+        carve(left, right, top, middle, k);
+        carve(left, right, middle + 1, bottom, k);
+      }
+      return;
+    }
+    for (let j: number = top; j <= bottom; ++j)
+      for (let i: number = left; i <= right; ++i) {
+        if (!holds(place(i, j, k))) continue;
+        filled[i + nx! * (j + ny! * k)] = 1;
+        if (touchesBox(i, i, j, j, k)) bounded = false;
+      }
+  }
   for (let k: number = 1; k < nz! - 1; ++k) {
     if (pollRecoveryCancellation(cancellation))
       return terminateRecovery(operator, "cancelled", ["Cancelled while carving"]);
-    for (let j: number = 1; j < ny! - 1; ++j)
-      for (let i: number = 1; i < nx! - 1; ++i) {
-        if (!holds(place(i, j, k))) continue;
-        filled[i + nx! * (j + ny! * k)] = 1;
-        if (
-          i === 1 ||
-          j === 1 ||
-          k === 1 ||
-          i === nx! - 2 ||
-          j === ny! - 2 ||
-          k === nz! - 2
-        )
-          bounded = false;
-      }
+    carve(1, nx! - 2, 1, ny! - 2, k);
     options.onProgress?.("silhouette-hull", k, nz! - 2);
   }
 

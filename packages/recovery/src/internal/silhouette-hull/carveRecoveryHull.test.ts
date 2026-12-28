@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
+import { AutoMovieRecoveryFitting } from "../../index";
 import type {
   IAutoMovieRecoveryHull,
   IAutoMovieRecoveryHullInput,
@@ -104,6 +105,85 @@ describe("carveRecoveryHull", (): void => {
     const result = carveRecoveryHull(input([left, right]));
     assert.equal(result.type, "partial");
     assert.deepEqual(hull(result).triangles, []);
+  });
+
+  for (const n of [16, 32])
+    test(`reads a silhouette by area on a ${n} cubed grid`, (): void => {
+      let reads: number = 0;
+      let coefficients: number = 0;
+      const projection: number[] = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1];
+      const pixels: number[] = Array.from(
+        { length: n * n },
+        (_, index): number => (index % n < n / 2 ? 0 : 1),
+      );
+      const mask: IAutoMovieRecoveryHullView = {
+        id: "half",
+        width: n,
+        height: n,
+        coverage: new Proxy(pixels, {
+          get(target, key, receiver): unknown {
+            if (key !== "length") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+        projection: new Proxy(projection, {
+          get(target, key, receiver): unknown {
+            if (key !== "length") ++coefficients;
+            return Reflect.get(target, key, receiver);
+          },
+        }),
+      };
+      const grid: IAutoMovieRecoveryHullInput = {
+        ...input([mask]),
+        minimumMm: [0, 0, 0],
+        maximumMm: [n, n, n],
+        spacingMm: 1,
+        // Isolate the grid from the separate edge-halving pass.
+        toleranceMm: 2,
+      };
+      const progress: number[] = [];
+      const result = AutoMovieRecoveryFitting.carveHull(grid, {
+        onProgress: (_, completed): void => {
+          progress.push(completed);
+        },
+      });
+      assert.deepEqual(progress, Array.from({ length: n }, (_, i) => i + 1));
+      assert.equal(result.type, "partial");
+      assert.ok(hull(result).triangles.length > 0);
+      // Pixel centres sample exactly the same half box at the decision boundary.
+      const reference = AutoMovieRecoveryFitting.carveHull({
+        ...grid,
+        views: [{
+          ...mask,
+          projection,
+          coverage: pixels.map((value): number =>
+            value === 1 ? 0.5 : 0.5 - Number.EPSILON,
+          ),
+        }],
+      });
+      assert.deepEqual(result, reference);
+      assert.ok(reads <= n * n, `${reads} pixel reads`);
+      assert.ok(coefficients <= 12 * n * n, `${coefficients} coefficient reads`);
+    });
+
+  test("requires one seeing view and ignores unseen parts of a veto", (): void => {
+    const solid = view("solid", 0, 1, () => true);
+    const veto = view("veto", 0, 1, () => false);
+    // Only positive z is in front. Exactly the right half lies on the image.
+    veto.projection = [1, 0, 0, 0, 0, 0, 20, 0, 0, 0, 1, 0];
+    const grid = { ...input([veto]), spacingMm: 2.5, toleranceMm: 6 };
+    assert.deepEqual(hull(carveRecoveryHull(grid)).triangles, []);
+    const expected = view("cut", 0, 2, (x, z) => x < 0 || z < 0);
+    assert.deepEqual(
+      carveRecoveryHull({ ...grid, views: [solid, veto] }),
+      carveRecoveryHull({ ...grid, views: [expected] }),
+    );
+    let polls: number = 0;
+    const stopped = carveRecoveryHull(grid, {
+      cancelled: () => ++polls === 2,
+    });
+    assert.equal(stopped.type, "cancelled");
+    assert.equal(polls, 2);
   });
 
   test("carves with assumed settings where the stated ones have no meaning", (): void => {
