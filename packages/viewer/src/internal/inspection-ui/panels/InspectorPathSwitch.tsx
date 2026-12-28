@@ -23,12 +23,18 @@ import type { IInspectorPathOperation } from "../IInspectorPathOperation";
 export function InspectorPathSwitch(
   props: IInspectorPathSwitchProps,
 ): JSX.Element {
-  const { operation, node, request, dispatch }: IInspectorPathSwitchProps =
+  const { operation, node, request, dispatch, prepared }: IInspectorPathSwitchProps =
     props;
   const alone: RefObject<boolean> = useRef<boolean>(false);
   const { field }: typeof operation = operation;
-  const patterns: string[] = readInspectorField(request, field);
-  const own: string[] = ownInspectorPatterns(patterns, node.path);
+  const patterns: string[] =
+    prepared !== undefined
+      ? prepared.patterns
+      : readInspectorField(request, field);
+  const own: string[] =
+    prepared !== undefined
+      ? (prepared.byPath.get(node.path) ?? [])
+      : ownInspectorPatterns(patterns, node.path);
   const reached: boolean =
     own.length === 0 &&
     patterns.some((pattern: string): boolean =>
@@ -74,6 +80,12 @@ interface IInspectorPathSwitchProps {
 
   /** The request shown. */
   readonly request: IAutoMovieCapturePlanRequest;
+
+  /** Precomputed pattern ownership for this switch operation, when held by the panel. */
+  readonly prepared?: {
+    readonly patterns: string[];
+    readonly byPath: ReadonlyMap<string, string[]>;
+  };
 
   /** Where edits go. */
   readonly dispatch: (action: IAutoMovieViewerInspectorAction) => void;

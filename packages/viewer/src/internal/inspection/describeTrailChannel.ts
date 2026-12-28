@@ -3,7 +3,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { formatQuantity } from "./formatQuantity";
+import { prepareQuantityFormat } from "./prepareQuantityFormat";
 
 /**
  * Print a channel's value at one sample with its unit. Only how the value is
@@ -27,25 +27,29 @@ export function describeTrailChannel(
       const value: number | null = channel.values[index] ?? null;
       return value === null
         ? absent
-        : formatQuantity(value, { unit, resolution });
+        : prepareQuantityFormat({ unit, resolution })(value);
     }
     case "vector": {
       const value: IAutoMovieVector3 | null = channel.values[index] ?? null;
-      return value === null
-        ? absent
-        : `${vector(value)} in ${channel.space} axes`;
+      if (value === null) return absent;
+      const format: (part: number) => string = prepareQuantityFormat({
+        unit,
+        resolution,
+      });
+      return `(${format(value.x)}, ${format(value.y)}, ${format(value.z)}) in ${channel.space} axes`;
     }
     case "frame": {
       const value: IAutoMovieInspectionTrailChannel.IPlace | null =
         channel.values[index] ?? null;
       if (value === null) return absent;
+      const formatPos: (part: number) => string = prepareQuantityFormat({
+        unit,
+        resolution,
+      });
+      const formatRot: (part: number) => string = prepareQuantityFormat({});
+      const { x: px, y: py, z: pz } = value.position;
       const { x, y, z, w } = value.rotation;
-      return `${vector(value.position)}, rotation (${[x, y, z, w].map((part: number): string => formatQuantity(part)).join(", ")})`;
+      return `(${formatPos(px)}, ${formatPos(py)}, ${formatPos(pz)}), rotation (${formatRot(x)}, ${formatRot(y)}, ${formatRot(z)}, ${formatRot(w)})`;
     }
-  }
-
-  function vector({ x, y, z }: IAutoMovieVector3): string {
-    // Each component carries its unit, since a length may change to a smaller one.
-    return `(${[x, y, z].map((part: number): string => formatQuantity(part, { unit, resolution })).join(", ")})`;
   }
 }
