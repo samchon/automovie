@@ -2,6 +2,7 @@ import type { IAutoMovieHumanParameters } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { afterAll, describe, test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
@@ -23,7 +24,7 @@ const EDGE: number = 10 / 30;
 
 function checkSizes(sizes: readonly IHumanTestLeg.ISize[], detail: () => string): void {
   const wrong: string[] = sizes.flatMap(({ name, asked, drawn }) =>
-    (Math.abs(drawn - asked) > Math.max(2, 0.005 * asked) ? [`${name} ${(drawn - asked).toFixed(1)}`] : []));
+    (!within.size(drawn, asked) ? [`${name} ${(drawn - asked).toFixed(1)}`] : []));
   assert.deepEqual(wrong, [], wrong.length ? detail() : undefined);
 }
 
@@ -34,10 +35,19 @@ test.each([4, 8])("the %d matching surveys need no table of sections", (count): 
     return "level: girth outside inside front back";
   };
   for (let i = 0; i < count; ++i)
-    checkSizes([{ name: "knee", asked: 380 + i, drawn: 382 + i }], table);
+    checkSizes([{ name: "knee", asked: 380 + i, drawn: 381.875 + i }], table);
   const passed = called;
   assert.throws(() => checkSizes([{ name: "thigh", asked: 600, drawn: 603.01 }], table), /level: girth/);
   assert.deepEqual([passed, called - passed], [0, 1]);
+});
+
+test("the survey rejects a two millimetre knee miss and missing widths", () => {
+  for (let i = 0; i < 8; ++i)
+    assert.throws(() => checkSizes([{ name: "knee", asked: 380 + i, drawn: 382 + i }], () => "outside"), /outside/);
+  for (const [asked, drawn] of [[80, 81], [200, 201.001], [200, 198.999], [200, NaN]] as const)
+    assert.throws(() => checkSizes([{ name: "width", asked, drawn }], () => "outside"), /outside/);
+  for (const drawn of [199, 199.001, 200.999, 201])
+    checkSizes([{ name: "width", asked: 200, drawn }], () => "inside");
 });
 
 describe.each(PEOPLE)("the leg of %s", (_, params): void => {

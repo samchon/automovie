@@ -19,6 +19,8 @@ test.each([8, 16])("resolve %i curved forehead sites with one surface step per c
     assert.equal(reads, 0);
     lookup.at(radius, 0);
     const prepared = reads;
+    // Forty rings of 23 samples, then one difference on each axis at the edge.
+    assert.ok(prepared <= 40 * 23 + 2, String(prepared));
     // Four columns on each successive ring, one degree from each grid point.
     // The sphere gives both the final depth and the outward normal independently.
     let peak = 0;

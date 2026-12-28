@@ -3,6 +3,7 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { gapToHumanSkin } from "./gapToHumanSkin";
 
 test("ray intersection stops at the derived skin tolerance in fewer probes than 1e-9", (): void => {
@@ -36,5 +37,12 @@ test("ray intersection stops at the derived skin tolerance in fewer probes than 
   const tight = gapToHumanSkin(tube, start, way, 100, undefined, 1e-9);
   const tightCalls: number = calls;
   assert.ok(tight !== null);
-  assert.ok(tightCalls > derivedCalls, `expected tight (${tightCalls}) > derived (${derivedCalls})`);
+  assert.ok(Math.abs(tight - exact) < 1e-9);
+  assert.ok(tightCalls > 8, String(tightCalls));
+  assert.notEqual(derived, tight);
+  for (const distance of [derived, tight]) {
+    assert.ok(within.size(distance, exact));
+    assert.ok(within.position([80 + 0.8 * distance, 100, 30 + 0.6 * distance],
+      [80 + 0.8 * exact, 100, 30 + 0.6 * exact], radius));
+  }
 });
