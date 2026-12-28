@@ -19,8 +19,10 @@ import type {
   IAutoMovieSite,
 } from "@automovie/interface";
 
+import type { IBoundPartReference } from "./IBoundPartReference";
 import type { IBoundPartSpace } from "./IBoundPartSpace";
 import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartFacts } from "./IPartFacts";
 import type { IPartModelKey } from "./IPartModelKey";
 import type { IPartModelQueries } from "./IPartModelQueries";
@@ -73,13 +75,23 @@ export function registerPartModelQueries(
     execute: (_context, { input }) => AutoMovieGeometryModel.drawForm(input),
   });
 
-  const compileQuery = registry.register<
-    IPartModelKey,
-    IAutoMovieGeometryPartCompiled,
+  interface IBoundPartRecord {
+    readonly root: IAutoMoviePartUse;
+    readonly copies: readonly (readonly [string, IAutoMoviePartUse])[];
+    readonly references: readonly (readonly [string, IBoundPartReference])[];
+    readonly coursePaths: readonly string[];
+    readonly dropped?: IDroppedExports;
+  }
+
+  // Share bound trees and their choice-omitted exports per `(id, scope, given)` so an N-deep
+  // dependency chain or diamond binds each distinct target+inputs once instead of O(N^2).
+  const bindQuery = registry.register<
+    Omit<IPartModelKey, "reference">,
+    IBoundPartRecord,
     Finding,
-    IAutoMovieGeometryPartCompiled | null
+    IBoundPartRecord | null
   >({
-    name: "partModel.compile",
+    name: "partModel.bind",
     frozen: true,
     settled: true,
     execute(context, { input }) {
@@ -110,7 +122,6 @@ export function registerPartModelQueries(
           ],
         };
       }
-
       const rootField = member.field("root");
       if (rootField === undefined) {
         return {
@@ -134,27 +145,95 @@ export function registerPartModelQueries(
           ],
         };
       }
-
-      const { models, readers, told } = openModels(context, input.scope, input.id, {
-        referenceAt: (path) => bound.referenceAt(path),
-        copyAt: (path) => bound.copyAt(path),
-      });
+      const { models } = openModels(context, input.scope, input.id, EMPTY_OCCURRENCES);
       const bound: IBoundPartTree = bindPartTree(
         input.id,
-        // The store hands out a view that nobody may write, and binding only reads it.
         rootField.value as IAutoMoviePartUse,
         models,
         input.given,
       );
+      const value: IBoundPartRecord = {
+        root: bound.root,
+        copies: [...bound.copies],
+        references: [...bound.references],
+        coursePaths: bound.coursePaths ?? [],
+        ...(bound.dropped && { dropped: bound.dropped }),
+      };
+      const beside = bound.warnings.length > 0 ? { warnings: bound.warnings } : {};
+      return bound.errors.length === 0
+        ? { success: true, value, ...beside }
+        : { success: false, value, errors: bound.errors, ...beside };
+    },
+  });
+
+  const compileQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieGeometryPartCompiled,
+    Finding,
+    IAutoMovieGeometryPartCompiled | null
+  >({
+    name: "partModel.compile",
+    frozen: true,
+    settled: true,
+    execute(context, { input }) {
+      const boundRes = bindQuery(context, {
+        input: {
+          id: input.id,
+          ...(input.scope !== undefined && { scope: input.scope }),
+          ...(input.given !== undefined && { given: input.given }),
+        },
+      });
+      if (boundRes.value === null) {
+        return {
+          success: false,
+          value: null,
+          errors: boundRes.success ? [] : boundRes.errors,
+          ...(boundRes.warnings ? { warnings: boundRes.warnings } : {}),
+        };
+      }
+      const record: IBoundPartRecord = boundRes.value;
+      const copiesMap: ReadonlyMap<string, IAutoMoviePartUse> = new Map(record.copies);
+      const refsMap: ReadonlyMap<string, IBoundPartReference> = new Map(record.references);
+      const courseSet: ReadonlySet<string> = new Set(record.coursePaths);
+      const lookup = <V,>(map: ReadonlyMap<string, V>, path: readonly string[]): V | undefined => {
+        const direct = map.get(JSON.stringify(path));
+        if (direct !== undefined || courseSet.size === 0) return direct;
+        let changed: boolean = false;
+        const acc: string[] = [];
+        for (let i: number = 0; i < path.length; ++i) {
+          const seg: string = path[i]!;
+          if (i > 0 && seg.endsWith("]")) {
+            const open: number = seg.lastIndexOf("[");
+            if (open > 0) {
+              const base: string = seg.slice(0, open);
+              if (courseSet.has(JSON.stringify([...acc, base]))) {
+                acc.push(base);
+                changed = true;
+                continue;
+              }
+            }
+          }
+          acc.push(seg);
+        }
+        return changed ? map.get(JSON.stringify(acc)) : undefined;
+      };
+      const { readers, told } = openModels(context, input.scope, input.id, {
+        referenceAt: (path) => lookup(refsMap, path),
+        copyAt: (path) => lookup(copiesMap, path),
+      });
+      const boundTold: ITold = {
+        errors: boundRes.success ? [] : boundRes.errors,
+        warnings: boundRes.warnings ?? [],
+      };
       return joined(
         AutoMovieGeometryModel.assemblePart({
           id: input.id,
           mass: "omit",
           ...(input.reference && { reference: input.reference }),
-          root: bound.root,
+          root: record.root,
           ...readers,
         }),
-        [bound, told],
+        [boundTold, told],
       );
     },
   });
@@ -454,6 +533,10 @@ export function registerPartModelQueries(
           }
           return outline;
         },
+        dropped: (id, given) =>
+          bindQuery(context, {
+            input: { id, ...scoped, ...(given !== undefined && { given }) },
+          }).value?.dropped,
       },
       readers: {
         resolve,
@@ -761,6 +844,11 @@ export function registerPartModelQueries(
     preparePassage: prepared.prepare,
   };
 }
+
+const EMPTY_OCCURRENCES: IPartOccurrences = {
+  copyAt: () => undefined,
+  referenceAt: () => undefined,
+};
 
 /** At rest, both the volume and the extent read the triangles before any morph or skinning. */
 function restGeometry(geometry: IAutoMovieGeometry): IAutoMovieGeometry {

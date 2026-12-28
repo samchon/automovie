@@ -18,6 +18,15 @@ export interface IDroppedAssembly {
   /** Local rig channel ids omitted by inactive variants. */
   readonly channels: ReadonlySet<string>;
 
+  /** Local rig share ids omitted by inactive variants. */
+  readonly shares?: ReadonlySet<string>;
+
+  /** Local rig end ids omitted by inactive variants. */
+  readonly ends?: ReadonlySet<string>;
+
+  /** Local rig loose ids omitted by inactive variants. */
+  readonly loose?: ReadonlySet<string>;
+
   /** Local line names omitted by `when`, inactive variants or absent uses. */
   readonly lines: ReadonlySet<string>;
 
@@ -33,6 +42,12 @@ export interface IDroppedAssembly {
   /** Child control names omitted by `when` on each direct child use. */
   readonly childControls?: ReadonlyMap<string, ReadonlySet<string>>;
 
+  /** Child boundary names omitted by `when` on each direct child use. */
+  readonly childBoundaries?: ReadonlyMap<string, ReadonlySet<string>>;
+
+  /** Child band names omitted by `when` on each direct child use. */
+  readonly childBands?: ReadonlyMap<string, ReadonlySet<string>>;
+
   /** Per-copy child port names omitted by `when` (`useName -> copyKey -> droppedNames`). */
   readonly childCopyPorts?: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
 
@@ -41,4 +56,10 @@ export interface IDroppedAssembly {
 
   /** Per-copy child control names omitted by `when` (`useName -> copyKey -> droppedNames`). */
   readonly childCopyControls?: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
+
+  /** Per-copy child boundary names omitted by `when` (`useName -> copyKey -> droppedNames`). */
+  readonly childCopyBoundaries?: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
+
+  /** Per-copy child band names omitted by `when` (`useName -> copyKey -> droppedNames`). */
+  readonly childCopyBands?: ReadonlyMap<string, ReadonlyMap<string, ReadonlySet<string>>>;
 }

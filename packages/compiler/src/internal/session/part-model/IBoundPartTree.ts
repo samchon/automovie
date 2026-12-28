@@ -5,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IBoundPartReference } from "./IBoundPartReference";
+import type { IDroppedExports } from "./IDroppedExports";
 
 /**
  * A tree of part uses in which every size and choice is decided. An occurrence is named by the
@@ -19,6 +20,12 @@ export interface IBoundPartTree {
 
   /** The occurrences of registered models. */
   readonly references: ReadonlyMap<string, IBoundPartReference>;
+
+  /** JSON-encoded course occurrence paths whose indexed segments normalize to the base occurrence. */
+  readonly coursePaths?: readonly string[];
+
+  /** Public export names omitted by choice evaluation at this root without a surviving replacement. */
+  readonly dropped?: IDroppedExports;
 
   /** Look up the bound use for a keyed copy path, including copies inside a course. */
   readonly copyAt: (path: readonly string[]) => IAutoMoviePartUse | undefined;

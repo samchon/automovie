@@ -10,6 +10,7 @@ import type {
   IAutoMoviePartCopy,
   IAutoMoviePartFixed,
   IAutoMoviePartFrameOnly,
+  IAutoMoviePartImport,
   IAutoMoviePartLeaf,
   IAutoMoviePartRef,
   IAutoMoviePartUse,
@@ -17,6 +18,7 @@ import type {
 
 import type { IBoundPartReference } from "./IBoundPartReference";
 import type { IBoundPartTree } from "./IBoundPartTree";
+import type { IDroppedExports } from "./IDroppedExports";
 import type { IPartGiven } from "./IPartGiven";
 import type { IPartModelSource } from "./IPartModelSource";
 import { dropAbsentUses } from "./dropAbsentUses";
@@ -26,12 +28,6 @@ type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Findin
 type Path = readonly (string | number)[];
 type Units = Readonly<Record<string, AutoMovieModelUnit>>;
 type When = IAutoMovieModelDeclaration.IOccurrence["when"];
-
-interface IDroppedExports {
-  readonly ports?: ReadonlySet<string>;
-  readonly sites?: ReadonlySet<string>;
-  readonly controls?: ReadonlySet<string>;
-}
 
 interface IBoundUseResult {
   readonly use: IAutoMoviePartUse;
@@ -61,7 +57,7 @@ export function bindPartTree(
   given?: IPartGiven,
   copy?: IOccurrence["copy"],
 ): IBoundPartTree {
-  return bindTreeInternal(id, root, models, given, copy, new Set([id])).tree;
+  return bindTreeInternal(id, root, models, given, copy, new Set([id]), new Map());
 }
 
 function bindTreeInternal(
@@ -71,14 +67,14 @@ function bindTreeInternal(
   given: IPartGiven | undefined,
   copy: IOccurrence["copy"] | undefined,
   activeRefs: ReadonlySet<string>,
-): { readonly tree: IBoundPartTree; readonly dropped?: IDroppedExports } {
+  refDroppedCache: Map<string, IDroppedExports | undefined>,
+): IBoundPartTree {
   const errors: Finding[] = [];
   const warnings: Finding[] = [];
   const told: Set<string> = new Set();
   const copies: Map<string, IAutoMoviePartUse> = new Map();
   const references: Map<string, IBoundPartReference> = new Map();
   const coursePaths: Set<string> = new Set();
-  const refDroppedCache: Map<string, IDroppedExports | undefined> = new Map();
   const boundResult: IBoundUseResult = bindUse({
     use: root,
     path: [id],
@@ -110,26 +106,25 @@ function bindTreeInternal(
     return changed ? JSON.stringify(acc) : null;
   };
   return {
-    tree: {
-      root: bound,
-      copies,
-      references,
-      copyAt(path: readonly string[]): IAutoMoviePartUse | undefined {
-        const direct = copies.get(JSON.stringify(path));
-        if (direct !== undefined) return direct;
-        const normalized = normalizeCoursePath(path);
-        return normalized === null ? undefined : copies.get(normalized);
-      },
-      referenceAt(path: readonly string[]): IBoundPartReference | undefined {
-        const direct = references.get(JSON.stringify(path));
-        if (direct !== undefined) return direct;
-        const normalized = normalizeCoursePath(path);
-        return normalized === null ? undefined : references.get(normalized);
-      },
-      errors,
-      warnings,
-    },
+    root: bound,
+    copies,
+    references,
+    ...(coursePaths.size > 0 && { coursePaths: [...coursePaths] }),
     ...(boundResult.dropped && { dropped: boundResult.dropped }),
+    copyAt(path: readonly string[]): IAutoMoviePartUse | undefined {
+      const direct = copies.get(JSON.stringify(path));
+      if (direct !== undefined) return direct;
+      const normalized = normalizeCoursePath(path);
+      return normalized === null ? undefined : copies.get(normalized);
+    },
+    referenceAt(path: readonly string[]): IBoundPartReference | undefined {
+      const direct = references.get(JSON.stringify(path));
+      if (direct !== undefined) return direct;
+      const normalized = normalizeCoursePath(path);
+      return normalized === null ? undefined : references.get(normalized);
+    },
+    errors,
+    warnings,
   };
 
   function holds(
@@ -201,21 +196,26 @@ function bindTreeInternal(
         !models.outline(part.id).cyclic &&
         mayDropExports(target)
       ) {
-        const cacheKey: string = JSON.stringify([part.id, refGiven?.given ?? null]);
-        if (refDroppedCache.has(cacheKey)) {
-          refDropped = refDroppedCache.get(cacheKey);
+        if (models.dropped !== undefined) {
+          refDropped = models.dropped(part.id, refGiven?.given);
         } else {
-          const nextActive: Set<string> = new Set(activeRefs);
-          nextActive.add(part.id);
-          refDropped = bindTreeInternal(
-            part.id,
-            target,
-            models,
-            refGiven?.given,
-            undefined,
-            nextActive,
-          ).dropped;
-          refDroppedCache.set(cacheKey, refDropped);
+          const cacheKey: string = JSON.stringify([part.id, refGiven?.given ?? null]);
+          if (refDroppedCache.has(cacheKey)) {
+            refDropped = refDroppedCache.get(cacheKey);
+          } else {
+            const nextActive: Set<string> = new Set(activeRefs);
+            nextActive.add(part.id);
+            refDropped = bindTreeInternal(
+              part.id,
+              target,
+              models,
+              refGiven?.given,
+              undefined,
+              nextActive,
+              refDroppedCache,
+            ).dropped;
+            refDroppedCache.set(cacheKey, refDropped);
+          }
         }
       }
       const detail: IAutoMoviePartUse["detail"] = copy?.value.detail ?? use.detail ?? target?.detail;
@@ -236,7 +236,7 @@ function bindTreeInternal(
       });
       bound = assembled.assembly;
       dropped = assembled.dropped;
-    } else if (part.type === "leaf" || part.type === "frame") {
+    } else if (part.type === "leaf" || part.type === "frame" || part.type === "import") {
       const pruned = bindDirectPart(part, [...at, "part"], choices);
       bound = pruned.part;
       dropped = pruned.dropped;
@@ -262,16 +262,18 @@ function bindTreeInternal(
     };
   }
 
-  /** Prune `when`-gated ports and sites directly declared on a leaf or empty frame. */
-  function bindDirectPart<Part extends IAutoMoviePartLeaf | IAutoMoviePartFrameOnly>(
+  /** Prune `when`-gated ports and sites directly declared on a leaf, frame or import. */
+  function bindDirectPart<Part extends IAutoMoviePartLeaf | IAutoMoviePartFrameOnly | IAutoMoviePartImport>(
     part: Part,
     at: Path,
     choices: Readonly<Record<string, string>>,
   ): { readonly part: Part; readonly dropped?: IDroppedExports } {
     const ports = pruneConditionalMap(part.ports, [...at, "ports"], choices);
     const sites = part.sites ? pruneConditionalMap(part.sites, [...at, "sites"], choices) : undefined;
-    const droppedPorts = ports.dropped.size > 0 ? ports.dropped : undefined;
-    const droppedSites = sites && sites.dropped.size > 0 ? sites.dropped : undefined;
+    const dropped = toDroppedExports({
+      ports: ports.dropped,
+      sites: sites?.dropped,
+    });
     if (!ports.changed && !sites?.changed) return { part };
     return {
       part: {
@@ -279,12 +281,7 @@ function bindTreeInternal(
         ...(ports.changed && { ports: ports.entries }),
         ...(sites?.changed && { sites: sites.entries }),
       },
-      ...((droppedPorts || droppedSites) && {
-        dropped: {
-          ...(droppedPorts && { ports: droppedPorts }),
-          ...(droppedSites && { sites: droppedSites }),
-        },
-      }),
+      ...(dropped && { dropped }),
     };
   }
 
@@ -443,17 +440,79 @@ function bindTreeInternal(
     const droppedJoints: Set<string> = new Set();
     const droppedSites: Set<string> = new Set();
     const droppedChannels: Set<string> = new Set();
+    const droppedShares: Set<string> = new Set();
+    const droppedEnds: Set<string> = new Set();
+    const droppedLoose: Set<string> = new Set();
     const droppedLines: Set<string> = new Set();
     const droppedLights: Set<string> = new Set();
     const droppedExportPorts: Set<string> = new Set();
     const droppedExportControls: Set<string> = new Set();
+    const droppedExportBoundaries: Set<string> = new Set();
+    const droppedExportBands: Set<string> = new Set();
 
-    let assembly: IAutoMoviePartAssembly = declared;
-    let changed: boolean = false;
+    // Evaluate entry `when` guards on the base assembly BEFORE merging variants so a disabled
+    // base entry never collides with an active variant entry of the same name.
+    const baseJoins = pruneConditionalMap(declared.joins, [...at, "joins"], around.choices);
+    for (const name of baseJoins.dropped)
+      if (declared.joins[name]?.type !== "fixed") droppedJoints.add(name);
+    const basePorts = declared.ports && pruneConditionalMap(declared.ports, [...at, "ports"], around.choices);
+    if (basePorts) for (const name of basePorts.dropped) droppedExportPorts.add(name);
+    const baseSites = declared.sites && pruneConditionalMap(declared.sites, [...at, "sites"], around.choices);
+    if (baseSites) for (const name of baseSites.dropped) droppedSites.add(name);
+    const baseBoundaries = declared.boundaries && pruneConditionalMap(declared.boundaries, [...at, "boundaries"], around.choices);
+    if (baseBoundaries) for (const name of baseBoundaries.dropped) droppedExportBoundaries.add(name);
+    const baseControls = declared.controls && pruneConditionalMap(declared.controls, [...at, "controls"], around.choices);
+    if (baseControls) for (const name of baseControls.dropped) droppedExportControls.add(name);
+    const baseBands = declared.bands && pruneConditionalMap(declared.bands, [...at, "bands"], around.choices);
+    if (baseBands) for (const name of baseBands.dropped) droppedExportBands.add(name);
+    const baseWebs = declared.webs && pruneConditionalMap(declared.webs, [...at, "webs"], around.choices);
+    const baseLines = declared.lines && pruneConditionalMap(declared.lines, [...at, "lines"], around.choices);
+    if (baseLines) for (const name of baseLines.dropped) droppedLines.add(name);
+    const baseLights = declared.lights && pruneConditionalMap(declared.lights, [...at, "lights"], around.choices);
+    if (baseLights) for (const name of baseLights.dropped) droppedLights.add(name);
+    const baseSeams = pruneConditionalList(declared.seams, [...at, "seams"], around.choices);
+    const baseGuides = pruneConditionalList(declared.guides, [...at, "guides"], around.choices);
+    const baseOutputs = pruneConditionalList(declared.outputs, [...at, "outputs"], around.choices);
+    const baseFragments = pruneConditionalList(declared.fragments, [...at, "fragments"], around.choices);
 
-    if (declared.variants !== undefined) {
+    const anyBaseClauseChanged: boolean =
+      baseJoins.changed ||
+      Boolean(basePorts?.changed) ||
+      Boolean(baseSites?.changed) ||
+      Boolean(baseBoundaries?.changed) ||
+      Boolean(baseControls?.changed) ||
+      Boolean(baseBands?.changed) ||
+      Boolean(baseWebs?.changed) ||
+      Boolean(baseLines?.changed) ||
+      Boolean(baseLights?.changed) ||
+      baseSeams.changed ||
+      baseGuides.changed ||
+      baseOutputs.changed ||
+      baseFragments.changed;
+
+    let assembly: IAutoMoviePartAssembly = anyBaseClauseChanged
+      ? {
+          ...declared,
+          joins: baseJoins.entries,
+          ...(basePorts && { ports: basePorts.entries }),
+          ...(baseSites && { sites: baseSites.entries }),
+          ...(baseBoundaries && { boundaries: baseBoundaries.entries }),
+          ...(baseControls && { controls: baseControls.entries }),
+          ...(baseBands && { bands: baseBands.entries }),
+          ...(baseWebs && { webs: baseWebs.entries }),
+          ...(baseLines && { lines: baseLines.entries }),
+          ...(baseLights && { lights: baseLights.entries }),
+          ...(baseSeams.entries !== undefined && { seams: baseSeams.entries }),
+          ...(baseGuides.entries !== undefined && { guides: baseGuides.entries }),
+          ...(baseOutputs.entries !== undefined && { outputs: baseOutputs.entries }),
+          ...(baseFragments.entries !== undefined && { fragments: baseFragments.entries }),
+        }
+      : declared;
+    let changed: boolean = anyBaseClauseChanged;
+
+    if (assembly.variants !== undefined) {
       changed = true;
-      const { variants, ...baseAssembly } = declared;
+      const { variants, ...baseAssembly } = assembly;
       assembly = mergeVariants(
         baseAssembly,
         variants,
@@ -463,10 +522,15 @@ function bindTreeInternal(
           droppedJoints,
           droppedSites,
           droppedChannels,
+          droppedShares,
+          droppedEnds,
+          droppedLoose,
           droppedLines,
           droppedLights,
           droppedExportPorts,
           droppedExportControls,
+          droppedExportBoundaries,
+          droppedExportBands,
         },
       );
     }
@@ -476,10 +540,14 @@ function bindTreeInternal(
     const childPorts: Map<string, ReadonlySet<string>> = new Map();
     const childSites: Map<string, ReadonlySet<string>> = new Map();
     const childControls: Map<string, ReadonlySet<string>> = new Map();
+    const childBoundaries: Map<string, ReadonlySet<string>> = new Map();
+    const childBands: Map<string, ReadonlySet<string>> = new Map();
     const childCopyPorts: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
     const childCopySites: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
     const childCopyControls: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
-    let joined: ReadonlyMap<string, ReadonlySet<string | undefined>> | undefined;
+    const childCopyBoundaries: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
+    const childCopyBands: Map<string, ReadonlyMap<string, ReadonlySet<string>>> = new Map();
+    const pendingCopyFrames: { readonly name: string; readonly key: string; readonly place: Path }[] = [];
     for (const [name, use] of Object.entries(assembly.uses)) {
       const place: Path = [...at, "uses", name];
       const stands: boolean = holds(around.choices, use.when, place);
@@ -492,131 +560,110 @@ function bindTreeInternal(
         const bound = bindUse({ use, path: [...path, name], at: place, around });
         changed ||= bound.use !== use;
         setOwn(uses, name, bound.use);
-        if (bound.dropped?.ports?.size) childPorts.set(name, bound.dropped.ports);
-        if (bound.dropped?.sites?.size) childSites.set(name, bound.dropped.sites);
-        if (bound.dropped?.controls?.size) childControls.set(name, bound.dropped.controls);
+        if (bound.dropped?.ports?.length) childPorts.set(name, new Set(bound.dropped.ports));
+        if (bound.dropped?.sites?.length) childSites.set(name, new Set(bound.dropped.sites));
+        if (bound.dropped?.controls?.length) childControls.set(name, new Set(bound.dropped.controls));
+        if (bound.dropped?.boundaries?.length) childBoundaries.set(name, new Set(bound.dropped.boundaries));
+        if (bound.dropped?.bands?.length) childBands.set(name, new Set(bound.dropped.bands));
       } else {
-        const bound = bindCopies((joined ??= joinedCopies(assembly)).get(name), name, use, use.copies, path, place, around);
+        const bound = bindCopies(name, use, use.copies, path, place, around, pendingCopyFrames);
         changed ||= bound.use !== use;
         setOwn(uses, name, bound.use);
         if (bound.copyDropped && bound.copyDropped.size > 0) {
           const perPorts: Map<string, ReadonlySet<string>> = new Map();
           const perSites: Map<string, ReadonlySet<string>> = new Map();
           const perControls: Map<string, ReadonlySet<string>> = new Map();
+          const perBoundaries: Map<string, ReadonlySet<string>> = new Map();
+          const perBands: Map<string, ReadonlySet<string>> = new Map();
           for (const [copyKey, d] of bound.copyDropped) {
-            if (d.ports?.size) perPorts.set(copyKey, d.ports);
-            if (d.sites?.size) perSites.set(copyKey, d.sites);
-            if (d.controls?.size) perControls.set(copyKey, d.controls);
+            if (d.ports?.length) perPorts.set(copyKey, new Set(d.ports));
+            if (d.sites?.length) perSites.set(copyKey, new Set(d.sites));
+            if (d.controls?.length) perControls.set(copyKey, new Set(d.controls));
+            if (d.boundaries?.length) perBoundaries.set(copyKey, new Set(d.boundaries));
+            if (d.bands?.length) perBands.set(copyKey, new Set(d.bands));
           }
           if (perPorts.size > 0) childCopyPorts.set(name, perPorts);
           if (perSites.size > 0) childCopySites.set(name, perSites);
           if (perControls.size > 0) childCopyControls.set(name, perControls);
+          if (perBoundaries.size > 0) childCopyBoundaries.set(name, perBoundaries);
+          if (perBands.size > 0) childCopyBands.set(name, perBands);
           const totalCopies: number = bound.use.copies?.length ?? 0;
           if (totalCopies > 0) {
             const allDroppedPorts = intersectDropped(perPorts, totalCopies);
             const allDroppedSites = intersectDropped(perSites, totalCopies);
             const allDroppedControls = intersectDropped(perControls, totalCopies);
+            const allDroppedBoundaries = intersectDropped(perBoundaries, totalCopies);
+            const allDroppedBands = intersectDropped(perBands, totalCopies);
             if (allDroppedPorts.size > 0) childPorts.set(name, allDroppedPorts);
             if (allDroppedSites.size > 0) childSites.set(name, allDroppedSites);
             if (allDroppedControls.size > 0) childControls.set(name, allDroppedControls);
+            if (allDroppedBoundaries.size > 0) childBoundaries.set(name, allDroppedBoundaries);
+            if (allDroppedBands.size > 0) childBands.set(name, allDroppedBands);
           }
         }
       }
     }
-
-    const joins = pruneConditionalMap(assembly.joins, [...at, "joins"], around.choices);
-    for (const name of joins.dropped) {
-      if (assembly.joins[name]?.type !== "fixed") droppedJoints.add(name);
-    }
-    const ports = assembly.ports && pruneConditionalMap(assembly.ports, [...at, "ports"], around.choices);
-    if (ports) for (const name of ports.dropped) droppedExportPorts.add(name);
-    const sites = assembly.sites && pruneConditionalMap(assembly.sites, [...at, "sites"], around.choices);
-    if (sites) for (const name of sites.dropped) droppedSites.add(name);
-    const boundaries = assembly.boundaries && pruneConditionalMap(assembly.boundaries, [...at, "boundaries"], around.choices);
-    const controls = assembly.controls && pruneConditionalMap(assembly.controls, [...at, "controls"], around.choices);
-    if (controls) for (const name of controls.dropped) droppedExportControls.add(name);
-    const bands = assembly.bands && pruneConditionalMap(assembly.bands, [...at, "bands"], around.choices);
-    const webs = assembly.webs && pruneConditionalMap(assembly.webs, [...at, "webs"], around.choices);
-    const lines = assembly.lines && pruneConditionalMap(assembly.lines, [...at, "lines"], around.choices);
-    if (lines) for (const name of lines.dropped) droppedLines.add(name);
-    const lights = assembly.lights && pruneConditionalMap(assembly.lights, [...at, "lights"], around.choices);
-    if (lights) for (const name of lights.dropped) droppedLights.add(name);
-    const seams = pruneConditionalList(assembly.seams, [...at, "seams"], around.choices);
-    const guides = pruneConditionalList(assembly.guides, [...at, "guides"], around.choices);
-    const outputs = pruneConditionalList(assembly.outputs, [...at, "outputs"], around.choices);
-    const fragments = pruneConditionalList(assembly.fragments, [...at, "fragments"], around.choices);
-
-    const anyClauseChanged: boolean =
-      joins.changed ||
-      Boolean(ports?.changed) ||
-      Boolean(sites?.changed) ||
-      Boolean(boundaries?.changed) ||
-      Boolean(controls?.changed) ||
-      Boolean(bands?.changed) ||
-      Boolean(webs?.changed) ||
-      Boolean(lines?.changed) ||
-      Boolean(lights?.changed) ||
-      seams.changed ||
-      guides.changed ||
-      outputs.changed ||
-      fragments.changed;
 
     const needsDrop: boolean =
       absent.size > 0 ||
       droppedJoints.size > 0 ||
       droppedSites.size > 0 ||
       droppedChannels.size > 0 ||
+      droppedShares.size > 0 ||
+      droppedEnds.size > 0 ||
+      droppedLoose.size > 0 ||
       droppedLines.size > 0 ||
       droppedLights.size > 0 ||
       childPorts.size > 0 ||
       childSites.size > 0 ||
       childControls.size > 0 ||
+      childBoundaries.size > 0 ||
+      childBands.size > 0 ||
       childCopyPorts.size > 0 ||
       childCopySites.size > 0 ||
-      childCopyControls.size > 0;
+      childCopyControls.size > 0 ||
+      childCopyBoundaries.size > 0 ||
+      childCopyBands.size > 0;
 
-    if (!anyClauseChanged && !needsDrop) {
-      return {
-        assembly: changed ? { ...assembly, uses } : assembly,
-      };
-    }
-
-    const updated: IAutoMoviePartAssembly = {
-      ...assembly,
-      uses,
-      joins: joins.entries,
-      ...(ports && { ports: ports.entries }),
-      ...(sites && { sites: sites.entries }),
-      ...(boundaries && { boundaries: boundaries.entries }),
-      ...(controls && { controls: controls.entries }),
-      ...(bands && { bands: bands.entries }),
-      ...(webs && { webs: webs.entries }),
-      ...(lines && { lines: lines.entries }),
-      ...(lights && { lights: lights.entries }),
-      ...(seams.entries !== undefined && { seams: seams.entries }),
-      ...(guides.entries !== undefined && { guides: guides.entries }),
-      ...(outputs.entries !== undefined && { outputs: outputs.entries }),
-      ...(fragments.entries !== undefined && { fragments: fragments.entries }),
-    };
-
+    const updated: IAutoMoviePartAssembly = changed || needsDrop ? { ...assembly, uses } : assembly;
     const finalAssembly: IAutoMoviePartAssembly = needsDrop
       ? dropAbsentUses(updated, {
           uses: absent,
           joints: droppedJoints,
           sites: droppedSites,
           channels: droppedChannels,
+          ...(droppedShares.size > 0 && { shares: droppedShares }),
+          ...(droppedEnds.size > 0 && { ends: droppedEnds }),
+          ...(droppedLoose.size > 0 && { loose: droppedLoose }),
           lines: droppedLines,
           lights: droppedLights,
           ...(childPorts.size > 0 && { childPorts }),
           ...(childSites.size > 0 && { childSites }),
           ...(childControls.size > 0 && { childControls }),
+          ...(childBoundaries.size > 0 && { childBoundaries }),
+          ...(childBands.size > 0 && { childBands }),
           ...(childCopyPorts.size > 0 && { childCopyPorts }),
           ...(childCopySites.size > 0 && { childCopySites }),
           ...(childCopyControls.size > 0 && { childCopyControls }),
+          ...(childCopyBoundaries.size > 0 && { childCopyBoundaries }),
+          ...(childCopyBands.size > 0 && { childCopyBands }),
         })
       : updated;
 
-    // Collect exports that were declared on this assembly (or an inactive variant) and pruned away.
+    // Check keyed copy frames against ONLY surviving joins (after entry guards and child-omission pruning).
+    if (pendingCopyFrames.length > 0) {
+      const survivingJoined = joinedCopies(finalAssembly);
+      for (const { name, key, place } of pendingCopyFrames) {
+        const keys = survivingJoined.get(name);
+        if (keys?.has(undefined) || keys?.has(key))
+          tell(errors, finding("conflict", [...place, "frame"], key, "Either a copy frame or a structural join, not both",
+            `Copy "${key}" of "${name}" specifies both a copy frame and a structural join.`,
+            "Remove the copy frame or disconnect the structural join for this occurrence."));
+      }
+    }
+
+    // Collect every export that was declared on this assembly (or an inactive variant) and omitted,
+    // subtracting any surviving live replacement before publishing to enclosing parents.
     const exportPorts: Set<string> = new Set(droppedExportPorts);
     if (updated.ports) {
       for (const name of Object.keys(updated.ports))
@@ -638,19 +685,35 @@ function bindTreeInternal(
     }
     for (const name of Object.keys(finalAssembly.controls ?? {})) exportControls.delete(name);
 
+    const exportBoundaries: Set<string> = new Set(droppedExportBoundaries);
+    if (updated.boundaries) {
+      for (const name of Object.keys(updated.boundaries))
+        if (!finalAssembly.boundaries || !Object.hasOwn(finalAssembly.boundaries, name)) exportBoundaries.add(name);
+    }
+    for (const name of Object.keys(finalAssembly.boundaries ?? {})) exportBoundaries.delete(name);
+
+    const exportBands: Set<string> = new Set(droppedExportBands);
+    if (updated.bands) {
+      for (const name of Object.keys(updated.bands))
+        if (!finalAssembly.bands || !Object.hasOwn(finalAssembly.bands, name)) exportBands.add(name);
+    }
+    for (const name of Object.keys(finalAssembly.bands ?? {})) exportBands.delete(name);
+
+    const dropped = toDroppedExports({
+      ports: exportPorts,
+      sites: exportSites,
+      controls: exportControls,
+      boundaries: exportBoundaries,
+      bands: exportBands,
+    });
+
     return {
       assembly: finalAssembly,
-      ...((exportPorts.size > 0 || exportSites.size > 0 || exportControls.size > 0) && {
-        dropped: {
-          ...(exportPorts.size > 0 && { ports: exportPorts }),
-          ...(exportSites.size > 0 && { sites: exportSites }),
-          ...(exportControls.size > 0 && { controls: exportControls }),
-        },
-      }),
+      ...(dropped && { dropped }),
     };
   }
 
-  /** Merge active choice-gated variants into an assembly and record inactive variant identifiers. */
+  /** Merge active choice-gated variants into an already-guarded base assembly and record omitted identifiers. */
   function mergeVariants(
     base: Omit<IAutoMoviePartAssembly, "variants">,
     variants: readonly IAutoMoviePartAssembly.IVariant[],
@@ -660,10 +723,15 @@ function bindTreeInternal(
       readonly droppedJoints: Set<string>;
       readonly droppedSites: Set<string>;
       readonly droppedChannels: Set<string>;
+      readonly droppedShares: Set<string>;
+      readonly droppedEnds: Set<string>;
+      readonly droppedLoose: Set<string>;
       readonly droppedLines: Set<string>;
       readonly droppedLights: Set<string>;
       readonly droppedExportPorts: Set<string>;
       readonly droppedExportControls: Set<string>;
+      readonly droppedExportBoundaries: Set<string>;
+      readonly droppedExportBands: Set<string>;
     },
   ): IAutoMoviePartAssembly {
     let baseId: string = base.base;
@@ -685,15 +753,20 @@ function bindTreeInternal(
     let fragments = base.fragments ? [...base.fragments] : undefined;
     let rig: IAutoMovieModelRig | undefined = base.rig ? { ...(base.rig as IAutoMovieModelRig) } : undefined;
 
-    function mergeMap<Value>(
+    function mergeGuardedMap<Value extends { readonly when?: When }>(
       target: Record<string, Value> | undefined,
       source: Readonly<Record<string, Value>> | undefined,
       field: string,
       variantPlace: Path,
+      onDropped?: (key: string, value: Value) => void,
     ): Record<string, Value> | undefined {
       if (source === undefined) return target;
+      const pruned = pruneConditionalMap(source, [...variantPlace, field], choices);
+      if (onDropped) {
+        for (const key of pruned.dropped) onDropped(key, source[key]!);
+      }
       const out: Record<string, Value> = target ?? {};
-      for (const [key, value] of Object.entries(source)) {
+      for (const [key, value] of Object.entries(pruned.entries)) {
         if (Object.hasOwn(out, key)) {
           tell(errors, finding("conflict", [...variantPlace, field, key], key,
             `Unique ${field} key across base assembly and active variants`,
@@ -715,10 +788,17 @@ function bindTreeInternal(
         for (const name of Object.keys(variant.ports ?? {})) dropped.droppedExportPorts.add(name);
         for (const name of Object.keys(variant.sites ?? {})) dropped.droppedSites.add(name);
         for (const name of Object.keys(variant.controls ?? {})) dropped.droppedExportControls.add(name);
+        for (const name of Object.keys(variant.boundaries ?? {})) dropped.droppedExportBoundaries.add(name);
+        for (const name of Object.keys(variant.bands ?? {})) dropped.droppedExportBands.add(name);
         for (const name of Object.keys(variant.lines ?? {})) dropped.droppedLines.add(name);
         for (const name of Object.keys(variant.lights ?? {})) dropped.droppedLights.add(name);
-        for (const channel of ((variant.rig as IAutoMovieModelRig | undefined)?.channels ?? []))
-          dropped.droppedChannels.add(channel.id);
+        const variantRig = variant.rig as IAutoMovieModelRig | undefined;
+        if (variantRig !== undefined) {
+          for (const channel of variantRig.channels ?? []) dropped.droppedChannels.add(channel.id);
+          for (const share of variantRig.shares ?? []) dropped.droppedShares.add(share.id);
+          for (const end of variantRig.ends ?? []) dropped.droppedEnds.add(end.id);
+          for (const loose of variantRig.loose ?? []) dropped.droppedLoose.add(loose.id);
+        }
         continue;
       }
       if (variant.base !== undefined) {
@@ -743,19 +823,25 @@ function bindTreeInternal(
           balanceVariantIndex = index;
         }
       }
-      joins = mergeMap(joins, variant.joins, "joins", variantPlace)!;
-      ports = mergeMap(ports, variant.ports, "ports", variantPlace);
-      controls = mergeMap(controls, variant.controls, "controls", variantPlace);
-      sites = mergeMap(sites, variant.sites, "sites", variantPlace);
-      boundaries = mergeMap(boundaries, variant.boundaries, "boundaries", variantPlace);
-      bands = mergeMap(bands, variant.bands, "bands", variantPlace);
-      webs = mergeMap(webs, variant.webs, "webs", variantPlace);
-      lines = mergeMap(lines, variant.lines, "lines", variantPlace);
-      lights = mergeMap(lights, variant.lights, "lights", variantPlace);
-      if (variant.seams?.length) seams = [...(seams ?? []), ...variant.seams];
-      if (variant.guides?.length) guides = [...(guides ?? []), ...variant.guides];
-      if (variant.outputs?.length) outputs = [...(outputs ?? []), ...variant.outputs];
-      if (variant.fragments?.length) fragments = [...(fragments ?? []), ...variant.fragments];
+      joins = mergeGuardedMap(joins, variant.joins, "joins", variantPlace, (key, join) => {
+        if (join.type !== "fixed") dropped.droppedJoints.add(key);
+      })!;
+      ports = mergeGuardedMap(ports, variant.ports, "ports", variantPlace, (key) => dropped.droppedExportPorts.add(key));
+      controls = mergeGuardedMap(controls, variant.controls, "controls", variantPlace, (key) => dropped.droppedExportControls.add(key));
+      sites = mergeGuardedMap(sites, variant.sites, "sites", variantPlace, (key) => dropped.droppedSites.add(key));
+      boundaries = mergeGuardedMap(boundaries, variant.boundaries, "boundaries", variantPlace, (key) => dropped.droppedExportBoundaries.add(key));
+      bands = mergeGuardedMap(bands, variant.bands, "bands", variantPlace, (key) => dropped.droppedExportBands.add(key));
+      webs = mergeGuardedMap(webs, variant.webs, "webs", variantPlace);
+      lines = mergeGuardedMap(lines, variant.lines, "lines", variantPlace, (key) => dropped.droppedLines.add(key));
+      lights = mergeGuardedMap(lights, variant.lights, "lights", variantPlace, (key) => dropped.droppedLights.add(key));
+      const vSeams = pruneConditionalList(variant.seams, [...variantPlace, "seams"], choices).entries;
+      if (vSeams?.length) seams = [...(seams ?? []), ...vSeams];
+      const vGuides = pruneConditionalList(variant.guides, [...variantPlace, "guides"], choices).entries;
+      if (vGuides?.length) guides = [...(guides ?? []), ...vGuides];
+      const vOutputs = pruneConditionalList(variant.outputs, [...variantPlace, "outputs"], choices).entries;
+      if (vOutputs?.length) outputs = [...(outputs ?? []), ...vOutputs];
+      const vFragments = pruneConditionalList(variant.fragments, [...variantPlace, "fragments"], choices).entries;
+      if (vFragments?.length) fragments = [...(fragments ?? []), ...vFragments];
       if (variant.rig !== undefined)
         rig = mergeRig(rig, variant.rig as IAutoMovieModelRig, variantPlace);
     }
@@ -813,15 +899,15 @@ function bindTreeInternal(
     };
   }
 
-  /** @param joined Keys of the copies that a join names. Undefined among them stands for each copy. */
+  /** Bind keyed copies and record any frame declarations to validate against surviving joins. */
   function bindCopies(
-    joined: ReadonlySet<string | undefined> | undefined,
     name: string,
     use: IAutoMoviePartUse,
     rows: readonly IAutoMoviePartCopy[],
     path: readonly string[],
     at: Path,
     around: IAround,
+    pendingCopyFrames: { readonly name: string; readonly key: string; readonly place: Path }[],
   ): { readonly use: IAutoMoviePartUse; readonly copyDropped?: ReadonlyMap<string, IDroppedExports> } {
     const first: Map<string, number> = new Map();
     const own: IAutoMoviePartCopy[] = [];
@@ -842,10 +928,8 @@ function bindTreeInternal(
         continue;
       }
       first.set(copy.key, i);
-      if (copy.frame !== undefined && (joined?.has(undefined) || joined?.has(copy.key)))
-        tell(errors, finding("conflict", [...place, "frame"], copy.key, "Either a copy frame or a structural join, not both",
-          `Copy "${copy.key}" of "${name}" specifies both a copy frame and a structural join.`,
-          "Remove the copy frame or disconnect the structural join for this occurrence."));
+      if (copy.frame !== undefined)
+        pendingCopyFrames.push({ name, key: copy.key, place });
       // The assembler names a copy so.
       const below: readonly string[] = [...path, `${name}[${copy.key}]`];
       const boundCopy: IBoundUseResult = bindUse({ use, path: below, at, around, copy: { value: copy, at: place } });
@@ -877,6 +961,28 @@ function bindTreeInternal(
 
 const EMPTY_SET: ReadonlySet<string> = new Set();
 
+function toDroppedExports(sets: {
+  readonly ports?: ReadonlySet<string>;
+  readonly sites?: ReadonlySet<string>;
+  readonly controls?: ReadonlySet<string>;
+  readonly boundaries?: ReadonlySet<string>;
+  readonly bands?: ReadonlySet<string>;
+}): IDroppedExports | undefined {
+  const ports = sets.ports && sets.ports.size > 0 ? [...sets.ports].sort() : undefined;
+  const sites = sets.sites && sets.sites.size > 0 ? [...sets.sites].sort() : undefined;
+  const controls = sets.controls && sets.controls.size > 0 ? [...sets.controls].sort() : undefined;
+  const boundaries = sets.boundaries && sets.boundaries.size > 0 ? [...sets.boundaries].sort() : undefined;
+  const bands = sets.bands && sets.bands.size > 0 ? [...sets.bands].sort() : undefined;
+  if (!ports && !sites && !controls && !boundaries && !bands) return undefined;
+  return {
+    ...(ports && { ports }),
+    ...(sites && { sites }),
+    ...(controls && { controls }),
+    ...(boundaries && { boundaries }),
+    ...(bands && { bands }),
+  };
+}
+
 /** Intersect per-copy dropped sets when every copy of a use dropped an export name. */
 function intersectDropped(
   perCopy: ReadonlyMap<string, ReadonlySet<string>>,
@@ -896,7 +1002,7 @@ function mayDropExports(use: IAutoMoviePartUse): boolean {
   if (use.when !== undefined || (use.copies?.length === 0 && use.course === undefined)) return true;
   const { part } = use;
   if (part.type === "reference") return true;
-  if (part.type === "leaf" || part.type === "frame") {
+  if (part.type === "leaf" || part.type === "frame" || part.type === "import") {
     for (const port of Object.values(part.ports))
       if (port.when !== undefined) return true;
     if (part.sites)
@@ -917,6 +1023,12 @@ function mayDropExports(use: IAutoMoviePartUse): boolean {
   if (part.controls)
     for (const ctrl of Object.values(part.controls))
       if (ctrl.when !== undefined) return true;
+  if (part.boundaries)
+    for (const boundary of Object.values(part.boundaries))
+      if (boundary.when !== undefined) return true;
+  if (part.bands)
+    for (const band of Object.values(part.bands))
+      if (band.when !== undefined) return true;
   for (const child of Object.values(part.uses))
     if (mayDropExports(child)) return true;
   return false;

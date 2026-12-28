@@ -54,6 +54,10 @@ export function dropAbsentUses(
     stands(ref) && !droppedFor(ref, info.childSites, info.childCopySites);
   const controlRefStands = (ref: IAutoMoviePartRef): boolean =>
     stands(ref) && !droppedFor(ref, info.childControls, info.childCopyControls);
+  const boundaryRefStands = (ref: IAutoMoviePartRef): boolean =>
+    stands(ref) && !droppedFor(ref, info.childBoundaries, info.childCopyBoundaries);
+  const bandRefStands = (ref: IAutoMoviePartRef): boolean =>
+    stands(ref) && !droppedFor(ref, info.childBands, info.childCopyBands);
 
   const { ports, sites, boundaries, bands, seams, guides, controls, joins, lights, lines, outputs, webs, fragments, rig, balance, ...rest } =
     assembly;
@@ -107,6 +111,9 @@ export function dropAbsentUses(
         siteDropped,
         channelDropped,
         lineDropped,
+        droppedSharesSeed: info.shares,
+        droppedEndsSeed: info.ends,
+        droppedLooseSeed: info.loose,
         hasAliveLink,
         hasAliveSite,
         hasAliveCoord: (id: string): boolean => isArticulated(id) || activeChannels.has(id),
@@ -119,16 +126,16 @@ export function dropAbsentUses(
     ...(keptBalance !== undefined && { balance: keptBalance }),
     ...(keptPorts && { ports: keptPorts }),
     ...(keptSites && { sites: keptSites }),
-    ...(boundaries && { boundaries: keep(boundaries, stands) }),
+    ...(boundaries && { boundaries: keep(boundaries, boundaryRefStands) }),
     ...(bands && {
       bands: keep(bands, (band) => "use" in band
-        ? stands(band)
+        ? bandRefStands(band)
         : portStands(band.at) && ("use" in band.axis ? controlRefStands(band.axis) : !jointDropped(band.axis.joint))),
     }),
     ...(webs && {
       webs: keep(webs, (web) => web.lines.every((line) => line.every(({ at }) => portStands(at)))),
     }),
-    ...(seams && { seams: seams.filter(({ a, b }) => stands(a) && stands(b)) }),
+    ...(seams && { seams: seams.filter(({ a, b }) => boundaryRefStands(a) && boundaryRefStands(b)) }),
     ...(guides && { guides: guides.filter(({ a, b }) => portStands(a) && portStands(b)) }),
     ...(keptLights && { lights: keptLights }),
     ...(keptLines && { lines: keptLines }),
@@ -173,6 +180,9 @@ interface IRigDropChecks {
   readonly siteDropped: (id: string) => boolean;
   readonly channelDropped: (id: string) => boolean;
   readonly lineDropped: (id: string) => boolean;
+  readonly droppedSharesSeed?: ReadonlySet<string>;
+  readonly droppedEndsSeed?: ReadonlySet<string>;
+  readonly droppedLooseSeed?: ReadonlySet<string>;
   readonly hasAliveLink: (id: string) => boolean;
   readonly hasAliveSite: (id: string) => boolean;
   readonly hasAliveCoord: (id: string) => boolean;
@@ -187,13 +197,32 @@ function pruneRig(
   checks: IRigDropChecks,
 ): NonNullable<IAutoMoviePartAssembly["rig"]> {
   const rig = boundRig as IAutoMovieModelRig;
-  const { absent, jointDropped, siteDropped, channelDropped, lineDropped, hasAliveLink, hasAliveSite, hasAliveCoord } = checks;
-  const droppedShares: Set<string> = new Set();
-  const droppedEnds: Set<string> = new Set();
-  const droppedLoose: Set<string> = new Set();
+  const {
+    absent,
+    jointDropped,
+    siteDropped,
+    channelDropped,
+    lineDropped,
+    droppedSharesSeed,
+    droppedEndsSeed,
+    droppedLooseSeed,
+    hasAliveLink,
+    hasAliveSite,
+    hasAliveCoord,
+  } = checks;
+  const droppedShares: Set<string> = new Set(droppedSharesSeed);
+  const droppedEnds: Set<string> = new Set(droppedEndsSeed);
+  const droppedLoose: Set<string> = new Set(droppedLooseSeed);
 
-  const coordDropped = (coord: IAutoMovieRigCoordinate): boolean =>
-    jointDropped(coord.of) || channelDropped(coord.of) || droppedShares.has(coord.of);
+  // 1. Shares: prune shares whose parts reference a dropped coordinate (checking surviving namespaces).
+  const aliveShares: Set<string> = new Set();
+  const coordNameDropped = (id: string): boolean => {
+    const anyDropped: boolean =
+      jointDropped(id) || channelDropped(id) || droppedShares.has(id);
+    if (!anyDropped) return false;
+    return !(hasAliveCoord(id) || aliveShares.has(id));
+  };
+  const coordDropped = (coord: IAutoMovieRigCoordinate): boolean => coordNameDropped(coord.of);
   const linkDropped = (id: string): boolean => jointDropped(id) || absent.has(id);
   const bodyDropped = (id: string): boolean => jointDropped(id) || absent.has(id);
   /**
@@ -204,13 +233,16 @@ function pruneRig(
   const frameRefDropped = (id: string): boolean =>
     (linkDropped(id) || siteDropped(id)) && !hasAliveLink(id) && !hasAliveSite(id);
 
-  // 1. Shares: prune shares whose parts reference a dropped coordinate.
   const keptShares = rig.shares?.filter((share) => {
     const ok: boolean = share.parts.every((part) => !coordDropped(part.coordinate));
-    if (!ok) droppedShares.add(share.id);
+    if (ok) {
+      aliveShares.add(share.id);
+      droppedShares.delete(share.id);
+    } else {
+      droppedShares.add(share.id);
+    }
     return ok;
   });
-  const aliveShares: ReadonlySet<string> = new Set((keptShares ?? []).map(({ id }) => id));
 
   // 2. Couplings: prune any coupling referencing a dropped coordinate, link, site, use or line.
   const keptCouplings = rig.couplings?.filter((coupling) =>
@@ -223,24 +255,32 @@ function pruneRig(
   );
 
   // 4. Ends: prune ends whose `from` link, `site`, or `bend.joint` was dropped.
+  const aliveEnds: Set<string> = new Set();
   const keptEnds = rig.ends?.filter((end) => {
     const ok: boolean =
       !linkDropped(end.from) &&
       !siteDropped(end.site) &&
       (end.bend === undefined || !linkDropped(end.bend.joint));
-    if (!ok) droppedEnds.add(end.id);
+    if (ok) {
+      aliveEnds.add(end.id);
+      droppedEnds.delete(end.id);
+    } else {
+      droppedEnds.add(end.id);
+    }
     return ok;
   });
+  const endDropped = (id: string): boolean => droppedEnds.has(id) && !aliveEnds.has(id);
 
   // 5. Carriers: prune carriers whose link was dropped or whose ends were all dropped.
   const keptCarriers = rig.carriers?.flatMap((carrier) => {
     if (linkDropped(carrier.link)) return [];
-    const ends = carrier.ends.filter((id) => !droppedEnds.has(id));
+    const ends = carrier.ends.filter((id) => !endDropped(id));
     if (carrier.ends.length > 0 && ends.length === 0) return [];
     return [{ ...carrier, ends }];
   });
 
   // 6. Loose parts: prune entries referencing absent uses or dropped links/joints, then cascade `over`.
+  const aliveLoose: Set<string> = new Set();
   const looseFirstPass = rig.loose?.flatMap((row): readonly IAutoMovieRigLoose[] => {
     if (row.type === "joints") {
       const joints = row.joints.filter((id) => !linkDropped(id));
@@ -248,6 +288,8 @@ function pruneRig(
         droppedLoose.add(row.id);
         return [];
       }
+      aliveLoose.add(row.id);
+      droppedLoose.delete(row.id);
       return [{ ...row, joints }];
     }
     if (row.parts === undefined && absent.has(row.id)) {
@@ -264,15 +306,18 @@ function pruneRig(
       return [];
     }
     const carries = row.carries?.filter((one) => !absent.has(one.part));
+    aliveLoose.add(row.id);
+    droppedLoose.delete(row.id);
     return [{
       ...row,
       ...(parts !== undefined && { parts }),
       ...(carries !== undefined && { carries }),
     }];
   });
+  const looseDropped = (id: string): boolean => droppedLoose.has(id) && !aliveLoose.has(id);
   const keptLoose = looseFirstPass?.map((row) =>
     row.type === "sheet" && row.over !== undefined
-      ? { ...row, over: row.over.filter((id) => !droppedLoose.has(id)) }
+      ? { ...row, over: row.over.filter((id) => !looseDropped(id)) }
       : row,
   );
 
@@ -314,20 +359,17 @@ function pruneRig(
   });
 
   // 10. Symmetries: prune pairs and value entries naming dropped joints/sites/channels/shares/ends/loose,
-  // preserving pairs when a surviving namespace (e.g. site after joint drop) still matches both ends.
-  const aliveEnds: ReadonlySet<string> = new Set((keptEnds ?? []).map(({ id }) => id));
-  const aliveLoose: ReadonlySet<string> = new Set((keptLoose ?? []).map(({ id }) => id));
+  // preserving pairs when a surviving namespace (e.g. channel or site after joint drop) still matches both ends.
   const hasAliveCoordinate = (id: string): boolean => hasAliveCoord(id) || aliveShares.has(id);
   const symPairDropped = ({ from, to, of }: IAutoMovieRigSymmetry.IPart): boolean => {
     if (of === "coordinate") {
-      return (jointDropped(from) || channelDropped(from) || droppedShares.has(from)) ||
-        (jointDropped(to) || channelDropped(to) || droppedShares.has(to));
+      return coordNameDropped(from) || coordNameDropped(to);
     }
-    if (of === "end") return droppedEnds.has(from) || droppedEnds.has(to);
+    if (of === "end") return endDropped(from) || endDropped(to);
     if (of === "frame") {
       const anyDropped: boolean =
-        linkDropped(from) || siteDropped(from) || droppedLoose.has(from) ||
-        linkDropped(to) || siteDropped(to) || droppedLoose.has(to);
+        linkDropped(from) || siteDropped(from) || looseDropped(from) ||
+        linkDropped(to) || siteDropped(to) || looseDropped(to);
       if (!anyDropped) return false;
       const survivingFrame: boolean =
         (hasAliveLink(from) && hasAliveLink(to)) ||
@@ -336,8 +378,8 @@ function pruneRig(
       return !survivingFrame;
     }
     const anyDropped: boolean =
-      jointDropped(from) || channelDropped(from) || droppedShares.has(from) || siteDropped(from) || droppedEnds.has(from) || droppedLoose.has(from) ||
-      jointDropped(to) || channelDropped(to) || droppedShares.has(to) || siteDropped(to) || droppedEnds.has(to) || droppedLoose.has(to);
+      jointDropped(from) || channelDropped(from) || droppedShares.has(from) || siteDropped(from) || endDropped(from) || looseDropped(from) ||
+      jointDropped(to) || channelDropped(to) || droppedShares.has(to) || siteDropped(to) || endDropped(to) || looseDropped(to);
     if (!anyDropped) return false;
     const anySurvivingKind: boolean =
       (hasAliveCoordinate(from) && hasAliveCoordinate(to)) ||

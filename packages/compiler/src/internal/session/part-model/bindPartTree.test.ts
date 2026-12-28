@@ -1445,4 +1445,359 @@ describe("bindPartTree, the draw of a part", () => {
     // Both joint and site "latch" choice-dropped -> landmark pruned cleanly.
     assert.deepEqual(bothDropped.root.part.rig?.landmarks, []);
   });
+
+  test("#7974 P1: export-only inactive variant omission, boundary/band propagation, rig namespace survival, guard-before-conflict and import guards", (): void => {
+    const emptyModels: IPartModelSource = { resolve: () => null, outline: () => ({ cyclic: false, draws: false }) };
+    const unitBox = (): IAutoMoviePartLeaf => ({
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+        color: "#808080",
+        roughness: 0.5,
+        weight: { type: "measured", kg: 0.5 },
+      },
+      ports: {
+        base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+        tip: { frame: { xyz: [0, 0.1, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+      },
+    });
+
+    // 1. Export-only inactive variant (only a port or only a control, every use present) publishes omission to parent.
+    const exportOnlyChild = (on: boolean): IAutoMoviePartUse => ({
+      draw: {
+        family: "exp",
+        units: {},
+        choices: { mode: { value: on ? "on" : "off", options: { on: {}, off: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: { a: { part: unitBox() }, b: { part: unitBox() } },
+        joins: {
+          hinge: { type: "hinge", from: { use: "a", name: "tip" }, to: { use: "b", name: "base" }, range: [-30, 30] },
+        },
+        variants: [{
+          when: { axis: "mode", option: "on" },
+          ports: { extraPort: { use: "b", name: "tip" } },
+          controls: { extraCtrl: { joint: "hinge" } },
+        }],
+      },
+    });
+    const exportParent = (on: boolean): IAutoMoviePartUse => ({
+      part: {
+        type: "assembly",
+        base: "child",
+        uses: { child: exportOnlyChild(on) },
+        joins: {},
+        ports: { p: { use: "child", name: "extraPort" } },
+        controls: { c: { use: "child", name: "extraCtrl" } },
+      },
+    });
+    const disabledExportParent = bindPartTree("exp-parent", exportParent(false), emptyModels);
+    assert.deepEqual(disabledExportParent.errors, []);
+    assert.ok(disabledExportParent.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(disabledExportParent.root.part.ports ?? {}), []);
+    assert.deepEqual(Object.keys(disabledExportParent.root.part.controls ?? {}), []);
+
+    // 2. Gated child boundary and band propagate to parent forwarding and seams while misspelled names stay errors.
+    const loftBoundary = {
+      feature: "drawing",
+      profile: {
+        loops: [{ id: "rim", points: [{ x: 0, y: 0 }, { x: 0.1, y: 0 }, { x: 0.1, y: 0.1 }] }],
+        stations: [{ at: 0, loop: "rim" }, { at: 0.2, loop: "rim" }],
+      },
+      loop: "rim",
+      end: "last" as const,
+      strip: 0.01,
+      cap: "keep" as const,
+      material: "mat",
+      uv: "split" as const,
+    };
+    const bandLeaf: IAutoMoviePartLeaf = {
+      ...unitBox(),
+      boundaries: { rim: loftBoundary as never },
+    };
+    const childWithBoundaryBand = (on: boolean): IAutoMoviePartUse => ({
+      draw: {
+        family: "bb",
+        units: {},
+        choices: { feat: { value: on ? "on" : "off", options: { on: {}, off: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: { a: { part: bandLeaf }, b: { part: unitBox() } },
+        joins: {
+          roll: { type: "hinge", from: { use: "a", name: "tip" }, to: { use: "b", name: "base" }, range: [-180, 180] },
+        },
+        boundaries: {
+          edge: { use: "a", name: "rim", when: { axis: "feat", option: "on" } },
+        },
+        bands: {
+          tread: {
+            at: { use: "b", name: "base" },
+            axis: { joint: "roll" },
+            radius: 0.1,
+            width: 0.05,
+            when: { axis: "feat", option: "on" },
+          } as never,
+        },
+      },
+    });
+    const parentBoundaryBand = (on: boolean, includeTypo: boolean): IAutoMoviePartUse => ({
+      part: {
+        type: "assembly",
+        base: "c1",
+        uses: {
+          c1: childWithBoundaryBand(on),
+          c2: childWithBoundaryBand(true),
+        },
+        joins: {},
+        boundaries: {
+          forwarded: { use: "c1", name: "edge" },
+          ...(includeTypo ? { typo: { use: "c1", name: "noSuchBoundary" } } : {}),
+        },
+        bands: {
+          forwardedBand: { use: "c1", name: "tread" },
+          ...(includeTypo ? { typoBand: { use: "c1", name: "noSuchBand" } } : {}),
+        },
+        seams: [{ a: { use: "c1", name: "edge" }, b: { use: "c2", name: "edge" }, continuity: "G0" } as never],
+      },
+    });
+    const prunedBB = bindPartTree("bb-parent", parentBoundaryBand(false, true), emptyModels);
+    assert.deepEqual(prunedBB.errors, []);
+    assert.ok(prunedBB.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(prunedBB.root.part.boundaries ?? {}), ["typo"]);
+    assert.deepEqual(Object.keys(prunedBB.root.part.bands ?? {}), ["typoBand"]);
+    assert.deepEqual(prunedBB.root.part.seams, []);
+
+    // 3. Rig references: inactive variant end pruned from carrier; surviving channel `drive` keeps coordinate symmetry when joint `drive` is dropped.
+    const rigNamespaceUse: IAutoMoviePartUse = {
+      draw: {
+        family: "rig-ns",
+        units: {},
+        choices: { mode: { value: "off", options: { on: {}, off: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: { a: { part: unitBox() }, b: { part: unitBox() } },
+        joins: {
+          drive: {
+            type: "hinge",
+            from: { use: "a", name: "tip" },
+            to: { use: "b", name: "base" },
+            range: [-30, 30],
+            when: { axis: "mode", option: "on" },
+          },
+          weld: {
+            type: "fixed",
+            from: { use: "a", name: "tip" },
+            to: { use: "b", name: "base" },
+            when: { axis: "mode", option: "off" },
+          },
+        },
+        variants: [{
+          when: { axis: "mode", option: "on" },
+          rig: {
+            ends: [{ id: "optEnd", from: "a", site: "tip" } as never],
+          },
+        }],
+        rig: {
+          channels: [{ id: "drive", unit: "deg", range: { least: -30, most: 30 }, rest: 0 }],
+          carriers: [{ link: "a", ends: ["optEnd"] } as never],
+          coordinates: [{ coordinate: { of: "drive" }, rest: 0 } as never],
+          symmetries: [{
+            id: "sym",
+            plane: "yz",
+            parts: [{ from: "drive", to: "drive", of: "coordinate" }],
+            values: [{ coordinate: { of: "drive" }, sign: 1 }],
+          } as never],
+        },
+      },
+    };
+    const boundRigNs = bindPartTree("rig-ns", rigNamespaceUse, emptyModels);
+    assert.deepEqual(boundRigNs.errors, []);
+    assert.ok(boundRigNs.root.part.type === "assembly");
+    // Inactive variant end `optEnd` was pruned from carrier -> carrier removed.
+    assert.deepEqual(boundRigNs.root.part.rig?.carriers, []);
+    // Joint `drive` dropped, channel `drive` survives -> coordinate and symmetry MUST survive.
+    assert.equal(boundRigNs.root.part.rig?.coordinates?.length, 1);
+    assert.equal(boundRigNs.root.part.rig?.symmetries?.length, 1);
+
+    // 4. Entry `when` guards run before variant uniqueness collisions, and keyed copy frames check only surviving joins.
+    const guardOrderUse = (bothOn: boolean): IAutoMoviePartUse => ({
+      draw: {
+        family: "order",
+        units: {},
+        choices: { opt: { value: bothOn ? "both" : "v", options: { v: {}, both: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "a",
+        uses: {
+          a: { part: unitBox() },
+          b: {
+            part: unitBox(),
+            copies: [
+              { key: "k0", frame: { xyz: [1, 0, 0], xyzw: [0, 0, 0, 1] } },
+            ],
+          },
+        },
+        joins: {
+          disabledJoin: {
+            type: "fixed",
+            from: { use: "a", name: "tip" },
+            to: { use: "b", key: "k0", name: "base" },
+            when: { axis: "opt", option: "both" },
+          },
+        },
+        ports: {
+          out: { use: "a", name: "tip", when: { axis: "opt", option: "both" } },
+        },
+        variants: [{
+          when: { axis: "opt", option: "v" },
+          ports: { out: { use: "a", name: "base" } },
+        }, {
+          when: { axis: "opt", option: "both" },
+          ports: { out: { use: "a", name: "base" } },
+        }],
+      },
+    });
+    const noCollision = bindPartTree("order-ok", guardOrderUse(false), emptyModels);
+    assert.deepEqual(noCollision.errors, []);
+    assert.ok(noCollision.root.part.type === "assembly");
+    assert.equal(noCollision.root.part.ports?.out?.name, "base");
+
+    const realCollision = bindPartTree("order-err", guardOrderUse(true), emptyModels);
+    assert.ok(realCollision.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "root.part.variants.1.ports.out"));
+    assert.ok(realCollision.errors.some((e) => e.kind === "conflict" && e.segments.join(".") === "root.part.uses.b.copies.0.frame"));
+
+    // 5. `IAutoMoviePartImport` `when`-gated ports/sites prune cleanly and propagate omission to parent.
+    const importModel = (on: boolean): IAutoMoviePartUse => ({
+      draw: {
+        family: "imp",
+        units: {},
+        choices: { opt: { value: on ? "on" : "off", options: { on: {}, off: {} } } },
+      },
+      part: {
+        type: "assembly",
+        base: "imp",
+        uses: {
+          imp: {
+            part: {
+              type: "import",
+              source: { type: "supplied-model", id: "s", source: { type: "rig", entity: { root: { id: "r", frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } }, joints: [], bodies: [], sites: [] } } },
+              ports: {
+                keep: { link: "r", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                optPort: { link: "missing-link", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both", when: { axis: "opt", option: "on" } },
+              },
+              sites: {
+                optSite: { link: "missing-link", frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, surface: { type: "point" }, when: { axis: "opt", option: "on" } },
+              },
+            },
+          },
+        },
+        joins: {},
+        ports: { fwd: { use: "imp", name: "optPort" } },
+        sites: { fwdSite: { use: "imp", name: "optSite" } },
+      },
+    });
+    const impOff = bindPartTree("imp-off", importModel(false), emptyModels);
+    assert.deepEqual(impOff.errors, []);
+    assert.ok(impOff.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(impOff.root.part.ports ?? {}), []);
+    assert.deepEqual(Object.keys(impOff.root.part.sites ?? {}), []);
+    const impOn = bindPartTree("imp-on", importModel(true), emptyModels);
+    assert.ok(impOn.root.part.type === "assembly");
+    assert.deepEqual(Object.keys(impOn.root.part.ports ?? {}), ["fwd"]);
+    assert.deepEqual(Object.keys(impOn.root.part.sites ?? {}), ["fwdSite"]);
+  });
+
+  test.each([6, 12])(
+    "#7974 P1: %i-deep named assembly chain binds each model once (O(N), not O(N^2)) across edits, flip and undo",
+    (depth): void => {
+      const makeChain = (leafOn: boolean, reversed: boolean): readonly IAutoMoviePartModel[] => {
+        const models: IAutoMoviePartModel[] = [];
+        // Leaf model m_{depth-1} has a conditional port.
+        models.push({
+          type: "part-model",
+          id: `chain-${depth - 1}`,
+          root: {
+            draw: {
+              family: "leaf",
+              units: {},
+              choices: { opt: { value: leafOn ? "on" : "off", options: { on: {}, off: {} } } },
+            },
+            part: {
+              type: "leaf",
+              element: {
+                shape: { type: "box", width: 0.1, height: 0.1, depth: 0.1 },
+                color: "#808080",
+                roughness: 0.5,
+                weight: { type: "measured", kg: 0.5 },
+              },
+              ports: {
+                base: { frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] }, accepts: "both" },
+                optPort: { frame: { xyz: [0, 0.05, 0], xyzw: [0, 0, 0, 1] }, accepts: "both", when: { axis: "opt", option: "on" } },
+              },
+            },
+          },
+        });
+        for (let i: number = depth - 2; i >= 0; --i) {
+          models.push({
+            type: "part-model",
+            id: `chain-${i}`,
+            root: {
+              part: {
+                type: "assembly",
+                base: "next",
+                uses: { next: { part: { type: "reference", target: "part-model", id: `chain-${i + 1}` } } },
+                joins: {},
+                ports: {
+                  base: { use: "next", name: "base" },
+                  optPort: { use: "next", name: "optPort" },
+                },
+              },
+            },
+          });
+        }
+        return reversed ? [...models].reverse() : models;
+      };
+
+      const bindRuns: string[] = [];
+      using compiler = new AutoMovieCompiler({
+        observe({ type, name }) {
+          if (type === "execute" && name === "partModel.bind") bindRuns.push(name);
+        },
+      });
+      const initial = makeChain(false, false);
+      assert.ok(compiler.parts.replace(initial).success);
+      const cold = compiler.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" });
+      assert.ok(cold.success, JSON.stringify(cold.success ? null : cold.errors));
+      // Exact linear O(N) binding count: each of the N models binds ONCE (quadratic chain would be N*(N+1)/2).
+      assert.equal(bindRuns.length, depth);
+
+      // Warm repeat executes zero binds.
+      assert.deepEqual(compiler.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" }), cold);
+      assert.equal(bindRuns.length, depth);
+
+      // Fresh compiler parity & declaration reorder parity.
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.parts.replace(makeChain(false, true)).success);
+      assert.deepEqual(cold, fresh.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" }));
+
+      // Flip leaf choice on -> matches fresh compiler, then undo back to false -> exact initial parity.
+      const flipped = makeChain(true, false);
+      assert.ok(compiler.parts.replace(flipped).success);
+      const afterFlip = compiler.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" });
+      assert.ok(afterFlip.success);
+      using freshFlipped = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(freshFlipped.parts.replace(flipped).success);
+      assert.deepEqual(afterFlip, freshFlipped.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" }));
+
+      assert.ok(compiler.parts.replace(initial).success);
+      assert.deepEqual(compiler.model.product({ target: "part-model", id: "chain-0" }, { type: "scene" }), cold);
+    },
+  );
 });
