@@ -34,7 +34,8 @@ export namespace AutoMovieMotionAquatic {
 
     /**
      * Seconds of one cycle. For a person who holds the head above the water, {@link CYCLE}
-     * gives it by the stature.
+     * gives it by the stature. Both the cycle and every limb wave read it, so a drawn number is
+     * drawn once `per: "body"`.
      */
     readonly period: IAutoMovieStagingNumber;
 

@@ -18,8 +18,8 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
   const names: Name[] = [];
   for (const name in drawn) names.push(name);
   const drawnNumber = (name: Name): IAutoMovieNumberDrawn => {
-    const { mean, spread } = drawn[name];
-    return { type: "drawn", law: "even", mean, deviation: spread, per: "occurrence", key: name };
+    const { mean, spread, per = "occurrence" } = drawn[name];
+    return { type: "drawn", law: "even", mean, deviation: spread, per, key: name };
   };
   const numbers = Object.fromEntries(names.map((name) => [name, drawnNumber(name)])) as Readonly<Record<Name, IAutoMovieNumberDrawn>>;
   const measure = (seed: number) => {
@@ -59,6 +59,9 @@ export namespace checkManner {
 
     /** Greatest error of its reading. */
     readonly error: number;
+
+    /** Whether the number is drawn once per body or once per statement. `"occurrence"` when absent. */
+    readonly per?: "body" | "occurrence";
   }
 
   export interface IProps<Name extends string> {
