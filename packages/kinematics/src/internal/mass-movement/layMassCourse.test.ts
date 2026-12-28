@@ -579,7 +579,143 @@ test("leanMass respects the 3D coupled yaw-twist corner chamfer under horizontal
   const reads2 = countReads(2);
   const reads4 = countReads(4);
   assert.ok(
+    reads2 > 0 && Number.isFinite(reads2) && reads4 > 0 && Number.isFinite(reads4),
+    `expected positive finite outline reads for coupled yaw-twist, got ${reads2} -> ${reads4}`,
+  );
+  assert.ok(
     reads4 <= 2.3 * reads2,
     `coupled yaw-twist outline reads did not scale linearly from N=2 to 2N=4: ${reads2} -> ${reads4}`,
+  );
+
+  // Two adjacent stretches sharing a boundary at 1.5 s where stretch 1 triggers
+  // coupled yaw-twist tightening and propagates acceleration back into stretch 0:
+  // verify independent 3D support reserve across both stretches including both sides of 1.5 s.
+  const twoStretchCourse = {
+    start: { place: { x: 0, y: 1.0346, z: 0 }, rate: zero },
+    end: null,
+    base: null,
+    wants: [
+      {
+        second: 0.75,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: -0.02 },
+          { direction: { x: 0, y: 0, z: 1 }, place: -0.01 },
+        ],
+      },
+      {
+        second: 2.25,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: -0.08 },
+          { direction: { x: 0, y: 0, z: 1 }, place: -0.04 },
+        ],
+      },
+      {
+        second: 3.0,
+        rank: 1,
+        weight: 1,
+        along: [
+          { direction: { x: 1, y: 0, z: 0 }, place: 0 },
+          { direction: { x: 0, y: 0, z: 1 }, place: 0 },
+        ],
+      },
+    ],
+    stretches: [
+      {
+        begin: 0,
+        end: 1.5,
+        law: "borne" as const,
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: {
+          phase: 0,
+          interval: { start: 0, end: 1.5 },
+          mass: 62,
+          contacts: [contact],
+          applied: [],
+          inner: {
+            kind: "place" as const,
+            width: 3,
+            times: Float64Array.of(0, 1.5),
+            coefficients: Float64Array.of(0, 20, 0, 0, 0, 0, 0, 0, 0, -4, 0, 0),
+          },
+        },
+      },
+      {
+        begin: 1.5,
+        end: 3.0,
+        law: "borne" as const,
+        joins: [],
+        pushes: [],
+        holders: [],
+        source: {
+          phase: 1,
+          interval: { start: 1.5, end: 3.0 },
+          mass: 62,
+          contacts: [contact],
+          applied: [],
+          inner: { ...innerCurve, times: Float64Array.of(1.5, 3.0) },
+        },
+      },
+    ],
+  };
+  const twoLaid = layMassCourse(twoStretchCourse, testWorld, [], () => []);
+  const twoRecords = writeMassRecords(
+    Int32Array.of(0),
+    twoStretchCourse.stretches,
+    twoLaid,
+    testWorld,
+    () => ({ force: zero, moment: zero }),
+  );
+  assert.equal(twoRecords.length, 2);
+  let twoWorst = Infinity;
+  let twoWorstAt = 0;
+  for (let stretchIdx = 0; stretchIdx < 2; ++stretchIdx) {
+    const centreCurve = twoRecords[stretchIdx]!.centre;
+    assert.ok(centreCurve);
+    const startT = stretchIdx * 1.5;
+    const turn = stretchIdx === 0 ? { x: 20, y: 0, z: -4 } : { x: 35, y: 0, z: -7 };
+    for (let i = 0; i <= 75; ++i) {
+      const t = startT + i * 0.02;
+      const side = i === 75 ? "left" : "right";
+      const spot = Cubic.locateCurvePiece(centreCurve.times, t, side, 1);
+      const at = 12 * spot.piece;
+      const u = t - centreCurve.times[spot.piece]!;
+      const pos = {
+        x: Cubic.cubicValue(centreCurve.coefficients, at, u),
+        y: Cubic.cubicValue(centreCurve.coefficients, at + 4, u),
+        z: Cubic.cubicValue(centreCurve.coefficients, at + 8, u),
+      };
+      const acc = {
+        x: Cubic.cubicAcceleration(centreCurve.coefficients, at, u),
+        y: Cubic.cubicAcceleration(centreCurve.coefficients, at + 4, u),
+        z: Cubic.cubicAcceleration(centreCurve.coefficients, at + 8, u),
+      };
+      const sup = AutoMovieKinematicsMassSupport.measure({
+        mass: 62,
+        gravity,
+        centre: pos,
+        acceleration: acc,
+        turning: turn,
+        force: zero,
+        moment: zero,
+        contacts: [contact.at],
+        tolerance: 1e-4,
+        loads: false,
+      });
+      assert.ok(sup.success);
+      if (sup.value.reserve < twoWorst) {
+        twoWorst = sup.value.reserve;
+        twoWorstAt = t;
+      }
+    }
+  }
+  assert.ok(
+    twoWorst >= -tolerance,
+    `two-stretch coupled yaw-twist reserve dipped to ${twoWorst} m at ${twoWorstAt} s`,
   );
 });

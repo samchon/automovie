@@ -465,18 +465,26 @@ export function leanMass(
         way = followLoads(own, current);
       }
       checkStretches = new Set();
-      for (const index of own) {
+      for (let slot = 0; slot < own.length; ++slot) {
+        const index = own[slot]!;
         const prev = beforePass.get(index);
         const curr = current.get(index);
-        if (!prev || !curr || prev.length !== curr.length) {
-          checkStretches.add(index);
-          continue;
-        }
-        for (let i = 0; i < curr.length; ++i) {
-          if (V.distance(prev[i]![1], curr[i]![1]) > close) {
-            checkStretches.add(index);
-            break;
+        let moved = !prev || !curr || prev.length !== curr.length;
+        if (!moved) {
+          for (let i = 0; i < curr!.length; ++i) {
+            if (
+              Math.abs(prev![i]![0] - curr![i]![0]) > near ||
+              V.distance(prev![i]![1], curr![i]![1]) > close
+            ) {
+              moved = true;
+              break;
+            }
           }
+        }
+        if (moved) {
+          checkStretches.add(index);
+          if (slot > 0) checkStretches.add(own[slot - 1]!);
+          if (slot + 1 < own.length) checkStretches.add(own[slot + 1]!);
         }
       }
     }
