@@ -2,7 +2,7 @@ import type { IAutoMovieGarmentCut, IAutoMovieGarmentSupport } from "@automovie/
 
 export const point = { x: 0, y: 0 };
 export const fabric: IAutoMovieGarmentSupport["fabric"] = {
-  id: "sheet", density: 2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05,
+  id: "sheet", density: 2, thickness: 0.001, warp: 200, weft: 200, shear: 20, bending: 1e-5, damping: 0.05, friction: 0.5,
 };
 /** A square of cloth of 10 cm in four triangles about its middle. */
 export const flat = [{ x: -0.05, y: -0.05 }, { x: 0.05, y: -0.05 }, { x: 0.05, y: 0.05 }, { x: -0.05, y: 0.05 }, point];

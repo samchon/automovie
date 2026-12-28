@@ -402,7 +402,7 @@ test("stationary support balances the sheet without stepping and a moving leader
   const start: Float64Array = placeGarment(topology, patch.placements, support.at, left);
   const sheet = writeGarmentSheet(patch, topology, fabric, start, patch.name, topology.particles, []);
   const obstacles = raiseObstacles([{ ...block, clearance: support.clearance }], fabric.thickness);
-  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 }, 0.5);
+  const request = requestGarment(sheet, fabric.thickness, obstacles, [], [], { x: 0, y: -9.81, z: 0 }, fabric.friction);
   for (const moving of [false, true]) {
     const report = createFindingReport("support");
     const one = prepareLoose(report, request);
