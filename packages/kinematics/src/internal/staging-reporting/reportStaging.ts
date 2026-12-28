@@ -19,6 +19,8 @@ import { createContext } from "../motion-measuring/createContext";
 import { stagedFinding } from "../staged-motion/stagedFinding";
 import { addressKey } from "../staging-reading/addressKey";
 import type { IReportBasis } from "./IReportBasis";
+import { prepareGrowth } from "./assumedGrowth";
+import { prepareShifts } from "./findShifts";
 import { prepareInstants } from "./prepareInstants";
 import { prepareRanges } from "./prepareRanges";
 import { prepareStatementsAt } from "./prepareStatementsAt";
@@ -124,6 +126,8 @@ export function reportStaging(
         implicit.add(bodies[0]!);
   const changed = corrections ??
     (implicit.size ? reportCorrections(basis, reads, implicit) : []);
+  const growth = prepareGrowth(context, reads, changed);
+  const shifts = prepareShifts(context);
   const removed: ReturnType<typeof reportRemoved> = isAsked("removed")
     ? reportRemoved(context, props)
     : new Map();
@@ -138,6 +142,7 @@ export function reportStaging(
         number,
         reads.statements[number]!.unknowns,
         reportStatement(local, number),
+        shifts,
       );
       const missing: string | null = removed.get(number)?.missing ?? null;
       const own: readonly IAutoMovieStagingAnswer[] = missing === null
@@ -158,7 +163,7 @@ export function reportStaging(
           context,
           number,
           reads,
-          changed,
+          growth,
           decisions[number] ?? [],
           statementsAt,
         ),

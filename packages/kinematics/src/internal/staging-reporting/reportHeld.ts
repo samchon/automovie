@@ -2,13 +2,13 @@ import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPart,
   IAutoMovieStagingAnswer,
-  IAutoMovieStagingHeld,
   IAutoMovieStagingOpponent,
 } from "@automovie/interface";
 
 import type { IReportBasis } from "./IReportBasis";
 import { addOpponents } from "./addOpponents";
-import { findShifts } from "./findShifts";
+import { prepareShifts } from "./findShifts";
+import { prepareHeld } from "./prepareHeld";
 import { pressedLimits } from "./pressedLimits";
 
 /**
@@ -25,35 +25,15 @@ export function reportHeld(
   number: number,
   unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
   answers: readonly IAutoMovieStagingAnswer[],
+  shifts: ReturnType<typeof prepareShifts> = prepareShifts(context),
 ): readonly IAutoMovieStagingAnswer[] {
-  const nearest = (
-    second: number,
-    part: string | null,
-  ): IAutoMovieStagingHeld | null => {
-    const phases = context.schedule.phases.filter(
-      ({ interval }) => interval.start <= second && second <= interval.end,
-    );
-    const beside: readonly IAutoMovieStagingHeld[] = held.filter((one) =>
-      (one.part === undefined || one.part === part) && phases.some(
-        ({ interval }) => interval.start <= one.second && one.second <= interval.end,
-      ),
-    );
-    return beside.reduce<IAutoMovieStagingHeld | null>(
-      (best, one) => (best === null || Math.abs(one.second - second) < Math.abs(best.second - second)
-        ? one
-        : best),
-      null,
-    );
-  };
+  let lookup: ReturnType<typeof prepareHeld> | undefined;
   return answers.map((answer): IAutoMovieStagingAnswer => {
     const { interval, outcome, worst } = answer;
     if (outcome.type !== "nearest" || worst === null) return answer;
     const { remains } = outcome;
-    const proof = held.find((one) =>
-      one.type === "impossible" && one.reason !== null && one.second === worst &&
-      one.part === answer.part && one.remains?.unit === remains.unit &&
-      one.remains.value > 0 && one.remains.value <= remains.value);
-    const found = proof ?? nearest(worst, answer.part);
+    lookup ??= prepareHeld(context.schedule.phases, held);
+    const { proof, found } = lookup(worst, answer.part, remains);
     const side: AutoMovieCompilerSide = worst === interval.start && worst < interval.end
       ? "right"
       : "left";
@@ -62,7 +42,7 @@ export function reportHeld(
       : pressedLimits(context, unknowns, worst, side);
     const against: readonly IAutoMovieStagingOpponent[] = addOpponents(
       reasons,
-      findShifts(context, number, interval),
+      shifts(number, interval),
     );
     return proof !== undefined
       ? {

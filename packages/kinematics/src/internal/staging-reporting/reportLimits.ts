@@ -47,6 +47,9 @@ export function reportLimits(
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
   const meetings = findStatedMeetings(context, findMeetings(context));
+  const intervals: IAutoMovieMotionInterval[][] = [];
+  for (const { bodies, interval } of meetings)
+    for (const body of bodies) (intervals[body] ??= []).push(interval);
   const checked: readonly IHanded[] = [
     ...untested.map(({ of, interval, missing, local }): IHanded => ({
       of,
@@ -59,17 +62,22 @@ export function reportLimits(
       answer: { interval, part: null, outcome: { type: "nearest", remains, against }, worst },
     })),
   ];
+  const byBody = new Map<string, IHanded[]>();
+  for (const row of checked) {
+    const { of } = row;
+    if (of.type !== "limit" || PAIRED.has(of.field) || (!effort && of.field === "strength")) continue;
+    const id = of.body;
+    const list = byBody.get(id);
+    if (list) list.push(row);
+    else byBody.set(id, [row]);
+  }
   // The limits of all bodies ask at the same seconds what the same contacts bear.
   const measure: ReturnType<typeof keepBearings> = keepBearings(
     prepareBearingMeasure(context),
   );
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
-    const stated: readonly IAutoMovieMotionInterval[] = meetings.filter((
-      { bodies },
-    ) => bodies.has(number)).map((
-      { interval },
-    ) => interval);
+    const stated: readonly IAutoMovieMotionInterval[] = intervals[number] ?? [];
     // Strengths weigh the links for the contact solve. Sites then need only the resulting forces.
     const loads: readonly IAskedLimit[] = loadLimits(context, number, stated, effort, measure);
     const asked: readonly IAskedLimit[] = [
@@ -90,30 +98,37 @@ export function reportLimits(
         .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time, true))
         .filter(({ outcome }) => outcome.type !== "met")
         .map((answer): IAutoMovieStagingReportLimit => ({ limit: { type: "limit", body: body.id, part, field, limit }, answer })));
-    const handed: readonly IAutoMovieStagingReportLimit[] = checked.flatMap((
+    const rows = byBody.get(body.id);
+    const ofPart = new Map<string, IAutoMovieStagingReportLimit[]>();
+    if (rows) {
+      for (const limit of asked) ofPart.set(name(limit), []);
+      for (const one of read)
+        if (one.answer.outcome.type === "undecided") ofPart.get(name(one.limit))!.push(one);
+    }
+    const handed: readonly IAutoMovieStagingReportLimit[] = (rows ?? []).flatMap((
       { of, answer },
     ) => {
-      if (
-        of.type !== "limit" || of.body !== body.id || PAIRED.has(of.field) || (!effort && of.field === "strength")
-      )
-        return [];
-      const isOwn = (
-        { field, part }: { readonly field: string; readonly part: string },
-      ): boolean => part === of.part && field === of.field;
-      const isOpen = answer.outcome.type === "nearest" && read.some((
+      if (of.type !== "limit") return [];
+      const matching = ofPart.get(name(of));
+      const isOpen = answer.outcome.type === "nearest" && matching?.some((
         { limit, answer: { interval, outcome } },
       ) =>
-        isOwn(limit) && outcome.type === "undecided" &&
+        outcome.type === "undecided" &&
         // A local peak rounded to an endpoint is not a second witness of that peak.
         !(outcome.local && answer.worst !== null &&
           of.limit.unit === limit.limit.unit && Object.is(of.limit.value, limit.limit.value) &&
           interval.start <= answer.worst && answer.worst <= interval.end) &&
         interval.start <= answer.interval.end && answer.interval.start <= interval.end);
-      return isOpen || !asked.some(isOwn) ? [{ limit: of, answer }] : [];
+      return isOpen || !matching ? [{ limit: of, answer }] : [];
     });
     return [...read, ...handed].sort((a, b) =>
       compareTexts(a.limit.part, b.limit.part) || a.answer.interval.start - b.answer.interval.start || compareTexts(a.limit.field, b.limit.field));
   });
+}
+
+/** A literal part name can itself contain a field separator. */
+function name({ field, part }: Pick<IAskedLimit, "field" | "part">): string {
+  return JSON.stringify([part, field]);
 }
 
 /** An answer that the last check gave. */
