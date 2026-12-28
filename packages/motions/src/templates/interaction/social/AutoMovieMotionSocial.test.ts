@@ -1,5 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieDirections, IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieDirections, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
@@ -52,6 +52,69 @@ const box = (id: string, at: IAutoMovieVector3) => placeBox({ id, half: { x: 0.0
 const member = placeReacher({ id: "member", length: 0.3, at: { x: 3, y: 0, z: 0 } });
 const bend = (value: number) => [{ coordinate: { body: "member", of: "bend" }, value }] as const;
 
+interface IExcess {
+  leg: number;
+  start: number;
+  end: number;
+  left: number;
+  right: number;
+}
+
+// Stretching a whole walk by one staging time tolerance divides every
+// acceleration by the same squared ratio. This is stricter than allowing
+// the same delay on any shorter phase, and never accumulates per piece.
+function kneeLimit(seconds: number, time: number): number {
+  if (seconds === 0 || time === 0) return 10800;
+  const stretch = 1 + time / seconds;
+  return 10800 * (stretch * stretch);
+}
+
+/** A scalar cubic's acceleration is affine, so both ends cover even sub-frame peaks. */
+function checkKnee({ times, coefficients }: IAutoMovieStagedCurve, leg: number, limit: number, excessive: IExcess[]): void {
+  let start = times[0]!;
+  for (let i = 0; i + 1 < times.length; ++i) {
+    const end = times[i + 1]!;
+    const left = 2 * coefficients[4 * i + 2]!;
+    const right = left + 6 * coefficients[4 * i + 3]! * (end - start);
+    if (!(Math.max(Math.abs(left), Math.abs(right)) <= limit)) excessive.push({ leg, start, end, left, right });
+    start = end;
+  }
+}
+
+test.each([8, 16])("landing acceleration reads each of %i spans once and respects the whole walk's time budget", (count) => {
+  const seconds = count === 8 ? 3.5 : 5.5;
+  const knots = Float64Array.from({ length: count + 1 }, (_, i) => i / 16);
+  const coefficients = new Float64Array(count * 4);
+  // The two reported landing peaks, a 2 deg/s² excess within 1 ms even
+  // over 5.5 s, and a genuine 8 deg/s² excess at the last right endpoint.
+  coefficients[2] = 10800.000000000002 / 2;
+  coefficients[6] = -10800.000000000004 / 2;
+  coefficients[10] = 5401;
+  // A 5 deg/s² excess needs 0.81 ms over 3.5 s but 1.27 ms over 5.5 s.
+  coefficients[14] = -5402.5;
+  coefficients[15] = 16;
+  coefficients[4 * count - 2] = 5401;
+  coefficients[4 * count - 1] = 16;
+  const inspect = (time: number) => {
+    let reads = 0;
+    const times = new Proxy(knots, {
+      get(target, key) {
+        if (key !== "length") ++reads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    const excess: IExcess[] = [];
+    checkKnee({ kind: "scalar", width: 1, times, coefficients }, 1, kneeLimit(seconds, time), excess);
+    return { reads, failures: excess.map(({ start }) => start * 16) };
+  };
+  const strict = inspect(0);
+  const timed = inspect(0.001);
+  assert.deepEqual(strict.failures, [0, 1, 2, 3, count - 1]);
+  assert.deepEqual(timed.failures, seconds === 3.5 ? [count - 1] : [3, count - 1], JSON.stringify({ strict, timed }));
+  assert.ok(strict.reads <= count + 1 && timed.reads <= count + 1);
+  assert.equal(kneeLimit(0, 0.001), 10800);
+});
+
 /** Read every landing from both sides, including the steps after the cycle. */
 function checkLanding(
   { played, errors }: Pick<ReturnType<typeof drawActs>, "played" | "errors">,
@@ -63,10 +126,11 @@ function checkLanding(
   // and the last leg has no new support when the walk ends.
   const hips = walkerHips(4);
   const order = [0, 3, 1, 2];
+  const knees = hips.map((_, leg) => walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg));
   const landings = Array.from({ length: passes * 4 + 2 }, (_, i) => {
     const leg = order[i % 4]!;
     const at = (i + 1) / 2;
-    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    const knee = knees[leg]!;
     // The trunk passes the foot midway through its 1.6 s stance.
     const hip = hips[leg]!;
     const target = { ...hip, z: hip.z + 0.24 * (at + 0.8) };
@@ -78,23 +142,15 @@ function checkLanding(
     });
     return { leg, at, target, sides };
   });
-  // A scalar cubic's acceleration is affine. Its largest magnitude is at an end,
-  // even for a piece shorter than the spacing of the displayed samples.
-  const excessive: { leg: number; start: number; end: number; left: number; right: number }[] = [];
+  const excessive: IExcess[] = [];
+  const limit = kneeLimit(played.motion.interval.end - played.motion.interval.start, 0.001);
   for (const leg of order) {
-    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee" + leg);
+    const knee = knees[leg]!;
     const curve = played.motion.curves[walker.coordinates[knee]!]!;
-    for (let i = 0; i + 1 < curve.times.length; ++i) {
-      const start = curve.times[i]!;
-      const end = curve.times[i + 1]!;
-      const left = 2 * curve.coefficients[4 * i + 2]!;
-      const right = left + 6 * curve.coefficients[4 * i + 3]! * (end - start);
-      if (Math.max(Math.abs(left), Math.abs(right)) <= 10800) continue;
-      excessive.push({ leg, start, end, left, right });
-    }
+    checkKnee(curve, leg, limit, excessive);
   }
   const incoming = () => {
-    const knee = walker.rig.coordinates.findIndex(({ of }) => of === "knee0");
+    const knee = knees[0]!;
     const { times, coefficients } = played.motion.curves[walker.coordinates[knee]!]!;
     return Array.from(times).flatMap((start, i) => {
       const end = times[i + 1];
