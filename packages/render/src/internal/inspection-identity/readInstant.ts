@@ -9,6 +9,7 @@ import type { ICollectCollisionPartsBudget } from "../collision-inspection/IColl
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
+import { indexContactAllowances } from "../collision-inspection/indexContactAllowances";
 import { readCollisionMotion } from "../collision-inspection/readCollisionMotion";
 import type { ICollisionMotionInstant } from "./ICollisionMotionInstant";
 import type { ILayerState } from "./ILayerState";
@@ -60,13 +61,13 @@ export function readInstant(
       seconds,
       layerId: layer.id,
       localSeconds: layer.localSeconds,
-      allowances: reuse?.allowances ??
+      allowances: indexContactAllowances(reuse?.allowances ??
         contactAllowancesAtLayer(
           layer.allowances,
           layer.filmContactAllowances,
           layer.localSeconds - seconds,
           layer.localSeconds,
-        ),
+        )),
       geometry,
       posed: new Set(),
       collected,

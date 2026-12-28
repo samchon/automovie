@@ -6,8 +6,10 @@ import type {
 
 import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps";
 import { cellAllowance } from "./cellAllowance";
+import { collisionPairKey } from "./collisionPairKey";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
+import { indexContactAllowances } from "./indexContactAllowances";
 import { inspectPlacement } from "./inspectPlacement";
 import { spendCollisionWork } from "./spendCollisionWork";
 
@@ -51,6 +53,8 @@ export function observeSweptCollision(
     return;
   }
   if (sweeps.length === 0) return;
+  const local: ReturnType<typeof indexContactAllowances> = indexContactAllowances(allowances);
+  const film: ReturnType<typeof indexContactAllowances> = indexContactAllowances(props.filmContactAllowances);
   const groups: Map<string, IAutoMovieSceneCollision.IGroup> = new Map();
   for (const { id, group } of parts)
     if (group !== undefined) groups.set(id, group);
@@ -86,10 +90,11 @@ export function observeSweptCollision(
       report(identity, "excluded", "jointed-body", undefined, location);
       continue;
     }
+    const pair: string = collisionPairKey(...paths);
     const named: number | "split" = cellAllowance(
       contactAllowancesAtLayer(
-        allowances,
-        props.filmContactAllowances,
+        local.get(pair),
+        film.get(pair),
         -interval.filmOffset,
         startSeconds,
         endSeconds,

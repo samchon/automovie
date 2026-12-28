@@ -15,7 +15,7 @@ export interface IObserveLayerSettled {
   /** The exact local allowances for this placed sample. */
   readonly allowances?: readonly IAutoMovieSceneCollision.IAllowance[];
   /**
-   * Non-clear outcomes keyed by `${min(a,b)}\u0000${max(a,b)}`. Present only
+   * Non-clear outcomes keyed by `collisionPairKey`. Present only
    * when the layer's broadphase completed without exhausting its budget.
    */
   readonly settledOutcomes?: ReadonlyMap<string, IAtOutcome>;

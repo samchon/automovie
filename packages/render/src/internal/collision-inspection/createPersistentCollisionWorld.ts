@@ -220,5 +220,7 @@ export function createPersistentCollisionWorld(
     pairCache,
     dirtyProxies,
     dirtyPairs,
+    reported: new Set(),
+    windows: new Map(),
   };
 }

@@ -9,18 +9,16 @@ import { type AutoMoviePhysicsSurfaceCrossing, AutoMoviePhysicsSurfaceGap } from
 import type { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
 import type { IAtOutcome } from "../inspection-identity/IAtOutcome";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
-import { samePlainValue } from "../scene-assembly/samePlainValue";
 import { COLLISION_TOLERANCE } from "./COLLISION_TOLERANCE";
 import type { ICollectedCollisionParts } from "./ICollectedCollisionParts";
-import type { ICollisionPartSurface } from "./ICollisionPartSurface";
-import type { IContactScope } from "./IContactScope";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
 import type { IPersistentBroadphasePair } from "./IPersistentBroadphasePair";
 import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import { collisionPairKey } from "./collisionPairKey";
+import { changedContactWindows } from "./changedContactWindows";
+import { collectPersistentParts } from "./collectPersistentParts";
 import { compareCollisionPairs } from "./compareCollisionPairs";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
+import { indexContactAllowances } from "./indexContactAllowances";
 import { inspectPlacement } from "./inspectPlacement";
 import { observeSweptCollision } from "./observeSweptCollision";
 import { placeRigidSurface } from "./placeRigidSurface";
@@ -89,28 +87,8 @@ function readPersistentLayerCollisions(
     );
   }
 
-  // Snapshot the current frame's immutable parts/surfaces/reasons for downstream
-  // motion span reuse (never mutated by subsequent frames).
-  const proxies: readonly IPersistentBodyProxy[] = world.proxies;
-  const parts: IAutoMovieSceneCollision.IPart[] = new Array(proxies.length);
-  const surfaces: Map<string, ICollisionPartSurface> = new Map();
-  const reasons: Map<string, string> = new Map();
-  for (let i: number = 0; i < proxies.length; ++i) {
-    const p: IPersistentBodyProxy = proxies[i]!;
-    parts[i] = p.part;
-    if (p.surface !== undefined) surfaces.set(p.id, p.surface);
-    if (p.reason !== undefined) reasons.set(p.id, p.reason);
-  }
-  const collected: ICollectedCollisionParts = {
-    parts,
-    surfaces,
-    reasons,
-    boundsDeferred: false,
-    truncated: false,
-    exclusions: world.exclusions,
-    owners: world.owners,
-    bodies: world.bodies,
-  };
+  const collected: ICollectedCollisionParts = collectPersistentParts(world);
+  const { parts, surfaces, reasons } = collected;
 
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
@@ -125,38 +103,22 @@ function readPersistentLayerCollisions(
     );
   const depths: ReadonlyMap<string, ReadonlyMap<string, number>> =
     inspection.allowances(allowances, layer.localSeconds);
-  const scopes: Map<string, IContactScope[]> = new Map();
-  for (const entry of allowances) {
-    if (entry.firstJoints === undefined && entry.secondJoints === undefined)
-      continue;
-    if (
-      layer.localSeconds < entry.startSeconds ||
-      !beforeAllowanceEnd(entry, layer.localSeconds)
-    )
-      continue;
-    const ordered: boolean = entry.first < entry.second;
-    const id: string = collisionPairKey(entry.first, entry.second);
-    const scope: IContactScope = {
-      first: ordered ? entry.firstJoints : entry.secondJoints,
-      second: ordered ? entry.secondJoints : entry.firstJoints,
-      maxPenetration: entry.maxPenetration,
-    };
-    const active: IContactScope[] | undefined = scopes.get(id);
-    if (active === undefined) scopes.set(id, [scope]);
-    else active.push(scope);
+  const windows: ReturnType<typeof indexContactAllowances> = indexContactAllowances(allowances);
+  function record(pair: IPersistentBroadphasePair): void {
+    if (pair.unavailable || (pair.outcome !== null && !(pair.outcome.success && pair.outcome.type === "clear")))
+      world.reported.add(pair);
+    else world.reported.delete(pair);
   }
   // Contact depth and point belong to geometry. A clock change only
   // regrades that receipt. Surface witnesses can change with the scopes.
   const reopened: IPersistentBroadphasePair[] = [];
-  for (const pair of world.pairCache.values()) {
-    const active: readonly IContactScope[] | undefined = scopes.get(pair.key);
-    const changed: boolean = !samePlainValue(active, pair.scopes);
-    pair.scopes = active;
+  for (const id of changedContactWindows(world, allowances, depths, layer.localSeconds)) {
+    const pair: IPersistentBroadphasePair | undefined = world.pairCache.get(id);
+    if (!pair || pair.dirty) continue;
     const hit: IAutoMovieSceneCollision.IFinding | null = pair.hit;
-    if (hit === null || pair.dirty) continue;
+    if (hit === null) continue;
     const allowance: number | null = depths.get(hit.first)?.get(hit.second) ??
       null;
-    if (!changed && allowance === hit.allowance) continue;
     if (hit.basis !== "displayed") {
       pair.dirty = true;
       reopened.push(pair);
@@ -169,9 +131,10 @@ function readPersistentLayerCollisions(
       ),
     };
     pair.outcome = resolveCollisionHit({
-      hit: pair.hit, surfaces, allowances, seconds: layer.localSeconds,
+      hit: pair.hit, surfaces, allowances: windows.get(id) ?? [], seconds: layer.localSeconds,
       give: readCollisionAllowance(collected, hit.first, hit.second), budget,
     });
+    record(pair);
   }
   queueCollisionPairs(world.dirtyPairs, reopened);
   // One pair is done in every frame, so the line gets shorter on any machine.
@@ -213,11 +176,13 @@ function readPersistentLayerCollisions(
         pair.hit = null;
         pair.outcome = null;
         pair.unavailable = true;
+        record(pair);
         continue;
       }
       if (contact === null || contact.separation > COLLISION_TOLERANCE) {
         pair.hit = null;
         pair.outcome = null;
+        record(pair);
         continue;
       }
       const basis: "displayed" | "proxy" =
@@ -243,11 +208,12 @@ function readPersistentLayerCollisions(
       pair.outcome = resolveCollisionHit({
         hit,
         surfaces,
-        allowances,
+        allowances: windows.get(pair.key) ?? [],
         seconds: layer.localSeconds,
         give,
         budget,
       });
+      record(pair);
       continue;
     }
 
@@ -266,16 +232,18 @@ function readPersistentLayerCollisions(
     pair.proof = proveOutside(pair);
     if (pair.proof !== null) {
       pair.outcome = { success: true, type: "clear" };
+      record(pair);
       continue;
     }
     pair.outcome = resolveCollisionHit({
       hit,
       surfaces,
-      allowances,
+      allowances: windows.get(pair.key) ?? [],
       seconds: layer.localSeconds,
       give,
       budget,
     });
+    record(pair);
   }
 
   // Emit layer, part, group, and body coverage rows in exact `observeLayer` order.
@@ -296,16 +264,12 @@ function readPersistentLayerCollisions(
   const unavailablePairs: IPersistentBroadphasePair[] = [];
   const activeHits: IPersistentBroadphasePair[] = [];
   const settledOutcomes: Map<string, IAtOutcome> = new Map();
-  for (const pair of world.pairCache.values()) {
-    if (pair.dirty)
-      settledOutcomes.set(pair.key, { kind: "limit", reason: "time-limit" });
-    else if (pair.unavailable) unavailablePairs.push(pair);
-    else if (
-      pair.hit !== null &&
-      pair.outcome !== null &&
-      !(pair.outcome.success && pair.outcome.type === "clear")
-    )
-      activeHits.push(pair);
+  for (const pair of world.dirtyPairs)
+    settledOutcomes.set(pair.key, { kind: "limit", reason: "time-limit" });
+  for (const pair of world.reported) {
+    if (pair.dirty) continue;
+    if (pair.unavailable) unavailablePairs.push(pair);
+    else activeHits.push(pair);
   }
 
   unavailablePairs.sort(compareCollisionPairs);

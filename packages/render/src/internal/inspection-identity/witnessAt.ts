@@ -78,11 +78,12 @@ export function witnessAt(
       }
     }
   }
+  const pair: string = collisionPairKey(a, b);
   const result: IAutoMovieSceneCollision.IResult =
     inspection.scene({
       parts: [first, second],
       seconds: state.localSeconds,
-      allowances: state.allowances,
+      allowances: state.allowances.get(pair),
       tolerance: COLLISION_TOLERANCE,
       maxComparisons: Math.min(budget.comparisons ?? 16, 16),
     });
@@ -119,7 +120,7 @@ export function witnessAt(
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,
       surfaces: live.collected.surfaces,
-      allowances: live.allowances ?? [],
+      allowances: live.allowances.get(pair) ?? [],
       seconds: live.localSeconds,
       give: readCollisionAllowance(live.collected, a, b),
       budget,

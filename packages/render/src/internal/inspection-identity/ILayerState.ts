@@ -14,7 +14,7 @@ export interface ILayerState {
   readonly seconds: number;
   readonly layerId: string;
   readonly localSeconds: number;
-  readonly allowances: readonly IAutoMovieSceneCollision.IAllowance[] | undefined;
+  readonly allowances: ReadonlyMap<string, readonly IAutoMovieSceneCollision.IAllowance[]>;
   readonly collected: AutoMovieRenderInspectionGeometry.IResult;
   readonly parts: ReadonlyMap<string, IAutoMovieSceneCollision.IPart>;
   readonly motion: ReadonlyMap<string, ICollisionMotionPose>;
@@ -22,7 +22,7 @@ export interface ILayerState {
   readonly posed: Set<string>;
   readonly geometry: Pick<IAutoMoviePreparePhysicalGeometry.IQueries, "contact">;
   /**
-   * Non-clear outcomes keyed by `${min(a,b)}\u0000${max(a,b)}` when this layer
+   * Non-clear outcomes keyed by `collisionPairKey` when this layer
    * was already settled with unbounded limits. Any pair absent from this map
    * was clear at this instant.
    */

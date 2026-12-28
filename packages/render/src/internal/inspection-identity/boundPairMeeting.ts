@@ -4,6 +4,7 @@ import { AutoMoviePhysicsSurfaceGap } from "@automovie/physics";
 import type { ICollisionMotionPose } from "../collision-inspection/ICollisionMotionPose";
 import { boundSweptCollision } from "../collision-inspection/boundSweptCollision";
 import { cellAllowance } from "../collision-inspection/cellAllowance";
+import { collisionPairKey } from "../collision-inspection/collisionPairKey";
 import { placeRigidSurface } from "../collision-inspection/placeRigidSurface";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { readWholeSurface } from "../collision-inspection/readWholeSurface";
@@ -59,7 +60,7 @@ export function boundPairMeeting(
     rigid ?? readPairTravel(first!, last!, parts, readWholeSurface, pair.way);
   if (travel === null) return meeting ?? WHOLE;
   const allowed: number | "split" = cellAllowance(
-    first!.allowances ?? [],
+    first!.allowances.get(collisionPairKey(pair.a, pair.b)) ?? [],
     [pair.a, pair.b],
     first!.localSeconds,
     last!.localSeconds,

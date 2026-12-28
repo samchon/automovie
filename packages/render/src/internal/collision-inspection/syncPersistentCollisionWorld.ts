@@ -125,6 +125,7 @@ export function syncPersistentCollisionWorld(
   // 4. Revalidate existing pairs touching any dirty proxy (prune separated,
   // mark surviving overlaps dirty). Pairs of two parts at rest are untouched.
   if (!dirtyProxies.length) return true;
+  delete world.collected;
   const fresh: IPersistentBroadphasePair[] = [];
   const pairCache: Map<string, IPersistentBroadphasePair> = world.pairCache;
   for (let d: number = 0; d < dirtyProxies.length; ++d) {
@@ -137,6 +138,7 @@ export function syncPersistentCollisionWorld(
         a.pairs.delete(b.index);
         b.pairs.delete(a.index);
         dirtyPairs.delete(pair);
+        world.reported.delete(pair);
       } else if (!pair.dirty) {
         pair.dirty = true;
         fresh.push(pair);
