@@ -1336,6 +1336,7 @@ test("evaluates declared sights through installEnvironment with state filtering 
             normals: new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1]),
             uvs: new Float32Array([0, 0, 1, 1, 1, 0]),
             indices: new Uint16Array([0, 1, 2]),
+            skin: null,
           },
         },
         transform: {
@@ -1348,14 +1349,13 @@ test("evaluates declared sights through installEnvironment with state filtering 
       materials: [{
         id: "mat",
         name: "mat",
-        baseColor: { r: 0.7, g: 0.8, b: 0.9 },
+        baseColor: { r: 0.7, g: 0.8, b: 0.9, hex: "#b3cce6" },
         metallic: 0,
         roughness: 0.1,
         emissive: null,
         opacity,
         baseColorTexture: null,
       }],
-      acoustic: null,
       asset: null,
       body: null,
     };
