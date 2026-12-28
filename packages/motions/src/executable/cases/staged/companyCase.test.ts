@@ -4,7 +4,9 @@ import {
   AutoMovieArchetypeClimbingRope,
   AutoMovieArchetypeDoubleScull,
   AutoMovieArchetypeHorse,
+  AutoMovieArchetypePlyoBox,
 } from "@automovie/archetypes";
+import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { test, vi } from "vitest";
 
@@ -14,25 +16,59 @@ import { besideVehicleCases } from "./besideVehicleCases";
 import { ridingCases } from "./ridingCases";
 import { vehicleCases } from "./vehicleCases";
 
+/** Count actual entity requests, including requests served by the compiler cache. */
+class PlacementCompiler extends AutoMovieCompiler {
+  public readonly placed: { readonly id: unknown }[] = [];
+
+  public override get model() {
+    const model = super.model;
+    const product = new Proxy(model.product, {
+      apply: (read, receiver, args: unknown[]) => {
+        const [declaration, request] = args;
+        if (request && typeof request === "object" && "type" in request && request.type === "entity" &&
+          declaration && typeof declaration === "object" && "id" in declaration)
+          this.placed.push(declaration);
+        return Reflect.apply(read, receiver, args);
+      },
+    });
+    return new Proxy(model, {
+      get: (target, key, receiver) => key === "product" ? product : Reflect.get(target, key, receiver),
+    });
+  }
+}
+
 test.each([
   ["rope-swing-and-land", apparatusCases, ["rope"], AutoMovieArchetypeClimbingRope],
+  ["rope-swing-and-land", apparatusCases, ["platform"], AutoMovieArchetypePlyoBox],
   ["rowing-double-scull", apparatusCases, ["boat"], AutoMovieArchetypeDoubleScull],
   ["beside-bicycle-wheeled", besideVehicleCases, ["bicycle"], AutoMovieArchetypeBicycle],
   ["riding-horse-trot", ridingCases, ["horse"], AutoMovieArchetypeHorse],
   ["vehicle-towed", vehicleCases, ["tug", "towed"], AutoMovieArchetypeCar],
 ] as const)("%s reads each placed model once for its body and its way", (name, cases, ids, maker): void => {
+  const compiler = new PlacementCompiler();
   const builds = vi.spyOn(maker, "part");
   try {
     const row = cases().find((candidate) => candidate.name === name);
     assert.ok(row);
-    const stage = withStageCompiler.fresh(() => row.stage("f-average"));
+    const stage = withStageCompiler(compiler, () => row.stage("f-average"));
     assert.equal(builds.mock.calls.length, ids.length, name);
+    const parts = new Set<unknown>();
     for (const id of ids) {
-      assert.ok(stage.declarations?.some((model) => model.id === id));
-      assert.equal(stage.bodies.filter((body) => body.id === id).length, 1);
+      const model = stage.declarations?.find((one) => one.id === id);
+      assert.ok(model?.type === "part-model");
+      assert.ok(builds.mock.results.some((item) => item.type === "return" && item.value === model.root.part));
+      parts.add(model.root.part);
+      const placed = compiler.placed.filter((one) => one.id === id);
+      assert.equal(placed.length, 1, id);
+      assert.equal(placed[0], model);
+      const matching = stage.bodies.filter((body) => body.id === id);
+      assert.equal(matching.length, 1);
+      assert.deepEqual(matching[0]!.rig, { type: "reference", target: "part-model", id });
     }
+    assert.equal(parts.size, ids.length);
     assert.ok(stage.statements.length > 0);
   } finally {
     builds.mockRestore();
+    compiler.close();
   }
 });
