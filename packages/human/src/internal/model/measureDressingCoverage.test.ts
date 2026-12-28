@@ -595,3 +595,31 @@ test("a projection keeps the local standoff grid when another panel changes its 
   assert.equal(uncovered(AutoMovieGeometryMath.pow(2, -87)).reason, "Unrepresentable uncovered area.");
   assert.equal(reads, 1);
 });
+
+test("subdividing a distant triangle cannot change which skin supports a bridge", (): void => {
+  const unit = 1 / 1024;
+  const walls = [-8, 8].flatMap((x) => [x, -8, -2, x, 8, -2, x, 8, 2, x, -8, 2]);
+  const positions = [...walls, 0, 0, 0, 1, 0, 0, 0, 1, 0].map((n) => n * unit);
+  const indices = [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7, 8, 9, 10];
+  // The large triangle ends at x + y = -32. Its box contains both
+  // walls, but the nearest wall corner is still 16 / sqrt(2) away.
+  // The small triangle is six units above a floor with no support.
+  const cloth = Float64Array.from([
+    0, 0, 6, 1, 0, 6, 0, 1, 6,
+    -72, -72, 2, 40, -72, 2, -72, 40, 2,
+    -16, -72, 2, -16, -16, 2, -72, -16, 2,
+  ], (n) => n * unit);
+  const results = [[3, 4, 5], [3, 6, 8, 6, 4, 7, 8, 7, 5, 6, 7, 8]].map((remote) => {
+    const read = prepareDressingCoverage(
+      { ...wearer, positions, indices },
+      [{ ...layer, indices: [0, 1, 2, ...remote], positions: cloth }],
+      { ...coverage, standoff: { minimum: unit, maximum: 4 * unit } },
+      new Set([8]),
+    );
+    const depths: number[] = [];
+    const report = read(positions, [cloth], undefined, (_region, _face, depth) => depths.push(depth));
+    return { success: report.success, depths, uncovered: report.regions[0]!.uncovered };
+  });
+  const bare = { success: false, depths: [0], uncovered: unit * unit / 2 };
+  assert.deepEqual(results, [bare, bare]);
+});

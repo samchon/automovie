@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
   AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryTriangleGeometryOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentCoverage,
@@ -146,6 +147,7 @@ export function prepareDressingCoverage(
       const worn: number[] = [];
       const at: number[] = [0, 0, 0];
       const point: Box = { low: at, high: at };
+      const weights = new Float64Array(3);
       const pending: IAutoMovieMeshQueryHierarchy<IClothFace>[] = [];
       for (let i: number = 0; i < skin.length; i += 3) {
         const x: number = skin[i]!;
@@ -154,7 +156,7 @@ export function prepareDressingCoverage(
         at[1] = skin[i + 1]!;
         at[2] = skin[i + 2]!;
         for (const root of roots)
-          if (touches(root, point, maximum, pending)) {
+          if (touches(root, point, maximum, pending, weights)) {
             worn.push(x, at[1]!, at[2]!);
             break;
           }
@@ -565,22 +567,38 @@ function near(a: Box, b: Box, maximum: number): boolean {
   return true;
 }
 
-/** Whether any cloth face comes within the standoff of a box. */
+/**
+ * A face box can reach well beyond the panel. Count support only
+ * where the drawn triangle itself lies within the closed standoff,
+ * so splitting a planar face cannot manufacture or remove a bridge.
+ */
 function touches(
   root: IAutoMovieMeshQueryHierarchy<IClothFace>, skin: Box, maximum: number,
   pending: IAutoMovieMeshQueryHierarchy<IClothFace>[],
+  weights: Float64Array,
 ): boolean {
+  const at = skin.low;
   pending.push(root);
   while (pending.length) {
     const node = pending.pop()!;
     if (!near(node, skin, maximum)) continue;
     if (node.type === "branch") pending.push(node.right, node.left);
     else
-      for (const face of node.triangles)
-        if (near(face, skin, maximum)) {
+      for (const face of node.triangles) {
+        if (!near(face, skin, maximum)) continue;
+        const { cloth } = face;
+        const squared = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
+          at[0]!, at[1]!, at[2]!,
+          cloth[0]!, cloth[1]!, cloth[2]!,
+          cloth[3]!, cloth[4]!, cloth[5]!,
+          cloth[6]!, cloth[7]!, cloth[8]!,
+          weights,
+        );
+        if (squared <= maximum * maximum) {
           pending.length = 0;
           return true;
         }
+      }
   }
   return false;
 }
