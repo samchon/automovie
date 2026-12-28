@@ -67,7 +67,10 @@ export function walkOnLoft(
     const column: number = atCell - row * across;
     const rawRow: number = strips[row]!;
     if (row > 0 && strips[row - 1]! + 1 !== rawRow) return true;
-    if (row + 1 < rows && strips[row + 1]! !== rawRow + 1) return true;
+    if (row + 1 < rows) {
+      const nextRow: number = strips[row + 1]!;
+      if (nextRow !== rawRow + 1) return true;
+    }
     if (periodic && (row === 0 || row === rows - 1) && strips[rows - 1]! + 1 !== strips[0]! + rawRows) return true;
     const col: number = columns[column]!;
     const prevCol: number = columns[(column + across - 1) % across]!;
