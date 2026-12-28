@@ -381,15 +381,13 @@ export function prepareDressingCoverage(
     ): IAutoMovieGarmentStretchFit.IBare {
       // Every eligible panel was refitted before this face was judged.
       const { face, triangle, depth } = worst;
-      const { at: [x, y, z], gap, panel, layer } = readGarmentGap(
-        face,
-        eligible.map((id) => prepared.get(id)!),
-        depth > 0 ? maximum + depth : 0,
-      );
+      const panels = eligible.map((id) => prepared.get(id)!);
+      const bridge = depth > 0 ? maximum + depth : 0;
+      const middle = readGarmentGap(face, panels, bridge);
+      const { at: [x, y, z], gap } = middle;
       if (bare) {
-        const centre: string = worst.patches.some((patch) =>
-          patch.containsCentre(),
-        )
+        const missed = worst.patches.some((patch) => patch.containsCentre());
+        const centre: string = missed
           ? "in the uncovered area"
           : worst.required.some(({ mask }) => mask.containsCentre())
             ? "in the required area outside the uncovered part"
@@ -402,18 +400,26 @@ export function prepareDressingCoverage(
         const chosen: number = selected
           ? rows.filter((row) => selected.has(row)).length
           : 3;
-        let hit: string = "No nearby cloth face on the normal.";
-        if (panel) {
-          const outward: boolean = facing(face, panel.cloth) > 0;
-          const limit: number = outward ? maximum + depth : maximum;
-          hit =
-            `${layers[eligible[layer]!]!.name} triangle ${panel.ordinal / 3} faces ${outward ? "out" : "in"} with a limit of ${limit} m.`;
+        function describe({ panel, layer }: ReturnType<typeof readGarmentGap>): string {
+          if (!panel) return "No nearby cloth face on the normal.";
+          const outward = facing(face, panel.cloth) > 0;
+          const limit = outward ? maximum + depth : maximum;
+          return `${layers[eligible[layer]!]!.name} triangle ${panel.ordinal / 3} faces ${outward ? "out" : "in"} with a limit of ${limit} m.`;
+        }
+        // Keep the declared centre measurement. When the centre misses
+        // the uncovered part, give one point on that part as well.
+        let sample = "";
+        if (!missed) {
+          const weights = worst.patches.find((patch) => !patch.empty())!.interior();
+          const point = readGarmentGap(face, panels, bridge, weights);
+          const distance = point.gap === null ? "" : ` signed cloth gap ${point.gap} m.`;
+          sample = ` Uncovered sample at (${point.at.join(", ")}) m.${distance} ${describe(point)}`;
         }
         bare(index, triangle, depth,
           `Skin triangle ${triangle}, standoff [${minimum}, ${maximum}] m, ` +
           `hollow depth ${depth} m, maximum for outward-facing cloth ${maximum + depth} m. ` +
           `Rows ${rows.join(", ")} (${chosen} selected), ${worst.amount} square metres uncovered. ` +
-          `The triangle centre is ${centre}. ${hit}`);
+          `The triangle centre is ${centre}. ${describe(middle)}${sample}`);
       }
       return { at: { x, y, z }, gap };
     }

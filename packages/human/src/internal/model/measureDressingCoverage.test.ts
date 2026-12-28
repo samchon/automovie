@@ -222,6 +222,37 @@ test("a cloth over the centre can miss the entire required corner", (): void => 
   assert.match(descriptions[1]!, /centre is in the required area outside the uncovered part\. lining triangle 0 faces in/u);
 });
 
+test.each([false, true])("an uncovered corner reports its own normal with distant cloth %s", (distant) => {
+  const corner: IAutoMovieGarmentCoverage.IPart = {
+    bounds: [{ type: "beyond", from: HIPS, to: ["leftUpperLeg"], share: 0.75 }],
+  };
+  const read = prepareDressingCoverage(wearer, [layer, { ...layer, name: "edge" }], {
+    regions: [{ name: "tip", by: ["panel", "edge"], parts: [corner] }],
+    standoff: { minimum: 0, maximum: 1 / 64 },
+  });
+  const centre = [0, 0, 1 / 64, 0.75, 0, 1 / 64, 0, 0.75, 1 / 64];
+  const tip = [0.75, 0, 1 / 32, 1, 0, 1 / 32, 0.75, 0.25, 1 / 32];
+  const descriptions: string[] = [];
+  const buffers = [centre, distant ? tip : centre];
+  const report = read(wearer.positions, buffers, undefined, (_i, _face, _depth, detail) => descriptions.push(detail));
+  assert.deepEqual(report, read(wearer.positions, buffers));
+  const region = report.regions[0]!;
+  assert.equal(region.success, false);
+  assert.equal(region.uncovered, 1 / 32);
+  assert.equal(region.unresolved, 0);
+  assert.deepEqual(region.bare, { at: { x: 1 / 3, y: 1 / 3, z: 0 }, gap: 1 / 64 });
+  // The required corner has vertices (3/4, 0), (1, 0) and (3/4, 1/4).
+  const point = /Uncovered sample at \(([^)]+)\)/u.exec(descriptions[0]!);
+  assert.ok(point, descriptions[0]);
+  const [x, y, z] = point[1]!.split(", ").map(Number);
+  assert.ok(Math.abs(x! - 5 / 6) <= Number.EPSILON);
+  assert.ok(Math.abs(y! - 1 / 12) <= Number.EPSILON);
+  assert.equal(z, 0);
+  assert.match(descriptions[0]!, distant
+    ? /signed cloth gap 0\.03125 m\. edge triangle 0 faces out/u
+    : /Uncovered sample .*No nearby cloth face on the normal/u);
+});
+
 test("the bare triangle keeps its skin ordinal and the depth allowed for an outward bridge", (): void => {
   // A floor between two walls. The hull of their upper edges is two units over the floor.
   const unit = 1 / 1024;

@@ -1,19 +1,21 @@
 import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 /**
- * Read how far the nearest cloth lies from the middle of a triangle of skin, straight out of it.
+ * Read how far the nearest cloth lies from a point on a triangle of skin, straight out of it.
  *
  * @param face Corners of the triangle, metres.
  * @param layers Eligible garments in dressing order. Each triangle keeps its original
  *   ordinal even when the hierarchy visits triangles in a different order.
  * @param bridge Reach of a possible bridge across a hollow, in metres. Only the outward ray
  *   can meet a bridge beyond the usual reporting distance.
- * @returns Metres, negative inside of the skin, or `null` where no cloth lies over the middle.
+ * @param weights Barycentric location of an uncovered sample. Defaults to the middle.
+ * @returns Metres, negative inside of the skin, or `null` where no cloth lies over the point.
  */
 export function readGarmentGap(
   face: readonly number[],
   layers: readonly IAutoMovieMeshQueryHierarchy<IPanel>[],
   bridge: number = 0,
+  weights?: readonly [number, number, number],
 ): IHit {
   const [[a, b, c], [d, e, f]]: number[][] = [
     side(face, 3),
@@ -29,9 +31,9 @@ export function readGarmentGap(
   );
   const [x, y, z]: number[] = way.map((value) => value / long);
   const at: [number, number, number] = [
-    mean(face, 0),
-    mean(face, 1),
-    mean(face, 2),
+    location(face, 0, weights),
+    location(face, 1, weights),
+    location(face, 2, weights),
   ];
   const outward: number = Math.max(FAR, bridge);
   let gap: number | null = null;
@@ -129,6 +131,10 @@ function side(face: readonly number[], corner: 3 | 6): number[] {
   return [0, 1, 2].map((k) => face[corner + k]! - face[k]!);
 }
 
-function mean(face: readonly number[], axis: number): number {
+function location(
+  face: readonly number[], axis: number, weights: readonly [number, number, number] | undefined,
+): number {
+  if (weights)
+    return weights[0] * face[axis]! + weights[1] * face[3 + axis]! + weights[2] * face[6 + axis]!;
   return (face[axis]! + face[3 + axis]! + face[6 + axis]!) / 3;
 }

@@ -101,19 +101,19 @@ export class GarmentCoverageMask {
     return copy;
   }
 
-  /** Mean of each convex patch's corners for diagnostic rays, never an area certificate. */
-  public interiors(): [number, number, number][] {
-    return this.polygons.map((polygon) => {
-      const mean: [number, number, number] = [0, 0, 0];
-      for (const { point: corner } of polygon) {
-        const denominator = (corner[0] + corner[1] + corner[2]) * BigInt(polygon.length);
-        for (let i = 0; i < 3; ++i)
-          mean[i]! += AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
-            { significand: corner[i]!, exponent: 0 }, { significand: denominator, exponent: 0 },
-          );
-      }
-      return mean;
-    });
+  /** Mean of the first convex patch's corners for one diagnostic ray on a nonempty mask. */
+  public interior(): [number, number, number] {
+    const polygon = this.polygons[0]!;
+    const mean: [number, number, number] = [0, 0, 0];
+    const count = BigInt(polygon.length);
+    for (const { point: corner } of polygon) {
+      const denominator = (corner[0] + corner[1] + corner[2]) * count;
+      for (let i = 0; i < 3; ++i)
+        mean[i]! += AutoMovieGeometryBinary64Operations.roundDyadicQuotient(
+          { significand: corner[i]!, exponent: 0 }, { significand: denominator, exponent: 0 },
+        );
+    }
+    return mean;
   }
 
   /** Area relative to the whole skin triangle. Only the final ratios round. */
