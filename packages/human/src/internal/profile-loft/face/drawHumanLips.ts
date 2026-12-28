@@ -1,13 +1,13 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometryUnitStepOperations as U,
-  type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
 } from "@automovie/interface";
 
+import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { lapHumanSkin } from "../limb/lapHumanSkin";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { HUMAN_LIP_STATIONS } from "./HUMAN_LIP_STATIONS";
@@ -57,7 +57,7 @@ const PAST: readonly number[] = [0.15, 0.4, 0.65, 0.88];
 export function drawHumanLips(
   head: Pick<IHumanHead, "front" | "steep">,
   mouth: IHumanMouth,
-): AutoMovieGeometryLoftAssembly.ISketch {
+): IHumanSkinSketch {
   const width: number = 2 * mouth.half;
   const detail: number = Math.max(
     DETAIL_BOUNDS[0],
@@ -136,6 +136,7 @@ export function drawHumanLips(
     skinAt(far, corner) - behind(mouth, reach.at(-1)!) / 2,
   ];
   return {
+    half: mouth.half,
     detail,
     start: reflectHumanPoint(end),
     end,

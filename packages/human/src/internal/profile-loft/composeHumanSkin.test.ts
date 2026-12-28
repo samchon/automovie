@@ -4,8 +4,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_SKIN_ASSEMBLY } from "./HUMAN_SKIN_ASSEMBLY";
 import type { IHumanSkinSketch } from "./IHumanSkinSketch";
 import { composeHumanSkin } from "./composeHumanSkin";
+import { keepHumanSkinParts } from "./keepHumanSkinParts";
 
 /** A short octagonal tube in millimetres. The fourth point after the back is the front. */
 function tube(places: number[], notch: number): IHumanSkinSketch {
@@ -76,4 +78,75 @@ test("reflection shares the addressed sketch and preserves the order of its turn
   assert.throws(() => trunk({ ...source, turns: [extra] }), /measured section/u);
   assert.throws(() => trunk({ ...source, turns: [{ row: 2, points: [4], landmark: "cervicale" }] }), /measured section/u);
   assert.throws(() => trunk(tube([1, 2.75, 2.5, 3, 4], 2.5)), /must rise/u);
+});
+
+// Two octagonal walls meet near (2, 0, 2). Change only the metadata of a
+// distant lid. The solids, their order and the mirror decision stay fixed.
+for (const part of ["lips", "earHollow", "lipSlit"]) {
+  test(`A narrower right eye leaves the ${part} seam in place`, () => {
+    const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["head", part]))!;
+    const base = tube([1, 2, 2.5, 3, 4], 2.5);
+    function wall(offset: number, half: number): IHumanSkinSketch {
+      const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + offset, y, z];
+      return {
+        detail: 0.28, half,
+        start: move(base.start!), end: move(base.end!),
+        rows: base.rows.map((row) => row.map(move)),
+      };
+    }
+    const head = wall(0, 50);
+    const other = wall(4, 25);
+    const read = (half: number, detail: number) => {
+      const lids = { ...wall(40, 15), detail };
+      const { tree, mirror } = composeHumanSkin(node, {
+        head, lips: other, ear: wall(15, 15), [part]: other,
+        lids, "lids.right": { ...lids, half },
+      });
+      return Assembly.prepareDistance(tree, mirror);
+    };
+    const sample = (half: number, detail: number) => {
+      const distance = read(half, detail);
+      const outside = distance([0, 0, 4]);
+      const seam: number[] = [];
+      for (let i = -16; i <= 16; ++i) {
+        const x = 2 + i / 64;
+        seam.push(distance([x, 0, 2]), distance([x, 0, 2.0625]));
+      }
+      return { outside, seam };
+    };
+    const fixed = sample(15, 0.28);
+    assert.equal(sample(12, 0.28).outside, fixed.outside);
+    assert.deepEqual(sample(16, 0.28), fixed);
+    assert.deepEqual(sample(12, 1), sample(15, 1));
+    assert.deepEqual(sample(12, 0.28).seam, fixed.seam);
+  });
+}
+
+test("Each facial join follows its own breadth and minimum cell size", () => {
+  const base = tube([1, 2, 2.5, 3, 4], 2.5);
+  const head = { rows: base.rows, start: base.start!, end: base.end!, detail: 0.2 };
+  function width(part: string, mouth: number, ear: number, lid: number, detail: number): number {
+    const lips = { ...head, detail, half: mouth };
+    const lids = { ...head, detail, half: lid };
+    const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["head", part]))!;
+    const { tree } = composeHumanSkin(node, {
+      head, lips, lids, globe: head, lipSlit: head, "mouth.sac": head,
+      ear: { ...head, detail, half: ear }, earHollow: head,
+    });
+    assert.ok(tree.type !== "part");
+    return tree.radius;
+  }
+  for (const scale of [0.8, 1, 1.2]) {
+    for (const [part, radius] of [
+      ["lips", 1], ["lipSlit", 0.4], ["mouth.sac", 0.4],
+      ["earHollow", 0.4], ["lids", 1], ["globe", 0.4],
+    ] as const) {
+      const mouth = part === "lips" || part === "lipSlit" || part === "mouth.sac";
+      const ear = part === "earHollow";
+      const read = (detail: number) => width(part, mouth ? 25 * scale : 25,
+        ear ? 13.7 * scale : 13.7, mouth || ear ? 15.85 : 15.85 * scale, detail);
+      assert.ok(nclose(read(0.2), scale * radius, 1e-12), part);
+      assert.equal(read(1.25), 1.25);
+    }
+  }
 });

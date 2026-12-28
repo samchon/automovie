@@ -21,6 +21,7 @@ import type { IHumanSkinNode } from "../IHumanSkinNode";
 import type { IHumanSurface } from "../IHumanSurface";
 import { buildHumanSurface } from "../buildHumanSurface";
 import { composeHumanSkin } from "../composeHumanSkin";
+import { keepHumanSkinParts } from "../keepHumanSkinParts";
 import { layHumanTrunk } from "../limb/layHumanTrunk";
 import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { readHumanJoint } from "../readHumanJoint";
@@ -95,19 +96,11 @@ function draw({ joints, measures, identity, tube, neck }: ReturnType<typeof prep
   };
 }
 
-/** The node of the whole skin that takes a pair of the named parts away. */
-function cutBy(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHumanSkinNode.IBlend | undefined {
-  if (typeof node === "string") return undefined;
-  const children: readonly IHumanSkinNode[] = node.type === "pair" ? [node.child] : node.children;
-  if (node.type === "difference" && children.slice(1).some((child) => typeof child !== "string" && child.type === "pair" && child.child === name)) return node;
-  return children.reduce<IHumanSkinNode.IBlend | undefined>((found, child) => found ?? cutBy(name, child), undefined);
-}
-
-/** The node of the whole skin that joins the named part. */
-function withPart(name: string, node: IHumanSkinNode = HUMAN_SKIN_ASSEMBLY): IHumanSkinNode.IBlend | undefined {
-  if (typeof node === "string") return undefined;
-  const children: readonly IHumanSkinNode[] = node.type === "pair" ? [node.child] : node.children;
-  return node.type !== "pair" && children.includes(name) ? node : children.reduce<IHumanSkinNode.IBlend | undefined>((found, child) => found ?? withPart(name, child), undefined);
+/** Keep the production order and widths for the parts being inspected. */
+function joinedParts(parts: readonly string[]): IHumanSkinNode {
+  const node = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(parts));
+  assert.ok(node);
+  return node;
 }
 
 /** Preserve winding and give every cyclic ordering the same first corner. */
@@ -198,29 +191,47 @@ function turnedOver(
     }).join("; ");
     turned.set(site, (turned.get(site) ?? 0) + 1);
   }
+  // Trace the first subcell component back to its cutters. The diagnostic
+  // locates a vertex to 0.1 mm, so compare the field on both sides of it.
+  function component(detail: string): string {
+    const at = /one of them ([-.\d]+), ([-.\d]+), ([-.\d]+) mm left/u.exec(detail);
+    if (!at) return detail;
+    const point: AutoMovieVector3Tuple = [Number(at[1]), Number(at[2]), Number(at[3])];
+    const { tree, mirror, used } = composeHumanSkin(node, sketches);
+    const joined = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+    const step = Math.min(...[...used].map((name) => sketches[name]!.detail));
+    const axes: AutoMovieVector3Tuple[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]];
+    const trace = (read: typeof joined) => axes.map((axis) =>
+      [-1, -0.5, 0, 0.5, 1].map((offset) =>
+        read(V.add(point, V.scale(axis, offset * step))).toFixed(3),
+      ).join(" "),
+    );
+    const samples = [...used].flatMap((name) => {
+      const read = AutoMovieGeometryLoftAssembly.prepareDistance(sketches[name]!);
+      return Math.abs(read(point)) <= 3 * step ? [[name, trace(read)]] : [];
+    });
+    return detail + ` Signed mm across each axis in half steps of ${step} mm: ` +
+      JSON.stringify({ joined: trace(joined), samples });
+  }
   return {
     sites: [...turned].sort(([, a], [, b]) => b - a), first: first ?? `none above the cutoff, before retaining the exterior: ${before}`, total,
-    loose: notes.filter(({ contract }) => contract === "one piece of skin").map(({ node: part, detail }) => `${part}: ${detail}`),
+    loose: notes.filter(({ contract }) => contract === "one piece of skin").map(({ node: part, detail }) => `${part}: ${component(detail)}`),
   };
 }
 
-test("no face at the corners of the opened mouth of averageWoman lies turned over", (): void => {
-  const { face, sketches, mouth } = AVERAGES.averageWoman.whole();
-  const joined = withPart("lips")!;
-  const lips = { ...joined, children: ["head", "lips"] };
-  const sac = sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY);
-  const found: string[] = [joined, lips].flatMap((base) => [["lipSlit", "mouth.sac"], ["lipSlit"]].flatMap((cuts): string[] => {
+for (const lids of [true, false]) for (const lining of [true, false]) {
+  const parts = ["head", "lips", ...(lids ? ["lids"] : []), "lipSlit", ...(lining ? ["mouth.sac"] : [])];
+  test(`no face at the corners of the opened mouth of averageWoman lies turned over with ${parts.join(", ")}`, () => {
+    const { face, sketches, mouth } = AVERAGES.averageWoman.whole();
     const { sites, first, total, loose } = turnedOver(
-      { ...cutBy("globe")!, children: [base, ...cuts] },
-      { ...sketches, "mouth.sac": sac },
+      joinedParts(parts),
+      lining ? { ...sketches, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) } : sketches,
       // The end of the head lies in the trunk, which is not joined here.
       face.landmarks.menton[1],
     );
-    return !sites.length && !loose.length ? [] : [`${base === lips ? "lips" : "lips and lids"} ${cuts.join()} (${total} including neck): ` +
-      `${sites.map(([site, count]) => `${site} x${count}`).join("; ")}, one of them ${first}, loose ${loose.join("; ")}`];
-  }));
-  assert.deepEqual(found, []);
-});
+    assert.ok(!sites.length && !loose.length, JSON.stringify({ sites, first, total, loose }));
+  });
+}
 
 /**
  * The skins of the lids and the lips lie on that of the head or before it as far as the strip that they share. Where the head,
@@ -354,7 +365,7 @@ function drawMouth({ joints, measures, identity }: ReturnType<typeof prepare>, f
   return {
     face, oral, sketches: {
       head: drawHumanHead(face.head, face.lids, face.mouth), lips: drawHumanLips(face.head, face.mouth),
-      // The seams of the face are as wide as a share of the lids.
+      // The socket join uses the measured lid breadth.
       lids: { ...drawHumanLids(face.head, face.lids[0]), half: face.lids[0].half[0] },
       lipSlit: drawHumanLipSlit(face.mouth, dentition?.upperLipThickness), "mouth.sac": sketchHumanOralLining(oral, HUMAN_SKIN_ACCURACY),
     },
@@ -380,7 +391,7 @@ test.each(PEOPLE)("the lining of the mouth of %s keeps its flesh before it", (_n
 test.each(["averageWoman", "averageMan"] as const)("the skin of %s opens into the mouth by one rim between two lips", (name): void => {
   const { face, sketches } = AVERAGES[name].oral();
   const { positions, indices, owners: drawn, charts, parts } = buildHumanSurface(
-    { ...cutBy("globe")!, children: [{ ...withPart("lips")!, children: ["head", "lips"] }, "lipSlit", "mouth.sac"] }, sketches,
+    joinedParts(["head", "lips", "lipSlit", "mouth.sac"]), sketches,
   );
   // As the product does, each opening keeps one patch before its rim is read.
   const owners = humanSurfaceOwners(parts);
@@ -440,8 +451,7 @@ function cheek(
 test.each(["caio", "imani"])("the cut cheek of %s holds the canine gums in one unturned lining", (name) => {
   const { face, mouth, sketches: drawn } = draw(prepare(HUMAN_CAST[name]!.parameters));
   const sketches = { ...drawn, "mouth.sac": sketchHumanOralLining(mouth, HUMAN_SKIN_ACCURACY) };
-  const whole = cutBy("globe")!;
-  const node = { ...whole, children: [cutBy("nostril")!, ...whole.children.slice(1)] };
+  const node = joinedParts(Object.keys(sketches));
   const surface = buildHumanSurface(node, sketches);
   const { sites, loose, first } = turnedOver(node, sketches, face.landmarks.menton[1], surface);
   const canines = mouth.teeth.filter(({ crown }) => crown.kind === "canine");
@@ -458,8 +468,7 @@ test.each(["caio", "imani"])("the cut cheek of %s holds the canine gums in one u
 // The skin is read before the lips are sealed. A sealed slit has two walls on one line, and no normal of the surface there.
 test.each(PEOPLE)("the joined head of %s is one skin, and no face of it lies turned over", (_name: string, person: ReturnType<typeof subject>): void => {
   // The head without the trunk, in which its end lies, and the lining of the mouth.
-  const whole: IHumanSkinNode.IBlend = cutBy("globe")!;
   const { sketches, face: { landmarks: { menton } } } = person.whole();
-  const { sites, loose, first, total } = turnedOver({ ...whole, children: [cutBy("nostril")!, ...whole.children.slice(1, 3)] }, sketches, menton[1]);
+  const { sites, loose, first, total } = turnedOver(joinedParts(Object.keys(sketches)), sketches, menton[1]);
   assert.ok(!loose.length && !sites.length, `Loose: ${loose.join("; ")}. Turned: ${total} including neck, ${sites.reduce((sum, [, count]) => sum + count, 0)}: ${sites.slice(0, 30).map(([site, count]) => `${site} x${count}`).join("; ")}\none of them: ${first}`);
 });
