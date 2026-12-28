@@ -108,8 +108,10 @@ export const HUMAN_LEG_FORM: IHumanLimbForm = {
     // The tendon goes back to the heel bone, on whose hind face it ends some 45 mm over the ground. ESTIMATE for all builds, sexes and ages: without
     // it the leg stood upright into the foot, and the heel under it was a bulb behind a tight notch.
     calcanealInsertion: { place: 2.04, direction: 268, tissue: "bone", bone: "bimalleolarBreadth", height: 0.1, above: 0.075, below: 0.035, width: 40 },
-    medialMalleolus: { place: 1.976, direction: 8, tissue: "bone", bone: "bimalleolarBreadth", height: 0.05, above: 0.06, below: 0.04, width: 35 },
-    lateralMalleolus: { place: 2, direction: 190, tissue: "bone", bone: "bimalleolarBreadth", height: 0.05, above: 0.06, below: 0.04, width: 35 },
+    // ESTIMATE across builds and ages. The peaks on the skin lie about 6 mm apart front to
+    // back on a 70 mm ankle. Twice that stagger let oblique jaws slip past both peaks.
+    medialMalleolus: { place: 1.976, direction: 4, tissue: "bone", bone: "bimalleolarBreadth", height: 0.05, above: 0.06, below: 0.04, width: 35 },
+    lateralMalleolus: { place: 2, direction: 186, tissue: "bone", bone: "bimalleolarBreadth", height: 0.05, above: 0.06, below: 0.04, width: 35 },
   },
   layer: [
     { place: 0, female: 1.13, male: 0.68 },

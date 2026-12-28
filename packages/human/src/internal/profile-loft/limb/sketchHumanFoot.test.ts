@@ -1,18 +1,22 @@
 import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple } from "@automovie/interface";
+import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_MEASURE_RANGES } from "../../measure-landmarks/HUMAN_MEASURE_RANGES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { readHumanMalleoli } from "../../test/skin-rig/readHumanMalleoli";
 import { HUMAN_FOOT_FORM } from "./HUMAN_FOOT_FORM";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { HUMAN_TOE_FORMS } from "./HUMAN_TOE_FORMS";
 import { seatHumanInstep } from "./seatHumanInstep";
 import { sketchHumanFoot } from "./sketchHumanFoot";
+import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /**
  * Derived: the points of a sketch lie up to 2.2 mm apart on a toe and 9 mm on the foot. Between two of them the skin sags by
@@ -140,6 +144,15 @@ function crossLevel(rows: readonly (readonly AutoMovieVector3Tuple[])[], level: 
     [...cross(point, row[(j + 1) % row.length]!), ...(i ? cross(point, rows[i - 1]![j]!) : [])]));
 }
 
+test.each(["ilyas", "ren"])("the rotating ankle caliper on %s holds both bones above the heel", (name): void => {
+  const { joints, body, sketches: { leg, foot } } = drawHumanTestBody(HUMAN_CAST[name]!.parameters, undefined, "leg");
+  const [x, y, z] = joints.leftFoot!;
+  const points = [leg!, foot!].flatMap(({ rows }) => crossLevel(rows, y))
+    .map(([left, up, ahead]) => ({ x: left, y: up, z: ahead }));
+  const width = readHumanMalleoli(points, { x, y, z });
+  assert.ok(Math.abs(width - body.bimalleolarBreadth) <= 2, `${width} for ${body.bimalleolarBreadth}`);
+});
+
 test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan", "heavyMan"] as const)(
   "the heel of %s has its stated breadth where it is broadest behind the ankle", (name): void => {
     const { params } = HUMAN_TEST_PEOPLE[name];
@@ -166,22 +179,68 @@ test.each(["averageWoman", "averageMan", "smallWoman", "largeWoman", "largeMan",
   "the sole of %s bears on the heads of the metatarsals", (name): void => {
     const { params } = HUMAN_TEST_PEOPLE[name];
     const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
-    const { rows, places } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []).parts.foot!;
+    const { sole, parts } = sketchHumanFoot(joints, body, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+    const { rows, places } = parts.foot!;
     // The section that is taped as the ball passes over the first and the fifth head.
     const heads: number = HUMAN_FOOT_FORM.stations.find(({ calipers }) => calipers?.[0] === "ballBreadth")!.place;
     const height: number = Math.min(...rows[places!.indexOf(heads)]!.map(([, y]) => y));
     assert.ok(height < FELT, `${height.toFixed(2)} over the ground`);
+    // The toe join closes on a round end. Weighting that ring towards the
+    // metatarsals moved the surface between the second and third toes.
+    for (const i of [0, rows.length - 1]) {
+      const row = rows[i]!;
+      for (const [k, point] of row.entries())
+        assert.deepEqual(point, sole.at(places![i]!, 360 * k / row.length));
+    }
+    // On a broad ball a uniform angular step cuts through both rounded sides.
+    // The tape crosses the actual chords in the upright plane of the two heads.
+    const { point, normal } = HUMAN_MEASURE_PLANES.ballOfFootCircumference({ joints });
+    const cut: [number, number][] = [];
+    const edge = (a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): void => {
+      const from = V.dot(V.sub(a, point), normal);
+      const to = V.dot(V.sub(b, point), normal);
+      if ((from < 0) === (to < 0)) return;
+      const [x, y, z] = V.add(a, V.scale(V.sub(b, a), from / (from - to)));
+      cut.push([x * normal[2] - z * normal[0], y]);
+    };
+    for (const [i, row] of rows.entries()) {
+      assert.ok(row.length <= 36);
+      for (const [j, a] of row.entries()) {
+        edge(a, row[(j + 1) % row.length]!);
+        if (i > 0) edge(a, rows[i - 1]![j]!);
+      }
+    }
+    const tape = tapeHumanPoints(cut);
+    assert.ok(Math.abs(tape - body.ballOfFootCircumference) <= 2, `${tape} for ${body.ballOfFootCircumference}`);
   },
 );
 
 test.each(["averageWoman", "averageMan"] as const)("the second fit of the foot of %s starts where the first one rested", (name): void => {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const [joints, body] = [humanCanonicalJointsOf(params), humanBodyAnatomyResolve(params)];
-  const fitWith = (heelBreadth: number | undefined) =>
-    sketchHumanFoot(joints, { ...body, heelBreadth }, { girdle: body.ankleCircumference / (2 * Math.PI) }, []);
+  const ankle = { girdle: body.ankleCircumference / (2 * Math.PI) };
+  let reads = 0;
+  const fitWith = (heelBreadth: number | undefined) => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const result = sketchHumanFoot(joints, {
+      ...body, heelBreadth,
+      get kneeCircumference(): number {
+        ++reads;
+        return body.kneeCircumference;
+      },
+    }, ankle, notes);
+    assert.deepEqual(notes, []);
+    return result;
+  };
   // Without a stated heel there is one fit. From cold the second one takes as many rounds again.
   const [once, both] = [fitWith(undefined), fitWith(body.heelBreadth)];
   assert.ok(once.rounds > 0 && both.rounds < 1.7 * once.rounds, `${both.rounds} (${both.fitRounds.join("+")}) for ${once.rounds}`);
+  // An unrelated tape is visited at most once per drawing, even across the heel refit.
+  assert.ok(reads <= 2, `${reads} reads for two drawings`);
+  const again = fitWith(body.heelBreadth);
+  assert.deepEqual(again.parts, both.parts);
+  assert.deepEqual(again.fitRounds, both.fitRounds);
+  assert.ok(reads <= 3, `${reads} reads for three drawings`);
 });
 
 test.each(Object.keys(HUMAN_TEST_PEOPLE) as (keyof typeof HUMAN_TEST_PEOPLE)[])(

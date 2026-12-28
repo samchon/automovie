@@ -20,7 +20,7 @@ export function adaptHumanLegForm(
   form: IHumanLimbForm,
   [upperLeg, knee, ankle]: readonly AutoMovieVector3Tuple[],
   body: Pick<IAutoMovieHumanBodyMeasures, HumanLimbTape | "stature">
-    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight">>,
+    & Partial<Pick<IAutoMovieHumanBodyMeasures, "sex" | "calfHeight" | "inseam" | "midpatellaHeight" | "glutealFurrowHeight" | "bimalleolarBreadth">>,
 ): IHumanLimbForm {
   const stance: IHumanMeasureStance = {
     joints: { leftUpperLeg: upperLeg!, leftLowerLeg: knee!, leftFoot: ankle! },
@@ -82,6 +82,17 @@ export function adaptHumanLegForm(
   };
   const laid: IHumanLimbForm.IStation[] = form.stations.map((station) => {
     let next: IHumanLimbForm.IStation = padHumanStation(station, body);
+    // The tape takes the narrowest ankle above the joint. The jaws take the least breadth
+    // over the two bones below it. A convex section of least width w needs at least πw
+    // around it (Cauchy's perimeter formula). ESTIMATE across builds and ages, allow
+    // another 5% for the depth of the joint and the two projecting bones.
+    if (station.calipers?.[0] === "bimalleolarBreadth" && body.bimalleolarBreadth !== undefined &&
+      body.ankleCircumference > 0 && station.girth.ankleCircumference !== undefined &&
+      Object.keys(station.girth).length === 1) {
+      const around = 1.05 * Math.PI * body.bimalleolarBreadth / body.ankleCircumference;
+      if (around > station.girth.ankleCircumference)
+        next = { ...next, girth: { ankleCircumference: around } };
+    }
     // The tape above the knee lies on the upper border of the same kneecap.
     if (kneeShift !== 0 && (station === kneeStation || station === lower))
       next = { ...next, place: station.place + kneeShift };
