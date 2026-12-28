@@ -48,8 +48,11 @@ export function lengthPieces(
   const cellCount: number = law.times.length - 1;
   const wanted: Float64Array = new Float64Array(4);
   let top: number = 0;
+  let minSpan: number = Infinity;
   for (let cell: number = 0; cell < cellCount; ++cell) {
     const base: number = 4 * cell;
+    const span: number = law.times[cell + 1]! - law.times[cell]!;
+    if (span > 0 && span < minSpan) minSpan = span;
     wanted[0] = law.coefficients[base]!;
     wanted[1] = law.coefficients[base + 1]!;
     wanted[2] = law.coefficients[base + 2]!;
@@ -58,7 +61,7 @@ export function lengthPieces(
       wanted,
       0,
       0,
-      law.times[cell + 1]! - law.times[cell]!,
+      span,
       1,
     ).greatest;
     if (peak > top) top = peak;
@@ -76,13 +79,19 @@ export function lengthPieces(
   const speedAllowance: number = LENGTH_CLOSENESS * top;
   const pullAllowance: number = LENGTH_CLOSENESS * pull;
   const jerkLimit: number = limits.jerk * (1 - JERK_CLOSENESS);
+  const cellSpan: number = minSpan < Infinity ? minSpan : totalDuration;
   const placeTolerance: number | undefined = (() => {
     if (!(tolerance > 0)) return undefined;
     let cap: number = 0.01 * tolerance * (top > 0 ? top : 1);
-    if (speedAllowance > 0 && totalDuration > 0)
-      cap = Math.min(cap, 1e-4 * speedAllowance * totalDuration);
-    if (pullAllowance > 0 && totalDuration > 0)
-      cap = Math.min(cap, 1e-4 * pullAllowance * totalDuration * totalDuration);
+    if (speedAllowance > 0 && cellSpan > 0)
+      cap = Math.min(cap, 1e-4 * speedAllowance * cellSpan);
+    if (pullAllowance > 0 && cellSpan > 0)
+      cap = Math.min(cap, 1e-4 * pullAllowance * cellSpan * cellSpan);
+    if (limits.jerk < Infinity && limits.jerk > 0 && cellSpan > 0)
+      cap = Math.min(
+        cap,
+        1e-5 * JERK_CLOSENESS * limits.jerk * cellSpan * cellSpan * cellSpan,
+      );
     return cap > 0 && cap < Infinity ? cap : undefined;
   })();
   // A shared end has one inverse, even when the next cubic gives it another rate.
