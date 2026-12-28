@@ -8,7 +8,6 @@ Work from evidence and fix by cause.
 
 - When evidence leaves the answer unclear or sources conflict, decide by the field's standard practice. Ask the user only about a conflict with a user order.
 - Follow the [workflow](.agents/skills/development/workflow.md). Finish each [round](.agents/skills/development/workflow.md#rounds) before fixing its findings by cause.
-- When a change can affect the appearance of a realistic person, follow [Human inspection](packages/human/.agents/skills/inspection/SKILL.md) even if the change is in a shared dependency.
 - Run tests under the [local run rules](.agents/skills/development/testing/running.md#local-runs) and check types under [type checking](.agents/skills/development/testing/running.md#type-checking).
 - [Restore a broken viewer or capture](.agents/skills/visual-debugging/capture.md#restoring-the-instrument) at its owner first.
 
@@ -40,7 +39,6 @@ Stay honest.
 - Name the commit and check run behind each completion claim.
 - Report an unverified result as unverified.
 - Never deviate from a user order or skill on your own judgment. Change a [prescribed method](.agents/skills/development/workflow.md#prescribed-methods) only after a completed round disproves it, and report the contrary result.
-- Never weaken a test, tolerance, visual or physical quality gate, lint rule or monitor to pass a check. If a test demands more precision than the picture requires, derive a new [tolerance](.agents/skills/optimization/solving.md#tolerance) independently of the failing result. Preserve regression inputs and exact requirements. Verify accuracy and reduced work together. Record any tolerance change with justification in the commit body.
 - Write the true time in records; never edit one to hide a failure.
 
 Directors, writers and reviewers inspect the work firsthand and reject every defect or unnatural detail, however small.
