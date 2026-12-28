@@ -1,4 +1,5 @@
 import { nclose } from "@automovie/config";
+import { AutoMovieGeometryModel, AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
   IAutoMoviePartAssembly,
@@ -7,12 +8,13 @@ import type {
   IAutoMoviePartPlay,
   IAutoMoviePartPort,
   IAutoMoviePartScene,
+  IAutoMoviePartSpace,
   IAutoMovieStagingBody,
   IAutoMovieStagingGroup,
   IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SLIDING_COMPILATION } from "../../test/SLIDING_COMPILATION";
@@ -144,6 +146,94 @@ function session(
 const ALL = { path: SECOND, bodies: ["crate"], from: 0, to: 2 } as const;
 
 describe("parts.scene AC26 openings and clearance", () => {
+  test("route conflicts follow a moved source under the space member without resolving the route again", () => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) { if (type === "execute") runs.push(name); },
+    });
+    for (const line of [7, 11, 7]) {
+      const location = { file: "ride.ts", line, column: 4 };
+      const space: IAutoMoviePartSpace = {
+        type: "space", id: "track",
+        ways: [{ id: "line", way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 3 }] } }],
+        places: [{
+          name: "car", along: { way: "line", rest: 2 }, use: cubeModel("car", 0.2).root,
+          frame: { xyz: [1, 0, 2], xyzw: [0, 0, 0, 1] }, location,
+        }],
+      };
+      assert.ok(compiler.replace([{ type: "environment", id: "park", space, entries: [] }]).success);
+      const answer = compiler.environment.compile("park");
+      assert.ok(!answer.success);
+      const conflicts = answer.errors.flatMap(({ causes }) => causes ?? []).filter(({ kind }) => kind === "conflict");
+      assert.deepEqual(conflicts.map(({ segments, sources }) => ({ segments, sources })), [
+        { segments: ["space", "places", 0, "along", "rest"], sources: [location] },
+      ]);
+    }
+    assert.equal(runs.filter((name) => name === "partModel.space").length, 1);
+  });
+
+  test.each([4, 8])("a fixed rail follows its rotated frame in passage and %i clearance reads", (count) => {
+    using bounds = vi.spyOn(AutoMovieGeometryPhysics, "preparePhysicalShapeBounds");
+    using blockers = vi.spyOn(AutoMovieGeometryModel, "prepareOpeningBlockers");
+    using compiler = session();
+    const street = saloonRooms();
+    const rail: IAutoMoviePartSpace = {
+      type: "space", id: "track", places: [],
+      ways: [{
+        id: "route",
+        way: { join: "straight", points: [{ x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0.2 }] },
+        sections: [{
+          id: "bar", segments: 1, finish: { color: "#808080" },
+          outlines: [[{ x: -0.05, y: 0 }, { x: 0.05, y: 0 }, { x: 0.05, y: -0.1 }, { x: -0.05, y: -0.1 }]],
+        }],
+      }],
+    };
+    const answers = [];
+    // The two buildings contribute twenty hulls even with no track in either room.
+    const hulls = () => bounds.mock.calls.filter(([shape]) => shape.kind === "hull").length;
+    const baseline = play(compiler, scene({ space: street }));
+    const initial = hulls();
+    try {
+      const free = baseline.clearance({ ...ALL, gap: 0.05 });
+      assert.ok(free.success && free.value.type === "clear");
+    } finally {
+      baseline.close();
+    }
+    const walls = hulls() - initial;
+    assert.equal(walls, 20);
+    for (const x of [16, 22, 16]) {
+      const space: IAutoMoviePartSpace = {
+        ...street,
+        children: [...street.children!, {
+          name: "ride/1", space: rail, frame: { xyz: [x, 1.05, 2.3], xyzw: [0, 1, 0, 0] },
+        }],
+      };
+      const moved = play(compiler, scene({ space }));
+      try {
+        const before = hulls();
+        const first = moved.clearance({ ...ALL, gap: 0.05 });
+        assert.ok(first.success);
+        for (let i = 1; i < count; ++i) assert.deepEqual(moved.clearance({ ...ALL, gap: 0.05 }), first);
+        const prepared = hulls() - before - walls;
+        const passage = compiler.parts.passage(space, SECOND, { left: 90, right: -90 });
+        assert.ok(passage.success);
+        const area = passage.value.reduce((sum, ring) => ring.reduce((a, [u, v], i) => {
+          const [s, t] = ring[(i + 1) % ring.length]!;
+          return a + (u * t - v * s) / 2;
+        }, sum), 0);
+        answers.push({
+          prepared, pair: first.value.type === "blocked" ? first.value.pair : first.value.type,
+          area: nclose(area, 0.86 * 1.2 - (x === 16 ? 0.02 : 0), 1e-9),
+        });
+      } finally {
+        moved.close();
+      }
+    }
+    const blocked = { prepared: 1, pair: ["crate", "ride/1/route/bar"], area: true };
+    assert.deepEqual(answers, [blocked, { prepared: 1, pair: "clear", area: true }, blocked]);
+    assert.deepEqual(blockers.mock.calls.map(([solids]) => solids.length), [1, 1]);
+  });
+
   test.each([4, 8])("a rigid port carries an offset mass through %i world reads without solving again", (count) => {
     const runs: string[] = [];
     using live = session({

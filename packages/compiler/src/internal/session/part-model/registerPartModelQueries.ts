@@ -34,9 +34,9 @@ import { bindPartSpace } from "./bindPartSpace";
 import { bindPartTree } from "./bindPartTree";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
-import { placedSolids } from "./placedSolids";
 import { readPartFacts } from "./readPartFacts";
 import { toRelativePartFinding } from "./toRelativePartFinding";
+import { visitRestingSolids } from "./visitRestingSolids";
 
 /**
  * Register the queries of part models and of the spaces that place them, once for a session.
@@ -331,13 +331,11 @@ export function registerPartModelQueries(
           errors: compiled.success ? [] : compiled.errors,
           ...beside,
         };
-      return {
-        success: true,
-        value: compiled.value.occurrences.flatMap(({ compiled: model, worldFrame }) =>
-          placedSolids(model, worldFrame),
-        ),
-        ...beside,
-      };
+      const solids: IAutoMoviePhysicalShape[] = [];
+      visitRestingSolids(compiled.value, (_path, shapes) => {
+        for (const shape of shapes) solids.push(shape);
+      });
+      return { success: true, value: solids, ...beside };
     },
   });
 

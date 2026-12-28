@@ -15,6 +15,7 @@ import type { IPlayedOpening } from "./IPlayedOpening";
 import type { IPlayedOpeningRest } from "./IPlayedOpeningRest";
 import { placedSolids } from "./placedSolids";
 import { reachesOpening } from "./reachesOpening";
+import { visitRestingSolids } from "./visitRestingSolids";
 import { wallSolids } from "./wallSolids";
 
 /**
@@ -24,10 +25,11 @@ import { wallSolids } from "./wallSolids";
  * avoiding repeated per-opening preparation when multiple openings share the same surroundings.
  */
 export function playedOpenings(
-  { occurrences, openings }: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings">,
+  space: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings" | "ways">,
   bodies: readonly IAutoMovieStagingBody[],
   fixed: ReadonlyMap<string, readonly IAutoMovieEnvironmentCollisionShape[]>,
 ): ReadonlyMap<string, IPlayedOpening> {
+  const { openings } = space;
   if (openings.length === 0) return new Map();
   const standsFor: ReadonlyMap<string, string> = new Map(
     bodies.flatMap(({ id, replaces }) =>
@@ -52,17 +54,16 @@ export function playedOpenings(
     }
     preparedFixed.set(key, items);
   }
-  const resting = occurrences
-    .filter(({ activeStatic }) => activeStatic)
-    .map(({ path, compiled, worldFrame }) => ({
+  const resting: { id: string; solids: IBoundedSolid<IAutoMoviePhysicalShape>[] }[] = [];
+  visitRestingSolids(space, (path, shapes) => {
+    resting.push({
       id: path.join("/"),
-      solids: placedSolids(compiled, worldFrame).map(
-        (solid): IBoundedSolid<IAutoMoviePhysicalShape> => ({
-          solid,
-          bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
-        }),
-      ),
-    }));
+      solids: shapes.map((solid) => ({
+        solid,
+        bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(solid),
+      })),
+    });
+  });
   return new Map(
     openings.map((opening) => {
       const { path, spacePath, compiled, modelWorldFrame } = opening;
