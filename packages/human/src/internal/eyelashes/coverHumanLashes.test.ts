@@ -2,16 +2,116 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { measureHumanLidTurn } from "../eye-rig/measureHumanLidTurn";
+import { turnHumanLidRay } from "../eye-rig/turnHumanLidRay";
 import type { IHumanHairStrands } from "../scalp-hair/IHumanHairStrands";
 import { bakeHumanHairAtlas } from "../scalp-hair/bakeHumanHairAtlas";
+import { createHumanHairRandom } from "../scalp-hair/createHumanHairRandom";
 import type { IHumanLashRoot } from "./IHumanLashRoot";
 import type { IHumanLashSet } from "./IHumanLashSet";
 import { coverHumanLashes } from "./coverHumanLashes";
 
 import { layHumanLashCards } from "./layHumanLashCards";
+import { placeHumanLashShaft } from "./placeHumanLashShaft";
 import { prepareHumanLashCardMesh } from "./prepareHumanLashCardMesh";
+import { prepareHumanLashFollicles } from "./prepareHumanLashFollicles";
 import { prepareHumanLashMesh } from "./prepareHumanLashMesh";
+import { sampleHumanLashShafts } from "./sampleHumanLashShafts";
 import { taperHumanLash } from "./taperHumanLash";
+
+test.each([8, 16, 32])("Determine whether inactive lash follicles can skip transforms without shifting random draws among %i sites", (count) => {
+  const law = {
+    ranks: 3, perMm: 1.5, active: 0.25, length: 0.007,
+    diameter: 0.000068, angle: 0.1, angleSpread: 0.2, curl: 0.38,
+  };
+  for (const skip of [count, count - 1, count]) {
+    const random = createHumanHairRandom(527);
+    const full = createHumanHairRandom(527);
+    let reads = 0;
+    let skipped = 0;
+    const draw = prepareHumanLashFollicles({
+      ...random,
+      advance(steps) {
+        skipped += steps;
+        random.advance(steps);
+      },
+      next() {
+        ++reads;
+        return random.next();
+      },
+    }, law, count + 2);
+    const reference = prepareHumanLashFollicles(full, law, count + 2);
+    for (let i = 0; i < count + 2; ++i) {
+      const expected = reference(i, true);
+      assert.ok(expected);
+      assert.deepEqual(draw(i, i >= skip), i >= skip ? expected : null);
+      assert.equal(random.key(), full.key());
+    }
+    assert.equal(random.signed(), full.signed());
+    assert.equal(reads, 12 * (count + 2 - skip));
+    assert.equal(skipped, 12 * skip);
+  }
+});
+
+test.each([16, 32])("Prepare lid rotations per shaft and share driver independent facial columns for %i points", (n) => {
+  const work: number[] = [];
+  for (const side of ["left", "right"] as const) {
+    const sign = side === "left" ? 1 : -1;
+    const coordinates = Float64Array.from({ length: 3 * n }, (_, i) =>
+      Math.floor(i / 3) * [0.0001, 0.00002, 0.00003 * sign][i % 3]!);
+    let lengths = 0;
+    let reads = 0;
+    const root: IHumanLashRoot = {
+      side, row: "upper", order: 0, length: 0.004, radius: 0.00004,
+      corners: [0, 1, 2], weights: [1, 0, 0], seat: [0.012, 0, 0],
+      path: new Proxy(coordinates, {
+        get(target, key) {
+          if (key === "length") ++lengths;
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, target);
+        },
+      }),
+    };
+    for (const height of [0.003, 0, -0.004, 0.003]) {
+      const now: [number, number, number] = [0.012, height, height * sign];
+      const points = new Float64Array(3 * n);
+      lengths = 0;
+      reads = 0;
+      sampleHumanLashShafts([{
+        side, row: root.row, roots: [root], span: 0.018, eye: [0, 0, 0], piercing: [],
+      }], [...now, 0, 0, 0, 0, 0, 0], { points });
+      // The two zero-weight corners still add positive zero in the
+      // barycentric sum. At zero height the reflected input contains -0.
+      const placed: [number, number, number] = [now[0] + 0, now[1] + 0, now[2] + 0];
+      const angle = measureHumanLidTurn(root.seat, placed);
+      for (let i = 0; i < coordinates.length; i += 3) {
+        const ray = turnHumanLidRay(
+          [coordinates[i]!, coordinates[i + 1]!, coordinates[i + 2]!], ...angle,
+        );
+        for (let axis = 0; axis < 3; ++axis)
+          assert.equal(points[i + axis], placed[axis]! + ray[axis]!);
+      }
+      assert.equal(reads, 3 * n);
+      // Exercise the packed writer at a nonzero offset too. The three
+      // components of the turn are common to all points on this shaft.
+      let components = 0;
+      const turn = new Proxy(angle, {
+        get(target, key) {
+          if (key === "0" || key === "1" || key === "2") ++components;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const packed = new Float64Array(3 * n + 6).fill(-1);
+      assert.equal(placeHumanLashShaft(coordinates.subarray(0, 0), turn, placed, packed, 3), 3);
+      assert.equal(components, 0);
+      assert.equal(placeHumanLashShaft(coordinates, turn, placed, packed, 3), 3 + 3 * n);
+      assert.deepEqual(packed.subarray(3, 3 + 3 * n), points);
+      assert.deepEqual([...packed.slice(0, 3), ...packed.slice(-3)], Array(6).fill(-1));
+      work.push(lengths, components / 3);
+    }
+  }
+  assert.ok(work.every((count) => count <= 1), JSON.stringify(work));
+});
 
 function lashes(lashCount: number) {
   const segments: number = 6;
