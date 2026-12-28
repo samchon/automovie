@@ -11,7 +11,8 @@ import { momentAt } from "../test/trial/momentAt";
 import { placeBody } from "../test/trial/placeBody";
 import { timeStaging } from "../test/trial/timeStaging";
 import type { IRollingPlan } from "./IRollingPlan";
-import { buildRollingIndex, isRolled } from "./isRolled";
+import { buildRollingIndex } from "./buildRollingIndex";
+import { isRolled } from "./isRolled";
 import { rollingEnds } from "./rollingEnds";
 
 const CART: number = 0;

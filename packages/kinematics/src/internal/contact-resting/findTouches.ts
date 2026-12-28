@@ -105,6 +105,7 @@ export function findTouches(timed: ITimed, props: {
   let names: readonly string[] | undefined;
   let numbers: ReadonlyMap<string, number> | undefined;
   let joins: ReadonlyMap<number, readonly IJoin[]> | undefined;
+  let activeCounts: Map<string, number> | undefined;
   const missed: readonly IOpenTouch[] = touches.flatMap(listMissed);
   let cachedMotion: IAutoMovieStagedMotion | null | undefined;
   const readMotion = (): IAutoMovieStagedMotion | null => {
@@ -233,8 +234,6 @@ export function findTouches(timed: ITimed, props: {
       ),
     };
   }
-
-  let activeCounts: Map<string, number> | undefined;
 
   /**
    * Whether a touch had its round already. A pair may touch several times, so each round that it had

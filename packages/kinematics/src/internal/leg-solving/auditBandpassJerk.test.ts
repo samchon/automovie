@@ -2,33 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
-import { auditBandpassJerk, measureSubframeDrift } from "./auditSubframeChatter";
-
-describe("measureSubframeDrift", (): void => {
-  test("detects mid-frame parabolic/cubic excursion invisible at keyframes while evaluating O(N * substeps)", (): void => {
-    // Signal is 0 at every integer keyframe t = 0, 1, ..., 10, yet arches to 0.05 m at half-frames.
-    const seconds: Float64Array = Float64Array.from({ length: 11 }, (_, i) => i);
-    const evaluate = (t: number): Float64Array => {
-      const frac: number = t - Math.floor(t);
-      // 4 * frac * (1 - frac) peaks at 1.0 when frac = 0.5 and vanishes at integers.
-      const arch: number = 0.05 * 4 * frac * (1 - frac);
-      return Float64Array.of(arch);
-    };
-
-    const result = measureSubframeDrift({ seconds, evaluate, substeps: 3 });
-    assert.ok(Math.abs(result.maxDrift - 0.05) < 1e-12, `expected 0.05 m midpoint drift, got ${result.maxDrift}`);
-    assert.equal(result.evaluatedSubframes, 10 * 3);
-
-    // Linear curve has strictly zero subframe drift.
-    const linear = measureSubframeDrift({
-      seconds,
-      evaluate: (t) => Float64Array.of(2 * t + 1, -0.5 * t),
-      substeps: 3,
-    });
-    assert.ok(linear.maxDrift < 1e-15);
-    assert.ok(linear.rmsDrift < 1e-15);
-  });
-});
+import { auditBandpassJerk } from "./auditBandpassJerk";
 
 describe("auditBandpassJerk", (): void => {
   test("recovers exact continuous 7 Hz sinusoidal jerk via sinc^-3 compensation where uncorrected 3rd diff underestimates by 35%", (): void => {
@@ -54,6 +28,7 @@ describe("auditBandpassJerk", (): void => {
       window: "rectangular",
     });
 
+    assert.equal(result.undecided, false);
     assert.equal(result.peakHz, 7);
     // Positive control: uncorrected discrete 3rd difference underestimates 7 Hz jerk by ~35.1%!
     const rawRatio: number = result.uncorrectedPeakAmplitude / trueJerkAmp;
@@ -67,11 +42,12 @@ describe("auditBandpassJerk", (): void => {
 
     // Hann window also recovers 7 Hz peak amplitude within < 0.2% while suppressing out-of-band leakage.
     const hann = auditBandpassJerk({ samples, sampleRate, minHz: 6, maxHz: 8, window: "hann" });
+    assert.equal(hann.undecided, false);
     assert.equal(hann.peakHz, 7);
     assert.ok(Math.abs(hann.correctedPeakAmplitude - trueJerkAmp) / trueJerkAmp < 0.02);
   });
 
-  test("rejects low-frequency smooth motion and scales linearly O(K * N) via Goertzel", (): void => {
+  test("rejects low-frequency smooth motion, scales strictly linearly O(N), and marks short segments undecided", (): void => {
     const sampleRate: number = 24;
     const makeSmooth = (jerkCount: number): Float64Array => {
       const samples: Float64Array = new Float64Array(jerkCount + 3);
@@ -85,10 +61,18 @@ describe("auditBandpassJerk", (): void => {
     const longRun = auditBandpassJerk({ samples: makeSmooth(384), sampleRate, minHz: 6, maxHz: 8 });
 
     // 1 Hz smooth cadence has negligible leakage in the 6-8 Hz chatter band.
+    assert.equal(shortRun.undecided, false);
+    assert.equal(longRun.undecided, false);
     assert.ok(shortRun.correctedBandRms < 1e-2, `expected negligible 6-8 Hz power for 1 Hz wave, got ${shortRun.correctedBandRms}`);
-    // Exact Goertzel operation count equals binCount * jerkCount (far below N^2 full DFT).
-    assert.equal(shortRun.goertzelOperations, shortRun.binCount * 96);
-    assert.equal(longRun.goertzelOperations, longRun.binCount * 384);
+    // Windowed Goertzel keeps binCount O(1) across 4x duration so total operations scale 4x (not 16x quadratic).
+    assert.equal(shortRun.binCount, longRun.binCount);
     assert.ok(shortRun.binCount <= 10);
+    assert.equal(shortRun.goertzelOperations, shortRun.binCount * 96);
+    assert.equal(longRun.goertzelOperations, shortRun.goertzelOperations * 4);
+
+    // A short segment whose DFT bins miss [6, 8] Hz must report undecided rather than zero chatter.
+    const tooShort = auditBandpassJerk({ samples: makeSmooth(5), sampleRate, minHz: 6, maxHz: 8 });
+    assert.equal(tooShort.binCount, 0);
+    assert.equal(tooShort.undecided, true);
   });
 });

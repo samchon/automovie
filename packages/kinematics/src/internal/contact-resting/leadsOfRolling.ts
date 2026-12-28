@@ -16,8 +16,8 @@ import { rootSections } from "../root-carrying/rootSections";
 import { overlapInTime } from "../schedule-setting/overlapInTime";
 import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IRollingPlan } from "./IRollingPlan";
+import { buildRollingIndex } from "./buildRollingIndex";
 import { holdOf } from "./holdOf";
-import { buildRollingIndex } from "./isRolled";
 
 /**
  * Decide for each relation that rolls what leads and what follows, before anything moves.

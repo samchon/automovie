@@ -379,7 +379,7 @@ function boundOf(
     if (most !== null) ends[whole! > 0 ? 1 : 0] = whole! > 0 ? most : -most;
     const { id, rig } = staging.bodies[body]!;
     const limits = coordinateLimits(id, rig, freedom);
-    if (hasStatedSpeed && limits.speed != null) {
+    if (hasStatedSpeed && limits.speed !== null) {
       const speed: number = limits.speed.limit.value;
       const lower: number = Math.max(ends[0], -speed);
       const upper: number = Math.min(ends[1], speed);
