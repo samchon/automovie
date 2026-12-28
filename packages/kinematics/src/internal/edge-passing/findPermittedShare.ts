@@ -22,7 +22,7 @@ export function findPermittedShare(
   let tol: number = shareTolerance > 0 ? shareTolerance : 0;
   // Preserve the previous side to detect one-sided stalls for the Illinois weight halving.
   let staleSide: -1 | 0 | 1 = 0;
-  let staleCount: number = 0;
+  let staleScale: number = 1;
   let lastWidth: number = 1;
   let stalledSteps: number = 0;
 
@@ -38,8 +38,8 @@ export function findPermittedShare(
     } else if (fLow === 0) {
       candidate = Math.min(low + 0.5 * tol, midDefault);
     } else {
-      const weightLow: number = staleSide === -1 && staleCount >= 2 ? fLow * Math.pow(0.5, staleCount - 1) : fLow;
-      const weightHigh: number = staleSide === 1 && staleCount >= 2 ? fHigh * Math.pow(0.5, staleCount - 1) : fHigh;
+      const weightLow: number = staleSide === -1 ? fLow * staleScale : fLow;
+      const weightHigh: number = staleSide === 1 ? fHigh * staleScale : fHigh;
       const denom: number = weightLow - weightHigh;
       const secant: number = denom !== 0
         ? low + (weightLow * width) / denom
@@ -59,18 +59,18 @@ export function findPermittedShare(
     if (fMid >= 0) {
       low = candidate;
       fLow = fMid;
-      if (staleSide === 1) staleCount += 1;
+      if (staleSide === 1) staleScale *= 0.5;
       else {
         staleSide = 1;
-        staleCount = 1;
+        staleScale = 1;
       }
     } else {
       high = candidate;
       fHigh = fMid;
-      if (staleSide === -1) staleCount += 1;
+      if (staleSide === -1) staleScale *= 0.5;
       else {
         staleSide = -1;
-        staleCount = 1;
+        staleScale = 1;
       }
     }
     const nextWidth: number = high - low;
