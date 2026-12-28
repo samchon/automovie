@@ -26,16 +26,28 @@ test("rests every spherical kind on the ground with its top at its diameter", ()
 });
 
 test("leaves the floor at the speed that carries it to its published rebound", (): void => {
-  // A ball leaving the floor at e times its impact speed rises e^2 of its drop.
-  for (const [kind, { drop, rise }] of Object.entries(BALL_BUILD_REBOUNDS) as [
+  const entries = Object.entries(BALL_BUILD_REBOUNDS) as [
     AutoMovieArchetypeBall.Kind,
     NonNullable<(typeof BALL_BUILD_REBOUNDS)[AutoMovieArchetypeBall.Kind]>,
-  ][]) {
-    const ball = AutoMovieArchetypeBall.part({ kind });
-    const restitution = ball.rig?.materials?.[0]?.restitution;
-    assert.ok(typeof restitution === "number", kind);
-    const rebound = restitution * restitution * drop;
-    assert.ok(rebound >= rise.minimum - 1e-12 && rebound <= rise.maximum + 1e-12, kind);
+  ][];
+  const fixture = openPartFixture(
+    Object.fromEntries(entries.map(([kind]) => [kind, AutoMovieArchetypeBall.part({ kind })])),
+  );
+  try {
+    // A ball leaving the floor at e times its impact speed rises e^2 of its drop.
+    for (const [kind, { drop, rise }] of entries) {
+      const restitution = requireArchetypeFixture(
+        fixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: kind },
+          { type: "restitution" },
+        ),
+      );
+      assert.ok(typeof restitution === "number", kind);
+      const rebound = restitution * restitution * drop;
+      assert.ok(rebound >= rise.minimum - 1e-12 && rebound <= rise.maximum + 1e-12, kind);
+    }
+  } finally {
+    fixture.close();
   }
 });
 

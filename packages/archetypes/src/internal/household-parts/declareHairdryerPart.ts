@@ -110,7 +110,7 @@ export function declareHairdryerPart(
         at: [0, axis, grille],
         turn: lengthwise,
         shape: { type: "torus", radius: ring, tube: wire, sides: 6 },
-        volume: product<string>(2 * Math.PI ** 2, ring, wire, wire),
+        volume: product<string>(2 * Math.PI * Math.PI, ring, wire, wire),
       },
       ...Object.fromEntries(
         Array.from({ length: form.spokes }, (_, index) => {

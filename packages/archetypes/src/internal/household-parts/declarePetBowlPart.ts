@@ -43,7 +43,7 @@ export function declarePetBowlPart(
         color: colors.foot,
         at: [0, tube, 0],
         shape: { type: "torus", radius: difference<string>(base, tube), tube },
-        volume: product<string>(2 * Math.PI ** 2, difference<string>(base, tube), tube, tube),
+        volume: product<string>(2 * Math.PI * Math.PI, difference<string>(base, tube), tube, tube),
       },
       floor: rodPiece(base, floor, {
         ...shell,
@@ -66,7 +66,7 @@ export function declarePetBowlPart(
         ...shell,
         at: [0, difference<string>(height, round), 0],
         shape: { type: "torus", radius: crest, tube: round },
-        volume: product<string>(2 * Math.PI ** 2, crest, round, round),
+        volume: product<string>(2 * Math.PI * Math.PI, crest, round, round),
       },
     },
     sites: {

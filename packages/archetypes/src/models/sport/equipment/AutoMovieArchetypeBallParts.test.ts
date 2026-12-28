@@ -236,18 +236,28 @@ test("bounces a ball by the share of its fall that its rule gives back", () => {
             { type: "statedRig" },
           ),
         )?.materials ?? [];
+      const bounced = (id: string): number | null =>
+        requireArchetypeFixture(
+          fixture.compiler.model.product(
+            { type: "reference", target: "part-model", id },
+            { type: "restitution" },
+          ),
+        );
       // 1035 to 1085 mm back from 1800 mm, and 135 to 147 cm from 254 cm.
-      for (const [id, material, back] of [
-        ["basketball", "rubber", 1.06 / 1.8],
-        ["tennis", "felt", 1.41 / 2.54],
-        ["cricket", "composite", 0.609 ** 2],
+      for (const [id, back] of [
+        ["basketball", 1.06 / 1.8],
+        ["tennis", 1.41 / 2.54],
       ] as const) {
-        const [row, ...others] = answers(id);
-        assert.equal(others.length, 0, id);
-        assert.equal(row!.id, material, id);
-        near(row!.restitution! ** 2, back, `${id} height back`, 1e-9);
+        const restitution = bounced(id);
+        assert.ok(typeof restitution === "number", id);
+        near(restitution * restitution, back, `${id} height back`, 1e-9);
       }
+      const [cricketRow, ...cricketOthers] = answers("cricket");
+      assert.equal(cricketOthers.length, 0, "cricket");
+      assert.equal(cricketRow!.id, "composite", "cricket");
+      near(cricketRow!.restitution! * cricketRow!.restitution!, 0.609 * 0.609, "cricket height back", 1e-9);
       assert.deepEqual(answers("flat"), [{ id: "rubber", restitution: 0.2, rolling: 0.004 }]);
+      assert.equal(bounced("golf"), null, "no rule tells it");
       assert.deepEqual(answers("golf"), [], "no rule tells it");
     },
   );

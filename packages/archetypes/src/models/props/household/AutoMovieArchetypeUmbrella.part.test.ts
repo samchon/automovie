@@ -30,8 +30,8 @@ test.each([
 
 test("opens an umbrella by its runner, which each rib follows through its stretcher", () => {
   const part: IAutoMoviePartAssembly = Umbrella.part();
-  const most: number = strokeOf(part);
-  readObjects({ umbrella: part }, ({ port }) => {
+  readObjects({ umbrella: part }, ({ compiler, port }) => {
+    const most: number = strokeOf(compiler, "umbrella");
     // Two sides of the triangle over the shaft give the way of the runner.
     const across: number = CRANK * Math.sin(OPEN);
     const opened: number = CRANK * Math.cos(OPEN) + Math.sqrt(ROD ** 2 - across ** 2);
@@ -61,13 +61,13 @@ test("opens an umbrella by its runner, which each rib follows through its stretc
 test("closes an umbrella that rests open, with the rain's place on its canopy", () => {
   const part: IAutoMoviePartAssembly = Umbrella.part({ open: true });
   assert.ok(!("canopy" in (Umbrella.part().sites ?? {})), "a furled one has no canopy to stand on");
-  readObjects({ umbrella: part }, ({ site, port, extent }) => {
+  readObjects({ umbrella: part }, ({ compiler, site, port, extent }) => {
     assertTriple(site("umbrella", "canopy").at, [0, NOTCH, 0], "canopy");
     assertTriple(site("umbrella", "canopy").out, [0, 1, 0], "way of the canopy");
     const { max } = extent("umbrella");
     // The cloth lies over the ribs, whose ends stand 0.6 m from the shaft.
     assert.ok(max.x >= 0.6 && max.x <= 0.61, `cloth reaches ${max.x}`);
-    const shut = port("umbrella", "joint:stretcher0", { runner: strokeOf(part) }).at;
+    const shut = port("umbrella", "joint:stretcher0", { runner: strokeOf(compiler, "umbrella") }).at;
     assert.ok(shut[2] < HUB + 0.002, `a closed rib stands ${shut[2]} from the shaft`);
     assert.ok(Math.abs(shut[1] - (NOTCH - CRANK)) <= 1e-4, `and hangs to ${shut[1]}`);
   });
@@ -80,7 +80,7 @@ test("stretches the cloth of an umbrella with its ribs", () => {
       compiler.parts.prepare("umbrella", { ports: [], controls: ["runner", "canopySpread", "canopyDrop", "sleeveDrop"] }),
     );
     try {
-      const { values } = requireArchetypeFixture(reader.pose({ runner: strokeOf(part) }));
+      const { values } = requireArchetypeFixture(reader.pose({ runner: strokeOf(compiler, "umbrella") }));
       // Furled, the cloth is a sleeve 16 mm wide round the ribs, and open it reaches over them.
       const [cover, height] = [0.016, Math.cos(OPEN)] as const;
       for (const [channel, size] of [
@@ -115,11 +115,15 @@ test.each([5, 16])("samples the laws of one rib alone in an umbrella of %d", (ri
   assert.equal(sampled?.length, 5);
 });
 
-/** How far the runner of an umbrella goes, metres. */
-function strokeOf(part: IAutoMoviePartAssembly): number {
-  const join = part.joins["runner"];
-  assert.ok(join !== undefined && join.type !== "fixed" && join.range !== "endless");
-  const most = join.range[1];
-  assert.ok(typeof most === "number");
-  return most;
+/** How far the runner of a compiled umbrella goes, metres. */
+function strokeOf(
+  compiler: Parameters<Parameters<typeof readObjects>[1]>[0]["compiler"],
+  id: string,
+): number {
+  const joints = requireArchetypeFixture(
+    compiler.model.product({ type: "reference", target: "part-model", id }, { type: "joints" }),
+  );
+  const runner = joints.find((joint) => joint.id === "runner");
+  assert.ok(runner !== undefined && runner.axes[0]?.range !== null);
+  return runner.axes[0]!.range![1];
 }

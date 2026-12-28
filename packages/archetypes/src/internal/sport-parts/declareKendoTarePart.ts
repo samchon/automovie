@@ -27,10 +27,10 @@ export function declareKendoTarePart(
   const depth: Measure = input.depth ?? 0.02;
   const pad: Measure = input.padThickness ?? 0.02;
   const beltHeight: Measure = input.beltHeight ?? M.times(0.2, height);
-  const beltTurn: Measure = input.beltTurn ?? KENDO_TARE_REFERENCE.beltTurn!;
-  const beltBend: Measure = input.beltBend ?? KENDO_TARE_REFERENCE.beltBend!;
+  const beltTurn: Measure = input.beltTurn ?? KENDO_TARE_REFERENCE.beltTurn;
+  const beltBend: Measure = input.beltBend ?? KENDO_TARE_REFERENCE.beltBend;
   const flapWidth: Measure = input.flapWidth ?? M.times(0.3, width);
-  const flapSwing: Measure = input.flapSwing ?? KENDO_TARE_REFERENCE.flapSwing!;
+  const flapSwing: Measure = input.flapSwing ?? KENDO_TARE_REFERENCE.flapSwing;
   const rearFlapWidth: Measure = input.rearFlapWidth ?? M.times(0.25, width);
   const rearFlapHeight: Measure = input.rearFlapHeight ?? M.times(0.8, height);
   const massKg: Measure = input.massKg ?? 0.5;

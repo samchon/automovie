@@ -9,7 +9,6 @@ import { bodyGrip } from "../object-parts/bodyGrip";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
-import { turnedPiece } from "../object-parts/turnedPiece";
 
 type Measure = IObjectPart.Measure;
 
@@ -20,17 +19,6 @@ const { plus, times } = MEASURE;
  * bud has its reference mass.
  */
 const HOUSING: number = 1511;
-
-/** The round of the ear tip, each 30 degrees: height and radius, of its half axes. */
-const ROUND = [
-  [-1, 0],
-  [-Math.sqrt(0.75), 0.5],
-  [-0.5, Math.sqrt(0.75)],
-  [0, 1],
-  [0.5, Math.sqrt(0.75)],
-  [Math.sqrt(0.75), 0.5],
-  [1, 0],
-] as const;
 
 /** One stemmed bud standing on its stem, its ear tip toward the middle of the head. */
 export function declareEarbudPart(
@@ -58,10 +46,6 @@ export function declareEarbudPart(
     centre,
     0,
   ];
-  const at = ([y, radius]: (typeof ROUND)[number]) => ({
-    y: times(y * depth, tip),
-    radius: times(radius, tip),
-  });
   return declareObjectPart({
     kg,
     pieces: {
@@ -77,12 +61,14 @@ export function declareEarbudPart(
         kgPerM3: HOUSING,
         at: [0, centre, 0],
       },
-      tip: turnedPiece([at(ROUND[0]), at(ROUND[1]), ...ROUND.slice(2).map(at)], {
+      tip: {
+        shape: { type: "ellipsoid", radii: { x: tip, y: times(depth, tip), z: tip } },
+        volume: times((4 / 3) * Math.PI * depth, times(tip, times(tip, tip))),
         matter: "rubber",
         kgPerM3: density * MATTER_DENSITIES.rubber,
         at: out(seat),
         turn: inward,
-      }),
+      },
     },
     sites: {
       stemGrip: bodyGrip(

@@ -26,8 +26,8 @@ export function declareLariatPart(
   const spoke: Measure = input.spoke ?? 0.9;
   const hondoLength: Measure = input.hondoLength ?? 0.06;
   const coilRadius: Measure = input.coilRadius ?? 0.18;
-  const slack: Measure = input.slack ?? LARIAT_REFERENCE.slack!;
-  const holdLength: Measure = input.holdLength ?? LARIAT_REFERENCE.holdLength!;
+  const slack: Measure = input.slack ?? LARIAT_REFERENCE.slack;
+  const holdLength: Measure = input.holdLength ?? LARIAT_REFERENCE.holdLength;
   const turns: number = Math.max(1, input.turns ?? 5);
   const lengths: number = Math.max(4, input.lengths ?? 16);
   const massKg: Measure = input.massKg ?? 0.6;

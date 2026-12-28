@@ -27,13 +27,13 @@ export function declareKendoMenPart(
   const crown: Measure = input.crownHeight ?? M.times(0.4, height);
   const grilleHeight: Measure = input.grilleHeight ?? M.times(0.4, height);
   const bulge: Measure = input.grilleBulge ?? M.times(0.15, depth);
-  const barDiameter: Measure = input.barDiameter ?? KENDO_MEN_REFERENCE.barDiameter!;
+  const barDiameter: Measure = input.barDiameter ?? KENDO_MEN_REFERENCE.barDiameter;
   const throatWidth: Measure = input.throatWidth ?? M.times(0.4, width);
-  const throatSwing: Measure = input.throatSwing ?? KENDO_MEN_REFERENCE.throatSwing!;
+  const throatSwing: Measure = input.throatSwing ?? KENDO_MEN_REFERENCE.throatSwing;
   const shoulderLength: Measure = input.shoulderLength ?? M.times(2 / 3, height);
   const shoulderDepth: Measure = input.shoulderDepth ?? M.times(0.4, depth);
-  const shoulderSpread: Measure = input.shoulderSpread ?? KENDO_MEN_REFERENCE.shoulderSpread!;
-  const shoulderSwing: Measure = input.shoulderSwing ?? KENDO_MEN_REFERENCE.shoulderSwing!;
+  const shoulderSpread: Measure = input.shoulderSpread ?? KENDO_MEN_REFERENCE.shoulderSpread;
+  const shoulderSwing: Measure = input.shoulderSwing ?? KENDO_MEN_REFERENCE.shoulderSwing;
   const bars: number = input.bars ?? 14;
   const massKg: Measure = input.massKg ?? 1.2;
   const colors = { ...SPORT_COLORS.kendoMen, ...input.colors };

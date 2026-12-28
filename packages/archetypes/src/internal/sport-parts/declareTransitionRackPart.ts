@@ -23,7 +23,7 @@ export function declareTransitionRackPart(
   const height: Measure = input.height ?? 0.8;
   const barDiameter: Measure = input.barDiameter ?? 0.05;
   const legDiameter: Measure = input.legDiameter ?? barDiameter;
-  const spread: Measure = input.spread ?? TRANSITION_RACK_REFERENCE.spread!;
+  const spread: Measure = input.spread ?? TRANSITION_RACK_REFERENCE.spread;
   const massKg: Measure = input.massKg ?? 15;
   const colors = { ...SPORT_COLORS.transitionRack, ...input.colors };
 

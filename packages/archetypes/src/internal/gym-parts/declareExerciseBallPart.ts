@@ -29,17 +29,13 @@ export function declareExerciseBallPart({
   ...traits
 }: AutoMovieArchetypeExerciseBall.IPartParams = {}): IAutoMoviePartAssembly {
   const radius: IStandingBodies.Measure = M.times(0.5, diameter);
-  const restitution: number | undefined =
-    traits.restitution ??
-    (rebound !== undefined ? Math.sqrt(rebound.rise / rebound.drop) : undefined);
   const palm = (turn: IStandingBodies.Turn): IStandingBodies.ISite => ({
     at: [0, radius, 0],
     turn,
     surface: { type: "span", length: radius, radius },
   });
-  return declareRestingBall({
+  const base: IAutoMoviePartAssembly = declareRestingBall({
     ...traits,
-    ...(restitution !== undefined ? { restitution } : {}),
     ...(squeeze !== undefined ? { yields: squeeze } : {}),
     shape: "sphere",
     diameter,
@@ -59,4 +55,12 @@ export function declareExerciseBallPart({
     },
     rig: { symmetries: [declareMirrorSymmetry([["leftGrip", "rightGrip"]])] },
   });
+  return traits.restitution === undefined && rebound !== undefined
+    ? {
+        ...base,
+        flight: {
+          restitution: { type: "rebound", drop: rebound.drop, rise: rebound.rise },
+        },
+      }
+    : base;
 }

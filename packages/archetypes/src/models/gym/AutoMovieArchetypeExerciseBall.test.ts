@@ -65,9 +65,19 @@ describe("AutoMovieArchetypeExerciseBall", (): void => {
       material: "rubber",
       rebound: { drop: 1.8, rise: 1 },
     });
-    const r = rebounded.rig?.materials?.[0]?.restitution;
-    assert.equal(typeof r, "number");
-    assertNear(r as number, Math.sqrt(1 / 1.8), "rebound restitution");
+    const reboundFixture = openPartFixture({ rebounded });
+    try {
+      const r = requireArchetypeFixture(
+        reboundFixture.compiler.model.product(
+          { type: "reference", target: "part-model", id: "rebounded" },
+          { type: "restitution" },
+        ),
+      );
+      assert.equal(typeof r, "number");
+      assertNear(r as number, Math.sqrt(1 / 1.8), "rebound restitution");
+    } finally {
+      reboundFixture.close();
+    }
     const squeezed = AutoMovieArchetypeExerciseBall.part({
       diameter: stability.diameter,
       massKg: stability.mass,

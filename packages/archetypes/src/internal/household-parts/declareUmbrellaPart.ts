@@ -1,15 +1,13 @@
 import type {
   IAutoMovieModelCoupling,
   IAutoMovieModelCouplingFormula,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelRig,
   IAutoMoviePartAssembly,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeUmbrella } from "../../models/props/household/AutoMovieArchetypeUmbrella";
 import { MEASURE } from "../authored-measures/MEASURE";
-import { difference } from "../authored-measures/difference";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
 import { UMBRELLA_COLORS } from "../handheld-accessories/UMBRELLA_COLORS";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
@@ -25,7 +23,14 @@ import { FITTING_DETAILS } from "../prop-detail/FITTING_DETAILS";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
-type Term = IAutoMovieModelCouplingFormula.ITerm;
+type Term = IAutoMovieModelDeclaration.IBind<IAutoMovieModelCouplingFormula.ITerm, string>;
+type Coupling = IAutoMovieModelDeclaration.IBind<IAutoMovieModelCoupling, string>;
+type Channel = IAutoMovieModelDeclaration.IBind<
+  NonNullable<IAutoMovieModelRig["channels"]>[number],
+  string
+>;
+
+const { plus, less, times, over, least, most, sine, cosine, arcsine } = MEASURE;
 
 /** Estimated bore of the tubular shaft by its radius. */
 const BORE: number = 0.8;
@@ -58,24 +63,24 @@ export function declareUmbrellaPart(
   >;
   const { size, kg } = ownSizes(made, params, [params.gripDiameter, params.build]);
   const { ribThickness: side, runnerRadius: hub, opening } = build;
-  // The laws of the ribs take numbers.
-  const run: number = 0.5 * (params.canopy ?? made.canopy) - hub;
-  const rib: number = run / sine(opening);
-  const crank: number = build.stretcherAt * rib;
-  const rod: number = build.stretcher * rib;
+  const run: Measure = less(times(0.5, params.canopy ?? made.canopy), hub);
+  const rib: Measure = over(run, sine(opening));
+  const crank: Measure = times(build.stretcherAt, rib);
+  const rod: Measure = times(build.stretcher, rib);
   const ratio: number = build.stretcherAt / build.stretcher;
   /** How far a stretcher stands from hanging while its rib stands at an angle, degrees. */
-  const folded = (angle: number): number => arcsine(ratio * sine(angle));
+  const folded = (angle: Measure): Measure => arcsine(times(ratio, sine(angle)));
   /** How far the runner hangs below the notch then, metres. */
-  const drop = (angle: number): number =>
-    crank * cosine(angle) + rod * cosine(folded(angle));
+  const drop = (angle: Measure): Measure =>
+    plus(times(crank, cosine(angle)), times(rod, cosine(folded(angle))));
 
-  const stroke: number = crank + rod - drop(opening);
+  const stroke: Measure = less(plus(crank, rod), drop(opening));
   const lean: number = open ? opening : 0;
-  const notch: Measure = difference<string>(size.length, build.ferrule);
-  const lug: Measure = difference<string>(notch, drop(lean));
-  const grip: Measure = scaled<string>(0.5, params.gripDiameter ?? reference.gripDiameter);
-  const away = (angle: number): readonly [number, number] => (open ? [-angle, 0] : [0, angle]);
+  const notch: Measure = less(size.length, build.ferrule);
+  const lug: Measure = less(notch, drop(lean));
+  const grip: Measure = times(0.5, params.gripDiameter ?? reference.gripDiameter);
+  const away = (angle: Measure): readonly [Measure, Measure] =>
+    open ? [times(-1, angle), 0] : [0, angle];
   const colors = { ...UMBRELLA_COLORS, ...params.colors };
   const plastic = { matter: "plastic", color: colors.metal } as const;
 
@@ -85,22 +90,22 @@ export function declareUmbrellaPart(
       color: colors.handle,
       at: [0, 0.5 * build.handle, 0],
     }),
-    shaft: rodPiece(build.shaftRadius, difference<string>(notch, build.handle), {
+    shaft: rodPiece(build.shaftRadius, less(notch, build.handle), {
       matter: "steel",
       color: colors.metal,
       bore: BORE * build.shaftRadius,
-      at: [0, scaled<string>(0.5, sum<string>(notch, build.handle)), 0],
+      at: [0, times(0.5, plus(notch, build.handle)), 0],
     }),
     ...(build.ferrule > 0
       ? {
           ferrule: rodPiece(build.ferruleRadius, build.ferrule, {
             matter: "steel",
             color: colors.metal,
-            at: [0, difference<string>(size.length, 0.5 * build.ferrule), 0],
+            at: [0, less(size.length, 0.5 * build.ferrule), 0],
           }),
         }
       : {}),
-    cap: rodPiece(hub + side, side, { ...plastic, at: [0, sum<string>(notch, side), 0] }),
+    cap: rodPiece(hub + side, side, { ...plastic, at: [0, plus(notch, side), 0] }),
     runner: rodPiece(hub, build.runner, {
       ...plastic,
       bore: build.shaftRadius,
@@ -119,7 +124,7 @@ export function declareUmbrellaPart(
   const angle: Term = { type: "+", left: "leader", right: lean };
   /** How far the runner stands from where rib and stretcher hang in one line, metres. */
   const raised: Term = open ? { type: "-", left: stroke, right: "leader" } : "leader";
-  const couplings: IAutoMovieModelCoupling[] = [
+  const couplings: Coupling[] = [
     {
       // Half the angle at the notch, from the three sides of rib, stretcher and shaft.
       type: "formula",
@@ -141,11 +146,11 @@ export function declareUmbrellaPart(
                 left: 0,
                 right: {
                   type: "/",
-                  left: { type: "*", left: raised, right: { type: "-", left: 2 * rod, right: raised } },
+                  left: { type: "*", left: raised, right: { type: "-", left: times(2, rod), right: raised } },
                   right: {
                     type: "*",
-                    left: 4 * crank,
-                    right: { type: "-", left: crank + rod, right: raised },
+                    left: times(4, crank),
+                    right: { type: "-", left: plus(crank, rod), right: raised },
                   },
                 },
               },
@@ -171,26 +176,29 @@ export function declareUmbrellaPart(
             of: { type: "*", left: ratio, right: { type: "sin", of: angle } },
           },
         },
-        right: lean + folded(lean),
+        right: plus(lean, folded(lean)),
       },
     },
   ];
   for (let index = 0; index < build.ribs; ++index) {
     const bearing: number = (360 * index) / build.ribs;
     const yaw: IObjectPart.Turn = tilted("y", bearing);
-    const sx: Measure = MEASURE.sine(bearing);
-    const cz: Measure = MEASURE.cosine(bearing);
+    const sx: Measure = sine(bearing);
+    const cz: Measure = cosine(bearing);
     /** A place on the side of this rib, by its way from the axis and down from the notch. */
-    const place = (out: number, down: number): IObjectPart.Point => [
-      scaled<string>(out, sx),
-      difference<string>(notch, down),
-      scaled<string>(out, cz),
+    const place = (out: Measure, down: Measure): IObjectPart.Point => [
+      times(out, sx),
+      less(notch, down),
+      times(out, cz),
     ];
     const [ribMove, stretcherMove]: readonly [string, string] = [
       `rib${index}`,
       `stretcher${index}`,
     ];
-    const joint: IObjectPart.Point = place(hub + crank * sine(lean), crank * cosine(lean));
+    const joint: IObjectPart.Point = place(
+      plus(hub, times(crank, sine(lean))),
+      times(crank, cosine(lean)),
+    );
     pieces[`socket${index}`] = boxPiece([side, side, hub], {
       ...plastic,
       at: place(0.5 * hub, 0),
@@ -206,7 +214,10 @@ export function declareUmbrellaPart(
       matter: "aluminium",
       color: colors.rib,
       on: ribMove,
-      at: place(hub + 0.5 * rib * sine(lean), 0.5 * rib * cosine(lean)),
+      at: place(
+        plus(hub, times(0.5, times(rib, sine(lean)))),
+        times(0.5, times(rib, cosine(lean))),
+      ),
       turn: composedTurn(yaw, tilted("x", -lean)),
     });
     pieces[`stretcher${index}Bar`] = rodPiece(build.stretcherRadius, rod, {
@@ -214,8 +225,8 @@ export function declareUmbrellaPart(
       color: colors.metal,
       on: stretcherMove,
       at: place(
-        hub + 0.5 * crank * sine(lean),
-        0.5 * (crank * cosine(lean) + drop(lean)),
+        plus(hub, times(0.5, times(crank, sine(lean)))),
+        times(0.5, plus(times(crank, cosine(lean)), drop(lean))),
       ),
       turn: composedTurn(yaw, tilted("x", folded(lean))),
     });
@@ -228,7 +239,7 @@ export function declareUmbrellaPart(
     };
     moves[stretcherMove] = {
       type: "hinge",
-      range: away(opening + folded(opening)),
+      range: away(plus(opening, folded(opening))),
       drive: "follower",
       on: ribMove,
       at: joint,
@@ -249,8 +260,8 @@ export function declareUmbrellaPart(
     pieces: dressPieces(
       {
         ...pieces,
-        canopy: { ...cloth.canopy, at: [0, sum<string>(notch, 0.5 * side), 0] },
-        sleeve: { ...cloth.sleeve, at: [0, sum<string>(notch, 0.5 * side), 0] },
+        canopy: { ...cloth.canopy, at: [0, plus(notch, 0.5 * side), 0] },
+        sleeve: { ...cloth.sleeve, at: [0, plus(notch, 0.5 * side), 0] },
       },
       FITTING_DETAILS.umbrella,
     ),
@@ -263,7 +274,7 @@ export function declareUmbrellaPart(
         ? {
             canopy: {
               at: [0, notch, 0],
-              surface: { type: "round", radius: hub + run },
+              surface: { type: "round", radius: plus(hub, run) },
               matter: "fabric",
             } as const,
           }
@@ -275,7 +286,7 @@ export function declareUmbrellaPart(
 }
 
 /** Turns one joint as far as another one. */
-function alike(follower: string, leader: string): IAutoMovieModelCoupling {
+function alike(follower: string, leader: string): Coupling {
   return {
     type: "sum",
     id: `${follower}Follows`,
@@ -297,7 +308,7 @@ function alike(follower: string, leader: string): IAutoMovieModelCoupling {
 function clothOf(cloth: {
   /** Radius of the cloth over the ribs' ring, and the length of a rib, metres. */
   readonly cover: number;
-  readonly rib: number;
+  readonly rib: Measure;
 
   /** Where the ribs rest and how far they open, degrees. */
   readonly lean: number;
@@ -309,15 +320,15 @@ function clothOf(cloth: {
 }): {
   readonly canopy: IObjectPart.IPiece;
   readonly sleeve: IObjectPart.IPiece;
-  readonly channels: NonNullable<IAutoMovieModelRig["channels"]>;
-  readonly couplings: readonly IAutoMovieModelCoupling[];
+  readonly channels: readonly Channel[];
+  readonly couplings: readonly Coupling[];
   readonly outputs: NonNullable<IObjectPart["outputs"]>;
 } {
   const { cover, rib, lean, opening, angle } = cloth;
-  const hem = (at: number): number => cover + rib * sine(at);
-  const reach: number = hem(lean);
-  const height: number = rib * cosine(lean);
-  const upper: number = (height * cover) / reach;
+  const hem = (at: Measure): Measure => plus(cover, times(rib, sine(at)));
+  const reach: Measure = hem(lean);
+  const height: Measure = times(rib, cosine(lean));
+  const upper: Measure = over(times(height, cover), reach);
   const hemTerm: Term = {
     type: "+",
     left: cover,
@@ -331,19 +342,20 @@ function clothOf(cloth: {
   const sizes = [
     {
       id: "canopySpread",
-      ends: (at: number) => hem(at) / reach,
+      ends: (at: Measure): Measure => over(hem(at), reach),
       value: { type: "/", left: hemTerm, right: reach },
       scales: [["canopy", "x"], ["canopy", "z"]],
     },
     {
       id: "canopyDrop",
-      ends: (at: number) => (rib * cosine(at)) / height,
+      ends: (at: Measure): Measure => over(times(rib, cosine(at)), height),
       value: { type: "/", left: heightTerm, right: height },
       scales: [["canopy", "y"]],
     },
     {
       id: "sleeveDrop",
-      ends: (at: number) => (rib * cosine(at) * cover) / hem(at) / upper,
+      ends: (at: Measure): Measure =>
+        over(over(times(times(rib, cosine(at)), cover), hem(at)), upper),
       value: {
         type: "/",
         left: { type: "*", left: heightTerm, right: cover },
@@ -353,7 +365,7 @@ function clothOf(cloth: {
     },
   ] as const satisfies readonly {
     readonly id: string;
-    readonly ends: (at: number) => number;
+    readonly ends: (at: Measure) => Measure;
     readonly value: Term;
     readonly scales: readonly (readonly [string, "x" | "y" | "z"])[];
   }[];
@@ -361,24 +373,28 @@ function clothOf(cloth: {
   return {
     canopy: turnedPiece(
       [
-        { y: -height, radius: reach, bore: CLOTH.inside * reach },
-        { y: 0, radius: CLOTH.crown * reach, bore: CLOTH.inside * CLOTH.crown * reach },
+        { y: times(-1, height), radius: reach, bore: times(CLOTH.inside, reach) },
+        {
+          y: 0,
+          radius: times(CLOTH.crown, reach),
+          bore: times(CLOTH.inside * CLOTH.crown, reach),
+        },
       ],
       drawn,
     ),
     sleeve: turnedPiece(
       [
-        { y: -upper, radius: cover, bore: CLOTH.inside * cover },
+        { y: times(-1, upper), radius: cover, bore: CLOTH.inside * cover },
         { y: 0, radius: cover, bore: CLOTH.inside * cover },
       ],
       drawn,
     ),
     channels: sizes.map(({ id, ends }) => {
-      const far: number = ends(lean === 0 ? opening : 0) - 1;
+      const far: Measure = less(ends(lean === 0 ? opening : 0), 1);
       return {
         id,
         unit: "share",
-        range: { least: Math.min(0, far), most: Math.max(0, far) },
+        range: { least: least(0, far), most: most(0, far) },
         rest: 0,
       };
     }),
@@ -397,16 +413,4 @@ function clothOf(cloth: {
       })),
     ),
   };
-}
-
-function sine(degrees: number): number {
-  return Math.sin((degrees * Math.PI) / 180);
-}
-
-function cosine(degrees: number): number {
-  return Math.cos((degrees * Math.PI) / 180);
-}
-
-function arcsine(share: number): number {
-  return (Math.asin(share) * 180) / Math.PI;
 }

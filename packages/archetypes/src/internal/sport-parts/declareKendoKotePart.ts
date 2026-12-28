@@ -26,13 +26,13 @@ export function declareKendoKotePart(
   const pad: Measure = input.padThickness ?? 0.015;
   const cuffLength: Measure = input.cuffLength ?? M.times(0.5, height);
   const cuffDiameter: Measure = input.cuffDiameter ?? M.times(1.1, depth);
-  const wristBend: Measure = input.wristBend ?? KENDO_KOTE_REFERENCE.wristBend!;
+  const wristBend: Measure = input.wristBend ?? KENDO_KOTE_REFERENCE.wristBend;
   const wearReach: Measure = input.wearReach ?? M.times(1 / 6, height);
   const strikeReach: Measure = input.strikeReach ?? M.times(0.15, height);
   const thumbDiameter: Measure = input.thumbDiameter ?? M.times(0.55, depth);
   const thumbLength: Measure = input.thumbLength ?? M.times(0.25, height);
-  const thumbGap: Measure = input.thumbGap ?? KENDO_KOTE_REFERENCE.thumbGap!;
-  const thumbSpread: Measure = input.thumbSpread ?? KENDO_KOTE_REFERENCE.thumbSpread!;
+  const thumbGap: Measure = input.thumbGap ?? KENDO_KOTE_REFERENCE.thumbGap;
+  const thumbSpread: Measure = input.thumbSpread ?? KENDO_KOTE_REFERENCE.thumbSpread;
   const massKg: Measure = input.massKg ?? 0.25;
   const side: 1 | -1 = input.hand === "left" ? -1 : 1;
   const colors = { ...SPORT_COLORS.kendoKote, ...input.colors };

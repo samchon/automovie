@@ -42,7 +42,7 @@ export function declareKendoDoPart(
   const pad: Measure = input.padThickness ?? 0.02;
   const plateHeight: Measure = input.plateHeight ?? M.times(0.62, height);
   const wrap: Measure = input.wrap ?? M.times(0.45, width);
-  const chestArc: Measure = input.chestArc ?? KENDO_DO_REFERENCE.chestArc!;
+  const chestArc: Measure = input.chestArc ?? KENDO_DO_REFERENCE.chestArc;
   const massKg: Measure = input.massKg ?? 1.2;
   const colors = { ...SPORT_COLORS.kendoDo, ...input.colors };
 

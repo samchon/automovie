@@ -246,7 +246,7 @@ export function declareStageJacketPart(
     const frontOuterZ: Measure = plus(frontZ, times(0.5, wall));
     sites[`${side}SleeveMouth`] = {
       at: [slCenterX, 0, halfSleeveW],
-      turn: OBJECT_TURNS.Y_TO_NEG_Z,
+      turn: OBJECT_TURNS.NEG_X_FACING_NEG_Z,
       surface: { type: "rectangle", width: sleeveWidth, depth: sleeveWidth },
       matter: "fabric",
     };

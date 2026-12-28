@@ -131,7 +131,7 @@ function paddleBrush(
           type: "ellipsoid",
           radii: { x: scaled<string>(form.cushion, side), y: dome, z: scaled<string>(form.cushion, end) },
         },
-        volume: product<string>((2 / 3) * Math.PI * form.cushion ** 2, side, end, dome),
+        volume: product<string>((2 / 3) * Math.PI * form.cushion * form.cushion, side, end, dome),
       },
       // One solid stands for the field, as heavy as its bristles, which high detail shows.
       bristles: {

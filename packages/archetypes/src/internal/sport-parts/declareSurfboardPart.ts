@@ -29,16 +29,16 @@ export function declareSurfboardPart(
   const model = SURFBOARD_MODELS[modelKey];
   const fins: AutoMovieArchetypeSurfboard.Fins = input.fins ?? "none";
 
-  const length: Measure = input.length ?? model.length!;
-  const width: Measure = input.width ?? model.width!;
-  const thickness: Measure = input.thickness ?? model.thickness!;
+  const length: Measure = input.length ?? model.length;
+  const width: Measure = input.width ?? model.width;
+  const thickness: Measure = input.thickness ?? model.thickness;
   const massKg: Measure = input.massKg ?? 3;
 
   const deckLength: Measure = input.deckLength ?? M.times(0.5, length);
   const deckWidth: Measure = input.deckWidth ?? M.times(0.8, width);
   const frontWidth: Measure = input.frontWidth ?? M.times(0.9, width);
   const rearWidth: Measure = input.rearWidth ?? M.times(0.93, width);
-  const gauge: Measure = input.gauge ?? SURFBOARD_REFERENCE.gauge!;
+  const gauge: Measure = input.gauge ?? SURFBOARD_REFERENCE.gauge;
   const noseWidth: Measure = input.noseWidth ?? M.times(0.61, width);
   const tailWidth: Measure = input.tailWidth ?? M.times(0.76, width);
   const tipWidth: Measure = input.tipWidth ?? M.times(0.08, width);
@@ -53,7 +53,7 @@ export function declareSurfboardPart(
   const railRound: Measure = input.railRound ?? M.times(0.3, thickness);
   const gaugeRound: Measure = input.gaugeRound ?? M.times(0.3, gaugeThickness);
   const tipRound: Measure = input.tipRound ?? M.times(0.3, tipThickness);
-  const footLength: Measure = input.footLength ?? SURFBOARD_REFERENCE.footLength!;
+  const footLength: Measure = input.footLength ?? SURFBOARD_REFERENCE.footLength;
   const palmLength: Measure = input.palmLength ?? M.times(0.15, length);
   const palmWidth: Measure = input.palmWidth ?? M.times(0.18, width);
   const trunkLength: Measure = input.trunkLength ?? M.times(0.3, length);
@@ -120,16 +120,16 @@ export function declareSurfboardPart(
 
   let totalKg: Measure = massKg;
   if (fins !== "none") {
-    const finHeight: Measure = input.finHeight ?? SURFBOARD_FIN_REFERENCE.finHeight!;
-    const finBase: Measure = input.finBase ?? SURFBOARD_FIN_REFERENCE.finBase!;
-    const finTip: Measure = input.finTip ?? SURFBOARD_FIN_REFERENCE.finTip!;
-    const finSweep: Measure = input.finSweep ?? SURFBOARD_FIN_REFERENCE.finSweep!;
-    const finThickness: Measure = input.finThickness ?? SURFBOARD_FIN_REFERENCE.finThickness!;
-    const finRoot: Measure = input.finRoot ?? SURFBOARD_FIN_REFERENCE.finRoot!;
-    const finInset: Measure = input.finInset ?? SURFBOARD_FIN_REFERENCE.finInset!;
-    const sideFinInset: Measure = input.sideFinInset ?? SURFBOARD_FIN_REFERENCE.sideFinInset!;
-    const sideFinSpacing: Measure = input.sideFinSpacing ?? SURFBOARD_FIN_REFERENCE.sideFinSpacing!;
-    const finMass: Measure = input.finMass ?? SURFBOARD_FIN_REFERENCE.finMass!;
+    const finHeight: Measure = input.finHeight ?? SURFBOARD_FIN_REFERENCE.finHeight;
+    const finBase: Measure = input.finBase ?? SURFBOARD_FIN_REFERENCE.finBase;
+    const finTip: Measure = input.finTip ?? SURFBOARD_FIN_REFERENCE.finTip;
+    const finSweep: Measure = input.finSweep ?? SURFBOARD_FIN_REFERENCE.finSweep;
+    const finThickness: Measure = input.finThickness ?? SURFBOARD_FIN_REFERENCE.finThickness;
+    const finRoot: Measure = input.finRoot ?? SURFBOARD_FIN_REFERENCE.finRoot;
+    const finInset: Measure = input.finInset ?? SURFBOARD_FIN_REFERENCE.finInset;
+    const sideFinInset: Measure = input.sideFinInset ?? SURFBOARD_FIN_REFERENCE.sideFinInset;
+    const sideFinSpacing: Measure = input.sideFinSpacing ?? SURFBOARD_FIN_REFERENCE.sideFinSpacing;
+    const finMass: Measure = input.finMass ?? SURFBOARD_FIN_REFERENCE.finMass;
     const halfBase: Measure = M.times(0.5, finBase);
 
     const finShape: IStandingBodies.ISolid["shape"] = {

@@ -49,7 +49,8 @@ export function declareCocktailShakerPart(
   const circle = (x: Measure, y: Measure, radius: Measure) => [
     { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360 },
   ];
-  const holes: number = build.holeRows.length ** 2 * build.hole ** 2;
+  const holes: number =
+    build.holeRows.length * build.holeRows.length * build.hole * build.hole;
   const drink =
     params.stream !== undefined
       ? pouredStreams(params.stream, {

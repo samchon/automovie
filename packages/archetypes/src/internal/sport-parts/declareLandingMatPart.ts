@@ -21,11 +21,11 @@ export function declareLandingMatPart(
 ): IAutoMoviePartAssembly {
   const kind: AutoMovieArchetypeLandingMat.Kind = input.kind ?? "highJump";
   const ref = LANDING_MAT_REFERENCE[kind];
-  const length: Measure = input.length ?? ref.length!;
-  const width: Measure = input.width ?? ref.width!;
-  const height: Measure = input.height ?? ref.height!;
-  const padLength: Measure = input.padLength ?? LANDING_MAT_PADS.padLength!;
-  const boxGap: Measure = input.boxGap ?? LANDING_MAT_PADS.boxGap!;
+  const length: Measure = input.length ?? ref.length;
+  const width: Measure = input.width ?? ref.width;
+  const height: Measure = input.height ?? ref.height;
+  const padLength: Measure = input.padLength ?? LANDING_MAT_PADS.padLength;
+  const boxGap: Measure = input.boxGap ?? LANDING_MAT_PADS.boxGap;
   const massKg: Measure = input.massKg ?? 450;
   const frontPads: boolean = input.frontPads === true;
   const color: string = input.color ?? LANDING_MAT_COLOR;

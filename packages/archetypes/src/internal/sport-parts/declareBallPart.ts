@@ -46,7 +46,7 @@ export function declareBallPart(
   const circumference: IStandingBodies.Measure | undefined =
     input.circumference ??
       (input.diameter === undefined ? size("circumference") : undefined);
-  return declareRestingBall({
+  const base: IAutoMoviePartAssembly = declareRestingBall({
     shape: form.shape,
     diameter: circumference !== undefined
       ? across(circumference)
@@ -57,12 +57,16 @@ export function declareBallPart(
     hollow: form.hollow,
     wall: input.wall ?? form.wall,
     color: input.color ?? form.color ?? BALL_COLOR,
-    // A ball that comes back up by a share of its fall has the root of it left of its speed.
-    restitution: input.restitution ??
-      (rebound !== undefined
-        ? Math.sqrt(bandMiddle(rebound.rise) / rebound.drop)
-        : form.restitution),
+    restitution: input.restitution ?? (rebound === undefined ? form.restitution : undefined),
     rolling: input.rolling,
     drawing: input.drawing ?? dressOf(BALL_DRESSES[kind], "ball"),
   });
+  return input.restitution === undefined && rebound !== undefined
+    ? {
+        ...base,
+        flight: {
+          restitution: { type: "rebound", drop: rebound.drop, rise: bandMiddle(rebound.rise) },
+        },
+      }
+    : base;
 }

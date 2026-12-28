@@ -1,5 +1,6 @@
 import { test } from "vitest";
 
+import { assertPartDualDetail } from "../../internal/test/archetypes/assertPartDualDetail";
 import { assertTriple } from "../../internal/test/archetypes/assertTriple";
 import { assertMatterMass } from "../../internal/test/parts/assertMatterMass";
 import { assertObjectPart } from "../../internal/test/parts/assertObjectPart";
@@ -79,3 +80,8 @@ test("points the plectrum part away from the fingers that pinch it", () =>
     const { min, max } = extent("it");
     assertTriple([max.x + min.x, min.y, 0], [0, 0, 0], "alike on both sides, on the floor");
   }));
+
+test.each(Accessory.CHOICES.kind)(
+  "draws a distinct high-detail surface for %s while keeping low-detail physics invariant",
+  (kind) => assertPartDualDetail({ [kind]: Accessory.part({ kind }) }),
+);
