@@ -223,11 +223,9 @@ function differentiate(
 }
 
 /**
- * At full extension there is no inverse derivative, but a fixed base
- * still has one nearest pose. Equality in the triangle inequality
- * forces both projected bars to point at the target. Only use that
- * fact for a stronger position alone in the plane of both turns.
- * Score the real target, including what lies beyond the reach.
+ * At either extreme of reach the two projected bars are collinear.
+ * The nearest point lies on the target ray if both turns admit it.
+ * Only a single position with a proven miss may return a residual.
  */
 function straightPin(problem: IPoseProblem, start: IPoseState) {
   const { freedoms, bodies, props } = problem;
@@ -246,6 +244,9 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
   const rows = start.rows[rank]?.filter(({ implied }) => !implied);
   const row = rows?.[0];
   const ask = row?.ask;
+  const beyond: boolean = problem.beyond !== undefined;
+  if (beyond && (problem.statements.length !== 1 || problem.additions.length ||
+    problem.speeds.length || rows?.length !== 3 || !row || !problem.beyond?.has(row.statement))) return null;
   if (!row || !rows || rows.length < 2 || rows.length > 3 ||
     ask?.type !== "hold" || ask.surfaces || ask.a.type !== "fixed" || ask.a.body !== -1 ||
     ask.b.type !== "fixed" || ask.b.body !== body.body || ask.b.link <= 0 ||
@@ -281,7 +282,7 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
     statement: row.statement,
   };
   const step = new Float64Array(2);
-  if (!close(pin, start.scene, start, step, { normal, tolerance: row.tolerance }) ||
+  if (!close(pin, start.scene, start, step, { normal, tolerance: row.tolerance, beyond }) ||
     !step.every((value, i) => start.box.least[i]! <= value && value <= start.box.most[i]!)) return null;
   const end = readState(
     problem,
@@ -289,7 +290,7 @@ function straightPin(problem: IPoseProblem, start: IPoseState) {
     undefined,
     true,
   );
-  const state = end.findings.length === 0 && end.misses[rank]!.most <= 1
+  const state = end.findings.length === 0 && (beyond || end.misses[rank]!.most <= 1)
     ? end
     : null;
   return { state, rounds: 1 };
@@ -301,7 +302,7 @@ function close(
   scene: IPoseState["scene"],
   { box }: IPoseState,
   step: Float64Array,
-  extension?: { readonly normal: IAutoMovieVector3 | null; readonly tolerance: number },
+  extension?: { readonly normal: IAutoMovieVector3 | null; readonly tolerance: number; readonly beyond: boolean },
 ): boolean {
   const frames = scene.placing.links[body.body]?.frames;
   if (!frames) return false;
@@ -335,21 +336,22 @@ function close(
   const u = inPlane(V.subtract(end.position, base));
   const v = inPlane(Q.rotateVector(end.rotation, frame.transform.position));
   const desired = inPlane(V.subtract(target, base));
-  const product = V.length(u) * V.length(v);
+  const firstLength = V.length(u);
+  const secondLength = V.length(v);
+  const product = firstLength * secondLength;
   if (product === 0) return false;
   let angle: number;
   if (extension) {
     if (extension.normal && V.length(V.cross(second, extension.normal)) > 1e-12)
       return false;
-    const reach = V.length(u) + V.length(v);
+    const reach = firstLength + secondLength;
     const radius = V.length(desired);
-    // Require separation by more than the roundoff of both lengths.
-    if (
-      !(radius > reach + 32 * Number.EPSILON * reach &&
-      radius <= reach + extension.tolerance)
-    )
-      return false;
-    angle = 0;
+    const rounding = 32 * Number.EPSILON * reach;
+    if (extension.beyond && radius > 0 && radius < Math.abs(firstLength - secondLength) - rounding)
+      angle = Math.PI;
+    else if (radius > reach + rounding && (extension.beyond || radius <= reach + extension.tolerance))
+      angle = 0;
+    else return false;
   } else {
     const cosine = (V.dot(desired, desired) -
       V.dot(u, u) -
@@ -369,7 +371,7 @@ function close(
   let bend: number | undefined;
   for (
     const candidate of
-    extension ? [-current] : [angle - current, -angle - current]
+    extension ? [angle - current] : [angle - current, -angle - current]
   ) {
     const turn = candidate +
       period * Math.ceil((box.least[b]! - candidate) / period);

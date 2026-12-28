@@ -14,6 +14,7 @@ import { SETTLED } from "./SETTLED";
 import { beginPose } from "./beginPose";
 import { comparePoses } from "./comparePoses";
 import { departPose } from "./departPose";
+import { foldPins } from "./foldPins";
 import { followBase } from "./followBase";
 import { heldShift } from "./heldShift";
 import { keepPosture } from "./keepPosture";
@@ -285,6 +286,12 @@ function searchBeyond(
   begun: IPoseState,
   spent: number,
 ): ISolvedSteps {
+  if (problem.beyond?.size === 1 && problem.freedoms.length === 2 && spent < problem.props.rounds) {
+    const folded = foldPins(problem, begun, 1);
+    if (folded?.state)
+      return { state: folded.state, rounds: spent + folded.rounds, stopped: "settled", eased: false };
+    spent += folded?.rounds ?? 0;
+  }
   const solved: ISolvedSteps = solveSteps(
     problem,
     begun,
