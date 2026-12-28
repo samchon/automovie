@@ -31,7 +31,7 @@ import { lookUntil } from "./lookUntil";
 import { mendableSpans } from "./mendableSpans";
 import { planSpans } from "./planSpans";
 import { prepareCorrections } from "./prepareCorrections";
-import { readSpanReach } from "./readSpanReach";
+import { prepareSpanReach } from "./readSpanReach";
 import { relevantCorrections } from "./relevantCorrections";
 import { sharedSolves } from "./sharedSolves";
 import { solveSpan } from "./solveSpan";
@@ -71,6 +71,7 @@ export function correctSpans(
   const larger: IAutoMovieResolvedSpan[] = [];
   // A correction changes no mass, no run and no gap of the start, so each span reads the same in every round.
   const reaches: Map<IAutoMovieResolvedSpan, ISpanReach> = new Map();
+  const readReach = prepareSpanReach(timed, start);
   let works: readonly ISpanWork[] = [];
   // Only a join made here against the unchanged starting movement can
   // answer the endpoint part of the first refinement.
@@ -208,7 +209,7 @@ export function correctSpans(
       const { span } = work;
       const reachOf = (): ISpanReach => {
         const known: ISpanReach = reaches.get(span) ??
-          readSpanReach(timed, span, start);
+          readReach(span);
         reaches.set(span, known);
         return known;
       };
