@@ -37,5 +37,10 @@ export function describeUnits(rows: readonly IUnitRow[]): string[] {
     ...tests
       .filter(({ state }: IUnitRow): boolean => state !== "passed")
       .map(({ state, file, test }: IUnitRow): string => `${state}: ${file} > ${test}`),
+    ...all.flatMap(({ row }: IFileVerdicts): string[] =>
+      row.reason && row.state === "failed"
+        ? row.reason.split("\n").map((cause) => `Suite failure: ${row.file} > ${cause}`)
+        : [],
+    ),
   ];
 }
