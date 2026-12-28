@@ -35,6 +35,7 @@ import { prepareModelAddress } from "./prepareModelAddress";
 import { publishPartModel } from "./publishPartModel";
 import { readEnvironmentSource } from "./readEnvironmentSource";
 import { readEnvironmentSpace } from "./readEnvironmentSpace";
+import { resolveModelControl } from "./resolveModelControl";
 
 /**
  * Read an environment with every model that it places. A model that comes with findings
@@ -423,24 +424,48 @@ export function environmentInput(
       const drivePaths = new Map<string, IEnvironmentKind.Path>();
       const drivenRows: IEnvironmentKind.IStand[] = [];
       const { joints } = base;
+      const jointSet: ReadonlySet<string> = new Set(joints.map((joint) => joint.id));
       for (const row of drawn.get(node) ?? []) {
         const { name, path, values, open } = row;
         if (!values && !open?.length) continue;
         drivenRows.push(row);
         drivePaths.set(name, [...path, "values"]);
-          // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
+        const resolvedDrives = new Map<
+          string,
+          { readonly authoredName: string; readonly asked: number }
+        >();
+        if (open?.length) {
+          for (const openName of open) {
+            const target: string | undefined = resolveModelControl(base, openName, jointSet);
+            if (target === undefined || resolvedDrives.has(target)) continue;
+            const joint = joints.find((j) => j.id === target);
+            const range = joint?.axes[0]?.range;
+            // What opens stands at the farther end of its travel where nothing else is stated.
+            if (range) {
+              resolvedDrives.set(target, {
+                authoredName: openName,
+                asked: Math.abs(range[0]) > Math.abs(range[1]) ? range[0] : range[1],
+              });
+            }
+          }
+        }
+        if (values) {
+          for (const [valueName, askedVal] of Object.entries(values)) {
+            const target: string | undefined = resolveModelControl(base, valueName, jointSet);
+            if (target === undefined) continue;
+            // Explicit `values` takes priority over `open` for the same resolved joint.
+            resolvedDrives.set(target, { authoredName: valueName, asked: askedVal });
+          }
+        }
+        // A value past a stop holds at the stop. One of no joint is told where the opening is filled.
         drives.set(
             name,
             Object.fromEntries(
               joints.flatMap((joint): [string, readonly number[]][] => {
+                const entry = resolvedDrives.get(joint.id);
+                if (entry === undefined) return [];
+                const { authoredName, asked } = entry;
                 const range = joint.axes[0]?.range;
-                // What opens stands at the farther end of its travel where nothing else is stated.
-                const asked: number | undefined = values && Object.hasOwn(values, joint.id)
-                  ? values[joint.id]
-                  : range && open?.includes(joint.id)
-                    ? Math.abs(range[0]) > Math.abs(range[1]) ? range[0] : range[1]
-                    : undefined;
-                if (asked === undefined) return [];
                 const [least, most] = range ?? [-Infinity, Infinity];
                 const value: number = Math.min(most, Math.max(least, asked));
                 if (value !== asked) {
@@ -453,8 +478,8 @@ export function environmentInput(
                         environmentFinding(
                           "environment.opening",
                           new EnvironmentFault(
-                            [...path, "values", joint.id],
-                            `Panel ${joint.id} outside its travel`,
+                            [...path, "values", authoredName],
+                            `Panel ${authoredName} outside its travel`,
                             {
                               kind: "range",
                               minimum: least,
