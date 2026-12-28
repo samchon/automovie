@@ -45,6 +45,9 @@ export async function placeInspectorPictures<
     stands = { layer, at };
   }
   const films: { readonly item: IPlacedInspectorPicture; readonly film: AutoMovieRenderDrawFilm<TRenderer> }[] = [];
+  // Every pass uses this same plan. A partial layer needs no search, and a
+  // window over a full-weight layer can contribute a second visible shot.
+  let alone: string | null | undefined;
   for (const item of pictures) {
     const { picture, request, pass }: IPlacedInspectorPicture = item;
     const film: AutoMovieRenderDrawFilm<TRenderer> | null =
@@ -79,13 +82,14 @@ export async function placeInspectorPictures<
     picture.filler = plan.filler;
     picture.shown = plan.shown;
     picture.composites = film?.composites === true;
-    picture.alone =
-      !picture.composites &&
-      plan.shown !== null &&
-      (plan.shown.weight < 1 ||
-        (plan.layers ?? []).filter(({ weight }): boolean => weight > 0).length > 1)
-        ? plan.shown.shot
+    if (!picture.composites && alone === undefined) {
+      const { shown, layers } = plan;
+      alone = shown && (shown.weight < 1 ||
+        layers?.some((layer) => layer !== shown && layer.weight > 0))
+        ? shown.shot
         : null;
+    }
+    picture.alone = picture.composites ? null : alone ?? null;
     picture.draw = null;
     if (film !== null) films.push({ item, film });
   }

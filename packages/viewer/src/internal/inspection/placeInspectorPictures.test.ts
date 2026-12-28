@@ -3,13 +3,14 @@ import type {
   IAutoMovieProductionReader,
 } from "@automovie/interface";
 import {
+  AutoMovieRenderDraw,
   type AutoMovieRenderDrawFilm,
   AutoMovieRenderPass,
   type IAutoMovieRenderPass,
 } from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { createCutRecording } from "../test/viewer/createCutRecording";
 import { filmResponseRendererFields } from "../test/viewer/filmResponseRendererFields";
@@ -154,6 +155,65 @@ describe("placeInspectorPictures", (): void => {
       production: clock as IAutoMovieProductionReader, start,
     });
   }
+
+  test("decides once which shots stand alone across every pass of a stack", async (): Promise<void> => {
+    const prepare = AutoMovieRenderDraw.preparePicture;
+    let reads = 0;
+    const instrument = vi.spyOn(AutoMovieRenderDraw, "preparePicture").mockImplementation((...args) => {
+      const prepared = prepare(...args);
+      const { plan } = prepared;
+      assert.ok(plan.layers);
+      plan.layers = new Proxy(plan.layers, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key, receiver);
+        },
+      });
+      return prepared;
+    });
+    try {
+      const costs: number[] = [];
+      for (const count of [8, 16]) {
+        const cut = film(null);
+        const crop = { left: 0, top: 0, right: 1, bottom: 1 };
+        const ids = Array.from({ length: count }, (_, i) => String(i));
+        for (const mode of ["opaque", "window", "fade", "opaque"] as const) {
+          const steps: string[] = [];
+          const pictures = ids.map(() => pictured(steps, "at=1&shade=mask"));
+          const shares = ids.map((entryId, i) => {
+            const weight = i === 0 ? (mode === "fade" ? 0.75 : 1)
+              : mode === "window" && i === 1 ? 0.5 : 0;
+            return {
+              layer: { type: "play" as const, entryId, view: {
+                shotId: i === 0 ? "shot:a" : "shot:b", shotSecond: 1,
+              } },
+              weight,
+              ...(i === 0 ? {} : { window: { crop, place: { ...crop, right: 0.5 }, cover: weight, matte: null } }),
+            };
+          });
+          cut.subject.production = {
+            ...cut.subject.production!,
+            entryIndex: (id) => Number(id),
+            plan: (productionSecond) => ({ success: true, value: {
+              productionSecond, live: "0", shown: "0", picture: { type: "stack", layers: shares },
+            } }),
+          };
+          reads = 0;
+          await place(cut, steps, 1, pictures, { compositor: null });
+          costs.push(reads);
+          assert.deepEqual(pictures.map(({ picture }) => picture.alone),
+            new Array(count).fill(mode === "opaque" ? null : "shot:a"));
+          assert.ok(pictures.every(({ picture }) => picture.shown === pictures[0]!.picture.shown));
+          assert.deepEqual(steps, []);
+        }
+        assert.deepEqual(cut.calls, Array.from({ length: 4 }, () => ({ name: "seek", shot: null, numbers: [1] })));
+      }
+      assert.equal(instrument.mock.calls.length, 8);
+      assert.deepEqual(costs, [8, 2, 0, 8, 16, 2, 0, 16]);
+    } finally {
+      instrument.mockRestore();
+    }
+  });
 
   test("places the zero-weight live layer at a fade's midpoint and clears without a paint", async (): Promise<void> => {
     // A one-second fade from output 1 s shows black at 1.5 s.
