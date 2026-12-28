@@ -101,3 +101,29 @@ Its call path (import closure) reaches no module-level `WeakMap` or `WeakSet` st
 `src/audio/AutoMovieRenderAudio.test.ts` calls `AutoMovieRenderAudio.mixFilmSound` through the public export at 30000/1001 and 24 fps. It checks silent WAVE samples with no reads and one loudness warning, and an audible cue with one read, the requested integrated level and no warnings.
 
 - satisfied: true
+
+# src/audio/AutoMovieRenderAudio.ts#AutoMovieRenderAudio.mixFilmPcm
+
+## @evidence .agents/skills/contracts/clauses.md#no-subject-knowledge
+
+Searched the code of `src/audio/AutoMovieRenderAudio.ts` and the internal modules reachable from `mixFilmPcm` for subject words. No branch or table chooses by action, body, body part or kind of object.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#named-method-and-scaling
+
+Reads declared recordings once through the injected host reader and delegates mixing to `AutoMovieFilmSound.mixFilm`, returning interleaved float32 PCM directly without WAVE serialization or hashing.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#state-resources-and-findings
+
+Its call path reaches no module-level `WeakMap` or `WeakSet` store, and a search of `packages/render/src` finds no `Math.random`, `Date.now` or `node:`/React import. Its doc hands it no resource to own beyond what it returns.
+
+- satisfied: true
+
+## @evidence .agents/skills/contracts/clauses.md#promise-on-unrelated-scenes
+
+`src/audio/AutoMovieRenderAudio.test.ts` calls `AutoMovieRenderAudio.mixFilmPcm` through the public export at 30000/1001 and 24 fps, verifying silent and audible float32 PCM parity with `AutoMovieRenderAudio.mixFilmSound` without WAVE serialization or SHA-256 hashing.
+
+- satisfied: true

@@ -6,7 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import { encodeWave } from "../internal/dialogue-audio/encodeWave";
+import { mixFilmPcm } from "../internal/dialogue-audio/mixFilmPcm";
 import { mixFilmSound } from "../internal/dialogue-audio/mixFilmSound";
+import type { IAutoMovieRenderFilmPcm } from "./IAutoMovieRenderFilmPcm";
 
 /** Read a film's recordings and store its soundtrack. */
 export class AutoMovieRenderAudio {
@@ -58,5 +60,26 @@ export class AutoMovieRenderAudio {
     >
   > {
     return mixFilmSound(props);
+  }
+
+  /**
+   * Mix a film's recordings into interleaved float32 PCM without encoding WAVE
+   * bytes or computing a SHA-256 digest, for interactive playback hosts.
+   *
+   * @param props The sound list, film clock, reader, optional loudness and
+   *   optional sound events.
+   * @returns Interleaved float32 PCM, sample rate, channel count, plan,
+   *   analysis, loudness and lines.
+   */
+  public static mixFilmPcm(
+    props: IAutoMovieMixFilmSound.IProps,
+  ): Promise<
+    IAutoMovieResult<
+      IAutoMovieRenderFilmPcm,
+      IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
+      IAutoMovieRenderFilmPcm
+    >
+  > {
+    return mixFilmPcm(props);
   }
 }

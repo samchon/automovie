@@ -1,4 +1,3 @@
-import { AutoMovieFilmSound } from "@automovie/film";
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
@@ -7,8 +6,7 @@ import type {
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
 
-import { readFilmAsset } from "./readFilmAsset";
-import { readFilmLine } from "./readFilmLine";
+import { mixFilmPcm } from "./mixFilmPcm";
 import { writeWave } from "./writeWave";
 
 /**
@@ -29,31 +27,8 @@ export async function mixFilmSound(
   IAutoMovieVideoEncodingError | IAutoMovieConstraintError,
   IAutoMovieMixFilmSound.IResult
 >> {
-  const needed: AutoMovieFilmSound.IRecordingList =
-    AutoMovieFilmSound.listRecordings(props);
-  const fps: number = props.frameRate.numerator / props.frameRate.denominator;
-  const lines: Map<string, Awaited<ReturnType<typeof readFilmLine>>> = new Map();
-  for (const entry of needed.lines)
-    lines.set(
-      entry.line.id,
-      await readFilmLine(
-        props.read,
-        entry,
-        needed.sampleRate,
-        entry.line.startFrame / fps,
-      ),
-    );
-  const assets: Map<string, Awaited<ReturnType<typeof readFilmAsset>>> = new Map();
-  for (const entry of needed.assets)
-    assets.set(
-      entry.asset,
-      await readFilmAsset(props.read, entry, needed.sampleRate),
-    );
-
-  const mixed: ReturnType<typeof AutoMovieFilmSound.mixFilm> =
-    AutoMovieFilmSound.mixFilm({ ...props, recordings: { lines, assets } });
-  const { pcm, plan, analysis, loudness, lines: adopted }: AutoMovieFilmSound.IMixedFilm =
-    mixed.value;
+  const mixed = await mixFilmPcm(props);
+  const { pcm, plan, analysis, loudness, lines: adopted } = mixed.value;
   const wav: Uint8Array = writeWave(
     Array.from({ length: plan.channels }, (_, channel) => ({
       samples: pcm,
