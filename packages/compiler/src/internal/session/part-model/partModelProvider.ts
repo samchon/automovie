@@ -40,8 +40,8 @@ const PRODUCT_PROJECTORS: ProductProjectors = {
   unweighed: (compiled) => compiled.unweighed,
   fills: () => [],
   features: (compiled) => compiled.features,
-  lines: () => [],
-  beams: () => ({}),
+  lines: (compiled) => compiled.model.spans,
+  beams: (compiled) => compiled.model.stems,
   yields: (compiled) => compiled.model.yields,
   drag: (compiled) => compiled.model.drag,
   outcome: (compiled) => compiled.model.contact,
@@ -122,6 +122,11 @@ export function partModelProvider(
           if (demand.type === "scene") {
             return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
               open().appearance(context, key),
+            );
+          }
+          if (demand.type === "fills") {
+            return request.run(site, (context: IAutoMovieCompilerQueryContext) =>
+              open().fills(context, key),
             );
           }
           return request.run<unknown, IAutoMovieModelReader.Finding, unknown>(

@@ -48,7 +48,7 @@ export function createPartModelDrawnReader(
           joints: compiled.value.joints,
           entity: null,
           fixedParts: compiled.value.fixedParts,
-          lines: [],
+          lines: compiled.value.model.spans,
         },
         rig,
         scene: appearance.value,

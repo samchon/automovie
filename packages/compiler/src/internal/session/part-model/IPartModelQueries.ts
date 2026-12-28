@@ -6,6 +6,7 @@ import type {
   IAutoMovieCompilerQueryContext,
   IAutoMovieCompilerRegistry,
   IAutoMovieModel,
+  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePhysicalShape,
   IAutoMovieResult,
@@ -32,6 +33,16 @@ export interface IPartModelQueries {
     IAutoMovieModel,
     IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
     IAutoMovieModel | null
+  >;
+
+  /** Measured carried content mass tables for every filled room of a part model. */
+  readonly fills: (
+    context: IAutoMovieCompilerQueryContext,
+    key: IPartModelKey,
+  ) => IAutoMovieResult<
+    IAutoMovieModelProducts["fills"],
+    IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>,
+    IAutoMovieModelProducts["fills"] | null
   >;
 
   /** Place the parts of a space and install its openings. */

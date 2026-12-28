@@ -10,6 +10,7 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieMesh,
   IAutoMovieModel,
+  IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMoviePartSpace,
   IAutoMoviePartUse,
@@ -420,9 +421,50 @@ export function registerPartModelQueries(
     },
   });
 
+  const fillsQuery = registry.register<
+    IPartModelKey,
+    IAutoMovieModelProducts["fills"],
+    Finding,
+    IAutoMovieModelProducts["fills"] | null
+  >({
+    name: "partModel.fills",
+    frozen: true,
+    settled: true,
+    identity: ({ id, scope }) => JSON.stringify([id, scope ?? []]),
+    execute(context, { input }) {
+      const compiled = compileQuery(context, { input });
+      if (compiled.value === null)
+        return {
+          success: false,
+          value: null,
+          errors: compiled.success ? [] : compiled.errors,
+          ...(compiled.warnings ? { warnings: compiled.warnings } : {}),
+        };
+      const measured = AutoMovieGeometryModel.measurePartFills(compiled.value);
+      const errors: Relative[] = [
+        ...(compiled.success ? [] : compiled.errors),
+        ...(measured.success ? [] : measured.errors),
+      ];
+      const warnings: Relative[] = [
+        ...(compiled.warnings ?? []),
+        ...(measured.warnings ?? []),
+      ];
+      const beside = warnings.length > 0 ? { warnings } : {};
+      if (errors.length === 0 && measured.value !== null)
+        return { success: true, value: measured.value, ...beside };
+      return {
+        success: false,
+        value: measured.value ?? [],
+        errors,
+        ...beside,
+      };
+    },
+  });
+
   return {
     compile: (context, key) => compileQuery(context, { input: key }),
     appearance: (context, key) => appearanceQuery(context, { input: key }),
+    fills: (context, key) => fillsQuery(context, { input: key }),
     space: (context, key) => spaceQuery(context, { input: key }),
     openingBlockers: (context, key) => openingBlockersQuery(context, { input: key }),
   };
