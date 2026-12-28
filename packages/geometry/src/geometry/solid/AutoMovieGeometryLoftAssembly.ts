@@ -96,6 +96,8 @@ export namespace AutoMovieGeometryLoftAssembly {
     /** First overly wide bound per pair. Another patch of the same pair can still reach. */
     readonly outsideWitnesses: readonly IAddedJoin[];
     readonly lost: readonly (readonly string[])[];
+    /** Original net crossings, in the order of the lost owner lists. */
+    readonly lostCrossings: INet["crossings"];
   };
 
   /** The place of a part that is reflected across a plane. */
@@ -244,6 +246,7 @@ export namespace AutoMovieGeometryLoftAssembly {
       ...joins,
       turned: tellTurnedLoftTriangles(net.indices, positions, normals),
       lost: lost.map(({ on }) => on.map(({ part }) => net.parts[part]!)),
+      lostCrossings: lost,
     };
   }
 

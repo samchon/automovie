@@ -73,6 +73,12 @@ test("the parts that no longer meet are named", () => {
   assert.equal(carried.incompatible, null);
   const { lost } = carried;
   assert.ok(lost.length > 0);
+  assert.equal(carried.lostCrossings.length, lost.length);
+  const originals = new Set(net.crossings);
+  for (const [i, crossing] of carried.lostCrossings.entries()) {
+    assert.ok(originals.has(crossing));
+    assert.deepEqual(crossing.on.map(({ part }) => net.parts[part]), lost[i]);
+  }
   for (const names of lost) assert.deepEqual([...names].sort(), ["back", "front"]);
 });
 
