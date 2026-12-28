@@ -12,6 +12,8 @@ import { placeClearancePose } from "./placeClearancePose";
 import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
+import { turnsInItself } from "./turnsInItself";
+import type { IClearancePart } from "./IClearancePart";
 
 /**
  * Walk a domain of any number of parameters from the centres of boxes.
@@ -58,10 +60,61 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
   const scratch: Float64Array = new Float64Array(3);
   /** The places at the centre of the box that is looked at. */
   let middle: Float64Array = new Float64Array(0);
+  const rootStaticLinks: Uint8Array = new Uint8Array(links.length);
+  let rootStaticReady: boolean = false;
+  const domainTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
+  let lastMiddle: Float64Array | null = null;
+  const middleTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
+  function turnsCheck(
+    link: number,
+    part: IClearancePart,
+    first: Float64Array,
+  ): boolean {
+    if (part.axes === null) return false;
+    let chainStatic: boolean = rootStaticReady;
+    if (chainStatic) {
+      for (
+        let k: number = part.link;
+        k !== link && k >= 0;
+        k = links[k]!.parent
+      ) {
+        if (rootStaticLinks[k] === 0) {
+          chainStatic = false;
+          break;
+        }
+      }
+    }
+    if (chainStatic) {
+      let byLink = domainTurnsCache.get(part);
+      if (byLink === undefined) {
+        byLink = new Map();
+        domainTurnsCache.set(part, byLink);
+      }
+      const cached = byLink.get(link);
+      if (cached !== undefined) return cached;
+      const result: boolean = turnsInItself(links, link, part, first, scratch);
+      byLink.set(link, result);
+      return result;
+    }
+    if (lastMiddle !== first) {
+      lastMiddle = first;
+      middleTurnsCache.clear();
+    }
+    let byLink = middleTurnsCache.get(part);
+    if (byLink === undefined) {
+      byLink = new Map();
+      middleTurnsCache.set(part, byLink);
+    }
+    const cached = byLink.get(link);
+    if (cached !== undefined) return cached;
+    const result: boolean = turnsInItself(links, link, part, first, scratch);
+    byLink.set(link, result);
+    return result;
+  }
   /** By each entry of `moves` from there, first for each pair and then for each closed distance. */
   const travels: readonly IPartBounds[] = moves.map((own) =>
     preparePartBounds([...pairs, ...closed], (part, common) =>
-      boundPartTravel(links, part, common, middle, middle, own, scratch),
+      boundPartTravel(links, part, common, middle, middle, own, scratch, turnsCheck),
     ),
   );
   const whole: IPartBounds = travels[0]!;
@@ -101,6 +154,13 @@ export function proveOverBox(walk: IClearanceWalk): boolean {
     const pose: IClearancePose = placeClearancePose(walk, centre);
     middle = pose.places;
     measure(box, centre);
+    if (!rootStaticReady) {
+      const rootMoves = moves[0]!;
+      for (let l: number = 0; l < links.length; ++l)
+        rootStaticLinks[l] =
+          rootMoves[3 * l] === 0 && rootMoves[3 * l + 1] === 0 ? 1 : 0;
+      rootStaticReady = true;
+    }
     for (const bounds of travels) bounds.renew();
     /** What the travel of each closed distance may not reach if the box is to be dropped. */
     const misses: readonly number[] = closed.map(

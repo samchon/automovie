@@ -5,6 +5,7 @@ import type { IClearanceEnd } from "./IClearanceEnd";
 import type { IClearanceFinding } from "./IClearanceFinding";
 import type { IClearanceOpen } from "./IClearanceOpen";
 import type { IClearancePair } from "./IClearancePair";
+import type { IClearancePart } from "./IClearancePart";
 import type { IClearancePose } from "./IClearancePose";
 import type { IClearanceWalk } from "./IClearanceWalk";
 import type { IPartBounds } from "./IPartBounds";
@@ -21,6 +22,7 @@ import { preparePartBounds } from "./preparePartBounds";
 import { readClearanceEnd } from "./readClearanceEnd";
 import { readClosedDistance } from "./readClosedDistance";
 import { sweptApart } from "./sweptApart";
+import { turnsInItself } from "./turnsInItself";
 
 /**
  * Walk a domain of one parameter from its two ends.
@@ -52,6 +54,61 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   let placed: number = 0;
   /** The span of which `moves` tells. */
   let varied: readonly [IClearancePose, IClearancePose] | null = null;
+  /** Whether each link is static across the entire root domain, filled after root vary. */
+  const rootStaticLinks: Uint8Array = new Uint8Array(links.length);
+  let rootStaticReady: boolean = false;
+  const domainTurnsCache: Map<IClearancePart, Map<number, boolean>> = new Map();
+  const poseTurnsCache: Map<
+    Float64Array,
+    Map<IClearancePart, Map<number, boolean>>
+  > = new Map();
+  function turnsCheck(
+    link: number,
+    part: IClearancePart,
+    first: Float64Array,
+  ): boolean {
+    if (part.axes === null) return false;
+    let chainStatic: boolean = rootStaticReady;
+    if (chainStatic) {
+      for (
+        let k: number = part.link;
+        k !== link && k >= 0;
+        k = links[k]!.parent
+      ) {
+        if (rootStaticLinks[k] === 0) {
+          chainStatic = false;
+          break;
+        }
+      }
+    }
+    if (chainStatic) {
+      let byLink = domainTurnsCache.get(part);
+      if (byLink === undefined) {
+        byLink = new Map();
+        domainTurnsCache.set(part, byLink);
+      }
+      const cached = byLink.get(link);
+      if (cached !== undefined) return cached;
+      const result: boolean = turnsInItself(links, link, part, first, scratch);
+      byLink.set(link, result);
+      return result;
+    }
+    let byPart = poseTurnsCache.get(first);
+    if (byPart === undefined) {
+      byPart = new Map();
+      poseTurnsCache.set(first, byPart);
+    }
+    let byLink = byPart.get(part);
+    if (byLink === undefined) {
+      byLink = new Map();
+      byPart.set(part, byLink);
+    }
+    const cached = byLink.get(link);
+    if (cached !== undefined) return cached;
+    const result: boolean = turnsInItself(links, link, part, first, scratch);
+    byLink.set(link, result);
+    return result;
+  }
   /** Over that span, first for each pair and then for each closed distance. */
   const travels: IPartBounds = preparePartBounds(
     [...pairs, ...closed],
@@ -64,6 +121,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         varied![1].places,
         moves,
         scratch,
+        turnsCheck,
       ),
   );
   const accelerations: IPartBounds = preparePartBounds(pairs, (part, common) =>
@@ -76,6 +134,7 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       moves,
       rates,
       scratch,
+      turnsCheck,
     ),
   );
   /** Where the walk writes what it finds of each pair. */
@@ -116,6 +175,9 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   }
   const end: IClearancePose = to > from ? place(to) : start;
   vary(start, end);
+  for (let l: number = 0; l < links.length; ++l)
+    rootStaticLinks[l] = moves[3 * l] === 0 && moves[3 * l + 1] === 0 ? 1 : 0;
+  rootStaticReady = true;
   const enough: boolean = walkOver([
     {
       from: start,

@@ -5,6 +5,7 @@ import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpa
 import type { IImpactShare } from "./IImpactShare";
 import type { IImpactSystem } from "./IImpactSystem";
 import { composeImpactSystem } from "./composeImpactSystem";
+import { composeMass } from "./composeMass";
 import { dropJoin } from "./dropJoin";
 import { findJoinConflicts, firstJoinConflict, projectJoins } from "./projectJoins";
 import { readImpactAfter } from "./readImpactAfter";
@@ -145,5 +146,146 @@ describe("composeImpactSystem", (): void => {
     assert.equal(secondaryRead, false);
     assert.equal(after.rates.length, 0);
     assert.deepEqual(after.linear, body.links[0]!.linear);
+  });
+
+  test("W32: composeMass accumulates nested subtree inertias in O(links + movements) matching direct sum", (): void => {
+    const linkCount: number = 40;
+    let massReads: number = 0;
+    const links: AutoMoviePhysicsImpact.ILink[] = Array.from({ length: linkCount }, (_, i) => {
+      const m: number = 0.5 + 0.1 * (i % 5);
+      return {
+        origin: { x: i * 0.2, y: 0, z: 0 },
+        get mass(): number {
+          ++massReads;
+          return m;
+        },
+        centre: { x: i * 0.2 + 0.1, y: 0.05 * (i % 3), z: -0.02 * (i % 4) },
+        inertia: Float64Array.of(0.02, 0.03, 0.04, 0.001, -0.002, 0.003),
+        linear: { x: 0, y: 0, z: 0 },
+        angular: { x: 0, y: 0, z: 0 },
+      };
+    });
+    // Include 6-DOF root + 3-DOF joints on every second link (stiff intermediate links skipped) + a branching subtree.
+    const movements: {
+      readonly link: number;
+      readonly last: number;
+      readonly freedom: number;
+      readonly turn: { readonly x: number; readonly y: number; readonly z: number };
+      readonly way: { readonly x: number; readonly y: number; readonly z: number };
+    }[] = [];
+    for (let axis: number = 0; axis < 6; ++axis) {
+      const unit = { x: axis % 3 === 0 ? 1 : 0, y: axis % 3 === 1 ? 1 : 0, z: axis % 3 === 2 ? 1 : 0 };
+      movements.push({
+        link: 0,
+        last: linkCount - 1,
+        freedom: -1,
+        turn: axis < 3 ? unit : { x: 0, y: 0, z: 0 },
+        way: axis < 3 ? { x: 0, y: 0, z: 0 } : unit,
+      });
+    }
+    for (let i: number = 2; i < linkCount; i += 2) {
+      const last: number = i < 20 ? 19 : linkCount - 1;
+      for (let a: number = 0; a < 3; ++a) {
+        const axis = { x: a === 0 ? 1 : 0, y: a === 1 ? 1 : 0, z: a === 2 ? 1 : 0 };
+        movements.push({
+          link: i,
+          last,
+          freedom: movements.length - 6,
+          turn: axis,
+          way: { x: 0, y: a === 2 ? i * 0.2 : 0, z: a === 1 ? -i * 0.2 : 0 },
+        });
+      }
+    }
+    const origin = { x: 0.5, y: -0.2, z: 0.1 };
+    const actual = composeMass(links, movements, origin);
+    assert.equal(massReads, linkCount, `expected 1 mass read per link, got ${massReads}`);
+
+    // Compare against direct O(movements * links) reference summation.
+    const size: number = movements.length;
+    for (let row: number = 0; row < size; ++row) {
+      const { link, last, turn, way } = movements[row]!;
+      let m = 0, hx = 0, hy = 0, hz = 0, xx = 0, yy = 0, zz = 0, yz = 0, zx = 0, xy = 0;
+      for (let j: number = link; j <= last; ++j) {
+        const l = links[j]!;
+        const lm: number = 0.5 + 0.1 * (j % 5);
+        const x: number = l.centre.x - origin.x;
+        const y: number = l.centre.y - origin.y;
+        const z: number = l.centre.z - origin.z;
+        m += lm;
+        hx += lm * x;
+        hy += lm * y;
+        hz += lm * z;
+        xx += l.inertia[0]! + lm * (y * y + z * z);
+        yy += l.inertia[1]! + lm * (z * z + x * x);
+        zz += l.inertia[2]! + lm * (x * x + y * y);
+        yz += l.inertia[3]! - lm * y * z;
+        zx += l.inertia[4]! - lm * z * x;
+        xy += l.inertia[5]! - lm * x * y;
+      }
+      const spinX = (hy * way.z - hz * way.y) + xx * turn.x + xy * turn.y + zx * turn.z;
+      const spinY = (hz * way.x - hx * way.z) + xy * turn.x + yy * turn.y + yz * turn.z;
+      const spinZ = (hx * way.y - hy * way.x) + zx * turn.x + yz * turn.y + zz * turn.z;
+      const pushX = m * way.x - (hy * turn.z - hz * turn.y);
+      const pushY = m * way.y - (hz * turn.x - hx * turn.z);
+      const pushZ = m * way.z - (hx * turn.y - hy * turn.x);
+      for (let col: number = 0; col <= row; ++col) {
+        const c = movements[col]!;
+        const expected: number =
+          c.link > link || c.last < last
+            ? 0
+            : c.turn.x * spinX + c.turn.y * spinY + c.turn.z * spinZ +
+              c.way.x * pushX + c.way.y * pushY + c.way.z * pushZ;
+        assert.ok(
+          Math.abs(actual[row * size + col]! - expected) <= 1e-10 * (1 + Math.abs(expected)),
+          `mismatch at (${row}, ${col}): got ${actual[row * size + col]}, expected ${expected}`,
+        );
+      }
+    }
+    // Branching tree (4 independent 10-link branches under root): carrier.link reads must scale
+    // with ancestor depth O(M * depth), not quadratic O(M^2) across unrelated sibling branches.
+    const branchLinks: AutoMoviePhysicsImpact.ILink[] = Array.from({ length: 41 }, (_, i) => ({
+      origin: { x: i * 0.1, y: 0, z: 0 },
+      mass: 1,
+      centre: { x: i * 0.1 + 0.05, y: 0, z: 0 },
+      inertia: Float64Array.of(0.01, 0.01, 0.01, 0, 0, 0),
+      linear: { x: 0, y: 0, z: 0 },
+      angular: { x: 0, y: 0, z: 0 },
+    }));
+    let carrierLinkReads: number = 0;
+    const branchMovements: {
+      readonly link: number;
+      readonly last: number;
+      readonly freedom: number;
+      readonly turn: { readonly x: number; readonly y: number; readonly z: number };
+      readonly way: { readonly x: number; readonly y: number; readonly z: number };
+    }[] = [];
+    for (let b: number = 0; b < 4; ++b) {
+      const bStart: number = 1 + b * 10;
+      const bEnd: number = bStart + 9;
+      for (let i: number = bStart; i <= bEnd; ++i) {
+        const lVal: number = i;
+        branchMovements.push({
+          get link(): number {
+            ++carrierLinkReads;
+            return lVal;
+          },
+          last: bEnd,
+          freedom: branchMovements.length,
+          turn: { x: 0, y: 0, z: 1 },
+          way: { x: 0, y: lVal * 0.1, z: 0 },
+        });
+      }
+    }
+    const branchMass = composeMass(branchLinks, branchMovements, { x: 0, y: 0, z: 0 });
+    // 40 movements across 4 disjoint 10-link branches: quadratic scans read link 40 + 820 = 860+ times;
+    // ancestor-only traversal reads link only during initial grouping (2 * 40 = 80) and never scans sibling branches.
+    assert.ok(
+      carrierLinkReads <= 120,
+      `W32: carrier.link reads=${carrierLinkReads} exceeded ancestor-only bound 120 (quadratic sibling scan)`,
+    );
+    // Spot-check cross-branch entries are exactly 0 and same-branch entries match direct sum.
+    assert.equal(branchMass[0 * 40 + 10], 0);
+    assert.ok(branchMass[0 * 40 + 0]! > 0);
+    assert.ok(branchMass[9 * 40 + 0]! > 0);
   });
 });

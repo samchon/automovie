@@ -593,36 +593,39 @@ function chooseStepCount(
 ): number {
   const dt: number = end - start;
   const { meshes, cords, rigids, holds, distance, props: { gravity } } = one;
-  // Resolve a possible tear or a changing axis within the requested clock tolerance.
-  const changing: boolean = !turnsEvenly(one, from, start, end);
+  if (meshes) {
+    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
+    return Math.max(1, Math.ceil(MAX_STEPS.meshes * dt - SAME));
+  }
   // Rolling resistance couples the normal force to a moment. A joint or
   // a common load can likewise transfer a correction between free links.
   // Choose their clock before solving so residuals cannot change time.
-  const coupled = rigids.length > 1 && (
+  const coupled: boolean = rigids.length > 1 && (
     one.joints.some(({ off }) => off === null) ||
     span.system.holds.some((node) => node >= 0) ||
     span.outside.some((reader) => reader !== null)
   );
-  const critical: boolean = changing || coupled ||
+  const cheapCritical: boolean = coupled ||
     cords.some(({ cord }) => cord.breaks !== undefined) ||
     span.outside.some((reader) => reader?.limits.length) ||
     (rigids.length > 0 &&
       span.meets.some(({ rule }) => rule.layers.length > 0 || rule.rolling > 0));
+  // Resolve a possible tear or a changing axis within the requested clock tolerance.
+  const changing: boolean = !cheapCritical &&
+    rigids.length > 0 &&
+    !turnsEvenly(one, from, start, end);
+  const critical: boolean = cheapCritical || changing;
   const maxRate: number = critical
     ? Math.max(
-        MAX_STEPS[meshes ? "meshes" : "strung"],
+        MAX_STEPS.strung,
         Math.min(MAX_STEPS.meshes, 1 / one.time),
       )
-    : MAX_STEPS[meshes ? "meshes" : cords.length > 0 ? "strung" : "rigid"];
-  if (meshes) {
-    // Preserve full XPBD compliance for sheets and volumes; stepLoose is already skipped when cords/rigids are absent or flown.
-    return Math.max(1, Math.ceil(maxRate * dt - SAME));
-  }
+    : MAX_STEPS[cords.length > 0 ? "strung" : "rigid"];
   const hasClosing: boolean = holds.some(
     (hold) => hold.closes !== undefined && hold.closes > 0 && start < hold.during.start + hold.closes,
   );
   const hasContactsOrConstraints: boolean =
-    changing ||
+    critical ||
     span.pairs.length > 0 ||
     span.meets.length > 0 ||
     span.system.holds.some((node) => node >= 0) ||

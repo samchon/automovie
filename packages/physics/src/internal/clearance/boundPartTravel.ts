@@ -29,6 +29,7 @@ export function boundPartTravel(
   last: Float64Array,
   moves: Float64Array,
   scratch: Float64Array,
+  turnsCheck?: (link: number, part: IClearancePart, places: Float64Array) => boolean,
 ): number {
   const { link: outer, ball } = part;
   placePoint(first, 7 * outer, ball, 0, scratch);
@@ -60,7 +61,11 @@ export function boundPartTravel(
     if (
       inner > 0 ||
       turns > 0 ||
-      !(link === outer ? part.spins : turnsInItself(links, link, part, first, scratch))
+      !(link === outer
+        ? part.spins
+        : turnsCheck !== undefined
+          ? turnsCheck(link, part, first)
+          : turnsInItself(links, link, part, first, scratch))
     )
       turns += turn;
     inner += slide + lever * turn;

@@ -36,6 +36,7 @@ export function pressSolids(
   pairs: readonly ILoosePair[],
   readings: readonly AutoMoviePhysicsClearanceReading.IReading[],
 ): void {
+  if (pairs.length === 0) return;
   const { one, meshes: { walls }, sweep, from, kept, frames, radii, left, glues, touches, bounces } = run;
   const { solids, masses, meshes, distance: tolerance, props: { gravity } } = one;
   const { length, places } = sweep;

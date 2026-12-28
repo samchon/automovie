@@ -904,4 +904,125 @@ describe("proveClearance invalid-bound/read safety, overflow-safe bounds, and li
     assert.ok(calls <= 3, `cylinderSides must terminate when excess stops decreasing (calls=${calls})`);
     assert.equal(floored.excess, 1e-12);
   });
+
+  test("W12: proveOverTime caches turnsInItself across halvings for domain-static chains and re-evaluates when an intermediate link bends", (): void => {
+    const cylinder: IAutoMovieRigSolid = {
+      id: "cyl",
+      kind: "cylinder",
+      material: "wood",
+      radius: 0.25,
+      halfLength: 0.5,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const sphere: IAutoMovieRigSolid = {
+      id: "ball",
+      kind: "sphere",
+      material: "wood",
+      radius: 0.1,
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+    const axisY = { x: 0, y: 1, z: 0 };
+    const prepared = AutoMoviePhysicsClearancePreparing.prepare({
+      links: [
+        { parent: -1, line: axisY, solids: [] },
+        { parent: 0, line: null, solids: [cylinder] },
+        { parent: -1, line: null, solids: [sphere] },
+      ],
+    });
+    assert.equal(prepared.success, true);
+    let lineReads: number = 0;
+    const rawLink0 = prepared.value.links[0]!;
+    const countedPrepared = {
+      ...prepared.value,
+      links: [
+        {
+          ...rawLink0,
+          get line() {
+            ++lineReads;
+            return axisY;
+          },
+        },
+        prepared.value.links[1]!,
+        prepared.value.links[2]!,
+      ],
+    };
+    const grounds = prepareClearanceGrounds()(countedPrepared);
+    // Link 0 spins about Y (2 rad/s), link 1 is fixed to link 0 (static across domain),
+    // link 2 translates along X from 1.0 to 0.40 (distance 0.05 > gap 0.02) forcing halvings.
+    lineReads = 0;
+    let poses: number = 0;
+    const staticProof = proveClearance(grounds, {
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.02 }],
+      closed: [],
+      domain: [{ from: 0, to: 1 }],
+      resolution: Float64Array.of(0.01),
+      slack: 0.001,
+      until: "first",
+      most: 100,
+      place(at, out) {
+        ++poses;
+        const t: number = at[0]!;
+        const half: number = t; // theta = 2*t
+        const sy: number = AutoMovieGeometryMath.sin(half);
+        const cy: number = AutoMovieGeometryMath.cos(half);
+        // link 0 and link 1 share origin and Y-rotation
+        out.set([0, 0, 0, 0, sy, 0, cy], 0);
+        out.set([0, 0, 0, 0, sy, 0, cy], 7);
+        // link 2 dips toward x=0.40 at t=0.5 from x=0.70 at endpoints, forcing multiple halvings
+        const u: number = 2 * t - 1;
+        out.set([0.40 + 0.30 * u * u, 0, 0, 0, 0, 0, 1], 14);
+      },
+      vary(from, to, out) {
+        const dt: number = to[0]! - from[0]!;
+        out.fill(0);
+        out[1] = 2 * dt; // link 0 turns
+        out[6] = 1.5 * dt; // link 2 slides
+      },
+    });
+    assert.equal(staticProof.success, true);
+    assert.equal(staticProof.value[0]!.type, "clear");
+    assert.ok(poses >= 6, `expected multiple halvings, got ${poses} poses`);
+    // Each of the (2 * poses - 3) spans reads links[0].line twice in readLever; with W12 caching,
+    // turnsInItself reads links[0].line only once across the entire proof (+2), instead of +2 per span.
+    const maxExpectedReads: number = 2 * (2 * poses - 3) + 2;
+    assert.ok(lineReads <= maxExpectedReads, `lineReads=${lineReads} exceeded cached bound ${maxExpectedReads} for ${poses} poses`);
+
+    // Positive control: when intermediate link 1 bends 90 deg at t in [0.25, 0.75] (aligned on [0, 0.25],
+    // horizontal along X on [0.75, 1]), spinning link 0 sweeps the cylinder into link 2 at x = 0.45.
+    const bentProof = proveClearance(grounds, {
+      pairs: [{ type: "apart", a: 1, b: 2, gap: 0.02 }],
+      closed: [],
+      domain: [{ from: 0, to: 1 }],
+      resolution: Float64Array.of(0.01),
+      slack: 0.001,
+      until: "first",
+      most: 200,
+      place(at, out) {
+        const t: number = at[0]!;
+        const halfSpin: number = t;
+        const sy: number = AutoMovieGeometryMath.sin(halfSpin);
+        const cy: number = AutoMovieGeometryMath.cos(halfSpin);
+        out.set([0, 0, 0, 0, sy, 0, cy], 0);
+        // Bend link 1 about Z from 0 (t<=0.25) to pi/2 (t>=0.75), tilting cylinder axis into XZ plane.
+        const bend: number = t <= 0.25 ? 0 : t >= 0.75 ? Math.PI / 2 : ((t - 0.25) / 0.5) * (Math.PI / 2);
+        const sz: number = AutoMovieGeometryMath.sin(bend / 2);
+        const cz: number = AutoMovieGeometryMath.cos(bend / 2);
+        // q = qY(2t) * qZ(bend)
+        out.set([0, 0, 0, -sy * sz, sy * cz, cy * sz, cy * cz], 7);
+        out.set([0.45, 0, 0, 0, 0, 0, 1], 14);
+      },
+      vary(from, to, out) {
+        const a: number = from[0]!;
+        const b: number = to[0]!;
+        const dt: number = b - a;
+        out.fill(0);
+        out[1] = 2 * dt; // link 0 turns
+        const bendStart: number = Math.max(a, 0.25);
+        const bendEnd: number = Math.min(b, 0.75);
+        out[4] = bendEnd > bendStart ? ((bendEnd - bendStart) / 0.5) * (Math.PI / 2) : 0; // link 1 bends only on [0.25, 0.75]
+      },
+    });
+    assert.equal(bentProof.success, true);
+    assert.equal(bentProof.value[0]!.type, "below", "bending intermediate link must not reuse aligned turnsInItself=true");
+  });
 });

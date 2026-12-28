@@ -51,6 +51,7 @@ export function pullSheet(
   evens: readonly (Float64Array | null)[] = own.fabrics.map((fabric, cell) =>
     readSheetGives(fabric, shape.areas[cell]!),
   ),
+  outMiss?: { value: number },
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
   const { cells, threads } = orders[own.matter]!;
@@ -149,7 +150,10 @@ export function pullSheet(
     // Adjacent triangles can undo a stiff sheet's first projection. Stop at
     // the requested distance, or once a correction no longer improves it.
     let miss: number = residual();
-    if (miss <= distance) return out;
+    if (miss <= distance) {
+      if (outMiss !== undefined) outMiss.value = miss;
+      return out;
+    }
     const at: number = 3 * first;
     const end: number = at + 3 * shape.count;
     const spanLen: number = end - at;
@@ -192,6 +196,7 @@ export function pullSheet(
       }
       miss = next;
     }
+    if (outMiss !== undefined) outMiss.value = miss;
     return out;
   }
   for (let passAcross: number = 0; passAcross < 2; ++passAcross) {

@@ -14,6 +14,16 @@ const ROUNDING: number = 256 * Number.EPSILON;
 
 const { factor4x4, solve4x4, solve4x4Transposed } = SupportLoadSolver4x4;
 
+/** Reusable 4-column feasible basis saved across queries on the same contacts. */
+export interface ILoadWarmBasis {
+  readonly owners: Int32Array;
+  readonly forces: Float64Array;
+  readonly push: Float64Array;
+  readonly demand: Float64Array;
+  readonly shares: Float64Array;
+  valid: boolean;
+}
+
 /**
  * Prepare the search over the loads that contacts put on a body.
  *
@@ -29,12 +39,14 @@ const { factor4x4, solve4x4, solve4x4Transposed } = SupportLoadSolver4x4;
  * @param push The demanded total force, whose vertical part is one.
  * @param demand Total force and, over the extent, moment about it.
  * @param extent Farthest contact from the mean of all, metres.
+ * @param warm Optional feasible 4-column basis from a prior `carry()` on the same bearings.
  */
 export function prepareLoadSearch(
   bearings: readonly IBearing[],
   push: Vector,
   demand: Float64Array,
   extent: number,
+  warm?: ILoadWarmBasis,
 ) {
   /** Contact of each basic force, -1 where the demand is still missing. */
   const owners: Int32Array = new Int32Array(ROWS).fill(-1);
@@ -51,13 +63,94 @@ export function prepareLoadSearch(
   const trialLu: Float64Array = new Float64Array(16);
   const piv: Int32Array = new Int32Array(4);
   const trialPiv: Int32Array = new Int32Array(4);
-  for (let row: number = 0; row < ROWS; ++row) {
-    const sign: number = demand[row]! < 0 ? -1 : 1;
-    shares[row] = Math.abs(demand[row]!);
-    order[row * ROWS + row] = 1;
-    basis[row * 4 + row] = sign;
-    lu[row * 4 + row] = sign;
-    piv[row] = row;
+  let warmFeasible: boolean = false;
+  if (warm !== undefined && warm.valid) {
+    let ok: boolean = true;
+    for (let col: number = 0; col < ROWS; ++col) {
+      const owner: number = warm.owners[col]!;
+      if (owner < 0 || owner >= bearings.length) {
+        ok = false;
+        break;
+      }
+      const { arm } = bearings[owner]!;
+      const fx: number = warm.forces[3 * col]!;
+      const fy: number = warm.forces[3 * col + 1]!;
+      const fz: number = warm.forces[3 * col + 2]!;
+      const mx: number = arm.y * fz - arm.z * fy;
+      const my: number = arm.z * fx - arm.x * fz;
+      const mz: number = arm.x * fy - arm.y * fx;
+      trialBasis[col] = fx;
+      trialBasis[4 + col] = fy;
+      trialBasis[8 + col] = fz;
+      trialBasis[12 + col] = (mx * push.x + my * push.y + mz * push.z) / extent;
+      places[2 * col] = mz;
+      places[2 * col + 1] = -mx;
+    }
+    if (ok && factor4x4(trialBasis, trialLu, trialPiv)) {
+      const sameQuery: boolean =
+        warm.push[0] === push.x &&
+        warm.push[1] === push.y &&
+        warm.push[2] === push.z &&
+        warm.demand[0] === demand[0] &&
+        warm.demand[1] === demand[1] &&
+        warm.demand[2] === demand[2] &&
+        warm.demand[3] === demand[3];
+      let feasible: boolean = true;
+      if (sameQuery) {
+        shares.set(warm.shares);
+      } else {
+        solve4x4(trialLu, trialPiv, demand, shares);
+        const wholeDemand: number =
+          Math.abs(demand[0]!) +
+          Math.abs(demand[1]!) +
+          Math.abs(demand[2]!) +
+          Math.abs(demand[3]!);
+        for (let row: number = 0; row < ROWS; ++row) {
+          const s: number = shares[row]!;
+          if (s < -ROUNDING) {
+            feasible = false;
+            break;
+          }
+          if (Math.abs(s) <= ROUNDING) shares[row] = 0;
+        }
+        if (feasible) {
+          let res: number = 0;
+          for (let r: number = 0; r < ROWS; ++r) {
+            const sum: number =
+              trialBasis[r * 4]! * shares[0]! +
+              trialBasis[r * 4 + 1]! * shares[1]! +
+              trialBasis[r * 4 + 2]! * shares[2]! +
+              trialBasis[r * 4 + 3]! * shares[3]!;
+            res += Math.abs(sum - demand[r]!);
+          }
+          if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
+        }
+      }
+      if (feasible) {
+        for (let i: number = 0; i < 16; ++i) {
+          basis[i] = trialBasis[i]!;
+          lu[i] = trialLu[i]!;
+        }
+        for (let row: number = 0; row < ROWS; ++row) {
+          piv[row] = trialPiv[row]!;
+          owners[row] = warm.owners[row]!;
+          order[row * ROWS + row] = 1;
+        }
+        forces.set(warm.forces);
+        warmFeasible = true;
+      }
+    }
+  }
+  if (!warmFeasible) {
+    places.fill(0);
+    for (let row: number = 0; row < ROWS; ++row) {
+      const sign: number = demand[row]! < 0 ? -1 : 1;
+      shares[row] = Math.abs(demand[row]!);
+      order[row * ROWS + row] = 1;
+      basis[row * 4 + row] = sign;
+      lu[row * 4 + row] = sign;
+      piv[row] = row;
+    }
   }
 
   // The entering force: its contact, its column, its place and its trade against the basis.
@@ -307,6 +400,30 @@ export function prepareLoadSearch(
      * since their rounding grows with them.
      */
     carry(): { readonly success: boolean; readonly outcome: ILoadOutcome } {
+      if (warmFeasible) {
+        let x: number = 0;
+        let z: number = 0;
+        let held: number = 0;
+        for (let row: number = 0; row < ROWS; ++row) {
+          const share: number = shares[row]!;
+          held += share;
+          x += share * places[2 * row]!;
+          z += share * places[2 * row + 1]!;
+        }
+        return {
+          success: true,
+          outcome: {
+            value: 0,
+            open: false,
+            x,
+            z,
+            held,
+            excess: 0,
+            moment: { x: 0, y: 0, z: 0 },
+            force: { x: 0, y: 0, z: 0 },
+          },
+        };
+      }
       const whole: number =
         Math.abs(demand[0]!) +
         Math.abs(demand[1]!) +
@@ -316,7 +433,25 @@ export function prepareLoadSearch(
         -value <= ROUNDING * whole ||
         excess <= Math.max(ROUNDING, -SUPPORT_RESOLUTION * value));
       const success: boolean = -outcome.value <= CARRIED * Math.max(whole, outcome.held);
-      if (success) settle();
+      if (success) {
+        settle();
+        if (
+          warm !== undefined &&
+          owners[0]! >= 0 &&
+          owners[1]! >= 0 &&
+          owners[2]! >= 0 &&
+          owners[3]! >= 0
+        ) {
+          warm.owners.set(owners);
+          warm.forces.set(forces);
+          warm.push[0] = push.x;
+          warm.push[1] = push.y;
+          warm.push[2] = push.z;
+          warm.demand.set(demand);
+          warm.shares.set(shares);
+          warm.valid = true;
+        }
+      }
       return { success, outcome };
     },
 
