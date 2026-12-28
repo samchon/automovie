@@ -398,3 +398,40 @@ test("mirrors symmetric left and right ball swing targets in half the poses", ()
       assert.ok(Math.abs(mirrored.targets[k]!.normals![i]! - unmirrored.targets[k]!.normals![i]!) < 1e-5);
   }
 });
+
+for (const count of [16, 32])
+  test(`folded swings index ${count} unrelated links only once per fold reader on a hint miss`, (): void => {
+    const { mesh, rig } = asymmetricSwing();
+    const prepared = prepareBodyTargetPoser(mesh, rig);
+    function sample(reverse: boolean) {
+      let reads: number = 0;
+      let poses: number = 0;
+      const targets = prepareSwingTargets(mesh, rig, LINES, 1e-4, undefined, {
+        ...prepared,
+        place(values) {
+          ++poses;
+          const placed = prepared.place(values);
+          const bones = placed.bones.slice();
+          if (reverse) bones.reverse();
+          for (let i: number = 0; i < count; ++i)
+            bones.push({
+              ...placed.bones[0]!,
+              get bone(): string {
+                ++reads;
+                return `spare${i}`;
+              },
+            });
+          return { ...placed, bones };
+        },
+      });
+      return { targets, reads, poses };
+    }
+    const ordered = sample(false);
+    const reversed = sample(true);
+    assert.equal(ordered.poses, 6);
+    assert.equal(reversed.poses, ordered.poses);
+    assert.deepEqual(reversed.targets, ordered.targets);
+    // Each seen swing uses the wide and ordinary fold. The rest of the
+    // blend reads the same links in both orders.
+    assert.equal(reversed.reads - ordered.reads, 2 * count * ordered.poses);
+  });
