@@ -133,20 +133,32 @@ export function measureFeatureEdges(
     prepareNearEdges(edges, reach);
   const triangles: number[][] = corners.map(
     (triangle: IAutoMovieVector3[]): number[] => {
+      const candidates: number[] = nearEdges(triangle);
+      if (candidates.length === 0) return [];
       const distanceToTriangle: ReturnType<
         typeof prepareSegmentTriangleDistance
       > = prepareSegmentTriangleDistance(triangle);
+      const t0: IAutoMovieVector3 = triangle[0]!;
+      const t1: IAutoMovieVector3 = triangle[1]!;
+      const t2: IAutoMovieVector3 = triangle[2]!;
       let convexBound: number = reach;
       let concaveBound: number = reach;
       const near: [number, number][] = [];
-      for (const index of nearEdges(triangle)) {
+      for (let i: number = 0; i < candidates.length; ++i) {
+        const index: number = candidates[i]!;
         const { segment, end, distance, convex } = segments[index]!;
         const least: number = distanceToTriangle(segment, end);
         if (least > (convex ? convexBound : concaveBound)) continue;
         near.push([least, index]);
-        const most: number = Math.max(...triangle.map(distance));
-        if (convex) convexBound = Math.min(convexBound, most);
-        else concaveBound = Math.min(concaveBound, most);
+        const d0: number = distance(t0);
+        const d1: number = distance(t1);
+        const d2: number = distance(t2);
+        const most: number = d0 > d1 ? (d0 > d2 ? d0 : d2) : d1 > d2 ? d1 : d2;
+        if (convex) {
+          if (most < convexBound) convexBound = most;
+        } else if (most < concaveBound) {
+          concaveBound = most;
+        }
       }
       return near
         .filter(
