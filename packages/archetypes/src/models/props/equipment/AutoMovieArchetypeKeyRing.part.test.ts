@@ -104,8 +104,8 @@ test("hangs another key on every place of the ring", () => {
       -0.04 * Math.sin(radians(60)),
     ], "swung tag");
     const tagMass: number = 0.04 * 0.02 * 0.003 * 925;
-    // The wire has twelve sides, which enclose three times the square of its radius.
-    const ring: number = 2 * DISC * 0.015 * 3 * 0.001 * 0.001 * 7850;
+    // The wire has twelve sides, which enclose three times the square of its radius, revolved round 2*pi.
+    const ring: number = 2 * Math.PI * 0.015 * 3 * 0.001 * 0.001 * 7850;
     assert.ok(Math.abs(weigh("ring").mass - tagMass - ring) <= 1e-9);
   });
 });

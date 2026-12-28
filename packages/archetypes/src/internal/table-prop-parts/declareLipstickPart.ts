@@ -72,10 +72,11 @@ export function declareLipstickPart(
       bore: inner,
       at: at(plus(baseLength, times(0.5, bore))),
     }),
-    // The cup fills the case below the bullet, and touches its floor when in.
+    // The hollow cup holds the bullet inside the case, with a central bore for the twist spindle.
     cup: rodPiece(times(0.5, plus(bullet, inner)), cup, {
       ...along,
       color: colors.works,
+      bore: times(0.5, bullet),
       at: at(less(caseLength, times(0.5, cup))),
       on: "bullet",
     }),

@@ -15,7 +15,7 @@ type Measure = IObjectPart.Measure;
 const { plus, less, times } = MEASURE;
 
 /** Density of cut tobacco and of filter fibre alike, kg/m³. With it the reference has its mass. */
-const LOOSE: number = 222;
+const LOOSE: number = 219;
 
 /** Where the fingers hold it unless the author says, a share of the paper: just past the filter. */
 const PINCH: number = 0.17;

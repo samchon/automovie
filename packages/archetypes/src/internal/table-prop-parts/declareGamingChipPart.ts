@@ -15,7 +15,7 @@ import { stackSites } from "./stackSites";
 const { times } = MEASURE;
 
 /** Density of the filled plastic of a chip, kg/m³. With it the reference chip has its mass. */
-const FILLED: number = 2580;
+const FILLED: number = 2537;
 
 /** One plastic chip lying flat on its underside. */
 export function declareGamingChipPart(

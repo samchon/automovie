@@ -26,7 +26,7 @@ const POINT = { pointLength: 0.012, tipDiameter: 0.001, pinch: 0.03 } as const;
  * Density of a barrel with its refill and the air in it, kg/m³. With it the reference pen has
  * its mass.
  */
-const FILLED: number = 802;
+const FILLED: number = 789;
 
 /**
  * A round pen lying on the ground along `+Z`, its writing tip at the far end. A click button

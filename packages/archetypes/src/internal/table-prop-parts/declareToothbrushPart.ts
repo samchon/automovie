@@ -23,7 +23,7 @@ const { plus, less, times } = MEASURE;
  * Density of a handle moulded of plastic and rubber, kg/m³. With it the reference brush has its
  * mass.
  */
-const MOULDED: number = 1200;
+const MOULDED: number = 1180;
 
 /** The tufts of a row whose author counts none; so many stand on the reference head. */
 const TUFTS: number = 7;
