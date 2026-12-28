@@ -217,6 +217,9 @@ export namespace AutoMovieKinematicsStatementMeasuring {
     /** The links and the gap. */
     readonly pair: AutoMoviePhysicsClearanceProof.IPair;
 
+    /** Metres above the gap reserved for contact by another part of the same pose. */
+    readonly contactReserve?: number;
+
     /** One-link preparations when a goal names only some solids on that link. */
     readonly selected?: {
       readonly a?: AutoMoviePhysicsClearancePreparing.IPrepared;

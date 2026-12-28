@@ -28,6 +28,7 @@ import type { RepeatsAnswer } from "./RepeatsAnswer";
 import { goAlong } from "./goAlong";
 import { indexPairs } from "./indexPairs";
 import { narrowPose } from "./narrowPose";
+import { prepareContactReserve } from "./prepareContactReserve";
 import { solidsOf } from "./solidsOf";
 import { standFolded } from "./standFolded";
 import { weighUnknowns } from "./weighUnknowns";
@@ -85,6 +86,9 @@ export function solveMoment(
   const index: ReturnType<typeof indexPairs> | null = props.solids === null || order.parts.length < 2
     ? null
     : indexPairs(props.solids.solids.pairs);
+  const reserve = index && props.solids
+    ? prepareContactReserve(props, props.solids.solids, index)
+    : undefined;
   const parts: AutoMovieKinematicsPoseSolve.ISolved[] = [];
   /** What has moved since the loads were placed, or `null` before that. Setting a single joint reads none of them. */
   let moved: IAutoMovieResolvedPart.IUnknown[] | null = null;
@@ -151,7 +155,7 @@ export function solveMoment(
           new Set(bodies),
           new Set(),
           new Set(part.statements),
-          { staging, reads, unknowns: part.unknowns, ...(index && { index }) },
+          { staging, reads, unknowns: part.unknowns, ...(index && { index }), ...(reserve && { reserve }) },
         );
     const known: AutoMovieKinematicsPoseSolve.ISolved | null = props.reach === undefined && masses.length === 0 && solids === null
       ? settleJoint(

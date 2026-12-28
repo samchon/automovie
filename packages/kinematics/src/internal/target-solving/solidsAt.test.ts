@@ -24,7 +24,9 @@ import { placeBody } from "../test/trial/placeBody";
 import { spanOf } from "../test/trial/spanOf";
 import { timeStaging } from "../test/trial/timeStaging";
 import { layWays } from "../way-playing/layWays";
+import { indexPairs } from "./indexPairs";
 import { isGoalMet } from "./isGoalMet";
+import { prepareContactReserve } from "./prepareContactReserve";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
 import { withoutBlows } from "./withoutBlows";
@@ -120,6 +122,78 @@ const BLOCK: IAutoMovieRig = {
 };
 
 describe("solidsAt", (): void => {
+  test("a proximal slide leaves its distal pad at contact when both close on the same block", () => {
+    // The second slide is carried by the first and can only move inward.
+    // Its pad projects 20 mm past the first, so it stops that slide at 40 mm.
+    const hand: IAutoMovieRig = {
+      ...VICE,
+      joints: [VICE.joints![0]!, {
+        ...VICE.joints![1]!, parent: "leftJaw",
+        motion: { type: "axes", axes: [{
+          id: "along", motion: "slide", direction: { x: -1, y: 0, z: 0 },
+          range: { least: 0, most: 0.01 }, rest: 0,
+        }] },
+      }],
+    };
+    const timed = timeStaging({
+      ...TRIAL_SETTING, id: "carried-pad", end: atMoment("end"),
+      tolerance: { distance: 0.001, angle: 0.5, time: 0.001 },
+      bodies: [placeBody("hand", hand, {}, true), placeBody("block", BLOCK, {}, true)],
+      statements: [
+        momentAt("start", 0), momentAt("close", 1), momentAt("end", 2),
+        {
+          type: "meeting", id: "solid", during: spanOf(atMoment("start")),
+          a: { bodies: ["hand"] }, b: { bodies: ["block"] },
+          law: { type: "solid", depth: 0, moves: "a" },
+        },
+        ...["left", "right"].map((of) => ({
+          type: "goal" as const, id: of, when: { type: "moment" as const, at: atMoment("close") },
+          by: [{ body: "hand", of }],
+          aim: {
+            type: "measure" as const, within: { most: 0 }, tolerance: 0.00002,
+            measure: { type: "clearance" as const, a: { bodies: ["block"] },
+              b: { bodies: ["hand"], only: [{ body: "hand", part: of + "Jaw" }] } },
+          },
+        })),
+      ],
+    });
+    const base = acceptStaged(layBase(timed));
+    const open = [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }];
+    const read = solidsAt(timed, base.pieces, []);
+    for (const side of ["left", "right"] as const) {
+      const { solids } = read(1, side, open)!;
+      const index = indexPairs(solids.pairs);
+      const at = (second: number) => prepareContactReserve({
+        staging: timed.staging, seconds: timed.schedule.seconds, second, side,
+      }, solids, index);
+      assert.equal(at(0.999), undefined);
+      assert.equal(at(1.001), undefined);
+      const reserve = at(1);
+      assert.ok(reserve);
+      const kept = solids.pairs.filter((entry) => entry.statement === 3);
+      assert.equal(kept.length, 2);
+      for (const entry of kept) {
+        const own = new Set([4, 5]);
+        assert.equal(reserve(entry, own), entry);
+        const scoped = reserve(entry, new Set([4]));
+        assert.equal(scoped.pair, entry.pair);
+        if (entry.pair.a === 2 || entry.pair.b === 2) {
+          assert.ok(scoped.contactReserve! > 0 && scoped.contactReserve! < 0.00002);
+          assert.equal(reserve({ ...entry, pair: { ...entry.pair, gap: 0.001 } }, new Set()).contactReserve, undefined);
+        } else assert.equal(scoped, entry);
+        assert.equal(entry.contactReserve, undefined);
+      }
+    }
+    const solved = acceptStaged(solveSecond(timed, {
+      unit: "carried-pad", second: 1, pieces: base.pieces, open,
+      stated: () => false, solved: [],
+    }));
+    const [proximal, distal] = solved.pose.bodies.find(({ body }) => body === 0)!.values;
+    assert.ok(proximal! >= 0.04 && proximal! <= 0.04002, JSON.stringify({ proximal, distal }));
+    assert.ok(distal! >= 0 && distal! <= 0.00002);
+    assert.ok(proximal! - distal! >= 0.04);
+  });
+
   test("a selected ball needs one enclosing volume and clearance has the opposite sign", () => {
     const ball = (id: string, radius: number, x: number) => ({
       kind: "sphere" as const, id, material: "wood", radius,

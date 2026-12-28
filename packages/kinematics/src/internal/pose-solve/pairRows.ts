@@ -61,6 +61,10 @@ export function pairRows(
     found.push({ rank, row: poseRow(freedoms, row, { statement: -1, limit }) });
   };
   const gapOf = (pair: number): number => pairs[pair]!.pair.gap;
+  const keptGap = (pair: number): number => {
+    const reserve = pairs[pair]!.contactReserve;
+    return gapOf(pair) + (reserve !== undefined && reserve > 0 && reserve < slack ? reserve : slack);
+  };
 
   const bounded: Map<number, { readonly asked: IAskedRange; readonly tolerance: number }> = new Map();
   for (const number of statements)
@@ -473,7 +477,7 @@ export function pairRows(
         reading,
       );
       if (boundedMost.size === 0) {
-        boundSolids(close, gapOf, null, slack, distanceTolerance).forEach(add);
+        boundSolids(close, keptGap, null, 0, distanceTolerance).forEach(add);
       } else {
         for (let i: number = 0; i < close.length; ++i) {
           const one: ISolidGap = close[i]!;
@@ -503,7 +507,7 @@ export function pairRows(
               add,
             );
           } else {
-            boundSolids([one], gapOf, null, slack, distanceTolerance).forEach(
+            boundSolids([one], keptGap, null, 0, distanceTolerance).forEach(
               add,
             );
           }

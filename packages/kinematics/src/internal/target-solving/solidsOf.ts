@@ -7,6 +7,7 @@ import type {
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { bodyOfLink } from "../frame-owners/bodyOfLink";
 import type { indexPairs } from "./indexPairs";
+import type { prepareContactReserve } from "./prepareContactReserve";
 
 /**
  * Leave of some solids the pairs that one of some bodies belongs to, or `null` when there are none.
@@ -102,7 +103,7 @@ export function solidsOf(
     ? null
     : {
         ...solids,
-        pairs,
+        pairs: scope?.reserve ? pairs.map((one) => scope.reserve!(one, required)) : pairs,
         first: all.map((begin, body) => (read.has(body) ? begin : -1)),
       };
 }
@@ -161,6 +162,7 @@ interface ISolidsScope {
   readonly unknowns: readonly IAutoMovieResolvedPart.IUnknown[];
   /** Where each link and statement has its pairs, for solids that several parts ask for. */
   readonly index?: ReturnType<typeof indexPairs>;
+  readonly reserve?: ReturnType<typeof prepareContactReserve>;
 }
 
 type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];
