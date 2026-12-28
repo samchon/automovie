@@ -1,7 +1,8 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
+import type { IAutoMovieStagingBody, IAutoMovieVector3 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { LEVEL } from "../../../internal/statement/LEVEL";
 import { ORIGIN } from "../../../internal/statement/ORIGIN";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { shifted } from "../../../internal/statement/shifted";
@@ -40,6 +41,44 @@ const BLOW = {
 } as const;
 
 describe("Bodies that fight", (): void => {
+  test("the same blow turns a swivel head either way only when held at that angle", () => {
+    // The centre follows the two slides. Turning the head leaves that centre
+    // in place, so only a hold can choose its angle at contact.
+    const box = placeBox({ id: "head", half: SMALL, mass: 1, at: START });
+    assert.ok(box.rig.type === "rig");
+    const head: IAutoMovieStagingBody = {
+      ...box, fixed: true,
+      rig: {
+        ...box.rig,
+        links: [{ id: "stand", mass: null, solids: [] }, ...box.rig.links],
+        joints: [{
+          id: "drive", parent: "stand", child: "box", frame: { position: ORIGIN, rotation: LEVEL },
+          motion: { type: "axes", axes: [
+            { id: "lift", motion: "slide", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: null },
+            { id: "reach", motion: "slide", direction: { x: 0, y: 0, z: 1 }, rest: 0, range: null },
+            { id: "turn", motion: "turn", direction: { x: 0, y: 1, z: 0 }, rest: 0, range: { least: -90, most: 90 } },
+          ] },
+        }],
+      },
+    };
+    for (const yaw of [undefined, -25, 25]) {
+      const played = playActs({
+        seconds: 1.8, gravity: 0, bodies: [head, BODIES[2]!],
+        statements: [AutoMovieMotionStriking.blow({
+          ...BLOW, end: onPart("head", "middle"), speed: null,
+          between: { a: { bodies: ["head"] }, b: BLOW.between.b },
+          ...(yaw === undefined ? {} : { hold: { turnY: { type: "held", value: yaw } } }),
+        })],
+      });
+      const { position, rotation } = played.frame("head", "middle", played.second("hits/contact"));
+      assertNear(distanceOf(position, TARGET), 0, "same point of contact");
+      const half = (yaw ?? 0) * Math.PI / 360;
+      const cosine = rotation.y * Math.sin(half) + rotation.w * Math.cos(half);
+      const error = 2 * Math.acos(Math.min(1, Math.abs(cosine))) * 180 / Math.PI;
+      assertNear(error, 0, "held orientation " + (yaw ?? "free"), 0.5);
+    }
+  });
+
   test("a balanced blow follows its approach and holds the tip in the plane of the post", () => {
     const [early, late] = [0.35, 0.65].map((peak) => {
       const stand = deliveryStand("hits/hits", "hits/contact");
