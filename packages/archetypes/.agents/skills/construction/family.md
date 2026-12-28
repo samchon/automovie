@@ -10,6 +10,7 @@ Declare [dimensions](#dimensions), parts, connections, joints with limits and co
 - State friction, restitution, damping and stiffness with sources only for materials that slide, bounce or bend in use. Leave unsourced values unknown.
 - Compose a thing with `AutoMovieArchetypePart` from solids, frames, supplied models and other parts. Publish on each assembly the ports, controls and sites its users need. Name only what a child publishes, never what it holds inside.
 - Declare each connection once, between two named ports in the frames of their own parts. A hinge turns about the port's `+Y`, and a slide runs along it. A turn in the model's frame becomes wrong when the part turns.
+- Join with `AutoMovieArchetypePart.fixed` only what never comes off. Declare a piece that someone can take away, such as a magazine or a key, as a model of its own.
 - To aim the axis of a joint, turn both of its ports alike. Turning only one also turns the piece on it.
 - Let an option for the state at rest change only the `home` of a joint. Its axis, range and coordinate must keep their meaning, so that one motion plays from either state.
 - For a repeated part, declare one use. For individual placements, declare `copies` with `AutoMovieArchetypePart.repeat`. Specify the count, spacing or positions. Give each copy a key and name the copy by it in connections and couplings. For repetition along a path, declare a `course` instead. Without either field the use stands once without a key. Empty `copies` places nothing.
@@ -63,6 +64,7 @@ Name each site as `<side><Part><Role>` in camelCase, such as `leftGrip`, `doorGr
 
 - Point `+Y` outward as listed in the table and `+X` along the bearing surface or span.
 - For `seat`, place the site origin at the midpoint of the top front edge. Center the bearing surface half its depth behind that origin along local `-Z`.
+- For a site round a bar, place the origin on the bar's axis in the middle of the held length, and state the radius in its `span` surface.
 - For other sites, place the origin in the middle of the bearing surface. Give an edge its own site instead of offsetting the surface's origin.
 - Place `left` on the model's own left when looking along `+Z` (`+X`). On a model without a front, put the axis before the side.
 - Declare every mirrored pair of joints, sites and ends explicitly in `rig.symmetries`. On an assembly, name them by control or public site, never by port. Never infer the opposite side from a site or joint name.
@@ -77,3 +79,8 @@ Compose the space with `AutoMovieArchetypeSpace`. Place each part by a named use
 ## Place the files
 
 In this package, put public declarations and their parameter types under `src/models/` or `src/environments/` by subject, and private helpers and data under `src/internal/`. In a production, keep them in the production's source.
+
+In this repository, `src/environments/` ships each place function until that function moves to `@automovie/environments`.
+
+- Repair a place function there under the [environment contract](../contracts/environments.md), and add no new one. Compose a new place in the production that needs it.
+- Never name `@automovie/environments` in a manifest, type, test or example of this package. The caller binds things to places through the types of `@automovie/interface`.

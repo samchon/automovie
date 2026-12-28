@@ -14,6 +14,11 @@ A primitive declares one part, shape, connection or contact that unrelated thing
 - Never select between unrelated bodies by an option such as `kind`. Write a template for each relation instead.
 - Give every input and published control an effect that a reader of the result can observe, such as a size, a limit, an outcome or a joint that moves. Split the inputs of two forms when one form ignores a size of the other.
 
+## Write a preset
+
+- Give only values that its template accepts, with their sources. A subject that needs another part, limit or relation needs another template.
+- Let an author replace each value without copying the preset.
+
 ## Accept a supplied part
 
 - Accept an inline part, a use and a reference to a registered part for every part that the caller may supply.

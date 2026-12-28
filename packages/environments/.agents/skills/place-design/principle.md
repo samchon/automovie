@@ -1,6 +1,27 @@
 # Place declarations
 
-Declare what the author controls: dimensions, supports, openings, links, relations between pieces, required clear space, authored frames and choices. The compiler derives the rest.
+Declare what the author controls: dimensions, supports, openings, links, relations between pieces, required clear space, authored frames and choices. The compiler derives the rest. These rules hold in this package and in a production, including for a place that fails a check.
+
+Every public function returns declarations only and works for every thing the caller supplies without a changed number.
+
+## What belongs here
+
+Give general capability in this package. Finished and furnished places stay in productions.
+
+| Owner | What belongs to it instead |
+| --- | --- |
+| `@automovie/archetypes` | Things with joints, ports, contact sites and a pose, including doors, windows, lift cars, vehicles, furniture and plants |
+| `@automovie/motions` | Actions, their timing and the instant at which a staged place changes |
+| `@automovie/interface` | The authoring types and shared data contracts |
+| `@automovie/compiler` and its engine packages | Layout, bounds, support, fit, wall cuts, route search, clearance, findings, reuse and drawing |
+
+- In shipped source, import only `@automovie/interface`.
+- Never name `@automovie/archetypes` in a manifest, type, test or example here. The caller binds things to places through the types of `@automovie/interface`.
+- When a place function still ships from `@automovie/archetypes`, move it here under these rules together with its tests and evidence statements, and delete it there in the same change.
+
+### Places and things
+
+Tell a place from a thing by what a shot does with it, never by its size. The contents of a place keep separate identities among its floors, routes and openings. A thing moves as one body with joints and a pose. For a subject that is both, such as a railway carriage and its compartments, write two declarations and never one type.
 
 ## What a primitive or template never holds
 
@@ -10,6 +31,8 @@ Declare what the author controls: dimensions, supports, openings, links, relatio
 - A branch or default for one room type, era, culture, product or film
 
 ## Recognize a hidden calculation
+
+Never perform a calculation or work around an engine defect in a declaration, directly or through helpers. Declare the dimension, relation, opening, link or required clear space, and fix the defect in the package that owns it.
 
 Trace every call from the function, including helpers, tables, callbacks and nested templates. Pass authored values and references through unchanged, even a value outside its limit. A value corrected beforehand leaves the compiler nothing to report.
 
@@ -25,10 +48,10 @@ Delete a hidden calculation whole, and never move one place's formula or data in
 
 ## When a capability is missing
 
-Moving with a body, changing during a shot, having another up direction and holding air or water are conditions that any place can meet. Never write a variant of a template for one of them. When the compiler lacks such a law, report it to the compiler owner as a general capability.
+Never ask the compiler, an engine package or `@automovie/interface` for a feature, type or option made for one place, such as a wall rule for one castle. Moving with a body, changing during a shot, having another up direction and holding air or water are conditions that any place can meet. Never write a variant of a template for one of them. Report the law that the place lacks to the compiler owner as a general capability.
 
 1. Describe the outcome by frames, areas, volumes, openings, links and relations. Name no kind of place.
 2. Attach the declaration and one of an unlike place that needs the same law. If none exists, generalize the description.
 3. Accept the law only when a third declaration written afterward compiles without an engine change.
 
-Never replace the missing law by a calculation or a provisional value, even temporarily. Fix an engine defect at its owner.
+Until that law exists, keep the declaration as the place should be. The compiler builds the nearest place and names what it misses. Never replace the missing law by a calculation or a provisional value, even temporarily.
