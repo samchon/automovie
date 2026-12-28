@@ -16,9 +16,9 @@ Every end, target, time and speed is the author's; `delivered` only assembles th
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks. A play case reads the compiled bearing of stated `bearings`. Another states `balanced`, `root`, `named`, `free` and `approach`, reads them met at contact (`src/internal/test/staging/deliveryStand.ts`) and reads the earlier peak of `approach` further on halfway through the delivery. It also states `hold` with a held `turnY`, but the target lies in the plane in which the arm does not turn, so the turn it reads is the same without `hold`. No other case states `hold` of a blow, so its effect is unobserved.
+`AutoMovieMotionStriking.test.ts` plays bare blows (`grips: []`, `goes: null`) and a held implement (`grips`, finite `holds`) with a `goes` body course through the SDK. `AutoMovieMotionStriking.manner.test.ts` plays `blow` under a manner with two seeds, two skill table values, outside-id preservation, and target/speed/return checks. A play case reads the compiled bearing of stated `bearings`. Another states `balanced`, `root`, `named`, `free` and `approach`, reads them met at contact (`src/internal/test/staging/deliveryStand.ts`) and reads the earlier peak of `approach` further on halfway through the delivery. A blow with a swivel head reads the same point of contact without `hold` and with a held `turnY` of -25 and 25 degrees, and the head turned to each held angle, and to none without `hold`.
 
-- satisfied: false
+- satisfied: true
 
 # src/templates/activity/striking/AutoMovieMotionStriking.ts#AutoMovieMotionStriking.guard
 
