@@ -6,6 +6,7 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
 import { AudioRecording } from "../test/playback/AudioRecording";
 import type { IInspectorSound } from "./IInspectorSound";
 import { createInspectorSound } from "./createInspectorSound";
+import { mixInspectorSound } from "./mixInspectorSound";
 
 describe("createInspectorSound", (): void => {
   afterEach((): void => {
@@ -268,5 +269,63 @@ describe("createInspectorSound", (): void => {
     assert.deepEqual(Array.from(played.getChannelData(0)), [pcm[0], pcm[2]]);
     assert.deepEqual(Array.from(played.getChannelData(1)), [pcm[1], pcm[3]]);
     sound.dispose();
+  });
+
+  test("mixInspectorSound returns direct float32 PCM without WAVE encoding and plays with zero decodeAudioData calls", async (): Promise<void> => {
+    const result = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 0.25,
+        sound: { lines: [], cues: [], speakers: [] },
+      },
+    });
+    assert.equal("pcm" in result, true);
+    assert.equal("wav" in result, false);
+    assert.ok(result.pcm instanceof Float32Array);
+    assert.equal(result.sampleRate, 48_000);
+    assert.equal(result.channels, 2);
+    assert.equal(result.pcm.length, 48_000 * 0.25 * 2);
+    assert.equal(result.notice, null);
+
+    let decodes: number = 0;
+    const { device, sound, states } = mount(() => Promise.resolve(result));
+    device.decodeAudioData = async (): Promise<AudioBuffer> => {
+      ++decodes;
+      return AudioRecording.buffer(1);
+    };
+    sound.turn(true);
+    await settle();
+    assert.equal(decodes, 0);
+    assert.equal(states.at(-1)?.status, "on");
+    sound.dispose();
+
+    // Positive control: a missing recording reports a notice alongside the fallback mix.
+    const missing = await mixInspectorSound({
+      instance: {
+        fps: 24,
+        durationSeconds: 0.25,
+        sound: {
+          lines: [],
+          cues: [
+            {
+              id: "effect",
+              asset: "missing.wav",
+              sourceDurationFrames: 6,
+              sourceOffsetFrame: 0,
+              startFrame: 0,
+              durationFrames: 6,
+              gain: 1,
+              fadeInFrames: 0,
+              fadeOutFrames: 0,
+              bus: "effects",
+            },
+          ],
+          speakers: [],
+        },
+      },
+    });
+    assert.equal(typeof missing.notice, "string");
+    assert.ok(missing.notice!.includes("missing.wav"));
+    assert.ok(missing.pcm instanceof Float32Array);
   });
 });
