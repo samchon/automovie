@@ -80,7 +80,7 @@ export namespace AutoMovieMotionRun {
 
   /** How a run stops behind its last landing. */
   export interface IHalt {
-    /** When the hips are over the last foot, when the other foot is beside it and when the body stands, each counted from the one before. */
+    /** When the hips are over the last foot, when the other foot is beside it and when the body stands with the chest straight over the hips, each counted from the one before. */
     readonly slows: AutoMovieMotionWhen;
     readonly closes: AutoMovieMotionWhen;
     readonly stands: AutoMovieMotionWhen;

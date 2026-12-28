@@ -54,9 +54,6 @@ export namespace runHelpers {
   ): IParts {
     const limbs = limbsOf(person);
     const spreads = spreadsOf(person);
-    const anyChest: boolean = (trunk?.chest ??
-      0) !== 0 ||
-      steps.some((step) => (step.trunk?.chest ?? 0) !== 0);
     /** A place of the way from where a frame was at the begin. */
     const wayFrom = (
       frame: IAutoMovieFrameReference,
@@ -129,18 +126,12 @@ export namespace runHelpers {
       index: number,
       sign: number,
       left: number,
-      active: boolean,
-    ): readonly IAutoMovieMotionPlacing[] =>
-      (!active
-        ? []
-        : [
-            {
-              frame: onPart(person, "chest"),
-              in: held(onPart(person, "chest"), stood),
-              facing: sum(placeOf(index).turn, { value: sign, factor: left }),
-              spread: spreads.chest,
-            },
-          ]);
+    ): IAutoMovieMotionPlacing => ({
+      frame: onPart(person, "chest"),
+      in: held(onPart(person, "chest"), stood),
+      facing: sum(placeOf(index).turn, { value: sign, factor: left }),
+      spread: spreads.chest,
+    });
     /** The arm of the foot that pushes swings ahead, and the other one back, as joint values. */
     const armsAt = (step: number): readonly IAutoMovieMotionBend[] => {
       const arms: readonly AutoMovieBodySide[] = steps[step -
@@ -251,7 +242,7 @@ export namespace runHelpers {
           return [
             beat(`leaves${index}`, index === 1 ? stands : sum({ value: stands, factor: 0.5 }), {
               root: hipsTurn(index - 1, sign, pelvis),
-              named: [...chest(index - 1, sign, shoulders, shoulders !== 0), lifted(index)],
+              named: [...(shoulders === 0 ? [] : [chest(index - 1, sign, shoulders)]), lifted(index)],
               ...(armBendsAt.length === 0 ? {} : { bends: armBendsAt }),
             }),
             ...(air !== null ? [beat(`air${index}`, air, {
@@ -270,7 +261,7 @@ export namespace runHelpers {
       halted: ({ slows, closes, stands, up }) => ({
         beats: [
           beat("slows", slows, { root: hipsOver(steps.length, hips.stands), named: [passes(steps.length)] }), beat("closes", closes, { root: hipsOver(steps.length, up) }),
-          beat("stands", stands, { root: hipsOver(steps.length, 0), named: chest(steps.length, 1, 0, anyChest), bends: SIDES.flatMap((
+          beat("stands", stands, { root: hipsOver(steps.length, 0), named: [chest(steps.length, 1, 0)], bends: SIDES.flatMap((
             side,
           ) => armBends({ body: person, side }, HANGING)) }),
         ],

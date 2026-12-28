@@ -77,23 +77,19 @@ export namespace AutoMovieMotionTrail {
       props,
       ({ chain, delay, factor = 1, ramp = 0, lasts: stays }) => {
         const { moments, end } = lasts("begin", stays);
-        const [leader, ...followers] = chain;
-        let ahead: IAutoMovieCoordinateReference = leader;
+        const links: readonly ILink[] = chain.map((entry): ILink => ("coordinate" in entry
+          ? entry
+          : { coordinate: entry }));
         return {
           moments,
-          way: followers.map((entry, index): StatementDraft => {
-            const link: ILink = "coordinate" in entry
-              ? entry
-              : { coordinate: entry };
-            const led: IAutoMovieCoordinateReference = ahead;
-            ahead = link.coordinate;
+          way: links.slice(1).map((link, index): StatementDraft => {
             return AutoMovieMotionPosture.layOver({
               id: `lag${index}`,
               location,
               from: at("begin"),
               lasts: end,
               ramp,
-              law: { type: "lag", of: led, delay: link.delay ?? delay },
+              law: { type: "lag", of: links[index]!.coordinate, delay: link.delay ?? delay },
               on: [
                 {
                   type: "coordinate",

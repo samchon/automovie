@@ -62,9 +62,10 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
         // The heel that stayed comes up as the weight goes over the foot that has landed.
         from: "begin", to: index > 0 && part === "Heel" ? landing(index - 1) : leaving(index), sets: null,
       }))),
-      on: (to, sides = SIDES) => sides.flatMap((side) => moving.includes(side)
-        ? [placed(side, stance[side]!, { from: landing(moving.indexOf(side)), to, sets: null })]
-        : FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null }))),
+      on: (to, sides = SIDES) => [
+        ...moving.flatMap((side, index) => sides.includes(side) ? [placed(side, stance[side]!, { from: landing(index), to, sets: null })] : []),
+        ...sides.filter((side) => stance[side] === undefined).flatMap((side) => FOOT_PARTS.map((part) => footing(`${side}${part}`, {}, { from: "begin", to, sets: null }))),
+      ],
       balanced: [{ bodies: [bodyOf.id(body)], from: "begin", to: moving.length === 0 ? "stance" : "loads" }],
     };
   };
@@ -74,9 +75,7 @@ export function stanceWays({ body, stood }: standsOn.IStanding) {
    * `passes`, `plants` and `over`, where the weight has come onto that foot.
    */
   const step = (
-    { side, to, still = 0.3, loads = 0.4, swings = 0.4, bears = 0.35, sinks = leg(
-      0.065,
-    ), share = 0.7 }: stanceWays.IStep,
+    { side, to, still, loads, swings, bears, sinks, share }: stanceWays.IStep,
   ): Pick<floorWays.IWay, "contacts" | "balanced"> & { readonly still: number; readonly positions: readonly Omit<floorWays.IPosition<sized.IShare>, "arms">[] } => {
     const other: AutoMovieBodySide = otherOf(side);
     const { x = 0, z = 0 } = to;
@@ -156,16 +155,16 @@ export namespace stanceWays {
     readonly to: foothold.IGoes;
 
     /** Seconds of standing, until the foot leaves, in the air, and until the weight is over it. */
-    readonly still?: number;
-    readonly loads?: number;
-    readonly swings?: number;
-    readonly bears?: number;
+    readonly still: number;
+    readonly loads: number;
+    readonly swings: number;
+    readonly bears: number;
 
-    /** How far the hips sink. A fifteenth of a leg when absent. */
-    readonly sinks?: sized.ILength;
+    /** How far the hips sink. */
+    readonly sinks: sized.ILength;
 
-    /** How far they have come from the one foothold to the other one at `over`. 0.5, the weight is on both feet. 0.7 when absent. */
-    readonly share?: number;
+    /** How far they have come from the one foothold to the other one at `over`. 0.5, the weight is on both feet. */
+    readonly share: number;
   }
 }
 /**

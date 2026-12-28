@@ -8,6 +8,7 @@ import { GROUND } from "../../../internal/test/staging/GROUND";
 import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../../internal/test/staging/assertNear";
 import { distanceOf } from "../../../internal/test/staging/distanceOf";
+import { numberOf } from "../../../internal/test/staging/numberOf";
 import { placeStrider } from "../../../internal/test/staging/placeStrider";
 import { playActs } from "../../../internal/test/staging/playActs";
 import { readSupports } from "../../../internal/test/staging/readSupports";
@@ -79,6 +80,15 @@ describe("Running and running to a stop", (): void => {
     // As the right foot is about to land first, the left one pushes and its arm swings ahead.
     const elbows = Object.fromEntries((beat("leaves1").bends ?? []).flatMap(({ coordinate: { of, axis }, value }) => axis === "flexion" ? [[of, value]] : []));
     assert.deepEqual(elbows, { leftLowerArm: 80, rightLowerArm: 70 });
+  });
+
+  test.each([[null, 0], [{ pelvis: 5, chest: 12 }, 1]] as const)("a stop brings the chest over the hips, whether or not a step has turned it: %j", (trunk, turned): void => {
+    const steps = [{ z: 0.9, turn: 10, stands: 0.22, flies: 0.12 }, { z: 1.8, turn: 20, stands: 0.22, flies: 0.12, trunk }] as const;
+    const { beats, halted } = runHelpers.parts({ ...FORM, body: "a", stood: STAGE_START, by: "leg", steps });
+    const facings = [...beats, ...halted(HALT).beats].flatMap(({ name, named }) => named.flatMap(({ frame, facing }) =>
+      frame.type === "body" && frame.frame === "chest" ? [[name, numberOf(facing!)] as const] : []));
+    assert.equal(facings.length, turned + 1);
+    assert.deepEqual(facings.at(-1), ["stands", 20]);
   });
 
   test("runHelpers declares a forefoot flight without adding time to the stride", (): void => {

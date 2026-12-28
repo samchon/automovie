@@ -104,7 +104,7 @@ export namespace fightAct {
 
   /** Where the fist of a guard is, before the chest of its own person. */
   export function raised(side: AutoMovieBodySide, { person = "a" }: { readonly person?: string } = {}): AutoMovieMotionReach.IThrough.IPlace {
-    return fistRaised(person, side);
+    return fistRaised(person, side, { arrives: 0.35, out: 0.05, ahead: 0.28 });
   }
 
   /** Raise fists before the jaw and keep them there: `arrival`. */
