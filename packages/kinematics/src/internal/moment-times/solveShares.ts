@@ -110,7 +110,12 @@ export function solveShares(
       const split: boolean = edges.some(
         ({ duration }: IMomentEdge): boolean => duration < -1 && needs[-2 - duration]!.split,
       );
-      if (split) {
+      const provisionalCap: boolean = edges.some(({ duration }: IMomentEdge): boolean => {
+        if (duration >= -1) return false;
+        const item: IShareNeed = needs[-2 - duration]!;
+        return item.split && item.row.least === -Infinity && item.row.most < Infinity;
+      });
+      if (provisionalCap) {
         const coupled: MomentAnswer | null = solveCoupledShares(network, moments, room);
         if (coupled !== null) return coupled;
       }
