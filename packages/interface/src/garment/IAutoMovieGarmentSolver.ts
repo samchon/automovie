@@ -177,6 +177,13 @@ export namespace IAutoMovieGarmentSolver {
     /** Place in metres of each corner of each face on its flat pattern, in the order of `indices`. */
     readonly flat: readonly IAutoMovieVector2[];
 
+    /**
+     * Unit warp direction of each triangle in flat pattern axes, as x, y, 0 in
+     * face order, including panels with their own fabric. Absent, the sheet
+     * solver infers the direction from the rest shape.
+     */
+    readonly thread?: Float64Array;
+
     /** Greatest admitted extension of the fabric over the flat pattern. */
     readonly stretch: number;
 
