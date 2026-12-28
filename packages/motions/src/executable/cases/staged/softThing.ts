@@ -42,7 +42,7 @@ export namespace softThing {
   export function cloth({ at, in: from = WORLD, sites = {}, begins, ...size }: ILaid): IAutoMovieStagingBody {
     const { width, length } = size;
     const flat = woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 }));
-    return free(size, from, at, [begins === undefined ? flat : { ...flat, begin: woven(size, begins).rest }], [
+    return free(size, from, at, [begins === undefined ? flat : { ...flat, begin: clothPoints(size, begins) }], [
       spot("nearLeft", size, corner(1, 0)), spot("nearRight", size, corner(0, 0)), spot("farLeft", size, corner(1, 1)), spot("farRight", size, corner(0, 1)),
       ...Object.entries(sites).map(([id, [across, along]]) => spot(id, size, pointOf(across, along))),
     ]);
@@ -64,7 +64,7 @@ export namespace softThing {
   export function rimmed({ at, sites, ...size }: IRimmed): IAutoMovieStagingBody {
     const { width, length } = size;
     const sheet: ISheet = {
-      ...woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 })), lag: AT_ONCE, fixed: [{ link: ROOT, points: BORDER }, { link: SUNK, points: MIDDLE }],
+      ...woven(size, (x, z) => ({ x: x - width / 2, y: 0, z: z - length / 2 })), lag: AT_ONCE, fixed: [{ link: ROOT, points: border().slice() }, { link: SUNK, points: middle().slice() }],
     };
     const body: IAutoMovieStagingBody = free(size, WORLD, at, [sheet], Object.entries(sites).map(([id, x]) => ({
       id, material: size.matter, surface: { type: "point" }, on: { type: "link", id: SUNK, frame: { position: { x, y: 0, z: 0 }, rotation: LEVEL } },
@@ -128,9 +128,8 @@ export namespace softThing {
   /** A free tube. Its sites `left` and `right` are the sides of the first ring. */
   export function tube({ rings, in: from = WORLD, ...size }: ITube): IAutoMovieStagingBody {
     const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * CELLS }, (_, point) => onRing(rings, Math.floor(point / CELLS) / CELLS, (2 * Math.PI * (point % CELLS)) / CELLS));
-    const squares: readonly (readonly [a: number, b: number])[] = Array.from({ length: CELLS * CELLS }, (_, cell) => [cell, cell - (cell % CELLS) + ((cell + 1) % CELLS)]);
     const knitted: ISheet = {
-      ...sheetOf(size), rest: placesOf(points), triangles: Uint32Array.from(squares.flatMap(([a, b]) => [a, a + CELLS, b, b, a + CELLS, b + CELLS])),
+      ...sheetOf(size), rest: placesOf(points), triangles: tubeGrid().slice(),
     };
     return free(size, from, ORIGIN, [knitted], [spot("left", size, 0), spot("right", size, CELLS / 2)]);
   }
@@ -194,17 +193,44 @@ function onRing(rings: readonly softThing.IRing[], share: number, angle: number)
 }
 
 /** A cloth of even squares, each of two triangles. */
-function woven({ width, length, ...size }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
-  const points: readonly IAutoMovieVector3[] = Array.from({ length: (CELLS + 1) * (CELLS + 1) }, (_, point) =>
-    place((width * (point % (CELLS + 1))) / CELLS, (length * Math.floor(point / (CELLS + 1))) / CELLS));
-  const squares: readonly (readonly [number, number])[] = Array.from({ length: CELLS * CELLS }, (_, cell) => [cell % CELLS, Math.floor(cell / CELLS)]);
-  return {
-    ...sheetOf(size), rest: placesOf(points),
-    triangles: Uint32Array.from(squares.flatMap(([column, row]) => {
-      const [a, b, c, d] = [pointOf(column, row), pointOf(column + 1, row), pointOf(column, row + 1), pointOf(column + 1, row + 1)];
-      return [a, c, b, b, c, d];
-    })),
-  };
+function woven(size: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): ISheet {
+  return { ...sheetOf(size), rest: clothPoints(size, place), triangles: clothGrid().slice() };
+}
+
+/** Only the positions change when a cloth begins folded or lies on a different frame. */
+function clothPoints({ width, length }: softThing.ICloth, place: (across: number, along: number) => IAutoMovieVector3): Float64Array {
+  const points = new Float64Array(3 * (CELLS + 1) * (CELLS + 1));
+  let next = 0;
+  for (let row = 0; row <= CELLS; ++row) {
+    const along = length * row / CELLS;
+    for (let column = 0; column <= CELLS; ++column) {
+      const { x, y, z } = place(width * column / CELLS, along);
+      points[next++] = x;
+      points[next++] = y;
+      points[next++] = z;
+    }
+  }
+  return points;
+}
+
+/** The tube closes across its last column. A flat sheet has two separate edges. */
+function grid(closed: boolean): Uint32Array {
+  const width = closed ? CELLS : CELLS + 1;
+  const triangles = new Uint32Array(CELLS * CELLS * 6);
+  let next = 0;
+  for (let row = 0; row < CELLS; ++row) {
+    for (let column = 0; column < CELLS; ++column) {
+      const a = row * width + column;
+      const b = row * width + (column + 1) % width;
+      triangles[next++] = a;
+      triangles[next++] = a + width;
+      triangles[next++] = b;
+      triangles[next++] = b;
+      triangles[next++] = a + width;
+      triangles[next++] = b + width;
+    }
+  }
+  return triangles;
 }
 
 /** A sheet by its matter. Threads that run both ways are sheared about half as hard as they are stretched. */
@@ -240,7 +266,7 @@ function free({ id, matter }: INamed, from: IAutoMovieFrameReference, at: IAutoM
 
 /** The material of a rig with the name of the matter. */
 function surfaceOf({ matter }: INamed): { readonly id: string; readonly friction: number } {
-  return { id: matter, friction: { ...softMatter.CLOTHS, ...softMatter.CORDS }[matter].friction };
+  return { id: matter, friction: MATTER[matter].friction };
 }
 
 function rigOf({ id, rig }: IAutoMovieStagingBody): IAutoMovieRig {
@@ -279,7 +305,19 @@ const [CELLS, PIECES] = [8, 20] as const;
 const [ROOT, SUNK] = ["root", "sunk"] as const;
 /** Seconds by which a cloth between two parts that carry it comes behind them: hardly any. */
 const AT_ONCE: number = 0.02;
+const MATTER = { ...softMatter.CLOTHS, ...softMatter.CORDS };
+
+/** Prepare each fixed topology only on demand. Every rig receives its own writable copy. */
+function indices(make: () => Uint32Array): () => Uint32Array {
+  let prepared: Uint32Array | undefined;
+  return () => {
+    prepared ??= make();
+    return prepared;
+  };
+}
+const clothGrid = indices(() => grid(false));
+const tubeGrid = indices(() => grid(true));
 /** The points of a cloth on which somebody stands: a quarter of its width and length. */
-const MIDDLE: Uint32Array = Uint32Array.from([3, 4, 5].flatMap((row) => [3, 4, 5].map((column) => pointOf(column, row))));
-const BORDER: Uint32Array = Uint32Array.from(Array.from({ length: (CELLS + 1) * (CELLS + 1) }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS)));
+const middle = indices(() => Uint32Array.from([3, 4, 5].flatMap((row) => [3, 4, 5].map((column) => pointOf(column, row)))));
+const border = indices(() => Uint32Array.from(Array.from({ length: (CELLS + 1) * (CELLS + 1) }, (_, point) => point).filter((point) => [point % (CELLS + 1), Math.floor(point / (CELLS + 1))].some((place) => place === 0 || place === CELLS))));
 const WORLD: IAutoMovieFrameReference = { type: "world" };

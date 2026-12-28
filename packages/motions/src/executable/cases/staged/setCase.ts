@@ -14,7 +14,7 @@ import { handCase } from "./handCase";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import type { sized } from "../../../internal/whole-body/sized";
-import { standsOn } from "../../../internal/whole-body/standsOn";
+import { caseStand } from "./caseStand";
 import { HANGING } from "../../../internal/whole-body/HANGING";
 
 /**
@@ -93,11 +93,11 @@ export namespace setCase {
 
   /** The hips at a place, facing ahead. */
   export function hipsAt(place: sized.IShift, over?: sized.IShift): IAutoMovieMotionPlacing {
-    return standsOn({ body: "a", stood: STAGE_START }).hipsAt(place, over);
+    return caseStand().hipsAt(place, over);
   }
 
   /** The chest over a place. Its height follows. */
   export function chestAt(place: Omit<sized.IShift, "y">, over?: sized.IShift): IAutoMovieMotionPlacing {
-    return standsOn({ body: "a", stood: STAGE_START }).chestAt(place, over);
+    return caseStand().chestAt(place, over);
   }
 }
