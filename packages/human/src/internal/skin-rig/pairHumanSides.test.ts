@@ -71,3 +71,48 @@ for (const count of [16, 32]) {
     assert.ok(reads > 0 && reads <= 6 * count, `${reads} coordinate reads for ${count} vertices`);
   });
 }
+
+test.each([16, 32])("Prove reflected face winding and multiplicity before sharing normals with %d triangles after a site edit", (count): void => {
+  // Two median vertices bound a seam. Moving just the fourth vertex
+  // removes the only candidate pair, leaving the seam unchanged.
+  const positions = [0, 0, -0, 0, 1, 0, 1, 0, 1, 2, 0, -1];
+  const corners = Array.from({ length: count / 2 }, () => [0, 1, 2, 1, 0, 3]).flat();
+  let lengths = 0;
+  let reads = 0;
+  const indices: ArrayLike<number> = {
+    get length(): number {
+      ++lengths;
+      return corners.length;
+    },
+  };
+  corners.forEach((vertex, i) => Object.defineProperty(indices, i, {
+    get(): number {
+      ++reads;
+      return vertex;
+    },
+  }));
+  const check = (expected: number[]): readonly [boolean, number] => {
+    lengths = 0;
+    reads = 0;
+    const found = pairHumanSides(positions, indices);
+    assert.deepEqual([...found], expected);
+    assert.equal(found.byteLength, expected.length * Int32Array.BYTES_PER_ELEMENT);
+    return [lengths > 0, reads];
+  };
+
+  const cold = check([0, 1, -1, -1]);
+  const repeated = check([0, 1, -1, -1]);
+  positions[9] = 1;
+  const paired = check([0, 1, 3, 2]);
+  positions.push(1, 0, -1);
+  const ambiguous = check([0, 1, -1, -1, -1]);
+  positions.length = 12;
+  positions[9] = 2;
+  const undone = check([0, 1, -1, -1]);
+  // Only the reflected pair needs three links per face and its two
+  // opposite corners. Even the link buffer size is unused otherwise.
+  assert.ok(paired[0] && paired[1] > 0 && paired[1] <= 5 * count, `${paired[1]} corner reads for ${count} triangles`);
+  assert.deepEqual({ cold, repeated, ambiguous, undone }, {
+    cold: [false, 0], repeated: [false, 0], ambiguous: [false, 0], undone: [false, 0],
+  });
+});

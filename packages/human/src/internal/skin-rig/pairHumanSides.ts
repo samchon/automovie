@@ -5,7 +5,7 @@
  * every digit and no nearest vertex is searched. Two vertices are a pair only when the faces round
  * them are each other's reflections too, because a shape's normals follow from these faces.
  *
- * Calculated: one table of the places and one visit to each incident corner.
+ * Calculated: one table of the places, then one index of incident corners only if a pair needs it.
  *
  * @param positions Where the vertices rest: forward, up and right.
  * @param indices The corners of the faces, three by three.
@@ -39,9 +39,33 @@ export function pairHumanSides(
     sites[v] = id;
     first.set(id, first.has(id) ? -1 : v);
   }
+  // Median sites and unmatched or ambiguous sites need no face links.
+  let matches: ReturnType<typeof matchFans> | undefined;
+  for (const [site, v] of first) {
+    if (site < 0 || v < 0) continue;
+    if (site > count) {
+      partners[v] = v;
+      continue;
+    }
+    const w: number | undefined = first.get(-site);
+    if (w === undefined || w < 0) continue;
+    matches ??= matchFans(sites, indices);
+    if (matches(v, w)) {
+      partners[v] = w;
+      partners[w] = v;
+    }
+  }
+  return partners;
+}
+
+/** Index the corners once, when two unique off-plane vertices need their faces compared. */
+function matchFans(sites: Int32Array, indices: ArrayLike<number>): (v: number, w: number) => boolean {
+  const count: number = sites.length;
+  const size: number = indices.length;
+  if (size === 0) return () => true;
   const heads: Int32Array = new Int32Array(count).fill(-1);
-  const next: Int32Array = new Int32Array(indices.length);
-  for (let i: number = 0; i < indices.length; ++i) {
+  const next: Int32Array = new Int32Array(size);
+  for (let i: number = 0; i < size; ++i) {
     const v: number = indices[i]!;
     next[i] = heads[v]!;
     heads[v] = i;
@@ -64,19 +88,8 @@ export function pairHumanSides(
     }
     return true;
   }
-  for (const [site, v] of first) {
-    if (site < 0 || v < 0) continue;
-    if (site > count) {
-      partners[v] = v;
-      continue;
-    }
-    const w: number | undefined = first.get(-site);
-    if (w === undefined || w < 0) continue;
+  return (v, w) => {
     edges.clear();
-    if (visit(v, false) && visit(w, true) && !edges.size) {
-      partners[v] = w;
-      partners[w] = v;
-    }
-  }
-  return partners;
+    return visit(v, false) && visit(w, true) && !edges.size;
+  };
 }
