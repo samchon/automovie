@@ -77,3 +77,50 @@ test("hoists rest point offsets once instead of re-reading points on every trial
   // hoisting rest offsets once reads points[i].x <= 80 times.
   assert.ok(pointXReads <= 80, `expected <= 80 point.x reads, got ${pointXReads}`);
 });
+
+test("solves single-hinge link-held and bisector-held bends in closed form without iterative weight re-reads", (): void => {
+  const nonUnitAxis = { x: 0, y: 0, z: 3 };
+  const chain = [
+    { x: -1.5, y: 0.2, z: 0.4 },
+    { x: 0, y: 0, z: 0 },
+    { x: 0.6, y: 0.8, z: -0.5 },
+    { x: 1.2, y: 1.6, z: 0.7 },
+  ];
+  // Active hinge is index 1 (pivot at (0,0,0)):
+  // moving side for held=0 has points 2 (r=1.0) and 3 (r=2.0) perpendicular to z -> R_max = 2.0.
+  const expectRate = (way: number, weight: number, bisector: boolean): number => {
+    const rMax: number = 2;
+    return (2 * (bisector ? 2 : 1) * Math.asin(way / (2 * rMax)) * (180 / Math.PI)) / Math.abs(weight);
+  };
+  for (const [held, weight, way, bisector] of [
+    [0, 1, 1.5, false],
+    [0, -2.5, 2.0, false],
+    [{ hinge: 1 }, 1.25, 1.5, true],
+    [{ hinge: 1 }, -2, 3.2, true],
+    [{ hinge: 2 }, 1, 1.0, false],
+  ] as const) {
+    let reads: number = 0;
+    const weights: number[] = [0, 0, 0];
+    Object.defineProperty(weights, 1, {
+      enumerable: true,
+      get: () => {
+        ++reads;
+        return weight;
+      },
+    });
+    const rate: number = bendRate(chain, weights, nonUnitAxis, held, way);
+    const expected: number =
+      typeof held === "object" && held.hinge === 2
+        ? (2 * Math.asin(way / (2 * Math.hypot(-1.5, 0.2))) * (180 / Math.PI)) / Math.abs(weight)
+        : expectRate(way, weight, bisector);
+    assert.ok(Math.abs(rate - expected) < 1e-11, `got ${rate}, expected ${expected}`);
+    // Pre-fix iterative bracket + Illinois search reads weights[1] >= 10 times; closed form reads it once.
+    assert.equal(reads, 1, `expected 1 weight read, got ${reads}`);
+  }
+  // Boundary preservation right around 2 * R_max = 4 and unreachable way.
+  assert.throws(() => bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 + 2 * Number.EPSILON), /too short/u);
+  const nearMax: number = bendRate(chain, [0, 1, 0], nonUnitAxis, 0, 4 - 1e-12);
+  assert.ok(Math.abs(nearMax - 180) < 1e-4, `expected near 180 deg, got ${nearMax}`);
+  // Positive control: held === "both" keeps chord-height semantics.
+  assert.ok(Math.abs(bendRate(links, [0, 1], axis, "both", 0.5) - 60) < 1e-9);
+});

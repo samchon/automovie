@@ -1,6 +1,7 @@
 import type { IAutoMovieModelCouplingFormula } from "@automovie/interface";
 
 import type { IJointLaw } from "../articulated-rig/IJointLaw";
+import { adjacentFloat64 } from "../binary64/binary64Operations";
 import type { IFormulaEnclosure } from "./IFormulaEnclosure";
 import type { IPreparedFormula } from "./IPreparedFormula";
 import { prepareFormula } from "./prepareFormula";
@@ -9,9 +10,12 @@ import { prepareFormula } from "./prepareFormula";
  * Sample a formula over the range of its leader, so that the straight way between two rows
  * misses it by its `within` at most.
  *
- * Affine formulas evaluate only their ends and rest. Nonlinear formulas subdivide until an
- * outward-rounded value and derivative enclosure proves the whole span defined and within
- * tolerance, refusing any span whose domain or deviation cannot be certified.
+ * Affine formulas evaluate only their ends and rest. Piecewise-affine (`min`/`max`) formulas
+ * split directly at their exact crossing kinks, and globally quadratic formulas use the exact
+ * chord-deviation bound `|a| h^2 / 4`, both certified against domain and internal overflow.
+ * General nonlinear formulas subdivide until an outward-rounded value and derivative enclosure
+ * proves the whole span defined and within tolerance, refusing any span whose domain or
+ * deviation cannot be certified.
  *
  * @param range The least and the greatest value of the leader.
  */
@@ -30,19 +34,113 @@ export function formulaRows(
   let farthest: number = 0;
   for (const row of anchorRows)
     farthest = Math.max(farthest, Math.abs(row.follower));
-  if (prepared.affine) {
-    return anchorRows.map((row) =>
-      row.leader === 0 && Math.abs(row.follower) <= ROUNDING * farthest
-        ? { leader: 0, follower: 0 }
-        : row,
-    );
-  }
-  if (within === undefined && farthest === 0) {
-    const whole: IFormulaEnclosure = prepared.enclose(least, greatest);
-    if (whole.domain === "valid")
-      farthest = Math.max(Math.abs(whole.lo), Math.abs(whole.hi));
-  }
+  const snapRest = (row: IJointLaw.IRow): IJointLaw.IRow =>
+    row.leader === 0 && Math.abs(row.follower) <= ROUNDING * farthest
+      ? { leader: 0, follower: 0 }
+      : row;
+  if (prepared.affine) return anchorRows.map(snapRest);
+  const whole: IFormulaEnclosure | null =
+    prepared.quadratic !== undefined ||
+    prepared.piecewiseAffineKinks !== undefined ||
+    (within === undefined && farthest === 0)
+      ? prepared.enclose(least, greatest)
+      : null;
+  if (within === undefined && farthest === 0 && whole?.domain === "valid")
+    farthest = Math.max(Math.abs(whole.lo), Math.abs(whole.hi));
   const miss: number = within ?? farthest * SHARE;
+
+  // Piecewise-affine (`min`/`max` of affines): emit exact crossing knots once whole-range
+  // enclosure certifies domain validity and absence of internal overflow.
+  if (
+    prepared.piecewiseAffineKinks !== undefined &&
+    whole !== null &&
+    whole.domain === "valid" &&
+    miss >= 0
+  ) {
+    const slopeSpan: number = whole.dHi - whole.dLo;
+    const rawKnots: number[] = [...ends];
+    let certified: boolean = Math.abs(slopeSpan) < Infinity;
+    for (const kink of prepared.piecewiseAffineKinks) {
+      if (kink <= least || kink >= greatest) continue;
+      const ulp: number = Math.max(
+        kink - adjacentFloat64(kink, false),
+        adjacentFloat64(kink, true) - kink,
+      );
+      if (0.5 * slopeSpan * ulp > miss) {
+        certified = false;
+        break;
+      }
+      rawKnots.push(kink);
+    }
+    if (certified) {
+      rawKnots.sort((a, b) => a - b);
+      const knots: number[] = [];
+      for (const k of rawKnots) {
+        if (knots.length === 0 || k > knots[knots.length - 1]!) knots.push(k);
+      }
+      const knotRows: IJointLaw.IRow[] = knots.map(read);
+      for (const row of knotRows)
+        farthest = Math.max(farthest, Math.abs(row.follower));
+      return knotRows.map(snapRest);
+    }
+  }
+
+  // Globally quadratic (`a x^2 + b x + c`): exact maximum chord error on width `h` is
+  // `|a| h^2 / 4`, certified with outward rounding and endpoint evaluation padding.
+  if (
+    prepared.quadratic !== undefined &&
+    whole !== null &&
+    whole.domain === "valid" &&
+    miss > 0
+  ) {
+    const absA: number = Math.abs(prepared.quadratic.a);
+    const absAHi: number = adjacentFloat64(absA, true);
+    const evalPad: number =
+      16 * Number.EPSILON * Math.max(Math.abs(whole.lo), Math.abs(whole.hi), 1);
+    if (evalPad < miss) {
+      const counts: number[] = [];
+      let totalSegments: number = 0;
+      let certified: boolean = true;
+      for (let i: number = 1; i < anchorRows.length; ++i) {
+        const span: number = anchorRows[i]!.leader - anchorRows[i - 1]!.leader;
+        const rawN: number = Math.ceil(span * Math.sqrt(absA / (4 * miss)));
+        let n: number = Math.max(1, rawN);
+        const fits = (k: number): boolean => {
+          const h: number = adjacentFloat64(span / k, true);
+          const h2: number = adjacentFloat64(h * h, true);
+          const err: number = adjacentFloat64((absAHi * h2) / 4, true);
+          return err + evalPad <= miss;
+        };
+        if (n <= MAX_ROWS && !fits(n)) ++n;
+        if (!(n >= 1 && n <= MAX_ROWS && fits(n))) {
+          certified = false;
+          break;
+        }
+        counts.push(n);
+        totalSegments += n;
+        if (totalSegments >= MAX_ROWS) {
+          certified = false;
+          break;
+        }
+      }
+      if (certified) {
+        const quadRows: IJointLaw.IRow[] = [anchorRows[0]!];
+        for (let i: number = 1; i < anchorRows.length; ++i) {
+          const from: IJointLaw.IRow = anchorRows[i - 1]!;
+          const to: IJointLaw.IRow = anchorRows[i]!;
+          const n: number = counts[i - 1]!;
+          const span: number = to.leader - from.leader;
+          for (let j: number = 1; j < n; ++j)
+            quadRows.push(read(from.leader + (span * j) / n));
+          quadRows.push(to);
+        }
+        for (const row of quadRows)
+          farthest = Math.max(farthest, Math.abs(row.follower));
+        return quadRows.map(snapRest);
+      }
+    }
+  }
+
   const rows: IJointLaw.IRow[] = [anchorRows[0]!];
   for (let i: number = 1; i < anchorRows.length; ++i) {
     const parts: IPart[] = [{ to: anchorRows[i]!, halvings: HALVINGS }];

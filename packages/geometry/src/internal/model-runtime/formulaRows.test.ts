@@ -155,3 +155,47 @@ test("aliased periodic formulas and poles between coarse probes are resolved or 
   assert.deepEqual(formulaRows({ value: affine }, [-1, 3]), [-1, 0, 3].map((leader) => ({ leader, follower: 2 * leader })));
   assert.ok(affineReads <= 3, `affine formula read ${affineReads} times`);
 });
+
+test("uses exact quadratic chord bound and piecewise-affine kink splits while certifying domain, rest and overflow", (): void => {
+  const sq: Term = { type: "*", left: "leader", right: "leader" };
+  // Exact max chord error of x^2 on h is h^2 / 4:
+  // within = 0.02 -> h <= sqrt(0.08) = 0.2828 -> 4 intervals (5 rows); 3 intervals misses by 1/36 = 0.0278 > 0.02.
+  const q02 = formulaRows({ value: sq, within: 0.02 }, [0, 1]);
+  assert.equal(q02.length, 5, `expected 5 rows (4 intervals) for x^2 at 0.02, got ${q02.length}`);
+  for (let i: number = 0; i <= 200; ++i) {
+    const x: number = i / 200;
+    assert.ok(Math.abs(between(q02, x) - x * x) <= 0.02 + 1e-12);
+  }
+  // within = 0.005 -> h <= sqrt(0.02) = 0.1414 -> 8 intervals (9 rows); 7 intervals misses by 1/196 = 0.00510 > 0.005.
+  const q005 = formulaRows({ value: sq, within: 0.005 }, [0, 1]);
+  assert.equal(q005.length, 9, `expected 9 rows (8 intervals) for x^2 at 0.005, got ${q005.length}`);
+  for (let i: number = 0; i <= 200; ++i) {
+    const x: number = i / 200;
+    assert.ok(Math.abs(between(q005, x) - x * x) <= 0.005 + 1e-12);
+  }
+  // Rest preservation on signed quadratic range [-1, 1].
+  const signedSq = formulaRows({ value: sq, within: 0.02 }, [-1, 1]);
+  assert.ok(signedSq.some(({ leader, follower }) => leader === 0 && follower === 0));
+  assert.equal(signedSq.length, 9);
+
+  // Piecewise-affine max/min splits directly at exact crossing kinks instead of bisecting to tolerance.
+  const deadzone: Term = { type: "max", left: 0, right: { type: "-", left: "leader", right: 0.3 } };
+  const dzRows = formulaRows({ value: deadzone, within: 1e-4 }, [0, 1]);
+  assert.equal(dzRows.length, 3, `expected 3 rows for single-kink max, got ${dzRows.length}`);
+  for (const x of [0, 0.15, 0.3, 0.65, 1])
+    assert.ok(Math.abs(between(dzRows, x) - Math.max(0, x - 0.3)) <= 1e-12);
+
+  const clamped: Term = {
+    type: "min",
+    left: 0.5,
+    right: { type: "max", left: 0, right: { type: "-", left: "leader", right: 0.2 } },
+  };
+  const clampRows = formulaRows({ value: clamped, within: 1e-4 }, [0, 1]);
+  assert.equal(clampRows.length, 4, `expected 4 rows for two-kink clamp, got ${clampRows.length}`);
+  for (const x of [0, 0.1, 0.2, 0.45, 0.7, 0.85, 1])
+    assert.ok(Math.abs(between(clampRows, x) - Math.min(0.5, Math.max(0, x - 0.2))) <= 1e-12);
+
+  // Internal overflow in a quadratic formula must still throw RangeError.
+  const hugeSq: Term = { type: "*", left: 1e200, right: { type: "*", left: "leader", right: "leader" } };
+  assert.throws(() => formulaRows({ value: hugeSq, within: 1 }, [0, 1e100]), RangeError);
+});

@@ -29,17 +29,246 @@ type Node =
   | { readonly kind: "unary"; readonly fn: Fn; readonly of: Node };
 
 /**
- * Compile a coupling formula AST once into a folded evaluator with affine detection
- * and outward-rounded value/derivative/domain interval enclosure.
+ * Compile a coupling formula AST once into a folded evaluator with affine,
+ * quadratic and piecewise-affine detection plus outward-rounded value,
+ * derivative and domain interval enclosure.
  */
 export function prepareFormula(term: Term): IPreparedFormula {
   const root: Node = compile(term);
+  const affine: boolean = isAffine(root);
+  const quadratic: IQuadratic | null = affine ? null : extractQuadratic(root);
+  const piecewise: readonly IPiecewiseAffine[] | null =
+    affine || quadratic !== null ? null : extractPiecewiseAffine(root);
+  const kinks: number[] | undefined =
+    piecewise === null
+      ? undefined
+      : piecewise.slice(0, -1).map(({ to }) => to);
   return {
-    affine: isAffine(root),
+    affine,
+    ...(quadratic !== null && quadratic.a !== 0 ? { quadratic } : {}),
+    ...(kinks !== undefined ? { piecewiseAffineKinks: kinks } : {}),
     read: (leader: number): number => evaluate(root, leader),
     enclose: (lo: number, hi: number): IFormulaEnclosure =>
       encloseNode(root, lo, hi),
   };
+}
+
+interface IQuadratic {
+  readonly a: number;
+  readonly b: number;
+  readonly c: number;
+}
+
+function isRealFinite(x: number): boolean {
+  return Math.abs(x) < Infinity;
+}
+
+function extractQuadratic(node: Node): IQuadratic | null {
+  switch (node.kind) {
+    case "const":
+      return isRealFinite(node.value) ? { a: 0, b: 0, c: node.value } : null;
+    case "leader":
+      return { a: 0, b: 1, c: 0 };
+    case "unary":
+      return null;
+    case "binary": {
+      const l: IQuadratic | null = extractQuadratic(node.left);
+      const r: IQuadratic | null = extractQuadratic(node.right);
+      if (l === null || r === null) return null;
+      let a: number;
+      let b: number;
+      let c: number;
+      switch (node.op) {
+        case "+":
+          a = l.a + r.a;
+          b = l.b + r.b;
+          c = l.c + r.c;
+          break;
+        case "-":
+          a = l.a - r.a;
+          b = l.b - r.b;
+          c = l.c - r.c;
+          break;
+        case "*":
+          if (l.a === 0 && l.b === 0) {
+            a = l.c * r.a;
+            b = l.c * r.b;
+            c = l.c * r.c;
+          } else if (r.a === 0 && r.b === 0) {
+            a = l.a * r.c;
+            b = l.b * r.c;
+            c = l.c * r.c;
+          } else if (l.a === 0 && r.a === 0) {
+            a = l.b * r.b;
+            b = l.b * r.c + l.c * r.b;
+            c = l.c * r.c;
+          } else {
+            return null;
+          }
+          break;
+        case "/":
+          if (r.a !== 0 || r.b !== 0 || r.c === 0) return null;
+          a = l.a / r.c;
+          b = l.b / r.c;
+          c = l.c / r.c;
+          break;
+        case "^":
+          if (r.a !== 0 || r.b !== 0) return null;
+          if (r.c === 0) {
+            a = 0;
+            b = 0;
+            c = 1;
+          } else if (r.c === 1) {
+            a = l.a;
+            b = l.b;
+            c = l.c;
+          } else if (r.c === 2 && l.a === 0) {
+            a = l.b * l.b;
+            b = 2 * l.b * l.c;
+            c = l.c * l.c;
+          } else {
+            return null;
+          }
+          break;
+        case "min":
+        case "max":
+          return null;
+      }
+      return isRealFinite(a) && isRealFinite(b) && isRealFinite(c)
+        ? { a, b, c }
+        : null;
+    }
+  }
+}
+
+interface IPiecewiseAffine {
+  readonly from: number;
+  readonly to: number;
+  readonly a: number;
+  readonly b: number;
+}
+
+const MAX_PIECEWISE_PIECES: number = 64;
+
+function extractPiecewiseAffine(node: Node): readonly IPiecewiseAffine[] | null {
+  switch (node.kind) {
+    case "const":
+      return isRealFinite(node.value)
+        ? [{ from: -Infinity, to: Infinity, a: 0, b: node.value }]
+        : null;
+    case "leader":
+      return [{ from: -Infinity, to: Infinity, a: 1, b: 0 }];
+    case "unary":
+      return null;
+    case "binary": {
+      const l: readonly IPiecewiseAffine[] | null = extractPiecewiseAffine(node.left);
+      const r: readonly IPiecewiseAffine[] | null = extractPiecewiseAffine(node.right);
+      if (l === null || r === null) return null;
+      if (node.op === "*" || node.op === "/") {
+        if (node.op === "/" && (r.length !== 1 || r[0]!.a !== 0 || r[0]!.b === 0))
+          return null;
+        if (node.op === "/") {
+          const d: number = r[0]!.b;
+          const out: IPiecewiseAffine[] = [];
+          for (const p of l) {
+            const a: number = p.a / d;
+            const b: number = p.b / d;
+            if (!isRealFinite(a) || !isRealFinite(b)) return null;
+            out.push({ from: p.from, to: p.to, a, b });
+          }
+          return out;
+        }
+        const scaleSide = (
+          pieces: readonly IPiecewiseAffine[],
+          k: number,
+        ): readonly IPiecewiseAffine[] | null => {
+          const out: IPiecewiseAffine[] = [];
+          for (const p of pieces) {
+            const a: number = p.a * k;
+            const b: number = p.b * k;
+            if (!isRealFinite(a) || !isRealFinite(b)) return null;
+            out.push({ from: p.from, to: p.to, a, b });
+          }
+          return out;
+        };
+        if (l.length === 1 && l[0]!.a === 0) return scaleSide(r, l[0]!.b);
+        if (r.length === 1 && r[0]!.a === 0) return scaleSide(l, r[0]!.b);
+        return null;
+      }
+      if (node.op === "^") return null;
+      return mergePiecewiseAffine(l, r, node.op);
+    }
+  }
+}
+
+function mergePiecewiseAffine(
+  left: readonly IPiecewiseAffine[],
+  right: readonly IPiecewiseAffine[],
+  op: "+" | "-" | "min" | "max",
+): readonly IPiecewiseAffine[] | null {
+  const out: IPiecewiseAffine[] = [];
+  let i: number = 0;
+  let j: number = 0;
+  let cur: number = -Infinity;
+  const push = (from: number, to: number, a: number, b: number): boolean => {
+    if (!isRealFinite(a) || !isRealFinite(b)) return false;
+    const prev: IPiecewiseAffine | undefined = out[out.length - 1];
+    if (prev !== undefined && prev.a === a && prev.b === b) {
+      out[out.length - 1] = { from: prev.from, to, a, b };
+    } else {
+      out.push({ from, to, a, b });
+    }
+    return out.length <= MAX_PIECEWISE_PIECES;
+  };
+  while (i < left.length && j < right.length) {
+    const lp: IPiecewiseAffine = left[i]!;
+    const rp: IPiecewiseAffine = right[j]!;
+    const end: number = Math.min(lp.to, rp.to);
+    if (op === "+" || op === "-") {
+      const a: number = op === "+" ? lp.a + rp.a : lp.a - rp.a;
+      const b: number = op === "+" ? lp.b + rp.b : lp.b - rp.b;
+      if (!push(cur, end, a, b)) return null;
+    } else {
+      const da: number = lp.a - rp.a;
+      const db: number = lp.b - rp.b;
+      if (da === 0) {
+        const takeLeft: boolean = op === "min" ? db <= 0 : db >= 0;
+        if (!push(cur, end, takeLeft ? lp.a : rp.a, takeLeft ? lp.b : rp.b))
+          return null;
+      } else {
+        const cross: number = -db / da;
+        if (!isRealFinite(cross)) return null;
+        // For x < cross, (lp - rp) has opposite sign to da; for x > cross, same sign as da.
+        const leftWinsBefore: boolean = op === "min" ? da > 0 : da < 0;
+        const leftWinsAfter: boolean = !leftWinsBefore;
+        if (cross > cur && cross < end) {
+          if (
+            !push(
+              cur,
+              cross,
+              leftWinsBefore ? lp.a : rp.a,
+              leftWinsBefore ? lp.b : rp.b,
+            ) ||
+            !push(
+              cross,
+              end,
+              leftWinsAfter ? lp.a : rp.a,
+              leftWinsAfter ? lp.b : rp.b,
+            )
+          )
+            return null;
+        } else {
+          const takeLeft: boolean = cross >= end ? leftWinsBefore : leftWinsAfter;
+          if (!push(cur, end, takeLeft ? lp.a : rp.a, takeLeft ? lp.b : rp.b))
+            return null;
+        }
+      }
+    }
+    cur = end;
+    if (lp.to === end) ++i;
+    if (rp.to === end) ++j;
+  }
+  return out;
 }
 
 function compile(term: Term): Node {

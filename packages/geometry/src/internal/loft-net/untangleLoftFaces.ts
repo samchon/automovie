@@ -1,6 +1,7 @@
 import { THIN_FACE } from "./THIN_FACE";
 import { faceLoftRing } from "./faceLoftRing";
 import type { prepareLoftGraph } from "./prepareLoftGraph";
+import { prepareLoftRing } from "./prepareLoftRing";
 import { readLoftRing } from "./readLoftRing";
 
 type Vector = readonly [number, number, number];
@@ -147,13 +148,16 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
     const axes: readonly [Vector, Vector] = squareTo(normal);
     const facing: Float64Array = facings.get(id) ?? faceOf(id);
     facings.set(id, facing);
-    const ask = (at: Vector) => {
+    // Precompute tangent-plane affine area and quadratic edge-sum invariants once per vertex move.
+    const preparedRing = prepareLoftRing({ positions, facing, from, axes, sides, round });
+    const ask = (pu: number, pv: number) => {
       observe?.("slope", id);
-      return readLoftRing({ positions, facing, at, axes, sides, round });
+      return preparedRing.full(pu, pv);
     };
     const [[a, b, c], [d, e, f]] = axes;
-    let at: Vector = from;
-    let now = ask(at);
+    let posU: number = 0;
+    let posV: number = 0;
+    let now = ask(0, 0);
     const start: number = now[0];
     for (let step: number = 0; step < STEPS; ++step) {
       const [sum, g, h, p, q, r] = now;
@@ -168,16 +172,21 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       if (long > reach) [u, v] = [u * reach / long, v * reach / long];
       let closer: boolean = false;
       for (let halving: number = 0; halving < HALVINGS && !closer; ++halving) {
-        const next: Vector = [at[0] + u * a + v * d, at[1] + u * b + v * e, at[2] + u * c + v * f];
-        // Line-search halving only tests the scalar energy; defer gradient/Hessian until accepted and needed.
-        const energy: number = readLoftRing({ positions, facing, at: next, sides, round })[0];
-        if (energy < sum) [at, closer] = [next, true];
+        const nextU: number = posU + u;
+        const nextV: number = posV + v;
+        // Line-search halving only tests the scalar energy using precomputed ring invariants.
+        const energy: number = preparedRing.sum(nextU, nextV);
+        if (energy < sum) [posU, posV, closer] = [nextU, nextV, true];
         else [u, v] = [u / 2, v / 2];
       }
       if (!closer || u * u + v * v < STILL * STILL * area) break;
-      if (step + 1 < STEPS) now = ask(at);
+      if (step + 1 < STEPS) now = ask(posU, posV);
     }
-    const way: Vector = [at[0] - from[0], at[1] - from[1], at[2] - from[2]];
+    const way: Vector = [
+      posU * a + posV * d,
+      posU * b + posV * e,
+      posU * c + posV * f,
+    ];
     if (way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < STILL * STILL * area) return false;
     // The skin bends away from the plane, and beyond a fold it faces elsewhere. So the sum is read again where the vertex has landed.
     for (let share: number = 1; share >= 0.25; share /= 2) {

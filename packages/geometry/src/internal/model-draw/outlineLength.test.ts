@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { writeSineCosine } from "../binary64/binary64Operations";
+import { measure } from "../curve/engineCurveLengthQuadrature64/measure";
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 import { outlineLength } from "./outlineLength";
 
@@ -57,5 +59,75 @@ describe("outlineLength", (): void => {
       assert.ok(tinyGot > 0 && tinyGot < Infinity, `(${from}..${to}) got ${tinyGot}`);
       assert.ok(Math.abs(tinyGot - expectedTiny) <= 1e-12 * expectedTiny, `${tinyGot} vs ${expectedTiny}`);
     }
+  });
+
+  test("evaluates quarter-multiple and general elliptic arcs via closed-form elliptic integrals without adaptive quadrature", (): void => {
+    const rad: number = Math.PI / 180;
+    const oracle = (rx: number, ry: number, from: number, to: number): number => {
+      const dir: Float64Array = new Float64Array(2);
+      const major: number = Math.max(rx, ry);
+      const { lengthMm } = measure(
+        [
+          {
+            domain: { start: Math.min(from, to) * rad, end: Math.max(from, to) * rad },
+            derivative: (t: number) => {
+              writeSineCosine(t, dir, 0);
+              return [-rx * dir[0]!, ry * dir[1]!, 0];
+            },
+          },
+        ],
+        major * 1e-14,
+        false,
+      );
+      return lengthMm;
+    };
+
+    for (const [rx, ry, from, to] of [
+      [4, 1.5, 0, 90],
+      [4, 1.5, 90, 270],
+      [4, 1.5, 17, 143],
+      [1.5, 4, 210, 35],
+      [5, 4.95, 12, 317],
+      [10, 1e-3, 5, 85],
+      [10, 1e-3, 0, 180],
+      [3, 0, 15, 75],
+    ] as const) {
+      let rxReads: number = 0;
+      const radii = {
+        get x(): number {
+          ++rxReads;
+          return rx;
+        },
+        y: ry,
+      };
+      const got: number = outlineLength([
+        { center: { x: 0, y: 0 }, radii, from, to },
+      ]);
+      const dir: Float64Array = new Float64Array(2);
+      writeSineCosine(from * rad, dir, 0);
+      const sx: number = rx * dir[1]!;
+      const sy: number = ry * dir[0]!;
+      writeSineCosine(to * rad, dir, 0);
+      const ex: number = rx * dir[1]!;
+      const ey: number = ry * dir[0]!;
+      const chord: number = Math.hypot(sx - ex, sy - ey);
+      const expected: number = oracle(rx, ry, from, to) + chord;
+      const major: number = Math.max(rx, ry);
+      assert.ok(
+        Math.abs(got - expected) <= 1e-12 * major,
+        `(${rx},${ry}) [${from}..${to}]: ${got} vs ${expected}`,
+      );
+      // Pre-fix adaptive quadrature reads radii.x >= 28 times (and >= 100 on eccentric arcs).
+      assert.ok(rxReads <= 4, `expected <= 4 radii.x reads for (${rx},${ry}) [${from}..${to}], got ${rxReads}`);
+    }
+
+    // Subnormal elliptic arc at huge radius preserves nonzero scaled arc + chord.
+    const tinyDeg: number = Number.MIN_VALUE;
+    const tinyElliptic: number = outlineLength([
+      { center: { x: 0, y: 0 }, radii: { x: 1e308, y: 0.5e308 }, from: 0, to: tinyDeg },
+    ]);
+    const expectedTiny: number = 2 * (0.5e308 * 2e-180) * ((tinyDeg * 5e179) * rad);
+    assert.ok(tinyElliptic > 0 && tinyElliptic < Infinity, `got ${tinyElliptic}`);
+    assert.ok(Math.abs(tinyElliptic - expectedTiny) <= 1e-12 * expectedTiny, `${tinyElliptic} vs ${expectedTiny}`);
   });
 });

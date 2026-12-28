@@ -163,6 +163,39 @@ export function searchCores(
     return 0;
   }
 
+  // Outward-rounded bounding-sphere rejection before reading or transforming capsule axes.
+  if (within < Infinity) {
+    const bcx: number = b.centre[0]!;
+    const bcy: number = b.centre[1]!;
+    const bcz: number = b.centre[2]!;
+    const cdx: number = difference(
+      a.centre[0]!,
+      r00 * bcx + r01 * bcy + r02 * bcz,
+      tx,
+    );
+    const cdy: number = difference(
+      a.centre[1]!,
+      r10 * bcx + r11 * bcy + r12 * bcz,
+      ty,
+    );
+    const cdz: number = difference(
+      a.centre[2]!,
+      r20 * bcx + r21 * bcy + r22 * bcz,
+      tz,
+    );
+    const centreDist: number = hypotBinary64(cdx, cdy, cdz);
+    const sphereSlack: number =
+      32 *
+      Number.EPSILON *
+      (centreDist +
+        a.reach +
+        b.reach +
+        Math.abs(tx) +
+        Math.abs(ty) +
+        Math.abs(tz));
+    if (centreDist - a.reach - b.reach - sphereSlack >= within) return -1;
+  }
+
   // The capsules around both cores bound the distance and start the search.
   const { axis, shares } = work;
   const scale: number = separationScale(

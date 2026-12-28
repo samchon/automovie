@@ -479,4 +479,34 @@ describe("separateCores", () => {
           assert.deepEqual(out, separate(a, b));
         }
   });
+
+  it("prunes pairs separated beyond within by bounding sphere before reading capsule axes", () => {
+    const aCore = prepareSeparationCore(box(0.2, 0.3, 0.1));
+    const bCore = prepareSeparationCore(hull(Array.from({ length: 14 }, () => somewhere(0.2))));
+    let axisReads: number = 0;
+    const rawAxis: Float64Array = aCore.axis;
+    const watchedA: ISeparationCore = {
+      ...aCore,
+      get axis(): Float64Array {
+        ++axisReads;
+        return rawAxis;
+      },
+    };
+    const work = createSeparationWorkspace([watchedA, bCore]);
+    const out = createSeparation();
+    const pA = pack(place(box(0.2, 0.3, 0.1), at(0, 0, 0), turned()));
+    const pFar = pack(place(box(0.2, 0.3, 0.1), at(5, 0, 0), turned()));
+    const pNear = pack(place(box(0.2, 0.3, 0.1), at(0.6, 0, 0), turned()));
+
+    // Far apart beyond within = 1: bounding sphere proves separation without touching capsule axes.
+    assert.equal(separateCores(watchedA, pA, 0, bCore, pFar, 0, 1, work, out), false);
+    assert.equal(axisReads, 0, `expected 0 axis reads on sphere-pruned pair, got ${axisReads}`);
+
+    // Positive control: close pair within cutoff proceeds through capsule + narrowphase accurately.
+    const exact = createSeparation();
+    assert.equal(separateCores(watchedA, pA, 0, bCore, pNear, 0, 1, work, out), true);
+    assert.equal(separateCores(aCore, pA, 0, bCore, pNear, 0, Infinity, work, exact), true);
+    assert.ok(axisReads > 0, "expected close pair to read capsule axis");
+    assert.deepEqual(out, exact);
+  });
 });
