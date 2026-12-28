@@ -25,7 +25,13 @@ export namespace prepareStepInputs {
     const plan = planSteps(timed, need);
     if (timed.steps.length < 2) return plan;
     let select: ReturnType<typeof contactNeighbours> | undefined;
-    return { ...plan, neighbours: (requested) => (select ??= contactNeighbours(timed))(requested) };
+    return {
+      ...plan,
+      neighbours: (requested) => {
+        select ??= contactNeighbours(timed);
+        return select(requested);
+      },
+    };
   }
 }
 

@@ -57,7 +57,8 @@ describe("The end of what rolls", (): void => {
     for (let i = 0; i < count; ++i)
       assert.ok(isRolled(indexed, CART, 0, (4 * i + 1) / count));
     // Two ordered lookups per window, each with at most one final candidate.
-    assert.ok(visits <= 2 * count * (Math.ceil(Math.log2(count + 1)) + 1),
+    const depth = 32 - Math.clz32(count);
+    assert.ok(visits <= 2 * count * (depth + 1),
       JSON.stringify({ preparation, visits }));
     assert.ok(preparation <= 4 * count, String(preparation));
   });
