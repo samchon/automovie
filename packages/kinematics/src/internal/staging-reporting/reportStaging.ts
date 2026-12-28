@@ -31,6 +31,7 @@ import { reportHeld } from "./reportHeld";
 import { reportLimits } from "./reportLimits";
 import { reportPairs } from "./reportPairs";
 import { reportRemoved } from "./reportRemoved";
+import { reportSamples } from "./reportSamples";
 import { reportStatement } from "./reportStatement";
 import { reportUnread } from "./reportUnread";
 import { untestedAnswer } from "./untestedAnswer";
@@ -178,6 +179,7 @@ export function reportStaging(
       staging: id,
       motion: motion.digest,
       asked,
+      ...(asked.some((part) => typeof part === "object") && { samples: reportSamples(context, asked) }),
       statements,
       corrections,
       limits: reportLimits(basis, { untested, violations }, isAsked("effort")),

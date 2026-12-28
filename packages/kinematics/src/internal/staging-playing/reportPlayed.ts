@@ -14,6 +14,7 @@ import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMov
 import { AutoMovieKinematicsStepPlaying } from "../../services/AutoMovieKinematicsStepPlaying";
 import type { IPlayedStaging } from "./IPlayedStaging";
 import { tellMissed } from "./tellMissed";
+import { tellSamples } from "./tellSamples";
 
 /**
  * Materialize the full staging report lazily from a played staging, skipping
@@ -44,15 +45,15 @@ export function reportPlayed(
         assumed: [],
       },
     );
-    const located: readonly AutoMovieKinematicsStepPlaying.IFinding[] = report.success
-      ? []
-      : report.errors.map((finding) => ({
-          ...finding,
-          segments: AutoMovieKinematicsStagingReading.locate({
-            staging,
-            segments: finding.segments,
-          }),
-        }));
+    const located: readonly AutoMovieKinematicsStepPlaying.IFinding[] = (
+      report.success ? tellSamples(report.value) : report.errors
+    ).map((finding) => ({
+      ...finding,
+      segments: AutoMovieKinematicsStagingReading.locate({
+        staging,
+        segments: finding.segments,
+      }),
+    }));
     return {
       report: report.success
         ? report.value

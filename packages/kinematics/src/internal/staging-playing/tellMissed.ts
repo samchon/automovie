@@ -12,6 +12,7 @@ import type {
 import { AutoMovieKinematicsFindingPlacing } from "../../services/AutoMovieKinematicsFindingPlacing";
 import { judgeAnswer } from "./judgeAnswer";
 import { tellRound } from "./tellRound";
+import { tellSamples } from "./tellSamples";
 
 /**
  * Name everything that the played motion does not reach.
@@ -88,7 +89,7 @@ export function tellMissed(props: {
     const body: number = first === undefined ? -1 : bodyNumber(first);
     return tellRound(round, body >= 0 ? ["bodies", body] : []);
   });
-  return [...[...places.values()].flatMap(tellPlace), ...roundFindings];
+  return [...[...places.values()].flatMap(tellPlace), ...roundFindings, ...tellSamples(report)];
 }
 
 type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;

@@ -6,6 +6,7 @@ import type { IAutoMovieStagingReportLimit } from "./IAutoMovieStagingReportLimi
 import type { IAutoMovieStagingReportPair } from "./IAutoMovieStagingReportPair";
 import type { IAutoMovieStagingReportRound } from "./IAutoMovieStagingReportRound";
 import type { IAutoMovieStagingReportStatement } from "./IAutoMovieStagingReportStatement";
+import type { IAutoMovieStagingSample } from "./IAutoMovieStagingSample";
 
 /**
  * What a staging asked and what was reached.
@@ -31,6 +32,9 @@ export interface IAutoMovieStagingReport {
    * its absence says nothing about the motion.
    */
   readonly asked: readonly AutoMovieStagingReportPart[];
+
+  /** Requested measurements in request and time order. Absent without sampling requests. */
+  readonly samples?: readonly IAutoMovieStagingSample[];
 
   /**
    * Declared loose parts for which the simulation returned a state, in the

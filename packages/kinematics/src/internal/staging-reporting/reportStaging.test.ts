@@ -1,13 +1,116 @@
+import type { AutoMovieStagingReportPart } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { reportPlayed } from "../staging-playing/reportPlayed";
+import { tellMissed } from "../staging-playing/tellMissed";
 import { acceptStaged } from "../test/acceptStaged";
+import { bindPasses } from "../test/bindPasses";
 import { drawChain } from "../test/drawChain";
+import { partedLoad } from "../test/partedLoad";
 import { playStated } from "../test/playStated";
 import { atMoment } from "../test/trial/atMoment";
 import { baseOf } from "../test/trial/baseOf";
 import { spanOf } from "../test/trial/spanOf";
 import { reportStaging } from "./reportStaging";
+
+function sampled(
+  played: Pick<playStated.IPlayed, "motion" | "staging" | "schedule">,
+  report: readonly AutoMovieStagingReportPart[],
+) {
+  const staging = { ...played.staging, staging: { ...played.staging.staging, report } };
+  const result = acceptStaged(AutoMovieKinematicsStagingReporting.report({
+    staging, schedule: played.schedule, motion: played.motion,
+    laid: null, assumed: [], untested: [], rounds: [], held: [], masses: [],
+  }));
+  return { result, findings: tellMissed({ staging, report: result }).filter((f) => f.segments[0] === "report") };
+}
+
+for (const rate of [8, 16])
+  test(`rig motion audit splits the quadratic at impact at ${rate} Hz`, () => {
+    const played = playStated({
+      end: 2, statements: [],
+      bodies: [{ id: "arm", rig: drawChain("arm", [{ length: 1 }]), fixed: true, values: { "joint-1": [0, 1, -1] } }],
+    });
+    const motion = { ...played.motion, events: [{
+      second: 1, statement: { path: ["touch"], passes: [] }, kind: "impact" as const,
+      bodies: Int32Array.of(0), relation: -1, normal: null, point: null, impulse: null, speed: null,
+    }] };
+    const request = {
+      type: "coordinate-sampling" as const, coordinate: { body: "arm", of: "joint-1" },
+      seconds: Array.from({ length: 2 * rate + 1 }, (_, i) => i / rate), sampleRate: rate,
+      drift: { substeps: 1 },
+    };
+    const source = { ...played, motion };
+    assert.equal(sampled(source, []).result.samples, undefined);
+    const { result, findings } = sampled(source, ["near", request, {
+      ...request, jerk: { minHz: 1, maxHz: rate, window: "hann", maxWindowSeconds: 1 },
+    }, { ...request, coordinate: { body: "arm", of: "missing" } }]);
+    const d = 1 / (4 * rate * rate);
+    assert.deepEqual(result.samples?.filter((row) => row.request === 1), [0, 1].map((start) => ({
+      request: 1, start, end: start + 1,
+      drift: { maxDrift: d, rmsDrift: d, worstSecond: start + 0.5 / rate, evaluatedSubframes: rate },
+    })));
+    assert.deepEqual(findings.map((f) => [f.kind, f.severity, f.segments]), [2, 2, 3].map((i) =>
+      ["unsupported", "warning", ["report", i]]));
+    assert.equal(result.statements.length, played.staging.statements.length);
+  });
+
+test("rig motion audit keeps the two inward limits at an unmarked step", () => {
+  const played = playStated({
+    end: 2, statements: [],
+    bodies: [{ id: "arm", rig: drawChain("arm", [{ length: 1 }]), fixed: true, values: { "joint-1": [0, 1] } }],
+  });
+  const curves = played.motion.curves.slice();
+  const number = played.motion.bodies[0]!.coordinates[0]!;
+  curves[number] = {
+    ...curves[number]!, times: Float64Array.of(0, 1, 2),
+    coefficients: Float64Array.of(0, 1, 0, 0, 8, 1, 0, 0),
+  };
+  const { result, findings } = sampled({ ...played, motion: { ...played.motion, curves } }, [{
+    type: "coordinate-sampling", coordinate: { body: "arm", of: "joint-1" },
+    seconds: Array.from({ length: 65 }, (_, i) => i / 32), sampleRate: 32,
+    drift: { substeps: 3 }, jerk: { minHz: 2, maxHz: 8, maxWindowSeconds: 1, window: "rectangular" },
+  }]);
+  assert.deepEqual(findings, []);
+  assert.deepEqual(result.samples?.map((s) => [s.start, s.end, s.drift?.maxDrift, s.jerk?.correctedBandRms]),
+    [[0, 1, 0, 0], [1, 2, 0, 0]]);
+});
+
+test("rig motion audit reports missing contact even on the standing path", () => {
+  const { staging, motion, schedule } = playStated({ end: 1, statements: [], bodies: [] });
+  const { findings } = reportPlayed(bindPasses(), {
+    motion, findings: [], reportBasis: {
+      type: "standing", schedule, staging: { ...staging, staging: { ...staging.staging, report: [{
+        type: "contact-sampling", statement: 0, seconds: [0, 1], maxDistance: 0,
+      }] } },
+    },
+  });
+  assert.deepEqual(findings.map((f) => [f.kind, f.severity, f.segments]), [["unsupported", "warning", ["report", 0]]]);
+});
+
+test("rig motion audit flags only material slip across a placement handover", () => {
+  const played = partedLoad();
+  const { motion, staging } = played;
+  const statement = staging.statements.findIndex((one) => one.statement.type === "relation");
+  for (const speed of [0, 0.5]) {
+    const curves = motion.curves.slice();
+    for (const [body, rate] of [[0, 1], [1, 1 + speed]] as const) {
+      const place = motion.bodies[body]!.placements[0]!.place;
+      const curve = curves[place]!;
+      const coefficients = curve.coefficients.slice();
+      coefficients[1] = rate;
+      curves[place] = { ...curve, coefficients };
+    }
+    const { result, findings } = sampled({ ...played, motion: { ...motion, curves } }, [{
+      type: "contact-sampling", statement, seconds: [0, 0.25, 0.5, 0.75, 1], maxDistance: 0.125,
+    }]);
+    assert.deepEqual(result.samples?.map((s) => [s.start, s.end, s.distance, s.peakSpeed]),
+      [[0, 0.5, speed / 2, speed], [0.5, 1, speed / 2, speed]]);
+    assert.deepEqual(findings.map((f) => f.value), speed ? [0.25, 0.25] : []);
+  }
+});
 
 test("growth is a decision even without a detailed report of corrections", () => {
   const rig = drawChain("arm", [{ length: 1 }]);
