@@ -16,6 +16,6 @@ The beats, contacts, joint values, aims and bearings are inputs; the function on
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionVehicleCabin.test.ts` plays `operate` both with empty and with populated `aims` and `bearings`, observing beat moments, driven joint values, and kept contacts through the SDK. `AutoMovieMotionVehicleCabin.manner.test.ts` plays `operate` under a manner with two seeds, two skill table values, outside-id preservation, and grip/return checks.
+`AutoMovieMotionVehicleCabin.test.ts` plays `operate` both with empty and with populated `aims` and `bearings`, observing beat moments, driven joint values, and kept contacts through the SDK. `AutoMovieMotionVehicleCabin.manner.test.ts` plays `operate` under a manner with two seeds, two skill table values, outside-id preservation, and grip/return checks. The case with `aims` reads the bar and the grip but never the watching body, so the effect of `aims` is not observed.
 
-- satisfied: true
+- satisfied: false
