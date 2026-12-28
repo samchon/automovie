@@ -10,6 +10,11 @@ import { prepareLoftOwners } from "../loft-solid/prepareLoftOwners";
 import { projectLoftTriangleExact } from "../loft-solid/projectLoftTriangleExact";
 import type { ILoftAddedJoin } from "./ILoftAddedJoin";
 import type { ILoftSkinNet } from "./ILoftSkinNet";
+import {
+  type ILoftPairContext,
+  certifyLoftFaceSeparation,
+  prepareLoftPairContext,
+} from "./certifyLoftFaceSeparation";
 import { loftNeighbourReach } from "./loftNeighbourReach";
 import { prepareLoftTreeIndex } from "./prepareLoftTreeIndex";
 import { reachLoftFace } from "./reachLoftFace";
@@ -121,19 +126,50 @@ export function findAddedLoftJoins(
         return;
       const crossed = joined.has(pair);
       let rejected = outside.has(pair);
+      let pairContext: ILoftPairContext | undefined;
+      const partOne = stands[one]!;
       // A face is read once for a pair, from the first of its corners that comes near.
       const clear = new Set<number>();
+      let certifiedFace = false;
       const reachFaces = (id: number): NonNullable<ILoftAddedJoin["face"]> | null => {
+        certifiedFace = false;
         for (let k = net.graph.starts[id]!; k < net.graph.starts[id + 1]!; ++k) {
           const offset = net.graph.incident[k]!;
           if (clear.has(offset)) continue;
           clear.add(offset);
-          const cornerOf = (j: number) => {
-            const i = 3 * indices[offset + j]!;
-            return enterLoftFrame(part.frame, positions[i]!, positions[i + 1]!, positions[i + 2]!);
-          };
-          const near = reachLoftFace(part, [cornerOf(0), cornerOf(1), cornerOf(2)], allowance + rise);
-          if (near) return { ...near, offset, at: leaveLoftFrame(part.frame, ...near.at) };
+          const v0 = indices[offset]!;
+          const v1 = indices[offset + 1]!;
+          const v2 = indices[offset + 2]!;
+          const world0: readonly [number, number, number] = [positions[3 * v0]!, positions[3 * v0 + 1]!, positions[3 * v0 + 2]!];
+          const world1: readonly [number, number, number] = [positions[3 * v1]!, positions[3 * v1 + 1]!, positions[3 * v1 + 2]!];
+          const world2: readonly [number, number, number] = [positions[3 * v2]!, positions[3 * v2 + 1]!, positions[3 * v2 + 2]!];
+          const local0 = enterLoftFrame(part.frame, world0[0], world0[1], world0[2]);
+          const local1 = enterLoftFrame(part.frame, world1[0], world1[1], world1[2]);
+          const local2 = enterLoftFrame(part.frame, world2[0], world2[1], world2[2]);
+          const hitFace = reachLoftFace(part, [local0, local1, local2], allowance + rise);
+          if (!hitFace) continue;
+          pairContext ??= prepareLoftPairContext(tree, treeIndex, one, other, joined);
+          const allowNoBridge = !unchanged && !crossed && pairContext.lcaType === "union"
+            && partOne.holds === undefined
+            && faceOwnersKnow(owners, near, starts, count, one, other, v0, v1, v2);
+          const allowDominators = !unchanged && !crossed && pairContext.lcaType === "union";
+          if (
+            certifyLoftFaceSeparation(
+              tree,
+              pairContext,
+              partOne,
+              part,
+              [world0, world1, world2],
+              hitFace.at,
+              hitFace.distance,
+              allowNoBridge,
+              allowDominators,
+            )
+          ) {
+            certifiedFace = true;
+            continue;
+          }
+          return { ...hitFace, offset, at: leaveLoftFrame(part.frame, ...hitFace.at) };
         }
         return null;
       };
@@ -162,6 +198,11 @@ export function findAddedLoftJoins(
           && !loftWitnessInReach(exactLoftWitness(part.solid, triangle, ...point), reach);
         const face = far ? null : reachFaces(id);
         if (!face && rejected) continue;
+        if (!face && !far && certifiedFace) {
+          rejected = true;
+          outside.add(pair);
+          continue;
+        }
         const witness: ILoftAddedJoin = {
           vertex: id, owner: one, other, triangle, radius, span, width, gap, rise, reach, distance,
           near: !unchanged && !crossed && knowsPart(near, starts, id, other), joined: crossed, unchanged,
@@ -258,6 +299,25 @@ function cornerRadius(
     }
   }
   return Math.sqrt(size);
+}
+
+/** Every corner of the triangle owned by `one` must already carry `other` in its saved neighbourhood. */
+function faceOwnersKnow(
+  owners: Int32Array,
+  near: Int32Array,
+  starts: Uint32Array,
+  count: number,
+  one: number,
+  other: number,
+  v0: number,
+  v1: number,
+  v2: number,
+): boolean {
+  for (const v of [v0, v1, v2]) {
+    if (owners[v] !== one) continue;
+    if (v >= count || !knowsPart(near, starts, v, other)) return false;
+  }
+  return true;
 }
 
 function sameSource(

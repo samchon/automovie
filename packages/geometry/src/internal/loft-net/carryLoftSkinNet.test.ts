@@ -544,10 +544,17 @@ test("a symmetric net remembers the join on the half with no fitted crossings", 
   assert.deepEqual(pairs, new Set(["0,1", "0,2"]));
   assert.ok(net.crossings.length > 0 && net.crossings.every(({ on }) => on.every(({ part }) => part !== 2)));
   // A different source measurement forces a fresh search even at the same positions.
-  const result = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, tree, mesh.positions, [5.001]);
-  // The flanks were close but shared no edge. They still need a fresh contour.
-  assert.deepEqual(result.added, [["left", "right"]]);
-  assert.equal(result.addedWitnesses[0]!.joined, false);
+  // The separated flanks (apart by 2 > max(width=1, gap=sqrt(3))) stay certified separated,
+  // while body/right stays remembered from the full reflected mesh.
+  const separated = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, tree, mesh.positions, [5.001]);
+  assert.deepEqual(separated.added, [], JSON.stringify(separated.addedWitnesses[0]));
+  // Moving the flanks within the gap-fill threshold creates a genuine new join while body/right stays remembered.
+  const closerSide = ball(5, [5.4, 8, 0]);
+  const closerTree = union(1, part("body", ball(8, [0, 0, 0])), part("left", closerSide), part("right", closerSide, reflectLoftFrame(null)));
+  const closerCarried = carryLoftSkinNet(net, closerTree);
+  const joined = findAddedLoftJoins({ ...net, source: Float64Array.of(5) }, closerTree, closerCarried.positions, [5.4]);
+  assert.deepEqual(joined.added, [["left", "right"]]);
+  assert.equal(joined.addedWitnesses[0]!.joined, false);
 });
 
 test("a bare target keeps a buried share at the same crossing as an explicit target", () => {
@@ -716,6 +723,173 @@ test("a patch can leave its saved neighbourhood on an unchanged pair that alread
   assert.ok(hit.original && hit.original.distance >= hit.originalReach);
   assert.ok(hit.original.triangle >= 0 && hit.original.triangle < tool.solid.triangles.length / 3);
   assert.ok(hit.triangle >= 0 && hit.triangle < tool.solid.triangles.length / 3);
+});
+
+test("findAddedLoftJoins certifies previously close separated assemblies and keeps genuine, screened, 3-part and uncertain controls", () => {
+  const fineBall = (radius: number, center: AutoMovieVector3Tuple, detail: number): ILoftSolid => prepareLoftSolid({
+    detail, start: [center[0], center[1] - radius, center[2]], end: [center[0], center[1] + radius, center[2]],
+    rows: [1, 2, 3, 4, 5].map((i) => Array.from({ length: 12 }, (_, j): AutoMovieVector3Tuple => {
+      const wide: number = radius * sin(Math.PI * i / 6);
+      return [center[0] + wide * cos(Math.PI * j / 6), center[1] - radius * cos(Math.PI * i / 6), center[2] + wide * sin(Math.PI * j / 6)];
+    })),
+  });
+  let reads: number = 0;
+  const counted = (solid: ILoftSolid): ILoftSolid => ({
+    ...solid,
+    get nodes(): Int32Array { ++reads; return solid.nodes; },
+  });
+
+  // 1. Previously near uncrossed pair separated beyond max(width, pairGap) but inside width + gap
+  // (parallels leg/leg.right at 8.51 mm vs width=4.88, gap=5.16).
+  const widePair = (apart: number, radius: number = 10, count: boolean = false): ILoftComposition => {
+    const a = fineBall(radius, [0, 0, 0], 3);
+    const b = fineBall(radius, [2 * radius + apart, 0, 0], 3);
+    return union(4.88, part("left", count ? counted(a) : a), part("right", count ? counted(b) : b));
+  };
+  const legBefore = widePair(8.5);
+  const legMesh = contourLoftComposition(legBefore);
+  const legNet = prepareLoftSkinNet(legMesh, legBefore);
+  assert.equal(legNet.crossings.length, 0);
+  // Confirm faces lie strictly inside old width + gap (4.88 + 5.196 = 10.076) while > max(width, gap).
+  const legTarget = widePair(8.5, 10.01, true);
+  const legCarried = carryLoftSkinNet(legNet, legTarget);
+  reads = 0;
+  const legResult = findAddedLoftJoins(legNet, legTarget, legCarried.positions);
+  assert.deepEqual(legResult.added, []);
+  // Minimum work: bounded reads on the near faces only, far below re-contouring.
+  assert.ok(reads > 0 && reads < legNet.count * 20, `unexpected read count ${reads}`);
+  // Positive control: bringing the same pair inside gap fill triggers a genuine added join.
+  const legClose = widePair(4.0, 10.01);
+  const legCloseCarried = carryLoftSkinNet(legNet, legClose);
+  assert.deepEqual(findAddedLoftJoins(legNet, legClose, legCloseCarried.positions).added, [["left", "right"]]);
+
+  // 2. Previously near uncrossed union within (width/3, width) stays separated; < width/3 bridges/refuses.
+  const fingerPair = (apart: number, r: number = 4): ILoftComposition =>
+    union(6, part("ring", fineBall(r, [0, 0, 0], 0.5)), part("pinky", fineBall(r, [2 * r + apart, 0, 0], 0.5)));
+  const fingerBefore = fingerPair(3.5);
+  const fingerMesh = contourLoftComposition(fingerBefore);
+  const fingerNet = prepareLoftSkinNet(fingerMesh, fingerBefore);
+  assert.equal(fingerNet.crossings.length, 0);
+  const fingerStillApart = fingerPair(3.0, 4.01);
+  const fingerStillFresh = contourLoftComposition(fingerStillApart);
+  // Independent contour confirms zero crossing edges between ring and pinky at apart = 3.0.
+  for (let f = 0; f < fingerStillFresh.indices.length; f += 3) {
+    const a = fingerStillFresh.owners[fingerStillFresh.indices[f]!]!;
+    const b = fingerStillFresh.owners[fingerStillFresh.indices[f + 1]!]!;
+    const c = fingerStillFresh.owners[fingerStillFresh.indices[f + 2]!]!;
+    assert.ok(a === b && b === c);
+  }
+  assert.deepEqual(
+    findAddedLoftJoins(fingerNet, fingerStillApart, carryLoftSkinNet(fingerNet, fingerStillApart).positions).added,
+    [],
+  );
+  // Positive control below width / 3 = 2.0: must fail closed / report added join.
+  const fingerTooClose = fingerPair(1.5, 4.01);
+  assert.deepEqual(
+    findAddedLoftJoins(fingerNet, fingerTooClose, carryLoftSkinNet(fingerNet, fingerTooClose).positions).added,
+    [["ring", "pinky"]],
+  );
+
+  // 3. Adversarial 3-part union bridge: ring/pinky stay at 2.4 > width/3 (2.0), but a third sibling C
+  // sits right beside the midpoint so the 3-way fillet pulls d_tree <= 0 on the bisector.
+  const threePart = (apart: number, cY: number, r: number = 4): ILoftComposition => union(
+    6,
+    part("palm", fineBall(r, [r + apart / 2, cY, 0], 0.5)),
+    part("ring", fineBall(r, [0, 0, 0], 0.5)),
+    part("pinky", fineBall(r, [2 * r + apart, 0, 0], 0.5)),
+  );
+  const threeBefore = threePart(2.6, 8.5);
+  const threeNet = prepareLoftSkinNet(contourLoftComposition(threeBefore), threeBefore);
+  const threeBridge = threePart(2.4, 5.2, 4.01);
+  const threeResult = findAddedLoftJoins(threeNet, threeBridge, carryLoftSkinNet(threeNet, threeBridge).positions);
+  assert.ok(threeResult.added.some(([a, b]) => (a === "pinky" && b === "ring") || (a === "ring" && b === "pinky")));
+
+  // 4. Ancestor screening (parallels foot vs littletoeNail screened by littletoe inside digit union).
+  const screenedTree = (nailX: number, baseR: number = 5): ILoftComposition => union(
+    8,
+    part("foot", fineBall(baseR, [0, 0, 0], 1)),
+    union(
+      1.2,
+      part("toe", fineBall(3, [6.5, 0, 0], 0.5)),
+      part("nail", fineBall(1.5, [nailX, 0, 0], 0.5)),
+    ),
+  );
+  const screenedBefore = screenedTree(11);
+  const screenedMesh = contourLoftComposition(screenedBefore);
+  const screenedNet = prepareLoftSkinNet(screenedMesh, screenedBefore);
+  const screenedChanged = screenedTree(11, 5.01);
+  // Nail is 4.5 mm from foot (< outer width 8), yet screened inside union(1.2, toe, nail).
+  assert.deepEqual(
+    findAddedLoftJoins(screenedNet, screenedChanged, carryLoftSkinNet(screenedNet, screenedChanged).positions).added,
+    [],
+  );
+  // Positive control: when nail protrudes out of toe towards foot, it is reported.
+  const nailExposed = screenedTree(6.2, 5.01);
+  assert.ok(
+    findAddedLoftJoins(screenedNet, nailExposed, carryLoftSkinNet(screenedNet, nailExposed).positions).added.some(
+      ([a, b]) => (a === "foot" && b === "nail") || (a === "nail" && b === "foot"),
+    ),
+  );
+
+  // 5. Already-crossed pair with vertex outside saved neighbourhood:
+  // certified separated when beyond max(width, pairGap), reported when inside width (< width).
+  const crossedTree = (armCenter: AutoMovieVector3Tuple, armR: number): ILoftComposition => union(
+    3,
+    part("trunk", fineBall(14, [0, 0, 0], 1.5)),
+    part("arm", fineBall(armR, armCenter, 1.5)),
+  );
+  const crossBefore = crossedTree([16, 0, 0], 4);
+  const crossMesh = contourLoftComposition(crossBefore);
+  const crossNet = prepareLoftSkinNet(crossMesh, crossBefore);
+  assert.ok(crossNet.crossings.length > 0);
+  const outsideId = crossNet.owners.findIndex(
+    (owner, i) => owner === 0 && !crossNet.near.subarray(crossNet.starts[i]!, crossNet.starts[i + 1]!).includes(1),
+  );
+  assert.ok(outsideId >= 0);
+  // Compute exact minimum distance from all corners of faces incident to non-near trunk vertices
+  // to the shifted arm center, so every tested face stays at least 4.0 > max(3, 2.598) from arm
+  // while still sitting inside the old width + gap (5.598) guard.
+  let minNonNearCornerDist = Infinity;
+  const armTargetCenter: AutoMovieVector3Tuple = [12, 6, 0];
+  for (let i = 0; i < crossNet.count; ++i) {
+    if (crossNet.owners[i] !== 0) continue;
+    if (crossNet.near.subarray(crossNet.starts[i]!, crossNet.starts[i + 1]!).includes(1)) continue;
+    for (let k = crossNet.graph.starts[i]!; k < crossNet.graph.starts[i + 1]!; ++k) {
+      const f = crossNet.graph.incident[k]!;
+      for (let j = 0; j < 3; ++j) {
+        const v = crossNet.indices[f + j]!;
+        const dx = crossMesh.positions[3 * v]! - armTargetCenter[0];
+        const dy = crossMesh.positions[3 * v + 1]! - armTargetCenter[1];
+        const dz = crossMesh.positions[3 * v + 2]! - armTargetCenter[2];
+        minNonNearCornerDist = Math.min(minNonNearCornerDist, Math.sqrt(dx * dx + dy * dy + dz * dz));
+      }
+    }
+  }
+  const separatedArmR = minNonNearCornerDist - 4.0;
+  assert.ok(separatedArmR > 3 && separatedArmR < 12, `unexpected arm radius ${separatedArmR}`);
+  const crossSeparated = crossedTree(armTargetCenter, separatedArmR);
+  assert.deepEqual(
+    findAddedLoftJoins(crossNet, crossSeparated, crossMesh.positions).added,
+    [],
+  );
+  // Positive control: growing arm so closest non-near trunk face lies at 2.0 < width (3.0) MUST report.
+  const crossEntered = crossedTree(armTargetCenter, minNonNearCornerDist - 2.0);
+  assert.deepEqual(
+    findAddedLoftJoins(crossNet, crossEntered, crossMesh.positions).added,
+    [["trunk", "arm"]],
+  );
+
+  // 6. Uncertain / inside-winding control: face entirely inside other solid (distance to boundary > 0, negative winding)
+  // MUST fail closed and report added join.
+  const insidePos = legMesh.positions.slice();
+  const vA = legNet.indices[0]!;
+  const vB = legNet.indices[1]!;
+  const vC = legNet.indices[2]!;
+  // Center of `right` ball in legBefore is [28.5, 0, 0] with radius 10; triangle around center has distance ~10 > 0 to boundary.
+  insidePos.set([28.4, 0, 0], 3 * vA);
+  insidePos.set([28.6, 0.2, 0], 3 * vB);
+  insidePos.set([28.5, 0, 0.2], 3 * vC);
+  assert.deepEqual(findAddedLoftJoins(legNet, legBefore, insidePos).added, [["left", "right"]]);
 });
 
 test("prepareLoftSkinNet excludes distant stands before consulting pair widths in declaration order", () => {
