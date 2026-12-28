@@ -1,4 +1,4 @@
-import type { IAutoMovieMesh, IAutoMovieModelReader } from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget, IAutoMovieModelReader } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 
@@ -6,21 +6,58 @@ import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
  * Resolve named channel targets in the drawing's own coordinates. Keep any
  * unfinished deformation intact so a rigid mesh request still reports it.
  */
-export function poseFormedMesh(
+export function poseFormedMesh(channels: ReadonlySet<string>) {
+  const folded = new Map<string, string | null>();
+  for (const id of channels) {
+    const key = id.toLowerCase();
+    folded.set(key, folded.has(key) ? null : id);
+  }
+  const plans = new Map<IAutoMovieMesh, Map<string, Binding[]> | null>();
+  function bind(mesh: IAutoMovieMesh): Map<string, Binding[]> | null {
+    if (!mesh.targets?.length || mesh.skin || mesh.contact) return null;
+    const groups = new Map<string, Binding[]>();
+    for (const [index, target] of mesh.targets.entries()) {
+      const name = target.name;
+      const id = channels.has(name) ? name : folded.get(name.toLowerCase());
+      if (id == null || target.weight) return null;
+      let group = groups.get(id);
+      if (!group) groups.set(id, (group = []));
+      group.push({ index, target, id });
+    }
+    return groups;
+  }
+  return (state: IAutoMovieModelReader.IState) => {
+    let active: string[] | undefined;
+    return (mesh: IAutoMovieMesh): IAutoMovieMesh => {
+      let plan = plans.get(mesh);
+      if (plan === undefined) plans.set(mesh, (plan = bind(mesh)));
+      if (!plan) return mesh;
+      active ??= [...channels].filter((id) => state[id]?.[0] !== 0);
+      const targets: Binding[] = [];
+      for (const id of active) {
+        const group = plan.get(id);
+        if (!group) continue;
+        if (state[id]?.[0] === undefined) return mesh;
+        for (const binding of group) targets.push(binding);
+      }
+      // Preserve the declared addition order even across interleaved names.
+      return apply(mesh, state, targets.sort((a, b) => a.index - b.index));
+    };
+  };
+}
+
+type Binding = { index: number; target: IAutoMovieMeshMorphTarget; id: string };
+
+function apply(
   mesh: IAutoMovieMesh,
   state: IAutoMovieModelReader.IState,
-  channels: ReadonlyMap<string, string>,
+  active: readonly Binding[],
 ): IAutoMovieMesh {
-  const { targets, ...base } = mesh;
-  if (!targets?.length || mesh.skin || mesh.contact) return mesh;
+  const { targets: _targets, ...base } = mesh;
   let positions: number[] | undefined;
   let normals: number[] | undefined;
-  for (const target of targets) {
-    const channel = channels.get(target.name) ?? channels.get(target.name.toLowerCase());
-    if (channel === undefined || target.weight) return mesh;
-    const weight = state[channel]?.[0];
-    if (weight === undefined) return mesh;
-    if (weight === 0) continue;
+  for (const { target, id } of active) {
+    const weight = state[id]![0]!;
     positions ??= Array.from(mesh.positions);
     if (target.normals && mesh.normals) normals ??= Array.from(mesh.normals);
     const { indices, positions: offsets } = target;

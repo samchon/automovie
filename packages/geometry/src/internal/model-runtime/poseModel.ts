@@ -28,11 +28,8 @@ export function poseModel(
   state: IAutoMovieModelReader.IState,
 ) => IModelPose {
   const model = record.model;
-  const channels = new Map<string, string>();
-  for (const { id } of record.statedRig?.channels ?? []) {
-    channels.set(id, id);
-    if (!channels.has(id.toLowerCase())) channels.set(id.toLowerCase(), id);
-  }
+  const channels = new Set(record.statedRig?.channels?.map(({ id }) => id));
+  const prepareDrawing = poseFormedMesh(channels);
   const lines = model.spans.length
     ? prepareLines(
         model.spans,
@@ -87,6 +84,7 @@ export function poseModel(
       return frame;
     };
     const formed = channels.size ? new Map<IAutoMovieModelPart, IAutoMovieModelPart>() : undefined;
+    let draw: ReturnType<typeof prepareDrawing> | undefined;
     // The tables of a pose with lines are read when they are asked, so its object is kept.
     if (lines) return Object.assign(lines(movePart, moveBase, moveSite), { joint });
     let parts: IAutoMovieModelPart[] | undefined;
@@ -152,7 +150,9 @@ export function poseModel(
       const posed: IAutoMovieModelPart = {
         ...placed,
         get geometry() {
-          return drawing ??= { type: "mesh", mesh: poseFormedMesh(geometry.mesh, state, channels) };
+          draw ??= prepareDrawing(state);
+          drawing ??= { type: "mesh", mesh: draw(geometry.mesh) };
+          return drawing;
         },
       };
       formed.set(part, posed);

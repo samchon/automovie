@@ -92,6 +92,48 @@ test("a posed channel resolves a sparse target once, only for drawing reads, and
   }
 });
 
+test("a sparse drawing binds once and checks every target before reading any offsets", () => {
+  const original = slides();
+  for (const count of [4, 8]) {
+    const ids = ["Grow", "GROW", ...Array.from({ length: count }, (_, i) => "step" + i)];
+    let names = 0;
+    let reads = 0;
+    const target = (id: string) => ({
+      get name() { ++names; return id; },
+      indices: [1], normals: null,
+      get positions() { ++reads; return [2, 0, 0]; },
+    });
+    const record: IModelRecord = {
+      ...original, statedRig: { channels: ids.map((id) => ({ id, unit: "share", rest: 0, range: null })) },
+      model: {
+        ...original.model,
+        parts: original.model.parts.map((part, i) => ({
+          ...part, geometry: { type: "mesh" as const, mesh: {
+            skin: null, uvs: null, normals: null, indices: null,
+            positions: [0, 0, 0, 1, 0, 0, 0, 1, 0],
+            targets: (i === 0 ? ids : ["Grow", i === 1 ? "unknown" : "grow"]).map(target),
+          } },
+        })),
+      },
+    };
+    const pose = poseModel(record);
+    const unresolved: boolean[] = [];
+    for (let i = 1; i <= count; ++i) {
+      const posed = pose({
+        drive: [0], near: [0], far: [0], ...Object.fromEntries(ids.map((id) => [id, [0]])),
+        Grow: [i / count],
+      });
+      for (const index of [0, 1, 2]) {
+        const { geometry } = posed.part!(index);
+        assert.equal(geometry.type, "mesh");
+        if (index === 0) assert.equal(geometry.mesh.positions[3], 1 + 2 * i / count);
+        else unresolved.push(!!geometry.mesh.targets?.length);
+      }
+    }
+    assert.deepEqual([names, reads, unresolved.every(Boolean)], [ids.length + 4, count, true]);
+  }
+});
+
 test("repeated joint queries within one pose reuse the composed joint frame", (): void => {
   const record: IModelRecord = slides();
   const posed = poseModel(record)({ drive: [1], near: [0.5], far: [0] });
