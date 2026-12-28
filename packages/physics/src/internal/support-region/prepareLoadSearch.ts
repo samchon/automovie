@@ -63,10 +63,15 @@ export function prepareLoadSearch(
         ok = false;
         break;
       }
-      const { arm } = bearings[owner]!;
+      const bearing: IBearing = bearings[owner]!;
+      const { arm } = bearing;
       const fx: number = warm.forces[3 * col]!;
       const fy: number = warm.forces[3 * col + 1]!;
       const fz: number = warm.forces[3 * col + 2]!;
+      if (!inBearingCone(bearing, fx, fy, fz)) {
+        ok = false;
+        break;
+      }
       const mx: number = arm.y * fz - arm.z * fy;
       const my: number = arm.z * fx - arm.x * fz;
       const mz: number = arm.x * fy - arm.y * fx;
@@ -86,36 +91,36 @@ export function prepareLoadSearch(
         warm.demand[1] === demand[1] &&
         warm.demand[2] === demand[2] &&
         warm.demand[3] === demand[3];
-      let feasible: boolean = true;
       if (sameQuery) {
         shares.set(warm.shares);
       } else {
         solve4x4(trialLu, trialPiv, demand, shares);
-        const wholeDemand: number =
-          Math.abs(demand[0]!) +
-          Math.abs(demand[1]!) +
-          Math.abs(demand[2]!) +
-          Math.abs(demand[3]!);
-        for (let row: number = 0; row < ROWS; ++row) {
-          const s: number = shares[row]!;
-          if (s < -ROUNDING) {
-            feasible = false;
-            break;
-          }
-          if (Math.abs(s) <= ROUNDING) shares[row] = 0;
+      }
+      const wholeDemand: number =
+        Math.abs(demand[0]!) +
+        Math.abs(demand[1]!) +
+        Math.abs(demand[2]!) +
+        Math.abs(demand[3]!);
+      let feasible: boolean = true;
+      for (let row: number = 0; row < ROWS; ++row) {
+        const s: number = shares[row]!;
+        if (s < -ROUNDING) {
+          feasible = false;
+          break;
         }
-        if (feasible) {
-          let res: number = 0;
-          for (let r: number = 0; r < ROWS; ++r) {
-            const sum: number =
-              trialBasis[r * 4]! * shares[0]! +
-              trialBasis[r * 4 + 1]! * shares[1]! +
-              trialBasis[r * 4 + 2]! * shares[2]! +
-              trialBasis[r * 4 + 3]! * shares[3]!;
-            res += Math.abs(sum - demand[r]!);
-          }
-          if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
+        if (Math.abs(s) <= ROUNDING) shares[row] = 0;
+      }
+      if (feasible) {
+        let res: number = 0;
+        for (let r: number = 0; r < ROWS; ++r) {
+          const sum: number =
+            trialBasis[r * 4]! * shares[0]! +
+            trialBasis[r * 4 + 1]! * shares[1]! +
+            trialBasis[r * 4 + 2]! * shares[2]! +
+            trialBasis[r * 4 + 3]! * shares[3]!;
+          res += Math.abs(sum - demand[r]!);
         }
+        if (res > ROUNDING * Math.max(1, wholeDemand)) feasible = false;
       }
       if (feasible) {
         for (let i: number = 0; i < 16; ++i) {
@@ -471,3 +476,18 @@ const CARRIED: number = 1e-6;
 
 /** How much finer a place is found than two places are told apart, so that one corner is not read as two. A guess. */
 const FINER: number = 1 / 64;
+
+/** Verify that a candidate warm-start unit force lies inside the current bearing's friction cone. */
+function inBearingCone(
+  { normal, cosine, reach }: IBearing,
+  fx: number,
+  fy: number,
+  fz: number,
+): boolean {
+  const len: number = Math.sqrt(fx * fx + fy * fy + fz * fz);
+  if (Math.abs(len - 1) > ROUNDING) return false;
+  if (reach === "space") return true;
+  const along: number = fx * normal.x + fy * normal.y + fz * normal.z;
+  if (reach === "line") return Math.abs(along) >= (1 - ROUNDING) * len;
+  return along >= (cosine - ROUNDING) * len;
+}

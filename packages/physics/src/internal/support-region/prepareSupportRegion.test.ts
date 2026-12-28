@@ -741,49 +741,66 @@ describe("prepareSupportRegion", () => {
     assert.deepEqual(reverse, fresh);
   });
 
-  test("boundRegion skips redundant side sorting on closed hulls and preserves counter-clockwise order on open regions", (): void => {
-    const sorts = vi.spyOn(Array.prototype, "sort");
-    try {
-      const counts: number[] = [];
-      for (const n of [8, 16]) {
-        const places = Array.from({ length: n }, (_, i) => {
-          const angle = (2 * Math.PI * i) / n;
-          return {
-            value: 0, open: false, x: Math3.cos(angle), z: Math3.sin(angle),
-            held: 1, excess: 0, moment: REST, force: REST, loads: null,
-          };
-        });
-        sorts.mockClear();
-        outlineRegion(places, 1e-6);
-        const outlineSorts = sorts.mock.calls.length;
-        sorts.mockClear();
-        const sides = boundRegion(places, [], 1e-6, 1e-4);
-        counts.push(sorts.mock.calls.length - outlineSorts);
-        assert.equal(sides.length, n);
-        // Verify counter-clockwise cyclic order of unit normals.
-        for (let i = 0; i < sides.length; ++i) {
-          const a = sides[i]!;
-          const b = sides[(i + 1) % sides.length]!;
-          assert.ok(a.x * b.z - a.z * b.x > 0, `not CCW at ${i}`);
-        }
+  test("boundRegion preserves counter-clockwise order on closed and open regions without global prototype spies", (): void => {
+    for (const n of [8, 16]) {
+      // Shift starting angle so rotation to the canonical (-pi, pi] first normal is exercised.
+      const places = Array.from({ length: n }, (_, i) => {
+        const angle = (2 * Math.PI * i) / n + 0.7;
+        return {
+          value: 0, open: false, x: Math3.cos(angle), z: Math3.sin(angle),
+          held: 1, excess: 0, moment: REST, force: REST, loads: null,
+        };
+      });
+      const hull = outlineRegion(places, 1e-6);
+      const sides = boundRegion(places, [], 1e-6, 1e-4);
+      assert.equal(sides.length, hull.length);
+      assert.equal(sides.length, n);
+      // Verify canonical (-pi, pi] starting side and strictly counter-clockwise cyclic order.
+      for (let i = 0; i < sides.length; ++i) {
+        const a = sides[i]!;
+        const b = sides[(i + 1) % sides.length]!;
+        assert.ok(a.x * b.z - a.z * b.x > 0, `not CCW at ${i}`);
+        if (i + 1 < sides.length)
+          assert.ok(Math3.atan2(a.z, a.x) <= Math3.atan2(b.z, b.x) + 1e-12);
       }
-      // boundRegion performs 0 additional sorts beyond outlineRegion on closed hulls.
-      assert.deepEqual(counts, [0, 0]);
-      // Positive control: open directions require sorting the merged open and hull sides once.
-      const openPlaces = [
-        { value: 0, open: false, x: 0, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
-        { value: 0, open: false, x: 1, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
-        { value: 0, open: false, x: 0, z: 1, held: 1, excess: 0, moment: REST, force: REST, loads: null },
-      ];
-      const openSides = boundRegion(openPlaces, [{ x: -1, z: 0, curved: false }], 1e-6, 1e-4);
-      assert.ok(openSides.length >= 2);
-      for (let i = 0; i + 1 < openSides.length; ++i) {
-        const a = openSides[i]!;
-        const b = openSides[i + 1]!;
-        assert.ok(Math3.atan2(a.z, a.x) <= Math3.atan2(b.z, b.x) + 1e-12);
-      }
-    } finally {
-      sorts.mockRestore();
     }
+    // Positive control: open directions merge open and hull sides in canonical CCW order.
+    const openPlaces = [
+      { value: 0, open: false, x: 0, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+      { value: 0, open: false, x: 1, z: 0, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+      { value: 0, open: false, x: 0, z: 1, held: 1, excess: 0, moment: REST, force: REST, loads: null },
+    ];
+    const openSides = boundRegion(openPlaces, [{ x: -1, z: 0, curved: false }], 1e-6, 1e-4);
+    assert.ok(openSides.length >= 2);
+    for (let i = 0; i + 1 < openSides.length; ++i) {
+      const a = openSides[i]!;
+      const b = openSides[i + 1]!;
+      assert.ok(Math3.atan2(a.z, a.x) <= Math3.atan2(b.z, b.x) + 1e-12);
+    }
+  });
+
+  test("prepareLoadSearch rejects a stale warm basis when friction cones narrow on the same demand (Finding 9)", (): void => {
+    const wideContacts: readonly Contact[] = patch([-0.2, 0.2], 0, [-0.1, 0.1], 0.8);
+    const narrowContacts: readonly Contact[] = patch([-0.2, 0.2], 0, [-0.1, 0.1], 0.05);
+    const middle: Vector = REST;
+    const wideBearings = wideContacts.map((c) => prepareBearing(c, middle, V.subtract(c.point, middle)));
+    const narrowBearings = narrowContacts.map((c) => prepareBearing(c, middle, V.subtract(c.point, middle)));
+    const extent: number = Math3.hypot(0.2, 0.1);
+    const push: Vector = { x: 0.5, y: 1, z: 0 };
+    const demand: Float64Array = Float64Array.of(0.5, 1, 0, 0);
+    const warm: ILoadWarmBasis = {
+      owners: new Int32Array(4),
+      forces: new Float64Array(12),
+      push: new Float64Array(3),
+      demand: new Float64Array(4),
+      shares: new Float64Array(4),
+      valid: false,
+    };
+    const wideRes = prepareLoadSearch(wideBearings, push, demand, extent, warm).carry();
+    assert.equal(wideRes.success, true);
+    assert.equal(warm.valid, true);
+    // Lateral push 0.5 > narrow friction 0.05 is physically infeasible; reusing the wide warm basis MUST fail.
+    const narrowRes = prepareLoadSearch(narrowBearings, push, demand, extent, warm).carry();
+    assert.equal(narrowRes.success, false, "warm basis from mu=0.8 must not certify mu=0.05 under push.x=0.5");
   });
 });
