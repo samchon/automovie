@@ -3,8 +3,10 @@ import type { IAutoMovieModelDrawing } from "../model/declaration/IAutoMovieMode
 import type { IAutoMovieModelElement } from "../model/declaration/IAutoMovieModelElement";
 import type { IAutoMovieModelPhysics } from "../model/declaration/IAutoMovieModelPhysics";
 import type { IAutoMoviePartBoundary } from "./IAutoMoviePartBoundary";
+import type { IAutoMoviePartForm } from "./IAutoMoviePartForm";
 import type { IAutoMoviePartPort } from "./IAutoMoviePartPort";
 import type { IAutoMoviePartSurface } from "./IAutoMoviePartSurface";
+import type { IAutoMoviePartYield } from "./IAutoMoviePartYield";
 
 /**
  * Single-solid or drawn-only primitive part with local ports and optional high-detail drawing.
@@ -30,6 +32,15 @@ export interface IAutoMoviePartLeaf {
 
   /** Optional exportable visual boundaries on this leaf's support loft. Absent exposes no boundaries. */
   readonly boundaries?: Readonly<Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartBoundary, string>>>;
+
+  /**
+   * How the leaf gives way under load. Absent, it is rigid. A drawn-only leaf cannot give way,
+   * and a cord or a sheet has no `form`.
+   */
+  readonly yields?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartYield, string>;
+
+  /** Shapes between which a control of the leaf takes it. Absent, it keeps its own. */
+  readonly form?: IAutoMovieModelDeclaration.IBind<IAutoMoviePartForm, string>;
 
   /**
    * How the thing flies, rebounds and ends a flight, measured as a whole. It counts for the

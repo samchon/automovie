@@ -9,6 +9,7 @@ import type { IAutoMoviePartGuide } from "./IAutoMoviePartGuide";
 import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
 import type { IAutoMoviePartSeam } from "./IAutoMoviePartSeam";
 import type { IAutoMoviePartUse } from "./IAutoMoviePartUse";
+import type { IAutoMoviePartWeb } from "./IAutoMoviePartWeb";
 
 /**
  * Reusable assembly joining named child part occurrences and exposing explicit public maps.
@@ -42,6 +43,14 @@ export interface IAutoMoviePartAssembly {
 
   /** Visual surface-join requests between child occurrence boundaries. Absent keeps surfaces separate. */
   readonly seams?: readonly IAutoMoviePartSeam[];
+
+  /**
+   * Drawn surfaces that span children which move against each other, by a name that no use
+   * has. Absent, none.
+   */
+  readonly webs?: Readonly<
+    Record<string, IAutoMovieModelDeclaration.IBind<IAutoMoviePartWeb, string>>
+  >;
 
   /**
    * Surfaces that can roll, by public name: a forwarded band of a direct child, which keeps
