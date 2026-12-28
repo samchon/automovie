@@ -648,7 +648,10 @@ test("tells each field of a part that the compiled model does not follow", (): v
   const strap: IAutoMoviePartLeaf = {
     ...block({}),
     yields: { type: "squeeze", kilograms: 5, travel: 0.02 } as unknown as IAutoMoviePartLeaf["yields"],
-    form: { control: "press", rows: [] } as unknown as IAutoMoviePartLeaf["form"],
+    form: {
+      control: "press",
+      rows: [{ at: 0 }, { at: 1, shape: block({}).element.shape }],
+    },
   };
   const root = (part: IAutoMoviePartLeaf, webs?: IAutoMoviePartAssembly["webs"]) => ({
     part: { type: "assembly", base: "strap", uses: { strap: { part } }, joins: {}, ...(webs && { webs }) },
@@ -657,12 +660,126 @@ test("tells each field of a part that the compiled model does not follow", (): v
     id: "roller",
     root: root(strap, { band: { lines: [], material: "fabric", color: "#808080" } } as unknown as IAutoMoviePartAssembly["webs"]),
   });
+  assert.ok(made.success, JSON.stringify(made));
   assert.deepEqual(
     made.warnings!.map(({ kind, segments }) => [kind, segments]),
     [["webs", "band"], ["uses", "strap", "yields"], ["uses", "strap", "form"]]
       .map((at) => ["unsupported", ["root", ...at]]),
   );
   assert.equal(AutoMovieGeometryModel.assemblePart({ id: "roller", root: root(block({})) }).warnings, undefined);
+});
+
+test("registers a leaf form control for forwarding and coupling, and validates its rows", (): void => {
+  const pressed: IAutoMoviePartLeaf.Shape = { type: "box", width: 0.24, height: 0.16, depth: 0.24 };
+  const clay: IAutoMoviePartLeaf = {
+    ...block({ base: port(0, 0, 0) }),
+    form: {
+      control: "worked",
+      rows: [{ at: 0 }, { at: 0.5, shape: pressed }, { at: 1, shape: pressed }],
+    },
+  };
+  const wheel: IAutoMoviePartAssembly = {
+    type: "assembly",
+    base: "clay",
+    uses: { clay: { part: clay } },
+    joins: {},
+    controls: { worked: { use: "clay", name: "worked" } },
+  };
+  const made = AutoMovieGeometryModel.assemblePart({ id: "wheel", root: { part: wheel } });
+  assert.ok(made.success, JSON.stringify(made));
+  assert.deepEqual(made.value.controls["worked"], {
+    kind: "channel",
+    target: "clay:worked",
+    drive: "independent",
+    writable: true,
+    unit: "1",
+    range: [0, 1],
+    home: 0,
+    occurrence: ["wheel", "clay"],
+  });
+  assert.ok(made.warnings?.some(({ kind, segments }) => kind === "unsupported" && segments.at(-1) === "form"));
+
+  const reader = AutoMovieGeometryModel.preparePart(made.value, { ports: [], controls: ["worked"] });
+  assert.ok(reader.success);
+  assert.ok(reader.value.pose({ worked: 0.5 }).success);
+  assert.ok(!reader.value.pose({ worked: 1.5 }).success);
+
+  // Invalid forms report findings and expose no control.
+  for (const [badForm, expectedKind] of [
+    [{ control: "", rows: [{ at: 0 }, { at: 1, shape: pressed }] }, "range"],
+    [{ control: "worked", rows: [{ at: 0 }] }, "range"],
+    [{ control: "worked", rows: [{ at: 1 }, { at: 1, shape: pressed }] }, "range"],
+    [{ control: "worked", rows: [{ at: 0, shape: pressed }, { at: 1, shape: pressed }] }, "conflict"],
+    [{ control: "worked", rows: [{ at: 0 }, { at: 1 }] }, "conflict"],
+  ] as const) {
+    const bad = AutoMovieGeometryModel.assemblePart({
+      id: "bad-form",
+      root: { part: { ...clay, form: badForm } },
+    });
+    assert.ok(!bad.success);
+    assert.ok(bad.errors.some(({ kind }) => kind === expectedKind), JSON.stringify(bad.errors));
+    assert.equal(bad.value?.controls["worked"], undefined);
+  }
+});
+
+test("warns when high detail is requested on a leaf without a drawing while keeping physical products identical", (): void => {
+  const plainLeaf: IAutoMoviePartLeaf = block({ base: port(0, 0, 0) });
+  const detailedLeaf: IAutoMoviePartLeaf = {
+    ...plainLeaf,
+    drawing: { type: "bevel", width: 0.2, height: 0.2, depth: 0.2, inset: 0.02 },
+  };
+  const assembly = (leg: IAutoMoviePartLeaf): IAutoMoviePartAssembly => ({
+    type: "assembly",
+    base: "frame",
+    uses: {
+      frame: { part: { type: "frame", ports: { mount: port(0, 0, 0) } } },
+      leg: { part: leg },
+    },
+    joins: {
+      hinge: {
+        type: "hinge",
+        from: { use: "frame", name: "mount" },
+        to: { use: "leg", name: "base" },
+        range: [0, 90],
+      },
+    },
+    controls: { swing: { joint: "hinge" } },
+    ports: { base: { use: "frame", name: "mount" } },
+  });
+
+  // Missing drawing on a leaf at high detail emits a warning naming the part; low detail is silent.
+  const noDrawLow = AutoMovieGeometryModel.assemblePart({ id: "bench", detail: "low", root: { part: assembly(plainLeaf) } });
+  const noDrawHigh = AutoMovieGeometryModel.assemblePart({ id: "bench", detail: "high", root: { part: assembly(plainLeaf) } });
+  assert.ok(noDrawLow.success && noDrawHigh.success);
+  const lowApp = AutoMovieGeometryModel.realizePartAppearance(noDrawLow.value);
+  const highApp = AutoMovieGeometryModel.realizePartAppearance(noDrawHigh.value);
+  assert.ok(lowApp.success && lowApp.warnings === undefined);
+  assert.ok(highApp.success);
+  assert.deepEqual(
+    highApp.warnings?.map(({ producer, kind, value }) => [producer, kind, value]),
+    [["model.drawing", "missing", "bench/leg"]],
+  );
+
+  // Supplying a drawing clears the warning, changes the drawn mesh, and preserves every physical product.
+  const withDrawLow = AutoMovieGeometryModel.assemblePart({ id: "bench", detail: "low", root: { part: assembly(detailedLeaf) } });
+  const withDrawHigh = AutoMovieGeometryModel.assemblePart({ id: "bench", detail: "high", root: { part: assembly(detailedLeaf) } });
+  assert.ok(withDrawLow.success && withDrawHigh.success);
+  const richLow = AutoMovieGeometryModel.realizePartAppearance(withDrawLow.value);
+  const richHigh = AutoMovieGeometryModel.realizePartAppearance(withDrawHigh.value);
+  assert.ok(richLow.success && richLow.warnings === undefined);
+  assert.ok(richHigh.success && richHigh.warnings === undefined);
+  assert.notDeepEqual(richHigh.value.parts[0]!.geometry, richLow.value.parts[0]!.geometry);
+  assert.deepEqual(withDrawHigh.value.model.properties, withDrawLow.value.model.properties);
+  assert.deepEqual(withDrawHigh.value.masses, withDrawLow.value.masses);
+  assert.deepEqual(withDrawHigh.value.solids, withDrawLow.value.solids);
+  assert.deepEqual(withDrawHigh.value.sites, withDrawLow.value.sites);
+  assert.deepEqual(withDrawHigh.value.ports, withDrawLow.value.ports);
+  assert.deepEqual(withDrawHigh.value.joints, withDrawLow.value.joints);
+  const lowReader = AutoMovieGeometryModel.preparePart(withDrawLow.value, { ports: ["base"], controls: ["swing"] });
+  const highReader = AutoMovieGeometryModel.preparePart(withDrawHigh.value, { ports: ["base"], controls: ["swing"] });
+  assert.ok(lowReader.success && highReader.success);
+  assert.deepEqual(highReader.value.pose({ swing: 45 }), lowReader.value.pose({ swing: 45 }));
+  assert.deepEqual(highReader.value.solids({ swing: 45 }), lowReader.value.solids({ swing: 45 }));
 });
 
 test("tells an unnamed site of a frame",(): void => {

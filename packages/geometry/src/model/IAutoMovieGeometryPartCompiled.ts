@@ -364,6 +364,9 @@ export namespace IAutoMovieGeometryPartCompiled {
     /** Whether this occurrence is drawn-only (contributes no mass or collider). */
     readonly drawnOnly: boolean;
 
+    /** Whether this occurrence comes from a supplied asset import (which has no leaf `drawing` slot). */
+    readonly imported?: true;
+
     /** Material identifier of this occurrence, if any. */
     readonly material: string | null;
 

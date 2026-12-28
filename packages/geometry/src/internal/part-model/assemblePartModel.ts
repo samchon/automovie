@@ -21,6 +21,7 @@ import type {
   IAutoMoviePartBoundary,
   IAutoMoviePartCopy,
   IAutoMoviePartFixed,
+  IAutoMoviePartForm,
   IAutoMoviePartFrameOnly,
   IAutoMoviePartImport,
   IAutoMoviePartLeaf,
@@ -431,6 +432,7 @@ export function assemblePartModel(
             requiresDrawing: occ.requiresDrawing,
             deforming: occ.deforming,
             drawnOnly: occ.drawnOnly,
+            ...(occ.imported ? { imported: true as const } : {}),
             material: occ.material,
             sourcePath: occ.sourcePath,
           };
@@ -745,8 +747,82 @@ export function assemblePartModel(
       const leafName: string = occPath.at(-1)!;
       if (leaf.yields !== undefined)
         leaveOut("yields", `"${leafName}" is compiled as a rigid part, because how it gives way is not read yet.`);
-      if (leaf.form !== undefined)
+      if (leaf.form !== undefined) {
+        const boundForm: IAutoMoviePartForm | undefined = issues.attempt(
+          "model.bind",
+          [...sourcePath, "form"],
+          (): IAutoMoviePartForm =>
+            bindPartPayload<IAutoMoviePartForm>(leaf.form!, values, units),
+        );
+        if (boundForm) {
+          const formPath: readonly (string | number)[] = [...sourcePath, "form"];
+          const beforeFormErrors: number = issues.errors.length;
+          if (!boundForm.control) {
+            issues.tell(
+              "model.assembly",
+              "range",
+              [...formPath, "control"],
+              `Form control name on "${leafName}" cannot be empty.`,
+              boundForm.control,
+            );
+          }
+          if (boundForm.rows.length < 2) {
+            issues.tell(
+              "model.assembly",
+              "range",
+              [...formPath, "rows"],
+              `Form on "${leafName}" requires at least two rows.`,
+              boundForm.rows.length,
+            );
+          }
+          for (let i: number = 1; i < boundForm.rows.length; ++i) {
+            const prevAt: number = boundForm.rows[i - 1]!.at;
+            const curAt: number = boundForm.rows[i]!.at;
+            if (!(curAt > prevAt)) {
+              issues.tell(
+                "model.assembly",
+                "range",
+                [...formPath, "rows", i, "at"],
+                `Form row values on "${leafName}" must strictly rise (${curAt} after ${prevAt}).`,
+                curAt,
+              );
+            }
+          }
+          const restRows = boundForm.rows.filter((row) => row.shape === undefined);
+          if (boundForm.rows.length >= 2 && restRows.length !== 1) {
+            issues.tell(
+              "model.assembly",
+              "conflict",
+              [...formPath, "rows"],
+              `Form on "${leafName}" must have exactly one row without a shape for the leaf's rest shape; found ${restRows.length}.`,
+              restRows.length,
+            );
+          }
+          if (issues.errors.length === beforeFormErrors) {
+            const range: readonly [number, number] = [
+              boundForm.rows[0]!.at,
+              boundForm.rows[boundForm.rows.length - 1]!.at,
+            ];
+            const rest: number = restRows[0]!.at;
+            tree.channels.set(boundForm.control, {
+              id: boundForm.control,
+              unit: "1",
+              range,
+              rest,
+            });
+            tree.controls.set(boundForm.control, {
+              kind: "channel",
+              target: boundForm.control,
+              drive: "independent",
+              unit: "1",
+              range,
+              home: rest,
+              occurrence: occPath,
+            });
+          }
+        }
         leaveOut("form", `"${leafName}" keeps its own shape, because the shapes of its control are not read yet.`);
+      }
       const boundElement: IAutoMoviePartLeaf.IElement | undefined = issues.attempt(
         "model.bind",
         [...sourcePath, "element"],
@@ -1544,6 +1620,7 @@ export function assemblePartModel(
         requiresDrawing: false,
         deforming,
         drawnOnly: false,
+        imported: true,
         material: null,
         sourcePath,
       });
@@ -2291,6 +2368,7 @@ export function assemblePartModel(
           : issues.attempt("model.bind", [...path, "offset"], (): number =>
               evaluatePartExpression(balance.offset!, values, units, "m"));
         if (offset === undefined) return null;
+        const againstSet: ReadonlySet<string> = new Set(balance.against);
         for (const [index, use] of balance.against.entries())
           if (!children.has(use))
             issues.tell(
@@ -2305,18 +2383,24 @@ export function assemblePartModel(
           port.frame,
         );
         const normal: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
+        const pointByLink: Map<string, (p: IAutoMovieVector3) => IAutoMovieVector3> = new Map();
         const armOf = (link: string, center: IAutoMovieVector3): number => {
-          const frame: IAutoMovieTransform = localLinkFrames.get(link)!;
-          const at: IAutoMovieVector3 = preparePoint({
-            position: frame.translation,
-            rotation: frame.rotation,
-          })(center);
+          let toWorld = pointByLink.get(link);
+          if (toWorld === undefined) {
+            const frame: IAutoMovieTransform = localLinkFrames.get(link)!;
+            toWorld = preparePoint({
+              position: frame.translation,
+              rotation: frame.rotation,
+            });
+            pointByLink.set(link, toWorld);
+          }
+          const at: IAutoMovieVector3 = toWorld(center);
           return dot(subtract(at, translation), normal) - offset;
         };
         const parts = tree.pendingAllocated.map(({ share, volume, use, cells }) => ({
           share,
           volume,
-          first: balance.against.includes(use!),
+          first: againstSet.has(use!),
           arm: cells.reduce(
             (sum, { link, localCom, volumeFraction }) =>
               sum + volumeFraction * armOf(link, localCom),
@@ -2678,6 +2762,10 @@ export function assemblePartModel(
           return parent === tree.rootLink ? null : parent;
         };
         let origin: string | undefined;
+        const placedByLabel: Map<string, IPlacedChild> = new Map();
+        for (const entry of orderedPlaced)
+          if (!placedByLabel.has(entry.child.label))
+            placedByLabel.set(entry.child.label, entry);
         const names: IAssemblyNames = {
           coordinate: (name) =>
             localJoinLinkIds.get(name) ??
@@ -2730,7 +2818,7 @@ export function assemblePartModel(
           place: (use, contact) => {
             const child: IPlacedChild | undefined = use === null
               ? undefined
-              : orderedPlaced.find(({ child }) => child.label === use);
+              : placedByLabel.get(use);
             if (use !== null && child === undefined) return null;
             const at: Pick<ISubtreePort, "link" | "frame"> | undefined =
               child === undefined
@@ -3203,6 +3291,7 @@ interface ISubtreeOccurrence extends IDetail {
   readonly requiresDrawing: boolean;
   readonly deforming: boolean;
   readonly drawnOnly: boolean;
+  readonly imported?: true;
   readonly material: string | null;
   readonly sourcePath: readonly (string | number)[];
 }
@@ -3603,6 +3692,7 @@ function subtreeFromCompiled(
       requiresDrawing: occ.requiresDrawing,
       deforming: occ.deforming,
       drawnOnly: occ.drawnOnly,
+      ...(occ.imported ? { imported: true as const } : {}),
       material: occ.material,
       sourcePath: occ.sourcePath,
     });

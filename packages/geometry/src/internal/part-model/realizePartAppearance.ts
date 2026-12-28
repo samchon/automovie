@@ -98,6 +98,15 @@ export function realizePartAppearance(
             `High detail requested on "${occ.path.join("/")}" with declared boundaries, but no replacement drawing was supplied. Retaining base surface.`,
             occ.path.at(-1) ?? null,
           );
+        } else if (occ.partIds.length > 0 && !occ.imported) {
+          issues.warn(
+            "model.drawing",
+            "missing",
+            occ.sourcePath,
+            `High detail requested on "${occ.path.join("/")}", but no replacement drawing was supplied. Retaining base surface.`,
+            occ.path.join("/"),
+            "Supply a `drawing` on this leaf, or request `low` detail.",
+          );
         }
         continue;
       }
