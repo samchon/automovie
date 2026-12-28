@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import * as THREE from "three";
 
 import { PanoramaCamera } from "../scene-assembly/PanoramaCamera";
@@ -6,8 +9,8 @@ import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IImageProxy } from "./IImageProxy";
 import { planImageProxy } from "./planImageProxy";
 
-const RAD_TO_DEG: number = 180 / Math.PI;
-const CANONICAL_MAX_ROLL_DEGREES: number = 0.5;
+const CANONICAL_MAX_ROTATION_DEGREES: number =
+  AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
 
 /**
  * Prepare a cost-bounded baked image proxy owner for an existing scene object
@@ -43,8 +46,11 @@ export function prepareImageProxy(
     materialDigest: source.materialDigest,
     lightingDigest: source.lightingDigest,
   };
-  let lastViewDir: { readonly x: number; readonly y: number; readonly z: number } | null =
-    plan.referenceDirection;
+  const referenceQuat: THREE.Quaternion | null =
+    plan.referenceDirection !== null && plan.referenceUp !== null
+      ? frameQuaternion(plan.referenceDirection, plan.referenceUp)
+      : null;
+  let lastViewQuat: THREE.Quaternion | null = referenceQuat;
 
   let proxyGeometry: THREE.PlaneGeometry | null = null;
   let proxyMaterial: THREE.MeshBasicMaterial | null = null;
@@ -120,7 +126,11 @@ export function prepareImageProxy(
     return true;
   }
 
-  function syncProxyMount(): boolean {
+  function syncProxyMount(
+    centerWorld: THREE.Vector3,
+    dirWorld: { readonly x: number; readonly y: number; readonly z: number },
+    upWorld: { readonly x: number; readonly y: number; readonly z: number },
+  ): boolean {
     if (proxyMesh === null) return false;
     const parent: THREE.Object3D | null = original.parent;
     if (parent === null) return false;
@@ -128,12 +138,48 @@ export function prepareImageProxy(
       proxyMesh.removeFromParent();
       parent.add(proxyMesh);
     }
-    // Place proxy in original.parent's local space so reparenting and moving
-    // parent transforms apply identically to the proxy quad.
-    original.updateMatrix();
-    proxyMesh.position.copy(source.bounds.center).applyMatrix4(original.matrix);
-    proxyMesh.quaternion.copy(original.quaternion);
-    proxyMesh.scale.copy(original.scale);
+    // Preserve manual original.matrix (never overwrite matrixAutoUpdate=false),
+    // preserve layer membership, and orient the billboard quad normal (+Z)
+    // directly toward the view direction with reference up so side views (+X)
+    // are never edge-on.
+    proxyMesh.layers.mask = original.layers.mask;
+    updateWorldPlacement(parent);
+    const parentInverse: THREE.Matrix4 = new THREE.Matrix4()
+      .copy(parent.matrixWorld)
+      .invert();
+
+    const zAxis: THREE.Vector3 = new THREE.Vector3(
+      dirWorld.x,
+      dirWorld.y,
+      dirWorld.z,
+    ).normalize();
+    const yAxis: THREE.Vector3 = new THREE.Vector3(
+      upWorld.x,
+      upWorld.y,
+      upWorld.z,
+    ).normalize();
+    const xAxis: THREE.Vector3 = new THREE.Vector3()
+      .crossVectors(yAxis, zAxis)
+      .normalize();
+    yAxis.crossVectors(zAxis, xAxis).normalize();
+
+    const worldScale: number = conservativeLinearScale(original.matrixWorld);
+    const basisWorld: THREE.Matrix4 = new THREE.Matrix4().makeBasis(
+      xAxis.multiplyScalar(worldScale),
+      yAxis.multiplyScalar(worldScale),
+      zAxis.multiplyScalar(worldScale),
+    );
+    basisWorld.setPosition(centerWorld);
+
+    const localMatrix: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+      parentInverse,
+      basisWorld,
+    );
+    localMatrix.decompose(
+      proxyMesh.position,
+      proxyMesh.quaternion,
+      proxyMesh.scale,
+    );
     return true;
   }
 
@@ -185,10 +231,21 @@ export function prepareImageProxy(
       if (
         plan.referenceDirection === null ||
         plan.referenceDistance === null ||
-        plan.referenceUp === null
+        plan.referenceUp === null ||
+        plan.referenceProjection === null ||
+        referenceQuat === null
       ) {
         ++fallbackDraws;
         return { useProxy: false, reason: "missing-reference" };
+      }
+      const liveProjection: "perspective" | "orthographic" | null =
+        detectProjectionKind(camera);
+      if (
+        liveProjection === null ||
+        liveProjection !== plan.referenceProjection
+      ) {
+        ++fallbackDraws;
+        return { useProxy: false, reason: "projection-mismatch" };
       }
       if (original.parent === null || !isEffectivelyVisible(original)) {
         ++fallbackDraws;
@@ -219,7 +276,6 @@ export function prepareImageProxy(
         z: offset.z / distance,
       };
 
-      const angleDeg: number = angleBetweenDegrees(plan.referenceDirection, dir);
       const camUpVec: THREE.Vector3 = new THREE.Vector3(0, 1, 0).applyQuaternion(
         new THREE.Quaternion().setFromRotationMatrix(camera.matrixWorld),
       );
@@ -237,18 +293,26 @@ export function prepareImageProxy(
         ++fallbackDraws;
         return { useProxy: false, reason: "degenerate-roll-frame" };
       }
-      const rollDeg: number = angleBetweenDegrees(plan.referenceUp, {
+      const projectedUp = {
         x: projUpX / projUpLen,
         y: projUpY / projUpLen,
         z: projUpZ / projUpLen,
-      });
-      const maxRollDeg: number = Math.min(
-        CANONICAL_MAX_ROLL_DEGREES,
-        atlas.maxRollDegrees ?? CANONICAL_MAX_ROLL_DEGREES,
+      };
+      const effectiveMaxRotDeg: number = Math.min(
+        CANONICAL_MAX_ROTATION_DEGREES,
+        atlas.maxParallaxAngleDegrees,
+        atlas.maxRollDegrees ?? CANONICAL_MAX_ROTATION_DEGREES,
       );
-      if (angleDeg > atlas.maxParallaxAngleDegrees || rollDeg > maxRollDeg) {
+      const liveQuat: THREE.Quaternion = frameQuaternion(dir, projectedUp);
+      if (
+        !AutoMovieGeometryTolerance.withinRotation(
+          liveQuat,
+          referenceQuat,
+          effectiveMaxRotDeg,
+        )
+      ) {
         ++fallbackDraws;
-        return { useProxy: false, reason: "parallax-or-roll-exceeded" };
+        return { useProxy: false, reason: "orientation-or-parallax-exceeded" };
       }
 
       const scaleRatio: number = Math.max(
@@ -286,11 +350,18 @@ export function prepareImageProxy(
         };
       }
 
-      const maxStepDeg: number =
-        atlas.maxTemporalAngleStepDegrees ?? atlas.maxParallaxAngleDegrees;
+      const maxStepDeg: number = Math.min(
+        effectiveMaxRotDeg,
+        atlas.maxTemporalAngleStepDegrees ?? effectiveMaxRotDeg,
+      );
       if (
-        lastViewDir !== null &&
-        angleBetweenDegrees(lastViewDir, dir) > maxStepDeg
+        lastViewQuat !== null &&
+        !(
+          AutoMovieGeometryTolerance.rotationErrorDegrees(
+            lastViewQuat,
+            liveQuat,
+          ) <= maxStepDeg
+        )
       ) {
         ++fallbackDraws;
         return { useProxy: false, reason: "temporal-continuity-exceeded" };
@@ -300,12 +371,12 @@ export function prepareImageProxy(
         ++fallbackDraws;
         return { useProxy: false, reason: "missing-or-invalid-bake" };
       }
-      if (!syncProxyMount()) {
+      if (!syncProxyMount(centerWorld, dir, projectedUp)) {
         ++fallbackDraws;
         return { useProxy: false, reason: "proxy-mount-unavailable" };
       }
 
-      lastViewDir = dir;
+      lastViewQuat = liveQuat;
       ++proxyDraws;
       return { useProxy: true, reason: "admitted" };
     },
@@ -347,13 +418,35 @@ export function prepareImageProxy(
   return handle;
 }
 
-function angleBetweenDegrees(
-  a: { readonly x: number; readonly y: number; readonly z: number },
-  b: { readonly x: number; readonly y: number; readonly z: number },
-): number {
-  const dot: number = Math.max(
-    -1,
-    Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z),
+function conservativeLinearScale(matrix: THREE.Matrix4): number {
+  const e = matrix.elements;
+  const sx: number = AutoMovieGeometryMath.hypot(e[0]!, e[1]!, e[2]!);
+  const sy: number = AutoMovieGeometryMath.hypot(e[4]!, e[5]!, e[6]!);
+  const sz: number = AutoMovieGeometryMath.hypot(e[8]!, e[9]!, e[10]!);
+  const max: number = Math.max(sx, sy, sz);
+  return Number.isFinite(max) && max > 0 ? max : 1;
+}
+
+function detectProjectionKind(
+  camera: THREE.Camera,
+): "perspective" | "orthographic" | null {
+  const m = camera.projectionMatrix.elements;
+  if (m[11] === -1 && m[15] === 0) return "perspective";
+  if (m[11] === 0 && m[15] === 1) return "orthographic";
+  return null;
+}
+
+function frameQuaternion(
+  dir: { readonly x: number; readonly y: number; readonly z: number },
+  up: { readonly x: number; readonly y: number; readonly z: number },
+): THREE.Quaternion {
+  const zAxis: THREE.Vector3 = new THREE.Vector3(dir.x, dir.y, dir.z).normalize();
+  const yAxis: THREE.Vector3 = new THREE.Vector3(up.x, up.y, up.z).normalize();
+  const xAxis: THREE.Vector3 = new THREE.Vector3()
+    .crossVectors(yAxis, zAxis)
+    .normalize();
+  yAxis.crossVectors(zAxis, xAxis).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis),
   );
-  return AutoMovieGeometryMath.acos(dot) * RAD_TO_DEG;
 }

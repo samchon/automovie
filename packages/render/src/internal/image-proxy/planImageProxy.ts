@@ -1,44 +1,121 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
+import * as THREE from "three";
 
 import type { IImageProxy } from "./IImageProxy";
 
-const RAD_TO_DEG: number = 180 / Math.PI;
+const CANONICAL_MAX_ROTATION_DEGREES: number =
+  AutoMovieGeometryTolerance.POLICY.maxRotationDegrees;
 
 /**
  * Evaluate whether a baked image proxy preserves all required observations AND
  * strictly reduces total work compared against both the full mesh and any
  * `#8763` certified reduced mesh (#8764).
  *
- * Refuses one-use loss cases, atlas budget overflows, exact/auxiliary passes
- * (`shadow`, `probe`, `reflection`, `structural`, `mask`, `flow`, `collision`,
- * `exchange`), unsupported views (`panorama`), parallax/angle violations,
- * depth-scale violations, temporal discontinuities, alpha/deformation
- * uncertainty and dynamic relighting.
+ * - Enforces combined 3D shortest-frame orientation error (catching combined
+ *   yaw + roll via `AutoMovieGeometryTolerance.withinRotation`) capped at the
+ *   canonical `<= 0.5 deg` inclusive policy (and tighter caller limits).
+ * - Rejects projection kind switches (perspective <-> orthographic), non-finite
+ *   cost inputs (e.g. NaN bakeWork), one-use loss cases, atlas budget overflows,
+ *   exact/auxiliary passes, on-axis radial parallax, depth-scale violations,
+ *   temporal discontinuities, alpha/deformation uncertainty and relighting.
  */
 export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan {
   const { source, uses, atlas } = props;
-  const fullTriangles: number = Math.max(0, source.fullTriangles);
+
+  const invalidCost = (
+    reason: IImageProxy.IPlan["reason"] = "unprofitable-vs-mesh",
+  ): IImageProxy.IPlan => ({
+    admitted: false,
+    reason,
+    eligibleUses: 0,
+    rejectedUses: uses.length,
+    fullWork: Number.isFinite(source.fullTriangles)
+      ? uses.length * Math.max(0, source.fullTriangles)
+      : Infinity,
+    reducedWork: Infinity,
+    bestMeshWork: Infinity,
+    bakeWork: 0,
+    uploadWork: 0,
+    proxyDrawWork: 0,
+    fallbackWork: Infinity,
+    proxyTotalWork: Infinity,
+    atlasStorageBytes: 0,
+    uploadBytes: 0,
+    referenceDirection: null,
+    referenceUp: null,
+    referenceProjection: null,
+    referenceDistance: null,
+    decisions: uses.map((s) => ({
+      id: s.id,
+      useProxy: false,
+      reason: "observation-unpreserved",
+    })),
+  });
+
+  if (
+    !Number.isFinite(source.fullTriangles) ||
+    source.fullTriangles < 0 ||
+    (source.reducedTriangles !== undefined &&
+      (!Number.isFinite(source.reducedTriangles) || source.reducedTriangles < 0)) ||
+    !Number.isFinite(source.bounds.radius) ||
+    source.bounds.radius < 0 ||
+    !Number.isFinite(atlas.width) ||
+    atlas.width <= 0 ||
+    !Number.isFinite(atlas.height) ||
+    atlas.height <= 0 ||
+    !Number.isFinite(atlas.maxParallaxAngleDegrees) ||
+    atlas.maxParallaxAngleDegrees < 0 ||
+    !Number.isFinite(atlas.maxScaleRatio) ||
+    atlas.maxScaleRatio < 1 ||
+    (atlas.bytesPerPixel !== undefined &&
+      (!Number.isFinite(atlas.bytesPerPixel) || atlas.bytesPerPixel <= 0)) ||
+    (atlas.bakeWork !== undefined &&
+      (!Number.isFinite(atlas.bakeWork) || atlas.bakeWork < 0)) ||
+    (atlas.uploadWork !== undefined &&
+      (!Number.isFinite(atlas.uploadWork) || atlas.uploadWork < 0)) ||
+    (atlas.proxyQuadTriangles !== undefined &&
+      (!Number.isFinite(atlas.proxyQuadTriangles) || atlas.proxyQuadTriangles < 0)) ||
+    (atlas.maxRollDegrees !== undefined &&
+      (!Number.isFinite(atlas.maxRollDegrees) || atlas.maxRollDegrees < 0)) ||
+    (atlas.maxRadialParallaxRatio !== undefined &&
+      (!Number.isFinite(atlas.maxRadialParallaxRatio) ||
+        atlas.maxRadialParallaxRatio < 0)) ||
+    (atlas.maxTemporalAngleStepDegrees !== undefined &&
+      (!Number.isFinite(atlas.maxTemporalAngleStepDegrees) ||
+        atlas.maxTemporalAngleStepDegrees < 0)) ||
+    (atlas.maxAtlasBytes !== undefined &&
+      (!Number.isFinite(atlas.maxAtlasBytes) || atlas.maxAtlasBytes < 0))
+  ) {
+    return invalidCost("unprofitable-vs-mesh");
+  }
+
+  const fullTriangles: number = source.fullTriangles;
   const reducedTriangles: number =
     source.reducedTriangles !== undefined &&
-    source.reducedTriangles >= 0 &&
     source.reducedTriangles < fullTriangles
       ? source.reducedTriangles
       : fullTriangles;
 
   const bytesPerPixel: number = atlas.bytesPerPixel ?? 4;
-  const rawAtlasBytes: number =
-    atlas.width > 0 && atlas.height > 0 && bytesPerPixel > 0
-      ? atlas.width * atlas.height * bytesPerPixel
-      : 0;
+  const rawAtlasBytes: number = atlas.width * atlas.height * bytesPerPixel;
   const bakeWork: number = atlas.bakeWork ?? fullTriangles;
   const uploadWork: number =
     atlas.uploadWork ?? Math.ceil(rawAtlasBytes / 64);
   const proxyQuadTriangles: number = atlas.proxyQuadTriangles ?? 2;
-  const maxStepDeg: number =
-    atlas.maxTemporalAngleStepDegrees ?? atlas.maxParallaxAngleDegrees;
-  const maxRollDeg: number = atlas.maxRollDegrees ?? 0.5;
+  const effectiveMaxRotationDeg: number = Math.min(
+    CANONICAL_MAX_ROTATION_DEGREES,
+    atlas.maxParallaxAngleDegrees,
+    atlas.maxRollDegrees ?? CANONICAL_MAX_ROTATION_DEGREES,
+  );
+  const maxStepDeg: number = Math.min(
+    effectiveMaxRotationDeg,
+    atlas.maxTemporalAngleStepDegrees ?? effectiveMaxRotationDeg,
+  );
   const maxRadialParallaxRatio: number = atlas.maxRadialParallaxRatio ?? 0.005;
-  const radius: number = Math.max(0, source.bounds.radius);
+  const radius: number = source.bounds.radius;
 
   const decisions: IImageProxy.IViewDecision[] = [];
   let eligibleUses: number = 0;
@@ -47,8 +124,9 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     null;
   let refUp: { readonly x: number; readonly y: number; readonly z: number } | null =
     null;
-  let prevDir: { readonly x: number; readonly y: number; readonly z: number } | null =
-    null;
+  let refQuat: THREE.Quaternion | null = null;
+  let refProjection: "perspective" | "orthographic" | null = null;
+  let prevQuat: THREE.Quaternion | null = null;
   let refDistance: number | null = null;
 
   for (const sample of uses) {
@@ -69,7 +147,7 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     if (
       sample.projection === "panorama" ||
       !isPositiveFinite(sample.distance) ||
-      sample.distance <= source.bounds.radius
+      sample.distance <= radius
     ) {
       decisions.push({
         id: sample.id,
@@ -126,19 +204,46 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       continue;
     }
 
-    if (refDir === null || refDistance === null || refUp === null) {
+    const viewQuat: THREE.Quaternion = frameQuaternion(dir, up);
+
+    if (
+      refDir === null ||
+      refDistance === null ||
+      refUp === null ||
+      refQuat === null ||
+      refProjection === null
+    ) {
       refDir = dir;
       refUp = up;
-      prevDir = dir;
+      refQuat = viewQuat;
+      refProjection = sample.projection;
+      prevQuat = viewQuat;
       refDistance = sample.distance;
       decisions.push({ id: sample.id, useProxy: true, reason: "admitted" });
       ++eligibleUses;
       continue;
     }
 
-    const angleFromRef: number = angleBetweenDegrees(refDir, dir);
-    const rollFromRef: number = angleBetweenDegrees(refUp, up);
-    if (angleFromRef > atlas.maxParallaxAngleDegrees || rollFromRef > maxRollDeg) {
+    // Projection kind switch (perspective <-> orthographic) cannot reuse a baked proxy.
+    if (sample.projection !== refProjection) {
+      decisions.push({
+        id: sample.id,
+        useProxy: false,
+        reason: "unsupported-view",
+      });
+      ++rejectedUses;
+      continue;
+    }
+
+    // Combined 3D shortest orientation error catches coupled yaw + roll
+    // (e.g. 0.4 deg yaw + 0.4 deg roll = 0.566 deg > 0.5 deg).
+    if (
+      !AutoMovieGeometryTolerance.withinRotation(
+        viewQuat,
+        refQuat,
+        effectiveMaxRotationDeg,
+      )
+    ) {
       decisions.push({
         id: sample.id,
         useProxy: false,
@@ -152,8 +257,6 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       sample.distance / refDistance,
       refDistance / sample.distance,
     );
-    // On-axis radial parallax: moving toward/away along zero angle still shifts
-    // front (d - R) vs rear (d + R) depth magnification differently.
     const radialParallax: number = computeRadialParallaxRatio(
       radius,
       refDistance,
@@ -172,8 +275,11 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       continue;
     }
 
-    const stepAngle: number = angleBetweenDegrees(prevDir!, dir);
-    if (stepAngle > maxStepDeg) {
+    const stepDeg: number = AutoMovieGeometryTolerance.rotationErrorDegrees(
+      prevQuat!,
+      viewQuat,
+    );
+    if (!(stepDeg <= maxStepDeg)) {
       decisions.push({
         id: sample.id,
         useProxy: false,
@@ -183,7 +289,7 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
       continue;
     }
 
-    prevDir = dir;
+    prevQuat = viewQuat;
     decisions.push({ id: sample.id, useProxy: true, reason: "admitted" });
     ++eligibleUses;
   }
@@ -199,6 +305,13 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
   let admitted: boolean = true;
   let reason: IImageProxy.IPlan["reason"] = "admitted";
   if (
+    !Number.isFinite(proxyTotalWork) ||
+    !Number.isFinite(bestMeshWork) ||
+    !Number.isFinite(rawAtlasBytes)
+  ) {
+    admitted = false;
+    reason = "unprofitable-vs-mesh";
+  } else if (
     source.deforming === true ||
     source.hasAlphaHoles === true ||
     source.transparent === true ||
@@ -238,9 +351,26 @@ export function planImageProxy(props: IImageProxy.IPlanProps): IImageProxy.IPlan
     uploadBytes: admitted ? rawAtlasBytes : 0,
     referenceDirection: admitted ? refDir : null,
     referenceUp: admitted ? refUp : null,
+    referenceProjection: admitted ? refProjection : null,
     referenceDistance: admitted ? refDistance : null,
     decisions,
   };
+}
+
+function isPositiveFinite(value: number): boolean {
+  return Number.isFinite(value) && value > 0;
+}
+
+function normalizeDir(v: {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}): { readonly x: number; readonly y: number; readonly z: number } | null {
+  if (!Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z))
+    return null;
+  const len: number = AutoMovieGeometryMath.hypot(v.x, v.y, v.z);
+  if (!isPositiveFinite(len)) return null;
+  return { x: v.x / len, y: v.y / len, z: v.z / len };
 }
 
 function projectRollUp(
@@ -255,6 +385,21 @@ function projectRollUp(
   });
 }
 
+function frameQuaternion(
+  dir: { readonly x: number; readonly y: number; readonly z: number },
+  up: { readonly x: number; readonly y: number; readonly z: number },
+): THREE.Quaternion {
+  const zAxis: THREE.Vector3 = new THREE.Vector3(dir.x, dir.y, dir.z).normalize();
+  const yAxis: THREE.Vector3 = new THREE.Vector3(up.x, up.y, up.z).normalize();
+  const xAxis: THREE.Vector3 = new THREE.Vector3()
+    .crossVectors(yAxis, zAxis)
+    .normalize();
+  yAxis.crossVectors(zAxis, xAxis).normalize();
+  return new THREE.Quaternion().setFromRotationMatrix(
+    new THREE.Matrix4().makeBasis(xAxis, yAxis, zAxis),
+  );
+}
+
 function computeRadialParallaxRatio(
   radius: number,
   refDistance: number,
@@ -264,39 +409,8 @@ function computeRadialParallaxRatio(
   const d0Front: number = refDistance - radius;
   const dFront: number = distance - radius;
   if (d0Front <= 0 || dFront <= 0) return Infinity;
-  // Relative front-plane magnification mismatch when scaling a flat proxy at center depth:
   const frontRatio: number = (refDistance / distance) * (dFront / d0Front);
   const rearRatio: number =
     (refDistance / distance) * ((distance + radius) / (refDistance + radius));
   return Math.max(Math.abs(frontRatio - 1), Math.abs(rearRatio - 1));
-}
-
-function isFiniteNum(value: number): boolean {
-  return Number.isFinite(value);
-}
-
-function isPositiveFinite(value: number): boolean {
-  return Number.isFinite(value) && value > 0;
-}
-
-function normalizeDir(v: {
-  readonly x: number;
-  readonly y: number;
-  readonly z: number;
-}): { readonly x: number; readonly y: number; readonly z: number } | null {
-  if (!isFiniteNum(v.x) || !isFiniteNum(v.y) || !isFiniteNum(v.z)) return null;
-  const len: number = AutoMovieGeometryMath.hypot(v.x, v.y, v.z);
-  if (!isPositiveFinite(len)) return null;
-  return { x: v.x / len, y: v.y / len, z: v.z / len };
-}
-
-function angleBetweenDegrees(
-  a: { readonly x: number; readonly y: number; readonly z: number },
-  b: { readonly x: number; readonly y: number; readonly z: number },
-): number {
-  const dot: number = Math.max(
-    -1,
-    Math.min(1, a.x * b.x + a.y * b.y + a.z * b.z),
-  );
-  return AutoMovieGeometryMath.acos(dot) * RAD_TO_DEG;
 }

@@ -173,6 +173,7 @@ export namespace IImageProxy {
       readonly y: number;
       readonly z: number;
     } | null;
+    readonly referenceProjection: "perspective" | "orthographic" | null;
     readonly referenceDistance: number | null;
     readonly decisions: readonly IViewDecision[];
   }
