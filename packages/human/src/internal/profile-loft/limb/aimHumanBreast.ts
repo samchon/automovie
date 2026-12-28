@@ -19,8 +19,18 @@ const FARTHEST: number = 0.45;
 const LAST: number = 0.7;
 /** Degrees to both sides over which a slope is read. */
 const NEAR: number = 0.25;
-/** The point stands as far out as it was asked for to this length, in millimetres, and its skin is level to this many of them on a degree. */
-const EXACT: number = 1e-7;
+/**
+ * Millimetres on one side. A full width uses two sides and a
+ * 0.01 mm trial differences two widths. Its worst residual gain is
+ * 4 * 2e-6 / 0.01 = 0.0008 mm/mm against the 0.1 mm calliper.
+ */
+const POSITION: number = 2e-6;
+/**
+ * Millimetres per degree. The slope reads the actual skin on both
+ * sides of the point, 0.5 degrees apart. Two trial slopes can differ
+ * by 2 * 2e-6 / 0.01 = 0.0004 per mm against the 0.005 slope weight.
+ */
+const SLOPE: number = 2e-6;
 /** Degrees beside an earlier answer between which the next one is looked for first. */
 const BESIDE: number = 0.5;
 const ROUNDS: number = 40;
@@ -41,6 +51,7 @@ const DEGREE: number = Math.PI / 180;
  * @param ribs Skin of the chest without its breasts.
  * @param height How far the middle of the breast stands out of that skin.
  * @param near Direction of the bust point near which it is looked for first.
+ * @param scale Share of the absolute error budget allowed by the normalized rib fit.
  * @returns With the direction of the middle, that of the point, how far the point stands before the middle of the chest, and by how many millimetres on a degree the skin
  * still comes forward towards the median there.
  */
@@ -48,11 +59,18 @@ export function aimHumanBreast(
   ribs: IHumanLimbSkin, { place, half, fold, upper }: IHumanBreastBase & { readonly place: number }, width: number, height: number,
   near?: number,
   nearOff?: number,
+  scale: number = 1,
 ): { readonly direction: number; readonly point: number; readonly ahead: number; readonly slant: number } {
+  // The first point also seeds the next projection. Reserve enough
+  // positional accuracy for two independent readings across the
+  // half-degree slope stencil. Once seeded, the search uses the
+  // full calliper allowance and still checks the slope separately.
+  const position: number = (near === undefined ? SLOPE * NEAR : POSITION) * scale;
+  const slope: number = SLOPE * scale;
   /** How far beside the last direction the middle lay. */
   let beside: number | undefined = nearOff;
   /** What both breasts add at a direction, with the middle of the left one at another. */
-  const lift = (at: number, middle: number): number => raiseHumanBust(
+  const lift = (at: number, middle: number): number => height === 0 ? 0 : raiseHumanBust(
     0, { place, half, fold, upper, height, direction: middle }, at, 0);
   const steep = (read: (at: number) => number, at: number): number => (read(at + NEAR) -
     read(at - NEAR)) /
@@ -100,7 +118,7 @@ export function aimHumanBreast(
       const clampedHigh: boolean = o >= most - 1e-12 && cur.g > 0;
       const clampedLow: boolean = o <= least + 1e-12 && cur.g < 0;
       const gErr: number = clampedHigh || clampedLow ? 0 : Math.abs(cur.g);
-      if (Math.abs(cur.f) <= EXACT && gErr <= EXACT) {
+      if (Math.abs(cur.f) <= position && gErr <= slope) {
         const slant: number = o <= usual ? cur.g : aheadOf(p, cur.rib, o);
         return {
           direction: p - o,
@@ -141,7 +159,7 @@ export function aimHumanBreast(
         const candGErr: number = (candO >= most - 1e-12 && cand.g > 0) || (candO <= candLeast + 1e-12 && cand.g < 0)
           ? 0
           : Math.abs(cand.g);
-        if (Math.abs(cand.f) + candGErr < errNow || (Math.abs(cand.f) <= EXACT && candGErr <= EXACT)) {
+        if (Math.abs(cand.f) + candGErr < errNow || (Math.abs(cand.f) <= position && candGErr <= slope)) {
           p = candP;
           o = candO;
           cur = cand;
@@ -177,7 +195,7 @@ export function aimHumanBreast(
       }
       return edge.slant + edge.fall * (off - usual);
     };
-    const off: number = seek(read, least, most, beside) ??
+    const off: number = seek(read, least, most, slope, beside) ??
       (ahead(0) > 0 ? most : least);
     beside = off;
     return { radius: rib.radius + lift(direction, direction - off), off, slant: Object.is(last, off) ? slant : ahead(off) };
@@ -189,7 +207,7 @@ export function aimHumanBreast(
     last = { direction, value };
     return value.radius * AutoMovieGeometryMath.cos(direction * DEGREE) - width / 2;
   };
-  const point: number = seek(miss, SIDE, 90, near) ?? SIDE;
+  const point: number = seek(miss, SIDE, 90, position, near) ?? SIDE;
   const { radius, off, slant } = last && Object.is(last.direction, point) ? last.value : stand(point);
   return {
     direction: point - off,
@@ -200,9 +218,9 @@ export function aimHumanBreast(
 }
 
 /** Where a reading passes zero between two directions. Beside an earlier answer it is found in half the readings, and elsewhere as without one. */
-function seek(read: (at: number) => number, least: number, most: number, near?: number): number | null {
+function seek(read: (at: number) => number, least: number, most: number, tolerance: number, near?: number): number | null {
   const beside: number | null = near === undefined
     ? null
-    : AutoMovieGeometryIllinois.root(read, Math.max(least, near - BESIDE), Math.min(most, near + BESIDE), EXACT, ROUNDS);
-  return beside ?? AutoMovieGeometryIllinois.root(read, least, most, EXACT, ROUNDS);
+    : AutoMovieGeometryIllinois.root(read, Math.max(least, near - BESIDE), Math.min(most, near + BESIDE), tolerance, ROUNDS);
+  return beside ?? AutoMovieGeometryIllinois.root(read, least, most, tolerance, ROUNDS);
 }

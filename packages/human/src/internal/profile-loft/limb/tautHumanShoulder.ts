@@ -135,6 +135,11 @@ export function tautHumanShoulder(
   };
   return {
     head, base, seam, dive, ridge,
+    // The isolated trunk does not need the arm's fitted depth samples.
+    get crest() {
+      const first = shoulder?.depths?.[0];
+      return first && first[0] === base ? first[1] : head[2];
+    },
     // Mirrored arms can share a hull despite a small difference in their
     // bones. The seat still needs the precise tape of the arm it moves.
     plane: (arm, height) => arm === joints && height === axillaHeight
@@ -183,6 +188,8 @@ export namespace tautHumanShoulder {
     readonly head: Point;
     /** Highest cut at which the deltoid can support the trunk. */
     readonly base: number;
+    /** Forward coordinate of the acromion at the top of the arm. */
+    readonly crest: number;
     /** Axillary tape of the arm to seat, reusing the hull's measurement in the same frame. */
     plane(joints: Readonly<Record<string, Point>>, axillaHeight: number): IHumanMeasurePlane;
     /** Depth of the taut skin before or behind a point, in millimetres to the front (1) or the back (-1). */

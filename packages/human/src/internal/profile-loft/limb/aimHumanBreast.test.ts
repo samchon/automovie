@@ -48,6 +48,64 @@ test.each([50, 60, 70])("the position and slope at a spacing of %s include both 
   assert.ok(Math.abs(slope - slant) < 1e-5, `${slope} for ${slant}`);
 });
 
+test("a falling rib and a wide spacing stop at opposite offsets with the remaining slope", () => {
+  const falling: IHumanLimbSkin = {
+    ...RIBS,
+    radius: (_, turn) => Math.max(1, 130 - 4 * (turn - 55)),
+  };
+  for (const [ribs, width, share] of [[falling, 130, -0.45], [RIBS, 220, 0.7]] as const) {
+    const { point, direction, slant, ahead } = aimHumanBreast(ribs, BASE, width, HEIGHT);
+    assert.equal(direction, point - share * BASE.half);
+    assert.ok(share * slant > 0);
+    const mound = { ...BASE, height: HEIGHT, direction };
+    const at = (turn: number) => raiseHumanBust(ribs.radius(BASE.place, turn), mound, turn, 0);
+    const angle = point * Math.PI / 180;
+    assert.ok(Math.abs(2 * at(point) * AutoMovieGeometryMath.cos(angle) - width) < 0.1);
+    assert.ok(Math.abs(at(point) * AutoMovieGeometryMath.sin(angle) - ahead) < 0.1);
+    const slope = (at(point + 0.25) - at(point - 0.25)) / 0.5 + at(point) * Math.PI / 180 * AutoMovieGeometryMath.cos(angle) / AutoMovieGeometryMath.sin(angle);
+    assert.ok(Math.abs(slant - slope) < 0.005);
+  }
+});
+
+test("a flat section and an impossible spacing retain the side boundary", () => {
+  const flat = aimHumanBreast({ ...RIBS, radius: () => 0 }, BASE, 130, 0);
+  assert.equal(flat.point, 18);
+  assert.equal(flat.ahead, 0);
+  assert.equal(flat.slant, 0);
+  const wide = aimHumanBreast(RIBS, BASE, 400, HEIGHT);
+  assert.equal(wide.point, 18);
+  assert.equal(wide.direction, 18 - 0.7 * BASE.half);
+  assert.ok(wide.slant > 0);
+});
+
+test("nearby chest projections keep the spacing and reuse the rib slope in each correction", () => {
+  const widths = [50, 60, 70, 90, 110, 130];
+  for (const repeats of [1, 2]) {
+    let reads = 0;
+    const ribs: IHumanLimbSkin = {
+      ...RIBS,
+      radius: () => {
+        ++reads;
+        return 130;
+      },
+    };
+    for (let i = 0; i < repeats; ++i) for (const width of widths) {
+      const cold = aimHumanBreast(ribs, BASE, width, HEIGHT);
+      const warm = aimHumanBreast(ribs, BASE, width, HEIGHT + 0.5, cold.point, cold.point - cold.direction);
+      for (const [result, height] of [[cold, HEIGHT], [warm, HEIGHT + 0.5]] as const) {
+        const { point, direction, ahead, slant } = result;
+        const radius = raiseHumanBust(130, { ...BASE, height, direction }, point, 0);
+        assert.ok(Math.abs(2 * radius * AutoMovieGeometryMath.cos(point * Math.PI / 180) - width) < 0.1);
+        assert.ok(Math.abs(radius * AutoMovieGeometryMath.sin(point * Math.PI / 180) - ahead) < 0.1);
+        assert.ok(Math.abs(slant) <= 0.005);
+      }
+    }
+    // One seed and fifteen three-point slope readings per pair on
+    // average, including the probes. The old six pairs used 282 reads.
+    assert.ok(reads <= repeats * widths.length * (1 + 15 * 3), String(reads));
+  }
+});
+
 test("solves the bust point and breast centre together in few rib reads", (): void => {
   let reads: number = 0;
   const counted: IHumanLimbSkin = {

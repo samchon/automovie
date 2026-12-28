@@ -2,6 +2,7 @@ import { AutoMovieGeometryIllinois } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
 import { aimHumanBreast } from "./aimHumanBreast";
 import { fillHumanBust } from "./fillHumanBust";
@@ -77,6 +78,107 @@ test.each([850, 900, 950])("breasts fill a tape of %s", (girth): void => {
   // Where the search begins changes nothing.
   for (const from of [mound.height - 0.5, mound.height + 40])
     assert.ok(Math.abs(fillHumanBust(RIBS, CAGE, BASE, { width: 130, girth }, from).mound.height - mound.height) < 1e-5);
+});
+
+type Section = Pick<ReturnType<typeof fillHumanBust>, "mound" | "full">;
+
+function matchesSection(actual: Section, reference: Section, radius: number): boolean {
+  // Each ray has the same local origin and direction. Its radial
+  // difference is the displacement of the final point on that ray.
+  return actual.full.length === reference.full.length &&
+    actual.full.every((r, i) => within.position([r, 0, 0], [reference.full[i]!, 0, 0], radius)) &&
+    within.size(actual.mound.height, reference.mound.height, radius) &&
+    within.angle(actual.mound.direction, reference.mound.direction);
+}
+
+test("final section bounds include a half percent and half a degree across the turn", () => {
+  const radius = 200;
+  const mound = { ...BASE, height: 50, direction: 359.75 };
+  const full = CAGE.map((_, i) => raiseHumanBust(radius, mound, i, 0));
+  const reference = { full, mound };
+  // Perturb only one output at a time. A mean error over the whole
+  // contour would conceal even the largest displacement at the crest.
+  for (const [delta, ok] of [[0.875, true], [1, true], [1.125, false]] as const) {
+    const moved = full.slice();
+    moved[359] = full[359]! + delta;
+    assert.equal(matchesSection({ full: moved, mound }, reference, radius), ok);
+    const taller = { ...mound, height: mound.height + delta / 4 };
+    assert.equal(matchesSection({ full, mound: taller }, reference, radius), ok);
+    const turned = { ...mound, direction: delta / 2 - 0.25 };
+    assert.equal(matchesSection({ full, mound: turned }, reference, radius), ok);
+  }
+});
+
+test("final section and direction match an independently drawn mound at both scales", () => {
+  for (const factor of [1, 0.5]) {
+    const radius = 130 * factor;
+    const cage = new Float64Array(360).fill(radius);
+    const ribs: IHumanLimbSkin = { ...RIBS, radius: () => radius };
+    const target = { ...BASE, height: 40 * factor, direction: 62.5 };
+    const at = (angle: number) => raiseHumanBust(radius, target, angle, 0);
+    const expected = cage.map((_, i) => at(i));
+    const width = 2 * pointHumanBust(expected, at);
+    const girth = tapeHumanSkin(expected);
+    const { mound, full } = fillHumanBust(ribs, cage, BASE, { width, girth }, 0);
+    assert.ok(full.some((r, i) => r !== expected[i]));
+    assert.ok(matchesSection({ full, mound }, { full: expected, mound: target }, radius));
+    assert.ok(within.size(tapeHumanSkin(full), girth));
+  }
+});
+
+test("the chest probe keeps the tape, calliper and slope in their own units at both scales", () => {
+  for (const factor of [1, 0.5]) {
+    const girth = 900 * factor;
+    const width = 130 * factor;
+    const scale = girth / (200 * Math.PI);
+    const read = (step: number) => {
+      const radius = 130 * factor + step * scale;
+      const ribs: IHumanLimbSkin = { ...RIBS, radius: () => radius };
+      const cage = new Float64Array(360).fill(radius);
+      const { full, mound, slant } = fillHumanBust(ribs, cage, BASE, { width, girth }, 0);
+      const tape = tapeHumanSkin(full) - girth;
+      const peak = pointHumanBust(full, (turn) => raiseHumanBust(radius, mound, turn, 0));
+      assert.ok(Math.abs(2 * peak - width) < 0.1);
+      assert.ok(Math.abs(tape) < 0.01);
+      assert.ok(Math.abs(slant) < 0.005 * scale);
+      return { tape, slant };
+    };
+    // The fitted rows use the errors divided by their respective
+    // weights. Differencing them over a rib probe amplifies both.
+    const from = read(0);
+    const to = read(0.01);
+    assert.ok(Math.abs(to.tape - from.tape) / 0.01 <= 0.001 * scale);
+    assert.ok(Math.abs(to.slant - from.slant) / 0.01 <= 0.0004 * scale);
+  }
+});
+
+test("the lower endpoint reuses the bare cage through successive tape searches", () => {
+  for (const count of [1, 2]) {
+    let sections = 0;
+    let reads = 0;
+    const ribs: IHumanLimbSkin = {
+      ...RIBS,
+      radius: () => {
+        ++reads;
+        return 130;
+      },
+    };
+    const cage: Float64Array = CAGE.slice();
+    cage.map = (...args) => {
+      ++sections;
+      return CAGE.map(...args);
+    };
+    for (let i = 0; i < count; ++i) for (const girth of [850, 900, 950]) {
+      const { mound, full } = fillHumanBust(ribs, cage, BASE, { width: 130, girth }, 0);
+      assert.ok(Math.abs(tapeHumanSkin(full) - girth) < 0.01);
+      assert.deepEqual(full, CAGE.map((radius, degree) => raiseHumanBust(radius, mound, degree, 0)));
+    }
+    // Seven raised sections for the shallow case and six each for
+    // the other two. Each projection formerly read the lower endpoint
+    // again and the three searches together used 654 rib reads.
+    assert.ok(sections <= 19 * count, String(sections));
+    assert.ok(reads <= 3 * 210 * count, String(reads));
+  }
 });
 
 test("their points stand as far apart as they were asked for, before the skin between them", (): void => {

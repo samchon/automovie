@@ -77,6 +77,42 @@ test("the inner cap fits beneath the clavicle while the outer shoulder stays on 
   }
 });
 
+test("the buried root follows the measured crest on either side of the joint", () => {
+  for (const factor of [1, 2]) for (const shift of [-18, 0, 18]) {
+    const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);
+    const measures = { ...body, biacromialBreadth: 200, axillaryArmCircumference: 2 * Math.PI * half };
+    const wall = readHumanShoulderWall(trunk)!;
+    const move = ([x, y, z]: Point): Point => [x, y, z + shift];
+    const columns = wall.columns.map((column) => column.map(({ skin, ribs, out }) => ({
+      skin: move(skin), ribs: move(ribs), out,
+    })));
+    let reads = 0;
+    const skin = tautHumanShoulder({
+      bust: wall.bust, columns,
+      shoulder: {
+        half, turn: 1,
+        get depths() {
+          ++reads;
+          return [[body.acromialHeight, shift]] as const;
+        },
+      },
+    }, rows, joints, measures, half)!;
+    const surface = columns.map((column) => column.map((point) => point.skin));
+    const free = rows.slice(-6 * factor);
+    assert.deepEqual(seatHumanShoulder(free, skin, surface, joints, measures, half), free);
+    assert.equal(reads, 0);
+    const crown = seatHumanShoulder(rows, skin, surface, joints, measures, half)[2 * factor]!;
+    assert.equal(reads, 1);
+    // The inside point is at the joint's depth. It can follow a displaced
+    // crest only if the two faces keep their separation about that crest.
+    const inner = crown[0]!;
+    assert.deepEqual(inner.slice(0, 2), [75, 150]);
+    if (!shift) assert.deepEqual(inner, rows[2 * factor]![0]);
+    else assert.ok(inner[2] * shift > 0 && Math.abs(inner[2]) < Math.abs(shift), String(inner));
+    assert.deepEqual(crown[24 * factor], rows[2 * factor]![24 * factor]);
+  }
+});
+
 test("the cap meets the seam tangentially where the wall falls short of the arm", () => {
   for (const factor of [1, 2]) {
     const { trunk, rows, joints, body, half } = createHumanTestShoulder(factor);

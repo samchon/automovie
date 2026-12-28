@@ -21,16 +21,21 @@ export function fillHumanBust(
   ribs: IHumanLimbSkin, cage: Float64Array, base: IHumanBreastBase & { readonly place: number },
   { width, girth }: { readonly width: number; readonly girth: number }, height: number,
 ): IFilled {
+  // fitHumanLimb works at a mean radius of 100 mm. A smaller
+  // chest has proportionally smaller objective weights. Larger
+  // chests still have the same absolute calliper and tape limits.
+  const scale = Math.min(1, girth / (2 * Math.PI * 100));
   let near: number | undefined;
   let nearOff: number | undefined;
   const fill = (out: number): IFilled => {
-    const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near, nearOff);
+    const { direction, point, ahead, slant } = aimHumanBreast(ribs, base, width, out, near, nearOff, scale);
     near = point;
     nearOff = point - direction;
     const mound: IHumanMound = { ...base, height: out, direction };
     return {
       mound,
-      full: cage.map((radius, degree) =>
+      // At the lower bound the entire section is the measured cage.
+      full: out === 0 ? cage.slice() : cage.map((radius, degree) =>
         raiseHumanBust(radius, mound, degree, 0),
       ),
       ahead,
@@ -47,7 +52,7 @@ export function fillHumanBust(
       if (Object.is(out, from)) lower = last;
       return tapeHumanSkin(last.full) - girth;
     };
-    const root = AutoMovieGeometryIllinois.root(over, from, to, EXACT, ROUNDS);
+    const root = AutoMovieGeometryIllinois.root(over, from, to, TAPE * scale, ROUNDS);
     if (root === null && from !== 0) return null;
     const chosen = root ?? 0;
     if (last && Object.is(chosen, last.mound.height)) return last;
@@ -64,8 +69,12 @@ export function fillHumanBust(
 }
 /** Millimetres beside the last height between which the next one is looked for first. */
 const NEAR: number = 1;
-/** The tape has its girth to this length, in millimetres. */
-const EXACT: number = 1e-6;
+/**
+ * Millimetres on the tape. Differencing two trial residuals over the
+ * 0.01 mm rib probe adds at most 0.001 mm per mm at unit scale, half
+ * the chest fit's 0.002 weight. The finished tape is checked at 0.01 mm.
+ */
+const TAPE: number = 5e-6;
 
 const ROUNDS: number = 40;
 

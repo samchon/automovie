@@ -25,6 +25,7 @@ export function seatHumanShoulder(
 ): Rows {
   // Only a point buried before the seam asks where the trunk wall ends.
   let trunk: ReturnType<typeof skin.over> | undefined;
+  let offset: number | undefined;
   const read = rootOf(rows, joints, body, skin, half);
   const next: Point[][] = rows.map((row) => [...row]);
   const width = rows[0]!.length;
@@ -53,7 +54,14 @@ export function seatHumanShoulder(
         // The inner root of an oblique arm turns upwards before it
         // meets the clavicle. Its outer neighbours can face the ribs,
         // but the crest must still fit under the measured shoulder.
-        const cover = own > 0 && past < 0 ? at.cover : 0;
+        // The humeral head can lie forward of the acromion. As the
+        // root rises under the clavicle, keep the two faces apart
+        // about the fitted crest. A floor about the head instead
+        // leaves a spike of arm protruding through the shoulder.
+        const centre = at.cover && past < 0
+          ? sign * at.cover * (offset ??= skin.crest - skin.head[2])
+          : 0;
+        const cover = own > centre && past < 0 ? at.cover : 0;
         if (!facing && !cover) continue;
         const weight = skin.weight(point, at.above);
         const out = weight ? own + weight * Math.max(0, skin.taut(point, sign) - own) : own;
@@ -64,7 +72,8 @@ export function seatHumanShoulder(
         if (past < 0) {
           trunk ??= skin.over(columns);
           const under = Math.max(out, trunk(point, sign)) - Math.min(DEEP * half, skin.dive(-past));
-          depth = Math.min(out, Math.max(under, KEPT * own));
+          const kept = centre + KEPT * (own - centre);
+          depth = Math.min(out, Math.max(under, kept));
         }
         const [x, y, z] = next[i]![k]!;
         // The outward move already carries the ridge weight through skin.weight.
