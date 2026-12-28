@@ -28,6 +28,7 @@ import { matrixSize } from "./matrixSize";
 import { measureSolid } from "./measureSolid";
 import { pointsAt } from "./pointsAt";
 import { stagedFinding } from "./stagedFinding";
+import type { unrollCurve } from "./unrollCurve";
 
 const PRODUCER: string = "AutoMovieKinematicsMotionBounding.bound";
 
@@ -63,6 +64,7 @@ export function boundMotion(
       kind: "range", segments: ["interval"], value: [stated.start, stated.end], expected: `An interval inside ${motion.interval.start} to ${motion.interval.end} s`,
       reason: `The motion has no movement over the whole time from ${stated.start} to ${stated.end} s. It is bounded from ${interval.start} to ${interval.end} s.`, fix: "Ask inside the seconds of the motion.",
     });
+  const recent: unrollCurve.IRecent = new Map();
   const named: readonly number[] = bodies
     ? Array.from(bodies)
     : Array.from(motion.bodies.keys());
@@ -93,7 +95,7 @@ export function boundMotion(
     const jumps: IMotionJump[] = [];
     for (let s: number = 0; s < spans.length; ++s) {
       const span = spans[s]!;
-      const chain: readonly IBoundChain[] = chainBodies(motion, span);
+      const chain: readonly IBoundChain[] = chainBodies(motion, span, recent);
       const cuts: readonly number[] = cutChain(chain, span.interval);
       const sectionCount: number = cuts.length - 1;
       for (let index: number = 0; index < sectionCount; ++index) {

@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieStagedBody,
+  IAutoMovieStagedCurve,
   IAutoMovieStagedMotion,
   IAutoMovieStagedPlacement,
 } from "@automovie/interface";
@@ -11,6 +12,39 @@ import { BALL_AND_SLIDE_RIG } from "../test/BALL_AND_SLIDE_RIG";
 import { carryMotion } from "../test/carryMotion";
 import { boundMotion } from "./boundMotion";
 import { heldSpans } from "./heldSpans";
+import { unrollCurve } from "./unrollCurve";
+
+test("dividing placements inside each pass reuses the repeated curve for the same pass window", () => {
+  const motion = carryMotion();
+  const parent = motion.bodies[0]!;
+  const initial = parent.placements[0]!;
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const width = 3 / count;
+    const curve: IAutoMovieStagedCurve = {
+      kind: "place", width: 3, times: Float64Array.of(0, width),
+      get coefficients() {
+        ++reads;
+        return Float64Array.of(0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+      },
+      repeats: { count, rise: Float64Array.of(width, 0, 0) },
+    };
+    const placements = Array.from({ length: count * 8 }, (_, i) => ({
+      ...initial, interval: { start: i * width / 8, end: (i + 1) * width / 8 },
+    }));
+    const bound = (place: IAutoMovieStagedCurve) => boundMotion({
+      interval: motion.interval, links: true, bodies: Int32Array.of(0),
+      motion: {
+        ...motion, bodies: [{ ...parent, placements }, ...motion.bodies.slice(1)],
+        curves: motion.curves.map((one, i) => i === initial.place ? place : one),
+      },
+    });
+    const expected = bound(unrollCurve(curve));
+    reads = 0;
+    assert.deepEqual(bound(curve), expected);
+    assert.ok(reads <= 2 * count, String(reads));
+  }
+});
 
 test("bounds read shared parent intervals without extending an isolated appearance into a span", (): void => {
   const original: IAutoMovieStagedMotion = carryMotion();

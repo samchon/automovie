@@ -17,8 +17,9 @@ import type {
 export function unrollCurve(
   curve: IAutoMovieStagedCurve,
   during?: IAutoMovieMotionInterval,
+  recent?: unrollCurve.IRecent,
 ): IAutoMovieStagedCurve {
-  const { kind, width, times: own, coefficients: pass, repeats } = curve;
+  const { kind, width, times: own, repeats } = curve;
   if (!repeats) return curve;
   const { count, rise } = repeats;
   const pieces: number = own.length - 1;
@@ -32,6 +33,9 @@ export function unrollCurve(
   const to: number = during
     ? Math.max(Math.min(passOf(during.end) + 2, count), from + 1)
     : count;
+  const known = recent?.get(curve);
+  if (known && known.from === from && known.to === to) return known.value;
+  const pass = curve.coefficients;
   const times: Float64Array = new Float64Array((to - from) * pieces + 1);
   const coefficients: Float64Array = new Float64Array(
     (to - from) * pass.length,
@@ -52,5 +56,17 @@ export function unrollCurve(
     from) *
     pieces] =
     AutoMovieGeometryCubicPieceOperations.curveKnotSecond(own, pieces, to - 1);
-  return { kind, width, times, coefficients };
+  const value = { kind, width, times, coefficients };
+  // Two passes straddling a cut and one guard pass on each side cover neighbouring short spans.
+  if (to - from <= 4) recent?.set(curve, { from, to, value });
+  return value;
+}
+
+export declare namespace unrollCurve {
+  /** The last short pass window of each repeated curve in one bounding request. */
+  export type IRecent = Map<IAutoMovieStagedCurve, {
+    readonly from: number;
+    readonly to: number;
+    readonly value: IAutoMovieStagedCurve;
+  }>;
 }
