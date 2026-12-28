@@ -76,7 +76,7 @@ const LINKS: readonly (readonly [target: Feature, source: Measure, women: number
 export function estimateHumanHeadProfile(
   given: IAutoMovieHumanHeadAnatomy.IInput, age: number | undefined, sex: 0 | 1, findings?: IAutoMovieHumanError[],
 ): Partial<Record<Feature, number>> {
-  if (age === undefined || age < 25 || age > 49) return {};
+  if (age === undefined || !(age >= 25 && age <= 49)) return {};
   if (!findings && given.faceWidth !== undefined && given.mandibularWidth !== undefined &&
       given.minimumFrontalWidth !== undefined && given.faceHeight !== undefined) return {};
   let breadth: number | undefined;

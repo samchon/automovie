@@ -74,6 +74,29 @@ test("uses observed adult breadth, never a predicted face or a length alone as b
   assert.equal(face.minimumFrontalWidth, undefined);
 });
 
+test.each([4, 8])("only stated ages in the adult sample read jaw predictors over %i edits", (count) => {
+  let reads = 0;
+  const sample = {
+    get faceWidth() {
+      ++reads;
+      return 131.3;
+    },
+  };
+  const expected = 106 + 0.40 * (131.3 - 125.2) * 5.7 / 7.8;
+  for (let i = 0; i < count; ++i) {
+    const age = i % 2 ? 25 : 49;
+    const within = estimateHumanHeadProfile(sample, age, 0);
+    assert.ok(Math.abs(within.mandibularWidth! - expected) < 1e-10);
+    const before = reads;
+    for (const outside of [24.999, 49.001, undefined, Infinity, NaN])
+      assert.deepEqual(estimateHumanHeadProfile(sample, outside, 0), {});
+    assert.equal(reads, before);
+    assert.deepEqual(estimateHumanHeadProfile(sample, age, 0), within);
+    for (const years of [age, 24, 50, undefined])
+      assert.equal(estimateHumanHeadProfile({ faceWidth: 131.3, mandibularWidth: 101 }, years, 0).mandibularWidth, undefined);
+  }
+});
+
 test("keeps independent length predictions when breadth or its fitted value overflows", () => {
   const length = Number.MAX_VALUE;
   const own = estimateHumanHeadProfile({ length }, 30, 0);
