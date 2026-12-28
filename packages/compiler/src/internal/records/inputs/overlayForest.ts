@@ -19,7 +19,11 @@ export function overlayForest(
     ? replaceMember(base, root.node)
     : replaceTree(base, roots, root, prior);
   let admissions: IForest["admissions"] = base.admissions;
-  if (base.admissions.has(root.key)) {
+  if (root.told !== undefined && root.told.length > 0) {
+    const next = new Map(base.admissions);
+    next.set(root.key, root.told);
+    admissions = next;
+  } else if (base.admissions.has(root.key)) {
     const next = new Map(base.admissions);
     next.delete(root.key);
     admissions = next;

@@ -1,4 +1,6 @@
 import type {
+  AutoMovieCompilerFindingKind,
+  IAutoMovieCompilerFinding,
   IAutoMovieCompilerLocation,
   IAutoMovieCompilerOwner,
 } from "@automovie/interface";
@@ -25,6 +27,9 @@ export interface IRoot {
 
   /** True when snapshotting this root emitted neither hard errors nor soft findings. */
   readonly clean: boolean;
+
+  /** Soft admission findings emitted while snapshotting this root, when present. */
+  readonly told?: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[];
 
   /** True when any Map inside this root had input keys out of canonical sorted order. */
   readonly reorderedMap: boolean;

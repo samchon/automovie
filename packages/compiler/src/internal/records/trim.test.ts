@@ -1447,4 +1447,59 @@ test("Release planned intermediates after their final consumer", async (): Promi
       editDb.close();
     }
   }
+
+  // 5. Unkeyed `retained: true` dominates earlier and later default entries, and summed use counts enforce safe integers.
+  assert.equal(
+    createUsePlan({
+      entries: [
+        { query: "plan.step", uses: 1 },
+        { query: "plan.step", uses: 1, retained: true },
+      ],
+    }),
+    undefined,
+  );
+  assert.equal(
+    createUsePlan({
+      entries: [
+        { query: "plan.step", uses: 1, retained: true },
+        { query: "plan.step", uses: 1 },
+      ],
+    }),
+    undefined,
+  );
+  const mixedDom = createUsePlan({
+    entries: [
+      { query: "plan.step", uses: 1 },
+      { query: "plan.step", uses: 1, retained: true },
+      { query: "plan.other", uses: 1 },
+    ],
+  });
+  assert.ok(mixedDom !== undefined);
+  assert.equal(mixedDom.queries.get("plan.step")?.defaultUses, "retain");
+  assert.equal(mixedDom.queries.get("plan.other")?.defaultUses, 1);
+
+  assert.throws(
+    () => createUsePlan({ entries: [{ query: "q", uses: Number.MAX_SAFE_INTEGER, extraReaders: 1 }] }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      createUsePlan({
+        entries: [
+          { query: "q", uses: Number.MAX_SAFE_INTEGER },
+          { query: "q", uses: 1 },
+        ],
+      }),
+    RangeError,
+  );
+  assert.throws(
+    () =>
+      createUsePlan({
+        entries: [
+          { query: "q", input: 7, hasInput: true, uses: Number.MAX_SAFE_INTEGER },
+          { query: "q", input: 7, hasInput: true, uses: 1 },
+        ],
+      }),
+    RangeError,
+  );
 });

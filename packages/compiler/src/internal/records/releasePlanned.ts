@@ -37,8 +37,9 @@ export function releasePlanned(
     if (spec !== undefined) {
       const override = spec.byInput?.get(record.version);
       if (override !== "retain") {
-        const planned: number | undefined = override ?? spec.defaultUses;
-        if (planned !== undefined) {
+        const planned: number | "retain" | undefined =
+          override ?? spec.defaultUses;
+        if (typeof planned === "number") {
           request.planUses ??= new Map();
           const remaining: number =
             (request.planUses.get(record) ?? planned) - 1;

@@ -26,11 +26,10 @@ export function createUsePlan(props: {
   const queries: Map<
     string,
     {
-      defaultUses?: number;
+      defaultUses?: number | "retain";
       byInput?: Map<string, number | "retain">;
     }
   > = new Map();
-  let releasableCount: number = 0;
 
   for (let i: number = 0; i < props.entries.length; ++i) {
     const entry = props.entries[i]!;
@@ -44,6 +43,10 @@ export function createUsePlan(props: {
         `Planned query "${entry.query}" requires a non-negative safe integer extraReaders count.`,
       );
     const total: number = entry.uses + extra;
+    if (!Number.isSafeInteger(total))
+      throw new RangeError(
+        `Planned query "${entry.query}" use count exceeds Number.MAX_SAFE_INTEGER.`,
+      );
     let spec = queries.get(entry.query);
     if (spec === undefined) {
       spec = {};
@@ -59,14 +62,40 @@ export function createUsePlan(props: {
       } else {
         const prior = spec.byInput.get(version);
         if (prior !== "retain") {
-          spec.byInput.set(version, (prior ?? 0) + total);
-          ++releasableCount;
+          const sum: number = (prior ?? 0) + total;
+          if (!Number.isSafeInteger(sum))
+            throw new RangeError(
+              `Planned query "${entry.query}" accumulated use count exceeds Number.MAX_SAFE_INTEGER.`,
+            );
+          spec.byInput.set(version, sum);
         }
       }
-    } else if (entry.retained !== true) {
-      spec.defaultUses = (spec.defaultUses ?? 0) + total;
-      ++releasableCount;
+    } else if (entry.retained === true) {
+      spec.defaultUses = "retain";
+    } else if (spec.defaultUses !== "retain") {
+      const sum: number = (spec.defaultUses ?? 0) + total;
+      if (!Number.isSafeInteger(sum))
+        throw new RangeError(
+          `Planned query "${entry.query}" accumulated default use count exceeds Number.MAX_SAFE_INTEGER.`,
+        );
+      spec.defaultUses = sum;
     }
   }
-  return releasableCount > 0 ? { queries } : undefined;
+  let hasReleasable: boolean = false;
+  for (const spec of queries.values()) {
+    if (typeof spec.defaultUses === "number") {
+      hasReleasable = true;
+      break;
+    }
+    if (spec.byInput !== undefined) {
+      for (const count of spec.byInput.values()) {
+        if (typeof count === "number") {
+          hasReleasable = true;
+          break;
+        }
+      }
+      if (hasReleasable) break;
+    }
+  }
+  return hasReleasable ? { queries } : undefined;
 }

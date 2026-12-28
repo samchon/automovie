@@ -338,6 +338,12 @@ test("two rows of one name are told, submitted or inline, and their declaration 
     assert.ok(!res.success);
     assert.equal(res.value, 2);
   }
+  // Reading an unrelated clean root on a binding carrying an inline root with soft findings must succeed cleanly.
+  const cleanOther = db.bind("", [model])({}, (context) => ({
+    success: true,
+    value: context.member("model", "other")?.field("parts")?.value.length,
+  }));
+  assert.deepEqual(cleanOther, { success: true, value: 1 });
   // The first row owns the name, whether its position or its content is read.
   const twice: IAutoMovieModelDeclaration = { ...model, parts: [{ ...front, color: "#112233" }, { ...back, color: "#445566" }] };
   const twiceRead = db.bind("", [twice])({}, (context) =>

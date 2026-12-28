@@ -457,6 +457,8 @@ export function snapshotRoot(
   copies.clear();
   frozen.clear();
   let written: string | undefined;
+  const rootTold: readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] =
+    told === errors ? [] : told.slice(beforeTold);
   const clean: boolean =
     errors.length === beforeErrors && told.length === beforeTold;
   let content: string | undefined;
@@ -472,6 +474,7 @@ export function snapshotRoot(
       return written;
     },
     clean,
+    ...(rootTold.length > 0 && { told: rootTold }),
     reorderedMap,
     get content(): string {
       if (content === undefined)

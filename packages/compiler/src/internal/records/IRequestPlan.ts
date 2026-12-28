@@ -11,8 +11,8 @@ export interface IRequestPlan {
   readonly queries: ReadonlyMap<
     string,
     {
-      /** Uniform proven consumer count per distinct key of this query. */
-      readonly defaultUses?: number;
+      /** Uniform proven consumer count per distinct key of this query, or `"retain"` to dominate defaults. */
+      readonly defaultUses?: number | "retain";
 
       /** Exact per-input canonical version (`versionOf`) overrides or `"retain"`. */
       readonly byInput?: ReadonlyMap<string, number | "retain">;

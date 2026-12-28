@@ -17,16 +17,15 @@ export function collectAdmissions(
   directRoots: ReadonlySet<string>,
   records: ReadonlySet<IRecord>,
 ): IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] {
-  if (forest.admissions.size === 0) return [];
   const tainted: Set<string> = new Set();
+  const innerTold: Map<string, readonly IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[]> = new Map();
   for (const key of directRoots)
     if (forest.admissions.has(key)) tainted.add(key);
-  if (records.size > 0 && tainted.size < forest.admissions.size) {
+  if (records.size > 0) {
     const emptyHidden: ReadonlySet<string> = new Set();
     const seen: Map<ReadonlySet<string>, Set<IRecord>> = new Map();
     let scopes: Map<string, ReadonlySet<string>> | undefined;
     const visit = (record: IRecord, hidden: ReadonlySet<string>): void => {
-      if (tainted.size === forest.admissions.size) return;
       let walked: Set<IRecord> | undefined = seen.get(hidden);
       if (walked === undefined) {
         walked = new Set();
@@ -65,12 +64,13 @@ export function collectAdmissions(
           continue;
         }
         if (edge.root !== undefined) {
-          if (
-            !hidden.has(edge.root) &&
-            !edge.inner.some((one) => one.key === edge.root) &&
-            forest.admissions.has(edge.root)
-          )
+          const shadow = edge.inner.find((one) => one.key === edge.root);
+          if (shadow !== undefined) {
+            if (shadow.told !== undefined && shadow.told.length > 0 && !innerTold.has(shadow.key))
+              innerTold.set(shadow.key, shadow.told);
+          } else if (!hidden.has(edge.root) && forest.admissions.has(edge.root)) {
             tainted.add(edge.root);
+          }
         } else if (edge.mode === "index") {
           const group = forest.collections.get(edge.collection);
           if (group !== undefined) {
@@ -79,27 +79,26 @@ export function collectAdmissions(
                 forest.kinds,
                 member.scope[0] ?? member,
               );
-              if (
-                !hidden.has(key) &&
-                !edge.inner.some((one) => one.key === key) &&
-                forest.admissions.has(key)
-              )
+              const shadow = edge.inner.find((one) => one.key === key);
+              if (shadow !== undefined) {
+                if (shadow.told !== undefined && shadow.told.length > 0 && !innerTold.has(shadow.key))
+                  innerTold.set(shadow.key, shadow.told);
+              } else if (!hidden.has(key) && forest.admissions.has(key)) {
                 tainted.add(key);
+              }
             }
           }
         }
       }
     };
-    for (const record of records) {
-      visit(record, emptyHidden);
-      if (tainted.size === forest.admissions.size) break;
-    }
+    for (const record of records) visit(record, emptyHidden);
   }
-  if (tainted.size === 0) return [];
+  if (tainted.size === 0 && innerTold.size === 0) return [];
   const findings: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
   for (const key of tainted) {
     const own = forest.admissions.get(key);
     if (own !== undefined) findings.push(...structuredClone(own));
   }
+  for (const own of innerTold.values()) findings.push(...structuredClone(own));
   return findings;
 }

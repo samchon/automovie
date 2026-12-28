@@ -180,8 +180,21 @@ export function createDatabase(
     const known: InputKinds = new WeakMap();
     if (!admitRoot(local, segments, errors, store.brands, known)) return undefined;
     const prior = base && matchLocalRoot(base, bound, local, known, current);
-    return prior?.match ??
-      snapshotRoot(kinds, prior?.forest.collections ?? new Map(), local, segments, errors, told, store.brands, known);
+    if (prior?.match !== undefined) return prior.match;
+    const beforeErrors: number = errors.length;
+    const localTold: IAdmission["told"] = [];
+    const root: IRoot = snapshotRoot(
+      kinds,
+      prior?.forest.collections ?? new Map(),
+      local,
+      segments,
+      errors,
+      localTold,
+      store.brands,
+      known,
+    );
+    if (errors.length > beforeErrors) told.push(...localTold);
+    return root;
   }
 
   function bindRoots(
@@ -237,10 +250,7 @@ export function createDatabase(
           bound,
           local,
         );
-        return tell(
-          told,
-          report(frame.forest, site, enter(outer, frame, operation)),
-        );
+        return report(frame.forest, site, enter(outer, frame, operation));
       }
       const request: IRequest = outer ?? {
         store, number: ++store.requests, base, bases: new Set(), running: new Map(),
@@ -273,10 +283,7 @@ export function createDatabase(
         const retained = trackedAdmissions !== undefined
           ? collectAdmissions(frame.forest, trackedAdmissions.roots, trackedAdmissions.records)
           : [];
-        return tell(
-          retained.length > 0 ? [...told, ...retained] : told,
-          reported,
-        );
+        return tell(retained, reported);
       } catch (error) {
         if (request.refusal && error === request.refusal)
           return { success: false, value: null, errors: [structuredClone(request.refusal)] };
