@@ -8,13 +8,13 @@ One course declares the lean, each take-off, flight and landing with the contact
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-Each step states its own beats, its own contact and the frames of the footfall before it by their number, and no step is searched. Broken: the builder compares the authored `x` and `z` of the first step with 0 to choose the frame and place of the first lean (`src/internal/locomotion/runHelpers.ts:99-123`). Repair: a general aim that keeps its frame where there is no way to aim at.
+Each step states its own beats, its own contact and the frames of the footfall before it by their number, and no step is searched. The first lean is one `shifted` place along the authored `x` and `z` of the first step, so none of them is compared (`40ab8268089`, `src/internal/locomotion/runHelpers.ts:98-111`). An absent flight or chest turn, stated as 0, only leaves its statement out.
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionRun.test.ts` reads the declaration: the beats in order, what bears the runner at each of them on whole feet and in a sprint, the stated seconds, the clear feet of a flight and the first lean ahead, aside and on the spot. No play of a run is asserted.
+`AutoMovieMotionRun.test.ts` reads the declaration: the beats in order, what bears the runner at each of them on whole feet and in a sprint, the stated seconds, the clear feet of a flight and the first lean, and "a sprint flies from pad to pad with both feet clear of the floor" plays `run`. Broken: no case plays `run` under a manner, and the play failed in CI job 161541813975 on `2619dfed0b8` with no completed run since.
 
 - satisfied: false
 
@@ -28,13 +28,13 @@ One course declares the run followed by the slowing, the closing and the standin
 
 ## @evidence .agents/skills/contracts/templates.md#no-hidden-calculation
 
-It appends the fixed closing beats of the action to the authored footfalls. Broken: the run that it closes compares the authored `x` and `z` of the first step with 0 to choose the first lean (`src/internal/locomotion/runHelpers.ts:99-123`). Repair: as for `run`.
+It appends the fixed closing beats of the action to the authored footfalls. The run that it closes compares none of the authored `x` and `z` (`40ab8268089`).
 
-- satisfied: false
+- satisfied: true
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionRun.test.ts` reads the declaration of `runAndStop` for both first feet: the beats, the feet that bear at each of them, both whole feet at `stands`, and the second within which it stops. No play of a stop is asserted.
+`AutoMovieMotionRun.test.ts` reads the declaration of `runAndStop` for both first feet: the beats, the feet that bear at each of them, both whole feet at `stands`, and the second within which it stops, and "a run landing on the … foot stops on both feet" plays `runAndStop`. Broken: no case plays `runAndStop` under a manner, and the plays have no completed run since the failures of CI job 161541813975 on `2619dfed0b8`.
 
 - satisfied: false
 
