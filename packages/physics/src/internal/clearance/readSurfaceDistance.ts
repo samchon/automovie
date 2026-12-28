@@ -66,6 +66,8 @@ export function readSurfaceDistance(
     readonly refineNear?: boolean;
     readonly frontier?: ISurfaceFrontier | undefined;
     readonly witness?: ISurfaceWitness | undefined;
+    /** Metres within which the depth of a cut is asked. Absent, it is refined to the touch band. */
+    readonly tolerance?: number;
   },
 ): boolean {
   if (
@@ -305,7 +307,8 @@ export function readSurfaceDistance(
       let wx: number = refWx;
       let wy: number = refWy;
       let wz: number = refWz;
-      const stepTolSq: number = edge * edge;
+      const finest: number = Math.max(edge, options?.tolerance ?? 0);
+      const stepTolSq: number = finest * finest;
       const tryProbe = (trialStep: number): "stop" | "miss" | "hit" => {
         AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle(
           sx + trialStep * wx,
@@ -368,14 +371,14 @@ export function readSurfaceDistance(
         }
         return "miss";
       };
-      // Phase 1: halve from `2 * reach` down to `edge` so even micrometre-scale thin cuts
-      // are bracketed without stepping over the interior chord.
+      // Phase 1: halve from `2 * reach` down to `finest`, so that a cut no thinner than what is
+      // asked is bracketed without stepping over the interior chord.
       let step: number = 2 * corners.reach;
       let bracketed: boolean = witnessed;
       let bracketExhausted: boolean = false;
       if (!bracketed) {
         let iter: number = 0;
-        for (; iter < 40 && step >= edge; ++iter) {
+        for (; iter < 40 && step >= finest; ++iter) {
           const outcome: "stop" | "miss" | "hit" = tryProbe(step);
           if (outcome === "stop") break;
           if (outcome === "hit") {
@@ -384,19 +387,19 @@ export function readSurfaceDistance(
           }
           step *= 0.5;
         }
-        if (!bracketed && iter === 40 && step >= edge) bracketExhausted = true;
+        if (!bracketed && iter === 40 && step >= finest) bracketExhausted = true;
       }
       // Phase 2: once an interior witness is bracketed, refine locally to the deepest point.
       let refineExhausted: boolean = false;
       if (bracketed) {
         let refine: number = step;
         let iter: number = 0;
-        for (; iter < 16 && refine >= edge; ++iter) {
+        for (; iter < 16 && refine >= finest; ++iter) {
           const outcome: "stop" | "miss" | "hit" = tryProbe(refine);
           if (outcome === "stop") break;
           if (outcome === "miss") refine *= 0.5;
         }
-        if (iter === 16 && refine >= edge) refineExhausted = true;
+        if (iter === 16 && refine >= finest) refineExhausted = true;
       }
       if (
         (bracketExhausted ||
@@ -481,8 +484,8 @@ export function readSurfaceDistance(
         if (b.holds(b.tree, point[0]!, point[1]!, point[2]!) !== wantInside)
           return true;
       } else {
-        // A surface mesh may have disconnected components; scan one representative vertex
-        // per triangle, prefiltering against B's root AABB when B is a bounded closed mesh.
+        // Nothing cuts the surface here, so each part of A that hangs together lies on one side
+        // of B, and one corner of it tells which. The box of B rules out most of them.
         const bounded: boolean = b.floor === null;
         const bMinX: number = b.tree[SURFACE_TREE_HEADER]!;
         const bMinY: number = b.tree[SURFACE_TREE_HEADER + 1]!;
@@ -490,9 +493,8 @@ export function readSurfaceDistance(
         const bMaxX: number = b.tree[SURFACE_TREE_HEADER + 3]!;
         const bMaxY: number = b.tree[SURFACE_TREE_HEADER + 4]!;
         const bMaxZ: number = b.tree[SURFACE_TREE_HEADER + 5]!;
-        const verts: Float64Array = corners.vertices;
-        for (let at: number = 0; at < verts.length; at += 9) {
-          carryPoint(poses, first, verts, at, second, point);
+        for (const at of a.starts()) {
+          carryPoint(poses, first, corners.vertices, at, second, point);
           const px: number = point[0]!;
           const py: number = point[1]!;
           const pz: number = point[2]!;
@@ -520,9 +522,8 @@ export function readSurfaceDistance(
       const aMaxX: number = a.tree[SURFACE_TREE_HEADER + 3]!;
       const aMaxY: number = a.tree[SURFACE_TREE_HEADER + 4]!;
       const aMaxZ: number = a.tree[SURFACE_TREE_HEADER + 5]!;
-      const bVerts: Float64Array = b.corners.vertices;
-      for (let at: number = 0; at < bVerts.length; at += 9) {
-        carryPoint(poses, second, bVerts, at, first, point);
+      for (const at of b.starts()) {
+        carryPoint(poses, second, b.corners.vertices, at, first, point);
         const px: number = point[0]!;
         const py: number = point[1]!;
         const pz: number = point[2]!;
@@ -537,22 +538,12 @@ export function readSurfaceDistance(
       }
       return false;
     }
-    if (a.type === "convex" && a.corners.count > 3) {
-      const cx: number = a.corners.centre[0]!;
-      const cy: number = a.corners.centre[1]!;
-      const cz: number = a.corners.centre[2]!;
-      const rLimit: number = a.corners.reach + a.corners.radius;
-      const rLimitSq: number = rLimit * rLimit;
-      const bVerts: Float64Array = b.corners.vertices;
-      for (let at: number = 0; at < bVerts.length; at += 9) {
-        carryPoint(poses, second, bVerts, at, first, point);
-        const dx: number = point[0]! - cx;
-        const dy: number = point[1]! - cy;
-        const dz: number = point[2]! - cz;
-        if (dx * dx + dy * dy + dz * dz > rLimitSq) continue;
+    // A part within the core of A lies within its ball too, so one corner tells here as well.
+    if (a.type === "convex" && a.corners.count > 3)
+      for (const at of b.starts()) {
+        carryPoint(poses, second, b.corners.vertices, at, first, point);
         if (outOfA() < 0) return true;
       }
-    }
     return false;
   }
 

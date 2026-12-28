@@ -164,6 +164,7 @@ export function pressFacets(run: ILooseRun): void {
     refineNear: false,
     frontier: undefined as ISurfaceFrontier | undefined,
     witness: undefined as ISurfaceWitness | undefined,
+    tolerance,
   };
   let packedFacet: number = -1;
   for (let facet: number = 0; 3 * facet < facets.length; ++facet) {

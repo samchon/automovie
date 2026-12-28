@@ -30,9 +30,15 @@ export function readReliefDistance(
   local[13] = 1;
   placePoint(local, 0, a.corners.centre, 0, point);
   const lowest: number = point[1]! - a.corners.reach;
-  const deep: IClearanceSurface = ground.floor !== null && lowest < ground.floor
-    ? sinkGroundFloor(ground, lowest)
-    : ground;
+  let deep: IClearanceSurface = ground;
+  if (ground.floor !== null && lowest < ground.floor) {
+    const known: IClearanceSurface | undefined = work.sunk.get(ground.tree);
+    // The walls go on without end, so any depth below the solid is the same. Twice as deep serves the next readings.
+    deep = known !== undefined && known.floor! <= lowest
+      ? known
+      : sinkGroundFloor(ground, 2 * lowest - ground.floor);
+    work.sunk.set(ground.tree, deep);
+  }
   if (
     !readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)
   )

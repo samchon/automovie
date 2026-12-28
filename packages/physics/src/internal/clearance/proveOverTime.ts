@@ -80,6 +80,8 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
   );
   /** Where the walk writes what it finds of each pair. */
   const found: IClearanceFinding[] = [...findings];
+  /** Where the walk stopped although the deepest place of the span is not known to the slack. */
+  const stopped: Map<AutoMoviePhysicsClearanceProof.ISpan, ISpan> = new Map();
 
   if (most < 1) {
     for (const finding of findings) {
@@ -112,37 +114,30 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
     }
     return false;
   }
-  const enough: boolean = walkBetween(
-    start,
-    to > from ? place(to) : start,
-    pairs.map((_, index) => index),
-  );
+  const end: IClearancePose = to > from ? place(to) : start;
+  vary(start, end);
+  const enough: boolean = walkOver([
+    {
+      from: start,
+      to: end,
+      pairs: pairs.map((_, index) => {
+        const enough: number = travels.of(index);
+        const first: IClearanceEnd = read(index, start, enough);
+        return {
+          index,
+          first,
+          last: end === start ? first : read(index, end, enough),
+        };
+      }),
+    },
+  ]);
   if (enough && until === "each")
     for (const index of pairs.keys()) deepen(index);
   return enough;
 
-  /** Settle pairs between two poses. Returns whether the poses were enough. */
-  function walkBetween(
-    start: IClearancePose,
-    end: IClearancePose,
-    asked: readonly number[],
-  ): boolean {
-    vary(start, end);
-    const stack: ISpan[] = [
-      {
-        from: start,
-        to: end,
-        pairs: asked.map((index) => {
-          const enough: number = travels.of(index);
-          const first: IClearanceEnd = read(index, start, enough);
-          return {
-            index,
-            first,
-            last: end === start ? first : read(index, end, enough),
-          };
-        }),
-      },
-    ];
+  /** Settle the pairs of open spans, the earliest one first. Returns whether the poses were enough. */
+  function walkOver(open: readonly ISpan[]): boolean {
+    const stack: ISpan[] = [...open].reverse();
     // Open spans at the resolution wait for all others, each one halved before any of its halves.
     // So a pair that stays at its limit does not spend the poses of what comes after it.
     const late: ISpan[] = [];
@@ -243,25 +238,36 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
 
   /**
    * Look for the deepest place of each breach of a pair. The walk over the whole has gone after
-   * the deepest of all, so any other one is walked again on its own. One for which the poses do
-   * not last keeps what the walk has read of it.
+   * the deepest of all, so in any other one it goes on from each span at which it stopped, with
+   * what is read there. One for which the poses do not last keeps what the walk has read of it.
    */
   function deepen(index: number): void {
     const { spans, unbound }: IClearanceFinding = findings[index]!;
     if (unbound) return;
+    const parts: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [...spans].sort(
+      (one, other) => one.from[0]! - other.from[0]!,
+    );
     const breaches: readonly AutoMoviePhysicsClearanceProof.ISpan[] = joinUnproven(
-      spans,
+      parts,
     );
     if (breaches.length < 2) return;
     const { gap }: IClearancePair = pairs[index]!;
     spans.length = 0;
+    let next: number = 0;
     for (const breach of breaches) {
-      const { least, worst } = breach;
-      if (
-        worst === null ||
-        least >= worst.distance - slack ||
-        placed + 2 > most
-      ) {
+      const { worst } = breach;
+      const begin: number = next;
+      while (next < parts.length && parts[next]!.to[0]! <= breach.to[0]!) ++next;
+      const own: readonly AutoMoviePhysicsClearanceProof.ISpan[] = parts.slice(
+        begin,
+        next,
+      );
+      const isShallow = ({ least }: AutoMoviePhysicsClearanceProof.ISpan): boolean =>
+        worst !== null && least < worst.distance - slack;
+      const open: readonly (ISpan | undefined)[] = own
+        .filter(isShallow)
+        .map((part) => stopped.get(part));
+      if (worst === null || open.length === 0 || !open.every((one) => one !== undefined)) {
         spans.push(breach);
         continue;
       }
@@ -274,15 +280,15 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
         spans: [],
       };
       found[index] = alone;
-      const settled: boolean = walkBetween(
-        place(breach.from[0]!),
-        place(breach.to[0]!),
-        [index],
-      );
+      const settled: boolean = walkOver(open);
       found[index] = findings[index]!;
-      if (!settled || alone.spans.length === 0) spans.push(breach);
+      const known: readonly AutoMoviePhysicsClearanceProof.ISpan[] = [
+        ...own.filter((part) => !isShallow(part)),
+        ...alone.spans,
+      ];
+      if (!settled || known.length === 0) spans.push(breach);
       // Only what is deeper than the known place was looked for, so that place still counts.
-      else spans.push(...joinUnproven(alone.spans).map((span) =>
+      else spans.push(...joinUnproven(known).map((span) =>
         span.from[0]! <= worst.at[0]! && worst.at[0]! <= span.to[0]!
           ? { ...span, worst: deeperBreach(worst, span.worst) }
           : span));
@@ -340,13 +346,18 @@ export function proveOverTime(walk: IClearanceWalk): boolean {
       (fine ||
       below)))
       return false;
-    finding.spans.push({
+    const part: AutoMoviePhysicsClearanceProof.ISpan = {
       from: span.from.at,
       to: span.to.at,
       least: low + pairs[index]!.gap,
       worst: deeperBreach(first.breach, second.breach),
       missed: { from: first.breach, to: second.breach },
-    });
+    };
+    finding.spans.push(part);
+    // No breach is less deep than one of its places, so one known well enough here stays so.
+    if (until === "each" &&
+      (part.worst === null || part.least < part.worst.distance - slack))
+      stopped.set(part, { ...span, pairs: [open] });
     if (until !== "first" || !breached) return admit(finding, low);
     // Nothing is known of what follows the first breach.
     finding.done = true;

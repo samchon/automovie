@@ -37,6 +37,7 @@ export function readSolidDistance(
     readonly refineNear?: boolean;
     readonly frontier?: ISurfaceFrontier | undefined;
     readonly witness?: ISurfaceWitness | undefined;
+    readonly tolerance?: number;
   },
   widerThan: number = -Infinity,
 ): boolean {

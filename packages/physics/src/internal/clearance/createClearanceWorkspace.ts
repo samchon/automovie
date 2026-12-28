@@ -27,6 +27,7 @@ export function createClearanceWorkspace(
     facetAxes: new Float64Array(20),
     surfaceAxes: new Map(),
     overlaps: new Map(solids.map((solid) => [solid, new Set()])),
+    sunk: new Map(),
     found: Separation.createSeparation(),
     trial: createClearanceReadout(),
     held: createClearanceReadout(),
