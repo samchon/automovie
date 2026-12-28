@@ -45,43 +45,55 @@ export function lengthPieces(
 ): IAutoMovieStagingResult<ITimingPieces> {
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue, writeCubicPiece }: typeof AutoMovieGeometryCubicPieceOperations =
     AutoMovieGeometryCubicPieceOperations;
-  const cubics: readonly Float64Array[] = law.times.slice(1).map(
-    (_, cell: number): Float64Array =>
-      Float64Array.from(law.coefficients.slice(4 * cell, 4 * cell + 4)),
-  );
-  const top: number = cubics.reduce(
-    (most: number, cubic: Float64Array, cell: number): number =>
-      Math.max(
-        most,
-        cubicRange(cubic, 0, 0, law.times[cell + 1] - law.times[cell], 1).greatest,
-      ),
-    0,
-  );
+  const cellCount: number = law.times.length - 1;
+  const wanted: Float64Array = new Float64Array(4);
+  let top: number = 0;
+  for (let cell: number = 0; cell < cellCount; ++cell) {
+    const base: number = 4 * cell;
+    wanted[0] = law.coefficients[base]!;
+    wanted[1] = law.coefficients[base + 1]!;
+    wanted[2] = law.coefficients[base + 2]!;
+    wanted[3] = law.coefficients[base + 3]!;
+    const peak: number = cubicRange(
+      wanted,
+      0,
+      0,
+      law.times[cell + 1]! - law.times[cell]!,
+      1,
+    ).greatest;
+    if (peak > top) top = peak;
+  }
   const pull: number = Math.min(limits.gain, limits.braking);
   const times: number[] = [0];
   const coefficients: number[] = [];
   const cubic: Float64Array = new Float64Array(4);
-  const totalDuration: number = law.times[law.times.length - 1]!;
+  const totalDuration: number = law.times[cellCount]!;
   const cutTolerance: number = Math.min(
     tolerance * 0.1,
     totalDuration * SHORT_PIECE * 0.01,
   );
   const cutsOf = knotSeconds(table, cutTolerance > 0 ? cutTolerance : undefined);
+  const speedAllowance: number = LENGTH_CLOSENESS * top;
+  const pullAllowance: number = LENGTH_CLOSENESS * pull;
+  const jerkLimit: number = limits.jerk * (1 - JERK_CLOSENESS);
   // A shared end has one inverse, even when the next cubic gives it another rate.
   let previous: { readonly length: number; readonly at: ReturnType<typeof placeAtLength> } | undefined;
-  for (const [cell, wanted] of cubics.entries()) {
-    const begin: number = law.times[cell];
+  let visits: number = 0;
+  for (let cell: number = 0; cell < cellCount; ++cell) {
+    const base: number = 4 * cell;
+    wanted[0] = law.coefficients[base]!;
+    wanted[1] = law.coefficients[base + 1]!;
+    wanted[2] = law.coefficients[base + 2]!;
+    wanted[3] = law.coefficients[base + 3]!;
+    const begin: number = law.times[cell]!;
     type End = readonly [place: number, rate: number];
-    const open: [number, number, number, End?, End?][] = cutsOf(wanted, law.times[cell + 1] - begin)
-      .map((
-        second: number,
-        at: number,
-        all: readonly number[],
-      ): [number, number, number] => [second, all[at + 1], 0])
-      .slice(0, -1)
-      .reverse();
+    const cuts: readonly number[] = cutsOf(wanted, law.times[cell + 1]! - begin);
+    const open: [number, number, number, number, number, End?, End?][] = [];
+    for (let idx: number = cuts.length - 2; idx >= 0; --idx)
+      open.push([cuts[idx]!, cuts[idx + 1]!, 0, Infinity, 0]);
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
-      const [from, to, depth, low, high] = next;
+      ++visits;
+      const [from, to, depth, parentMiss, stall, low, high] = next;
       const ends: readonly [End, End] = [low ?? at(from), high ?? at(to)];
       const part: number = trackPiece(
         track.knots,
@@ -89,8 +101,7 @@ export function lengthPieces(
       );
       const time: number = to - from;
       const [begins, rate]: readonly [number, number] = ends[0];
-      if (time > SHORT_PIECE * law.times[law.times.length -
-        1])
+      if (time > SHORT_PIECE * totalDuration)
         writeCubicPiece(cubic, 0, time, begins, rate, ...ends[1]);
       else {
         const [slope, change, bend] = slopeAt(track, part, begins);
@@ -101,27 +112,50 @@ export function lengthPieces(
           begins,
           rate,
           push / 2,
-          (6 * wanted[3] - 3 * change * rate * push - bend * rate * (rate * rate)) / (6 * slope),
+          (6 * wanted[3]! - 3 * change * rate * push - bend * rate * (rate * rate)) / (6 * slope),
         ]);
       }
-      const good: boolean = PROBES.every((share: number): boolean => {
-        const second: number = share * (to - from);
+      let worstMiss: number = 0;
+      for (let p: number = 0; p < PROBES.length; ++p) {
+        const second: number = PROBES[p]! * time;
         const [slope, change, bend] = slopeAt(track, part, cubicValue(cubic, 0, second));
-        const rate: number = cubicRate(cubic, 0, second);
+        const r: number = cubicRate(cubic, 0, second);
         const push: number = cubicAcceleration(cubic, 0, second);
-        return (
-          Math.abs(slope * rate - cubicRate(wanted, 0, from + second)) <= LENGTH_CLOSENESS * top &&
-          Math.abs(slope * push + change * (rate * rate) - cubicAcceleration(wanted, 0, from + second)) <= LENGTH_CLOSENESS * pull &&
-          (limits.jerk === Infinity ||
-            Math.abs(6 * slope * cubic[3] + 3 * change * rate * push + bend * rate * (rate * rate)) <= limits.jerk * (1 - JERK_CLOSENESS))
-        );
-      });
-      if (good) {
+        const speedErr: number = Math.abs(slope * r - cubicRate(wanted, 0, from + second));
+        if (speedErr > speedAllowance) {
+          const ratio: number = speedAllowance > 0 ? speedErr / speedAllowance : Infinity;
+          if (ratio > worstMiss) worstMiss = ratio;
+        }
+        const pullErr: number = Math.abs(slope * push + change * (r * r) - cubicAcceleration(wanted, 0, from + second));
+        if (pullErr > pullAllowance) {
+          const ratio: number = pullAllowance > 0 ? pullErr / pullAllowance : Infinity;
+          if (ratio > worstMiss) worstMiss = ratio;
+        }
+        if (limits.jerk < Infinity) {
+          const jerkErr: number = Math.abs(6 * slope * cubic[3]! + 3 * change * r * push + bend * r * (r * r));
+          if (jerkErr > jerkLimit) {
+            const ratio: number = jerkLimit > 0 ? jerkErr / jerkLimit : Infinity;
+            if (ratio > worstMiss) worstMiss = ratio;
+          }
+        }
+      }
+      if (worstMiss === 0) {
         times.push(begin + to);
-        coefficients.push(...cubic);
+        coefficients.push(cubic[0]!, cubic[1]!, cubic[2]!, cubic[3]!);
         continue;
       }
-      if (depth === HALVINGS)
+      const nextStall: number =
+        time <= SHORT_PIECE * totalDuration && worstMiss >= parentMiss * 0.5
+          ? stall + 1
+          : 0;
+      const middle: number = (from + to) / 2;
+      if (
+        depth === HALVINGS ||
+        nextStall >= MAX_STALL ||
+        visits >= MAX_SUBDIVISIONS ||
+        times.length >= MAX_PIECES ||
+        !(middle > from && middle < to)
+      )
         return refusePath({
           kind: "undecided",
           value: ends[0][0],
@@ -129,11 +163,10 @@ export function lengthPieces(
           reason: `Near ${Number(ends[0][0].toPrecision(6))} the way almost stops to follow its parameter, and no piece of a timing is short enough to keep the limits there.`,
           fix: "Lay the way over its own length, or let it rest at that place.",
         });
-      const middle: number = (from + to) / 2;
       const split: End = at(middle);
       open.push(
-        [middle, to, depth + 1, split, ends[1]],
-        [from, middle, depth + 1, ends[0], split],
+        [middle, to, depth + 1, worstMiss, nextStall, split, ends[1]],
+        [from, middle, depth + 1, worstMiss, nextStall, ends[0], split],
       );
     }
 
@@ -153,6 +186,15 @@ export function lengthPieces(
 
 /** Greatest number of times a piece is halved. */
 const HALVINGS = 20;
+
+/** Consecutive non-improving halvings before concluding a near-singular slope stalls. */
+const MAX_STALL = 3;
+
+/** Cap on output pieces so near-singular inverse slopes cannot explode to 2^HALVINGS. */
+const MAX_PIECES = 16384;
+
+/** Cap on total subdivision attempts across a timing law. */
+const MAX_SUBDIVISIONS = 32768;
 
 /**
  * Longest piece that is written from the derivatives at its begin, a share of the time.
