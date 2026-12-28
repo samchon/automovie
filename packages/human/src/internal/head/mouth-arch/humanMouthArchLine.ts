@@ -30,12 +30,15 @@ export function humanMouthArchLine(
   const line: IHumanMouthArchPoint[] = [at(0)];
   // The pieces that still wait, the next one last.
   const ends: IHumanMouthArchPoint[] = [at(arch.width / 2)];
+  // A quarter of a split interval is the exact midpoint of a child.
+  // Keep only the midpoints of intervals that have yet to be visited.
+  const middles: (IHumanMouthArchPoint | undefined)[] = [undefined];
   while (ends.length) {
     const from: IHumanMouthArchPoint = line.at(-1)!;
     const to: IHumanMouthArchPoint = ends.at(-1)!;
     const middle: number = (from.origin + to.origin) / 2;
     if (middle > from.origin && middle < to.origin) {
-      const half: IHumanMouthArchPoint = at(middle);
+      const half: IHumanMouthArchPoint = middles.at(-1) ?? at(middle);
       const quarter: IHumanMouthArchPoint = at((from.origin + middle) / 2);
       const threeQuarter: IHumanMouthArchPoint = at((middle + to.origin) / 2);
       if (
@@ -45,6 +48,8 @@ export function humanMouthArchLine(
           distance(threeQuarter, from, to),
         ) > accuracy
       ) {
+        middles[ends.length - 1] = threeQuarter;
+        middles.push(quarter);
         ends.push(half);
         continue;
       }
@@ -56,6 +61,7 @@ export function humanMouthArchLine(
       return line;
     line.push(to);
     ends.pop();
+    middles.pop();
   }
   return line;
 }

@@ -23,13 +23,25 @@ export function humanTonguePosePrepare(
   { rig }: Pick<IAutoMovieSkinRig, "rig">,
   motions: readonly IAutoMovieHumanTongueMotion[],
 ): (tongue: IAutoMovieHumanTonguePose) => readonly IAutoMovieRigPose.IValue[] {
-  const terms: readonly ITerm[] = (rig.joints ?? []).flatMap(
+  if (!rig.joints?.length || !motions.length) return () => [];
+  // Keep authoring order within a joint. Reordering positive and negative
+  // contributions can change the sum before the range clamp.
+  const byJoint: Map<string, IAutoMovieHumanTongueMotion[]> = new Map();
+  for (const one of motions) {
+    const { joint } = one;
+    const list = byJoint.get(joint);
+    if (list) list.push(one);
+    else byJoint.set(joint, [one]);
+  }
+  const terms: readonly ITerm[] = rig.joints.flatMap(
     ({ id: of, motion }): readonly ITerm[] =>
       motion.type !== "axes"
         ? []
         : motion.axes.flatMap((axis): readonly ITerm[] => {
-            const shares = motions.flatMap((one) => {
-              const way: number = one.joint === of ? wayOf(one, axis.id) : 0;
+            const local = byJoint.get(of);
+            if (!local) return [];
+            const shares = local.flatMap((one) => {
+              const way: number = wayOf(one, axis.id);
               return way === 0
                 ? []
                 : [{ field: one.field, direction: one.direction, way }];
@@ -66,11 +78,11 @@ interface ITerm {
 
 /** How far a motion goes along an axis at full weight, degrees or metres. */
 function wayOf(
-  { translation, ...turns }: IAutoMovieHumanTongueMotion,
+  motion: IAutoMovieHumanTongueMotion,
   id: string,
 ): number {
   if (id === "flexion" || id === "abduction" || id === "twist")
-    return turns[id];
+    return motion[id];
   const slide = SKIN_SLIDES.find((one) => one.id === id);
-  return slide && translation ? translation[slide.axis] : 0;
+  return slide ? motion.translation?.[slide.axis] ?? 0 : 0;
 }

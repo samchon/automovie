@@ -11,6 +11,52 @@ import { humanMouthArchWalk } from "./humanMouthArchWalk";
 
 const ARCH: IHumanMouthArch.IArch = { width: 56, depth: 44 };
 
+test.each([16, 32])("Pass existing quarter frames into subdivided mouth arch intervals for %i arches", (count) => {
+  let calls = 0;
+  let unique = 0;
+  for (let i = 0; i < count; ++i) {
+    const original = ARCH.depth + i / 100;
+    for (const depth of [original, 0, original]) {
+      const arch = { width: ARCH.width, depth };
+      const line = humanMouthArchLine({
+        width: arch.width,
+        get depth() {
+          ++calls;
+          return depth;
+        },
+      }, 0, 0.03);
+      assert.equal(line.at(-1)!.origin, arch.width / 2);
+      if (!depth) assert.equal(line.length, 2);
+      unique += 5 + 4 * (line.length - 2);
+      for (const [j, point] of line.entries()) {
+        assert.deepEqual(point, { origin: point.origin, ...humanMouthArchFrame(arch, point.origin, 0) });
+        if (!j || !depth) continue;
+        const from = line[j - 1]!;
+        const dx = point.lateral - from.lateral;
+        const dy = point.depth - from.depth;
+        assert.ok(dx > 0 && dy < 0);
+        // The beta curve is concave and decreasing. Its greatest normal
+        // distance lies where its slope equals the chord's. Bracket that
+        // place and bound the whole interval by the enclosing rectangle.
+        let lo = from.lateral;
+        let hi = point.lateral;
+        for (let step = 0; step < 40; ++step) {
+          const mid = (lo + hi) / 2;
+          const s = mid / arch.width;
+          const slope = -1.6 * 3.0314 * depth * s / (arch.width * Math.pow(0.25 - s * s, 0.2));
+          if (slope * dx > dy) lo = mid;
+          else hi = mid;
+        }
+        const top = 3.0314 * depth * Math.pow(0.25 - (lo / arch.width) ** 2, 0.8);
+        const bound = (dx * (top - from.depth) - dy * (hi - from.lateral)) / Math.hypot(dx, dy);
+        assert.ok(bound <= 0.03, String(bound));
+      }
+    }
+  }
+  // One depth read for height and one for slope in each frame.
+  assert.equal(calls, 2 * unique);
+});
+
 test("an arch without depth is a straight line that a walk follows past its end", () => {
   const lengths: number[] = [0, 0.003, 0.003, 5, 19.99, 21, 29];
   for (const inset of [0, 2]) {

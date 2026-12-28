@@ -66,6 +66,39 @@ function find(values: readonly IAutoMovieRigPose.IValue[], of: string, axis: str
   return found.value;
 }
 
+test.each([16, 32])("Index tongue motion terms by the affected joint axis with %i links", (count) => {
+  const links = Array.from({ length: count }, (_, i) => "link" + i);
+  const rig: IAutoMovieRig = {
+    ...RIG,
+    links: ["head", ...links].map((id) => ({ id, mass: null, solids: [] })),
+    joints: links.map((joint, i) => hang(joint, links[i - 1] ?? "head", {
+      id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 },
+      range: { least: -5, most: 5 }, rest: 0,
+    })),
+  };
+  const reads: number[] = [];
+  for (const sign of [1, -1, 1] as const) {
+    let lookups = 0;
+    const motions = links.map((joint, i) => ({
+      ...motion("curl", sign, joint, sign * (i + 1)),
+      get joint() {
+        ++lookups;
+        return joint;
+      },
+    })).reverse();
+    const pose = humanTonguePosePrepare({ rig }, motions);
+    assert.deepEqual(pose({}), []);
+    assert.deepEqual(pose({ curl: -sign }), []);
+    for (const gain of [1, 0.125, 1])
+      assert.deepEqual(pose({ curl: gain * sign }), links.map((of, i) => ({
+        coordinate: { of, axis: "flexion" },
+        value: sign * Math.min(5, gain * (i + 1)),
+      })));
+    reads.push(lookups);
+  }
+  assert.deepEqual(reads, [count, count, count]);
+});
+
 describe("humanTonguePosePrepare", (): void => {
   const read = humanTonguePosePrepare({ rig: RIG }, MOTIONS);
 
