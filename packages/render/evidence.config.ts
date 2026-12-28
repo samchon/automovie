@@ -13,7 +13,7 @@ const reference = {
 /** Every public source module; internals are answered through their callers. */
 const files = ["**/*.ts", "!**/internal/**", "!**/*.test.ts"];
 
-const evidenceConfig = {
+export default {
   claims: [
     {
       name: "public render functions",
@@ -43,5 +43,3 @@ const evidenceConfig = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export { evidenceConfig as "evidence.config", evidenceConfig as default };

@@ -1,6 +1,6 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const evidenceConfig = {
+export default {
   claims: [
     {
       name: "model declarations and compositions",
@@ -52,5 +52,3 @@ const evidenceConfig = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export { evidenceConfig as "evidence.config", evidenceConfig as default };

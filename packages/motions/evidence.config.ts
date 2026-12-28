@@ -1,6 +1,6 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const config = {
+export default {
   claims: [
     {
       name: "motion primitives",
@@ -37,5 +37,3 @@ const config = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export default config;

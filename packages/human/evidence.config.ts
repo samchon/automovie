@@ -13,7 +13,7 @@ const reference = {
 /** Every public source module; internals are answered through their callers. */
 const files = ["**/*.ts", "!**/internal/**", "!**/*.test.ts"];
 
-const config = {
+export default {
   claims: [
     {
       name: "public human functions",
@@ -27,5 +27,3 @@ const config = {
   ],
   report: { limit: 2000 },
 } satisfies IEvidenceConfig;
-
-export default config;

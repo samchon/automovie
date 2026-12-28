@@ -10,7 +10,7 @@ const reference = {
   requireSatisfied: true,
 } satisfies IEvidenceConfig["claims"][number]["reference"];
 
-const evidenceConfig = {
+export default {
   claims: [
     {
       name: "public film functions",
@@ -49,5 +49,3 @@ const evidenceConfig = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export { evidenceConfig as "evidence.config", evidenceConfig as default };

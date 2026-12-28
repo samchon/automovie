@@ -19,7 +19,7 @@ const files = [
   "!**/*.test.tsx",
 ];
 
-const config = {
+export default {
   claims: [
     {
       name: "public viewer functions",
@@ -33,5 +33,3 @@ const config = {
   ],
   report: { limit: 500 },
 } satisfies IEvidenceConfig;
-
-export default config;

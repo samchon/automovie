@@ -1,6 +1,6 @@
 import type { IEvidenceConfig } from "@wrtnlabs/evidence";
 
-const config = {
+export default {
   claims: [
     {
       name: "public host operations",
@@ -21,5 +21,3 @@ const config = {
   ],
   report: { limit: 500 },
 } satisfies IEvidenceConfig;
-
-export default config;

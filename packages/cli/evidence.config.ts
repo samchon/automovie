@@ -10,7 +10,7 @@ const reference = {
   requireSatisfied: true,
 } satisfies IEvidenceConfig["claims"][number]["reference"];
 
-const config = {
+export default {
   claims: [
     {
       name: "public CLI declarations",
@@ -34,5 +34,3 @@ const config = {
   ],
   report: { limit: 500 },
 } satisfies IEvidenceConfig;
-
-export default config;

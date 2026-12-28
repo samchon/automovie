@@ -1,5 +1,6 @@
 import {
   EvidenceChecker,
+  EvidenceConfigLoader,
   EvidenceFileGlob,
   type IEvidenceCheckReport,
   type IEvidenceConfig,
@@ -9,20 +10,22 @@ import assert from "node:assert/strict";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
+import { pathToFileURL } from "node:url";
 import { test } from "vitest";
 
-import archetypes from "../../../../packages/archetypes/evidence.config.ts";
-import compiler from "../../../../packages/compiler/evidence.config.ts";
-import film from "../../../../packages/film/evidence.config.ts";
-import geometry from "../../../../packages/geometry/evidence.config.ts";
-import kinematics from "../../../../packages/kinematics/evidence.config.ts";
-import physics from "../../../../packages/physics/evidence.config.ts";
-import render from "../../../../packages/render/evidence.config.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 
-const packages: Record<string, IEvidenceConfig> = {
-  archetypes, compiler, film, geometry, kinematics, physics, render,
-};
+const packages: string[] = [
+  "archetypes", "compiler", "film", "geometry", "kinematics", "physics", "render",
+];
+
+/** Discover the file the checker selects in each package. */
+async function configuration(name: string): Promise<IEvidenceConfig> {
+  const home: string = path.join(findWorkspaceRoot(process.cwd()), "packages", name);
+  const file: string = await EvidenceConfigLoader.locate(undefined, home);
+  assert.equal(file, fs.realpathSync.native(path.join(home, "evidence.config.ts")));
+  return (await import(pathToFileURL(file).href)).default;
+}
 
 /** Expected headings are independent of the checker's discovered population. */
 const clauses: Record<string, string[]> = {
@@ -53,9 +56,10 @@ function addresses(
   return result.sort();
 }
 
-test("the contract scopes include each public source once and have live checklist targets", (): void => {
+test("the contract scopes include each public source once and have live checklist targets", async (): Promise<void> => {
   const root: string = findWorkspaceRoot(process.cwd());
-  for (const [name, config] of Object.entries(packages)) {
+  for (const name of packages) {
+    const config: IEvidenceConfig = await configuration(name);
     const home: string = path.join(root, "packages", name);
     const sources: string[] = fs.readdirSync(path.join(home, "src"), { withFileTypes: true })
       .flatMap((entry): string[] => {
@@ -139,7 +143,7 @@ test("the checker separates package obligations from public calls and rejects mi
   const answer: string = "# AGENTS.md\n\n## @evidence " + work +
     "#cost\n\nOnly the changed edge is visited.\n\n- satisfied: true\n";
   try {
-    write("geometry/evidence.config.json", JSON.stringify(geometry));
+    write("geometry/evidence.config.json", JSON.stringify(await configuration("geometry")));
     write("geometry/AGENTS.md", "# Shapes\n");
     write("geometry/src/shapes/edge.ts", "export function edge(): number { return 2; }");
     write("geometry/.agents/skills/contracts/clauses.md", "# Rules\n\n## Shape\n");
@@ -200,7 +204,7 @@ test("the catalog keeps both declaration roles and every callback on its own che
   const first: string = "# " + model + "#Block.part\n\n" + answer;
   const second: string = "# " + model + "#Maker.part\n\n" + answer;
   try {
-    write("evidence.config.json", JSON.stringify(archetypes));
+    write("evidence.config.json", JSON.stringify(await configuration("archetypes")));
     write("AGENTS.md", "# Components\n");
     write(contracts + "catalog.md", "# Catalog\n\n## Roles\n");
     write("predicate/catalog.md", "# AGENTS.md\n\n## @evidence " + contracts +

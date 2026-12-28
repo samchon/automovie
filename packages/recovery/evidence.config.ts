@@ -12,7 +12,7 @@ const reference = {
 
 const files = ["**/*.ts", "!internal/**", "!**/*.test.ts"];
 
-const config = {
+export default {
   claims: [
     {
       name: "public recovery functions",
@@ -35,5 +35,3 @@ const config = {
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;
-
-export default config;
