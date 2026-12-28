@@ -26,6 +26,8 @@ export function refitRayHierarchyBoxes(
   outBox?: Float64Array,
   /** Receives the posed triangles in leaf order for nearest-point and ray queries. */
   corners?: Float64Array,
+  /** One for prepared scalar offsets, three for ordinary vertex indices. */
+  stride: 1 | 3 = 3,
 ): Float64Array {
   const { leftChild, rightChild, first, span, order } = tree;
   const nodeCount: number = leftChild.length;
@@ -69,9 +71,9 @@ export function refitRayHierarchyBoxes(
     for (let i: number = first[node]!; i < end; ++i) {
       const t: number = order[i]!;
       const ti: number = 3 * t;
-      const pa: number = 3 * indices[ti]!;
-      const pb: number = 3 * indices[ti + 1]!;
-      const pc: number = 3 * indices[ti + 2]!;
+      const pa: number = stride * indices[ti]!;
+      const pb: number = stride * indices[ti + 1]!;
+      const pc: number = stride * indices[ti + 2]!;
       const ax: number = positions[pa]!;
       const bx: number = positions[pb]!;
       const cx: number = positions[pc]!;

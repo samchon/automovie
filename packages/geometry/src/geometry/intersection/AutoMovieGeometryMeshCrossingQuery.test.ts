@@ -5,6 +5,52 @@ import { AutoMovieGeometryMeshCrossingQuery } from "./AutoMovieGeometryMeshCross
 import type { IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
 
 describe("AutoMovieGeometryMeshCrossingQuery", () => {
+  test("Prepare physical triangle indices without copying every vertex identity", () => {
+    const copies: number[] = [];
+    const stable: boolean[] = [];
+    for (const n of [8, 16]) {
+      const positions = [0, 0, 0, 2, 0, 0, 0, 2, 0, 0.5, 0.5, -1, 0.5, 0.5, 1, 1.5, 0.5, 1];
+      const indices = [0, 1, 2, 3, 4, 5];
+      for (let i = 6; i < n; ++i) {
+        positions.push(i, i, i);
+        indices.push(i, i, i);
+      }
+      for (let i = 0; i < 8 * n; ++i) positions.push(80 + i, 0, 0);
+      for (const ordered of [indices, [...indices].reverse()]) {
+        const mesh = { positions, indices: [...ordered], normals: null, skin: null, uvs: null };
+        const prepare = AutoMovieGeometryMeshCrossingQuery.prepareSelf;
+        const expected = prepare(mesh)(positions);
+        assert.equal(expected.crossings.length, 1);
+        const from = Int32Array.from;
+        const tables = new Set<unknown>();
+        try {
+          Int32Array.from = new Proxy(from, {
+            apply(target, receiver, args) {
+              tables.add(args[0]);
+              return Reflect.apply(target, receiver, args);
+            },
+          });
+          const measure = prepare(mesh, (vertices) => {
+            copies.push(tables.has(vertices) ? vertices.length : 0);
+            if (Array.isArray(vertices)) vertices.fill(0);
+            assert.deepEqual(prepare(mesh)(positions), expected);
+            for (const [i, vertex] of mesh.indices.entries())
+              if (vertex >= 3 && vertex <= 5) mesh.indices[i] = n;
+          });
+          const observed = measure(positions);
+          stable.push(observed.crossings.length === 1 &&
+            observed.crossings[0]!.triangle === expected.crossings[0]!.triangle &&
+            observed.crossings[0]!.other === expected.crossings[0]!.other);
+          assert.deepEqual(measure(positions), observed);
+          assert.throws(() => measure([]), /vertex count/);
+        } finally {
+          Int32Array.from = from;
+        }
+      }
+    }
+    assert.deepEqual({ copies, stable }, { copies: [0, 0, 0, 0], stable: [true, true, true, true] });
+  });
+
   test("uses prepared subject ordinals and invalidates only a refitted snapshot", (): void => {
     const floor: IAutoMovieMesh = {
       positions: [8, 0, 0, 9, 0, 0, 8, 1, 0, 0, 0, 0, 2, 0, 0, 0, 2, 0],

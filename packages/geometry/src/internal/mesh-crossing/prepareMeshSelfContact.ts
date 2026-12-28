@@ -51,7 +51,6 @@ export function prepareMeshSelfContact(
     mesh.physicalVertices === undefined
       ? weldMeshVertices(mesh.positions, true).vertices
       : resolveMeshPhysicalVertices(mesh).vertices;
-  const identity: Int32Array = Int32Array.from(physical);
   // Precompute flat vertex-position offsets (`3 * index`) and welded physical
   // IDs per triangle corner so pair checks avoid double indirection.
   const indexCount: number = indices.length;
@@ -61,11 +60,8 @@ export function prepareMeshSelfContact(
   for (let k: number = 0; k < indexCount; ++k) {
     const v: number = indices[k]!;
     triPos[k] = 3 * v;
-    triPhys[k] = identity[v]!;
+    triPhys[k] = physical[v]!;
   }
-  // The query keeps only its private dense copy. The observer sees the
-  // original resolver output and cannot mutate the hierarchy's partition.
-  onPhysical?.(physical);
   const built: IRayHierarchy = buildRayHierarchy(mesh.positions, indices);
   const tree: Pick<
     IRayHierarchy,
@@ -79,6 +75,9 @@ export function prepareMeshSelfContact(
     order: built.order,
   };
   const length: number = mesh.positions.length;
+  // From here on even the refit reads only private corner offsets and IDs.
+  // The observer may now change either input array or prepare a nested query.
+  onPhysical?.(physical);
   const nodeBoxLen: number = 6 * tree.leftChild.length;
   const triBoxLen: number = 2 * indexCount;
   // Instance-owned scratch buffers guarded against re-entrant callbacks.
@@ -114,9 +113,11 @@ export function prepareMeshSelfContact(
       const box: Float64Array = refitRayHierarchyBoxes(
         tree,
         positions,
-        indices,
+        triPos,
         bounds,
         reentrant ? undefined : sharedBox,
+        undefined,
+        1,
       );
       // The root box holds the largest coordinate that entered the pose.
       let reach: number = 0;
