@@ -6,8 +6,10 @@ import type { IAutoMovieEnvironmentEntry } from "../environment/declaration/IAut
 import type { IAutoMovieEnvironmentPlace } from "../environment/declaration/IAutoMovieEnvironmentPlace";
 import type { IAutoMovieEnvironmentSight } from "../environment/declaration/IAutoMovieEnvironmentSight";
 import type { IAutoMovieRigidTransform } from "../geometry/primitive/IAutoMovieRigidTransform";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieModelDraw } from "../model/declaration/IAutoMovieModelDraw";
+import type { IAutoMovieMotionSpatialPath } from "../motion/command/movement/IAutoMovieMotionSpatialPath";
 import type { IAutoMoviePartDeclaredFrame } from "./IAutoMoviePartDeclaredFrame";
 import type { IAutoMoviePartOpening } from "./IAutoMoviePartOpening";
 import type { IAutoMoviePartPlacement } from "./IAutoMoviePartPlacement";
@@ -160,6 +162,9 @@ export namespace IAutoMoviePartSpace {
 
     /** Absent when positioned by an explicit rigid `frame`. */
     readonly place?: never;
+
+    /** Absent when positioned as a single child space. */
+    readonly repeat?: never;
   }
 
   /** One named child space occurrence positioned by an anchor of its parent or a sibling space. */
@@ -167,10 +172,113 @@ export namespace IAutoMoviePartSpace {
     /** Child-to-parent placement by anchor (`on * offset * turn * inverse(by)`). */
     readonly place: IAutoMovieModelDeclaration.IBind<IAutoMovieEnvironmentPlace, string>;
 
-    /** Absent when positioned by an anchor `place`. */
+    /** Absent when positioned by an explicit rigid `frame`. */
     readonly frame?: never;
+
+    /** Absent when positioned as a single child space. */
+    readonly repeat?: never;
   }
 
-  /** One named child space occurrence positioned in its parent space's local frame. */
-  export type IChild = IChildFramed | IChildPlaced;
+  /** Spatial relation arranging the keyed members of a repeated child space. */
+  export type IChildRepeatRelation =
+    | {
+        /** Sequential chain where each member follows the previous surviving member (`$prev`). */
+        readonly type: "chain";
+        /** Optional frame or anchor placement of the first surviving member. */
+        readonly first?: IAutoMoviePartDeclaredFrame | IAutoMovieEnvironmentPlace;
+        /** Frame or anchor placement step applied from the previous surviving member. */
+        readonly step: IAutoMoviePartDeclaredFrame | IAutoMovieEnvironmentPlace;
+      }
+    | {
+        /** Spatial path along which repeated members are placed at regular spacing. */
+        readonly type: "path";
+        /** Curve or polyline along which members stand. */
+        readonly path: IAutoMovieMotionSpatialPath;
+        /** Optional arc-length spacing in metres between successive members. */
+        readonly spacing?: number;
+        /** Whether members stay upright on banked segments. */
+        readonly level?: boolean;
+      }
+    | {
+        /** Circular ring arrangement around an axis and center. */
+        readonly type: "ring";
+        /** Ring radius in metres. */
+        readonly radius: number;
+        /** Optional chord length in metres between successive members. */
+        readonly chord?: number;
+        /** Optional angular step in degrees between successive members. */
+        readonly stepAngle?: number;
+        /** Optional ring center in the parent space's frame. */
+        readonly center?: IAutoMovieVector3;
+        /** Ring axis perpendicular to the ring plane; defaults to `"y"`. */
+        readonly axis?: "x" | "y" | "z";
+        /** Whether the ring must close back onto its first member. */
+        readonly closed?: boolean;
+      }
+    | {
+        /** Regular 2D grid arrangement in the parent space's XZ plane. */
+        readonly type: "grid";
+        /** Number of columns per row. */
+        readonly columns: number;
+        /** Center-to-center step along +X in metres. */
+        readonly stepX: number;
+        /** Center-to-center step along +Z in metres. */
+        readonly stepZ: number;
+        /** Optional grid origin in the parent space's frame. */
+        readonly origin?: IAutoMovieVector3;
+      };
+
+  /** Per-key override applied to one member of a repeated child space without disturbing siblings. */
+  export interface IChildRepeatOverride {
+    /** Optional replacement space declaration for this member key. */
+    readonly space?: IAutoMoviePartSpace;
+
+    /** Explicit deterministic seed overriding this member key's stream. */
+    readonly seed?: number;
+
+    /** Explicit named quantity overrides supplied to this member key in their declared units. */
+    readonly values?: Readonly<Record<string, number>>;
+
+    /** Typed expressions binding this member key's named quantities from the enclosing space draw. */
+    readonly bindings?: Readonly<Record<string, IAutoMovieModelDeclaration.IExpression<string>>>;
+  }
+
+  /** Keyed repetition specification instantiating a child space across a relation. */
+  export interface IChildRepeat {
+    /** Explicit ordered member keys; removing one key leaves remaining members' paths and draws intact. */
+    readonly keys?: readonly string[];
+
+    /** Number of generated members when `keys` is absent. Zero produces no members. */
+    readonly count?: IAutoMovieModelDeclaration.IBind<number, string>;
+
+    /** Span length and spacing deriving member count as `floor(length / spacing)`. */
+    readonly span?: IAutoMovieModelDeclaration.IBind<
+      { readonly length: number; readonly spacing: number },
+      string
+    >;
+
+    /** Optional prefix prepended to generated keys when `count` or `span` is used; defaults to `""`. */
+    readonly keyPrefix?: string;
+
+    /** Spatial relation arranging the surviving members in order. */
+    readonly relation: IAutoMovieModelDeclaration.IBind<IChildRepeatRelation, string>;
+
+    /** Optional per-key overrides keyed by literal member key. */
+    readonly byKey?: Readonly<Record<string, IChildRepeatOverride>>;
+  }
+
+  /** One repeated child space group whose surviving members stand at `[...spacePath, name, key]`. */
+  export interface IChildRepeated extends IChildCommon {
+    /** Keyed repetition and spatial relation specification. */
+    readonly repeat: IChildRepeat;
+
+    /** Absent when positioned by a repetition relation. */
+    readonly frame?: never;
+
+    /** Absent when positioned by a repetition relation. */
+    readonly place?: never;
+  }
+
+  /** One named child space occurrence or keyed repeated child group in its parent space's local frame. */
+  export type IChild = IChildFramed | IChildPlaced | IChildRepeated;
 }
