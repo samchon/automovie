@@ -14,9 +14,9 @@ States the way, attitude, rolling treads, turning rates, keyed joints with their
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone. The same file reads `yaw`, `pitch` and `roll` of a mark, the attitude under `faces: "along"`, turns and keys that name their `axis`, the `eased` pace between its stated times, the `ramp` of a beat and `tolerance` (`936cc2accbc`). All 20 cases of the file passed in the owner's local run of the committed work on `fefb5c3d07b`, which is not a CI run.
+`AutoMovieMotionTravel.test.ts` plays `go` through the public SDK covering `marks`, `faces`, `tolerance`, `lasts: null` up to the last mark, `turns`, `keys` with authored `pace`, `beats` with `trails`, `ahead`, `ramp`, `from` and `to`, an unmovable body reporting a finding for a way that cannot be followed, and a manner drawing `rate`, `flap`, `size` and `lasts` for the named act alone. The same file reads `yaw`, `pitch` and `roll` of a mark, the attitude under `faces: "along"`, the `eased` pace between its stated times, the `ramp` of a beat and `tolerance` (`936cc2accbc`). All 20 cases of the file passed in the owner's local run of the committed work on `fefb5c3d07b`, which is not a CI run. The `axis` of a joint is unobserved: each joint that a case names with an `axis` has that one axis alone, so leaving it out changes nothing.
 
-- satisfied: true
+- satisfied: false
 
 # src/primitives/passage/AutoMovieMotionTravel.ts#AutoMovieMotionTravel.follow
 

@@ -54,7 +54,7 @@ The moment of the air pose is declared as a share `between` `leave` and `land`. 
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Both files passed in CI job 161700063547 on `b21a7ccde6f`. No case reads an effect of `named` or `joints` of a pose: the stated place of `named` is that of `root`, and the stated key of `joints` is the rest of its coordinate.
+`AutoMovieMotionPassage.test.ts` observes a four-legged walker's parabola, its stand before the act, `turns`, finite `lasts`, empty `leaves` and `lands`, `named`, `joints` and `free` of the poses, and the finding for a landing that cannot be met, and `AutoMovieMotionPassage.manner.test.ts` passes `jump` under a manner after `34ed4975e13`. Both files passed in CI job 161700063547 on `b21a7ccde6f`. The case that reads an effect of `named` and of `joints` of a pose, "a jump brings one slider to a named place and the other to its own base before takeoff", was committed after that run (`e8f98d0fc04`), and no run of it is established.
 
 - satisfied: false
 
