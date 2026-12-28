@@ -6,7 +6,7 @@
 | --- | --- |
 | Compose a family, choose its visual detail or define a space for an action | [Construction](.agents/skills/construction/SKILL.md) |
 | Cut a garment or other covering, combine layers or check their fit | [Garments and coverings](.agents/skills/garments/SKILL.md) |
-| Test the promise of a model or environment | [Archetype contracts](.agents/skills/contracts/SKILL.md) |
+| Check the catalog and test a reusable declaration or a composition | [Archetype contracts](.agents/skills/contracts/SKILL.md) |
 | Check a declaration or the finished form | [Verification](.agents/skills/verification/SKILL.md) |
 
 ## Two prohibitions

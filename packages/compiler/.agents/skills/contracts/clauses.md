@@ -16,6 +16,8 @@ Keep domain calculations in implementation packages and cite their contracts ins
 
 Keep results bit-identical across session history and object key order, conserve archive bytes verbatim across store and restore without mutating caller inputs, and import no `node:` module in shipped source.
 
+Trace the validation and ownership of raw inputs before canonical values enter a shared store. Exercise a changed source, a repaired fault, a finding-only change and a retained reader across eviction and session close. Count deferred registrations, exact invalidations, bytes read and copied, and repeat reads of the same report. Reject over-budget input before allocation.
+
 ## Honest findings and public verification
 
 Report faults as findings on the authored node or byte offset they come from, hand on the best available value beside them, and never mask an error as zero or silent repair. Refuse damaged, incompatible or stale inputs cleanly, and for each `null` or empty result show why there is nothing to give.

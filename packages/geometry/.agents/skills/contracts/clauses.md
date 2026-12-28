@@ -14,4 +14,6 @@ Name the published method and the [work](../../../../../.agents/skills/developme
 
 ## Promise on unrelated rigs
 
+Keep shape, topology, placement and static measurements here. Follow public operations through forwarded implementations. Check sign, winding, frame changes, degeneracy and scale against an independent construction. Preserve authored provenance through splits and joins. For model and space compilation count each admitted occurrence, fill and mass contribution once. Verify that a drawing-only change leaves the physical rig unchanged.
+
 Test the promise through the public SDK on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary. For each result without a value, show why there is nothing to give.

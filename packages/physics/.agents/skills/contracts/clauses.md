@@ -24,6 +24,8 @@ Never weaken a caller tolerance, drop an active contact, clamp a solution outsid
 
 Compute by the cheapest method that gives the answer under [Choose the work](../../../../../.agents/skills/optimization/work.md#method): evaluate closed forms directly, prune pairs by certified bounds before narrowphase or winding queries and guard pruning with deterministic work counts rather than wall-clock timers.
 
+Assign each physical degree of freedom to one solver and account for exchanged reactions across coupled systems. Check conservation against the stated external loads and losses. Certify interval bounds including binary64 error before rejecting a pair. Preserve the pair, time, side and witness across a split or resume. Test endpoints, grazing and intervening impacts without rounding for display. Count candidate pairs, exact tests and rounds through acceptance or exhaustion.
+
 ## Promise across scales and unrelated inputs
 
 Test the promise through `@automovie/physics` public exports across unrelated shapes, unit rescalings, coordinate axes and physical regimes, and across unrelated rigs whenever the function reads a rig. Name the tests and what they vary, including dimensional rescaling under [Verification](../verification/SKILL.md).

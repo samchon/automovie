@@ -18,6 +18,22 @@ const config = {
         requireSatisfied: true,
       },
     },
+    {
+      name: "kinematics work",
+      type: "markdown",
+      files: ["AGENTS.md"],
+      symbol: "file",
+      evidenceFiles: ["predicate/**/*.md"],
+      reference: {
+        type: "markdown",
+        root: "../compiler",
+        files: [".agents/skills/contracts/work.md"],
+        symbol: "h2",
+        checklist: true,
+        noEvidenceExclude: true,
+        requireSatisfied: true,
+      },
+    },
   ],
   report: { limit: 50 },
 } satisfies IEvidenceConfig;

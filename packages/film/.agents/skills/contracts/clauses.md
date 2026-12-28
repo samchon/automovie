@@ -14,4 +14,6 @@ Name the published method and the [work](../../../../../.agents/skills/developme
 
 ## Promise on unrelated rigs
 
+Trace camera, admission, timing and delivery decisions to compiled inputs. Check the exact time mapping on both sides of cuts, fractional frame boundaries, the final sample and sound tails. Test visibility against moving occluders between samples. Count evaluated shots, alternatives and interval checks after a local edit. Keep framing decisions here and physical and drawing calculations with their owners.
+
 Test the promise through the public SDK on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary. For each result without a value, show why there is nothing to give.

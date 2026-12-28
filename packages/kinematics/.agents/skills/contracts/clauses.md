@@ -22,6 +22,8 @@ Do only the work the request requires under [Choose the work](../../../../../.ag
 
 Isolate declaration faults to the statement or entry that holds them so the rest compiles, and report every dropped, clipped, clamped or unresolved part as a [finding](../../../../interface/.agents/skills/findings/SKILL.md#corrections).
 
+Trace authored clocks, active constraints, forward kinematics and prepared reads. Delegate physical laws to Physics. Check knots, intervening extrema and both sides of activation, impact and release, including one-sided rates. Preserve the required [balance checks](../solving/tolerances.md#hold-balance). Distinguish a met target, the nearest attainable pose, a proven conflict and an undecided search. Count the spans, groups and solver starts affected by changing a single target.
+
 ## Promise on unrelated rigs
 
 Test the promise through the exported service function or full staging compilation on unrelated rigs, or on unrelated shapes, sizes and axes when the function reads no rig. Name the tests and what they vary, including scale and orientation changes when geometry or tolerances apply. For each result without a value, show why there is nothing to give.

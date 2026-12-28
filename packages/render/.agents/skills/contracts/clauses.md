@@ -20,4 +20,6 @@ Draw what cannot be drawn as stated as near as it can be, and report it as a fau
 
 ## Promise on unrelated scenes
 
+Compare direct and sequential reads at the same time, including both sides of cuts. Check drawing and mask identity, depth and occlusion against the compiled scene. Never infer a physical verdict from a GPU result. Count allocations, uploads, passes and releases on a repeated frame, an isolated change and an interrupted capture. Preserve unchanged resources for their declared lifetime.
+
 Test the promise through the public export on unrelated scenes, rigs, surfaces, shapes, sizes and formats. Name the tests and what they vary. For each result without a value, show why there is nothing to give.
