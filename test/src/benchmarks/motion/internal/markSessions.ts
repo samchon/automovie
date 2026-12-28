@@ -54,7 +54,10 @@ export function markSessions() {
   ]);
   function instrument(file: string, contents: string): string {
     let indexed: ReturnType<typeof markSites> | undefined;
-    const sitesOf = () => indexed ??= markSites(contents);
+    const sitesOf = () => {
+      indexed ??= markSites(contents);
+      return indexed;
+    };
     const imports = (path: string) => contents.includes(path) && sitesOf().imports.has(path);
     if (file === compiler + "recordHolds.ts" ||
         (file === compiler + "keepOwned.ts" && !imports("./recordHolds")))
@@ -444,7 +447,11 @@ export function markSessions() {
         break;
       case movement + "mass-movement/leanMass.ts": {
         const prefix = 'const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left"';
-        const variants = [prefix + ",).place;", prefix + ").place;"].filter(code.has);
+        const variants = [
+          prefix + ",).place;",
+          prefix + ").place;",
+          'const there = readWay(way, second, "left", firstPiece, afterPiece).place;',
+        ].filter(code.has);
         assert.equal(variants.length, 1, "Unexpected mass target site");
         const site = variants[0]!;
         replace(

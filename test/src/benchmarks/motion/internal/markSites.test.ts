@@ -53,7 +53,7 @@ test("counted operations cover the actual landing rate before the regular target
 
 test("counted operations edit each original site once at either input size", () => {
   for (const size of [8, 16]) {
-    const fixture = "const text = `call(x); ${other({ x })} call(x);`;\n";
+    const fixture = `const text = \`call(x); \${other({ x })} call(x);\`;\n`;
     const calls = "call ( x );\n".repeat(size);
     const sites = markSites(fixture + calls);
     sites.replace("call(x)", "count(call(x))", "unexpected calls", size);

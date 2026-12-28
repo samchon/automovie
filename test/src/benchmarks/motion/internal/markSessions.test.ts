@@ -65,6 +65,34 @@ test("session accounting instruments the complete physical owner set before acce
   assert.equal(legacyMarked.split('name: "ownership.descriptors"').length, 6);
 });
 
+test("session accounting observes the left mass target once for a filtered or indexed way", () => {
+  const file = "packages/kinematics/src/internal/mass-movement/leanMass.ts";
+  const indexed = 'const there = readWay(way, second, "left", firstPiece, afterPiece).place;';
+  const sample = (site: string) => [
+    "if (aimed) way = followLoads(own, aimed);",
+    site,
+    "if (wished.every(Boolean)) return null;",
+    "return shifts && new Map([...parted]);",
+  ].join("\n");
+  const filtered = 'const there: Vector = readWay(way.filter(({ stretch }) => stretch === index), second, "left"';
+  const cases = [indexed, filtered + ").place;", filtered + ",).place;"];
+  const note = 'sessionProbe.publish({ kind: "mass-target", value: { index, second, there } });';
+  const live = markSessions().instrument(file, source(file));
+  assert.ok(live.includes(indexed + "\n" + note));
+  for (const site of cases) {
+    const input = sample(site.replace("readWay(", "readWay /* per stretch */ (\n    "));
+    const marked = markSessions().instrument(file, input);
+    assert.equal(marked.split(note).length, 2);
+    assert.ok(marked.includes(site + "\n" + note));
+    for (const extra of cases)
+      assert.throws(() => markSessions().instrument(file, input + "\n" + extra), /Unexpected/);
+  }
+  for (const wrong of ["", indexed.replace('"left"', '"right"'),
+    indexed.replace("firstPiece, afterPiece", "afterPiece, firstPiece")])
+    assert.throws(() => markSessions().instrument(file, sample(wrong)),
+      /Unexpected mass target site/);
+});
+
 test("session accounting charges nested reads only on a digest miss or an uncached read", () => {
   const file = "packages/compiler/src/internal/records/inputHolds.ts";
   const live = source(file);
