@@ -82,7 +82,7 @@ afterAll((): void => {
 
 function horseOf(animal: keyof typeof HORSE_INPUTS): IMatrixPerformer {
   return {
-    ...placeModel({ declaration: AutoMovieArchetypePart.model("actor", AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part(HORSE_INPUTS[animal]), { seed: 3 })), at: ORIGIN }),
+    ...placeModel({ declaration: AutoMovieArchetypePart.model("actor", AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part(HORSE_INPUTS[animal]), { seed: 3 })), at: ORIGIN, heightAt: "aimShoulder" }),
     takes: "leftFore", around: ["leftForeCannon", "leftForePastern"],
   };
 }
@@ -124,13 +124,15 @@ describe("Unlike performers, garments and motions", (): void => {
 
   test("the parts that the acts of animals name are parts of a horse", (): void => {
     const { one, rig } = readPerformer("horse");
+    const size = one.height;
+    assert.ok(size !== undefined && size > 0);
     supports ??= readStillRigs([{ body: GROUND }, { body: stool }]);
     const rigs = { ground: supports.ground!, actor: rig };
     const unknown = Object.keys(AutoMovieMotionAnimal.ACTS).flatMap((name) => readActErrors({
       bodies: [GROUND, one.body], rigs,
       act: AutoMovieMotionAnimal.does({
         id: "act", from: STAGE_START, body: "actor", trunk: onPart("actor"), ground: onPart("ground", "top"),
-        size: one.body.start!.place.position.y, feet: AutoMovieMotionAnimal.FEET, what: name as AutoMovieMotionAnimal.IActName,
+        size, feet: AutoMovieMotionAnimal.FEET, what: name as AutoMovieMotionAnimal.IActName,
       }),
     }).map((reason) => `${name}: ${reason}`));
     assert.deepEqual(unknown, []);
@@ -235,9 +237,9 @@ describe("What a limb is asked for lies inside its rig", (): void => {
   });
 
   test.each((["horse", "cob", "foal"] as const).flatMap((animal) => GAITS[animal].map((gait) => [animal, gait] as const)))("the legs of a %s reach its places in a %s", (animal, gait): void => {
-    const { one: { body }, rig } = readPerformer(animal);
-    // It stands on the ground at the origin, so its trunk is as high as its body begins.
-    const { position: { y: size }, rotation: stands } = body.start!.place;
+    const { one: { body, height: size }, rig } = readPerformer(animal);
+    assert.ok(size !== undefined && size > 0);
+    const { rotation: stands } = body.start!.place;
     const { feet, stride: { x = 0, z = 0 }, duty, sinks = 0 }: AutoMovieMotionAnimal.IGait = AutoMovieMotionAnimal.GAITS[gait];
     // The trunk is over a foot half way through its stand, so it comes and goes by half of the way of that stand.
     for (const foot of Object.keys(feet))

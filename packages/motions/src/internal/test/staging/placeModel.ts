@@ -19,6 +19,8 @@ export function placeModel(props: {
   readonly declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel;
   readonly at: IAutoMovieVector3;
   readonly facing?: number;
+  /** A site at which to measure the standing height, in the model's own frame. */
+  readonly heightAt?: string;
   readonly fixed?: boolean;
   readonly compiler?: AutoMovieCompiler;
 }): IPlacedModel {
@@ -27,17 +29,27 @@ export function placeModel(props: {
   const owned: AutoMovieCompiler | undefined = compiler ?? withStageCompiler.current();
   const session: AutoMovieCompiler = owned ?? new AutoMovieCompiler();
   let root: IAutoMovieRigidTransform;
+  let height: number;
   try {
     const entity = session.model.product(declaration, { type: "entity" });
     assure(entity.success, () => JSON.stringify(entity));
     // A model without joints has no entity, and its root is its origin.
     root = entity.value?.root.frame ??
       { position: { x: 0, y: 0, z: 0 }, rotation: rotatedBy("y", 0) };
+    height = root.position.y;
+    if (props.heightAt !== undefined) {
+      const places = session.model.product(declaration, { type: "affordances" });
+      assure(places.success, () => JSON.stringify(places));
+      const site = places.value.find(({ id }) => id === props.heightAt);
+      assure(site, () => `Missing standing site ${props.heightAt} on ${id}: ${places.value.map((one) => one.id).join(", ")}`);
+      height = site.frame.translation.y;
+      assure(height > 0, () => `The standing height at ${props.heightAt} on ${id} is ${height}`);
+    }
   } finally {
     if (owned === undefined) session.close();
   }
   return {
-    declaration, height: root.position.y,
+    declaration, height,
     body: {
       id, rig: { type: "reference", target: type, id },
       start: { in: { type: "world" }, place: AutoMovieGeometryRigidTransform.prepareCompose({ position: at, rotation: rotatedBy("y", facing) })(root) },

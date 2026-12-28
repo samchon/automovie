@@ -15,5 +15,5 @@ import { placeModel } from "./placeModel";
  */
 export function placeHorse(props: { readonly id: string; readonly horse: "horse" | "cob"; readonly at: IAutoMovieVector3; readonly compiler?: AutoMovieCompiler }): IPlacedModel {
   const { id, horse, at, compiler } = props;
-  return placeModel({ declaration: AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part(HORSE_INPUTS[horse]), { seed: 3 })), at, ...(compiler === undefined ? {} : { compiler }) });
+  return placeModel({ declaration: AutoMovieArchetypePart.model(id, AutoMovieArchetypePart.use(AutoMovieArchetypeHorse.part(HORSE_INPUTS[horse]), { seed: 3 })), heightAt: "aimShoulder", at, ...(compiler === undefined ? {} : { compiler }) });
 }

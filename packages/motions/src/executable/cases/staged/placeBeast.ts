@@ -31,7 +31,7 @@ import { partModel } from "./partModel";
  */
 export function placeBeast(kind: placeBeast.Kind, { id = kind, at = ORIGIN, facing = 0 }: placeBeast.IPlace = {}): placeBeast.IBeast {
   const { declaration, size } = KINDS[kind](id);
-  const animal: IPlacedModel = placeModel({ declaration, at, facing });
+  const animal: IPlacedModel = placeModel({ declaration, at, facing, ...(size === undefined ? { heightAt: "aimShoulder" } : {}) });
   return { animal, size: size ?? animal.height };
 }
 export namespace placeBeast {
