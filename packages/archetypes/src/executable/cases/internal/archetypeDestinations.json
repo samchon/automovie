@@ -537,7 +537,7 @@
 {"target":"AC39:Environment.model","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:Environment.passage","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:Environment.terrain","owner":"AC39","variants":["default"],"uses":[]},
-{"target":"AC39:Environment.tree","owner":"AC39","variants":["varied=true"],"uses":[]},
+{"target":"AC39:Environment.tree","owner":"AC39","variants":["default","varied=true"],"uses":[]},
 {"target":"AC39:EnvironmentFurnishing.bedroomKit","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:EnvironmentFurnishing.bedroomSpace","owner":"AC39","variants":["default"],"uses":[]},
 {"target":"AC39:EnvironmentFurnishing.cafeKit","owner":"AC39","variants":["default"],"uses":[]},
