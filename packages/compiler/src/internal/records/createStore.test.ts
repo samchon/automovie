@@ -25,7 +25,11 @@ test("only the first missing collection encodes empty ids and stores have exact 
 
   const { createStore } = await import("./createStore");
   const { createSharedStore } = await import("./createSharedStore");
-  const { digestIds } = await import("./digestIds");
+  const { digestIds: sharedIds, createIdDigester } = await import("./digestIds");
+  // Bundled files can share an initialized reader. Start the same implementation fresh
+  // and exercise the production reader alongside it after one prior demand.
+  const digestIds = createIdDigester();
+  assert.notEqual(digestIds, sharedIds);
   const cold = [powers(), encodings()];
   for (const count of [0, 1, 2, 8, 16]) {
     for (let i = 0; i < count; ++i) {
@@ -41,6 +45,7 @@ test("only the first missing collection encodes empty ids and stores have exact 
   }
   const unused = [powers(), encodings()];
   const { createDatabase } = await import("./createDatabase");
+  const { read } = await import("../test/read");
   const { sequence } = await import("../test/sequence");
   const { collectionKey } = await import("./inputs/collectionKey");
   const ordered = Plain.digestPlainContent(["b", "a"]);
@@ -48,6 +53,12 @@ test("only the first missing collection encodes empty ids and stores have exact 
     const db = createDatabase();
     try {
       assert.ok(db.submit("", [sequence("b"), sequence("a")]).success);
+      const ids = db.register<"model" | "sequence", readonly string[], never>({
+        name: "test.trackedIds",
+        execute: (context, { input }) => ({ success: true, value: context.index(input).map(({ id }) => id) }),
+      });
+      const select = (input: "model" | "sequence") => read(db, (context) => ids(context, { input })).value;
+      assert.deepEqual(select("sequence"), ["b", "a"]);
       const { collections } = db.snapshot("")!;
       const present = collections.get(collectionKey("sequence"));
       assert.ok(present);
@@ -55,6 +66,8 @@ test("only the first missing collection encodes empty ids and stores have exact 
       if (missing) {
         const absent = collections.get(collectionKey("model"));
         assert.equal(absent, undefined);
+        assert.deepEqual(select("model"), []);
+        assert.equal(sharedIds(absent), expected);
         assert.equal(digestIds(absent), expected);
         assert.equal(digestIds(absent), expected);
       }
@@ -66,11 +79,16 @@ test("only the first missing collection encodes empty ids and stores have exact 
   for (const count of [0, 1, 2, 8, 16])
     for (let i = 0; i < count; ++i) checkSession(false);
   const nonempty = encodings();
+  assert.equal(sharedIds(undefined), expected);
+  const primed = encodings();
   const demanded: number[] = [];
   for (const count of [1, 2, 8, 16]) {
     for (let i = 0; i < count; ++i) checkSession(true);
-    demanded.push(encodings());
+    demanded.push(encodings() - primed);
   }
+  const mixed = encodings();
+  for (let i = 0; i < 16; ++i) assert.equal(sharedIds(undefined), expected);
+  assert.equal(encodings(), mixed);
   assert.deepEqual({ cold, unused, nonempty, demanded }, {
     cold: [0, 0], unused: [0, 0], nonempty: 0, demanded: [1, 1, 1, 1],
   });
