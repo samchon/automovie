@@ -29,7 +29,8 @@ For the work that remains, compare all applicable methods by [total work](measur
 ## Demand
 
 - Identify the outputs each reader needs, including witnesses and findings. Distinguish an unrequested value from a requested value that is missing.
-- Use the request, declaration, model and context to choose the least costly sufficient method before preparing inputs specific to any method. If the choice needs more information, compute only what decides it. Count that work too.
+- Trace what the whole declaration means for the request, model and context. Follow the dependencies of the result, validation and observable effects across function boundaries. Derive the simplest sufficient computation from those dependencies before preparing inputs specific to any method.
+- Choose by total cost. If the choice needs more information, compute only what decides it. Count that work too.
 - Prepare only what the chosen method and required checks use. Preserve required diagnostics even for alternatives ruled out before execution.
 - Describe costly work as data before execution so planners can skip or share it. Never invoke a callback to discover its needs.
 - Solve demands, bodies and time spans together only where they constrain one another. Order a dependent calculation after its inputs and leave independent work unordered. Never propose, test or use JavaScript workers to parallelize a calculation.
