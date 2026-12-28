@@ -69,6 +69,31 @@ describe("Bodies that express something under a manner", (): void => {
     });
   });
 
+  test("a manner draws when lids begin to blink, and both lids close and open across both passes", (): void => {
+    checkVaried({
+      seconds: 1.5, body: gesturer,
+      numbers: {
+        starts: { mean: 0.25, spread: 0.08, error: 0.001001, read: (played, who) => secondOf(played, who, "begin") },
+      },
+      act: (who, { starts }) => [AutoMovieMotionExpression.blink({
+        id: actOf(who), from: { ...STAGE_START, offset: starts }, body: who,
+        blinks: { count: 2, gap: 0.2, close: 0.08, dwell: 0.04, open: 0.1 },
+      })],
+      holds: (played, who) => {
+        const begin = secondOf(played, who, "begin");
+        assertNear(secondOf(played, who, "end") - begin, 0.84, `${who} blinks twice over 0.84 s`, 0.002);
+        for (const lid of ["eyeBlinkLeft", "eyeBlinkRight"]) {
+          for (const pass of [0, 0.42]) {
+            assertNear(played.value(who, lid, begin + pass), 0, `${who} ${lid} open at pass ${pass}`, 0.001);
+            assertNear(played.value(who, lid, begin + pass + 0.08), 1, `${who} ${lid} shut at pass ${pass}`, 0.001);
+            assertNear(played.value(who, lid, begin + pass + 0.12), 1, `${who} ${lid} dwells shut at pass ${pass}`, 0.001);
+            assertNear(played.value(who, lid, begin + pass + 0.22), 0, `${who} ${lid} reopens at pass ${pass}`, 0.001);
+          }
+        }
+      },
+    });
+  });
+
   test("a manner draws what the postures of a face show and when, and the face comes back to rest", (): void => {
     checkVaried({
       seconds: 2, body: gesturer,
