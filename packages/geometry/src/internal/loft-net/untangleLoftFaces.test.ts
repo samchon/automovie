@@ -122,3 +122,13 @@ test("no vertex is left where it did not reach the skin", () => {
   assert.deepEqual(net.positions, before);
   assert.equal(net.accepted.size, 0);
 });
+
+test("halving line search evaluates energy without computing gradient and Hessian", () => {
+  const net = lay(16, 10, (x, y) => [x, y >= 2 && y <= 6 && x >= 4 && x <= 12 ? y + 5 : y]);
+  net.run();
+  assert.deepEqual(net.turned(), []);
+  const slopes: number = net.events.filter(([one]) => one === "slope").length;
+  // NM27 positive control: pre-fix recomputed gradient+Hessian at every halving probe (4871);
+  // post-fix evaluates energy-only readLoftRing during line search and skips final-step derivatives (3765).
+  assert.ok(slopes <= 4000, `expected <= 4000 slope solves, got ${slopes}`);
+});

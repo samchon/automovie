@@ -75,7 +75,25 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
   const faces: number = scales.length;
   const areas = new Float64Array(count);
   const forms = new Float64Array(6 * faces);
+  // Precomputed rest-face invariants: for edge faces (second < 0), 1 / hypot(along, across);
+  // for triangle faces, size = |area| and sign = area < 0 ? -1 : 1.
+  const faceMetric = new Float64Array(faces);
+  const faceSign = new Int8Array(faces);
   const ready = new Uint8Array(blocks.length);
+  // Reusable solver scratch buffers allocated lazily on the first non-trivial solve.
+  let scratch:
+    | {
+        readonly given: Float64Array;
+        readonly parted: Float64Array;
+        readonly own: Float64Array;
+        readonly inverse: Float64Array;
+        readonly asked: Float64Array;
+        readonly residual: Float64Array;
+        readonly eased: Float64Array;
+        readonly way: Float64Array;
+        readonly met: Float64Array;
+      }
+    | undefined;
   const directions = typeof ways === "function"
     ? new Float64Array(6 * count)
     : ways;
@@ -116,11 +134,12 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     pulls[entry] = sum;
   };
   /** Change the pull of the edges of a face, and note the vertices whose rows change with it. */
-  const stiffen = (f: number, stiff: number, changed: Set<number>): void => {
+  const stiffen = (f: number, stiff: number, changed: Set<number> | null): void => {
     if (stiffs[f] === stiff) return;
     stiffs[f] = stiff;
     for (let k: number = firsts[f]!; k < firsts[f + 1]!; ++k) pull(entries[k]!);
-    for (let j: number = 3 * f; j < 3 * f + 3; ++j) if (corners[j]! >= 0) changed.add(corners[j]! % count);
+    if (changed !== null)
+      for (let j: number = 3 * f; j < 3 * f + 3; ++j) if (corners[j]! >= 0) changed.add(corners[j]! % count);
   };
   const prepare = (block: number): void => {
     if (ready[block]) return;
@@ -134,27 +153,43 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     }
     for (const f of parts) {
       const base: number = corners[3 * f]!;
-      const w = (i: number): number => directions[6 * base + i]!;
+      const b6: number = 6 * base;
+      const w0: number = directions[b6]!;
+      const w1: number = directions[b6 + 1]!;
+      const w2: number = directions[b6 + 2]!;
+      const w3: number = directions[b6 + 3]!;
+      const w4: number = directions[b6 + 4]!;
+      const w5: number = directions[b6 + 5]!;
       // Along and round need not cross squarely, so the second axis is what round adds to along.
-      const lean: number = w(0) * w(3) + w(1) * w(4) + w(2) * w(5);
+      const lean: number = w0 * w3 + w1 * w4 + w2 * w5;
       const rise: number = Math.sqrt(Math.max(0, 1 - lean * lean)) || 1;
-      forms[6 * f] = lean;
-      forms[6 * f + 1] = rise;
-      for (let j = 1; j <= 2; ++j) {
-        const other: number = corners[3 * f + j]!;
-        if (other < 0) break;
-        const [x, y, z] = [
-          read(base, other, 0),
-          read(base, other, 1),
-          read(base, other, 2),
-        ];
-        const along: number = x * w(0) + y * w(1) + z * w(2);
-        forms[6 * f + 2 * j] = along;
-        forms[6 * f +
-          2 * j +
-          1] =
-          (x * w(3) + y * w(4) + z * w(5) -
-          lean * along) / rise;
+      const f6: number = 6 * f;
+      forms[f6] = lean;
+      forms[f6 + 1] = rise;
+      const firstCorner: number = corners[3 * f + 1]!;
+      const secondCorner: number = corners[3 * f + 2]!;
+      if (firstCorner >= 0) {
+        const x: number = read(base, firstCorner, 0);
+        const y: number = read(base, firstCorner, 1);
+        const z: number = read(base, firstCorner, 2);
+        const along: number = x * w0 + y * w1 + z * w2;
+        const across: number = (x * w3 + y * w4 + z * w5 - lean * along) / rise;
+        forms[f6 + 2] = along;
+        forms[f6 + 3] = across;
+        if (secondCorner < 0) {
+          faceMetric[f] = hypotBinary64(along, across);
+        } else {
+          const x2: number = read(base, secondCorner, 0);
+          const y2: number = read(base, secondCorner, 1);
+          const z2: number = read(base, secondCorner, 2);
+          const far: number = x2 * w0 + y2 * w1 + z2 * w2;
+          const wide: number = (x2 * w3 + y2 * w4 + z2 * w5 - lean * far) / rise;
+          forms[f6 + 4] = far;
+          forms[f6 + 5] = wide;
+          const area: number = along * wide - across * far;
+          faceMetric[f] = Math.abs(area);
+          faceSign[f] = area < 0 ? -1 : 1;
+        }
       }
     }
   };
@@ -164,11 +199,14 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     const greatest: Map<number, number> = new Map();
     for (let id: number = 0; id < count; ++id) {
       // A weak wish comes true in a small part only, so it asks for no longer way.
-      const pull: number = PULL * weights[id]!;
-      const size: number = (isFirm(id) ? 1 : pull / (pull + 1)) *
+      const weight: number = weights[id]!;
+      if (!(weight > 0)) continue;
+      const pull: number = PULL * weight;
+      const size: number = (weight === Infinity ? 1 : pull / (pull + 1)) *
         hypotBinary64(wishes[2 * id]!, wishes[2 * id + 1]!);
-      if (pull > 0)
-        greatest.set(owners[id]!, Math.max(greatest.get(owners[id]!) ?? 0, size));
+      const owner: number = owners[id]!;
+      const prev: number = greatest.get(owner) ?? 0;
+      if (size > prev) greatest.set(owner, size);
     }
     const moves = (id: number): boolean => weights[id]! > 0 && (wishes[2 *
       id] !== 0 ||
@@ -178,20 +216,18 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     const shifts = new Float64Array(2 * count);
     const pressed: number[] = [];
     if (!blocks.some(({ ids }) => ids.some(moves))) return { shifts, pressed };
-    const given = new Float64Array(2 * count);
-    /** For each vertex what the firm shifts alone leave of its wish, in the measure of the pulls. */
-    const parted: Float64Array = new Float64Array(count);
-    /** For each vertex its own pull along, the one shared by both ways, and that round, and the inverse of the three. */
-    const own: Float64Array = new Float64Array(3 * count);
-    const inverse: Float64Array = new Float64Array(3 * count);
-    const asked: Float64Array = Float64Array.from(
-      wishes,
-      (wish, i) => (isFirm(i >> 1) ? 0 : PULL * weights[i >> 1]! * wish),
-    );
-    const residual: Float64Array = new Float64Array(2 * count);
-    const eased: Float64Array = new Float64Array(2 * count);
-    const way: Float64Array = new Float64Array(2 * count);
-    const met: Float64Array = new Float64Array(2 * count);
+    scratch ??= {
+      given: new Float64Array(2 * count),
+      parted: new Float64Array(count),
+      own: new Float64Array(3 * count),
+      inverse: new Float64Array(3 * count),
+      asked: new Float64Array(2 * count),
+      residual: new Float64Array(2 * count),
+      eased: new Float64Array(2 * count),
+      way: new Float64Array(2 * count),
+      met: new Float64Array(2 * count),
+    };
+    const { given, parted, own, inverse, asked, residual, eased, way, met } = scratch;
 
     // A different block does not enter this block's scalar products. The
     // decay length still uses the greatest wish over the entire owner.
@@ -199,139 +235,132 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       const { ids: moved, parts } = blocks[block]!;
       if (!moved.some(moves)) continue;
       const ids = moved.filter((id) => !isFirm(id));
-      for (const id of moved) if (isFirm(id)) {
-        given[2 * id] = wishes[2 * id]!;
-        given[2 * id + 1] = wishes[2 * id + 1]!;
-        shifts[2 * id] = given[2 * id]!;
-        shifts[2 * id + 1] = given[2 * id + 1]!;
+      for (let i: number = 0; i < moved.length; ++i) {
+        const id: number = moved[i]!;
+        const o2: number = 2 * id;
+        const w: number = weights[id]!;
+        if (w === Infinity) {
+          const wx: number = wishes[o2]!;
+          const wy: number = wishes[o2 + 1]!;
+          given[o2] = wx;
+          given[o2 + 1] = wy;
+          shifts[o2] = wx;
+          shifts[o2 + 1] = wy;
+          asked[o2] = 0;
+          asked[o2 + 1] = 0;
+        } else {
+          given[o2] = 0;
+          given[o2 + 1] = 0;
+          const scale: number = PULL * w;
+          asked[o2] = scale === 0 ? 0 : scale * wishes[o2]!;
+          asked[o2 + 1] = scale === 0 ? 0 : scale * wishes[o2 + 1]!;
+        }
       }
-      if (start) for (const id of ids) {
-        shifts[2 * id] = start[2 * id]!;
-        shifts[2 * id + 1] = start[2 * id + 1]!;
+      if (start) {
+        for (let i: number = 0; i < ids.length; ++i) {
+          const id: number = ids[i]!;
+          shifts[2 * id] = start[2 * id]!;
+          shifts[2 * id + 1] = start[2 * id + 1]!;
+        }
       }
       prepare(block);
-      const reach: number = moved.reduce(
-        (best, id) => Math.max(best, greatest.get(owners[id]!) ?? 0),
-        0,
-      );
+      let reach: number = 0;
+      for (let i: number = 0; i < moved.length; ++i) {
+        const v: number = greatest.get(owners[moved[i]!]!) ?? 0;
+        if (v > reach) reach = v;
+      }
       /** How far a face changes over what it may. */
       const changeOf = (f: number): number => {
-        const [base, first, second]: [number, number, number] = [
-          corners[3 * f]!,
-          corners[3 * f + 1]!,
-          corners[3 * f + 2]!,
-        ];
-        const [lean, rise]: [number, number] = [
-          forms[6 * f]!,
-          forms[6 * f + 1]!,
-        ];
-        const [along, across]: [number, number] = [
-          forms[6 * f + 2]!,
-          forms[6 * f + 3]!,
-        ];
-        const lengthOf = (id: number): number => shifts[2 *
-          (id %
-          count)]! -
-          shifts[2 *
-          base]!;
-        const roundOf = (id: number): number => {
-          const twin: number = id % count;
-          return Math.sqrt(girths[base]! * girths[twin]!) *
-            ((isTurned(id) ? -1 : 1) * shifts[2 * twin +
-              1]! / girths[twin]! -
-              shifts[2 * base +
-              1]! / girths[base]!);
-        };
-        const round: number = roundOf(first);
-        const [ahead, aside]: [number, number] = [
-          lengthOf(first) + lean * round,
-          rise * round,
-        ];
+        const f3: number = 3 * f;
+        const base: number = corners[f3]!;
+        const first: number = corners[f3 + 1]!;
+        const second: number = corners[f3 + 2]!;
+        const f6: number = 6 * f;
+        const lean: number = forms[f6]!;
+        const rise: number = forms[f6 + 1]!;
+        const along: number = forms[f6 + 2]!;
+        const across: number = forms[f6 + 3]!;
+        const baseGirth: number = girths[base]!;
+        const baseS0: number = shifts[2 * base]!;
+        const baseS1OverG: number = shifts[2 * base + 1]! / baseGirth;
+        const twin1: number = first % count;
+        const round1: number = Math.sqrt(baseGirth * girths[twin1]!) *
+          ((isTurned(first) ? -1 : 1) * shifts[2 * twin1 + 1]! / girths[twin1]! - baseS1OverG);
+        const ahead: number = (shifts[2 * twin1]! - baseS0) + lean * round1;
+        const aside: number = rise * round1;
         if (second < 0) {
-          const grown: number = hypotBinary64(along + ahead, across + aside) / hypotBinary64(along, across) -
-            1;
+          const grown: number = hypotBinary64(along + ahead, across + aside) / faceMetric[f]! - 1;
           return Math.max(-grown / PRESSED, grown / STEEP);
         }
-        const [far, wide]: [number, number] = [
-          forms[6 * f + 4]!,
-          forms[6 * f + 5]!,
-        ];
-        const turn: number = roundOf(second);
-        const [on, off]: [number, number] = [
-          lengthOf(second) + lean * turn,
-          rise * turn,
-        ];
-        const area: number = along * wide - across * far;
+        const far: number = forms[f6 + 4]!;
+        const wide: number = forms[f6 + 5]!;
+        const twin2: number = second % count;
+        const turn: number = Math.sqrt(baseGirth * girths[twin2]!) *
+          ((isTurned(second) ? -1 : 1) * shifts[2 * twin2 + 1]! / girths[twin2]! - baseS1OverG);
+        const on: number = (shifts[2 * twin2]! - baseS0) + lean * turn;
+        const off: number = rise * turn;
         // What the face becomes is a turn, which harms nothing, after a stretch along two square axes. All is told times its area.
-        const [size, sign]: [number, number] = [
-          Math.abs(area),
-          area < 0 ? -1 : 1,
-        ];
-        const [a, b] = [
-          size + sign * (ahead * wide - on * across),
-          sign * (on * along - ahead * far),
-        ];
-        const [c, d] = [
-          sign * (aside * wide - off * across),
-          size + sign * (off * along - aside * far),
-        ];
+        const size: number = faceMetric[f]!;
+        const sign: number = faceSign[f]!;
+        const a: number = size + sign * (ahead * wide - on * across);
+        const b: number = sign * (on * along - ahead * far);
+        const c: number = sign * (aside * wide - off * across);
+        const d: number = size + sign * (off * along - aside * far);
         const whole: number = hypotBinary64(a + d, c - b);
-        const [cosine, sine]: [number, number] = whole > 0
-          ? [(a + d) / whole, (c - b) / whole]
-          : [1, 0];
-        const [xx, xy, yy] = [
-          cosine * a + sine * c - size,
-          cosine * b + sine * d,
-          cosine * d - sine * b - size,
-        ];
+        const cosine: number = whole > 0 ? (a + d) / whole : 1;
+        const sine: number = whole > 0 ? (c - b) / whole : 0;
+        const xx: number = cosine * a + sine * c - size;
+        const xy: number = cosine * b + sine * d;
+        const yy: number = cosine * d - sine * b - size;
         const even: number = (xx + yy) / 2;
         const lowest: number = even - hypotBinary64((xx - yy) / 2, xy);
         // The share of the stretch at which the mean ratio comes down to the least is a root of a square, and one over it is told.
         const bend: number = even * even +
-          (FORM * (xx * xx +
-          2 * xy * xy +
-          yy * yy) / 2 -
-          (xx * yy -
-          xy * xy)) / (1 -
-          FORM);
-        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) /
-          size;
+          (FORM * (xx * xx + 2 * xy * xy + yy * yy) / 2 - (xx * yy - xy * xy)) / (1 - FORM);
+        return Math.max(-lowest / PRESSED, bend > 0 ? Math.sqrt(bend) - even : 0) / size;
       };
       // What was stiffened for wishes that are gone eases again.
       for (const f of parts) if (stiffs[f]! > EDGE) {
         const over: number = start ? changeOf(f) / EASED : 0;
-        if (over < 1) stiffen(f, Math.max(EDGE, stiffs[f]! * over * over), new Set());
+        if (over < 1) stiffen(f, Math.max(EDGE, stiffs[f]! * over * over), null);
       }
 
       const settle = (ids: Uint32Array): void => {
         observe?.("sum", ids.length);
         for (const id of ids) {
           const length: number = LENGTHS * (greatest.get(owners[id]!) || reach);
-          let [along, round]: [number, number] = [
-            areas[id]! / (length * length),
-            areas[id]! / (length * length),
-          ];
+          let along: number = areas[id]! / (length * length);
+          let round: number = along;
+          const invGirth: number = 1 / girths[id]!;
           for (let entry: number = rows[id]!; entry < rows[id + 1]!; ++entry) {
+            const col: number = columns[entry]!;
+            const pVal: number = pulls[entry]!;
             // With both ends at the same vertex only the reversed round direction contributes.
-            if (columns[entry] === id) {
-              round += pulls[entry]! * (1 - flips[entry]!);
+            if (col === id) {
+              round += pVal * (1 - flips[entry]!);
               continue;
             }
-            along += pulls[entry]!;
-            round += pulls[entry]! * girths[columns[entry]!]! / girths[id]!;
+            along += pVal;
+            round += pVal * girths[col]! * invGirth;
           }
           const spring: number = PULL * weights[id]!;
-          const [p, q, r] = [
-            along + spring * holds[3 * id]!,
-            spring * holds[3 * id + 1]!,
-            round + spring * holds[3 * id + 2]!,
-          ];
-          own.set([p, q, r], 3 * id);
+          const o3: number = 3 * id;
+          const p: number = along + spring * holds[o3]!;
+          const q: number = spring * holds[o3 + 1]!;
+          const r: number = round + spring * holds[o3 + 2]!;
+          own[o3] = p;
+          own[o3 + 1] = q;
+          own[o3 + 2] = r;
           const size: number = p * r - q * q;
-          inverse.set(
-            size > 0 ? [r / size, -q / size, p / size] : [0, 0, 0],
-            3 * id,
-          );
+          if (size > 0) {
+            inverse[o3] = r / size;
+            inverse[o3 + 1] = -q / size;
+            inverse[o3 + 2] = p / size;
+          } else {
+            inverse[o3] = 0;
+            inverse[o3 + 1] = 0;
+            inverse[o3 + 2] = 0;
+          }
         }
       };
       const apply = (value: Float64Array, out: Float64Array, ids: Uint32Array): void => {

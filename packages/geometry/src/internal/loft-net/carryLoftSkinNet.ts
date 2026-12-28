@@ -117,21 +117,36 @@ export function carryLoftSkinNet(
     if (!ways) prepared.set(crossing, ways = crossing.on.map(({ part, station, turn }) => slides[part]!.from(station, turn)));
     return ways;
   };
+  /** Measure distance from a crossing to a vertex before evaluating rim turn offsets. */
+  const measureFollow = (
+    id: number,
+    crossing: ILoftSkinNet.ICrossing,
+  ): { readonly seat: number; readonly was: readonly [number, number]; readonly far: number } => {
+    const seat: number = seatOf(crossing, id);
+    const was: readonly [number, number] = waysOf(crossing)[seat]!(feet[id]!);
+    return { seat, was, far: hypotBinary64(was[0], was[1] * girths[id]!) };
+  };
+  /** Compute rim-turned shift from an already measured crossing offset. */
+  const shiftFrom = (
+    id: number,
+    crossing: ILoftSkinNet.ICrossing,
+    seat: number,
+    was: readonly [number, number],
+  ): readonly [number, number] => {
+    if (still.has(crossing)) return [0, 0];
+    const observe = trace?.offset;
+    const goes = turns.get(crossing)![seat]!(
+      was, observe && ((reading) => observe(id, reading)),
+    );
+    return [goes[0] - was[0], goes[1] - was[1]];
+  };
   /** How far a vertex stands from such a crossing, and its length along and share round to where the rim takes it. */
   const follow = (
     id: number,
     crossing: ILoftSkinNet.ICrossing,
   ): { readonly far: number; readonly shift: readonly [number, number] } => {
-    const i: number = seatOf(crossing, id);
-    const was = waysOf(crossing)[i]!(feet[id]!);
-    const observe = trace?.offset;
-    const goes = still.has(crossing) ? was : turns.get(crossing)![i]!(
-      was, observe && ((reading) => observe(id, reading)),
-    );
-    return {
-      far: hypotBinary64(was[0], was[1] * girths[id]!),
-      shift: [goes[0] - was[0], goes[1] - was[1]],
-    };
+    const { seat, was, far } = measureFollow(id, crossing);
+    return { far, shift: shiftFrom(id, crossing, seat, was) };
   };
   /** Vertices in the rings beside a rim. Spread evenly alone, those round a bend of it would come to lie within its loop. */
   const led: { readonly id: number; readonly weight: number; readonly shift: readonly [number, number] }[] = [];
@@ -507,7 +522,11 @@ export function carryLoftSkinNet(
     ++k, weight *= LED
   ) {
     // Each goes by the crossing that is closest to it of those that lead its neighbours.
-    const next: Map<number, ReturnType<typeof follow> & { readonly crossing: ILoftSkinNet.ICrossing }> = new Map();
+    // Defer evaluating rim turn offsets until the single closest crossing wins for each vertex.
+    const next: Map<
+      number,
+      { readonly seat: number; readonly was: readonly [number, number]; readonly far: number; readonly crossing: ILoftSkinNet.ICrossing }
+    > = new Map();
     const around: number[] = [];
     for (const id of ring.keys()) for (
       let j = graph.starts[id]!;
@@ -531,16 +550,15 @@ export function carryLoftSkinNet(
       const id: number = indices[f - f % 3 + (f + step) % 3]!;
       if (id >= count || seen.has(id) || owners[id] !== owners[indices[f]!])
         continue;
-      const way = follow(id, crossing);
-      if (way.far < (next.get(id)?.far ??
-        Infinity))
-        next.set(id, { ...way, crossing });
+      const measured = measureFollow(id, crossing);
+      if (measured.far < (next.get(id)?.far ?? Infinity))
+        next.set(id, { ...measured, crossing });
     }
     ring = new Map();
-    for (const [id, { crossing, shift }] of next) {
+    for (const [id, { crossing, seat, was }] of next) {
       seen.add(id);
       ring.set(id, [crossing]);
-      led.push({ id, weight, shift });
+      led.push({ id, weight, shift: shiftFrom(id, crossing, seat, was) });
     }
   }
   const met: IShifted = meeting.length

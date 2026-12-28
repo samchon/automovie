@@ -210,3 +210,54 @@ test("only a component with a moving wish reads directions, once over successive
   assert.deepEqual(solve(request).shifts, first);
   assert.deepEqual(read.sort(), [0, 1, 2]);
 });
+
+test("only reads wishes for moving components and reuses scratch across repeated solves", () => {
+  // Block 0: 1 moving triangle (vertices 0..2). Block 1: 40 idle triangles (vertices 3..122).
+  const idleTris: number = 40;
+  const vertCount: number = 3 + 3 * idleTris;
+  const indices: Uint32Array = new Uint32Array(3 * (1 + idleTris));
+  const positions: Float64Array = new Float64Array(3 * vertCount);
+  const owners: Int32Array = new Int32Array(vertCount);
+  indices.set([0, 1, 2], 0);
+  positions.set([0, 0, 0, 0, 1, 0, 1, 0, 0], 0);
+  for (let t: number = 0; t < idleTris; ++t) {
+    const base: number = 3 + 3 * t;
+    const x: number = 10 + 4 * t;
+    indices.set([base, base + 1, base + 2], 3 + 3 * t);
+    positions.set([x, 0, 0, x, 1, 0, x + 1, 0, 0], 3 * base);
+    owners[base] = 1;
+    owners[base + 1] = 1;
+    owners[base + 2] = 1;
+  }
+  const solve = prepareLoftSpread({
+    count: vertCount,
+    indices,
+    owners,
+    girths: new Float64Array(vertCount).fill(1),
+    positions,
+    ways: () => [[0, 1, 0], [1, 0, 0]],
+  });
+  const baseWishes: Float64Array = new Float64Array(2 * vertCount);
+  baseWishes[0] = 0.25;
+  const holds: Float64Array = new Float64Array(3 * vertCount);
+  holds[0] = 1;
+  const weights: Float64Array = new Float64Array(vertCount);
+  weights[0] = 1;
+  let idleWishReads: number = 0;
+  const countedWishes: Float64Array = new Proxy(baseWishes, {
+    get(target, key): unknown {
+      if (typeof key === "string") {
+        const idx: number = Number(key);
+        if (Number.isInteger(idx) && idx >= 6) ++idleWishReads;
+      }
+      return Reflect.get(target, key, target);
+    },
+  });
+  const ref = solve({ wishes: baseWishes, holds, weights, least: 0, start: null });
+  const got = solve({ wishes: countedWishes, holds, weights, least: 0, start: null });
+  assert.deepEqual(got.shifts, ref.shifts);
+  assert.deepEqual(got.pressed, ref.pressed);
+  // Idle block has 120 vertices (240 wish entries); only the greatest-wish scan reads them (at most 1x = 240, or 0 when weight === 0).
+  // Pre-fix Float64Array.from(wishes, ...) read all 240 idle entries again on every solve (>= 240 extra reads).
+  assert.ok(idleWishReads <= 240, `expected <= 240 idle wish reads, got ${idleWishReads}`);
+});

@@ -40,31 +40,65 @@ export function turnLoftRimStart({ reached, turns, ways, wishes, observe }: {
     return low;
   };
   /** Sum of the turns by which all crossings go on, and its growth along the way, from the lines before them. */
-  const sum = (from: number, lines: ArrayLike<number>): readonly [value: number, slope: number] => {
-    let [value, slope]: [number, number] = [0, 0];
-    ways.forEach((way, i) => {
+  const sum = (from: number, lines: Int32Array): readonly [value: number, slope: number] => {
+    let value: number = 0;
+    let slope: number = 0;
+    for (let i: number = 0; i < count; ++i) {
       const line: number = lines[i]!;
       const start: number = read(reached, line, whole);
       const gap: number = read(reached, line + 1, whole) - start;
       const turn: number = read(turns, line, round);
       const speed: number = gap > 0 ? (read(turns, line + 1, round) - turn) / gap : 0;
-      value += turn + speed * (from + way - start) - wishes[i]!;
+      value += turn + speed * (from + ways[i]! - start) - wishes[i]!;
       slope += speed;
-    });
+    }
     return [sense * value, sense * slope];
   };
-  let [low, high]: [number, number] = [-whole / 2, whole / 2];
-  let before: Int32Array = Int32Array.from(ways, () => -pieces);
-  let after: Int32Array = Int32Array.from(ways, () => 2 * pieces - 1);
-  const locate = (from: number): Int32Array =>
-    Int32Array.from(ways, (way, i) => find(from + way, before[i]!, after[i]!));
-  if (sum(0, locate(0))[0] === 0) return 0;
-  [before, after] = [locate(low), locate(high)];
-  for (let halving: number = 0; halving < HALVINGS && before.some((line, i) => line !== after[i]); ++halving) {
+  const count: number = ways.length;
+  let low: number = -whole / 2;
+  let high: number = whole / 2;
+  let before: Int32Array = new Int32Array(count);
+  let after: Int32Array = new Int32Array(count);
+  let scratch: Int32Array = new Int32Array(count);
+  const locateInto = (from: number, lo: Int32Array, hi: Int32Array, out: Int32Array): void => {
+    for (let i: number = 0; i < count; ++i)
+      out[i] = find(from + ways[i]!, lo[i]!, hi[i]!);
+  };
+  before.fill(-pieces);
+  after.fill(2 * pieces - 1);
+  locateInto(0, before, after, scratch);
+  if (sum(0, scratch)[0] === 0) return 0;
+  locateInto(low, before, after, scratch);
+  const tmpInit: Int32Array = before;
+  before = scratch;
+  scratch = tmpInit;
+  locateInto(high, before, after, scratch);
+  const tmpHigh: Int32Array = after;
+  after = scratch;
+  scratch = tmpHigh;
+  for (let halving: number = 0; halving < HALVINGS; ++halving) {
+    let split: boolean = false;
+    for (let i: number = 0; i < count; ++i) {
+      if (before[i] !== after[i]) {
+        split = true;
+        break;
+      }
+    }
+    if (!split) break;
     const middle: number = (low + high) / 2;
-    const lines: Int32Array = locate(middle);
-    if (sum(middle, lines)[0] < 0) [low, before] = [middle, lines];
-    else [high, after] = [middle, lines];
+    if (middle === low || middle === high) break;
+    locateInto(middle, before, after, scratch);
+    if (sum(middle, scratch)[0] < 0) {
+      low = middle;
+      const tmp: Int32Array = before;
+      before = scratch;
+      scratch = tmp;
+    } else {
+      high = middle;
+      const tmp: Int32Array = after;
+      after = scratch;
+      scratch = tmp;
+    }
   }
   const [value, slope]: readonly [number, number] = sum(low, before);
   if (slope > 0) return Math.min(high, Math.max(low, low - value / slope));

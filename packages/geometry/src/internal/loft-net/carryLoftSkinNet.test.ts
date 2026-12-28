@@ -384,8 +384,13 @@ test("a bent limb stretches the outer chart relative to the inner one", () => {
 
 test("a bent limb is followed round its bend where the trunk that it comes out of is thicker", () => {
   const tree = (radius: number): ILoftComposition => union(1, rod("trunk", radius, [0, -36, 0], [0, 14, 0]), bent(15, 30));
-      const { offsets } = carry(tree(5), tree(8), false, true);
-      assert.ok(offsets.size > 0);
+  const { offsets } = carry(tree(5), tree(8), false, true);
+  assert.ok(offsets.size > 0);
+  let totalOffsets: number = 0;
+  for (const list of offsets.values()) totalOffsets += list.length;
+  // NM26 positive control: pre-fix evaluated turnLoftRim on every queued crossing (886);
+  // post-fix defers turnLoftRim until the single closest crossing wins each BFS ring vertex (274).
+  assert.ok(totalOffsets <= 320, `expected <= 320 deferred turnLoftRim calls, got ${totalOffsets} across ${offsets.size} vertices`);
 });
 
 test("a bent limb that almost lies on its trunk is followed along most of it", () => {

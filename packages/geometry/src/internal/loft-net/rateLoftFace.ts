@@ -15,26 +15,27 @@ export function rateLoftFace(
   normals: Float64Array,
   face: number,
 ): number {
-  const [a, b, c]: [number, number, number] = [
-    3 * indices[face]!,
-    3 * indices[face + 1]!,
-    3 * indices[face + 2]!,
-  ];
-  const [ux, uy, uz] = [
-    positions[b]! - positions[a]!,
-    positions[b + 1]! - positions[a + 1]!,
-    positions[b + 2]! - positions[a + 2]!,
-  ];
-  const [vx, vy, vz] = [
-    positions[c]! - positions[a]!,
-    positions[c + 1]! - positions[a + 1]!,
-    positions[c + 2]! - positions[a + 2]!,
-  ];
-  const [x, y, z] = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+  const a: number = 3 * indices[face]!;
+  const b: number = 3 * indices[face + 1]!;
+  const c: number = 3 * indices[face + 2]!;
+  const ax: number = positions[a]!;
+  const ay: number = positions[a + 1]!;
+  const az: number = positions[a + 2]!;
+  const ux: number = positions[b]! - ax;
+  const uy: number = positions[b + 1]! - ay;
+  const uz: number = positions[b + 2]! - az;
+  const vx: number = positions[c]! - ax;
+  const vy: number = positions[c + 1]! - ay;
+  const vz: number = positions[c + 2]! - az;
+  const x: number = uy * vz - uz * vy;
+  const y: number = uz * vx - ux * vz;
+  const z: number = ux * vy - uy * vx;
   const facing: number = x * (normals[a]! + normals[b]! + normals[c]!)
     + y * (normals[a + 1]! + normals[b + 1]! + normals[c + 1]!)
     + z * (normals[a + 2]! + normals[b + 2]! + normals[c + 2]!);
-  const [wx, wy, wz] = [vx - ux, vy - uy, vz - uz];
+  const wx: number = vx - ux;
+  const wy: number = vy - uy;
+  const wz: number = vz - uz;
   const edges: number = ux * ux +
     uy * uy +
     uz * uz +

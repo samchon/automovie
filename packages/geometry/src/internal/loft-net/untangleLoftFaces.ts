@@ -149,11 +149,13 @@ export function untangleLoftFaces({ indices, positions, normals, graph: { starts
       let closer: boolean = false;
       for (let halving: number = 0; halving < HALVINGS && !closer; ++halving) {
         const next: Vector = [at[0] + u * a + v * d, at[1] + u * b + v * e, at[2] + u * c + v * f];
-        const told = ask(next);
-        if (told[0] < sum) [at, now, closer] = [next, told, true];
+        // Line-search halving only tests the scalar energy; defer gradient/Hessian until accepted and needed.
+        const energy: number = readLoftRing({ positions, facing, at: next, sides, round })[0];
+        if (energy < sum) [at, closer] = [next, true];
         else [u, v] = [u / 2, v / 2];
       }
       if (!closer || u * u + v * v < STILL * STILL * area) break;
+      if (step + 1 < STEPS) now = ask(at);
     }
     const way: Vector = [at[0] - from[0], at[1] - from[1], at[2] - from[2]];
     if (way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < STILL * STILL * area) return false;
