@@ -7,6 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../../internal/authored-measures/scaled";
+import { ROUND_DRESSES } from "../../internal/detail-forms/ROUND_DRESSES";
+import { edgedForm } from "../../internal/detail-forms/edgedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
 import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
 import { partFrame } from "../../internal/part-templates/partFrame";
@@ -279,6 +281,15 @@ export namespace AutoMovieArchetypeWeaponLoop {
           material,
         },
       },
+      drawing:
+        section === "round"
+          ? ROUND_DRESSES.easedRing
+          : edgedForm("y", "shortest", 0.16, [
+              [0, 0.08],
+              [0.08, 0],
+              [0.92, 0],
+              [1, 0.08],
+            ]),
     });
   }
 }

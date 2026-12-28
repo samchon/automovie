@@ -15,6 +15,9 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../../internal/authored-measures/scaled";
+import { carvedForm } from "../../internal/detail-forms/carvedForm";
+import { easedForm } from "../../internal/detail-forms/easedForm";
+import { turnedForm } from "../../internal/detail-forms/turnedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
 import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
 import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
@@ -589,8 +592,69 @@ export namespace AutoMovieArchetypeArmour {
     const height: PartMeasure = params.height ?? 0.28;
     const depth: PartMeasure = params.depth ?? 0.28;
     const material: string = params.material ?? "steel";
+    const totalMass: PartMeasure = params.kg ?? 2.2;
+    const useAllocated: boolean = params.totalKg !== undefined;
+    const hasCustomShellWeight: boolean = params.weight !== undefined;
+    const childWeight = (
+      allocatedShare: number,
+      massFraction: number,
+    ): IAutoMovieModelDeclaration.IBind<IAutoMoviePartLeaf.Weight, string> =>
+      useAllocated
+        ? { type: "allocated", share: allocatedShare }
+        : hasCustomShellWeight
+          ? { type: "density", kgPerM3: 7850 }
+          : { type: "measured", kg: scaled(massFraction, totalMass) };
+    const shellShare: number =
+      kind === "closedHelmet"
+        ? 0.85
+        : kind === "cuirass" || kind === "vambrace" || kind === "greave"
+          ? 0.55
+          : kind === "gauntlet"
+            ? 0.6
+            : 1;
     const shellWeight =
-      params.weight ?? { type: "measured" as const, kg: params.kg ?? 2.2 };
+      params.weight ??
+      (useAllocated
+        ? { type: "measured" as const, kg: totalMass }
+        : {
+            type: "measured" as const,
+            kg: shellShare === 1 ? totalMass : scaled(shellShare, totalMass),
+          });
+    const defaultShellDrawing: IAutoMoviePartLeaf["drawing"] =
+      kind === "brimmedHelmet"
+        ? turnedForm([
+            [0.75, 0],
+            [1, 0.04],
+            [1, 0.12],
+            [0.76, 0.16],
+            [0.74, 0.55],
+            [0.64, 0.8],
+            [0.42, 0.94],
+            [0.16, 0.99],
+            [0, 1],
+          ])
+        : kind === "openHelmet" || kind === "closedHelmet"
+          ? turnedForm([
+              [0.86, 0],
+              [0.96, 0.06],
+              [1, 0.35],
+              [0.96, 0.65],
+              [0.8, 0.85],
+              [0.5, 0.96],
+              [0, 1],
+            ])
+          : kind === "cuirass" || kind === "mail"
+            ? carvedForm("y", [
+                [0, 0.84, 0.8, 3],
+                [0.3, 0.9, 0.9, 3],
+                [0.75, 1, 1, 3],
+                [1, 0.88, 0.82, 3],
+              ])
+            : carvedForm("y", [
+                [0, 0.82, 0.82, 3],
+                [0.5, 0.96, 0.96, 3],
+                [1, 1, 1, 3],
+              ]);
 
     const shell: IAutoMoviePartLeaf = declareSolidPart({
       shape: { type: "box", width, height, depth },
@@ -622,7 +686,7 @@ export namespace AutoMovieArchetypeArmour {
             }
           : {}),
       },
-      ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
+      drawing: params.drawing ?? defaultShellDrawing,
     });
 
     const parts: Record<string, IAutoMoviePartLeaf | IAutoMoviePartUse> = { shell };
@@ -633,8 +697,9 @@ export namespace AutoMovieArchetypeArmour {
       parts["visor"] = declareSolidPart({
         shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.2, depth) },
         material,
-        weight: { type: "allocated", share: 1 },
+        weight: childWeight(1, 0.15),
         ports: { pivot: partPort([0, 0, scaled(-0.5, depth)], "base", PART_FRAMES.Y_TO_POS_X) },
+        drawing: easedForm(0.14),
       });
       joins["visor"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("visor", "pivot"), [0, params.visorLift ?? 75]);
       controls["visor"] = { joint: "visor" };
@@ -642,8 +707,9 @@ export namespace AutoMovieArchetypeArmour {
       parts["plate"] = declareSolidPart({
         shape: { type: "box", width, height, depth: scaled(0.5, depth) },
         material,
-        weight: { type: "allocated", share: 1 },
+        weight: childWeight(1, 0.45),
         ports: { pivot: partPort([scaled(0.5 * sideSign, width), 0, 0], "base", PART_FRAMES.Y_TO_POS_X) },
+        drawing: easedForm(0.14),
       });
       joins["open"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("plate", "pivot"), [0, params.openTravel ?? 90]);
       controls["open"] = { joint: "open" };
@@ -651,14 +717,16 @@ export namespace AutoMovieArchetypeArmour {
       parts["mitten"] = declareSolidPart({
         shape: { type: "box", width, height: scaled(0.45, height), depth: scaled(0.4, depth) },
         material,
-        weight: { type: "allocated", share: 1 },
+        weight: childWeight(1, 0.25),
         ports: { pivot: partPort([0, scaled(-0.225, height), 0], "base", PART_FRAMES.Y_TO_POS_X) },
+        drawing: easedForm(0.14),
       });
       parts["thumbPlate"] = declareSolidPart({
         shape: { type: "box", width: scaled(0.3, width), height: scaled(0.35, height), depth: scaled(0.3, depth) },
         material,
-        weight: { type: "allocated", share: 1 },
+        weight: childWeight(1, 0.15),
         ports: { pivot: partPort([0, scaled(-0.175, height), 0], "base", PART_FRAMES.Y_TO_POS_Z) },
+        drawing: easedForm(0.14),
       });
       joins["fingers"] = Part.hinge(Part.ref("shell", "hinge"), Part.ref("mitten", "pivot"), [0, params.fingerBend ?? 75]);
       joins["thumb"] = Part.hinge(Part.ref("shell", "thumbHinge"), Part.ref("thumbPlate", "pivot"), [0, params.thumbBend ?? 45]);

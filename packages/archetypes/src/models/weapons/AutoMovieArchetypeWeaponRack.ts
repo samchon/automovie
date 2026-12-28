@@ -256,6 +256,7 @@ export namespace AutoMovieArchetypeWeaponRack {
       weight: params.weight ?? { type: "measured", kg: params.kg ?? 14 },
       ports: basePorts,
       sites: baseSites,
+      drawing: WEAPON_RACK_DRESS[0]![1],
     });
 
     const topRail: IAutoMoviePartLeaf = declareSolidPart({
@@ -266,6 +267,7 @@ export namespace AutoMovieArchetypeWeaponRack {
         mount: partPort([0, scaled(-1, height), 0], "base"),
       },
       sites: railSites,
+      drawing: WEAPON_RACK_DRESS[2]![1],
     });
 
     return declareArticulatedPart({

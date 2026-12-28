@@ -9,6 +9,9 @@ import type {
 } from "@automovie/interface";
 
 import { scaled } from "../../internal/authored-measures/scaled";
+import { ROUND_DRESSES } from "../../internal/detail-forms/ROUND_DRESSES";
+import { edgedForm } from "../../internal/detail-forms/edgedForm";
+import { turnedForm } from "../../internal/detail-forms/turnedForm";
 import { PART_FRAMES } from "../../internal/part-templates/PART_FRAMES";
 import { declareArticulatedPart } from "../../internal/part-templates/declareArticulatedPart";
 import { declareSolidPart } from "../../internal/part-templates/declareSolidPart";
@@ -326,6 +329,7 @@ export namespace AutoMovieArchetypeShield {
     const thickness: PartMeasure = params.thickness ?? 0.015;
     const halfThick: PartMeasure = scaled(0.5, thickness);
     const material: string = params.material ?? "wood";
+    const totalMass: PartMeasure = params.kg ?? (kind === "buckler" ? 1.6 : kind === "strapped" ? 0.45 : 4.2);
 
     const board: IAutoMoviePartLeaf = declareSolidPart({
       shape: {
@@ -336,7 +340,7 @@ export namespace AutoMovieArchetypeShield {
         ],
       },
       material,
-      weight: params.weight ?? { type: "measured", kg: params.kg ?? 4.2 },
+      weight: params.weight ?? { type: "measured", kg: scaled(0.92, totalMass) },
       ports: {
         base: partPort([0, 0, 0], "base"),
         frontCenter: partPort([0, halfThick, 0], "support", PART_FRAMES.Y_TO_POS_Z),
@@ -350,12 +354,28 @@ export namespace AutoMovieArchetypeShield {
         "rim-positive-x": { frame: partFrame([radius, 0, 0], PART_FRAMES.Y_TO_POS_X), surface: { type: "point" } },
         "rim-negative-x": { frame: partFrame([scaled(-1, radius), 0, 0], PART_FRAMES.Y_TO_NEG_X), surface: { type: "point" } },
       },
+      drawing:
+        params.edge === "plain"
+          ? turnedForm([
+              [0, 0.1],
+              [0.85, 0.1],
+              [0.96, 0.18],
+              [1, 0.35],
+              [1, 0.65],
+              [0.96, 0.82],
+              [0.85, 0.9],
+              [0, 0.9],
+            ])
+          : ROUND_DRESSES.rimmedDisc,
     });
 
     const handle: IAutoMoviePartLeaf = declareSolidPart({
       shape: { type: "box", width: 0.14, height: 0.025, depth: 0.025 },
       material: "wood",
-      weight: { type: "allocated", share: 0.1 },
+      weight:
+        params.weight !== undefined
+          ? { type: "density", kgPerM3: 700 }
+          : { type: "measured", kg: scaled(0.08, totalMass) },
       ports: { mount: partPort([0, 0, 0.0125], "base", PART_FRAMES.Y_TO_NEG_Z) },
       sites: {
         grip: { frame: partFrame([0, 0, -0.0125], PART_FRAMES.Y_TO_NEG_Z), surface: { type: "rectangle", width: 0.14, depth: 0.025 } },
@@ -365,6 +385,12 @@ export namespace AutoMovieArchetypeShield {
             }
           : {}),
       },
+      drawing: edgedForm("x", "shortest", 0.25, [
+        [0, 0.1],
+        [0.1, 0],
+        [0.9, 0],
+        [1, 0.1],
+      ]),
     });
 
     return declareArticulatedPart({
