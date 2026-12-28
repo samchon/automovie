@@ -28,7 +28,16 @@ const REQUIRED_PART_INPUTS: Readonly<Record<string, () => unknown>> = {
   "models/animals/domestic/AutoMovieArchetypeQuadrupedBody.ts#AutoMovieArchetypeQuadrupedBody.part":
     () => ({ withersHeight: 1.5, girth: 1.8, massKg: 450 }),
   "models/animals/equid/AutoMovieArchetypeLoadMount.ts#AutoMovieArchetypeLoadMount.part":
-    () => ({ halfSpan: 0.2, padLength: 0.3 }),
+    () => {
+      // The bare frame has no drawable geometry. Exercise both load sockets.
+      const pack = (kg: number) => Archetypes.AutoMovieArchetypeLoadMount.loadBox({
+        length: 0.45,
+        height: 0.35,
+        thickness: 0.2,
+        kg,
+      });
+      return { halfSpan: 0.28, padLength: 0.55, leftLoad: pack(12), rightLoad: pack(18) };
+    },
   "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create":
     () => ({ length: 0.415, diameter: 0.05, collarWidth: 0.03, kg: 3.5 }),
   "models/music/AutoMovieArchetypeKeyBank.ts#AutoMovieArchetypeKeyBank.create":

@@ -2,6 +2,7 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMovieCompilerReference,
   IAutoMovieModel,
+  IAutoMovieModelProducts,
   IAutoMoviePart,
   IAutoMoviePartModel,
   IAutoMoviePhysicalShape,
@@ -83,7 +84,7 @@ export function checkPartDetailCoverage(
         continue;
       }
 
-      for (const { subject, lowId, highId } of built) {
+      for (const { subject, lowId, highId, part } of built) {
         const lowRef: IAutoMovieCompilerReference<"part-model"> = {
           type: "reference",
           target: "part-model",
@@ -95,6 +96,16 @@ export function checkPartDetailCoverage(
           id: highId,
         };
 
+        const solidsFor = (ref: IAutoMovieCompilerReference<"part-model">) => {
+          const solids = compiler.model.product(ref, { type: "solids" });
+          if (!solids.success || part.type !== "leaf") return solids;
+          const features = compiler.model.product(ref, { type: "features" });
+          if (!features.success) return features;
+          return {
+            ...solids,
+            value: rootSolids(solids.value, features.value, ref.id),
+          };
+        };
         let lowProps;
         let highProps;
         let lowJoints;
@@ -112,8 +123,8 @@ export function checkPartDetailCoverage(
           highJoints = compiler.model.product(highRef, { type: "joints" });
           lowSites = compiler.model.product(lowRef, { type: "affordances" });
           highSites = compiler.model.product(highRef, { type: "affordances" });
-          lowSolids = compiler.model.product(lowRef, { type: "solids" });
-          highSolids = compiler.model.product(highRef, { type: "solids" });
+          lowSolids = solidsFor(lowRef);
+          highSolids = solidsFor(highRef);
           lowApp = compiler.parts.appearance(lowId);
           highApp = compiler.parts.appearance(highId);
         } catch (error) {
@@ -141,20 +152,14 @@ export function checkPartDetailCoverage(
           lowApp.value === null ||
           highApp.value === null
         ) {
-          const reasons: string[] = [
-            lowProps,
-            highProps,
-            lowJoints,
-            highJoints,
-            lowSites,
-            highSites,
-            lowSolids,
-            highSolids,
-            lowApp,
-            highApp,
-          ]
-            .filter((r) => !r.success)
-            .flatMap((r) => r.errors.map((e) => `${e.kind}: ${e.reason}`));
+          const reasons = Object.entries({
+            lowProps, highProps, lowJoints, highJoints, lowSites, highSites,
+            lowSolids, highSolids, lowApp, highApp,
+          }).flatMap(([product, result]) => result.success
+            ? result.value === null && (product === "lowApp" || product === "highApp")
+              ? [`${product} returned null`]
+              : []
+            : result.errors.map((e) => `${product} ${e.kind}: ${e.reason}`));
           findings.push({
             kind: "compile-error",
             key: subject.key,
@@ -176,8 +181,8 @@ export function checkPartDetailCoverage(
             highJoints: highJoints.value,
             lowSites: lowSites.value,
             highSites: highSites.value,
-            lowSolids: normalizeSolids(lowSolids.value, lowId),
-            highSolids: normalizeSolids(highSolids.value, highId),
+            lowSolids: lowSolids.value,
+            highSolids: highSolids.value,
           }),
         );
 
@@ -242,21 +247,28 @@ export function checkPartDetailCoverage(
   };
 }
 
-function normalizeSolids(
+/**
+ * A standalone leaf inherits its model id. Use the compiler's feature ordinal
+ * for each physical cell, leaving all authored assembly keys untouched.
+ */
+function rootSolids(
   solids: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>,
+  features: readonly IAutoMovieModelProducts.IFeature[],
   modelId: string,
 ): Record<string, readonly IAutoMoviePhysicalShape[]> {
   const out: Record<string, readonly IAutoMoviePhysicalShape[]> = {};
-  for (const [key, shapes] of Object.entries(solids)) {
-    const normalized: string =
-      key === modelId
-        ? "$root"
-        : key.startsWith(`${modelId}/`)
-          ? key.slice(modelId.length + 1)
-          : key.startsWith(`${modelId}:`)
-            ? key.slice(modelId.length + 1)
-            : key;
-    out[normalized] = shapes;
+  const seen = new Set<string>();
+  for (const { source, partId } of features) {
+    if (!Object.hasOwn(solids, partId)) continue;
+    if (source.path.length !== 1 || source.path[0] !== modelId)
+      throw new Error(`Unexpected root solid path for ${partId}`);
+    const key = JSON.stringify(source.feature ?? 0);
+    if (seen.has(partId) || Object.hasOwn(out, key))
+      throw new Error(`Repeated root solid ${partId} or feature ${key}`);
+    seen.add(partId);
+    out[key] = solids[partId]!;
   }
+  if (seen.size !== Object.keys(solids).length)
+    throw new Error(`Missing physical feature for a solid of ${modelId}`);
   return out;
 }

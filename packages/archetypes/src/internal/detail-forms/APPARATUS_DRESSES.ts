@@ -4,12 +4,9 @@ import { piecedForm } from "./piecedForm";
 import { ringForm } from "./ringForm";
 import { turnedForm } from "./turnedForm";
 
-/** A square tube with rolled corners and a plug set into either end. */
-const tubing = (
-  axis: IDetailForm.Axis,
-  across: IDetailForm.Axis,
-): IDetailForm.Dress =>
-  edgedForm(axis, across, 0.16, [
+/** Size the rolled corners and end plugs by the narrow side of a rectangular tube. */
+const tubing = (axis: IDetailForm.Axis): IDetailForm.Dress =>
+  edgedForm(axis, "shortest", 0.16, [
     [0, 0.12],
     [0, 0.05, 0.05],
     [0, 0.05, 0.07],
@@ -119,9 +116,9 @@ const rings = (
 
 /** Parts that gym and sports apparatus have in common. */
 export const APPARATUS_DRESSES = {
-  tubeX: tubing("x", "y"),
-  tubeY: tubing("y", "x"),
-  tubeZ: tubing("z", "x"),
+  tubeX: tubing("x"),
+  tubeY: tubing("y"),
+  tubeZ: tubing("z"),
 
   sheetX: sheet("x"),
   sheetY: sheet("y"),

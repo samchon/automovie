@@ -6,7 +6,13 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
+import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
+import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypeLoadMount as LoadMount } from "../../../models/animals/equid/AutoMovieArchetypeLoadMount";
 import { AutoMovieArchetypePart as A } from "../../../models/core/AutoMovieArchetypePart";
+import { AutoMovieArchetypeWateringCan as WateringCan } from "../../../models/props/container/AutoMovieArchetypeWateringCan";
+import { AutoMovieArchetypeBasketballHoop as Hoop } from "../../../models/sport/court/AutoMovieArchetypeBasketballHoop";
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 import { checkPartDetailCoverage } from "./checkPartDetailCoverage";
 import { collectCommittedPartFamilies } from "./collectCommittedPartFamilies";
@@ -111,6 +117,105 @@ function meshModel(
 }
 
 describe("part low-vs-high detail inventory coverage", (): void => {
+  test("draws the loaded mount with its two independent loads", () => {
+    const subject = collectCommittedPartFamilies().find((s) => s.target === "AC34:LoadMount.create");
+    assert.ok(subject);
+    const report = checkPartDetailCoverage([subject]);
+    assert.deepEqual(report.findings, []);
+    assert.equal(report.differing, 1);
+    const fixture = openPartFixture({ paired: subject.build() });
+    try {
+      assert.equal(fixture.weigh("paired").mass, 30);
+      assertTriple(fixture.port("paired", "leftOuter").at, [0.48, 0, 0], "left pack");
+      assertTriple(fixture.port("paired", "rightOuter").at, [-0.48, 0, 0], "right pack");
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("leaves both sockets and the pad on a bare mount without inventing matter", () => {
+    const bare = LoadMount.part({ halfSpan: 0.2, padLength: 0.3 });
+    const fixture = openPartFixture({
+      low: A.use(bare, { detail: "low" }),
+      high: A.use(bare, { detail: "high" }),
+    });
+    try {
+      for (const id of ["low", "high"]) {
+        const ref = { type: "reference", target: "part-model", id } as const;
+        assert.deepEqual(fixture.sites(id), ["pad"]);
+        assertTriple(fixture.port(id, "leftMount").at, [0.2, 0, 0], "left socket");
+        assertTriple(fixture.port(id, "rightMount").at, [-0.2, 0, 0], "right socket");
+        const { model, parts } = fixture.compiler;
+        assert.equal(requireArchetypeFixture(model.product(ref, { type: "properties" })), null);
+        assert.deepEqual(Object.keys(requireArchetypeFixture(model.product(ref, { type: "solids" }))), []);
+        const appearance = parts.appearance(id);
+        assert.ok(!appearance.success);
+        assert.deepEqual(appearance.errors.map((error) => error.kind), ["missing"]);
+        assert.match(appearance.errors[0]!.reason, /No part of the model .* is drawn/);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("renders the full thickness band of the basketball backboard", () => {
+    const report = checkPartDetailCoverage([0.0118, 0.01265, 0.0135].map((thickness) => ({
+      key: `backboard-${thickness}`,
+      owner: "AC35" as const,
+      target: "AC35:BasketballHoop",
+      build: () => Hoop.part({ thickness }),
+    })));
+    assert.deepEqual(report.findings, []);
+    assert.equal(report.differing, 3);
+  });
+
+  test("points each rim grip away from the centre and along its own tangent", () => {
+    const fixture = openPartFixture({ hoop: Hoop.part({ hold: 30 }) });
+    try {
+      for (const [name, sign] of [["leftRimGrip", 1], ["rightRimGrip", -1], ["rimGrip", 0]] as const) {
+        const { out, along } = fixture.port("hoop", name);
+        const cosine = sign === 0 ? 1 : Math.sqrt(3) / 2;
+        assertTriple(out, [sign / 2, 0, cosine], name);
+        assertTriple(along, [cosine, 0, -sign / 2], name);
+      }
+    } finally {
+      fixture.close();
+    }
+  });
+
+  test("preserves the watering can's fill opening on thin covers", () => {
+    const report = checkPartDetailCoverage([0.002, 0.003, 0.004].map((wallThickness) => ({
+      key: `watering-can-${wallThickness}`,
+      owner: "AC36" as const,
+      target: "AC36:WateringCan",
+      build: () => WateringCan.part({ wallThickness }),
+    })));
+    assert.deepEqual(report.findings, []);
+    assert.equal(report.differing, 3);
+    // Read the cover alone so the body, rose and handles cannot hide a filled bore.
+    const cover = WateringCan.part({ wallThickness: 0.003 }).uses["cover"]!;
+    const fixture = openPartFixture({ cover: { ...cover, detail: "high" } });
+    try {
+      const appearance = requireArchetypeFixture(fixture.compiler.parts.appearance("cover"));
+      assert.ok(appearance !== null);
+      let bore = Infinity;
+      let rim = 0;
+      for (const { geometry } of appearance.parts) {
+        assert.ok(geometry.type === "mesh");
+        const { positions } = geometry.mesh;
+        for (let i = 0; i < positions.length; i += 3) {
+          const radius = Math.hypot(positions[i]!, positions[i + 2]!);
+          bore = Math.min(bore, radius);
+          rim = Math.max(rim, radius);
+        }
+      }
+      assert.ok(Math.abs(bore - 0.045) <= 1e-6, `fill radius ${bore}`);
+      assert.ok(Math.abs(rim - 0.097) <= 1e-6, `cover radius ${rim}`);
+    } finally {
+      fixture.close();
+    }
+  });
+
   test("rejects equal low and high detail surfaces unless justified in inventory", (): void => {
     const report: IPartDetailCheck.IReport = checkPartDetailCoverage([
       {

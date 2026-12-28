@@ -85,6 +85,11 @@ export const ROUND_DRESSES = {
     [0.7, 0], [1, 0, 0.3], [1, 1, -0.3], [0.7, 1], [0.2, 1], [0, 1, -0.2], [0, 0, 0.2], [0.2, 0],
   ]),
 
+  /** A thin annular plate. Break the edges in shares of the plate height and radial width. */
+  annularPlate: ringForm([
+    [0.98, 0], [1, 0.3], [1, 0.7], [0.98, 1], [0.01, 1], [0, 0.8], [0, 0.2], [0.01, 0],
+  ]),
+
   /** A round wire or tube bent to a ring. */
   ring: ringForm([
     [0.5, 0], [0.75, 0.067], [0.933, 0.25], [1, 0.5], [0.933, 0.75], [0.75, 0.933], [0.5, 1],

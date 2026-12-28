@@ -179,7 +179,8 @@ export function declareWateringCanPart(
           ...top.pieces,
         },
         [
-          [/^(?:cover|spout|rose)$/, ROUND_DRESSES.easedRing],
+          [/^cover$/, ROUND_DRESSES.annularPlate],
+          [/^(?:spout|rose)$/, ROUND_DRESSES.easedRing],
           [/^roseFace$/, FIXTURE_DRESSES.disc],
           [/Bar$/, ROUND_DRESSES.contouredGrip],
           [/Post[AB]$/, ROUND_DRESSES.bar],

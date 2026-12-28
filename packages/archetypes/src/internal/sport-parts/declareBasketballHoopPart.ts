@@ -12,6 +12,7 @@ import type { IStandingBodies } from "../part-templates/IStandingBodies";
 import { PART_FRAMES } from "../part-templates/PART_FRAMES";
 import { declareStandingBodies } from "../part-templates/declareStandingBodies";
 import { roundRod } from "../part-templates/roundRod";
+import { splayedFrame } from "../part-templates/splayedFrame";
 import { strutBetween } from "../part-templates/strutBetween";
 import { turnedFrame } from "../part-templates/turnedFrame";
 import { dressOf } from "./dressOf";
@@ -142,7 +143,7 @@ export function declareBasketballHoopPart(
       level,
       M.plus(reach, M.times(around, M.cosine(angle))),
     ],
-    turn: PART_FRAMES.Y_TO_POS_Z,
+    turn: splayedFrame(90, M.times(-1, angle)),
     surface: { type: "span", length: rodLen, radius: rod },
     holds: { turnX: { type: "open" } },
   });
