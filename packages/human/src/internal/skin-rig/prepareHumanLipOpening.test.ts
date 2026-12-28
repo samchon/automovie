@@ -20,6 +20,42 @@ import { prepareHumanLipOpening } from "./prepareHumanLipOpening";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 import { prepareHumanOralTransfer } from "./prepareHumanOralTransfer";
 
+/** Twice the minimum forward area under linear morph weights from zero to limit. */
+function leastArea(
+  points: readonly AutoMovieVector3Tuple[], opening: Float64Array, limit: number,
+  a: number, b: number, c: number,
+): number {
+  const by = points[b]![1] - points[a]![1];
+  const bz = points[b]![2] - points[a]![2];
+  const cy = points[c]![1] - points[a]![1];
+  const cz = points[c]![2] - points[a]![2];
+  const dy = opening[3 * b + 1]! - opening[3 * a + 1]!;
+  const dz = opening[3 * b + 2]! - opening[3 * a + 2]!;
+  const ey = opening[3 * c + 1]! - opening[3 * a + 1]!;
+  const ez = opening[3 * c + 2]! - opening[3 * a + 2]!;
+  const rest = by * cz - bz * cy;
+  const last = (by + limit * dy) * (cz + limit * ez) - (bz + limit * dz) * (cy + limit * ey);
+  const curve = dy * ez - dz * ey;
+  if (curve <= 0) return Math.min(rest, last);
+  const slope = by * ez + dy * cz - bz * ey - dz * cy;
+  const at = -slope / (2 * curve);
+  if (at <= 0 || at >= limit) return Math.min(rest, last);
+  return Math.min(rest, last, (by + at * dy) * (cz + at * ez) - (bz + at * dz) * (cy + at * ey));
+}
+
+test("a lip triangle can collapse or invert between two positive quarter openings", () => {
+  const opening = new Float64Array([0, 0, 0, 0, -1, 0, 0, 0, -1]);
+  for (const width of [0.375, 0.4375]) {
+    const points: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 0.375, 0], [0, 0, width]];
+    for (const t of [0, 0.25, 0.5, 0.75, 1])
+      assert.ok((0.375 - t) * (width - t) > 0);
+    assert.ok(leastArea(points, opening, 0.25, 0, 1, 2) > 0);
+    const least = leastArea(points, opening, 1, 0, 1, 2);
+    if (width === 0.375) assert.equal(least, 0);
+    else assert.ok(least < 0);
+  }
+});
+
 describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s face", (_size, { mouth }): void => {
   /** The front of the lips, their line, the border's depth under it and the corners' way aside, metres. */
   const x: number = mouth.front / 1000;
@@ -334,6 +370,30 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("prepareHumanLipOpening on a %s 
             first ??= [a, b, c].map((v) => [points[v]![1] - y, corner - points[v]![2]]);
           }
           if (turned) failures.push({ count, stage, share, turned, worst, first });
+        }
+        // The second triangle starts with the common edge on
+        // the upper fan and ends with it on the lower one.
+        // Check the actual split and the other diagonal
+        // between samples, including extrapolation to the jaw limit.
+        assert.ok(indices.length > 0);
+        for (let t = 0; t < indices.length; t += 6) {
+          const a = indices[t]!;
+          const b = indices[t + 1]!;
+          const c = indices[t + 2]!;
+          const u = indices[t + 3]!;
+          const v = indices[t + 4]!;
+          const w = indices[t + 5]!;
+          const d = w === c ? v : w;
+          assert.ok((u === c && v === b && w === d) || (u === b && v === d && w === c));
+          assert.ok(d !== a && d !== b && d !== c);
+          const least = Math.min(
+            leastArea(points, opening, limit, a, b, c),
+            leastArea(points, opening, limit, u, v, w),
+            leastArea(points, opening, limit, a, b, d),
+            leastArea(points, opening, limit, a, d, c),
+          );
+          if (least > 0 && least < Infinity) continue;
+          failures.push({ count, stage, cell: t / 6, least });
         }
       };
       const raw = measure();
