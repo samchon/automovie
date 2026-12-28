@@ -857,4 +857,201 @@ describe("bindPartSpace AC26", () => {
       badRef.errors.map((e) => [e.kind, e.reason]),
     );
   });
+
+  test("aligns a slotted part mount port in a part space and at every environment position", (): void => {
+    // 0.2 m (X) x 2.0 m (Y) x 0.4 m (Z) slab whose origin sits at its centre (0, 0, 0)
+    // and whose mount port `foot` sits 1.0 m below the origin at (0, -1, 0), turned +90 deg about +Y.
+    // Mounting `foot` onto a slot frame shifts the slab up by +1.0 m (so min.y === 0, max.y === 2)
+    // and rotates it -90 deg about +Y (so X span becomes 0.4 m and Z span becomes 0.2 m).
+    const rotY90: readonly [number, number, number, number] = [0, Math.SQRT1_2, 0, Math.SQRT1_2];
+    const finish = { color: "#aaaaaa" };
+    const mountedDoorPart: IAutoMoviePart = {
+      type: "leaf",
+      element: {
+        shape: { type: "box", width: 0.2, height: 2.0, depth: 0.4 },
+        weight: { type: "measured", kg: 15 },
+      },
+      ports: {
+        foot: { frame: { xyz: [0, -1, 0], xyzw: rotY90 }, accepts: "both" },
+      },
+      sites: {
+        front: {
+          frame: { xyz: [0, -1, 0], xyzw: [0, 0, 0, 1] },
+          surface: {
+            type: "patch",
+            outline: [{ x: -0.1, z: -0.1 }, { x: 0.1, z: -0.1 }, { x: 0.1, z: 0.1 }, { x: -0.1, z: 0.1 }],
+          },
+          width: 0.2,
+          depth: 0.2,
+        },
+      },
+    };
+    const slot = {
+      demand: {
+        mount: "foot",
+        maxSize: { x: 0.45, y: 2.05, z: 0.25 },
+      },
+    } as const;
+    const tightSlot = {
+      demand: {
+        mount: "foot",
+        maxSize: { x: 0.3, y: 2.05, z: 0.25 },
+      },
+    } as const;
+    const src = (mode: "inline" | "ref", useSlot: typeof slot | typeof tightSlot = slot) =>
+      mode === "inline"
+        ? { part: mountedDoorPart, slot: useSlot }
+        : { part: { type: "reference" as const, target: "part-model" as const, id: "mounted-door" }, slot: useSlot };
+
+    const makeEnv = (mode: "inline" | "ref"): IAutoMovieEnvironmentDeclaration => ({
+      type: "environment",
+      id: `mounted-env-${mode}`,
+      seed: 1,
+      space: {
+        type: "space",
+        id: "mounted-space",
+        places: [
+          {
+            name: "inSpace",
+            frame: { xyz: [0, 0, 0], xyzw: [0, 0, 0, 1] },
+            use: src(mode),
+          },
+        ],
+      },
+      entries: [
+        {
+          id: "solo",
+          type: "place",
+          place: { offset: { x: 4, y: 0, z: 0 } },
+          content: { type: "object", model: src(mode) },
+        },
+        {
+          id: "hall",
+          type: "place",
+          place: { offset: { x: 10, y: 0, z: 0 } },
+          content: {
+            type: "building",
+            wallThickness: 0.2,
+            slabThickness: 0.2,
+            finish,
+            levels: [{
+              id: "ground",
+              elevation: 0,
+              height: 3,
+              rooms: [{
+                id: "room",
+                outline: { type: "rectangle", x: -3, z: -3, width: 6, depth: 6 },
+              }],
+              openings: [{
+                id: "entry",
+                kind: "door",
+                wall: { from: "room", to: null, edge: { from: { x: -3, z: 3 }, to: { x: 3, z: 3 } } },
+                sill: 0,
+                fill: { type: "model", model: src(mode) },
+              }],
+            }],
+          },
+        },
+        {
+          id: "lounge",
+          type: "place",
+          content: {
+            type: "furnishing",
+            room: { type: "room", room: "hall/ground/room" },
+            pieces: [
+              { id: "pieceA", model: src(mode), relation: { type: "at", at: { x: -1, z: 0 } } },
+            ],
+          },
+        },
+        {
+          id: "lift",
+          type: "place",
+          place: { offset: { x: -10, y: 0, z: 0 } },
+          content: {
+            type: "carrier",
+            way: { direction: { x: 0, y: 1, z: 0 } },
+            cars: [{ id: "cab", rest: 0, model: src(mode) }],
+            stops: [{
+              id: "lobby",
+              at: 0,
+              site: "front",
+              landing: { depth: 2, thickness: 0.2, finish },
+              fittings: [{
+                id: "call",
+                model: src(mode),
+                y: 0,
+              }],
+            }],
+          },
+        },
+        {
+          id: "garden",
+          type: "place",
+          place: { offset: { x: 0, y: 0, z: 12 } },
+          content: {
+            type: "terrain",
+            width: 8,
+            depth: 8,
+            relief: { type: "plane" },
+            finish,
+            tolerance: 0.05,
+            plantings: [{
+              id: "bed",
+              area: { type: "rectangle", x: 1, z: 1, width: 6, depth: 6 },
+              spacing: 1.5,
+              species: [{ id: "marker", weight: 1, trunk: 0.2, model: src(mode) }],
+            }],
+          },
+        },
+      ],
+    });
+
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([{ type: "part-model", id: "mounted-door", root: { part: mountedDoorPart } }]).success);
+
+    const inlineEnv = compiler.environment.compile(makeEnv("inline"));
+    const refEnv = compiler.environment.compile(makeEnv("ref"));
+    assert.ok(inlineEnv.success, JSON.stringify(inlineEnv.success ? null : inlineEnv.errors));
+    assert.ok(refEnv.success, JSON.stringify(refEnv.success ? null : refEnv.errors));
+
+    const boundsByPath = (env: typeof inlineEnv.value) =>
+      new Map(env.placements.map((p) => [p.path.join("/"), p.bounds]));
+    const inlineBounds = boundsByPath(inlineEnv.value);
+    const refBounds = boundsByPath(refEnv.value);
+
+    // Every position must stand with its mount port at y = 0 (min.y === 0, max.y === 2.0)
+    // and turned extent (0.4 m along slot X, 0.2 m along slot Z), matching inline vs ref and part space.
+    for (const key of ["inSpace", "solo", "lounge/pieceA", "hall/ground/entry", "lift/cab", "lift/stops/lobby/call"]) {
+      const bIn = inlineBounds.get(key);
+      const bRef = refBounds.get(key);
+      assert.ok(bIn && bRef, `Missing bounds for ${key}`);
+      assert.ok(Math.abs(bIn.min.y - 0) < 1e-6, `${key} inline min.y=${bIn.min.y} expected 0`);
+      assert.ok(Math.abs(bIn.max.y - 2) < 1e-6, `${key} inline max.y=${bIn.max.y} expected 2`);
+      assert.ok(Math.abs(bRef.min.y - 0) < 1e-6, `${key} ref min.y=${bRef.min.y} expected 0`);
+      assert.ok(Math.abs(bRef.max.y - 2) < 1e-6, `${key} ref max.y=${bRef.max.y} expected 2`);
+      if (key !== "lift/stops/lobby/call") {
+        assert.ok(Math.abs((bIn.max.x - bIn.min.x) - 0.4) < 1e-6, `${key} X span=${bIn.max.x - bIn.min.x} expected 0.4`);
+        assert.ok(Math.abs((bIn.max.z - bIn.min.z) - 0.2) < 1e-6, `${key} Z span=${bIn.max.z - bIn.min.z} expected 0.2`);
+      }
+    }
+
+    // Terrain planted species prototype restExtent must also be mounted at min.y = 0, max.y = 2, X = 0.4, Z = 0.2.
+    const inlineInst = compiler.environment.instances(inlineEnv.value);
+    assert.ok(inlineInst.success && inlineInst.value.length > 0);
+    const protoExtent = compiler.model.product(inlineInst.value[0]!.prototypes[0]!.model, { type: "restExtent" });
+    assert.ok(protoExtent.success);
+    assert.ok(Math.abs(protoExtent.value.min.y - 0) < 1e-6);
+    assert.ok(Math.abs(protoExtent.value.max.y - 2) < 1e-6);
+    assert.ok(Math.abs((protoExtent.value.max.x - protoExtent.value.min.x) - 0.4) < 1e-6);
+    assert.ok(Math.abs((protoExtent.value.max.z - protoExtent.value.min.z) - 0.2) < 1e-6);
+
+    // Tight maxSize.x = 0.3 m must fail on the 90 deg turned filling whose mounted X span is 0.4 m.
+    const tooWide = compiler.environment.compile({
+      type: "environment",
+      id: "too-wide-env",
+      entries: [{ id: "solo", type: "place", content: { type: "object", model: src("inline", tightSlot) } }],
+    });
+    assert.equal(tooWide.success, false);
+    assert.ok(tooWide.errors.some((e) => e.reason.includes("0.4") && e.reason.includes("0.3")));
+  });
 });

@@ -40,6 +40,7 @@ import { createSlotExtentCache } from "./createSlotExtentCache";
 import { openingBlockers } from "./openingBlockers";
 import { outlinePartModel } from "./outlinePartModel";
 import { readPartFacts } from "./readPartFacts";
+import { rebaseCompiledPart } from "./rebaseCompiledPart";
 import { toRelativePartFinding } from "./toRelativePartFinding";
 import { visitRestingSolids } from "./visitRestingSolids";
 
@@ -885,9 +886,13 @@ export function registerPartModelQueries(
         ["root"],
         createSlotExtentCache(),
       );
-      const next = outcome.compiled === assembled.value
+      const mounted =
+        outcome.mountPort !== undefined
+          ? rebaseCompiledPart(outcome.compiled, outcome.mountPort)
+          : outcome.compiled;
+      const next = mounted === assembled.value
         ? assembled
-        : { ...assembled, value: outcome.compiled };
+        : { ...assembled, value: mounted };
       return joined(next, [bound, told, { errors: outcome.errors, warnings: [] }]);
     },
   });
