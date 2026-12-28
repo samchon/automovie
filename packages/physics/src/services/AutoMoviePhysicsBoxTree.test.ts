@@ -15,6 +15,54 @@ function cube(x: number, y: number, size: number): number[] {
 }
 
 describe("AutoMoviePhysicsBoxTree", () => {
+  test("a nested miss leaves both touching siblings for the outer visit", () => {
+    const tree = AutoMoviePhysicsBoxTree.prepare();
+    tree.put(7, cube(0, 0, 1));
+    tree.put(3, cube(1, 0, 1));
+    const touch = cube(1, 0, 0);
+    const found: number[] = [];
+    tree.visit(touch, (id) => {
+      found.push(id);
+      if (found.length === 1) assert.deepEqual(meet(tree, cube(4, 4, 1)), []);
+    });
+    assert.deepEqual(found.sort((a, b) => a - b), [3, 7]);
+    assert.deepEqual(meet(tree, touch), [3, 7]);
+  });
+
+  test("nested hits and early exits leave each visit in its own order", () => {
+    const tree = AutoMoviePhysicsBoxTree.prepare();
+    const all = cube(0, 0, 16);
+    for (let i = 0; i < 8; ++i) tree.put(i, cube(2 * i, 0, 1));
+    const alone: number[] = [];
+    tree.visit(all, (id) => { alone.push(id); });
+    assert.deepEqual([...alone].sort((a, b) => a - b), [0, 1, 2, 3, 4, 5, 6, 7]);
+    const stop = new Error("first hit");
+    for (const stopOuter of [false, true, false]) {
+      const outer: number[] = [];
+      const inner: number[] = [];
+      const first: number[] = [];
+      const go = (): void => tree.visit(all, (id) => {
+        outer.push(id);
+        if (outer.length !== 1) return;
+        tree.visit(cube(4, 0, 4), (other) => {
+          inner.push(other);
+          if (inner.length !== 1) return;
+          assert.throws(() => tree.visit(all, (hit) => {
+            first.push(hit);
+            throw stop;
+          }), (error: unknown) => error === stop);
+        });
+        if (stopOuter) throw stop;
+      });
+      if (stopOuter) assert.throws(go, (error: unknown) => error === stop);
+      else go();
+      assert.deepEqual(first, alone.slice(0, 1));
+      assert.deepEqual(inner, alone.filter((id) => id >= 2 && id <= 4));
+      assert.deepEqual(outer, stopOuter ? alone.slice(0, 1) : alone);
+      assert.deepEqual(meet(tree, cube(6, 0, 1)), [3]);
+    }
+  });
+
   test("finds what a comparison of all boxes finds, while they move, come and go", () => {
     for (const size of [0.001, 1, 1000]) {
       const tree: AutoMoviePhysicsBoxTree.ITree = AutoMoviePhysicsBoxTree.prepare();

@@ -29,6 +29,152 @@ function overlaps(a: IBox, b: IBox): boolean {
 }
 
 describe("DynamicAabbTree (btDbvt)", (): void => {
+  test("a stack frame retains its caller's pending nodes across a hit, a miss and a throw", () => {
+    const tree = createDynamicAabbTree();
+    const first = insertDynamicAabbLeaf(tree, 0, 0, 0, 1, 1, 1, 1);
+    insertDynamicAabbLeaf(tree, 2, 0, 0, 3, 1, 1, 2);
+    let writes = 0;
+    const stack = new Proxy([first], {
+      set(target, key, value) {
+        assert.notEqual(key, "0");
+        if (key !== "length") ++writes;
+        return Reflect.set(target, key, value);
+      },
+    });
+    const stop = new Error("stop");
+    for (const end of [3, -1, 0, 3]) {
+      const hits: number[] = [];
+      writes = 0;
+      const run = (): void => queryDynamicAabbTree(tree, -2, 0, 0, end, 1, 1, stack, (id) => {
+        hits.push(id);
+        if (end === 0) throw stop;
+      });
+      if (end === 0) assert.throws(run, (error: unknown) => error === stop);
+      else run();
+      assert.deepEqual(hits.sort((a, b) => a - b), end === 3 ? [1, 2] : end === 0 ? [1] : []);
+      assert.equal(stack.length, 1);
+      assert.equal(stack[0], first);
+      assert.ok(writes > 0 && writes <= 3);
+    }
+  });
+
+  test("concentric crossing bars can overlap in their bounds while missing the query", () => {
+    for (const count of [64, 128]) {
+      const tree = createDynamicAabbTree();
+      const boxes: IBox[] = [];
+      for (let i = 0; i < count; ++i) {
+        const x = i % 2 ? 1 : 0.1;
+        const y = i % 2 ? 0.1 : 1;
+        boxes.push({ minX: -x, minY: -y, minZ: -1, maxX: x, maxY: y, maxZ: 1 });
+        insertDynamicAabbLeaf(tree, -x, -y, -1, x, y, 1, i);
+      }
+      let visits = 0;
+      const stack = new Proxy<IDynamicAabbNode[]>([], {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key);
+        },
+      });
+      for (const [x, y] of [[0.75, 0.75], [1, 0], [0, 0], [2, 2]] as const) {
+        const probe = { minX: x, minY: y, minZ: 0, maxX: x, maxY: y, maxZ: 0 };
+        const found: number[] = [];
+        visits = 0;
+        queryDynamicAabbTree(tree, x, y, 0, x, y, 0, stack, (id) => { found.push(id); });
+        assert.deepEqual(found.sort((a, b) => a - b), boxes.flatMap((box, i) => overlaps(box, probe) ? [i] : []));
+        // Even a miss can reach every branch of a tree with overlapping bounds.
+        assert.ok(visits <= (x > 1 ? 1 : 2 * count - 1));
+      }
+    }
+  });
+
+  test("refits after moving and deleting leaves keep exact unions and local balance", () => {
+    for (const count of [64, 128]) {
+      const tree = createDynamicAabbTree();
+      const leaves = new Map<number, IDynamicAabbNode>();
+      const tracked = new Set<IDynamicAabbNode>();
+      const visited = new Set<IDynamicAabbNode>();
+      let reads = 0;
+      // Count bound reads during an edit, independently of the invariant check.
+      function check(node: IDynamicAabbNode, parent: IDynamicAabbNode | null): number {
+        assert.equal(node.parent, parent);
+        if (!tracked.has(node)) {
+          let x = node.minX;
+          Object.defineProperty(node, "minX", {
+            get() {
+              ++reads;
+              visited.add(node);
+              return x;
+            },
+            set(next: number) {
+              x = next;
+            },
+          });
+          tracked.add(node);
+        }
+        const { left, right } = node;
+        if (!left) {
+          assert.equal(right, null);
+          assert.equal(node.height, 0);
+          assert.equal(node, leaves.get(node.proxyId));
+          return 0;
+        }
+        assert.ok(right && left !== right);
+        assert.equal(node.proxyId, -1);
+        const a = check(left, node);
+        const b = check(right, node);
+        assert.ok(Math.abs(a - b) <= 1);
+        const height = 1 + Math.max(a, b);
+        assert.equal(node.height, height);
+        for (const key of ["minX", "minY", "minZ"] as const)
+          assert.equal(node[key], Math.min(left[key], right[key]));
+        for (const key of ["maxX", "maxY", "maxZ"] as const)
+          assert.equal(node[key], Math.max(left[key], right[key]));
+        return height;
+      }
+      for (let i = 0; i < count; ++i) {
+        leaves.set(i, insertDynamicAabbLeaf(tree, i, -i, 2 * i, i + 1, 1 - i, 2 * i + 1, i));
+        check(tree.root!, null);
+      }
+      for (const [i, leaf] of leaves) {
+        const x = 3 * (count - i);
+        const box = { minX: x, minY: i, minZ: -x, maxX: x + 1, maxY: i + 1, maxZ: 1 - x };
+        const height = tree.root!.height;
+        reads = 0;
+        visited.clear();
+        const moved = updateDynamicAabbLeaf(tree, leaf, box, box);
+        // Removal and insertion each follow a path. Count distinct
+        // nodes as well as repeated reads during the rotations.
+        assert.ok(visited.size <= 8 * height + 1);
+        assert.ok(reads <= 26 * height + 2);
+        assert.equal(leaf.parent, null);
+        leaves.set(i, moved);
+        check(tree.root!, null);
+        for (const key of ["minX", "minY", "minZ", "maxX", "maxY", "maxZ"] as const)
+          assert.equal(moved[key], box[key]);
+        reads = 0;
+        assert.equal(updateDynamicAabbLeaf(tree, moved, box, box), moved);
+        assert.ok(reads <= 1);
+      }
+      for (let i = 0; i < count; ++i) {
+        const id = (37 * i) % count;
+        const leaf = leaves.get(id)!;
+        const height = tree.root!.height;
+        reads = 0;
+        visited.clear();
+        removeDynamicAabbLeaf(tree, leaf);
+        // A double rotation refits four branches, reading at most
+        // the branch and two children each time.
+        assert.ok(visited.size <= 4 * height);
+        assert.ok(reads <= 12 * height);
+        leaves.delete(id);
+        assert.equal(leaf.parent, null);
+        assert.equal(tree.leaves, leaves.size);
+        if (leaves.size) check(tree.root!, null);
+        else assert.equal(tree.root, null);
+      }
+    }
+  });
+
   test("ordered rows bound insertion and query visits even after removing neighbours", () => {
     const results = [];
     for (const count of [64, 128])
