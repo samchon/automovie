@@ -245,4 +245,179 @@ describe("AutoMovieGeometryModelLod (#8763)", () => {
     });
     assert.equal(undone.digest, prepared.digest);
   });
+
+  test("separates scaled/locked/grouped copies, consumes iterable locks once, hashes locks/groups/tier geometry, and protects flat-sheet attributes", () => {
+    const base = sphereMesh(1, 12, 24);
+    const centerLock: number = 1 + 5 * 24 + 3;
+    const scaledModel: IAutoMovieModel = {
+      ...repeatedModel(2),
+      parts: [
+        {
+          id: "small_copy",
+          name: "small_copy",
+          material: "mat",
+          attachedBone: null,
+          geometry: { type: "mesh", mesh: base },
+          transform: { ...identity(), scale: { x: 1, y: 1, z: 1 } },
+        },
+        {
+          id: "giant_copy",
+          name: "giant_copy",
+          material: "mat",
+          attachedBone: null,
+          geometry: { type: "mesh", mesh: base },
+          transform: {
+            ...identity(),
+            translation: { x: 200, y: 0, z: 0 },
+            scale: { x: 100, y: 100, z: 100 },
+          },
+        },
+      ],
+    };
+
+    // Single-use generator iterable MUST be consumed only once across multiple error tiers.
+    let iterCalls: number = 0;
+    function* oneShotLocks(): Generator<number> {
+      ++iterCalls;
+      assert.equal(iterCalls, 1, "iterable locks must be snapshotted once across all error tiers");
+      yield centerLock;
+    }
+
+    const prepared = AutoMovieGeometryModelLod.prepare({
+      model: scaledModel,
+      errors: [0.05, 0.25],
+      expectedUses: 6,
+      lockedVerticesByPart: { giant_copy: oneShotLocks() },
+    });
+    assert.equal(iterCalls, 1);
+    assert.equal(prepared.uniquePartCount, 2);
+    assert.equal(prepared.eligible, true);
+    for (const tier of prepared.tiers) {
+      const smallPart = tier.model.parts.find((p) => p.id === "small_copy")!;
+      const giantPart = tier.model.parts.find((p) => p.id === "giant_copy")!;
+      assert.equal(smallPart.geometry.type, "mesh");
+      assert.equal(giantPart.geometry.type, "mesh");
+      // Giant 100x copy must NOT inherit the 1x copy's coarse mesh.
+      assert.notEqual(giantPart.geometry.mesh, smallPart.geometry.mesh);
+      assert.ok(giantPart.geometry.mesh.positions.length > smallPart.geometry.mesh.positions.length);
+      // Giant copy's uniquely locked center vertex position must remain present.
+      const lx: number = base.positions[3 * centerLock]!;
+      const ly: number = base.positions[3 * centerLock + 1]!;
+      const lz: number = base.positions[3 * centerLock + 2]!;
+      const gPos = giantPart.geometry.mesh.positions;
+      let foundLocked: boolean = false;
+      for (let i: number = 0; i < gPos.length; i += 3) {
+        if (gPos[i] === lx && gPos[i + 1] === ly && gPos[i + 2] === lz) {
+          foundLocked = true;
+          break;
+        }
+      }
+      assert.ok(foundLocked, "giant_copy lost its uniquely locked vertex");
+    }
+
+    // Digest changes when lockedVerticesByPart or faceGroupsByPart changes.
+    const withoutLock = AutoMovieGeometryModelLod.prepare({
+      model: scaledModel,
+      errors: [0.05, 0.25],
+      expectedUses: 6,
+    });
+    assert.notEqual(withoutLock.digest, prepared.digest);
+    const withFaceGroups = AutoMovieGeometryModelLod.prepare({
+      model: scaledModel,
+      errors: [0.05, 0.25],
+      expectedUses: 6,
+      faceGroupsByPart: {
+        small_copy: new Int32Array(base.indices!.length / 3).map((_, i) => i % 2),
+      },
+    });
+    assert.notEqual(withFaceGroups.digest, withoutLock.digest);
+
+    // Flat sheet attribute protection: uniform flat sheet collapses interior cleanly,
+    // while center color, normal, or UV anomalies CANNOT be silently dropped.
+    const makeFlatSheetModel = (
+      mode: "uniform" | "color" | "normal" | "uv",
+    ): IAutoMovieModel => {
+      const side: number = 4;
+      const positions: number[] = [];
+      const normals: number[] = [];
+      const uvs: number[] = [];
+      const colors: number[] = [];
+      for (let i: number = 0; i <= side; ++i) {
+        for (let k: number = 0; k <= side; ++k) {
+          const isCenter: boolean = i === 2 && k === 2;
+          positions.push(i, 0, k);
+          if (mode === "normal" && isCenter) normals.push(Math.SQRT1_2, Math.SQRT1_2, 0);
+          else normals.push(0, 1, 0);
+          if (mode === "uv" && isCenter) uvs.push(0.95, 0.95);
+          else uvs.push(i / side, k / side);
+          if (mode === "color" && isCenter) colors.push(1, 0, 0);
+          else colors.push(1, 1, 1);
+        }
+      }
+      const indices: number[] = [];
+      for (let i: number = 0; i < side; ++i) {
+        for (let k: number = 0; k < side; ++k) {
+          const a: number = i * (side + 1) + k;
+          indices.push(a, a + 1, a + side + 1, a + 1, a + side + 2, a + side + 1);
+        }
+      }
+      return {
+        ...repeatedModel(1),
+        id: `flat_${mode}`,
+        parts: [
+          {
+            id: "sheet",
+            name: "sheet",
+            material: "mat",
+            attachedBone: null,
+            geometry: {
+              type: "mesh",
+              mesh: {
+                positions: new Float32Array(positions),
+                normals: new Float32Array(normals),
+                uvs: new Float32Array(uvs),
+                colors: new Float32Array(colors),
+                indices: new Uint16Array(indices),
+                skin: null,
+              },
+            },
+            transform: identity(),
+          },
+        ],
+      };
+    };
+
+    const hasCenterVertex = (m: IAutoMovieModel): boolean => {
+      const p = m.parts[0]!.geometry;
+      assert.equal(p.type, "mesh");
+      const pos = p.mesh.positions;
+      for (let i: number = 0; i < pos.length; i += 3) {
+        if (pos[i] === 2 && pos[i + 1] === 0 && pos[i + 2] === 2) return true;
+      }
+      return false;
+    };
+
+    const uniformFlat = AutoMovieGeometryModelLod.prepare({
+      model: makeFlatSheetModel("uniform"),
+      errors: [1e-3],
+      expectedUses: 4,
+    });
+    assert.equal(uniformFlat.eligible, true);
+    assert.equal(hasCenterVertex(uniformFlat.tiers[0]!.model), false);
+
+    for (const mode of ["color", "normal", "uv"] as const) {
+      const sheetLod = AutoMovieGeometryModelLod.prepare({
+        model: makeFlatSheetModel(mode),
+        errors: [1e-3],
+        expectedUses: 4,
+      });
+      // Either the center attribute vertex is preserved in the tier OR reduction refused to drop it.
+      const chosenModel = sheetLod.tiers[0]?.model ?? sheetLod.original;
+      assert.equal(
+        hasCenterVertex(chosenModel),
+        true,
+        `flat sheet ${mode} anomaly at center vertex must never be silently removed`,
+      );
+    }
+  });
 });
