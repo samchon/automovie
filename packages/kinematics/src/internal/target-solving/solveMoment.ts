@@ -169,6 +169,7 @@ export function solveMoment(
             ...weights,
           },
           independent,
+          passes.isTied,
         )
       : null;
     if (known !== null) {
@@ -284,7 +285,7 @@ const ROUNDS: number = 20;
 interface IMomentRequest {
   readonly history?: IPoseHistory;
   readonly passes: Pick<IPasses, "sweepTree" | "placeFrames" | "solvePose" | "tell"> &
-    Partial<Pick<IPasses, "boundReach">>;
+    Partial<Pick<IPasses, "boundReach" | "isTied">>;
   readonly staging: IAutoMovieResolvedStaging;
   readonly reads: IAutoMovieResolvedReads;
   /** Name of the moment, which its records are kept under. */

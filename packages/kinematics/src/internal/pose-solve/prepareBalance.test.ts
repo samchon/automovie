@@ -245,4 +245,49 @@ describe("prepareBalance and factorRows block-diagonal splitting guards", (): vo
         JSON.stringify({ sizes, reads }));
     }
   });
+
+  test.each([16, 32])("%i curved and yielding rows do not widen the pose", (count) => {
+    // Each private slack contributes to one row, even when the pose is fixed.
+    const solve: (
+      rows: readonly Float64Array[],
+      weights: Float64Array,
+      free: Uint8Array,
+      diagonal: Float64Array,
+    ) => ReturnType<typeof prepareBalance> = prepareBalance;
+    const width = 3;
+    const values = Float64Array.from({ length: count }, (_, i) => i % 5 - 2);
+    const weights = Float64Array.of(1, 2, 4);
+    const free = Uint8Array.of(1, 0, 1);
+    const rows = Array.from({ length: count }, (_, i) =>
+      i % 4 === 0 ? Float64Array.of(0, 1, 0) : Float64Array.of(1, -1, i % 3));
+    for (const privateCount of [1, count]) {
+      const extra = Float64Array.from({ length: privateCount }, (_, i) => i % 2 ? 1e4 : 1);
+      const expanded = prepareBalance(
+        rows.map((row, i) => {
+          const wide = new Float64Array(width + privateCount);
+          wide.set(row);
+          if (i < privateCount) wide[width + i] = -1;
+          return wide;
+        }),
+        Float64Array.of(...weights, ...extra),
+        Uint8Array.of(...free, ...extra.map(() => 1)),
+      );
+      const diagonal = new Float64Array(count);
+      for (const [i, weight] of extra.entries()) diagonal[i] = 1 / weight;
+      let scans = 0;
+      const narrow = solve(rows.map((row) => new Proxy(row, {
+        get(data, key) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++scans;
+          return Reflect.get(data, key, data);
+        },
+      })), weights, free, diagonal);
+      const reference = expanded.load(values);
+      const loads = narrow.load(values);
+      assert.deepEqual(narrow.groups, expanded.groups);
+      assert.deepEqual(narrow.repeats, expanded.repeats);
+      assert.deepEqual(loads, reference);
+      assert.deepEqual(narrow.pull(loads), expanded.pull(reference).slice(0, width));
+      assert.ok(scans <= count * width * 2, JSON.stringify({ count, privateCount, scans }));
+    }
+  });
 });

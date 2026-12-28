@@ -4,6 +4,7 @@ import { describe, test } from "vitest";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import { findReads } from "../staging-reading/findReads";
+import { bindPoses } from "../target-solving/bindPoses";
 import { solveMoment } from "../target-solving/solveMoment";
 import { bindPasses } from "../test/bindPasses";
 import { acceptStaged } from "../test/acceptStaged";
@@ -148,6 +149,52 @@ describe("A joint of which nothing but its own value is asked", (): void => {
     };
     assert.equal(settleJoint(question("link-1"))?.rounds, 0);
     assert.equal(settleJoint(question("base")), null);
+    const measurements: number[] = [];
+    for (const count of [4, 8]) {
+      const base = bindPasses();
+      let searches = 0;
+      const passes = { ...base, ...bindPoses({
+        ...base,
+        solvePose(unit, props) {
+          ++searches;
+          return base.solvePose(unit, props);
+        },
+      }) };
+      const original = question("link-1");
+      const { part, near, seconds, side, second } = original;
+      const reads = findReads(original.staging);
+      const body = original.staging.bodies[0]!;
+      let visits = 0;
+      const same = {
+        ...original.staging,
+        bodies: [{ ...body, rig: {
+          ...body.rig, rig: {
+            ...body.rig.rig,
+            get relations() {
+              ++visits;
+              return body.rig.rig.relations!;
+            },
+          },
+        } }],
+      };
+      const solve = (staging: typeof original.staging) => acceptStaged(solveMoment({
+        passes, staging, reads, unit: "covered", second, side, seconds,
+        order: { parts: [part], carried: [], shared: [], given: new Int32Array(), masses: [] },
+        near, guess: null, kept: [], ways: [], rolled: [], tied: [], masses: [], solids: null,
+        stated: () => true, bases: [], tracks: [],
+      }));
+      const cold = solve(original.staging);
+      assert.equal(cold.parts[0]!.rounds, 0);
+      for (let i = 0; i < count; ++i) assert.deepEqual(solve(same), cold);
+      // Moving the bed to the fixed link makes the cover depend on this hinge.
+      assert.equal(searches, 0);
+      solve(question("base").staging);
+      assert.equal(searches, 1);
+      assert.deepEqual(solve(same), cold);
+      assert.equal(searches, 1);
+      measurements.push(visits);
+    }
+    assert.deepEqual(measurements, [1, 1]);
   });
 
   test("a loop below the hinge leaves it independent but crossing the hinge or multiplying by it ties it", (): void => {

@@ -3,6 +3,9 @@ import { factorRows } from "./factorRows";
 /**
  * Prepare the matrix `N W^-1 N^T` of some rows `N` over the free unknowns with weights `W`.
  *
+ * A private free column occurs just once, with coefficient -1. Its reciprocal
+ * weight goes last on that diagonal and contributes nothing to the pose pull.
+ *
  * Extracts per-row sparse non-zero column lists over free unknowns, splits genuinely independent
  * row/column connected components in ascending row order so floating-point sums are preserved
  * bit-for-bit. For m rows with half-bandwidth b after ordering, factor work is
@@ -12,6 +15,7 @@ export function prepareBalance(
   rows: readonly Float64Array[],
   weights: Float64Array,
   free: Uint8Array,
+  diagonal?: Float64Array,
 ): IBalance {
   const count: number = rows.length;
   const width: number = weights.length;
@@ -102,6 +106,7 @@ export function prepareBalance(
       let diag: number = 0;
       for (let k: number = 0; k < cVal.length; ++k)
         diag += cVal[k]! * rScaled[k]!;
+      if (diagonal) diag += diagonal[r]!;
       if (diag > 0) {
         blocks.push({ kind: "scalar", row: r, root: Math.sqrt(diag) });
       } else {
@@ -135,6 +140,7 @@ export function prepareBalance(
         let sum: number = 0;
         for (let k: number = 0; k < cIdx.length; ++k)
           sum += cVal[k]! * work[cIdx[k]!]!;
+        if (i === j && diagonal) sum += diagonal[row]!;
         blockMatrix[(i + 1) * band + j] = sum;
       }
       for (let k: number = 0; k < rLen; ++k) work[rIdx[k]!] = 0;

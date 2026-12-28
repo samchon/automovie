@@ -16,8 +16,7 @@ export function keyedDrive(problem: IPoseProblem, start: IPoseState): IPoseState
     problem.ties.length || problem.joints.length || problem.bends.length ||
     problem.masses.length || problem.posture || !problem.statements.length) return null;
   const { rig, body, columns, root } = bodies[0]!;
-  if (root || rig.shares.length || !rig.couplings.some((law) => law.type === "table") ||
-    !rig.couplings.some((law) => law.type === "sum" && law.least === law.most)) return null;
+  if (root || rig.shares.length || !rig.couplings.length) return null;
 
   const initial = start.pose.bodies.find((one) => one.body === body)!;
   const known = new Map<number, number>();
@@ -33,20 +32,38 @@ export function keyedDrive(problem: IPoseProblem, start: IPoseState): IPoseState
       }
     }
   }
-  // Use only exact two-term equations. A range, including an
-  // engaged freewheel, is checked below and never selects a value.
+  // A key determines the other end of a binary equation. Keep the
+  // incidences in both directions so declaration order cannot strand a
+  // shaft. Each reached coordinate enters the map once, including those
+  // appended during iteration. Ranges never determine an endpoint.
+  const edges = new Map<number, {
+    other: number;
+    from: number;
+    to: number;
+    target: number;
+  }[]>();
   for (const law of rig.couplings) {
     if (law.type === "table") continue;
     if (law.type !== "sum" || law.while || law.engaged || law.oneWay) return null;
     if (law.least !== law.most || law.coordinates.length !== 2 || law.tables || law.times) continue;
-    const [a, b] = law.coordinates;
-    if (known.has(a!) === known.has(b!)) continue;
-    const at = known.has(a!) ? 0 : 1;
-    const other = law.coordinates[1 - at]!;
-    const factor = law.factors[1 - at]!;
-    if (factor !== 0 && columns[other]! >= 0)
-      known.set(other, (law.least - law.factors[at]! * known.get(law.coordinates[at]!)!) / factor);
+    for (const side of [0, 1]) {
+      const axis = law.coordinates[side]!;
+      const other = law.coordinates[1 - side]!;
+      const to = law.factors[1 - side]!;
+      if (to === 0 || columns[other]! < 0) continue;
+      let list = edges.get(axis);
+      if (!list) edges.set(axis, list = []);
+      list.push({ other, from: law.factors[side]!, to, target: law.least });
+    }
   }
+  if (edges.size === 0) return null;
+  for (const [axis, value] of known)
+    for (const { other, from, to, target } of edges.get(axis) ?? []) {
+      if (known.has(other)) continue;
+      const next = (target - from * value) / to;
+      if (Math.abs(next) === Infinity) return null;
+      known.set(other, next);
+    }
   const given = new Set(known.keys());
   for (const law of rig.couplings)
     if (law.type === "table") {
@@ -58,8 +75,8 @@ export function keyedDrive(problem: IPoseProblem, start: IPoseState): IPoseState
     if (!given.has(coordinate)) return null;
     const value = known.get(coordinate);
     if (value !== undefined) {
-      if (!Number.isFinite(value)) return null;
       step[index] = (value - initial.values[coordinate]!) / scale;
+      if (Math.abs(step[index]!) === Infinity) return null;
     }
   }
   // movePose evaluates each follower from the actual table at the

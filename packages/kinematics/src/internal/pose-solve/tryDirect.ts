@@ -264,45 +264,27 @@ function solveDirect(
     const bend = (
       { loads, matrix }: Pick<typeof answer, "loads" | "matrix">,
     ): Pick<typeof answer, "step" | "loads"> | null => {
-      const gives: readonly number[] = yields === 0
-        ? []
-        : equations.flatMap(({ rank }, index) => (rank >= giving
-            ? [index]
-            : []));
+      // Equations stay in rank order. Only the trailing ranks can yield,
+      // and every curve or yielding equation has its own free slack.
+      const first = yields === 0 ? -1 : equations.findIndex(({ rank }) => rank >= giving);
       const pullBeside = (
         curve: readonly Float64Array[],
       ): Pick<typeof answer, "step" | "loads"> => {
-        const ones: Float64Array = new Float64Array(curve.length + gives.length).fill(
-          1,
-        );
-        const widen = (row: Float64Array, own: number): Float64Array => {
-          const wide: Float64Array = new Float64Array(count + ones.length);
-          wide.set(row);
-          if (own >= 0) wide[count + own] = -1;
-          return wide;
-        };
-        const rows: readonly Float64Array[] = [
-          ...matrix.map((row, index) => widen(row, gives.includes(index) ? curve.length + gives.indexOf(index) : -1)),
-          ...curve.map(widen),
-        ];
-        const weights: Float64Array = ones.map(
-          (one, index) => (index < curve.length ? one : GIVES),
-        );
-        const balance = prepareBalance(
-          rows,
-          Float64Array.of(...ease.weights, ...weights),
-          Uint8Array.of(...free, ...ones),
-        );
+        const rows = curve.length ? [...matrix, ...curve] : matrix;
+        const diagonal = new Float64Array(rows.length);
+        if (first >= 0) diagonal.fill(1 / GIVES, first, matrix.length);
+        if (curve.length) diagonal.fill(1, matrix.length);
+        const balance = prepareBalance(rows, ease.weights, free, diagonal);
         const all: Float64Array = load(rows, balance);
         return {
-          step: balance.pull(all).slice(0, count).map(
+          step: balance.pull(all).map(
             (change: number, unknown: number): number => change + fixed[unknown]!,
           ),
-          loads: all.slice(0, equations.length),
+          loads: curve.length ? all.slice(0, equations.length) : all,
         };
       };
       // What the stronger rows bear beside those that give way is not known before a step without a curve.
-      const plainly = gives.length > 0 && gives.length < equations.length
+      const plainly = first > 0
         ? pullBeside([])
         : null;
       const borne: Float64Array = plainly?.loads ?? loads;
@@ -310,8 +292,8 @@ function solveDirect(
         { row, target },
         index,
       ) =>
-        [row, -(gives.includes(index) ? GIVES * target : borne[index]!)] as const));
-      return curve.length > 0 || (gives.length > 0 && plainly === null)
+        [row, -(first >= 0 && index >= first ? GIVES * target : borne[index]!)] as const));
+      return curve.length > 0 || first === 0
         ? pullBeside(curve)
         : plainly;
     };

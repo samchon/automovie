@@ -59,6 +59,8 @@ export interface IPasses {
   readonly solveTimes: IPasses.IRecorded<typeof AutoMovieKinematicsMomentTimes.solve>;
   readonly layBase: IPasses.IRecorded<typeof AutoMovieKinematicsBaseLaying.lay>;
   readonly placeContacts: IPasses.IRecorded<typeof AutoMovieKinematicsContactPlacing.place>;
+  /** Whether another joint or a cover constrains this coordinate in this play. */
+  readonly isTied?: (rig: IAutoMovieResolvedRig, coordinate: number) => boolean;
   readonly solvePose: IPasses.IRecorded<typeof AutoMovieKinematicsPoseSolve.solve>;
   readonly layApproach: IPasses.IRecorded<typeof AutoMovieKinematicsApproachLaying.lay>;
   readonly moveMass: IPasses.IRecorded<typeof AutoMovieKinematicsMassMovement.move>;

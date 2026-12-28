@@ -153,6 +153,7 @@ export function playSteps(
       ...declared.passes,
       ...bindClearances(declared.passes),
       ...recallPoses(poses, declared.replay),
+      isTied: poses.isTied,
       checkBase,
       ...bindSurfaces(declared.passes),
       ...bindStarts(declared.passes),

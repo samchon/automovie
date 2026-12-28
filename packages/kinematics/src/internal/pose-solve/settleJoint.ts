@@ -36,6 +36,7 @@ export function settleJoint(
     "staging" | "part" | "second" | "side" | "seconds" | "near" | "costs" | "habits"
   >,
   bases: readonly number[] = [],
+  tied: typeof isTied = isTied,
 ): AutoMovieKinematicsPoseSolve.ISolved | null {
   const { staging, part, near } = props;
   const [unknown, ...others] = part.unknowns;
@@ -49,6 +50,8 @@ export function settleJoint(
   const { body } = unknown;
   const coordinate: number = unknown.coordinates[0]!;
   const { id, rig } = staging.bodies[body]!;
+  const { motion, by } = rig.coordinates[coordinate]!;
+  if (by !== null || motion === "swing-x" || motion === "swing-y") return null;
   const start: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find(
     (one) => one.body === body,
   );
@@ -56,7 +59,7 @@ export function settleJoint(
     start === undefined ||
     (start.velocity !== null &&
     start.rates !== null) ||
-    isTied(rig, coordinate)
+    tied(rig, coordinate)
   )
     return null;
 
@@ -181,23 +184,60 @@ export function settleJoint(
 
 /** Whether another joint takes its value from this one, or gives it one. */
 function isTied(rig: IAutoMovieResolvedRig, coordinate: number): boolean {
-  // A law elsewhere in the rig cannot couple this value. A moving bound in either direction
-  // or a shared swing changes the feasible set, even if only one direction is requested.
-  const { motion, by } = rig.coordinates[coordinate]!;
-  // Both sites can move together. Only a joint between them changes cover.
-  // A missing surface still needs the finding from the full solver.
+  for (const index of ties(rig))
+    if (index === null || index === coordinate) return true;
+  return false;
+}
+
+export namespace settleJoint {
+  /** Read only enough of a rig to decide each question, once per play. */
+  export function prepareTies(): typeof isTied {
+    const readers = new Map<IAutoMovieResolvedRig, (index: number) => boolean>();
+    return (rig, coordinate) => {
+      let read = readers.get(rig);
+      if (!read) {
+        const source = ties(rig);
+        const found = new Set<number>();
+        let ended = false;
+        let missing = false;
+        read = (index) => {
+          if (found.has(index)) return true;
+          while (!ended) {
+            const next = source.next();
+            if (next.done || next.value === null) {
+              ended = true;
+              missing = !next.done;
+              break;
+            }
+            found.add(next.value);
+            if (next.value === index) return true;
+          }
+          return missing;
+        };
+        readers.set(rig, read);
+      }
+      return read(coordinate);
+    };
+  }
+}
+
+/** A missing surface needs a finding from the full solver for every coordinate. */
+function* ties(rig: IAutoMovieResolvedRig): Generator<number | null, void> {
   for (const relation of rig.rig.relations ?? []) {
     if (relation.type !== "covered") continue;
     const cover = measureCover(rig, relation);
-    if (typeof cover === "string") return true;
+    if (typeof cover === "string") {
+      yield null;
+      return;
+    }
     for (const link of walkBetweenLinks(rig, cover.a, cover.b)) {
       const { first, count } = rig.links[link]!;
-      if (coordinate >= first && coordinate < first + count) return true;
+      for (let k = 0; k < count; ++k) yield first + k;
     }
   }
-  return by !== null || motion === "swing-x" || motion === "swing-y" ||
-    rig.coordinates.some((one) => one.by?.coordinate === coordinate) ||
-    rig.couplings.some((law) => couplingCoordinates(rig, law).includes(coordinate));
+  for (const { by } of rig.coordinates)
+    if (by !== null) yield by.coordinate;
+  for (const law of rig.couplings) yield* couplingCoordinates(rig, law);
 }
 
 /** The value between two others at which the comfort and the departure cost least together. */

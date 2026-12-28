@@ -1,5 +1,6 @@
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IPasses } from "../leg-solving/IPasses";
+import { settleJoint } from "../pose-solve/settleJoint";
 import { sameInput } from "../span-recalling/sameInput";
 import { hasCurve } from "../staging-opening/hasCurve";
 import { numberBodies } from "./numberBodies";
@@ -11,11 +12,12 @@ import { numberBodies } from "./numberBodies";
  */
 export function bindPoses(
   { solvePose, prepareClearance }: Pick<IPasses, "solvePose" | "prepareClearance">,
-): Pick<IPasses, "solvePose"> {
+): Pick<IPasses, "solvePose"> & Required<Pick<IPasses, "isTied">> {
   // narrowPose has already given each question its own statement and moment
   // numbers. A later pass can use a settled answer in those same numbers.
   const preceding = new Map<string, { pass: number; question: unknown; answer: ReturnType<typeof solvePose> }>();
   return {
+    isTied: settleJoint.prepareTies(),
     solvePose: (unit, asked) => {
       const { props, widen } = numberBodies(asked, (rigs) => prepareClearance(unit, { rigs }).value!);
       const goal = repeatedGoal(props);
