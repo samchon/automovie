@@ -47,37 +47,53 @@ export function shadeHumanCanals(
       if (canals[v]! < 0) gloss[v] = 0;
       else rim.add(v);
   }
-  const apart = (v: number, x: number, y: number, z: number): number =>
-    AutoMovieGeometryMath.hypot(
-      positions[3 * v]! - x,
-      positions[3 * v + 1]! - y,
-      positions[3 * v + 2]! - z,
-    );
-  const radii: Map<number, number> = new Map(Array.from(rims, (
-    [canal, rim]: [number, Set<number>],
-  ): [number, number] => {
-    const mean = (k: number): number =>
-      Array.from(rim).reduce((sum: number, v: number): number => sum + positions[3 * v + k]!, 0) / rim.size;
-    const [x, y, z]: [number, number, number] = [mean(0), mean(1), mean(2)];
-    return [canal, Array.from(rim).reduce((sum: number, v: number): number => sum + apart(v, x, y, z), 0) / rim.size];
-  }));
+  const rimData: Map<number, { readonly offsets: Int32Array; readonly radiusSq: number }> = new Map();
+  for (const [canal, rim] of rims) {
+    const offsets: Int32Array = new Int32Array(rim.size);
+    let [mx, my, mz]: [number, number, number] = [0, 0, 0];
+    let idx: number = 0;
+    for (const v of rim) {
+      const at: number = 3 * v;
+      offsets[idx++] = at;
+      mx += positions[at]!;
+      my += positions[at + 1]!;
+      mz += positions[at + 2]!;
+    }
+    const invSize: number = 1 / rim.size;
+    mx *= invSize;
+    my *= invSize;
+    mz *= invSize;
+    let sumR: number = 0;
+    for (let k: number = 0; k < offsets.length; ++k) {
+      const at: number = offsets[k]!;
+      sumR += AutoMovieGeometryMath.hypot(positions[at]! - mx, positions[at + 1]! - my, positions[at + 2]! - mz);
+    }
+    const radius: number = sumR * invSize;
+    rimData.set(canal, { offsets, radiusSq: radius * radius });
+  }
   for (let v: number = 0; v < canals.length; ++v) {
-    const rim: Set<number> | undefined = rims.get(canals[v]!);
-    if (rim === undefined) continue;
-    let depth: number = Infinity;
-    for (const w of rim)
-      depth =
-        Math.min(depth, apart(w, positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!));
-    const radius: number = radii.get(canals[v]!)!;
+    const data = rimData.get(canals[v]!);
+    if (data === undefined) continue;
+    const vx: number = positions[3 * v]!;
+    const vy: number = positions[3 * v + 1]!;
+    const vz: number = positions[3 * v + 2]!;
+    const { offsets, radiusSq } = data;
+    let depthSq: number = Infinity;
+    for (let k: number = 0; k < offsets.length; ++k) {
+      const at: number = offsets[k]!;
+      const dx: number = positions[at]! - vx;
+      const dy: number = positions[at + 1]! - vy;
+      const dz: number = positions[at + 2]! - vz;
+      const dSq: number = dx * dx + dy * dy + dz * dz;
+      if (dSq < depthSq) depthSq = dSq;
+    }
     const access: number = U.smoothstepBetween(
       HIDDEN,
       OPEN,
-      radius * radius / (radius * radius + depth * depth),
+      radiusSq / (radiusSq + depthSq),
     );
     for (let c: number = 0; c < 3; ++c)
-      colors[3 * v +
-      c] = DEEP[c]! + access * (1 -
-      DEEP[c]!);
+      colors[3 * v + c] = DEEP[c]! + access * (1 - DEEP[c]!);
   }
   return { colors, gloss };
 }
