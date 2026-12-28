@@ -14,9 +14,8 @@ import { leastHumanShift } from "../skin-rig/leastHumanShift";
 import { prepareHumanTargetShape } from "../skin-rig/prepareHumanTargetShape";
 import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
-import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
+import { prepareHumanCalfTransfer } from "./prepareHumanCalfTransfer";
 import { rampBetween } from "./rampBetween";
-import { readHumanBellySection } from "./readHumanBellySection";
 
 /** Places along the shin where its extents are measured. */
 const STATIONS: number = 24;
@@ -162,6 +161,7 @@ function legOf(
       edge,
       extent: [rx!, rz!],
       flux: 0,
+      lift: 0,
       balance:
         edge *
         Math.min(rx!, rz!) *
@@ -201,16 +201,15 @@ function legOf(
   return HUMAN_CALF_BELLIES.map((
     belly: IHumanMuscleBelly,
   ): IAutoMovieMeshMorphTarget => {
-    const lifts: Map<number, number> = new Map();
+    const transfer = prepareHumanCalfTransfer(belly);
     let added: number = 0;
-    for (const [v, point] of points) {
-      const own: number = transfer(belly, point);
-      lifts.set(v, own);
-      added += point.flux * own;
+    for (const point of points.values()) {
+      point.lift = transfer(point);
+      added += point.flux * point.lift;
     }
     const moved: number[] = [];
-    for (const [v, { a, b, balance }] of points) {
-      const own: number = lifts.get(v)! - (balance * added) / whole;
+    for (const [v, { a, b, balance, lift }] of points) {
+      const own: number = lift - (balance * added) / whole;
       if (Math.abs(own) < leastShift) continue;
       moved.push(v);
       for (let k: number = 0; k < 3; ++k)
@@ -255,21 +254,6 @@ function anchorEffortAtRest(
   };
 }
 
-/** The share of a belly's lift that reaches one point of the skin. */
-function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
-  const { sections, gain, flank }: IHumanMuscleBelly = belly;
-  const { out, front, width, depth }: IHumanMuscleBelly.ISection =
-    readHumanBellySection(sections, point.at);
-  const x: number = (point.a - out) / (width + 0.22);
-  const z: number = (point.b - front) / (depth + 0.23);
-  return (
-    point.edge *
-    (gain + flank * point.a * point.a) *
-    AutoMovieGeometryMath.exp(-0.77 * (x * x + z * z)) *
-    liftHumanMuscleBelly(belly, point.extent, point.at)
-  );
-}
-
 /** A skin vertex beside the shin: its place along it, outward and forward. */
 interface ISample {
   v: number;
@@ -290,6 +274,8 @@ interface IPoint {
   edge: number;
   /** Volume swept per metre of lift, six times. */
   flux: number;
+  /** Lift for the current belly, before balancing its volume. */
+  lift: number;
   /** Metres it gives back for the volume that the bellies add. */
   balance: number;
 }

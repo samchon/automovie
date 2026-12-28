@@ -13,24 +13,26 @@ import { HUMAN_CALF_BELLIES } from "./HUMAN_CALF_BELLIES";
 import type { IHumanMuscleBelly } from "./IHumanMuscleBelly";
 import { liftHumanMuscleBelly } from "./liftHumanMuscleBelly";
 import { prepareHumanCalfTargets } from "./prepareHumanCalfTargets";
+import { prepareHumanCalfTransfer } from "./prepareHumanCalfTransfer";
 import { readHumanBellySection } from "./readHumanBellySection";
 
 const AROUND: number = 48;
 const ALONG: number = 60;
 
 /** Two upright tubes about the shins, closed at both ends, `size` times as large and as coarse. */
-function legs(size: number): Parameters<typeof prepareHumanCalfTargets>[0] {
+function legs(size: number, rightRadius = 0.05): Parameters<typeof prepareHumanCalfTargets>[0] {
   const positions: number[] = [];
   const normals: number[] = [];
   const indices: number[] = [];
   const jointPositions: Map<string, AutoMovieVector3Tuple> = new Map();
   for (const [side, z] of [["left", -0.1], ["right", 0.1]] as const) {
     const first: number = positions.length / 3;
+    const radius = side === "right" ? rightRadius : 0.05;
     for (let i: number = 0; i <= ALONG; ++i)
       for (let j: number = 0; j < AROUND; ++j) {
         const angle: number = (2 * Math.PI * j) / AROUND;
         const [x, w]: [number, number] = [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle)];
-        positions.push(size * 0.05 * x, size * (0.06 + (0.44 * i) / ALONG), size * (z + 0.05 * w));
+        positions.push(size * radius * x, size * (0.06 + (0.44 * i) / ALONG), size * (z + radius * w));
         normals.push(x, 0, w);
         const [a, b]: [number, number] = [first + AROUND * i + j, first + AROUND * i + ((j + 1) % AROUND)];
         if (i < ALONG) indices.push(a, a + AROUND, b, b, a + AROUND, b + AROUND);
@@ -63,6 +65,59 @@ function swept(skin: ReturnType<typeof legs>, shifts: readonly number[], absolut
   return volume;
 }
 
+test.each([8, 16])("Read a calf section once per participating belly and point at %d places per belly", (count): void => {
+  let widths = 0;
+  let contractions = 0;
+  let inactive = 0;
+  for (const belly of HUMAN_CALF_BELLIES) {
+    const low = belly.sections[0]!.at;
+    const high = belly.sections.at(-1)!.at;
+    const transfer = prepareHumanCalfTransfer({
+      ...belly,
+      get contraction() {
+        ++contractions;
+        return belly.contraction;
+      },
+      sections: belly.sections.map((section) => ({
+        ...section,
+        get width() {
+          ++widths;
+          return section.width;
+        },
+      })),
+    });
+    const extent = [0.04, 0.05] as const;
+    const edge = 0.85;
+    const b = -0.8;
+    for (let i = 0; i < count; ++i) {
+      const a = i % 2 ? -0.6 : 0.6;
+      const at = i === count - 1 ? high : low + (high - low) * i / (count - 1);
+      const { out, front, width, depth } = readHumanBellySection(belly.sections, at);
+      const x = (a - out) / (width + 0.22);
+      const z = (b - front) / (depth + 0.23);
+      const lift = Math.sqrt(extent[0] * extent[1] * width * depth) * (1 / Math.sqrt(1 - belly.contraction) - 1);
+      const expected = edge * (belly.gain + belly.flank * a * a) * AutoMovieGeometryMath.exp(-0.77 * (x * x + z * z)) * lift;
+      const point = { a, b, at, extent, edge };
+      assert.equal(transfer(point), expected);
+      // The opposite flank at the same height shares the section, not the lift.
+      const opposite = (-a - out) / (width + 0.22);
+      assert.equal(
+        transfer({ ...point, a: -a }),
+        edge * (belly.gain + belly.flank * a * a) *
+          AutoMovieGeometryMath.exp(-0.77 * (opposite * opposite + z * z)) * lift,
+      );
+      const before = widths;
+      assert.equal(transfer({ ...point, edge: 0 }), 0);
+      assert.equal(transfer({ ...point, at: low - 1e-6 }), 0);
+      assert.equal(transfer({ ...point, at: high + 1e-6 }), 0);
+      inactive += widths - before;
+    }
+  }
+  // Two endpoints and their neighbours determine one cubic.
+  assert.ok(inactive === 0 && widths <= 4 * count * HUMAN_CALF_BELLIES.length && contractions <= HUMAN_CALF_BELLIES.length,
+    JSON.stringify({ widths, inactive, contractions }));
+});
+
 test("a shorter belly keeps its volume, thins nowhere and runs out at its ends", (): void => {
   for (const belly of HUMAN_CALF_BELLIES) {
     const lifts: number[] = Array.from({ length: 101 }, (_: unknown, i: number): number => {
@@ -94,20 +149,20 @@ test("a shorter belly keeps its volume, thins nowhere and runs out at its ends",
 test.each([1, 2])("both calves share one surface fan at scale %s", (scale: number): void => {
   const skin: ReturnType<typeof legs> = legs(scale);
   const sides: string[] = ["left", "right"];
-  function measure(active: readonly string[]) {
+  function measure(active: readonly string[], source = skin) {
     const jointPositions = new Map<string, AutoMovieVector3Tuple>();
-    for (const [name, [x, y, z]] of skin.jointPositions)
+    for (const [name, [x, y, z]] of source.jointPositions)
       jointPositions.set(name, [x, active.some((side) => name.startsWith(side)) ? y : y + scale, z]);
     let reads: number = 0;
-    const indices: ArrayLike<number> = { length: skin.indices.length };
+    const indices: ArrayLike<number> = { length: source.indices.length };
     for (let i: number = 0; i < indices.length; ++i)
       Object.defineProperty(indices, i, {
         get(): number {
           ++reads;
-          return skin.indices[i]!;
+          return source.indices[i]!;
         },
       });
-    const targets = prepareHumanCalfTargets({ ...skin, jointPositions, indices });
+    const targets = prepareHumanCalfTargets({ ...source, jointPositions, indices });
     return { targets, reads };
   }
   const both = measure(sides);
@@ -120,6 +175,16 @@ test.each([1, 2])("both calves share one surface fan at scale %s", (scale: numbe
   const count: number = skin.indices.length;
   assert.deepEqual(singles.map(({ reads }) => reads), [2 * count, 2 * count]);
   assert.equal(both.reads, 3 * count);
+
+  // Narrow just the right calf. Its flux must change independently even
+  // though both legs still share the same triangle fan.
+  const narrower = legs(scale, 0.043);
+  const independent = measure(["right"], narrower);
+  const changed = measure(sides, narrower);
+  assert.notDeepEqual(independent.targets, singles[1]!.targets);
+  assert.deepEqual(changed.targets, [...singles[0]!.targets, ...independent.targets]);
+  assert.equal(changed.reads, 3 * count);
+  assert.deepEqual(prepareHumanCalfTargets(skin), both.targets);
 });
 
 test("the raised heel thickens the back of the calf and adds no volume", (): void => {
