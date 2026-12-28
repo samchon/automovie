@@ -489,3 +489,46 @@ test("support answers retain empty slots without reading joint coordinates for u
   assert.equal(supported[0], supported[2]);
   assert.ok(visits > 0);
 });
+
+test("free bodies touching only each other in mid-air are treated as a flight with zero support reads", (): void => {
+  const open = { type: "open" } as const;
+  const bump: IAutoMovieStagingRelation = {
+    type: "relation",
+    id: "bump",
+    meet: "frames",
+    during: spanOf(atMoment("land"), atMoment("release")),
+    a: onBody("load0", "face"),
+    b: onBody("load1", "face"),
+    hold: { turnX: open, turnY: open, turnZ: open },
+  };
+  let visits: number = 0;
+  function run(statements: readonly IAutoMovieStagingStatement[]): readonly IFindings[] {
+    visits = 0;
+    const raw: Checking.IProps = checkInput(2, statements);
+    const bodies: readonly IAutoMovieResolvedBody[] = raw.staging.bodies.map(
+      (body: IAutoMovieResolvedBody): IAutoMovieResolvedBody => ({
+        ...body,
+        rig: {
+          ...body.rig,
+          get coordinates(): IAutoMovieResolvedRig["coordinates"] {
+            ++visits;
+            return body.rig.coordinates;
+          },
+        },
+      }),
+    );
+    const props: Checking.IProps = { ...raw, staging: { ...raw.staging, bodies } };
+    return acceptStaged(readSupports(props, keepAnswers(props), prepareHeldReads(props)));
+  }
+
+  // Two ungrounded bodies bumping in mid-air: zero external support -> flight, zero violations, zero coordinate reads.
+  const airborne = run([bump]);
+  assert.equal(airborne.length, 6);
+  assert.ok(airborne.every(({ violations, untested }) => violations.length === 0 && untested.length === 0));
+  assert.equal(visits, 0);
+
+  // Negative control: grounding one of the two bodies grounds the connected pair and runs support checks.
+  const grounded = run([bump, seat]);
+  assert.ok(grounded.some(stands), "grounding load0 must evaluate support on the connected component");
+  assert.ok(visits > 0, "grounded component must evaluate support");
+});

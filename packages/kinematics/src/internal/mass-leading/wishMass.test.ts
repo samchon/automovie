@@ -63,6 +63,66 @@ describe("How explicit mass wishes combine with solved target poses", (): void =
     }
   });
 
+  test("attributes a root-goal target wish to the root goal instead of a co-occurring unranked foot contact", (): void => {
+    const rootGoal: IAutoMovieStagingStatement = {
+      type: "goal",
+      id: "rootReturn",
+      when: { type: "moment", at: atMoment("end") },
+      aim: { type: "frame", in: onBody("ground", "floor"), frame: onBody("post") },
+    };
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "root-attribution",
+      end: atMoment("end"),
+      bodies: [
+        placeGround(),
+        placeBody("post", createPostRig(), { place: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }),
+      ],
+      statements: [
+        momentAt("begin", 0),
+        momentAt("end", 1),
+        meetAt("stands", spanOf(atMoment("begin")), onBody("ground", "floor"), onBody("post", "sole")),
+        rootGoal,
+      ],
+    };
+    withTimed(staging, (timed) => {
+      const step: number = timed.steps.findIndex(({ stretches }) => stretches.some((one) => one.body === POST));
+      const first: IMovement = valueOf(firstWay(timed, { ...valueOf(layBase(timed)), led: [], corrections: [], masses: [] }, step));
+      const group = valueOf(findMassGroups(
+        timed,
+        first.pieces,
+        step,
+        [{ body: POST, interval: { start: 0, end: 1 }, isLed: true }],
+        first.outside,
+      )).groups.find(
+        ({ body }) => body === POST,
+      )!;
+      const pose: IAutoMovieResolvedPose = {
+        bodies: [
+          { body: 0, root: TRIAL_ORIGIN, values: new Float64Array(), velocity: null, rates: null },
+          { body: POST, root: { position: { x: 0, y: 0.1, z: 0 }, rotation: TRIAL_ORIGIN.rotation }, values: Float64Array.of(0), velocity: null, rates: null },
+        ],
+      };
+      const standIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "relation");
+      const goalIndex: number = timed.staging.statements.findIndex(({ statement }) => statement.type === "goal");
+      assert.ok(standIndex >= 0 && goalIndex > standIndex);
+      const laid = [{ body: POST, root: true, coordinates: Int32Array.of(0) }] as const;
+      const target: IPosedTarget = {
+        second: 1,
+        statements: [standIndex, goalIndex],
+        open: laid,
+        roots: [POST],
+        laid,
+        knot: { second: 1, pose, asked: [], parts: [] },
+        near: pose,
+        starts: () => "rest",
+      };
+      const wishes = valueOf(wishMass(timed, first.pieces, group, [target]));
+      assert.equal(wishes.length, 1);
+      assert.equal(wishes[0]!.statement, goalIndex, "root goal must own the mass wish rather than an unranked foot relation");
+    });
+  });
+
   test("a stated start outside its support uses the moving load before a flight", (): void => {
     for (const z of [-0.25, 0, 0.25]) {
       const floor = offsetFrom(onBody("ground", "floor"), { x: 0, y: 0, z });

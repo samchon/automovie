@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedFrame,
   IAutoMovieResolvedPart,
   IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
   IAutoMovieStagingOpponent,
   IAutoMovieStagingResult,
@@ -191,8 +192,16 @@ export function readSupports(
       end: Math.min(interval.end, time.end),
     };
     let met: ReadonlyMap<number, readonly IMet[]> | null = null;
+    const borne: ReadonlySet<number> = borneBodies(
+      staging,
+      byPhase[phase]!,
+      relations,
+    );
     for (const group of bearingGroups(staging, byPhase[phase]!)) {
-      if (window.start > window.end) {
+      if (
+        window.start > window.end ||
+        !group.bodies.some((body: number): boolean => borne.has(body))
+      ) {
         answers.push(empty);
         continue;
       }
@@ -257,6 +266,64 @@ interface IMet {
 
   /** Moments at which it stands. A frame of a contact may stay where it was at another moment. */
   readonly anchors: readonly IAutoMovieMotionInterval[];
+}
+
+/**
+ * Free bodies in a phase that are connected through its relations to an external support
+ * (the world, a fixed or loose body, or a held/delayed/base frame).
+ *
+ * A connected component of free bodies touching only each other has no external bearing
+ * and is in free flight, matching `readMassCourses.isBorne`.
+ */
+function borneBodies(
+  staging: IAutoMovieResolvedStaging,
+  held: readonly IHeld[],
+  relations: Int32Array,
+): ReadonlySet<number> {
+  const free: Set<number> = new Set(held.map(({ body }): number => body));
+  const grounded: Set<number> = new Set();
+  const queue: number[] = [];
+  const adj: Map<number, number[]> = new Map();
+  const seed = (body: number): void => {
+    if (free.has(body) && !grounded.has(body)) {
+      grounded.add(body);
+      queue.push(body);
+    }
+  };
+  const connect = (a: number, b: number): void => {
+    if (a === b) return;
+    let listA: number[] | undefined = adj.get(a);
+    if (listA === undefined) adj.set(a, listA = []);
+    listA.push(b);
+    let listB: number[] | undefined = adj.get(b);
+    if (listB === undefined) adj.set(b, listB = []);
+    listB.push(a);
+  };
+  for (const relation of relations) {
+    const resolved: IAutoMovieResolvedStatement = staging.statements[relation]!;
+    if (resolved.statement.type !== "relation") continue;
+    const sideA: readonly number[] = movingBodies(resolved.frames[0]!);
+    const sideB: readonly number[] = movingBodies(resolved.frames[1]!);
+    const extA: boolean = sideA.length === 0 || sideA.some((body: number): boolean => !free.has(body));
+    const extB: boolean = sideB.length === 0 || sideB.some((body: number): boolean => !free.has(body));
+    if (extA && !extB) {
+      for (const body of sideB) seed(body);
+    } else if (extB && !extA) {
+      for (const body of sideA) seed(body);
+    } else if (!extA && !extB) {
+      for (const a of sideA)
+        for (const b of sideB) connect(a, b);
+    }
+  }
+  for (let head: number = 0; head < queue.length; ++head) {
+    for (const next of adj.get(queue[head]!) ?? []) {
+      if (!grounded.has(next)) {
+        grounded.add(next);
+        queue.push(next);
+      }
+    }
+  }
+  return grounded;
 }
 
 /** List the relations of a phase by each body that places a frame of them. */

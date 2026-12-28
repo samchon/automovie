@@ -216,7 +216,11 @@ export function wishMass(
         centre =
           AutoMovieGeometryVector3.addScaled(centre, axis, AutoMovieGeometryVector3.dot(change, axis));
     }
-    const statement: number = (seats.length === 0 ? statements : seats).reduce((
+    const rootStatements: readonly number[] = seats.length === 0
+      ? statements.filter((number) => placesRoot(staging.statements[number]!, body))
+      : seats;
+    const pool: readonly number[] = rootStatements.length > 0 ? rootStatements : statements;
+    const statement: number = pool.reduce((
       best,
       one,
     ) =>

@@ -587,4 +587,81 @@ describe("leanMass analytical load parabola", (): void => {
       );
     }
   });
+
+  test("a place-only return at the end of a free run uses terminal capture pressure inside support", (): void => {
+    const world: IMassWorld = makeWorld();
+    const height: number = 0.9;
+    const omega: number = Math.sqrt(world.fall / height);
+    const heel: number = -0.07;
+    const toe: number = 0.14;
+    const base: IMassCourse = makeCourse({
+      kind: "place", width: 3, times: Float64Array.of(0, 1.1), coefficients: new Float64Array(12),
+    });
+    const stretch = base.stretches[0]!;
+    const makeRecoveryCourse = (end: IMassPoint | null, terminalRate?: number): IMassCourse => ({
+      ...base,
+      start: { place: { x: 0, y: height, z: 0 }, rate: ZERO },
+      end,
+      stretches: [{
+        ...stretch,
+        begin: 0,
+        end: 1.1,
+        source: {
+          ...stretch.source,
+          interval: { start: 0, end: 1.1 },
+          inner: null,
+          contacts: [{
+            moves: null,
+            at: {
+              ...stretch.source.contacts[0]!.at,
+              corners: [
+                { x: -0.12, y: 0, z: heel },
+                { x: 0.12, y: 0, z: heel },
+                { x: 0.12, y: 0, z: toe },
+                { x: -0.12, y: 0, z: toe },
+              ],
+            },
+          }],
+        },
+      }],
+      wants: [
+        { second: 0.5, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: -0.026 }] },
+        { second: 0.7, rank: 1, weight: 1, along: [{ direction: { ...ZERO, z: 1 }, place: -0.033 }] },
+        {
+          second: 1.1,
+          rank: 1,
+          weight: 1,
+          along: [{ direction: { ...ZERO, z: 1 }, place: 0, ...(terminalRate !== undefined ? { rate: terminalRate } : {}) }],
+        },
+      ],
+    });
+
+    // Place-only return at t = 1.1 s (no terminal rate, end = null): reaches z = 0 within tolerance
+    // while keeping ZMP and terminal capture point strictly inside [heel, toe].
+    const [recovered] = leanMass(makeRecoveryCourse(null), world, () => []);
+    assert.ok(recovered);
+    const atEnd: IMassPoint = recovered.read(1.1, "left");
+    assert.ok(Math.abs(atEnd.place.z) <= world.tolerance, `expected return to 0 within ${world.tolerance}, got ${atEnd.place.z}`);
+    const capture: number = atEnd.place.z + atEnd.rate.z / omega;
+    assert.ok(capture >= heel - world.tolerance && capture <= toe + world.tolerance, `capture point ${capture} outside [${heel}, ${toe}]`);
+    const beside: number = 1e-5;
+    for (let i = 1; i < 44; ++i) {
+      const t = (1.1 * i) / 44;
+      const acc = (recovered.read(t + beside, "left").rate.z - recovered.read(t - beside, "right").rate.z) / (2 * beside);
+      const zmp = recovered.read(t, "left").place.z - acc / (omega * omega);
+      assert.ok(zmp >= heel - 1e-3 && zmp <= toe + 1e-3, `ZMP ${zmp} at ${t}s outside [${heel}, ${toe}]`);
+    }
+
+    // Negative control 1: an explicit terminal rate 0 fixes terminal DCM at 0 (c + v/omega = 0).
+    const [rested] = leanMass(makeRecoveryCourse(null, 0), world, () => []);
+    assert.ok(rested);
+    const restedEnd: IMassPoint = rested.read(1.1, "left");
+    assert.ok(Math.abs(restedEnd.place.z + restedEnd.rate.z / omega) <= 1e-12, "explicit rate 0 must keep terminal DCM at 0");
+
+    // Negative control 2: explicit end state keeps closes=false and fixes terminal DCM at 0.
+    const [fixedEnd] = leanMass(makeRecoveryCourse({ place: { x: 0, y: height, z: 0 }, rate: ZERO }), world, () => []);
+    assert.ok(fixedEnd);
+    const fixedAtEnd: IMassPoint = fixedEnd.read(1.1, "left");
+    assert.ok(Math.abs(fixedAtEnd.place.z + fixedAtEnd.rate.z / omega) <= 1e-12, "explicit end must keep terminal DCM at 0");
+  });
 });

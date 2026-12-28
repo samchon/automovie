@@ -565,10 +565,14 @@ export function leanMass(
       stretches[first]!.begin,
       stretches[final]!.end,
     ];
-    // Without a stated destination the final centre of pressure can move
-    // inside its support to catch the incoming velocity. It sets both the
-    // last load and the terminal divergent component of the pendulum.
-    const closes = final + 1 === stretches.length && !stop && lines.at(-1)![0] <= since;
+    // Without a stated end state, the final centre of pressure can move inside
+    // its support to catch the incoming velocity (capture point ξ(over) = p(over)
+    // ∈ support) either when no wish lies in the run or when a place-only wish
+    // closes the run without prescribing a terminal velocity.
+    const closes = final + 1 === stretches.length && !stop && (
+      lines.at(-1)![0] <= since ||
+      (closing.length > 0 && !closing.some(({ along }) => along.some(({ rate }) => rate !== undefined)))
+    );
     // The load moves only as long as something later may be wrong by it.
     let until: number = known ? since + AHEAD / pace : -Infinity;
     /** What the mass has to go along each direction, at a second or, without one, by its first speed. */
