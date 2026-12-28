@@ -1,5 +1,6 @@
 import type {
   IAutoMovieCompilerOwner,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieCompilerStaging,
   IAutoMovieStagedInstant,
@@ -8,6 +9,7 @@ import type {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { bindEdit } from "./bindEdit";
 
 interface IMember {
@@ -22,14 +24,14 @@ const act = (scene: number): string => `act${scene}`;
  * Bind a film whose scenes each go on from the one before, at `begins` seconds of it.
  * Every scene lasts 5 s and is shown by the same number of shots, scene after scene.
  */
-function bind(
+function sceneInputs(
   scenes: number,
   shots: number,
   begins: number = 1,
   instants: readonly IAutoMovieStagedInstant[] = [],
   pass?: number,
 ): {
-  readonly result: ReturnType<typeof bindEdit>;
+  readonly request: IAutoMovieCompilerRequest;
   readonly motions: readonly IAutoMovieStagedMotion[];
   readonly asked: readonly IAutoMovieCompilerStaging.IRequest[];
 } {
@@ -78,10 +80,43 @@ function bind(
       },
     },
   } as unknown as IAutoMovieCompilerRequest;
+  return { request, motions, asked };
+}
+
+function bind(...args: Parameters<typeof sceneInputs>) {
+  const { request, motions, asked } = sceneInputs(...args);
   return { result: bindEdit(request, "film"), motions, asked };
 }
 
 describe("bindEdit", (): void => {
+  test("installed layout reads the necessary moments without evaluating cameras", (): void => {
+    for (const count of [8, 16]) {
+      for (const pass of [undefined, -1]) {
+        let reads: number = 0;
+        const instants = Array.from({ length: count }, (_, i) => ({
+          get statement() {
+            ++reads;
+            return { path: ["turn"], passes: [i] };
+          },
+          second: i === count - 1 ? 0 : 1,
+        }));
+        const { request, asked } = sceneInputs(1, count, 1, instants, pass);
+        const film = AutoMovieFilmOperations.install({
+          register: () => () => assert.fail("A layout needs no camera query"),
+        } as unknown as IAutoMovieCompilerRegistry)(request);
+        assert.equal(reads, 0);
+        assert.equal(asked.length, 0);
+        const layout = film.layout("film");
+        assert.ok(layout.success);
+        assert.equal(layout.value.entries.length, count);
+        assert.equal(layout.value.duration, 5 * count);
+        assert.deepEqual(layout.value.rate, { numerator: 24, denominator: 1 });
+        assert.equal(asked.length, 1);
+        assert.equal(reads, pass === undefined ? 0 : count);
+      }
+    }
+  });
+
   test("opens each moment index once per scene for all its shots", (): void => {
     const costs: number[] = [];
     for (const count of [8, 16]) {

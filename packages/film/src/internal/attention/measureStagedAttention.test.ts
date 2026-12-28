@@ -2,6 +2,7 @@ import type { IAutoMovieRigLoose, IAutoMovieRigMass, IAutoMovieStagedMotion, IAu
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { AutoMovieFilmOperations } from "../../operations/AutoMovieFilmOperations";
 import { existsFrom } from "../test/staged/existsFrom";
 import { postMotion } from "../test/staged/postMotion";
 import { measureStagedAttention } from "./measureStagedAttention";
@@ -29,6 +30,25 @@ test("a body is still up to the declared share of its own size", (): void => {
     assert.ok(found.success);
     assert.deepEqual(found.value.map(({ subject, start, end, duration, limit }) => [subject, start, end, duration, limit]),
       count ? [["post", 0, 4, 4, 1.5]] : []);
+  }
+});
+
+test("public attention skips irrelevant hold names and reads the selected endpoints once", (): void => {
+  for (const count of [8, 16]) {
+    let endpoints: number = 0;
+    let names: number = 0;
+    const holds = Array.from({ length: count }, (_, i) => ({
+      get subject(): string { ++names; return "post"; },
+      get start(): number { ++endpoints; return i === 0 ? 1.5 : 4 + i; },
+      get end(): number { ++endpoints; return i === 0 ? 2.5 : 5 + i; },
+    }));
+    const motion = post(0);
+    const film = AutoMovieFilmOperations.stateless();
+    assert.deepEqual([endpoints, names], [0, 0]);
+    const found = film.attention({ motion, interval: motion.interval, subjects: ["post"], holds });
+    assert.ok(found.success);
+    assert.deepEqual(found.value.map(({ start, end }) => [start, end]), [[0, 1.5], [2.5, 4]]);
+    assert.deepEqual([endpoints, names], [2 * count, 1]);
   }
 });
 
