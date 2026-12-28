@@ -8,7 +8,6 @@ import { cross } from "../vectors/vector3/cross";
 import { normalize } from "../vectors/vector3/normalize";
 import { subtract } from "../vectors/vector3/subtract";
 import type { ISurfaceLineBody } from "./ISurfaceLineBody";
-import { prepareTriangleSheet } from "./prepareTriangleSheet";
 
 /** Prepare triangles, nine numbers each, counterclockwise from outside. */
 export function prepareTriangleLine(corners: Float64Array): ISurfaceLineBody {
@@ -41,6 +40,5 @@ export function prepareTriangleLine(corners: Float64Array): ISurfaceLineBody {
       );
     },
     bend: () => new Float64Array(9),
-    sheet: prepareTriangleSheet(corners, hierarchy),
   };
 }
