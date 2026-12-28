@@ -19,7 +19,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Helical control stations per turn for each iron branch path. */
 const SAMPLES_PER_TURN: number = 12;
@@ -68,11 +68,11 @@ export function declareStageWormPart(
   const branchPath = (startDeg: number): IObjectPart.IPiece => {
     const points = Array.from({ length: steps + 1 }, (_, i) => {
       const share: number = i / steps;
-      const rad: number = ((startDeg + 360 * build.turns * share) * Math.PI) / 180;
+      const degrees: number = startDeg + 360 * build.turns * share;
       return {
-        x: times(Math.cos(rad), out),
+        x: times(cosine(degrees), out),
         y: times(share, woundH),
-        z: times(-Math.sin(rad), out),
+        z: times(times(-1, sine(degrees)), out),
       };
     });
     points.push({ x: 0, y: room, z: 0 });

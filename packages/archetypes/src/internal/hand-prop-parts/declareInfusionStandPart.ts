@@ -13,12 +13,13 @@ import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodBetween } from "../object-parts/rodBetween";
 import { rodPiece } from "../object-parts/rodPiece";
+import { tilted } from "../object-parts/tilted";
 import { composedTurn } from "../part-templates/composedTurn";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /**
  * Densities of the cast legs and of the tubes, kg/m³. With them the published stand has the
@@ -179,14 +180,15 @@ function aroundUp(index: number, count: number): {
   readonly place: (x: Measure, y: Measure, z: Measure) => IObjectPart.Point;
   readonly turned: (own: IObjectPart.Turn) => IObjectPart.Turn;
 } {
-  const half: number = (Math.PI * index) / count;
-  const [sine, cosine] = [Math.sin(2 * half), Math.cos(2 * half)];
+  const degrees: number = (360 * index) / count;
+  const [s, c]: readonly [Measure, Measure] = [sine(degrees), cosine(degrees)];
+  const yaw: IObjectPart.Turn = tilted("y", degrees);
   return {
     place: (x, y, z) => [
-      plus(times(cosine, x), times(sine, z)),
+      plus(times(c, x), times(s, z)),
       y,
-      less(times(cosine, z), times(sine, x)),
+      less(times(c, z), times(s, x)),
     ],
-    turned: (own) => composedTurn([0, Math.sin(half), 0, Math.cos(half)], own),
+    turned: (own) => composedTurn(yaw, own),
   };
 }

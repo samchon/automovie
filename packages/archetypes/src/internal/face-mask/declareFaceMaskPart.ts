@@ -19,7 +19,7 @@ import { FACE_MASK_FORMS } from "./FACE_MASK_FORMS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** A surgical, cloth or respirator face mask with inner face at `z = 0`, chin at `y = 0`, front `+Z`. */
 export function declareFaceMaskPart(
@@ -106,12 +106,12 @@ export function declareFaceMaskPart(
   };
 
   const noseZ: Measure = cup
-    ? times(Math.sin((build.wire.lean * Math.PI) / 180), depth)
+    ? times(sine(build.wire.lean), depth)
     : seamed
       ? middleZ
       : thickness;
   const noseY: Measure = cup
-    ? plus(halfH, times(Math.cos((build.wire.lean * Math.PI) / 180), halfH))
+    ? plus(halfH, times(cosine(build.wire.lean), halfH))
     : less(height, wireR);
 
   pieces["noseWire"] = rodPiece(wireR, times(build.bridge, width), {

@@ -17,7 +17,7 @@ import { NECKLACE_SIZES } from "./NECKLACE_SIZES";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Solve semi-depth `b` of an ellipse with semi-breadth `a` and perimeter `p` (Ramanujan). */
 function solveSemiDepth(a: number, p: number): number {
@@ -66,10 +66,9 @@ export function declareNecklacePart(
       ? solveSemiDepth(0.5 * breadth, length)
       : less(times(1 / Math.PI, length), semiBreadth);
   const discR: Measure = times(0.5, disc);
-  const holdDeg: number = typeof hold === "number" ? hold : sizes.hold!;
-  const holdRad: number = ((holdDeg - 90) * Math.PI) / 180;
-  const holdX: Measure = times(Math.cos(holdRad), semiBreadth);
-  const holdZ: Measure = plus(semiDepth, times(Math.sin(holdRad), semiDepth));
+  const holdDeg: Measure = less(hold, 90);
+  const holdX: Measure = times(cosine(holdDeg), semiBreadth);
+  const holdZ: Measure = plus(semiDepth, times(sine(holdDeg), semiDepth));
 
   const pieces: Record<string, IObjectPart.IPiece> = {
     loop: {

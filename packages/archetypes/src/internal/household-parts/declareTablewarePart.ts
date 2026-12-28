@@ -2,9 +2,11 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeTableware } from "../../models/props/household/AutoMovieArchetypeTableware";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { turnedWall } from "../detail-forms/turnedWall";
 import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { boxPiece } from "../object-parts/boxPiece";
@@ -133,6 +135,7 @@ function roundOf(sizes: Sizes, matter: IObjectPart.Matter): IForm {
             difference<string>(height, thickness),
           ),
         ),
+        drawing: turnedWall<string>({ foot, rim, wall, height }),
       },
     },
   };
@@ -209,11 +212,14 @@ function leaningWall(wall: {
   readonly matter: IObjectPart.Matter;
 }): IObjectPart.IPiece {
   const { bearing, rim, top, foot, run, height, thickness, matter } = wall;
-  const angle: number = (bearing * Math.PI) / 180;
-  // Whole signs, so that a wall on an axis stands exactly on it.
-  const outward = [Math.sin(angle), Math.cos(angle)].map((share) =>
-    Math.abs(share) < 1e-9 ? 0 : share,
-  ) as [number, number];
+  const norm: number = ((bearing % 360) + 360) % 360;
+  const signX: number = norm % 180 === 0 ? 0 : norm < 180 ? 1 : -1;
+  const signZ: number = (norm + 90) % 180 === 0 ? 0 : norm < 90 || norm > 270 ? 1 : -1;
+  const signs: readonly [number, number] = [signX, signZ];
+  const outward: readonly [Measure, Measure] = [
+    signX === 0 ? 0 : MEASURE.sine(norm),
+    signZ === 0 ? 0 : MEASURE.cosine(norm),
+  ];
   const lean: Measure = { function: "atan", of: { operator: "/", left: run, right: height } };
   const sine: Measure = { function: "sin", of: lean };
   const cosine: Measure = { function: "cos", of: lean };
@@ -225,21 +231,18 @@ function leaningWall(wall: {
     sum<string>(product<string>(slant, sine), product<string>(thickness, cosine)),
   );
   const place = (axis: 0 | 1): Measure =>
-    outward[axis] === 0
+    signs[axis] === 0
       ? 0
       : difference<string>(
-          scaled<string>(Math.sign(outward[axis]), rim[axis]),
-          scaled<string>(outward[axis], back),
+          scaled<string>(signs[axis], rim[axis]),
+          MEASURE.times(outward[axis], back),
         );
   const mean: Measure = scaled<string>(0.5, sum<string>(top, foot));
   return {
     ...boxPiece([mean, slant, thickness], {
       matter,
       at: [place(0), scaled<string>(0.5, height), place(1)],
-      turn: composedTurn(
-        [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)],
-        tilted("x", lean),
-      ),
+      turn: composedTurn(tilted("y", bearing), tilted("x", lean)),
     }),
     drawing: taperedDrawing([
       { y: scaled<string>(-0.5, slant), width: foot, depth: thickness },

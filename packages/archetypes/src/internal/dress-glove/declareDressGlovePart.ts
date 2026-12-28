@@ -14,7 +14,7 @@ import { DRESS_GLOVE_COLORS } from "./DRESS_GLOVE_COLORS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 const FINGER: number = 1 / 8;
 
@@ -100,7 +100,7 @@ export function declareDressGlovePart(
 
   const thumbLen: Measure = times(thumb.length, handLength);
   const thumbTubeLen: Measure = less(thumbLen, stall);
-  const thumbRad: number = (-lateral * thumb.angle * Math.PI) / 180;
+  const thumbDeg: number = -lateral * thumb.angle;
   const thumbRootX: Measure = times(lateral, less(palmHalf, stall));
   const thumbRootY: Measure = plus(cuffLength, times(thumb.root, handLength));
   pieces["digit1"] = {
@@ -128,8 +128,8 @@ export function declareDressGlovePart(
     volume: product<string>(2 * Math.PI, stall, stall, thickness),
     color,
     at: [
-      plus(thumbRootX, times(-Math.sin(thumbRad), thumbTubeLen)),
-      plus(thumbRootY, times(Math.cos(thumbRad), thumbTubeLen)),
+      plus(thumbRootX, times(times(-1, sine(thumbDeg)), thumbTubeLen)),
+      plus(thumbRootY, times(cosine(thumbDeg), thumbTubeLen)),
       0,
     ],
     turn: tilted("z", -lateral * thumb.angle),

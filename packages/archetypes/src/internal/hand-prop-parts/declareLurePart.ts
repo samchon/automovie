@@ -17,7 +17,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** A fishing plug lying along `+Z` centred on the origin, with diving lip and two swinging hooks. */
 export function declareLurePart(
@@ -80,9 +80,9 @@ export function declareLurePart(
       on: id,
     });
     for (let i: number = 0; i < build.points; ++i) {
-      const angle: number = (2 * Math.PI * i) / build.points;
-      const tipX: Measure = times(Math.cos(angle) * build.point.out, hook);
-      const tipZ: Measure = plus(eyeZ, times(Math.sin(angle) * build.point.out, hook));
+      const degrees: number = (360 * i) / build.points;
+      const tipX: Measure = times(times(cosine(degrees), build.point.out), hook);
+      const tipZ: Measure = plus(eyeZ, times(times(sine(degrees), build.point.out), hook));
       const tipY: Measure = plus(bendY, times(build.point.up, hook));
       pieces[`${id}Point-${i}`] = rodBetween(wireR, [0, bendY, eyeZ], [tipX, tipY, tipZ], {
         matter: "steel",

@@ -23,7 +23,7 @@ import { dressPieces } from "../stage-prop-parts/dressPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Shares of height and base where the author states no override. */
 const SHARES = { base: 0.45, foot: 0.15, stem: 0.45, collar: 0.62 } as const;
@@ -140,10 +140,10 @@ export function declareChessPiecePart(
       const pointR: Measure = times(crown.points.radius, headRadius);
       const orbit: Measure = times(crown.points.out, headRadius);
       for (let i: number = 0; i < crown.points.count; ++i) {
-        const angle: number = (2 * Math.PI * i) / crown.points.count;
+        const degrees: number = (360 * i) / crown.points.count;
         pieces[`point-${i}`] = ballPiece(pointR, {
           ...wood,
-          at: [times(Math.cos(angle), orbit), headTopY, times(Math.sin(angle), orbit)],
+          at: [times(cosine(degrees), orbit), headTopY, times(sine(degrees), orbit)],
         });
       }
     }

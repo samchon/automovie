@@ -2,6 +2,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 
 import { AutoMovieArchetypeSketch as Sketch } from "../../models/core/AutoMovieArchetypeSketch";
 import type { AutoMovieArchetypeStandingLamp } from "../../models/props/household/AutoMovieArchetypeStandingLamp";
+import { MEASURE } from "../authored-measures/MEASURE";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -12,6 +13,7 @@ import { composedTurn } from "../object-parts/composedTurn";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { tilted } from "../object-parts/tilted";
 import { LIGHT_COLORS } from "../practical-lighting/LIGHT_COLORS";
 
 type Measure = IObjectPart.Measure;
@@ -55,18 +57,15 @@ export function declareStandingLampPart(
   const spokes: number = params.spokes ?? BUILD.spokes;
   const wires: Record<string, IObjectPart.IPiece> = {};
   for (let index = 0; index < spokes; ++index) {
-    const angle: number = (2 * Math.PI * index) / spokes;
+    const degrees: number = (360 * index) / spokes;
     wires[`spoke${index}`] = rodPiece(scaled<string>(0.5, wire), inside, {
       ...metal,
       at: [
-        scaled<string>(0.5 * Math.sin(angle), inside),
+        MEASURE.times(0.5, MEASURE.times(MEASURE.sine(degrees), inside)),
         difference<string>(stem, scaled<string>(0.5, wire)),
-        scaled<string>(0.5 * Math.cos(angle), inside),
+        MEASURE.times(0.5, MEASURE.times(MEASURE.cosine(degrees), inside)),
       ],
-      turn: composedTurn(
-        [0, Math.sin(angle / 2), 0, Math.cos(angle / 2)],
-        OBJECT_TURNS.Y_TO_POS_Z,
-      ),
+      turn: composedTurn(tilted("y", degrees), OBJECT_TURNS.Y_TO_POS_Z),
     });
   }
   return declareObjectPart({

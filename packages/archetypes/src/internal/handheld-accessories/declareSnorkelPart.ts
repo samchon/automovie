@@ -17,7 +17,7 @@ import { SNORKEL_DRESS } from "./SNORKEL_DRESS";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times } = MEASURE;
+const { plus, less, times, arctangent } = MEASURE;
 
 const TUBE_DEFAULTS = {
   diameter: 0.022,
@@ -47,7 +47,14 @@ export function declareSnorkelPart(
   const footZ: Measure = times(way.z, reach);
   const floorY: Measure = times(2 * way.y, reach);
   const chamberH: Measure = times(-2 * way.y, reach);
-  const chamberYaw: number = Math.atan2(way.z, -way.x) * (180 / Math.PI);
+  const chamberYaw: Measure =
+    way.x < 0
+      ? arctangent(way.z / -way.x)
+      : way.x > 0
+        ? plus(way.z >= 0 ? 180 : -180, arctangent(way.z / -way.x))
+        : way.z >= 0
+          ? 90
+          : -90;
 
   return declareObjectPart({
     kg,

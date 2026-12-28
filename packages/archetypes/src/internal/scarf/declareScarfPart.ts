@@ -14,7 +14,7 @@ import { SCARF_TURNS } from "./SCARF_TURNS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 const SIDE: number = Math.SQRT2 - 1;
 const SECTION = [
@@ -185,14 +185,14 @@ export function declareScarfPart(
     { side: "left", sign: 1 as const, tailLen: leftTailLength },
     { side: "right", sign: -1 as const, tailLen: rightTailLength },
   ]) {
-    const rad: number = (sign * opening * Math.PI) / 180;
+    const degrees: number = sign * opening;
     const tailX: Measure = open
-      ? times(Math.sin(rad), round)
+      ? times(sine(degrees), round)
       : knotted
         ? 0
         : times(0.5 * sign, tailWidth);
     const tailZ: Measure = open
-      ? times(Math.cos(rad), round)
+      ? times(cosine(degrees), round)
       : knotted
         ? plus(front, times(0.5 * sign, tailDepth))
         : front;

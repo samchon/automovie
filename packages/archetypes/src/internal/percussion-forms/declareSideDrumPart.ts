@@ -10,12 +10,13 @@ import { boxPiece } from "../object-parts/boxPiece";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
 import { rodPiece } from "../object-parts/rodPiece";
+import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { drumPieces } from "./drumPieces";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /**
  * Densities of the shell and the skins as they are declared, estimates, and of the rings that
@@ -55,13 +56,16 @@ export function declareSideDrumPart(
     // and through its lug, which stands in the shell's wall.
     const rim: Measure = times(hoop.wide / 2, diameter);
     const wall: Measure = times(0.5 - shell / 2, diameter);
-    /** Half the turn of a rod about the drum's axis. */
-    const half = (index: number): number => ((0.5 + index) * Math.PI) / rods.count;
-    const out = (index: number, distance: Measure, y: Measure): IObjectPart.Point => [
-      times(Math.cos(2 * half(index)), distance),
-      y,
-      times(-Math.sin(2 * half(index)), distance),
-    ];
+    /** The turn of a rod about the drum's axis, degrees. */
+    const degrees = (index: number): number => ((0.5 + index) * 360) / rods.count;
+    const out = (index: number, distance: Measure, y: Measure): IObjectPart.Point => {
+      const turn: number = degrees(index);
+      return [
+        times(cosine(turn), distance),
+        y,
+        times(times(-1, sine(turn)), distance),
+      ];
+    };
     alike("rod", rods.count, (index) =>
       rodPiece(times(rods.thick / 2, diameter), times(1 + 2 * hoop.proud - hoop.height, depth), {
         matter: "steel",
@@ -72,7 +76,7 @@ export function declareSideDrumPart(
       boxPiece([less(rim, wall), times(rods.lug.high, depth), times(rods.lug.wide, diameter)], {
         matter: "steel",
         at: out(index, times(0.5, plus(rim, wall)), plus(foot, times(0.5, depth))),
-        turn: [0, Math.sin(half(index)), 0, Math.cos(half(index))],
+        turn: tilted("y", degrees(index)),
       }),
     );
   }

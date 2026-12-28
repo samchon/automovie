@@ -12,7 +12,7 @@ import { HAT_COLORS } from "./HAT_COLORS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Declare a brimmed hat, baseball cap or knitted beanie standing on `y = 0`, front along `+Z`. */
 export function declareHatPart(
@@ -178,15 +178,15 @@ function declareBaseballCapPart(
     middle,
     ...build.outline,
   ];
-  const pointOn = (turnDeg: number, r: Measure, y: Measure) => {
-    const rad: number = (turnDeg * Math.PI) / 180;
-    return { x: times(Math.sin(rad), r), y, z: times(Math.cos(rad), r) };
-  };
+  const pointOn = (turnDeg: number, r: Measure, y: Measure) => ({
+    x: times(sine(turnDeg), r),
+    y,
+    z: times(cosine(turnDeg), r),
+  });
 
   const pinchAt = (turnDeg: number, reach: number, rise: number): IObjectPart.Point => {
-    const rad: number = (turnDeg * Math.PI) / 180;
     const r: Measure = edge(reach);
-    return [times(Math.sin(rad), r), plus(climb(rise), times(0.5, thickness)), times(Math.cos(rad), r)];
+    return [times(sine(turnDeg), r), plus(climb(rise), times(0.5, thickness)), times(cosine(turnDeg), r)];
   };
 
   return declareObjectPart({

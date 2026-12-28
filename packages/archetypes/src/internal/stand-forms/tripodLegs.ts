@@ -5,7 +5,7 @@ import { rodBetween } from "../object-parts/rodBetween";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times, root } = MEASURE;
+const { plus, less, times, root, sine, cosine } = MEASURE;
 
 /** The clamp round the mouth of a leg's upper tube, of that tube's radius: height and radius. */
 const LOCK = [
@@ -36,8 +36,8 @@ export function tripodLegs(legs: ITripodLegs): {
   const length: Measure = root(plus(times(fall, fall), times(spread, spread)));
   const half: Measure = times(0.5 * upper, length);
   for (const [index, degrees] of [0, 120, 240].entries()) {
-    const angle: number = ((legs.first + degrees) * Math.PI) / 180;
-    const [across, ahead] = [Math.sin(angle), Math.cos(angle)];
+    const turnDeg: number = legs.first + degrees;
+    const [across, ahead]: readonly [Measure, Measure] = [sine(turnDeg), cosine(turnDeg)];
     /** A share of the way down the leg, from its pivot to the middle of its foot. */
     const down = (share: number): IObjectPart.Point => {
       const out: Measure = plus(pivot.out, times(share, spread));
@@ -80,14 +80,14 @@ export function tripodLegs(legs: ITripodLegs): {
       on: section,
     };
     // The hinge's axis turns with the leg, and about it the foot comes in.
-    const [side, front] = [Math.sin(angle / 2), Math.cos(angle / 2)].map(
-      (value) => value * Math.SQRT1_2,
-    );
+    const halfDeg: number = 0.5 * turnDeg;
+    const side: Measure = times(Math.SQRT1_2, sine(halfDeg));
+    const front: Measure = times(Math.SQRT1_2, cosine(halfDeg));
     moves[fold] = {
       type: "hinge",
       range: [0, legs.fold],
       at: down(0),
-      turn: [-side!, side!, -front!, front!],
+      turn: [times(-1, side), side, times(-1, front), front],
     };
     moves[section] = {
       type: "slide",

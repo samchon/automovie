@@ -18,7 +18,7 @@ import { HAIR_CLIP_DRESS } from "./HAIR_CLIP_DRESS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Declare a claw clip, bobby pin or headband standing on `y = 0`. */
 export function declareHairClipPart(
@@ -263,9 +263,8 @@ function declareHeadbandPart(
   const tube: Measure = times(0.5, thickness);
   const rx: Measure = plus(times(0.5, width), tube);
   const ry: Measure = plus(height, tube);
-  const rad: number = (closing * Math.PI) / 180;
-  const centerY: Measure = plus(times(Math.sin(rad), ry), tube);
-  const tipX: Measure = times(Math.cos(rad), rx);
+  const centerY: Measure = plus(times(sine(closing), ry), tube);
+  const tipX: Measure = times(cosine(closing), rx);
 
   return declareObjectPart({
     kg,

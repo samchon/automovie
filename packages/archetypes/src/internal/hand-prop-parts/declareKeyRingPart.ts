@@ -11,13 +11,14 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 import { OBJECT_TURNS } from "../object-parts/OBJECT_TURNS";
 import { declareObjectPart } from "../object-parts/declareObjectPart";
 import { ownSizes } from "../object-parts/ownSizes";
+import { tilted } from "../object-parts/tilted";
 import { composedTurn } from "../part-templates/composedTurn";
 import { torusPiece } from "../stand-forms/torusPiece";
 import { cutPiece } from "./cutPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /** Keys on a ring whose author counts none. With them the reference bunch has its mass. */
 const KEYS: number = 4;
@@ -75,13 +76,13 @@ export function declareKeyRingPart(
   };
   for (let index: number = 0; index < count; ++index) {
     const name: string = `key${index}`;
-    const half: number = ((index - (count - 1) / 2) * step * Math.PI) / 360;
-    const fan: IObjectPart.Turn = [0, 0, Math.sin(half), Math.cos(half)];
-    const [across, down] = [Math.sin(2 * half), Math.cos(2 * half)];
+    const degrees: number = (index - (count - 1) / 2) * step;
+    const fan: IObjectPart.Turn = tilted("z", degrees);
+    const [across, down]: readonly [Measure, Measure] = [sine(degrees), cosine(degrees)];
     /** A place on the key's middle line, so far below the edge that hangs on the wire. */
     const at = (below: Measure): IObjectPart.Point => [
       times(across, plus(hangs, below)),
-      times(-down, plus(hangs, below)),
+      times(times(-1, down), plus(hangs, below)),
       0,
     ];
     // The key's own `+X` points down its blade and its own `+Z` along the wire.

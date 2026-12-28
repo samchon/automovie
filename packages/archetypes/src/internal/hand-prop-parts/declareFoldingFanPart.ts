@@ -16,7 +16,7 @@ import { cutPiece } from "./cutPiece";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, less, times } = MEASURE;
+const { plus, less, times, sine } = MEASURE;
 
 /** Density of a thin wooden blade whose lights are not in its solid, kg/m³. */
 const PIERCED: number = 440;
@@ -49,7 +49,7 @@ export function declareFoldingFanPart(
     times(Math.PI / 2, times(foot, foot)),
     times(2, times(foot, stick)),
     times(plus(foot, tip), less(high, stick)),
-    times(capOf(build.corner) * (1 - build.shoulder), times(tip, radius)),
+    times(times(capOf(build.corner), 1 - build.shoulder), times(tip, radius)),
   );
   const moveOf = (index: number): string | undefined =>
     index === 0 ? undefined : index === last ? "spread" : `rib${index}`;
@@ -135,7 +135,7 @@ export function declareFoldingFanPart(
  * What the round of a tip encloses over the shoulder, of its half width times its height: a
  * sector of the ellipse and the triangle on either side of it.
  */
-function capOf(corner: number): number {
+function capOf(corner: number): Measure {
   const angle: number = (corner * Math.PI) / 180;
-  return Math.PI / 2 - angle + Math.sin(angle);
+  return plus(Math.PI / 2 - angle, sine(corner));
 }

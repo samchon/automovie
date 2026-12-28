@@ -3,7 +3,7 @@ import type { IObjectPart } from "../object-parts/IObjectPart";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, times } = MEASURE;
+const { plus, times, sine, cosine } = MEASURE;
 
 /** Corners of the round tube's section. */
 const CORNERS: number = 12;
@@ -25,10 +25,10 @@ export function torusPiece(
     shape: {
       type: "ring",
       profile: Array.from({ length: CORNERS }, (_, corner) => {
-        const angle: number = (2 * Math.PI * corner) / CORNERS;
+        const degrees: number = (360 * corner) / CORNERS;
         return {
-          x: plus(radius, times(Math.cos(angle), tube)),
-          y: times(Math.sin(angle), tube),
+          x: plus(radius, times(cosine(degrees), tube)),
+          y: times(sine(degrees), tube),
         };
       }),
     },

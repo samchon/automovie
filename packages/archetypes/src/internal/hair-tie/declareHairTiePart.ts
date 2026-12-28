@@ -13,7 +13,7 @@ import { HAIR_TIE_LOOKS } from "./HAIR_TIE_LOOKS";
 
 type Measure = IObjectPart.Measure;
 
-const { less, times } = MEASURE;
+const { less, times, sine, cosine } = MEASURE;
 
 /** An elastic hair band or scrunchie lying flat on `y = 0`, stretching apart along `X`. */
 export function declareHairTiePart(
@@ -27,9 +27,8 @@ export function declareHairTiePart(
 
   const tube: Measure = times(0.5, thickness);
   const radius: Measure = less(times(0.5, diameter), tube);
-  const spanRad: number = (7.5 * Math.PI) / 180;
-  const strandLen: Measure = times(2 * Math.sin(spanRad), radius);
-  const strandZ: Measure = times(Math.cos(spanRad), radius);
+  const strandLen: Measure = times(times(2, sine(7.5)), radius);
+  const strandZ: Measure = times(cosine(7.5), radius);
 
   const bend = (from: number, to: number, on: string): IObjectPart.IPiece => ({
     shape: {

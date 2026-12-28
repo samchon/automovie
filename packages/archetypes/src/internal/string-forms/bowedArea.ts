@@ -5,7 +5,7 @@ import { BOUT_ENDS } from "../stringed-instruments/BOUT_ENDS";
 
 type Measure = IObjectPart.Measure;
 
-const { plus, times } = MEASURE;
+const { plus, less, times, sine, cosine } = MEASURE;
 
 /**
  * The area inside `bowedOutline`, by which the plates and ribs of a body take their part of its
@@ -27,26 +27,32 @@ export function bowedArea(
   const lower: IArc = arcOf(form.lower, form.lower, -90, lowerEnd);
   const upper: IArc = arcOf(1 - form.upper, form.upper, -upperEnd, 90);
   // Straight lines join the bouts and the corners of the waist.
-  let waisted: number = 0;
-  let before: number = lower.end.up;
+  let waisted: Measure = 0;
+  let before: Measure = lower.end.up;
   for (const [index, point] of waist.entries()) {
-    const after: number = waist[index + 1]?.up ?? upper.start.up;
-    waisted += 0.5 * point.wide * (after - before);
+    const after: Measure = waist[index + 1]?.up ?? upper.start.up;
+    waisted = plus(waisted, times(0.5 * point.wide, less(after, before)));
     before = point.up;
   }
-  const lowerShare: number =
-    lower.area + 0.5 * lower.end.wide * ((waist[0]?.up ?? upper.start.up) - lower.end.up);
-  const upperShare: number =
-    upper.area +
-    0.5 * upper.start.wide * (upper.start.up - (waist[waist.length - 1]?.up ?? lower.end.up));
+  const lowerShare: Measure = plus(
+    lower.area,
+    times(times(0.5, lower.end.wide), less(waist[0]?.up ?? upper.start.up, lower.end.up)),
+  );
+  const upperShare: Measure = plus(
+    upper.area,
+    times(
+      times(0.5, upper.start.wide),
+      less(upper.start.up, waist[waist.length - 1]?.up ?? lower.end.up),
+    ),
+  );
   // Both halves of the body are alike.
   const whole: number = 2 * grow * grow;
   return times(
     size.bodyLength,
     plus(
-      times(whole * lowerShare, size.lowerBout),
-      times(whole * waisted, size.waist),
-      times(whole * upperShare, size.upperBout),
+      times(times(whole, lowerShare), size.lowerBout),
+      times(times(whole, waisted), size.waist),
+      times(times(whole, upperShare), size.upperBout),
     ),
   );
 }
@@ -54,23 +60,23 @@ export function bowedArea(
 /** One side of a round bout, in shares of its own width and of the body's length. */
 interface IArc {
   /** Between the arc and the body's middle line. */
-  readonly area: number;
+  readonly area: Measure;
   readonly start: IEnd;
   readonly end: IEnd;
 }
-type IEnd = Readonly<Record<"wide" | "up", number>>;
+type IEnd = Readonly<Record<"wide" | "up", Measure>>;
 
 /** The arc about a middle this far up the body, between two angles from its widest place. */
 function arcOf(middle: number, half: number, from: number, to: number): IArc {
   const angle = (degrees: number): number => (degrees * Math.PI) / 180;
   const at = (degrees: number): IEnd => ({
-    wide: 0.5 * Math.cos(angle(degrees)),
-    up: middle + half * Math.sin(angle(degrees)),
+    wide: times(0.5, cosine(degrees)),
+    up: plus(middle, times(half, sine(degrees))),
   });
-  const primitive = (degrees: number): number =>
-    0.5 * angle(degrees) + 0.25 * Math.sin(2 * angle(degrees));
+  const primitive = (degrees: number): Measure =>
+    plus(0.5 * angle(degrees), times(0.25, sine(2 * degrees)));
   return {
-    area: 0.5 * half * (primitive(to) - primitive(from)),
+    area: times(0.5 * half, less(primitive(to), primitive(from))),
     start: at(from),
     end: at(to),
   };
