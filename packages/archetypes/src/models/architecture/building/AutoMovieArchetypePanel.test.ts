@@ -15,6 +15,7 @@ import { test } from "vitest";
 import { AutoMovieArchetypeEnvironment } from "../../../environments/AutoMovieArchetypeEnvironment";
 import { AutoMovieArchetypeSpace } from "../../../environments/AutoMovieArchetypeSpace";
 import { PART_FRAMES } from "../../../internal/part-templates/PART_FRAMES";
+import { assertPartDualDetail } from "../../../internal/test/archetypes/assertPartDualDetail";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypePanel as P } from "./AutoMovieArchetypePanel";
@@ -297,4 +298,12 @@ test("evaluates opposite-signed saloon leaf swing, changing clear passage polygo
   } finally {
     compiler.close();
   }
+});
+
+test("preserves physics, sites, and joints while adding distinct high-detail panels", () => {
+  assertPartDualDetail({
+    pivot: P.pivot(),
+    doubleSwing: P.doubleSwing(),
+    slide: P.slide(),
+  });
 });

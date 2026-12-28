@@ -5,6 +5,7 @@ import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetyp
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { declarePanelLeafPart } from "./declarePanelLeafPart";
@@ -109,6 +110,7 @@ export function declareDoubleSwingPanelPart(
                 material,
               },
             },
+            drawing: JOINERY_DRESSES.leaf,
           }),
         );
 

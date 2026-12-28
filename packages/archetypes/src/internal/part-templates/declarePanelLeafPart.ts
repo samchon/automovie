@@ -4,6 +4,7 @@ import type { AutoMovieArchetypePanel } from "../../models/architecture/building
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { partFrame } from "./partFrame";
 import { partPort } from "./partPort";
@@ -52,6 +53,6 @@ export function declarePanelLeafPart(
         material,
       },
     },
-    ...(params.drawing !== undefined ? { drawing: params.drawing } : {}),
+    drawing: params.drawing ?? JOINERY_DRESSES.leaf,
   });
 }

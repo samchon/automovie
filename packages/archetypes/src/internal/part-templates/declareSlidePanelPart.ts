@@ -3,6 +3,7 @@ import type { IAutoMoviePartAssembly } from "@automovie/interface";
 import type { AutoMovieArchetypePanel } from "../../models/architecture/building/AutoMovieArchetypePanel";
 import { AutoMovieArchetypePart as A } from "../../models/core/AutoMovieArchetypePart";
 import { scaled } from "../authored-measures/scaled";
+import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
 import { PART_FRAMES } from "./PART_FRAMES";
 import { asPartUse } from "./asPartUse";
 import { partFrame } from "./partFrame";
@@ -79,6 +80,7 @@ export function declareSlidePanelPart(
                 material,
               },
             },
+            drawing: JOINERY_DRESSES.leaf,
           }),
         );
 
