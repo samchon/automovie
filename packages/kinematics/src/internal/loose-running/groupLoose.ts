@@ -302,6 +302,22 @@ export function groupLoose(
     })),
   ].filter(({ among }) => among.length > 0);
   findings.push(...tellFreed(timed, lagging));
+  const drawnReaches: Map<object, Map<number, number>> = new Map();
+  const reachOfLoose = (one: ILooseRequest.IMember): number => {
+    const rig = releaseJoints(staging, [one]).bodies[one.part.body]!.rig;
+    let byPart: Map<number, number> | undefined = drawnReaches.get(rig);
+    if (byPart === undefined) {
+      byPart = new Map();
+      drawnReaches.set(rig, byPart);
+    }
+    const part: number = one.part.loose!;
+    let reach: number | undefined = byPart.get(part);
+    if (reach === undefined) {
+      reach = drawnReach(passes, rig, part, gravity);
+      byPart.set(part, reach);
+    }
+    return reach;
+  };
   const requests: readonly ILooseRequest[] = groupings.flatMap((
     { among, ...held },
   ) => {
@@ -313,7 +329,7 @@ export function groupLoose(
         reach:
           one.part.loose === null
             ? 2 * reachOf(passes, staging.bodies[one.part.body]!.rig)
-            : drawnReach(passes, releaseJoints(staging, [one]).bodies[one.part.body]!.rig, one.part.loose, gravity),
+            : reachOfLoose(one),
       })),
       leaders,
       contacts: contactsOfLoose(timed, movesIn(staging, among)),

@@ -141,21 +141,40 @@ export function measureClearances(
     all: readonly IPair[],
     time: IAutoMovieMotionInterval,
   ): void {
+    const clear = (least: number): IKnownPair => ({
+      interval: time, answer: "clear", worst: null, missing: null, least,
+    });
+    const remaining: IPair[] = [];
     const apart: Set<number> = new Set();
     for (let i: number = 0; i < all.length; ++i) {
-      const { a, b, law } = all[i]!;
+      const pair: IPair = all[i]!;
+      const { a, b, law } = pair;
+      // Ask the recalled independent proof first for same-body pairs so unchanged links skip the box bound.
+      if (props.last && a.body === b.body && law.type !== "inside") {
+        const previous = earlier(a, b, law, time);
+        const bound = previous && "whole" in previous && previous.independent
+          ? previous.whole[0] : undefined;
+        if (
+          bound?.answer === "clear" &&
+          bound.least !== null &&
+          bound.least > 0 &&
+          bound.least > law.gap
+        ) {
+          add(pair, clear(bound.least));
+          continue;
+        }
+      }
+      remaining.push(pair);
       if (law.type === "inside") continue;
       apart.add(a.body);
       apart.add(b.body);
     }
+    if (remaining.length === 0) return;
     const distance: ReturnType<typeof boundApartLinks> | null = apart.size > 0
       ? boundApartLinks(motion, [...apart], time)
       : null;
-    const clear = (least: number): IKnownPair => ({
-      interval: time, answer: "clear", worst: null, missing: null, least,
-    });
     const asked: IPair[] = [];
-    for (const pair of all) {
+    for (const pair of remaining) {
       const { a, b, law } = pair;
       // `boundApartLinks` returns 0 on AABB overlap or missing links, so only strictly positive separation proves clearance.
       const least: number = law.type === "inside" || distance === null
@@ -165,14 +184,7 @@ export function measureClearances(
         asked.push(pair);
         continue;
       }
-      // A common carrier can translate an unchanged pair farther from
-      // the world origin, widening both boxes by more rounding. Keep
-      // the stronger bound only for the same whole independent proof.
-      const previous = props.last && a.body === b.body ? earlier(a, b, law, time) : null;
-      const bound = previous && "whole" in previous && previous.independent
-        ? previous.whole[0] : undefined;
-      add(pair, clear(bound?.answer === "clear" && bound.least !== null
-        ? Math.max(least, bound.least) : least));
+      add(pair, clear(least));
     }
     if (asked.length === 0) return;
     const nearSet: Set<ISolidUnit> = new Set();

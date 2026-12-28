@@ -1,6 +1,7 @@
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoMovieKinematicsClearanceMeasuring";
@@ -36,7 +37,7 @@ export function prepareReader(
     [],
     ground.pairs,
   );
-  let cuts: readonly number[] | undefined;
+  const turnsCache: Map<IAutoMovieStagedCurve, (readonly number[] | undefined)[]> = new Map();
   const stages: Pick<AutoMovieKinematicsClearanceMeasuring.IReader, "during" | "seconds"> = {
     during: (
       interval: IAutoMovieMotionInterval,
@@ -49,10 +50,8 @@ export function prepareReader(
           table.pairsOf(table.during(table.times[index]!), table.moves),
         interval,
       ),
-    seconds: (interval) => {
-      cuts ??= readerCuts(pieces, table.times);
-      return seenSeconds(interval, cuts);
-    },
+    seconds: (interval) =>
+      seenSeconds(interval, readerCuts(pieces, table.times, interval, turnsCache)),
   };
   if (need === "stages") return stages;
   const ranked: Map<IPairTable.IDuring, ITravelSlice["pairs"]> = new Map();

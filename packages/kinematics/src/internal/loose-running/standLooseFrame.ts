@@ -23,6 +23,7 @@ import { frameMotion } from "../frame-moving/frameMotion";
 import { placeFramesIn } from "../frame-moving/placeFramesIn";
 import { readPose } from "../frame-moving/readPose";
 import { relationsRead } from "../frame-moving/relationsRead";
+import { bodiesRead } from "../frame-owners/bodiesRead";
 import { partOfFrame } from "../frame-owners/partOfFrame";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -162,11 +163,20 @@ export function standLooseFrame(
       if (at === null) return null;
       placed.push({ frame, at, velocity: null });
     }
+    const relations: readonly number[] = [
+      ...relationsRead(staging, seconds, [frames[loose]!], second),
+    ];
+    const needed: Set<number> = new Set(bodiesRead(staging, frames[loose]!));
+    for (let i: number = 0; i < relations.length; ++i) {
+      const { frames: relFrames } = staging.statements[relations[i]!]!;
+      for (let f: number = 0; f < relFrames.length; ++f)
+        for (const body of bodiesRead(staging, relFrames[f]!)) needed.add(body);
+    }
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
       passes,
       staging,
       pieces,
-      bodies: staging.bodies.keys(),
+      bodies: needed,
       second,
       side,
     });
@@ -176,7 +186,7 @@ export function standLooseFrame(
       staging,
       pose: pose.value,
       frames: [frames[loose]!],
-      relations: relationsRead(staging, seconds, [frames[loose]!], second),
+      relations,
       loose: placed,
     });
     return read.success ? read.value[0]!.at.rotation : null;

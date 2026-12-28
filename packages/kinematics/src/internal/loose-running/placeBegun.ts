@@ -39,8 +39,20 @@ export function placeBegun(
   second: number,
 ): (frame: IAutoMovieResolvedFrame) => IAutoMovieRigidTransform | null {
   const { passes, staging } = timed;
+  const statesByBody: Map<number, Map<number | null, IState>> = new Map();
+  for (let i: number = 0; i < states.length; ++i) {
+    const one: IState = states[i]!;
+    let byLoose: Map<number | null, IState> | undefined = statesByBody.get(one.part.body);
+    if (byLoose === undefined) {
+      byLoose = new Map();
+      statesByBody.set(one.part.body, byLoose);
+    }
+    if (!byLoose.has(one.part.loose)) byLoose.set(one.part.loose, one);
+  }
   const stateOf = (body: number, loose: number | null): IState | undefined =>
-    states.find(({ part }) => part.body === body && part.loose === loose);
+    statesByBody.get(body)?.get(loose);
+  const sweptFramesByBody: Map<number, Float64Array | null> = new Map();
+  const looseLinkIndexByBody: Map<number, Map<number, readonly [loose: number, at: number]>> = new Map();
   const ledAt = (frame: IAutoMovieResolvedFrame): IMoving | null => {
     const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
       timed,
@@ -62,14 +74,23 @@ export function placeBegun(
       ? stateOf(body, null)
       : undefined;
     if (free !== undefined) return frameOfLink(free.places, 0);
-    for (const loose of (rig.rig.loose ?? []).keys()) {
-      const at: number = looseLinks(rig, loose).indexOf(link);
-      const state: IState | undefined = at === -1
-        ? undefined
-        : stateOf(body, loose);
-      if (state !== undefined) return frameOfLink(state.places, at);
+    let linkMap = looseLinkIndexByBody.get(body);
+    if (linkMap === undefined) {
+      linkMap = new Map();
+      const looseList = rig.rig.loose ?? [];
+      for (let loose: number = 0; loose < looseList.length; ++loose) {
+        if (stateOf(body, loose) === undefined) continue;
+        const links: readonly number[] = looseLinks(rig, loose);
+        for (let at: number = 0; at < links.length; ++at) {
+          const ownLink: number = links[at]!;
+          if (!linkMap.has(ownLink)) linkMap.set(ownLink, [loose, at]);
+        }
+      }
+      looseLinkIndexByBody.set(body, linkMap);
     }
-    return null;
+    const found = linkMap.get(link);
+    if (found === undefined) return null;
+    return frameOfLink(stateOf(body, found[0])!.places, found[1]);
   };
   /** A link that something loose carries. Joints between the two follow the finished movement. */
   const looseLinkAt = (
@@ -85,27 +106,31 @@ export function placeBegun(
       );
       if (placed === null) continue;
       if (above === link) return placed;
-      const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-        passes,
-        staging,
-        pieces: standRoot(pieces, body),
-        bodies: [body],
-        second,
-        side: "right",
-      });
-      const pose: IAutoMovieResolvedPose.IBody | undefined = read.success
-        ? read.value.bodies[0]
-        : undefined;
-      // Without a movement of the body its joints are at rest.
-      const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
-        rig,
-        pose: pose ?? { body, root: WORLD.at, values: Float64Array.from(rig.coordinates, (
-          { rest },
-        ) => rest), velocity: null, rates: null },
-        want: {},
-      });
-      if (!swept.success) return null;
-      const { frames } = swept.value;
+      let frames: Float64Array | null | undefined = sweptFramesByBody.get(body);
+      if (frames === undefined) {
+        const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+          passes,
+          staging,
+          pieces: standRoot(pieces, body),
+          bodies: [body],
+          second,
+          side: "right",
+        });
+        const pose: IAutoMovieResolvedPose.IBody | undefined = read.success
+          ? read.value.bodies[0]
+          : undefined;
+        // Without a movement of the body its joints are at rest.
+        const swept: ReturnType<typeof passes.sweepTree> = passes.sweepTree({
+          rig,
+          pose: pose ?? { body, root: WORLD.at, values: Float64Array.from(rig.coordinates, (
+            { rest },
+          ) => rest), velocity: null, rates: null },
+          want: {},
+        });
+        frames = swept.success ? swept.value.frames : null;
+        sweptFramesByBody.set(body, frames);
+      }
+      if (frames === null) return null;
       return AutoMovieGeometryRigidTransform.prepareCompose(placed)(
         relativeTo(frameOfLink(frames, above), frameOfLink(frames, link)),
       );

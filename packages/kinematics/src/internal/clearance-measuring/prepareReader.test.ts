@@ -1,3 +1,4 @@
+import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -11,6 +12,7 @@ import { createBlockRig } from "../test/trial/createBlockRig";
 import { spanOf } from "../test/trial/spanOf";
 import { prepareMovementGround } from "./prepareMovementGround";
 import { prepareReader } from "./prepareReader";
+import { readerCuts } from "./readerCuts";
 
 const block = (id: string) => createBlockRig({ id, half: { x: 0.1, y: 0.1, z: 0.1 }, mass: 1, sites: [] });
 
@@ -103,4 +105,44 @@ test("C10: prepareReader indexes piece interval borders once across many time sl
   const fullReads: number = countIntervalReads();
   // One pass to gather piece borders instead of scanning all pieces for every table time slice.
   assert.equal(fullReads - stagesReads, sliceCount);
+});
+
+test("C10: readerCuts skips curves outside the requested window and solves shared curves once", (): void => {
+  const base = pass("release");
+  const basePiece = base.pieces[0]!;
+  let earlyReads: number = 0;
+  let lateReads: number = 0;
+  const makeCountedCurve = (start: number, end: number, onRead: () => void): IAutoMovieStagedCurve => {
+    const raw: Float64Array = Float64Array.of(0, 1, -1, 0.25, 0, 0, 0, 0, 0, 0, 0, 0);
+    return {
+      kind: "place",
+      width: 3,
+      times: Float64Array.of(start, end),
+      get coefficients(): Float64Array {
+        onRead();
+        return raw;
+      },
+    };
+  };
+  const sharedEarly = makeCountedCurve(0, 1, () => { ++earlyReads; });
+  const lateOnly = makeCountedCurve(1, 2, () => { ++lateReads; });
+  const pieces: readonly IAutoMovieResolvedPieces[] = [
+    { ...basePiece, interval: { start: 0, end: 0.5 }, place: sharedEarly, attitude: null, coordinates: [] },
+    { ...basePiece, interval: { start: 0.5, end: 1 }, place: sharedEarly, attitude: null, coordinates: [] },
+    { ...basePiece, interval: { start: 1, end: 2 }, place: lateOnly, attitude: null, coordinates: [] },
+  ];
+  const laws = [{ start: 0, end: 1 }, { start: 1, end: 2 }];
+  const cache = new Map();
+  const earlyCuts = readerCuts(pieces, laws, { start: 0, end: 1 }, cache);
+  assert.ok(earlyCuts.length >= 2);
+  // Shared curve solved once across both [0, 0.5] and [0.5, 1] pieces; late curve outside [0, 1] untouched.
+  assert.equal(lateReads, 0);
+  const readsAfterEarly: number = earlyReads;
+  assert.ok(readsAfterEarly >= 1);
+  // Second query on [0, 1] with the same cache reads zero additional coefficients.
+  readerCuts(pieces, laws, { start: 0, end: 1 }, cache);
+  assert.equal(earlyReads, readsAfterEarly);
+  // Positive control: widening the window to [0, 2] reads the late curve.
+  readerCuts(pieces, laws, { start: 0, end: 2 }, cache);
+  assert.ok(lateReads > 0);
 });

@@ -9,57 +9,109 @@ import type {
 export function readerCuts(
   pieces: readonly IAutoMovieResolvedPieces[],
   laws: readonly IAutoMovieMotionInterval[],
+  window?: IAutoMovieMotionInterval,
+  turnsCache: Map<IAutoMovieStagedCurve, (readonly number[] | undefined)[]> = new Map(),
 ): readonly number[] {
   const cuts: Set<number> = new Set();
   for (const { start, end } of laws) {
+    if (window !== undefined && (end < window.start || start > window.end))
+      continue;
     cuts.add(start);
     cuts.add(end);
   }
+  const seenCurveIntervals: Map<IAutoMovieStagedCurve, IAutoMovieMotionInterval[]> = new Map();
   for (const { interval, place, attitude, coordinates, parted } of pieces) {
+    if (window !== undefined && (interval.end < window.start || interval.start > window.end))
+      continue;
     cuts.add(interval.start);
     cuts.add(interval.end);
-    if (place !== null) add(place, interval);
-    if (attitude !== null) add(attitude, interval);
-    for (const curve of coordinates) if (curve !== null) add(curve, interval);
+    const clip: IAutoMovieMotionInterval = window === undefined
+      ? interval
+      : {
+          start: Math.max(interval.start, window.start),
+          end: Math.min(interval.end, window.end),
+        };
+    if (place !== null) add(place, clip);
+    if (attitude !== null) add(attitude, clip);
+    for (const curve of coordinates) if (curve !== null) add(curve, clip);
     for (const part of parted ?? []) {
-      add(part.place, interval);
-      add(part.attitude, interval);
+      add(part.place, clip);
+      add(part.attitude, clip);
     }
   }
   return [...cuts];
 
   function add(
-    { coefficients, repeats, times, width }: IAutoMovieStagedCurve,
+    curve: IAutoMovieStagedCurve,
     { start, end }: IAutoMovieMotionInterval,
   ): void {
+    if (start >= end) return;
+    let covered: IAutoMovieMotionInterval[] | undefined = seenCurveIntervals.get(curve);
+    if (covered !== undefined) {
+      for (let i: number = 0; i < covered.length; ++i) {
+        const one: IAutoMovieMotionInterval = covered[i]!;
+        if (one.start <= start && end <= one.end) return;
+      }
+      covered.push({ start, end });
+    } else {
+      seenCurveIntervals.set(curve, [{ start, end }]);
+    }
+    const { repeats, times, width } = curve;
     const passes: number = repeats?.count ?? 1;
     const period: number = times[times.length - 1]! - times[0]!;
-    const first: number = Math.max(
-      0,
-      Math.floor((start - times[0]!) / period) - 1,
-    );
-    const last: number = Math.min(
-      passes - 1,
-      Math.ceil((end - times[0]!) / period) + 1,
-    );
+    const first: number = period > 0
+      ? Math.max(0, Math.floor((start - times[0]!) / period) - 1)
+      : 0;
+    const last: number = period > 0
+      ? Math.min(passes - 1, Math.ceil((end - times[0]!) / period) + 1)
+      : 0;
+    let knotTurns: (readonly number[] | undefined)[] | undefined = turnsCache.get(curve);
+    if (knotTurns === undefined) {
+      knotTurns = Array.from({ length: Math.max(0, times.length - 1) }, (): undefined => undefined);
+      turnsCache.set(curve, knotTurns);
+    }
     for (let knot: number = 0; knot + 1 < times.length; ++knot) {
       const span: number = times[knot + 1]! - times[knot]!;
-      const offsets: number[] = [0];
-      for (let axis: number = 0; axis < width; ++axis)
-        offsets.push(...AutoMovieGeometryCubicPieceOperations.cubicTurns(
-          coefficients,
-          4 * (width * knot + axis),
-          0,
-          span,
-        ));
+      let overlaps: boolean = false;
       for (let pass: number = first; pass <= last; ++pass) {
         const from: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
           times,
           knot,
           pass,
         );
-        for (const offset of offsets) {
-          const second: number = from + offset;
+        if (from + span > start && from < end) {
+          overlaps = true;
+          break;
+        }
+        if (pass + 1 === pass) break;
+      }
+      if (!overlaps) continue;
+      let offsets: readonly number[] | undefined = knotTurns[knot];
+      if (offsets === undefined) {
+        const { coefficients } = curve;
+        const found: number[] = [0];
+        for (let axis: number = 0; axis < width; ++axis)
+          found.push(...AutoMovieGeometryCubicPieceOperations.cubicTurns(
+            coefficients,
+            4 * (width * knot + axis),
+            0,
+            span,
+          ));
+        offsets = found;
+        knotTurns[knot] = offsets;
+      }
+      for (let pass: number = first; pass <= last; ++pass) {
+        const from: number = AutoMovieGeometryCubicPieceOperations.curveKnotSecond(
+          times,
+          knot,
+          pass,
+        );
+        if (from + span <= start || from >= end) {
+          if (pass + 1 === pass) break;
+          continue;
+        }
+        for (let i: number = 0; i < offsets.length; ++i) {
+          const second: number = from + offsets[i]!;
           if (start < second && second < end) cuts.add(second);
         }
         if (pass + 1 === pass) break;

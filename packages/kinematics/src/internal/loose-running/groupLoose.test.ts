@@ -229,4 +229,85 @@ describe("Loose things that are run together", (): void => {
       `free body with non-loose joints must remain a leader of its run, got [${Array.from(articulated.value[0]!.leaders)}]`,
     );
   });
+
+  test("C74: drawnReach computes exact cord and sheet reaches with single rest-array read", (): void => {
+    const cordPoints = 10;
+    const cordRest = Float64Array.from(
+      Array.from({ length: cordPoints }, (_, i) => [i, 0, 0]).flat(),
+    );
+    let restReads = 0;
+    const cordRig = {
+      rig: {
+        loose: [{
+          type: "cord" as const,
+          id: "rope",
+          rest: cordRest,
+          closed: false,
+          radius: 0.05,
+          density: 1,
+          stretch: null,
+          bend: 0,
+          fixed: [],
+        }],
+      },
+      links: [],
+    };
+    const countedCord = {
+      ...cordRig,
+      rig: {
+        loose: [{
+          ...cordRig.rig.loose[0]!,
+          get rest(): Float64Array {
+            ++restReads;
+            return cordRest;
+          },
+        }],
+      },
+    };
+    const openReach = drawnReach({} as never, countedCord as never, 0, 9.81);
+    // Open cord of 9 unit segments -> longest = 9, 2 * 9 + 2 * 0.05 = 18.1; rest read once.
+    assert.ok(Math.abs(openReach - 18.1) < 1e-12, `open cord reach ${openReach}`);
+    assert.equal(restReads, 1);
+
+    // Closed 4-point unit square -> longest shortest path from 0 is 2 (to opposite corner), 2 * 2 + 0.1 = 4.1.
+    const squareRest = Float64Array.of(0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0);
+    const closedRig = {
+      rig: {
+        loose: [{
+          type: "cord" as const,
+          id: "loop",
+          rest: squareRest,
+          closed: true,
+          radius: 0.05,
+          density: 1,
+          stretch: null,
+          bend: 0,
+          fixed: [],
+        }],
+      },
+      links: [],
+    };
+    const closedReach = drawnReach({} as never, closedRig as never, 0, 9.81);
+    assert.ok(Math.abs(closedReach - 4.1) < 1e-12, `closed cord reach ${closedReach}`);
+
+    // Sheet of 2 triangles forming a 1x1 square with diagonal (0,2) of length sqrt(2) -> longest from 0 is sqrt(2).
+    const sheetRig = {
+      rig: {
+        loose: [{
+          type: "sheet" as const,
+          id: "cloth",
+          rest: squareRest,
+          triangles: Uint32Array.of(0, 1, 2, 0, 2, 3),
+          thickness: 0.02,
+          density: 1,
+          stretch: null,
+          bend: 0,
+          fixed: [],
+        }],
+      },
+      links: [],
+    };
+    const sheetReach = drawnReach({} as never, sheetRig as never, 0, 9.81);
+    assert.ok(Math.abs(sheetReach - (2 * Math.sqrt(2) + 0.02)) < 1e-12, `sheet reach ${sheetReach}`);
+  });
 });

@@ -19,7 +19,8 @@ export function poseBegun(
   body: number,
   second: number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> {
-  if (second <= seconds[staging.bodies[body]!.from]!) {
+  const resolvedBody = staging.bodies[body]!;
+  if (resolvedBody.start !== null && second <= seconds[resolvedBody.from]!) {
     const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
       { passes, staging },
     );

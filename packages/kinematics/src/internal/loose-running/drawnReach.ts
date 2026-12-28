@@ -40,24 +40,11 @@ export function drawnReach(
     });
     return 2 * Math.max(0, ...reaches);
   }
-  const { edges, thickness, stretch, weight } = readMatter(loose);
   const places: readonly IAutoMovieVector3[] = placesOf(loose);
-  const ways: number[] = places.map((_, point) => (point === 0 ? 0 : Infinity));
-  // Each round carries the ways on by one edge, and the matter has no more edges in a row than points.
-  for (let more: boolean = true; more; ) {
-    more = false;
-    for (const [a, b] of edges) {
-      const length: number = AutoMovieGeometryVector3.distance(
-        places[a]!,
-        places[b]!,
-      );
-      if (ways[a]! + length < ways[b]!)
-        [ways[b], more] = [ways[a]! + length, true];
-      if (ways[b]! + length < ways[a]!)
-        [ways[a], more] = [ways[b]! + length, true];
-    }
-  }
-  const longest: number = Math.max(0, ...ways);
+  const { edges, thickness, stretch, weight } = readMatter(loose, places);
+  const longest: number = loose.type === "cord"
+    ? longestOnCord(places, loose.closed)
+    : longestFromZero(places, edges);
   const { carries = [] } = loose;
   const load: number = carries.reduce(
     (sum, { mass = 0 }) => sum + mass,
@@ -73,6 +60,104 @@ export function drawnReach(
     (longest === 0 ? 0 : 2 * longest * (1 + strain)) +
     Math.max(thickness, ...carries.map(({ reach = 0 }) => 2 * reach))
   );
+}
+
+/** Longest shortest-path distance from point 0 along a cord in O(N) without graph relaxation. */
+function longestOnCord(
+  places: readonly IAutoMovieVector3[],
+  closed: boolean,
+): number {
+  const n: number = places.length;
+  if (n <= 1) return 0;
+  const prefix: Float64Array = new Float64Array(n);
+  for (let i: number = 1; i < n; ++i)
+    prefix[i] = prefix[i - 1]! + AutoMovieGeometryVector3.distance(places[i - 1]!, places[i]!);
+  if (!closed) return prefix[n - 1]!;
+  const total: number = prefix[n - 1]! + AutoMovieGeometryVector3.distance(places[n - 1]!, places[0]!);
+  let longest: number = 0;
+  for (let i: number = 1; i < n; ++i) {
+    const forward: number = prefix[i]!;
+    const backward: number = total - forward;
+    const dist: number = forward < backward ? forward : backward;
+    if (dist > longest) longest = dist;
+  }
+  return longest;
+}
+
+/** Longest shortest-path distance from point 0 on an undirected mesh via Dijkstra with precomputed edge lengths. */
+function longestFromZero(
+  places: readonly IAutoMovieVector3[],
+  edges: readonly (readonly [number, number])[],
+): number {
+  const n: number = places.length;
+  if (n <= 1) return 0;
+  const adjTo: number[][] = Array.from({ length: n }, (): number[] => []);
+  const adjLen: number[][] = Array.from({ length: n }, (): number[] => []);
+  const seen: Set<number> = new Set();
+  for (let i: number = 0; i < edges.length; ++i) {
+    const [a, b] = edges[i]!;
+    if (a === b) continue;
+    const key: number = a < b ? a * n + b : b * n + a;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const len: number = AutoMovieGeometryVector3.distance(places[a]!, places[b]!);
+    adjTo[a]!.push(b);
+    adjLen[a]!.push(len);
+    adjTo[b]!.push(a);
+    adjLen[b]!.push(len);
+  }
+  const dist: Float64Array = new Float64Array(n).fill(Infinity);
+  dist[0] = 0;
+  const heapNode: number[] = [0];
+  const heapDist: number[] = [0];
+  while (heapNode.length > 0) {
+    const u: number = heapNode[0]!;
+    const d: number = heapDist[0]!;
+    const lastNode: number = heapNode.pop()!;
+    const lastDist: number = heapDist.pop()!;
+    if (heapNode.length > 0) {
+      let i: number = 0;
+      const half: number = heapNode.length >>> 1;
+      while (i < half) {
+        let child: number = (i << 1) + 1;
+        const right: number = child + 1;
+        if (right < heapNode.length && heapDist[right]! < heapDist[child]!)
+          child = right;
+        if (lastDist <= heapDist[child]!) break;
+        heapNode[i] = heapNode[child]!;
+        heapDist[i] = heapDist[child]!;
+        i = child;
+      }
+      heapNode[i] = lastNode;
+      heapDist[i] = lastDist;
+    }
+    if (d > dist[u]!) continue;
+    const neighbors: number[] = adjTo[u]!;
+    const lengths: number[] = adjLen[u]!;
+    for (let k: number = 0; k < neighbors.length; ++k) {
+      const v: number = neighbors[k]!;
+      const next: number = d + lengths[k]!;
+      if (next < dist[v]!) {
+        dist[v] = next;
+        let i: number = heapNode.length;
+        heapNode.push(v);
+        heapDist.push(next);
+        while (i > 0) {
+          const parent: number = (i - 1) >>> 1;
+          if (heapDist[parent]! <= next) break;
+          heapNode[i] = heapNode[parent]!;
+          heapDist[i] = heapDist[parent]!;
+          i = parent;
+        }
+        heapNode[i] = v;
+        heapDist[i] = next;
+      }
+    }
+  }
+  let longest: number = 0;
+  for (let i: number = 0; i < n; ++i)
+    if (dist[i]! > longest) longest = dist[i]!;
+  return longest;
 }
 
 /** What of a part of points bounds its reach. */
@@ -91,8 +176,8 @@ interface IDrawn {
 
 function readMatter(
   loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>,
+  places: readonly IAutoMovieVector3[],
 ): IDrawn {
-  const places: readonly IAutoMovieVector3[] = placesOf(loose);
   const far = (a: number, b: number): number => AutoMovieGeometryVector3.distance(
     places[a]!,
     places[b]!,
