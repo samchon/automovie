@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
@@ -38,4 +39,21 @@ test.each([1, 2])("assigns each corner once across %i copies of a junction", (co
     }
   }
   assert.equal(reads, indices.length);
+  // The collinear test rows can be indexed but cannot be drawn.
+  const made = AutoMovieGeometryModel.assembleModel(model);
+  assert.ok(!made.success && !made.value);
+  assert.match(made.errors[0]!.reason, /degenerate/);
+});
+
+test("a flat triangle reports its part while an independent patch remains visible", () => {
+  const model = buildHumanShapeModel("patches", {
+    indices: Uint32Array.of(0, 1, 2, 3, 4, 5),
+    positions: Float64Array.of(0, 0, 0, 1, 0, 0, 2, 0, 0, 0, 1, 0, 1, 1, 0, 0, 2, 0),
+    normals: Float64Array.from({ length: 18 }, (_, i) => i % 3 === 2 ? 1 : 0),
+    owners: Int32Array.of(0, 0, 0, 1, 1, 1), parts: ["bad", "good"], notes: [], charts: new Float64Array(),
+  });
+  const made = AutoMovieGeometryModel.assembleModel(model);
+  assert.ok(!made.success && made.value);
+  assert.deepEqual(made.errors[0]!.via?.[0]?.segments, ["parts", 0, "shape"]);
+  assert.deepEqual(made.value.parts.map(({ id }) => id), ["good"]);
 });

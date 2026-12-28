@@ -1,4 +1,4 @@
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type { IAutoMovieCompilerModelProvider, IAutoMovieModelPart } from "@automovie/interface";
 
 import type { IHumanSurface } from "../../internal/profile-loft/IHumanSurface";
 import { ownHumanShapeFace } from "./ownHumanShapeFace";
@@ -7,7 +7,7 @@ import { ownHumanShapeFace } from "./ownHumanShapeFace";
 export function buildHumanShapeModel(
   id: string,
   { positions, normals, indices, owners, parts }: Omit<IHumanSurface, "normals"> & { readonly normals: ArrayLike<number> },
-): IAutoMovieModel {
+): IAutoMovieCompilerModelProvider.IAssembly {
   // Append in source order. The output indices double as the source vertex
   // list until that part is numbered, so only one remapping is live at once.
   const faces: number[][] = parts.map(() => []);
@@ -42,7 +42,7 @@ export function buildHumanShapeModel(
     });
   }
   return {
-    id, name: null, origin: "generated", asset: null, body: null, parts: drawn,
+    id, name: null, body: null, parts: drawn,
     materials: [{
       id: "clay", name: null, baseColor: { r: 0.62, g: 0.58, b: 0.55, a: 1, hex: null },
       opacity: 1, metallic: 0, roughness: 0.8, emissive: null, baseColorTexture: null,

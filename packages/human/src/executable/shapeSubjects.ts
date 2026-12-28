@@ -1,3 +1,4 @@
+import { AutoMovieGeometryModel } from "@automovie/geometry";
 import type {
   IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieHumanParameters, IAutoMovieMark,
 } from "@automovie/interface";
@@ -130,13 +131,15 @@ function drawShape(id: string, selection: typeof HUMAN_SHAPE_REGIONS[string], { 
   const { count } = markHumanShape(surface.parts, sketches, () => false);
   const label: string = `${count} sketch points, ${describeHumanShape(surface)}`;
   tellHumanSkinStage(id, label);
+  const model = AutoMovieGeometryModel.assembleModel(buildHumanShapeModel(id, surface));
+  if (!model.value) throw new RangeError(`No part of ${id} could be drawn.`, { cause: model });
   return reportHumanInspection({
-    ...buildExplicitModelScene(buildHumanShapeModel(id, surface)),
+    ...buildExplicitModelScene(model.value),
     markKinds: ["sketch", "sketch/point"],
     prepareMarks,
     marks: (seconds) => prepareMarks(() => true)(seconds),
     instants: [{ seconds: 0, label }],
-  }, id, input, [...notes, ...visible]);
+  }, id, input, [...notes, ...visible], [...model.success ? [] : model.errors, ...model.warnings ?? []]);
 }
 
 

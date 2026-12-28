@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieConstructionDiagnostic, IAutoMovieHumanError, IAutoMovieInspectionDiagnostics,
+  IAutoMovieCompilerRegistry, IAutoMovieConstructionDiagnostic, IAutoMovieHumanError,
+  IAutoMovieInspectionDiagnostics, IAutoMovieModelReader,
 } from "@automovie/interface";
 import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 
@@ -7,8 +8,9 @@ import type { IAutoMovieRenderDrawScene } from "@automovie/render";
 export function reportHumanInspection(
   scene: IAutoMovieRenderDrawScene, scope: string, input: readonly IAutoMovieHumanError[],
   notes: readonly IAutoMovieConstructionDiagnostic[] = [],
+  assembly: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] = [],
 ): IAutoMovieRenderDrawScene {
-  if (!input.length && !notes.length) return scene;
+  if (!input.length && !notes.length && !assembly.length) return scene;
   const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
   for (const [index, error] of input.entries())
     findings.push({
@@ -19,6 +21,12 @@ export function reportHumanInspection(
     findings.push({
       check: "human.construction", key: String(index), code: note.contract, category: "error",
       paths: [note.node], confidence: "confirmed", message: note.detail, witness: {},
+    });
+  for (const [index, finding] of assembly.entries())
+    findings.push({
+      check: finding.producer, key: String(index), code: finding.kind, category: finding.severity,
+      paths: [[...finding.via?.flatMap(({ segments }) => segments) ?? [], ...finding.segments].join(".")],
+      confidence: "confirmed", message: finding.reason, witness: {},
     });
   const coverage = findings.map(({ check, key, paths }) => ({
     check, key, paths, required: false, success: true as const,
