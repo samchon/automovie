@@ -1,13 +1,17 @@
 import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryQuaternion as Quat,
   AutoMovieGeometryTolerance as Tolerance,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieQuaternion,
   IAutoMovieResolvedPieces,
   IAutoMovieRig,
   IAutoMovieRigLooseCord,
   IAutoMovieRigSite,
   IAutoMovieStaging,
+  IAutoMovieStagingBody,
   IAutoMovieStagingStatement,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -548,5 +552,214 @@ describe("F21 author-level Kinematics tension rest staging", (): void => {
       "two-walker loaded deck must diverge from unloaded deck",
     );
     assert.ok(walked.spine[6]!.y < uniform.spine[6]!.y, "walker at 6 m must pull deck downward");
+  });
+
+  test("settles three free rigid cylinder rods on nine elastic ties from authored initial poses via ISettledStart", (): void => {
+    const radius = 0.5;
+    const height = 1.0;
+    const prestressDensity = 200;
+    const cableStretch = 2000;
+    const ref = solveSnelsonTensegrity(radius, height, prestressDensity, cableStretch);
+    const shortestHolding = Math.min(ref.horizontalLength, ref.verticalLength, ref.rodLength);
+    const halfRod = ref.rodLength / 2;
+    const rodRadius = 0.008;
+    const rodMass = 0.2 * ref.rodLength;
+    const transverse = (rodMass * (3 * rodRadius * rodRadius + ref.rodLength * ref.rodLength)) / 12;
+    const axial = 0.5 * rodMass * rodRadius * rodRadius;
+
+    const quaternionFromYAxis = (u: IAutoMovieVector3): IAutoMovieQuaternion => {
+      const qx = u.z;
+      const qy = 0;
+      const qz = -u.x;
+      const qw = 1 + u.y;
+      const norm = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw);
+      return { x: qx / norm, y: qy / norm, z: qz / norm, w: qw / norm };
+    };
+
+    const sqrt3 = Math.sqrt(3);
+    const startRadius = radius * 1.14;
+    const startHeight = height * 0.88;
+    const startTwist = (48 * Math.PI) / 180;
+    const baseAngle = (-5 * Math.PI) / 6;
+    const startCx = (sqrt3 * startRadius) / 2;
+    const startCz = startRadius / 2;
+    const initialBottom: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
+      const phi = baseAngle + (2 * Math.PI * k) / 3;
+      return { x: startCx + startRadius * Math3.cos(phi), y: 0, z: startCz + startRadius * Math3.sin(phi) };
+    });
+    const rawTop: IAutoMovieVector3[] = [0, 1, 2].map((k) => {
+      const phi = baseAngle + startTwist + (2 * Math.PI * k) / 3;
+      return { x: startCx + startRadius * Math3.cos(phi), y: startHeight, z: startCz + startRadius * Math3.sin(phi) };
+    });
+
+    const anchorRig: IAutoMovieRig = {
+      type: "rig",
+      id: "anchor-rig",
+      materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+      links: [{ id: "root", mass: null, solids: [] }],
+      joints: [],
+      sites: [{ id: "anchor", on: { type: "link", id: "root", frame: TRIAL_ORIGIN }, surface: { type: "point" } }],
+    };
+
+    const rodBodies: IAutoMovieStagingBody[] = [
+      placeBody("frame", anchorRig, {}, true),
+    ];
+    for (let k = 0; k < 3; ++k) {
+      const b = initialBottom[k]!;
+      const tIdx = (k + 1) % 3;
+      const d = vectorSub(rawTop[tIdx]!, b);
+      const len = Math.sqrt(d.x * d.x + d.y * d.y + d.z * d.z);
+      const u: IAutoMovieVector3 = { x: d.x / len, y: d.y / len, z: d.z / len };
+      const t: IAutoMovieVector3 = { x: b.x + u.x * ref.rodLength, y: b.y + u.y * ref.rodLength, z: b.z + u.z * ref.rodLength };
+      const center: IAutoMovieVector3 = { x: (b.x + t.x) / 2, y: (b.y + t.y) / 2, z: (b.z + t.z) / 2 };
+      const rotation = quaternionFromYAxis(u);
+      const rodRig: IAutoMovieRig = {
+        type: "rig",
+        id: `free-rod-${k}`,
+        materials: [{ id: "steel", friction: 0.5, restitution: 0, compliance: 0, damping: 0 }],
+        links: [{
+          id: "rod",
+          mass: { mass: rodMass, centre: ZERO, moments: { x: transverse, y: axial, z: transverse }, products: ZERO },
+          solids: [{
+            kind: "cylinder",
+            id: `rod-solid-${k}`,
+            transform: TRIAL_ORIGIN,
+            radius: rodRadius,
+            halfLength: halfRod,
+            material: "steel",
+          }],
+        }],
+        joints: [],
+        sites: [
+          { id: "bottom", on: { type: "link", id: "rod", frame: { position: { x: 0, y: -halfRod, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, surface: { type: "point" } },
+          { id: "top", on: { type: "link", id: "rod", frame: { position: { x: 0, y: halfRod, z: 0 }, rotation: TRIAL_ORIGIN.rotation } }, surface: { type: "point" } },
+        ],
+      };
+      rodBodies.push({
+        ...placeBody(`rod-${k}`, rodRig, { place: { position: center, rotation } }, false),
+        settles: true,
+      });
+    }
+
+    const whole = spanOf(atMoment("begin"), atMoment("end"));
+    const topSite = (k: number) => onBody(`rod-${(k + 2) % 3}`, "top");
+    const statements: IAutoMovieStagingStatement[] = [
+      momentAt("begin", 0),
+      momentAt("end", 0.05),
+      {
+        type: "relation",
+        id: "pin-b0",
+        during: whole,
+        meet: "frames",
+        a: onBody("frame", "anchor"),
+        b: onBody("rod-0", "bottom"),
+        hold: { turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "relation",
+        id: "pin-b1",
+        during: whole,
+        meet: "frames",
+        a: onBody("frame", "anchor"),
+        b: onBody("rod-1", "bottom"),
+        hold: { x: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+      {
+        type: "relation",
+        id: "pin-b2",
+        during: whole,
+        meet: "frames",
+        a: onBody("frame", "anchor"),
+        b: onBody("rod-2", "bottom"),
+        hold: { x: { type: "open" }, z: { type: "open" }, turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" } },
+      },
+    ];
+    for (let k = 0; k < 3; ++k) {
+      const next = (k + 1) % 3;
+      statements.push(
+        {
+          type: "influence",
+          id: `tie-b-${k}`,
+          when: whole,
+          law: { type: "tie", a: onBody(`rod-${k}`, "bottom"), b: onBody(`rod-${next}`, "bottom"), length: ref.horizontalRest, stretch: cableStretch, damping: 0 },
+        },
+        {
+          type: "influence",
+          id: `tie-t-${k}`,
+          when: whole,
+          law: { type: "tie", a: topSite(k), b: topSite(next), length: ref.horizontalRest, stretch: cableStretch, damping: 0 },
+        },
+        {
+          type: "influence",
+          id: `tie-v-${k}`,
+          when: whole,
+          law: { type: "tie", a: onBody(`rod-${k}`, "bottom"), b: topSite(k), length: ref.verticalRest, stretch: cableStretch, damping: 0 },
+        },
+      );
+    }
+
+    const staging: IAutoMovieStaging = {
+      ...TRIAL_SETTING,
+      id: "free-rigid-snelson",
+      gravity: ZERO,
+      tolerance: { distance: 1e-4, angle: 0.05, time: 0.001 },
+      end: atMoment("end"),
+      bodies: rodBodies,
+      statements,
+    };
+    withTimed(staging, (timed) => {
+      const { from, to } = timed.staging.bodies[0]!;
+      const life = { start: 0, end: 0.05 };
+      const pieces: readonly IAutoMovieResolvedPieces[] = [{
+        body: 0,
+        interval: life,
+        holder: -1,
+        place: standCurve("place", [0, 0, 0], life),
+        attitude: standCurve("attitude", [0, 0, 0, 1], life),
+        coordinates: [],
+        still: new Float64Array(0),
+      }];
+      const request: ILooseRequest = {
+        members: [1, 2, 3].map((body) => ({ part: { body, link: null, loose: null }, from, to })),
+        leaders: Int32Array.of(0),
+        readers: new Int32Array(0),
+        from,
+        to,
+      };
+      const result = simulateLoose(timed, { pieces }, request, 0.05, null);
+      assert.equal(
+        result.success,
+        true,
+        result.success ? "" : JSON.stringify(result.errors.map(({ kind, reason }) => ({ kind, reason }))),
+      );
+      assert.equal(result.value.pieces.length, 3);
+
+      const settledBottom: IAutoMovieVector3[] = [];
+      const settledTop: IAutoMovieVector3[] = [ZERO, ZERO, ZERO];
+      for (let k = 0; k < 3; ++k) {
+        const piece = result.value.pieces.find(({ body }) => body === k + 1)!;
+        const posBuf = new Float64Array(3);
+        const rotBuf = new Float64Array(4);
+        Cubic.readStagedCurve(piece.place!, 0, "right", posBuf);
+        Cubic.readStagedCurve(piece.attitude!, 0, "right", rotBuf);
+        const qNorm = Math.hypot(rotBuf[0]!, rotBuf[1]!, rotBuf[2]!, rotBuf[3]!);
+        const q: IAutoMovieQuaternion = { x: rotBuf[0]! / qNorm, y: rotBuf[1]! / qNorm, z: rotBuf[2]! / qNorm, w: rotBuf[3]! / qNorm };
+        const halfVec = Quat.rotateVector(q, { x: 0, y: halfRod, z: 0 });
+        settledBottom.push({ x: posBuf[0]! - halfVec.x, y: posBuf[1]! - halfVec.y, z: posBuf[2]! - halfVec.z });
+        settledTop[(k + 1) % 3] = { x: posBuf[0]! + halfVec.x, y: posBuf[1]! + halfVec.y, z: posBuf[2]! + halfVec.z };
+      }
+      for (let k = 0; k < 3; ++k) {
+        assert.equal(
+          Tolerance.withinPosition(settledBottom[k]!, ref.bottom[k]!, shortestHolding),
+          true,
+          `free-rod bottom[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
+        );
+        assert.equal(
+          Tolerance.withinPosition(settledTop[k]!, ref.top[k]!, shortestHolding),
+          true,
+          `free-rod top[${k}] exceeded 0.5% of shortest holding length ${shortestHolding}`,
+        );
+      }
+    });
   });
 });

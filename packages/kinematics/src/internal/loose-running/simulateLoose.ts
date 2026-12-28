@@ -234,11 +234,18 @@ export function simulateLoose(
     const settling: readonly number[] = lags
       ? []
       : own.filter(
-          (body) => rigs[body]!.settles === true && members.some(({ part }) => part.body === body && isLaid(part)),
+          (body) =>
+            rigs[body]!.settles === true &&
+            members.some(
+              ({ part }) =>
+                part.body === body && (isLaid(part) || part.loose === null),
+            ),
         );
-    const settles: boolean = settling.length > 0 &&
+    const settles: boolean =
+      settling.length > 0 &&
       known.length === 0 &&
-      freeSet.size === 0 &&
+      (freeSet.size === 0 ||
+        [...freeSet].every((body) => rigs[body]!.settles === true)) &&
       !startsMoved(timed, members);
     if (!settles)
       for (const body of settling)
@@ -342,26 +349,26 @@ export function simulateLoose(
     const name: string = asked.start === stage.start
       ? unit
       : `${unit}/on/${behind}`;
+    const handedStart = (): readonly IState[] =>
+      given.map((state) => {
+        if (goesOn || !knownSet.has(state)) return state;
+        const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
+        for (const finding of findingsOf(handed))
+          tell(rebaseLooseFinding(finding, ["bodies", state.part.body]));
+        return handed.value;
+      });
     const common = {
       led,
       contacts: contacts.map((one) => ({ ...one, during: last(one.during) })),
       gravity,
       tolerance,
       interval: asked,
-      // What follows by its lag hangs beside its carrier at once, which takes no search.
-      start: settles || (lags && given.length === 0)
-        ? "settled" as const
-        : given.map((state) => {
-            if (goesOn || !knownSet.has(state)) return state;
-            const handed: IAutoMovieStagingResult<IState, IState> = AutoMoviePhysicsLooseHanding.hand({ state, continues: true });
-            for (const finding of findingsOf(handed))
-              tell(rebaseLooseFinding(finding, ["bodies", state.part.body]));
-            return handed.value;
-          }),
     };
     const answer: ReturnType<IPasses["simulateLoose"]> = lags
       ? heard.passes.followLoose(name, {
           ...common,
+          // What follows by its lag hangs beside its carrier at once, which takes no search.
+          start: given.length === 0 ? ("settled" as const) : handedStart(),
           bodies: bodies.flatMap(
             ({ body, rig, loose, pieces: carrier }) => (carrier === null
               ? []
@@ -376,6 +383,11 @@ export function simulateLoose(
         })
       : heard.passes.simulateLoose(name, {
           ...common,
+          start: settles
+            ? given.length === 0
+              ? ("settled" as const)
+              : { type: "settled" as const, states: given }
+            : handedStart(),
           bodies,
           holds: held.holds.flatMap(({ key, hold }) => (holdsSet.has(key)
             ? [{ ...hold, during: last(hold.during) }]
