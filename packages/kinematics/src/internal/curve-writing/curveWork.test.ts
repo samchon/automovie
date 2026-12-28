@@ -7,6 +7,7 @@ import { clearTurns } from "../path-playing/clearTurns";
 import { findFrameAxes } from "../path-playing/findFrameAxes";
 import { brakeCurve } from "./brakeCurve";
 import { distinctSeconds } from "./distinctSeconds";
+import { fadeCandidates } from "./fadeCandidates";
 import { fadeSecond } from "./fadeSecond";
 
 /** One straight unit of progress per second, with the upright frame at every knot. */
@@ -72,7 +73,7 @@ describe("Work needed by a stated course", () => {
     assert.equal(frames, 1);
   });
 
-  test.each([8, 16])("%i equal acceleration lines read each piece twice (18 coefficient reads per piece) and distinguish interior jumps", (count) => {
+  test.each([8, 16])("%i equal acceleration lines read each piece twice (18 coefficient reads per piece) and emit O(1) candidate spans", (count) => {
     const { scalar } = courses(count);
     const observed = observeBuffer(scalar.coefficients);
     const back = fadeSecond(
@@ -82,11 +83,25 @@ describe("Work needed by a stated course", () => {
     assert.ok(Math.abs(back - 1) < 1e-12);
     // Exact operation accounting: fadeSecond evaluates curveState at both ends of each of the `count`
     // pieces (9 coefficient reads per curveState: 4 value + 3 rate + 2 acceleration = 18 * count).
-    // Note: internal polynomialUnitRoots reuse across equal-acceleration knots is not observable on
-    // scalar.coefficients without global hooks and remains open until a local solver boundary exists.
     assert.equal(observed.counts.indexReads, 18 * count);
 
-    // Positive control: alternating acceleration jumps at interior knots stay at exact 18 * count reads and shift the fade second.
+    // Direct structural seam proof (zero global hooks, zero production counters):
+    // N contiguous equal-acceleration lines merge to one constant-acceleration segment and emit
+    // O(1) candidate spans (independent of count), using closed-form linear/quadratic roots.
+    const equalLines = Array.from({ length: count }, (_, i) => ({
+      start: i, end: i + 1, from: 0, to: 0,
+    }));
+    const equalSpans = fadeCandidates(equalLines, 1, 0, 6, 0.25, count);
+    assert.ok(equalSpans.length <= 10, `expected O(1) <= 10 candidate spans for ${count} equal lines, got ${equalSpans.length}`);
+
+    // Positive control: alternating acceleration jumps at interior knots cannot merge, emit >= 2 * count
+    // candidate spans, and shift the fade second accurately.
+    const jumpedLines = Array.from({ length: count }, (_, i) => ({
+      start: i, end: i + 1, from: i % 2 === 0 ? 3 : -3, to: i % 2 === 0 ? 3 : -3,
+    }));
+    const jumpedSpans = fadeCandidates(jumpedLines, 1, 0, 6, 0.25, count);
+    assert.ok(jumpedSpans.length >= 2 * count, `expected >= ${2 * count} spans on jumped lines, got ${jumpedSpans.length}`);
+
     const jumped: IAutoMovieStagedCurve = {
       ...scalar,
       coefficients: Float64Array.from(scalar.coefficients, (value, idx) =>
