@@ -492,15 +492,18 @@ describe("AutoMovieRenderSceneLayout.planImageProxy and prepareImageProxy (#8764
       AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
       assert.equal(drawnOriginal, true);
       assert.equal(drawnProxy, false);
-      //     - Anisotropic scale (2,1,1) and mirror (-1,1,1) -> fallback!
-      original.scale.set(2, 1, 1);
-      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
-      assert.equal(drawnOriginal, true);
-      assert.equal(drawnProxy, false);
-      original.scale.set(-1, 1, 1);
-      AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
-      assert.equal(drawnOriginal, true);
-      assert.equal(drawnProxy, false);
+      //     - Anisotropic scale (2,1,1), mirror (-1,1,1), huge scale (1e308) and subnormal scale (1e-310) -> fallback!
+      for (const badScale of [
+        [2, 1, 1],
+        [-1, 1, 1],
+        [1e308, 1e308, 1e308],
+        [1e-310, 1e-310, 1e-310],
+      ] as const) {
+        original.scale.set(badScale[0], badScale[1], badScale[2]);
+        AutoMovieRenderScenePass.render(renderer, scene, camGood2, null, "beauty");
+        assert.equal(drawnOriginal, true);
+        assert.equal(drawnProxy, false);
+      }
       original.scale.set(1, 1, 1);
 
       // 6. Edit / relighting invalidation immediately releases atlas bytes -> 0 retained,

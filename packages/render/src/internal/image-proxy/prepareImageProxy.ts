@@ -517,37 +517,46 @@ function extractUniformSimilarity(
   const s1: number = AutoMovieGeometryMath.hypot(c1.x, c1.y, c1.z);
   const s2: number = AutoMovieGeometryMath.hypot(c2.x, c2.y, c2.z);
   // Guard against zero or overflowed column norms before normalizing basis columns.
-  if (
-    s0 <= 0 ||
-    s1 <= 0 ||
-    s2 <= 0 ||
-    s0 === Infinity ||
-    s1 === Infinity ||
-    s2 === Infinity
-  )
-    return null;
+  const validNorms: boolean =
+    s0 > 0 &&
+    s0 < Infinity &&
+    s1 > 0 &&
+    s1 < Infinity &&
+    s2 > 0 &&
+    s2 < Infinity;
+  if (!validNorms) return null;
+
   const sMin: number = Math.min(s0, s1, s2);
   const sMax: number = Math.max(s0, s1, s2);
-  if (sMax / sMin > 1 + TRANSFORM_UNIFORM_TOLERANCE) return null;
-
-  c0.divideScalar(s0);
-  c1.divideScalar(s1);
-  c2.divideScalar(s2);
-  if (
-    Math.abs(c0.dot(c1)) > TRANSFORM_UNIFORM_TOLERANCE ||
-    Math.abs(c0.dot(c2)) > TRANSFORM_UNIFORM_TOLERANCE ||
-    Math.abs(c1.dot(c2)) > TRANSFORM_UNIFORM_TOLERANCE
-  )
-    return null;
-  // Reject reflections / negative determinant (mirrored geometry).
-  const det: number = c0.clone().cross(c1).dot(c2);
-  if (det <= 1 - TRANSFORM_UNIFORM_TOLERANCE) return null;
-
-  const rotMatrix: THREE.Matrix4 = new THREE.Matrix4().makeBasis(c0, c1, c2);
-  return {
-    scale: (s0 + s1 + s2) / 3,
-    rotation: new THREE.Quaternion().setFromRotationMatrix(rotMatrix),
-  };
+  if (sMax / sMin <= 1 + TRANSFORM_UNIFORM_TOLERANCE) {
+    // Divide component-wise instead of multiplying by 1/s so tiny norms never overflow reciprocal.
+    c0.set(c0.x / s0, c0.y / s0, c0.z / s0);
+    c1.set(c1.x / s1, c1.y / s1, c1.z / s1);
+    c2.set(c2.x / s2, c2.y / s2, c2.z / s2);
+    const det: number = c0.clone().cross(c1).dot(c2);
+    // Positive acceptance rejects reflections, shear and any overflowed/NaN basis products.
+    if (
+      Math.abs(c0.dot(c1)) <= TRANSFORM_UNIFORM_TOLERANCE &&
+      Math.abs(c0.dot(c2)) <= TRANSFORM_UNIFORM_TOLERANCE &&
+      Math.abs(c1.dot(c2)) <= TRANSFORM_UNIFORM_TOLERANCE &&
+      det > 1 - TRANSFORM_UNIFORM_TOLERANCE
+    ) {
+      // Average via pre-divided terms so equal large scales cannot overflow (s0 + s1 + s2).
+      const scale: number = s0 / 3 + s1 / 3 + s2 / 3;
+      if (scale > 0 && scale < Infinity) {
+        const rotMatrix: THREE.Matrix4 = new THREE.Matrix4().makeBasis(
+          c0,
+          c1,
+          c2,
+        );
+        return {
+          scale,
+          rotation: new THREE.Quaternion().setFromRotationMatrix(rotMatrix),
+        };
+      }
+    }
+  }
+  return null;
 }
 
 function frameQuaternion(
