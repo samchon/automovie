@@ -3,7 +3,47 @@ import { describe, test } from "vitest";
 
 import { graspOf } from "../../../executable/cases/staged/graspOf";
 import { grip } from "../../../internal/handling/grip";
+import { STAGE_START } from "../../../internal/test/staging/STAGE_START";
+import { assertNear } from "../../../internal/test/staging/assertNear";
+import { checkVaried } from "../../../internal/test/staging/checkVaried";
+import { placeBox } from "../../../internal/test/staging/placeBox";
+import { placeGesturer } from "../../../internal/test/staging/placeGesturer";
+import { useStageCompiler } from "../../../internal/test/staging/useStageCompiler";
+import { AutoMovieMotionClosing } from "../../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionGrip } from "./AutoMovieMotionGrip";
+
+useStageCompiler();
+
+test("a manner changes when one grip closes and keeps the selected finger shape on both hands", () => {
+  checkVaried({
+    seconds: 2, gravity: 0,
+    props: ["named", "beside"].map((id, index) => placeBox({
+      id: id + " handle", half: { x: 0.01, y: 0.06, z: 0.01 }, at: { x: 4 * index, y: 1, z: 0.5 }, mass: null,
+    })),
+    body: (id) => checkVaried.aside(id, placeGesturer(id)),
+    numbers: { closes: checkVaried.span(0.7, "open", "closed") },
+    act: (who, { closes }) => [AutoMovieMotionClosing.close({
+      ...AutoMovieMotionGrip.closes({
+        body: who, side: who === "named" ? "right" : "left", on: who + " handle", digits: ["Index"],
+        open: "flat", closed: "fist", depth: 0, spread: 0.001, parts: null,
+      }),
+      id: checkVaried.actOf(who), from: STAGE_START, arrives: 0.5, closes, lasts: null,
+    })],
+    holds: (played, who) => {
+      const side = who === "named" ? "right" : "left";
+      const open = checkVaried.secondOf(played, who, "open");
+      const closed = checkVaried.secondOf(played, who, "closed");
+      for (const [part, degrees] of [["Proximal", 85], ["Intermediate", 95], ["Distal", 60]] as const) {
+        const name = side + "Index" + part;
+        assertNear(played.value(who, name, open, "flexion"), 0, "opens flat", 0.5);
+        for (const second of [closed, 1.8]) {
+          assertNear(played.value(who, name, second, "flexion"), degrees, "index bends", 0.5);
+          assertNear(played.value(who, side + "Middle" + part, second, "flexion"), 0, "middle remains open", 0.5);
+        }
+      }
+    },
+  });
+});
 
 const FINGERS = ["Index", "Middle", "Ring", "Little"] as const;
 const TOUCH = { depth: 0.003, spread: 0.012, parts: { begins: 0.2, solid: 0.04 } } as const;

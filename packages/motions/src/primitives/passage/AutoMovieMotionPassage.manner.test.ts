@@ -9,6 +9,7 @@ import type { IPlayedActs } from "../../internal/test/staging/IPlayedActs";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
 import { checkManner } from "../../internal/test/staging/checkManner";
+import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { distanceOf } from "../../internal/test/staging/distanceOf";
 import { placeBox } from "../../internal/test/staging/placeBox";
 import { placeReacher } from "../../internal/test/staging/placeReacher";
@@ -51,6 +52,31 @@ function standsAt(played: Required<IPlayedActs>, who: checkManner.Who, second: n
 const crouched = (who: string, z: number) => ({ frame: onPart(who), in: { type: "world" as const }, place: { x: xOf(who), y: 0.42, z }, facing: 0, spread: { distance: 0.01, angle: 1 } });
 
 describe("AutoMovieMotionPassage under a manner", (): void => {
+  test("a manner sets both the length and the lift of one course and leaves its neighbour alone", () => {
+    checkVaried({
+      seconds: 2, gravity: 0, body: arm,
+      numbers: {
+        arrives: checkVaried.span(0.8, "begin", "high"),
+        lift: {
+          mean: 65, spread: 10, error: 0.5,
+          read: (played, who) => played.value(who, "lift", checkVaried.secondOf(played, who, "high")),
+        },
+      },
+      act: (who, { arrives, lift }) => [AutoMovieMotionPassage.course({
+        id: checkVaried.actOf(who), from: STAGE_START, balanced: [], contacts: [],
+        beats: [
+          { ...UNSTATED, name: "high", arrives, sets: "begin", turns: null, bends: [{ coordinate: { body: who, of: "lift" }, value: lift }] },
+          { ...UNSTATED, name: "home", arrives: 0.6, sets: "high", turns: null, bends: [{ coordinate: { body: who, of: "lift" }, value: 40 }] },
+        ],
+      })],
+      holds: (played, who) => {
+        const home = checkVaried.secondOf(played, who, "home");
+        assertNear(home - checkVaried.secondOf(played, who, "high"), 0.6, "return duration");
+        assertNear(played.value(who, "lift", home), 40, "lift returns home", 0.5);
+      },
+    });
+  });
+
   test("a manner draws how fast an end steps, and its places move on as stated", (): void => {
     checkManner({
       seconds: 2.6, props: TABLES, body: arm, drawn: { period: { mean: 1.1, spread: 0.15, error: SECOND } },
