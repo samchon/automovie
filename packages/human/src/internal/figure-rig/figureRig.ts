@@ -11,6 +11,7 @@ import { AutoMovieHumanSounds } from "../../skeleton/rig/AutoMovieHumanSounds";
 import { FIGURE_SIDES } from "./FIGURE_SIDES";
 import type { IFigureGirdle } from "./IFigureGirdle";
 import type { IHumanFigure } from "./IHumanFigure";
+import type { PreparedFigureTurns } from "./PreparedFigureTurns";
 import { SKIN_PRESSED } from "./SKIN_PRESSED";
 import { chestChannel } from "./chestChannel";
 import { eyeSite } from "./eyeSite";
@@ -56,8 +57,9 @@ export function figureRig(
     ...eyes.links,
     ...jaw.links,
   ];
+  const prepared: PreparedFigureTurns = new Map();
   const joints: readonly IAutoMovieRigJoint[] = [
-    ...figureJoints(figure, girdles),
+    ...figureJoints(figure, girdles, prepared),
     ...eyes.joints,
     ...jaw.joints,
   ];
@@ -83,7 +85,7 @@ export function figureRig(
     ends,
     channels,
     couplings: [
-      ...figureCouplings(links, figure.limits),
+      ...figureCouplings(links, figure.limits, prepared),
       ...girdles.flatMap(({ coupling, whole }) => [coupling, whole]),
       ...jaw.couplings,
     ],

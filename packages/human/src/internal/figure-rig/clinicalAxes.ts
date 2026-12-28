@@ -8,6 +8,7 @@ import type { ClinicalAxis } from "../humanoid-rom/ClinicalAxis";
 import type { IHumanAngleRange } from "../humanoid-rom/IHumanAngleRange";
 import type { IHumanJointLimits } from "../humanoid-rom/IHumanJointLimits";
 import type { IFigureTurn } from "./IFigureTurn";
+import type { PreparedFigureTurns } from "./PreparedFigureTurns";
 import { coneRows } from "./coneRows";
 import { encloseRange } from "./encloseRange";
 import { figureTurn } from "./figureTurn";
@@ -27,7 +28,8 @@ import { flexedRow } from "./flexedRow";
  * @param directionOf Direction about which the clinical value rises, in the frame of the joint.
  * @param restOf Clinical angle at rest.
  */
-export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
+export function clinicalAxes({ bone, limits, order, directionOf, restOf, prepared }: {
+  readonly prepared?: PreparedFigureTurns;
   readonly bone: string;
   readonly limits: IHumanJointLimits;
   readonly order: readonly ClinicalAxis[];
@@ -37,7 +39,7 @@ export function clinicalAxes({ bone, limits, order, directionOf, restOf }: {
   return order.flatMap((name): readonly IAutoMovieRigAxis[] => {
     const range: IHumanAngleRange | null = limits[name];
     if (range === null) return [];
-    const turn: IFigureTurn | null = figureTurn(bone, name, limits);
+    const turn: IFigureTurn | null = figureTurn(bone, name, limits, prepared);
     const direction: IAutoMovieVector3 = directionOf(name);
     const { flexion, twistFlexed } = limits;
     let rows: readonly IAutoMovieRigRangeBy.IRow[] | null = null;
