@@ -12,6 +12,7 @@ import { describe, test } from "vitest";
 import { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 import { standCurve } from "../curve-writing/standCurve";
 import { layBase } from "../root-carrying/layBase";
+import { checkAttitude } from "../staged-motion/checkAttitude";
 import { createDrive } from "../test/trial/createDrive";
 import { withTimed } from "../test/trial/withTimed";
 import { writeMovement } from "./writeMovement";
@@ -61,6 +62,61 @@ describe("The motion of a movement in which loose things met", (): void => {
       return motion.events.filter(({ kind }) => kind === "impact");
     });
     assert.deepEqual(events.map(({ second }) => second), [1.5]);
+  });
+
+  test.each([8, 16])("%i impacts preserve a cubic whose interior leaves its endpoint chord", (count) => {
+    withTimed(STAGE, (timed) => {
+      const { pieces } = valueOf(layBase(timed));
+      // With u = t/4, w = 1 - u(1-u)/4 and z = u(1-u)(1-2u).
+      // Both ends are identity and w >= 15/16 throughout.
+      const attitude: IAutoMovieStagedCurve = {
+        kind: "attitude", width: 4, times: Float64Array.of(0, 4),
+        coefficients: Float64Array.of(
+          0, 0, 0, 0, 0, 0, 0, 0,
+          0, 1 / 4, -3 / 16, 1 / 32, 1, -1 / 16, 1 / 64, 0,
+        ),
+      };
+      const interval = { start: 0, end: 4 };
+      const movement = {
+        pieces: [
+          ...pieces.filter(({ body }) => body !== 1),
+          {
+            body: 1, interval, holder: -1, attitude,
+            place: standCurve("place", [0.02, 0.2, 0], interval),
+            coordinates: [], still: new Float64Array(0),
+          },
+        ],
+      };
+      const events = Array.from({ length: count }, (_, i) => impactAt(4 * (i + 0.5) / count));
+      const readers = [null, "drive"].flatMap((name) => [false, true].map((hit) => {
+        const motion = valueOf(writeMovement(timed, movement, {
+          name, loose: hit ? [{ loose: [], events }] : [],
+        }));
+        const turn = motion.curves[motion.bodies[1]!.placements[0]!.attitude]!;
+        if (hit) {
+          assert.deepEqual([...turn.times], [0, ...events.map(({ second }) => second), 4]);
+          let reads = 0;
+          const result = checkAttitude({
+            ...turn, get coefficients() { ++reads; return turn.coefficients; },
+          });
+          assert.equal(result, null);
+          assert.ok(reads <= 2, `${reads} reads of the same run`);
+          // Change curvature without moving either endpoint of the last piece.
+          const altered = turn.coefficients.slice();
+          altered[16 * count + 1] = 4 - turn.times[count]!;
+          altered[16 * count + 2] = -1;
+          const fault = checkAttitude({ ...turn, coefficients: altered });
+          assert.equal(fault?.piece, 0);
+          assert.ok(fault?.found !== null);
+        }
+        return valueOf(AutoMovieKinematicsMotionPlaying.prepare({ motion })).read;
+      }));
+      for (const second of [3.75, events[0]!.second, 2, 0.125, events[0]!.second])
+        for (const side of ["left", "right"] as const) {
+          const samples = readers.map((read) => read({ second, side, rates: true }).bodies);
+          for (const bodies of samples.slice(1)) assert.deepEqual(bodies, samples[0]);
+        }
+    });
   });
 
   test("inserting impacts preserves the original spin and the point on the crate in both writings", () => {

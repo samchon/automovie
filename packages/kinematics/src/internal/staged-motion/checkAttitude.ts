@@ -25,9 +25,22 @@ export function checkAttitude(
   const isUnit = (knot: number): boolean =>
     (knot === 0 || near(lengths[2 * knot - 1]!)) &&
     (knot === pieces || near(lengths[2 * knot]!));
-  const whole = (length: number, knot: number): boolean =>
-    near(length) ||
-      Math.abs(length - 1) <= checkAttitude.UNIT + leavesSphere(curve, knot, isUnit);
+  // Both sides of every inserted knot share the same two unit endpoints.
+  // Find those endpoints and check the continuation once for the whole run.
+  let after = 0;
+  let allowance: number | null = 0;
+  const whole = (length: number, knot: number): boolean => {
+    if (near(length)) return true;
+    if (knot >= after) {
+      const before = knot - 1;
+      after = knot + 1;
+      while (after <= pieces && !isUnit(after)) ++after;
+      allowance = before < 0 || after > pieces
+        ? 0
+        : leavesSphere(curve, before, after);
+    }
+    return allowance === null || Math.abs(length - 1) <= checkAttitude.UNIT + allowance;
+  };
   for (let piece = 0; piece < pieces; ++piece) {
     const begin = lengths[2 * piece]!;
     const end = lengths[2 * piece + 1]!;
