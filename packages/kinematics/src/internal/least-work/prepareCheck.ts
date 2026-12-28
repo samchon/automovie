@@ -48,7 +48,8 @@ export function prepareCheck(
     staging,
     schedule,
   });
-  const sharedLimits = {
+  // A pure range check needs neither phase allowances nor boundaries for rate faults.
+  const prepareRates = () => ({
     allowance: prepareRateAllowance(
       schedule.phases,
       staging.staging.tolerance.time,
@@ -57,6 +58,11 @@ export function prepareCheck(
       ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
       ...schedule.seconds.filter((second) => second < Infinity),
     ]),
+  });
+  let rates: ReturnType<typeof prepareRates> | undefined;
+  const sharedLimits = (): ReturnType<typeof prepareRates> => {
+    rates ??= prepareRates();
+    return rates;
   };
   let graph: IPreparedCheck.IGraph | undefined;
   let distances: ReturnType<IPreparedCheck["distances"]> | undefined;
@@ -102,7 +108,7 @@ export function prepareCheck(
       const named = (requirement: IRigRequirement): IPreparedCheck.IRig =>
         ({ name: nameOf(requirement), requirement });
       return [
-        ...limitRequirements({ staging, schedule }, body, time, sharedLimits).map(named),
+        ...limitRequirements(staging, body, time, sharedLimits).map(named),
         ...staticReqs.map((requirement): IPreparedCheck.IRig => ({
           name: nameOf(requirement), requirement, independentOfSchedule: true,
         })),

@@ -18,7 +18,7 @@ import { coordinateTolerance } from "./coordinateTolerance";
 import { cubicDerivative } from "./cubicDerivative";
 import { cubicFaults } from "./cubicFaults";
 import { limitOf } from "./limitOf";
-import { prepareRateAllowance } from "./prepareRateAllowance";
+import type { prepareRateAllowance } from "./prepareRateAllowance";
 import { tableFaults } from "./tableFaults";
 import { testJoints } from "./testJoints";
 
@@ -32,26 +32,15 @@ import { testJoints } from "./testJoints";
  * way through the same poses passes, which tells whether more time or another knot mends it.
  */
 export function limitRequirements(
-  { staging, schedule }: Pick<AutoMovieKinematicsBaseChecking.IProps, "staging" | "schedule">,
+  staging: AutoMovieKinematicsBaseChecking.IProps["staging"],
   body: number,
   interval: IAutoMovieMotionInterval,
-  shared?: {
+  shared: () => {
     readonly allowance: ReturnType<typeof prepareRateAllowance>;
     readonly rateCuts: ReadonlySet<number>;
   },
 ): IRigRequirement[] {
   const { id, rig } = staging.bodies[body]!;
-  const allowance =
-    shared?.allowance ??
-    prepareRateAllowance(schedule.phases, staging.staging.tolerance.time);
-  // Keep rate-limit faults separate across phase and scheduled-moment boundaries so a
-  // certain excess in a short handoff phase never bleeds into an adjacent movement phase.
-  const rateCuts: ReadonlySet<number> =
-    shared?.rateCuts ??
-    new Set([
-      ...schedule.phases.flatMap(({ interval: { start, end } }) => [start, end]),
-      ...schedule.seconds.filter((second) => second < Infinity),
-    ]);
   return rig.coordinates.flatMap((
     { least, most, unit, by },
     number,
@@ -68,6 +57,7 @@ export function limitRequirements(
       order: 0 | 1 | 2,
       per: AutoMovieStagingUnit,
     ): void => {
+      const rates = order === 0 ? undefined : shared();
       list.push({
         of: limitOf(id, coordinateName(rig, number), field, limit, per),
         statement: -1,
@@ -87,7 +77,7 @@ export function limitRequirements(
           };
           if (order === 0) stretch.position = range;
           const allowed: number = order === 0 ? past
-            : allowance({ start, end: start + seconds }, high, order);
+            : rates!.allowance({ start, end: start + seconds }, high, order);
           const faults: IFault[] = cubicFaults(
             own, start, seconds,
             { least: low, most: high, tolerance: allowed, scale: (order ? tolerance : past) || 1, unit: per },
@@ -96,7 +86,7 @@ export function limitRequirements(
           if (order === 0 || faults.length === 0) return { faults, range };
           const certain: number = certainExcess(own, seconds, order, high);
           return { range, faults: faults.map((fault: IFault): IFault => ({ ...fault, certain: certain > allowed ? certain : 0 })) };
-        }, order === 0 ? undefined : rateCuts),
+        }, rates?.rateCuts),
       });
     };
     if (least > -Infinity) add("range", least, [least, Infinity], 0, unit);

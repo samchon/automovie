@@ -102,6 +102,47 @@ describe("What a movement does not meet", (): void => {
   const check = (highest: number, more: Partial<IProps> = {}): IChecked =>
     acceptStaged(AutoMovieKinematicsBaseChecking.check({ ...unhurried(raiseBoom(highest)), ...more }));
 
+  test.each([8, 16])("only rate checks partition %i named seconds on the first declared stroke", (count) => {
+    for (const request of ["range", "speed", "acceleration", "miss", "range"]) {
+      const rig: IAutoMovieRig = {
+        ...EXCAVATOR_RIG,
+        joints: EXCAVATOR_RIG.joints!.map((joint) =>
+          joint.motion.type !== "axes" ? joint : {
+            ...joint, motion: {
+              ...joint.motion,
+              axes: joint.motion.axes.map(({ speed, acceleration, ...axis }) => ({
+                ...axis,
+                ...(request === "speed" ? { speed } : {}),
+                ...(request === "acceleration" ? { acceleration } : {}),
+              })),
+            },
+          }),
+      };
+      const stroke = raiseBoom(request === "miss" ? 60 : 15, count, rig);
+      const seconds = stroke.schedule.seconds.slice();
+      let partitions = 0;
+      let visits = 0;
+      Object.defineProperty(seconds, "filter", {
+        value(predicate: (second: number) => boolean) {
+          ++partitions;
+          return Float64Array.prototype.filter.call(seconds, (second) => {
+            ++visits;
+            return predicate(second);
+          });
+        },
+      });
+      const checked = acceptStaged(AutoMovieKinematicsBaseChecking.check({
+        ...stroke, schedule: { ...stroke.schedule, seconds },
+      }));
+      assert.ok(checked.answers.requirements.some(({ asked, parts, untested }) =>
+        asked!.name.endsWith("/boom/range") && parts!.length > 0 && untested.length === 0));
+      assert.equal(checked.violations.length, request === "miss" ? 1 : 0);
+      if (request === "miss") assert.ok(Math.abs(checked.violations[0]!.worst - 3) < 1e-3);
+      const expected = request === "speed" || request === "acceleration" ? 1 : 0;
+      assert.deepEqual([partitions, visits], [expected, expected * seconds.length], request);
+    }
+  });
+
   test("a movement within every range asks for no solve, and its ranges were tested", (): void => {
     const { violations, spans, answers } = acceptStaged(AutoMovieKinematicsBaseChecking.check(raiseBoom(15)));
     assert.equal(violations.length, 0);
