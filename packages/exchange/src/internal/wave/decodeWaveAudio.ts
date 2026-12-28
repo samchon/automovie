@@ -1,5 +1,3 @@
-import type { IAutoMovieDecodedProductionAudioAsset } from "@automovie/interface";
-
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IWaveSource } from "./IWaveSource";
@@ -16,14 +14,14 @@ import { readWave } from "./readWave";
  *
  * @param props.path Asset path, used only in messages.
  * @param props.bytes Complete file bytes; they are only read.
- * @param props.sampleRate Output rate in samples per second. The file's own stands for
+ * @param props.sampleRate Optional output rate in samples per second. The file's own stands for
  *   one that is no positive whole number.
  * @param props.matrix One row of weights, one for each channel.
  * @returns The source facts as declared and new mono samples the caller owns.
  * @throws As {@link readWave} does.
  */
 export function decodeWaveAudio(
-  props: IAutoMovieDecodedProductionAudioAsset.IProps,
+  props: Omit<AutoMovieIngestAudio.ISoundProps, "maxBytes">,
 ): AutoMovieIngestAudio.IAsset {
   const parsed: IWaveSource = readWave(props.path, props.bytes);
   const { format }: IWaveSource = parsed;

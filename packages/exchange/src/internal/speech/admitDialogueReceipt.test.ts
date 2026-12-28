@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import type {
   IAutoMovieAdmitProductionTtsReceipt,
   IAutoMovieProductionTtsReceipt,
@@ -49,6 +49,52 @@ function paths({ findings }: AutoMovieIngestAudio.IAdmission): string[] {
 }
 
 describe("admitDialogueReceipt", (): void => {
+  test("accepts native signed zero with one header read and no redundant sample writes", (): void => {
+    const counts: number[][] = [];
+    const findings: string[][] = [];
+    const digits: boolean[][] = [];
+    const little: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+    for (const size of [8, 16]) {
+      const samples: Float32Array = new Float32Array(size);
+      samples[1] = -0;
+      samples[size - 1] = 0.25;
+      const fixture = createDialogueReceiptFixture({
+        line: "hello", text: "Hello world.", samples, sampleRate: 24_000,
+      });
+      let headers = 0;
+      const pcm = new Proxy(fixture.pcm, {
+        get(target, key) {
+          if (key === "0") headers++;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const write = vi.spyOn(DataView.prototype, "setFloat32");
+      let result: AutoMovieIngestAudio.IAdmission;
+      try {
+        result = admitDialogueReceipt({
+          line: { id: "hello", text: "Hello world." },
+          pcmPath: "hello.wav", pcm,
+          receiptPath: "hello.json", receipt: fixture.receiptBytes,
+          sampleRate: 24_000,
+        });
+        counts.push([headers, write.mock.calls.length]);
+      } finally {
+        write.mockRestore();
+      }
+      findings.push(paths(result));
+      fixture.pcm.fill(0);
+      digits.push([
+        result.receipt.pcmDigest === fixture.receipt.pcmDigest,
+        result.audio.samples.length === size && samples.every((v, i) => Object.is(v, result.audio.samples[i])),
+      ]);
+    }
+    assert.deepEqual({ counts, findings, digits }, {
+      counts: [[1, little ? 0 : 8], [1, little ? 0 : 16]],
+      findings: [[], []],
+      digits: [[true, true], [true, true]],
+    });
+  });
+
   test("returns the sound beside a receipt that it cannot parse", (): void => {
     for (const [receipt, reason] of [
       [Uint8Array.of(0xc3), /not UTF-8 JSON/u],

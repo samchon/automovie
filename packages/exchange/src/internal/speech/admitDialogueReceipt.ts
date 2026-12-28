@@ -7,7 +7,7 @@ import type {
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import { decodeWaveAudio } from "../wave/decodeWaveAudio";
-import { readWave } from "../wave/readWave";
+import { IS_LITTLE_ENDIAN } from "../wave/IS_LITTLE_ENDIAN";
 import { resampleProductionAudio } from "../wave/resampleProductionAudio";
 import { parseReceipt } from "./parseReceipt";
 import { parseReceiptJson } from "./parseReceiptJson";
@@ -27,7 +27,6 @@ export function admitDialogueReceipt(
   const native: AutoMovieIngestAudio.IAsset = decodeWaveAudio({
     path: props.pcmPath,
     bytes: props.pcm,
-    sampleRate: readWave(props.pcmPath, props.pcm).format.sampleRate,
   });
   const findings: IAutoMovieGltfInspection.IFinding[] = [];
   const rate: number = native.sourceSampleRate;
@@ -47,11 +46,15 @@ export function admitDialogueReceipt(
       path: "pcm",
       reason: `The receipt speaks of mono 32-bit float, but "${props.pcmPath}" has ${native.sourceChannels} channels of ${native.sourceFormat.encoding}. It was read as mono floats, and the digest is of these.`,
     });
-  const bytes: Uint8Array = new Uint8Array(native.samples.length * 4);
-  const view: DataView = new DataView(bytes.buffer);
-  native.samples.forEach((sample: number, index: number): void =>
-    view.setFloat32(index * 4, sample, true),
-  );
+  const { samples } = native;
+  const bytes: Uint8Array = IS_LITTLE_ENDIAN
+    ? new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength)
+    : new Uint8Array(samples.byteLength);
+  if (!IS_LITTLE_ENDIAN) {
+    const view: DataView = new DataView(bytes.buffer);
+    for (let i: number = 0; i < samples.length; i++)
+      view.setFloat32(i * 4, samples[i]!, true);
+  }
   const record: Record<string, unknown> | null = parseReceiptJson(
     props.receipt,
     findings,

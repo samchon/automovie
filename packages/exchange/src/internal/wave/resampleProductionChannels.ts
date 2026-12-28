@@ -1,3 +1,4 @@
+import { resampledFrames } from "./resampledFrames";
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
 /**
@@ -32,12 +33,7 @@ export function resampleProductionChannels(
       );
   }
 
-  // A floating-point product can round up to a half frame before division.
-  // For positive rates, adding half the denominator rounds exact ties up.
-  const rate: bigint = BigInt(from);
-  const length: number = Number(
-    (BigInt(sourceLength) * BigInt(to) + rate / 2n) / rate,
-  );
+  const length: number = resampledFrames(sourceLength, from, to);
   const outputs: Float32Array[] = new Array<Float32Array>(channelCount);
   for (let ch: number = 0; ch < channelCount; ++ch)
     outputs[ch] = new Float32Array(length);

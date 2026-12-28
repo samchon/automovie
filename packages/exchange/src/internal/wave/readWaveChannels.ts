@@ -3,9 +3,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IWaveSource } from "./IWaveSource";
 
-/** Whether the host stores multi-byte typed arrays in little-endian byte order. */
-const IS_LITTLE_ENDIAN: boolean =
-  new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+import { IS_LITTLE_ENDIAN } from "./IS_LITTLE_ENDIAN";
 
 /**
  * Copy each channel of a WAVE file into samples of its own.
