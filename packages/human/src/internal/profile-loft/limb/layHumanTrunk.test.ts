@@ -12,10 +12,12 @@ import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import type { IHumanChinFloor } from "../face/IHumanChinFloor";
 import { floorHumanChin } from "../face/floorHumanChin";
 import { HUMAN_ARM_FORM } from "./HUMAN_ARM_FORM";
+import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import type { IHumanTrunk } from "./IHumanTrunk";
 import { findHumanNeckSide } from "./findHumanNeckSide";
+import { layHumanBust } from "./layHumanBust";
 import { layHumanShoulder } from "./layHumanShoulder";
 import { layHumanTrunk } from "./layHumanTrunk";
 import { prepareHumanBodyDrawing } from "./prepareHumanBodyDrawing";
@@ -27,6 +29,30 @@ const CALLIPER: number = 0.1;
 /** The final skin's budget for a length, in millimetres. */
 const BUDGET: number = 2;
 const TURNS: readonly number[] = [-90, -45, 0, 45, 90];
+
+test("Keep measurable chest trials ahead of missing requested measurements", () => {
+  const { params } = HUMAN_TEST_PEOPLE.averageMan;
+  const body = humanBodyAnatomyResolve(params);
+  const joints = humanCanonicalJointsOf(params);
+  const first = layHumanTrunk(joints, { ...body, sideNeckToBustPoint: undefined });
+  const initial = layHumanBust(HUMAN_TRUNK_FORM, first.way, first, { ...body, sideNeckToBustPoint: 1 })!;
+  assert.ok(initial);
+  const notes: IAutoMovieConstructionDiagnostic[] = [];
+  let readings = 0;
+  // The male chest fit has no width input. Its upright tape sees one
+  // reachable width followed by one wider than the whole chest.
+  const kept = layHumanTrunk(joints, {
+    ...body, sideNeckToBustPoint: initial.drawn - 2,
+    get bustPointWidth() {
+      return ++readings === 1 ? body.bustPointWidth : 2000;
+    },
+  }, notes);
+  assert.equal(readings, 2);
+  assert.equal(kept.bust?.turn, initial.turn);
+  assert.deepEqual(kept.tube.rest, first.tube.rest);
+  assert.equal(notes.filter(({ detail }) => detail.includes("No sideNeckToBustPoint tape")).length, 1);
+  assert.equal(notes.filter(({ detail }) => detail.startsWith("sideNeckToBustPoint at")).length, 1);
+});
 /**
  * Own limit: a median that turns by more degrees within this way, in millimetres, shows as a level line in the shading. The curve of
  * `layHumanBack` turns by nine at most, and one of twelve showed.

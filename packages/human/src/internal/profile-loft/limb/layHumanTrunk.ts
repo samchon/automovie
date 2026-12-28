@@ -102,10 +102,13 @@ export function layHumanTrunk(
       { form: laid, tube },
       body,
       reads,
-      miss.missing,
+      // A failed retry ends the search. Keep that reason on the
+      // selected drawing without importing other misses of this trial.
+      nearest?.miss.missing ?? miss.missing,
     );
-    // A search that ends at its last round has not come nearest in it by itself.
-    const off: number = bust ? Math.abs(bust.drawn - body.sideNeckToBustPoint!) : 0;
+    const off: number = bust
+      ? Math.abs(bust.drawn - body.sideNeckToBustPoint!)
+      : body.sideNeckToBustPoint === undefined ? 0 : Infinity;
     if (!nearest || off < nearest.off) nearest = { off, laid, tube, bust, told, miss };
     if (bust?.next && round < ROUNDS) {
       reads.push(bust);

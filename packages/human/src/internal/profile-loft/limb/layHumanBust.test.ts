@@ -6,6 +6,40 @@ import { HUMAN_TRUNK_FORM } from "./HUMAN_TRUNK_FORM";
 import { layHumanBust } from "./layHumanBust";
 import { prepareHumanLimbTube } from "./prepareHumanLimbTube";
 
+test("an absent bust tape reads no stations and an accepted width reuses its apex", () => {
+  const way: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 100, 0]];
+  const tube = prepareHumanLimbTube({
+    reach: { root: 0, from: 0, tip: 5, to: 6, depth: 0 },
+    stations: [0, 6].map((place) => ({
+      place, girth: { chestCircumference: 1 }, ratio: 1, square: 0, side: 0, front: 0,
+    })),
+    swellings: {},
+  }, way, [0, 0, 1], { chestCircumference: 200 } as Parameters<typeof prepareHumanLimbTube>[3]);
+  const work = [16, 32].map((n) => {
+    let reads = 0;
+    let accepted = 0;
+    const form = { ...HUMAN_TRUNK_FORM, get stations() {
+      ++reads;
+      return HUMAN_TRUNK_FORM.stations;
+    } };
+    const chest = HUMAN_TRUNK_FORM.breast!.place;
+    const body = { sex: "female", bustPointWidth: 90, sideNeckPointHeight: 450 } as const;
+    const laid = { form, tube: { ...tube, at: (place: number, turn: number): AutoMovieVector3Tuple => {
+      if (place === chest && turn === 45) ++accepted;
+      return [90 - turn, 100 * place, turn];
+    } } };
+    for (let i = 0; i < n; ++i)
+      assert.equal(layHumanBust(form, way, laid, body), undefined);
+    const skipped = reads;
+    for (let i = 0; i < n; ++i) {
+      const tape = layHumanBust(form, way, laid, { ...body, sideNeckToBustPoint: 200 });
+      assert.equal(tape?.turn, 45);
+    }
+    return [skipped, accepted];
+  });
+  assert.deepEqual(work, [[0, 16], [0, 32]]);
+});
+
 test("an impossible bust width reports the missing tape before looking for the neck", (): void => {
   const form = HUMAN_TRUNK_FORM;
   const way: AutoMovieVector3Tuple[] = [[0, 0, 0], [0, 100, 0]];

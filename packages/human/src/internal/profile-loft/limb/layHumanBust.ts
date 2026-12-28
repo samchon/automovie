@@ -33,10 +33,13 @@ import { tapeHumanPoints } from "./tapeHumanPoints";
  */
 export function layHumanBust(
   form: IHumanLimbForm, way: readonly AutoMovieVector3Tuple[], laid: { readonly form: IHumanLimbForm; readonly tube: IHumanLimbTube },
-  { sex, sideNeckToBustPoint: asked, bustPointWidth, sideNeckPointHeight }: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
+  body: Pick<IAutoMovieHumanBodyMeasures, "sex" | "sideNeckPointHeight">
     & Partial<Pick<IAutoMovieHumanBodyMeasures, "sideNeckToBustPoint" | "bustPointWidth">>,
   before: readonly Pick<IBust, "place" | "drawn">[] = [], missing?: HumanGirthMiss["missing"],
 ): IBust | undefined {
+  const asked = body.sideNeckToBustPoint;
+  if (asked === undefined) return undefined;
+  const { sex, bustPointWidth, sideNeckPointHeight } = body;
   const { stations, breast } = form;
   const [waist, chest, notch]: (number | undefined)[] = [
     stations.find(({ section }) => section === "waist"), stations.find((
@@ -49,7 +52,6 @@ export function layHumanBust(
     ({ level }) => level === "suprasternale",
   )?.place;
   const { reach, at, frame }: IHumanLimbTube = laid.tube;
-  if (asked === undefined) return undefined;
   const absent = (reason: string): undefined => {
     missing?.(
       "sideNeckToBustPoint",
@@ -62,8 +64,18 @@ export function layHumanBust(
   if (bustPointWidth === undefined || !breast || waist === undefined || chest === undefined || notch === undefined
     || low === undefined || reach.tip === undefined) return absent("The width or a required trunk station is missing.");
   const from: number = sex === "female" ? breast.place : chest;
+  // Illinois reads both ends before accepting even the first one.
+  // Otherwise the accepted sample is the most recent interior probe.
+  let first: AutoMovieVector3Tuple | undefined;
+  let latest: AutoMovieVector3Tuple | undefined;
+  let angle: number = -1;
   const turn: number | null = AutoMovieGeometryIllinois.root(
-    (one) => at(from, one)[0] - bustPointWidth / 2,
+    (one) => {
+      angle = one;
+      latest = at(from, one);
+      if (one === 0) first = latest;
+      return latest[0] - bustPointWidth / 2;
+    },
     0,
     90,
     LEVEL,
@@ -71,7 +83,8 @@ export function layHumanBust(
   );
   if (turn === null)
     return absent(`The chest does not meet half the stated width of ${bustPointWidth} mm.`);
-  const apex: AutoMovieVector3Tuple = at(from, turn);
+  const sampled = turn === 0 ? first : Object.is(turn, angle) ? latest : undefined;
+  const apex: AutoMovieVector3Tuple = sampled ?? at(from, turn);
   if (Math.abs(apex[0] - bustPointWidth / 2) > LEVEL)
     return absent(`The chest reached x=${apex[0]} mm for width ${bustPointWidth} mm.`);
   const side = findHumanNeckSide.locate(at, {
