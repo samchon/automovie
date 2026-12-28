@@ -54,7 +54,20 @@ export function appendSpaceLayout(
   state.sets.push(...child.sets);
   state.props.push(...child.props);
   state.portals.push(...child.portals);
-  state.links.push(...child.links);
+  for (const link of child.links) {
+    if (!prefix.length || !link.sections.some((section) => section.sites?.length)) {
+      state.links.push(link);
+      continue;
+    }
+    state.links.push({
+      ...link,
+      sections: link.sections.map((section) =>
+        section.sites?.length
+          ? { ...section, sites: section.sites.map((ref) => ({ ...ref, thing: at(ref.thing) })) }
+          : section,
+      ),
+    });
+  }
   state.layers.push(...child.layers);
   state.rooms.push(...child.rooms);
   state.mounts.push(...child.mounts);

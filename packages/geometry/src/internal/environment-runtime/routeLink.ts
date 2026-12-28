@@ -33,7 +33,11 @@ export function routeLink(
       section,
     ) => {
       const reversed: IAutoMovieVector3[] = [...section.points].reverse();
-      return { ...section, points: [reversed[0]!, reversed[1]!, ...reversed.slice(2)] };
+      return {
+        ...section,
+        points: [reversed[0]!, reversed[1]!, ...reversed.slice(2)],
+        ...(section.sites ? { sites: [...section.sites].reverse() } : {}),
+      };
     }),
   });
 }

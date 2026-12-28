@@ -2,6 +2,7 @@ import type {
   IAutoMovieEnvironmentRouteGraph,
   IAutoMovieEnvironmentWay,
   IAutoMovieRigidTransform,
+  IAutoMovieRouteManner,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -59,22 +60,30 @@ export function environmentWay(
     toWorld(place),
   );
   const key: string = qualify([entry, way.id]);
+  const thing: readonly [string, ...string[]] = [entry];
   const sections = line.slice(1).flatMap(
     (end, i): IAutoMovieEnvironmentRouteGraph.ISection[] => {
       const start: IAutoMovieVector3 = line[i]!;
-      return start.x === end.x && start.y === end.y && start.z === end.z
-        ? []
-        : [
-            {
-              kind: start.y === end.y ? "level" : "grade",
-              points: [start, end],
-              spaceId,
-              surfaceId: null,
-              width,
-              height,
-              availableStart: null,
-            },
-          ];
+      if (start.x === end.x && start.y === end.y && start.z === end.z)
+        return [];
+      const fromSite: string | null = points[i]!.site;
+      const toSite: string | null = points[i + 1]!.site;
+      const sites: IAutoMovieRouteManner.ISiteRef[] = [];
+      if (fromSite !== null) sites.push({ thing, site: fromSite });
+      if (toSite !== null && toSite !== fromSite)
+        sites.push({ thing, site: toSite });
+      return [
+        {
+          kind: start.y === end.y ? "level" : "grade",
+          points: [start, end],
+          spaceId,
+          surfaceId: null,
+          width,
+          height,
+          availableStart: null,
+          ...(sites.length ? { sites } : {}),
+        },
+      ];
     },
   );
   if (!sections.length)
