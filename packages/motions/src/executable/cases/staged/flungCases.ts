@@ -42,13 +42,15 @@ function thrown({ ahead, up, seconds, from = {} }: { readonly ahead: number; rea
   }));
 }
 
-/** Keep each signed arc short enough to distinguish its direction without subdividing the flight. */
+/** The Hermite bounds in flungCases.test.ts give the span counts for each signed arc. */
 function spinning(seconds: number, divisions: number, turn: (share: number) => Omit<IAutoMovieStagingAttitudeKeyed.IKey, "at">): IAutoMovieStagingAttitudeKeyed {
   return {
     type: "keyed",
-    keys: Array.from({ length: divisions + 1 }, (_, index) => ({
-      at: at(STAGE_START.id, seconds * index / divisions), ...turn(index / divisions),
-    })),
+    keys: Array.from({ length: divisions + 1 }, (_, index) => {
+      // The final key must coincide exactly with the last position mark.
+      const share = index / divisions;
+      return { at: at(STAGE_START.id, seconds * share), ...turn(share) };
+    }),
   };
 }
 
@@ -73,7 +75,7 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   },
   "coin-flipped": {
     make: make(coin, 1), marks: thrown({ ahead: 0.1, up: 2.4, seconds: 0.49 }),
-    faces: spinning(0.49, 25, (share) => ({ rotation: leaning({ pitch: 1800 * share }), rate: { ...ORIGIN, x: -1800 / 0.49 } })),
+    faces: spinning(0.49, 14, (share) => ({ rotation: leaning({ pitch: 1800 * share }), rate: { ...ORIGIN, x: -1800 / 0.49 } })),
   },
   // It settles in ever flatter and faster rounds.
   "coin-spins-down": {
@@ -96,7 +98,7 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   },
   "ball-rolls-out": {
     make: make(ball, 0), marks: [{ at: 0, velocity: { ...ORIGIN, z: 1.2 } }, { at: 4, z: 2.4, velocity: ORIGIN }],
-    faces: spinning(4, 24, (share) => ({
+    faces: spinning(4, 19, (share) => ({
       rotation: leaning({ pitch: -AutoMovieGeometryMath.degrees(2.4 * share * (2 - share) / BALL) }),
       rate: { ...ORIGIN, x: AutoMovieGeometryMath.degrees(1.2 * (1 - share) / BALL) },
     })),
@@ -105,7 +107,7 @@ const FLIGHTS: Readonly<Record<string, movedCase.IRow>> = {
   "vase-topples": { make: make(vase, 0.8), marks: [{ at: 0, pitch: 0 }, { at: 0.4, z: 0.02, pitch: -20 }, { at: 0.65, y: -0.02, z: 0.1, pitch: -70 }, { at: 0.95, y: -0.55, z: 0.3, pitch: -140 }, { at: 1.02, y: -0.72, z: 0.35, pitch: -160 }] },
   "discus-flies": {
     make: make(discus, 1.7), marks: thrown({ ahead: 18, up: 9, seconds: 2 }),
-    faces: spinning(2, 40, (share) => ({ rotation: leaning({ yaw: 3200 * share, pitch: 12 }), rate: { ...ORIGIN, y: 1600 } })),
+    faces: spinning(2, 25, (share) => ({ rotation: leaning({ yaw: 3200 * share, pitch: 12 }), rate: { ...ORIGIN, y: 1600 } })),
   },
   // Something light sinks to and fro and tips with each turn.
   "coin-sinks-in-water": { make: make(coin, 1), marks: Array.from({ length: 17 }, (_, index) => ({ at: index / 4, x: 0.05 * AutoMovieGeometryMath.sin((Math.PI * index) / 4), y: -0.06 * index, roll: 25 * AutoMovieGeometryMath.cos((Math.PI * index) / 4) })) },

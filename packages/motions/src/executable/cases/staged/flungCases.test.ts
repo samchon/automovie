@@ -42,6 +42,29 @@ test.each([
     assertNear(Q.angle(rotation, Q.multiply(turn, origin.rotation)) / Q.DEG2RAD, 0, `${id} turn at ${t}`, 0.5);
   }
   assert.equal(course.points.length, 2);
+  const attitude = course.attitude;
+  assert.ok(attitude?.type === "keyed");
+  // Over the unit flight, the quaternion half-angle has speed at most w
+  // and constant acceleration of magnitude a. Its fourth derivative in
+  // quaternion space has norm at most w^4 + 6 w^2 a + 3 a^2. Hermite's
+  // remainder bounds every point, including those between our samples.
+  const w = id === "ball" ? 20 : (id === "coin" ? 1800 : 3200) * Q.DEG2RAD / 2;
+  const a = id === "ball" ? 20 : 0;
+  const fourth = w ** 4 + 6 * w ** 2 * a + 3 * a ** 2;
+  // A ball of radius e around a unit quaternion subtends asin(e).
+  // Rotations have twice that angle. Keep the signed branch below 180 degrees.
+  const spans = Math.ceil((fourth / (384 * Math.sin(0.25 * Q.DEG2RAD))) ** 0.25);
+  assert.ok(2 * w / spans < Math.PI);
+  assert.equal(attitude.keys.length, spans + 1);
+  for (const [index, key] of attitude.keys.entries()) {
+    assert.ok(key.at.type === "instant");
+    assert.equal(key.at.offset, seconds * (index / spans));
+    const rate = id === "ball" ? (1 - index / spans) * 10 / Q.DEG2RAD : id === "coin" ? -1800 / seconds : 1600;
+    assert.ok(key.rate);
+    assertNear(Number(key.rate.x), id === "discus" ? 0 : rate, "pitch rate", 1e-10);
+    assertNear(Number(key.rate.y), id === "discus" ? rate : 0, "yaw rate", 1e-10);
+    assert.equal(key.rate.z, 0);
+  }
 });
 
 test("the ball follows each of its three flights from release to impact with two marks apiece", () => {
