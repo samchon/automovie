@@ -249,6 +249,7 @@ function resolve(
     const result = assemblePartModel({
       id,
       root,
+      mass: input.mass,
       resolve,
       resolveCompiled: resolveCompiled && ((name, occurrence) => {
         pathDependent = true;

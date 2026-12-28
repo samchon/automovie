@@ -12,6 +12,9 @@ export interface IAutoMovieGeometryPartSpaceInput {
   /** Root space declaration to resolve. */
   readonly space: IAutoMoviePartSpace;
 
+  /** Leave mass products to finishPartMass when only placement is needed. */
+  readonly mass?: "omit";
+
   /**
    * Supply the settled assembly for this exact bound use and occurrence path,
    * including its relative findings. Return undefined to assemble with the

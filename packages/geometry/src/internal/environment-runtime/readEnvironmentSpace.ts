@@ -20,6 +20,7 @@ import { familyFinding } from "../family/familyFinding";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
 import { PUBLISH_PART } from "../model-runtime/PUBLISH_PART";
 import { statedLaws } from "../model-runtime/statedLaws";
+import { finishPartMass } from "../part-model/finishPartMass";
 import type { IEnvironmentInput } from "./IEnvironmentInput";
 
 /** Ask the owning session for the space once, without implying a staging replacement. */
@@ -77,7 +78,10 @@ export function readEnvironmentSpace(
       } = request.model;
       if (!service[PUBLISH_PART])
         throw new Error("Missing installed model service");
-      const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } = compiled;
+      // Publication exposes scene.body and physical products. A passage
+      // or static clearance query on the same space needs neither.
+      const { scene, fixedParts, joints, solids, model: physical, features, contacts, moments, unweighed, statedRig } =
+        finishPartMass(compiled);
       const laws = statedLaws(joints, statedRig);
       // The model reader names only moving links. The rest belong to the fixed root.
       const record: IModelRecord = {

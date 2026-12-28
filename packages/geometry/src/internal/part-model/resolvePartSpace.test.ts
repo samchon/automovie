@@ -143,6 +143,33 @@ describe("resolvePartSpace", () => {
     assert.deepEqual(references, copies);
   });
 
+  it("defers mass only on request across repeated and distinct space placements", () => {
+    const counts = [8, 16].map((n) => {
+      const crate = saloonSpace("plan").places[0]!;
+      const space: IAutoMoviePartSpace = {
+        type: "space", id: "room",
+        places: Array.from({ length: n }, (_, i) => ({
+          ...crate, name: String(i),
+          use: i % 2 ? crate.use : { ...crate.use },
+        })),
+      };
+      const full = resolvePartSpace({ space });
+      const pending = resolvePartSpace({ space, mass: "omit" });
+      assert.ok(full.success && pending.success);
+      assert.deepEqual(pending.value.staticParts, full.value.staticParts);
+      let rows = 0;
+      for (const [i, occurrence] of pending.value.occurrences.entries()) {
+        const expected: IAutoMovieGeometryPartCompiled = full.value.occurrences[i]!.compiled;
+        assert.equal(expected.masses[String(i)], 2);
+        rows += Object.keys(occurrence.compiled.moments).length;
+        assert.deepEqual(AutoMovieGeometryModel.finishPartMass(occurrence.compiled), expected);
+      }
+      assert.equal(pending.value.occurrences.length, n);
+      return rows;
+    });
+    assert.deepEqual(counts, [0, 0]);
+  });
+
   it("takes settled assemblies at their own paths across replacement edits", () => {
     const space = row([saloonSpace("plan"), saloonSpace("plan")]);
     const kept = new Map<string, ReturnType<typeof assemblePartModel>>();
