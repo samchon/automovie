@@ -404,7 +404,11 @@ export function markSessions() {
           "const { props, links, pairs, closed, open: gape, findings, work, shapes } = walk;",
           "const { props, links, pairs, closed, open: gape, findings, work } = walk;",
         ].filter(code.has);
-        assert.equal(entry.length, 1, "Unexpected proveOverTime entry site");
+        assert.equal(
+          entry.length,
+          1,
+          `Unexpected site in ${file}: proveOverTime entry`,
+        );
         tally(entry[0]!, "clearance.overTime");
         tally("++placed;", "clearance.poses");
         tally("const reading: IClearanceEnd = readClearanceEnd(", "clearance.endpoints");
