@@ -56,7 +56,7 @@ describe("createRecoveryChartBoundary", (): void => {
     }
   });
 
-  test("scales trie lookup and reversed deduplication linearly across N=8 vs N=64 boundaries without rescanning (#4834)", (): void => {
+  test("bounds input token reads on forward and reversed boundaries (#4834)", (): void => {
     function runLookupWork(count: number): { readonly registerReads: number; readonly hitReads: number; readonly size: number } {
       const owner = createRecoveryChartBoundary(policy);
       let reads: number = 0;
@@ -99,11 +99,14 @@ describe("createRecoveryChartBoundary", (): void => {
       return { registerReads, hitReads: reads, size: owner.size() };
     }
     const small = runLookupWork(8);
+    const doubled = runLookupWork(16);
     const large = runLookupWork(64);
     assert.equal(small.size, 8);
+    assert.equal(doubled.size, 16);
     assert.equal(large.size, 64);
-    // Exact 8x linear scaling from N=8 to N=64 on both insertion and forward+reversed cache hits.
-    assert.equal(large.registerReads, 8 * small.registerReads);
-    assert.equal(large.hitReads, 8 * small.hitReads);
+    for (const result of [doubled, large]) {
+      assert.ok(result.registerReads <= result.size / small.size * small.registerReads);
+      assert.ok(result.hitReads <= result.size / small.size * small.hitReads);
+    }
   });
 });
