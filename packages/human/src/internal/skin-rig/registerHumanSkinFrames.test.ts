@@ -36,3 +36,48 @@ test("only the proportion of a foot turns its malleolar line", (): void => {
   assert.ok(slope(240, 80) < slope(240, 96));
   assert.notDeepEqual(humanMalleolarLine(undefined, "female"), humanMalleolarLine(undefined, "male"));
 });
+
+for (const count of [16, 32])
+  test(`Reject degenerate segment frames after floating point cancellation in ${count} binds`, (): void => {
+    const survey = createRegisteredHumanSurvey();
+    const line: [number, number] = [-1, 4];
+    const original = (): ReturnType<typeof registerHumanSkinFrames> =>
+      registerHumanSkinFrames(survey.bind!, { left: line, right: line });
+    const clean = original();
+    let rejected: number = 0;
+    for (let i: number = 0; i < count; ++i) {
+      // Native [x,y,z] becomes [-z,y,x] in the source bind, in metres.
+      const length: number = (i + 1) / 1000;
+      function forearm(side: number) {
+        const bind = survey.bind!.map((branch) => ({
+          ...branch,
+          stations: branch.stations.map((station) => {
+            const { joints } = station;
+            if (joints.includes("rightLowerArm"))
+              return { ...station, position: { x: 0, y: length, z: length } };
+            if (joints.includes("rightHand"))
+              return { ...station, position: { x: 0, y: 0, z: 0 } };
+            if (joints.includes("rightLittleProximal"))
+              return { ...station, position: { x: 0.03, y: 0, z: 0 } };
+            if (joints.includes("rightIndexProximal"))
+              return { ...station, position: { x: 0.03 - side, y: length, z: length } };
+            return station;
+          }),
+        }));
+        return registerHumanSkinFrames(bind, { left: line, right: line }).frames.get("forearm")!;
+      }
+      try {
+        forearm(0);
+      } catch (error) {
+        assert.match(String(error), /no direction/u);
+        ++rejected;
+      }
+      for (const side of [length, length * 1e-8]) {
+        const [x, y, z] = forearm(side).axes;
+        assert.ok(Math.abs(V.dot(y, z)) < 1e-12);
+        assert.ok(Math.abs(V.dot(V.cross(x, y), z) - 1) < 1e-12);
+      }
+    }
+    assert.equal(rejected, count);
+    assert.deepEqual(original(), clean);
+  });

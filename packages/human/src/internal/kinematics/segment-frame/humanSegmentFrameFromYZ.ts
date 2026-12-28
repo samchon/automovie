@@ -12,6 +12,6 @@ export function humanSegmentFrameFromYZ(
   z: AutoMovieVector3Tuple,
 ): IAutoMovieHumanSegmentFrame {
   const Y: AutoMovieVector3Tuple = humanSegmentFrameUnit(y);
-  const Z: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(z, Y);
+  const Z: AutoMovieVector3Tuple = humanSegmentFramePerpendicular(z, y);
   return { origin, axes: [AutoMovieGeometrySolidVector.cross(Y, Z), Y, Z] };
 }
