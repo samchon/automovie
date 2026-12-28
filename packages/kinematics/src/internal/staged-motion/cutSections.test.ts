@@ -7,8 +7,53 @@ import type { IPlayback } from "./IPlayback";
 import type { IPlayedMoment } from "./IPlayedMoment";
 import { cutSections } from "./cutSections";
 import { momentWithin } from "./momentWithin";
+import { openRings } from "./openRings";
 import { playMoment } from "./playMoment";
 import { prepareStagedMotion } from "./prepareStagedMotion";
+
+test("holder changes open each ring at its cut without rereading the placement list", () => {
+  const base = carryMotion(2);
+  for (const count of [8, 16]) {
+    let visits = 0;
+    const interval = { start: 0, end: count };
+    const bodies = base.bodies.slice(0, 2).map((body, number) => ({
+      ...body, exists: [interval],
+      placements: Array.from({ length: count }, (_, start) => ({
+        type: "held" as const, body: 1 - number, link: 0, relation: 0, place: 0, attitude: 1,
+        get interval() { ++visits; return { start, end: start + 1 }; },
+      })),
+    }));
+    const findings: unknown[] = [];
+    const result = openRings(interval, bodies, ({ kind, segments, value, reason }) => {
+      assert.ok(reason.startsWith("From " + findings.length + " s on"));
+      findings.push([kind, segments, value]);
+    });
+    assert.deepEqual(findings, Array.from({ length: count }, () => ["cycle", ["bodies", 0], [0, 1]]));
+    assert.deepEqual(result.holdings.map(({ holders }) => holders), Array.from({ length: count }, () => [1, -1]));
+    assert.ok(result.bodies[1]!.placements.every(({ type }) => type === "free"));
+    assert.ok(visits <= 16 * count, String(visits));
+  }
+});
+
+test("relation cuts retain the same active placements and opened links", () => {
+  const base = carryMotion(2);
+  const every = base.bodies.map(() => true);
+  for (const count of [16, 32]) {
+    let visits = 0;
+    const next = cutSections({
+      ...base,
+      bodies: base.bodies.map((body) => ({ ...body, get opened() { ++visits; return body.opened; } })),
+      relations: Array.from({ length: count }, (_, i) => ({
+        ...base.relations[0]!, interval: { start: i / count, end: (i + 1) / count },
+      })),
+    }, every, null);
+    for (let i = 0; i < count; ++i) {
+      assert.deepEqual([...next.sections[i]!.relations], [i]);
+      assert.deepEqual(next.sections[i]!.placements, next.sections[0]!.placements);
+    }
+    assert.ok(visits <= 12 * every.length, String(visits));
+  }
+});
 
 test("a selected body needs only the holders on its side of a cut", (): void => {
   const motion: IAutoMovieStagedMotion = carryMotion(2);

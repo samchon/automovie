@@ -17,6 +17,10 @@ export function listHolders(
       one,
     ) => [one.start, one.end])),
   ])).sort((a, b) => a - b);
+  // Both lists run forward in time. Once a span ends before a cut it cannot
+  // hold at any later cut, even if a body disappears and returns.
+  const present = new Int32Array(bodies.length);
+  const placed = new Int32Array(bodies.length);
   return Array.from({ length: Math.max(1, cuts.length - 1) }, (_, index) => {
     const part: IAutoMovieMotionInterval = {
       start: cuts[index]!,
@@ -24,10 +28,22 @@ export function listHolders(
     };
     return {
       part,
-      holders: bodies.map(({ exists, placements }) => {
-        if (!exists.some((one) => overlaps(one, part))) return ABSENT;
-        const placement = placements.find((one) => overlaps(one.interval, part));
-        return placement?.type === "held" ? placement.body : -1;
+      holders: bodies.map(({ exists, placements }, number) => {
+        let span = present[number]!;
+        while (span < exists.length && exists[span]!.end <= part.start && !overlaps(exists[span]!, part))
+          ++span;
+        present[number] = span;
+        if (span === exists.length || !overlaps(exists[span]!, part)) return ABSENT;
+        let index = placed[number]!;
+        while (index < placements.length) {
+          const interval = placements[index]!.interval;
+          if (interval.end > part.start || overlaps(interval, part)) break;
+          ++index;
+        }
+        placed[number] = index;
+        const placement = placements[index];
+        if (!placement || !overlaps(placement.interval, part)) return -1;
+        return placement.type === "held" ? placement.body : -1;
       }),
     };
   });

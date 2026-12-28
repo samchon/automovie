@@ -33,23 +33,50 @@ export function leapLoose(
     part,
     (leaps.get(part) ?? 0) + leap,
   );
-  for (const { second, changes } of jumps)
-    for (const part of new Set(loose.map((block) => block.part)))
-      add(part, Math.max(0, ...loose.filter((block) => block.part === part && block.link >= 0).flatMap((
-        block,
-      ) => (["left", "right"] as const).flatMap((
-        side,
-      ) => {
-        if (!holdsAt(block.interval, second, side)) return [];
-        const { least, most } = encloseLoose(block, { start: second, end: second }, [side, side]);
-        return [longestImage({ points: boxCorners(least, most), radius: 0, disc: null, lever: 0, arm: 0 }, changes[block.link]!, 0)];
-      }))));
+  const starts = new Map<number, Map<number, IAutoMovieStagedLoose>>();
+  const linked: IAutoMovieStagedLoose[] = [];
+  for (const block of loose) {
+    const { part, interval, link } = block;
+    let byTime = starts.get(part);
+    if (!byTime) starts.set(part, (byTime = new Map()));
+    if (!byTime.has(interval.start)) byTime.set(interval.start, block);
+    if (link >= 0 && jumps.length) linked.push(block);
+  }
+  if (linked.length) {
+    // Keep both blocks at a shared endpoint. A part takes the larger
+    // change from its two sides once, in the original order of jumps.
+    linked.sort((a, b) => a.interval.start - b.interval.start);
+    const active = new Set<IAutoMovieStagedLoose>();
+    let next = 0;
+    let previous = -Infinity;
+    for (const { second, changes } of jumps) {
+      if (second < previous) {
+        active.clear();
+        next = 0;
+      }
+      previous = second;
+      while (next < linked.length && linked[next]!.interval.start <= second)
+        active.add(linked[next++]!);
+      const greatest = new Map<number, number>();
+      for (const block of active) {
+        if (block.interval.end < second) {
+          active.delete(block);
+          continue;
+        }
+        for (const side of ["left", "right"] as const) {
+          if (!holdsAt(block.interval, second, side)) continue;
+          const { least, most } = encloseLoose(block, { start: second, end: second }, [side, side]);
+          const leap = longestImage({ points: boxCorners(least, most), radius: 0, disc: null, lever: 0, arm: 0 }, changes[block.link]!, 0);
+          greatest.set(block.part, Math.max(greatest.get(block.part) ?? 0, leap));
+        }
+      }
+      for (const [part, leap] of greatest) add(part, leap);
+    }
+  }
   for (const before of loose) {
     const second: number = before.interval.end;
     if (second <= start || second >= end) continue;
-    const after: IAutoMovieStagedLoose | undefined = loose.find(
-      (block) => block.part === before.part && block.interval.start === second,
-    );
+    const after = starts.get(before.part)!.get(second);
     if (!after) continue;
     if (after.link !== before.link || after.points !== before.points) {
       add(before.part, 2 * speed);

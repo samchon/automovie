@@ -101,12 +101,20 @@ export function cutSections(
       at(entry.second, openings[number]!, index, true);
   }
   const cuts: Float64Array = Float64Array.from(seconds).sort((a, b) => a - b);
+  let previous: IPlayback["sections"][number] | undefined;
   return {
     begins: cuts,
     sections: Array.from(cuts, (second) => {
-      for (const [active, change] of changes.get(second) ?? [])
+      let changed = false;
+      for (const [active, change] of changes.get(second) ?? []) {
         advance(active, change);
-      return section(computed);
+        if (active !== relations) changed = true;
+      }
+      // A relation alone changes neither the placement nor what each body holds.
+      previous = previous && !changed
+        ? { ...previous, relations: Int32Array.from(relations) }
+        : section(computed);
+      return previous;
     }),
   };
 

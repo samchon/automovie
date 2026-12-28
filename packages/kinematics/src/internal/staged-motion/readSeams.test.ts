@@ -38,6 +38,22 @@ test.each([1, 32, 64])("only the last active pass of %i is read, including its l
   assert.equal(curve.insideMovement(from + 0.75), false);
 });
 
+test("equal spans compare a repeated seamless curve once at each distinct join", () => {
+  for (const count of [8, 16]) {
+    let reads = 0;
+    const curve = readSeams({
+      ...single, repeats: { count, rise: Float64Array.of(0) },
+      coefficients: new Proxy(new Float64Array(8), {
+        get(array, key) { ++reads; return Reflect.get(array, key, array); },
+      }),
+    });
+    const seams: ISeam[] = [];
+    curve.walk({ start: 0, end: count }, "hinge", (one) => seams.push(one));
+    assert.deepEqual(seams, []);
+    assert.ok(reads <= 48, String(reads));
+  }
+});
+
 test("a jump at each new pass has the values of the two different passes", () => {
   const curve = readSeams({ ...single, repeats: { count: 4, rise: Float64Array.of(2) } });
   const list: ISeam[] = [];

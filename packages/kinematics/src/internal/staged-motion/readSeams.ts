@@ -84,13 +84,18 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
   ): void {
     if (start >= knot(count - 1, last) || end <= times[0]!) return;
     const first = at(start);
+    // Real knot differences may round differently in each pass. Reuse a
+    // comparison only for the same pair of cubics and both exact durations.
+    const smooth = !rising && count > 1
+      ? new Map<number, readonly [number, number]>()
+      : null;
     let left: compareSides.IPiece | null = null;
     for (let pass = first.pass; pass < count; ++pass) {
       for (let i = pass === first.pass ? first.piece : 0; i < last; ++i) {
         const second = knot(pass, i);
         if (second >= end) return;
         const right = read(pass, i);
-        if (second > start) compare(second, left ?? rest(right, 0), right);
+        if (second > start) compare(second, left ?? rest(right, 0), right, left ? i : -1);
         left = right;
       }
     }
@@ -101,10 +106,15 @@ export function readSeams(curve: IAutoMovieStagedCurve) {
       second: number,
       a: compareSides.IPiece,
       b: compareSides.IPiece,
+      join: number = -1,
     ): void {
+      const known = smooth?.get(join);
+      if (known && known[0] === a.seconds && known[1] === b.seconds) return;
       const apart = compareSides(width, a, b);
-      if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan)
+      if (apart.value <= apart.valueSpan && apart.rate <= apart.rateSpan) {
+        if (join >= 0) smooth?.set(join, [a.seconds, b.seconds]);
         return;
+      }
       const sides: number[] = [];
       for (let c = 0; c < width; ++c)
         sides.push(Cubic.cubicValue(a.coefficients, a.first + 4 * c, a.seconds), b.coefficients[b.first + 4 * c]!);
