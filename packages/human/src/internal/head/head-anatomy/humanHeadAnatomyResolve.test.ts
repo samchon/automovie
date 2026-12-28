@@ -10,6 +10,44 @@ import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 import { estimateHumanHeadProfile } from "./estimateHumanHeadProfile";
 import { humanHeadAnatomyResolve } from "./humanHeadAnatomyResolve";
 
+test.each(["female", "male"] as const)("the unstated %s jaw agrees with the survey centre and yields to a measurement", (sex) => {
+  const { stature: [stature], faceWidth: [faceWidth] } = HUMAN_MEASURE_TABLE[sex];
+  const body = { anatomy: { sex, stature } };
+  const reference = humanHeadAnatomyResolve({
+    body: { ...body, ageYears: 35 }, head: { faceWidth: sex === "female" ? 125.2 : 133.4 },
+  } as IAutoMovieHumanParameters);
+  const typical = humanHeadAnatomyResolve({ body, head: { faceWidth } } as IAutoMovieHumanParameters);
+  assert.equal(reference.mandibularWidth, sex === "female" ? 106 : 111.5);
+  assert.equal(typical.mandibularWidth, reference.mandibularWidth);
+  const stated = reference.mandibularWidth + 4;
+  assert.equal(humanHeadAnatomyResolve({
+    body, head: { faceWidth, mandibularWidth: stated },
+  } as IAutoMovieHumanParameters).mandibularWidth, stated);
+});
+
+/**
+ * Independent adult head sample, ANSUR 1988. H7 and H3 report the
+ * same 2,208 women and 1,774 men. Convert the centimetres to mm.
+ * The two estimates must be plausible individual widths in that
+ * sample, within one observed SD. Neither predicts its exact mean.
+ *
+ * @reference [Gordon et al., pp. 473 and 481](https://mreed.umtri.umich.edu/mreed/downloads/anthro/ansur/Gordon_1989.pdf#page=485)
+ */
+test.each([
+  ["female", 135.7, 108.3, 7.1],
+  ["male", 143.3, 118.9, 7.9],
+] as const)("the %s jaw at the ANSUR mean face breadth fits the independent head survey", (sex, faceWidth, width, sd) => {
+  const { stature: [stature] } = HUMAN_MEASURE_TABLE[sex];
+  for (const ageYears of [undefined, 35]) {
+    const body = { anatomy: { sex, stature }, ageYears };
+    const read = (head: { faceWidth: number; mandibularWidth?: number }) =>
+      humanHeadAnatomyResolve({ body, head } as IAutoMovieHumanParameters).mandibularWidth;
+    const fitted = read({ faceWidth });
+    assert.ok(Math.abs(fitted - width) < sd, JSON.stringify({ ageYears, fitted, width, sd }));
+    assert.equal(read({ faceWidth, mandibularWidth: width }), width);
+  }
+});
+
 test("uses observed adult breadth, never a predicted face or a length alone as breadth", () => {
   const measured = { length: 186.1, cephalicIndex: 100 * 150.6 / 186.1 };
   for (const years of [undefined, 24, 50]) assert.deepEqual(estimateHumanHeadProfile(measured, years, 0), {});

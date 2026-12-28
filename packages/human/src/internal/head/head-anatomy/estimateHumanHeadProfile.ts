@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanParameterError } from "../../parameter-resolution/humanParameterError";
+import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 
 type Feature = "faceWidth" | "mandibularWidth" | "minimumFrontalWidth" | "faceHeight";
 type Measure = "length" | "breadth" | Feature;
@@ -30,7 +31,7 @@ const SAMPLE: Readonly<Record<Measure, readonly [mean: Pair, deviation: Pair]>> 
     [7.8, 6.4],
   ],
   mandibularWidth: [
-    [106.0, 111.5],
+    HUMAN_HEAD_ANATOMY_FACE.mandibularWidth.mean,
     [5.7, 6.2],
   ],
   minimumFrontalWidth: [
