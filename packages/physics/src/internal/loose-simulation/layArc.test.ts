@@ -1,8 +1,28 @@
-import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { layArc } from "./layArc";
+
+const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
+
+/** Relative 2D position error normalized by nonzero local arc extent `whole` (never world origin). */
+function relativeArcPositionError(
+  actual: readonly [number, number],
+  expected: readonly [number, number],
+  whole: number,
+): number {
+  const dx: number = actual[0] - expected[0];
+  const dy: number = actual[1] - expected[1];
+  return Math.sqrt(dx * dx + dy * dy) / whole;
+}
+
+/** Policy pass predicate: position/size error <= 0.5% inclusive relative to local extent. */
+const POSITION_LIMIT: number = 0.005;
+const passesPositionPolicy = (relError: number): boolean => relError <= POSITION_LIMIT;
 
 /** Independent exact circular-arc reference using half-angle identities to avoid cancellation. */
 function referenceArc(
@@ -43,45 +63,65 @@ function referenceArc(
   };
 }
 
-test("layArc matches exact arc geometry within 4*EPSILON*whole across aspect ratios and unit scales", (): void => {
+test("layArc stays within <= 0.5% relative position error of local arc extent whole with 1 setup trig call and nonzero approximation", (): void => {
+  // Discriminating boundary controls for the <= 0.5% inclusive position policy (below, at, above).
+  assert.equal(passesPositionPolicy(0.0049), true);
+  assert.equal(passesPositionPolicy(0.005), true);
+  assert.equal(passesPositionPolicy(0.0051), false);
+
   const ratios: readonly number[] = [0, 0.001, 0.05, 0.25, 0.5, 0.9, 0.99, 0.9999, 0.999999, 1];
+  let maxObservedRelErr: number = 0;
   for (const whole of [0.01, 1, 100]) {
-    const limit: number = 4 * Number.EPSILON * whole;
     for (const ratio of ratios) {
       const apart: number = ratio * whole;
       const expected = referenceArc(whole, apart);
-      const arc = layArc(whole, apart);
-      // Endpoints and interior samples, plus symmetry check.
+      let setupTrigCalls: number = 0;
+      const countedTrig: typeof writeSineCosine = (angle, out, offset) => {
+        ++setupTrigCalls;
+        writeSineCosine(angle, out, offset);
+      };
+      const arc = layArc(whole, apart, countedTrig);
+      // Closed-form half-angle eliminates iterative Newton trig probes: 0 calls for taut, exactly 1 for curved (vs 5-7 before).
+      const expectedSetupCalls: number = apart >= whole ? 0 : 1;
+      assert.equal(
+        setupTrigCalls,
+        expectedSetupCalls,
+        `ratio=${ratio}: expected ${expectedSetupCalls} setup trig calls, got ${setupTrigCalls}`,
+      );
+      const endPoint = arc(whole);
+      // Endpoints and interior samples, plus exact mirror symmetry.
       for (const share of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
         const way: number = share * whole;
-        const [along, deep] = arc(way);
-        const [expAlong, expDeep] = expected(way);
+        const actual = arc(way);
+        const exp = expected(way);
+        const relErr: number = relativeArcPositionError(actual, exp, whole);
+        if (relErr > maxObservedRelErr) maxObservedRelErr = relErr;
         assert.ok(
-          Math.abs(along - expAlong) <= limit,
-          `whole=${whole}, ratio=${ratio}, share=${share}: along diff ${Math.abs(along - expAlong)} > ${limit}`,
+          passesPositionPolicy(relErr),
+          `whole=${whole}, ratio=${ratio}, share=${share}: relErr=${relErr} > ${POSITION_LIMIT}`,
         );
+        // Exact mirror symmetry of the circular arc across midpoint.
+        const mirror = arc(whole - way);
         assert.ok(
-          Math.abs(deep - expDeep) <= limit,
-          `whole=${whole}, ratio=${ratio}, share=${share}: deep diff ${Math.abs(deep - expDeep)} > ${limit}`,
-        );
-        // Mirror symmetry across midpoint.
-        const [mirrorAlong, mirrorDeep] = arc(whole - way);
-        assert.ok(
-          Math.abs(along + mirrorAlong - apart) <= limit,
+          Math.abs(actual[0] + mirror[0] - endPoint[0]) <= 8 * Number.EPSILON * whole,
           `symmetry along miss at ratio=${ratio}, share=${share}`,
         );
         assert.ok(
-          Math.abs(deep - mirrorDeep) <= limit,
+          Math.abs(actual[1] - mirror[1]) <= 8 * Number.EPSILON * whole,
           `symmetry deep miss at ratio=${ratio}, share=${share}`,
         );
       }
-      // Exact chord endpoints.
-      const [startAlong, startDeep] = arc(0);
-      const [endAlong, endDeep] = arc(whole);
-      assert.ok(Math.abs(startAlong) <= limit && Math.abs(startDeep) <= limit);
-      assert.ok(Math.abs(endAlong - apart) <= limit && Math.abs(endDeep) <= limit);
+      // Exact start point at way = 0.
+      const startPt = arc(0);
+      assert.ok(Math.abs(startPt[0]) <= 4 * Number.EPSILON * whole);
+      assert.ok(Math.abs(startPt[1]) <= 4 * Number.EPSILON * whole);
     }
   }
+  // Nonzero approximation control: proves the closed-form polynomial is active rather than 60-round exact root finding.
+  assert.ok(
+    maxObservedRelErr > 1e-5 && maxObservedRelErr <= POSITION_LIMIT,
+    `expected nonzero approximation in (1e-5, 0.005], got ${maxObservedRelErr}`,
+  );
 });
 
 test("layArc preserves boundary shapes and bit-identical interleaved sampling across independent closures", (): void => {

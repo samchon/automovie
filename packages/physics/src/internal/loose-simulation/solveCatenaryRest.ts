@@ -273,13 +273,13 @@ export function solveCatenaryRest(
         1e-9,
         Math.min(1e-6, (0.01 * one.distance) / Math.max(totalLen, one.distance)),
       );
+      const excess: number = targetRatio - 1;
       let z: number =
         targetRatio < 3
-          ? Math.sqrt(6 * (targetRatio - 1))
+          ? Math.sqrt((6 * excess) / (1 + 0.3 * excess))
           : Math3.log(2 * targetRatio) + Math3.log(Math3.log(2 * targetRatio));
       let low: number = 0;
-      let high: number = Math.max(z * 2, 1);
-      while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
+      let high: number = 0;
       for (let iter: number = 0; iter < 12; ++iter) {
         const expZ: number = Math3.exp(z);
         const invZ: number = 1 / expZ;
@@ -289,8 +289,16 @@ export function solveCatenaryRest(
         if (f < 0) low = z;
         else high = z;
         const df: number = 0.5 * (expZ + invZ) - targetRatio;
-        const cand: number = df > 0 ? z - f / df : 0.5 * (low + high);
-        z = cand > low && cand < high ? cand : 0.5 * (low + high);
+        const cand: number = df > 0 ? z - f / df : 0;
+        if (cand > low && (high === 0 || cand < high)) {
+          z = cand;
+        } else {
+          if (high === 0) {
+            high = Math.max(z * 2, 1);
+            while (sinhOf(high) < targetRatio * high && high < 700) high *= 2;
+          }
+          z = 0.5 * (low + high);
+        }
       }
       const aParam: number = dh / (2 * z);
       if (aParam <= 0 || Math.abs(deltaY) >= totalLen) continue;
