@@ -5,7 +5,8 @@ import type { IAutoMoviePartRef } from "./IAutoMoviePartRef";
  * Single-axis kinematic joint between two ports.
  *
  * `"hinge"` rotates about port `+Y` in degrees and `"slide"` translates along port `+Y`
- * in metres, with `+X` defining zero angle.
+ * in metres. The two ports meet at {@link home}, where their `+X` coincide. A coordinate
+ * `q` turns or slides the target by `q - home` from there.
  */
 export interface IAutoMoviePartAxis {
   readonly type: "hinge" | "slide";
@@ -28,8 +29,8 @@ export interface IAutoMoviePartAxis {
     | "endless";
 
   /**
-   * Authored rest coordinate within `range` (degrees for `"hinge"`, metres for `"slide"`).
-   * Defaults to 0 when absent.
+   * Coordinate within `range` at which the ports meet and the model rests (degrees for
+   * `"hinge"`, metres for `"slide"`). Defaults to 0 when absent.
    */
   readonly home?: IAutoMovieModelDeclaration.IExpression<string>;
 
