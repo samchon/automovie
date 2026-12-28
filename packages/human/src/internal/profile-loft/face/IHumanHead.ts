@@ -3,11 +3,14 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import type { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbTube } from "../limb/IHumanLimbTube";
 import type { IHumanNose } from "./IHumanNose";
+import type { borderHumanJaw } from "./borderHumanJaw";
 
 /** Skin of one person's head without the nose, lids, lips and ears, in millimetres: left, up and forward. */
 export interface IHumanHead {
   /** Skin by the form alone. `carry` takes its points to the person's own measures. */
   readonly tube: IHumanLimbTube;
+  /** Stations of the throat and jaw folds on this form, by bearing. */
+  readonly jaw: typeof borderHumanJaw;
   carry(point: AutoMovieVector3Tuple): AutoMovieVector3Tuple;
   /** Skin of the person at a place and a direction of the form. Under the jaw it is that of the neck, which `carry` alone would move. */
   at(place: number, direction: number): AutoMovieVector3Tuple;

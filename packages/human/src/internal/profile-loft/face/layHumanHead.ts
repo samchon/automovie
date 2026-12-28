@@ -17,6 +17,7 @@ import type { IHumanHeadMidline } from "../../head/head-landmarks/IHumanHeadMidl
 import { humanBitragionBreadth } from "../../head/head-landmarks/humanBitragionBreadth";
 import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmarksOf";
 import { humanHeadMidlineOf } from "../../head/head-landmarks/humanHeadMidlineOf";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
 import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
@@ -27,6 +28,7 @@ import { noteHumanGirths } from "../noteHumanGirths";
 import { readHumanJoint } from "../readHumanJoint";
 import type { IHumanHead } from "./IHumanHead";
 import type { IHumanNose } from "./IHumanNose";
+import { borderHumanJaw } from "./borderHumanJaw";
 import { closeHumanHead } from "./closeHumanHead";
 import { layHumanNose } from "./layHumanNose";
 import { layHumanSkull } from "./layHumanSkull";
@@ -52,10 +54,10 @@ const CHIN: { readonly place: number; readonly drop: number } = {
   drop: 1 - Math.SQRT1_2,
 };
 /**
- * Place and direction of the form halfway aside from the glabella to the inner end of the brow, as high as that end. The bone between both
- * brows is broad and flat there. Not held, the skin follows the deep root of the nose under it and falls into a gutter beside the midline.
+ * Surface between the glabella and the inner brow. Half the turn
+ * on a fitted section need not be half its width.
  */
-const FLANK: { readonly place: number; readonly direction: number } = { place: 2.162, direction: 84 };
+const FLANK = { place: 2.162, direction: 84 };
 /**
  * Directions and places at which the form lies on the person's own skin already and stays there, so that the ways of the face do not
  * reach it: the neck up to the throat, to the angle of the jaw and to the nape, the side from the tragion up, the head behind the ears,
@@ -67,7 +69,15 @@ const STAY: readonly (readonly [turn: number, places: readonly number[]])[] = [
   [60, [0, 0.35, 0.7]],
   [45, [2.306, 2.6]],
   [30, [0, 0.5, 1, 1.2]],
-  [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.26, 2.4, 2.6]],
+  // The back of the cheek already stays on the form from the middle
+  // of the ramus up to the arch. closeHumanHead joins the measured
+  // displacement of the jaw to that stationary strip with zero end
+  // slopes. Adding stationary pairs there would constrain the whole
+  // radial field, including the free cheek in front of the strip.
+  // The fit would then have to recover the measured arch breadth in
+  // just the gap between those pairs and the zygion. Keep the fixed
+  // samples on the ear meridian and behind it.
+  [0, [0, 0.5, 1, 1.2, 1.98, 2.1, 2.2, 2.4, 2.6]],
   ...[-30, -60].map((turn) => [turn, [0, 0.5, 1, 1.3, 1.6, 1.9, 2.2]] as const),
   [-45, [2.6]],
   [-90, [0, 0.3, 0.6, 0.9, 1.2, 1.52]],
@@ -180,7 +190,11 @@ export function layHumanHead(
     laid,
     bones,
     [0, 0, 1],
-    { ...measures, headCircumference: head.circumference },
+    // The form may name its own tapes. Inherit their readings
+    // without enumerating the other regions of the body.
+    Object.create(measures, {
+      headCircumference: { value: head.circumference },
+    }) as IAutoMovieHumanBodyMeasures & { headCircumference: number },
     noteHumanGirths(notes, "head"),
   );
   const skin: IHumanLimbTube["at"] = (place, turn) => vault(
@@ -194,8 +208,15 @@ export function layHumanHead(
       [name, { place, direction }],
     ) =>
       [name, name === "vertex" ? vertex : at(place, direction)])) as ISites;
-  const { goals, fit, stomion, pronasale, tragion, throat: throatPlace } = measureHumanHead(
-    sitesOn(skin),
+  // Only the two measured extremes and the pole are needed
+  // before the jaw and neck close the rest of the form.
+  const { eurion, opisthocranion } = HUMAN_HEAD_SITES.landmarks;
+  const { goals, fit, stomion, pronasale, tragion, gonion, covering, throat: throatPlace } = measureHumanHead(
+    {
+      vertex,
+      eurion: skin(eurion.place, eurion.direction),
+      opisthocranion: skin(opisthocranion.place, opisthocranion.direction),
+    },
     eye,
     brow,
     skeleton,
@@ -208,9 +229,8 @@ export function layHumanHead(
   );
   const closed: ReturnType<typeof closeHumanHead> = closeHumanHead(skin, back, {
     tragion,
-    // Pass the anatomical jaw breadth so `joinHumanNeckSide` lets a broader neck
-    // pass straight over the angle instead of adding a corner-fillet bump on top.
-    gonion: [head.mandibularWidth / 2, goals.gonion![1], goals.gonion![2]],
+    gonion,
+    ...(covering && { covering }),
     menton: goals.menton!,
     cervical: goals.cervical!,
     throatPlace,
@@ -274,14 +294,21 @@ export function layHumanHead(
     [0, chinUp - (1 - CHIN.drop) * radius, chinAhead - CHIN.drop * radius],
     along(CHIN.place, 90),
   ]);
-  // So near to the glabella the ellipse of the brow falls back by the square of the way aside.
   const [browAside, browUp, browAhead] = goals.browHead!;
+  const flank = tube.at(FLANK.place, FLANK.direction);
+  // Carry the same fraction of the fitted width. A lateral shift
+  // here shears the skin over the root of the nose and steepens it.
+  const part = flank[0] / own.browHead[0];
+  const glabella = goals.glabella!;
   pairs.push([
-    tube.at(FLANK.place, FLANK.direction),
+    flank,
     [
-      browAside / 2,
-      0.7 * browUp + 0.3 * goals.glabella![1],
-      goals.glabella![2] + (browAhead - goals.glabella![2]) / 4,
+      browAside * part,
+      // The ridge is level at both ends.
+      glabella[1] + (browUp - glabella[1]) * part * part * (3 - 2 * part),
+      // To second order an ellipse falls back with the square of
+      // the distance from the median.
+      glabella[2] + (browAhead - glabella[2]) * part * part,
     ],
   ]);
   // closeHumanHead draws the median floor between the measured endpoints
@@ -291,9 +318,20 @@ export function layHumanHead(
   // The control polygon locates the cheek before the map exists. A
   // measured tape follows the convex part of the final section, where
   // the skin can stand well outside the polygon between its vertices.
-  const fitted = fit?.((sites) =>
-    sectionOf(closed(map(sites)), tragion, goals.subnasale!));
-  const carry: IHumanHead["carry"] = map(fitted);
+  // Retain the two possible results of the tape fit. The map owns one
+  // solved field per trial, independent of the next right-hand side.
+  let firstSites: Partial<ISites> | undefined;
+  let firstMap: IHumanHead["carry"] | undefined;
+  let lastMap: IHumanHead["carry"] | undefined;
+  const fitted = fit?.((sites) => {
+    lastMap = map(sites);
+    if (!firstSites) {
+      firstSites = sites;
+      firstMap = lastMap;
+    }
+    return sectionOf(closed(lastMap), tragion, goals.subnasale!);
+  });
+  const carry: IHumanHead["carry"] = (fitted === firstSites ? firstMap : lastMap) ?? map();
   const at: IHumanHead["at"] = closed(carry);
   const frontLookup = prepareHumanHeadLookup(at, "front");
   const front: IHumanHead["front"] = frontLookup.at;
@@ -307,10 +345,17 @@ export function layHumanHead(
     tube.reach.to,
     SECTION,
   );
-  const heldSites: ISites = Object.fromEntries(
-    Object.entries(own).map(([name, place]) => [name, carry(place)]),
+  const landmarks: ISites = Object.fromEntries(
+    Object.entries(own).map(([name, place]) => [name, name === "eurion" ? at(side, 0) : carry(place)]),
   ) as ISites;
-  const landmarks: ISites = { ...heldSites, eurion: at(side, 0) };
+  // Check the actual fitted support. A thicker neck enclosing the
+  // measured angle is a normal contact, a narrower skin is a failed fit.
+  const support = goals.gonion![0];
+  if (Math.abs(landmarks.gonion[0] - support) > 1000 * HUMAN_SKIN_ACCURACY)
+    notes.push({
+      node: "head", contract: "mandibularWidth",
+      detail: `The angle is ${gonion[0]} mm aside. The skin reaches ${landmarks.gonion[0]} mm for a support of ${support} mm.`,
+    });
   const nose: IHumanNose = layHumanNose(
     { ...landmarks, pronasale },
     measures.sex,
@@ -320,6 +365,7 @@ export function layHumanHead(
   );
   return {
     tube,
+    jaw: borderHumanJaw,
     carry,
     at,
     stomion,

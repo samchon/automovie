@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
-import { test } from "vitest";
+import { beforeAll, test } from "vitest";
 
 import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
@@ -12,6 +12,7 @@ import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmar
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
 import { HUMAN_HEAD_FORM } from "../limb/HUMAN_HEAD_FORM";
+import { HUMAN_HEAD_SITES } from "../limb/HUMAN_HEAD_SITES";
 import type { IHumanLimbForm } from "../limb/IHumanLimbForm";
 import type { IHumanNeck } from "../limb/IHumanNeck";
 import type { IHumanHead } from "./IHumanHead";
@@ -19,7 +20,7 @@ import { layHumanHead } from "./layHumanHead";
 import { measureHumanHead } from "./measureHumanHead";
 
 /** Isolate the skull from trunk preparation with circular sections on the neck axis. */
-function fixture(name: "smallWoman" | "averageWoman" | "averageMan") {
+function prepare(name: Person) {
   const { params } = HUMAN_TEST_PEOPLE[name];
   const body = humanBodyAnatomyResolve(params);
   const identity = humanHeadAnatomyResolve(params, body);
@@ -38,6 +39,262 @@ function fixture(name: "smallWoman" | "averageWoman" | "averageMan") {
     leftEye: skin(eyes.left.centre), rightEye: skin(eyes.right.centre), head: skin(skeleton.skull),
   } };
 }
+
+type Person = "smallWoman" | "averageWoman" | "averageMan";
+type Subject = ReturnType<typeof prepare> & { readonly draw: () => IHumanHead };
+
+// These unmodified circular necks are independent of the real
+// trunk fixtures and the edit tests. Prepare only requested heads
+// and release their surfaces with this suite.
+let fixture: (name: Person) => Subject;
+beforeAll(() => {
+  const people = new Map<Person, Subject>();
+  fixture = (name) => {
+    const found = people.get(name);
+    if (found) return found;
+    const base = prepare(name);
+    let head: IHumanHead | undefined;
+    const draw = () => {
+      head ??= layHumanHead(base.joints, base.body, base.identity, base.neck, []);
+      return head;
+    };
+    const subject = { ...base, draw };
+    people.set(name, subject);
+    return subject;
+  };
+  return () => { people.clear(); };
+});
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "horizontal cuts behind the angle of %s stay rounded before seating",
+  (name) => {
+    const { params } = HUMAN_TEST_PEOPLE[name];
+    const body = humanBodyAnatomyResolve(params);
+    const identity = humanHeadAnatomyResolve(params, body);
+    const joints = humanCanonicalJointsOf(params);
+    const neck = layHumanTestNeck(joints, body, identity);
+    const { at, landmarks: { gonion } } = layHumanHead(joints, body, identity, neck, []);
+    // A tilted row can run nearly parallel to a meridian. Cut at
+    // constant heights and compare slopes one millimetre apart in
+    // world space, independent of the speed along either parameter.
+    const peaks = [];
+    for (let down = 4; down <= 20; down += 2) {
+      const up = gonion[1] - down;
+      const cut = Array.from({ length: 37 }, (_, i) => {
+        const turn = i - 12;
+        const place = M.bracketedRoot((p) => at(p, turn)[1] - up, 0.6, 1.7, 1e-6);
+        const point = at(place, turn);
+        if (Math.abs(point[1] - up) > 0.001) assert.fail(JSON.stringify({ up, turn, point }));
+        return point;
+      });
+      const line: number[] = [];
+      for (let i = 1, z = Math.ceil(cut[0]![2]); i < cut.length; ++i) {
+        const [a, , from] = cut[i - 1]!;
+        const [b, , to] = cut[i]!;
+        if (!(to > from)) assert.fail(JSON.stringify({ up, i, cut }));
+        for (; z <= to; ++z) line.push(a + (z - from) * (b - a) / (to - from));
+      }
+      assert.ok(line.length >= 3);
+      const slopes = line.slice(1).map((x, i) => M.atan2(x - line[i]!, 1));
+      const angles = slopes.slice(1).map((s, i) => Math.abs(s - slopes[i]!) * 180 / Math.PI);
+      const peak = Math.max(...angles);
+      const ahead = Math.ceil(cut[0]![2]) + angles.indexOf(peak) + 1;
+      peaks.push({ up, ahead, peak, cut: cut.filter((point) => Math.abs(point[2] - ahead) < 3) });
+    }
+    // The same 4 mm minimum round as the finished head, about
+    // 14 degrees per millimetre, applies before it meets the trunk.
+    assert.ok(peaks.every(({ peak }) => peak < 15), JSON.stringify(peaks));
+  },
+);
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "the temple of %s crosses the first plane of the vault continuously",
+  (name) => {
+    const { tube, at, landmarks: { glabella } } = fixture(name).draw();
+    // The breadth is shared by a whole row, whose side crosses the
+    // glabella plane first. Check both that side and the temple in
+    // the form and on the final surface, on the same two rows.
+    const cut = M.bracketedRoot((p) => tube.at(p, 0)[1] - glabella[1], 2, 2.4, 1e-8);
+    const steps = [0, 10, 20, 30].flatMap((turn) => [tube.at, at].map((read) => {
+      const a = read(cut - 1e-6, turn);
+      const b = read(cut + 1e-6, turn);
+      return { turn, a, b, step: V.norm(V.sub(b, a)) };
+    }));
+    // Less than a micron of vertical travel must not leave a
+    // discontinuity as large as a tenth of a millimetre.
+    assert.ok(steps.every(({ step }) => step < 0.1), JSON.stringify({ name, cut, steps }));
+  },
+);
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "the ramus of %s has no second roll on a straight neck",
+  (name) => {
+    const { draw, skeleton: { neck: root, atlas } } = fixture(name);
+    const { at, tube, tragion } = draw();
+    const depth = ([, y, z]: AutoMovieVector3Tuple) => z - root[0] -
+      (atlas[0] - root[0]) * (y - root[1]) / (atlas[1] - root[1]);
+    const radius = (point: AutoMovieVector3Tuple) => M.hypot(point[0], depth(point));
+    // From the angle to the ear the cheek may stand out once.
+    // Read every third degree across the ramus with the same 0.1 mm
+    // visibility threshold as on the natural neck.
+    const issues = [];
+    for (let turn = 0; turn <= 15; turn += 3) {
+      let peak = 0;
+      let low = Infinity;
+      const samples = [];
+      for (let i = 0; i <= 23; ++i) {
+        const place = 1.425 + i / 40;
+        const point = at(place, turn);
+        if (point[1] >= tragion[1]) break;
+        const out = radius(point);
+        const raw = tube.at(place, turn);
+        samples.push({ place, before: radius(raw), out, shift: V.sub(point, raw) });
+        if (out > low + 0.1) {
+          issues.push({ turn, peak, low, samples });
+          break;
+        }
+        if (out < peak - 0.1) low = Math.min(out, low);
+        peak = Math.max(peak, out);
+      }
+    }
+    assert.deepEqual(issues, [], issues.length ? JSON.stringify(issues) : undefined);
+  },
+);
+
+test.each(["averageWoman", "averageMan"] as const)(
+  "the upper temple of %s keeps the same round between adjacent meridians",
+  (name) => {
+    const { at, tube, landmarks: { glabella, opisthocranion } } = fixture(name).draw();
+    // Sample a second set of meridians between those on the whole
+    // head. Retain the same 10 degree limit per 6 mm of arc. Both
+    // the original sections and the mapped surface use the final
+    // arc stations so their slopes refer to the same interval.
+    const samples = [5, 10, 15, 20].map((turn) => {
+      const places = [2.05];
+      const line = [at(places[0]!, turn)];
+      for (let i = 1; i <= 275; ++i) {
+        const p = 2.05 + i / 500;
+        const point = at(p, turn);
+        if (V.norm(V.sub(point, line.at(-1)!)) < 6) continue;
+        places.push(p);
+        line.push(point);
+      }
+      const [x, , z] = V.sub(line.at(-1)!, opisthocranion);
+      const direction = V.unit([x, 0, z])!;
+      const turns = (points: AutoMovieVector3Tuple[]) => {
+        const angles = points.slice(1).map((point, i) => {
+          const d = V.sub(point, points[i]!);
+          return M.atan2(V.dot(direction, d), d[1]) * 180 / Math.PI;
+        });
+        return angles.slice(1).map((angle, i) => angle - angles[i]!);
+      };
+      const before = places.map((p) => tube.at(p, turn));
+      return { turn, places, before: turns(before), after: turns(line),
+        shifts: line.map((point, i) => V.sub(point, before[i]!)),
+        heights: line.map((point) => point[1] - glabella[1]) };
+    });
+    const faults = samples.filter(({ after }) => after.length < 3 || after.some((step) => Math.abs(step) >= 10));
+    assert.deepEqual(faults, [], faults.length ? JSON.stringify(samples) : undefined);
+  },
+);
+
+test.each(["smallWoman", "averageWoman", "averageMan"] as const)(
+  "the inner brow of %s carries its fractional width across the glabella",
+  (name) => {
+    const { tube, at, landmarks: { browHead, glabella } } = fixture(name).draw();
+    const ratio = tube.at(2.162, 84)[0] / tube.at(2.148, 78)[0];
+    const point = at(2.162, 84);
+    assert.ok(point[1] > browHead[1] && point[1] < glabella[1]);
+    assert.ok(Math.abs(point[0] - ratio * browHead[0]) < 0.01, JSON.stringify({ point, ratio, browHead }));
+  },
+);
+
+test("the inner end of the brow stays level with the ridge over the pupil", () => {
+  for (const name of ["averageWoman", "averageMan"] as const) {
+    const { browHead, supraorbitale } = fixture(name).draw().landmarks;
+    assert.ok(Math.abs(browHead[1] - supraorbitale[1]) < 0.1, JSON.stringify({ name, browHead, supraorbitale }));
+  }
+});
+
+test("a covered angle keeps the measured jaw under the same prepared neck sections", () => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageMan");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  let reads = 0;
+  const broad: IHumanNeck = {
+    at: (place, turn) => {
+      ++reads;
+      const [, up, ahead] = neck.at(place, turn);
+      return [100 * M.cos(M.radians(turn)), up, ahead];
+    },
+  };
+  for (const width of [90, 100]) {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const { gonion, goals, covering } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+      broad, body, { ...identity, mandibularWidth: width }, notes);
+    assert.equal(gonion[0], width / 2);
+    assert.ok(covering);
+    assert.ok(goals.gonion![0] > gonion[0]);
+    const prepared = reads;
+    assert.equal(covering(gonion[1], gonion[2]), goals.gonion![0]);
+    for (const steps of [8, 16])
+      for (let i = 1; i <= steps; ++i) {
+        const y = gonion[1] + (goals.cervical![1] - gonion[1]) * i / steps;
+        const half = covering(y, gonion[2]);
+        assert.ok(half >= 0 && half <= goals.gonion![0]);
+      }
+    assert.equal(reads, prepared);
+    assert.deepEqual(notes.filter(({ contract }) => contract === "mandibularWidth"), []);
+  }
+});
+
+test.each([50, 60])("a measured jaw crossing a %i mm neck radius keeps bone and outer support separate", (radius) => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageMan");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  // Centre a straight cylinder exactly under the measured corner.
+  // Its left support at the corner is the radius, independently of
+  // interpolation between the sampled directions on the front.
+  const { gonion: [, height, ahead] } = measureHumanHead(
+    vault, joints.leftEye, brow, skeleton, points, neck, body, identity, [],
+  );
+  const cylinder: IHumanNeck = {
+    at: (place, turn) => [
+      radius * M.cos(M.radians(turn)), height + 75 * (place - 1),
+      ahead + radius * M.sin(M.radians(turn)),
+    ],
+  };
+  for (const half of [radius - 1, radius, radius + 1, radius - 1]) {
+    const result = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+      cylinder, body, { ...identity, mandibularWidth: 2 * half }, []);
+    assert.deepEqual(result.gonion, [half, height, ahead]);
+    assert.equal(result.goals.gonion![0], Math.max(radius, half));
+    assert.equal(result.covering?.(height, ahead), half < radius ? radius : undefined);
+  }
+});
+
+test("a short chin leaves room for both slopes of its fold", () => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  const [forward, up] = points.labraleInferius;
+  for (const ahead of [-6, 0, 6]) {
+    const { goals } = measureHumanHead(vault, joints.leftEye, brow, skeleton, {
+      ...points, pogonion: [forward + ahead, up - 7],
+    }, neck, body, identity, []);
+    const top = goals.labraleInferius!;
+    const bottom = goals.pogonion!;
+    const fold = goals.sublabiale!;
+    const line = V.sub(bottom, top);
+    const offset = V.sub(fold, top);
+    // Both slopes must have at least one 1.4 mm head cell of height.
+    assert.ok(top[1] - fold[1] > 1.4 && fold[1] - bottom[1] > 1.4, JSON.stringify(goals.sublabiale));
+    assert.ok(V.cross(line, offset)[0] > 0);
+  }
+});
 
 test("swapping the fissures preserves the common cheek and orbit and names both missed tapes", () => {
   const { body, identity, skeleton, neck, joints } = fixture("smallWoman");
@@ -66,6 +323,17 @@ test("swapping the fissures preserves the common cheek and orbit and names both 
   const a = measure(28, 32);
   const b = measure(32, 28);
   const c = measure(28, 28);
+  // The reflected scaffold has one malar and one orbital support.
+  // Check its response separately from each eye's own solved span.
+  const one = measure(28, 30, false);
+  const both = measure(29, 29, false);
+  const original = measure(28, 28, false);
+  assert.deepEqual(one, measure(30, 28, false));
+  assert.deepEqual(one, both);
+  for (const site of ["zygion", "gonion", "orbitale", "subpupil", "menton", "nasion"] as const)
+    assert.deepEqual(one[site], original[site]);
+  assert.equal(one.cheekbone![0] - original.cheekbone![0], 1);
+  assert.deepEqual(measure(28, 28, false), original);
   const untaped = measure(28, 32, false);
   for (const lift of [-500, 500])
     assert.deepEqual(measure(28, 32, true, lift), measure(28, 32, false, lift));
@@ -103,26 +371,75 @@ test("the final cheek tape reports only the limits of the surface that was kept"
   }
 });
 
-test("the measured cheek bracket reads each limiting skin only once", () => {
+/** Measure the two end profiles with a tape that is short throughout. */
+function cheekLimits() {
   const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
   const points = humanHeadLandmarksOf(body, identity, skeleton);
   const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
   const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
-  const { fit, tragion } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
-    neck, body, { ...identity, bitragionSubnasaleArc: 300 }, [], true);
-  assert.ok(fit);
+  const prepare = (notes: IAutoMovieConstructionDiagnostic[], face = identity.face) => {
+    const { fit, tragion } = measureHumanHead(vault, joints.leftEye, brow, skeleton, points,
+      neck, body, { ...identity, face, bitragionSubnasaleArc: 300 }, notes, true);
+    assert.ok(fit);
+    return { fit, tragion };
+  };
+  const { fit, tragion } = prepare([]);
+  const depths: number[] = [];
+  fit(({ cheekbone }) => {
+    depths.push(cheekbone![2]);
+    return [V.add(tragion, [149, 0, 0])];
+  });
+  const front = Math.max(...depths);
+  const back = Math.min(...depths);
+  assert.ok(front > back);
+  assert.ok(depths.length <= 2);
+  return { prepare, front, back, face: identity.face };
+}
+
+test("the measured cheek bracket reads each limiting skin only once", () => {
+  const { prepare, front, back } = cheekLimits();
+  const { fit, tragion } = prepare([]);
   const readings: number[] = [];
   const fitted = fit(({ cheekbone }) => {
     const depth = cheekbone![2];
     assert.ok(!readings.includes(depth));
     readings.push(depth);
     // Set the measured length halfway between the two limiting sections.
-    const offset = readings.length === 1 ? -1 :
-      2 * (depth - readings[0]!) / (readings[1]! - readings[0]!) - 1;
+    const offset = 2 * (front - depth) / (front - back) - 1;
     return [V.add(tragion, [150 + offset, 0, 0])];
   });
   assert.ok(readings.length >= 3);
-  assert.ok(Math.abs(fitted.cheekbone![2] - (readings[0]! + readings[1]!) / 2) < 1e-9);
+  assert.ok(Math.abs(fitted.cheekbone![2] - (front + back) / 2) < 1e-9);
+});
+
+test("the final cheek fit retains the measured profile for both limits and an interior contact", () => {
+  const { prepare, front, back, face } = cheekLimits();
+  for (const target of [0, 1, 0.5, -1]) {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    // The wing and the lip beside it use the breadth of the nose.
+    // Rebuilding the selected profile after tracing reads it again.
+    let reads = 0;
+    const { fit, tragion } = prepare(notes, {
+      ...face, nose: { ...face.nose, get width() { ++reads; return face.nose.width; } },
+    });
+    const initial = reads;
+    let traced = initial;
+    const measured: ReturnType<typeof fit>[] = [];
+    const result = fit((profile) => {
+      traced = reads;
+      measured.push(profile);
+      const share = (front - profile.cheekbone![2]) / (front - back);
+      return [V.add(tragion, [150 + share - target, 0, 0])];
+    });
+    assert.deepEqual(notes.filter(({ contract }) => contract === "bitragionSubnasaleArc").map(({ detail }) => detail),
+      target < 0 ? ["The two limits miss the requested 300 mm by 2 and 4 mm. Kept the closer limit."] : []);
+    const depth = front + Math.max(0, target) * (back - front);
+    const picked = measured.find((profile) => Math.abs(profile.cheekbone![2] - depth) < 1e-9);
+    assert.ok(picked);
+    assert.deepEqual(result, picked);
+    assert.ok(measured.length <= (target === 0 ? 1 : target === 0.5 ? 3 : 2));
+    assert.ok(reads <= traced, JSON.stringify({ initial, traced, reads }));
+  }
 });
 
 test("exchanging unequal eye spacings leaves the reflected skull unchanged between landmarks", () => {
@@ -163,8 +480,8 @@ test("exchanging unequal eye spacings leaves the reflected skull unchanged betwe
 });
 
 test("the lip seam follows the sagittal inclination at the mirror plane", () => {
-  const { body, identity, neck, joints } = fixture("averageWoman");
-  const head = layHumanHead(joints, body, identity, neck, []);
+  const { draw, identity } = fixture("averageWoman");
+  const head = draw();
   const span = 0.5 * identity.height / 220;
   for (const name of ["labraleSuperius", "stomion", "labraleInferius"] as const) {
     const y = head.landmarks[name][1];
@@ -176,13 +493,12 @@ test("the lip seam follows the sagittal inclination at the mirror plane", () => 
 });
 
 test("measureHumanHead stops a cheek tape once a limit is within 0.1 mm and bounds throat search reads", () => {
-  const { identity, body, joints, skeleton } = fixture("averageWoman");
+  const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
   const points = humanHeadLandmarksOf(body, identity, skeleton);
   const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
   const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
   let neckReads = 0;
   let throatReads = 0;
-  const { neck } = fixture("averageWoman");
   const countedNeck: IHumanNeck = {
     at: (place, turn) => {
       ++neckReads;
@@ -209,7 +525,8 @@ test("measureHumanHead stops a cheek tape once a limit is within 0.1 mm and boun
 test.each(["averageWoman", "averageMan"] as const)(
   "the cheek supports of %s meet the stated tape in the plane through both ears and subnasale",
   (name) => {
-    const { body, identity, neck, joints, skeleton } = fixture(name);
+    const { body, identity: original, neck, joints, skeleton } = fixture(name);
+    const identity = { ...original };
     delete identity.bitragionSubnasaleArc;
     const tape = (tragion: AutoMovieVector3Tuple, landmarks: Partial<IHumanHead["landmarks"]>): number => {
       const { subnasale, zygion, cheekbone, buccal } = landmarks;
@@ -242,7 +559,8 @@ test.each(["averageWoman", "averageMan"] as const)(
 test.each(["averageWoman", "averageMan"] as const)(
   "the mapped cheek of %s supports the tape between the landmarks",
   (name) => {
-    const { body, identity, neck, joints } = fixture(name);
+    const { body, identity: original, neck, joints } = fixture(name);
+    const identity = { ...original };
     delete identity.bitragionSubnasaleArc;
     // Intersect twice as many meridians, from the midline out. In the
     // tape plane a stretched string can only turn toward the ear.
@@ -322,3 +640,166 @@ test.each(["smallWoman", "largeMan"] as const)(
     assert.ok(first.every((count, i) => count > again[i]! + 1), JSON.stringify({ first, again }));
   },
 );
+
+test.each([2, 4])("the jaw and throat share each neck endpoint across %i different fits", (count) => {
+  const { identity, body, joints, skeleton, neck } = fixture("averageWoman");
+  const points = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, points.glabella[1], points.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  const costs = [];
+  for (let i = 0; i < count; ++i) {
+    const seen = new Set<string>();
+    let ends = 0;
+    const read: IHumanNeck["at"] = (place, turn) => {
+      const [x, y, z] = neck.at(place, turn);
+      return [x + i, y, z + i];
+    };
+    const fit = (at: IHumanNeck["at"]) => {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const { goals, throat, gonion } = measureHumanHead(
+        vault, joints.leftEye, brow, skeleton, points, { at }, body, identity, notes,
+      );
+      return { goals, throat, gonion, notes };
+    };
+    const measured = fit((place, turn) => {
+      if (place === 0 || place === 2) {
+        ++ends;
+        seen.add([place, turn].join("/"));
+      }
+      return read(place, turn);
+    });
+    assert.deepEqual(measured, fit(read));
+    costs.push({ ends, used: seen.size });
+  }
+  assert.ok(costs.every(({ ends, used }) => used > 0 && ends <= used), JSON.stringify(costs));
+});
+
+test.each([2, 4])("head fitting leaves the waist unread through %i changes to the head", (count) => {
+  const { identity, body, joints, neck } = fixture("averageMan");
+  let waist = 0;
+  const measured = {
+    ...body,
+    get waistCircumference() {
+      ++waist;
+      return body.waistCircumference;
+    },
+  };
+  for (let i = 0; i < count; ++i) {
+    const head = { ...identity, circumference: identity.circumference + i };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const control: IAutoMovieConstructionDiagnostic[] = [];
+    const result = layHumanHead(joints, measured, head, neck, notes);
+    const fresh = layHumanHead(joints, body, head, neck, control);
+    assert.deepEqual(result.landmarks, fresh.landmarks);
+    assert.deepEqual(notes, control);
+  }
+  assert.equal(waist, 0);
+});
+
+test.each([2, 4])("the initial vault of %i heads leaves the lower masseter for the closed face", (count) => {
+  const { identity, body, joints, neck } = fixture("averageWoman");
+  const site = HUMAN_HEAD_SITES.landmarks.masseter;
+  const costs = [];
+  for (let i = 0; i < count; ++i) {
+    // The two localized marks sit between the same two station
+    // tapes. Only one covers a landmark. Both are needed to draw
+    // the final skin but neither belongs to the preliminary vault.
+    const queries = [0, 0];
+    let initial: number[] | undefined;
+    const mark = (index: number): IHumanLimbForm.ISwelling => ({
+      place: site.place + 0.01 * index, direction: site.direction,
+      above: 0.001, below: 0.001, height: 0.001, paired: true,
+      get width() {
+        queries[index]! += 1;
+        return 8;
+      },
+    });
+    const form = {
+      ...HUMAN_HEAD_FORM,
+      swellings: { ...HUMAN_HEAD_FORM.swellings, onSite: mark(0), besideSite: mark(1) },
+    };
+    const observed: IHumanNeck = {
+      at(place, direction) {
+        if (place === 0 && direction === 90) initial ??= [...queries];
+        return neck.at(place, direction);
+      },
+    };
+    const head = { ...identity, circumference: identity.circumference + i };
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const fitted = layHumanHead(joints, body, head, observed, notes, form);
+    assert.ok(initial);
+    costs.push(initial);
+    const control: IAutoMovieConstructionDiagnostic[] = [];
+    const expected = layHumanHead(joints, body, head, neck, control, form);
+    assert.deepEqual(fitted.landmarks, expected.landmarks);
+    assert.deepEqual(notes, control);
+    const start = [...queries];
+    for (const place of [site.place, site.place + 0.01])
+      assert.deepEqual(fitted.tube.at(place, site.direction), expected.tube.at(place, site.direction));
+    assert.ok(queries.every((n, k) => n > start[k]!));
+  }
+  assert.ok(costs.every(([site, beside]) => site! <= beside!), JSON.stringify(costs));
+});
+
+test.each([2, 4])("the cheek line in %i fits needs only one measured breadth per head", (count) => {
+  const { prepare, face } = cheekLimits();
+  let readings = 0;
+  for (let i = 0; i < count; ++i) {
+    const width = face.nose.width + i;
+    const trial = (observe: boolean) => {
+      const notes: IAutoMovieConstructionDiagnostic[] = [];
+      const { fit, tragion } = prepare(notes, {
+        ...face, nose: { ...face.nose, get width() {
+          if (observe) ++readings;
+          return width;
+        } },
+      });
+      let trials = 0;
+      const sites = fit(() => {
+        ++trials;
+        return [V.add(tragion, [149, 0, 0])];
+      });
+      assert.equal(trials, 2);
+      return { sites, notes };
+    };
+    assert.deepEqual(trial(true), trial(false));
+  }
+  assert.ok(readings > 0 && readings <= count, String(readings));
+});
+
+test.each([2, 4])("the fixed levels of %i cheek trials come from one affine section per point", (count) => {
+  const { body, identity, neck, joints, skeleton } = fixture("averageWoman");
+  const landmarks = humanHeadLandmarksOf(body, identity, skeleton);
+  const brow: AutoMovieVector3Tuple = [0, landmarks.glabella[1], landmarks.glabella[0]];
+  const vault = { vertex: joints.head, opisthocranion: joints.head, eurion: joints.head };
+  let reads = 0;
+  const observed = new Proxy(joints.leftEye, {
+    get: (point, key) => {
+      if (key === "1") ++reads;
+      return Reflect.get(point, key);
+    },
+  });
+  const run = (eye: AutoMovieVector3Tuple) => {
+    const notes: IAutoMovieConstructionDiagnostic[] = [];
+    const { goals, fit, tragion } = measureHumanHead(vault, eye, brow, skeleton, landmarks, neck,
+      body, { ...identity, bitragionSubnasaleArc: 300 }, notes, true);
+    assert.ok(fit);
+    const preparation = reads;
+    const samples = [];
+    for (let i = 0; i < count; ++i) {
+      const profile = fit((sites) => {
+        for (const name of ["cheekbone", "alarBase", "subpupil"] as const)
+          assert.equal(sites[name]![1], goals[name]![1]);
+        return [V.add(tragion, [149 + i, 0, 0])];
+      });
+      samples.push(profile);
+    }
+    return { preparation, samples, notes };
+  };
+  const control = run(joints.leftEye);
+  const measured = run(observed);
+  assert.deepEqual(measured.samples, control.samples);
+  assert.deepEqual(measured.notes, control.notes);
+  assert.ok(measured.preparation > 0 && measured.preparation <= 8 && reads === measured.preparation,
+    JSON.stringify({ preparation: measured.preparation, reads }));
+});

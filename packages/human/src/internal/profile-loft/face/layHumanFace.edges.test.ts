@@ -24,6 +24,7 @@ import { prepareHumanBodyDrawing } from "../limb/prepareHumanBodyDrawing";
 import { reflectHumanPoint } from "../reflectHumanPoint";
 import { borderHumanJaw } from "./borderHumanJaw";
 import { drawHumanHead } from "./drawHumanHead";
+import { drawHumanLids } from "./drawHumanLids";
 import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { floorHumanChin } from "./floorHumanChin";
 import { layHumanFace } from "./layHumanFace";
@@ -476,7 +477,7 @@ test.each(["averageWoman", "averageMan"] as const)("the rigid chin of %s has one
   // must not appear beside the chin, even at the widest opening.
   const profiles = [0, 15, 30, 45, 60, 75].map((angle) => {
     const radians = angle * Math.PI / 180;
-    const height = cuts.map((cut) => Math.min(...cut.map(([, y, z]) => y * Math.cos(radians) - z * Math.sin(radians))));
+    const height = cuts.map((cut) => Math.min(...cut.map(([, y, z]) => y * AutoMovieGeometryMath.cos(radians) - z * AutoMovieGeometryMath.sin(radians))));
     return { angle, height, turns: turnsOf(height, 3) };
   });
   // Use the same 10 mm minimum round as on the transverse chin
@@ -666,13 +667,22 @@ test.each(["averageWoman", "averageMan", "heavyMan"] as const)("the head of %s g
     if (changes <= (turn < 0 ? 1 : 2)) return [];
     const radii = (point: AutoMovieVector3Tuple) => AutoMovieGeometryMath.hypot(point[0],
       point[2] - neck[2] - (atlas[2] - neck[2]) * (point[1] - neck[1]) / (atlas[1] - neck[1]));
+    // Neck stations and head stations have different origins and spacing.
+    // Report each trace at its own height to distinguish a shaft reversal
+    // from one introduced by closing the skull or mapping it to the face.
+    const { trunk, identity } = subjects![name].base();
+    const depth = identity.cervicalArrowApexBelowTragion;
+    const hollow = depth === undefined ? trunk.neck.at(1.25, -90)[1] : tragion[1] - depth;
+    const sample = (point: AutoMovieVector3Tuple): string =>
+      [...point, radii(point)].map((value) => value.toFixed(2)).join();
+    const shaft = Array.from({ length: 41 }, (_, i) => sample(trunk.neck.at(i / 20, turn)));
     const mapped = Array.from({ length: 70 }, (_, i) => {
-      const point = tube.at(0.2 + 0.025 * i, turn);
+      const place = 0.2 + 0.025 * i;
+      const point = tube.at(place, turn);
       const moved = carry(point);
-      const shift = V.sub(moved, point);
-      return [...shift, radii(point), radii(moved), radii(at(0.2 + 0.025 * i, turn))].map((one) => one.toFixed(2)).join();
+      return [sample(point), radii(moved).toFixed(2), sample(at(place, turn))].join();
     });
-    return [`${turn} degrees: ${line.map(({ y, out }) => `${y.toFixed(0)}:${out.toFixed(1)}`).join(" ")}; shifts and form/carried/skin radii in mm ${mapped.join(" ")}`];
+    return [`${turn} degrees: hollow ${hollow.toFixed(2)}, tragion ${tragion[1].toFixed(2)} mm; neck x,y,z,r at 0.05 steps ${shaft.join(" ")}; form x,y,z,r, carried r and skin x,y,z,r at 0.025 steps from 0.2 ${mapped.join(" ")}`];
   });
   assert.deepEqual(found, []);
 });
@@ -758,6 +768,74 @@ test.each(["averageWoman", "averageMan"] as const)("the border of the jaw of %s 
   assert.deepEqual(found, []);
 });
 
+test.each(["averageWoman", "averageMan"] as const)("the recessed head of %s stays behind the common lid strip on both sides", (name) => {
+  const own = subjects![name];
+  const { head, lids } = own.face();
+  const sketch = own.head();
+  const recessed = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
+  const observed = [];
+  for (const left of [true, false]) {
+    const lid = left ? lids[0] : lids[1] ?? lids[0];
+    let checked = 0;
+    let all = 0;
+    for (const [row, ring] of drawHumanLids(head, lid).rows.entries()) {
+      for (let k = 3; k < 14; ++k) {
+        const p = ring[k]!;
+        const distance = lid.beside(p[0] - lid.eye[0], p[1] - lid.eye[1]);
+        if (distance > lid.lap) continue;
+        ++all;
+        if (distance >= lid.under) ++checked;
+        const point = left ? p : reflectHumanPoint(p);
+        const deep = -recessed(point);
+        // Keep the original common strip, and also check the
+        // descent toward the globe on both sides of the head.
+        observed.push({ row, k, left, point, distance, way: distance / lid.lap, under: lid.under, deep });
+      }
+    }
+    assert.ok(checked > 0);
+    assert.ok(all > 40);
+  }
+  // Same emergence limit as the full lid and lip join, in mm.
+  const found = observed.filter(({ deep }) => !(deep <= 0.028));
+  if (!found.length) return;
+  // Keep the station labels and both lateral coordinates. Remove the recess to
+  // separate errors in the carrier loft from the sampled return.
+  const columns = sketch.rows[0]!.length;
+  const half = columns / 2 + 1;
+  assert.equal(own.raw.length, sketch.rows.length * half + 1);
+  const rows = sketch.rows.map((ring, i) => ring.map((_, j) =>
+    j < half ? own.raw[i * half + j]! : reflectHumanPoint(own.raw[i * half + columns - j]!)));
+  const raw = AutoMovieGeometryLoftAssembly.prepareDistance({ ...sketch, rows });
+  // A second control keeps the mouth return and changes only the
+  // lid cut. A distant change to a knot can otherwise look local.
+  const [first, second] = lids;
+  const noCut = (lid: typeof first) => ({ ...lid, beside: () => Infinity });
+  const plain = drawHumanHead(head, second ? [noCut(first), noCut(second)] : [noCut(first)], own.face().mouth);
+  assert.deepEqual(plain.places, sketch.places);
+  const mouthOnly = AutoMovieGeometryLoftAssembly.prepareDistance(plain);
+  // Include the earlier outer-corner failure even if it has moved
+  // below the limit. A change at the shell can move the peak inwards.
+  const report = observed.filter(({ row, k, deep }) => !(deep <= 0.028) || (row === 1 && k === 9));
+  const faults = report.sort((a, b) => b.deep - a.deep).map((site) => {
+    const { point: [x, y, z] } = site;
+    const front = head.front(Math.abs(x), y);
+    const nearest = rows.flatMap((ring, i) => ring.flatMap(([a, b, c], j) => {
+      const square = (x - a) * (x - a) + (y - b) * (y - b);
+      if (square > 16 || Math.abs(z - c) > 15) return [];
+      return [{ i, j, square, a, b, c, sink: c - sketch.rows[i]![j]![2] }];
+    })).sort((a, b) => a.square - b.square).slice(0, 6);
+    const depth = (read: typeof raw) => {
+      const distance = (ahead: number) => read([x, y, ahead]);
+      return distance(z - 1) * distance(z + 1) < 0
+        ? crossing(distance, z - 1, z + 1, 1e-6) - front
+        : undefined;
+    };
+    return { ...site, front, bare: -raw(site.point), mouthOnly: -mouthOnly(site.point), off: z - front,
+      forward: [depth(raw), depth(mouthOnly), depth(recessed)], nearest };
+  });
+  assert.equal(found.length, 0, JSON.stringify(faults));
+});
+
 test.each(["averageWoman", "averageMan"] as const)("both diagonals of the mouth rows on %s keep the orientation they had before recessing the skin", (name) => {
   const own = subjects![name];
   const { rows } = own.head();
@@ -789,7 +867,261 @@ test.each(["averageWoman", "averageMan"] as const)("both diagonals of the mouth 
   assert.deepEqual(failures, []);
 });
 
-test.each(["averageWoman", "averageMan", "caio", "luiza", "karim"] as const)("both diagonals behind the jaw angle of %s face outwards", (name) => {
+test.each([16, 32])("the cheek normals over the jaw turn evenly along %i meridians", (count) => {
+  const { jawSide, jawBack, zygion, masseter } = HUMAN_HEAD_SITES.landmarks;
+  const issues = [];
+  for (const name of ["averageWoman", "averageMan", "caio", "luiza", "karim"] as const) {
+    const { at, tube, carry } = subjects![name].face().head;
+    // The same 18 mm cheek radius in the other direction. Track the
+    // normal, since a crease slanted across a row can escape a single
+    // horizontal cut. Measure spacing on the final skin in mm.
+    const normal = (read: typeof at, p: number, t: number) => V.unit(V.cross(
+      V.sub(read(p + 0.001, t), read(p - 0.001, t)),
+      V.sub(read(p, t + 0.125), read(p, t - 0.125)),
+    ))!;
+    const start = (masseter.place + jawSide.place) / 2;
+    const step = (zygion.place - start) / 16;
+    let worst = { turn: 0, place: 0, bend: 0 };
+    for (let j = 0; j < count; ++j) {
+      const t = jawSide.direction + (jawBack.direction - jawSide.direction) * j / (count - 1);
+      let before = at(start, t);
+      let last = normal(at, start, t);
+      for (let i = 1; i <= 16; ++i) {
+        const p = start + step * i;
+        const here = at(p, t);
+        const next = normal(at, p, t);
+        const angle = AutoMovieGeometryMath.atan2(V.norm(V.cross(last, next)), V.dot(last, next));
+        const bend = angle * (180 / Math.PI) * 4 / V.norm(V.sub(here, before));
+        assert.ok(bend >= 0 && bend < Infinity);
+        if (bend > worst.bend) worst = { turn: t, place: p, bend };
+        before = here;
+        last = next;
+      }
+    }
+    if (worst.bend < 13) continue;
+    const { turn, place } = worst;
+    const samples = [-2, -1, 0, 1].map((i) => {
+      const p = place + step * i;
+      const raw = tube.at(p, turn);
+      return { p, raw, moved: carry(raw), point: at(p, turn), normal: normal(at, p, turn) };
+    });
+    // Trace the whole approach to the fixed side, including the
+    // transition out of the border round, on the failing meridian.
+    const foot = HUMAN_HEAD_SITES.landmarks.gonion.place;
+    const middle = (foot + zygion.place) / 2;
+    const approach = Array.from({ length: 17 }, (_, i) => {
+      const p = foot + (middle - foot) * i / 16;
+      const raw = tube.at(p, turn);
+      return { p, raw, moved: carry(raw), point: at(p, turn) };
+    });
+    issues.push({ name, ...worst, samples, approach });
+  }
+  assert.equal(issues.length, 0, JSON.stringify(issues));
+});
+
+test.each([16, 32])("the cheek between the ramus and the arch keeps a round over %i levels", (count) => {
+  const { jawSide, zygion, masseter } = HUMAN_HEAD_SITES.landmarks;
+  const issues = [];
+  for (const name of ["averageWoman", "averageMan"] as const) {
+    const { at, tube } = lay(name).head;
+    // Check the narrow sector between the jaw and arch bearings and
+    // both neighbours. Use the same 18 mm minimum cheek radius as on
+    // the front, measuring turns of a horizontal cut in degrees per 4 mm.
+    const turns = Array.from({ length: 13 }, (_, k) => jawSide.direction - 8 + k * 2);
+    for (let i = 0; i < count; ++i) {
+      const station = masseter.place + (zygion.place - masseter.place) * (i + 0.5) / count;
+      const height = at(station, zygion.direction)[1];
+      const points = turns.map((turn) => {
+        const place = AutoMovieGeometryMath.bracketedRoot((p) => at(p, turn)[1] - height, 1.4, 2.2, 1e-7);
+        return { turn, place, point: at(place, turn) };
+      });
+      const chords = points.slice(1).map(({ point }, j) => {
+        const [x, , z] = V.sub(point, points[j]!.point);
+        return { angle: AutoMovieGeometryMath.atan2(x, z), length: AutoMovieGeometryMath.hypot(x, z) };
+      });
+      for (let j = 1; j < chords.length; ++j) {
+        const a = chords[j - 1]!;
+        const b = chords[j]!;
+        const bend = (a.angle - b.angle) * (180 / Math.PI) * 8 / (a.length + b.length);
+        if (Math.abs(bend) < 13) continue;
+        const sample = points.slice(j - 1, j + 2).map(({ turn, place, point }) => ({
+          turn, place, point, base: tube.at(place, turn),
+        }));
+        issues.push({ name, height, bend, sample });
+      }
+    }
+  }
+  issues.sort((a, b) => Math.abs(b.bend) - Math.abs(a.bend));
+  assert.equal(issues.length, 0, JSON.stringify(issues.slice(0, 3)));
+});
+
+test.each(["averageWoman", "averageMan", "caio", "luiza", "karim", "heavyMan"] as const)(
+  "the side of %s meets the cheek with a common tangent at the jaw angle",
+  (name) => {
+    const { at, tube } = subjects![name].face().head;
+    const { gonion, jawSide } = HUMAN_HEAD_SITES.landmarks;
+    // Read the two one-sided section tangents independently of
+    // the drawn rows. A step of 0.0001 mm on a 4 mm round turns
+    // less than the 0.001 radian allowance of the contact checks.
+    const p = gonion.place;
+    const failures = [];
+    for (let i = 1; i <= 8; ++i) {
+      const turn = jawSide.direction * i / 8;
+      for (const [stage, read] of [["form", tube.at], ["fitted", at]] as const) {
+        const here = read(p, turn);
+        const lower = V.unit(V.sub(here, read(p - 1e-6, turn)))!;
+        const upper = V.unit(V.sub(read(p + 1e-6, turn), here))!;
+        const jump = V.norm(V.sub(lower, upper));
+        if (!(jump < 0.001)) failures.push({ stage, turn, here, jump });
+      }
+    }
+    assert.equal(failures.length, 0, JSON.stringify(failures));
+  },
+);
+
+test.each(["averageWoman", "averageMan", "caio", "luiza", "karim", "heavyMan"] as const)(
+  "the fold below the angle of %s keeps its round across the jaw as well as along it",
+  (name) => {
+    const { at, tube, carry } = subjects![name].face().head;
+    // A diagonal groove can run parallel to a measured meridian.
+    // Cut it along both diagonals and the two coordinate lines.
+    // Read to either side at 3 mm just as in the border test. Only
+    // the normal component of the turn can be a fold in the skin.
+    const cuts = [[1, 0], [1, 1], [0, 1], [1, -1]] as const;
+    const grid = Array.from({ length: 71 }, (_, i) =>
+      Array.from({ length: 61 }, (_, j) => at(0.9 + i / 100, j - 12)));
+    // Four pixels of the 960 px head profile span about 1.5 mm
+    // at the cheek. A 3 mm chord on a 10 mm fold already leaves
+    // a sagitta of 0.113 mm, greater than the skin allowance.
+    // Keep the broader chords too. Both use the same curvature.
+    const checks = cuts.map(([di, dj]) => ({
+      di, dj,
+      spans: [1.5, 3].map((mm) => ({ mm, angle: -Infinity, i: 0, j: 0, low: 0, high: 0 })),
+    }));
+    for (let i = 15; i <= 59; ++i) {
+      for (let j = 12; j <= 48; ++j) {
+        const here = grid[i]![j]!;
+        const n = V.unit(V.cross(
+          V.sub(grid[i + 1]![j]!, grid[i - 1]![j]!),
+          V.sub(grid[i]![j + 1]!, grid[i]![j - 1]!),
+        ))!;
+        for (const { di, dj, spans } of checks) {
+          const tilt = (step: number, sign: number, mm: number) => {
+            for (let k = step; ; k += sign) {
+              const point = grid[i + k * di]?.[j + k * dj];
+              if (!point) return undefined;
+              const v = V.sub(point, here);
+              const length = V.norm(v);
+              if (length >= mm)
+                return { k, rate: AutoMovieGeometryMath.atan2(V.dot(n, v), V.norm(V.cross(n, v))) / length };
+            }
+          };
+          let low = -1;
+          let high = 1;
+          for (const worst of spans) {
+            const before = tilt(low, -1, worst.mm);
+            const after = tilt(high, 1, worst.mm);
+            if (!before || !after) break;
+            low = before.k;
+            high = after.k;
+            const angle = (before.rate + after.rate) * 3 * 180 / Math.PI;
+            assert.ok(angle >= -180 && angle <= 180);
+            if (angle > worst.angle) Object.assign(worst, { angle, i, j, low, high });
+          }
+        }
+      }
+    }
+    const peaks = [];
+    for (const { di, dj, spans } of checks) for (const { angle, i, j, mm, low, high } of spans) {
+      assert.ok(angle >= -180 && angle <= 180);
+      // A 10 mm throat round turns through 17 degrees in 3 mm.
+      if (angle < 17) continue;
+      const samples = [low, 0, high].map((delta) => {
+        const p = 0.9 + (i + di * delta) / 100;
+        const t = j + dj * delta - 12;
+        const raw = tube.at(p, t);
+        return { p, t, raw, mapped: carry(raw), at: grid[i + di * delta]![j + dj * delta]! };
+      });
+      peaks.push({ di, dj, mm, angle, samples });
+    }
+    assert.deepEqual(peaks, [], JSON.stringify(peaks));
+  },
+);
+
+test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] as const)("the continuous profile behind the jaw of %s has no crease before drawing", (name) => {
+  const { at, tube, carry, landmarks: { gonion } } = subjects![name].face().head;
+  // Take both derivatives on the head itself, independently of the
+  // displaced sketch rows. Compare neighboring normals per millimetre
+  // of actual travel in the same posterior band as the diagonal test.
+  const normal = (read: typeof at, p: number, t: number) => V.unit(V.cross(
+    V.sub(read(p + 0.001, t), read(p - 0.001, t)),
+    V.sub(read(p, t + 0.125), read(p, t - 0.125)),
+  ))!;
+  const sample = (p: number, t: number) => {
+    const point = at(p, t);
+    if (Math.abs(point[1] - gonion[1] + 10) > 20 ||
+      point[2] < gonion[2] - 30 || point[2] > gonion[2] + 5) return undefined;
+    return { p, t, point, n: normal(at, p, t) };
+  };
+  type Site = NonNullable<ReturnType<typeof sample>>;
+  const peak = new Map<string, { bend: number; a: Site; b: Site }>();
+  const compare = (axis: string, a: Site | undefined, b: Site | undefined) => {
+    if (!a || !b) return;
+    const angle = AutoMovieGeometryMath.atan2(V.norm(V.cross(a.n, b.n)), V.dot(a.n, b.n));
+    const bend = angle * (180 / Math.PI) / V.norm(V.sub(a.point, b.point));
+    assert.ok(bend >= 0 && bend < Infinity);
+    if (bend > (peak.get(axis)?.bend ?? -1)) peak.set(axis, { bend, a, b });
+  };
+  let last: (Site | undefined)[] = [];
+  for (let t = -36; t <= 27; t += 3) {
+    const line = Array.from({ length: 101 }, (_, i) => sample(0.6 + i / 100, t));
+    for (const [i, point] of line.entries()) {
+      compare("along", line[i - 1], point);
+      compare("across", last[i], point);
+    }
+    last = line;
+  }
+  assert.equal(peak.size, 2);
+  const trace = ({ p, t, point, n }: Site) => {
+    const form = tube.at(p, t);
+    return { p, t, form, direct: carry(form), point, n };
+  };
+  // The minimum 4 mm round of the assembled skin applies before seating too.
+  const faults = [...peak].flatMap(([axis, { bend, a, b }]) =>
+    bend < 15 ? [] : [{ axis, bend, gonion, samples: [trace(a), trace(b)] }]);
+  assert.deepEqual(faults, [], JSON.stringify(faults));
+});
+
+test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] as const)("the skin between the rows behind the jaw angle of %s faces outwards", (name) => {
+  const { at, tube, carry, landmarks: { gonion } } = subjects![name].face().head;
+  // Sample halfway between the six-degree meridians, independently of
+  // the row warp and seating. The two local chords span a tenth of a
+  // station step and a twentieth of a column. Neither follows a diagonal.
+  const reversed: string[] = [];
+  let checked = 0;
+  for (let turn = -39; turn < 30; turn += 6) {
+    for (let i = 0; i < 70; ++i) {
+      const place = 0.2 + 0.025 * (i + 0.5);
+      const point = at(place, turn);
+      if (point[1] < gonion[1] - 30 || point[1] > gonion[1] + 10 ||
+        point[2] < gonion[2] - 30 || point[2] > gonion[2] + 5) continue;
+      ++checked;
+      const sign = (read: typeof at) => V.cross(
+        V.sub(read(place + 0.00125, turn), read(place - 0.00125, turn)),
+        V.sub(read(place, turn + 0.15), read(place, turn - 0.15)),
+      )[0];
+      const deployed = sign(at);
+      if (deployed > 0) continue;
+      const form = sign((p, t) => tube.at(p, t));
+      const direct = sign((p, t) => carry(tube.at(p, t)));
+      reversed.push(JSON.stringify({ turn, place, point, gonion, form, direct, deployed }));
+    }
+  }
+  assert.ok(checked > 0);
+  assert.equal(reversed.length, 0, reversed.slice(0, 4).join("\n"));
+});
+
+test.each(["averageWoman", "averageMan", "caio", "luiza", "karim"] as const)("Locate reversed jaw cells before seating and keep full edge checks after seating — both diagonals behind the jaw angle of %s face outwards", (name) => {
   const own = subjects![name];
   const { measures, trunk } = own.base();
   const { rows } = own.head();
@@ -833,7 +1165,7 @@ test.each(["averageWoman", "averageMan", "caio", "luiza", "karim"] as const)("bo
   assert.equal(reversed.length, 0, [...reversed.slice(0, 4), ...sections].join("\n"));
 });
 
-test.each(["averageWoman", "averageMan", "heavyMan", "caio"] as const)("the skin of %s goes over from the neck to the jaw without a crease", (name: Drawing): void => {
+test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] as const)("the skin of %s goes over from the neck to the jaw without a crease", (name: Drawing): void => {
   const own = subjects![name];
   const { measures, trunk, face: { landmarks: { gonion } } } = own.base();
   // Only the neck rows of these two parts enter the original join.

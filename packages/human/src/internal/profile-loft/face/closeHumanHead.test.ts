@@ -21,20 +21,26 @@ function neck(place: number, turn: number): AutoMovieVector3Tuple {
   return [50 * M.cos(angle), 100 * place + (turn + 90) / 180 * 12 * place * place, 50 * M.sin(angle)];
 }
 
-function head(tragion = 190) {
+function head(tragion = 190, observe?: (turn: number) => void) {
   let reads = 0;
+  let anchors = 0;
   const back: IHumanHeadBack = {
     up: 210, middle: 0, square: 0, hollow: { place: 1.25, up: 125 },
-    nape: (place, turn) => (++reads, neck(place, turn)),
+    nape: (place, turn) => {
+      observe?.(turn);
+      ++reads;
+      return neck(place, turn);
+    },
     line: () => -50, breadth: () => 50, lean: 0, close: (point) => point,
   };
   const cervical = neck(1, 90);
   const menton: AutoMovieVector3Tuple = [0, 129, 84];
   const closed = closeHumanHead((place, turn) => {
+    if (turn === 0 && place === HUMAN_HEAD_SITES.landmarks.gonion.place) ++anchors;
     const [x, , z] = neck(place, turn);
     return [x, 100 * place, z * 84 / 50];
   }, back, { tragion: [50, tragion, 0], gonion: [50, 142, 0], menton, cervical, throatPlace: 1 });
-  return { at: closed((point) => point), cervical, menton, reads: () => reads };
+  return { closed, at: closed((point) => point), cervical, menton, reads: () => reads, anchors: () => anchors };
 }
 
 test("the mandibular border meets each held station and reflects horizontally at the chin", () => {
@@ -49,6 +55,85 @@ test("the mandibular border meets each held station and reflects horizontally at
     last = border;
   }
   assert.ok(Math.abs(last - borderHumanJaw(90 - 1e-5).border) < 1e-12);
+});
+
+test("a cheek above the jaw round needs no neck samples on a fresh meridian", () => {
+  const { at, reads } = head();
+  for (const n of [8, 16]) {
+    const start = reads();
+    for (let i = 0; i < n; ++i) {
+      const direction = 84 + i / n;
+      const [x, , z] = neck(1.61, direction);
+      assert.deepEqual(at(1.61, direction), [x, 161, z * 84 / 50]);
+    }
+    assert.equal(reads() - start, 0);
+    at(1.15, 84 + 1 / n);
+    assert.ok(reads() > start);
+  }
+});
+
+test("the ramus above the angle uses the side outline without sampling the lower neck", () => {
+  const { at, reads } = head();
+  for (const count of [8, 16]) {
+    const before = reads();
+    for (let i = 0; i < count; ++i) {
+      const place = 1.45 + i / (6 * count);
+      assert.ok(V.norm(V.sub(at(place, 0), [50, 100 * place, 0])) < 1e-10);
+    }
+    assert.equal(reads(), before);
+  }
+});
+
+test.each([16, 32])("the ramus above the angle reuses the measured side anchor for %i rows", (count) => {
+  const { closed, reads, anchors } = head();
+  const { gonion, zygion } = HUMAN_HEAD_SITES.landmarks;
+  const height = (zygion.place - gonion.place) / 2;
+  const initial = reads();
+  const costs = [anchors()];
+  for (const shift of [2, -1, 2]) {
+    let calls = 0;
+    const moved = closed(([x, y, z]) => {
+      ++calls;
+      return [x + shift, y, z];
+    });
+    assert.equal(calls, 0);
+    for (let i = 1; i <= count; ++i) {
+      const share = i / (count + 1);
+      const place = gonion.place + height * share;
+      const rest = 1 - share;
+      const x = 50 + shift * (1 + 2 * share) * (rest * rest);
+      assert.ok(V.norm(V.sub(moved(place, 0), [x, 100 * place, 0])) < 1e-10);
+    }
+    costs.push(anchors(), reads() - initial, calls);
+  }
+  // One side sample at setup. A new fit reads the field once at
+  // that anchor without touching the lower neck or the form there.
+  assert.deepEqual(costs, [1, 1, 0, 1, 1, 0, 1, 1, 0, 1]);
+});
+
+test.each([8, 16])("the side above the jaw keeps its own %i sections between the held ends", (count) => {
+  const { gonion, jawSide, zygion, eurion } = HUMAN_HEAD_SITES.landmarks;
+  const { at, closed } = head();
+  const middle = (gonion.place + zygion.place) / 2;
+  const shift: AutoMovieVector3Tuple = [2, -3, 1];
+  let calls = 0;
+  const moved = closed((point) => {
+    ++calls;
+    return V.add(point, shift);
+  });
+  const errors: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    const place = middle + (zygion.place - middle) * (i + 0.5) / count;
+    const turn = jawSide.direction * (i + 0.5) / count;
+    const point = at(place, turn);
+    errors.push(V.norm(V.sub(moved(place, turn), point)));
+    errors.push(V.norm(V.sub(moved(place, 180 - turn), reflectHumanPoint(point))));
+  }
+  const spent = calls;
+  // The arch and the upper side still follow a measured displacement.
+  for (const { place, direction } of [zygion, eurion])
+    assert.ok(V.norm(V.sub(moved(place, direction), V.add(at(place, direction), shift))) < 1e-9);
+  assert.ok(spent === 0 && Math.max(...errors) < 1e-9, JSON.stringify({ spent, errors }));
 });
 
 test("the median floor meets the actual throat once and stays on its line", () => {
@@ -104,6 +189,22 @@ test.each([50, 65])("the jaw joins a neck of half width %i and the skull with th
     tragion: [70, 190, 0], gonion: [60, 142, 0], menton: [0, 129, 84],
     cervical: [0, 100, 50], throatPlace: 1,
   })((p) => p);
+  // Across the side the floor shares progressively more of the
+  // mandibular breadth. The upper and lower tangents still meet
+  // on the row through the angle, including between held bearings.
+  const { gonion, jawSide } = HUMAN_HEAD_SITES.landmarks;
+  const jumps = [];
+  for (let i = 1; i <= 8; ++i) {
+    const turn = jawSide.direction * i / 8;
+    const p = gonion.place;
+    const point = skin(p, turn);
+    const before = V.unit(V.sub(point, skin(p - 1e-6, turn)))!;
+    const after = V.unit(V.sub(skin(p + 1e-6, turn), point))!;
+    const jump = V.norm(V.sub(before, after));
+    if (!(jump < 1e-3)) jumps.push({ turn, point, before, after, jump });
+    assert.deepEqual(skin(p, 180 - turn), reflectHumanPoint(point));
+  }
+  assert.deepEqual(jumps, []);
   const jaw = skin(1.42, -45);
   assert.ok(Math.abs(jaw[0] - Math.max(60, radius) * Math.SQRT1_2) < 1e-9);
   assert.ok(Math.abs(skin(1.9, -45)[0] - 70 * Math.SQRT1_2) < 1e-9);
@@ -138,24 +239,24 @@ test.each([-10, 10])("the jaw clears a neck crossing its width with slope %i wit
   const skin = at(width);
   const equal = at(60);
   const narrow = at(60 - 1e-6);
-    const broad = at(60 + 1e-6);
+  const broad = at(60 + 1e-6);
   for (let i = 0; i <= 40; ++i) {
     const p = 1.02 + i / 100;
     const expected = (width + slope * (p - 1.42)) * Math.SQRT1_2;
     assert.ok(skin(p, -45)[0] >= expected - 1e-9);
-    }
-    // Read both sides of the angle. A jump in its common tangent
-    // changes the entire meridian above it at equal widths.
-    for (let i = 0; i <= 56; ++i) {
-      const p = 1.02 + i / 100;
-      assert.ok(V.norm(V.sub(equal(p, -45), narrow(p, -45))) < 4e-6);
-      assert.ok(V.norm(V.sub(equal(p, -45), broad(p, -45))) < 4e-6);
+  }
+  // Read both sides of the angle. A jump in its common tangent
+  // changes the entire meridian above it at equal widths.
+  for (let i = 0; i <= 56; ++i) {
+    const p = 1.02 + i / 100;
+    assert.ok(V.norm(V.sub(equal(p, -45), narrow(p, -45))) < 4e-6);
+    assert.ok(V.norm(V.sub(equal(p, -45), broad(p, -45))) < 4e-6);
   }
   for (const [read, p] of [[skin, 1.22], [equal, 1.42]] as const) {
     const point = read(p, -45);
     const entering = V.unit(V.sub(point, read(p - 1e-6, -45)))!;
     const leaving = V.unit(V.sub(read(p + 1e-6, -45), point))!;
-      assert.ok(V.norm(V.sub(entering, leaving)) < 1e-4);
+    assert.ok(V.norm(V.sub(entering, leaving)) < 1e-4);
     assert.deepEqual(read(p, 225), reflectHumanPoint(point));
   }
 });
@@ -231,8 +332,49 @@ test("a tilted circular neck keeps its radius between columns of different beari
   }
 });
 
+test("an outgoing jaw chord retains its bearing without repeated neck or cheek reads", () => {
+  const { place, border } = borderHumanJaw(45);
+  let reads = 0;
+  const polar = (r: number, p: number, d: number): AutoMovieVector3Tuple =>
+    [r * M.cos(M.radians(d)), 100 * p, r * M.sin(M.radians(d))];
+  const at = closeHumanHead(
+    (p, d) => {
+      ++reads;
+      return polar(90, p, d + 20);
+    },
+    {
+      up: 210, middle: 0, square: 0, hollow: { up: 125, place: 1.25 },
+      breadth: () => 90, lean: 0, line: () => -50, close: (point) => point,
+      nape: (p, d) => {
+        ++reads;
+        return neck(p, d);
+      },
+    },
+    {
+      tragion: [90, 190, 0], gonion: [50, 142, 0], menton: [0, 129, 90],
+      cervical: neck(1, 90), throatPlace: 1,
+    },
+  )((point) => point);
+  // The jaw projects beyond the tangent at the neck. Its floor
+  // never needs to bow out to avoid cutting through the neck.
+  const start = polar(50, 0, 45);
+  const along = V.unit(V.sub(polar(90, 0, 65), start))!;
+  assert.ok(V.dot(along, start) > 0);
+  at((place + border) / 2, 45);
+  const prepared = reads;
+  for (const count of [8, 16]) {
+    for (let i = 0; i < count; ++i) {
+      const point = at(place + (border - place) * (0.45 + 0.1 * i / count), 45);
+      const miss = V.cross(along, V.sub(point, start))[1];
+      assert.ok(Math.abs(miss) < 1e-9, JSON.stringify({ point, miss }));
+    }
+    assert.equal(reads, prepared);
+  }
+});
+
 test("a curved neck and cheek meet their rounds tangentially on each fitted meridian", () => {
   let sections = 0;
+  let front = 0;
   const close = closeHumanHead(
     (p) => [60, 100 * p, 65 + 100 * (p - 1.4) * (p - 1.4)],
     {
@@ -240,6 +382,7 @@ test("a curved neck and cheek meet their rounds tangentially on each fitted meri
       breadth: () => 70, lean: 0, line: () => -45, close: (point) => point,
       nape: (p, d) => {
         if (d === -45 && p < 1.25) ++sections;
+          if (d >= 45 && d < 66) ++front;
         return [40 + 20 * (p - 1) * (p - 1), 100 * p, d / 2 + 25 * (p - 1.25)];
       },
     },
@@ -270,6 +413,28 @@ test("a curved neck and cheek meet their rounds tangentially on each fitted meri
   assert.ok(fit(1)(mid, 45)[2] > point[2]);
   assert.equal(reads, 3 * prepared);
   assert.deepEqual(skin(mid, 45), point);
+
+  // Height is affine on this curved neck. Each fresh meridian
+  // needs at most two bracket ends and one crossing, then two
+  // samples for the chord and tangent below it. The reflected
+  // floor reuses the same contacts.
+  for (const n of [8, 16]) {
+    const fresh = fit(0);
+    const reference = Array.from({ length: n }, (_, i) => {
+      const turn = 45 + i;
+      const { place, border } = borderHumanJaw(turn);
+      return skin((place + border) / 2, turn);
+    });
+    front = 0;
+    for (let i = 0; i < n; ++i) {
+      const turn = 45 + i;
+      const { place, border } = borderHumanJaw(turn);
+      const middle = (place + border) / 2;
+      assert.deepEqual(fresh(middle, 180 - turn), reflectHumanPoint(fresh(middle, turn)));
+      assert.deepEqual(fresh(middle, turn), reference[i]);
+    }
+    assert.ok(front <= 5 * n, JSON.stringify({ front, n }));
+  }
 
   // The back of this neck moves forward by 25 mm per 100 mm of rise.
   // The first micron above the hollow must have that same inclination.
@@ -335,4 +500,164 @@ test("closeHumanHead reuses row side samples and rear meridian anchors instead o
   tiltedNeckReads = 0;
   skin(1.3, 45);
   assert.ok(tiltedNeckReads <= 16, `expected <= 16 tilted-neck reads, got ${tiltedNeckReads}`);
+});
+
+test.each([8, 16])("the nape tangent shares its contact with the section on %i bearings", (count) => {
+  // Neither the station net at 15 degrees nor the side anchor uses
+  // these intervening bearings. Include all setup reads on them.
+  const turns = Array.from({ length: count }, (_, i) => -54 + i * 0.5);
+  let calls = 0;
+  const { closed } = head(190, (turn) => {
+    if (turn > -60 && turn < -45) ++calls;
+  });
+  const costs = [calls];
+  for (const change of [2, -1]) {
+    const map = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x + change, y, z];
+    const fitted = closed(map);
+    for (const turn of turns) {
+      const cold = head().closed(map);
+      for (const place of [1.4, 1.75, 1.3]) {
+        const expected = cold(place, turn);
+        assert.deepEqual(fitted(place, turn), expected);
+        assert.deepEqual(fitted(place, 180 - turn), reflectHumanPoint(expected));
+      }
+    }
+    costs.push(calls);
+  }
+  // The finite difference needs the contact and one point below.
+  // The section of a second fit starts from that same neck.
+  const before = calls;
+  for (const turn of [-53.875, -49.625, -53.875])
+    assert.deepEqual(closed((p) => p)(1.6, turn), head().at(1.6, turn));
+  costs.push(calls - before);
+  assert.deepEqual(costs, [0, 2 * count, 2 * count, 6]);
+});
+
+test.each([8, 16])("the back above the ear keeps %i fresh meridians independent of the hollow", (count) => {
+  const { at, reads } = head();
+  const start = reads();
+  for (let i = 0; i < count; ++i) {
+    const angle = -70 + 20 * i / count;
+    const [x, y, z] = at(2, angle);
+    assert.equal(y, 200);
+    assert.ok(x > 0 && z < 0);
+    assert.ok(Math.abs(M.hypot(x, z) - 50) < SEEN);
+  }
+  const spent = reads() - start;
+  at(1.5, -57.1);
+  assert.ok(reads() > start + spent);
+  assert.equal(spent, 0);
+});
+
+test.each([8, 16])("a facial displacement leaves the measured nape fixed on %i posterior meridians", (count) => {
+  // The fixed neck ends at the hollow. A constant displacement of
+  // the skull starts there with zero slope and reaches the ear with
+  // zero slope. At equal distances from those ends its contributions
+  // sum to the whole displacement.
+  const { at, closed } = head();
+  const issues = [];
+  for (const change of [3, -2, 3]) {
+    let calls = 0;
+    const shift: AutoMovieVector3Tuple = [change, 0, -change / 2];
+    const moved = closed((point) => {
+      ++calls;
+      return V.add(point, shift);
+    });
+    assert.equal(calls, 0);
+    let worst = 0;
+    for (let i = 0; i < count; ++i) {
+      const turn = -75 + 45 * i / count;
+      const delta = (place: number) => V.sub(moved(place, turn), at(place, turn));
+      const before = calls;
+      const neck = delta(1.15);
+      const hollow = delta(1.25);
+      const used = calls - before;
+      const start = delta(1.25 + 1e-6);
+      const end = delta(1.9 - 1e-6);
+      const ear = delta(1.9);
+      const middle = V.add(delta(1.4), delta(1.75));
+      worst = Math.max(worst, V.norm(neck), V.norm(hollow), V.norm(start),
+        V.norm(V.sub(end, shift)), V.norm(V.sub(ear, shift)), V.norm(V.sub(middle, shift)));
+      if (used) issues.push({ turn, used, neck, hollow });
+    }
+    // A 0.0001 mm step with zero end slope changes the offset only
+    // to second order. Each of the five interior and ear queries
+    // needs at most one read of the moving field.
+    if (worst > 1e-8 || calls > 5 * count) issues.push({ change, calls, worst });
+  }
+  assert.equal(issues.length, 0, JSON.stringify(issues.slice(0, 3)));
+});
+
+test.each([16, 32])("one border displacement carries %i points to the fixed middle of the ramus", (count) => {
+  const { gonion, zygion } = HUMAN_HEAD_SITES.landmarks;
+  const { closed, at } = head();
+  const low = gonion.place;
+  const high = (low + zygion.place) / 2;
+  // With fixed positions and zero slopes at both ends, the cubic
+  // minimizing the integral of squared bending has repeated controls.
+  // The interior of the fitting field itself need not be that cubic.
+  const start = at(low, 0);
+  const issues = [];
+  for (const amount of [2, -1, 2]) {
+    let reads = 0;
+    const displacement: AutoMovieVector3Tuple = [amount, -amount / 2, 0];
+    const moved = closed((point) => {
+      ++reads;
+      return V.add(point, V.scale(displacement, 1 - (point[1] - start[1]) / (100 * (high - low))));
+    });
+    const initial = reads;
+    assert.equal(initial, 0);
+    let worst = 0;
+    for (let j = 0; j <= count; ++j) {
+      const t = j / count;
+      const place = low + t * (high - low);
+      const expected = V.add(at(place, 0), V.scale(displacement, (1 - t) * (1 - t) * (1 + 2 * t)));
+      worst = Math.max(worst,
+        V.norm(V.sub(moved(place, 0), expected)),
+        V.norm(V.sub(moved(place, 180), reflectHumanPoint(expected))));
+    }
+    if (reads !== 1 || worst > 1e-9) issues.push({ amount, reads, worst });
+  }
+  assert.deepEqual(issues, []);
+});
+
+test.each([16, 32])("%i jaw meridians share each border displacement only within one fit", (count) => {
+  const { closed } = head();
+  const turns = Array.from({ length: count }, (_, i) => (i + 1) / 4);
+  const costs: { cold: number; one: number; lattice: number; extra: number; repeat: number }[] = [];
+  for (const millimetres of [1, -2, 1]) {
+    const map = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
+      [x + millimetres * z / 50, y + millimetres, z];
+    let reads = 0;
+    const fitted = closed((point) => {
+      ++reads;
+      return map(point);
+    });
+    const cold = reads;
+    // A single requested direction must not prepare the remaining grid.
+    const first = fitted(1.56, turns[0]!);
+    const one = reads;
+    const points = turns.map((turn) => fitted(1.56, turn));
+    assert.deepEqual(points[0], first);
+    for (let i = count - 1; i >= 0; --i) {
+      const turn = turns[i]!;
+      const direct = head().closed(map);
+      assert.deepEqual(points[i], direct(1.56, turn));
+      assert.deepEqual(fitted(1.37, 180 - turn), reflectHumanPoint(direct(1.37, turn)));
+      assert.deepEqual(fitted(1.51, turn), direct(1.51, turn));
+    }
+    const lattice = reads;
+    // Fitting a point between columns must neither round it to a
+    // drawing direction nor displace that direction's cached result.
+    for (const turn of [2.125, 2.375, 2.125]) {
+      const direct = head().closed(map);
+      for (const place of [1.51, 1.37, 1.56])
+        assert.deepEqual(fitted(place, turn), direct(place, turn));
+    }
+    const extra = reads - lattice;
+    for (const [i, turn] of turns.entries()) assert.deepEqual(fitted(1.56, turn), points[i]);
+    costs.push({ cold, one, lattice, extra, repeat: reads - lattice - extra });
+  }
+  assert.ok(costs.every(({ cold, one, lattice, extra, repeat }) =>
+    cold === 0 && one === 1 && lattice === count && extra <= 3 && repeat === 0), JSON.stringify(costs));
 });

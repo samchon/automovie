@@ -209,6 +209,10 @@ export function measureHumanHead(
   mapped: boolean = false,
 ): {
   readonly goals: Partial<ISites>; readonly stomion: number; readonly pronasale: AutoMovieVector3Tuple; readonly tragion: AutoMovieVector3Tuple;
+  /** Angle of the mandible. The overlying skin may be wider. */
+  readonly gonion: AutoMovieVector3Tuple;
+  /** Side of a neck that covers the angle, up to the mandibular border. */
+  readonly covering?: (up: number, ahead: number) => number;
   readonly throat: number;
   /** Refit a measured arc on the mapped skin once the skull and jaw are in place. */
   readonly fit?: (trace: (sites: Partial<ISites>) => readonly AutoMovieVector3Tuple[]) => Partial<ISites>;
@@ -240,13 +244,20 @@ export function measureHumanHead(
   // The fold over the chin lies 48 % down the line from the border of the lower lip to the front of the chin, square behind it.
   const slDz: number = pogonion[2] - labraleInferius[2];
   const slDy: number = pogonion[1] - labraleInferius[1];
-  const slLen: number = AutoMovieGeometryMath.hypot(slDz, slDy) || 1;
-  const slDepth: number = SULCUS[measures.sex === "female" ? 0 : 1] *
-    head.faceHeight;
+  const slLen: number = AutoMovieGeometryMath.hypot(slDz, slDy);
+  // ESTIMATE: on a short or receding chin leave at least half the
+  // shorter vertical run on either side of the fold. Its normal shift
+  // moves the height by depth * |slDz| / slLen. Limit the depth to
+  // half the shorter run itself so the same bound holds at any tilt.
+  const slDepth: number = Math.min(
+    SULCUS[measures.sex === "female" ? 0 : 1] * head.faceHeight,
+    0.24 * Math.abs(slDy),
+  );
+  const normal: number = slLen === 0 ? 0 : slDepth / slLen;
   const sublabiale: AutoMovieVector3Tuple = [
     0,
-    labraleInferius[1] + 0.48 * slDy - slDepth * (slDz / slLen),
-    labraleInferius[2] + 0.48 * slDz + slDepth * (slDy / slLen),
+    labraleInferius[1] + 0.48 * slDy - normal * slDz,
+    labraleInferius[2] + 0.48 * slDz + normal * slDy,
   ];
   const [, up, forward] = put(landmarks.tragion);
   // The throat is straight in the frame of a section. The sections
@@ -303,29 +314,27 @@ export function measureHumanHead(
   const fissure: number = (eyePair.left.palpebralFissureLength +
     eyePair.right.palpebralFissureLength) /
     2;
-  const pupil: number = eye[0];
-  const orbit: number = eye[2];
+  const [pupil, eyeLevel, orbit] = eye;
   const tragion: AutoMovieVector3Tuple = [
     humanBitragionBreadth(measures.sex, head) / 2,
     up,
     forward,
   ];
   /** A place of the face beside the midline, by its shares of the ways from the subnasale up to the eye and back to the tragion. */
-  const cheek = (
-    left: number,
-    { rise, back }: IBeside,
-    flat: number,
-  ): AutoMovieVector3Tuple =>
-    [
-      left,
-      subnasale[1] + rise * (eye[1] - subnasale[1]),
-      subnasale[2] - flat * back[sex] * (subnasale[2] - forward),
-    ];
-  const cheekbone = (flat: number): AutoMovieVector3Tuple => cheek(
-    intercanthalWidth / 2 + fissure,
-    BESIDE.cheekbone,
-    flat,
-  );
+  // A trial interpolates each of these points on a line parallel
+  // to the depth axis. Prepare the height and run once, preserving
+  // the order of both multiplications at every trial. Clamping and
+  // contact on the resulting section still use its actual points.
+  const origin = subnasale[2];
+  const run = origin - forward;
+  const line = (left: number, { rise, back }: IBeside) => {
+    const up = subnasale[1] + rise * (eyeLevel - subnasale[1]);
+    const share = back[sex];
+    return (flat: number): AutoMovieVector3Tuple => [left, up, origin - flat * share * run];
+  };
+  const cheekbone = line(intercanthalWidth / 2 + fissure, BESIDE.cheekbone);
+  const subpupilLine = line(pupil, SUBPUPIL);
+  const orbitLine = line(pupil, BESIDE.orbitale);
   /**
    * The skin halfway from the cheekbone to the zygion. That is the broadest place of the face, so the skin runs straight ahead there. One
    * circle does that and passes through both. Not held, the skin follows the straight way between them, and the cheek ends in a corner.
@@ -337,19 +346,18 @@ export function measureHumanHead(
     // The rise of a circle over its chord is half the chord times the tangent of half the angle between them.
     return aside === 0 || back <= 0 ? middle : V.add(middle, V.scale([back, 0, aside], (long - back) / (2 * aside)));
   };
-  const alarBase = (flat: number): AutoMovieVector3Tuple => cheek(
-    WING * nose.width / 2,
-    BESIDE.alarBase,
-    flat,
-  );
+  // Both lateral positions are fixed across cheek tape trials.
+  const width = nose.width;
+  const alarBase = line(WING * width / 2, BESIDE.alarBase);
   /**
    * A place under the pupil. Its survey prints means of single points, whose line bends by 21 degrees at the edge of the orbit. The skin
    * takes the least bent way inside their spread, which is the straight one from the margin of the lower lid to the depth of the wing.
    */
-  const underPupil = (site: IBeside, flat: number): AutoMovieVector3Tuple => {
-    const [left, y, z]: AutoMovieVector3Tuple = cheek(pupil, site, flat);
-    const [, low, foot]: AutoMovieVector3Tuple = alarBase(flat);
-    const share: number = (y - low) / (eye[1] - LID.under - low);
+  const underPupil = (
+    [left, y, z]: AutoMovieVector3Tuple, wing: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple => {
+    const [, low, foot] = wing;
+    const share: number = (y - low) / (eyeLevel - LID.under - low);
     const straight: number = foot + share * (orbit + LID.ahead - foot);
     return [left, y, AutoMovieGeometryMath.clamp(straight, z - SPREAD, z + SPREAD)];
   };
@@ -359,15 +367,55 @@ export function measureHumanHead(
    * the power, the broader the chin.
    */
   const end: number = pogonion[2] - FRONT * (subnasale[1] - menton[1]);
+  // Each mandibular level cuts the same neck. Reuse the two end
+  // rings, including the median already read for the throat. Interior
+  // probes depend on the height and are not retained.
+  const baseRing = new Map<number, AutoMovieVector3Tuple>([[90, lowPoint]]);
+  const topRing = new Map<number, AutoMovieVector3Tuple>([[90, highPoint]]);
+  const sectionsOf: IHumanNeck = {
+    at(place, direction) {
+      if (place !== THROAT[0] && place !== THROAT[1]) return neck.at(place, direction);
+      const ring = place === THROAT[0] ? baseRing : topRing;
+      const found = ring.get(direction);
+      if (found) return found;
+      const point = neck.at(place, direction);
+      ring.set(direction, point);
+      return point;
+    },
+  };
   const under = [0, ...BORDER].map((share) => {
     const [y, z]: [number, number] = [gonion[1] + share * (menton[1] - gonion[1]), gonion[2] + share * (end - gonion[2])];
     // Where the neck is broader than the jaw, its skin passes over the border and up to the ear.
-    return { share, y, z, neck: besideHumanNeck(neck, y)(z) };
+    const side = besideHumanNeck(sectionsOf, y);
+    return { share, y, z, side, neck: side(z) };
   });
-  if (under[0]!.neck > gonion[0]) notes.push({
-    node: "head", contract: "mandibularWidth",
-    detail: `The angle of the jaw lies inside the neck, ${gonion[0].toFixed(1)} mm aside for ${under[0]!.neck.toFixed(1)}. The skin of the neck goes on over it.`,
-  });
+  // A buried angle still sets the breadth of the mandible. Its skin
+  // follows the neck from the throat to the border. Reuse the level
+  // outlines taken for that border, adding only the throat section.
+  const covering = () => {
+    const top = under[0]!;
+    const last = under[under.length - 1]!;
+    const sections = under.map(({ y, side }) => ({ y, side }));
+    if (last.y > cervical[1])
+      sections.push({ y: cervical[1], side: besideHumanNeck(sectionsOf, cervical[1]) });
+    return (up: number, ahead: number): number => {
+      const limit = top.side(ahead);
+      if (limit <= 0) return 0;
+      for (let i = 1; i < sections.length; ++i) {
+        const lower = sections[i]!;
+        if (up < lower.y) continue;
+        const upper = sections[i - 1]!;
+        if (upper.y <= lower.y) return limit;
+        const t = (upper.y - up) / (upper.y - lower.y);
+        const high = i === 1 ? limit : upper.side(ahead);
+        return Math.min(limit, high + t * (lower.side(ahead) - high));
+      }
+      // Continue the last section only where the cover fades into
+      // the neck below the throat. The floor still needs full support
+      // at the level of the measured cervical point.
+      return Math.min(limit, sections[sections.length - 1]!.side(ahead));
+    };
+  };
   const border = (i: number, power: number): AutoMovieVector3Tuple => {
     const { share, y, z, neck: least } = under[i]!;
     return [
@@ -458,7 +506,7 @@ export function measureHumanHead(
   const ridge = (aside: number, share: number): AutoMovieVector3Tuple =>
     [
       aside * pupil,
-      eye[1] + share * (glabella[1] - eye[1]),
+      eyeLevel + share * (glabella[1] - eyeLevel),
       glabella[2] + fallen(aside * pupil) / fallen(zygofrontale[0]) * (zygofrontale[2] - glabella[2]),
     ];
   const power: number = taped(
@@ -472,11 +520,6 @@ export function measureHumanHead(
     stomionPoint[1],
     subnasale[2] - MOUTH[sex] * (subnasale[2] - forward),
   ];
-  const lipSide = (flat: number): AutoMovieVector3Tuple => between(
-    alarBase(flat),
-    mouthSide,
-    LIP,
-  );
   /**
    * Halfway aside to it the upper lip lies on the arch of the teeth, a parabola seen from below. The groove of the philtrum is sunk into
    * its top. ESTIMATE: the skin follows the teeth at one depth.
@@ -569,7 +612,7 @@ export function measureHumanHead(
   // The inner edge of the orbit runs straight down into the cheek.
   const noseRoot: AutoMovieVector3Tuple = [
     ROOT.aside * intercanthalWidth,
-    eye[1] + ROOT.up * (sellion[1] - eye[1]),
+    eyeLevel + ROOT.up * (sellion[1] - eyeLevel),
     sellion[2] - ROOT.back[sex] * head.length,
   ];
   const chinSide: AutoMovieVector3Tuple = between(mouthSide, jawFront, ...FOLD);
@@ -581,9 +624,9 @@ export function measureHumanHead(
     labraleSuperius, stomion: stomionPoint, labraleInferius, sublabiale,
     pogonion, menton, cervical,
     zygion,
-    frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale, supraorbitale: ridge(1, BROW[sex]), superciliare: ridge(1, 1), browHead: ridge(HEAD, 0.8),
-    orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * fissure, eye[1], orbit],
-    orbitale: underPupil(BESIDE.orbitale, 1), jowl: between(mouthSide, jawMiddle, JOWL[sex]),
+    frontotemporale: brow(1, landmarks.frontotemporale), zygofrontale, supraorbitale: ridge(1, BROW[sex]), superciliare: ridge(1, 1), browHead: ridge(HEAD, BROW[sex]),
+    orbitSide: [intercanthalWidth / 2 + (1 + EDGE) * fissure, eyeLevel, orbit],
+    orbitale: underPupil(orbitLine(1), alarBase(1)), jowl: between(mouthSide, jawMiddle, JOWL[sex]),
     // Under the lower lip the skin is as round from side to side as over the teeth, so the fold keeps its depth beside the midline.
     chinSide, chinFold: between(sublabiale, chinSide, FULL, 0.45),
     mouthSide, jawFront, jawMiddle, jawBack, jawSide, gonion: jaw,
@@ -593,17 +636,17 @@ export function measureHumanHead(
     const wing = alarBase(flat);
     const buccal = between(bone, jawMiddle);
     const noseSide: AutoMovieVector3Tuple = [
-      SIDE * nose.width / 2,
+      SIDE * width / 2,
       (sellion[1] + pronasale[1]) / 2,
       sellion[2] / 3 + 2 * wing[2] / 3,
     ];
     // Hold the dental arch at the same height and lateral endpoint
     // as the soft cheek. The hollow under the wing ends above it.
-    const full = between(lipSide(flat), buccal, ...PAST);
+    const full = between(between(wing, mouthSide, LIP), buccal, ...PAST);
     // The cheek beside it at its own height, on the line that holds the buccal place too.
     const level = between(bone, jawMiddle, FULL, AutoMovieGeometryMath.clamp((bone[1] - full[1]) / (bone[1] - jawMiddle[1]), 0, 1));
     const side = bendLeast(full, [wing, mouthSide], level);
-    const subpupil = underPupil(SUBPUPIL, flat);
+    const subpupil = underPupil(subpupilLine(flat), wing);
     const cheekFront = between(wing, buccal, ...CHEEK);
     // The base of the wing is a hollow of its own, so the skin beside it runs straight on to the cheek. Not held, the hollow of the form
     // under the inner corner of the eye goes on down there as a furrow.
@@ -619,11 +662,22 @@ export function measureHumanHead(
   };
   const range = contact;
   return {
-    stomion: stomionPoint[1], pronasale, tragion, throat,
+    stomion: stomionPoint[1], pronasale, tragion, throat, gonion,
+    ...(under[0]!.neck > gonion[0] && { covering: covering() }),
     goals: { ...fixed, ...profile(initial) },
     ...(range && {
-      fit: (trace: (sites: Partial<ISites>) => readonly AutoMovieVector3Tuple[]) =>
-        profile(taped("bitragionSubnasaleArc", 1, range, (part) => trace(profile(part)))),
+      fit: (trace: (sites: Partial<ISites>) => readonly AutoMovieVector3Tuple[]): Partial<ISites> => {
+        // An unbracketed tape can select its first limit. Illinois
+        // otherwise returns the last probe, including an exact end.
+        let first!: Partial<ISites>;
+        let last!: Partial<ISites>;
+        const chosen: number = taped("bitragionSubnasaleArc", 1, range, (part) => {
+          last = profile(part);
+          if (part === range[0]) first = last;
+          return trace(last);
+        });
+        return chosen === range[0] ? first : last;
+      },
     }),
   };
 }

@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
   type AutoMovieGeometryLoftAssembly,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
@@ -23,7 +24,10 @@ const AROUND: { readonly place: number; readonly steps: number; readonly turn: n
 /**
  * Seat the head on the neck of the trunk. Up to where the trunk's end dives, the neck's
  * skin is the trunk's alone, and the root of the head lies ever deeper under it downwards.
- * From there on the head stays as it is. Its skin is laid on that of the neck already, and runs from there to the jaw.
+ * Above it the nape and sides still follow the measured neck. The
+ * tape slopes up behind the head and reaches well above the tip of
+ * the visible trunk. Release the skin where it leaves for the jaw
+ * or occiput, and before the last section at the atlas.
  *
  * The root narrows downwards to a ring round the middle of the trunk, all of which lies as deep under the trunk's
  * skin as the join asks. The throat lies near the bones there and the shoulders are thin, so a root that sank from its
@@ -31,7 +35,7 @@ const AROUND: { readonly place: number; readonly steps: number; readonly turn: n
  *
  * Skin of the head that stands off the neck, as the floor under the chin does, stays.
  *
- * @param head Sketch of the head on the trunk's neck, in millimetres. Its first row is the root's.
+ * @param head Sketch of the head on the trunk's neck, in millimetres. Its first row is the root's and its first column the nape.
  * @param trunk The trunk whose upper end lies in the head.
  * @param girdle Mean radius of the neck, in millimetres.
  * @param half Radius of the neck by which its join with the head is measured, in millimetres.
@@ -45,10 +49,14 @@ export function seatHumanHead(
   const { near, over, depth } = HUMAN_HEAD_REACH;
   const { tip = trunk.reach.to - over } = trunk.reach;
   const firstPlaces = head.rows[0]!.map((point) => trunk.placeOf(point));
-  const start: number[] = firstPlaces.flatMap(
-    (place) => (place === null || place >= tip ? [] : [place]),
-  );
-  if (!start.length) return head;
+  let lowest = Infinity;
+  let highest = -Infinity;
+  for (const place of firstPlaces) {
+    if (place === null || place >= tip) continue;
+    lowest = Math.min(lowest, place);
+    highest = Math.max(highest, place);
+  }
+  if (lowest === Infinity) return head;
   // The rows of the head lean over the sections of the trunk. Each
   // meridian sinks from its own first place. A common one would hold
   // every lower part of the next rows on the ring of the root, beside
@@ -57,46 +65,123 @@ export function seatHumanHead(
     const place: number | null = firstPlaces[k] ?? null;
     return place === null || place >= tip ? highest : place;
   };
-  const highest: number = Math.max(...start);
   // The front of a head has many more columns than the back. The
   // middle of a tilted section is halfway between its extreme levels.
-  const root: number = middleOf(start);
-  const { middle, ring, centre }: IRoom = roomOf(trunk, root, depth * half);
-  // Keep head and trunk on one shared neck skin across a root band below `tip`,
-  // and sink every column only below that band. ESTIMATE: `max(2 * detail, 0.25 * girdle)`
-  // spans at least two mesh cells and a quarter of the neck radius across all builds.
-  const neckSpan: number = V.norm(
-    V.sub(trunk.frame(tip).origin, trunk.frame(root).origin),
-  );
-  const bandMm: number = Math.max(2 * head.detail, 0.25 * girdle);
-  const bandSpan: number = neckSpan > 0
-    ? bandMm * (tip - root) / neckSpan
-    : 0;
-  const rows: AutoMovieVector3Tuple[][] = head.rows.slice(1).map((row) => {
-    const places = row.map((point) => trunk.placeOf(point));
-    const under: number[] = places.flatMap((place) => (place === null || place >= tip ? [] : [place]));
-    if (!under.length) return [...row];
+  const root = (lowest + highest) / 2;
+  const { middle, ring, centre, frame }: IRoom = roomOf(trunk, root, depth * half);
+  const atlas = trunk.frame(trunk.reach.to);
+  let base: typeof atlas | undefined;
+  const room = near * girdle;
+  // ESTIMATE: the side runs from the neck tape to the ear over
+  // half a neck radius. The rising tape leaves half that height
+  // at the nape unless the occiput stands well off the neck.
+  const rise = girdle / 2;
+  const level = V.dot(atlas.along, atlas.origin);
+  const below = (p: AutoMovieVector3Tuple): number => level - V.dot(atlas.along, p);
+  // A smoothstep moving the skin by the terminal gap over twice
+  // that distance has peak slope 3/4. Allow it that much height
+  // up to the full rise. Measuring anew on each lower row would
+  // shorten the transition as it runs and put a corner in it.
+  const nape = AutoMovieGeometryMath.clamp(2 * napeGap(head, trunk, atlas, below), rise / 2, rise);
+  // The join runs from the first ring to the trunk tip on each
+  // meridian. Its quadratic departure already has zero slope there.
+  // Leaving a level band below the tip exposes the rear of the head
+  // on the oblique neck tape, especially on short necks.
+  const rows = head.rows.map((row, i) => {
+    if (i === 0 || row.every((point) => below(point) <= 0)) return row;
     return row.map((point, k) => {
-      const place: number | null = places[k]!;
-      if (place === null || place >= tip) return point;
+      const distance = below(point);
+      if (distance <= 0) return point;
+      const place: number | null = trunk.placeOf(point);
+      if (place === null || place >= trunk.reach.to) return point;
+      // The tape was fitted to the unburied tube. Its radial gap
+      // uses the section centre, which can lie off the line of bones.
+      // Read the contact in the same operation as that gap.
+      let contact: AutoMovieVector3Tuple | undefined;
+      const gap = trunk.over(point, place, (skin) => { contact = skin; });
+      const apart = Math.max(0, gap) / room;
+      // A side that crosses the measured neck must approach its
+      // tangent from inside as well as outside. Otherwise two
+      // straight profiles make a corner at their intersection.
+      const touching = gap !== 0 && gap > -room && gap < rise;
+      if (place >= tip && !touching) return point;
+      let ray: AutoMovieVector3Tuple | undefined;
+      let seated = point;
+      if (touching) {
+        if (!contact) {
+          ray = trunk.bearing(point, place).out;
+          contact = V.sub(point, V.scale(ray, gap));
+        }
+        const skin = contact;
+        const ahead = V.dot(V.sub(point, skin), trunk.frame(place).front) / gap;
+        // The tape is oblique. Its rear climbs toward the atlas
+        // while its side passes below the angle of the jaw. Release
+        // the side over the full rise and the back over its own
+        // height, with zero angular slope at both ends.
+        const back = Math.min(1, Math.max(0, -ahead));
+        const band = rise - (rise - nape) * back * back;
+        // At the tip the tape still covers the side. Above it the
+        // free border of the jaw runs back to the angle, 30 degrees
+        // ahead of the side. Read its bearing about the section
+        // centre even where it is displaced from the line of bones.
+        base ??= trunk.frame(tip);
+        const high = U.smoothstepBetween(0, rise, V.dot(base.along, V.sub(point, base.origin)));
+        const floor = U.smoothstepBetween(0.5, 1, ahead + 0.5 * high);
+        // The same contact range limits the outward correction.
+        // The cubic has zero slope both on the section and where
+        // it leaves the inner skin alone.
+        const free = gap < 0
+          ? U.smoothstepBetween(0, room, -gap)
+          : U.smoothstepBetween(room, rise, gap);
+        const weight = (1 - floor) * U.smoothstepBetween(0, band, distance) * (1 - free);
+        seated = weight === 1 ? skin : V.combine([[weight, skin], [1 - weight, point]]);
+      }
+      if (place >= tip) return seated;
       const startPlace: number = from(k);
-      const diveStart: number = Math.max((tip + startPlace) / 2, tip - bandSpan);
-      if (place >= diveStart) return point;
-      const { out } = trunk.bearing(point, place);
-      const apart: number = Math.max(0, trunk.over(point, place)) / (near * girdle);
-      const way: number = Math.min(1, (diveStart - place) / (diveStart - startPlace));
+      const way: number = Math.min(1, (tip - place) / (tip - startPlace));
       const share: number = way * way * AutoMovieGeometryMath.exp(-apart * apart);
       // Evaluate the trunk frame at each vertex's own station so tilted jaw/neck rows
       // dive radially without vertical shear pleats, blending smoothly to `root` only
       // near the closing cap (`way -> 1`).
       const { origin, front } = trunk.frame(place + way * way * (root - place));
-      return V.combine([[1 - share, point], [share, origin], [share * middle, front], [share * ring, out]]);
+      const out = ray ?? trunk.bearing(point, place).out;
+      return V.combine([[1 - share, seated], [share, origin], [share * middle, front], [share * ring, out]]);
     });
   });
   // Even samples beyond the tip close on this one buried section.
-  const rays = bearings(head.rows[0]!, rows[0], trunk.frame(root));
-  const first = rays.map((ray) => V.add(centre, V.scale(ray, ring)));
-  return { ...head, rows: [first, ...rows], start: centre };
+  const rays = bearings(head.rows[0]!, rows[1], frame);
+  rows[0] = rays.map((ray) => V.add(centre, V.scale(ray, ring)));
+  return { ...head, rows, start: centre };
+}
+
+/** Separation along the posterior radius in the last section of the neck, in mm. */
+function napeGap(
+  { rows }: ISketch,
+  trunk: ITrunk,
+  atlas: ReturnType<ITrunk["frame"]>,
+  below: (point: AutoMovieVector3Tuple) => number,
+): number {
+  let low = 0;
+  let high = rows.length - 1;
+  let from = below(rows[low]![0]!);
+  let to = below(rows[high]![0]!);
+  if (from <= 0 || to > 0) return 0;
+  // The first meridian crosses the plane once on the way to the
+  // vertex. The intersection is exact on the straight sketch edge.
+  while (high - low > 1) {
+    const i = (low + high) >>> 1;
+    const d = below(rows[i]![0]!);
+    if (d > 0) {
+      low = i;
+      from = d;
+    } else {
+      high = i;
+      to = d;
+    }
+  }
+  const t = from / (from - to);
+  const skin = V.combine([[1 - t, rows[low]![0]!], [t, rows[high]![0]!]]);
+  return V.dot(atlas.front, V.sub(trunk.at(trunk.reach.to, -90), skin));
 }
 
 /** Keep the order and spacing of the meridians around the cap. */
@@ -152,6 +237,8 @@ function bearings(
 
 /** The room in the trunk where the root of the head begins. */
 interface IRoom {
+  /** The closing ring and its rays share one section. */
+  readonly frame: ReturnType<ITrunk["frame"]>;
   /** Centre of the closing fan on the selected neck section, in millimetres. */
   readonly centre: AutoMovieVector3Tuple;
   /** Middle between the back and the front of the trunk there, before its bones, in millimetres. */
@@ -160,13 +247,10 @@ interface IRoom {
   readonly ring: number;
 }
 
-function middleOf(values: readonly number[]): number {
-  return (Math.min(...values) + Math.max(...values)) / 2;
-}
-
 /** @param deep How deep the first ring is to lie under the trunk's skin, in millimetres. */
 function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom {
-  const { origin, front } = frame(from);
+  const section = frame(from);
+  const { origin, front } = section;
   const fore = at(from, 90);
   const back = at(from, -90);
   const middle: number = V.dot(
@@ -175,18 +259,21 @@ function roomOf({ at, frame, reach }: ITrunk, from: number, deep: number): IRoom
   );
   const centre: AutoMovieVector3Tuple = V.add(origin, V.scale(front, middle));
   let room: number = Infinity;
-  for (let i: number = -AROUND.steps; i <= AROUND.steps; ++i) for (
-    let turn: number = -90;
-    turn <= 90;
-    turn += AROUND.turn
-  )
-    {
-      const point = i === 0 && turn === 90
+  let previous: number | undefined;
+  for (let i = -AROUND.steps; i <= AROUND.steps; ++i) {
+    const place = AutoMovieGeometryMath.clamp(from + AROUND.place * i / AROUND.steps, reach.from, reach.to);
+    // Clamping can repeat either end section. Its distance to the
+    // same centre cannot decrease on a second visit.
+    if (place === previous) continue;
+    previous = place;
+    for (let turn = -90; turn <= 90; turn += AROUND.turn) {
+      const point = place === from && turn === 90
         ? fore
-        : i === 0 && turn === -90
+        : place === from && turn === -90
           ? back
-          : at(AutoMovieGeometryMath.clamp(from + AROUND.place * i / AROUND.steps, reach.from, reach.to), turn);
+          : at(place, turn);
       room = Math.min(room, V.norm(V.sub(point, centre)));
     }
-  return { middle, ring: Math.max(KEPT * room, room - deep), centre };
+  }
+  return { middle, ring: Math.max(KEPT * room, room - deep), centre, frame: section };
 }

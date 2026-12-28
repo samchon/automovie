@@ -1,5 +1,9 @@
 import assert from "node:assert/strict";
-import { AutoMovieGeometryMath as M, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { describe, test } from "vitest";
 
@@ -17,7 +21,8 @@ const AXIS: number = 60;
 /** An upright round post from 1380 to 1680 mm, whose foremost line lies ahead. */
 const post: IHumanHead["at"] = (place, turn) => [RADIUS * M.cos(turn * Math.PI / 180), 1380 + 100 * place, AXIS + RADIUS * M.sin(turn * Math.PI / 180)];
 
-const HEAD: Pick<IHumanHead, "tube" | "at" | "steep" | "landmarks"> = {
+const HEAD: Pick<IHumanHead, "tube" | "jaw" | "at" | "steep" | "landmarks"> = {
+  jaw: borderHumanJaw,
   at: post,
   steep: () => 1,
   landmarks: { vertex: [0, 1690, 60], menton: [0, 1470, 115] } as unknown as IHumanHead["landmarks"],
@@ -51,6 +56,101 @@ function draw(mouth: typeof MOUTH = MOUTH): AutoMovieVector3Tuple[] {
 function near([left, height, ahead]: AutoMovieVector3Tuple): boolean {
   return ahead > AXIS && MOUTH.beside(left, height) < MOUTH.lap;
 }
+
+test.each([2, 4])("the posterior rows of %i heads follow a curved neck without reading a station twice", (count) => {
+  // A cosine cap has radius r at its crest and leaves the straight
+  // neck with zero slope. Its two shoulders lie between the coarse rows.
+  const costs: { repeated: number; drawn: number; rows: number; error: number }[] = [];
+  for (let i = 0; i < count; ++i) {
+    const radius = 5 + i;
+    const offset = (height: number) => {
+      const phase = (height - 1430) / radius;
+      return Math.abs(phase) < Math.PI ? radius * (1 + M.cos(phase)) : 0;
+    };
+    const contour: IHumanHead["at"] = (place, turn) => {
+      const [x, y, z] = post(place, turn);
+      return [x, y, z - Math.max(0, -turn / 90) * offset(y)];
+    };
+    let drawn = 0;
+    let repeated = 0;
+    const seen = new Set<number>();
+    const sketch = drawHumanHead({
+      ...HEAD,
+      tube: { ...HEAD.tube, at(place, turn) {
+        if (turn === -90) {
+          if (seen.has(place)) ++repeated;
+          seen.add(place);
+        }
+        return contour(place, turn);
+      } },
+      at(place, turn) {
+        ++drawn;
+        return contour(place, turn);
+      },
+    } as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
+    let error = 0;
+    for (let j = 1; j < sketch.rows.length; ++j) {
+      const a = sketch.rows[j - 1]![0]!;
+      const b = sketch.rows[j]![0]!;
+      const chord = V.sub(b, a);
+      assert.ok(chord[1] > 0);
+      assert.equal(b[2], AXIS - RADIUS - offset(b[1]));
+      for (const t of [0.25, 0.5, 0.75]) {
+        const y = a[1] + t * chord[1];
+        const point: AutoMovieVector3Tuple = [0, y, AXIS - RADIUS - offset(y)];
+        error = Math.max(error, V.norm(V.cross(V.sub(point, a), chord)) / V.norm(chord));
+      }
+    }
+    costs.push({ repeated, drawn, rows: sketch.rows.length, error });
+  }
+  assert.ok(costs.every(({ error, drawn, rows, repeated }) =>
+    error <= 0.1 && drawn === rows * 71 + 1 && repeated === 0), JSON.stringify(costs));
+});
+
+test.each([2, 4])("the jaw stations are evaluated once per bearing over %i changed heads", (count) => {
+  const costs: number[] = [];
+  for (let i = 0; i < count; ++i) {
+    // The start of the dive varies. The jaw levels must not depend
+    // on the person who was drawn immediately before this one.
+    const from = i % 2 ? 0.25 : 0;
+    const samples: [place: number, turn: number][] = [];
+    const reads: number[] = [];
+    const head = {
+      ...HEAD,
+      jaw(turn: number) {
+        reads.push(turn);
+        return HEAD.jaw(turn);
+      },
+      tube: { ...HEAD.tube, reach: { ...HEAD.tube.reach, from } },
+      at(place: number, turn: number) {
+        samples.push([place, turn]);
+        return post(place, turn);
+      },
+    };
+    const sketch = drawHumanHead(head as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);
+    costs.push(reads.length);
+    const turns = samples.slice(0, 71).map(([, turn]) => turn);
+    assert.ok(reads.length > 0);
+    assert.equal(new Set(reads).size, reads.length);
+    assert.ok(reads.every((turn) => turns.includes(turn)));
+    const folds = turns.map((turn) => borderHumanJaw(turn));
+    const expected: [number, number][] = [];
+    for (const p of sketch.places!) {
+      for (const [j, turn] of turns.entries()) {
+        const a = folds[j]!.place - 1;
+        const b = folds[j]!.border - 1.29;
+        const level = p <= 1 ? p + a * U.smoothstepBetween(from, 1, p)
+          : p < 1.29 ? p + a + (b - a) * U.smoothstepBetween(1, 1.29, p)
+          : p < 1.9 ? p + b * U.smoothstepBetween(1.9, 1.29, p)
+          : p;
+        expected.push([level, turn]);
+      }
+    }
+    expected.push([3, 0]);
+    assert.deepEqual(samples, expected);
+  }
+  assert.ok(costs.every((calls) => calls <= 71), JSON.stringify(costs));
+});
 
 test("separate rows follow the throat and the jaw without a turn back on any meridian", () => {
   const { rows, places, start } = drawHumanHead(HEAD as IHumanHead, [LID as IHumanLidOpening], MOUTH as IHumanMouth);

@@ -80,12 +80,17 @@ test("facial profiles keep each eye's globe at a fixed symmetric bind", (): void
   assert.deepEqual(queries, [...expected, ...expected]);
   assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
   assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
-  const total = queries.length;
   const corner = first.landmarks.cheilion;
+  // Each opening retained its own lower border at the final station.
+  // Only its upper border still needs a depth sample at the corner.
+  assert.deepEqual(queries.slice(2 * expected.length), [[corner[0], corner[1]]]);
+  assert.deepEqual(next.landmarks.cheilion, [corner[0], corner[1], corner[2] + 1]);
   assert.deepEqual(queries.slice(2 * expected.length), [[corner[0], corner[1]], [corner[0], corner[1]]]);
+  const total = queries.length;
   for (let i = 0; i < 4; ++i) {
     assert.deepEqual(first.vermilion, laid.vermilion);
     assert.deepEqual(first.landmarks.cheilion, laid.landmarks.cheilion);
+    assert.deepEqual(next.landmarks.cheilion, [corner[0], corner[1], corner[2] + 1]);
     assert.deepEqual(first.landmarks.stomion, laid.landmarks.stomion);
   }
   assert.equal(queries.length, total);
@@ -748,13 +753,9 @@ test("the nape is deepest where it was measured to be", (): void => {
 
 test("every stated measure of the head moves the face, the ears or the eyes", (): void => {
   const { params } = HUMAN_TEST_PEOPLE.smallWoman;
-  const start = performance.now();
   const full: IAutoMovieHumanHeadIdentity = complete(params);
   const original = inputs({ ...params, head: full });
-  const ready = performance.now();
   const fits: string[] = [];
-  let headMs = 0;
-  let neckMs = 0;
   let layouts = 0;
   const shared: string[] = [];
   // The comparison owns one fixture per distinct set of neck inputs.
@@ -766,20 +767,15 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
     const key = JSON.stringify(trunk);
     const known = necks.get(key);
     if (known && isDeepStrictEqual(known.trunk, trunk)) return known.neck;
-    const since = performance.now();
     const { neck } = layHumanTrunk(joints, measures, [], undefined, floor);
-    neckMs += performance.now() - since;
     const keys = Object.keys(trunk) as (keyof typeof trunk)[];
     fits.push(field + "(" + keys.filter((k) => !isDeepStrictEqual(trunk[k], original.trunk[k])).join(",") + ")");
     necks.set(key, { trunk, neck });
     return neck;
   }
   function layout(change: typeof original, neck: IHumanNeck): Laid {
-    const since = performance.now();
-    const laid = layHumanFace(change.joints, change.measures, change.identity, neck, []);
-    headMs += performance.now() - since;
     ++layouts;
-    return laid;
+    return layHumanFace(change.joints, change.measures, change.identity, neck, []);
   }
   const neck = fitted(original, "baseline");
   const face = layout(original, neck);
@@ -856,10 +852,7 @@ test("every stated measure of the head moves the face, the ears or the eyes", ()
       moves(drawHumanNostril(changed.head.nose).rows.flat(), from.nostril))) continue;
     still.push(field);
   }
-  console.log("COUNT head measures", JSON.stringify({
-    completeMs: ready - start, neckMs, headMs, fits, layouts, shared, totalMs: performance.now() - start,
-  }));
-  assert.deepEqual(still, []);
+  assert.deepEqual(still, [], JSON.stringify({ still, fits, layouts, shared }));
   // Both crease dimensions and the three local lip heights below are
   // stated by complete(). None requires fitting the skull a second time.
   for (const field of [
