@@ -388,6 +388,34 @@ test.each([
   bends.forEach((bend, index) => near(bend, sides[index]! * bendOf(1.6), TRIAL_SETTING.tolerance.angle, JSON.stringify(bends)));
 });
 
+test.each([-1, 1])("a reach that is asked again folds an arm to the side where it was bent since then, %i", (side): void => {
+  // The shoulder rests straight, and the tip can be reached with the elbow on either side.
+  const timed: ITimed = timeStaging({
+    ...TRIAL_SETTING, id: "again", end: atMoment("end"),
+    bodies: [placeBody("arm", createReachRig("arm", ["x", "x"], 1, 0), {}, true)],
+    statements: [
+      momentAt("begin", 0), momentAt("first", 1), momentAt("between", 2), momentAt("last", 3), momentAt("end", 4),
+      {
+        ...goalOnPlace("reach", atMoment("first"), onBody("arm", "tip"), { x: 0, y: 0, z: 1.6 }),
+        when: spanOf(atMoment("first"), atMoment("last")), by: [{ body: "arm", of: "h0" }, { body: "arm", of: "h1" }], roots: [],
+      },
+    ],
+  });
+  const base = acceptStaged(layBase(timed));
+  const reach: number = timed.staging.statements.findIndex(({ statement }) => statement.id === "reach");
+  const ask = (second: number, posed: readonly IPosedTarget[], solved: readonly ISolvedKnot[]): IPosedTarget => acceptStaged(poseTarget(
+    timed, base, { second, statements: [reach], open: [{ body: 0, root: false, coordinates: Int32Array.of(0, 1) }], roots: [] }, posed, solved, [],
+  )) ?? assert.fail("The reach opens the arm.");
+  const first: IPosedTarget = ask(1, [], []);
+  // Something else has bent the arm at 2 s.
+  const bend: number = 90;
+  const values: Float64Array = Float64Array.of((-side * bend) / 2, side * bend);
+  const between: ISolvedKnot = { ...first.knot, second: 2, pose: { bodies: first.knot.pose.bodies.map((one) => ({ ...one, values })) } };
+  // Both bars of 1 m lean half of the bend, so the tip is 2 cos(bend / 2) away.
+  const expected: number = (side * 2 * AutoMovieGeometryMath.acos(0.8) * 180) / Math.PI;
+  near(ask(3, [first], [first.knot, between]).knot.pose.bodies[0]!.values[1]!, expected, TRIAL_SETTING.tolerance.angle, "elbow");
+});
+
 /** An addition of 20 degrees on the joint of a turner, as long as its staging lasts. */
 const LIFTED: number = 20;
 const lifting = (joint: string): IAutoMovieStagingStatement => ({

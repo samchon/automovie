@@ -177,7 +177,11 @@ export function solveMoment(
     pose = props.hung === undefined || masses.length > 0
       ? before.value
       : goAlong(staging, passes.sweepTree, before.value, part.unknowns, props.hung);
-    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined ||
+    const folded: IAutoMovieResolvedPose | null = props.guess !== null || props.stood === undefined
+      ? null
+      : standFolded(staging, passes.sweepTree, pose, part, props.stood);
+    // An answer from before a chain was bent to its present side can stand on the other one.
+    const again: AutoMovieKinematicsPoseSolve.ISolved | null = masses.length > 0 || props.rates !== undefined || folded !== null ||
       props.reach !== undefined || props.guess !== null || props.former !== undefined || props.repeats === undefined
       ? null
       : props.repeats(
@@ -199,9 +203,7 @@ export function solveMoment(
       seconds: props.seconds,
       near: pose,
       ...weights,
-      guess: props.guess ?? (props.stood === undefined
-        ? null
-        : standFolded(staging, passes.sweepTree, pose, part, props.stood)),
+      guess: props.guess ?? folded,
       ...(props.former === undefined ? {} : { former: props.former }),
       kept,
       ways: props.ways.filter((way) => part.statements.includes(way.statement)),
