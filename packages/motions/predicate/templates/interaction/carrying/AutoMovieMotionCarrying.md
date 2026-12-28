@@ -60,7 +60,7 @@ Steps, grips, `keeps` and `arrival` are the author's; `null` omits the statement
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK (verified passing locally on HEAD including `"carry covers stated arrival, keeps: null, and several holders"`). `AutoMovieMotionCarrying.manner.test.ts` plays `carry` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load grip and kept attitude met. Every `carry` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
+`AutoMovieMotionCarrying.test.ts` plays `carry` with `arrival: null` and stated `arrival`, `keeps` and `keeps: null`, and one or several holders through the SDK. `AutoMovieMotionCarrying.manner.test.ts` plays `carry` under a manner with drawn seeds and skill table values while keeping the outside body unchanged and required load grip and kept attitude met. Every `carry` case states `stance: UNSTATED`, so the effect of `stance` is unobserved.
 
 - satisfied: false
 

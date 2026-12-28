@@ -38,7 +38,7 @@ One group declares the eyes, then the head after them, and an optional trailing 
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionAttention.test.ts` reads from the declaration that the head follows the eyes, that a carrier trails the head about both axes and when a glance ends. `AutoMovieMotionTrail.test.ts` plays the trail alone. Playing `attend` on a gimballed rig currently fails in kinematics because both `leftEye` and `rightEye` drift ~4.2° off target at the interior moment `turned` while `head` finishes turning (reported as unmet `nearest` in `played.report.statements`; routed to kinematics).
+`AutoMovieMotionAttention.test.ts` reads from the declaration that the head follows the eyes, that a carrier trails the head about both axes and when a glance ends. `AutoMovieMotionTrail.test.ts` plays the trail alone. Playing `attend` on a gimballed rig failed in kinematics in an earlier run because both `leftEye` and `rightEye` drifted ~4.2° off target at the interior moment `turned` while `head` finished turning (reported as unmet `nearest` in `played.report.statements`; routed to kinematics), and no passing run on the current revision is established.
 
 - satisfied: false
 

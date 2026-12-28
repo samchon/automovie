@@ -126,7 +126,7 @@ The table that keeps the thing with the tool is built from the two authored dept
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its case `"a tool goes into a passage, leaves what it drove there and comes out"` still fails on HEAD (`rams/way/guides` missed by `0.00455 m` on `y`), and the repair in kinematics is open.
+`AutoMovieMotionHandling.test.ts` plays `ram` with `pushes` (`holds: null` and finite `holds`) and `pushes: null` through the SDK, and `AutoMovieMotionHandling.manner.test.ts` passes `ram` (`pushes: null`) under a manner. Its case `"a tool goes into a passage, leaves what it drove there and comes out"` failed in an earlier run (`rams/way/guides` missed by `0.00455 m` on `y`), and no passing run on the current revision is established.
 
 - satisfied: false
 

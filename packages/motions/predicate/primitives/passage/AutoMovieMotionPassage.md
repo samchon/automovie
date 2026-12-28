@@ -74,7 +74,7 @@ Each beat counts from the one before by name. The builder maps beats, contacts a
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. Playing `course` under a manner currently fails in kinematics (`touch0`..`touch3` missed by `0.0067..0.0091 m` on `y`; routed to kinematics).
+`AutoMovieMotionPassage.test.ts` plays two hops of a walker on four legs with their poses, beats, flights and footholds, and the finding for beats or contacts that cannot be met. Playing `course` under a manner failed in kinematics in an earlier run (`touch0`..`touch3` missed by `0.0067..0.0091 m` on `y`; routed to kinematics), and no passing run on the current revision is established.
 
 - satisfied: false
 
