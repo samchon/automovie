@@ -22,6 +22,30 @@ const box: IAutoMovieModelDraw = {
   laws: { sum: { operator: "+", left: { dimension: "width" }, right: { dimension: "height" } } },
 };
 
+test("a strict comparison jumps at the first representable greater size and returns a number", () => {
+  for (const rise of [6 - 4 * Number.EPSILON, 6, 6 + 4 * Number.EPSILON]) {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "riser", units: { rise: "m", limit: "m", steps: "" }, fixed: { rise, limit: 6 },
+      laws: { steps: { operator: "+", left: 2, right: {
+        operator: ">", left: { dimension: "rise" }, right: { dimension: "limit" },
+      } } },
+    });
+    assert.ok(result.success);
+    assert.equal(result.value.dimensions.steps, rise > 6 ? 3 : 2);
+  }
+});
+
+test("a strict comparison refuses incompatible inputs and a dimensional result", () => {
+  for (const [limit, answer] of [["kg", ""], ["m", "m"]] as const) {
+    const result: ReturnType<typeof drawModel> = drawModel({
+      family: "limit", units: { rise: "m", limit, answer }, fixed: { rise: 8, limit: 6 },
+      laws: { answer: { operator: ">", left: { dimension: "rise" }, right: { dimension: "limit" } } },
+    });
+    assert.ok(!result.success);
+    assert.ok(result.errors.some(({ segments }) => segments.includes("answer")));
+  }
+});
+
 test("only absent draw policies report missing on both axes and bands", () => {
   const result = drawModel({
     ...box, choices: { finish: { options: { plain: {}, bright: {} } } },

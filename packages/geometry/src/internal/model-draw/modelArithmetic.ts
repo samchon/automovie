@@ -72,6 +72,10 @@ export function modelArithmetic(
     let unit: string | undefined;
     let value: number;
     switch (node.operator) {
+      case ">":
+        if (a.unit !== undefined && b.unit !== undefined && a.unit !== b.unit)
+          throw new RangeError(`Cannot compare dimensions in ${a.unit} and ${b.unit}`);
+        return { value: a.value > b.value ? 1 : 0, unit: "" };
       case "+":
       case "min":
       case "max":
