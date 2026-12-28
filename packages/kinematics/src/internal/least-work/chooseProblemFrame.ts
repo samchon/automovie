@@ -91,7 +91,7 @@ export function chooseProblemFrame(
       coordinatesOnWay(staging, pieces, [
         { body: rooted.body, root: true, coordinates: new Int32Array() },
       ], undefined, index.holders),
-      index.byBody,
+      index,
     );
     return typeof pose === "string" ? null : pose.root;
   }
@@ -109,7 +109,7 @@ export function chooseProblemFrame(
       "right",
       new Map(),
       coordinatesOnWay(staging, pieces, [wayToLink(staging, body, link)], undefined, index.holders),
-      index.byBody,
+      index,
     );
     if (typeof pose === "string") return null;
     const swept = AutoMovieKinematicsTreeSweep.sweep({

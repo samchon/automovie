@@ -1,6 +1,5 @@
 import type {
   AutoMovieCompilerSide,
-  IAutoMovieResolvedPieces,
   IAutoMovieResolvedPose,
   IAutoMovieResolvedReads,
 } from "@automovie/interface";
@@ -29,7 +28,7 @@ export function prepareStatementPose(
 ) => Pick<AutoMovieKinematicsStatementMeasuring.IProps, "pose" | "kept"> | string {
   const { staging, schedule, reads, pieces } = props;
   const listAsked = (): IAsked => {
-    const { byBody, holders } = movementIndex(props);
+    const index = movementIndex(props);
     const { ends, unknowns, loose, masses, carried }: IAutoMovieResolvedReads.IStatement = reads.statements[number]!;
     return {
       bodies: [
@@ -37,8 +36,8 @@ export function prepareStatementPose(
           { body },
         ): number => body), ...loose, ...masses, ...carried]),
       ].filter((body: number): boolean => body >= 0),
-      coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried]), holders),
-      byBody,
+      coordinates: coordinatesOnWay(staging, pieces, unknowns, new Set([...loose, ...masses, ...carried]), index.holders),
+      index,
     };
   };
   let asked: IAsked | undefined;
@@ -61,7 +60,7 @@ export function prepareStatementPose(
         side,
         seen,
         asked.coordinates,
-        asked.byBody,
+        asked.index,
         sweeps,
       );
       if (typeof read === "string") {
@@ -109,5 +108,5 @@ export function prepareStatementPose(
 interface IAsked {
   readonly bodies: readonly number[];
   readonly coordinates: ReturnType<typeof coordinatesOnWay>;
-  readonly byBody: ReadonlyMap<number, readonly IAutoMovieResolvedPieces[]>;
+  readonly index: ReturnType<typeof movementIndex>;
 }

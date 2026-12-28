@@ -84,30 +84,33 @@ export function readSupports(
   // What a simulation holds is no contact. Its force is given like that of an influence.
   const loose: readonly AutoMovieKinematicsBaseChecking.ILoose[] = props.loose ??
     [];
+  const free = new Map<number, { bodies: Set<number>; relations: Set<number> }>();
+  for (const one of loose) {
+    let group = free.get(one.phase);
+    if (!group) free.set(one.phase, group = { bodies: new Set(), relations: new Set() });
+    for (const body of one.bodies) group.bodies.add(body);
+    for (const relation of one.relations) group.relations.add(relation);
+  }
   const schedule: IAutoMovieResolvedSchedule = loose.length === 0
     ? props.schedule
     : {
         ...props.schedule,
         phases: props.schedule.phases.map(
           (one: IPhase, phase: number): IPhase => {
-            const removed: number[] = loose.flatMap(
-              (other: AutoMovieKinematicsBaseChecking.ILoose): number[] =>
-                other.phase === phase ? [...other.relations] : [],
-            );
-            return removed.length === 0
+            const removed = free.get(phase)?.relations;
+            return !removed?.size
               ? one
               : {
                   ...one,
                   relations: one.relations.filter(
-                    (relation: number): boolean => !removed.includes(relation),
+                    (relation: number): boolean => !removed.has(relation),
                   ),
                 };
           },
         ),
       };
   function isLoose(phase: number, body: number): boolean {
-    return loose.some((one: AutoMovieKinematicsBaseChecking.ILoose): boolean =>
-      one.phase === phase && one.bodies.includes(body));
+    return free.get(phase)?.bodies.has(body) ?? false;
   }
   const answers: IFindings[] = [];
   // A placeholder belongs to this look. Sharing it across looks would
@@ -138,6 +141,26 @@ export function readSupports(
   const held: ReturnType<IPreparedCheck["holders"]> = props.prepared?.holders() ??
     AutoMovieKinematicsHolderReading.read({ staging, schedule: props.schedule });
   if (!held.success) return held;
+  const indexed = new Map<readonly AutoMovieKinematicsBaseChecking.IForces[], Map<number, AutoMovieKinematicsBaseChecking.IForces[]>>();
+  const paths = prepareRootPaths(props);
+  function forcesFor(
+    list: AutoMovieKinematicsBaseChecking.IProps["forces"],
+    phase: number,
+    bodies: Int32Array,
+  ): IForces {
+    if (!list?.length) return { applied: [], unknown: bodies };
+    let groups = indexed.get(list);
+    if (groups === undefined) {
+      groups = new Map();
+      indexed.set(list, groups);
+      for (const one of list) {
+        let group = groups.get(one.phase);
+        if (group === undefined) groups.set(one.phase, group = []);
+        group.push(one);
+      }
+    }
+    return forcesOn(groups.get(phase), bodies);
+  }
   const byPhase: IHeld[][] = schedule.phases.map((): IHeld[] => []);
   for (const one of held.value) {
     if (staging.bodies[one.body]!.fixed || isLoose(one.phase, one.body))
@@ -174,7 +197,7 @@ export function readSupports(
         continue;
       }
       const { bodies }: IBearingGroup = group;
-      const forces: IForces = forcesOn(props.forces, phase, bodies);
+      const forces: IForces = forcesFor(props.forces, phase, bodies);
       const own: readonly IUnknown[] = Array.from(
         bodies,
         (body: number): IUnknown => wholeBody(staging, body),
@@ -205,11 +228,11 @@ export function readSupports(
           }),
           ...asked, statement: -1,
           reads: holding([...own, ...others.map((body: number): IUnknown => wholeBody(staging, body))]),
-          stands: (look): boolean => props.forces === look.forces || sameContent(forces, forcesOn(look.forces, phase, bodies)),
+          stands: (look): boolean => props.forces === look.forces || sameContent(forces, forcesFor(look.forces, phase, bodies)),
         });
       }
       answers.push(
-        kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null), asked },
+        kept?.whole ?? { ...testGroup({ ...props, schedule }, group, phase, own, window, forces, kept?.sources[0] ?? null, paths), asked },
       );
     }
   }
@@ -336,25 +359,24 @@ interface IForces {
 /** An empty force entry states zero. Missing entries leave the corresponding pushes untested. */
 function forcesOn(
   forces: AutoMovieKinematicsBaseChecking.IProps["forces"],
-  phase: number,
   bodies: Int32Array,
 ): IForces {
   if (!forces?.length) return { applied: [], unknown: bodies };
   const applied: IApplied[] = [];
-  const known: number[] = [];
+  const known = new Set<number>();
+  const wanted = new Set(bodies);
   for (const one of forces) {
     if (
-      one.phase !== phase ||
-      !one.bodies.some((body: number): boolean => bodies.includes(body))
+      !one.bodies.some((body: number): boolean => wanted.has(body))
     )
       continue;
-    for (const body of one.bodies) known.push(body);
+    for (const body of one.bodies) known.add(body);
     for (const force of one.applied) applied.push(force);
   }
   return {
     applied,
-    unknown: known.length
-      ? bodies.filter((body: number): boolean => !known.includes(body))
+    unknown: known.size
+      ? bodies.filter((body: number): boolean => !known.has(body))
       : bodies,
   };
 }
@@ -393,6 +415,7 @@ function testGroup(
   window: IAutoMovieMotionInterval,
   { applied, unknown }: IForces,
   before: IKept | null,
+  pathsOfRoots: ReturnType<typeof prepareRootPaths>,
 ): IFindings {
   const { staging, schedule, pieces } = props;
   const near: number = staging.staging.tolerance.distance;
@@ -480,7 +503,7 @@ function testGroup(
   return {
     violations: found.flatMap((one) => one.violations).map((miss): IFinding => {
       const against: readonly IAutoMovieStagingOpponent[] = [
-        ...pathsOfRoots(props, bodies, miss.worst),
+        ...pathsOfRoots(bodies, miss.worst),
         // Beside a finite miss the way to where the load is borne says more than any limit.
         ...(Math.abs(miss.remains.value) === Infinity
           ? reader.value.limits(miss.worst, miss.worst < miss.interval.end ? "right" : "left", { body: id, part: rig.links[0]!.id })
@@ -495,23 +518,32 @@ function testGroup(
 }
 
 /** The declared ways that hold a root of these bodies at a second, so that its mass cannot give way there. */
-function pathsOfRoots(
+function prepareRootPaths(
   { staging, schedule }: AutoMovieKinematicsBaseChecking.IProps,
-  bodies: Int32Array,
-  second: number,
-): readonly IAutoMovieStagingOpponent[] {
-  return staging.statements.flatMap((
-    { statement, address, frames }: IAutoMovieResolvedStatement,
-    number: number,
-  ): readonly IAutoMovieStagingOpponent[] => {
-    // A course of a rate leads a coordinate and has no frame.
-    if (statement.type !== "path" || statement.course.type === "rate")
-      return [];
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
-    if (second < start || end < second) return [];
-    const carried: ReturnType<typeof rigidFrameLink> = rigidFrameLink(frames[0]!, schedule.seconds, start);
-    return carried !== null && carried.link === 0 && bodies.includes(carried.body) ? [{ type: "statement", statement: address }] : [];
-  });
+) {
+  type Path = { number: number; interval: IAutoMovieMotionInterval };
+  let paths: Map<number, Path[]> | undefined;
+  return (bodies: Int32Array, second: number): readonly IAutoMovieStagingOpponent[] => {
+    if (!paths) {
+      paths = new Map();
+      for (const [number, { statement, frames }] of staging.statements.entries()) {
+        if (statement.type !== "path" || statement.course.type === "rate") continue;
+        const interval = statementInterval(staging, schedule.seconds, number);
+        const carried = rigidFrameLink(frames[0]!, schedule.seconds, interval.start);
+        if (carried === null || carried.link !== 0) continue;
+        let own = paths.get(carried.body);
+        if (!own) paths.set(carried.body, own = []);
+        own.push({ number, interval });
+      }
+    }
+    const found: number[] = [];
+    for (const body of bodies)
+      for (const { number, interval } of paths.get(body) ?? [])
+        if (interval.start <= second && second <= interval.end) found.push(number);
+    return found.sort((a, b) => a - b).map((number) => ({
+      type: "statement", statement: staging.statements[number]!.address,
+    }));
+  };
 }
 
 /** Divide a time into the parts in which something pushes and those in which nothing does. */

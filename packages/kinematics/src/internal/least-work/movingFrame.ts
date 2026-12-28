@@ -12,6 +12,7 @@ import { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinemat
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { piecesFromStart } from "../frame-moving/piecesFromStart";
 import { delayedSecond } from "../frame-reading/delayedSecond";
+import { landingLinks } from "../frame-reading/landingLinks";
 import { readTracks } from "../frame-reading/readTracks";
 import { trackKnots } from "../frame-reading/trackKnots";
 import { holdingRelations } from "../statement-measuring/holdingRelations";
@@ -55,6 +56,23 @@ export function movingFrame(
     (one) => ({ frame: one, way: movingFrame(indexed, one.of[0]!) }),
   );
   const mass: boolean = readsMass(frame);
+  const wanted = new Map<number, Set<number>>();
+  if (!mass) visit(frame);
+  const required = new Map([...wanted].map(([body, links]) => [body, Int32Array.from(links)]));
+
+  function visit(one: IAutoMovieResolvedFrame): void {
+    if (one.type === "fixed" && one.body >= 0) add(one.body, one.link);
+    if (one.type !== "derived" || one.rule.type === "held" ||
+        one.rule.type === "delayed" || one.rule.type === "base") return;
+    for (const [body, link] of landingLinks(one, staging.bodies)) add(body, link);
+    for (const child of one.of) visit(child);
+  }
+
+  function add(body: number, link: number): void {
+    let own = wanted.get(body);
+    if (own === undefined) wanted.set(body, own = new Set());
+    own.add(link);
+  }
   // Only a mass asks who holds whom, so any other frame rests on the same links at every second.
   const bodies: ReadonlySet<number> = new Set(
     leafBodies(mass ? joinedRelations(staging) : [], frame),
@@ -107,9 +125,13 @@ export function movingFrame(
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
       for (const body of mass ? leafBodies(relations, frame) : bodies) {
         if (body < 0 || links[body] !== undefined) continue;
-        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked, index.byBody);
+        const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked, index);
         if (typeof pose === "string") return pose;
-        const swept = AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: { velocities: true, mass } });
+        const list = required.get(body);
+        const swept = AutoMovieKinematicsTreeSweep.sweep({
+          rig: staging.bodies[body]!.rig, pose,
+          want: { velocities: true, mass, ...(list && { links: list }) },
+        });
         if (!swept.success) return swept.errors[0]!.reason;
         links[body] = swept.value;
       }
