@@ -1,5 +1,6 @@
+import { AutoMovieGeometryMath, AutoMovieGeometrySpectralField } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 import type {
   IAutoMovieFluidWavesGerstner,
   IAutoMovieFluidWavesSea,
@@ -162,6 +163,57 @@ test("refuses a wind sea without wind, band, count or choppiness", () => {
     feasible: null,
     fix: "Give a representable band containing wind-wave energy.",
   });
+});
+
+test.each([8, 16])("a wind sea draws %i spatial modes without discarded dispersion", (count): void => {
+  const full = vi.spyOn(AutoMovieGeometrySpectralField, "draw");
+  const roots = vi.spyOn(Math, "sqrt");
+  const limits = vi.spyOn(Math, "min");
+  try {
+    const result = prepareFluidWaves(sea({ count }));
+    assert.ok(result.success);
+    const extra = full.mock.calls.reduce((sum, [spectrum]) => sum + spectrum.count, 0);
+    const g = 9.80665;
+    const gravityRoots = roots.mock.calls.filter(([value]) => value === g).length;
+    const caps = limits.mock.calls.filter(([value, maximum]) => value === 0.5 && maximum > 0.5).length;
+    const scale = g / 16;
+    let frequencies = 0;
+    const modes = AutoMovieGeometrySpectralField.draw({
+      lowest: scale / Math.sqrt(746), highest: Math.PI, count, seed: "wind",
+      direction: { x: 1, y: 0, z: 0 }, spread: 90,
+      density: (k) => {
+        const ratio = scale / k;
+        return 0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio)) / k / k / k;
+      },
+      dispersion: (k) => {
+        ++frequencies;
+        return Math.sqrt(g) * Math.sqrt(k);
+      },
+    });
+    assert.equal(frequencies, count);
+    const waves = modes.flatMap((mode) => {
+      const k = AutoMovieGeometryMath.hypot(mode.vector.x, mode.vector.z);
+      const amplitude = mode.amplitude * Math.SQRT2 * Math.abs(mode.vector.x / k);
+      return amplitude === 0 ? [] : [{
+        direction: mode.vector, amplitude, length: 2 * Math.PI / k,
+        steepness: amplitude * k * 0.5, phase: mode.phase * 180 / Math.PI,
+      }];
+    });
+    const original = prepareFluidWaves({ ...gerstner(waves), level: 0 });
+    assert.ok(original.success);
+    assert.deepEqual(result.warnings, original.warnings);
+    assert.equal(result.value.crest, original.value.crest);
+    assert.equal(result.value.reach, original.value.reach);
+    for (const t of [-1, 0, 0.375, 2]) {
+      assert.deepEqual(result.value.at(2, -1, t), original.value.at(2, -1, t));
+      assert.deepEqual(result.value.particle(2, -1, t), original.value.particle(2, -1, t));
+    }
+    assert.deepEqual({ extra, gravityRoots, caps }, { extra: 0, gravityRoots: 1, caps: 1 });
+  } finally {
+    limits.mockRestore();
+    roots.mockRestore();
+    full.mockRestore();
+  }
 });
 
 test("lowers a wind sea to waves bounded by their crest", () => {

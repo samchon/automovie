@@ -49,7 +49,6 @@ export function prepareFluidWaves(
       gravity,
       "Give a positive gravity in metres per second squared, since waves run by their weight.",
     );
-  const root: number = Math.sqrt(gravity);
   if (sea.type === "sea") {
     const windSpeed: number = AutoMovieGeometryMath.hypot(
       sea.wind.x,
@@ -108,7 +107,7 @@ export function prepareFluidWaves(
     const dz: number = sea.wind.z / windSpeed;
     const waves: IAutoMovieFluidWavesGerstner.IWave[] = [];
     let totalSlope: number = 0;
-    for (const mode of AutoMovieGeometrySpectralField.draw({
+    for (const mode of AutoMovieGeometrySpectralField.drawSpatial({
       lowest, highest, count, seed: sea.seed, spread: 90,
       direction: { x: dx, y: 0, z: dz },
       // Convert the omega^-5 tail to k using omega^2 = g k.
@@ -116,7 +115,6 @@ export function prepareFluidWaves(
         const ratio: number = inverseScale / k;
         return 0.00405 * AutoMovieGeometryMath.exp(-(ratio * ratio)) / k / k / k;
       },
-      dispersion: (k: number): number => root * Math.sqrt(k),
     })) {
       const k: number = AutoMovieGeometryMath.hypot(
         mode.vector.x,
@@ -145,7 +143,8 @@ export function prepareFluidWaves(
     )
       return refuseFluidWaves("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
     const greatest: number = STEEPEST / totalSlope;
-    for (const wave of waves) wave.steepness *= Math.min(choppiness, greatest);
+    const applied = Math.min(choppiness, greatest);
+    for (const wave of waves) wave.steepness *= applied;
     const drawn: ReturnType<typeof prepareFluidWaves> =
       prepareFluidWaves({ type: "gerstner", level: sea.level, waves }, gravity);
     return !drawn.success || choppiness <= greatest
@@ -167,6 +166,7 @@ export function prepareFluidWaves(
   }
   if (sea.waves.length === 0)
     return refuseFluidWaves("waves", "waves", 0, "Give at least one authored wave.");
+  const root: number = Math.sqrt(gravity);
   const waves: IFluidWave[] = [];
   let crest: number = 0;
   let heightBound: number = Math.abs(sea.level);
