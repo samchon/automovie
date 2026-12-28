@@ -8,6 +8,8 @@ import type {
   AutoMovieKinematicsMotionPlaying,
 } from "@automovie/kinematics";
 
+import type { prepareBodyPlayers } from "./prepareBodyPlayers";
+
 /** What the cuts of one scene have in common. Each part is prepared when first asked. */
 export interface IStages {
   /** A compiled motion, ready to be named and read. */
@@ -25,5 +27,6 @@ export namespace IStages {
     readonly whole: IAutoMovieStagedMotion;
     readonly names: ReturnType<typeof AutoMovieKinematicsMotionNaming.index>;
     readonly player: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>;
+    readonly playerFor: ReturnType<typeof prepareBodyPlayers>;
   }
 }

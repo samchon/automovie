@@ -12,6 +12,7 @@ import type { AutoMovieKinematicsMotionNaming } from "@automovie/kinematics";
 import type { IFilmResult } from "../binding/IFilmResult";
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { ICameraLinks } from "./ICameraLinks";
+import type { IStages } from "./IStages";
 
 /** The compiled staging of a scene with everything that a shot looks up in it once. */
 export interface IStagedScene {
@@ -19,6 +20,7 @@ export interface IStagedScene {
   readonly report: IAutoMovieStagingReport;
   readonly tolerance: IAutoMovieTolerance;
   readonly names: AutoMovieKinematicsMotionNaming.INames;
+  readonly playerFor: IStages.IMotion["playerFor"];
 
   /** The placement of the environment that a body stands for, by the id of the body. */
   readonly placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>;

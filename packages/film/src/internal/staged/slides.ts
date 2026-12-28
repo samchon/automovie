@@ -6,13 +6,11 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieKinematicsMotionPlaying,
-  AutoMovieKinematicsSurfaceRolling,
-} from "@automovie/kinematics";
+import { AutoMovieKinematicsSurfaceRolling } from "@automovie/kinematics";
 
 import type { ISlide } from "./ISlide";
 import type { IStagedScene } from "./IStagedScene";
+import { prepareBodyPlayers } from "./prepareBodyPlayers";
 import { scrapingAt } from "./scrapingAt";
 
 /**
@@ -26,57 +24,14 @@ import { scrapingAt } from "./scrapingAt";
  * @param period Seconds between two frames.
  */
 export function slides(
-  { motion, tolerance }: Pick<IStagedScene, "motion" | "tolerance">,
+  { motion, tolerance, playerFor = prepareBodyPlayers(motion) }:
+    Pick<IStagedScene, "motion" | "tolerance"> & Partial<Pick<IStagedScene, "playerFor">>,
   { start, end }: IAutoMovieMotionInterval,
   period: number,
 ): readonly ISlide[] {
   const found: ISlide[] = [];
-  const players: Map<
-    string,
-    ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare>["value"]["read"]
-  > = new Map();
   const sampleSeries: Map<string, readonly IAutoMovieStagedSample[]> =
     new Map();
-
-  function playerFor(
-    sides: readonly IAutoMovieResolvedFrame[],
-  ): {
-    readonly key: string;
-    readonly read: ReturnType<
-      typeof AutoMovieKinematicsMotionPlaying.prepare
-    >["value"]["read"];
-  } {
-    const hasDerived: boolean = sides.some(
-      ({ type }): boolean => type === "derived",
-    );
-    let key: string;
-    let bodies: Int32Array | undefined;
-    if (hasDerived) {
-      key = "*";
-    } else {
-      const unique: number[] = [];
-      for (const side of sides) {
-        if (
-          side.type !== "derived" &&
-          side.body !== -1 &&
-          !unique.includes(side.body)
-        )
-          unique.push(side.body);
-      }
-      unique.sort((a: number, b: number): number => a - b);
-      key = unique.join(",");
-      bodies = Int32Array.from(unique);
-    }
-    let read = players.get(key);
-    if (read === undefined) {
-      read = AutoMovieKinematicsMotionPlaying.prepare({
-        motion,
-        ...(bodies === undefined ? {} : { bodies }),
-      }).value.read;
-      players.set(key, read);
-    }
-    return { key, read };
-  }
 
   for (const relation of motion.relations) {
     const sides: readonly IAutoMovieResolvedFrame[] = [relation.a, relation.b];
@@ -95,7 +50,12 @@ export function slides(
         still: tolerance.distance / period,
       },
     );
-    const { key: bodyKey, read } = playerFor(sides);
+    const bodies = new Set<number>();
+    for (const side of sides)
+      if (side.type !== "derived" && side.body >= 0) bodies.add(side.body);
+    const { key: bodyKey, read } = playerFor(
+      sides.some((side): boolean => side.type === "derived") ? undefined : bodies,
+    );
     const count: number = Math.max(1, Math.ceil((to - from) / period - 1e-6));
     const seriesKey: string = `${bodyKey}|${from}|${to}|${count}`;
     let samples: readonly IAutoMovieStagedSample[] | undefined =

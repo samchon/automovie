@@ -52,7 +52,7 @@ export function prepareStagedScene(
 ): IFilmResult<IStagedScene, IStagedScene | null> {
   const { tolerance, replaces, grounds, asked: played, compiled } = staging;
   const { report } = compiled;
-  const { whole: motion, names: named, player: prepared }: IStages.IMotion = stages.motion(
+  const { whole: motion, names: named, player: prepared, playerFor }: IStages.IMotion = stages.motion(
     compiled.motion,
   );
 
@@ -161,6 +161,7 @@ export function prepareStagedScene(
       report,
       tolerance,
       names,
+      playerFor,
       placed,
       links,
       follow,

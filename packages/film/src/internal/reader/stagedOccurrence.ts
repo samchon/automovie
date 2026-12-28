@@ -13,10 +13,7 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import {
-  AutoMovieKinematicsMotionPlaying,
-  AutoMovieKinematicsStagedSampling,
-} from "@automovie/kinematics";
+import { AutoMovieKinematicsStagedSampling } from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -102,6 +99,14 @@ export function stagedOccurrence(
   if (!declaration)
     return fail("The shot has no declaration for the occurrence.");
   const { kind, subjects, sound } = declaration;
+  function subjectsOfEvent(): Set<number> {
+    const needed = new Set<number>();
+    for (const id of subjects) {
+      const body = stagedBody(staged, id);
+      if (body !== null) needed.add(body);
+    }
+    return needed;
+  }
   const start: number = displayTime(binding.range.start);
   let filmSecond: number = event.filmSecond;
   const sources: ISoundMass[] = [];
@@ -123,32 +128,13 @@ export function stagedOccurrence(
     const hasDerivedSide: boolean = sides.some(
       (side): boolean => side.type === "derived",
     );
-    let sample: IAutoMovieStagedSample;
-    if (!hasDerivedSide && motion.bodies.length > 0) {
-      const needed: Set<number> = new Set();
-      for (const b of touch.bodies) if (b >= 0) needed.add(b);
-      for (const side of sides)
-        if (side.type !== "derived" && side.body >= 0) needed.add(side.body);
-      for (const id of subjects) {
-        const b: number | null = stagedBody(staged, id);
-        if (b !== null && b >= 0) needed.add(b);
-      }
-      if (needed.size > 0 && needed.size < motion.bodies.length) {
-        const prepared = AutoMovieKinematicsMotionPlaying.prepare({
-          motion,
-          bodies: Int32Array.from(needed),
-        });
-        sample = prepared.value.read({
-          second: filmSecond,
-          side: "left",
-          rates: true,
-        });
-      } else {
-        sample = staged.read(filmSecond, "left", true);
-      }
-    } else {
-      sample = staged.read(filmSecond, "left", true);
-    }
+    const needed = subjectsOfEvent();
+    for (const b of touch.bodies) if (b >= 0) needed.add(b);
+    for (const side of sides)
+      if (side.type !== "derived" && side.body >= 0) needed.add(side.body);
+    const sample: IAutoMovieStagedSample = staged.playerFor(
+      hasDerivedSide ? undefined : needed,
+    ).read({ second: filmSecond, side: "left", rates: true });
     const place: ReturnType<typeof contactPlace> = contactPlace(
       motion,
       sample,
@@ -193,7 +179,7 @@ export function stagedOccurrence(
   } else {
     const facts: ReturnType<typeof stagedFacts> = stagedFacts(
       staged,
-      staged.read(filmSecond),
+      staged.playerFor(subjectsOfEvent()).read({ second: filmSecond }),
       stage,
     );
     for (const id of subjects) {

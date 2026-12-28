@@ -9,6 +9,7 @@ import {
 
 import { eachOwner } from "../binding/eachOwner";
 import type { IStages } from "./IStages";
+import { prepareBodyPlayers } from "./prepareBodyPlayers";
 
 /**
  * Keep each motion and each environment that some shots of one request have in
@@ -28,10 +29,12 @@ export function prepareStages(
       if (!known) {
         // A shot can name and show links that the solve did without, because they only follow.
         const motion: IAutoMovieStagedMotion = AutoMovieKinematicsMotionPlaying.whole({ motion: compiled });
+        const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
         known = {
           whole: motion,
           names: AutoMovieKinematicsMotionNaming.index({ motion }),
-          player: AutoMovieKinematicsMotionPlaying.prepare({ motion }),
+          player,
+          playerFor: prepareBodyPlayers(motion, player.value),
         };
         motions.set(compiled, known);
       }

@@ -171,6 +171,64 @@ function heard(motion: IAutoMovieStagedMotion, events: readonly object[]): Param
   } as unknown as Parameters<typeof stagedOccurrence>[0];
 }
 
+test("one and two contacts of the same bodies share one reader in either order", (): void => {
+  for (const count of [1, 2]) {
+    const motion = knock();
+    const reads: string[] = [];
+    const bodies = [...motion.bodies, { ...motion.bodies[1]!, id: "beside" }];
+    const reader = heard({
+      ...motion,
+      bodies: bodies.map((body) => ({
+        ...body,
+        get coordinates(): Int32Array {
+          reads.push(body.id);
+          return body.coordinates;
+        },
+      })),
+      orders: motion.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })),
+    }, []);
+    reads.length = 0;
+    for (let i: number = 0; i < count; ++i) {
+      const staged = { ...motion.events[0]!, bodies: i ? Int32Array.of(1, 0) : Int32Array.of(0, 1) };
+      const heardAt = stagedOccurrence(reader, {
+        id: "knock", filmSecond: staged.second, staged,
+      } as unknown as IAutoMovieCompilerFilm.IEvent, "events.knock");
+      assert.ok(heardAt.success && heardAt.value);
+      assert.ok(Math.abs(heardAt.value.contact!.impactSpeed - 2) < 1e-9);
+    }
+    assert.deepEqual(reads, ["post", "wall"]);
+  }
+});
+
+test("an arrival reads only its subject and follows it at each event second", (): void => {
+  const motion = knock();
+  const prepared: string[] = [];
+  const reader = heard({
+    ...motion,
+    bodies: motion.bodies.map((body) => ({
+      ...body,
+      get coordinates(): Int32Array {
+        prepared.push(body.id);
+        return body.coordinates;
+      },
+    })),
+  }, [{ id: "near", kind: "arrival", subjects: ["post"] }]);
+  prepared.length = 0;
+  let whole: number = 0;
+  const staged = { ...reader.staged, read: (...args: Parameters<IStagedScene["read"]>) => {
+    ++whole;
+    return reader.staged.read(...args);
+  } };
+  for (const filmSecond of [1.5, 1.7]) {
+    const result = stagedOccurrence({ ...reader, staged },
+      { id: "near", filmSecond } as unknown as IAutoMovieCompilerFilm.IEvent, "events.near");
+    assert.ok(result.success && result.value);
+    assert.ok(Math.abs(result.value.emitter.x - (2 * filmSecond - 4)) < 1e-9);
+  }
+  assert.equal(whole, 0);
+  assert.deepEqual(prepared, ["post"]);
+});
+
 test("a declared contact sounds when and where the bodies meet, as fast as they do", (): void => {
   function sound(event: object): ReturnType<typeof stagedOccurrence> {
     return stagedOccurrence(heard(knock(), [{ id: "bang", ...event }]), { id: "bang", filmSecond: 1.7 } as unknown as IAutoMovieCompilerFilm.IEvent, "events.bang");
