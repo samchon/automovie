@@ -6,7 +6,7 @@ import type {
 
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { coverHumanScalp } from "./coverHumanScalp";
-import { fitHumanVertexField } from "./fitHumanVertexField";
+import { fitHumanVertexFields } from "./fitHumanVertexField";
 
 /**
  * Give the vertex colours of a skin under a cut its hair's colour and shade.
@@ -59,27 +59,43 @@ export function shadeHumanScalp(
     indices,
     (v: number): number => leader[v]!,
   );
-  const fit = (field: IHumanHairShade["reach"]): Float64Array => fitHumanVertexField(
+  const point: AutoMovieVector3Tuple = [0, 0, 0];
+  const normal: AutoMovieVector3Tuple = [0, 0, 0];
+  const fitted: readonly Float64Array[] = fitHumanVertexFields(
     positions,
     merged,
     SPACING,
-    (triangle: number, a: number, b: number, c: number): number => {
+    dye === undefined ? 1 : 2,
+    (
+      triangle: number,
+      a: number,
+      b: number,
+      c: number,
+      active: readonly boolean[],
+      out: Float64Array,
+    ): void => {
       const i: number = 3 * indices[3 * triangle]!;
       const j: number = 3 * indices[3 * triangle + 1]!;
       const k: number = 3 * indices[3 * triangle + 2]!;
-      const read = (from: ArrayLike<number>, axis: number): number =>
-        a * from[i + axis]! + b * from[j + axis]! + c * from[k + axis]!;
-      const [x, y, z]: AutoMovieVector3Tuple = [read(normals, 0), read(normals, 1), read(normals, 2)];
-      const size: number = AutoMovieGeometryMath.hypot(x, y, z) || 1;
-      return field([read(positions, 0), read(positions, 1), read(positions, 2)], [x / size, y / size, z / size]);
+      point[0] = a * positions[i]! + b * positions[j]! + c * positions[k]!;
+      point[1] = a * positions[i + 1]! + b * positions[j + 1]! + c * positions[k + 1]!;
+      point[2] = a * positions[i + 2]! + b * positions[j + 2]! + c * positions[k + 2]!;
+      if (active[0]) {
+        const nx: number = a * normals[i]! + b * normals[j]! + c * normals[k]!;
+        const ny: number = a * normals[i + 1]! + b * normals[j + 1]! + c * normals[k + 1]!;
+        const nz: number = a * normals[i + 2]! + b * normals[j + 2]! + c * normals[k + 2]!;
+        const size: number = AutoMovieGeometryMath.hypot(nx, ny, nz) || 1;
+        normal[0] = nx / size;
+        normal[1] = ny / size;
+        normal[2] = nz / size;
+        out[0] = 1 - reach(point, normal);
+      }
+      if (dye !== undefined && active[1]) out[1] = dye.cover(point);
     },
+    dye === undefined ? [reach.bounds] : [reach.bounds, dye.cover.bounds],
   );
-  const rawDark: Float64Array = fit(
-    (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal),
-  );
-  const rawDyed: Float64Array | null = dye === undefined
-    ? null
-    : fit(dye.cover);
+  const rawDark: Float64Array = fitted[0]!;
+  const rawDyed: Float64Array | null = dye === undefined ? null : fitted[1]!;
   const neighbours: readonly (readonly number[])[] | null = rawDyed === null
     ? null
     : buildNeighbours(count, merged);

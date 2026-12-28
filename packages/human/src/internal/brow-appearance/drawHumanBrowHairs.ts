@@ -71,15 +71,32 @@ export function drawHumanBrowHairs(
         }
     }
   // The mean shade fills the empty texels, so no edge fades to black.
-  const mean: number[] = [0, 0, 0, 0];
-  for (let at: number = 0; at < cells.length; ++at) mean[at % 4]! += cells[at]!;
+  let mean0: number = 0;
+  let mean1: number = 0;
+  let mean2: number = 0;
+  let mean3: number = 0;
+  for (let at: number = 0; at < cells.length; at += 4) {
+    mean0 += cells[at]!;
+    mean1 += cells[at + 1]!;
+    mean2 += cells[at + 2]!;
+    mean3 += cells[at + 3]!;
+  }
+  const denom: number = mean3 || 1;
+  const empty0: number = encodeHumanSrgb(mean0 / denom);
+  const empty1: number = encodeHumanSrgb(mean1 / denom);
+  const empty2: number = encodeHumanSrgb(mean2 / denom);
   const shade: Uint8Array = new Uint8Array(cells.length);
   for (let at: number = 0; at < cells.length; at += 4) {
     const cover: number = cells[at + 3]!;
-    for (let c: number = 0; c < 3; ++c)
-      shade[at +
-        c] =
-        encodeHumanSrgb(cover > 0.02 ? cells[at + c]! / cover : mean[c]! / (mean[3]! || 1));
+    if (cover > 0.02) {
+      shade[at] = encodeHumanSrgb(cells[at]! / cover);
+      shade[at + 1] = encodeHumanSrgb(cells[at + 1]! / cover);
+      shade[at + 2] = encodeHumanSrgb(cells[at + 2]! / cover);
+    } else {
+      shade[at] = empty0;
+      shade[at + 1] = empty1;
+      shade[at + 2] = empty2;
+    }
     shade[at + 3] = Math.round(255 * cover);
   }
   return { width, height, shade };

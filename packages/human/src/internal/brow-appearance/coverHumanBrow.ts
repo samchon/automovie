@@ -87,9 +87,8 @@ export function coverHumanBrow(
   function draw(colors: ArrayLike<number>): IHumanHairPicture {
     return drawHumanBrowHairs(paths, rows, order, colors, WIDTH, height);
   }
-  const { shade }: IHumanHairPicture = draw(
-    new Float32Array(3 * hairs).fill(1),
-  );
+  // Card trimming only needs alpha coverage, avoiding full RGB/sRGB rasterization of a white atlas.
+  const cover: Float32Array = markCover(paths, rows, order, WIDTH, height);
 
   // Foremost triangles in front view that may show a hair.
   const near: number[] = [];
@@ -214,29 +213,84 @@ export function coverHumanBrow(
     const [ax, ay, bx, by, cx, cy]: readonly number[] = flat;
     const whole: number = area(flat);
     if (whole === 0) return false;
+    const invWhole: number = 1 / whole;
+    const layerRow: number = shelf * layer;
     for (
       let row: number = Math.max(0, Math.floor(Math.min(ay!, by!, cy!)));
       row < Math.min(shelf, Math.max(ay!, by!, cy!));
       ++row
-    )
+    ) {
+      const rowOffset: number = WIDTH * (layerRow + row);
+      const y: number = row + 0.5;
       for (
         let column: number = Math.max(0, Math.floor(Math.min(ax!, bx!, cx!)));
         column < Math.min(WIDTH, Math.max(ax!, bx!, cx!));
         ++column
       ) {
-        if (shade[4 * (WIDTH * (shelf * layer +
-          row) +
-          column) +
-          3] === 0)
+        if (Math.round(255 * cover[rowOffset + column]!) === 0)
           continue;
         const x: number = column + 0.5;
-        const y: number = row + 0.5;
-        const r: number = area([ax!, ay!, x, y, cx!, cy!]) / whole;
-        const s: number = area([ax!, ay!, bx!, by!, x, y]) / whole;
+        const r: number = ((x - ax!) * (cy! - ay!) - (y - ay!) * (cx! - ax!)) * invWhole;
+        const s: number = ((bx! - ax!) * (y - ay!) - (by! - ay!) * (x - ax!)) * invWhole;
         if (Math.min(r, s, 1 - r - s) >= -1e-9) return true;
       }
+    }
     return false;
   }
+}
+
+/** Alpha-only coverage raster matching `drawHumanBrowHairs` alpha channel without RGB or sRGB work. */
+function markCover(
+  paths: Float64Array,
+  rows: number,
+  order: readonly number[],
+  width: number,
+  height: number,
+): Float32Array {
+  const cover: Float32Array = new Float32Array(width * height);
+  for (const hair of order)
+    for (let row: number = 1; row < rows; ++row) {
+      const at: number = 4 * (rows * hair + row);
+      const x0: number = (paths[at - 4]! + paths[at - 2]!) / 2;
+      const y0: number = (paths[at - 3]! + paths[at - 1]!) / 2;
+      const x1: number = (paths[at]! + paths[at + 2]!) / 2;
+      const y1: number = (paths[at + 1]! + paths[at + 3]!) / 2;
+      const h0: number = Math.hypot(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) / 2;
+      const h1: number = Math.hypot(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) / 2;
+      const length: number = Math.hypot(x1 - x0, y1 - y0);
+      if (length === 0) continue;
+      const dx: number = (x1 - x0) / length;
+      const dy: number = (y1 - y0) / length;
+      const reach: number = Math.max(h0, h1) + 1;
+      const bottom: number = Math.min(height, Math.max(y0, y1) + reach);
+      const right: number = Math.min(width, Math.max(x0, x1) + reach);
+      for (
+        let v: number = Math.max(0, Math.floor(Math.min(y0, y1) - reach));
+        v < bottom;
+        ++v
+      ) {
+        const rowOffset: number = width * v;
+        const py: number = v + 0.5 - y0;
+        for (
+          let u: number = Math.max(0, Math.floor(Math.min(x0, x1) - reach));
+          u < right;
+          ++u
+        ) {
+          const cell: number = rowOffset + u;
+          if (Math.round(255 * cover[cell]!) > 0) continue;
+          const px: number = u + 0.5 - x0;
+          const along: number = px * dx + py * dy;
+          if (along < 0 || along >= length) continue;
+          const across: number = px * dy - py * dx;
+          const half: number = h0 + (h1 - h0) * along / length;
+          const share: number = Math.min(across + 0.5, half) -
+            Math.max(across - 0.5, -half);
+          if (share <= 0) continue;
+          cover[cell]! += share * (1 - cover[cell]!);
+        }
+      }
+    }
+  return cover;
 }
 
 /** Twice the signed area of a flat triangle. */

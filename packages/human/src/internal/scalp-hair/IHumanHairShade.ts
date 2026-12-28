@@ -23,8 +23,11 @@ export interface IHumanHairShade {
    * @param point Place of the skin, figure metres.
    * @param normal Unit outward normal there.
    */
-  readonly reach: (
+  readonly reach: ((
     point: AutoMovieVector3Tuple,
     normal: AutoMovieVector3Tuple,
-  ) => number;
+  ) => number) & {
+    /** World-space AABB `[minX, minY, minZ, maxX, maxY, maxZ]` outside which `reach` equals 1. */
+    readonly bounds?: readonly [number, number, number, number, number, number];
+  };
 }

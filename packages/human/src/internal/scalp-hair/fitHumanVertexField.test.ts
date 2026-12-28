@@ -100,3 +100,70 @@ test("both sides of a seam darken alike and skin away from the hair keeps its co
   }
   assert.equal(out[0], 0.5);
 });
+
+test("shadeHumanScalp skips triangles outside hair AABB bounds and matches unbounded output", (): void => {
+  const { positions, indices }: ReturnType<typeof sheet> = sheet();
+  // Add 100 distant body triangles 1 metre away from the sheet.
+  const farPositions: number[] = [...positions];
+  const farIndices: number[] = [...indices];
+  const baseV: number = positions.length / 3;
+  for (let i: number = 0; i < 100; ++i) {
+    const v: number = baseV + 3 * i;
+    farPositions.push(1.0 + 0.01 * i, -1.0, 0, 1.0 + 0.01 * i + 0.05, -1.0, 0, 1.0 + 0.01 * i, -0.95, 0);
+    farIndices.push(v, v + 1, v + 2);
+  }
+  const colors: number[] = farPositions.map((): number => 0.8);
+  const bounds: readonly [number, number, number, number, number, number] = [0, -0.01, 0, CELL * SIDE, 0.01, CELL * SIDE];
+  let boundedReachCalls: number = 0;
+  let boundedCoverCalls: number = 0;
+  let unboundedReachCalls: number = 0;
+  const reachBody = ([x, y]: readonly [number, number, number]): number =>
+    y > -0.5 && x >= 0 && x <= CELL * 3 ? 0.5 : 1;
+  const coverBody = ([x, y]: readonly [number, number, number]): number =>
+    y > -0.5 && x >= 0 && x <= CELL * 3 ? 0.7 : 0;
+  const boundedReach = Object.assign(
+    (p: readonly [number, number, number]): number => {
+      ++boundedReachCalls;
+      return reachBody(p);
+    },
+    { bounds },
+  );
+  const boundedCover = Object.assign(
+    (p: readonly [number, number, number]): number => {
+      ++boundedCoverCalls;
+      return coverBody(p);
+    },
+    { bounds },
+  );
+  const unboundedReach = (p: readonly [number, number, number]): number => {
+    ++unboundedReachCalls;
+    return reachBody(p);
+  };
+  const unboundedCover = Object.assign(
+    (p: readonly [number, number, number]): number => coverBody(p),
+    { bounds: [-10, -10, -10, 10, 10, 10] as const },
+  );
+  const bounded: number[] = shadeHumanScalp(
+    { positions: farPositions, indices: farIndices, normals: null, colors },
+    boundedReach,
+    (): number => 1,
+    { cover: boundedCover, factors: [0.3, 0.2, 0.1] },
+  );
+  const unbounded: number[] = shadeHumanScalp(
+    { positions: farPositions, indices: farIndices, normals: null, colors },
+    unboundedReach,
+    (): number => 1,
+    { cover: unboundedCover, factors: [0.3, 0.2, 0.1] },
+  );
+  assert.equal(bounded.length, unbounded.length);
+  for (let i: number = 0; i < bounded.length; ++i)
+    assert.ok(Math.abs(bounded[i]! - unbounded[i]!) < 1e-12, `mismatch at ${i}: ${bounded[i]} vs ${unbounded[i]}`);
+  // The 100 distant 50 mm triangles would add 100 * (20 * 20 + 3) = 40,300 calls each without AABB pruning.
+  assert.ok(
+    boundedReachCalls * 5 < unboundedReachCalls,
+    `expected AABB pruning to skip distant triangles (${boundedReachCalls} vs ${unboundedReachCalls})`,
+  );
+  assert.equal(boundedCoverCalls, boundedReachCalls);
+  // Positive control: a scalp vertex inside bounds receives both shadow and hair tint.
+  assert.ok(bounded[0]! < 0.3);
+});
