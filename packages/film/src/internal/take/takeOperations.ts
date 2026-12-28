@@ -40,9 +40,19 @@ export function takeOperations(
     ) =>
       ({ success: true, value: context.digest(a) === context.digest(b) })).value === true;
   }
-  function save(
+  type IFailedTake = Extract<
+    ReturnType<IAutoMovieCompilerFilm["save"]>,
+    { readonly success: false }
+  >;
+  function saveWithPrefix(
     input: IAutoMovieCompilerFilm.ISave,
-  ): ReturnType<IAutoMovieCompilerFilm["save"]> {
+  ):
+    | {
+        readonly success: true;
+        readonly value: IAutoMovieMotionTake;
+        readonly prefix: NonNullable<ReturnType<typeof takePrefix>>;
+      }
+    | IFailedTake {
     const { production, productionId, take, source, provenance, anchor } = input;
     if (!(production instanceof
       ProductionReader))
@@ -57,7 +67,11 @@ export function takeOperations(
     if (!checked.success) return checked;
     if (!same(checked.value, anchor))
       return fail("take-anchor: mismatched occurrence or clock");
-    if (!takePrefix(production, anchor.saved))
+    const prefix: ReturnType<typeof takePrefix> = takePrefix(
+      production,
+      anchor.saved,
+    );
+    if (!prefix)
       return fail("take-anchor: unavailable join");
     const value: IAutoMovieMotionTake = {
       version: 1,
@@ -75,7 +89,13 @@ export function takeOperations(
     ): boolean => file.path === source.module)
     )
       return fail("take-provenance: invalid or incomplete source identity");
-    return { success: true, value: structuredClone(value) };
+    return { success: true, value: structuredClone(value), prefix };
+  }
+  function save(
+    input: IAutoMovieCompilerFilm.ISave,
+  ): ReturnType<IAutoMovieCompilerFilm["save"]> {
+    const saved = saveWithPrefix(input);
+    return saved.success ? { success: true, value: saved.value } : saved;
   }
   // A host can already have named each changed file, provider and seed.
   // Only identify that difference separately when the rest of the record agrees.
@@ -95,10 +115,16 @@ export function takeOperations(
       same(current.source, saved.source) ? "provenance" : "source",
     ]);
   }
-  function admit(
+  function admitWithPrefix(
     input: IAutoMovieCompilerFilm.ITake,
     owner: "take" | "parent" = "take",
-  ): ReturnType<IAutoMovieCompilerFilm["admit"]> {
+  ):
+    | {
+        readonly success: true;
+        readonly value: IAutoMovieMotionTake;
+        readonly prefix: NonNullable<ReturnType<typeof takePrefix>>;
+      }
+    | IFailedTake {
     const parsed: ReturnType<typeof readTake> = readTake(input.artifact);
     if (!parsed.success) return parsed;
     if (AutoMovieGeometryPicture.digestAutoMovieBytes(input.artifact) !== "sha256:" + input.file.sha256 ||
@@ -116,29 +142,41 @@ export function takeOperations(
       side,
     );
     if (!resolved.success) return resolved;
-    const expected: ReturnType<typeof save> = save({
+    const expected = saveWithPrefix({
       ...input,
       anchor: resolved.value,
     });
     if (!expected.success) return expected;
-    return compareSaved(
+    const compared = compareSaved(
       expected.value,
       parsed.value,
       owner,
       "take-provenance: replay inputs or anchor changed",
     );
+    return compared.success
+      ? { success: true, value: compared.value, prefix: expected.prefix }
+      : compared;
+  }
+  function admit(
+    input: IAutoMovieCompilerFilm.ITake,
+    owner: "take" | "parent" = "take",
+  ): ReturnType<IAutoMovieCompilerFilm["admit"]> {
+    const admitted = admitWithPrefix(input, owner);
+    return admitted.success
+      ? { success: true, value: admitted.value }
+      : admitted;
   }
   function branch(
     input: IAutoMovieCompilerFilm.IBranch,
   ): ReturnType<IAutoMovieCompilerFilm["branch"]> {
-    const original: ReturnType<typeof admit> = admit(input.parent, "parent");
+    const original = admitWithPrefix(input.parent, "parent");
     if (!original.success) return original;
     if (
       input.productionId !== original.value.production ||
       input.take === original.value.take
     )
       return fail("take-provenance: branch requires a distinct take in the original production");
-    const saved: ReturnType<typeof save> = save({
+    const saved = saveWithPrefix({
       ...input,
       anchor: input.join,
     });
@@ -146,9 +184,11 @@ export function takeOperations(
     const anchor: IAutoMovieMotionTakeAnchor = original.value.anchor;
     const parent: typeof input.parent.production = input.parent.production;
     const child: typeof input.production = input.production;
-    if (!(parent instanceof ProductionReader &&
-      child instanceof ProductionReader) ||
-      !same(anchor, saved.value.anchor) || !same(takePrefix(parent, anchor), takePrefix(child, anchor)))
+    if (
+      !(parent instanceof ProductionReader && child instanceof ProductionReader) ||
+      !same(anchor, saved.value.anchor) ||
+      !same(original.prefix, saved.prefix)
+    )
       return fail("take-provenance: changed staging or event before the join");
     const differs: string | null = comparePlayed(parent, child, anchor, same);
     if (differs !== null) return fail(`take-provenance: ${differs}`);

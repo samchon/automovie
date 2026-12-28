@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieFilmPresentation } from "../../services/AutoMovieFilmPresentation";
+import { identifyCut, prepareCutIdentification } from "./identifyCut";
 
 describe("the place of a request in a published film", (): void => {
   /** One frame of the 24000/1001 grid, in seconds. */
@@ -163,5 +164,57 @@ describe("the place of a request in a published film", (): void => {
       ]),
     ] as readonly (readonly [string, unknown])[])
       assert.deepEqual(place(0, null, { cut: broken }).cut, { success: false, type: "unavailable", reason });
+  });
+
+  test("prepareCutIdentification validates a 100-entry cut once and resolves windows in O(log C)", (): void => {
+    let entryIdReads: number = 0;
+    const entries = Array.from({ length: 100 }, (_, i) => {
+      const first: number = i * 2;
+      const end: number = first + 2;
+      return {
+        type: "play",
+        get entryId(): string {
+          ++entryIdReads;
+          return `play-${i}`;
+        },
+        start: first * frame,
+        end: end * frame,
+        activeStart: first * frame,
+        activeEnd: end * frame,
+        liveFrames: [first, end] as const,
+        play: { shotId: `shot-${i}` },
+      };
+    });
+    const grid = {
+      frameCount: 200,
+      ticksPerFrame: 1001,
+      timeBase: [1, 24_000] as const,
+    };
+    const resolve = prepareCutIdentification(entries, grid);
+    assert.equal(entryIdReads, 100);
+
+    for (let i: number = 0; i < 100; ++i) {
+      const obs: AutoMovieFilmPresentation.IObserved = {
+        firstFrame: i * 2,
+        endFrame: i * 2 + 1,
+        frameCount: 200,
+        start: { ticks: i * 2 * 1001, timeBase: [1, 24_000] },
+        end: { ticks: (i * 2 + 1) * 1001, timeBase: [1, 24_000] },
+      };
+      assert.deepEqual(resolve(obs), { success: true, entry: i, shot: `shot-${i}` });
+    }
+    // Zero validation re-reads across all 100 window queries.
+    assert.equal(entryIdReads, 100);
+
+    // Positive control: a window spanning two entries is ambiguous and matches identifyCut.
+    const crossing: AutoMovieFilmPresentation.IObserved = {
+      firstFrame: 1,
+      endFrame: 3,
+      frameCount: 200,
+      start: { ticks: 1001, timeBase: [1, 24_000] },
+      end: { ticks: 3003, timeBase: [1, 24_000] },
+    };
+    assert.deepEqual(resolve(crossing), identifyCut(entries, grid, crossing));
+    assert.equal(resolve(crossing).success, false);
   });
 });

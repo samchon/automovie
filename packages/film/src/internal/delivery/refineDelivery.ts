@@ -29,20 +29,20 @@ export function refineDelivery(
   }
   if (!adaptive.length) return true;
   const slotCount: number = slots.length;
-  const samples: Map<number, number[][]> = new Map();
-  function read(slot: number, time: number): number[] | IAutoMovieExportError {
-    let rows: number[][] | undefined = samples.get(time);
+  const samples: Map<number, readonly Float64Array[]> = new Map();
+  function read(slot: number, time: number): Float64Array | IAutoMovieExportError {
+    let rows: readonly Float64Array[] | undefined = samples.get(time);
     if (!rows) {
       const frame: readonly Float64Array[] | null = sample(time);
       if (!frame) return deliveryTrackError("capacity", "limits.samples", time, "A complete probe",
         "Unable to retain the source pose.", "Check the source evaluator and its budgets.");
-      rows = new Array<number[]>(slotCount);
-      for (let s: number = 0; s < slotCount; ++s) {
-        const src: Float64Array = frame[slots[s]!]!;
-        const len: number = src.length;
-        const copy: number[] = new Array<number>(len);
-        for (let k: number = 0; k < len; ++k) copy[k] = src[k]!;
-        rows[s] = copy;
+      if (slotCount === frame.length) {
+        rows = frame;
+      } else {
+        const picked: Float64Array[] = new Array<Float64Array>(slotCount);
+        for (let s: number = 0; s < slotCount; ++s)
+          picked[s] = frame[slots[s]!]!;
+        rows = picked;
       }
       samples.set(time, rows);
     }

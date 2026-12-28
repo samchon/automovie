@@ -20,6 +20,17 @@ import { namedBodies } from "../staged/namedBodies";
 import { prepareCameraSweep } from "../staged/prepareCameraSweep";
 
 /**
+ * Precomputed per-check inspection invariants hoisted out of the per-sample
+ * loop by `inspectFilm` (exposure frame index, target region and excluded
+ * body indices).
+ */
+export interface IPreparedInspectionContext {
+  readonly exposureLookup?: ReturnType<typeof prepareExposureLookup>;
+  readonly region?: IShotReader["binding"]["shot"]["subjects"][number];
+  readonly excluded?: ReadonlySet<number>;
+}
+
+/**
  * Decide one check at one instant.
  *
  * Distances are measured to the solids that stand for the bodies in contact, since
@@ -33,68 +44,75 @@ export function inspectSample(
   check: IAutoMovieCompilerFilm.ICheck,
   reader: IShotReader,
   instant: Pick<IAutoMovieCompilerFilm.ISample, "filmSecond" | "productionSecond" | "origin">,
-  exposureLookup?: ReturnType<typeof prepareExposureLookup>,
+  prepared?: IPreparedInspectionContext,
 ): IAutoMovieCompilerFilm.ISample {
   const { filmSecond, productionSecond, origin } = instant;
   const side: AutoMovieCompilerSide = origin.type === "terminal"
     ? "left"
     : "right";
-  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
   const sample: IAutoMovieCompilerFilm.ISample = {
     ...instant,
     result: "undecided",
     blocker: null,
     sweep: null,
   };
-  if (!result.value) return sample;
-  const view: IAutoMovieFilmView = result.value;
   const { shot } = reader.binding;
-  if (check.check === "exposure")
-    return {
-      ...sample,
-      ...judgeExposure(check, productionSecond ?? filmSecond, exposureLookup),
-    };
-  const region: typeof shot.subjects[number] | undefined = shot.subjects.find(
-    (item): boolean => item.id === check.target,
-  );
   const { staged } = reader;
-  const bodies: IAutoMovieStagedSample = view.staged.sample;
-  const points: IAutoMovieVector3[] | null = check.check === "clearance"
-    ? [view.camera.position]
-    : region
+  const region: typeof shot.subjects[number] | undefined =
+    prepared !== undefined
+      ? prepared.region
+      : shot.subjects.find((item): boolean => item.id === check.target);
+
+  // Framing, accuracy and exposure only need the camera & projection (never full
+  // scene bodies, flames, practical lights or graphics). Fall back to `read`
+  // when a test reader omits `camera`.
+  if (
+    check.check === "exposure" ||
+    check.check === "framing" ||
+    check.check === "accuracy"
+  ) {
+    const camResult: Pick<
+      ReturnType<IShotReader["camera"]>,
+      "value"
+    > =
+      typeof reader.camera === "function"
+        ? reader.camera(filmSecond, side)
+        : reader.read(filmSecond, side);
+    if (!camResult.value) return sample;
+    const camView: Pick<IAutoMovieFilmView, "camera" | "projection"> =
+      camResult.value;
+    if (check.check === "exposure")
+      return {
+        ...sample,
+        ...judgeExposure(
+          check,
+          productionSecond ?? filmSecond,
+          prepared?.exposureLookup,
+        ),
+      };
+    const points: IAutoMovieVector3[] | null = region
       ? regionPoints(reader.inputs, staged.follow(filmSecond, side), region.id)
       : null;
-  if (!points?.length) return sample;
-  if (check.check === "focus") {
-    const depthOf = prepareAxialDepth(view.camera);
-    for (const point of points) {
-      const blur: number | null = blurDiameter(view, depthOf(point));
-      if (blur === null) return sample;
-      if (blur > view.settings.circleOfConfusion)
-        return { ...sample, result: "violated" };
-    }
-    return { ...sample, result: "passed" };
-  }
-  if (check.check === "accuracy") {
-    if (!check.accuracy) return sample;
-    const { height, pixels } = check.accuracy;
-    // Nothing behind the camera shows an error.
-    const depthOf = prepareAxialDepth(view.camera);
-    let seen: boolean = false;
-    for (const point of points) {
-      const depth: number = depthOf(point);
-      if (
-        depth > 0 &&
-        staged.tolerance.distance > pixels * pixelSize(view, height, depth)
-      ) {
-        seen = true;
-        break;
+    if (!points?.length) return sample;
+    if (check.check === "accuracy") {
+      if (!check.accuracy) return sample;
+      const { height, pixels } = check.accuracy;
+      // Nothing behind the camera shows an error.
+      const depthOf = prepareAxialDepth(camView.camera);
+      let seen: boolean = false;
+      for (const point of points) {
+        const depth: number = depthOf(point);
+        if (
+          depth > 0 &&
+          staged.tolerance.distance > pixels * pixelSize(camView, height, depth)
+        ) {
+          seen = true;
+          break;
+        }
       }
+      return { ...sample, result: seen ? "violated" : "passed" };
     }
-    return { ...sample, result: seen ? "violated" : "passed" };
-  }
-  if (check.check === "framing") {
-    const project = preparePicturePoint(view);
+    const project = preparePicturePoint(camView);
     const hardZone = region?.hard;
     const deadZone = region?.dead;
     let framed: number = 0;
@@ -131,6 +149,27 @@ export function inspectSample(
       framed: framed / points.length,
     };
   }
+
+  const result: ReturnType<typeof reader.read> = reader.read(filmSecond, side);
+  if (!result.value) return sample;
+  const view: IAutoMovieFilmView = result.value;
+  const bodies: IAutoMovieStagedSample = view.staged.sample;
+  const points: IAutoMovieVector3[] | null = check.check === "clearance"
+    ? [view.camera.position]
+    : region
+      ? regionPoints(reader.inputs, staged.follow(filmSecond, side), region.id)
+      : null;
+  if (!points?.length) return sample;
+  if (check.check === "focus") {
+    const depthOf = prepareAxialDepth(view.camera);
+    for (const point of points) {
+      const blur: number | null = blurDiameter(view, depthOf(point));
+      if (blur === null) return sample;
+      if (blur > view.settings.circleOfConfusion)
+        return { ...sample, result: "violated" };
+    }
+    return { ...sample, result: "passed" };
+  }
   const links: ICameraLinks | null = staged.links().value;
   if (!links) return sample;
   // The points of a region are looked at past the same places of the bodies.
@@ -139,31 +178,62 @@ export function inspectSample(
     bodies,
   );
   const time: number = productionSecond ?? filmSecond;
-  function excepts(blocker: string): boolean {
-    return check.check === "visibility" && !!check.occlusions?.some((
-      allow,
-    ): boolean =>
-      allow.blocker === blocker && !!allow.reason.trim() && time >= allow.interval[0] && time < allow.interval[1]);
+  let activeExcepted: Set<string> | null = null;
+  if (check.check === "visibility" && check.occlusions?.length) {
+    for (const allow of check.occlusions) {
+      if (
+        allow.reason.trim() !== "" &&
+        time >= allow.interval[0] &&
+        time < allow.interval[1]
+      ) {
+        activeExcepted ??= new Set();
+        activeExcepted.add(allow.blocker);
+      }
+    }
   }
   // What is looked at does not hide itself.
-  const excluded: ReadonlySet<number> = new Set(
-    [...namedBodies(check.check === "visibility" ? region?.frames : undefined)]
-      .flatMap((id) => staged.names.bodies.get(id) ?? []),
-  );
+  const excluded: ReadonlySet<number> =
+    prepared?.excluded ??
+    new Set(
+      [...namedBodies(check.check === "visibility" ? region?.frames : undefined)]
+        .flatMap((id) => staged.names.bodies.get(id) ?? []),
+    );
+  const ball: "camera" | "sight" =
+    check.check === "visibility" ? "sight" : "camera";
   let exception: string | null = null;
   let sweep: IAutoMovieCompilerFilm.ISweep | null = null;
-  const allowed: Set<string> = new Set();
-  for (const point of points)
-    for (;;) {
-      sweep = past({
-        from: view.camera.position, to: point, ball: check.check === "visibility" ? "sight" : "camera", allowed, excluded,
-      });
-      if (sweep.type === "clear") break;
-      if (!excepts(sweep.obstacle))
-        return { ...sample, result: "violated", blocker: sweep.obstacle, sweep };
-      exception = sweep.obstacle;
-      allowed.add(sweep.obstacle);
-    }
+  for (const point of points) {
+    // First sweep detects whether any obstacle (excepted or not) blocks the ray.
+    // If an active exception is hit, a single second sweep with all active
+    // exceptions allowed checks whether any unexcepted blocker lies behind it,
+    // capping sweeps at <= 2 per point instead of k + 1.
+    const first: IAutoMovieCompilerFilm.ISweep = past({
+      from: view.camera.position,
+      to: point,
+      ball,
+      excluded,
+    });
+    sweep = first;
+    if (first.type === "clear") continue;
+    if (!activeExcepted?.has(first.obstacle))
+      return { ...sample, result: "violated", blocker: first.obstacle, sweep: first };
+    exception = first.obstacle;
+    const behind: IAutoMovieCompilerFilm.ISweep = past({
+      from: view.camera.position,
+      to: point,
+      ball,
+      allowed: activeExcepted,
+      excluded,
+    });
+    sweep = behind;
+    if (behind.type !== "clear")
+      return {
+        ...sample,
+        result: "violated",
+        blocker: behind.obstacle,
+        sweep: behind,
+      };
+  }
   if (check.check === "clearance")
     for (const push of reader.pushes) {
       if (push.second > filmSecond) break;

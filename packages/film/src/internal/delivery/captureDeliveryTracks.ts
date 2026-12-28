@@ -179,6 +179,7 @@ export function captureDeliveryTracks(
   ): void =>
     source.tell(error, [error.path]))) return loss!;
 
+  const droppedSlots: Set<number> = new Set();
   for (const [i, target] of targets.entries()) {
     const { channel, binding, metric, measure, path } = target;
     const packed: IAutoMovieFilmDeliveryCapture.Packing = writer.packTrack({
@@ -193,8 +194,13 @@ export function captureDeliveryTracks(
       tell: (finding: IAutoMovieExportError): void => source.tell(finding, path),
       editorial: span.source !== null,
     });
+    if (packed.type === "loss") {
+      source.tell(packed.finding, path);
+      droppedSlots.add(i);
+      continue;
+    }
     if (packed.type !== "packed")
-      return { target: packed.type === "loss" ? target : null, problem: [packed.finding, path] };
+      return { target: null, problem: [packed.finding, path] };
     tracks.push({
       law: {
         path: channel.path,
@@ -217,6 +223,21 @@ export function captureDeliveryTracks(
       )
         return loss!;
     }
+  }
+  if (droppedSlots.size > 0) {
+    if (droppedSlots.size === targets.length) {
+      probes.length = 0;
+      rows.length = 0;
+      instants.length = 0;
+      return result();
+    }
+    const keptPaths: string[][] = paths.filter(
+      (_, index): boolean => !droppedSlots.has(index),
+    );
+    for (let p: number = 0; p < probes.length; ++p)
+      probes[p] = { ...probes[p]!, channels: keptPaths };
+    for (let r: number = 0; r < rows.length; ++r)
+      rows[r] = rows[r]!.filter((_, index): boolean => !droppedSlots.has(index));
   }
   return result();
 }

@@ -21,7 +21,7 @@ const { measureChannelDifference } = AutoMovieGeometryAnimationChannelsOperation
 export function shareDeliveryRefinement(
   tracks: readonly IDeliveryTrack[],
   start: number,
-  samples: ReadonlyMap<number, number[][]>,
+  samples: ReadonlyMap<number, readonly ArrayLike<number>[]>,
   splits: ReadonlyMap<number, ReadonlyMap<number, number>>,
   cuts: readonly number[],
   verify: (
@@ -34,7 +34,9 @@ export function shareDeliveryRefinement(
     (a: number, b: number): number => a - b,
   );
   const gridLength: number = grid.length;
-  const gridRows: number[][][] = new Array<number[][]>(gridLength);
+  const gridRows: (readonly ArrayLike<number>[])[] = new Array<
+    readonly ArrayLike<number>[]
+  >(gridLength);
   for (let g: number = 0; g < gridLength; ++g)
     gridRows[g] = samples.get(grid[g]!)!;
   const mandatory: Set<number> = new Set(cuts);
@@ -63,8 +65,8 @@ export function shareDeliveryRefinement(
       if (middle === undefined && !cuts.length) continue;
       while (cursor < gridLength && grid[cursor]! <= left) ++cursor;
       if (cursor === gridLength || grid[cursor]! >= right) continue;
-      const a: number[] = track.keys.get(left)!;
-      const b: number[] = track.keys.get(right)!;
+      const a: ArrayLike<number> = track.keys.get(left)!;
+      const b: ArrayLike<number> = track.keys.get(right)!;
       const lo: number = Math.fround(left - start);
       const hi: number = Math.fround(right - start);
       const turn: ReturnType<typeof AutoMovieGeometryQuaternion.prepareArc> | null = isRotation
@@ -128,7 +130,7 @@ export function shareDeliveryRefinement(
   }
   return null;
 
-  function rotation(value: number[]): IAutoMovieQuaternion {
+  function rotation(value: ArrayLike<number>): IAutoMovieQuaternion {
     return AutoMovieGeometryQuaternion.normalize({
       x: Math.fround(value[0]!),
       y: Math.fround(value[1]!),

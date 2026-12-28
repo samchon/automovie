@@ -4,7 +4,7 @@ import { test } from "vitest";
 
 import { audioStarts } from "./audioStarts";
 import { filmTransport } from "./filmTransport";
-import { playback } from "./playback";
+import { playback, preparePlayback } from "./playback";
 
 const clock: IAutoMovieCompilerFilm.ITransport = {
   clock: "production", interval: [0, 4], second: 0.25, rate: 1, playing: true, mode: "once",
@@ -95,4 +95,44 @@ test("audioStarts refuses a cue timing and an asset that no sound can be played 
   assert.ok(badAsset.success);
   assert.equal(badAsset.value[0]?.success, false);
   assert.equal(badAsset.value[0]?.errors[0]?.producer, "film.audio");
+});
+
+test("preparePlayback builds the frame clock once across repeated advances with bit-for-bit parity", (): void => {
+  let rateNumeratorReads: number = 0;
+  const trackedClock: IAutoMovieCompilerFilm.ITransport = {
+    ...clock,
+    grid: {
+      origin: 0,
+      rate: {
+        get numerator(): number {
+          ++rateNumeratorReads;
+          return 24_000;
+        },
+        denominator: 1001,
+      },
+    },
+  };
+  const step = preparePlayback(trackedClock);
+  const afterPrep: number = rateNumeratorReads;
+  assert.ok(afterPrep >= 1);
+
+  const plainClock: IAutoMovieCompilerFilm.ITransport = {
+    ...clock,
+    grid: { origin: 0, rate: { numerator: 24_000, denominator: 1001 } },
+  };
+  for (let i: number = 1; i <= 50; ++i) {
+    const dt: number = i * 0.016;
+    const fast = step(dt);
+    const direct = playback(plainClock, dt);
+    assert.ok(fast.success && direct.success);
+    assert.ok(Object.is(fast.value.second, direct.value.second));
+    assert.equal(fast.value.wrapped, direct.value.wrapped);
+    assert.ok(Object.is(fast.value.next.second, direct.value.next.second));
+  }
+  assert.equal(rateNumeratorReads, afterPrep);
+
+  // Positive control: a larger elapsed time advances the placed second.
+  const early = step(0.01);
+  const later = step(0.5);
+  assert.ok(early.success && later.success && later.value.second > early.value.second);
 });

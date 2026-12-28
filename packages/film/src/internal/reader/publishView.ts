@@ -10,7 +10,22 @@ export function publishView(
   const { camera, projection, focusPoint, lens, settings } = view;
   return {
     ...view,
-    ...structuredClone({ camera, projection, focusPoint, lens, settings }),
+    camera: camera && {
+      position: { x: camera.position.x, y: camera.position.y, z: camera.position.z },
+      rotation: {
+        x: camera.rotation.x,
+        y: camera.rotation.y,
+        z: camera.rotation.z,
+        w: camera.rotation.w,
+      },
+    },
+    projection: projection && { ...projection },
+    focusPoint:
+      focusPoint === null || focusPoint === undefined
+        ? focusPoint
+        : { x: focusPoint.x, y: focusPoint.y, z: focusPoint.z },
+    lens: lens && { ...lens },
+    settings: settings && { ...settings },
     shotSecond,
   };
 }

@@ -26,8 +26,12 @@ import { editInstant } from "../reader/editInstant";
 import { gridSamples } from "../reader/gridSamples";
 import { preparePlay } from "../reader/preparePlay";
 import { standalone } from "../reader/standalone";
+import { namedBodies } from "../staged/namedBodies";
 import { prepareStages } from "../staged/prepareStages";
-import { inspectSample } from "./inspectSample";
+import {
+  type IPreparedInspectionContext,
+  inspectSample,
+} from "./inspectSample";
 import { inspectionFindings } from "./inspectionFindings";
 
 /**
@@ -168,14 +172,30 @@ export function inspectFilm(
     reader.binding.shot.clearance.type !== "push"
   )
     gather(found, reader.staged.links());
-  const exposureLookup: ReturnType<typeof prepareExposureLookup> | undefined =
-    check.check === "exposure" && check.exposure
-      ? prepareExposureLookup(check.exposure)
-      : undefined;
+  const region = reader.binding.shot.subjects.find(
+    (item): boolean => item.id === check.target,
+  );
+  const prepared: IPreparedInspectionContext = {
+    region,
+    ...(check.check === "exposure" && check.exposure
+      ? { exposureLookup: prepareExposureLookup(check.exposure) }
+      : {}),
+    ...(check.check === "visibility" || check.check === "clearance"
+      ? {
+          excluded: new Set(
+            [
+              ...namedBodies(
+                check.check === "visibility" ? region?.frames : undefined,
+              ),
+            ].flatMap((id) => reader.staged.names.bodies.get(id) ?? []),
+          ),
+        }
+      : {}),
+  };
   for (const instant of times)
-    samples.push(inspectSample(check, reader, instant, exposureLookup));
+    samples.push(inspectSample(check, reader, instant, prepared));
   if (check.terminal) samples.push(inspectSample(check, reader,
-    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, exposureLookup));
+    { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }, prepared));
   return publish<IAutoMovieCompilerFilm.IReport>(
     conclude<IAutoMovieCompilerFilm.IReport | null>(
       {

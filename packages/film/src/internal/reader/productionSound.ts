@@ -7,8 +7,11 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieMixFilmSound,
   IAutoMovieProductionSoundEvent,
+  IAutoMovieRigSolid,
   IAutoMovieSoundPropagationProfile,
 } from "@automovie/interface";
+
+import type { ContactEdges } from "../contact-foley/ContactEdges";
 
 import type { IEdit } from "../edit-clock/IEdit";
 import type { IRatio } from "../edit-clock/IRatio";
@@ -117,6 +120,7 @@ export function productionSound(
   }
   const ordinals: Map<string, Map<number, Map<string, Map<string, number>>>> = new Map();
   const search: ReturnType<typeof prepareSolidSearch> = prepareSolidSearch();
+  const edgeCache: Map<IAutoMovieRigSolid, ContactEdges | null> = new Map();
   for (const event of production.events) {
     if (event.frame === null || failures.length || !sounds(event)) continue;
     const { shotId: shot, id } = event;
@@ -129,6 +133,7 @@ export function productionSound(
       event,
       path,
       search,
+      edgeCache,
     );
     for (const finding of result.warnings ?? [])
       warnings.push({ ...finding, location: { ...finding.location, filmTime: event.filmSecond } });

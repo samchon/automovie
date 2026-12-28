@@ -292,6 +292,13 @@ export function layoutEdit(
       prevEnd = null;
     }
   }
+  const clipsByLayer: IAutoMovieSequenceDisplay.IClip[][] =
+    sequence.layers.map((): IAutoMovieSequenceDisplay.IClip[] => []);
+  for (const { segments, entry, weights } of layers) {
+    if (entry.type !== "play") continue;
+    const layerIndex: number = segments[1] as number;
+    clipsByLayer[layerIndex]?.push(weights ? { ...entry, weights } : entry);
+  }
   return conclude<IEdit | null>(
     {
       ...edit,
@@ -302,13 +309,7 @@ export function layoutEdit(
         layers: sequence.layers.map(
           ({ id }, i: number): IAutoMovieSequenceDisplay.ILayer => ({
             id,
-            clips: layers.flatMap((
-              { segments, entry, weights },
-            ): IAutoMovieSequenceDisplay.IClip[] =>
-              segments[1] === i && entry.type === "play"
-                ? [weights ? { ...entry, weights } : entry]
-                : [],
-            ),
+            clips: clipsByLayer[i]!,
           }),
         ),
       },

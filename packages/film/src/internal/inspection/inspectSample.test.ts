@@ -120,3 +120,77 @@ test("a region of a staged body is found in the picture", (): void => {
     [{ type: "body", body: "post", frame: "base" }, { type: "body", body: "post", frame: "flag" }]), { result: "violated", blocker: null, framed: 0.5 });
   assert.equal(inspect(away, { check: "framing" }, undefined, 0.1).framed, 0);
 });
+
+test("framing, accuracy and exposure read only camera without invoking full scene read", (): void => {
+  const subjects: readonly IAutoMovieShotRegion[] = [
+    { id: "hero", hard: null, dead: null, frames: [{ type: "body", body: "post", frame: "base" }] },
+  ];
+  const motion = pairMotion(
+    postMotion({ x: 0, y: 0, z: -4 }, ORIGIN),
+    postMotion({ x: 3, y: 0, z: 0 }, ORIGIN),
+    "wall",
+  );
+  const staged = prepareTestScene(motion, { subjects, radius: 0.1 });
+  assert.ok(staged.success);
+  const shot = {
+    subjects,
+    clearance: { type: "refuse", radius: 0.1 },
+    focus: { type: "distance", metres: 4 },
+    placement: { type: "fixed" },
+  };
+  let readCalls: number = 0;
+  let cameraCalls: number = 0;
+  const view = {
+    camera: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+    projection: { left: -1, right: 1, bottom: -1, top: 1, near: 1, far: 10 },
+    staged: { motion, sample: staged.value.read(1) },
+    focus: 4,
+    lens: { focalLength: 50 },
+    settings: { circleOfConfusion: 0.03 },
+    pupilDiameter: 20,
+  };
+  const reader = {
+    binding: { shot },
+    inputs: frameInputs(shot as unknown as Parameters<typeof frameInputs>[0]),
+    pushes: [],
+    staged: staged.value,
+    camera: () => {
+      ++cameraCalls;
+      return { success: true, value: { camera: view.camera, projection: view.projection } };
+    },
+    read: () => {
+      ++readCalls;
+      return { success: true, value: view };
+    },
+  };
+  const instant = { filmSecond: 1, productionSecond: null, origin: { type: "start" } } as const;
+  const framing = inspectSample(
+    { target: "hero", check: "framing" } as unknown as Parameters<typeof inspectSample>[0],
+    reader as unknown as Parameters<typeof inspectSample>[1],
+    instant,
+  );
+  const accuracy = inspectSample(
+    { target: "hero", check: "accuracy", accuracy: { height: 1080, pixels: 0.5 } } as unknown as Parameters<typeof inspectSample>[0],
+    reader as unknown as Parameters<typeof inspectSample>[1],
+    instant,
+  );
+  const exposure = inspectSample(
+    { target: "hero", check: "exposure" } as unknown as Parameters<typeof inspectSample>[0],
+    reader as unknown as Parameters<typeof inspectSample>[1],
+    instant,
+  );
+  assert.equal(framing.result, "passed");
+  assert.equal(accuracy.result, "violated");
+  assert.equal(exposure.result, "undecided");
+  assert.equal(cameraCalls, 3);
+  assert.equal(readCalls, 0);
+
+  // Positive control: visibility requires full scene read.
+  const visibility = inspectSample(
+    { target: "hero", check: "visibility" } as unknown as Parameters<typeof inspectSample>[0],
+    reader as unknown as Parameters<typeof inspectSample>[1],
+    instant,
+  );
+  assert.equal(visibility.result, "passed");
+  assert.equal(readCalls, 1);
+});

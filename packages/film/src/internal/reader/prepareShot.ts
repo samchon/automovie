@@ -304,6 +304,10 @@ export function prepareShot(
     found,
     surfaceGraphics(display ? shot : {}, draws, end - start),
   )!;
+  const hasFlames: boolean = burning.length > 0;
+  const hasPracticalLights: boolean =
+    lighting !== null &&
+    lighting.lights.some((item): boolean => item.practical !== undefined);
   const burn: ReturnType<typeof prepareFlames> = prepareFlames(
     burning,
     draws,
@@ -497,11 +501,11 @@ export function prepareShot(
     const focused: ReturnType<NonNullable<typeof focusAt>> = focusAt &&
       focusAt(sample.camera, pose, second - start);
     const sharp: boolean = !focused || focused.depth <= 0;
-    const fire: ReturnType<typeof burn> = burn(
-      second - start,
-      side,
-      sample.moved,
-    );
+    const moved: readonly ISceneReader.IMoved[] =
+      hasFlames || hasPracticalLights ? sample.moved : [];
+    const fire: ReturnType<typeof burn> = hasFlames
+      ? burn(second - start, side, moved)
+      : { flames: [], lighting };
     return conclude<IAutoMovieFilmView | null>({
       shotId: shot.id, shotSecond: second - start, ...sample.view(),
       practicalSurfaces: materials(second - start, side),
@@ -510,7 +514,7 @@ export function prepareShot(
       lens: at.lens, settings: at.settings, ...at.optics,
       ...(sharp ? { focus: at.projection.far, focusPoint: null, pupilDiameter: 0 } : { focus: focused!.depth, focusPoint: focused!.point }),
       flames: fire.flames,
-      lighting: carryLights(fire.lighting, sample.moved),
+      lighting: hasPracticalLights ? carryLights(fire.lighting, moved) : fire.lighting,
     }, { errors: [...at.errors, ...(focusAt && sharp ?
       [finding("focus", "Focus must lie in front of the actual camera. Everything is drawn sharp.")] : [])], warnings: [] });
   }

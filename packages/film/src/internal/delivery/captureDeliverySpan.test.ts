@@ -122,6 +122,60 @@ test("what a writer cannot hold leaves out its channel alone, told once with its
   assert.deepEqual(result.warnings?.map(({ kind, segments }) => [kind, segments]), [
     ["loss", ["flag", "model", "flag", "translation"]], ["binding", ["flag", "model", "flag", "translation"]],
   ]);
+
+  // Verify surviving tracks are packed once without restarting captureDeliveryTracks.
+  const packCounts: Map<string, number> = new Map();
+  const ch = (path: "translation" | "scale") => ({
+    source: ["model", "flag"],
+    path,
+    interpolation: "LINEAR" as const,
+    times: [0, 1],
+  });
+  const bind = (property: "translation" | "scale") => ({
+    type: "node" as const,
+    node: 0,
+    property,
+    entryId: "flag",
+    path: ["flag", "model", "flag", property],
+  });
+  const counted = captureDeliverySpan({
+    span: {
+      entryId: "flag",
+      localStart: 0,
+      localEnd: 1,
+      origin: 0,
+      output: [0, 1],
+      source: null,
+      clip: {
+        id: "flag",
+        duration: 1,
+        channels: [ch("scale"), ch("translation")],
+        sample: (t: number) => [[1, 1, 1], [t, 0, 0]],
+      },
+    },
+    bindings: [bind("scale"), bind("translation")],
+    options: {
+      budgets: [],
+      limits: { samples: 9, captureBytes: 1, outputBytes: 1 },
+    } as unknown as Omit<IAutoMovieExportOptions, "revision">,
+    remaining: 9,
+    writer: {
+      ...PLAIN_WRITER,
+      packTrack: (props) => {
+        packCounts.set(
+          props.channel.path,
+          (packCounts.get(props.channel.path) ?? 0) + 1,
+        );
+        return props.channel.path === "translation"
+          ? { type: "loss", finding: FINDING("binding") }
+          : PLAIN_WRITER.packTrack(props);
+      },
+    },
+  });
+  assert.ok(counted.success);
+  assert.equal(counted.value.take.tracks.length, 1);
+  assert.equal(packCounts.get("scale"), 1);
+  assert.equal(packCounts.get("translation"), 1);
 });
 
 test("a read that ended the capture ends it for the writer too, and any other leaves the take at rest", (): void => {

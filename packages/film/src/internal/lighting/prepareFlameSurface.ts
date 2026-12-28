@@ -200,9 +200,27 @@ export function prepareFlameSurface(
           if (built !== null) return built;
           const positions: number[] = new Array<number>(totalFloats);
           const normals: number[] = new Array<number>(totalFloats);
+          // Tongues 1..6 share the exact same outer height, so their 24-ring
+          // elevation, pulse index and smoothstep trig depend only on `second`
+          // and are computed once for all 6 outer tongues (48 vs 168 cos/sin pairs).
+          const outerY: Float64Array = new Float64Array(RINGS);
+          const outerIndex: Int32Array = new Int32Array(RINGS);
+          const outerCos: Float64Array = new Float64Array(RINGS);
+          const outerSin: Float64Array = new Float64Array(RINGS);
+          const outerScaledHeight: number = outer * swell;
+          for (let i: number = 0; i < RINGS; ++i) {
+            const y: number = levels[i]! * outerScaledHeight;
+            const at: number = ahead + rate * (second - y * invSpeed);
+            const index: number = Math.floor(at);
+            const part: number = at - index;
+            const turn: number = HALF_PI * part * part * (3 - 2 * part);
+            outerY[i] = y;
+            outerIndex[i] = index;
+            outerCos[i] = AutoMovieGeometryMath.cos(turn);
+            outerSin[i] = AutoMovieGeometryMath.sin(turn);
+          }
           for (let t: number = 0; t < tongues.length; ++t) {
             const item: ITongue = tongues[t]!;
-            const scaledHeight: number = item.height * swell;
             const eastDraw: (index: number) => number = item.eastDraw;
             const southDraw: (index: number) => number = item.southDraw;
             // Strictly intra-call cache of the last integer pulse bracket per
@@ -212,10 +230,29 @@ export function prepareFlameSurface(
             let e1: number = 0;
             let s0: number = 0;
             let s1: number = 0;
+            const isOuter: boolean = t > 0;
+            const scaledHeight: number = isOuter
+              ? outerScaledHeight
+              : item.height * swell;
             for (let i: number = 0; i < RINGS; ++i) {
-              const y: number = levels[i]! * scaledHeight;
-              const at: number = ahead + rate * (second - y * invSpeed);
-              const index: number = Math.floor(at);
+              let y: number;
+              let index: number;
+              let cosTurn: number;
+              let sinTurn: number;
+              if (isOuter) {
+                y = outerY[i]!;
+                index = outerIndex[i]!;
+                cosTurn = outerCos[i]!;
+                sinTurn = outerSin[i]!;
+              } else {
+                y = levels[i]! * scaledHeight;
+                const at: number = ahead + rate * (second - y * invSpeed);
+                index = Math.floor(at);
+                const part: number = at - index;
+                const turn: number = HALF_PI * part * part * (3 - 2 * part);
+                cosTurn = AutoMovieGeometryMath.cos(turn);
+                sinTurn = AutoMovieGeometryMath.sin(turn);
+              }
               if (index !== lastIndex) {
                 if (index === lastIndex - 1) {
                   e1 = e0;
@@ -235,10 +272,6 @@ export function prepareFlameSurface(
                 }
                 lastIndex = index;
               }
-              const part: number = at - index;
-              const turn: number = HALF_PI * part * part * (3 - 2 * part);
-              const cosTurn: number = AutoMovieGeometryMath.cos(turn);
-              const sinTurn: number = AutoMovieGeometryMath.sin(turn);
               const eastEddy: number =
                 SQRT12 * ((e0 - 0.5) * cosTurn + (e1 - 0.5) * sinTurn);
               const southEddy: number =

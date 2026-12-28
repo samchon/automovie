@@ -63,3 +63,47 @@ test("what rests, and matter that does not say how it scrapes, is silent", (): v
   assert.deepEqual(heard(pass(0, { scraping: -1 })), []);
   assert.deepEqual(heard(pass(2, {})), []);
 });
+
+test("shares one player and one sample series across repeated scraping relations of the same bodies", (): void => {
+  const base: IAutoMovieStagedMotion = pass(2, { scraping: -1 });
+  const rel = base.relations[0]!;
+  const four: IAutoMovieStagedMotion = {
+    ...base,
+    relations: [0, 1, 2, 3].map((i) => ({
+      ...rel,
+      statement: { path: [`scrape-${i}`], passes: [] },
+    })),
+  };
+  const tracked = noted(four);
+  const result = heard(tracked.motion);
+  assert.equal(result.length, 4);
+  // Four identical-body relations prepare only ONE player (2 body reads, not 8).
+  assert.deepEqual(tracked.read, [base.bodies[0]!.id, base.bodies[1]!.id]);
+
+  // Positive control: adding a relation on a distinct body prepares a second player.
+  const thirdBody = { ...base.bodies[1]!, id: "curb" };
+  const withThird: IAutoMovieStagedMotion = {
+    ...four,
+    bodies: [...base.bodies, thirdBody],
+    orders: base.orders.map((order) => ({ ...order, bodies: Int32Array.of(0, 1, 2) })),
+    relations: [
+      ...four.relations,
+      {
+        ...rel,
+        statement: { path: ["scrape-curb"], passes: [] },
+        b: {
+          type: "fixed",
+          body: 2,
+          link: 0,
+          site: -1,
+          transform: { position: ORIGIN, rotation: { ...ORIGIN, w: 1 } },
+        },
+      },
+    ],
+  };
+  const trackedThird = noted(withThird);
+  const thirdResult = heard(trackedThird.motion);
+  assert.equal(thirdResult.length, 5);
+  assert.ok(trackedThird.read.includes("curb"));
+  assert.equal(trackedThird.read.length, 4);
+});
