@@ -46,4 +46,41 @@ describe("distanceStations", () => {
     );
     assert.equal(angled.success, false);
   });
+
+  test("locates subdomain spans in O(log N) instead of scanning all N spans and knots (NM17)", () => {
+    const measureReads = (n: number): number => {
+      let reads: number = 0;
+      const xsRaw: number[] = Array.from({ length: n + 1 }, (_: unknown, i: number) => i);
+      const ys: number[] = xsRaw.slice();
+      const curvatures: number[] = new Array<number>(n + 1).fill(0);
+      const knotsRaw = xsRaw.map((s) => ({ site: `s${s}`, station: s, value: s }));
+      const xs = new Proxy(xsRaw, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const knots = new Proxy(knotsRaw, {
+        get(target, prop, receiver) {
+          if (typeof prop === "string" && /^\d+$/.test(prop)) reads += 1;
+          return Reflect.get(target, prop, receiver);
+        },
+      });
+      const big: IAutoMovieViewOutline.IOutline = {
+        knots,
+        domain: [0, n],
+        ends: {},
+        parameter: undefined,
+        spline: { xs, ys, curvatures },
+      };
+      const mid: number = n / 2;
+      const res = distanceStations(big, mid + 1, mid, [mid, mid + 1]);
+      assert.ok(res.success);
+      assert.deepEqual(res.value, [mid, mid + 0.5, mid + 1]);
+      return reads;
+    };
+    const r200: number = measureReads(200);
+    const r400: number = measureReads(400);
+    assert.ok(r400 <= 80, `expected <= 80 reads for 1-span subdomain on N=400, got ${r400} (N=200: ${r200})`);
+  });
 });

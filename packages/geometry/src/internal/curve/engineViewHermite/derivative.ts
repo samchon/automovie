@@ -6,14 +6,19 @@ export function derivative(
   curve: IAutoMovieViewHermite.ICurve,
   x: number,
 ): [number, number] {
-  const last: number = curve.xs.length - 1;
-  if (x < curve.xs[0]!) return [curve.first[0]!, 0];
-  if (x > curve.xs[last]!) return [curve.first[last]!, 0];
-  const k: number = locateSpan(curve.xs, x);
-  if (x === curve.xs[k]!) return [curve.first[k]!, curve.second[k]!];
-  if (x === curve.xs[last]!) return [curve.first[last]!, curve.second[last]!];
-  const h: number = curve.xs[k + 1]! - curve.xs[k]!;
-  const t: number = (x - curve.xs[k]!) / h;
+  const xs = curve.xs;
+  const last: number = xs.length - 1;
+  const xFirst: number = xs[0]!;
+  if (x < xFirst) return [curve.first[0]!, 0];
+  if (x === xFirst) return [curve.first[0]!, curve.second[0]!];
+  const xLast: number = xs[last]!;
+  if (x > xLast) return [curve.first[last]!, 0];
+  if (x === xLast) return [curve.first[last]!, curve.second[last]!];
+  const k: number = locateSpan(xs, x);
+  const xk: number = xs[k]!;
+  if (x === xk) return [curve.first[k]!, curve.second[k]!];
+  const h: number = xs[k + 1]! - xk;
+  const t: number = (x - xk) / h;
   const c: readonly number[] = curve.coefficients[k]!;
   return [
     (c[0]! +

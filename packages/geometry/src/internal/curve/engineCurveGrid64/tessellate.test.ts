@@ -132,6 +132,37 @@ describe("tessellate", () => {
     assert.equal(large.mesh.indices!.length, 0);
     assert.ok(large.mesh.normals!.every((value: number): boolean => value === 0));
   });
+
+  test("hoists station lookups and row polynomials across path samples on fine grids (NM3)", () => {
+    let stationReads: number = 0;
+    const rawStations: number[] = [0, 1, 2];
+    const trackedStations: number[] = new Proxy(rawStations, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) stationReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const gridInput: IAutoMovieCurveGrid64.IInput = {
+      name: "fine-grid",
+      topologyDomain: "fine-domain",
+      stations: trackedStations,
+      paths: [path(0), path(1), path(2)],
+      resolutionMm: 0.25,
+      guides: [0, 0.5, 1],
+      maxVertices: 4096,
+    };
+    const result = tessellate(gridInput);
+    assert.ok(result.success);
+    const out = result.value;
+    assert.ok(Math.abs(area(out.mesh.positions, out.mesh.indices!) - 6e-6) < 1e-16);
+    assert.equal(out.boundaries.pathStart.positions.length, out.parameters.station.length);
+    assert.equal(out.boundaries.stationFirst.positions.length, out.parameters.path.length);
+    // Must read stations only during setup, not per boundary vertex (100+ reads before).
+    assert.ok(
+      stationReads <= 12,
+      `expected <= 12 station array reads, got ${stationReads}`,
+    );
+  });
 });
 
 function refuses(result: ReturnType<typeof tessellate>, reason: RegExp): void {

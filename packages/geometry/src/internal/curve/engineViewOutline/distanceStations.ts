@@ -6,8 +6,30 @@ import type {
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
+import { locateSpan } from "../../sorted-search/locateSpan";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
+
+/** Append strictly interior knot stations inside `(low, high)` in O(log N + K). */
+function pushInteriorKnots(
+  knots: IAutoMovieViewOutline.IOutline["knots"],
+  low: number,
+  high: number,
+  out: number[],
+): void {
+  let lo: number = 0;
+  let hi: number = knots.length;
+  while (lo < hi) {
+    const mid: number = (lo + hi) >>> 1;
+    if (knots[mid]!.station <= low) lo = mid + 1;
+    else hi = mid;
+  }
+  for (let i: number = lo; i < knots.length; ++i) {
+    const s: number = knots[i]!.station;
+    if (s >= high) break;
+    out.push(s);
+  }
+}
 
 /** Candidate stations of least squared distance from the graph to a point. */
 export function distanceStations(
@@ -28,24 +50,21 @@ export function distanceStations(
   if (domain[0] === domain[1]) return { success: true, value: [domain[0]] };
   const { xs, ys, curvatures }: IAutoMovieViewOutline.IOutline["spline"] =
     outline.spline;
-  const result: number[] = [
-    domain[0],
-    ...outline.knots
-      .map(
-        (k: IAutoMovieViewOutline.IOutline["knots"][number]): number =>
-          k.station,
-      )
-      .filter((s: number): boolean => s > domain[0] && s < domain[1]),
-    domain[1],
-  ];
-  const start: number = atViewParameter(outline.parameter, domain[0]);
-  const end: number = atViewParameter(outline.parameter, domain[1]);
-  for (let i: number = 0; i + 1 < xs.length; i++) {
+  const result: number[] = [domain[0]];
+  pushInteriorKnots(outline.knots, domain[0], domain[1], result);
+  result.push(domain[1]);
+  const p: IAutoMovieViewOutline.IOutline["parameter"] = outline.parameter;
+  const start: number = atViewParameter(p, domain[0]);
+  const end: number = atViewParameter(p, domain[1]);
+  const sign: number = p?.type === "root" && p.end === "top" ? -1 : 1;
+  const spanCount: number = xs.length - 1;
+  const firstSpan: number = spanCount > 0 ? locateSpan(xs, start) : 0;
+  for (let i: number = firstSpan; i < spanCount; i++) {
     const x0: number = xs[i]!;
-    const h: number = xs[i + 1]! - x0;
-    if (x0 >= end || xs[i + 1]! <= start) continue;
-    const p: IAutoMovieViewOutline.IOutline["parameter"] = outline.parameter;
-    const sign: number = p?.type === "root" && p.end === "top" ? -1 : 1;
+    if (x0 >= end) break;
+    const x1: number = xs[i + 1]!;
+    if (x1 <= start) continue;
+    const h: number = x1 - x0;
     const station: number[] =
       p === undefined
         ? [x0 - targetStation, h]
@@ -54,48 +73,62 @@ export function distanceStations(
             sign * 2 * x0 * h,
             sign * h * h,
           ];
-    const ordinate: number[] = [
-      ys[i]! - targetValue,
-      ...(outline.hermite?.coefficients[i] ?? [
-        h *
-          ((ys[i + 1]! - ys[i]!) / h -
-            (h * (2 * curvatures[i]! + curvatures[i + 1]!)) / 6),
-        (h * h * curvatures[i]!) / 2,
-        (h * h * (curvatures[i + 1]! - curvatures[i]!)) / 6,
-      ]),
-    ];
+    const hermiteC = outline.hermite?.coefficients[i];
+    const ordinate: number[] =
+      hermiteC !== undefined
+        ? [ys[i]! - targetValue, ...hermiteC]
+        : [
+            ys[i]! - targetValue,
+            h *
+              ((ys[i + 1]! - ys[i]!) / h -
+                (h * (2 * curvatures[i]! + curvatures[i + 1]!)) / 6),
+            (h * h * curvatures[i]!) / 2,
+            (h * h * (curvatures[i + 1]! - curvatures[i]!)) / 6,
+          ];
 
     // A common positive scale preserves distance stationarity while avoiding
     // overflow when the two coordinate polynomials are multiplied.
-    const scale: number = Math.max(
-      ...station.map(Math.abs),
-      ...ordinate.map(Math.abs),
-    );
+    let scale: number = 0;
+    for (let k: number = 0; k < station.length; ++k) {
+      const a: number = Math.abs(station[k]!);
+      if (a > scale) scale = a;
+    }
+    for (let k: number = 0; k < ordinate.length; ++k) {
+      const a: number = Math.abs(ordinate[k]!);
+      if (a > scale) scale = a;
+    }
     if (scale <= 0)
       return refuseGeometry("surface", `source graph distance interval ${i} has no representable displacement scale`);
-    const rows: number[][] = [station, ordinate].map(
-      (row: number[]): number[] => row.map((v: number): number => v / scale),
-    );
-    if (
-      rows.some((row: number[], k: number): boolean =>
-        row.some(
-          (v: number, j: number): boolean =>
-            v === 0 && [station, ordinate][k]![j] !== 0,
-        ),
-      )
-    )
-      return refuseGeometry("surface", `source graph distance interval ${i} loses a displacement coefficient under normalization`);
-    const polynomial: number[] = new Array<number>(
-      2 * (Math.max(station.length, ordinate.length) - 1),
-    ).fill(0);
-    for (const row of rows)
-      for (let a: number = 0; a < row.length; a++)
+    for (let k: number = 0; k < station.length; ++k) {
+      const orig: number = station[k]!;
+      const norm: number = orig / scale;
+      if (norm === 0 && orig !== 0)
+        return refuseGeometry("surface", `source graph distance interval ${i} loses a displacement coefficient under normalization`);
+      station[k] = norm;
+    }
+    for (let k: number = 0; k < ordinate.length; ++k) {
+      const orig: number = ordinate[k]!;
+      const norm: number = orig / scale;
+      if (norm === 0 && orig !== 0)
+        return refuseGeometry("surface", `source graph distance interval ${i} loses a displacement coefficient under normalization`);
+      ordinate[k] = norm;
+    }
+    const maxLen: number =
+      station.length > ordinate.length ? station.length : ordinate.length;
+    const polynomial: number[] = new Array<number>(2 * (maxLen - 1)).fill(0);
+    for (let r: number = 0; r < 2; ++r) {
+      const row: number[] = r === 0 ? station : ordinate;
+      for (let a: number = 0; a < row.length; a++) {
+        const ra: number = row[a]!;
         for (let b: number = 1; b < row.length; b++) {
-          const product: number = row[a]! * b * row[b]!;
-          if (product === 0 && row[a] !== 0 && row[b] !== 0)
+          const rb: number = row[b]!;
+          const product: number = ra * b * rb;
+          if (product === 0 && ra !== 0 && rb !== 0)
             return refuseGeometry("surface", `source graph distance interval ${i} loses a derivative product under multiplication`);
           polynomial[a + b - 1] = polynomial[a + b - 1]! + product;
         }
+      }
+    }
     const lower: number = Math.max(0, (start - x0) / h);
     const upper: number = Math.min(1, (end - x0) / h);
     for (const t of rootsViewPolynomial(polynomial)) {

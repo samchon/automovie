@@ -112,4 +112,26 @@ describe("create", () => {
     assert.ok(curve.success);
     assert.deepEqual([curve.value.first[0], curve.value.second[0]], [8, -2]);
   });
+
+  test("hoists knot geometry outside range-clamping inward steps (NM69.6)", () => {
+    const xsRaw: number[] = [0, 5, 6];
+    let xsReads: number = 0;
+    const xs = new Proxy(xsRaw, {
+      get(target, prop, receiver) {
+        if (typeof prop === "string" && /^\d+$/.test(prop)) xsReads += 1;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const knots = xsRaw.map((station) => ({ site: String(station), station, value: 0.5 }));
+    const curve = create(
+      { xs, ys: [0.5, 0.5, 0.5], curvatures: [-12, 0, 0] },
+      knots,
+      { minimum: 0, maximum: 1 },
+    );
+    assert.ok(curve.success);
+    assert.ok(
+      xsReads <= 20,
+      `expected <= 20 xs reads with hoisted neighbor spans, got ${xsReads}`,
+    );
+  });
 });

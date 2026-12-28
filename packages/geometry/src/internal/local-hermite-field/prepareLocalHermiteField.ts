@@ -42,44 +42,55 @@ export function prepareLocalHermiteField(
       "Increasing physical stations and corresponding paths required",
     );
   const knots: number[][] = paths.map(readLocalHermitePathKnots);
-  const h: number[] = stations
-    .slice(1)
-    .map((s: number, i: number): number => s - stations[i]!);
-  const stencils: ILocalHermiteStencilItem[][] = stations.map(
-    (_: number, j: number): ILocalHermiteStencilItem[] =>
-      prepareLocalHermiteStencil(h, count, j),
+  // Copy every admitted span once at preparation so repeated station() and
+  // interval() reads never re-read or re-clone caller spans.
+  const ownedSpans: AutoMovieBernsteinPolynomial64[][] = paths.map(
+    (path: IAutoMovieCubicBezierCurve64): AutoMovieBernsteinPolynomial64[] =>
+      path.spans.map(
+        (span): AutoMovieBernsteinPolynomial64 => [
+          [span[0][0], span[0][1], span[0][2]],
+          [span[1][0], span[1][1], span[1][2]],
+          [span[2][0], span[2][1], span[2][2]],
+          [span[3][0], span[3][1], span[3][2]],
+        ],
+      ),
   );
-  function coefficients(
-    j: number,
-    k: number,
-  ): AutoMovieBernsteinPolynomial64 {
-    return paths[j]!.spans[k]!.map(
-      (p: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple => [
-        p[0],
-        p[1],
-        p[2],
-      ],
-    );
-  }
+  const h: number[] = new Array<number>(count - 1);
+  for (let i: number = 0; i + 1 < count; ++i)
+    h[i] = stations[i + 1]! - stations[i]!;
+  const stencils: ILocalHermiteStencilItem[][] = new Array(count);
+  for (let j: number = 0; j < count; ++j)
+    stencils[j] = prepareLocalHermiteStencil(h, count, j);
+
   function combine(
     j: number,
     values: Map<number, AutoMovieBernsteinPolynomial64>,
   ): AutoMovieBernsteinPolynomial64 {
-    const out: AutoMovieBernsteinPolynomial64 = Array.from(
-      { length: 4 },
-      (): AutoMovieVector3Tuple => [0, 0, 0],
-    );
+    const out: AutoMovieBernsteinPolynomial64 = [
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+      [0, 0, 0],
+    ];
     // Form secants before weighting so a common spatial translation cancels first.
-    for (const { interval, factor } of stencils[j]!)
-      for (let k: number = 0; k < 4; k++)
-        for (let axis: number = 0; axis < 3; axis++)
-          out[k]![axis]! +=
-            factor *
-            ((values.get(interval + 1)![k]![axis]! -
-              values.get(interval)![k]![axis]!) /
-              h[interval]!);
+    const stencil: readonly ILocalHermiteStencilItem[] = stencils[j]!;
+    for (let s: number = 0; s < stencil.length; ++s) {
+      const { interval, factor } = stencil[s]!;
+      const left = values.get(interval)!;
+      const right = values.get(interval + 1)!;
+      const invH: number = 1 / h[interval]!;
+      for (let k: number = 0; k < 4; k++) {
+        const lk = left[k]!;
+        const rk = right[k]!;
+        const ok = out[k]!;
+        ok[0] += factor * ((rk[0] - lk[0]) * invH);
+        ok[1] += factor * ((rk[1] - lk[1]) * invH);
+        ok[2] += factor * ((rk[2] - lk[2]) * invH);
+      }
+    }
     return out;
   }
+
   return {
     interval: (index: number): IAutoMovieLocalHermiteField64.ICell[] => {
       if (!Number.isInteger(index) || index < 0 || index >= count - 1)
@@ -102,53 +113,63 @@ export function prepareLocalHermiteField(
       const partition: number[] = [
         ...new Set(support.flatMap((j: number): number[] => knots[j]!)),
       ].sort((a: number, b: number): number => a - b);
-      return partition
-        .slice(0, -1)
-        .map((a: number, k: number): IAutoMovieLocalHermiteField64.ICell => {
-          const b: number = partition[k + 1]!,
-            values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
-          for (const j of support) {
-            const piece: number = locateSpan(knots[j]!, a),
-              start: number = knots[j]![piece]!,
-              width: number = knots[j]![piece + 1]! - start;
-            values.set(
-              j,
-              restrictBernsteinVector(
-                coefficients(j, piece),
-                (a - start) / width,
-                (b - start) / width,
-              ),
-            );
-          }
-          const first: AutoMovieBernsteinPolynomial64 = values.get(index)!,
-            last: AutoMovieBernsteinPolynomial64 = values.get(index + 1)!;
-          const grid: AutoMovieBernsteinGrid64 =
-            interpolation === "ruled"
-              ? [
-                  first,
-                  first.map(
-                    (
-                      p: AutoMovieVector3Tuple,
-                      c: number,
-                    ): AutoMovieVector3Tuple => mix(p, last[c]!, 1 / 3),
-                  ),
-                  first.map(
-                    (
-                      p: AutoMovieVector3Tuple,
-                      c: number,
-                    ): AutoMovieVector3Tuple => mix(p, last[c]!, 2 / 3),
-                  ),
-                  last,
-                ]
-              : prepareBernsteinHermiteGrid(
-                  first,
-                  last,
-                  combine(index, values),
-                  combine(index + 1, values),
-                  h[index]!,
-                );
-          return { u0: a, u1: b, grid };
-        });
+      // Advance each support path's span cursor monotonically across sorted partition.
+      const cursors: Int32Array = new Int32Array(support.length);
+      const cellCount: number = partition.length - 1;
+      const cells: IAutoMovieLocalHermiteField64.ICell[] = new Array(cellCount);
+      const values: Map<number, AutoMovieBernsteinPolynomial64> = new Map();
+      for (let k: number = 0; k < cellCount; ++k) {
+        const a: number = partition[k]!;
+        const b: number = partition[k + 1]!;
+        values.clear();
+        for (let si: number = 0; si < support.length; ++si) {
+          const j: number = support[si]!;
+          const pathKnots: number[] = knots[j]!;
+          const lastSpan: number = pathKnots.length - 2;
+          let piece: number = cursors[si]!;
+          while (piece < lastSpan && a >= pathKnots[piece + 1]!) ++piece;
+          cursors[si] = piece;
+          const start: number = pathKnots[piece]!;
+          const width: number = pathKnots[piece + 1]! - start;
+          values.set(
+            j,
+            restrictBernsteinVector(
+              ownedSpans[j]![piece]!,
+              (a - start) / width,
+              (b - start) / width,
+            ),
+          );
+        }
+        const first: AutoMovieBernsteinPolynomial64 = values.get(index)!,
+          last: AutoMovieBernsteinPolynomial64 = values.get(index + 1)!;
+        const grid: AutoMovieBernsteinGrid64 =
+          interpolation === "ruled"
+            ? [
+                first,
+                first.map(
+                  (
+                    p: AutoMovieVector3Tuple,
+                    c: number,
+                  ): AutoMovieVector3Tuple => mix(p, last[c]!, 1 / 3),
+                ),
+                first.map(
+                  (
+                    p: AutoMovieVector3Tuple,
+                    c: number,
+                  ): AutoMovieVector3Tuple => mix(p, last[c]!, 2 / 3),
+                ),
+                last,
+              ]
+            : prepareBernsteinHermiteGrid(
+                first,
+                last,
+                combine(index, values),
+                combine(index + 1, values),
+                h[index]!,
+              );
+        cells[k] = { u0: a, u1: b, grid };
+      }
+      return cells;
     },
     station: (
       index: number,
@@ -156,47 +177,61 @@ export function prepareLocalHermiteField(
     ): IAutoMovieLocalHermiteField64.IJet => {
       if (index < 0 || index >= count || u < 0 || u > 1)
         throw new Error("Station jet outside admitted chart");
+      const k: number = locateSpan(knots[index]!, u);
+      const start: number = knots[index]![k]!;
+      const width: number = knots[index]![k + 1]! - start;
+      const localU: number = (u - start) / width;
+      const ownSpan: AutoMovieBernsteinPolynomial64 = ownedSpans[index]![k]!;
+      const position: AutoMovieVector3Tuple = evaluateBernsteinVector(
+        ownSpan,
+        localU,
+      );
+      const pathPartial: AutoMovieVector3Tuple = evaluateBernsteinVector(
+        differentiateBernsteinVector(ownSpan, 1 / width),
+        localU,
+      );
       function point(j: number): AutoMovieVector3Tuple {
-        const k: number = locateSpan(knots[j]!, u),
-          width: number = knots[j]![k + 1]! - knots[j]![k]!;
-        return evaluateBernsteinVector(coefficients(j, k), (u - knots[j]![k]!) / width);
+        if (j === index) return position;
+        const pathKnots: number[] = knots[j]!;
+        const spanIndex: number = locateSpan(pathKnots, u);
+        const spanStart: number = pathKnots[spanIndex]!;
+        const spanWidth: number = pathKnots[spanIndex + 1]! - spanStart;
+        return evaluateBernsteinVector(
+          ownedSpans[j]![spanIndex]!,
+          (u - spanStart) / spanWidth,
+        );
       }
-      const k: number = locateSpan(knots[index]!, u),
-        width: number = knots[index]![k + 1]! - knots[index]![k]!,
-        stationPartial: AutoMovieVector3Tuple = [0, 0, 0];
+      const stationPartial: AutoMovieVector3Tuple = [0, 0, 0];
       if (interpolation === "ruled") {
-        const incident: number = Math.min(index, count - 2),
-          first: AutoMovieVector3Tuple = point(incident),
-          last: AutoMovieVector3Tuple = point(incident + 1);
-        for (let axis: number = 0; axis < 3; axis++)
-          stationPartial[axis] = (last[axis]! - first[axis]!) / h[incident]!;
-        return {
-          position: point(index),
-          pathPartial: evaluateBernsteinVector(
-            differentiateBernsteinVector(coefficients(index, k), 1 / width),
-            (u - knots[index]![k]!) / width,
-          ),
-          stationPartial,
-        };
+        const incident: number = Math.min(index, count - 2);
+        const first: AutoMovieVector3Tuple = point(incident);
+        const last: AutoMovieVector3Tuple = point(incident + 1);
+        const hi: number = h[incident]!;
+        stationPartial[0] = (last[0] - first[0]) / hi;
+        stationPartial[1] = (last[1] - first[1]) / hi;
+        stationPartial[2] = (last[2] - first[2]) / hi;
+        return { position, pathPartial, stationPartial };
       }
-      const evaluated: Map<number, AutoMovieVector3Tuple> = new Map();
+      const evaluated: Map<number, AutoMovieVector3Tuple> = new Map([
+        [index, position],
+      ]);
       for (const { interval, factor } of stencils[index]!) {
-        for (const j of [interval, interval + 1])
-          if (!evaluated.has(j)) evaluated.set(j, point(j));
-        const a: AutoMovieVector3Tuple = evaluated.get(interval)!,
-          b: AutoMovieVector3Tuple = evaluated.get(interval + 1)!;
-        for (let axis: number = 0; axis < 3; axis++)
-          stationPartial[axis]! +=
-            factor * ((b[axis]! - a[axis]!) / h[interval]!);
+        let a: AutoMovieVector3Tuple | undefined = evaluated.get(interval);
+        if (a === undefined) {
+          a = point(interval);
+          evaluated.set(interval, a);
+        }
+        let b: AutoMovieVector3Tuple | undefined = evaluated.get(interval + 1);
+        if (b === undefined) {
+          b = point(interval + 1);
+          evaluated.set(interval + 1, b);
+        }
+        const hi: number = h[interval]!;
+        stationPartial[0] += factor * ((b[0] - a[0]) / hi);
+        stationPartial[1] += factor * ((b[1] - a[1]) / hi);
+        stationPartial[2] += factor * ((b[2] - a[2]) / hi);
       }
-      return {
-        position: point(index),
-        pathPartial: evaluateBernsteinVector(
-          differentiateBernsteinVector(coefficients(index, k), 1 / width),
-          (u - knots[index]![k]!) / width,
-        ),
-        stationPartial,
-      };
+      return { position, pathPartial, stationPartial };
     },
   };
 }

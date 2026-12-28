@@ -16,21 +16,34 @@ export function read(
   x: number,
   third: boolean = false,
 ): [number, number, number, number?] {
-  const last: number = curve.xs.length - 1;
+  const xs = curve.xs;
+  const last: number = xs.length - 1;
   if (last < 1)
     throw new RangeError("A Hermite curve requires at least one span");
-  if (x < curve.xs[0]! || x > curve.xs[last]!) {
-    const i: number = x < curve.xs[0]! ? 0 : last;
-    const slope: number = curve.first[i]!;
-    const value: number = curve.ys[i]! + (x - curve.xs[i]!) * slope;
+  const xFirst: number = xs[0]!;
+  if (x < xFirst) {
+    const slope: number = curve.first[0]!;
+    const value: number = curve.ys[0]! + (x - xFirst) * slope;
     return third ? [value, slope, 0, 0] : [value, slope, 0];
   }
-  const k: number = locateSpan(curve.xs, x);
-  const i: number = x === curve.xs[last]! ? last : k;
-  const knot: boolean = x === curve.xs[i]!;
+  if (x === xFirst && !third)
+    return [curve.ys[0]!, curve.first[0]!, curve.second[0]!];
+  const xLast: number = xs[last]!;
+  if (x > xLast) {
+    const slope: number = curve.first[last]!;
+    const value: number = curve.ys[last]! + (x - xLast) * slope;
+    return third ? [value, slope, 0, 0] : [value, slope, 0];
+  }
+  if (x === xLast && !third)
+    return [curve.ys[last]!, curve.first[last]!, curve.second[last]!];
+  const k: number =
+    x === xFirst ? 0 : x === xLast ? last - 1 : locateSpan(xs, x);
+  const i: number = x === xLast ? last : k;
+  const knot: boolean = x === xs[i]!;
   if (knot && !third) return [curve.ys[i]!, curve.first[i]!, curve.second[i]!];
-  const h: number = curve.xs[k + 1]! - curve.xs[k]!;
-  const t: number = (x - curve.xs[k]!) / h;
+  const xk: number = xs[k]!;
+  const h: number = xs[k + 1]! - xk;
+  const t: number = (x - xk) / h;
   const c: readonly number[] = curve.coefficients[k]!;
   const result: [number, number, number, number?] = knot
     ? [curve.ys[i]!, curve.first[i]!, curve.second[i]!]
