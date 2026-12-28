@@ -5,6 +5,7 @@ import type { ISheetRelaxing } from "./ISheetRelaxing";
 import { foldMoves } from "./foldMoves";
 import { prepareSheetFactor } from "./prepareSheetFactor";
 import { readFoldOpening } from "./readFoldOpening";
+import { solveRelaxationShare } from "./solveRelaxationShare";
 
 /**
  * Prepare to bring the potential of a sheet down for all its places at once, in long steps.
@@ -389,14 +390,18 @@ export function prepareSheetRelaxing(
         slants += drawn[k]! * way[k]! + past[k]! * asks[k]!;
         curves += way[k]! * asks[k]!;
       }
-      let [least, most]: [number, number] = [0, 1];
-      for (let half: number = 0; half < HALVES; ++half) {
-        const share: number = (least + most) / 2;
-        if (slants + share * curves + slant(share) > 0) most = share;
-        else least = share;
-      }
+      const share: number = solveRelaxationShare(
+        slants,
+        curves,
+        tight,
+        held.length,
+        evens,
+        mosts,
+        was,
+        tells,
+      );
       for (let k: number = 0; k < size; ++k)
-        step[k] = past[k]! + most * way[k]!;
+        step[k] = past[k]! + share * way[k]!;
     }
   }
 
@@ -795,28 +800,6 @@ export function prepareSheetRelaxing(
       sum += long > most ? most * (2 * long - most) : long * long;
     }
     return sum / (2 * tight);
-  }
-
-  /** How that grows from the step before the last contacts to the last one, at a share of the way between them. */
-  function slant(share: number): number {
-    let sum: number = 0;
-    for (let gap: number = 0; gap < held.length; ++gap) {
-      const at: number = 4 * gap;
-      const more: number = tells[at]! - was[at]!;
-      const push: number = was[at]! + share * more;
-      if (push > 0 || evens[gap] === 1) sum += push * more;
-      const most: number = mosts[gap]!;
-      if (most === 0) continue;
-      const a: number = tells[at + 1]! - was[at + 1]!;
-      const b: number = tells[at + 2]! - was[at + 2]!;
-      const c: number = tells[at + 3]! - was[at + 3]!;
-      const x: number = was[at + 1]! + share * a;
-      const y: number = was[at + 2]! + share * b;
-      const z: number = was[at + 3]! + share * c;
-      const long: number = longOf(x, y, z);
-      sum += (long > most ? most / long : 1) * (x * a + y * b + z * c);
-    }
-    return sum / tight;
   }
 
   /** What weight, inertia and bend give a step of its potential. */

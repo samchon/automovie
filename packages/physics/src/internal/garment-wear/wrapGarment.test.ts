@@ -528,6 +528,81 @@ describe("wrapGarment", () => {
     }
   });
 
+  it("brackets the border between two adjacent legs within apart/64 without 24 fixed halvings", () => {
+    const wearer = fork(0.07, 0.17);
+    const leftRaw: IGarmentRing = prepareGarmentRing(wearer.rings.left)!;
+    const rightRaw: IGarmentRing = prepareGarmentRing(wearer.rings.right)!;
+    const trunkRaw: IGarmentRing = prepareGarmentRing(wearer.rings.trunk)!;
+    const run = (halfWidth: number): { places: Float64Array; calls: number; leftVertices: number } => {
+      let calls: number = 0;
+      const countedRight: IGarmentRing = {
+        ...rightRaw,
+        nearest(point, infinite) {
+          if (infinite) ++calls;
+          return rightRaw.nearest(point, infinite);
+        },
+      };
+      const rings: ReadonlyMap<string, IGarmentRing> = new Map([
+        ["left", leftRaw],
+        ["right", countedRight],
+        ["trunk", trunkRaw],
+      ]);
+      const xs: number[] = steps(-halfWidth, halfWidth, 4);
+      const ys: number[] = steps(-0.5, -0.3, 2);
+      const flat: { x: number; y: number }[] = [];
+      const panels: string[] = [];
+      const indices: number[] = [];
+      const addPanel = (name: string, colXs: readonly number[]): void => {
+        const base: number = flat.length;
+        const cols: number = colXs.length;
+        for (let r: number = 0; r < ys.length; ++r)
+          for (let c: number = 0; c < cols; ++c) {
+            flat.push({ x: colXs[c]!, y: ys[r]! });
+            panels.push(name);
+            if (r > 0 && c > 0) {
+              const a: number = base + (r - 1) * cols + c - 1;
+              indices.push(a, a + 1, a + cols + 1, a, a + cols + 1, a + cols);
+            }
+          }
+      };
+      // Front and back panels round the left leg so halfWidth = 0.17 produces tube radius ~0.108 m > 0.1 m leg offset.
+      addPanel("leftFront", xs);
+      addPanel("leftBack", xs.slice().reverse());
+      const leftVertices: number = flat.length;
+      // Dummy panel on right leg so `left` has `right` in `beside`.
+      addPanel("rightFront", [-0.02, 0.02]);
+      const placements: Record<string, Placement> = {
+        leftFront: { pivot: { x: 0, y: 0 }, turn: { y: 0, z: 0 }, translation: { x: 0.1, y: 0, z: 0.3 }, around: "left" },
+        leftBack: { pivot: { x: 0, y: 0 }, turn: BACK, translation: { x: 0.1, y: 0, z: -0.3 }, around: "left" },
+        rightFront: { pivot: { x: 0, y: 0 }, turn: { y: 0, z: 0 }, translation: { x: -0.1, y: 0, z: 0.3 }, around: "right" },
+      };
+      const places: Float64Array = placeGarment({ flat, panels }, placements, { x: 0, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }, rings);
+      calls = 0;
+      wrapGarment({
+        topology: { flat, panels, indices, seams: [] },
+        placements,
+        rings,
+        surfaces: [wearer],
+        places,
+        shut: [],
+        held: new Set(),
+        gap: 0.002,
+        apart: 0.001,
+      });
+      return { places, calls, leftVertices };
+    };
+    // Narrow tube (radius ~0.07 m < 0.1 m) never crosses x = 0; wide tube (radius ~0.108 m > 0.1 m) crosses at inner vertices.
+    const clear = run(0.08);
+    const crossing = run(0.17);
+    for (let v: number = 0; v < crossing.leftVertices; ++v) {
+      assert.ok(crossing.places[3 * v]! > 0.0005 - 1e-6, `v=${v}: x=${crossing.places[3 * v]}`);
+    }
+    const extraBorderCalls: number = crossing.calls - clear.calls;
+    // Wide tube crosses x = 0 at 6 inner vertices (2 panels * 3 rows); 24 fixed halvings added 6 * 24 = 144 extra calls,
+    // while Illinois-safeguarded secant settles all 6 borders within 40 extra calls.
+    assert.ok(extraBorderCalls > 0 && extraBorderCalls <= 40, `extraBorderCalls=${extraBorderCalls}`);
+  });
+
   it("keeps unequal branches on their own side below a common section after reflection and renaming", (): void => {
     for (const sign of [1, -1]) {
       const stem = post([0, 0, 0], [0, 0.6, 0], 0.2, [0, 0, 1]);

@@ -354,6 +354,8 @@ export function solveSheetRest(
   function arrive(): void {
     went.set(places);
     meet();
+    // `looked` never changes during backing, so list its crossings at most once per `arrive`.
+    let before: ReadonlySet<string> | undefined;
     for (let back: number = 1; crossesAnew(); ++back) {
       for (let k: number = 0; k < went.length; ++k)
         went[k] = looked[k]! + (back < BACKS ? (went[k]! - looked[k]!) / 2 : 0);
@@ -365,14 +367,14 @@ export function solveSheetRest(
       places.set(looked);
       return;
     }
-  }
 
-  /** Whether an edge goes through a triangle that it did not go through at the last look. */
-  function crossesAnew(): boolean {
-    const found: readonly string[] = listCrossed(places);
-    if (found.length === 0) return false;
-    const before: ReadonlySet<string> = new Set(listCrossed(looked));
-    return found.some((name) => !before.has(name));
+    /** Whether an edge goes through a triangle that it did not go through at the last look. */
+    function crossesAnew(): boolean {
+      const found: readonly string[] = listCrossed(places);
+      if (found.length === 0) return false;
+      const prior: ReadonlySet<string> = before ?? (before = new Set(listCrossed(looked)));
+      return found.some((name) => !prior.has(name));
+    }
   }
 
   /** Name each edge with each triangle that it goes through. */

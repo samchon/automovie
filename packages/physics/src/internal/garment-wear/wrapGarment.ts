@@ -171,8 +171,8 @@ export function wrapGarment(props: {
 /** Least number of sections along a part for as far as it is thick. The source cuts a trunk so finely. */
 const SECTIONS: number = 8;
 
-/** Halvings in which a place is brought to the border between two parts, to single precision. */
-const HALVINGS: number = 24;
+/** Maximum safeguarded bracket steps for keeping a wrapped point beside an adjacent part. */
+const BORDER_STEPS: number = 16;
 
 function pointsOf(positions: ArrayLike<number>): IAutoMovieVector3[] {
   return Array.from({ length: positions.length / 3 }, (_, i) =>
@@ -223,6 +223,7 @@ function readLaps(
  * Keep a place of one part on its own side of the border to the parts that share the wearer's surface with it.
  *
  * The cloths of two parts can both reach their border, so each keeps half the distance of two cloths from it.
+ * Stops once the bracket width is within `apart / 64` (scale-invariant share of the stated inter-cloth spacing).
  */
 function keepBeside(
   point: IAutoMovieVector3,
@@ -230,24 +231,60 @@ function keepBeside(
   others: readonly IGarmentRing[],
   apart: number,
 ): IAutoMovieVector3 {
-  const own = (at: IAutoMovieVector3): boolean => {
+  const marginAt = (at: IAutoMovieVector3): number => {
     const mine = readShare(ring, at);
-    return others.every((other) => {
-      const theirs = readShare(other, at);
+    let least: number = Infinity;
+    for (let i: number = 0; i < others.length; ++i) {
+      const theirs = readShare(others[i]!, at);
       // The difference of both shares is zero on the border and grows by the length of its slope for each metre from it.
-      return theirs.share - mine.share >= apart / 2 * V.length(V.subtract(theirs.slope, mine.slope));
-    });
+      const m: number =
+        theirs.share -
+        mine.share -
+        (apart / 2) * V.length(V.subtract(theirs.slope, mine.slope));
+      if (m < least) least = m;
+    }
+    return least;
   };
-  if (own(point)) return point;
+  let mFar: number = marginAt(point);
+  if (mFar >= 0) return point;
   const from: IAutoMovieVector3 = ring.frame(
     ring.nearest(point, true).level,
   ).origin;
   const way: IAutoMovieVector3 = V.subtract(point, from);
-  let [near, far] = [0, 1];
-  for (let i: number = 0; i < HALVINGS; ++i) {
-    const middle: number = (near + far) / 2;
-    if (own(V.addScaled(from, way, middle))) near = middle;
-    else far = middle;
+  const wayLength: number = V.length(way);
+  if (wayLength === 0) return from;
+  // Derived tolerance: 1/64 of the stated inter-cloth spacing `apart` (scale-invariant).
+  const tol: number = apart > 0 ? apart / 64 : wayLength * 1e-6;
+  const paramTol: number = tol / wayLength;
+  const pad: number = paramTol / 4;
+  let near: number = 0;
+  let far: number = 1;
+  let mNear: number = marginAt(from);
+  if (mNear < 0) return from;
+  let gNear: number = mNear;
+  let gFar: number = mFar;
+  let lastSide: number = 0;
+  for (let i: number = 0; i < BORDER_STEPS; ++i) {
+    const span: number = far - near;
+    if (span <= paramTol) break;
+    let probe: number = near + (gNear / (gNear - gFar)) * span;
+    if (probe <= near + pad) probe = Math.min(far - pad, near + paramTol);
+    else if (probe >= far - pad) probe = Math.max(near + pad, far - paramTol);
+    if (probe <= near || probe >= far) probe = (near + far) / 2;
+    const mProbe: number = marginAt(V.addScaled(from, way, probe));
+    if (mProbe >= 0) {
+      near = probe;
+      mNear = mProbe;
+      gNear = mProbe;
+      if (lastSide === 1) gFar /= 2;
+      lastSide = 1;
+    } else {
+      far = probe;
+      mFar = mProbe;
+      gFar = mProbe;
+      if (lastSide === -1) gNear /= 2;
+      lastSide = -1;
+    }
   }
   return V.addScaled(from, way, near);
 }
