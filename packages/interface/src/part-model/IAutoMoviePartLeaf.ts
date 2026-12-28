@@ -91,6 +91,25 @@ export namespace IAutoMoviePartLeaf {
      * @exclusiveMinimum 0
      */
     readonly kgPerM3: number;
+
+    /**
+     * Identical pieces of material inside one envelope. Their combined volume
+     * determines the mass, distributed over the leaf as for a measured mass.
+     * Only the leaf supplies collision geometry. Absent, use the leaf's volume.
+     */
+    readonly stock?: {
+      /**
+       * Positive safe integer count of identical pieces.
+       *
+       * @minimum 1
+       * @maximum 9007199254740991
+       * @multipleOf 1
+       */
+      readonly count: number;
+
+      /** One piece, measured once in the leaf's frame for the whole stock. */
+      readonly shape: Shape;
+    };
   }
 
   /** Part of what an enclosing assembly's `totalKg` leaves, by a stated share or by volume. */
