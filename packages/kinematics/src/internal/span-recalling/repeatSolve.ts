@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import type { ITimed } from "../leg-solving/ITimed";
+import { rigWeights } from "../target-solving/rigWeights";
 import type { IReplay } from "./IReplay";
 import { firstChangedWish } from "./firstChangedWish";
 import { sameInput } from "./sameInput";
@@ -26,10 +27,13 @@ export function repeatSolve<Value>(
   if (replay.current !== timed) {
     replay.current = timed;
     const { staging, schedule, reads, begin, cut, rates, holders, opened, tracks, struck,
-      touches, ways, rigs, rolling, demand } = timed;
-    // Rig weights are derived lazily from the rigs in staging. Their reader is local to one play.
+      touches, ways, rigs, rolling, demand, weights } = timed;
+    // Only the built-in reader follows solely from the rigs. An explicit
+    // cost table can change a single arm without changing its declaration.
+    const derived = weights && "source" in weights && weights.source === rigWeights;
     replay.ground = {
       staging, schedule, reads, begin, cut, rates, holders, opened, tracks, ways, rolling,
+      ...(weights && !derived && { weights }),
       ...(struck && { struck }), ...(touches && { touches }), ...(rigs && { rigs }), ...(demand && { demand }),
     };
   }
