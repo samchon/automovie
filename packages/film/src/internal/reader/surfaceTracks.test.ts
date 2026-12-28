@@ -1,10 +1,16 @@
 import type {
-  IAutoMovieCompilerEnvironment, IAutoMovieMaterial, IAutoMoviePracticalSurfaceTrack, IAutoMovieSurfaceGraphicTrack,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieMaterial,
+  IAutoMoviePracticalSurfaceTrack,
+  IAutoMovieSurfaceGraphicLayerFootage,
+  IAutoMovieSurfaceGraphicLayerShot,
+  IAutoMovieSurfaceGraphicTrack,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import { practicalMaterials } from "./practicalMaterials";
+import { resolveShotScreenLayers } from "./resolveShotScreenLayers";
 import { surfaceGraphics } from "./surfaceGraphics";
 
 const draws: IAutoMovieCompilerEnvironment.IDraw[] = [{ placement: "reader", model: {
@@ -81,4 +87,160 @@ test("leaves out the track without a target and the key without a time, and show
     assert.deepEqual(read.errors.map((error) => error.segments), segments);
     assert.deepEqual(read.value(0.75).map(({ key }): number => key), seen);
   }
+});
+
+test("shows another shot at its own second", (): void => {
+  // Guard monitor replays corridor shot starting at source second 1.5 at half speed:
+  // at screen second 2.0 it MUST show source second 2.5!
+  const replayLayer: IAutoMovieSurfaceGraphicLayerShot = {
+    kind: "shot",
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+    shot: "corridor",
+    trimStart: 1.5,
+    trimEnd: 4.5,
+    rate: 0.5,
+    afterEnd: "hold",
+    pixels: 128,
+  };
+  const loopLayer: IAutoMovieSurfaceGraphicLayerShot = {
+    ...replayLayer,
+    trimStart: 1.0,
+    trimEnd: 3.0,
+    rate: 1.0,
+    afterEnd: "loop",
+  };
+  const darkLayer: IAutoMovieSurfaceGraphicLayerShot = {
+    ...replayLayer,
+    trimStart: 0,
+    trimEnd: 2.0,
+    rate: 1.0,
+    afterEnd: "dark",
+  };
+  const missingFootageLayer: IAutoMovieSurfaceGraphicLayerFootage = {
+    kind: "footage",
+    x: 0,
+    y: 0,
+    width: 1,
+    height: 1,
+    source: { type: "sequence", frames: ["f0", "f1"] },
+    fps: 24,
+    trimStart: 0,
+    trimEnd: 2.0,
+    afterEnd: "hold",
+  };
+
+  const shots = new Map([
+    [
+      "guard-room",
+      { duration: 10, layers: [replayLayer, loopLayer, darkLayer] },
+    ],
+    ["corridor", { duration: 10, layers: [] }],
+  ]);
+
+  const at2 = resolveShotScreenLayers({
+    shots,
+    shotId: "guard-room",
+    screenSecond: 2.0,
+  });
+  assert.equal(at2.success, true);
+  assert.equal(at2.layers[0]!.sourceSecond, 2.5);
+  assert.equal(at2.layers[0]!.dark, false);
+  // Loop: 1.0 + 2.0*1.0 = 3.0 wraps to 1.0 in [1.0, 3.0).
+  assert.equal(at2.layers[1]!.sourceSecond, 1.0);
+  // Dark: 0 + 2.0*1.0 >= 2.0 goes dark!
+  assert.equal(at2.layers[2]!.dark, true);
+  assert.equal(at2.layers[2]!.sourceSecond, null);
+
+  // Hold past trimEnd (screenSecond = 10 -> raw 6.5 >= 4.5) holds at 4.5!
+  const at10 = resolveShotScreenLayers({
+    shots,
+    shotId: "guard-room",
+    screenSecond: 10,
+  });
+  assert.equal(at10.layers[0]!.sourceSecond, 4.5);
+
+  // Direct self-cycle (A -> A) and indirect cycle (A -> B -> A) are refused with exact chain named!
+  const directCycle = resolveShotScreenLayers({
+    shots: new Map([
+      ["self", { duration: 5, layers: [{ ...replayLayer, shot: "self" }] }],
+    ]),
+    shotId: "self",
+    screenSecond: 0,
+  });
+  assert.equal(directCycle.success, false);
+  assert.ok(directCycle.findings[0]!.reason.includes("self -> self"));
+
+  const indirectCycle = resolveShotScreenLayers({
+    shots: new Map([
+      ["a", { duration: 5, layers: [{ ...replayLayer, shot: "b" }] }],
+      ["b", { duration: 5, layers: [{ ...replayLayer, shot: "a" }] }],
+    ]),
+    shotId: "a",
+    screenSecond: 0,
+  });
+  assert.equal(indirectCycle.success, false);
+  assert.ok(indirectCycle.findings[0]!.reason.includes("a -> b -> a"));
+
+  // Footage without a frame at the asked second (sequence has 2 frames, trimEnd=2s, dark past end)
+  // vs out-of-range footage frame reports finding cleanly.
+  const footageCheck = resolveShotScreenLayers({
+    shots: new Map([
+      ["cinema", { duration: 5, layers: [{ ...missingFootageLayer, afterEnd: "loop" }] }],
+    ]),
+    shotId: "cinema",
+    screenSecond: 0.5,
+  });
+  assert.equal(footageCheck.success, false);
+  assert.ok(footageCheck.findings[0]!.reason.includes("no frame"));
+});
+
+test("draws a background for a feed inside a shown shot", (): void => {
+  const shots = new Map([
+    [
+      "outer",
+      {
+        duration: 5,
+        layers: [
+          {
+            kind: "shot" as const,
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+            shot: "inner",
+            afterEnd: "hold" as const,
+            pixels: 64,
+          },
+        ],
+      },
+    ],
+    [
+      "inner",
+      {
+        duration: 5,
+        layers: [
+          {
+            kind: "feed" as const,
+            camera: "hall",
+            pixels: 32,
+            x: 0,
+            y: 0,
+            width: 1,
+            height: 1,
+          },
+        ],
+      },
+    ],
+  ]);
+
+  // At depth 0, outer renders inner's shot normally; at depth 1 (inside shown shot "inner"),
+  // inner's own feed screen draws its graphic background only (no second-depth render).
+  const outer = resolveShotScreenLayers({ shots, shotId: "outer", screenSecond: 1, depth: 0 });
+  assert.equal(outer.layers[0]!.renderBackgroundOnly, false);
+  const innerNested = resolveShotScreenLayers({ shots, shotId: "inner", screenSecond: 1, depth: 1 });
+  assert.equal(innerNested.layers[0]!.renderBackgroundOnly, true);
+  assert.equal(innerNested.layers[0]!.sourceSecond, null);
 });

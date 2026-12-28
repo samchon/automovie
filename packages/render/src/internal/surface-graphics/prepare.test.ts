@@ -19,6 +19,7 @@ import { drawShadowMaps } from "../test/render/drawShadowMaps";
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
 import { prepare } from "./prepare";
+import { prepareScreenMediaLayer } from "./prepareScreenMediaLayer";
 import { SURFACE_GRAPHIC_KEY } from "./SURFACE_GRAPHIC_KEY";
 
 const identity: IAutoMovieTransform = { translation: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 }, scale: { x: 1, y: 1, z: 1 } };
@@ -409,5 +410,110 @@ describe("prepare", (): void => {
       originalMaterials,
     );
     graphics.dispose();
+  });
+
+  test("takes the frame of the source second", (): void => {
+    const cam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.1, 100);
+    cam.position.set(0, 1, 5);
+    cam.lookAt(0, 1, 0);
+
+    const visibleGeo: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 1);
+    const visibleScreen: THREE.Mesh = new THREE.Mesh(visibleGeo, new THREE.MeshBasicMaterial());
+    visibleScreen.position.set(0, 1, 0);
+
+    const offscreenScreen: THREE.Mesh = new THREE.Mesh(visibleGeo, new THREE.MeshBasicMaterial());
+    offscreenScreen.position.set(100, 1, 0);
+
+    // 1. Footage layer starting at source second 1.5 at half speed (rate = 0.5) at 24 fps:
+    //    at screen second 2.0 -> sourceSecond = 2.5 -> frame 60 (decoded once, cached on repeat!).
+    const footageLayer = {
+      kind: "footage" as const,
+      x: 0,
+      y: 0,
+      width: 1,
+      height: 1,
+      source: { type: "decoded" as const, asset: "corridor-clip" },
+      fps: 24,
+      trimStart: 1.5,
+      trimEnd: 4.5,
+      rate: 0.5,
+      afterEnd: "hold" as const,
+    };
+    const seenFrames: number[] = [];
+    const visibleMedia = prepareScreenMediaLayer({
+      id: "monitor-in-view",
+      screenMesh: visibleScreen,
+      layer: footageLayer,
+      totalFrames: 120,
+      decodeFrame: (frameIndex: number): string => {
+        seenFrames.push(frameIndex);
+        return `frame-${frameIndex}`;
+      },
+    });
+    const offscreenMedia = prepareScreenMediaLayer({
+      id: "monitor-offscreen",
+      screenMesh: offscreenScreen,
+      layer: footageLayer,
+      totalFrames: 120,
+      decodeFrame: (frameIndex: number): string => `offscreen-${frameIndex}`,
+    });
+
+    // 2. Shot screen layer outside the picture prepares ZERO shots!
+    const offscreenShot = prepareScreenMediaLayer({
+      id: "shot-offscreen",
+      screenMesh: offscreenScreen,
+      layer: {
+        kind: "shot" as const,
+        x: 0,
+        y: 0,
+        width: 1,
+        height: 1,
+        shot: "corridor",
+        trimStart: 1.5,
+        rate: 0.5,
+        afterEnd: "hold" as const,
+        pixels: 64,
+      },
+      sourceDuration: 10,
+      prepareShot: (_shot: string, sec: number): number => sec,
+    });
+
+    try {
+      const sample = visibleMedia.update(cam, 2.0);
+      assert.equal(sample.visible, true);
+      assert.equal(sample.dark, false);
+      assert.equal(sample.sourceSecond, 2.5);
+      assert.equal(sample.frameIndex, 60);
+      assert.equal(sample.frame, "frame-60");
+      assert.equal(visibleMedia.decodedFrames, 1);
+
+      // Repeat read of same frame reuses decoded cache (still 1 decode!).
+      const repeat = visibleMedia.update(cam, 2.0);
+      assert.equal(repeat.frame, "frame-60");
+      assert.equal(visibleMedia.decodedFrames, 1);
+
+      // Depth 1 (screen inside shown shot) draws graphic background only (0 extra decodes).
+      const nested = visibleMedia.update(cam, 2.5, 1);
+      assert.equal(nested.backgroundOnly, true);
+      assert.equal(visibleMedia.decodedFrames, 1);
+
+      // Work proof: screens outside the picture prepare NO shot and decode NO frame!
+      const offFoot = offscreenMedia.update(cam, 2.0);
+      assert.equal(offFoot.visible, false);
+      assert.equal(offscreenMedia.decodedFrames, 0);
+      assert.equal(offscreenMedia.skippedOffscreen, 1);
+
+      const offSh = offscreenShot.update(cam, 2.0);
+      assert.equal(offSh.visible, false);
+      assert.equal(offscreenShot.preparedShots, 0);
+      assert.equal(offscreenShot.skippedOffscreen, 1);
+    } finally {
+      visibleMedia.dispose();
+      offscreenMedia.dispose();
+      offscreenShot.dispose();
+      visibleGeo.dispose();
+      (visibleScreen.material as THREE.Material).dispose();
+      (offscreenScreen.material as THREE.Material).dispose();
+    }
   });
 });
