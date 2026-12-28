@@ -1,7 +1,7 @@
 import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple, IAutoMovieHumanToothPlacement } from "@automovie/interface";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { beforeAll, describe, test } from "vitest";
 
 import { HUMAN_TEST_FACES } from "../../test/skin-rig/HUMAN_TEST_FACES";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
@@ -12,7 +12,10 @@ const ACCURACY: number = humanMouthAccuracy(1e-4);
 const TEETH: readonly IAutoMovieHumanToothPlacement[] = HUMAN_TEST_FACES.middle.mouth.teeth;
 
 describe("one mesh for all crowns of a kind", (): void => {
-  const meshOf: ReturnType<typeof meshHumanCrowns> = meshHumanCrowns(TEETH, ACCURACY);
+  let meshOf: ReturnType<typeof meshHumanCrowns>;
+  beforeAll(() => {
+    meshOf = meshHumanCrowns(TEETH, ACCURACY);
+  });
 
   test("has the same faces on every tooth of the kind", (): void => {
     const faces: Map<string, Set<Uint32Array>> = new Map();
@@ -33,4 +36,21 @@ describe("one mesh for all crowns of a kind", (): void => {
       assert.ok(Math.max(...off) <= 2 * ACCURACY, `${Math.max(...off)} mm off for ${2 * ACCURACY}`);
     },
   );
+});
+
+test("a worn canine stops at its own cut even beside a whole canine", () => {
+  const tooth = TEETH.find((t) => t.name === "upper.right.canine")!;
+  const wear = 1;
+  const worn = { ...tooth, crown: { ...tooth.crown, wear } };
+  const mesh = meshHumanCrowns([tooth, worn], ACCURACY);
+  for (const [crown, lost] of [[tooth, 0], [worn, wear]] as const) {
+    const { positions } = mesh(crown);
+    let reach = -Infinity;
+    for (let i = 0; i < positions.length; i += 3) {
+      const above = tooth.axis.reduce((total, direction, k) =>
+        total + direction * (positions[i + k]! - tooth.neck[k]!), 0);
+      reach = Math.max(reach, above);
+    }
+    assert.ok(Math.abs(reach - (tooth.crown.height - lost)) <= ACCURACY, JSON.stringify({ reach, lost }));
+  }
 });

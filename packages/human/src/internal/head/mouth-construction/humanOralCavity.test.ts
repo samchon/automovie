@@ -8,9 +8,15 @@ const { teeth, tongue, cavity, palate, pharynx }: IAutoMovieHumanOralAnatomy =
   createHumanSkinTubeFace().mouth;
 
 test("the cavity encloses the upper crowns beside it and the resting tongue", (): void => {
-  for (const { neck, out, crown, name } of teeth.filter((t) => t.jaw === "upper" && t.side === "right")) {
-    const section = cavity.find(({ x }) => x === neck[0]);
-    if (section) assert.ok(section.width > neck[2] + (out[2] * crown.depth) / 2, name);
+  const upper = teeth.filter((t) => t.jaw === "upper" && t.side === "right");
+  // All sections except the root of the tongue stand at tooth necks.
+  const stations = cavity.slice(0, -1);
+  assert.ok(stations.length > 0);
+  for (const section of stations) {
+    const beside = upper.filter(({ neck }) => section.x === neck[0]);
+    assert.ok(beside.length > 0, JSON.stringify(section));
+    for (const { neck, out, crown, name } of beside)
+      assert.ok(section.width > neck[2] + (out[2] * crown.depth) / 2, name);
   }
   for (const { y, up, down } of cavity) {
     assert.ok(y - down < tongue.floor);

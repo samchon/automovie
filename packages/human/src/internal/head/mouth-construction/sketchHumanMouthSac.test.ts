@@ -5,8 +5,8 @@ import { test } from "vitest";
 
 import { createHumanSkinTubeFace } from "../../test/skin-rig/createHumanSkinTubeFace";
 import { humanMouthAccuracy } from "../mouth/humanMouthAccuracy";
-import { buildHumanMouthPieces } from "./buildHumanMouthPieces";
 import { sketchHumanMouthSac } from "./sketchHumanMouthSac";
+import { sketchHumanTongue } from "./sketchHumanTongue";
 
 for (const scale of [0.8, 1, 1.15])
   test(`the lining holds the tongue and the front of the gums of a face of size ${scale}`, (): void => {
@@ -41,13 +41,14 @@ for (const scale of [0.8, 1, 1.15])
     };
     // Off the edges of the mesh, whose vertices can lie on the midline.
     const nudge: number = 1.234e-4;
-    const pieces: Map<string, number[]> =
-      new Map(buildHumanMouthPieces(mouth, 1e-4).map(({ name, positions: places }) => [name, places]));
-    const tongue: number[] = pieces.get("mouth.tongue")!;
+    const { positions: tongue } = AutoMovieGeometryLoftAssembly.mesh({
+      type: "part", name: "mouth.tongue",
+      sketch: sketchHumanTongue(mouth.tongue, humanMouthAccuracy(1e-4)),
+    });
     for (let i = 0; i < tongue.length; i += 3)
       assert.ok(
-        inside(1000 * tongue[i]!, 1000 * tongue[i + 1]! + nudge, 1000 * tongue[i + 2]! + nudge),
-        `the tongue leaves the lining at ${tongue.slice(i, i + 3).map((v) => 1000 * v)}`,
+        inside(tongue[i]!, tongue[i + 1]! + nudge, tongue[i + 2]! + nudge),
+        `the tongue leaves the lining at ${tongue.slice(i, i + 3)}`,
       );
     // The visible outer faces of the incisors and canines and of their gums.
     const depth = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
