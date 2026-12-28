@@ -45,7 +45,8 @@ export function prepareVolume(
     ];
     const six: number = dot(u, turns[0]);
     sizes[cell] = Math.abs(six) / 6;
-    if (Number.isFinite(six)) orientations[cell] = Math.sign(six);
+    // Signed volume can overflow to Infinity on huge coordinates; only bounded cells have a valid orientation.
+    if (Math.abs(six) < Infinity) orientations[cell] = Math.sign(six);
     if (six === 0) continue;
     for (const [k, turn] of turns.entries())
       for (let axis: number = 0; axis < 3; ++axis) {

@@ -27,9 +27,10 @@ export function findCellFault(
         first + cells[at + 2]!,
         first + cells[at + 3]!,
       );
-      const finite = Number.isFinite(six);
-      if (finite && sign * six > 0) continue;
-      const state = !finite ? "had a nonfinite signed volume" : six === 0 ? "collapsed" : "inverted";
+      // Signed cell volume can overflow to Infinity on large displacements.
+      const bounded: boolean = Math.abs(six) < Infinity;
+      if (bounded && sign * six > 0) continue;
+      const state = !bounded ? "had a nonfinite signed volume" : six === 0 ? "collapsed" : "inverted";
       return {
         value: second,
         reason: `In body ${volume.part.body}, tetrahedron ${cell} (source ${parents[cell]}) of volume "${volume.volume.id}" ${state} at step ${step} at second ${second}.`,

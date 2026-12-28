@@ -23,12 +23,8 @@ import { surfaceFault } from "./surfaceFault";
  */
 export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> {
   const known = new Map<IAutoMovieRigSolid, IShape>();
-  const lists = new WeakMap<readonly IAutoMovieRigSolid[] | IAutoMovieRigSolid, {
-    solids: IAutoMovieRigSolid[];
-    trees: (Float64Array | null)[];
-    cores: (Separation.ISeparationCore | null)[];
-    ball: Float64Array;
-  }>();
+  const singleLists = new Map<IAutoMovieRigSolid, IPreparedList>();
+  const multiLists = new Map<readonly IAutoMovieRigSolid[], IPreparedList>();
   return ({ links: stated }, temporary) => {
     const producer: string = "AutoMoviePhysicsClearancePreparing.prepare";
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
@@ -51,14 +47,14 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
         });
       // A carrier changes which turns matter, but never the local shape.
       const transient = temporary?.size && own.solids.some((solid) => temporary.has(solid));
-      let prior = transient ? undefined : lists.get(own.solids);
       // One solid fully identifies a list even if each carrier wraps it anew.
-      // Remember aliases weakly so discarded wrappers do not accumulate.
-      const single = !prior && !transient && own.solids.length === 1 ? own.solids[0] : undefined;
-      if (single) {
-        prior = lists.get(single);
-        if (prior) lists.set(own.solids, prior);
-      }
+      // Key singleton lists directly by the solid so discarded wrapper arrays are never retained.
+      const single = !transient && own.solids.length === 1 ? own.solids[0] : undefined;
+      const prior = transient
+        ? undefined
+        : single !== undefined
+          ? singleLists.get(single)
+          : multiLists.get(own.solids);
       const solids: IAutoMovieRigSolid[] = prior?.solids ?? [];
       links.push({ ...own, parent: isCarried ? parent : -1, solids });
       trees.push(prior?.trees ?? []);
@@ -150,9 +146,9 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
       );
       // Never retain the other links in this interval or a partial repair.
       if (!transient && errors.length === start) {
-        const saved = { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() };
-        lists.set(own.solids, saved);
-        if (single) lists.set(single, saved);
+        const saved: IPreparedList = { solids, trees: trees[link]!, cores: cores[link]!, ball: ball.slice() };
+        if (single !== undefined) singleLists.set(single, saved);
+        else multiLists.set(own.solids, saved);
       }
     }
     const value: AutoMoviePhysicsClearancePreparing.IPrepared = {
@@ -202,6 +198,13 @@ export function prepareClearanceSelections(): ReturnType<typeof AutoMoviePhysics
 interface IShape {
   readonly tree: Float64Array | null;
   readonly core: Separation.ISeparationCore | null;
+}
+
+interface IPreparedList {
+  readonly solids: IAutoMovieRigSolid[];
+  readonly trees: (Float64Array | null)[];
+  readonly cores: (Separation.ISeparationCore | null)[];
+  readonly ball: Float64Array;
 }
 
 /** The least size that a solid states, metres. One that states corners or a ground has none, which reads 0. */

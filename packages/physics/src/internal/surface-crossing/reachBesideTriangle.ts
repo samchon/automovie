@@ -34,7 +34,8 @@ export function reachBesideTriangle(
   const way: Point = less(to, from);
 
   function ask(share: number): void {
-    if (!(share > reach && share < 1)) return;
+    const strictlyInside: boolean = share > reach && share < 1;
+    if (!strictlyInside) return;
     const place: Point = [
       from[0] + share * way[0], from[1] + share * way[1], from[2] + share * way[2],
     ];

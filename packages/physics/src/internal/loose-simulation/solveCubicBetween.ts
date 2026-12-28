@@ -29,7 +29,8 @@ export function solveCubicBetween(
   if (before <= within) return (from + to) / 2;
 
   const tryCandidate = (raw: number): number | null => {
-    if (!(raw >= low && raw <= high)) return null;
+    const inside: boolean = raw >= low && raw <= high;
+    if (!inside) return null;
     let x: number = raw;
     let fx: number = valueAt(x);
     if (fx === 0) return x;

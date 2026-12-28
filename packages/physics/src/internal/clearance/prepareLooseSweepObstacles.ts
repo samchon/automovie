@@ -289,16 +289,19 @@ function apartByPlane(
   const y = (bz - az) * (cx - ax) - (bx - ax) * (cz - az);
   const z = (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
   const size = Math.sqrt(x * x + y * y + z * z);
-  if (!(size > 0) || !Number.isFinite(size)) return false;
-  const p = ax * x + ay * y + az * z;
-  const q = bx * x + by * y + bz * z;
-  const r = cx * x + cy * y + cz * z;
-  const start = from.x * x + from.y * y + from.z * z;
-  const end = to.x * x + to.y * y + to.z * z;
-  const scale = Math.max(1, reach, Math.abs(ax), Math.abs(ay), Math.abs(az),
-    Math.abs(bx), Math.abs(by), Math.abs(bz), Math.abs(cx), Math.abs(cy), Math.abs(cz),
-    Math.abs(from.x), Math.abs(from.y), Math.abs(from.z), Math.abs(to.x), Math.abs(to.y), Math.abs(to.z));
-  const margin = size * (reach + 64 * Number.EPSILON * scale);
-  return Math.min(start, end) - Math.max(p, q, r) > margin ||
-    Math.min(p, q, r) - Math.max(start, end) > margin;
+  // Cross products can overflow to Infinity on huge coordinates; defer uncertain planes to the walk.
+  if (size > 0 && size < Infinity) {
+    const p = ax * x + ay * y + az * z;
+    const q = bx * x + by * y + bz * z;
+    const r = cx * x + cy * y + cz * z;
+    const start = from.x * x + from.y * y + from.z * z;
+    const end = to.x * x + to.y * y + to.z * z;
+    const scale = Math.max(1, reach, Math.abs(ax), Math.abs(ay), Math.abs(az),
+      Math.abs(bx), Math.abs(by), Math.abs(bz), Math.abs(cx), Math.abs(cy), Math.abs(cz),
+      Math.abs(from.x), Math.abs(from.y), Math.abs(from.z), Math.abs(to.x), Math.abs(to.y), Math.abs(to.z));
+    const margin = size * (reach + 64 * Number.EPSILON * scale);
+    return Math.min(start, end) - Math.max(p, q, r) > margin ||
+      Math.min(p, q, r) - Math.max(start, end) > margin;
+  }
+  return false;
 }

@@ -95,7 +95,9 @@ export function findMeeting(
     const speed = bodySpeed + (motion?.speed ?? 0);
     const step = speed === 0 ? Infinity : Math.max(room(last), thick) / speed;
     const end = Math.min(motion?.end ?? until, last.second + step);
-    if (!(end > last.second) || !Number.isFinite(speed)) {
+    // Speed bounds can overflow to Infinity on degenerate rotations; report undecided if the step cannot advance.
+    const advances: boolean = end > last.second && speed < Infinity;
+    if (!advances) {
       given.report.tell(
         "undecided", last.second, "a finite travel bound",
         "The contact search could not bound the next movement of the solid.",

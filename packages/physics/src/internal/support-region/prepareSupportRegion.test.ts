@@ -48,7 +48,7 @@ function balanced(contacts: readonly Contact[], acceleration: Vector = REST): Re
 
 /** How far places reach along a level direction. */
 function farthest(points: readonly Vector[], heading: number): number {
-  return Math.max(...points.map((p) => Math.cos(heading) * p.x + Math.sin(heading) * p.z));
+  return Math.max(...points.map((p) => Math3.cos(heading) * p.x + Math3.sin(heading) * p.z));
 }
 
 function corners(region: Region): Vector[] {
@@ -214,7 +214,7 @@ describe("prepareSupportRegion", () => {
     verify(held, region);
     assert.equal(region.edges.length, 4);
     for (const { normal, offset } of region.edges)
-      assert.ok(nclose(offset, farthest(held.map(({ point }) => point), Math.atan2(normal.z, normal.x)), CLOSE));
+      assert.ok(nclose(offset, farthest(held.map(({ point }) => point), Math3.atan2(normal.z, normal.x)), CLOSE));
 
     const steep: Contact[] = slope(0.5 + 1e-4);
     const refused = read(steep);
@@ -335,11 +335,11 @@ describe("prepareSupportRegion", () => {
 
   test("a wedge is borne however hard it braces", () => {
     for (const angle of [Math.PI / 6, Math.PI / 360, Math.PI / 3600]) {
-      const walls: Contact[] = [1, -1].map((side) => bare(V.create(-side * 0.05, 0, 0), V.create(side * Math.cos(angle), Math.sin(angle), 0), 0));
+      const walls: Contact[] = [1, -1].map((side) => bare(V.create(-side * 0.05, 0, 0), V.create(side * Math3.cos(angle), Math3.sin(angle), 0), 0));
       const region: Region = balanced(walls);
       assert.equal(region.corners.length, 1);
       // Both walls lift only by the sine of their slope.
-      const push: number = WEIGHT / (2 * Math.sin(angle));
+      const push: number = WEIGHT / (2 * Math3.sin(angle));
       for (const force of region.corners[0]!.forces()) assert.ok(nclose(V.length(force), push, CLOSE * push));
     }
   });
@@ -433,7 +433,7 @@ describe("prepareSupportRegion", () => {
     verify(pulling, region);
     const turn: number = 0.7;
     function turned({ x, y, z }: Vector): Vector {
-      return V.create(Math.cos(turn) * x - Math.sin(turn) * z, y, Math.sin(turn) * x + Math.cos(turn) * z);
+      return V.create(Math3.cos(turn) * x - Math3.sin(turn) * z, y, Math3.sin(turn) * x + Math3.cos(turn) * z);
     }
     const reversed: Region = balanced([...pulling].reverse());
     const rotated: Region = balanced(pulling.map((contact) => (
@@ -532,7 +532,7 @@ describe("prepareSupportRegion", () => {
       let reads = 0;
       const contacts = Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n;
-        return bare(V.create(Math.cos(angle), 0, Math.sin(angle)), {
+        return bare(V.create(Math3.cos(angle), 0, Math3.sin(angle)), {
           get x() { ++reads; return 0; }, y: 1, z: 0,
         }, 0.6);
       });
@@ -578,7 +578,7 @@ describe("prepareSupportRegion", () => {
     const contacts: Contact[] = Array.from({ length: n }, (_, i) => {
       const angle: number = (2 * Math.PI * i) / n;
       return bare(
-        V.create(0.2 * Math.cos(angle), 0, 0.2 * Math.sin(angle)),
+        V.create(0.2 * Math3.cos(angle), 0, 0.2 * Math3.sin(angle)),
         {
           get x(): number {
             ++normalReads;
@@ -625,8 +625,8 @@ describe("prepareSupportRegion", () => {
       const normal = V.normalize(V.create(-0.25, 1, 0));
       const contacts = Array.from({ length: n }, (_, i) => {
         const angle = (2 * Math.PI * i) / n;
-        const x = Math.cos(angle);
-        return bare(V.create(x, x / 4, 2e-6 * Math.sin(angle)), normal, 0.8);
+        const x = Math3.cos(angle);
+        return bare(V.create(x, x / 4, 2e-6 * Math3.sin(angle)), normal, 0.8);
       });
       const props = { contacts, tolerance: TOLERANCE };
       const outline = Balance.prepareSupportOutline(props);

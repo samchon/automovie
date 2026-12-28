@@ -23,7 +23,8 @@ export function aimAtParting(
   if (open <= finest) return second;
   const share: number = (1 - loaded) / (beyond - loaded);
   // An unknown load fails this comparison too.
-  if (isSlow || open <= 2 * finest || !(loaded <= 1 && share <= 1))
+  const inRange: boolean = loaded <= 1 && share <= 1;
+  if (isSlow || open <= 2 * finest || !inRange)
     return begin + open / 2;
   return begin + Math.min(open - finest, Math.max(finest, open * share - finest / 2));
 }
