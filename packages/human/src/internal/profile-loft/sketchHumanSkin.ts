@@ -65,7 +65,7 @@ export function sketchHumanSkin(
       ...(parts?.features?.length ? { features: parts.features } : {}),
       ...(trunkSections.length ? { trunkSections } : {}),
     });
-    const features: ReturnType<typeof prepareHumanFeatures> = shared.features;
+    const features: ReturnType<typeof prepareHumanFeatures> = shared.features?.(notes);
     notes.push(...shared.featureNotes);
     const body = parts?.sections?.length
       ? prepareHumanSections(
@@ -76,6 +76,7 @@ export function sketchHumanSkin(
           factories,
           accuracyMm,
           notes,
+          { replay: shared },
         )
       : undefined;
     const trunk: IHumanTrunk = shared.trunk;

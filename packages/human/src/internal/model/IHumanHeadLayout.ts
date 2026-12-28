@@ -7,9 +7,11 @@ import type { IHumanHeadLayoutKey } from "./IHumanHeadLayoutKey";
 
 /** Laid trunk and head shared between jaw hinge derivation and skin construction. */
 export interface IHumanHeadLayout {
-  readonly features: ReturnType<typeof prepareHumanFeatures>;
+  readonly features: NonNullable<ReturnType<typeof prepareHumanFeatures>>["reportTo"] | undefined;
   readonly featureNotes: readonly IAutoMovieConstructionDiagnostic[];
   readonly sectionNotes: readonly IAutoMovieConstructionDiagnostic[];
+  /** First finding of each trunk selection, in declaration order. */
+  readonly sectionStarts: readonly number[];
   readonly trunk: IHumanTrunk;
   readonly trunkNotes: readonly IAutoMovieConstructionDiagnostic[];
   readonly head: IHumanHead;

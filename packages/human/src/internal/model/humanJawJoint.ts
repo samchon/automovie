@@ -92,7 +92,7 @@ export function humanJawJoint(
         ...(selections.length ? { features: selections } : {}),
         ...(sections.length ? { trunkSections: sections } : {}),
       });
-      features = shared.features;
+      features = shared.features?.(profiles);
       profiles.push(...shared.featureNotes);
       sectionNotes.push(...shared.sectionNotes);
       notes.push(...shared.headNotes);

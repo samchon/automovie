@@ -35,6 +35,7 @@ export function layHumanHeadLayout(
     featureNotes,
   );
   const sectionNotes: IAutoMovieConstructionDiagnostic[] = [];
+  const sectionStarts: number[] = [];
   const trunkForm: IHumanLimbForm | undefined = trunkSections?.length
     ? prepareHumanSections(
         joints,
@@ -44,6 +45,7 @@ export function layHumanHeadLayout(
         factories,
         accuracyMm,
         sectionNotes,
+        { record: sectionStarts },
       ).left.trunk
     : undefined;
   const floor: ReturnType<typeof floorHumanChin> = floorHumanChin(
@@ -69,9 +71,10 @@ export function layHumanHeadLayout(
     prepareHumanHeadForm(features),
   );
   return {
-    features,
-    featureNotes,
+    features: features?.reportTo,
+    featureNotes: Object.freeze(featureNotes),
     sectionNotes,
+    sectionStarts,
     trunk,
     trunkNotes,
     head: laidHead,

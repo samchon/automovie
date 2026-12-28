@@ -266,9 +266,7 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
 
     /** The plain face, and the one with these builders. */
     beforeAll((): void => {
-      const start = performance.now();
       const neck = layHumanTestNeck(joints, measures, head);
-      const fitted = performance.now();
       calls.length = 0;
       const features: ReturnType<typeof prepare> = prepare([choose("lids", "right"), choose("socket", "right"), choose("nostril", "right"),
         choose("lips"), choose("mouth"), choose("tongue")]);
@@ -280,20 +278,23 @@ describe.each(["smallWoman", "largeMan"] as const)("facial builders on the measu
           return neck.at(place, turn);
         },
       }, notes);
-      const laid = performance.now();
-      const beforeEdit = sections;
+      assert.ok(sections > 0);
       const selected = layHumanOpenings(plain.head, joints, measures, head, features);
       assert.equal(selected.head, plain.head);
       baseline = drawHumanOpenings(carrier, plain, head, []);
-      const drawn = performance.now();
       edited = drawHumanOpenings(carrier, selected, head, notes, undefined, undefined, factories, 0.00025, features);
-      const changed = performance.now();
+      // Both mouth registrations read the measured teeth and the finished
+      // lip curves. Neither needs another neck section or a new opening.
+      // Compare the work on the same head before and after each call.
+      const drawn = sections;
+      const openings = ["lids.right", "lips", "socket.right", "nostril.right"];
+      assert.deepEqual(calls, openings);
       before = registerHumanSkinFace(plain, joints, measures.sex, 0.00025).mouth;
+      assert.equal(sections, drawn);
+      assert.deepEqual(calls, openings);
       after = registerHumanSkinFace(selected, joints, measures.sex, 0.00025, undefined, notes, features).mouth;
-      console.log("COUNT facial builders", name, JSON.stringify({
-        neckMs: fitted - start, layoutMs: laid - fitted, plainMs: drawn - laid, editedMs: changed - drawn,
-        registerMs: performance.now() - changed, beforeEdit, totalSections: sections, calls,
-      }));
+      assert.equal(sections, drawn);
+      assert.deepEqual(calls, [...openings, "tongue", "mouth"]);
     });
 
     test("each is asked once, in the order of the drawing, and joins what lies beside it", (): void => {

@@ -42,6 +42,7 @@ export function prepareHumanFeatures(
   if (!choices.size) return undefined;
   const frame: Factories.IFeatureFrame = { joints, accuracyMm };
   function draw<K extends Region>(
+    destination: IAutoMovieConstructionDiagnostic[],
     region: K,
     side: AutoMovieBodySide | undefined,
     sites: Factories.IFeatureInput<K>["sites"],
@@ -59,7 +60,7 @@ export function prepareHumanFeatures(
     )!;
     const node: string = side === "right" ? region + ".right" : region;
     const report = (note: IAutoMovieConstructionDiagnostic): void => {
-      notes.push({ ...note, node });
+      destination.push({ ...note, node });
     };
     let original: Factories.IFeatureParts[K] | undefined;
     const measured = (): Factories.IFeatureParts[K] => {
@@ -84,18 +85,24 @@ export function prepareHumanFeatures(
     });
     return measured();
   }
-  return {
-    draw,
-    has: (region: Region): boolean =>
-      HUMAN_FEATURES[region]
-        ? choices.has(region + ".left") || choices.has(region + ".right")
-        : choices.has(region),
-  };
+  const has = (region: Region): boolean => HUMAN_FEATURES[region]
+    ? choices.has(region + ".left") || choices.has(region + ".right")
+    : choices.has(region);
+  // A shared layout keeps only this binder. A later drawing can use
+  // the same choices without writing into an earlier result.
+  const reportTo = (destination: IAutoMovieConstructionDiagnostic[]): IFeatures => ({
+    has,
+    reportTo,
+    draw: (region, side, sites, anatomical, valid) =>
+      draw(destination, region, side, sites, anatomical, valid),
+  });
+  return reportTo(notes);
 }
 
 type Region = Exclude<IAutoMovieHumanParts.Feature, "jaw" | "globe" | "teeth">;
 
 interface IFeatures {
+  readonly reportTo: (notes: IAutoMovieConstructionDiagnostic[]) => IFeatures;
   readonly has: (region: Region) => boolean;
   readonly draw: <K extends Region>(
     region: K,
