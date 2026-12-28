@@ -95,6 +95,25 @@ describe("Phases between changes", (): void => {
     assert.equal(phases.length, 2);
   });
 
+  test.each([128, 256])("the %i adjacent keys of a base and a path keep their own seconds", (count) => {
+    for (const type of ["base", "path"]) {
+      const begin = 2 ** 42;
+      const end = begin + count / 1024;
+      const times = [0, end, ...Array.from({ length: count + 1 }, (_, i) => begin + i / 1024)];
+      const moments = Int32Array.from([2, 1, ...times.slice(2).map((_, i) => i + 2)]);
+      let reads = 0;
+      const keyed = {
+        ...stated("keyed", 2, 1, [0], { type, pace: { type: "keyed" } }),
+        get moments() { ++reads; return moments; },
+      };
+      const answer = acceptStaged(divide({ bodies: [ground], statements: [keyed], seconds: times }));
+      assert.deepEqual([...answer.seconds], times);
+      assert.ok(reads > 0 && reads <= 8, String(reads));
+      // Merely sampling keyed motion makes no new contact phases.
+      assert.equal(answer.phases.length, 1);
+    }
+  });
+
   test("a time without a contact is a phase of its own", (): void => {
     const staging: IAutoMovieResolvedStaging = acceptStaged(readStaged({
       ...EXCAVATOR_DIGS_STAGING,
