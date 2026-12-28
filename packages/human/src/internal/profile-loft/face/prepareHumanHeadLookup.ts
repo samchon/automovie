@@ -51,17 +51,22 @@ export function prepareHumanHeadLookup(
     return (first, second) => grid[find(first, second)]!;
   }
   let find: ReturnType<typeof sample> | undefined;
-  const search = (
-    first: number,
-    second: number,
-  ): {
+  interface IResult {
+    readonly first: number;
+    readonly second: number;
     readonly nearest: INode;
     readonly nearestAway: number;
-    readonly slopes: ISlopes;
+    slopes?: ISlopes;
+    gradient?: readonly [number, number];
+    depth?: number;
     readonly fresh: boolean;
     readonly slopesAt: (node: INode) => ISlopes;
     readonly wayFrom: (node: INode, tangent: ISlopes) => readonly [number, number] | undefined;
-  } => {
+  }
+  let previous: IResult | undefined;
+  const search = (first: number, second: number): IResult => {
+    if (previous && Object.is(first, previous.first) && Object.is(second, previous.second))
+      return previous;
     find ??= sample();
     const away = (at: AutoMovieVector3Tuple): number => {
       const [x, y]: [number, number] = [at[a] - first, at[b] - second];
@@ -89,6 +94,10 @@ export function prepareHumanHeadLookup(
     };
     // The first derivatives depend only on this grid point. Keep them
     // with the node, never the target-dependent Broyden corrections.
+    if (nearestAway === 0) {
+      previous = { first, second, nearest, nearestAway, fresh: true, slopesAt, wayFrom, depth: nearest.at[along] };
+      return previous;
+    }
     nearest.slopes ??= slopesAt(nearest);
     let slopes: ISlopes = nearest.slopes;
     let fresh: boolean = true;
@@ -143,20 +152,32 @@ export function prepareHumanHeadLookup(
       } else if (fresh) share /= 4;
       else [slopes, fresh] = [slopesAt(nearest), true];
     }
-    return { nearest, nearestAway, slopes, fresh, slopesAt, wayFrom };
+    previous = { first, second, nearest, nearestAway, slopes, fresh, slopesAt, wayFrom };
+    return previous;
   };
   return {
     at: (first, second) => {
-      const { nearest, nearestAway, slopes, wayFrom } = search(first, second);
+      const result = search(first, second);
+      if (result.depth !== undefined) return result.depth;
+      const { nearest, nearestAway, wayFrom } = result;
+      const slopes = result.slopes!;
       // The short way that is left goes along the slope of the skin.
       const rest: readonly [number, number] | undefined = nearestAway < TANGENT_SQUARED
         ? wayFrom(nearest, slopes)
         : undefined;
-      return nearest.at[along] +
+      result.depth = nearest.at[along] +
         (rest ? rest[0] * slopes.byPlace[along] + rest[1] * slopes.byTurn[along] : 0);
+      return result.depth;
     },
     slope: (first, second) => {
-      const { nearest, slopes, fresh, slopesAt } = search(first, second);
+      const result = search(first, second);
+      if (result.gradient) return result.gradient;
+      const { nearest, fresh, slopesAt } = result;
+      let slopes = result.slopes;
+      if (!slopes) {
+        nearest.slopes ??= slopesAt(nearest);
+        slopes = nearest.slopes;
+      }
       // Broyden keeps secant slopes from the step; refresh the local tangent at
       // the converged point (one sample on the mirror plane, two elsewhere).
       const local: ISlopes = fresh
@@ -169,12 +190,13 @@ export function prepareHumanHeadLookup(
           : slopesAt(nearest);
       const { byPlace, byTurn } = local;
       const area: number = byPlace[a] * byTurn[b] - byPlace[b] * byTurn[a];
-      return Math.abs(area) < 1e-9
+      result.gradient = Math.abs(area) < 1e-9
         ? [0, 0]
         : [
             (byPlace[along] * byTurn[b] - byTurn[along] * byPlace[b]) / area,
             (byTurn[along] * byPlace[a] - byPlace[along] * byTurn[a]) / area,
           ];
+      return result.gradient;
     },
   };
 }

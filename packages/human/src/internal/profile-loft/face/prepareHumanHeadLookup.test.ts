@@ -69,3 +69,48 @@ test.each(["front", "side"] as const)("the %s lookup shares only the initial tan
   assert.equal(read(0.5), first);
   assert.equal(reads - again, 1);
 });
+
+test.each([8, 16])("Index head samples once and reuse the last inverse at a fixed target — the tangent at each of %i just located points needs only its two differences", (count) => {
+  let reads = 0;
+  const lookup = prepareHumanHeadLookup((p, turn): AutoMovieVector3Tuple => {
+    ++reads;
+    return [100 * p, turn, 100 * p + 2 * turn];
+  }, "front");
+  assert.equal(reads, 0);
+  let slopes = 0;
+  let repeated = 0;
+  for (let i = 0; i < count; ++i) {
+    const y = 4 * i + 0.25;
+    const first = lookup.at(112, y);
+    assert.ok(Math.abs(first - (112 + 2 * y)) < 0.001);
+    const before = reads;
+    const [dx, dy] = lookup.slope(112, y);
+    slopes += reads - before;
+    assert.ok(Math.abs(dx - 1) < 0.001 && Math.abs(dy - 2) < 0.001);
+    const after = reads;
+    assert.equal(lookup.at(112, y), first);
+    repeated += reads - after;
+  }
+  assert.ok(slopes <= 2 * count && repeated === 0, JSON.stringify({ slopes, repeated }));
+});
+
+test.each([8, 16])("Index head samples once and reuse the last inverse at a fixed target — depth at %i exact nodes has no slope cost until a tangent is requested", (count) => {
+  let reads = 0;
+  const lookup = prepareHumanHeadLookup((p, turn) => {
+    ++reads;
+    return [p, turn, p + turn];
+  }, "front");
+  const origin = 1.1;
+  lookup.at(origin, 0);
+  const cold = reads;
+  for (let i = 1; i <= count; ++i)
+    assert.equal(lookup.at(origin, 4 * i), origin + 4 * i);
+  const depth = reads - cold;
+  const before = reads;
+  const slope = lookup.slope(origin, 4 * count);
+  assert.ok(slope.every((v) => Math.abs(v - 1) < 0.001));
+  assert.ok(reads - before <= 2);
+  const after = reads;
+  assert.deepEqual(lookup.slope(origin, 4 * count), slope);
+  assert.ok(depth === 0 && reads === after, JSON.stringify({ depth, repeated: reads - after }));
+});
