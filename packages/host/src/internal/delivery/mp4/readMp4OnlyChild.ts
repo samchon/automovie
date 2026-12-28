@@ -1,5 +1,5 @@
 import type { IMp4Box } from "./IMp4Box";
-import { readMp4Children } from "./readMp4Children";
+import { listMp4Children } from "./listMp4Children";
 
 /**
  * Select the one optional child of a type, refusing repetition; `undefined`
@@ -31,11 +31,9 @@ export function readMp4OnlyChild(
   type: string,
   optional?: true,
 ): IMp4Box | undefined {
-  const found: IMp4Box[] = (parent.children ?? readMp4Children(
-    buffer,
-    parent.start,
-    parent.end,
-  )).filter((box: IMp4Box): boolean => box.type === type);
+  const found: IMp4Box[] = listMp4Children(buffer, parent).filter(
+    (box: IMp4Box): boolean => box.type === type,
+  );
   if (found.length > 1) throw new Error("repeated " + type + " box");
   if (found[0] === undefined && optional !== true)
     throw new Error("missing " + type + " box");

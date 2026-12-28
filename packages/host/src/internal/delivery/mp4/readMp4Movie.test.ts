@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { writeMp4Box } from "../../test/mp4/writeMp4Box";
 import { writeMp4Movie } from "../../test/mp4/writeMp4Movie";
@@ -69,6 +69,28 @@ describe("readMp4Movie", () => {
       { segmentDuration: 300n, mediaTime: -1n, mediaRateInteger: 1, mediaRateFraction: 0 },
       { segmentDuration: 900n, mediaTime: 2048n, mediaRateInteger: 0, mediaRateFraction: 0 },
     ]);
+  });
+
+  test("decodes the header of each box once, however many of its fields are read", () => {
+    const track: Buffer = sound({ name: "해설", edits: [[300, 0]] });
+    const movie: Buffer = writeMp4Movie(1000, track, track);
+    // A box is decoded by a view that begins at it, so its place is the view's.
+    const views = vi.spyOn(Buffer.prototype, "subarray");
+    let places: number[];
+    try {
+      assert.equal(readMp4Movie({ fileType: undefined, movie }).tracks.length, 2);
+      places = views.mock.calls.flatMap((range, index: number): number[] => {
+        const [start, end] = range.map(Number) as [number, number];
+        return views.mock.contexts[index] === movie && end - start <= 16
+          ? [start]
+          : [];
+      });
+    } finally {
+      views.mockRestore();
+    }
+    // The two tracks alone hold their header, media, name and edits each.
+    assert.ok(places.length > 8, `${places.length} boxes`);
+    assert.deepEqual(places, [...new Set(places)]);
   });
 
   test("refuses a file without a movie box and a fragmented file by name", () => {

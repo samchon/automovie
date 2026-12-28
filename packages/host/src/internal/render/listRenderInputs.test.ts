@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
-import * as path from "node:path";
-import { describe, test } from "vitest";
+import nodePath, * as path from "node:path";
+import { describe, test, vi } from "vitest";
 
 import { hashText } from "../file/hashText";
 import { listRenderInputs } from "./listRenderInputs";
@@ -16,6 +17,35 @@ describe("listRenderInputs", () => {
           ["media/sky.bin", hashText("sky")],
           ["src/film.ts", hashText("film")],
         ],
+      );
+    });
+  });
+
+  test("compares the outputs with the production once, not with every file", async () => {
+    await withProduction(async (root: string): Promise<void> => {
+      for (let i: number = 0; i < 40; ++i)
+        await fs.writeFile(path.join(root, "src", `beat-${i}.ts`), String(i));
+      const outputs: readonly string[] = [
+        path.join(root, "media", "automovie"),
+        path.join(root, "absent"),
+        path.dirname(root),
+      ];
+      const relative = vi.spyOn(nodePath, "relative");
+      syncBuiltinESMExports();
+      try {
+        const rows = await listRenderInputs(root, outputs);
+        assert.equal(rows.length, 42);
+        assert.ok(rows.every(([file]): boolean => !file.startsWith("media/automovie")));
+        assert.equal(relative.mock.calls.length, outputs.length);
+      } finally {
+        relative.mockRestore();
+        syncBuiltinESMExports();
+      }
+      // Windows gives one folder to every case of its name.
+      const other: string = path.join(root, "media", "AUTOMOVIE");
+      assert.equal(
+        (await listRenderInputs(root, [other])).some(([file]): boolean => file.startsWith("media/automovie")),
+        process.platform !== "win32",
       );
     });
   });

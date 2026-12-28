@@ -3,7 +3,7 @@ import type { IMp4File } from "./IMp4File";
 import type { IMp4Movie } from "./IMp4Movie";
 import type { IMp4Track } from "./IMp4Track";
 import type { IMp4TrackClock } from "./IMp4TrackClock";
-import { readMp4Children } from "./readMp4Children";
+import { listMp4Children } from "./listMp4Children";
 import { readMp4Field } from "./readMp4Field";
 import { readMp4OnlyChild } from "./readMp4OnlyChild";
 import { readMp4SampleEntry } from "./readMp4SampleEntry";
@@ -43,7 +43,7 @@ export function readMp4Movie(file: IMp4File): IMp4Movie {
     },
     timescale: readMp4TrackClock(movie, readMp4OnlyChild(movie, root, "mvhd"))
       .timescale,
-    tracks: readMp4Children(movie, root.start, root.end)
+    tracks: listMp4Children(movie, root)
       .filter((box: IMp4Box): boolean => box.type === "trak")
       .map((box: IMp4Box): IMp4Track => readTrack(movie, box)),
   };
@@ -61,7 +61,6 @@ function readTrack(movie: Buffer, track: IMp4Box): IMp4Track {
     readMp4OnlyChild(movie, media, "minf"),
     "stbl",
   );
-  table.children = readMp4Children(movie, table.start, table.end);
   const clock: IMp4TrackClock = readMp4TrackClock(movie, mediaHeader);
 
   // tkhd: the matrix follows the duration, two reserved words, layer, alternate

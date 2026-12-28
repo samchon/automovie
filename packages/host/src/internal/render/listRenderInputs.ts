@@ -4,7 +4,6 @@ import * as path from "node:path";
 
 import type { InstalledFileHash } from "../file/InstalledFileHash";
 import { createInstalledFileHash } from "../file/createInstalledFileHash";
-import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 
 /**
  * Hash every file below a production that a render could read: its code, props
@@ -26,38 +25,39 @@ export async function listRenderInputs(
   outputs: readonly string[],
   hash: InstalledFileHash = createInstalledFileHash(),
 ): Promise<readonly (readonly [file: string, digest: string])[]> {
-  const skipped: readonly string[] = outputs.filter(
-    (folder: string): boolean => !isProductionCheckPathWithin(folder, root),
+  // The walk comes from above, so it meets an output at the folder itself. One
+  // that holds the production has no name below it, and is never met.
+  const skipped: ReadonlySet<string> = new Set(
+    outputs.map((folder: string): string =>
+      foldCase(path.relative(root, folder).split(path.sep).join("/")),
+    ),
   );
   const rows: (readonly [string, string])[] = [];
   const visited: Set<string> = new Set();
-  async function walk(folder: string): Promise<void> {
+  async function walk(folder: string, within: string): Promise<void> {
     const actual: string = await fs.realpath(folder);
     if (visited.has(actual)) return;
     visited.add(actual);
     for (const name of await fs.readdir(folder)) {
       if (name === ".git" || name === "node_modules") continue;
+      const place: string = within + name;
+      if (skipped.has(foldCase(place))) continue;
       const file: string = path.join(folder, name);
-      if (
-        skipped.some((output: string): boolean =>
-          isProductionCheckPathWithin(output, file),
-        )
-      )
-        continue;
       const digest: string | null = await hash(file);
-      if (digest !== null)
-        rows.push([
-          path.relative(root, file).split(path.sep).join("/"),
-          digest,
-        ]);
-      else if (await isFolder(file)) await walk(file);
+      if (digest !== null) rows.push([place, digest]);
+      else if (await isFolder(file)) await walk(file, `${place}/`);
     }
   }
-  await walk(root);
+  await walk(root, "");
   return rows.sort(
     (a: readonly [string, string], b: readonly [string, string]): number =>
       AutoMovieGeometryText.compareCodeUnits(a[0], b[0]),
   );
+}
+
+/** Windows takes two spellings that differ in case for one file. */
+function foldCase(place: string): string {
+  return process.platform === "win32" ? place.toLowerCase() : place;
 }
 
 /** A link without a target is neither a file nor a folder. */

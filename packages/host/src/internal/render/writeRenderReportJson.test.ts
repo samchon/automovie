@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHook, type AsyncHook } from "node:async_hooks";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -7,68 +8,71 @@ import { describe, test } from "vitest";
 import { writeRenderReportJson } from "./writeRenderReportJson";
 
 describe("writeRenderReportJson", (): void => {
-  test("writes pretty JSON for normal reports and falls back to compact and streamed JSON on RangeError", async (): Promise<void> => {
+  /** Run with the name of a file in a folder of its own. */
+  async function withFile(run: (file: string) => Promise<void>): Promise<void> {
     const dir: string = await fs.mkdtemp(
       path.join(os.tmpdir(), "automovie-report-json-"),
     );
     try {
-      const payload = {
+      await run(path.join(dir, "report.json"));
+    } finally {
+      await fs.rm(dir, { recursive: true });
+    }
+  }
+
+  /** A report whose whole text fails once, as one longer than V8's longest string does. */
+  function tooLong(report: unknown): { toJSON(): unknown } {
+    let attempts: number = 0;
+    return {
+      toJSON(): unknown {
+        if (++attempts === 1) throw new RangeError("Invalid string length");
+        return report;
+      },
+    };
+  }
+
+  test("indents a report that one string holds, and writes a longer one as the same data in pieces", async (): Promise<void> => {
+    await withFile(async (file: string): Promise<void> => {
+      const report = {
         subject: "film",
         count: 3,
         empty: null,
         nested: [{ ok: true, label: 'quote"here' }, "tail"],
+        large: "해".repeat(70_000),
       };
+      await writeRenderReportJson(file, report);
+      assert.equal(await fs.readFile(file, "utf8"), JSON.stringify(report, null, 2) + "\n");
+      await writeRenderReportJson(file, tooLong(report));
+      assert.equal(await fs.readFile(file, "utf8"), JSON.stringify(report) + "\n");
+      await assert.rejects(
+        writeRenderReportJson(file, { toJSON: (): never => { throw new Error("broken"); } }),
+        /broken/u,
+      );
+    });
+  });
 
-      // 1. Normal path writes two-space indented JSON with trailing newline.
-      const normalFile: string = path.join(dir, "normal.json");
-      await writeRenderReportJson(normalFile, payload);
-      const normalText: string = await fs.readFile(normalFile, "utf8");
-      assert.equal(normalText, JSON.stringify(payload, null, 2) + "\n");
-
-      // 2. First RangeError falls back to compact JSON.stringify.
-      let compactAttempts: number = 0;
-      const compactFile: string = path.join(dir, "compact.json");
-      await writeRenderReportJson(compactFile, {
-        toJSON(): unknown {
-          compactAttempts++;
-          if (compactAttempts === 1)
-            throw new RangeError("Invalid string length");
-          return payload;
-        },
-      });
-      const compactText: string = await fs.readFile(compactFile, "utf8");
-      assert.equal(compactAttempts, 2);
-      assert.equal(compactText, JSON.stringify(payload) + "\n");
-
-      // 3. Repeated RangeError streams compact JSON directly to disk, matching JSON semantics.
-      let streamAttempts: number = 0;
-      const streamFile: string = path.join(dir, "streamed.json");
-      const rich = {
-        ...payload,
-        omittedUndefined: undefined,
-        omittedFn: (): void => {},
-        withToJson: {
-          toJSON(): { inner: number } {
-            return { inner: 42 };
-          },
-        },
-        arrayWithUndefined: [1, undefined, null, "x"],
-        large: "a".repeat(70_000),
+  test("waits for the disk by the length of the text, and not for each value", async (): Promise<void> => {
+    await withFile(async (file: string): Promise<void> => {
+      const report = {
+        frames: Array.from({ length: 5_000 }, (_: unknown, at: number) => ({ at, view: ["front", at / 7] })),
+        times: Array.from({ length: 50_000 }, (_: unknown, at: number): number => at / 24),
       };
-      await writeRenderReportJson(streamFile, {
-        toJSON(): unknown {
-          streamAttempts++;
-          if (streamAttempts <= 2)
-            throw new RangeError("Invalid string length");
-          return rich;
+      const text: string = JSON.stringify(report) + "\n";
+      let promises: number = 0;
+      const hook: AsyncHook = createHook({
+        init: (_: number, type: string): void => {
+          if (type === "PROMISE") ++promises;
         },
-      });
-      const streamedText: string = await fs.readFile(streamFile, "utf8");
-      assert.equal(streamAttempts, 3);
-      assert.equal(streamedText, JSON.stringify(rich) + "\n");
-      assert.deepEqual(JSON.parse(streamedText), JSON.parse(JSON.stringify(rich)));
-    } finally {
-      await fs.rm(dir, { recursive: true });
-    }
+      }).enable();
+      try {
+        await writeRenderReportJson(file, tooLong(report));
+      } finally {
+        hook.disable();
+      }
+      assert.equal(await fs.readFile(file, "utf8"), text);
+      // A piece costs a few promises of the file system, and the report holds 65,000 values.
+      const pieces: number = Math.ceil(text.length / 65_536);
+      assert.ok(promises <= 100 * (pieces + 3), `${promises} promises for ${pieces} pieces`);
+    });
   });
 });
