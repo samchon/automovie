@@ -30,9 +30,11 @@ export function refineDelivery(
   if (!adaptive.length) return true;
   const slotCount: number = slots.length;
   const samples: Map<number, readonly Float64Array[]> = new Map();
-  // The common case finishes after local refinement, without a shared grid.
-  let grid: number[] | undefined;
-  function read(slot: number, time: number): Float64Array | IAutoMovieExportError {
+  function read(
+    slot: number,
+    time: number,
+    sharedGrid?: number[],
+  ): Float64Array | IAutoMovieExportError {
     let rows: readonly Float64Array[] | undefined = samples.get(time);
     if (!rows) {
       const frame: readonly Float64Array[] | null = sample(time);
@@ -47,7 +49,7 @@ export function refineDelivery(
         rows = picked;
       }
       samples.set(time, rows);
-      grid?.push(time);
+      sharedGrid?.push(time);
     }
     return rows[slot]!;
   }
@@ -85,7 +87,7 @@ export function refineDelivery(
   // Each track splits an interval at most once. When every track split
   // every such interval, none survives for a peer to check.
   if (!foreign && divisions === distinct * adaptive.length) return true;
-  grid = [...samples.keys()];
+  const grid: number[] = [...samples.keys()];
   let ordered: number = 0;
   const clocks = new Map<IDeliveryTrack, number[]>();
   let dirty: Set<number> | undefined;
@@ -115,7 +117,7 @@ export function refineDelivery(
           track,
           start,
           track.tolerance!,
-          (t: number) => read(slot, t),
+          (t: number) => read(slot, t, grid),
           name,
           tell,
           split,
