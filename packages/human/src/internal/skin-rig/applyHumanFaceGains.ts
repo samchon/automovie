@@ -32,7 +32,7 @@ export function applyHumanFaceGains(
       const across = reflectHumanShape(other, partners);
       if (!across) continue;
       // A positional tolerance in metres says nothing about a normal.
-      if (across.normals !== null || target.normals != null) {
+      if (across.normals !== null || (target.normals !== null && target.normals !== undefined)) {
         if (!across.normals || !target.normals || across.indices.length !== target.indices!.length ||
             across.normals.length !== target.normals.length ||
             !across.indices.every((vertex, row) => vertex === target.indices![row]) ||
