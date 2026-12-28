@@ -136,6 +136,7 @@ export function auditDeliveryContent(
       continue;
     }
 
+    const positions: Map<IAutoMovieDeliveryContentAudit.Detector, [number, number]> = new Map();
     for (const observation of stream.observations) {
       const { detector, start } = observation;
       const end = observation.end ?? stream.end;
@@ -166,12 +167,18 @@ export function auditDeliveryContent(
       )
         continue;
 
+      let position: [number, number] | undefined = positions.get(detector);
+      if (!position) {
+        position = [0, 0];
+        positions.set(detector, position);
+      }
       for (const piece of classifyDeliveryInterval(
         { start, end: usableEnd },
         allowances.get(detector) ?? [],
         drawn === undefined || drawn === null
           ? drawn
           : (drawn.get(detector) ?? []),
+        position,
       )) {
         if (
           piece.outcome !== "intentional" &&
