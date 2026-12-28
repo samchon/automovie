@@ -5,6 +5,7 @@ import { describe, test } from "vitest";
 import { createHumanLipSheets } from "../test/skin-rig/createHumanLipSheets";
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
+import { prepareHumanLipSegments } from "./prepareHumanLipSegments";
 import { prepareHumanLipSeal } from "./prepareHumanLipSeal";
 
 type Sheets = ReturnType<typeof createHumanLipSheets>;
@@ -40,6 +41,81 @@ function raised({ positions, lower }: Sheets, height: number): number[] {
 }
 
 describe("prepareHumanLipSeal", (): void => {
+  test.each([16, 32])("walks local folds without revisiting distant segments at %i stations", (n) => {
+    const straight = Array.from({ length: n }, (_, i) => i);
+    const folded = straight.slice();
+    folded[n / 2 + 1] = n / 2 - 1;
+    const vertical = straight.slice();
+    vertical[n / 2] = n / 2 - 1;
+    for (const stations of [straight, folded, vertical, straight]) {
+      let reads = 0;
+      const index = prepareHumanLipSegments(new Proxy(stations, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+          return Reflect.get(target, key);
+        },
+      }));
+      for (let pass = 0; pass < 2; ++pass) {
+        index.restart();
+        for (let z = 0; z < n; ++z) {
+          const brute: number[] = [];
+          for (let k = 1; k < n; ++k) {
+            const a = stations[k - 1]!;
+            const b = stations[k]!;
+            if (Math.min(a, b) <= z && z <= Math.max(a, b)) brute.push(k);
+          }
+          assert.deepEqual(index.at(z), brute);
+        }
+      }
+      // Includes preparation, two walks and the extra entries at a fold.
+      // Restarting every segment at every event would cost 4*n*(n-1).
+      assert.ok(reads <= 24 * n, JSON.stringify({ n, reads }));
+    }
+  });
+
+  test.each([16, 32])("Check lip separation at changes of the nearest folded rim segment among %i stations", (n) => {
+    const positions = Array.from({ length: 2 * n }, (_, i) => [
+      0, i < n ? 0.001 : 0, (i % n) / 1000,
+    ]).flat();
+    const seal = prepareHumanLipSeal({
+      upper: LIP, lower: LIP, positions, indices: [], lining: new Uint8Array(n * 2),
+      rimSides: new Int8Array(n * 2).fill(1).fill(-1, n),
+    });
+    assert.ok(seal);
+    const start = n / 2;
+    const checks: number[] = [];
+    for (const direction of [1, -1]) {
+      const flat = positions.slice();
+      for (let i = 0; i < n; ++i) flat[3 * i + 1] = -0.001;
+      for (let i = 0; i < 2 * n; ++i) flat[3 * i + 2]! *= direction;
+      const fold = flat.slice();
+      fold[3 * (start + 1) + 1] = -0.002;
+      fold[3 * (start + 2) + 1] = -0.002;
+      fold[3 * (start + 2) + 2] = fold[3 * start + 2]!;
+      fold[3 * (start + 3) + 2] = fold[3 * (start + 1) + 2]!;
+      // Across the turn the three positive gaps in mm are 1+t, 2
+      // and 2-t. Their minimum is greatest at the tie t=1/2.
+      for (const pose of [flat, fold, flat]) {
+        let reads = 0;
+        checks.push(seal.crossing(new Proxy(pose, {
+          get(target, key) {
+            if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+            return Reflect.get(target, key);
+          },
+        })));
+        assert.equal(reads, 6 * n);
+      }
+      // The independent 3D envelope also sees both deep vertices.
+      assert.equal(seal.separation(fold), 0.002);
+    }
+    nearGaps(checks, [1, 1.5, 1, 1, 1.5, 1]);
+    function nearGaps(values: number[], millimetres: number[]): void {
+      values.forEach((gap, i) => assert.ok(
+        Math.abs(gap * 1000 - millimetres[i]!) < 1e-12, JSON.stringify(values),
+      ));
+    }
+  });
+
   describe("Reject single sided lip masks early and share repeated face adjacency", () => {
     test.each([16, 32])("rejects %i single-sided rim sites before sorting or reading the face", (count) => {
       const work = { sides: 0, coordinates: 0 };

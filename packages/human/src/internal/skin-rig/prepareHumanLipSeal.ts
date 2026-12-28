@@ -6,6 +6,7 @@ import {
 
 import { HUMAN_LIP_CLOSURE } from "./HUMAN_LIP_CLOSURE";
 import type { IHumanLipSeal } from "./IHumanLipSeal";
+import { prepareHumanLipSegments } from "./prepareHumanLipSegments";
 import { sampleHumanLipWays } from "./sampleHumanLipWays";
 
 /**
@@ -228,7 +229,7 @@ export function prepareHumanLipSeal(input: {
 
   /** Keep separate lips apart at the places where they cross in this pose. */
   function part(posed: ArrayLike<number>, out: Float64Array): void {
-    const { from, to, readPair, ordered } = prepare(posed);
+    const { from, to, readPair, ordered } = prepare(posed, "part");
     const stations: number[] = deduplicate(ordered);
     if (stations.length < 2) {
       out.fill(0);
@@ -320,8 +321,8 @@ export function prepareHumanLipSeal(input: {
   }
   let closure: IHumanLipSeal["close"] | undefined;
 
-  /** Each extremum of a linear gap lies at a station of one of the two lips. */
-  function prepare(posed: ArrayLike<number>) {
+  /** Include every station where the nearest pair can change. */
+  function prepare(posed: ArrayLike<number>, metric: "part" | "crossing" | "separation") {
     const top = prepareEdge(posed, upperLine);
     const bottom = prepareEdge(posed, lowerLine);
     const from: number = Math.max(top.low, bottom.low);
@@ -364,23 +365,24 @@ export function prepareHumanLipSeal(input: {
       }
       return best !== undefined;
     }
-    return { from, to, ordered, readPair, top, bottom };
+    const limit = splitFolds(top, bottom, ordered, metric);
+    return { from, to, ordered, readPair, top, bottom, limit };
   }
 
   return {
     vertices,
     edges,
     crossing: (posed: ArrayLike<number>): number => {
-      const { ordered, readPair } = prepare(posed);
-      let worst: number = 0;
+      const { ordered, readPair, limit } = prepare(posed, "crossing");
+      let worst: number = limit;
       for (const z of ordered) {
         if (readPair(z, pair)) worst = Math.max(worst, pair[3]! - pair[1]!);
       }
       return worst;
     },
     separation: (posed: ArrayLike<number>): number => {
-      const { ordered, readPair, top, bottom } = prepare(posed);
-      let worst: number = 0;
+      const { ordered, readPair, top, bottom, limit } = prepare(posed, "separation");
+      let worst: number = limit;
       for (const z of ordered)
         if (readPair(z, pair)) worst = Math.max(worst,
           AutoMovieGeometryMath.hypot(pair[0]! - pair[2]!, pair[1]! - pair[3]!));
@@ -551,27 +553,13 @@ function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
     stations.reverse();
     points.reverse();
   }
-  let rising: boolean = true;
-  let lowFold: number = Infinity;
-  let highFold: number = -Infinity;
-  for (let i: number = 1; i < stations.length; ++i) {
-    const a: number = stations[i - 1]!;
-    const b: number = stations[i]!;
-    if (a < b) continue;
-    if (a > b) rising = false;
-    lowFold = Math.min(lowFold, b);
-    highFold = Math.max(highFold, a);
-  }
+  const segments = prepareHumanLipSegments(stations);
   const hits: [number, number][] = [];
-  let start: number = 1;
   function at(z: number): readonly [number, number][] {
     hits.length = 0;
-    if (rising) while (start < points.length && stations[start]! < z) ++start;
-    for (let k: number = start; k < points.length; ++k) {
-      if (rising && z < stations[k - 1]!) break;
+    for (const k of segments.at(z)) {
       const [x, y, a] = points[backwards ? k : k - 1]!;
       const [u, v, b] = points[backwards ? k - 1 : k]!;
-      if (z < Math.min(a, b) || z > Math.max(a, b)) continue;
       if (a === b) {
         if (backwards) hits.push([u, v], [x, y]);
         else hits.push([x, y], [u, v]);
@@ -582,12 +570,137 @@ function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
     }
     return backwards ? hits.reverse() : hits;
   }
+  function span(z: number, next: number): IGap[] {
+    const rows: IGap[] = [];
+    for (const k of segments.at(z)) {
+      const [x, y, a] = points[backwards ? k : k - 1]!;
+      const [u, v, b] = points[backwards ? k - 1 : k]!;
+      if (Math.max(a, b) < next) continue;
+      const start = (z - a) / (b - a);
+      const end = (next - a) / (b - a);
+      rows.push({
+        x0: x + start * (u - x), y0: y + start * (v - y),
+        x1: x + end * (u - x), y1: y + end * (v - y),
+      });
+    }
+    return backwards ? rows.reverse() : rows;
+  }
   return {
-    stations, points, lowFold, highFold,
+    stations, points, span, restart: segments.restart,
+    lowFold: segments.lowFold, highFold: segments.highFold,
     low: Math.min(...stations),
     high: Math.max(...stations),
     at,
   };
+}
+
+/** One affine difference (lower minus upper) on a station interval. */
+interface IGap {
+  readonly y0: number;
+  readonly y1: number;
+  readonly x0: number;
+  readonly x1: number;
+}
+
+interface IPiece {
+  readonly gap: IGap;
+  end: number;
+}
+
+/**
+ * Merge the lower envelopes of absolute height. Each overlap has at most
+ * two changes of owner, at roots of the sum or difference. Keep the earlier
+ * authored pair over a whole tied interval.
+ */
+function nearest(gaps: readonly IGap[], start = 0, end = gaps.length): IPiece[] {
+  if (end - start === 1) return [{ gap: gaps[start]!, end: 1 }];
+  const mid = (start + end) >>> 1;
+  const left = nearest(gaps, start, mid);
+  const right = nearest(gaps, mid, end);
+  const result: IPiece[] = [];
+  let from = 0;
+  let i = 0;
+  let j = 0;
+  while (i < left.length && j < right.length) {
+    const a = left[i]!;
+    const b = right[j]!;
+    const to = Math.min(a.end, b.end);
+    const p = a.gap;
+    const q = b.gap;
+    const cuts = [to];
+    for (const sign of [-1, 1]) {
+      const u = p.y0 + sign * q.y0;
+      const v = p.y1 + sign * q.y1;
+      if (u === v) continue;
+      const t = u / (u - v);
+      if (from < t && t < to) cuts.push(t);
+    }
+    for (const next of cuts.sort((x, y) => x - y)) {
+      if (from === next) continue;
+      const t = (from + next) / 2;
+      const gap = Math.abs((1 - t) * p.y0 + t * p.y1) <= Math.abs((1 - t) * q.y0 + t * q.y1)
+        ? p : q;
+      const last = result.at(-1);
+      if (last?.gap === gap) last.end = next;
+      else result.push({ gap, end: next });
+      from = next;
+    }
+    if (a.end === to) ++i;
+    if (b.end === to) ++j;
+  }
+  return result;
+}
+
+/**
+ * Split a folded span at changes of the nearest pair. At a switch or
+ * turning station the exact tie may select a different point from either
+ * one-sided limit. A linear height and the norm of a linear vector take
+ * their maxima at the ends of each piece.
+ */
+function splitFolds(
+  top: ReturnType<typeof prepareEdge>,
+  bottom: ReturnType<typeof prepareEdge>,
+  ordered: number[],
+  metric: "crossing" | "separation" | "part",
+): number {
+  const low = Math.min(top.lowFold, bottom.lowFold);
+  const high = Math.max(top.highFold, bottom.highFold);
+  if (low > high) return 0;
+  const extra: number[] = [];
+  let worst = 0;
+  for (let i = 1; i < ordered.length; ++i) {
+    const z = ordered[i - 1]!;
+    const next = ordered[i]!;
+    if (next < low || z > high) continue;
+    const upper = top.span(z, next);
+    const lower = bottom.span(z, next);
+    if (!upper.length || !lower.length) continue;
+    const gaps: IGap[] = [];
+    for (const a of upper)
+      for (const b of lower)
+        gaps.push({ y0: b.y0 - a.y0, y1: b.y1 - a.y1, x0: b.x0 - a.x0, x1: b.x1 - a.x1 });
+    let start = 0;
+    for (const { gap, end } of nearest(gaps)) {
+      if (end < 1) {
+        const cut = z + end * (next - z);
+        if (cut > z && cut < next && cut !== extra.at(-1)) extra.push(cut);
+      }
+      if (metric !== "part")
+        for (const t of [start, end]) {
+          const height = (1 - t) * gap.y0 + t * gap.y1;
+          worst = Math.max(worst, metric === "crossing" ? height :
+            AutoMovieGeometryMath.hypot((1 - t) * gap.x0 + t * gap.x1, height));
+        }
+      start = end;
+    }
+  }
+  top.restart();
+  bottom.restart();
+  if (extra.length) {
+    for (const cut of extra) ordered.push(cut);
+    ordered.sort((a, b) => a - b);
+  }
+  return worst;
 }
 
 /**
