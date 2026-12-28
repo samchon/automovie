@@ -88,8 +88,8 @@ export namespace AutoMovieMotionWalk {
 
     /**
      * What it holds on the ground, where that is another thing than what the walk states for all
-     * parts. When neither states it, a whole sole rolls from the heel to the toes within 15 degrees,
-     * and a part gives as much as its flesh and the joint over it.
+     * parts. When neither states it, a whole sole lies flat, and a part gives as much as its flesh
+     * and the joint over it. A foot rolls over its parts, as in {@link ROLLS}.
      */
     readonly hold?: IAutoMovieDirections;
   }
@@ -423,12 +423,12 @@ export namespace AutoMovieMotionWalk {
         ...marks.flatMap(({ side, to, waits, lift, leans }, index) => [
           ...(index === 0 ? [] : [beat(`off${index + 1}`, waits ?? overlap)]),
           beat(`mid${index + 1}`, swing, { sets: `off${index + 1}`, named: [{ frame: soleOf(side), in: mixed(before(side, index), to), place: { x: 0, y: lift, z: 0 }, spread: spreads.sole }] }),
-          beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, spread: spreads.over } }),
+          beat(`land${index + 1}`, swing, { root: { frame: onPart(body), in: mixed(before(otherOf(side), index), to, leans), place: { x: 0, z: 0 }, facing: 0, leans: 0, tips: 0, spread: spreads.over } }),
         ]),
       ],
       contacts: feet.stands.map(({ side, step, number, leaves }): IContact => {
         const span = { from: step === null ? "begin" : `land${number}`, to: leaves === null ? null : `off${leaves}`, sets: null };
-        if (step !== null) return { a: step.to, b: soleOf(side), hold: treads.WALKED, ...span };
+        if (step !== null) return { a: step.to, b: soleOf(side), hold: treads.HOLDS.Sole, ...span };
         const support: IAutoMovieFrameReference | undefined = ground ?? rests?.[side];
         return support === undefined ? treads({ body, stood, part: `${side}Sole`, span }) : { a: support, b: soleOf(side), hold: keptFrom(stood), ...span };
       }),

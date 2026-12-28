@@ -268,8 +268,7 @@ export namespace walkHelpers {
       const lands: string = step === null ? "begin" : `land${after}`;
       const follows: AutoMovieBodySide | undefined = steps[after]?.side;
       const bearing = (
-        { part, bears, hold = holds ??
-        (part === "Sole" ? treads.WALKED : undefined) }: AutoMovieMotionWalk.ITread,
+        { part, bears, hold = holds }: AutoMovieMotionWalk.ITread,
       ): readonly IContact[] => {
         const down = (
           from: string,
@@ -383,8 +382,7 @@ export namespace walkHelpers {
     /** A part of a sole on the ground, so far ahead of where it stood. */
     const down = (
       side: AutoMovieBodySide,
-      { part, hold = holds ??
-      (part === "Sole" ? treads.WALKED : undefined) }: AutoMovieMotionWalk.ITread,
+      { part, hold = holds }: AutoMovieMotionWalk.ITread,
       ahead: sized.IShare,
     ): Pick<IContact, "a" | "b" | "hold"> => {
       const { a, b, hold: kept } = treads({

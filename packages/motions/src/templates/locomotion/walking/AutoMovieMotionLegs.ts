@@ -36,7 +36,11 @@ const { act, at } = labelled("Legs");
 export namespace AutoMovieMotionLegs {
   /** The order of the feet and the number of passes. */
   export interface IOrder {
-    /** The sites of the feet, each with the share of a pass by which it is later than the pass. */
+    /**
+     * The sites of the feet, each with the share of a pass by which it is later than the pass. A foot
+     * meets the ground in the one point of its site, such as a hoof or a claw. One that rolls over a
+     * flat sole walks by `AutoMovieMotionWalk`.
+     */
     readonly feet: Readonly<Record<string, number>>;
     readonly passes: number;
   }
@@ -172,7 +176,7 @@ export namespace AutoMovieMotionLegs {
     });
   }
 
-  /** A foot stays on its place and rolls over its toe as the leg goes back. */
+  /** A foot stays on the one point in which it meets the ground, and its leg tips over that point as it goes back. */
   export const STANDS: IAutoMovieDirections = {
     x: ZERO,
     y: ZERO,

@@ -24,7 +24,6 @@ import { walkSteps } from "../../../internal/test/walkSteps";
 import { AutoMovieMotionContact } from "../../../primitives/contact/AutoMovieMotionContact";
 import { AutoMovieMotionPassage } from "../../../primitives/passage/AutoMovieMotionPassage";
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
-import { AutoMovieMotionLegs } from "./AutoMovieMotionLegs";
 import { AutoMovieMotionWalk } from "./AutoMovieMotionWalk";
 
 useStageCompiler();
@@ -97,6 +96,20 @@ test("a foot rolls heel-to-toes where nothing is stated, and follows a stated ro
 test("a stated hold is that of every part", (): void => {
   const hold = walkHelpers.parts({ ...walk, body: "a", stood: STAGE_START, on: "Sole" }).contacts(null)[0]!.hold;
   for (const contact of contactsOf({ steps: walk.steps, hold })) assert.deepEqual(contact.hold, hold);
+});
+
+test("a sole that bears as a whole lies flat on a walk, in even steps and on marks, and a foot tips only over an edge", (): void => {
+  const place = worldAt({ x: 0, y: 0, z: 0.4 });
+  const marks = AutoMovieMotionWalk.onMarks({ id: "marks", from: STAGE_START, body: "a", seconds: 0.6, shared: 0.25, loads: 0.3, marks: [{ side: "left", to: place, lift: 0.06 }] });
+  const { ends } = walkHelpers.cycle({ ...EVEN, on: "Sole", body: "a", stood: STAGE_START, begins: "walks/begin", stops: "walks/end", by: "scene", step: 0.5, passes: 2, seconds: 0.5, shared: 0.2, lifts: 0.05 });
+  const landed = findStatement(marks, "way/touch2", "relation");
+  assert.deepEqual(landed.a, place);
+  for (const hold of [contactsOf({ steps: walk.steps, on: "Sole" }).at(-1)!.hold, ends[0].contacts[0].hold, landed.hold])
+    for (const turn of ["turnX", "turnZ"] as const) assert.deepEqual(hold?.[turn], { type: "held", value: 0 }, turn);
+  const [heel, pads] = ["leftHeel", "leftToePads"].map((part) =>
+    contactsOf({ steps: walk.steps }).find(({ b }) => JSON.stringify(b) === JSON.stringify(onPart("a", part))) ?? assert.fail(part));
+  assert.equal(heel!.hold?.turnX?.type, "open");
+  assert.equal(pads!.hold?.turnX?.type, "bounded");
 });
 
 /** The turn to the left that the beats state for a frame, by the name of the beat. */
@@ -231,7 +244,7 @@ const stepsEvenly = (count: number): Parameters<typeof playActs>[0] => ({
   statements: [AutoMovieMotionPassage.steps({
     ...walkHelpers.cycle({
       ...EVEN, shared: 0.22, body: { id: "walker", names: { leftSole: "foot0", rightSole: "foot1" } }, stood: STAGE_START, begins: "walks/begin", stops: "walks/end",
-      by: "scene", step: 0.16, passes: count / 2, seconds: 0.5, on: "Sole", hold: AutoMovieMotionLegs.STANDS, lifts: 0.02,
+      by: "scene", step: 0.16, passes: count / 2, seconds: 0.5, on: "Sole", lifts: 0.02,
     }),
     id: "walks", from: STAGE_START,
   })],

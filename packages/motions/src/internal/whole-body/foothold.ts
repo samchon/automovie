@@ -40,16 +40,6 @@ export function foothold(
   return { a: placed, b: site, hold: hold ?? foothold.HOLDS[end], ...span };
 }
 export namespace foothold {
-  /** What a sole holds that is walked over: the heel strikes first and leaves first. */
-  export const WALKED: IAutoMovieDirections = {
-    x: ZERO,
-    y: ZERO,
-    z: ZERO,
-    turnX: bounded(15),
-    turnY: bounded(5),
-    turnZ: bounded(5),
-  };
-
   /** What the pads of the toes hold while the foot stands up over them. */
   export const TUCKED: IAutoMovieDirections = {
     x: ZERO,
@@ -74,7 +64,11 @@ export namespace foothold {
 
   /** What each part holds under a foot that is down. */
   export const HOLDS: Readonly<Record<End, IAutoMovieDirections>> = {
-    /** A sole that bears as a whole lies flat. Where the heel comes up, the toe pads alone bear. */
+    /**
+     * A sole that bears as a whole lies flat. A foot that rolls stands on the edge about which it
+     * rolls, so its heel bears first and its toe pads last, each as a part of its own. Tipped about
+     * its middle, a sole would have an edge below the ground.
+     */
     Sole: { ...END, turnX: ZERO, turnY: bounded(5), turnZ: ZERO },
 
     /** The foot tips over its heel as the toes come up. */

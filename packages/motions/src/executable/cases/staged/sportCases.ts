@@ -113,7 +113,7 @@ function starts(): IStagedCase {
   }));
   // The ball of the foot presses the lower half of its plate, with the toes down the plate and the heel free behind.
   const presses = (side: AutoMovieBodySide, plate: "front" | "rear", span: Pick<IContact, "from" | "to" | "sets">): IContact =>
-    ({ a: shifted(facing(onPart("blocks", plate)), { z: 0.05 }), b: onPart("a", `${side}ToePads`), hold: foothold.WALKED, ...span });
+    ({ a: shifted(facing(onPart("blocks", plate)), { z: 0.05 }), b: onPart("a", `${side}ToePads`), hold: foothold.HOLDS.ToePads, ...span });
   return setCase("sport-sprint-start", {
     positions: [
       { name: "folds", arrives: 0.9, hips: limbs.metres({ y: -0.52, z: -0.16 }), chest: limbs.metres({ z: 0.16 }), arms: HANGING, hands: onSides.FREE },
