@@ -68,8 +68,11 @@ export namespace AutoMovieArchetypeMixer {
     /** Upward lift limit in degrees (`[0, leverLift]`). Default `30`. */
     readonly leverLift?: Measure;
 
-    /** Body and spout material. Default `"steel"`. */
-    readonly material?: string;
+    /** Material of the mixer. Default `"brass"`. */
+    readonly material?: "aluminium" | "brass" | "stainlessSteel" | "steel";
+
+    /** Mass of the whole hollow mixer in kilograms. Default `1.5`, an estimate. */
+    readonly mass?: number;
 
     /** Optional water stream channel and output. Omitting produces no stream channel. */
     readonly stream?: IStream;

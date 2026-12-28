@@ -2,9 +2,12 @@ import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
+import { declareRobotArmPart } from "../../../internal/part-templates/interior/declareRobotArmPart";
 import { FITTING_DETAILS } from "../../../internal/prop-detail/FITTING_DETAILS";
 import { ROBOT_ARM_COLORS } from "../../../internal/robot-arm/ROBOT_ARM_COLORS";
 import { ROBOT_ARM_REFERENCE } from "../../../internal/robot-arm/ROBOT_ARM_REFERENCE";
@@ -150,4 +153,27 @@ export namespace AutoMovieArchetypeRobotArm {
 
   /** One layout to pass to {@link create}; its sizes are estimates. */
   export const REFERENCE: IMeasures = ROBOT_ARM_REFERENCE;
+
+  /**
+   * What a robot arm part is made to: any size over {@link REFERENCE}. Those of {@link Lesser}
+   * follow an estimated share where they are left out.
+   */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a robot arm as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under the axis of the waist.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRobotArmPart(params);
+  }
 }

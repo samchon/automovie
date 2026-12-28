@@ -3,10 +3,13 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareBeerTapPart } from "../../../internal/part-templates/interior/declareBeerTapPart";
 import { BEER_TAP_BANDS } from "../../../internal/plumbing-fixtures/BEER_TAP_BANDS";
 import { BEER_TAP_COLORS } from "../../../internal/plumbing-fixtures/BEER_TAP_COLORS";
 import { BEER_TAP_UNITS } from "../../../internal/plumbing-fixtures/BEER_TAP_UNITS";
@@ -153,4 +156,24 @@ export namespace AutoMovieArchetypeBeerTap {
     pull: 40,
     mass: 5,
   } as const;
+
+  /** What a beer tower part is made to: any size over {@link BANDS} and {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a beer tower as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is in the middle of its foot on the counter.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareBeerTapPart(params);
+  }
 }

@@ -7,7 +7,9 @@ import type {
 
 import type { IPartFixture } from "./IPartFixture";
 import type { IPartMember } from "./IPartMember";
+import type { IPartOutlet } from "./IPartOutlet";
 import type { IPartPlace } from "./IPartPlace";
+import type { PartMeasure } from "./PartMeasure";
 
 /**
  * A thing as rigid members, each laid where it stands at rest in one frame of the whole model.
@@ -27,6 +29,9 @@ export interface IPartMechanism {
   /** Coordinates that move no member, such as a brake or a catch. Each is a public control. */
   readonly channels?: NonNullable<IAutoMovieModelRig["channels"]>;
 
+  /** Openings out of which a liquid runs, each by one of the channels. */
+  readonly outlets?: Readonly<Record<string, IPartOutlet>>;
+
   /** What ties its coordinates to each other. */
   readonly couplings?: readonly IAutoMovieModelCoupling[];
 
@@ -39,7 +44,7 @@ export interface IPartMechanism {
   readonly guides?: readonly IAutoMoviePartGuide[];
 
   /** Mass of the whole in kilograms, whose rest goes to the solids that are `allocated`. */
-  readonly totalKg?: number;
+  readonly totalKg?: PartMeasure;
 
   /** High-detail forms in the frames of their solids, by `<member>-<solid>`. */
   readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;

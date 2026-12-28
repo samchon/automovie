@@ -1,6 +1,7 @@
 import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
 import type { IPartPlace } from "./IPartPlace";
+import type { IPartRoad } from "./IPartRoad";
 import type { IPartSolid } from "./IPartSolid";
 
 /** One rigid body of a mechanism with all that is fixed to it. */
@@ -19,4 +20,7 @@ export interface IPartMember {
 
   /** Its public mounting places. */
   readonly ports?: Readonly<Record<string, IPartPlace>>;
+
+  /** The round surfaces by which it rolls as its joint turns, published as bands. */
+  readonly treads?: Readonly<Record<string, IPartRoad>>;
 }

@@ -21,6 +21,12 @@ export interface IPartReading {
   /** Assert that no such state of the controls is admitted. */
   readonly refuses: (...states: readonly Readonly<Record<string, number>>[]) => void;
 
+  /** Assert that each state stands by itself, but that no move from the first one leads to it. */
+  readonly locks: (
+    from: Readonly<Record<string, number>>,
+    ...states: readonly Readonly<Record<string, number>>[]
+  ) => void;
+
   /** Assert the bounds at rest. */
   readonly spans: (low: IPartFixture.Triple, high: IPartFixture.Triple) => void;
 

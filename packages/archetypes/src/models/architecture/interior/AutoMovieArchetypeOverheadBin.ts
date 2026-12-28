@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
@@ -12,6 +14,7 @@ import { OVERHEAD_BIN_COLORS } from "../../../internal/overhead-bin/OVERHEAD_BIN
 import { OVERHEAD_BIN_REFERENCE } from "../../../internal/overhead-bin/OVERHEAD_BIN_REFERENCE";
 import { OVERHEAD_BIN_UNITS } from "../../../internal/overhead-bin/OVERHEAD_BIN_UNITS";
 import { createOverheadBinArchetype } from "../../../internal/overhead-bin/createOverheadBinArchetype";
+import { declareOverheadBinPart } from "../../../internal/part-templates/interior/declareOverheadBinPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares an overhead luggage bin with a lifting door. */
@@ -140,4 +143,36 @@ export namespace AutoMovieArchetypeOverheadBin {
   /** One layout. Its sizes are estimates that an author can state over. */
   export const REFERENCE: Readonly<Record<AuthoredDimension, number>> =
     OVERHEAD_BIN_REFERENCE;
+
+  /** What an overhead bin part is made to: any size over {@link REFERENCE}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<
+        Record<
+          Exclude<AuthoredDimension, "mass" | "cornerRadius" | "latchTravel">,
+          IAutoMovieModelDeclaration.IBind<number, string>
+        >
+      >
+    > {
+    /** Its mass when empty, kilograms. */
+    readonly mass?: number;
+
+    /** How far the latch goes in, metres. */
+    readonly latchTravel?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare an overhead bin as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the site `latchFace` on the latch. Its `base` port is on the floor
+   * under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareOverheadBinPart(params);
+  }
 }

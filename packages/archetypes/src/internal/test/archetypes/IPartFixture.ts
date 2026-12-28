@@ -5,11 +5,12 @@ import type { IAutoMovieModelProducts } from "@automovie/interface";
 export interface IPartFixture {
   readonly compiler: AutoMovieCompiler;
 
-  /** Pose a part and read where a public port stands. */
+  /** Pose a part, alone or as it moves there from other values, and read where a public port stands. */
   readonly port: (
     id: string,
     port: string,
     values?: Readonly<Record<string, number>>,
+    from?: Readonly<Record<string, number>>,
   ) => IPartFixture.IPort;
 
   /** Bounds of what is drawn at rest, metres. */

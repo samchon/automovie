@@ -2,11 +2,13 @@ import { AutoMovieCompiler } from "@automovie/compiler";
 import type {
   IAutoMoviePartAssembly,
   IAutoMoviePartModel,
+  IAutoMoviePartPort,
   IAutoMoviePartUse,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
 import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeMixer as M } from "./AutoMovieArchetypeMixer";
@@ -72,5 +74,62 @@ test("carries lift without rotating the outlet", () => {
   }
 });
 
-// Open until AC22/AC24 land compiler.parts.prepare pose evaluation on empty turret pivot frames.
-test.todo("rotates the empty turret pivot and lifts the lever while keeping the spout mouth stationary");
+test("turns and lifts the lever of a mixer over a still mouth", (): void =>
+  readPart(M.compose(), (mixer) => {
+    assert.ok(Math.abs(mixer.weigh().mass - 1.5) <= 1e-9);
+    mixer.stands("mouth", [0, 0.11, 0.14], [0, -1, 0]);
+    // The free half of a lever 110 mm long that starts 24 mm behind the axis.
+    mixer.stands("grip", [0, 0.176, 0.0585], [0, 1, 0]);
+    for (const tap of [-45, 45])
+      mixer.shifts("grip", { tap }, [
+        Math.sign(tap) * 0.0585 * Math.SQRT1_2,
+        0,
+        0.0585 * (Math.SQRT1_2 - 1),
+      ]);
+    // The lift turns about the back of the body, 82.5 mm behind the grip and 16 mm under it.
+    const cosine = Math.sqrt(0.75);
+    mixer.shifts("grip", { lift: 30 }, [
+      0,
+      0.016 * cosine + 0.0825 * 0.5 - 0.016,
+      0.0825 * cosine - 0.016 * 0.5 - 0.0825,
+    ]);
+    mixer.shifts("mouth", { tap: 45, lift: 30 }, [0, 0, 0]);
+    mixer.refuses({ tap: 45.1 }, { lift: 30.1 }, { pouring: 0 });
+  }));
+
+test("changes one deck without its sibling", (): void => {
+  const weights: number[] = [];
+  const place = (x: number, accepts: "base" | "support"): IAutoMoviePartPort => ({
+    frame: { xyz: [x, 0, 0], xyzw: [0, 0, 0, 1] },
+    accepts,
+  });
+  for (const width of [0.9, 1.2])
+    readPart(
+      A.assemble({
+        base: "bay",
+        uses: {
+          bay: A.use(
+            A.frame({
+              base: place(0, "base"),
+              near: place(0, "support"),
+              far: place(1.5, "support"),
+            }),
+          ),
+          washbasin: A.use(M.deck({ width: 0.55, depth: 0.45 })),
+          kitchen: A.use(M.deck({ width, depth: 0.55 })),
+        },
+        joins: {
+          washbasin: A.fixed(A.ref("bay", "near"), A.ref("washbasin", "base")),
+          kitchen: A.fixed(A.ref("bay", "far"), A.ref("kitchen", "base")),
+        },
+        ports: { base: A.ref("bay", "base"), mouth: A.ref("washbasin", "mouth") },
+      }),
+      (bay) => {
+        // The mouth is 0.11 m over the slab of 0.04 m, on whose foot the deck stands.
+        bay.stands("mouth", [0, 0.15, -0.025], [0, -1, 0]);
+        weights.push(bay.weigh().mass);
+      },
+    );
+  // The slab grows by 0.3 by 0.04 by 0.55 m of 2400 kilograms per cubic metre.
+  assert.ok(Math.abs(weights[1]! - weights[0]! - 15.84) <= 1e-9);
+});

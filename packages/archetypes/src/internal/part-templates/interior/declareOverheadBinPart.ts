@@ -1,0 +1,180 @@
+import type { IAutoMoviePartAssembly } from "@automovie/interface";
+
+import { AutoMovieArchetypeOverheadBin as OverheadBin } from "../../../models/architecture/interior/AutoMovieArchetypeOverheadBin";
+import { quotient } from "../../authored-measures/quotient";
+import type { IPartSolid } from "../mechanism/IPartSolid";
+import type { PartMeasure } from "../mechanism/PartMeasure";
+import type { PartPoint } from "../mechanism/PartPoint";
+import { blockSolid } from "../mechanism/blockSolid";
+import { boxSolid } from "../mechanism/boxSolid";
+import { catching } from "../mechanism/catching";
+import { declareMechanismPart } from "../mechanism/declareMechanismPart";
+import { facing } from "../mechanism/facing";
+import { heft } from "../mechanism/heft";
+import { minus } from "../mechanism/minus";
+import { padContact } from "../mechanism/padContact";
+import { passageContact } from "../mechanism/passageContact";
+import { plus } from "../mechanism/plus";
+import { sized } from "../mechanism/sized";
+import { times } from "../mechanism/times";
+
+type Dimension = Exclude<
+  OverheadBin.AuthoredDimension,
+  "mass" | "cornerRadius" | "latchTravel"
+>;
+
+/** Shares of half the height of the door at which the boards that close its ends stop. */
+const STEPS = [0.6, 0.85] as const;
+
+/**
+ * Declare a bin that opens toward `+Z`, whose bulging door hangs from its top edge until its latch
+ * is pressed.
+ *
+ * Seen from the end, the door is an arc of a circle through both edges of the opening.
+ */
+export function declareOverheadBinPart(
+  params: OverheadBin.IPartParams = {},
+): IAutoMoviePartAssembly {
+  const {
+    mass = OverheadBin.REFERENCE.mass,
+    latchTravel = OverheadBin.REFERENCE.latchTravel,
+    build,
+    drawings,
+    ...stated
+  } = params;
+  const { release } = { ...OverheadBin.BUILD, ...build };
+  const size = sized<Dimension>(OverheadBin.REFERENCE, stated);
+  const { width, height, depth, wall, bulge, mountHeight, latchDepth } = size;
+  const x: PartMeasure = times(0.5, width);
+  const front: PartMeasure = times(0.5, depth);
+  // The shell stops behind the edge of the shut door.
+  const lip: PartMeasure = minus(front, wall);
+  const half: PartMeasure = times(0.5, height);
+  const top: PartMeasure = plus(mountHeight, height);
+  const middle: PartMeasure = plus(mountHeight, half);
+  const floor: PartMeasure = plus(mountHeight, wall);
+  const inner: PartMeasure = minus(width, times(2, wall));
+  // The circle through the foot, the middle and the head of the door.
+  const radius: PartMeasure = times(
+    0.5,
+    plus(bulge, { operator: "/", left: squared(half), right: bulge }),
+  );
+  const sunk: PartMeasure = minus(radius, bulge);
+  const spread: PartMeasure = { function: "asin", of: quotient(half, radius) };
+  const cheeks: Record<string, IPartSolid> = {};
+  STEPS.forEach((step, index) => {
+    // The deepest board that lies within the arc over its height, from the lip of the shell.
+    const high: PartMeasure = times(step, half);
+    const reach: PartMeasure = plus(
+      minus({ function: "sqrt", of: minus(squared(minus(radius, wall)), squared(high)) }, sunk),
+      wall,
+    );
+    for (const [side, sign] of [
+      ["Left", 0.5],
+      ["Right", -0.5],
+    ] as const)
+      cheeks[`cheek${side}${index}`] = boxSolid(
+        "polycarbonate",
+        [wall, times(2, high), reach],
+        [times(sign, minus(width, wall)), middle, plus(lip, times(0.5, reach))],
+        heft(0.05),
+      );
+  });
+  const face: PartMeasure = plus(front, bulge);
+  const latch: PartPoint = [0, middle, plus(face, latchDepth)];
+  return declareMechanismPart({
+    members: {
+      body: {
+        solids: {
+          floor: blockSolid(
+            "polycarbonate",
+            [times(-1, x), mountHeight, times(-1, front)],
+            [x, floor, lip],
+            heft(1.6),
+          ),
+          roof: blockSolid(
+            "polycarbonate",
+            [times(-1, x), minus(top, wall), times(-1, front)],
+            [x, top, lip],
+            heft(1.6),
+          ),
+          back: blockSolid(
+            "polycarbonate",
+            [times(-1, x), floor, times(-1, front)],
+            [x, minus(top, wall), minus(wall, front)],
+            heft(1.2),
+          ),
+          left: blockSolid(
+            "polycarbonate",
+            [minus(x, wall), floor, minus(wall, front)],
+            [x, minus(top, wall), lip],
+            heft(0.6),
+          ),
+          right: blockSolid(
+            "polycarbonate",
+            [times(-1, x), floor, minus(wall, front)],
+            [minus(wall, x), minus(top, wall), lip],
+            heft(0.6),
+          ),
+        },
+        sites: {
+          mouth: passageContact(
+            [inner, minus(height, times(2, wall))],
+            [0, floor, lip],
+            facing("+y", "-x"),
+          ),
+          inside: padContact([inner, minus(depth, times(2, wall))], [0, floor, 0], facing("+y")),
+        },
+      },
+      doorHinge: {
+        joint: {
+          type: "hinge",
+          at: [0, top, front],
+          turn: facing("-x"),
+          range: [0, size.doorTravel],
+        },
+        solids: {
+          shell: {
+            material: "polycarbonate",
+            at: [times(-1, x), middle, minus(front, sunk)],
+            // About `+X`, with the front at 90 degrees.
+            turn: facing("+x", "-y"),
+            shape: {
+              type: "tube",
+              arc: { from: minus(90, spread), to: plus(90, spread) },
+              stations: [
+                { y: 0, outer: radius, inner: minus(radius, wall) },
+                { y: width, outer: radius, inner: minus(radius, wall) },
+              ],
+            },
+            ...heft(3),
+          },
+          ...cheeks,
+        },
+      },
+      latch: {
+        on: "doorHinge",
+        joint: { type: "slide", at: latch, turn: facing("-z"), range: [0, latchTravel] },
+        solids: {
+          button: boxSolid(
+            "abs",
+            // It stands in half the wall of the door.
+            [size.latchWidth, size.latchHeight, plus(latchDepth, times(0.5, wall))],
+            [0, middle, plus(face, times(0.5, latchDepth), times(-0.25, wall))],
+            heft(0.05),
+          ),
+        },
+        sites: {
+          latchFace: padContact([size.latchWidth, size.latchHeight], latch, facing("+z")),
+        },
+      },
+    },
+    couplings: [catching("doorHinge", "latch", release * latchTravel)],
+    totalKg: mass,
+    drawings,
+  });
+}
+
+function squared(length: PartMeasure): PartMeasure {
+  return { operator: "*", left: length, right: length };
+}

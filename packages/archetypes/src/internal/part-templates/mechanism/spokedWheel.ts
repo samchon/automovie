@@ -1,0 +1,64 @@
+import type { IPartSolid } from "./IPartSolid";
+import type { ISpokedWheelForm } from "./ISpokedWheelForm";
+import type { PartMeasure } from "./PartMeasure";
+import type { PartPoint } from "./PartPoint";
+import { facing } from "./facing";
+import { minus } from "./minus";
+import { plus } from "./plus";
+import { product } from "./product";
+import { tilted } from "./tilted";
+import { times } from "./times";
+import { tubeSolid } from "./tubeSolid";
+
+/**
+ * The solids of a wheel that one can look through: a tyre, its rim, a bored hub, and spokes at
+ * equal turns between the hub and the rim, the first one upright.
+ *
+ * @param axis The axis of the model along which the axle lies: `x` for a wheel that rolls ahead.
+ * @param wheel Its place, its sizes and what it is made of.
+ */
+export function spokedWheel(
+  axis: "x" | "z",
+  wheel: ISpokedWheelForm,
+): Readonly<Record<string, IPartSolid>> {
+  const { centre, radius, build, materials, weights = {} } = wheel;
+  const [x, y, z] = centre;
+  const seat: PartMeasure = minus(radius, build.tyre);
+  const well: PartMeasure = minus(seat, build.rim);
+  const turn = facing(axis === "x" ? "+x" : "+z");
+  const ring = (
+    of: "tyre" | "rim",
+    outer: PartMeasure,
+    inner: PartMeasure,
+    length: PartMeasure,
+  ): IPartSolid => {
+    const back: PartMeasure = times(-0.5, length);
+    const at: PartPoint = axis === "x" ? [plus(x, back), y, z] : [x, y, plus(z, back)];
+    return tubeSolid(materials[of], [outer, inner], length, at, { ...weighing(weights[of]), turn });
+  };
+  const spoke = (order: number): IPartSolid => {
+    const angle: number = (360 * order) / build.spokes;
+    const up: PartMeasure = plus(y, product(build.hub, { function: "cos", of: angle }));
+    // About `x` a spoke leans ahead, and about `z` toward `-x`.
+    const aside: PartMeasure = product(build.hub, { function: "sin", of: angle });
+    return tubeSolid(
+      materials.spoke,
+      [build.spoke, 0],
+      minus(well, build.hub),
+      axis === "x" ? [x, up, plus(z, aside)] : [minus(x, aside), up, z],
+      { ...weighing(weights.spoke), turn: tilted(axis, angle) },
+    );
+  };
+  return {
+    tyre: ring("tyre", radius, seat, build.width),
+    rim: ring("rim", seat, well, build.width),
+    hub: ring("rim", build.hub, build.axle, build.hubLength),
+    ...Object.fromEntries(
+      Array.from({ length: build.spokes }, (_, order) => [`spoke${order}`, spoke(order)]),
+    ),
+  };
+}
+
+function weighing(weight: IPartSolid["weight"]): Pick<IPartSolid, "weight"> {
+  return weight === undefined ? {} : { weight };
+}

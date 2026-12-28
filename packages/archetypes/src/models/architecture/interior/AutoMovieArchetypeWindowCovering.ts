@@ -4,11 +4,14 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareWindowCoveringPart } from "../../../internal/part-templates/interior/declareWindowCoveringPart";
 import { BLINDS_BUILD as BLINDS } from "../../../internal/window-covering/BLINDS_BUILD";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
 import { WINDOW_COVERING_COLORS } from "../../../internal/window-covering/WINDOW_COVERING_COLORS";
@@ -369,4 +372,93 @@ export namespace AutoMovieArchetypeWindowCovering {
 
   /** The names a caller may choose from, by the parameter that takes them. */
   export const CHOICES = { kind: KINDS } as const;
+
+  /** What a window covering part is made to. */
+  export type IPartParams = ICurtainPartParams | ICurtainPanelPartParams | IBlindsPartParams;
+
+  /** What a curtain rod part is made to: any size over {@link REFERENCE}. */
+  export interface ICurtainPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<Record<CurtainDimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+      > {
+    readonly kind: "curtain";
+
+    /** Its mass without the cloth, kilograms. */
+    readonly mass?: number;
+
+    /**
+     * Equal spacings between the rings of one side; ten when absent.
+     *
+     * @minimum 1
+     */
+    readonly spacings?: number;
+
+    /** What differs from the estimated rings, finials and brackets. */
+    readonly fittings?: Readonly<Partial<ICurtainFittings>>;
+  }
+
+  /** What a cloth part is made to: any size over {@link REFERENCE}. */
+  export interface ICurtainPanelPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<Record<CurtainPanelDimension, IAutoMovieModelDeclaration.IBind<number, string>>>
+      > {
+    readonly kind: "curtainPanel";
+
+    /**
+     * Equal spacings between the eyelets of the heading; ten when absent.
+     *
+     * @minimum 1
+     */
+    readonly spacings?: number;
+  }
+
+  /** What a venetian blind part is made to: any size over {@link REFERENCE}. */
+  export interface IBlindsPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            Exclude<BlindsDimension, "slatCount" | "stackPitch">,
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "blinds";
+
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /**
+     * How many slats it has.
+     *
+     * @type uint32
+     * @minimum 1
+     */
+    readonly slatCount?: number;
+
+    /** The height that each raised slat takes up in the stack, metres. */
+    readonly stackPitch?: number;
+
+    /** What differs from {@link BLINDS_BUILD}. */
+    readonly build?: Readonly<Partial<IBlindsBuild>>;
+  }
+
+  /** What every window covering part shares. */
+  export interface IPartOptions {
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a window covering as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is on the floor under the middle of a rod or a blind, or
+   * in the middle of the heading of a cloth.
+   *
+   * The cloth is stiff. In a blind `lift` leads and `cordPull` goes with it.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareWindowCoveringPart(params);
+  }
 }

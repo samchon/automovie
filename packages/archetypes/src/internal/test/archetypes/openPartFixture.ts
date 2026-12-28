@@ -28,15 +28,16 @@ export function openPartFixture(
     id: string,
     port: string,
     values: Readonly<Record<string, number>>,
+    from?: Readonly<Record<string, number>>,
   ): IAutoMoviePartPose => {
     const reader: IAutoMoviePartReader = requireArchetypeFixture(
       compiler.parts.prepare(id, {
         ports: [port],
-        controls: Object.keys(values),
+        controls: Object.keys({ ...from, ...values }),
       }),
     );
     try {
-      return requireArchetypeFixture(reader.pose(values));
+      return requireArchetypeFixture(reader.pose(values, from));
     } finally {
       reader.close();
     }
@@ -53,8 +54,8 @@ export function openPartFixture(
   }
   return {
     compiler,
-    port: (id, port, values = {}) => {
-      const { xyz, xyzw } = pose(id, port, values).ports[port]!;
+    port: (id, port, values = {}, from) => {
+      const { xyz, xyzw } = pose(id, port, values, from).ports[port]!;
       const [x, y, z, w] = xyzw;
       return {
         at: xyz,

@@ -4,6 +4,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { APPLIANCE_BANDS } from "../../../internal/cabinet-and-appliance/APPLIANCE_BANDS";
@@ -14,6 +16,7 @@ import { RANGE_COLORS } from "../../../internal/cabinet-and-appliance/RANGE_COLO
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareRangePart } from "../../../internal/part-templates/interior/declareRangePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A freestanding range: a hob with its knobs over an oven with a drop-down door. */
@@ -209,4 +212,28 @@ export namespace AutoMovieArchetypeRange {
 
   /** The colors where the author states none; all of them are authored. */
   export const COLORS: Readonly<Record<Colored, string>> = RANGE_COLORS;
+
+  /** What a range part is made to: any size over the middle of its band in {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a range as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Fingers turn each knob by its `knob1Face` and on. Its `base` port is on
+   * the floor in the middle of its back edge.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareRangePart(params);
+  }
 }

@@ -3,15 +3,19 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareTapPart } from "../../../internal/part-templates/interior/declareTapPart";
 import { TAP_BANDS } from "../../../internal/plumbing-fixtures/TAP_BANDS";
 import { TAP_COLORS } from "../../../internal/plumbing-fixtures/TAP_COLORS";
 import { TAP_UNITS } from "../../../internal/plumbing-fixtures/TAP_UNITS";
 import { createTapArchetype } from "../../../internal/plumbing-fixtures/createTapArchetype";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
+import type { AutoMovieArchetypeMixer } from "./AutoMovieArchetypeMixer";
 
 /** A single-lever mixer tap, which turns for heat and lifts for flow. */
 export namespace AutoMovieArchetypeTap {
@@ -132,4 +136,28 @@ export namespace AutoMovieArchetypeTap {
     leverDepth: 0.09,
     mass: 1,
   } as const;
+
+  /** What a mixer tap part is made to: any size over {@link REFERENCE} and {@link BANDS}. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** The water that leaves the spout. Absent, nothing pours and there is no `pouring`. */
+    readonly stream?: AutoMovieArchetypeMixer.IStream;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a mixer tap as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}, with the site `leverGrip` on the lever. Its `base` port is in the middle
+   * of its foot on the counter.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareTapPart(params);
+  }
 }

@@ -45,6 +45,15 @@ export function readPart(
             `${JSON.stringify(state)} is admitted`,
           );
       },
+      locks: (from, ...states) => {
+        for (const state of states) {
+          fixture.port("thing", "base", state);
+          assert.throws(
+            () => fixture.port("thing", "base", state, from),
+            `${JSON.stringify(from)} lets it go to ${JSON.stringify(state)}`,
+          );
+        }
+      },
       spans: (low, high) => {
         const { min, max } = fixture.extent("thing");
         assertTriple([min.x, min.y, min.z], low, "least corner");

@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -13,6 +15,7 @@ import { MIRROR_BUILD } from "../../../internal/mounted-fixtures/MIRROR_BUILD";
 import { MIRROR_SIZES } from "../../../internal/mounted-fixtures/MIRROR_SIZES";
 import { MIRROR_UNITS } from "../../../internal/mounted-fixtures/MIRROR_UNITS";
 import { createMirrorArchetype } from "../../../internal/mounted-fixtures/createMirrorArchetype";
+import { declareMirrorPart } from "../../../internal/part-templates/interior/declareMirrorPart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** Declares a framed mirror on a wall, or a cheval mirror on the floor. */
@@ -218,4 +221,67 @@ export namespace AutoMovieArchetypeMirror {
     wall: { bottom: 1.016, mass: 9 },
     cheval: { panel: 0.03, foot: 0.04, mass: 10 },
   } as const;
+
+  /** What a mirror part is made to. */
+  export type IPartParams = IWallPartParams | IChevalPartParams;
+
+  /** What a wall mirror part is made to: any size over its model in {@link SIZES}. */
+  export interface IWallPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            "width" | "height" | "bottom" | "frame" | "offset" | "glass",
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "wall";
+
+    /** The maker's size. Absent, the middle one of those read. */
+    readonly size?: IKindSizes["wall"];
+  }
+
+  /** What a cheval mirror part is made to: any size over {@link BANDS} and {@link REFERENCE}. */
+  export interface IChevalPartParams
+    extends IPartOptions,
+      Readonly<
+        Partial<
+          Record<
+            | "width"
+            | "height"
+            | "depth"
+            | "panel"
+            | "foot"
+            | "post"
+            | "pivot"
+            | "glass"
+            | "tilt",
+            IAutoMovieModelDeclaration.IBind<number, string>
+          >
+        >
+      > {
+    readonly kind: "cheval";
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<Partial<IBuild>>;
+  }
+
+  /** What both kinds of mirror part share. */
+  export interface IPartOptions {
+    /** Its mass, kilograms. */
+    readonly mass?: number;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a mirror as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. Its `base` port is at the height of the floor, on the wall or under the
+   * middle of a cheval mirror.
+   */
+  export function part(params: IPartParams): IAutoMoviePartAssembly {
+    return declareMirrorPart(params);
+  }
 }

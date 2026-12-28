@@ -14,6 +14,7 @@ import type { IPartContact } from "./IPartContact";
 import type { IPartJoint } from "./IPartJoint";
 import type { IPartMechanism } from "./IPartMechanism";
 import type { IPartPlace } from "./IPartPlace";
+import type { IPartTread } from "./IPartTread";
 
 /**
  * Declare a thing whose members are laid in one frame of the whole model at rest.
@@ -112,6 +113,10 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
       frames[name]![key] = port(place);
       ports[key] = A.ref(name, key);
     }
+    for (const [key, { at, turn, ...tread }] of Object.entries(member.treads ?? {})) {
+      frames[name]![key] = port({ at, turn });
+      bands[key] = rolling(name, A.ref(name, key), tread);
+    }
   }
 
   for (const [name, fixture] of Object.entries(thing.fixtures ?? {})) {
@@ -122,17 +127,28 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
     for (const [key, own] of Object.entries(fixture.ports ?? {})) ports[key] = A.ref(name, own);
     for (const [key, own] of Object.entries(fixture.bands ?? {})) bands[key] = A.ref(name, own);
     if (fixture.tread !== undefined) {
-      const { port: axle, radius, width, material } = fixture.tread;
-      bands[`${name}Road`] = {
-        at: A.ref(name, axle),
-        axis: { joint: name },
-        coaxialGap: 0,
-        coaxialAngle: 0,
-        radius,
-        interval: [0, width],
-        material,
-      };
+      const { port: axle, ...tread } = fixture.tread;
+      bands[`${name}Road`] = rolling(name, A.ref(name, axle), tread);
     }
+  }
+
+  const outputs: NonNullable<IAutoMoviePartAssembly["outputs"]>[number][] = [];
+  for (const [name, outlet] of Object.entries(thing.outlets ?? {})) {
+    const { on = "body", by, flow, speed, falls, material } = outlet;
+    // A stand-in, of which only the place and the material are read.
+    uses[name] = A.use(
+      A.leaf({
+        element: {
+          shape: { type: "box", width: 0.001, height: 0.001, depth: 0.001 },
+          material,
+          weight: { type: "drawing" },
+        },
+        ports: { origin: port({ at: [0, 0, 0], accepts: "base" }) },
+      }),
+    );
+    frames[on]![`${name}Outlet`] = port(outlet);
+    joins[name] = A.fixed(A.ref(on, `${name}Outlet`), A.ref(name, "origin"));
+    outputs.push({ channel: by, factor: flow, to: { type: "stream", part: name, speed, falls } });
   }
 
   for (const name of Object.keys(thing.members))
@@ -165,8 +181,26 @@ export function declareMechanismPart(thing: IPartMechanism): IAutoMoviePartAssem
         : { symmetries: sidesAlike(thing.pairs, "x", (thing.opposed ?? []).map((of) => ({ of }))) }),
     },
     ...(thing.guides === undefined ? {} : { guides: thing.guides }),
+    ...(outputs.length === 0 ? {} : { outputs }),
     ...(thing.totalKg === undefined ? {} : { totalKg: thing.totalKg }),
   });
+}
+
+/** The band by which a joint rolls. */
+function rolling(
+  joint: string,
+  at: IAutoMoviePartRef,
+  { radius, width, material }: Omit<IPartTread, "port">,
+): NonNullable<IAutoMoviePartAssembly["bands"]>[string] {
+  return {
+    at,
+    axis: { joint },
+    coaxialGap: 0,
+    coaxialAngle: 0,
+    radius,
+    interval: [0, width],
+    material,
+  };
 }
 
 function port({

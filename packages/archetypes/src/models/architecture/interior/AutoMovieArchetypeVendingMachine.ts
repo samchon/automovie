@@ -3,6 +3,8 @@ import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelValue,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartLeaf,
 } from "@automovie/interface";
 
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
@@ -16,6 +18,7 @@ import { VENDING_MACHINE_COLORS } from "../../../internal/cabinet-and-appliance/
 import { createVendingMachineArchetype } from "../../../internal/cabinet-and-appliance/createVendingMachineArchetype";
 import { dressModel } from "../../../internal/detail-forms/dressModel";
 import { FIXTURE_DETAILS } from "../../../internal/fixture-detail/FIXTURE_DETAILS";
+import { declareVendingMachinePart } from "../../../internal/part-templates/interior/declareVendingMachinePart";
 import type { AutoMovieArchetypeDetail } from "../../core/AutoMovieArchetypeDetail";
 
 /** A snack vending machine with trays behind glass, keys, slots and a bin. */
@@ -297,4 +300,35 @@ export namespace AutoMovieArchetypeVendingMachine {
 
   /** Reference empty mass in kilograms. */
   export const REFERENCE = { mass: 300 } as const;
+
+  /** What a vending machine part is made to: any size over that of its model. */
+  export interface IPartParams
+    extends Readonly<
+      Partial<Record<Exclude<Dimension, "mass">, IAutoMovieModelDeclaration.IBind<number, string>>>
+    > {
+    /** The measured model. Default `Merchant 4`. */
+    readonly model?: Model;
+
+    /** Its mass with the packets of its build, kilograms. */
+    readonly mass?: number;
+
+    /** What differs from {@link BUILD}. */
+    readonly build?: Readonly<
+      Partial<
+        Omit<IBuild, "density" | "goods"> & Readonly<{ goods: Omit<IBuild["goods"], "density"> }>
+      >
+    >;
+
+    /** High-detail forms of single solids, keyed `<member>-<solid>`. */
+    readonly drawings?: Readonly<Record<string, IAutoMoviePartLeaf["drawing"]>>;
+  }
+
+  /**
+   * Declare a vending machine as a part whose controls, ports and sites carry the names of
+   * {@link Affordance}. A finger presses each key on its `key1Face` and on. Its `base` port is on
+   * the floor under its middle.
+   */
+  export function part(params: IPartParams = {}): IAutoMoviePartAssembly {
+    return declareVendingMachinePart(params);
+  }
 }
