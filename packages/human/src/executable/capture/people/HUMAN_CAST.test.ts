@@ -33,6 +33,18 @@ test("the cast keeps authored observations through survey completion", (): void 
   }
 });
 
+// The 1st and 99th percentiles of ANSUR 1988, as the cast states them. Imani, Luiza, Grace and every man once had 1.60 to 1.66.
+test("the chest tape of each adult goes round the breadth and the depth as it does on measured people", (): void => {
+  const off: string[] = Object.entries(HUMAN_CAST).flatMap(([id, { parameters: { body: { ageYears, anatomy } } }]) => {
+    if (ageYears! < 18) return [];
+    const { sex, chestCircumference, chestBreadth, chestDepth }: IAutoMovieHumanBodyAnatomy = anatomy;
+    const share: number = chestCircumference! / (chestBreadth! + chestDepth!);
+    const [least, most]: readonly [number, number] = sex === "female" ? [1.654, 1.85] : [1.674, 1.853];
+    return share >= least && share <= most ? [] : [`${id} ${share.toFixed(3)}`];
+  });
+  assert.deepEqual(off, []);
+});
+
 test("equal stature preserves independent frame, girth and facial choices", (): void => {
   for (const [lean, heavy, strong, middle] of [
     [HUMAN_CAST.hana, HUMAN_CAST.imani, HUMAN_CAST.amara, HUMAN_CAST.mira],
