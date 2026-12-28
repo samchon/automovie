@@ -553,10 +553,20 @@ export function leanMass(
       for (const { x, z } of along)
         wished.push({ x, z, second, miss: missing.x * x + missing.z * z, rank: isBorne ? (second === null ? 0 : 1) : 2 });
     };
-    // Minimize the whole entry velocity residual over the pressure polygon first.
-    // Missing an edge in one direction does not release the other components.
-    if (known)
-      ask(V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace), null, LEVEL, true);
+    if (known) {
+      const miss = V.scale(V.subtract(level(known.rate), way[0]!.read(0).rate), 1 / pace);
+      const capture = V.addScaled(level(known.place), level(known.rate), 1 / pace);
+      const outside = V.subtract(capture, place(first, since, "right", capture, "wished"));
+      const distance = V.length(outside);
+      // Only the component beyond the support boundary can yield to a reachable
+      // destination. The entry velocity along the boundary still has priority.
+      if (distance <= close) ask(miss, null, LEVEL, true);
+      else {
+        const normal = V.scale(outside, 1 / distance);
+        ask(miss, null, [{ x: -normal.z, y: 0, z: normal.x }], true);
+        ask(miss, null, [normal], false);
+      }
+    }
     for (const [second, place] of lines.slice(1)) {
       // Its supports before a flight decide where the mass is in it and where it lands.
       const index: number | undefined = own.find(
