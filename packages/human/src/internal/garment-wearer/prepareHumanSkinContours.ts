@@ -16,12 +16,13 @@ import { prepareGarmentSectionRanges } from "./prepareGarmentSectionRanges";
  *
  * @param rows Admitted seam representatives, or null when every row is distinct.
  * @returns Contours of at least three points through a point and across a
- *   normal, in the order of the skin's triangles.
+ *   normal, in the order of the skin's triangles. Visit the indexed skin
+ *   once per physical vertex for the shoulder landmarks.
  */
 export function prepareHumanSkinContours(
   wearer: Pick<IAutoMovieGarmentWearer, "positions" | "indices" | "physicalVertices">,
   rows: Uint32Array | null = garmentWearerRows(wearer) ?? null,
-): (point: IAutoMovieVector3, normal: IAutoMovieVector3) => IHumanSkinContour[] {
+): IContours {
   const { positions, indices } = wearer;
   const count: number = positions.length / 3;
   const corners: Uint32Array = Uint32Array.from(indices, (i) => rows?.[i] ?? i);
@@ -29,7 +30,7 @@ export function prepareHumanSkinContours(
     positions,
     corners,
   );
-  return (point, normal) => {
+  function cut(point: IAutoMovieVector3, normal: IAutoMovieVector3): IHumanSkinContour[] {
     const height = (x: number, y: number, z: number): number => x * normal.x +
       y * normal.y +
       z * normal.z;
@@ -113,5 +114,24 @@ export function prepareHumanSkinContours(
       group.faces.push(face);
     }
     return [...groups.values()].filter((group) => group.points.length >= 3);
-  };
+  }
+
+  // The same row as a cut would see, once even where seam copies meet.
+  function visit(accept: (point: IAutoMovieVector3) => void): void {
+    const seen = new Uint8Array(Math.ceil(count / 8));
+    for (const row of corners) {
+      const slot = row >>> 3;
+      const bit = 1 << (row & 7);
+      if (seen[slot]! & bit) continue;
+      seen[slot]! |= bit;
+      const i = 3 * row;
+      accept({ x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! });
+    }
+  }
+  return Object.assign(cut, { visit });
+}
+
+interface IContours {
+  (point: IAutoMovieVector3, normal: IAutoMovieVector3): IHumanSkinContour[];
+  visit(accept: (point: IAutoMovieVector3) => void): void;
 }

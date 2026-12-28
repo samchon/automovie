@@ -248,6 +248,7 @@ export function prepareDressingCoverage(
       let uncovered: number = 0;
       let unresolved: number = 0;
       let worst: IUncovered | undefined;
+      let boundary: IBoundary | undefined;
       if (!ready) prepareNeutral();
       for (const entry of entries) {
         if (entry.type === "invalid") return refuse(entry.reason);
@@ -269,7 +270,7 @@ export function prepareDressingCoverage(
         if (area <= 0 || area === Infinity)
           return refuse("Degenerate posed skin face.");
         for (const patch of entry.patches) required += area * patch.fraction;
-        const pending: NonNullable<ReturnType<Project>>[] = [];
+        const pending: IPossible[] = [];
         let direct: Project | undefined;
         const bounds = box(face);
         for (const layer of eligible) {
@@ -286,7 +287,11 @@ export function prepareDressingCoverage(
               () => gridOf(candidate),
             );
             if (projection === null) continue;
-            if (projection.possible) pending.push(projection);
+            if (projection.possible)
+              pending.push({
+                planes: projection.possible, layer, panel: candidate.ordinal / 3,
+                limit: range.maximum,
+              });
             for (const patch of patches)
               if (!patch.take(projection.planes).empty())
                 covered?.(i / 3, layers[layer]!.name);
@@ -331,7 +336,11 @@ export function prepareDressingCoverage(
                   () => gridOf(candidate),
                 );
                 if (projection === null) continue;
-                if (projection.possible) pending.push(projection);
+                if (projection.possible)
+                  pending.push({
+                    planes: projection.possible, layer, panel: candidate.ordinal / 3,
+                    limit: range.maximum,
+                  });
                 for (const patch of patches)
                   if (!patch.take(projection.planes).empty())
                     covered?.(i / 3, layers[layer]!.name);
@@ -342,12 +351,18 @@ export function prepareDressingCoverage(
         for (const patch of patches) {
           for (const projection of pending) {
             const uncertain: GarmentCoverageMask = patch.take(
-              projection.possible!,
+              projection.planes,
             );
             if (!uncertain.empty()) {
               const amount: number = area * uncertain.fraction();
-              if (amount > 0) unresolved += amount;
-              else return refuse("Unrepresentable unresolved area.");
+              if (!(amount > 0)) return refuse("Unrepresentable unresolved area.");
+              unresolved += amount;
+              // Later panels may certify a strip. Only describe what survived
+              // all direct and hollow cuts, separately from a proven gap.
+              if (bare && amount > (boundary?.amount ?? 0)) {
+                const { layer, panel, limit } = projection;
+                boundary = { amount, triangle: i / 3, depth: extra, layer, panel, limit };
+              }
             }
           }
           if (!patch.empty()) {
@@ -363,6 +378,12 @@ export function prepareDressingCoverage(
       // Detects arithmetic overflow in the integrated required area.
       if (required <= 0 || required === Infinity)
         return refuse("No measurable required area.");
+      const detail = boundary
+        ? ` Largest unresolved strip of ${boundary.amount} square metres on skin triangle ${boundary.triangle} ` +
+          `against ${layers[boundary.layer]!.name} triangle ${boundary.panel} between the inner and outer ` +
+          `cuts for standoff [${minimum}, ${boundary.limit}] m.`
+        : "";
+      if (boundary && !worst) bare?.(index, boundary.triangle, boundary.depth, detail.trim());
       return {
         name,
         success: uncovered === 0 && unresolved === 0,
@@ -370,7 +391,7 @@ export function prepareDressingCoverage(
         uncovered,
         unresolved,
         reason: null,
-        ...(worst && { bare: tellBare(index, worst, eligible) }),
+        ...(worst && { bare: tellBare(index, worst, eligible, detail) }),
       };
     }
     /** Where the skin is uncovered, and the nearest of the cloths that should cover it. */
@@ -378,6 +399,7 @@ export function prepareDressingCoverage(
       index: number,
       worst: IUncovered,
       eligible: readonly number[],
+      detail: string,
     ): IAutoMovieGarmentStretchFit.IBare {
       // Every eligible panel was refitted before this face was judged.
       const { face, triangle, depth } = worst;
@@ -419,7 +441,7 @@ export function prepareDressingCoverage(
           `Skin triangle ${triangle}, standoff [${minimum}, ${maximum}] m, ` +
           `hollow depth ${depth} m, maximum for outward-facing cloth ${maximum + depth} m. ` +
           `Rows ${rows.join(", ")} (${chosen} selected), ${worst.amount} square metres uncovered. ` +
-          `The triangle centre is ${centre}. ${describe(middle)}${sample}`);
+          `The triangle centre is ${centre}. ${describe(middle)}${sample}${detail}`);
       }
       return { at: { x, y, z }, gap };
     }
@@ -444,6 +466,22 @@ type Describe = (
   depth: number,
   detail: string,
 ) => void;
+
+interface IPanelCut {
+  readonly layer: number;
+  readonly panel: number;
+  readonly limit: number;
+}
+
+interface IPossible extends IPanelCut {
+  readonly planes: NonNullable<ReturnType<Project>>["planes"];
+}
+
+interface IBoundary extends IPanelCut {
+  readonly triangle: number;
+  readonly depth: number;
+  readonly amount: number;
+}
 
 interface IUncovered {
   readonly face: number[];

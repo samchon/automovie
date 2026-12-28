@@ -233,7 +233,6 @@ function measure(
   ], thigh);
 
   const { neck, shoulder, slope, sides, tips } = measureShoulders(
-    wearer,
     joint,
     trunk,
     cut,
@@ -292,7 +291,6 @@ function measure(
 
 /** The neck, the side neck points and the tape from shoulder to shoulder. */
 function measureShoulders(
-  wearer: IAutoMovieGarmentWearer,
   joint: (name: string) => IAutoMovieVector3,
   trunk: (y: number) => IAutoMovieVector3,
   cut: ReturnType<typeof prepareHumanSkinContours>,
@@ -325,15 +323,19 @@ function measureShoulders(
 
   const around: number = CLAD.acromion *
     V.distance(joint("leftUpperArm"), joint("rightUpperArm"));
-  const tips = (["left", "right"] as const).map((side) =>
+  const searches = (["left", "right"] as const).map((side) =>
     acromion(
-      wearer,
       joint(`${side}UpperArm`),
       joint(`${side}LowerArm`),
       side === "left" ? 1 : -1,
       around,
     ),
   );
+  cut.visit((point) => {
+    searches[0]!.take(point);
+    searches[1]!.take(point);
+  });
+  const tips = searches.map(({ tip }) => tip());
   // The shoulder arc, through the skin over the seventh cervical vertebra.
   const way: readonly IAutoMovieVector3[] =
     [tips[1]!, { x: trunk(base.y).x + back, y: base.y, z: base.z }, tips[0]!];
@@ -498,28 +500,43 @@ function traceFromShoulder(
  * remove on the outer side.
  */
 function acromion(
-  { positions }: IAutoMovieGarmentWearer,
   ball: IAutoMovieVector3,
   elbow: IAutoMovieVector3,
   side: 1 | -1,
   radius: number,
-): IAutoMovieVector3 {
+): { take(point: IAutoMovieVector3): void; tip(): IAutoMovieVector3 } {
   const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
   const out: IAutoMovieVector3 = V.scale(HUMAN_SKIN_PLANE.left, side);
   const ray: IAutoMovieVector3 = V.normalize(
     V.addScaled(out, arm, -V.dot(out, arm)),
   );
   let best: IAutoMovieVector3 | null = null;
-  for (let i: number = 0; i < positions.length; i += 3) {
-    const point: IAutoMovieVector3 =
-      { x: positions[i]!, y: positions[i + 1]!, z: positions[i + 2]! };
-    const along: number = V.dot(V.subtract(point, ball), ray);
-    if (along > 0 && V.distance(point, V.addScaled(ball, ray, along)) < radius &&
-        (!best || point.y > best.y)) best = point;
-  }
-  if (!best)
-    throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
-  return best;
+  let offset = radius;
+  let reach = 0;
+  return {
+    take(point): void {
+      if (best && point.y < best.y) return;
+      const along = V.dot(V.subtract(point, ball), ray);
+      if (along <= 0) return;
+      const distance = V.distance(point, V.addScaled(ball, ray, along));
+      if (!(distance < radius)) return;
+      // On a level crest prefer the ray, then the outer tip. Resolve a
+      // symmetric pair in body coordinates so triangle order has no say.
+      if (best && point.y === best.y) {
+        const order = distance - offset || reach - along ||
+          point.x - best.x || side * (best.z - point.z);
+        if (order >= 0) return;
+      }
+      best = point;
+      offset = distance;
+      reach = along;
+    },
+    tip(): IAutoMovieVector3 {
+      if (!best)
+        throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
+      return best;
+    },
+  };
 }
 
 /**

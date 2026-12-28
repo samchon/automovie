@@ -51,7 +51,7 @@ test.each([false, true])("a separate section cannot extend the neck tape, revers
 test.each([false, true])("the bracket and accepted end use two pairs of cuts, reversed diagonal %s", (flip): void => {
   const skin = section(flip, false);
   let cuts: number = 0;
-  const cut: typeof skin.cut = (point, normal) => {
+  const cut: Parameters<typeof findHumanBustLevel>[0]["cut"] = (point, normal) => {
     ++cuts;
     return skin.cut(point, normal);
   };

@@ -608,6 +608,29 @@ test("prepared coverage reads static bounds once, keeping nested poses and faile
   assert.deepEqual({ coordinates, places, distances }, { coordinates: 18, places: 14, distances: 1 });
 });
 
+test.each([0.01, 0.008])("the irrational cut at scale %s keeps the proven gap and identifies its uncertainty", (size) => {
+  const skin = [0, 0, 0, size, 0, 0, 0, size, size];
+  const tilted = [0, 0, 0, size, -size, size, 0, size, size];
+  const fitting = { ...coverage, standoff: { minimum: 0, maximum: size / 2 } };
+  const read = prepareDressingCoverage({ ...wearer, positions: skin }, [layer], fitting);
+  const details: string[] = [];
+  const report = read(skin, [tilted], undefined, (_, __, ___, text) => details.push(text));
+  const region = report.regions[0]!;
+  assert.ok(!report.success && !region.success && region.unresolved > 0 && region.unresolved < 1e-51);
+  const exposed = size * size * Math.SQRT1_2 * (1 - Math.SQRT1_2 / 2) ** 2;
+  assert.ok(Math.abs(region.uncovered - exposed) <= 2 * Number.EPSILON * exposed);
+  assert.deepEqual(read(skin, [tilted]), report);
+  assert.equal(details.length, 1);
+  assert.match(details[0]!, /Skin triangle 0.*uncovered/);
+  assert.match(details[0]!, /unresolved.*skin triangle 0.*panel triangle 0.*standoff/);
+  // A second panel within the closed interval certifies the whole patch.
+  const full = prepareDressingCoverage({ ...wearer, positions: skin },
+    [{ ...layer, indices: [0, 1, 2, 3, 4, 5], positions: new Float64Array(18) }], fitting);
+  const cleared = full(skin, [[...tilted, ...skin]], undefined, () => assert.fail("stale strip"));
+  assert.ok(cleared.success);
+  assert.equal(cleared.regions[0]!.unresolved, 0);
+});
+
 test("a projection keeps the local standoff grid when another panel changes its exponent", (): void => {
   const skin: number[] = [0, 0, 0, 1, 0, 0, 0, 1, 1];
   const tilted: number[] = [0, 0, 0, 1, -1, 1, 0, 1, 1];

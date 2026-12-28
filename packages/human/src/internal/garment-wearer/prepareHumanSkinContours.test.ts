@@ -3,6 +3,33 @@ import { test } from "vitest";
 
 import { prepareHumanSkinContours } from "./prepareHumanSkinContours";
 
+test("the shoulder search visits indexed seam representatives once without rereading triangles", () => {
+  for (const size of [32, 64]) {
+    const positions: number[] = [];
+    const corners: number[] = [];
+    const rows = new Uint32Array(2 * size + 1);
+    for (let i = 0; i < size; ++i) {
+      positions.push(i, 0, 0, i, 0, 0);
+      rows[2 * i] = rows[2 * i + 1] = 2 * i;
+      corners.push(2 * i, 2 * ((i + 1) % size) + 1, 2 * ((i + 2) % size));
+    }
+    positions.push(-1, 1, 0);
+    rows[2 * size] = 2 * size;
+    let reads = 0;
+    const indices = new Proxy(corners, {
+      get(target, key, receiver) {
+        if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const cut = prepareHumanSkinContours({ positions, indices }, rows);
+    const seen: number[] = [];
+    cut.visit(({ x }) => seen.push(x));
+    assert.deepEqual(seen, Array.from({ length: size }, (_, i) => i));
+    assert.equal(reads, 3 * size);
+  }
+});
+
 test("bridges joined in reverse keep both contours and their original face and point order", (): void => {
   for (const size of [32, 64]) {
     // Each fan begins with separate pairs of rim points. Joining the last pair to the
