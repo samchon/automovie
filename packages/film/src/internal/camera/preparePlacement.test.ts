@@ -1,5 +1,8 @@
 import { vclose } from "@automovie/config";
-import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryTolerance,
+} from "@automovie/geometry";
 import type {
   IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieShotRegion, IAutoMovieVector3,
 } from "@automovie/interface";
@@ -79,9 +82,10 @@ test("a move uses both current compositions only inside the shot-local interval"
         { x: -Math.SQRT1_2, y: 0, z: -Math.SQRT1_2 }, 1e-12));
     if (time === 11.5) {
       const expectedQuarter = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(22.5);
-      const errDeg: number =
-        (AutoMovieGeometryQuaternion.angleAfterNormalize(camera.rotation, expectedQuarter) * 180) / Math.PI;
-      assert.ok(errDeg <= 0.5, `quarter turn error ${errDeg} deg > 0.5 deg`);
+      assert.ok(
+        AutoMovieGeometryTolerance.withinRotation(camera.rotation, expectedQuarter),
+        "quarter turn rotation must stay within canonical 0.5 deg tolerance",
+      );
     }
   }
   assert.equal(preparations, 1);
@@ -579,13 +583,15 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
       const t: number = i / 32;
       const approx = evaluateCachedSlerp(entry, t);
       const exact = exactSlerp(t);
-      const errDeg: number =
-        (AutoMovieGeometryQuaternion.angleAfterNormalize(approx, exact) * 180) / Math.PI;
+      const errDeg: number = AutoMovieGeometryTolerance.rotationErrorDegrees(approx, exact);
+      assert.ok(
+        AutoMovieGeometryTolerance.withinRotation(approx, exact),
+        `cubic NLERP exceeded 0.5 deg at ${fullDeg} deg t=${t}: ${errDeg}`,
+      );
       if (errDeg > maxErrDeg) maxErrDeg = errDeg;
       if (t === 0 || t === 0.5 || t === 1)
         assert.ok(errDeg < 1e-12, `exact anchor t=${t} at ${fullDeg} deg: ${errDeg}`);
     }
-    assert.ok(maxErrDeg <= 0.5, `cubic NLERP exceeded 0.5 deg at ${fullDeg} deg: ${maxErrDeg}`);
     if (fullDeg === 90 && maxErrDeg > 1e-3) sawNonzeroSlerpErr = true;
   }
   assert.ok(sawNonzeroSlerpErr, "cubic NLERP must exhibit nonzero approximation on interior 90 deg turn");
@@ -595,7 +601,7 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
     const q0 = rotY(0);
     const q1 = rotY(90);
     const exactSlerp = AutoMovieGeometryQuaternion.prepareSlerp(q0, q1);
-    let maxPlainDeg: number = 0;
+    let sawPlainViolation: boolean = false;
     for (let i: number = 0; i <= 32; ++i) {
       const t: number = i / 32;
       const plain = AutoMovieGeometryQuaternion.normalize({
@@ -604,11 +610,10 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
         z: q0.z + (q1.z - q0.z) * t,
         w: q0.w + (q1.w - q0.w) * t,
       });
-      const errDeg: number =
-        (AutoMovieGeometryQuaternion.angleAfterNormalize(plain, exactSlerp(t)) * 180) / Math.PI;
-      if (errDeg > maxPlainDeg) maxPlainDeg = errDeg;
+      if (!AutoMovieGeometryTolerance.withinRotation(plain, exactSlerp(t)))
+        sawPlainViolation = true;
     }
-    assert.ok(maxPlainDeg > 0.5, `plain NLERP control at 90 deg must exceed 0.5 deg, got ${maxPlainDeg}`);
+    assert.ok(sawPlainViolation, "plain NLERP control at 90 deg must exceed canonical 0.5 deg limit");
   }
 
   // 2. Composed prepareBlendAround on non-origin centre (testing local orbit-radius normalization, never world origin):
@@ -729,49 +734,361 @@ test("camera cubic-corrected NLERP and orbit approximation stay within 0.5 deg a
         ref.position.y - remoteCentre.y,
         ref.position.z - remoteCentre.z,
       );
+      assert.ok(
+        AutoMovieGeometryTolerance.withinPosition(got.position, ref.position, localRadius),
+        `fastOrbit position exceeded 0.5% of localRadius=${localRadius}`,
+      );
+      assert.ok(
+        AutoMovieGeometryTolerance.withinRotation(got.rotation, ref.rotation),
+        "fastOrbit rotation exceeded 0.5 deg",
+      );
       const posErrPct: number =
-        (Math.hypot(
-          got.position.x - ref.position.x,
-          got.position.y - ref.position.y,
-          got.position.z - ref.position.z,
-        ) /
-          localRadius) *
-        100;
+        (AutoMovieGeometryTolerance.positionError(got.position, ref.position) / localRadius) * 100;
       const rotErrDeg: number =
-        (AutoMovieGeometryQuaternion.angleAfterNormalize(got.rotation, ref.rotation) * 180) / Math.PI;
+        AutoMovieGeometryTolerance.rotationErrorDegrees(got.rotation, ref.rotation);
       if (posErrPct > maxPosPct) maxPosPct = posErrPct;
       if (rotErrDeg > maxRotDeg) maxRotDeg = rotErrDeg;
     }
     assert.equal(perFrameTranscendentals, 0, `expected 0 per-frame transcendentals, got ${perFrameTranscendentals}`);
     assert.ok(setupTranscendentals <= 2, `setupTranscendentals=${setupTranscendentals}`);
-    assert.ok(maxPosPct > 0 && maxPosPct <= 0.5, `maxPosPct=${maxPosPct}%`);
-    assert.ok(maxRotDeg <= 0.5, `maxRotDeg=${maxRotDeg} deg`);
+    assert.ok(maxPosPct > 0, `expected nonzero orbit position approximation, got ${maxPosPct}%`);
+    assert.ok(maxRotDeg <= AutoMovieGeometryTolerance.POLICY.maxRotationDegrees, `maxRotDeg=${maxRotDeg} deg`);
   }
 
-  // Positive control: large 120 deg orbit + 12x zoom falls back to exact cos/sin/exp.
-  const wideAngle: number = (120 * Math.PI) / 180;
-  const wideRight: IAutoMovieResolvedCamera = {
-    position: {
-      x: remoteCentre.x + 24 * Math.sin(wideAngle),
-      y: remoteCentre.y,
-      z: remoteCentre.z + 24 * Math.cos(wideAngle),
-    },
-    rotation: rotY(120),
+  // Positive control: isolate each of the 3 prepareBlendAround branches (below, at equality, and above)
+  // including direct observation of prepareSlerp work via countedMath.
+  const runBranch = (
+    l: IAutoMovieResolvedCamera,
+    r: IAutoMovieResolvedCamera,
+    c: IAutoMovieVector3,
+    shares: readonly number[],
+  ) => {
+    const counts = { setupTrig: 0, setupExp: 0, setupSlerp: 0, frameTrig: 0, frameExp: 0, frameSlerp: 0 };
+    let inSetup: boolean = true;
+    const fn = prepareBlendAround(l, r, c, {
+      atan2(y: number, x: number): number {
+        if (inSetup) ++counts.setupTrig;
+        else ++counts.frameTrig;
+        return Math.atan2(y, x);
+      },
+      cos(x: number): number {
+        if (inSetup) ++counts.setupTrig;
+        else ++counts.frameTrig;
+        return Math.cos(x);
+      },
+      sin(x: number): number {
+        if (inSetup) ++counts.setupTrig;
+        else ++counts.frameTrig;
+        return Math.sin(x);
+      },
+      log(x: number): number {
+        if (inSetup) ++counts.setupExp;
+        else ++counts.frameExp;
+        return Math.log(x);
+      },
+      exp(x: number): number {
+        if (inSetup) ++counts.setupExp;
+        else ++counts.frameExp;
+        return Math.exp(x);
+      },
+      prepareSlerp(a, b) {
+        ++counts.setupSlerp;
+        const inner = AutoMovieGeometryQuaternion.prepareSlerp(a, b);
+        return (ratio: number) => {
+          ++counts.frameSlerp;
+          return inner(ratio);
+        };
+      },
+    });
+    inSetup = false;
+    const poses: (IAutoMovieResolvedCamera | null)[] = fn ? shares.map((s) => fn(s)) : [];
+    return { fn, counts, poses };
   };
-  let fallbackPerFrame: number = 0;
-  let fallbackSetup: boolean = true;
-  const fallbackOrbit = prepareBlendAround(orbitLeft, wideRight, remoteCentre, {
-    atan2: (y, x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.atan2(y, x); },
-    cos: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.cos(x); },
-    sin: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.sin(x); },
-    log: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.log(x); },
-    exp: (x) => { if (!fallbackSetup) ++fallbackPerFrame; return Math.exp(x); },
-  })!;
-  fallbackSetup = false;
-  const wideGot = fallbackOrbit(0.25)!;
-  const wideRef = exactBlendReference(orbitLeft, wideRight, remoteCentre, 0.25);
-  assert.equal(fallbackPerFrame, 3);
-  assert.ok(vclose(wideGot.position, wideRef.position, 1e-11));
+
+  // Branch A: arc dot threshold at exact 0.25 (v0=(0,0,4), v1=(sqrt(15),0,1) around origin -> exact d0=d1=4, dot=0.25).
+  const zeroCentre: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  for (const [vx, vz, expectFastArc] of [
+    [Math.sqrt(16 - 1.44), 1.2, true],   // dot = 0.30
+    [Math.sqrt(15), 1, true],            // dot = 0.25 (exact binary64)
+    [Math.sqrt(16 - 0.9216), 0.96, false], // dot = 0.24
+  ] as const) {
+    const angDeg: number = (Math.atan2(vx, vz) * 180) / Math.PI;
+    const l: IAutoMovieResolvedCamera = {
+      position: { x: 0, y: 0, z: 4 },
+      rotation: rotY(0),
+    };
+    const r: IAutoMovieResolvedCamera = {
+      position: { x: vx, y: 0, z: vz },
+      rotation: rotY(angDeg),
+    };
+    const res = runBranch(l, r, zeroCentre, [0.25, 0.75]);
+    assert.equal(res.counts.setupTrig, expectFastArc ? 0 : 1);
+    assert.equal(res.counts.frameTrig, expectFastArc ? 0 : 4);
+    assert.ok(res.counts.setupExp <= 2);
+    assert.equal(res.counts.frameExp, 0);
+    assert.equal(res.counts.setupSlerp, 0);
+  }
+
+  // Branch B: |logSpan| threshold at 2.0 (zero arc, zero roll so only fastExp toggles).
+  for (const [spanVal, expectFastExp] of [
+    [1.9, true],
+    [2.0, true],
+    [2.05, false],
+  ] as const) {
+    const d1: number = 2 * Math.exp(spanVal);
+    const l: IAutoMovieResolvedCamera = {
+      position: { x: remoteCentre.x, y: remoteCentre.y, z: remoteCentre.z + 2 },
+      rotation: rotY(0),
+    };
+    const r: IAutoMovieResolvedCamera = {
+      position: { x: remoteCentre.x, y: remoteCentre.y, z: remoteCentre.z + d1 },
+      rotation: rotY(0),
+    };
+    const res = runBranch(l, r, remoteCentre, [0.25, 0.75]);
+    assert.equal(res.counts.frameTrig, 0);
+    assert.equal(res.counts.setupExp, 2);
+    assert.equal(res.counts.frameExp, expectFastExp ? 0 : 2);
+    assert.equal(res.counts.setupSlerp, 0);
+  }
+
+  // Branch C: rollCos threshold at exact 0.34 (zero arc, equal distance, pure Z twist so only fastRoll toggles).
+  const rotZ = (deg: number) =>
+    AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 0, z: 1 })(deg);
+  for (const [rollCosVal, expectFastRoll] of [
+    [0.35, true],
+    [0.34, true],
+    [0.33, false],
+  ] as const) {
+    const l: IAutoMovieResolvedCamera = {
+      position: { x: remoteCentre.x, y: remoteCentre.y, z: remoteCentre.z + 4 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    };
+    const r: IAutoMovieResolvedCamera = {
+      position: { x: remoteCentre.x, y: remoteCentre.y, z: remoteCentre.z + 4 },
+      rotation: { x: 0, y: 0, z: Math.sqrt(1 - rollCosVal * rollCosVal), w: rollCosVal },
+    };
+    const res = runBranch(l, r, remoteCentre, [0.25, 0.75]);
+    assert.equal(res.counts.frameTrig, 0);
+    assert.equal(res.counts.frameExp, 0);
+    assert.equal(res.counts.setupSlerp, expectFastRoll ? 0 : 1);
+    assert.equal(res.counts.frameSlerp, expectFastRoll ? 0 : 2);
+  }
+
+  // Off-axis framing with twist, equivalent q/-q away from 180 deg, translated copy, and coincident centre refusal.
+  const twistLeft: IAutoMovieResolvedCamera = {
+    position: { x: remoteCentre.x + 0.3, y: remoteCentre.y + 0.5, z: remoteCentre.z + 3 },
+    rotation: AutoMovieGeometryQuaternion.multiply(rotY(8), rotZ(22)),
+  };
+  const twistRight: IAutoMovieResolvedCamera = {
+    position: { x: remoteCentre.x + 5.5, y: remoteCentre.y - 0.8, z: remoteCentre.z + 4.2 },
+    rotation: AutoMovieGeometryQuaternion.multiply(rotY(58), rotZ(-45)),
+  };
+  const negTwistRight: IAutoMovieResolvedCamera = {
+    position: twistRight.position,
+    rotation: {
+      x: -twistRight.rotation.x,
+      y: -twistRight.rotation.y,
+      z: -twistRight.rotation.z,
+      w: -twistRight.rotation.w,
+    },
+  };
+  const shift: IAutoMovieVector3 = { x: -123.5, y: 47.25, z: 91.75 };
+  const shiftedLeft: IAutoMovieResolvedCamera = {
+    position: {
+      x: twistLeft.position.x + shift.x,
+      y: twistLeft.position.y + shift.y,
+      z: twistLeft.position.z + shift.z,
+    },
+    rotation: twistLeft.rotation,
+  };
+  const shiftedRight: IAutoMovieResolvedCamera = {
+    position: {
+      x: twistRight.position.x + shift.x,
+      y: twistRight.position.y + shift.y,
+      z: twistRight.position.z + shift.z,
+    },
+    rotation: twistRight.rotation,
+  };
+  const shiftedCentre: IAutoMovieVector3 = {
+    x: remoteCentre.x + shift.x,
+    y: remoteCentre.y + shift.y,
+    z: remoteCentre.z + shift.z,
+  };
+  // Coincident centre refuses with null.
+  assert.equal(prepareBlendAround(twistLeft, twistRight, twistLeft.position), null);
+
+  // End-to-end keyed, eased camera through preparePlacement with independent high-accuracy
+  // bisection inverse easing + exact orbit/SLERP at withheld interior times, rewind, and endpoint change.
+  const easingCurve = { x1: 0.25, y1: 0.1, x2: 0.25, y2: 1 };
+  const exactInverseEase = (share: number): number => {
+    if (share <= 0) return 0;
+    if (share >= 1) return 1;
+    let lo: number = 0;
+    let hi: number = 1;
+    for (let iter: number = 0; iter < 80; ++iter) {
+      const mid: number = 0.5 * (lo + hi);
+      const omt: number = 1 - mid;
+      const bx: number = 3 * omt * omt * mid * easingCurve.x1 + 3 * omt * mid * mid * easingCurve.x2 + mid * mid * mid;
+      if (bx < share) lo = mid;
+      else hi = mid;
+    }
+    const u: number = 0.5 * (lo + hi);
+    const omt: number = 1 - u;
+    return 3 * omt * omt * u * easingCurve.y1 + 3 * omt * u * u * easingCurve.y2 + u * u * u;
+  };
+  const keyedTrack = preparePlacement(
+    {
+      type: "keys",
+      keys: [
+        {
+          seconds: 0,
+          placement: { type: "fixed", frame: { position: twistLeft.position, rotation: twistLeft.rotation } },
+          easing: easingCurve,
+          around: "body",
+        },
+        {
+          seconds: 4,
+          placement: { type: "fixed", frame: { position: twistRight.position, rotation: twistRight.rotation } },
+        },
+      ],
+    },
+    inputs,
+    gate,
+    0,
+    [0, 4],
+  );
+  assert.ok(keyedTrack.success && keyedTrack.value !== null);
+  const negTrack = preparePlacement(
+    {
+      type: "keys",
+      keys: [
+        {
+          seconds: 0,
+          placement: { type: "fixed", frame: { position: twistLeft.position, rotation: twistLeft.rotation } },
+          easing: easingCurve,
+          around: "body",
+        },
+        {
+          seconds: 4,
+          placement: { type: "fixed", frame: { position: negTwistRight.position, rotation: negTwistRight.rotation } },
+        },
+      ],
+    },
+    inputs,
+    gate,
+    0,
+    [0, 4],
+  );
+  assert.ok(negTrack.success && negTrack.value !== null);
+  const shiftedTrack = preparePlacement(
+    {
+      type: "keys",
+      keys: [
+        {
+          seconds: 0,
+          placement: { type: "fixed", frame: { position: shiftedLeft.position, rotation: shiftedLeft.rotation } },
+          easing: easingCurve,
+          around: "body",
+        },
+        {
+          seconds: 4,
+          placement: { type: "fixed", frame: { position: shiftedRight.position, rotation: shiftedRight.rotation } },
+        },
+      ],
+    },
+    inputs,
+    gate,
+    0,
+    [0, 4],
+  );
+  assert.ok(shiftedTrack.success && shiftedTrack.value !== null);
+
+  const staticSample = (filmSecond: number, c: IAutoMovieVector3): ICameraSample => {
+    const points: Map<object, IAutoMovieVector3> = new Map();
+    for (const keys of inputs.regions.values()) {
+      for (const [i, key] of keys.entries()) {
+        points.set(
+          key,
+          i ? { x: c.x, y: c.y - 1, z: c.z } : { x: c.x, y: c.y + 1, z: c.z },
+        );
+      }
+    }
+    return { filmSecond, place: (key) => points.get(key) ?? null };
+  };
+  const withheldTimes: readonly number[] = [3.17, 0.61, 2.43, 1.29, 0.61];
+  let maxKeyedPosPct: number = 0;
+  let maxKeyedRotDeg: number = 0;
+  for (const t of withheldTimes) {
+    const got = keyedTrack.value(staticSample(t, remoteCentre), NO_PARENT, placeCamera)!;
+    const gotNeg = negTrack.value(staticSample(t, remoteCentre), NO_PARENT, placeCamera)!;
+    const gotShifted = shiftedTrack.value(staticSample(t, shiftedCentre), NO_PARENT, placeCamera)!;
+    const refShare: number = exactInverseEase(t / 4);
+    const ref = exactBlendReference(twistLeft, twistRight, remoteCentre, refShare);
+    const localRadius: number = Math.hypot(
+      ref.position.x - remoteCentre.x,
+      ref.position.y - remoteCentre.y,
+      ref.position.z - remoteCentre.z,
+    );
+    assert.ok(
+      AutoMovieGeometryTolerance.withinPosition(got.position, ref.position, localRadius),
+      `keyed eased orbit position exceeded 0.5% at t=${t}`,
+    );
+    assert.ok(
+      AutoMovieGeometryTolerance.withinRotation(got.rotation, ref.rotation),
+      `keyed eased orbit rotation exceeded 0.5 deg at t=${t}`,
+    );
+    const posPct: number =
+      (AutoMovieGeometryTolerance.positionError(got.position, ref.position) / localRadius) * 100;
+    const rotDeg: number =
+      AutoMovieGeometryTolerance.rotationErrorDegrees(got.rotation, ref.rotation);
+    if (posPct > maxKeyedPosPct) maxKeyedPosPct = posPct;
+    if (rotDeg > maxKeyedRotDeg) maxKeyedRotDeg = rotDeg;
+    // Equivalent q/-q gives identical pose (within float roundoff).
+    assert.ok(vclose(got.position, gotNeg.position, 1e-12));
+    assert.ok(AutoMovieGeometryQuaternion.angleAfterNormalize(got.rotation, gotNeg.rotation) < 1e-12);
+    // Translated copy gives identical relative offset and identical rotation.
+    assert.ok(
+      vclose(
+        { x: gotShifted.position.x - shift.x, y: gotShifted.position.y - shift.y, z: gotShifted.position.z - shift.z },
+        got.position,
+        1e-10,
+      ),
+    );
+    assert.ok(AutoMovieGeometryQuaternion.angleAfterNormalize(gotShifted.rotation, got.rotation) < 1e-11);
+  }
+  assert.ok(maxKeyedPosPct > 0 && maxKeyedPosPct <= 0.5, `keyed eased orbit maxPosPct=${maxKeyedPosPct}%`);
+  assert.ok(maxKeyedRotDeg > 0 && maxKeyedRotDeg <= 0.5, `keyed eased orbit maxRotDeg=${maxKeyedRotDeg} deg`);
+
+  // One changed endpoint (moving centre) triggers exact rebuild and reflects the new orbit immediately.
+  const movedCentre: IAutoMovieVector3 = { x: remoteCentre.x + 2, y: remoteCentre.y, z: remoteCentre.z };
+  const afterMove = keyedTrack.value(staticSample(2.0, movedCentre), NO_PARENT, placeCamera)!;
+  const beforeMove = keyedTrack.value(staticSample(2.0, remoteCentre), NO_PARENT, placeCamera)!;
+  assert.ok(Math.hypot(afterMove.position.x - beforeMove.position.x, afterMove.position.y - beforeMove.position.y, afterMove.position.z - beforeMove.position.z) > 0.1);
+
+  // Ordered finding check on invalid easing + missing around region.
+  const invalidTrack = preparePlacement(
+    {
+      type: "keys",
+      keys: [
+        {
+          seconds: 0,
+          placement: { type: "fixed", frame: { position: twistLeft.position, rotation: twistLeft.rotation } },
+          easing: { x1: -0.1, y1: 0, x2: 1, y2: 1 },
+          around: "missing-region",
+        },
+        {
+          seconds: 4,
+          placement: { type: "fixed", frame: { position: twistRight.position, rotation: twistRight.rotation } },
+        },
+      ],
+    },
+    inputs,
+    gate,
+    0,
+    [0, 4],
+  );
+  assert.equal(invalidTrack.success, false);
+  assert.ok(invalidTrack.errors.length >= 1);
 });
 
 test("forProjection lazily binds only queried keys on multi-key tracks and preserves null rejection", (): void => {

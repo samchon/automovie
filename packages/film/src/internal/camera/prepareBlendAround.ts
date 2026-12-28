@@ -35,6 +35,7 @@ export function prepareBlendAround(
     readonly sin: (x: number) => number;
     readonly log: (x: number) => number;
     readonly exp: (x: number) => number;
+    readonly prepareSlerp?: typeof AutoMovieGeometryQuaternion.prepareSlerp;
   } = AutoMovieGeometryMath,
 ): ((share: number) => IAutoMovieResolvedCamera | null) | null {
   const v: typeof AutoMovieGeometryVector3 = AutoMovieGeometryVector3;
@@ -122,7 +123,7 @@ export function prepareBlendAround(
     : 0;
   const slerp: ((ratio: number) => IAutoMovieQuaternion) | null = fastRoll
     ? null
-    : q.prepareSlerp(
+    : (math.prepareSlerp ?? q.prepareSlerp)(
         { x: lqx, y: lqy, z: lqz, w: lqw },
         { x: rqx, y: rqy, z: rqz, w: rqw },
       );
