@@ -69,7 +69,7 @@ export async function writeStagedSimulation(props: {
       duration: motion.interval.end - motion.interval.start,
       loose: listLoose(motion),
       bytes: stored.value.length,
-      findings: errors,
+      findings: [...errors, ...warnings],
     },
     null,
     2,

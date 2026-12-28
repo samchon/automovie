@@ -5,6 +5,7 @@ import * as os from "node:os";
 import * as path from "node:path";
 import { afterEach, beforeEach, describe, test } from "vitest";
 
+import { readProductionLayout } from "../production/layout/readProductionLayout";
 import type { IMotionCompiler } from "./IMotionCompiler";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createMotionCompiler } from "./createMotionCompiler";
@@ -67,13 +68,13 @@ function built(): number {
 }
 
 /** The compiler as a process that starts now follows it. */
-function start(): IMotionCompiler {
+function start(write: (line: string) => void = assert.fail): IMotionCompiler {
   return createMotionCompiler({
     root,
     sdkIdentity: async (): Promise<string> => coming.shift() ?? identity,
     storage: createCompilerStorage(root),
     production: (entry: string): string => `sources of ${entry}`,
-    write: (line: string): never => assert.fail(line),
+    write,
   });
 }
 
@@ -83,6 +84,30 @@ async function open(compiler: IMotionCompiler): Promise<IOpened & { readonly pro
 }
 
 describe("createMotionCompiler", (): void => {
+  test("reports a damaged compiler digest once and repairs it for later readers", async () => {
+    const lines: string[] = [];
+    async function identify() {
+      const compiler = start((line) => lines.push(line));
+      try {
+        return await compiler.identify();
+      } finally {
+        compiler.close();
+      }
+    }
+    const first = await identify();
+    assert.deepEqual(await identify(), first);
+    assert.equal(built(), 1);
+    assert.equal(lines.length, 0);
+    const cache = readProductionLayout(root).cache("compiler");
+    const [entry] = fs.readdirSync(cache);
+    fs.truncateSync(path.join(cache, entry!), 18);
+    assert.deepEqual(await identify(), first);
+    assert.deepEqual(await identify(), first);
+    assert.equal(built(), 2);
+    assert.equal(lines.length, 1);
+    assert.match(lines[0]!, /compiler.*damaged/u);
+  });
+
   test("bundles the compiler of an SDK once, and later processes only to load it", async (): Promise<void> => {
     const first: IMotionCompiler = start();
     const known = await first.identify();

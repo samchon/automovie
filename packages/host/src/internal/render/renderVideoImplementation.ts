@@ -281,9 +281,7 @@ export async function renderVideoImplementation(
     | IAutoMovieVideoEncodingError
     | IAutoMovieDeliveryDecodeError
   )[] = [];
-  let drawWarnings:
-    | readonly (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[]
-    | undefined;
+  const warnings: (IAutoMovieVideoEncodingError | IAutoMovieDeliveryDecodeError)[] = [];
   async function renderAttempt(): Promise<
     IAutoMovieResult<
       AutoMovieHostRender.IRenderVideoResult,
@@ -337,6 +335,7 @@ export async function renderVideoImplementation(
         : {}),
     };
     async function writeReport(): Promise<void> {
+      attempt.findings = warnings.map(({ reason }) => reason);
       progress.elapsedMilliseconds = performance.now() - started;
       await writeRenderReportJson(pendingReport, attempt);
     }
@@ -419,6 +418,7 @@ export async function renderVideoImplementation(
         intent?.thresholds ?? DELIVERY_THRESHOLDS;
       let written: Uint8Array | undefined;
       let streamed: IStreamedDelivery | undefined;
+      let referenceResult: IStreamedDelivery["reference"] | undefined;
 
       function recordDrawnBeforeEncode(
         args: readonly string[],
@@ -498,6 +498,7 @@ export async function renderVideoImplementation(
             writeFrame: async (
               drawnFrame: IAutoMovieRenderDrawnVideoProps.IStreamFrame,
             ): Promise<void> => {
+              props.signal?.throwIfAborted();
               const encoderBytes: Uint8Array = format.transparent
                 ? drawnFrame.png!
                 : drawnFrame.rgba;
@@ -509,7 +510,8 @@ export async function renderVideoImplementation(
                   encoder.write(encoderBytes),
                   writeReference,
                 ]);
-                if (slot !== undefined && released) written = drawnFrame.rgba;
+                if (!released) referenceResult = await reference.finish();
+                else if (slot !== undefined) written = drawnFrame.rgba;
               } catch (encodeError) {
                 await referencePipe.abort();
                 throw encodeError;
@@ -524,15 +526,16 @@ export async function renderVideoImplementation(
               recordDrawnBeforeEncode(args, drawn);
               phase = "encode";
               request("encode");
-              const referenceOutcome = reference.finish();
+              const referenceOutcome = referenceResult ?? reference.finish();
               try {
                 await encoder.finish();
               } catch (encodeError) {
                 await referencePipe.abort();
                 throw encodeError;
               }
+              referenceResult = await referenceOutcome;
+              streamed = { reference: referenceResult, alphaDigests };
               acknowledge("encode");
-              streamed = { reference: await referenceOutcome, alphaDigests };
             },
             abort: async (): Promise<void> => {
               await Promise.all([encoder.abort(), referencePipe.abort()]);
@@ -579,6 +582,7 @@ export async function renderVideoImplementation(
         }: IAutoMovieDrawnVideoResult["frames"][number]): void => {
           // Only the owned CLI page supplies a slot. The ordered receipt
           // follows both pipe callbacks and Render's final raster hash.
+          props.signal?.throwIfAborted();
           if (written !== undefined) slot?.release(written);
           written = undefined;
           attempt.frames.push({ index, seconds, hash });
@@ -590,16 +594,16 @@ export async function renderVideoImplementation(
         },
         streamEncode,
       });
-      // Its findings would tell only of the browser and encoder that it lost.
-      props.signal?.throwIfAborted();
-
-      const redrawn: readonly IAutoMovieVideoEncodingError[] = (
-        checkpoint?.receipt.redrawn ?? []
-      ).map(describeRedrawnFile);
-      drawWarnings = redrawn.length === 0
-        ? drawnResult.warnings
-        : [...(drawnResult.warnings ?? []), ...redrawn];
+      warnings.push(...(drawnResult.warnings ?? []));
+      for (const file of checkpoint?.receipt.redrawn ?? [])
+        warnings.push(describeRedrawnFile(file));
       const film: IAutoMovieDrawnVideoResult | null = drawnResult.value;
+      if (!drawnResult.success && film !== null && streamed !== undefined)
+        warnings.push(...drawnResult.errors);
+      if (referenceResult && !referenceResult.success)
+        for (const error of referenceResult.errors)
+          warnings.push({ ...error, severity: "warning" });
+      props.signal?.throwIfAborted();
       if (!drawnResult.success && (film === null || streamed === undefined)) {
         recordingRefusal = true;
         const value: AutoMovieHostRender.IRenderFailureOutput =
@@ -616,16 +620,11 @@ export async function renderVideoImplementation(
             },
             drawnResult.errors,
           );
-        return { ...drawnResult, value, warnings: drawWarnings };
+        return { ...drawnResult, value, warnings: warnings.length ? warnings : undefined };
       }
       if (film === null || streamed === undefined)
         throw new Error("The render ended without encoding its frames.");
       const result: IAutoMovieDrawnVideoResult = film;
-      // A film that is drawn to its end is delivered with what it lacks.
-      const lacks: readonly IAutoMovieVideoEncodingError[] = drawnResult.success
-        ? []
-        : drawnResult.errors;
-      if (lacks.length > 0) drawWarnings = [...(drawWarnings ?? []), ...lacks];
       const { reference: referenceVideo, alphaDigests }: IStreamedDelivery =
         streamed;
       const auditRate: IAutoMovieDeliveryContentAudit.Ratio = [
@@ -839,27 +838,8 @@ export async function renderVideoImplementation(
               : [],
         ),
       ];
+      for (const reason of found) warnings.push(describeAuditFinding(reason));
       acknowledge("audit");
-      attempt.findings = [
-        ...[...redrawn, ...lacks].map((
-          { reason }: IAutoMovieVideoEncodingError,
-        ): string => reason),
-        ...found,
-      ];
-      const findings: (
-        | IAutoMovieVideoEncodingError
-        | IAutoMovieDeliveryDecodeError
-      )[] = [
-        ...(referenceVideo.success ? [] : referenceVideo.errors).map(
-          (
-            error: IAutoMovieDeliveryDecodeError,
-          ): IAutoMovieDeliveryDecodeError => ({
-            ...error,
-            severity: "warning",
-          }),
-        ),
-        ...found.map(describeAuditFinding),
-      ];
 
       phase = "publish";
       request("publish");
@@ -902,9 +882,7 @@ export async function renderVideoImplementation(
       }, retained, publicationGuard);
       return {
         success: true,
-        ...(drawWarnings === undefined && findings.length === 0
-          ? {}
-          : { warnings: [...(drawWarnings ?? []), ...findings] }),
+        ...(warnings.length === 0 ? {} : { warnings }),
         value: {
           video,
           report,
@@ -929,7 +907,7 @@ export async function renderVideoImplementation(
         success: false,
         value,
         errors: [finding],
-        warnings: drawWarnings,
+        warnings: warnings.length ? warnings : undefined,
       };
     }
   }
@@ -945,7 +923,7 @@ export async function renderVideoImplementation(
       success: false,
       value: null,
       errors: [...priorFindings, renderDeliveryFailure(phase, cause)],
-      warnings: drawWarnings,
+      warnings: warnings.length ? warnings : undefined,
     };
   }
 

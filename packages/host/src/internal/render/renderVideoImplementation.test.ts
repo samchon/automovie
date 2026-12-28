@@ -28,8 +28,10 @@ import { createHash } from "node:crypto";
 import * as fs from "node:fs/promises";
 import * as os from "node:os";
 import * as path from "node:path";
+import { setImmediate } from "node:timers/promises";
 import { describe, test } from "vitest";
 
+import { createFrameBufferSlot } from "../page/createFrameBufferSlot";
 import { createRenderDeliveryHost } from "../test/cli/createRenderDeliveryHost";
 import { writeDeliveryMp4Header } from "../test/cli/writeDeliveryMp4Header";
 import { writeMp4Movie } from "../test/mp4/writeMp4Movie";
@@ -669,7 +671,7 @@ describe("render delivery", () => {
     });
   });
 
-  test("publishes a limited-range file with every field in which it differs, after the warnings of its drawing", async () => {
+  test("publication findings when Host publishes a limited-range file or publication fails after drawing", async () => {
     await withHost(async (host: Host): Promise<void> => {
       await host.render();
       host.state.encoded = host.silent(false);
@@ -744,6 +746,18 @@ describe("render delivery", () => {
         ],
       );
       assert.deepEqual(await fs.readFile(host.video), host.silent(false));
+      const refused = await renderVideoImplementation({
+        ...input,
+        observe(activity) {
+          if (activity.stage === "publish" && activity.type === "requested")
+            throw new Error("Publication refused");
+        },
+      }, host.run);
+      assert.ok(!refused.success && refused.value);
+      assert.equal(refused.errors[0]!.reason, "Publication refused");
+      assert.deepEqual(refused.warnings, written.warnings);
+      assert.deepEqual(report.findings, written.warnings?.map(({ reason }) => reason));
+      assert.deepEqual(JSON.parse(await fs.readFile(refused.value.report, "utf8")).findings, report.findings);
     });
   });
 
@@ -1174,6 +1188,127 @@ describe("render delivery", () => {
       ]);
     });
   });
+
+  for (const mode of ["encoder slow", "reference slow", "reference failed", "encoder failed", "both failed", "abort", "abort after writes"] as const)
+    test(`publication findings and ownership of each streamed raster through its hash with ${mode}`, async () => {
+      await withHost(async (host) => {
+        const stopped = mode === "encoder failed" || mode === "both failed" || mode.startsWith("abort");
+        if (stopped) assert.ok((await host.render()).success);
+        const previous = stopped ? await fs.readFile(host.report) : null;
+        const controller = new AbortController();
+        const slot = createFrameBufferSlot();
+        const count = mode === "encoder slow" ? 4 : 8;
+        const frames = Array.from({ length: count }, (_, index) =>
+          Buffer.from(Array.from({ length: 16 }, (_, byte) => 16 * index + byte)));
+        const drawn: ArrayBufferLike[] = [];
+        const released: number[] = [];
+        const active = new Set<ArrayBufferLike>();
+        const received: Record<"encoder" | "reference", Buffer[]> = { encoder: [], reference: [] };
+        let peak = 0;
+        let peakBytes = 0;
+        const run: AutoMovieHostFfmpeg.IRun = async (binary, args, accept, output) => {
+          if (output?.stdin === undefined) return host.run(binary, args, accept, output);
+          const sink = args.includes("-xerror") ? "reference" : "encoder";
+          const reads = received[sink];
+          for await (const bytes of output.stdin) {
+            const index = reads.length;
+            if (mode === sink + " slow" || mode === sink + " failed") {
+              await setImmediate();
+              const other = sink === "encoder" ? "reference" : "encoder";
+              assert.equal(received[other].length, index + 1);
+            }
+            reads.push(Buffer.from(bytes));
+            if (mode === "both failed" && index === (sink === "reference" ? 1 : 2))
+              throw new Error(sink + " failed");
+            if (index === 1 && mode === sink + " failed") throw new Error(mode);
+            if (index === 1 && mode === "abort" && sink === "encoder")
+              controller.abort(new Error("cancel transfer"));
+            output.signal!.throwIfAborted();
+          }
+          return host.run(binary, args, accept, { ...output, stdin: undefined });
+        };
+        const result = await renderVideoImplementation({
+          ...host.input,
+          signal: controller.signal,
+          observe(activity) {
+            if (mode === "abort after writes" && activity.stage === "write-frame" &&
+                activity.type === "acknowledged" && activity.frame === 1)
+              controller.abort(new Error("cancel transfer"));
+          },
+          host: {
+            ...host.input.host,
+            async session(props) {
+              const session = await host.input.host.session(props);
+              return {
+                ...session,
+                subject: { ...session.subject, durationSeconds: count / 4 },
+                async frame(seconds) {
+                  const frame = slot.acquire(16);
+                  assert.ok(!active.has(frame.buffer));
+                  active.add(frame.buffer);
+                  drawn.push(frame.buffer);
+                  peak = Math.max(peak, active.size);
+                  peakBytes = Math.max(peakBytes, [...active].reduce((sum, buffer) => sum + buffer.byteLength, 0));
+                  frame.set(frames[seconds * 4]!);
+                  return [{
+                    pass: "beauty",
+                    picture: { width: 2, height: 2, pixels: new Uint8ClampedArray(frame.buffer) },
+                  }];
+                },
+              };
+            },
+          },
+        }, run, {
+          ...slot,
+          release(bytes) {
+            assert.ok(active.delete(bytes.buffer));
+            released.push(drawn.lastIndexOf(bytes.buffer));
+            // An early return corrupts any reader still using this raster, including the hash.
+            bytes.fill(255);
+            slot.release(bytes);
+          },
+        });
+        const failed = mode === "reference failed" || mode === "both failed";
+        const completed = mode === "both failed" ? 2 : stopped ? 1 : count;
+        const receipts = frames.slice(0, completed).map((frame, index) => ({
+          index, seconds: index / 4,
+          hash: "sha256:" + host.sha256(Buffer.from([
+            0, 0, 0, 2, 0, 0, 0, 2, ...frame.filter((_, byte) => byte % 4 !== 3),
+          ])),
+        }));
+        assert.deepEqual(released, receipts.map(({ index }) => index).filter((i) => !failed || i !== 1));
+        // Two draws ahead, one in both pipes, plus the failed raster that never returns.
+        const limit = failed ? 4 : 3;
+        assert.ok(peak <= limit && peakBytes <= 16 * limit);
+        assert.ok(new Set(drawn).size <= limit);
+        assert.equal(host.state.sessionsClosed, stopped ? 2 : 1);
+        assert.deepEqual(received.encoder, frames.slice(0, stopped ? completed + 1 : count));
+        assert.deepEqual(received.reference, frames.slice(0, stopped || failed ? 2 : count));
+        assert.ok(result.value);
+        const report = JSON.parse(await fs.readFile(result.value.report, "utf8"));
+        assert.deepEqual(report.frames, receipts);
+        if (stopped) {
+          assert.ok(!result.success);
+          assert.match(result.errors[0]!.reason, mode.startsWith("abort") ? /cancel transfer/u : /encoder failed/u);
+          if (failed) {
+            assert.deepEqual(result.warnings?.map(({ path, reason }) => [path, reason]), [["reference.video", "reference failed"]]);
+            assert.deepEqual(report.findings, ["reference failed"]);
+          }
+          assert.equal(report.status, "failed");
+          assert.deepEqual(await fs.readFile(host.report), previous);
+          assert.deepEqual(await fs.readFile(host.video), host.silent());
+          assert.equal(drawn.length, completed + 3);
+        } else {
+          assert.ok(result.success);
+          assert.equal(report.status, "published");
+          assert.deepEqual(await fs.readFile(result.value.video), host.silent());
+          const warnings = result.warnings ?? [];
+          assert.deepEqual(warnings.filter(({ path }) => path === "reference.video")
+            .map(({ severity, reason }) => [severity, reason]), failed ? [["warning", mode]] : []);
+          assert.deepEqual(report.findings, warnings.map(({ reason }) => reason));
+        }
+      });
+    });
 
   test("streams every opaque frame's bytes to the encoder and the reference decoder", async () => {
     await withHost(async (host: Host): Promise<void> => {

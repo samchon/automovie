@@ -53,6 +53,31 @@ async function run(
 }
 
 describe("runPageArchiveChild", (): void => {
+  test("reports a damaged stage once and serves the repaired archive", async () => {
+    const stages = path.join(folder, "stages");
+    const stderr = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    let runs = 0;
+    async function prepare(): Promise<void> {
+      await run((_spec, { keep }) => ({
+        identity: "i",
+        archive: Uint8Array.of(keep!("fold", () => ++runs, null)),
+      }), { stages }, { programs: { fold: "f" } });
+    }
+    await prepare();
+    await prepare();
+    assert.equal(stderr.mock.calls.length, 0);
+    const file = path.join(stages, fs.readdirSync(stages)[0]!);
+    fs.truncateSync(file, 3);
+    await prepare();
+    await prepare();
+    assert.equal(runs, 2);
+    assert.deepEqual([...fs.readFileSync(output)], [2]);
+    assert.equal(stderr.mock.calls.length, 1);
+    const line = String(stderr.mock.calls[0]![0]);
+    assert.match(line, /fold.*damaged/u);
+    assert.ok(line.includes(file));
+  });
+
   test("writes the archive of the spec and reports its identity and size", async (): Promise<void> => {
     let digest: string = "";
     await run((spec: unknown, host: Host) => {

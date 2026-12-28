@@ -256,6 +256,43 @@ describe("export through the production executable", (): void => {
     }
   });
 
+  test.each(["prepare", "write", "publish"])("keeps earlier writer findings on %s failure", async (phase) => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-writer-"));
+    try {
+      await fs.cp(path.join(process.cwd(), "src/internal/test/export"), root, { recursive: true });
+      await fs.writeFile(path.join(root, "own.mjs"), [
+        'export { exportSource } from "./exportSource";',
+        'export { exportRequest } from "./exportRequest";',
+        `const phase = "${phase}";`,
+        'function result(step, value) {',
+        '  const warnings = [{ domain: "export", kind: "loss", reason: step }];',
+        '  return step === phase ? { success: false, value: { step }, errors: [{ reason: "refused" }], warnings }',
+        '    : { success: true, value, warnings };',
+        '}',
+        'export const exportWriter = { format: "points", suffixes: [".json"], admit() {',
+        '  return result("admit", { dispose() {}, async prepare() {',
+        '    return result("prepare", { report: {}, bytes: 1, dispose() {}, write() {',
+        '      return result("write", { files: [{ name: "audit.json", mimeType: "application/json", bytes: Uint8Array.of(0) }] });',
+        '    } });',
+        '  } });',
+        '} };',
+      ].join("\n"));
+      const output = await runExportCommand(root, ["--module", "own.mjs", "--out", "delivery", "--report", "audit.json"]);
+      assert.equal(output.exitCode, 1);
+      const failure = JSON.parse(output.line);
+      if (phase === "publish") assert.match(failure.errors[0].reason, /audit\.json/u);
+      else {
+        assert.deepEqual(failure.errors, [{ reason: "refused" }]);
+        assert.deepEqual(failure.value, { step: phase });
+      }
+      assert.deepEqual(failure.warnings?.map(({ reason }: IAutoMovieExportError) => reason),
+        phase === "prepare" ? ["admit", "prepare"] : ["admit", "prepare", "write"]);
+      await assert.rejects(fs.stat(path.join(root, "delivery")), { code: "ENOENT" });
+    } finally {
+      await fs.rm(root, { recursive: true });
+    }
+  });
+
   test("writes a format of the production's own beside the common ones", async (): Promise<void> => {
     const root: string = await fs.mkdtemp(path.join(os.tmpdir(), "automovie-writer-"));
     try {

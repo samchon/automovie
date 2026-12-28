@@ -21,8 +21,7 @@ import type { IStageKeeper } from "./IStageKeeper";
  * Keep the results of stages in a folder.
  *
  * An entry's name is the digest of the stage's program, the JavaScript engine and
- * the input. An entry starts with the digest of its bytes, so a damaged one counts
- * as missing.
+ * the input. Report damaged entries before recomputing them.
  */
 export function keepStageResults(
   { folder, programs, wrote }: IKeptStages,
@@ -41,7 +40,7 @@ export function keepStageResults(
         ]),
       ).toString("hex"),
     );
-    const bytes: Buffer | undefined = read(file);
+    const bytes: Buffer | undefined = read(file, stage);
     if (bytes !== undefined) {
       const reader: Deserializer = new Deserializer(bytes);
       reader.readHeader();
@@ -59,7 +58,7 @@ export function keepStageResults(
 }
 
 /** The whole entry behind its digest. */
-function read(file: string): Buffer | undefined {
+function read(file: string, stage: string): Buffer | undefined {
   let entry: Buffer;
   try {
     entry = readFileSync(file);
@@ -68,7 +67,10 @@ function read(file: string): Buffer | undefined {
     throw error;
   }
   const bytes: Buffer = entry.subarray(DIGEST);
-  if (!digest(bytes).equals(entry.subarray(0, DIGEST))) return undefined;
+  if (!digest(bytes).equals(entry.subarray(0, DIGEST))) {
+    process.stderr.write(`The stored stage ${stage} at ${file} is damaged and is computed again.\n`);
+    return undefined;
+  }
   const now: Date = new Date();
   try {
     utimesSync(file, now, now);

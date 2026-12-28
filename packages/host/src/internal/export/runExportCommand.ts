@@ -2,6 +2,7 @@ import type { AutoMovieExport } from "@automovie/exchange";
 import type {
   IAutoMovieExportError,
   IAutoMovieExportFile,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { checkInterruption } from "../command/checkInterruption";
@@ -31,6 +32,22 @@ export async function runExportCommand(
   abortSignal?: AbortSignal,
 ): Promise<IExportCommandOutput> {
   const signal: AbortSignal = abortSignal ?? new AbortController().signal;
+  const findings: IAutoMovieExportError[] = [];
+  let refusal: IAutoMovieResult.IFailure<object | null, IAutoMovieExportError> | undefined;
+  function collect<T>(result: IAutoMovieResult<T, IAutoMovieExportError, object | null>): void {
+    if (result.warnings?.length) findings.push(...result.warnings);
+    if (!result.success) refusal = result;
+  }
+  function refused(): IExportCommandOutput {
+    return {
+      exitCode: 1,
+      line: JSON.stringify({
+        ...refusal,
+        aborted: signal.aborted || undefined,
+        warnings: findings.length ? findings : undefined,
+      }),
+    };
+  }
   try {
     const options: IExportCommandOptions = readExportCommand(args);
     if (options.out !== undefined) await resolveExportOutput(root, options.out);
@@ -55,23 +72,20 @@ export async function runExportCommand(
         maximumBytes: options.maximum,
       },
     );
-    if (!admitted.success)
-      return { exitCode: 1, line: JSON.stringify(admitted) };
+    collect(admitted);
+    if (!admitted.success) return refused();
     const admission: AutoMovieExport.IWriterAdmission = admitted.value;
     const prepared: Awaited<ReturnType<AutoMovieExport.IWriterAdmission["prepare"]>> = await useExportLease(
       admission,
       async (): ReturnType<AutoMovieExport.IWriterAdmission["prepare"]> => {
         await checkInterruption(signal);
-        return admission.prepare(signal);
+        const result = await admission.prepare(signal);
+        collect(result);
+        return result;
       },
     );
-    if (!prepared.success)
-      return { exitCode: 1, line: JSON.stringify(signal.aborted ? { ...prepared, aborted: true } : prepared) };
+    if (!prepared.success) return refused();
     const plan: AutoMovieExport.IWriterPrepared = prepared.value;
-    const findings: IAutoMovieExportError[] = [
-      ...(admitted.warnings ?? []),
-      ...(prepared.warnings ?? []),
-    ];
     // The report's text and its file, until another finding joins it.
     let line: string | undefined;
     let report: IAutoMovieExportFile | undefined;
@@ -81,10 +95,9 @@ export async function runExportCommand(
       await checkInterruption(signal);
       audit();
       const written: ReturnType<AutoMovieExport.IWriterPrepared["write"]> = plan.write();
-      if (!written.success)
-        return { exitCode: 1, line: JSON.stringify(written) };
+      collect(written);
+      if (!written.success) return refused();
       if (written.warnings?.length) {
-        findings.push(...written.warnings);
         line = undefined;
         report = undefined;
       }
@@ -129,9 +142,11 @@ export async function runExportCommand(
     return {
       exitCode: 1,
       line: JSON.stringify({
+        ...refusal,
         success: false,
         aborted: signal.aborted || undefined,
-        errors: [{
+        warnings: findings.length ? findings : undefined,
+        errors: [...(refusal?.errors ?? []), {
           domain: "export", kind: signal.aborted ? "cancelled" : "host",
           reason: describeCliError(cause).trimEnd() || "Unknown export failure.",
         }],

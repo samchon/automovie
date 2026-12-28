@@ -32,6 +32,10 @@ export const MOTION_TAKE_COMMAND: IHostCommand = {
       console.warn(JSON.stringify(warning));
     if (!result.success) {
       for (const error of result.errors) console.error(JSON.stringify(error));
+      if (result.value?.cut) {
+        const { sequenceId, duration } = result.value.cut.production;
+        console.log(JSON.stringify({ success: false, cut: { sequenceId, duration } }));
+      }
       return 1;
     }
     console.log(result.value);
