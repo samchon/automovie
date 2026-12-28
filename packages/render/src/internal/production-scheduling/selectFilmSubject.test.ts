@@ -29,6 +29,9 @@ import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import type { IAutoMovieRenderSurfaces } from "../../film/IAutoMovieRenderSurfaces";
 import { AutoMovieRenderInspection } from "../../scene/inspection/AutoMovieRenderInspection";
+import { AutoMovieRenderScenePass } from "../../scene/viewer/AutoMovieRenderScenePass";
+import type { IImageProxy } from "../image-proxy/IImageProxy";
+import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { requireVideoValue } from "../test/requireVideoValue";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
@@ -984,5 +987,335 @@ describe("selectFilmSubject", (): void => {
     assert.equal(mounted.scene.getObjectByName("environment:draw-groups:play-0"), undefined);
     assert.equal(mounted.scene.getObjectByName("environment:draw-groups:play-1"), undefined);
     assert.strictEqual(mounted.scene.getObjectByName("scene/existing-prop"), existingGroup);
+  });
+
+  test("automatically admits certified #8763 LOD and profitable #8764 baked image proxies from ordinary Film views without manual hooks, preserving picking, shadows and non-beauty passes", async (): Promise<void> => {
+    // Build a dense welded planar mesh model (8x8 grid = 128 tris) for #8763 N/2N repeated instances,
+    // and a high-triangle distant static mesh (32x32 curved sphere-like grid = 2048 tris) for #8764 proxy.
+    const makeGridModel = (
+      id: string,
+      segments: number,
+      size: number,
+      curvedBump: number,
+      rgb: { r: number; g: number; b: number },
+    ): IAutoMovieModel => {
+      const plane: THREE.PlaneGeometry = new THREE.PlaneGeometry(size, size, segments, segments);
+      const posAttr = plane.getAttribute("position") as THREE.BufferAttribute;
+      if (curvedBump !== 0) {
+        for (let i: number = 0; i < posAttr.count; ++i) {
+          const x: number = posAttr.getX(i);
+          const y: number = posAttr.getY(i);
+          posAttr.setZ(i, curvedBump * Math.sin(x * 3) * Math.cos(y * 3));
+        }
+      }
+      plane.computeVertexNormals();
+      const idx = plane.getIndex()!;
+      const normAttr = plane.getAttribute("normal") as THREE.BufferAttribute;
+      const uvAttr = plane.getAttribute("uv") as THREE.BufferAttribute;
+      const base: IAutoMovieModel = createModel();
+      const built: IAutoMovieModel = {
+        ...base,
+        id,
+        materials: [{ ...base.materials[0]!, baseColor: { ...rgb, a: 1, hex: null } }],
+        parts: [
+          {
+            ...base.parts[0]!,
+            id: `${id}-part`,
+            geometry: {
+              type: "mesh",
+              mesh: {
+                positions: Array.from(posAttr.array),
+                normals: Array.from(normAttr.array),
+                uvs: Array.from(uvAttr.array),
+                indices: Array.from(idx.array),
+                skin: null,
+                targets: [],
+              },
+            },
+          },
+        ],
+      };
+      plane.dispose();
+      return built;
+    };
+
+    const panelModel: IAutoMovieModel = makeGridModel("panel", 8, 2, 0, { r: 0.2, g: 0.6, b: 0.3 });
+    const singleUseModel: IAutoMovieModel = makeGridModel("unique-panel", 8, 2, 0, { r: 0.7, g: 0.2, b: 0.2 });
+    const denseStatueModel: IAutoMovieModel = makeGridModel("statue", 32, 2, 0.25, { r: 0.3, g: 0.4, b: 0.8 });
+
+    const toRest = (m: IAutoMovieModel) => ({
+      ...m,
+      archetype: "prop",
+      name: m.id,
+      cells: new Map(),
+      affordances: [],
+      entity: null,
+      images: [],
+      properties: null,
+      masses: {},
+      friction: null,
+      kineticFriction: null,
+      surfaces: {},
+      frictions: {},
+      yields: {},
+      material: null,
+      restitution: null,
+      drag: null,
+      contact: null,
+      fractures: [],
+      spans: [],
+      stems: {},
+      dimensions: {},
+      provenance: { bands: {}, models: {}, figures: {}, units: {} },
+    });
+
+    const panelPub: IAutoMovieModelPublication = {
+      key: "pub:panel",
+      model: toRest(panelModel),
+    };
+    const statuePub: IAutoMovieModelPublication = {
+      key: "pub:statue",
+      model: toRest(denseStatueModel),
+    };
+
+    // N/2N (8 and 16) repeated planted panels + 1 unique draw (one-use refusal) + 1 distant dense statue (proxy).
+    for (const count of [8, 16]) {
+      const panelInstances: IAutoMovieCompilerEnvironment.IInstances = {
+        path: ["set", "panels"],
+        frame: {
+          position: { x: 0, y: 0, z: -45 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        prototypes: [{ id: "panel", model: panelPub }],
+        transforms: Array.from({ length: count }, (_, i) => ({
+          id: `p-${i}`,
+          prototype: "panel",
+          translation: { x: (i - count / 2) * 3, y: 0, z: 0 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+          scale: { x: 1, y: 1, z: 1 },
+        })),
+      };
+      const statueInstances: IAutoMovieCompilerEnvironment.IInstances = {
+        path: ["set", "landmark"],
+        frame: {
+          position: { x: 0, y: 0, z: -35 },
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
+        prototypes: [{ id: "statue", model: statuePub }],
+        transforms: [
+          {
+            id: "statue-0",
+            prototype: "statue",
+            translation: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+            scale: { x: 1, y: 1, z: 1 },
+          },
+        ],
+      };
+
+      const base = createTestProduction([
+        { shot: "steady", start: 0, rate: 1, duration: 1 },
+      ]);
+      const production: IAutoMovieProductionReader = Object.assign(
+        Object.create(base) as IAutoMovieProductionReader,
+        {
+          layer(entryId: string, productionSecond: number) {
+            return {
+              success: true as const,
+              value: {
+                type: "play" as const,
+                entry: entryId,
+                shot: "steady",
+                view: {
+                  shotId: "steady",
+                  shotSecond: productionSecond,
+                  lighting: { emitters: [], image: null },
+                  draws: [{ placement: "set/unique-one", model: singleUseModel }],
+                  instances: [panelInstances, statueInstances],
+                },
+              },
+            };
+          },
+          layerCamera() {
+            return {
+              success: true as const,
+              value: {
+                camera: {
+                  position: { x: 0, y: 0, z: 0 },
+                  rotation: { x: 0, y: 0, z: 0, w: 1 },
+                },
+                projection: {
+                  left: -0.5,
+                  right: 0.5,
+                  bottom: -0.5,
+                  top: 0.5,
+                  near: 0.5,
+                  far: 200,
+                },
+              },
+            };
+          },
+        },
+      );
+
+      const { film: source } = film({ playback: { production } });
+      const mounted: IAutoMovieRenderDrawScene = await AutoMovieRenderFilm.subject("auto-lod-proxy", source).create();
+      let attachedLod: ICertifiedModelLod | undefined;
+      let attachedProxy: IImageProxy | undefined;
+      try {
+        await mounted.seek(0.25);
+
+        // 1. Verify #8763 automatic LOD: all N repeated panels share ONE prepared LOD set
+        //    (1 template reduction regardless of N=8 vs N=16), while unique-one (expectedUses=1)
+        //    has NO LOD attached!
+        const lodSet: Set<ICertifiedModelLod> = new Set();
+        const panelMeshes: THREE.Mesh[] = [];
+        let uniqueMesh: THREE.Mesh | undefined;
+        mounted.scene.traverse((obj: THREE.Object3D): void => {
+          if (obj.userData.automovieImageProxy !== undefined && obj.name === "set/landmark/statue-0") {
+            attachedProxy = obj.userData.automovieImageProxy as IImageProxy;
+          }
+          if (!(obj instanceof THREE.Mesh)) return;
+          const attached = obj.userData.automovieCertifiedLod as
+            | { readonly lod: ICertifiedModelLod }
+            | undefined;
+          let cur: THREE.Object3D | null = obj;
+          while (cur !== null) {
+            if (cur.name.startsWith("set/panels/p-")) {
+              panelMeshes.push(obj);
+              if (attached !== undefined) lodSet.add(attached.lod);
+              break;
+            }
+            if (cur.name === "set/unique-one") {
+              uniqueMesh = obj;
+              assert.equal(attached, undefined);
+              break;
+            }
+            cur = cur.parent;
+          }
+        });
+        assert.equal(panelMeshes.length, count);
+        assert.equal(lodSet.size, 1);
+        attachedLod = [...lodSet][0]!;
+        assert.ok(attachedLod.certifiedTiers >= 1);
+        assert.ok(uniqueMesh !== undefined);
+
+        // 2. Verify #8764 automatic cost-bounded proxy on the 2048-tri distant statue:
+        //    admitted automatically with 0 bakes before first beauty draw!
+        assert.ok(attachedProxy !== undefined);
+        assert.equal(attachedProxy.admitted, true);
+        assert.equal(attachedProxy.bakeCount, 0);
+        assert.equal(attachedProxy.retainedBytes, 0);
+
+        // 3. Real AutoMovieRenderScenePass.render:
+        //    - Beauty pass draws reduced triangles on panels AND lazily bakes/draws 2-tri proxy on statue!
+        //    - Second steady beauty pass reuses the single bake (still bakeCount === 1)!
+        //    - Structural ("depth") pass draws exact full triangles on panels AND exact original statue!
+        const viewCam: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(45, 16 / 9, 0.5, 200);
+        viewCam.position.set(0, 0, 0);
+        viewCam.lookAt(0, 0, -35);
+
+        let beautyPanelTris: number = 0;
+        let depthPanelTris: number = 0;
+        let sawStatueOriginal: boolean = false;
+        let sawStatueProxy: boolean = false;
+        const makePassRenderer = (onRender: (s: THREE.Scene) => void) =>
+          ({
+            shadowMap: { enabled: false, type: THREE.PCFShadowMap, needsUpdate: false },
+            outputColorSpace: THREE.SRGBColorSpace,
+            toneMapping: THREE.NoToneMapping,
+            toneMappingExposure: 1,
+            getCurrentViewport(target: THREE.Vector4): THREE.Vector4 {
+              return target.set(0, 0, 1280, 720);
+            },
+            render(renderedScene: THREE.Scene): void {
+              onRender(renderedScene);
+            },
+          }) as unknown as Parameters<typeof AutoMovieRenderScenePass.render>[0];
+
+        const measurePass = (s: THREE.Scene): number => {
+          sawStatueOriginal = false;
+          sawStatueProxy = false;
+          let panelTris: number = 0;
+          s.traverseVisible((obj: THREE.Object3D): void => {
+            if (obj === attachedProxy!.original) sawStatueOriginal = true;
+            if (obj === attachedProxy!.proxyMesh) sawStatueProxy = true;
+            if (obj instanceof THREE.Mesh && panelMeshes.includes(obj)) {
+              const idx = obj.geometry.getIndex();
+              panelTris += idx !== null ? Math.floor(idx.count / 3) : 0;
+            }
+          });
+          return panelTris;
+        };
+
+        AutoMovieRenderScenePass.render(
+          makePassRenderer((s) => {
+            beautyPanelTris = measurePass(s);
+          }),
+          mounted.scene,
+          viewCam,
+          null,
+          "beauty",
+        );
+        assert.ok(beautyPanelTris < count * 128);
+        assert.equal(sawStatueProxy, true);
+        assert.equal(sawStatueOriginal, false);
+        assert.equal(attachedProxy.bakeCount, 1);
+        assert.equal(attachedProxy.retainedBytes, 64 * 64 * 4);
+        // Genuine non-uniform RGBA silhouette baked from statue mesh (not uniform fill):
+        const bakedData = ((attachedProxy.proxyMesh!.material as THREE.MeshBasicMaterial)
+          .map as THREE.DataTexture).image.data as Uint8Array;
+        let opaquePixels: number = 0;
+        let transparentPixels: number = 0;
+        for (let a: number = 3; a < bakedData.length; a += 4) {
+          if (bakedData[a]! > 0) ++opaquePixels;
+          else ++transparentPixels;
+        }
+        assert.ok(opaquePixels > 0 && transparentPixels > 0);
+
+        // Second beauty draw reuses bake (bakeCount stays 1).
+        AutoMovieRenderScenePass.render(
+          makePassRenderer((s) => void measurePass(s)),
+          mounted.scene,
+          viewCam,
+          null,
+          "beauty",
+        );
+        assert.equal(attachedProxy.bakeCount, 1);
+        assert.equal(attachedProxy.proxyDraws, 2);
+
+        // Depth pass draws exact full triangles on panels AND exact original statue!
+        AutoMovieRenderScenePass.render(
+          makePassRenderer((s) => {
+            depthPanelTris = measurePass(s);
+          }),
+          mounted.scene,
+          viewCam,
+          null,
+          "depth",
+        );
+        assert.equal(depthPanelTris, count * 128);
+        assert.equal(sawStatueOriginal, true);
+        assert.equal(sawStatueProxy, false);
+
+        // 4. Full picking round trip preserves exact authored shot address on original geometry!
+        mounted.scene.updateMatrixWorld(true);
+        const picked = AutoMovieRenderInspection.pick({
+          scene: mounted.scene,
+          camera: viewCam,
+          point: { u: 0.5, v: 0.5 },
+        });
+        assert.ok(picked.hits.length >= 1);
+        assert.equal(
+          picked.hits[0]!.attributes.find((a) => a.id === "node")?.value,
+          "set/landmark/statue-0",
+        );
+      } finally {
+        mounted.dispose();
+      }
+      // Disposal releases all LOD buffers and proxy atlas bytes to 0!
+      assert.equal(attachedLod!.retainedBytes, 0);
+      assert.equal(attachedProxy!.retainedBytes, 0);
+    }
   });
 });

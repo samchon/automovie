@@ -1,27 +1,41 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieFilmView,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieProductionReader,
+  IAutoMovieSequenceDisplay,
 } from "@automovie/interface";
 import * as THREE from "three";
 
 import { preparePlacedPlay } from "../draw-session/preparePlacedPlay";
+import type { IImageProxy } from "../image-proxy/IImageProxy";
+import { bakeObjectProxyRgba } from "../image-proxy/bakeObjectProxyRgba";
+import type { ICertifiedModelLod } from "../model-lod/ICertifiedModelLod";
 import { projectInspectionResult } from "../production-admission/projectInspectionResult";
 import type { IEnvironmentDrawGroups } from "../scene-assembly/IEnvironmentDrawGroups";
 import { prepareEnvironmentDrawGroups } from "../scene-assembly/prepareEnvironmentDrawGroups";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
+
+const AUTOMATIC_LOD_ERRORS: readonly number[] = [0.005, 0.02];
+const AUTOMATIC_PROXY_ATLAS_SIZE: number = 64;
+const MAX_PROXY_CAMERA_SAMPLES: number = 16;
 
 /**
  * Mount environment prototype instance sets (`IAutoMovieFilmView.instances`)
  * and any unmounted environment draws (`IAutoMovieFilmView.draws`) from a
  * production reader's active film view directly into the production's scene
- * (#8760).
+ * (#8760), automatically admitting camera-independent `#8763` certified model
+ * LODs and cost-bounded `#8764` baked image proxies whenever profitable.
  *
- * Existing placements already present in the scene (registered via
- * `SCENE_NODE_IDS` or `userData.automovieInstancePath`) are never duplicated,
- * so each visible draw and planted occurrence appears at most once. Mounted
- * groups toggle cleanly across shots and are released on disposal.
+ * - Existing placements already present in the scene (registered via
+ *   `SCENE_NODE_IDS` or `userData.automovieInstancePath`) are never duplicated.
+ * - Unprofitable single-use sources, small meshes, wide camera orbits,
+ *   deforming/transparent meshes and exact/auxiliary/shadow passes retain
+ *   exact original geometry automatically.
+ * - Preserves layer refusal/warning findings in diagnostics, toggles cleanly
+ *   across shots and releases all templates, LODs and proxy atlases on dispose.
  */
 export function prepareFilmEnvironmentDrawGroups(
   production: IAutoMovieProductionReader,
@@ -70,6 +84,255 @@ export function prepareFilmEnvironmentDrawGroups(
     return existing;
   }
 
+  function sampleEntryCameras(
+    entryId: string,
+  ): readonly Pick<IAutoMovieFilmView, "camera" | "projection">[] {
+    if (typeof production.layerCamera !== "function") return [];
+    const span: IAutoMovieSequenceDisplay.ISpan | undefined =
+      layout.entries.find(
+        (candidate: IAutoMovieSequenceDisplay.ISpan): boolean =>
+          candidate.entryId === entryId,
+      );
+    if (span === undefined) return [];
+    const duration: number = span.activeEnd - span.activeStart;
+    if (!(duration > 0) || !Number.isFinite(duration)) return [];
+    const fps: number =
+      production.rate.denominator > 0
+        ? production.rate.numerator / production.rate.denominator
+        : 24;
+    const totalFrames: number = Math.max(1, Math.floor(duration * fps));
+    if (totalFrames < 2) return [];
+    const sampleCount: number = Math.min(totalFrames, MAX_PROXY_CAMERA_SAMPLES);
+    const cameras: Pick<IAutoMovieFilmView, "camera" | "projection">[] = [];
+    for (let i: number = 0; i < sampleCount; ++i) {
+      const t: number =
+        span.activeStart + ((i + 0.5) / sampleCount) * duration;
+      const read = production.layerCamera(entryId, t);
+      if (read.success && read.value !== null) cameras.push(read.value);
+    }
+    return cameras;
+  }
+
+  function buildAutomaticProxySpec(
+    occurrence: IEnvironmentDrawGroups.IOccurrence,
+    cameras: readonly Pick<IAutoMovieFilmView, "camera" | "projection">[],
+    lightingDigest: string,
+  ): Omit<IImageProxy.IPrepareProps, "original"> | undefined {
+    if (cameras.length < 2) return undefined;
+
+    let fullTriangles: number = 0;
+    let reducedTriangles: number = 0;
+    let hasUnsupportedAppearance: boolean = false;
+    const materialTokens: string[] = [];
+    const localBox: THREE.Box3 = new THREE.Box3();
+    const meshBox: THREE.Box3 = new THREE.Box3();
+
+    updateWorldPlacement(occurrence.group);
+    occurrence.group.updateMatrixWorld(true);
+    const invGroupWorld: THREE.Matrix4 = new THREE.Matrix4()
+      .copy(occurrence.group.matrixWorld)
+      .invert();
+    const childToGroup: THREE.Matrix4 = new THREE.Matrix4();
+
+    occurrence.instance.model.object.traverse((child: THREE.Object3D): void => {
+      if (!(child instanceof THREE.Mesh)) return;
+      if (
+        child instanceof THREE.SkinnedMesh ||
+        (child.morphTargetInfluences !== undefined &&
+          child.morphTargetInfluences.length > 0) ||
+        child.geometry.hasAttribute("color")
+      ) {
+        hasUnsupportedAppearance = true;
+      }
+      if (Array.isArray(child.material)) {
+        hasUnsupportedAppearance = true;
+      } else {
+        const mat: THREE.Material = child.material;
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          if (
+            mat.transparent ||
+            mat.alphaTest > 0 ||
+            (mat instanceof THREE.MeshPhysicalMaterial && mat.transmission > 0) ||
+            mat.map !== null ||
+            mat.normalMap !== null ||
+            mat.roughnessMap !== null ||
+            mat.metalnessMap !== null ||
+            mat.emissiveMap !== null ||
+            mat.aoMap !== null ||
+            mat.displacementMap !== null ||
+            mat.alphaMap !== null
+          ) {
+            hasUnsupportedAppearance = true;
+          }
+          materialTokens.push(
+            `${mat.color.getHexString()}:${mat.roughness}:${mat.metalness}`,
+          );
+        } else if (mat instanceof THREE.MeshBasicMaterial) {
+          if (mat.transparent || mat.alphaTest > 0 || mat.map !== null || mat.alphaMap !== null) {
+            hasUnsupportedAppearance = true;
+          }
+          materialTokens.push(`basic:${mat.color.getHexString()}`);
+        } else {
+          hasUnsupportedAppearance = true;
+        }
+      }
+      const idx = child.geometry.getIndex();
+      const pos = child.geometry.getAttribute("position");
+      const tris: number =
+        idx !== null
+          ? Math.floor(idx.count / 3)
+          : pos !== undefined
+            ? Math.floor(pos.count / 3)
+            : 0;
+      fullTriangles += tris;
+
+      const attachedLod = child.userData.automovieCertifiedLod as
+        | { readonly lod: ICertifiedModelLod }
+        | undefined;
+      if (attachedLod !== undefined && attachedLod.lod.tiers.length > 1) {
+        reducedTriangles +=
+          attachedLod.lod.tiers[attachedLod.lod.tiers.length - 1]!.triangles;
+      } else {
+        reducedTriangles += tris;
+      }
+
+      if (pos instanceof THREE.BufferAttribute && pos.count > 0) {
+        // Transform child bounds into occurrence.group's local frame so
+        // translated/rotated child meshes stay accurately inside the sphere.
+        childToGroup.multiplyMatrices(invGroupWorld, child.matrixWorld);
+        meshBox.setFromBufferAttribute(pos).applyMatrix4(childToGroup);
+        localBox.union(meshBox);
+      }
+    });
+
+    if (hasUnsupportedAppearance || fullTriangles <= 0 || localBox.isEmpty())
+      return undefined;
+
+    const bounds: THREE.Sphere = localBox.getBoundingSphere(new THREE.Sphere());
+    if (!(bounds.radius > 0) || !Number.isFinite(bounds.radius))
+      return undefined;
+
+    updateWorldPlacement(occurrence.group);
+    const invWorld: THREE.Matrix4 = new THREE.Matrix4()
+      .copy(occurrence.group.matrixWorld)
+      .invert();
+    const centerWorld: THREE.Vector3 = bounds.center
+      .clone()
+      .applyMatrix4(occurrence.group.matrixWorld);
+    const invRot: THREE.Quaternion = new THREE.Quaternion().setFromRotationMatrix(
+      invWorld,
+    );
+    const objScale: number = Math.max(
+      1e-6,
+      AutoMovieGeometryMath.hypot(
+        occurrence.group.matrixWorld.elements[0]!,
+        occurrence.group.matrixWorld.elements[1]!,
+        occurrence.group.matrixWorld.elements[2]!,
+      ),
+    );
+
+    const uses: IImageProxy.IViewSample[] = [];
+    let firstWorldDir: THREE.Vector3 | null = null;
+    let firstWorldUp: THREE.Vector3 | null = null;
+    let firstWorldDistance: number | null = null;
+
+    for (let i: number = 0; i < cameras.length; ++i) {
+      const sample = cameras[i]!;
+      const camPos: THREE.Vector3 = new THREE.Vector3(
+        sample.camera.position.x,
+        sample.camera.position.y,
+        sample.camera.position.z,
+      );
+      const offset: THREE.Vector3 = camPos.sub(centerWorld);
+      const dist: number = offset.length();
+      if (!(dist > bounds.radius * objScale)) continue;
+      const worldDir: THREE.Vector3 = offset.clone().divideScalar(dist);
+      const camQuat: THREE.Quaternion = new THREE.Quaternion(
+        sample.camera.rotation.x,
+        sample.camera.rotation.y,
+        sample.camera.rotation.z,
+        sample.camera.rotation.w,
+      );
+      const worldUp: THREE.Vector3 = new THREE.Vector3(0, 1, 0)
+        .applyQuaternion(camQuat)
+        .normalize();
+      if (firstWorldDir === null) {
+        firstWorldDir = worldDir;
+        firstWorldUp = worldUp;
+        firstWorldDistance = dist;
+      }
+      const localDir: THREE.Vector3 = worldDir
+        .clone()
+        .applyQuaternion(invRot)
+        .normalize();
+      const localUp: THREE.Vector3 = worldUp
+        .clone()
+        .applyQuaternion(invRot)
+        .normalize();
+      uses.push({
+        id: `frame-${i}`,
+        pass: "beauty",
+        projection: "perspective",
+        viewDirection: { x: localDir.x, y: localDir.y, z: localDir.z },
+        viewUp: { x: localUp.x, y: localUp.y, z: localUp.z },
+        distance: dist / objScale,
+      });
+    }
+
+    if (
+      uses.length < 2 ||
+      firstWorldDir === null ||
+      firstWorldUp === null ||
+      firstWorldDistance === null
+    )
+      return undefined;
+
+    const bakeDir = {
+      x: firstWorldDir.x,
+      y: firstWorldDir.y,
+      z: firstWorldDir.z,
+    };
+    const bakeUp = {
+      x: firstWorldUp.x,
+      y: firstWorldUp.y,
+      z: firstWorldUp.z,
+    };
+    const bakeDistance: number = firstWorldDistance;
+
+    return {
+      source: {
+        id: occurrence.path,
+        sourceDigest: `${occurrence.prototypeId}:${fullTriangles}:${bounds.radius.toFixed(4)}`,
+        materialDigest: `${occurrence.palette ?? "none"}:${materialTokens.join("|")}`,
+        lightingDigest,
+        fullTriangles,
+        reducedTriangles,
+        bounds,
+      },
+      uses,
+      atlas: {
+        width: AUTOMATIC_PROXY_ATLAS_SIZE,
+        height: AUTOMATIC_PROXY_ATLAS_SIZE,
+        bytesPerPixel: 4,
+        maxParallaxAngleDegrees: 0.5,
+        maxRollDegrees: 0.5,
+        maxScaleRatio: 1.2,
+        maxRadialParallaxRatio: 0.005,
+        maxAtlasBytes: AUTOMATIC_PROXY_ATLAS_SIZE * AUTOMATIC_PROXY_ATLAS_SIZE * 4,
+      },
+      bakePixels: (width: number, height: number): Uint8Array =>
+        bakeObjectProxyRgba(
+          occurrence.group,
+          bounds,
+          bakeDir,
+          bakeUp,
+          width,
+          height,
+          bakeDistance,
+        ) ?? new Uint8Array(0),
+    };
+  }
+
   function ensureEntry(
     entryId: string,
     seconds: number,
@@ -97,6 +360,7 @@ export function prepareFilmEnvironmentDrawGroups(
     // preserving the refusal's findings for inspection diagnostics.
     if (!layerResult.success || layerResult.value === null) return null;
     entryDiagnostics.set(entryId, projected);
+
     const view: IAutoMovieFilmView = layerResult.value.view;
     const draws: readonly IAutoMovieCompilerEnvironment.IDraw[] =
       view.draws ?? [];
@@ -115,6 +379,9 @@ export function prepareFilmEnvironmentDrawGroups(
       mountedByEntry.set(entryId, null);
       return null;
     }
+    const sampledCameras = sampleEntryCameras(entryId);
+    const lightingDigest: string = JSON.stringify(view.lighting ?? null);
+
     const groups: IEnvironmentDrawGroups = prepareEnvironmentDrawGroups({
       draws: unmountedDraws,
       instances,
@@ -127,6 +394,28 @@ export function prepareFilmEnvironmentDrawGroups(
           return undefined;
         }
       },
+      // Automatically derive camera-independent certified #8763 LOD tiers for
+      // profitable repeated environment prototypes (minUses=2 skips single-use).
+      lod: {
+        errors: AUTOMATIC_LOD_ERRORS,
+        minUses: 2,
+        options: { maxPixelError: 0.5 },
+      },
+      // Automatically admit cost-bounded #8764 baked image proxies only when
+      // genuine multi-frame Film camera tracks prove net profitability vs both
+      // original and #8763 reduced meshes.
+      ...(sampledCameras.length < 2
+        ? {}
+        : {
+            imageProxy: (
+              occurrence: IEnvironmentDrawGroups.IOccurrence,
+            ): Omit<IImageProxy.IPrepareProps, "original"> | undefined =>
+              buildAutomaticProxySpec(
+                occurrence,
+                sampledCameras,
+                lightingDigest,
+              ),
+          }),
     });
     if (groups.occurrences.size === 0 && groups.root.children.length === 0) {
       groups.dispose();
