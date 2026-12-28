@@ -93,6 +93,13 @@ export namespace IAutoMovieGarmentSolver {
      * has the base thickness. Empty only for a surface without faces.
      */
     readonly faces?: ArrayLike<number>;
+
+    /**
+     * Mean ply count at the three draw corners of each triangle, in index
+     * order. Absent for a single ply. The thickness in `faces` already
+     * includes this factor, even when panels use different fabrics.
+     */
+    readonly stacks?: Float64Array;
   }
 
   /** A garment on its wearer. */
