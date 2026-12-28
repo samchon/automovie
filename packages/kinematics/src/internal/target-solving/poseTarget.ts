@@ -217,7 +217,7 @@ export function poseTarget(
       known,
       solved,
       present,
-      { before: history.before, read },
+      { before: history.before, read, wishes },
     );
     if (!near.success) return near;
     // nearTarget owns a fresh vector for each body. Leave joints already laid by other targets alone.
@@ -696,7 +696,7 @@ function heldPosture(
     // With nothing open it is the pose that the movement and the targets before this one have led to.
     there ??=
       nearTarget(timed, pieces, { ...target, open: [], roots: [] }, written, written, solved, present,
-        { before: known.before, read });
+        { before: known.before, read, wishes: here });
     if (!there.success) return null;
     const value: number | undefined = there.value.bodies.find(
       (one) => one.body === body,

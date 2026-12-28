@@ -43,6 +43,7 @@ export function nearTarget(
   start?: {
     readonly before: (at: number) => ISolvedKnot | undefined;
     readonly read?: () => ReturnType<typeof readPose>;
+    readonly wishes?: ReturnType<typeof wishesAt>;
   },
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging, schedule } = timed;
@@ -59,7 +60,7 @@ export function nearTarget(
   });
   if (!there.success) return there;
 
-  const wishes: ReturnType<typeof wishesAt> = wishesAt(
+  const wishes: ReturnType<typeof wishesAt> = start?.wishes ?? wishesAt(
     staging,
     schedule.seconds,
     second,
