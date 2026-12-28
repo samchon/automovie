@@ -13,8 +13,8 @@ import { sampleHumanLipWays } from "./sampleHumanLipWays";
  *
  * Expressions are stored one by one and add up, so two that each close the
  * mouth push the lips through each other. Read the free edges where the pose
- * puts them. At each lateral position the lips then share the way to contact
- * (`HUMAN_LIP_CLOSURE`).
+ * puts them to part a crossing. To close, pair points by lateral position
+ * at rest so each pair shares the way to contact in every pose (`HUMAN_LIP_CLOSURE`).
  *
  * The red of a lip moves whole. From its border the motion fades along the skin
  * with the smoothstep `3 t^2 - 2 t^3` and ends at the lip's `reach`, so the skin of
@@ -28,8 +28,7 @@ import { sampleHumanLipWays } from "./sampleHumanLipWays";
  * smooth 3D seam curve (degree-2 tricube local regression with bandwidth
  * proportional to the median rim edge length, capped at a small fraction of
  * mouth width and skipped on coarse fixtures) so sagittal overjet and
- * single-vertex mesh sawteeth between mismatched upper/lower stations leave no
- * gap.
+ * single-vertex mesh sawteeth are smoothed over the same span for all shapes.
  *
  * @param input The skin at rest in metres, its triangles, the lips' edges
  *   (`readHumanMouthRimSides`), the lining by vertex, and the height of each lip's
@@ -179,100 +178,102 @@ export function prepareHumanLipSeal(input: {
   shares.sort(([a], [b]): number => a - b);
   const vertices: number[] = shares.map(([v]): number => v);
 
+  const edges: number[] = [...upper, ...lower];
   const pair: number[] = [0, 0, 0, 0];
-  function write(
-    posed: ArrayLike<number>,
-    out: Float64Array,
-    whole: boolean,
-  ): void {
+
+  /** Keep separate lips apart at the places where they cross in this pose. */
+  function part(posed: ArrayLike<number>, out: Float64Array): void {
     const { from, to, readPair, ordered } = prepare(posed);
-    // Between two vertices of the edges the way runs straight. Deduplicate
-    // coincident lateral stations so linear slopes never divide by zero.
-    const stations: number[] = [];
-    for (const z of ordered) {
-      const prev: number | undefined = stations[stations.length - 1];
-      if (prev === undefined || z - prev > 1e-9) stations.push(z);
-    }
+    const stations: number[] = deduplicate(ordered);
     if (stations.length < 2) {
       out.fill(0);
       return;
     }
-    const stationCount: number = stations.length;
-    const ux: number[] = new Array<number>(stationCount).fill(0);
-    const uy: number[] = new Array<number>(stationCount).fill(0);
-    const lx: number[] = new Array<number>(stationCount).fill(0);
-    const ly: number[] = new Array<number>(stationCount).fill(0);
-    const valid: Uint8Array = new Uint8Array(stationCount);
-    for (let k: number = 0; k < stationCount; ++k) {
-      if (!readPair(stations[k]!, pair)) continue;
-      valid[k] = 1;
-      ux[k] = pair[0]!;
-      uy[k] = pair[1]!;
-      lx[k] = pair[2]!;
-      ly[k] = pair[3]!;
+    const up: number[] = [];
+    const down: number[] = [];
+    for (const z of stations) {
+      const cross: number = readPair(z, pair) ? Math.max(0, pair[3]! - pair[1]!) : 0;
+      up.push(HUMAN_LIP_CLOSURE.upper * cross);
+      down.push(-(1 - HUMAN_LIP_CLOSURE.upper) * cross);
     }
-
-    const uWayX: number[] = new Array<number>(stationCount).fill(0);
-    const uWayY: number[] = new Array<number>(stationCount).fill(0);
-    const lWayX: number[] = new Array<number>(stationCount).fill(0);
-    const lWayY: number[] = new Array<number>(stationCount).fill(0);
-    const uWeight: number = HUMAN_LIP_CLOSURE.upper;
-    const lWeight: number = 1 - uWeight;
-    if (whole) {
-      const seamX: number[] = new Array<number>(stationCount).fill(0);
-      const seamY: number[] = new Array<number>(stationCount).fill(0);
-      for (let k: number = 0; k < stationCount; ++k) {
-        if (valid[k] === 0) continue;
-        seamX[k] = lWeight * ux[k]! + uWeight * lx[k]!;
-        seamY[k] = lWeight * uy[k]! + uWeight * ly[k]!;
-      }
-      const rimEdge: number = Math.max(
-        medianRimEdgeLength(posed, upperLine),
-        medianRimEdgeLength(posed, lowerLine),
-      );
-      const mouthWidth: number = to - from;
-      const bandwidth: number = Math.min(
-        SEAM_SMOOTH_EDGES * rimEdge,
-        SEAM_SMOOTH_SPAN * mouthWidth,
-      );
-      const smoothX: number[] =
-        rimEdge > 0 && bandwidth >= SEAM_SMOOTH_MIN_EDGES * rimEdge
-          ? smoothSeam(stations, seamX, valid, bandwidth)
-          : seamX;
-      const smoothY: number[] =
-        rimEdge > 0 && bandwidth >= SEAM_SMOOTH_MIN_EDGES * rimEdge
-          ? smoothSeam(stations, seamY, valid, bandwidth)
-          : seamY;
-      for (let k: number = 0; k < stationCount; ++k) {
-        if (valid[k] === 0) continue;
-        uWayX[k] = smoothX[k]! - ux[k]!;
-        uWayY[k] = smoothY[k]! - uy[k]!;
-        lWayX[k] = smoothX[k]! - lx[k]!;
-        lWayY[k] = smoothY[k]! - ly[k]!;
-      }
-    } else {
-      for (let k: number = 0; k < stationCount; ++k) {
-        if (valid[k] === 0) continue;
-        const dy: number = uy[k]! - ly[k]!;
-        if (dy >= 0) continue;
-        uWayY[k] = uWeight * (-dy);
-        lWayY[k] = -lWeight * (-dy);
-      }
-    }
-
-    const ways: number[][] = [uWayX, lWayX, uWayY, lWayY];
-    const sums: number[][] = ways.map((way: number[]): number[] =>
-      accumulate(stations, way),
-    );
-    const values: Float64Array = new Float64Array(4);
+    const ways: number[][] = [up, down];
+    const sums: number[][] = ways.map((way) => accumulate(stations, way));
+    const values: Float64Array = new Float64Array(2);
     shares.forEach(([v, uFade, lFade, away], i): void => {
       const z: number = Math.max(from, Math.min(to, posed[3 * v + 2]!));
       sampleHumanLipWays(stations, ways, sums, z, away, values);
-      out[3 * i] = uFade * values[0]! + lFade * values[1]!;
-      out[3 * i + 1] = uFade * values[2]! + lFade * values[3]!;
+      out[3 * i] = 0;
+      out[3 * i + 1] = uFade * values[0]! + lFade * values[1]!;
       out[3 * i + 2] = 0;
     });
   }
+
+  /**
+   * A closing shape adds to the other shapes at the same vertices. Pair the
+   * edges at the same locations on the resting lips for every shape. Pairing
+   * them anew in each pose changes the partner of a point as the mouth turns
+   * inwards, even dropping a point entirely where the edge folds back.
+   */
+  function prepareClosure(): IHumanLipSeal["close"] {
+    const row: Map<number, number> = new Map(edges.map((v, i) => [v, i]));
+    const lateral: number[] = edges.map((v) => positions[3 * v + 2]!);
+    const stations: number[] = deduplicate([...lateral].sort((a, b) => a - b));
+    if (stations.length < 2) return (_, out): void => { out.fill(0); };
+    const first: number = stations[0]!;
+    const last: number = stations.at(-1)!;
+    const z: number[] = vertices.map((v) => Math.max(first, Math.min(last, positions[3 * v + 2]!)));
+    const knot: Map<number, number> = new Map(stations.map((value, i) => [value, i]));
+    const rim: [number, number, number][] = [];
+    const tissue: number[] = [];
+    vertices.forEach((v, i) => {
+      const edge: number | undefined = row.get(v);
+      const station: number | undefined = knot.get(z[i]!);
+      if (edge !== undefined && station !== undefined) rim.push([i, edge, station]);
+      else tissue.push(i);
+    });
+    const top = prepareSamples(upperLine.map((v) => row.get(v)!), lateral, stations);
+    const bottom = prepareSamples(lowerLine.map((v) => row.get(v)!), lateral, stations);
+    const rimEdge: number = Math.max(
+      medianRimEdgeLength(positions, upperLine),
+      medianRimEdgeLength(positions, lowerLine),
+    );
+    const bandwidth: number = Math.min(
+      SEAM_SMOOTH_EDGES * rimEdge,
+      SEAM_SMOOTH_SPAN * (last - first),
+    );
+    const smooth = prepareSmoothing(stations, bandwidth >= SEAM_SMOOTH_MIN_EDGES * rimEdge ? bandwidth : 0);
+
+    return (posed: ArrayLike<number>, out: Float64Array): void => {
+      const ways: number[][] = [];
+      for (let axis: number = 0; axis < 3; ++axis) {
+        // Interpolate lateral travel, preserving an unchanged span exactly.
+        const values: number[] = edges.map((v, i) =>
+          posed[3 * v + axis]! - (axis === 2 ? lateral[i]! : 0),
+        );
+        const u: number[] = top(values);
+        const l: number[] = bottom(values);
+        // ESTIMATE: split the lateral slip equally. This minimizes the sum
+        // of the two squared lateral corrections. Keep the measured closing
+        // shares in the sagittal plane.
+        const share: number = axis === 2 ? 0.5 : HUMAN_LIP_CLOSURE.upper;
+        const seam: number[] = smooth(u.map((x, k) => (1 - share) * x + share * l[k]!));
+        // Several vertices can share a resting station. Each travels
+        // from its own position, even when a fold separates them.
+        for (const [i, edge, station] of rim)
+          out[3 * i + axis] = seam[station]! - values[edge]!;
+        ways.push(seam.map((x, k) => x - u[k]!), seam.map((x, k) => x - l[k]!));
+      }
+      const sums: number[][] = ways.map((way) => accumulate(stations, way));
+      const values: Float64Array = new Float64Array(6);
+      for (const i of tissue) {
+        const [, uFade, lFade, away] = shares[i]!;
+        sampleHumanLipWays(stations, ways, sums, z[i]!, away, values);
+        for (let axis: number = 0; axis < 3; ++axis)
+          out[3 * i + axis] = uFade * values[2 * axis]! + lFade * values[2 * axis + 1]!;
+      }
+    };
+  }
+  let closure: IHumanLipSeal["close"] | undefined;
 
   /** Each extremum of a linear gap lies at a station of one of the two lips. */
   function prepare(posed: ArrayLike<number>) {
@@ -318,7 +319,7 @@ export function prepareHumanLipSeal(input: {
       }
       return best !== undefined;
     }
-    return { from, to, ordered, readPair };
+    return { from, to, ordered, readPair, top, bottom };
   }
 
   /** The two free edges from the person's left to their right. */
@@ -332,7 +333,7 @@ export function prepareHumanLipSeal(input: {
   }
   return {
     vertices,
-    edges: [...upper, ...lower],
+    edges,
     crossing: (posed: ArrayLike<number>): number => {
       const { ordered, readPair } = prepare(posed);
       let worst: number = 0;
@@ -342,17 +343,18 @@ export function prepareHumanLipSeal(input: {
       return worst;
     },
     separation: (posed: ArrayLike<number>): number => {
-      const { ordered, readPair } = prepare(posed);
+      const { ordered, readPair, top, bottom } = prepare(posed);
       let worst: number = 0;
       for (const z of ordered)
         if (readPair(z, pair)) worst = Math.max(worst,
           AutoMovieGeometryMath.hypot(pair[0]! - pair[2]!, pair[1]! - pair[3]!));
-      return worst;
+      return foldedDistance(top, bottom, foldedDistance(bottom, top, worst));
     },
-    part: (posed: ArrayLike<number>, out: Float64Array): void =>
-      write(posed, out, false),
-    close: (posed: ArrayLike<number>, out: Float64Array): void =>
-      write(posed, out, true),
+    part,
+    close: (posed: ArrayLike<number>, out: Float64Array): void => {
+      closure ??= prepareClosure();
+      closure(posed, out);
+    },
   };
 }
 
@@ -396,69 +398,88 @@ function medianRimEdgeLength(
     : 0.5 * (lengths[mid - 1]! + lengths[mid]!);
 }
 
-/**
- * Smooth a 1D curve sampled on ascending `stations` by degree-2 tricube-weighted
- * local regression (Cleveland 1979 LOESS) with half-width `bandwidth`. Fitting
- * all stations including the commissure ends keeps the corner chord smooth and
- * eliminates corner kinks where the upper and lower rims end at slightly
- * different lateral coordinates.
- */
-function smoothSeam(
+/** Linear interpolation on one resting lip over the knots of both lips. */
+function prepareSamples(
+  line: readonly number[],
+  lateral: readonly number[],
   stations: readonly number[],
-  values: readonly number[],
-  valid: Uint8Array,
+): (values: readonly number[]) => number[] {
+  let next: number = 0;
+  const spans = stations.map((z) => {
+    while (next < line.length - 1 && lateral[line[next]!]! < z) ++next;
+    const b: number = line[next]!;
+    if (!next || lateral[b] === z) return { a: b, b, t: 0 };
+    const a: number = line[next - 1]!;
+    return { a, b, t: (z - lateral[a]!) / (lateral[b]! - lateral[a]!) };
+  });
+  return (values) => spans.map(({ a, b, t }) => values[a]! + t * (values[b]! - values[a]!));
+}
+
+/** Skip coincident lateral stations before taking slopes or integrating. */
+function deduplicate(ordered: readonly number[]): number[] {
+  const stations: number[] = [];
+  for (const z of ordered) {
+    const prev: number | undefined = stations.at(-1);
+    if (prev === undefined || z - prev > 1e-9) stations.push(z);
+  }
+  return stations;
+}
+
+/**
+ * Fit the same local quadratics on the resting lips for every coordinate
+ * of every pose (Cleveland 1979 LOESS). Only the ordinates change, so the
+ * constant coefficient at each station is one fixed row of weights.
+ */
+function prepareSmoothing(
+  stations: readonly number[],
   bandwidth: number,
-): number[] {
+): (values: readonly number[]) => number[] {
   const n: number = stations.length;
-  const out: number[] = values.slice();
-  if (n < 5 || bandwidth <= 0) return out;
-  for (let k: number = 0; k < n; ++k) {
-    if (valid[k] === 0) continue;
-    const z0: number = stations[k]!;
+  if (n < 5 || bandwidth <= 0) return (values) => [...values];
+  const windows = stations.map((z0, k) => {
+    let lo: number = k;
+    while (lo > 0 && z0 - stations[lo - 1]! < bandwidth) --lo;
+    let hi: number = k;
+    while (hi + 1 < n && stations[hi + 1]! - z0 < bandwidth) ++hi;
+    if (hi - lo + 1 < SEAM_SMOOTH_MIN_SAMPLES) return undefined;
     let s0: number = 0;
     let s1: number = 0;
     let s2: number = 0;
     let s3: number = 0;
     let s4: number = 0;
-    let b0: number = 0;
-    let b1: number = 0;
-    let b2: number = 0;
-    let count: number = 0;
-    let lo: number = k;
-    while (lo > 0 && z0 - stations[lo - 1]! < bandwidth) --lo;
-    let hi: number = k;
-    while (hi + 1 < n && stations[hi + 1]! - z0 < bandwidth) ++hi;
+    const weights: number[] = [];
     for (let j: number = lo; j <= hi; ++j) {
-      if (valid[j] === 0) continue;
-      const dz: number = stations[j]! - z0;
-      const u: number = Math.abs(dz) / bandwidth;
-      if (u >= 1) continue;
-      const u3: number = u * u * u;
-      const oneMinus: number = 1 - u3;
+      const x: number = (stations[j]! - z0) / bandwidth;
+      const u: number = Math.abs(x);
+      const oneMinus: number = 1 - u * u * u;
       const w: number = oneMinus * oneMinus * oneMinus;
-      const x: number = dz / bandwidth;
+      weights.push(w);
       const x2: number = x * x;
-      const y: number = values[j]!;
       s0 += w;
       s1 += w * x;
       s2 += w * x2;
       s3 += w * x2 * x;
       s4 += w * x2 * x2;
-      b0 += w * y;
-      b1 += w * x * y;
-      b2 += w * x2 * y;
-      ++count;
     }
-    if (count < SEAM_SMOOTH_MIN_SAMPLES) continue;
-    // Solve symmetric 3x3 normal system for constant term a = p(0) via Cramer's rule.
     const c00: number = s2 * s4 - s3 * s3;
     const c01: number = s3 * s2 - s1 * s4;
     const c02: number = s1 * s3 - s2 * s2;
     const det: number = s0 * c00 + s1 * c01 + s2 * c02;
-    if (Math.abs(det) <= 1e-18 * s0 * s2 * s4) continue;
-    out[k] = (b0 * c00 + b1 * c01 + b2 * c02) / det;
-  }
-  return out;
+    if (Math.abs(det) <= 1e-18 * s0 * s2 * s4) return undefined;
+    for (let j: number = lo; j <= hi; ++j) {
+      const x: number = (stations[j]! - z0) / bandwidth;
+      weights[j - lo]! *= (c00 + x * c01 + x * x * c02) / det;
+    }
+    return { lo, weights };
+  });
+  return (values) => windows.map((window, k) => {
+    if (!window) return values[k]!;
+    const { lo, weights } = window;
+    let sum: number = 0;
+    for (let j: number = 0; j < weights.length; ++j)
+      sum += weights[j]! * values[lo + j]!;
+    return sum;
+  });
 }
 
 /** How far a lip's motion runs on the skin, metres from its edge. */
@@ -482,11 +503,10 @@ function accumulate(
   values: readonly number[],
 ): number[] {
   let sum: number = 0;
-  return stations.map((z: number, k: number): number =>
-    k === 0
-      ? 0
-      : (sum += (z - stations[k - 1]!) * (values[k]! + values[k - 1]!) / 2),
-  );
+  return stations.map((z: number, k: number): number => {
+    if (k > 0) sum += (z - stations[k - 1]!) * (values[k]! + values[k - 1]!) / 2;
+    return sum;
+  });
 }
 
 /** Walk the posed edge once for ascending lateral queries. A folded
@@ -501,7 +521,17 @@ function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
     stations.reverse();
     points.reverse();
   }
-  const rising: boolean = stations.every((z, i) => !i || z >= stations[i - 1]!);
+  let rising: boolean = true;
+  let lowFold: number = Infinity;
+  let highFold: number = -Infinity;
+  for (let i: number = 1; i < stations.length; ++i) {
+    const a: number = stations[i - 1]!;
+    const b: number = stations[i]!;
+    if (a < b) continue;
+    if (a > b) rising = false;
+    lowFold = Math.min(lowFold, b);
+    highFold = Math.max(highFold, a);
+  }
   const hits: [number, number][] = [];
   let start: number = 1;
   function at(z: number): readonly [number, number][] {
@@ -523,9 +553,39 @@ function prepareEdge(posed: ArrayLike<number>, edge: readonly number[]) {
     return backwards ? hits.reverse() : hits;
   }
   return {
-    stations,
+    stations, points, lowFold, highFold,
     low: Math.min(...stations),
     high: Math.max(...stations),
     at,
   };
+}
+
+/**
+ * The pair nearest in height decides crossing. Where the rim turns back,
+ * another point at that same station can still stand away from the other
+ * lip. Test those vertices against the opposite segments in three dimensions.
+ */
+function foldedDistance(
+  edge: ReturnType<typeof prepareEdge>,
+  other: ReturnType<typeof prepareEdge>,
+  worst: number,
+): number {
+  if (edge.lowFold > edge.highFold) return worst;
+  const points = other.points.map(([x, y, z]) => ({ x, y, z }));
+  const segments = points.slice(1).map((end, k) =>
+    AutoMovieGeometryMath.preparePointSegmentDistance(points[k]!, end),
+  );
+  for (const [x, y, z] of edge.points) {
+    if (z < edge.lowFold || z > edge.highFold) continue;
+    const point = { x, y, z };
+    let nearest: number = Infinity;
+    for (let k: number = 0; k < segments.length && nearest > worst; ++k) {
+      const a: number = points[k]!.z;
+      const b: number = points[k + 1]!.z;
+      if (z - nearest > Math.max(a, b) || z + nearest < Math.min(a, b)) continue;
+      nearest = Math.min(nearest, segments[k]!(point));
+    }
+    worst = Math.max(worst, nearest);
+  }
+  return worst;
 }

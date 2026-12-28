@@ -284,6 +284,48 @@ describe("prepareHumanMouthTargets", (): void => {
     assert.ok(SEAL.separation(posed) < 1e-9, `PP-like mix left ${SEAL.separation(posed)} m`);
   });
 
+  test("keeps PP closed with both rolls and a narrowing jaw", () => {
+    // Hold the bones still. Give each material point a known linear
+    // travel, so any remaining gap is in the combination of shapes.
+    function turn(name: string, side: 1 | -1, x: number, y: number, z: number): IAutoMovieMeshMorphTarget {
+      const target = lift(name, side, y);
+      const positions = target.positions.map((value, i) => {
+        const v = target.indices![Math.floor(i / 3)]!;
+        const u = SHEETS.positions[3 * v + 2]! / 0.025;
+        const w = 1 - u * u;
+        return i % 3 === 0 ? x * w : i % 3 === 2 ? z * u * w : value;
+      });
+      return { ...target, positions };
+    }
+    const corrective = turn("jaw_open_corrective", -1, -0.007, -0.025, -0.004);
+    const targets = run([
+      turn("mouthRollUpper", 1, -0.004, -0.0005, -0.001),
+      turn("mouthRollLower", -1, -0.002, 0.0005, 0.001),
+    ], {
+      corrective, full: 20, limit: 30,
+      pose: (_, active) => ({
+        skin: Float64Array.from(mix(...active)),
+        turnBack: (_, shift, out) => {
+          for (let i = 0; i < 3; ++i) out[i] = shift[i]!;
+        },
+      }),
+    });
+    const gaps = [0, 0.13, 0.5, 1, 1.5].map((drive) => {
+      const weights: Record<string, number> = {
+        mouthRollUpper: 0.6, mouthRollLower: 0.22, mouthClose: 1, jaw: 20 * drive,
+      };
+      const active = [...targets.values()].map((target) => {
+        const weight = target.weight?.factors.reduce((w, { coordinate, curve }) =>
+          w * AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(curve)(weights[coordinate.of]!), 1,
+        ) ?? weights[target.name]!;
+        return [target, weight] as const;
+      });
+      const skin = mix([corrective, drive], ...active);
+      return 1000 * SEAL.separation(skin);
+    });
+    assert.ok(gaps.every((gap) => gap < 1e-9), JSON.stringify(gaps));
+  });
+
   test("groups repeated jaw flexions, probes only rim edges, skips storage on rejected probes, and matches full-mesh skinning bit-for-bit", (): void => {
     const still: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
     const positions: number[] = [...SHEETS.positions];

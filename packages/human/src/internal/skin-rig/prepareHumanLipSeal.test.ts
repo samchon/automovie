@@ -311,6 +311,100 @@ describe("prepareHumanLipSeal", (): void => {
     );
   });
 
+  test.each([1, -1] as const)("every folded rim vertex on side %i reaches its opposite lip in three dimensions", (side) => {
+    const sheets = createHumanLipSheets(() => 0);
+    const seal = sealOf(sheets);
+    // Posing a rim can turn one short edge back over the previous
+    // segment. In a vertical section the first hit already touches
+    // the other lip, but this vertex still stands 0.21 mm forward.
+    const posed = sheets.positions.slice();
+    const v = sheets.at(side, 0, 11);
+    posed[3 * v + 2] = -0.00125;
+    posed[3 * v] = 0.00021;
+    const gap = seal.separation(posed);
+    const { skin } = moved(seal, posed, "close");
+    const after = seal.separation(skin);
+    // Both lips can move sideways. Compare the full three-dimensional
+    // distance to the opposite material point, even if the pose has
+    // carried the original station past its neighbour.
+    const opposite = sheets.at(side === 1 ? -1 : 1, 0, 11);
+    const miss = AutoMovieGeometryMath.hypot(
+      skin[3 * v]! - skin[3 * opposite]!,
+      skin[3 * v + 1]! - skin[3 * opposite + 1]!,
+      skin[3 * v + 2]! - skin[3 * opposite + 2]!,
+    );
+    assert.ok(skin[3 * v + 2]! > skin[3 * sheets.at(side, 0, 10) + 2]!);
+    assert.ok(gap >= 0.00021 && after <= 0.00004 && miss <= 0.00004, JSON.stringify({ gap, after, miss }));
+  });
+
+  test.each([8, 16])("matches the same material through a turn of %i intervals, reading each coordinate at most once per seal", (n) => {
+    const positions: number[] = [];
+    const indices: number[] = [];
+    const count = n + 1;
+    for (const side of [1, -1]) {
+      for (let row = 0; row < 2; ++row)
+        for (let i = 0; i <= n; ++i) {
+          const v = positions.length / 3;
+          positions.push(0, side * (row + 1) * 0.001, 0.002 * (i - n / 2));
+          if (row && i) indices.push(v - count - 1, v - count, v, v - count - 1, v, v - 1);
+        }
+    }
+    const seal = prepareHumanLipSeal({
+      positions, indices, upper: LIP, lower: LIP,
+      rimSides: new Int8Array(4 * count).fill(1, 0, count).fill(-1, 2 * count, 3 * count),
+      lining: new Uint8Array(4 * count),
+    });
+    assert.ok(seal);
+    const reads = new Uint32Array(positions.length);
+    const poses = [0, 0.13, 0.5, 1].map((drive) => {
+      const posed = positions.slice();
+      for (let i = 0; i <= n; ++i) {
+        const u = 2 * i / n - 1;
+        const v = 3 * (2 * count + i);
+        posed[v] = -0.003 * (1 - u * u) * drive;
+        posed[v + 1]! -= 0.008 * (1 - u * u) * drive;
+        posed[v + 2]! += 0.001 * (1 - u * u) * drive;
+      }
+      const shift = new Float64Array(3 * seal.vertices.length);
+      seal.close(new Proxy(posed, {
+        get(target, key) {
+          if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[Number(key)]!;
+          return Reflect.get(target, key);
+        },
+      }), shift);
+      seal.vertices.forEach((v, j) => {
+        for (let axis = 0; axis < 3; ++axis) posed[3 * v + axis]! += shift[3 * j + axis]!;
+      });
+      return posed;
+    });
+    // The two rows behind the rims move with the skin,
+    // but none of their posed positions decides the seam.
+    const total = reads.reduce((sum, r) => sum + r, 0);
+    const gaps = poses.map((pose) => seal.separation(pose));
+    assert.ok(total <= 3 * poses.length * seal.edges.length && gaps.every((gap) => gap < 1e-12),
+      JSON.stringify({ total, edges: seal.edges.length, gaps }));
+    for (let i = 0; i < reads.length; ++i)
+      assert.ok(reads[i]! <= (Math.floor(i / (3 * count)) % 2 === 0 ? poses.length : 0));
+    // Check the driven seam itself against the stated motion. Copying
+    // a stationary sealed pose would also leave no gap.
+    const share = HUMAN_LIP_CLOSURE.upper;
+    for (let i = 0; i <= n; ++i) {
+      const u = 2 * i / n - 1;
+      const w = 1 - u * u;
+      const seam = [
+        -0.003 * share * w,
+        0.001 - share * (0.002 + 0.008 * w),
+        positions[3 * i + 2]! + 0.0005 * w,
+      ];
+      for (const v of [i, 2 * count + i])
+        for (let axis = 0; axis < 3; ++axis)
+          assert.ok(Math.abs(poses[3]![3 * v + axis]! - seam[axis]!) < 1e-12);
+    }
+    for (const [j, w] of [0.13, 0.5].entries())
+      for (let i = 0; i < positions.length; ++i)
+        assert.ok(Math.abs(poses[j + 1]![i]! - ((1 - w) * poses[0]![i]! + w * poses[3]![i]!)) < 1e-12);
+  });
+
   test("is absent from a skin without two edges", (): void => {
     const sheets: Sheets = createHumanLipSheets();
     assert.equal(
