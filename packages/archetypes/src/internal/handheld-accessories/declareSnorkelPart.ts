@@ -13,7 +13,7 @@ import { tilted } from "../object-parts/tilted";
 import { dressPieces } from "../stage-prop-parts/dressPieces";
 import { SNORKEL_BUILD } from "./SNORKEL_BUILD";
 import { SNORKEL_COLORS } from "./SNORKEL_COLORS";
-import { SNORKEL_DRESS } from "./SNORKEL_DRESS";
+import { SNORKEL_PART_DRESS } from "./SNORKEL_DRESS";
 
 type Measure = IObjectPart.Measure;
 
@@ -112,7 +112,7 @@ export function declareSnorkelPart(
           },
         ),
       },
-      SNORKEL_DRESS,
+      SNORKEL_PART_DRESS,
     ),
     sites: {
       wear: {

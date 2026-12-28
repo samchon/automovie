@@ -2,19 +2,7 @@ import type { IDetailForm } from "../detail-forms/IDetailForm";
 import { ringForm } from "../detail-forms/ringForm";
 import { turnedForm } from "../detail-forms/turnedForm";
 
-/**
- * What a snorkel shows: the keeper and the splash guard round its barrel, the lip flange of
- * its mouthpiece and the domed purge under its chamber.
- */
-export const SNORKEL_DRESS: readonly IDetailForm.Row[] = [
-  [
-    /^(coupling|keeper)$/,
-    ringForm([[0, 0], [1, 0.12], [1, 0.88], [0, 1]]),
-  ],
-  [
-    /^guard$/,
-    ringForm([[0, 0], [1, 1 / 6], [1, 5 / 6], [2 / 7, 1], [0, 1]]),
-  ],
+const ENDS: readonly IDetailForm.Row[] = [
   [
     /^mouthpiece$/,
     ringForm([
@@ -41,4 +29,41 @@ export const SNORKEL_DRESS: readonly IDetailForm.Row[] = [
       [1, 1],
     ]),
   ],
+];
+
+/** The keeper and splash guard are separate bands on the assembled barrel. */
+export const SNORKEL_PART_DRESS: readonly IDetailForm.Row[] = [
+  [
+    /^(coupling|keeper)$/,
+    ringForm([[0, 0], [1, 0.12], [1, 0.88], [0, 1]]),
+  ],
+  [
+    /^guard$/,
+    ringForm([[0, 0], [1, 1 / 6], [1, 5 / 6], [2 / 7, 1], [0, 1]]),
+  ],
+  ...ENDS,
+];
+
+/** The one-piece barrel has the same three bands on its own wall. */
+export const SNORKEL_DRESS: readonly IDetailForm.Row[] = [
+  [
+    /^barrel$/,
+    ringForm([
+      [1, 0],
+      [2.2, 0.01],
+      [2.2, 0.07],
+      [1, 0.08],
+      [1, 0.42],
+      [1.9, 0.425],
+      [1.9, 0.47],
+      [1, 0.475],
+      [1, 0.88],
+      [2.4, 0.9],
+      [2.4, 0.98],
+      [1.4, 1],
+      [0, 1],
+      [0, 0],
+    ]),
+  ],
+  ...ENDS,
 ];
