@@ -1166,6 +1166,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
   test("an answer that a query promises to be settled gives the same at every read, and nobody writes into it", (): void => {
     const promised: Set<string> = new Set();
     const answered: Set<string> = new Set();
+    let assemblies = 0;
     const computed: IComputed[] = [];
     // What is frozen as soon as it is answered refuses every later write.
     const watch = (registry: IAutoMovieCompilerRegistry): IAutoMovieCompilerRegistry => ({
@@ -1178,6 +1179,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
           execute(context, key, before) {
             const answer = definition.execute(context, key, before);
             if (definition.settled) {
+              if (definition.name === "partModel.assembleUse") ++assemblies;
               answered.add(definition.name);
               noteComputed(answer, definition.name, computed);
               freezePlain(answer);
@@ -1289,6 +1291,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
       const freshPassage = fresh.parts.passage(space, openingPath, { left: 90, right: -90 });
       assert.ok(passage.success && freshPassage.success);
       assert.deepEqual(passage, freshPassage);
+      assert.equal(assemblies, 0);
       // Directly placed trees have their own settled assembly. Read the same
       // opening and blocker without model references, including both copies.
       const inline = saloonRooms({
@@ -1306,10 +1309,28 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         assert.ok(opened.success);
         assert.deepEqual(opened.value, passage.value);
         assert.deepEqual(opened, fresh.parts.passage(inline, path, state));
+        assert.equal(assemblies, 2);
       }
       assert.ok(answered.has("partModel.assembleUse"));
       assert.ok(promised.size > 0);
       assert.deepEqual([...answered].sort(), [...promised].sort());
+      // Only the referenced blocker changes when its declaration changes.
+      const state = { left: 90, right: -90 };
+      const original = view.parts.passage(inline, openingPath, state);
+      for (const size of [0.3, 0.2]) {
+        const crate = cubeModel("crate", size);
+        assert.ok(session.database.submit("", { update: [crate] }).success);
+        assert.ok(fresh.update(crate).success);
+        const moved = view.parts.passage(space, openingPath, state);
+        assert.ok(moved.success);
+        assert.deepEqual(moved, fresh.parts.passage(space, openingPath, state));
+        if (size === 0.3) assert.notDeepEqual(moved.value, passage.value);
+        else assert.deepEqual(moved, passage);
+        const fixed = view.parts.passage(inline, openingPath, state);
+        assert.deepEqual(fixed, original);
+        assert.deepEqual(fixed, fresh.parts.passage(inline, openingPath, state));
+        assert.equal(assemblies, 2);
+      }
       const wider = paintedModel(3, { r: 0.2, g: 0.3, b: 0.4, a: 1, hex: null }, 0.5);
       assert.ok(session.database.submit("", { update: [wider] }).success);
       assert.ok(fresh.update(wider).success);
