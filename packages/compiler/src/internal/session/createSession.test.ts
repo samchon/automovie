@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
+import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
 import { createSession } from "./createSession";
@@ -118,4 +119,190 @@ test("a camera that stands inside of a body violates its clearance at every samp
   assert.ok(inspected.success);
   assert.deepEqual(inspected.value.samples.map((sample) => sample.result), ["violated", "violated"]);
   session.database.close();
+});
+
+test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualified scenes and lens invariance", (): void => {
+  const baseShot = stillFilm(100, 0).entries[0]!;
+  assert.ok(baseShot.type === "play" && baseShot.shot.type === "shot");
+  const templateShot = baseShot.shot;
+  const templateStaging = stillBall("shared-staging");
+  const templateBody = templateStaging.bodies[0]!;
+  assert.ok(templateBody.rig.type === "rig");
+  const templateRig = templateBody.rig;
+
+  for (const count of [8, 16]) {
+    const buildDocs = (options?: {
+      readonly focalLength?: number;
+      readonly firstEnd?: number;
+      readonly lateMoment?: boolean;
+      readonly duplicateSecond?: boolean;
+    }) => {
+      const staging = {
+        ...templateStaging,
+        id: "shared-staging",
+        bodies: Array.from({ length: count }, (_, i) => ({
+          ...templateBody,
+          id: `body-${i}`,
+          rig: { ...templateRig, id: `rig-${i}` },
+        })),
+      };
+      const sharedScene = {
+        type: "scene" as const,
+        id: "shared-scene",
+        name: null,
+        staging: { type: "reference" as const, target: "staging" as const, id: staging.id },
+        environment: null,
+      };
+      const entries: IAutoMovieSequence["entries"] = Array.from({ length: count }, (_, i) => ({
+        type: "play",
+        id: options?.duplicateSecond && i === 1 ? "play-0" : `play-${i}`,
+        shot: {
+          ...templateShot,
+          id: `shot-${i}`,
+          // First play owns an identically named local scene (qualified same-name scene); all others reference the shared top-level scene.
+          scene: i === 0
+            ? {
+                type: "scene" as const,
+                id: "shared-scene",
+                name: "LocalSameName",
+                staging: { type: "reference" as const, target: "staging" as const, id: staging.id },
+                environment: null,
+              }
+            : { type: "reference" as const, target: "scene" as const, id: sharedScene.id },
+          source: {
+            start: { type: "second", seconds: 0 },
+            end: options?.lateMoment && i === count - 1
+              ? { type: "moment", path: ["missing-moment"], passes: [], side: "at", offset: 0 }
+              : { type: "second", seconds: i === 0 && options?.firstEnd !== undefined ? options.firstEnd : 2 },
+          },
+          lens: {
+            ...templateShot.lens,
+            focalLength: options?.focalLength ?? templateShot.lens.focalLength,
+          },
+        },
+        playbackRate: 1,
+        trim: null,
+        transition: null,
+      }));
+      const sequence: IAutoMovieSequence = {
+        type: "sequence",
+        id: "cap03-film",
+        name: "CAP03",
+        rate: { numerator: 24, denominator: 1 },
+        entries,
+      };
+      return [staging, sharedScene, sequence] as const;
+    };
+
+    const calls: string[] = [];
+    const session: ISession = createSession({
+      observe(event: IAutoMovieCompilerExecution): void {
+        if (event.type === "service" && event.name.startsWith("film.")) calls.push(event.name);
+      },
+    }, productionServices);
+    try {
+      const film: IAutoMovieCompilerFilm = session.open("").film;
+      const baseDocs = buildDocs();
+      assert.ok(session.database.submit("", [...baseDocs]).success);
+
+      const layout = film.layout("cap03-film");
+      assert.ok(layout.success, JSON.stringify(layout.success ? [] : layout.errors));
+      assert.equal(layout.value.duration, 2 * count);
+      assert.equal(layout.value.entries.length, count);
+
+      const schedule = film.schedule("cap03-film");
+      assert.ok(schedule.success);
+      assert.equal(schedule.value.terminal, 2 * count);
+      assert.equal(schedule.value.frames.length, 48 * count);
+
+      // Both cut sides at interior boundary t = 2 s.
+      const beforeCut = film.anchor({ type: "current", sequenceId: "cap03-film", entryId: "play-0" }, 2, "before");
+      const afterCut = film.anchor({ type: "current", sequenceId: "cap03-film", entryId: "play-1" }, 2, "after");
+      assert.ok(beforeCut.success && afterCut.success);
+      assert.equal(beforeCut.value.entryId, "play-0");
+      assert.equal(beforeCut.value.shotSecond, 2);
+      assert.equal(afterCut.value.entryId, "play-1");
+      assert.equal(afterCut.value.shotSecond, 0);
+
+      const events = film.events("cap03-film");
+      assert.ok(events.success);
+
+      // Clock operations trigger zero picture/projection services.
+      assert.deepEqual(calls, []);
+
+      // Lens-only edit leaves clock answers identical with zero picture services.
+      assert.ok(session.database.submit("", [...buildDocs({ focalLength: 85 })]).success);
+      assert.deepEqual(film.layout("cap03-film"), layout);
+      assert.deepEqual(film.schedule("cap03-film"), schedule);
+      assert.deepEqual(
+        film.anchor({ type: "current", sequenceId: "cap03-film", entryId: "play-1" }, 2, "after"),
+        afterCut,
+      );
+      assert.deepEqual(calls, []);
+
+      // Changing first play's source end shifts the edit clock and moves play-1 start from 2 s to 1 s.
+      assert.ok(session.database.submit("", [...buildDocs({ firstEnd: 1 })]).success);
+      const shortened = film.layout("cap03-film");
+      assert.ok(shortened.success);
+      assert.equal(shortened.value.duration, 2 * count - 1);
+      const shiftedAfter = film.anchor({ type: "current", sequenceId: "cap03-film", entryId: "play-1" }, 1, "after");
+      assert.ok(shiftedAfter.success);
+      assert.equal(shiftedAfter.value.entryId, "play-1");
+      assert.equal(shiftedAfter.value.shotSecond, 0);
+
+      // Current-entry inspect observes the shifted clock on play-1 without breaking on repeated plays.
+      const inspected = film.inspect({
+        check: "clearance",
+        target: "camera",
+        interval: [1, 2],
+        grid: { rate: { numerator: 2, denominator: 1 }, origin: 0 },
+        subject: { type: "current", sequenceId: "cap03-film", entryId: "play-1" },
+      });
+      assert.ok(inspected.success);
+      assert.equal(inspected.value.samples.length, 2);
+
+      // Positive control: full prepare resolves the production and retained anchor agrees with current anchor.
+      assert.ok(session.database.submit("", [...baseDocs]).success);
+      const prepared = film.prepare("cap03-film");
+      assert.ok(prepared.success);
+      const retainedAfter = film.anchor(
+        { type: "retained", production: prepared.value, entryId: "play-1" },
+        2,
+        "after",
+      );
+      assert.ok(retainedAfter.success);
+      assert.deepEqual(retainedAfter.value, afterCut.value);
+
+      // Repeated entry id keeps the first occurrence and reports the duplicate; invalid late moment fails with edit finding.
+      const sharedShot = {
+        ...templateShot,
+        id: "shared-shot",
+        scene: { type: "reference" as const, target: "scene" as const, id: "shared-scene" },
+        source: { start: { type: "second" as const, seconds: 0 }, end: { type: "second" as const, seconds: 2 } },
+      };
+      const dupSequence: IAutoMovieSequence = {
+        type: "sequence",
+        id: "cap03-dup",
+        name: "CAP03Dup",
+        rate: { numerator: 24, denominator: 1 },
+        entries: [
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shared-shot" }, playbackRate: 1, trim: null, transition: null },
+          { type: "play", id: "play-0", shot: { type: "reference", target: "shot", id: "shared-shot" }, playbackRate: 1, trim: null, transition: null },
+        ],
+      };
+      assert.ok(session.database.submit("", [...baseDocs, sharedShot]).success);
+      const dupLayout = film.layout(dupSequence);
+      assert.ok(dupLayout.success);
+      assert.equal(dupLayout.value.entries.length, 1);
+      assert.equal(dupLayout.value.duration, 2);
+      assert.ok(dupLayout.warnings?.some((w) => w.severity === "error" && w.reason.includes("Repeated entry id")));
+
+      assert.ok(session.database.submit("", [...buildDocs({ lateMoment: true })]).success);
+      const lateLayout = film.layout("cap03-film");
+      assert.ok(lateLayout.success);
+      assert.ok(lateLayout.warnings?.some((w) => w.severity === "error" && w.segments.includes("end")));
+    } finally {
+      session.database.close();
+    }
+  }
 });

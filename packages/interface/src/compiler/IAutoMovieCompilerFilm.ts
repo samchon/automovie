@@ -129,7 +129,14 @@ export interface IAutoMovieCompilerFilm {
     grid?: IAutoMovieCompilerFilm.IGrid,
   ): IAutoMovieResult<IAutoMovieShotReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve the edit clock without preparing display surfaces. */
+  /**
+   * Resolve the edit clock without projecting shot picture data (body models,
+   * replacements, grounds, fonts, surfaces, graphics, flames, lens, focus,
+   * exposure or light sets) or preparing display surfaces.
+   *
+   * Preserves all lexical misses, source clamps, framed-body existence checks,
+   * invalid clearance and solve findings, earlier scenes, events and marker order.
+   */
   layout(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieSequenceDisplay, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -154,12 +161,21 @@ export interface IAutoMovieCompilerFilm {
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieProductionReader, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve played occurrences before any picture computation. */
+  /**
+   * Resolve played occurrences on the edit clock without projecting shot picture
+   * data or performing picture computation.
+   *
+   * Preserves all edit diagnostics, clamps, existence checks, earlier scenes,
+   * events and marker order.
+   */
   schedule(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.ISchedule, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
 
-  /** Resolve the declared events and those of the motion per play, including both blend sides. */
+  /**
+   * Resolve the declared events and those of the motion per play, including both
+   * blend sides, on the edit clock without projecting shot picture data.
+   */
   events(
     sequence: IAutoMovieCompilerFilm.ISequence,
   ): IAutoMovieResult<readonly IAutoMovieCompilerFilm.IEvent[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -220,7 +236,13 @@ export interface IAutoMovieCompilerFilm {
     null
   >;
 
-  /** Grade a shot or a particular play at sampled frames. */
+  /**
+   * Grade a shot or a particular play at sampled frames.
+   *
+   * For a current sequence entry (`subject.type === "current"`), resolves only
+   * the selected entry and the edit-clock timing dependencies that determine its
+   * placement, without projecting picture data or compiling unrelated scenes.
+   */
   inspect(
     request: IAutoMovieCompilerFilm.ICheck,
   ): IAutoMovieResult<IAutoMovieCompilerFilm.IReport, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
@@ -230,7 +252,8 @@ export interface IAutoMovieCompilerFilm {
    *
    * An interior instant has one sample, so before is read there as after and told in
    * the warnings. Refuse gaps, inactive entries and ambiguous cuts or blends without
-   * an explicit selection.
+   * an explicit selection. For a current sequence entry, resolves edit timing
+   * without projecting shot picture data.
    */
   anchor(
     occurrence: IAutoMovieCompilerFilm.IPlay | IAutoMovieFilmEntrySelection,
