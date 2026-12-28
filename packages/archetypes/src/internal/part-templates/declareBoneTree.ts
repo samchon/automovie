@@ -30,6 +30,17 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
   const bones: readonly (readonly [string, IBoneTree.IBone])[] =
     Object.entries(input.bones);
+  const children = new Map<string, Record<string, IAutoMoviePartPort>>();
+  for (const [child, bone] of bones) {
+    const { parent } = bone;
+    if (parent === undefined) continue;
+    let attached = children.get(parent);
+    if (attached === undefined) {
+      attached = {};
+      children.set(parent, attached);
+    }
+    attached[`bone/${child}`] = placedPort({ at: bone.at, turn: bone.turn });
+  }
 
   for (const [name, bone] of bones) {
     const axes: readonly (readonly [string, IBoneTree.IAxis])[] =
@@ -38,8 +49,8 @@ export function declareBoneTree(input: IBoneTree): IAutoMoviePartAssembly {
       [name]: placedPort({ accepts: "both" }),
     };
     if (name === input.base) own["base"] = placedPort({ accepts: "both" });
-    for (const [child, { parent, at, turn }] of bones)
-      if (parent === name) own[`bone/${child}`] = placedPort({ at, turn });
+    const attached = children.get(name);
+    if (attached !== undefined) Object.assign(own, attached);
     for (const [key, mount] of Object.entries(bone.mounts ?? {})) {
       own[`mount/${key}`] = placedPort(mount);
       uses[key] = asPartUse(mount.part);

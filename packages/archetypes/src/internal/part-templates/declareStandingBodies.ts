@@ -32,44 +32,64 @@ export function declareStandingBodies(
   const sites: Record<string, IAutoMoviePartRef> = {};
   const controls: Record<string, IAutoMoviePartAssembly.Control> = {};
 
-  for (const [name, body] of Object.entries(input.bodies)) {
-    const own: Record<string, IAutoMoviePartPort> = {};
-    if (name === input.base) own["base"] = placedPort({ accepts: "both" });
-    for (const [key, { at, turn, parent, child }] of Object.entries(input.joints ?? {})) {
-      if (parent === name) own[`joint/${key}`] = placedPort({ at, turn });
-      if (child === name)
-        own[`joint/${key}`] = placedPort({ at, turn, accepts: "base" });
+  const frames = new Map<string, Record<string, IAutoMoviePartPort>>();
+  const frame = (name: string): Record<string, IAutoMoviePartPort> => {
+    let own = frames.get(name);
+    if (own === undefined) {
+      own = {};
+      frames.set(name, own);
     }
-    for (const [key, mount] of Object.entries(input.mounts ?? {}))
-      if (mount.body === name) own[`mount/${key}`] = placedPort(mount);
-    // A surface tells each of its places from the model's own axes, which the body stands in.
-    if (Object.values(input.webs ?? {}).some(({ lines }) => lines.flat().some(({ on }) => on === name)))
-      own["web"] = placedPort({});
-    const laid = layBody(name, body, own);
-    Object.assign(uses, laid.uses);
-    Object.assign(joins, laid.joins);
-    Object.assign(ports, laid.ports);
-    Object.assign(sites, laid.sites);
-  }
+    return own;
+  };
+  frame(input.base)["base"] = placedPort({ accepts: "both" });
 
+  // Build each connection and both its ports together. Keep the body solids first in the result.
+  const connections: Record<string, IAutoMoviePartFixed | IAutoMoviePartAxis> = {};
   for (const [key, joint] of Object.entries(input.joints ?? {})) {
-    joins[key] = {
+    const { parent, child, at, turn } = joint;
+    const port = `joint/${key}`;
+    frame(parent)[port] = placedPort({ at, turn });
+    frame(child)[port] = placedPort({ at, turn, accepts: "base" });
+    connections[key] = {
       type: joint.type,
-      from: A.ref(joint.parent, `joint/${key}`),
-      to: A.ref(joint.child, `joint/${key}`),
+      from: A.ref(parent, port),
+      to: A.ref(child, port),
       range: joint.range,
       ...(joint.home !== undefined ? { home: joint.home } : {}),
       ...(joint.drive !== undefined ? { drive: joint.drive } : {}),
     };
     controls[key] = { joint: key };
   }
+  const mounted: Record<string, IAutoMoviePartUse> = {};
   for (const [key, mount] of Object.entries(input.mounts ?? {})) {
-    uses[key] = asPartUse(mount.part);
-    joins[key] = A.fixed(
-      A.ref(mount.body, `mount/${key}`),
-      A.ref(key, mount.port ?? "base"),
-    );
+    const { body } = mount;
+    const port = `mount/${key}`;
+    frame(body)[port] = placedPort(mount);
+    mounted[key] = asPartUse(mount.part);
+    connections[key] = A.fixed(A.ref(body, port), A.ref(key, mount.port ?? "base"));
   }
+  const webs = input.webs === undefined ? undefined : Object.fromEntries(
+    Object.entries(input.webs).map(([name, { lines, ...web }]) => [
+      name,
+      {
+        ...web,
+        lines: lines.map((line) => line.map(({ on, at }) => {
+          // All points of the web on one body use its original frame.
+          frame(on)["web"] ??= placedPort({});
+          return { at: A.ref(on, "web"), offset: at };
+        })),
+      },
+    ]),
+  );
+  for (const [name, body] of Object.entries(input.bodies)) {
+    const laid = layBody(name, body, frames.get(name) ?? {});
+    Object.assign(uses, laid.uses);
+    Object.assign(joins, laid.joins);
+    Object.assign(ports, laid.ports);
+    Object.assign(sites, laid.sites);
+  }
+  Object.assign(uses, mounted);
+  Object.assign(joins, connections);
 
   return A.assemble({
     base: input.base,
@@ -79,20 +99,7 @@ export function declareStandingBodies(
     sites: { ...sites, ...input.exports?.sites },
     controls: { ...controls, ...input.exports?.controls },
     ...(input.exports?.bands !== undefined ? { bands: input.exports.bands } : {}),
-    ...(input.webs !== undefined
-      ? {
-          webs: Object.fromEntries(
-            Object.entries(input.webs).map(([name, { lines, ...web }]) => [
-              name,
-              {
-                ...web,
-                lines: lines.map((line) =>
-                  line.map(({ on, at }) => ({ at: A.ref(on, "web"), offset: at }))),
-              },
-            ]),
-          ),
-        }
-      : {}),
+    ...(webs === undefined ? {} : { webs }),
     ...(input.totalKg !== undefined ? { totalKg: input.totalKg } : {}),
     ...(input.rig !== undefined ? { rig: input.rig } : {}),
   });
