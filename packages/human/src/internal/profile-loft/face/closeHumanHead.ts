@@ -98,12 +98,6 @@ const WAY_TOL: number = 1e-4;
 /** Degrees from the side over which the floor height and chord transition into the measured median throat. */
 const FRONT: readonly [from: number, to: number] = [66, 88];
 /**
- * The same over which the round of the throat runs out. The throat point and the menton are measured on the skin of the median, so no round
- * cuts them there. Keep the full throat radius until the skin is one
- * radius from the median, then let it vanish with a horizontal tangent.
- */
-const THROAT: readonly [from: number, to: number] = [90 - 180 * ROUND / Math.PI, 90];
-/**
  * Close the skin of a head's form behind the ears and on the neck.
  *
  * Before the ears the skin is that of the sections. Under the jaw it is the person's neck, up to near the end of the neck at the
@@ -214,6 +208,10 @@ export function closeHumanHead(
   const reach = Math.max(0, Math.min(radius, reached - leave));
   const step = TANGENT * reach;
   const lean = step > 0 ? (sideAt(reached + step) - wide) / step : 0;
+  // Adjacent columns must leave the neck in the same order as
+  // their borders. A change of drop with the breadth of the lower
+  // neck makes the departure line climb where the jaw descends.
+  const drop: number = (reached - leave) * DROP;
   const floorOf = (direction: number, own: IHeights, cheek: ICheek): IFloor => {
     const { place, throatward, border: over }: ReturnType<typeof borderHumanJaw> = borderHumanJaw(
       direction,
@@ -221,10 +219,6 @@ export function closeHumanHead(
     const border: AutoMovieVector3Tuple = cheek(over, direction);
     const median: number = U.smoothstepBetween(...FRONT, direction);
     const borderRadius: number = AutoMovieGeometryMath.hypot(border[0], border[2] - sideNeck[2]);
-    // Adjacent columns must leave the neck in the same order as
-    // their borders. A change of drop with the breadth of the lower
-    // neck makes the departure line climb where the jaw descends.
-    const drop = (reached - leave) * DROP;
     // The drop is a vertical measurement. A station on a tilted neck
     // need not have the nominal elevation used to parameterize it.
     const free = border[1] - drop - throatward * (menton[1] - cervical[1] - drop);
@@ -473,7 +467,11 @@ export function closeHumanHead(
       cheek,
       floor,
     );
-    const throat: number = 1 - U.smoothstepBetween(...THROAT, direction);
+    // The measured median stays on its line. Keep the full round
+    // until the actual throat lies within one radius of that line.
+    // A bearing on a tilted neck need not span the same distance
+    // as that bearing on a circle the breadth of the jaw.
+    const throat: number = direction === 90 ? 0 : U.smoothstepBetween(0, radius, Math.abs(neck[0]));
     const chin: number = 1 - U.smoothstepBetween(...FRONT, direction);
     if (throat === 0) return read;
     const way = V.sub(border, neck);
@@ -506,15 +504,7 @@ export function closeHumanHead(
     // floor tangent, with semiaxes one and two bone radii.
     const angle = AutoMovieGeometryMath.radians(direction);
     const across = exiting[0] * AutoMovieGeometryMath.cos(angle) + exiting[2] * AutoMovieGeometryMath.sin(angle);
-    const edgeRadius = EDGE * gonion[0] * Math.sqrt(1 + 3 * across * across);
-    const edge: ReturnType<typeof roundHumanJaw> = rise === 0 || chin === 0 ? undefined : roundHumanJaw(
-      read, [over, over + chin * Math.min(BORDER, edgeRadius / rise)], {
-        border, way: exiting, room: length - low,
-        back: (far) => far <= 0 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
-          (way) => shareOf(way, first, last) - 1 + far / length, 0, 1, WAY_TOL,
-        ),
-      },
-    );
+    const edgeRadius: number = EDGE * gonion[0] * Math.sqrt(1 + 3 * across * across);
     const arc = (
       point: AutoMovieVector3Tuple, corner: AutoMovieVector3Tuple, first: AutoMovieVector3Tuple, last: AutoMovieVector3Tuple, half: number,
     ): AutoMovieVector3Tuple => {
@@ -531,11 +521,30 @@ export function closeHumanHead(
         V.scale(turn, (half - d) * (half - d) / (2 * divisor)),
       );
     };
-    return (place) => {
-      if (edge && place > edge.from && place < edge.to) return edge.at(place);
+    const rounded: ISection = (place) => {
       const point = read(place);
       return place <= LEAVE * end || place >= over ? point : arc(point, neck, rising, entering, low);
     };
+    if (rise === 0 || chin === 0) return rounded;
+    // Where the neck covers the angle, the cheek rises out of the
+    // throat round itself. Move the contact back along that round
+    // as the exposed shelf disappears. A floor travelling around an
+    // uncovered neck still needs its own arc even at constant radius.
+    const buried: number = ends.covering ? chin - floor.shelf : 0;
+    const edge: ReturnType<typeof roundHumanJaw> = roundHumanJaw(
+      rounded, [over, over + chin * Math.min(BORDER, edgeRadius / rise)], {
+        border, way: exiting, room: length - low,
+        back: (far) => {
+          if (buried === 1) return end;
+          const along: number = (1 - buried) * (far <= 0 ? 1 : 1 - far / length);
+          return along === 1 ? over : end + (over - end) * AutoMovieGeometryMath.bracketedRoot(
+            (way) => shareOf(way, first, last) - along, 0, 1, WAY_TOL,
+          );
+        },
+      },
+    );
+    if (!edge) return rounded;
+    return (place) => place > edge.from && place < edge.to ? edge.at(place) : rounded(place);
   };
   /** The side of a broad neck continues up to its contact with the jaw. */
   const covered = (point: AutoMovieVector3Tuple, direction: number, shelf: number): AutoMovieVector3Tuple => {
@@ -686,7 +695,14 @@ export function closeHumanHead(
     const [aside, away]: [number, number] = [x / wide, (heart - z) / deep];
     const far: number = AutoMovieGeometryMath.hypot(aside, away);
     const [cos, sin]: [number, number] = [aside / far, away / far];
-    const out: number = 1 + 4 * square * cos * cos * sin * sin;
+    // Introduce the fullness between the skull axes with zero
+    // curvature at the hollow. Otherwise the diagonal can swell
+    // while the neck still narrows. The cubic section share times
+    // this factor gives t³(4 - 3t), tangent to the skull at the ear.
+    const span: number = finish - hollow.up;
+    const t: number = (y - hollow.up) / span;
+    const fullness: number = share === 1 ? 1 : t * (4 - 3 * t) / (3 - 2 * t);
+    const out: number = 1 + 4 * square * fullness * cos * cos * sin * sin;
     const skull: AutoMovieVector3Tuple = [
       wide * cos * out,
       y,
@@ -712,8 +728,6 @@ export function closeHumanHead(
     // The section has the position of the neck at the hollow but its
     // slope follows only the side and the median. Continue the missing
     // slope with the cubic Hermite basis that vanishes at the end.
-    const span = finish - hollow.up;
-    const t = (y - hollow.up) / span;
     let change = slopes.get(direction);
     if (!change) {
       // One-sided finite difference on coordinates near 1700 mm: a step of

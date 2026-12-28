@@ -1042,7 +1042,13 @@ test.each(["averageWoman", "averageMan", "caio", "luiza", "karim", "heavyMan"] a
         const raw = tube.at(p, t);
         return { p, t, raw, mapped: carry(raw), at: grid[i + di * delta]![j + dj * delta]! };
       });
-      peaks.push({ di, dj, mm, angle, samples });
+      // Locate the bend relative to the throat and the mandibular
+      // border even when a single chord crosses both rounds.
+      const turn = j - 12;
+      const { place, border } = borderHumanJaw(turn);
+      const floor = Array.from({ length: 9 }, (_, k) =>
+        at(place + (border - place) * k / 8, turn));
+      peaks.push({ di, dj, mm, angle, samples, place, border, floor });
     }
     assert.deepEqual(peaks, [], JSON.stringify(peaks));
   },
@@ -1228,9 +1234,12 @@ test.each(["averageWoman", "averageMan", "heavyMan", "caio", "luiza", "karim"] a
   // The section of the head whose border lies nearest to that place, by equal shares of its way from the neck over the border.
   const { head: { at } } = own.face();
   const off = (turn: number): number => Math.min(...Array.from({ length: 21 }, (_, k) => V.norm(V.sub(at(1.1 + 0.02 * k, turn), samples[0]!.point))));
-  const turn = Array.from({ length: 34 }, (_, k) => -40 + 3 * k).reduce((best, next) => (off(next) < off(best) ? next : best));
+  const turn = Array.from({ length: 61 }, (_, k) => -90 + 3 * k)
+    .map((bearing) => ({ bearing, distance: off(bearing) }))
+    .reduce((best, next) => next.distance < best.distance ? next : best).bearing;
   const { place: end, border } = borderHumanJaw(turn);
-  const section = [-24, -18, -12, -6, 0, 6, 12, 18, 24].map((turn) => `\n${turn}: ${Array.from({ length: 13 }, (_, k) =>
+  const section = [-24, -18, -12, -6, 0, 6, 12, 18, 24].map((step) => step + turn)
+    .filter((bearing) => Math.abs(bearing) <= 90).map((turn) => `\n${turn}: ${Array.from({ length: 13 }, (_, k) =>
     at(end - 0.1 + (border - end + 0.3) * k / 12, turn).map((mm) => mm.toFixed(1)).join()).join(" ")}`);
   assert.fail(`Peak ${worst} degrees/mm, here, behind and above with part distances in mm: ${JSON.stringify(samples)}. ` +
     `Section at ${turn} from ${(end - 0.1).toFixed(3)} to ${(border + 0.2).toFixed(3)}, border at ${border.toFixed(3)}: ${section.join(" ")}. ` +
