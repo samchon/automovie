@@ -31,6 +31,6 @@ export function openStagingCompilation(
   });
   return {
     ...operations,
-    ...recordStagingReport(props.records, run, identity),
+    ...recordStagingReport(props.records, run, operations.report, identity),
   };
 }

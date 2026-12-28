@@ -5,6 +5,7 @@ import type {
   IAutoMovieResolvedRig,
   IAutoMovieResolvedStaging,
   IAutoMovieRig,
+  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -293,14 +294,41 @@ export function registerPasses(
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const followLoose = keep("lag", AutoMoviePhysicsLooseFollowing.follow);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  const reportStaging = keep(
-    "report",
-    AutoMovieKinematicsStagingReporting.report,
-    (context, props) => ({
-      ...staged(context, props),
-      motion: surfaces(context)(props.motion),
-    }),
-  );
+  interface IReportEdition {
+    readonly report: IAutoMovieStagingReport;
+    readonly corrections?: AutoMovieKinematicsStagingReporting.ICorrectionFacts;
+  }
+  const reportStaging = records.record<
+    { readonly unit: string; readonly props: Omit<AutoMovieKinematicsStagingReporting.IProps, "onCorrections"> },
+    IReportEdition,
+    AutoMovieStagingFindingKind,
+    null
+  >({
+    name: "stagingCompilation.report",
+    opaque: true,
+    identity: ({ unit }) => unit,
+    compute: (context, { props }, before) => {
+      let captured: AutoMovieKinematicsStagingReporting.ICorrectionFacts | undefined;
+      const answer = AutoMovieKinematicsStagingReporting.report({
+        ...staged(context, props),
+        motion: surfaces(context)(props.motion),
+        ...(props.previousCorrections === undefined && before?.corrections !== undefined
+          ? { previousCorrections: before.corrections }
+          : {}),
+        onCorrections: (facts) => {
+          captured = facts;
+        },
+      });
+      if (!answer.success) return { ...answer, value: null };
+      return {
+        ...answer,
+        value: {
+          report: answer.value,
+          ...(captured !== undefined ? { corrections: captured } : {}),
+        },
+      };
+    },
+  });
 
   // Only looks in this particular execution can share a surface loan.
   // A later record must acquire its own lines and gaps on first use.
@@ -395,7 +423,13 @@ export function registerPasses(
         context.service("stagingCompilation.clearances", AutoMovieKinematicsClearanceMeasuring.measure, props),
       checkBase: checkFor(context, wrapStage),
       writeMotion: writeMotion(context),
-      reportStaging: reportStaging(context),
+      reportStaging: (unit, props) => {
+        const { onCorrections, ...plainProps } = props;
+        const answer = reportStaging(context, { unit, props: plainProps });
+        if (!answer.success) return { ...answer, value: null };
+        if (answer.value.corrections !== undefined) onCorrections?.(answer.value.corrections);
+        return { ...answer, value: answer.value.report };
+      },
       cutPhases: AutoMovieKinematicsPhaseCut.cut,
       readHolders: AutoMovieKinematicsHolderReading.read,
       orderStretches: AutoMovieKinematicsStretchOrder.bind(),

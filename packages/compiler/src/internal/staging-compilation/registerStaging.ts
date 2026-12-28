@@ -6,6 +6,7 @@ import type {
   IAutoMovieStagedMotion,
   IAutoMovieStaging,
   IAutoMovieStagingCompilation,
+  IAutoMovieStagingReport,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
 import {
@@ -49,6 +50,7 @@ export function registerStaging(
 ): {
   readonly compile: Operation<IAutoMovieStagingCompilation>;
   readonly motion: Operation<IAutoMovieStagedMotion>;
+  readonly report: Operation<IAutoMovieStagingReport>;
   readonly prepareLoads: Operation<IAutoMovieCompilerStaging.ILoadReader>;
   readonly loads: Operation<readonly (IAutoMovieStagedLoad | null)[], Request & Pick<Compilation.ILoadRequest, "second" | "side">>;
 } {
@@ -187,16 +189,17 @@ export function registerStaging(
     return reader;
   };
 
-  const buildCompilation = (
+  const buildChecked = (
     context: IAutoMovieCompilerQueryContext,
     request: Request,
+    producer: "staging.compile" | "staging.report",
   ): IAutoMovieStagingResult<
     IAutoMovieStagingCompilation,
     IAutoMovieStagingCompilation | null
   > => {
     let authoredReport: IAutoMovieStaging["report"];
     if ("id" in request) {
-      const found = findStaging(context, request, "staging.compile");
+      const found = findStaging(context, request, producer);
       if (!found.success) return found;
       authoredReport = found.value.field("report")?.value;
     } else authoredReport = request.staging.report;
@@ -248,7 +251,13 @@ export function registerStaging(
   };
 
   return {
-    compile: buildCompilation,
+    compile: (context, request) => buildChecked(context, request, "staging.compile"),
+    report: (context, request) => {
+      const built = buildChecked(context, request, "staging.report");
+      return built.success
+        ? { ...built, value: built.value.report }
+        : { ...built, value: built.value && built.value.report };
+    },
     motion: (context, request) => {
       const drawn = played(context, motionRequestOf(request));
       return drawn.success

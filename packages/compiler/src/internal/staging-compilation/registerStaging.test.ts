@@ -13,6 +13,7 @@ import {
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import { AutoMovieCompilerRecording } from "../../services/AutoMovieCompilerRecording";
 import { AutoMovieCompilerStagingCompilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import { createDatabase } from "../records/createDatabase";
@@ -196,6 +197,182 @@ describe("What is asked of a staging", (): void => {
       const failed = compile(true);
       assert.ok(!failed.success && failed.value !== null);
       assert.ok(failed.errors.some(({ reason }) => reason === "no fold"));
+    } finally {
+      db.close();
+    }
+  });
+
+  test("STG-2 staging.report skips full compilation wrapping while sharing played and report records", (): void => {
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+    const count = (name: string): number => runs.filter((item) => item === name).length;
+    const base = createRidingBarrier();
+    assert.ok(compiler.replace([base]).success);
+
+    const motion = compiler.staging.motion({ staging: base.id });
+    assert.ok(motion.success);
+    assert.equal(count("stagingCompilation.played"), 1);
+    assert.equal(count("stagingCompilation.compilation"), 0);
+    assert.equal(count("stagingCompilation.report"), 0);
+
+    // Asking for the standalone report reuses `played` and never wraps/freezes `motion` in `compilation`.
+    const standalone = compiler.staging.report({ staging: base.id });
+    assert.ok(standalone.success);
+    assert.equal(count("stagingCompilation.played"), 1);
+    assert.equal(count("stagingCompilation.report"), 1);
+    assert.equal(count("stagingCompilation.compilation"), 0);
+
+    // Warm repeat of report executes zero queries.
+    const beforeWarm = runs.length;
+    assert.deepEqual(compiler.staging.report({ staging: base.id }), standalone);
+    assert.equal(runs.length, beforeWarm);
+
+    // Subsequent compile reuses both `played` and `stagingCompilation.report` and agrees bit-for-bit.
+    const full = compiler.staging.compile({ staging: base.id });
+    assert.ok(full.success);
+    assert.equal(count("stagingCompilation.played"), 1);
+    assert.equal(count("stagingCompilation.report"), 1);
+    assert.deepEqual(full.value.report, standalone.value);
+
+    // Fresh session parity and missing-staging attribution to `staging.report`.
+    using fresh = new AutoMovieCompiler({ capacity: 0 });
+    assert.ok(fresh.replace([base]).success);
+    assert.deepEqual(standalone, fresh.staging.report({ staging: base.id }));
+    const missing = compiler.staging.report({ staging: "absent" });
+    assert.equal(missing.success, false);
+    assert.equal(missing.value, null);
+    assert.equal(missing.errors[0]!.producer, "staging.report");
+  });
+
+  test.each([4, 8])("STG-1 incremental reportStaging preserves exact correction parity across edits of %i bodies", (bodyCount): void => {
+    const makeStaging = (angle0: number): IAutoMovieStaging => {
+      const base = createBarrierStaging({ angle: 20, end: 2 });
+      const hingeBody = base.bodies[1]!;
+      assert.ok(hingeBody.rig.type === "rig");
+      const rigTemplate = hingeBody.rig;
+      const bodies = Array.from({ length: bodyCount }, (_, i) => ({
+        ...hingeBody,
+        id: `arm${i}`,
+        rig: { ...rigTemplate, id: `arm-rig-${i}` },
+      }));
+      const statements: IAutoMovieStagingStatement[] = [
+        { type: "instant", id: "start", at: { type: "second", second: 0 } },
+        { type: "instant", id: "mid", at: { type: "second", second: 1 } },
+        { type: "instant", id: "end", at: { type: "second", second: 2 } },
+        ...bodies.flatMap(({ id }, i): IAutoMovieStagingStatement[] => [
+          {
+            type: "base",
+            id: `base-${id}`,
+            body: id,
+            during: { type: "interval", from: atMoment("start"), to: atMoment("end") },
+            pace: { type: "keyed" },
+            keys: [
+              { at: atMoment("start"), values: [{ of: "hinge", axis: "lift", value: 0, rate: 0 }] },
+              { at: atMoment("end"), values: [{ of: "hinge", axis: "lift", value: 0, rate: 0 }] },
+            ],
+          },
+          {
+            type: "goal",
+            id: `goal-${id}`,
+            when: { type: "moment", at: atMoment("mid") },
+            aim: {
+              type: "measure",
+              measure: { type: "coordinate", coordinate: { body: id, of: "hinge", axis: "lift" } },
+              within: { least: i === 0 ? angle0 : 15 + i, most: i === 0 ? angle0 : 15 + i },
+            },
+          },
+        ]),
+      ];
+      return {
+        ...base,
+        id: "multi-arm",
+        bodies,
+        end: atMoment("end"),
+        report: ["corrections"],
+        statements,
+      };
+    };
+
+    const runs: string[] = [];
+    using compiler = new AutoMovieCompiler({
+      observe({ type, name }) {
+        if (type === "execute") runs.push(name);
+      },
+    });
+
+    // Cold, edit body 0 only, then undo back to original.
+    for (const [step, angle0] of [10, 25, 10].entries()) {
+      const decl = makeStaging(angle0);
+      assert.ok(compiler.replace([decl]).success);
+      const live = compiler.staging.report({ staging: decl.id });
+      assert.ok(live.success, JSON.stringify(live.success ? [] : live.errors));
+      assert.equal(live.value.corrections?.length, bodyCount);
+
+      using fresh = new AutoMovieCompiler({ capacity: 0 });
+      assert.ok(fresh.replace([decl]).success);
+      const baseline = fresh.staging.report({ staging: decl.id });
+      assert.deepEqual(live, baseline);
+
+      // Verify body 0 tracks the edited target while untouched bodies 1..N-1 keep exact excursions.
+      const arm0 = live.value.corrections!.find(({ body }) => body === "arm0");
+      assert.ok(arm0?.most !== null && arm0?.most !== undefined);
+      assert.ok(Math.abs(arm0.most.value - angle0) <= 0.2);
+      if (step === 0) {
+        const warmBefore = runs.length;
+        assert.deepEqual(compiler.staging.report({ staging: decl.id }), live);
+        assert.equal(runs.length, warmBefore);
+      }
+    }
+
+    // Direct pass proof: second report on the same record identity reuses untouched body cells via `before.corrections`.
+    const db = createDatabase({});
+    try {
+      const register = registerPasses(AutoMovieCompilerRecording.create({ registry: db }));
+      const captured: ReadonlyMap<string, readonly unknown[]>[] = [];
+      for (const angle0 of [10, 25]) {
+        const played = read(db, (context) => {
+          const passes = register(context);
+          const built = AutoMovieKinematicsStagingPlaying.play({
+            passes,
+            staging: makeStaging(angle0),
+            continues: null,
+            rig: () => assert.fail("Every rig is stated in place."),
+          });
+          assert.ok(built.success);
+          const wrapped = {
+            ...passes,
+            reportStaging: (
+              unit: string,
+              props: Parameters<typeof passes.reportStaging>[1],
+            ) => passes.reportStaging(unit, {
+              ...props,
+              onCorrections: (facts) => {
+                captured.push(facts.cells);
+                props.onCorrections?.(facts);
+              },
+            }),
+          };
+          const reported = AutoMovieKinematicsStagingPlaying.report(wrapped, built.value);
+          assert.equal(reported.report.corrections?.length, bodyCount);
+          return reported;
+        });
+        assert.ok(played.report.corrections !== undefined);
+      }
+      assert.equal(captured.length, 2);
+      const [firstCells, secondCells] = captured;
+      assert.ok(firstCells !== undefined && secondCells !== undefined);
+      let reused = 0;
+      for (const [key, list] of secondCells) {
+        if (firstCells.get(key) === list) ++reused;
+      }
+      assert.ok(
+        reused >= bodyCount - 1,
+        `Expected at least ${bodyCount - 1} untouched body cells reused by identity, got ${reused} of ${secondCells.size}`,
+      );
     } finally {
       db.close();
     }

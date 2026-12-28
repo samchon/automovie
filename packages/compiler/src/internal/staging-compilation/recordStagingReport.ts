@@ -9,15 +9,13 @@ import type {
 
 import type { AutoMovieCompilerStagingCompilation as Compilation } from "../../services/AutoMovieCompilerStagingCompilation";
 import type { ICompilationInput } from "../motion-archive/ICompilationInput";
-import { projectStagingReport } from "./projectStagingReport";
 import { withReport } from "./withReport";
 
 /**
- * Read the report from the complete compilation within the session.
+ * Record the standalone staging report directly without wrapping or re-freezing `motion`.
  *
- * A report request always wants the checked result. Its projection keeps the
- * motion buffers inside the session when only the report crosses the boundary.
- * A compile that skips checks keeps its own key.
+ * A report request always wants the checked result while reusing the cached `played` and
+ * `stagingCompilation.report` records shared with `compile`.
  */
 export function recordStagingReport<Input extends Compilation.IRequest | ICompilationInput>(
   records: IAutoMovieCompilerRecords,
@@ -25,13 +23,14 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     context: IAutoMovieCompilerQueryContext,
     input: Input,
   ) => IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
+  report: (
+    context: IAutoMovieCompilerQueryContext,
+    input: Input,
+  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>,
   identity: (input: Input) => string,
 ): {
   readonly compile: typeof run;
-  readonly report: (
-    context: IAutoMovieCompilerQueryContext,
-    input: Input,
-  ) => IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport | null>;
+  readonly report: typeof report;
 } {
   const project = records.record<
     Input,
@@ -43,7 +42,7 @@ export function recordStagingReport<Input extends Compilation.IRequest | ICompil
     frozen: true,
     settled: true,
     identity,
-    compute: (context, input) => projectStagingReport(run, context, input),
+    compute: (context, input) => report(context, input),
   });
 
   return {
