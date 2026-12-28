@@ -44,10 +44,11 @@ export function matchesRoot(
 
   function isSame(raw: object, saved: object, isTop: boolean): boolean {
     // Nearly every pair is two lists or two records, so their shape is asked once for all brands.
-    if (!isPlainShape(raw, brands) || !isPlainShape(saved, brands)) {
+    // `saved` is a clean canonical snapshot from `snapshotRoot` (never a disguised collection).
+    if (!isPlainShape(raw, brands) || !isPlainSaved(saved)) {
       const binary: boolean | null = sameBinary(raw, saved, brands);
       if (binary !== null) return binary;
-      if (isMap(raw, brands) || isMap(saved, brands)) return isSameMap(raw, saved);
+      if (isMap(raw, brands) || saved instanceof Map) return isSameMap(raw, saved);
       if (isSet(raw, brands)) return false;
     }
     if (Array.isArray(raw) || Array.isArray(saved)) {
@@ -101,7 +102,7 @@ export function matchesRoot(
   }
 
   function isSameMap(raw: object, saved: object): boolean {
-    if (!isMap(raw, brands) || !isMap(saved, brands) || existing.reorderedMap) return false;
+    if (!isMap(raw, brands) || !(saved instanceof Map) || existing.reorderedMap) return false;
     const [itRaw, itSaved] = [ENTRIES.call(raw), ENTRIES.call(saved)];
     for (;;) {
       const [nextRaw, nextSaved] = [itRaw.next(), itSaved.next()];
@@ -130,3 +131,7 @@ export function matchesRoot(
 const ENTRIES: (
   this: Map<unknown, unknown>,
 ) => IterableIterator<[unknown, unknown]> = Map.prototype.entries;
+
+function isPlainSaved(value: object): boolean {
+  return Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype;
+}

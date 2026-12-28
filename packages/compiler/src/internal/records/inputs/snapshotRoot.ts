@@ -459,7 +459,6 @@ export function snapshotRoot(
         previous.get(collection)?.members.get(owner.id),
         data,
         equal,
-        brands,
       ),
       immutable,
     };

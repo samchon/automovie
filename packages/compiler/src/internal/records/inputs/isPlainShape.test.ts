@@ -5,12 +5,14 @@ import { test } from "vitest";
 
 import { DECLARATION_KINDS } from "../../session/DECLARATION_KINDS";
 import { read } from "../../test/read";
+import { comparePairs } from "../comparePairs";
 import { createDatabase } from "../createDatabase";
 import { emptyForest } from "./emptyForest";
 import { isArrayBuffer } from "./isArrayBuffer";
 import { isMap } from "./isMap";
 import { isSet } from "./isSet";
 import { matchesRoot } from "./matchesRoot";
+import { reviseFields } from "./reviseFields";
 import { samePlainValue } from "./samePlainValue";
 import { stage } from "./stage";
 
@@ -53,11 +55,22 @@ test("a list or a record with fields is never asked whether it is a map, a set o
     assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data), undefined, types), true);
   }), 0);
 
-  // Positive control: without injected host brand tests, plain records fall back to intrinsic getters.
+  // Positive control: without injected host brand tests, plain records fall back to intrinsic getters,
+  // preserve identical staging/matching semantics, and canonical field revision incurs zero refusals.
   assert.ok(countRefusals(() => {
     const staged = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
     assert.ok(staged.success);
+    const root = [...staged.value.roots.values()][0]!;
+    assert.equal(matchesRoot(root, plain()), true);
+    assert.equal(samePlainValue(root.node.data, structuredClone(root.node.data)), true);
   }) > 0);
+  const noHostFirst = stage(emptyForest(DECLARATION_KINDS, 1), [plain()], 2);
+  assert.ok(noHostFirst.success);
+  const noHostRoot = [...noHostFirst.value.roots.values()][0]!;
+  assert.equal(countRefusals(() => {
+    const revised = reviseFields(noHostRoot.node, structuredClone(noHostRoot.node.data), comparePairs());
+    assert.equal(revised.get("rows"), noHostRoot.node.fields.get("rows"));
+  }), 0);
 
   // Another kind of object is asked, so the count does see it.
   assert.ok(countRefusals(() => {
