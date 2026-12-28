@@ -37,6 +37,8 @@ export function prepareHumanSkinOpening(input: {
   indices: ArrayLike<number>;
   seen: Uint8Array;
   held: Uint8Array;
+  /** Coordinate offset in each single pose, or -1 to read the rounded rest. */
+  packed?: { offsets: Int32Array; rest: Float32Array };
 }): IHumanSkinOpening {
   const { positions, seen, held }: typeof input = input;
   // Normal corrections need the original fan. Only non-slivers have an opening to judge.
@@ -102,24 +104,38 @@ export function prepareHumanSkinOpening(input: {
   function left(
     p: ArrayLike<number>,
     t: number,
+    single: boolean,
     q?: ArrayLike<number>,
   ): number {
     const a: number = 3 * table[3 * t]!;
     const b: number = 3 * table[3 * t + 1]!;
     const c: number = 3 * table[3 * t + 2]!;
-    let ux: number = p[b]! - p[a]!;
-    let uy: number = p[b + 1]! - p[a + 1]!;
-    let uz: number = p[b + 2]! - p[a + 2]!;
-    let vx: number = p[c]! - p[a]!;
-    let vy: number = p[c + 1]! - p[a + 1]!;
-    let vz: number = p[c + 2]! - p[a + 2]!;
+    const packed = single ? input.packed : undefined;
+    const i: number = packed ? packed.offsets[a / 3]! : a;
+    const j: number = packed ? packed.offsets[b / 3]! : b;
+    const k: number = packed ? packed.offsets[c / 3]! : c;
+    const x: number = i < 0 ? a : i;
+    const y: number = j < 0 ? b : j;
+    const z: number = k < 0 ? c : k;
+    const pa = i < 0 ? packed!.rest : p;
+    const pb = j < 0 ? packed!.rest : p;
+    const pc = k < 0 ? packed!.rest : p;
+    let ux: number = pb[y]! - pa[x]!;
+    let uy: number = pb[y + 1]! - pa[x + 1]!;
+    let uz: number = pb[y + 2]! - pa[x + 2]!;
+    let vx: number = pc[z]! - pa[x]!;
+    let vy: number = pc[z + 1]! - pa[x + 1]!;
+    let vz: number = pc[z + 2]! - pa[x + 2]!;
     if (q) {
-      ux += q[b]! - q[a]! - positions[b]! + positions[a]!;
-      uy += q[b + 1]! - q[a + 1]! - positions[b + 1]! + positions[a + 1]!;
-      uz += q[b + 2]! - q[a + 2]! - positions[b + 2]! + positions[a + 2]!;
-      vx += q[c]! - q[a]! - positions[c]! + positions[a]!;
-      vy += q[c + 1]! - q[a + 1]! - positions[c + 1]! + positions[a + 1]!;
-      vz += q[c + 2]! - q[a + 2]! - positions[c + 2]! + positions[a + 2]!;
+      const qa = i < 0 ? packed!.rest : q;
+      const qb = j < 0 ? packed!.rest : q;
+      const qc = k < 0 ? packed!.rest : q;
+      ux += qb[y]! - qa[x]! - positions[b]! + positions[a]!;
+      uy += qb[y + 1]! - qa[x + 1]! - positions[b + 1]! + positions[a + 1]!;
+      uz += qb[y + 2]! - qa[x + 2]! - positions[b + 2]! + positions[a + 2]!;
+      vx += qc[z]! - qa[x]! - positions[c]! + positions[a]!;
+      vy += qc[z + 1]! - qa[x + 1]! - positions[c + 1]! + positions[a + 1]!;
+      vz += qc[z + 2]! - qa[x + 2]! - positions[c + 2]! + positions[a + 2]!;
     }
     return (
       across[3 * t]! * (uy * vz - uz * vy) +
@@ -139,9 +155,9 @@ export function prepareHumanSkinOpening(input: {
     for (let i: number = 0; i < faces.length; ++i) {
       const t: number = faces[i]!;
       if (
-        (mixed ? left(mixed, t) : left(a, t, b)) < 0 &&
-        left(a, t) > 0 &&
-        left(b, t) > 0
+        (mixed ? left(mixed, t, false) : left(a, t, true, b)) < 0 &&
+        left(a, t, true) > 0 &&
+        left(b, t, true) > 0
       ) {
         list.push(t);
         sum += halfAreas[t]!;
@@ -175,9 +191,9 @@ export function prepareHumanSkinOpening(input: {
 
   return {
     faceCount: count,
-    surround: (vertices: readonly number[]): number[] => {
+    surround: (vertices: Iterable<number>): number[] => {
       const ring: Set<number> = new Set(vertices);
-      for (const t of incident(vertices, false))
+      for (const t of incident([...ring], false))
         for (let k: number = 0; k < 3; ++k) ring.add(raw[3 * t + k]!);
       return [...ring];
     },
@@ -191,18 +207,18 @@ export function prepareHumanSkinOpening(input: {
       [a, b],
       first,
       second,
-      startWord,
-      endWord,
       threshold,
     ): boolean => {
       // Only the threshold matters until we pose the pair. Visit low bits
       // first to keep the same area sum as the full inspection.
       let sum: number = 0;
-      for (let word: number = startWord; word < endWord; ++word) {
-        let shared: number = first[word]! & second[word]!;
+      const small = first.size < second.size ? first : second;
+      const large = small === first ? second : first;
+      for (const [word, mask] of small) {
+        let shared: number = mask & (large.get(word) ?? 0);
         while (shared !== 0) {
           const t: number = 32 * word + 31 - Math.clz32(shared & -shared);
-          if (left(a, t, b) < 0 && left(a, t) > 0 && left(b, t) > 0)
+          if (left(a, t, true, b) < 0 && left(a, t, true) > 0 && left(b, t, true) > 0)
             sum += halfAreas[t]!;
           if (sum >= threshold) return true;
           shared &= shared - 1;
@@ -245,8 +261,9 @@ export function prepareHumanSkinOpening(input: {
       const triangles: number[] = [...local];
       const judged: Set<number> = new Set(Array.from(faces));
       const goals: number[] = triangles.map((t: number): number => {
-        const least: number = Math.min(left(parts[0], t), left(parts[1], t));
-        return judged.has(t) && least > 0 ? Math.min(OPEN, least / 2) : -Infinity;
+        if (!judged.has(t)) return -Infinity;
+        const least: number = Math.min(left(parts[0], t, true), left(parts[1], t, true));
+        return least > 0 ? Math.min(OPEN, least / 2) : -Infinity;
       });
       // Three springs a triangle: from each corner to the next.
       const length: number = 3 * triangles.length;
@@ -281,7 +298,7 @@ export function prepareHumanSkinOpening(input: {
         springs.want.fill(0);
         triangles.forEach((t: number, i: number): void => {
           const goal: number = goals[i]!;
-          const share: number = goal === -Infinity ? 0 : left(posed, t);
+          const share: number = goal === -Infinity ? 0 : left(posed, t, false);
           const lacks: boolean = share < goal;
           if (!lacks && opened[i] === 0) return;
           if (lacks) {

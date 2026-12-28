@@ -1,5 +1,4 @@
 import {
-  AutoMovieGeometryMeshInspectionOperations,
   AutoMovieGeometrySkinning,
   AutoMovieGeometryRigPoseOperations as RigPose,
 } from "@automovie/geometry";
@@ -67,24 +66,24 @@ export function prepareHumanMixTargets(
   expressions.sort((a: string, b: string): number =>
     a < b ? -1 : a > b ? 1 : 0,
   );
+  const rest: ArrayLike<number> = mesh.positions;
+  const vertexCount: number = rest.length / 3;
+  const restF32: Float32Array = input.restPositions ?? Float32Array.from(rest);
+  const offsets: Int32Array = new Int32Array(vertexCount).fill(-1);
   const opening: IHumanSkinOpening = prepareHumanSkinOpening({
-    positions: mesh.positions,
+    positions: rest,
     indices: mesh.indices!,
     seen: input.seen,
     held: input.held,
+    packed: { offsets, rest: restF32 },
   });
-  const wordCount: number = (opening.faceCount + 31) >>> 5;
   const turnBack: ReturnType<typeof prepareHumanSkinTurnBack> = prepareHumanSkinTurnBack(
     mesh,
     restBones,
   );
   // An expression moves the face alone, so only its vertices are posed.
-  const face: Int32Array = Int32Array.from(
-    AutoMovieGeometryMeshInspectionOperations.spreadMeshVertices(
-      mesh.indices!,
-      input.vertices,
-    ),
-  );
+  const face: Int32Array = Int32Array.from(opening.surround(input.vertices));
+  for (let i: number = 0; i < face.length; ++i) offsets[face[i]!] = 3 * i;
   const corrected: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
       ? undefined
@@ -93,7 +92,10 @@ export function prepareHumanMixTargets(
   // (never converting skeleton frames to decimal strings).
   const frameWords: Int32Array = new Int32Array(2);
   const frameFloat: Float64Array = new Float64Array(frameWords.buffer);
-  const offsetBuckets: Map<number, { readonly frames: Float64Array; readonly data: Float64Array }[]> = new Map();
+  const offsetBuckets: Map<number, IOffsets[]> = new Map();
+  let active: IOffsets | undefined;
+  let activeOffsets: Float64Array | undefined;
+  let restored: Float64Array | undefined;
   function readOffset(frames: Float64Array, bones: IHumanPlacedRig["bones"]): Float64Array | undefined {
     if (corrected === undefined) return undefined;
     const hash: number = hashFrames(frames, frameWords, frameFloat);
@@ -101,20 +103,36 @@ export function prepareHumanMixTargets(
     if (bucket !== undefined) {
       for (let i: number = 0; i < bucket.length; ++i) {
         const entry = bucket[i]!;
-        if (sameFrames(entry.frames, frames)) return entry.data;
+        if (!sameFrames(entry.frames, frames)) continue;
+        if (active === entry) return activeOffsets;
+        restored ??= new Float64Array(rest.length);
+        for (let j: number = 0; j < face.length; ++j) {
+          const o: number = 3 * face[j]!;
+          restored[o] = entry.data[3 * j]!;
+          restored[o + 1] = entry.data[3 * j + 1]!;
+          restored[o + 2] = entry.data[3 * j + 2]!;
+        }
+        active = entry;
+        activeOffsets = restored;
+        return restored;
       }
     } else {
       bucket = [];
       offsetBuckets.set(hash, bucket);
     }
-    const data: Float64Array = corrected(bones).slice();
-    bucket.push({ frames: frames.slice(), data });
-    return data;
+    activeOffsets = corrected(bones);
+    const data: Float64Array = new Float64Array(3 * face.length);
+    for (let j: number = 0; j < face.length; ++j) {
+      const o: number = 3 * face[j]!;
+      data[3 * j] = activeOffsets[o]!;
+      data[3 * j + 1] = activeOffsets[o + 1]!;
+      data[3 * j + 2] = activeOffsets[o + 2]!;
+    }
+    active = { frames: frames.slice(), data };
+    bucket.push(active);
+    return activeOffsets;
   }
   // Reusable scratch buffers: only `face` (and local `moved`) vertices change per pose.
-  const rest: ArrayLike<number> = mesh.positions;
-  const vertexCount: number = rest.length / 3;
-  const restF32: Float32Array = input.restPositions ?? Float32Array.from(rest);
   const poseScratch: Float64Array = Float64Array.from(rest);
   let saved: Float64Array = new Float64Array(0);
   const storedScratch: Float64Array = new Float64Array(rest.length);
@@ -159,39 +177,32 @@ export function prepareHumanMixTargets(
   const drawn: IUnit[] = [];
   for (const name of expressions) drawn.push(unite([name], pose([name])));
   function unite(names: readonly string[], posed: IPose): IUnit {
-    const skin: Float32Array = restF32.slice();
+    const skin: Float32Array = new Float32Array(3 * face.length);
     const movedVertices: number[] = [];
     for (let i: number = 0; i < face.length; ++i) {
       const v: number = face[i]!;
       const o: number = 3 * v;
-      const x: number = posed.skin[o]!;
-      const y: number = posed.skin[o + 1]!;
-      const z: number = posed.skin[o + 2]!;
-      skin[o] = x;
-      skin[o + 1] = y;
-      skin[o + 2] = z;
-      const dx: number = skin[o]! - rest[o]!;
-      const dy: number = skin[o + 1]! - rest[o + 1]!;
-      const dz: number = skin[o + 2]! - rest[o + 2]!;
+      const j: number = 3 * i;
+      skin[j] = posed.skin[o]!;
+      skin[j + 1] = posed.skin[o + 1]!;
+      skin[j + 2] = posed.skin[o + 2]!;
+      const dx: number = skin[j]! - rest[o]!;
+      const dy: number = skin[j + 1]! - rest[o + 1]!;
+      const dz: number = skin[j + 2]! - rest[o + 2]!;
       if (dx * dx + dy * dy + dz * dz > leastShiftSq)
         movedVertices.push(v);
     }
     const faces: Int32Array = opening.facesOf(movedVertices);
-    const faceBits: Uint32Array = new Uint32Array(wordCount);
-    for (let i: number = 0; i < faces.length; ++i) {
-      const t: number = faces[i]!;
-      faceBits[t >>> 5] = faceBits[t >>> 5]! | (1 << (t & 31));
+    const faceBits: Map<number, number> = new Map();
+    for (const t of faces) {
+      const word: number = t >>> 5;
+      faceBits.set(word, (faceBits.get(word) ?? 0) | (1 << (t & 31)));
     }
-    const minFace: number = faces.length > 0 ? faces[0]! : -1;
-    const maxFace: number = faces.length > 0 ? faces[faces.length - 1]! : -1;
     return {
       names,
       skin,
       placed: posed.placed,
-      faces,
       faceBits,
-      minFace,
-      maxFace,
       uncoupled: names.every((name: string): boolean => free.has(name)),
     };
   }
@@ -206,10 +217,8 @@ export function prepareHumanMixTargets(
       symmetricFace = false;
       return false;
     }
-    const faceMask: Uint8Array = new Uint8Array(vertexCount);
     for (let i: number = 0; i < face.length; ++i) {
       const v: number = face[i]!;
-      faceMask[v] = 1;
       const p: number = partners[v]!;
       if (
         p < 0 ||
@@ -223,9 +232,9 @@ export function prepareHumanMixTargets(
       const vo: number = 3 * v;
       const po: number = 3 * p;
       if (
-        Math.abs(rest[vo]! - rest[po]!) > leastShift ||
-        Math.abs(rest[vo + 1]! - rest[po + 1]!) > leastShift ||
-        Math.abs(rest[vo + 2]! + rest[po + 2]!) > leastShift
+        restF32[vo] !== restF32[po] ||
+        restF32[vo + 1] !== restF32[po + 1] ||
+        restF32[vo + 2] !== -restF32[po + 2]!
       ) {
         symmetricFace = false;
         return false;
@@ -238,7 +247,7 @@ export function prepareHumanMixTargets(
       const a: number = indices[t]!;
       const b: number = indices[t + 1]!;
       const c: number = indices[t + 2]!;
-      if (faceMask[a] === 0 && faceMask[b] === 0 && faceMask[c] === 0) continue;
+      if (offsets[a]! < 0 && offsets[b]! < 0 && offsets[c]! < 0) continue;
       const pa: number = partners[a]!;
       const pb: number = partners[b]!;
       const pc: number = partners[c]!;
@@ -395,11 +404,45 @@ export function prepareHumanMixTargets(
         return both && !one && !other;
       });
     };
+    // Keep the original order: a whole first visits unrelated singles,
+    // then the later wholes. Disjoint poses can still raise a driven target.
+    const peers: readonly IUnit[] = bilateral ? [...drawn, ...units] : units;
+    const prefix: number = peers.length - units.length;
+    const byWord: Map<number, number[]> = new Map();
+    const byFactor: Map<number, number[]> = new Map();
+    function post(index: Map<number, number[]>, key: number, j: number): void {
+      const prior: number[] | undefined = index.get(key);
+      if (prior) prior.push(j);
+      else index.set(key, [j]);
+    }
+    for (let j: number = 0; j < peers.length; ++j) {
+      const unit: IUnit = peers[j]!;
+      for (const word of unit.faceBits.keys()) post(byWord, word, j);
+      if (drivenCount && drivenCompact)
+        for (const d of raiseCompact(unit).partials) post(byFactor, d, j);
+    }
     for (let i: number = 0; i < units.length; ++i) {
       const a: IUnit = units[i]!;
-      if (bilateral)
-        for (const b of drawn) if (!a.names.includes(b.names[0]!)) visit(a, b);
-      for (let j: number = i + 1; j < units.length; ++j) visit(a, units[j]!);
+      const candidates: Set<number> = new Set();
+      for (const [word, mask] of a.faceBits)
+        for (const j of byWord.get(word)!)
+          if ((j < prefix || j > prefix + i) && (peers[j]!.faceBits.get(word)! & mask))
+            candidates.add(j);
+      if (drivenCount && drivenCompact) {
+        for (const d of raiseCompact(a).partials)
+          for (const j of byFactor.get(d)!) {
+            if (j >= prefix && j <= prefix + i) continue;
+            if ((raiseCompact(a).masks[d]! | raiseCompact(peers[j]!).masks[d]!) === fullMasks[d])
+              candidates.add(j);
+          }
+      } else if (drivenCount)
+        for (let j: number = 0; j < peers.length; ++j)
+          if ((j < prefix || j > prefix + i) && raiseTogether(a, peers[j]!))
+            candidates.add(j);
+      for (const j of [...candidates].sort((p, q) => p - q)) {
+        const b: IUnit = peers[j]!;
+        if (j >= prefix || !a.names.includes(b.names[0]!)) visit(a, b);
+      }
     }
 
     function visit(a: IUnit, b: IUnit): void {
@@ -457,22 +500,9 @@ export function prepareHumanMixTargets(
       names: readonly string[],
     ): IStored | undefined {
       const parts: IHumanSkinOpening.IPair = [a.skin, b.skin];
-      const overlaps: boolean =
-        a.minFace >= 0 &&
-        b.minFace >= 0 &&
-        a.minFace <= b.maxFace &&
-        b.minFace <= a.maxFace;
-      const turns: boolean =
-        overlaps &&
-        opening.turnsTogether(
-          parts,
-          a.faceBits,
-          b.faceBits,
-          Math.max(a.minFace, b.minFace) >> 5,
-          (Math.min(a.maxFace, b.maxFace) >> 5) + 1,
-          LOOK * leastTurned,
-        );
-      if (!turns && !raiseTogether(a, b)) return undefined;
+      if (!raiseTogether(a, b) &&
+        !opening.turnsTogether(parts, a.faceBits, b.faceBits, LOOK * leastTurned))
+        return undefined;
       const both: Int32Array = common(a, b);
       const { skin, placed: { bones }, morphs }: IPose = pose(
         names,
@@ -603,11 +633,12 @@ export function prepareHumanMixTargets(
         nameHumanMixture(unit.names.map(nameHumanAcross)),
       );
       if (other === undefined) continue;
-      if (across.get(other) === unit || face.every((v: number): boolean => {
-        const [from, to]: [number, number] = [3 * v, 3 * partners[v]!];
-        return to >= 0 && Math.abs(unit.skin[from]! - other.skin[to]!) <= leastShift &&
-          Math.abs(unit.skin[from + 1]! - other.skin[to + 1]!) <= leastShift &&
-          Math.abs(unit.skin[from + 2]! + other.skin[to + 2]!) <= leastShift;
+      if (across.get(other) === unit || face.every((v: number, i: number): boolean => {
+        const from: number = 3 * i;
+        const to: number = offsets[partners[v]!]!;
+        return to >= 0 && unit.skin[from] === other.skin[to] &&
+          unit.skin[from + 1] === other.skin[to + 1] &&
+          unit.skin[from + 2] === -other.skin[to + 2]!;
       })) across.set(unit, other);
     }
   }
@@ -732,25 +763,15 @@ const EMPTY_INT32: Int32Array = new Int32Array(0);
 
 /** Ascending intersection of two units' moved face sets via packed membership testing. */
 function common(a: IUnit, b: IUnit): Int32Array {
-  if (
-    a.faces.length === 0 ||
-    b.faces.length === 0 ||
-    a.maxFace < b.minFace ||
-    b.maxFace < a.minFace
-  )
-    return EMPTY_INT32;
   const [small, large]: [IUnit, IUnit] =
-    a.faces.length <= b.faces.length ? [a, b] : [b, a];
-  const bits: Uint32Array = large.faceBits;
-  const smallFaces: Int32Array = small.faces;
-  const lo: number = Math.max(a.minFace, b.minFace);
-  const hi: number = Math.min(a.maxFace, b.maxFace);
+    a.faceBits.size <= b.faceBits.size ? [a, b] : [b, a];
   const list: number[] = [];
-  for (let i: number = 0; i < smallFaces.length; ++i) {
-    const t: number = smallFaces[i]!;
-    if (t < lo) continue;
-    if (t > hi) break;
-    if ((bits[t >>> 5]! & (1 << (t & 31))) !== 0) list.push(t);
+  for (const [word, bits] of small.faceBits) {
+    let shared: number = bits & (large.faceBits.get(word) ?? 0);
+    while (shared !== 0) {
+      list.push(32 * word + 31 - Math.clz32(shared & -shared));
+      shared &= shared - 1;
+    }
   }
   return list.length === 0 ? EMPTY_INT32 : Int32Array.from(list);
 }
@@ -761,16 +782,15 @@ interface IUnit {
   skin: ArrayLike<number>;
   placed: IHumanPlacedRig;
 
-  /** The judged triangles that it moves, in ascending order. */
-  faces: Int32Array;
-  /** Packed membership bitset indexed by triangle ordinal. */
-  faceBits: Uint32Array;
-  /** First moved triangle index, or -1 if empty. */
-  minFace: number;
-  /** Last moved triangle index, or -1 if empty. */
-  maxFace: number;
+  /** Nonempty words of moved triangles in ascending order. */
+  faceBits: ReadonlyMap<number, number>;
   /** Whether all channels in this unit are uncoupled (`free`). */
   uncoupled: boolean;
+}
+
+interface IOffsets {
+  readonly frames: Float64Array;
+  readonly data: Float64Array;
 }
 
 interface IPose {

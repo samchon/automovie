@@ -2,14 +2,14 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 /**
  * The opening of triangles that a mixture of expressions turns over
- * (`prepareHumanSkinOpening`). Every pose is the whole skin in metres.
+ * (`prepareHumanSkinOpening`). The mixed pose uses mesh order in metres.
  */
 export interface IHumanSkinOpening {
   /** Number of non-sliver triangles indexed by this opening helper. */
   readonly faceCount: number;
 
   /** Vertices of a corrective and its normal fan, including hidden and sliver triangles. */
-  surround(vertices: readonly number[]): number[];
+  surround(vertices: Iterable<number>): number[];
 
   /** The judged triangles with a corner that moves, in ascending order. */
   faces(moved: Uint8Array): Int32Array;
@@ -17,13 +17,11 @@ export interface IHumanSkinOpening {
   /** The judged triangles incident to any moved vertex, in ascending order. */
   facesOf(movedVertices: ArrayLike<number>): Int32Array;
 
-  /** Whether the summed shifts turn at least the requested area of shared faces. */
+  /** The masks contain only nonempty 32-face words in ascending order. */
   turnsTogether(
     parts: IHumanSkinOpening.IPair,
-    first: Uint32Array,
-    second: Uint32Array,
-    startWord: number,
-    endWord: number,
+    first: ReadonlyMap<number, number>,
+    second: ReadonlyMap<number, number>,
     threshold: number,
   ): boolean;
 
@@ -65,6 +63,6 @@ export interface IHumanSkinOpening {
   ): Map<number, AutoMovieVector3Tuple>;
 }
 export namespace IHumanSkinOpening {
-  /** The skin under each of two expressions alone. */
+  /** Single poses in the prepared vertex order, or mesh order without a packing. */
   export type IPair = readonly [first: ArrayLike<number>, second: ArrayLike<number>];
 }

@@ -101,6 +101,44 @@ function drivers({ weight }: IAutoMovieMeshMorphTarget): string[] {
 }
 
 describe("prepareHumanMixTargets", (): void => {
+  test("single and bilateral poses copy no disconnected rest vertices", (): void => {
+    const { mesh, rig, correctives } = correct({
+      mouthPressLeft: [1, 0.6], mouthPressRight: [1, 0.3], mouthRollLower: [-1, 0.6],
+    });
+    assert.deepEqual(correctives.map((entry) => drivers(entry).length), [2, 3]);
+    for (const extra of [COUNT, 2 * COUNT]) {
+      const count: number = COUNT + extra;
+      const positions: number[] = SHEET.positions.concat(new Array<number>(3 * extra).fill(1));
+      const normals: number[] = Array.from({ length: 3 * count }, (_, i) => i % 3 === 1 ? 1 : 0);
+      let copied: number = 0;
+      const rounded: Float32Array = Float32Array.from(positions);
+      const slice = rounded.slice.bind(rounded);
+      Object.defineProperty(rounded, "slice", {
+        value(start?: number, end?: number): Float32Array {
+          const copy: Float32Array = slice(start, end);
+          copied += copy.length;
+          return copy;
+        },
+      });
+      const actual = prepareHumanMixTargets({
+        accuracy: HUMAN_SKIN_ACCURACY, restPositions: rounded, rig,
+        mesh: {
+          ...mesh, positions, normals,
+          skin: {
+            joints: ["head"], method: "linear",
+            boneIndices: new Array<number>(4 * count).fill(0),
+            weights: Array.from({ length: 4 * count }, (_, i) => i % 4 === 0 ? 1 : 0),
+          },
+        },
+        channels: [], vertices: SHEET.indices,
+        seen: new Uint8Array(count).fill(1), held: new Uint8Array(count),
+        shape: AutoMovieGeometryMeshInspectionOperations.prepareMorphTargetShape({ ...SHEET, positions, normals }),
+      });
+      assert.deepEqual(actual, correctives);
+      assert.equal(copied, 0);
+    }
+  });
+
   test("channel order is independent of the declared order of overlapping displacements", (): void => {
     const presses = { mouthPressLeft: [1, 0.6], mouthPressRight: [1, 0.3], mouthRollLower: [-1, 0.6] } as const;
     const reverse = Object.fromEntries(Object.entries(presses).reverse());
@@ -515,5 +553,18 @@ describe("prepareHumanMixTargets", (): void => {
       for (let j: number = 0; j < a.positions.length; ++j)
         assert.ok(Math.abs(m.positions[j]! - a.positions[j]!) <= HUMAN_SKIN_ACCURACY * 1e-3);
     }
+    // Less than the cutoff for a shift can still change which pairs fold.
+    const right = baseTargets[0]!;
+    const extra: IAutoMovieMeshMorphTarget = {
+      name: "rightBias", indices: [right.indices![0]!],
+      positions: [HUMAN_SKIN_ACCURACY / 20, 0, 0], normals: null,
+      weight: { factors: [weighHumanExpression(right.name)] },
+    };
+    const independent = solve({ extraTargets: [extra] });
+    const withPartners = solve({ partners, extraTargets: [extra] });
+    const affected = (target: IAutoMovieMeshMorphTarget): boolean =>
+      drivers(target).includes(right.name);
+    assert.ok(independent.correctives.some(affected));
+    assert.deepEqual(withPartners.correctives.filter(affected), independent.correctives.filter(affected));
   });
 });
