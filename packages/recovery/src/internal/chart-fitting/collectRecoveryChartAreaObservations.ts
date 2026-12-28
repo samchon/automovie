@@ -15,6 +15,7 @@ import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath"
 import { RECOVERY_SETTINGS } from "../operation-settings/RECOVERY_SETTINGS";
 import { settleRecoveryInput } from "../operation-settings/settleRecoveryInput";
 import { createRecoveryChartPhysicalJet } from "./createRecoveryChartPhysicalJet";
+import { measureRecoveryChartCover } from "./measureRecoveryChartCover";
 import { prepareRecoveryChartWindows } from "./prepareRecoveryChartWindows";
 
 /**
@@ -84,18 +85,14 @@ function collect(
     return refuseRecoveryAdmission("$input.rectangles", rectangles,
       "Nonempty rectangles with positive widths inside the unit chart.", "Positive unit-chart rectangles are required",
       "Use positive ordered leaf bounds spanning the normalized chart.");
-  const cuts: number[] = [
-    ...new Set(
-      rectangles.flatMap((r: readonly number[]): number[] => [r[0]!, r[1]!]),
-    ),
-  ].sort((a: number, b: number): number => a - b);
-  if (cuts[0] !== 0 || cuts.at(-1) !== 1)
-    return refuseRecoveryAdmission("$input.rectangles", { left: cuts[0], right: cuts.at(-1) },
+  const { left, right, fault } = measureRecoveryChartCover(rectangles);
+  if (left !== 0 || right !== 1)
+    return refuseRecoveryAdmission("$input.rectangles", { left, right },
       "A complete unit-square cover.", "Observation rectangles do not cover the unit square",
       "Supply a partition that reaches both chart edges.");
   const { overlap } = prepareRecoveryChartWindows(rectangles);
-  for (let i: number = 1; i < cuts.length; i++) {
-    const intervals = overlap(cuts[i - 1]!, cuts[i]!, 0, 1)
+  if (fault) {
+    const intervals = overlap(fault[0], fault[1], 0, 1)
         .map((index: number) => rectangles[index]!)
         .sort(
           (a: readonly number[], b: readonly number[]): number => a[2]! - b[2]!,
@@ -103,13 +100,13 @@ function collect(
     let previous: number = 0;
     for (const r of intervals) {
       if (r[2] !== previous)
-        return refuseRecoveryAdmission("$input.rectangles", { u: [cuts[i - 1], cuts[i]], prior: previous, current: r[2] },
+        return refuseRecoveryAdmission("$input.rectangles", { u: fault, prior: previous, current: r[2] },
           "Contiguous, disjoint intervals within each chart stripe.", "Observation rectangles overlap or leave an open gap",
           "Correct the adjacent leaf bounds at the reported stripe.");
       previous = r[3]!;
     }
     if (previous !== 1)
-      return refuseRecoveryAdmission("$input.rectangles", { u: [cuts[i - 1], cuts[i]], last: previous },
+      return refuseRecoveryAdmission("$input.rectangles", { u: fault, last: previous },
         "Coverage through the top chart edge in every stripe.", "Observation rectangles leave an uncovered stripe",
         "Add the missing normalized chart coverage.");
   }

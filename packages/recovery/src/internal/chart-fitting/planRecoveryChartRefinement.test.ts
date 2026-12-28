@@ -80,4 +80,32 @@ describe("planRecoveryChartRefinement", (): void => {
     // The thin cell has no number between its sides, so only its length is halved.
     assert.deepEqual(halved.splits, [{ leaf: "thin", axis: 1, parameter: 1 / 2 }]);
   });
+
+  for (const count of [32, 64])
+    test(`reads only the descendants of each of ${count} marked cells`, (): void => {
+      let reads: number = 0;
+      const grid: Leaf[] = Array.from({ length: count }, (_, i): Leaf => {
+        const bounds: Leaf["bounds"] = [i / count, (i + 1) / count, 0, 1];
+        return {
+          id: String(i), root: "sheet", level: 0,
+          get bounds(): Leaf["bounds"] {
+            ++reads;
+            return bounds;
+          },
+        };
+      });
+      const result = planRecoveryChartRefinement({
+        leaves: grid,
+        maximumMm: grid.map(() => 2),
+        toleranceMm: 1,
+        maxPatches: 4 * count,
+        resting: new Set(),
+      });
+      assert.deepEqual(result.refusals, []);
+      assert.deepEqual(result.requests, grid.map(({ id }) => ({
+        leaf: id, touched: [id, `${id}.0`, `${id}.1`],
+      })));
+      // Admission, snapshot, and the two midpoints of each original.
+      assert.ok(reads <= 16 * count, `${reads} original bounds reads`);
+    });
 });

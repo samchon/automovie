@@ -1,4 +1,3 @@
-import { AutoMovieGeometryText } from "@automovie/geometry";
 import type {
   IAutoMovieRecoveryChartCollar,
   IAutoMovieRecoveryChartLeafFit,
@@ -24,7 +23,6 @@ export function planRecoveryChartRefinement(
     refusals: IAutoMovieRecoveryError.IAdmission[] = [],
     reasons: Map<string, IPlanReason> = new Map();
   let partition: ReturnType<typeof prepareRecoveryChartPartition> | undefined;
-  let ordered: boolean = false;
   const marked: number[] = input.maximumMm
     .map((_: number, index: number): number => index)
     .filter((index: number): boolean => input.maximumMm[index]! > input.toleranceMm)
@@ -54,7 +52,6 @@ export function planRecoveryChartRefinement(
         reasons.set(original.id, "precision");
       continue;
     }
-    ordered = true;
     splits.push(...trial.splits);
     requests.push({
       leaf: original.id,
@@ -75,22 +72,22 @@ export function planRecoveryChartRefinement(
         to: number = original.bounds[2 * axis + 1]!,
         parameter: number = from + (to - from) / 2;
       const affected: IPlanLeaf[] = [];
-      for (
-        const leaf of
-        ordered || additions.length > 0 ? leaves.values() : input.leaves
-      ) {
+      // Every closure replaces exactly one leaf by its .0 and .1 children.
+      // Visit them in name order, including any earlier interface splits.
+      const pending: string[] = [original.id];
+      while (pending.length > 0) {
+        const id: string = pending.pop()!;
+        const leaf: IPlanLeaf | undefined = leaves.get(id);
+        if (!leaf) {
+          pending.push(`${id}.1`, `${id}.0`);
+          continue;
+        }
         const { bounds } = leaf;
         if (
-          bounds[0] >= original.bounds[0] &&
-          bounds[1] <= original.bounds[1] &&
-          bounds[2] >= original.bounds[2] &&
-          bounds[3] <= original.bounds[3] &&
           parameter > bounds[2 * axis]! &&
           parameter < bounds[2 * axis + 1]!
         ) affected.push(leaf);
       }
-      if (ordered || additions.length > 0)
-        affected.sort((a: IPlanLeaf, b: IPlanLeaf): number => AutoMovieGeometryText.compareCodeUnits(a.id, b.id));
       for (const leaf of affected) {
         if (!leaves.has(leaf.id)) continue;
         const closure = close({ leaf: leaf.id, axis, parameter });

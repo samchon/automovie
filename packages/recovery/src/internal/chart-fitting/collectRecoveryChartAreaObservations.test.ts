@@ -14,6 +14,54 @@ const triangle: IAutoMovieRecoveryChartAreaObservations.IInput = {
   maxObservations: 147,
 };
 
+for (const count of [128, 256])
+  test(`checks ${count} horizontal strips once across vertical cuts`, (): void => {
+    type Bounds = [number, number, number, number];
+    let reads: number = 0;
+    const rectangles: Bounds[] = Array.from(
+      { length: count },
+      (_, i): Bounds => [i / count, (i + 1) / count, 0, 0.5],
+    );
+    for (let i: number = 0; i < count; ++i)
+      rectangles.push(new Proxy<Bounds>(
+        [0, 1, 0.5 + i / (2 * count), 0.5 + (i + 1) / (2 * count)],
+        {
+          get(target, key, receiver): unknown {
+            if (key === "2") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        },
+      ));
+    const source = {
+      ...triangle,
+      parameters: [[0, 0], [1 / count, 0], [0, 0.5]],
+    };
+    const value = requireRecoveryValue(
+      collectRecoveryChartAreaObservations({ ...source, rectangles }),
+    );
+    const plain = requireRecoveryValue(collectRecoveryChartAreaObservations({
+      ...triangle,
+      u: [0, 1],
+    }));
+    assert.deepEqual(value, plain);
+    // Includes the spatial index's bounds and centre comparisons at each level.
+    assert.ok(reads <= 12 * count * Math.log2(count), `${reads} strip reads`);
+  });
+
+test("reports the first broken stripe and its original interval pair", (): void => {
+  for (const start of [0.25, 0.75]) {
+    const result = collectRecoveryChartAreaObservations({
+      ...triangle,
+      rectangles: [[0, 0.25, 0, 1], [0.25, 1, 0, 0.5], [0.25, 0.75, start, 1]],
+    });
+    assert.ok(!result.success);
+    assert.equal(result.errors[0]!.path, "$input.rectangles");
+    assert.deepEqual(result.errors[0]!.value, {
+      u: [0.25, 0.75], prior: 0.5, current: start,
+    });
+  }
+});
+
 test("clips a physical triangle at the middle knot and integrates its area and centroid", (): void => {
   const result = requireRecoveryValue(collectRecoveryChartAreaObservations(triangle));
   // The right child has half the altitude and base of the original 4 mm²

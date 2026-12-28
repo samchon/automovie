@@ -10,6 +10,7 @@ import type {
 import { createRecoveryChartDistanceHeap } from "../chart-topology/createRecoveryChartDistanceHeap";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { RecoveryTensorSide } from "../tensor-sides/RecoveryTensorSide";
+import { measureRecoveryChartCover } from "./measureRecoveryChartCover";
 
 /** One covering partition. A refused series of closures must be rolled back as a unit. */
 export function prepareRecoveryChartPartition(
@@ -73,93 +74,21 @@ export function prepareRecoveryChartPartition(
       bounds: [leaf.bounds[0], leaf.bounds[1], leaf.bounds[2], leaf.bounds[3]],
     });
   }
-  function coverage(): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.IAdmission> | undefined {
-    const rows: Leaf[] = [...leaves.values()];
-    const ys: number[] = [
-      ...new Set(
-        rows.flatMap((leaf: Leaf): number[] => [
-          leaf.bounds[2],
-          leaf.bounds[3],
-        ]),
-      ),
-    ].sort((a: number, b: number): number => a - b);
-    const indices: Map<number, number> = new Map(
-      ys.map((y: number, i: number): [number, number] => [y, i]),
+  const { left, right, bottom, top, fault } = measureRecoveryChartCover(
+    Array.from(leaves.values(), (leaf: Leaf): Leaf["bounds"] => leaf.bounds),
+  );
+  if (left !== 0 || right !== 1 || bottom !== 0 || top !== 1)
+    return refuse(
+      "$input.leaves",
+      input.leaves,
+      "Private rectangles do not reach every unit-square boundary",
     );
-    const events: IRecoveryChartRefinementClosureEvent[] = rows.flatMap(
-      (leaf: Leaf): { x: number; lo: number; hi: number; delta: number }[] =>
-        [1, -1].map(
-          (
-            delta: number,
-            side: number,
-          ): { x: number; lo: number; hi: number; delta: number } => ({
-            x: leaf.bounds[side]!,
-            lo: indices.get(leaf.bounds[2])!,
-            hi: indices.get(leaf.bounds[3])! - 1,
-            delta,
-          }),
-        ),
+  if (fault)
+    return refuse(
+      "$input.leaves",
+      { x: fault[0], next: fault[1] },
+      "Private rectangle coverage has a positive-area gap or overlap",
     );
-    events.sort(
-      (a: (typeof events)[number], b: (typeof events)[number]): number =>
-        a.x - b.x,
-    );
-    if (
-      ys[0] !== 0 ||
-      ys.at(-1) !== 1 ||
-      events[0]!.x !== 0 ||
-      events.at(-1)!.x !== 1
-    )
-      return refuse(
-        "$input.leaves",
-        input.leaves,
-        "Private rectangles do not reach every unit-square boundary",
-      );
-    const minimum: number[] = new Array(4 * ys.length).fill(0),
-      maximum: number[] = minimum.slice(),
-      lazy: number[] = minimum.slice();
-    function add(
-      node: number,
-      lo: number,
-      hi: number,
-      a: number,
-      b: number,
-      delta: number,
-    ): void {
-      if (a <= lo && hi <= b) {
-        minimum[node]! += delta;
-        maximum[node]! += delta;
-        lazy[node]! += delta;
-        return;
-      }
-      const middle: number = Math.floor((lo + hi) / 2);
-      if (a <= middle) add(2 * node, lo, middle, a, b, delta);
-      if (b > middle) add(2 * node + 1, middle + 1, hi, a, b, delta);
-      minimum[node] =
-        lazy[node]! + Math.min(minimum[2 * node]!, minimum[2 * node + 1]!);
-      maximum[node] =
-        lazy[node]! + Math.max(maximum[2 * node]!, maximum[2 * node + 1]!);
-    }
-    for (let at: number = 0; at < events.length; ) {
-      const x: number = events[at]!.x;
-      do {
-        const event: (typeof events)[number] = events[at++]!;
-        add(1, 0, ys.length - 2, event.lo, event.hi, event.delta);
-      } while (at < events.length && events[at]!.x === x);
-      if (
-        at < events.length
-          ? minimum[1] !== 1 || maximum[1] !== 1
-          : minimum[1] !== 0 || maximum[1] !== 0
-      )
-        return refuse(
-          "$input.leaves",
-          { x, next: events[at]?.x ?? null },
-          "Private rectangle coverage has a positive-area gap or overlap",
-        );
-    }
-  }
-  const invalidCover: ReturnType<typeof coverage> = coverage();
-  if (invalidCover) return invalidCover;
   function occupied(id: string): boolean {
     return leaves.has(id) || removed.has(id);
   }
@@ -368,10 +297,3 @@ type Leaf = IAutoMovieRecoveryChartRefinementClosure.IResult["leaves"][number];
 type Split = IAutoMovieRecoveryChartRefinementClosure.IResult["splits"][number];
 
 type Admission = IAutoMovieRecoveryError.IAdmission;
-
-interface IRecoveryChartRefinementClosureEvent {
-  x: number;
-  lo: number;
-  hi: number;
-  delta: number;
-}
