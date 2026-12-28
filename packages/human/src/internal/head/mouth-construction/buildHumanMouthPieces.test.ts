@@ -1,5 +1,4 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import { AutoMovieGeometryLoftAssembly, AutoMovieGeometryMath, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
 import type { IAutoMovieHumanOralAnatomy } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
@@ -78,6 +77,35 @@ describe.each(Object.entries(HUMAN_TEST_FACES))("the mouth of a %s face", (_name
       const placed = MOUTH.teeth.filter((tooth) => tooth.jaw === jaw);
       const solids: number[] = [...new Set(group.map((_, v) => root(v)))];
       assert.equal(solids.length, placed.length);
+      // The lower incisors can look pointed from above. Distinguish
+      // their biting edges from any root exposed through the gum.
+      if (jaw === "lower") {
+        const gumDistance = AutoMovieGeometryLoftAssembly.prepareDistance(sketchHumanGum(placed, MOUTH.gum, SHARE));
+        for (const [i, tooth] of placed.entries()) {
+          if (tooth.crown.kind !== "incisor") continue;
+          const step = detailOf(sketchHumanTooth(tooth, SHARE));
+          let inside = -Infinity;
+          let left = Infinity;
+          let right = -Infinity;
+          for (let v = 0; v < group.length; ++v) {
+            if (root(v) !== solids[i]) continue;
+            const point: [number, number, number] = [
+              1000 * teeth.positions[3 * v]!, 1000 * teeth.positions[3 * v + 1]!, 1000 * teeth.positions[3 * v + 2]!,
+            ];
+            const local = V.sub(point, tooth.neck);
+            const level = V.dot(local, tooth.axis);
+            if (level <= -step) inside = Math.max(inside, gumDistance(point));
+            if (level < tooth.crown.height - step) continue;
+            const across = V.dot(local, tooth.along);
+            left = Math.min(left, across);
+            right = Math.max(right, across);
+          }
+          // One mesh cell below the cutting edge, the tooth is still
+          // wider than its neck. Both ends can miss by a cell.
+          assert.ok(right - left > tooth.crown.neck - 2 * step, JSON.stringify({ name: tooth.name, left, right, step }));
+          assert.ok(Number.isFinite(inside) && inside < 0, JSON.stringify({ name: tooth.name, inside, step }));
+        }
+      }
       // A front tooth reaches its tip to a mesh cell. A back one has its fossa there.
       const cell: number = Math.max(...placed.map((tooth) => detailOf(sketchHumanTooth(tooth, SHARE))));
       for (const { name, neck, axis, crown } of placed) {

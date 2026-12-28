@@ -1,9 +1,26 @@
 import assert from "node:assert/strict";
 
+import { AutoMovieGeometryLoftAssembly } from "@automovie/geometry";
+import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import { test } from "vitest";
 
+import { M_AVERAGE_PARAMETERS } from "../../../executable/M_AVERAGE_PARAMETERS";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
+import { humanCanonicalJointsOf } from "../../canonical-body/canonical-bind/humanCanonicalJointsOf";
+import { humanHeadAnatomyResolve } from "../../head/head-anatomy/humanHeadAnatomyResolve";
+import { HUMAN_SKIN_ACCURACY } from "../../skin-rig/HUMAN_SKIN_ACCURACY";
+import { registerHumanSkinFace } from "../../skin-rig/registerHumanSkinFace";
+import { layHumanTestNeck } from "../../test/skin-rig/layHumanTestNeck";
+import { HUMAN_SKIN_ASSEMBLY } from "../HUMAN_SKIN_ASSEMBLY";
+import { composeHumanSkin } from "../composeHumanSkin";
+import { keepHumanSkinParts } from "../keepHumanSkinParts";
+import { drawHumanLids } from "./drawHumanLids";
 import type { IHumanMouth } from "./IHumanMouth";
+import { drawHumanHead } from "./drawHumanHead";
+import { drawHumanLipSlit } from "./drawHumanLipSlit";
 import { drawHumanLips } from "./drawHumanLips";
+import { layHumanFace } from "./layHumanFace";
+import { sketchHumanOralLining } from "./sketchHumanOralLining";
 
 test.each([0.18, 0.95])("both lips share each contact and one corner for a slit of half height %f mm", (cut): void => {
   const half: number = 25;
@@ -56,4 +73,83 @@ test.each([0.18, 0.95])("both lips share each contact and one corner for a slit 
   assert.deepEqual(start, [-end![0], end![1], end![2]]);
   assert.equal(end![0], half + breadth);
   assert.equal(end![1], middle(1));
+});
+
+test("the average man's central lip has one wall from skin to lining at the lost component", (): void => {
+  const measures = humanBodyAnatomyResolve(M_AVERAGE_PARAMETERS);
+  const joints = humanCanonicalJointsOf(M_AVERAGE_PARAMETERS);
+  const identity = humanHeadAnatomyResolve(M_AVERAGE_PARAMETERS, measures);
+  const face = layHumanFace(joints, measures, identity, layHumanTestNeck(joints, measures, identity), []);
+  const { head, lids, mouth } = face;
+  const { dentition } = identity.face.mouth;
+  const oral = registerHumanSkinFace(face, joints, measures.sex, HUMAN_SKIN_ACCURACY, dentition);
+  const sketch = drawHumanLips(head, mouth);
+  const lips = AutoMovieGeometryLoftAssembly.prepareDistance(sketch);
+  const carrier = drawHumanHead(head, lids, mouth);
+  const skull = AutoMovieGeometryLoftAssembly.prepareDistance(carrier);
+  const cutter = drawHumanLipSlit(mouth, dentition?.upperLipThickness);
+  const slit = AutoMovieGeometryLoftAssembly.prepareDistance(cutter);
+  const lining = sketchHumanOralLining(oral.mouth, HUMAN_SKIN_ACCURACY);
+  const sac = AutoMovieGeometryLoftAssembly.prepareDistance(lining);
+  const assembly = keepHumanSkinParts(HUMAN_SKIN_ASSEMBLY, new Set(["head", "lips", "lipSlit", "mouth.sac"]))!;
+  const { tree, mirror } = composeHumanSkin(assembly, {
+    head: carrier, lips: sketch, lipSlit: cutter, "mouth.sac": lining,
+    lids: { ...drawHumanLids(head, lids[0]), half: lids[0].half[0] },
+  });
+  const joined = AutoMovieGeometryLoftAssembly.prepareDistance(tree, mirror);
+  // The rear turn of the slit runs into the vestibule. A gap even at
+  // the first station on either side can leave an island at the join.
+  const middle: number = (cutter.rows.length - 1) / 2;
+  for (const row of cutter.rows.slice(middle - 1, middle + 2)) {
+    const rear = row[row.length / 2]!;
+    const overlap: number = -sac(rear);
+    assert.ok(overlap > cutter.detail, JSON.stringify({
+      rear, overlap, cell: cutter.detail, contact: mouth.contact(Math.abs(rear[0]) / mouth.half),
+      site: [lips, skull, slit, sac].map((read) => read([2.6, 1571.8, 160])),
+    }));
+  }
+  // Read the actual blended field as well as the four unblended solids.
+  // Sample across the roof at one and two cells above the open slit,
+  // including half-cell offsets near the first turn on either side.
+  for (const row of cutter.rows.slice(middle - 1, middle + 2)) {
+    const [left, up, ahead] = row[4]!;
+    for (const dx of [-0.5, 0, 0.5]) for (const dy of [1, 1.5, 2, 2.5]) {
+      const x = left + dx * sketch.detail;
+      const y = up + dy * sketch.detail;
+      const spans: number[] = [];
+      let inside = false;
+      const step = sketch.detail / 4;
+      const from = row[row.length / 2]![2] - cutter.detail;
+      const to = row[0]![2] + cutter.detail;
+      for (let z = from; z <= to; z += step) {
+        const next = joined([x, y, z]) < 0;
+        if (next !== inside) spans.push(z);
+        inside = next;
+      }
+      const site: AutoMovieVector3Tuple = [x, y, ahead];
+      assert.ok(spans.length === 2 && spans[1]! - spans[0]! > 2 * sketch.detail, JSON.stringify({
+        site, from, to, spans, distances: [lips, skull, slit, sac, joined].map((read) => read(site)),
+      }));
+    }
+  }
+  // A small component was discarded here in the average man's head. Check
+  // both sides across one cell and sample each half cell along the ray.
+  for (const x of [-2.6, 2.6])
+    for (const y of [1571.8, 1571.8 - sketch.detail, 1571.8 + sketch.detail]) {
+      const site: AutoMovieVector3Tuple = [x, y, 160];
+      const distances = (p: AutoMovieVector3Tuple): number[] => [lips(p), skull(p), slit(p), sac(p)];
+      const spans: number[] = [];
+      let inside: boolean = false;
+      for (let j: number = -32; j <= 32; ++j) {
+        const z: number = site[2] + j * sketch.detail / 2;
+        const [lip, bone, cut, lining] = distances([x, y, z]);
+        const skin: boolean = Math.min(lip!, bone!) < 0 && Math.min(cut!, lining!) > 0;
+        if (skin && !inside) spans.push(z);
+        inside = skin;
+      }
+      assert.equal(spans.length, 1, JSON.stringify({
+        site, spans, lipsSkullSlitLining: distances(site), contact: mouth.contact(Math.abs(x) / mouth.half),
+        lower: mouth.border(Math.abs(x) / mouth.half, "lower"), upper: mouth.border(Math.abs(x) / mouth.half, "upper"),
+      }));
+    }
 });
