@@ -55,3 +55,25 @@ test("refuses coincident ends, a rigid chain and an unreachable travel", (): voi
   assert.throws(() => bendRate(links, [0, 0], axis, 0, 1), /one link/u);
   assert.throws(() => bendRate(links, [0, 1], axis, 0, 2 + 2 * Number.EPSILON), /too short/u);
 });
+
+test("hoists rest point offsets once instead of re-reading points on every trial", (): void => {
+  const count: number = 16;
+  let pointXReads: number = 0;
+  const chain = Array.from({ length: count + 1 }, (_, i) => {
+    const px: number = i / count;
+    return {
+      get x(): number {
+        ++pointXReads;
+        return px;
+      },
+      y: 0,
+      z: 0,
+    };
+  });
+  const weights: number[] = Array.from({ length: count }, (_, i) => (i ? 1 : 0));
+  const rate: number = bendRate(chain, weights, axis, 0, 0.5);
+  assert.ok(rate > 0);
+  // Old farthest() re-read points[i] and points[anchor] on every step and Illinois evaluation (> 300 reads);
+  // hoisting rest offsets once reads points[i].x <= 80 times.
+  assert.ok(pointXReads <= 80, `expected <= 80 point.x reads, got ${pointXReads}`);
+});

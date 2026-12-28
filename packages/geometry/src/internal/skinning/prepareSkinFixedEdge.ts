@@ -1,12 +1,13 @@
-import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
-import { squareOf } from "../scalar-arithmetic/squareOf";
-
 /**
  * Project the free column of a differential with an immovable edge.
  *
  * Write the differential in a basis along the edge and its perpendicular.
  * The free column lies in an ellipsoid with one semiaxis along the fixed
  * column and a circular cross section. At saturation only a disk remains.
+ * Normalize the KKT secular equation by `b = maximum^2` to avoid quartic
+ * underflow/overflow, solve axial, radial and isotropic cases in closed form,
+ * and solve the remaining strictly convex monotone rational equation by
+ * safeguarded Newton-Raphson from a tight analytical bracket.
  * See Eberly, Distance from a Point to an Ellipse, an Ellipsoid, or a
  * Hyperellipsoid, section 4.
  * https://www.geometrictools.com/Documentation/DistancePointEllipseEllipsoid.pdf#page=21
@@ -21,14 +22,8 @@ export function prepareSkinFixedEdge(
   const inverse: number = square ? 1 / square : 0;
   const b: number = maximum * maximum;
   const a: number = Math.max(0, b - square);
+  const alpha: number = b > 0 ? a / b : 0;
 
-  // Every projection writes both coefficients before its search reads them,
-  // so one predicate serves all of them without an allocation.
-  let ap: number = 0;
-  let bq: number = 0;
-  function outside(lambda: number): boolean {
-    return ap / squareOf(a + lambda) + bq / squareOf(b + lambda) > 1;
-  }
   return (residual: Float64Array, u: number, v: number, w: number): number => {
     const share: number = (u * x + v * y + w * z) * inverse;
     const px: number = share * x;
@@ -45,17 +40,63 @@ export function prepareSkinFixedEdge(
       radial = perpendicular <= b ? 0 : 1 - maximum / Math.sqrt(perpendicular);
     } else {
       const parallel: number = px * px + py * py + pz * pz;
-      if (parallel / a + perpendicular / b <= 1) return 0;
-      ap = a * parallel;
-      bq = b * perpendicular;
-      const lambda: number = bracketedBisection(
-        outside,
-        0,
-        Math.sqrt(ap + bq),
-        Number.MIN_VALUE,
-      );
-      axial = lambda / (a + lambda);
-      radial = lambda / (b + lambda);
+      const p: number = parallel / b;
+      const q: number = perpendicular / b;
+      if (p / alpha + q <= 1) return 0;
+      if (p === 0) {
+        axial = 0;
+        radial = 1 - 1 / Math.sqrt(q);
+      } else if (q === 0) {
+        axial = 1 - Math.sqrt(alpha / p);
+        radial = 0;
+      } else if (alpha === 1) {
+        const factor: number = 1 - 1 / Math.sqrt(p + q);
+        axial = factor;
+        radial = factor;
+      } else {
+        const ap: number = alpha * p;
+        let lo: number = Math.max(0, Math.sqrt(ap) - alpha, Math.sqrt(q) - 1);
+        let hi: number = Math.sqrt(ap + q) - alpha;
+        if (hi < lo) hi = lo;
+        const daHi: number = alpha + hi;
+        const dbHi: number = 1 + hi;
+        if (ap / (daHi * daHi) + q / (dbHi * dbHi) > 1)
+          hi = Math.sqrt(ap + q);
+        let mu: number = lo;
+        for (let step: number = 0; step < MAX_NEWTON_STEPS; ++step) {
+          const da: number = alpha + mu;
+          const db: number = 1 + mu;
+          const ta: number = ap / (da * da);
+          const tb: number = q / (db * db);
+          const g: number = ta + tb - 1;
+          if (g === 0) break;
+          if (g > 0) lo = mu;
+          else hi = mu;
+          if (hi - lo <= 2 * Number.EPSILON * Math.max(alpha, hi)) {
+            mu = lo + (hi - lo) * 0.5;
+            break;
+          }
+          const dg: number = -2 * (ta / da + tb / db);
+          const delta: number = -g / dg;
+          const next: number = mu + delta;
+          if (Math.abs(delta) <= Number.EPSILON * Math.max(alpha, mu)) {
+            mu = next > lo && next < hi ? next : mu;
+            break;
+          }
+          if (next > lo && next < hi) {
+            mu = next;
+          } else {
+            const mid: number = lo + (hi - lo) * 0.5;
+            if (mid <= lo || mid >= hi) {
+              mu = mid;
+              break;
+            }
+            mu = mid;
+          }
+        }
+        axial = mu / (alpha + mu);
+        radial = mu / (1 + mu);
+      }
     }
     const dx: number = axial * px + radial * qx;
     const dy: number = axial * py + radial * qy;
@@ -66,3 +107,6 @@ export function prepareSkinFixedEdge(
     return dx * dx + dy * dy + dz * dz;
   };
 }
+
+/** Upper bound on safeguarded Newton/bisection steps, enough for full binary64 bisection if needed. */
+const MAX_NEWTON_STEPS: number = 64;

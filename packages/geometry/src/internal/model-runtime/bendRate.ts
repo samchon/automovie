@@ -28,10 +28,16 @@ export function bendRate(
   way: number,
 ): number {
   const turned: ReturnType<typeof prepareAxisAngle> = prepareAxisAngle(axis);
-  const links: readonly IAutoMovieVector3[] = weights.map((_, i) =>
-    subtract(points[i + 1]!, points[i]!),
-  );
-  const chord: IAutoMovieVector3 = subtract(points.at(-1)!, points[0]!);
+  const count: number = weights.length;
+  const rawPoints: IAutoMovieVector3[] = new Array(count + 1);
+  for (let i: number = 0; i <= count; ++i) {
+    const point: IAutoMovieVector3 = points[i]!;
+    rawPoints[i] = { x: point.x, y: point.y, z: point.z };
+  }
+  const links: IAutoMovieVector3[] = new Array(count);
+  for (let i: number = 0; i < count; ++i)
+    links[i] = subtract(rawPoints[i + 1]!, rawPoints[i]!);
+  const chord: IAutoMovieVector3 = subtract(rawPoints[count]!, rawPoints[0]!);
   const square: number = dot(chord, chord);
   if (held === "both" && square <= 0)
     throw new RangeError("A part that is held at both ends needs them apart");
@@ -42,33 +48,49 @@ export function bendRate(
   if (!(total > 0))
     throw new RangeError("A part of one link does not sag: state shorter links or more halvings");
 
+  const anchor: number = held === "both"
+    ? 0
+    : typeof held === "number"
+      ? held
+      : held.hinge;
+  const anchorPoint: IAutoMovieVector3 = rawPoints[anchor]!;
+  const restOffsets: IAutoMovieVector3[] = new Array(count + 1);
+  for (let i: number = 0; i <= count; ++i)
+    restOffsets[i] = subtract(rawPoints[i]!, anchorPoint);
+  const angles: Float64Array = new Float64Array(count);
+  const moved: IAutoMovieVector3[] = new Array(count + 1);
+  moved[0] = { x: 0, y: 0, z: 0 };
+
   const farthest = (rate: number): number => {
-    const angles: number[] = [];
     let angle: number = 0;
-    for (const weight of weights) angles.push(angle += weight * rate);
-    const anchor: number = held === "both"
-      ? 0
-      : typeof held === "number"
-        ? held
-        : held.hinge;
+    for (let i: number = 0; i < count; ++i)
+      angles[i] = angle += weights[i]! * rate;
     const still: number = held === "both"
       ? 0
       : typeof held === "number"
         ? angles[held]!
         : (angles[anchor - 1]! + angles[anchor]!) / 2;
-    const moved: IAutoMovieVector3[] = [{ x: 0, y: 0, z: 0 }];
-    for (const [i, one] of angles.entries())
-      moved.push(add(moved[i]!, rotateVector(turned(one - still), links[i]!)));
+    for (let i: number = 0; i < count; ++i)
+      moved[i + 1] = add(moved[i]!, rotateVector(turned(angles[i]! - still), links[i]!));
     // Held at both ends, the bent chain turns as a whole until its last point is on the line again.
     const back: ReturnType<typeof turned> | null = held === "both"
-      ? turned(turnOntoChord(moved.at(-1)!, chord, axis))
+      ? turned(turnOntoChord(moved[count]!, chord, axis))
       : null;
-    return Math.max(...moved.map((point, i): number => {
-      const from: IAutoMovieVector3 = subtract(points[i]!, points[anchor]!);
-      if (!back) return length(subtract(subtract(point, moved[anchor]!), from));
-      const off: IAutoMovieVector3 = subtract(rotateVector(back, point), from);
-      return length(addScaled(off, chord, -dot(off, chord) / square));
-    }));
+    const movedAnchor: IAutoMovieVector3 = moved[anchor]!;
+    let widest: number = 0;
+    for (let i: number = 0; i <= count; ++i) {
+      const point: IAutoMovieVector3 = moved[i]!;
+      const from: IAutoMovieVector3 = restOffsets[i]!;
+      let dist: number;
+      if (!back) {
+        dist = length(subtract(subtract(point, movedAnchor), from));
+      } else {
+        const off: IAutoMovieVector3 = subtract(rotateVector(back, point), from);
+        dist = length(addScaled(off, chord, -dot(off, chord) / square));
+      }
+      if (dist > widest) widest = dist;
+    }
+    return widest;
   };
 
   const last: number = 360 / total;
