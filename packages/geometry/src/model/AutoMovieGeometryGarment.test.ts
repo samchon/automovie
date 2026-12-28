@@ -13,7 +13,7 @@ describe("AutoMovieGeometryGarment", () => {
         const other: string = reverse ? "right" : "web";
         const pattern: IAutoMovieGarmentPattern = { panels: [{
           id: override, grain: { x: 0, y: 1 }, edges: [],
-          fabric: { id: "dense", density: 2, thickness: 2 * scale, warp: 20, weft: 10, shear: 5, bending: 0, damping: 0 },
+          fabric: { id: "dense", density: 2, thickness: 2 * scale, warp: 20, weft: 10, shear: 5, bending: 0, damping: 0, friction: 0 },
         }] };
         const panels = [other, other, other, override, override, override];
         const indices = reverse ? [4, 5, 3, 1, 2, 0] : [0, 1, 2, 3, 4, 5];
