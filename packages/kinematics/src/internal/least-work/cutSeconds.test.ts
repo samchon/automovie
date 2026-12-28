@@ -2,7 +2,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
-import { distinctSeconds } from "../curve-writing/distinctSeconds";
+import { curveStretch } from "./curveStretch";
 import { cutSeconds } from "./cutSeconds";
 
 test("the last half second of a repeated curve asks only for its middle knot", (): void => {
@@ -34,19 +34,24 @@ test("only the left pass supplies the end when the two sides round differently",
     const end = start + 0.2;
     assert.deepEqual(
       cutSeconds([curve], { start, end }, []),
-      distinctSeconds([start, end, ...all.filter((one) => start < one && one < end)]),
+      [start, ...all.filter((one) => start < one && one < end), end],
     );
     assert.deepEqual(cutSeconds([curve], { start, end: start }, []), [start, start]);
   }
 });
 
-test("same-instant calculated curve knots yield to declared boundaries and other seconds", (): void => {
+test("preserves exact curve knots within isOneSecond so every sub-interval stays inside one curve piece", (): void => {
   const drift: number = 1.3000000000000003;
+  const nearEnd: number = 2 - 1e-12;
   const curve: IAutoMovieStagedCurve = {
     kind: "scalar", width: 1,
-    times: Float64Array.of(0, drift, 2 - Number.EPSILON, 2),
-    coefficients: new Float64Array(12),
+    times: Float64Array.of(0, 1e-12, 1.3, drift, nearEnd, 2),
+    coefficients: new Float64Array(20),
   };
-  const cuts = cutSeconds([curve], { start: 0, end: 2 }, [1.3]);
-  assert.deepEqual(cuts, [0, 1.3, 2]);
+  const cuts: readonly number[] = cutSeconds([curve], { start: 0, end: 2 }, [1.3]);
+  assert.deepEqual(cuts, [0, 1e-12, 1.3, drift, nearEnd, 2]);
+  for (let i: number = 1; i < cuts.length; ++i) {
+    const stretch = curveStretch(curve, { start: cuts[i - 1]!, end: cuts[i]! });
+    assert.notEqual(stretch, null, `piece ${i}: [${cuts[i - 1]}, ${cuts[i]}]`);
+  }
 });
