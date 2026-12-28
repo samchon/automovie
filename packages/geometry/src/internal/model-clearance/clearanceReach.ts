@@ -15,16 +15,48 @@ export function clearanceReach(
 ): readonly [low: number, high: number] | null {
   let low: number = -Infinity;
   let high: number = Infinity;
-  for (const key of ["x", "y", "z"] as const) {
-    const along: number = direction[key];
-    const first: number = fixed.min[key] - moving.max[key] - gap;
-    const last: number = fixed.max[key] - moving.min[key] + gap;
-    if (along === 0) {
-      if (first > 0 || last < 0) return null;
-      continue;
-    }
-    low = Math.max(low, Math.min(first / along, last / along));
-    high = Math.min(high, Math.max(first / along, last / along));
+
+  const ax: number = direction.x;
+  const fx: number = fixed.min.x - moving.max.x - gap;
+  const lx: number = fixed.max.x - moving.min.x + gap;
+  if (ax === 0) {
+    if (fx > 0 || lx < 0) return null;
+  } else {
+    const t0: number = fx / ax;
+    const t1: number = lx / ax;
+    const lo: number = t0 < t1 ? t0 : t1;
+    const hi: number = t0 < t1 ? t1 : t0;
+    if (lo > low) low = lo;
+    if (hi < high) high = hi;
   }
+
+  const ay: number = direction.y;
+  const fy: number = fixed.min.y - moving.max.y - gap;
+  const ly: number = fixed.max.y - moving.min.y + gap;
+  if (ay === 0) {
+    if (fy > 0 || ly < 0) return null;
+  } else {
+    const t0: number = fy / ay;
+    const t1: number = ly / ay;
+    const lo: number = t0 < t1 ? t0 : t1;
+    const hi: number = t0 < t1 ? t1 : t0;
+    if (lo > low) low = lo;
+    if (hi < high) high = hi;
+  }
+
+  const az: number = direction.z;
+  const fz: number = fixed.min.z - moving.max.z - gap;
+  const lz: number = fixed.max.z - moving.min.z + gap;
+  if (az === 0) {
+    if (fz > 0 || lz < 0) return null;
+  } else {
+    const t0: number = fz / az;
+    const t1: number = lz / az;
+    const lo: number = t0 < t1 ? t0 : t1;
+    const hi: number = t0 < t1 ? t1 : t0;
+    if (lo > low) low = lo;
+    if (hi < high) high = hi;
+  }
+
   return low > high ? null : [low, high];
 }

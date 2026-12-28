@@ -1,6 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { PLACEMENT_ACCURACY } from "../built-environment-limits/PLACEMENT_ACCURACY";
+import type { ISeparationWorkspace } from "../shape-separation/ISeparationWorkspace";
+import { createSeparationWorkspace } from "../shape-separation/createSeparationWorkspace";
 import { add, dot, normalize, scale } from "../vectors/vector3";
 import type { IClearanceMember } from "./IClearanceMember";
 import type { IClearanceSolid } from "./IClearanceSolid";
@@ -31,6 +33,7 @@ export function clearanceShift(
   const members: readonly IClearanceSolid[] = moving.flatMap(
     ({ solids }) => solids,
   );
+  let sharedWork: ISeparationWorkspace | undefined;
   let travel: number = -Infinity;
   for (const a of members) for (const b of obstacles) {
     const reach: readonly [number, number] | null = clearanceReach(
@@ -40,9 +43,16 @@ export function clearanceShift(
       gap,
     );
     if (reach === null || reach[1] <= travel) continue;
-    const met: number | null = a.core.count === 1 && b.core.count === 1
-      ? sphereClearance(a, b, direction, gap)
-      : convexClearance(a, b, direction, gap, reach);
+    let met: number | null;
+    if (a.core.count === 1 && b.core.count === 1) {
+      met = sphereClearance(a, b, direction, gap);
+    } else {
+      sharedWork ??= createSeparationWorkspace([
+        ...members.map(({ core }) => core),
+        ...obstacles.map(({ core }) => core),
+      ]);
+      met = convexClearance(a, b, direction, gap, reach, undefined, sharedWork);
+    }
     if (met !== null) travel = Math.max(travel, met);
   }
   if (travel === -Infinity)
