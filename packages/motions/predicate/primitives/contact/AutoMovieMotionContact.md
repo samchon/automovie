@@ -14,9 +14,9 @@ The call path (`act`, `meets`, `borne`, `joined`, `stood`) only assembles instan
 
 ## @evidence .agents/skills/contracts/primitives.md#feature-promise-test
 
-`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `until`, and the finding for two frames that cannot meet, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration case reads `lead`, `begin`, `end`, `closes`, `cord` and `except` on the relation. Every `hold` case states `stance: UNSTATED`, so the effect of `stance` on `hold` is unobserved; only the `rest` case observes a stance base.
+`AutoMovieMotionContact.test.ts` observes `arrives`, `lead`, an instant-ended hold, `load`, `friction`, `tolerance`, `until`, and the finding for two frames that cannot meet, and `AutoMovieMotionContact.manner.test.ts` covers the manner. The declaration case reads `lead`, `begin`, `end`, `closes`, `cord` and `except` on the relation. "a hold keeps the named joint base at a turn of %d while the tip stays on the table" plays `stance.joints` at two turns and reads both the joint value and the contact.
 
-- satisfied: false
+- satisfied: true
 
 # src/primitives/contact/AutoMovieMotionContact.ts#AutoMovieMotionContact.rest
 
