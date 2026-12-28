@@ -74,8 +74,10 @@ describe("auditBandpassJerk", (): void => {
     // N * K Goertzel budget (3264 < 3456 for N = 384, 6528 < 6912 for N = 768) plus O(N) folding adds!
     assert.equal(shortRun.goertzelOperations, 96 * 9);
     assert.ok(longRun.goertzelOperations <= 384 * 9, `expected <= 3456 Goertzel ops, got ${longRun.goertzelOperations}`);
+    assert.equal(longRun.goertzelOperations, 8 * (6 * 48 + 5 * 24));
     assert.equal(longRun.foldingAdditions, 8 * 48);
     assert.ok(veryLongRun.goertzelOperations <= 768 * 9);
+    assert.equal(veryLongRun.goertzelOperations, 16 * (6 * 48 + 5 * 24));
     assert.equal(veryLongRun.goertzelOperations, longRun.goertzelOperations * 2);
     assert.equal(veryLongRun.foldingAdditions, longRun.foldingAdditions * 2);
 
@@ -101,6 +103,45 @@ describe("auditBandpassJerk", (): void => {
     const tooShort = auditBandpassJerk({ samples: makeSmooth(5), sampleRate, minHz: 6, maxHz: 8 });
     assert.equal(tooShort.binCount, 0);
     assert.equal(tooShort.undecided, true);
+  });
+
+  test("includes the exact band edge and excludes its nearest outside neighbour", (): void => {
+    const sampleRate = 21;
+    const samples = Float64Array.from({ length: 78 }, (_, i) =>
+      AutoMovieGeometryMath.sin(2 * Math.PI * i / 3));
+    // The 25th bin is exactly 7 Hz. Rounding the bin width first puts it above 7.
+    for (const [minHz, maxHz] of [[6.99, 7], [7, 7.01]] as const) {
+      const edge = auditBandpassJerk({ samples, sampleRate, minHz, maxHz });
+      assert.equal(edge.undecided, false);
+      assert.equal(edge.binCount, 1);
+      assert.equal(edge.peakHz, 7);
+      assert.equal(edge.goertzelOperations, 75);
+    }
+    const outside = auditBandpassJerk({ samples, sampleRate, minHz: 6.99, maxHz: 7 - 4 * Number.EPSILON });
+    assert.equal(outside.undecided, true);
+    assert.equal(outside.goertzelOperations, 0);
+  });
+
+  test("reads samples once and runs no recurrence over padding or repeated tail windows", (): void => {
+    for (const count of [97, 196, 240]) {
+      const samples = Array.from({ length: count + 3 }, (_, i) => AutoMovieGeometryMath.sin(2 * Math.PI * 7 * i / 24));
+      for (const window of ["rectangular", "hann"] as const) {
+        let reads = 0;
+        const input = new Proxy(samples, {
+          get(target, key, receiver) {
+            if (key !== "length") ++reads;
+            return Reflect.get(target, key, receiver);
+          },
+        });
+        const result = auditBandpassJerk({ samples: input, sampleRate: 24, window });
+        assert.equal(result.peakHz, 7);
+        assert.equal(result.binCount, 9);
+        const blocks = 1 + Math.ceil((count - 96) / 48);
+        const limit = window === "rectangular" ? count : count + (blocks - 1) * 48;
+        assert.ok(result.goertzelOperations <= 9 * limit, `${window} ${count}: ${result.goertzelOperations}`);
+        assert.equal(reads, samples.length);
+      }
+    }
   });
 
   test("reuses odd half-blocks without folding and matches the direct midpoint Hann peak", (): void => {

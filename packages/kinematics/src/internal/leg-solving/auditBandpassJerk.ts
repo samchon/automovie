@@ -20,7 +20,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  *   Goertzel once per sample (further folding even bins `k mod 4 ∈ {0, 2}` to length `H / 2` when `H`
  *   is even) and assemble Hann bins via exact 3-bin frequency-domain convolution. Odd `blockLength` is
  *   preserved directly rather than rounded down so narrow requested frequency bands never lose bins.
- *   Aligned tail blocks overlapping more than 50% are coverage-normalized against double-counting.
+ *   A partial final window retains the same hop and contributes only its actual squared weights.
  *
  * Short segments with zero in-band bins return `undecided: true` rather than certifying zero chatter.
  * Callers must split across cuts before passing samples here.
@@ -47,8 +47,15 @@ export function auditBandpassJerk(
   const fsCubed: number = sampleRate * sampleRate * sampleRate;
   const jerk: Float64Array = new Float64Array(jerkCount);
   let totalSq: number = 0;
+  let a = samples[0]!;
+  let b = samples[1]!;
+  let c = samples[2]!;
   for (let n: number = 0; n < jerkCount; ++n) {
-    const val: number = (samples[n + 3]! - 3 * samples[n + 2]! + 3 * samples[n + 1]! - samples[n]!) * fsCubed;
+    const d = samples[n + 3]!;
+    const val: number = (d - 3 * c + 3 * b - a) * fsCubed;
+    a = b;
+    b = c;
+    c = d;
     jerk[n] = val;
     totalSq += val * val;
   }
@@ -57,20 +64,18 @@ export function auditBandpassJerk(
   // Preserve exact integer maxBlock (even or odd) so narrow frequency bands never lose bins.
   const maxBlock: number = Math.max(1, Math.round(maxWindowSeconds * sampleRate));
   const blockLength: number = jerkCount <= maxBlock ? jerkCount : maxBlock;
-  const nyquist: number = 0.5 * sampleRate;
-  const clampedMaxHz: number = maxHz < nyquist ? maxHz : nyquist - 1e-6;
-  const binWidth: number = sampleRate / blockLength;
-  const kStart: number = Math.max(1, Math.ceil(minHz / binWidth));
+  // Round the candidate range outwards, then test the frequency itself.
+  // Dividing by a rounded bin width first can drop a closed endpoint.
+  const kStart: number = Math.max(1, Math.floor((minHz * blockLength) / sampleRate));
   const kEnd: number = Math.min(
     Math.floor((blockLength - 1) / 2),
-    Math.floor(clampedMaxHz / binWidth),
+    Math.ceil((maxHz * blockLength) / sampleRate),
   );
-
   const twoPi: number = 2 * Math.PI;
   const bins: IBin[] = [];
   for (let k: number = kStart; k <= kEnd; ++k) {
-    const freqHz: number = k * binWidth;
-    if (freqHz < minHz - 1e-12 || freqHz > maxHz + 1e-12) continue;
+    const freqHz: number = (k * sampleRate) / blockLength;
+    if (freqHz < minHz || freqHz > maxHz) continue;
     const omega: number = (twoPi * k) / blockLength;
     const cosW: number = AutoMovieGeometryMath.cos(omega);
     const sinW: number = AutoMovieGeometryMath.sin(omega);
@@ -90,24 +95,10 @@ export function auditBandpassJerk(
   const binCount: number = bins.length;
   if (binCount === 0) return emptyResult(totalRms);
 
-  // Midpoint-shifted Hann keeps endpoint samples strictly nonzero (`w[0] = w[L - 1] > 0`).
-  const weights: Float64Array = new Float64Array(blockLength);
-  let windowSum: number = 0;
-  let windowSqSum: number = 0;
-  if (window === "hann" && blockLength > 1) {
-    const invLen: number = twoPi / blockLength;
-    for (let n: number = 0; n < blockLength; ++n) {
-      const w: number = 0.5 * (1 - AutoMovieGeometryMath.cos((n + 0.5) * invLen));
-      weights[n] = w;
-      windowSum += w;
-      windowSqSum += w * w;
-    }
-  } else {
-    weights.fill(1);
-    windowSum = blockLength;
-    windowSqSum = blockLength;
-  }
-
+  // Resolvable positive bins require L >= 3. Over these complete periods
+  // the first and second cosine harmonics sum to zero.
+  const windowSum: number = window === "hann" ? blockLength / 2 : blockLength;
+  const windowSqSum: number = window === "hann" ? 3 * blockLength / 8 : blockLength;
   const ampScale: number = windowSum > 0 ? 2 / windowSum : 0;
   const powerScale: number = windowSqSum > 0 ? 2 / (blockLength * windowSqSum) : 0;
 
@@ -130,20 +121,15 @@ export function auditBandpassJerk(
   };
 
   if (window === "rectangular") {
-    // Strictly non-overlapping unique sample ownership across [0, jerkCount). Any final partial
-    // tail is zero-padded to blockLength so Parseval energy across all blocks equals exact total
-    // in-band energy over jerkCount samples (zero overlap, zero double-count or deflation).
-    const windowed: Float64Array = new Float64Array(blockLength);
+    // Trailing zeros only rotate the complex coefficient, preserving its magnitude.
     let correctedEnergySum: number = 0;
     let uncorrectedEnergySum: number = 0;
     const invL: number = 2 / blockLength;
     for (let offset: number = 0; offset < jerkCount; offset += blockLength) {
       const take: number = Math.min(blockLength, jerkCount - offset);
-      for (let n: number = 0; n < take; ++n) windowed[n] = jerk[offset + n]!;
-      for (let n: number = take; n < blockLength; ++n) windowed[n] = 0;
-      for (let i: number = 0; i < binCount; ++i) {
-        const bin: IBin = bins[i]!;
-        const { magSq, steps } = runGoertzel(windowed, blockLength, bin.coeff, bin.cosW, bin.sinW);
+      for (const bin of bins) {
+        const { real, imag, steps } = runGoertzelComplex(jerk, offset, take, bin.coeff, bin.cosW, bin.sinW);
+        const magSq: number = real * real + imag * imag;
         goertzelOperations += steps;
         updatePeak(bin, magSq);
         const rawEnergy: number = magSq * invL;
@@ -165,52 +151,17 @@ export function auditBandpassJerk(
     };
   }
 
-  // Single-block Hann (jerkCount <= maxBlock).
-  if (jerkCount <= maxBlock || blockLength < 2) {
-    const windowed: Float64Array = new Float64Array(blockLength);
-    for (let n: number = 0; n < blockLength; ++n)
-      windowed[n] = jerk[n]! * weights[n]!;
-    let correctedBandPower: number = 0;
-    let uncorrectedBandPower: number = 0;
-    for (let i: number = 0; i < binCount; ++i) {
-      const bin: IBin = bins[i]!;
-      const { magSq, steps } = runGoertzel(windowed, blockLength, bin.coeff, bin.cosW, bin.sinW);
-      goertzelOperations += steps;
-      updatePeak(bin, magSq);
-      const rawBinPower: number = magSq * powerScale;
-      uncorrectedBandPower += rawBinPower;
-      correctedBandPower += rawBinPower * bin.gainCorrection * bin.gainCorrection;
-    }
-    return {
-      correctedBandRms: Math.sqrt(correctedBandPower),
-      uncorrectedBandRms: Math.sqrt(uncorrectedBandPower),
-      correctedPeakAmplitude,
-      uncorrectedPeakAmplitude,
-      peakHz,
-      totalRms,
-      binCount,
-      goertzelOperations,
-      foldingAdditions,
-      undecided: false,
-    };
-  }
-
-  // Multi-block 50%-overlapped Hann.
-  const isEvenBlock: boolean = (blockLength & 1) === 0;
-  const halfBlock: number = Math.max(1, blockLength >> 1);
-  const starts: number[] = [];
-  for (let start: number = 0; start + blockLength <= jerkCount; start += halfBlock)
-    starts.push(start);
-  const hasTail: boolean = starts.at(-1)! + blockLength < jerkCount;
-  if (hasTail) starts.push(jerkCount - blockLength);
-  const blockCount: number = starts.length;
-
+  // Keep the hop fixed even for a partial last window. Moving the last
+  // centre back would give the same packet two almost identical windows.
+  const isEvenBlock: boolean = blockLength % 2 === 0;
+  const halfBlock: number = Math.floor(blockLength / 2);
+  const remaining: number = jerkCount - blockLength;
+  const regularBlocks: number = 1 + Math.floor(remaining / halfBlock);
+  const hasTail: boolean = remaining % halfBlock !== 0;
   let correctedBandPowerSum: number = 0;
   let uncorrectedBandPowerSum: number = 0;
   let effectiveBlockWeightSum: number = 0;
 
-  // Regular blocks before any tail overlap pair.
-  const regularBlocks: number = hasTail ? Math.max(0, blockCount - 2) : blockCount;
   const minK: number = bins[0]!.k - 1;
   const maxK: number = bins[binCount - 1]!.k + 1;
   const extCount: number = maxK - minK + 1;
@@ -244,11 +195,9 @@ export function auditBandpassJerk(
     const extCoeff: Float64Array = new Float64Array(extCount);
     const extSign: Int8Array = new Int8Array(extCount);
     const extKind: Uint8Array = new Uint8Array(extCount); // 0 = odd (full H), 1 = k%4==0 (Q plus), 2 = k%4==2 (Q minus)
-    const binByK: Map<number, IBin> = new Map();
-    for (let i: number = 0; i < binCount; ++i) binByK.set(bins[i]!.k, bins[i]!);
     for (let i: number = 0; i < extCount; ++i) {
       const k: number = minK + i;
-      const existing: IBin | undefined = binByK.get(k);
+      const existing: IBin | undefined = bins[i - 1];
       let cosW: number;
       let sinW: number;
       if (existing !== undefined) {
@@ -369,79 +318,38 @@ export function auditBandpassJerk(
       currReal = tmpR;
       currImag = tmpI;
     }
-  } else if (regularBlocks > 0) {
-    // Direct windowed Goertzel for odd blockLength or small K / small blockCount where direct is cheaper.
-    const windowed: Float64Array = new Float64Array(blockLength);
-    for (let b: number = 0; b < regularBlocks; ++b) {
-      const offset: number = starts[b]!;
-      for (let n: number = 0; n < blockLength; ++n)
+  }
+
+  // Reuse one set of tapers and one buffer for all direct transforms.
+  // For a short last block, divide by the energy of the weights used.
+  if (!useHalfBlockReuse || hasTail) {
+    const firstBlock: number = useHalfBlockReuse ? regularBlocks : 0;
+    const count: number = regularBlocks + (hasTail ? 1 : 0);
+    const size: number = Math.min(blockLength, jerkCount - firstBlock * halfBlock);
+    const windowed = new Float64Array(size);
+    const weights = new Float64Array(size);
+    const step: number = twoPi / blockLength;
+    for (let n = 0; n < size; ++n)
+      weights[n] = 0.5 * (1 - AutoMovieGeometryMath.cos((n + 0.5) * step));
+    for (let block = firstBlock; block < count; ++block) {
+      const offset: number = block * halfBlock;
+      const length: number = Math.min(blockLength, jerkCount - offset);
+      for (let n = 0; n < length; ++n)
         windowed[n] = jerk[offset + n]! * weights[n]!;
-      for (let i: number = 0; i < binCount; ++i) {
-        const bin: IBin = bins[i]!;
-        const { magSq, steps } = runGoertzel(windowed, blockLength, bin.coeff, bin.cosW, bin.sinW);
+      for (const bin of bins) {
+        const { magSq, steps } = runGoertzel(windowed, length, bin.coeff, bin.cosW, bin.sinW);
         goertzelOperations += steps;
         updatePeak(bin, magSq);
         const rawBinPower: number = magSq * powerScale;
         uncorrectedBandPowerSum += rawBinPower;
         correctedBandPowerSum += rawBinPower * bin.gainCorrection * bin.gainCorrection;
       }
-      effectiveBlockWeightSum += 1;
-    }
-  }
-
-  if (hasTail) {
-    // Normalize squared-window coverage across the final two overlapping blocks (and any overlap
-    // with the immediately preceding block) against nominal 50%-overlap Hann squared sum
-    // preventing tail double-counts while preserving Hann sidelobe taper.
-    const tailPairStart: number = starts[regularBlocks]!;
-    const tailSpan: number = jerkCount - tailPairStart;
-    const coverage: Float64Array = new Float64Array(tailSpan);
-    const firstBlock: number = regularBlocks > 0 ? regularBlocks - 1 : regularBlocks;
-    for (let b: number = firstBlock; b < blockCount; ++b) {
-      const offset: number = starts[b]!;
-      for (let n: number = 0; n < blockLength; ++n) {
-        const pos: number = offset + n - tailPairStart;
-        if (pos < 0 || pos >= tailSpan) continue;
-        const w: number = weights[n]!;
-        coverage[pos] = coverage[pos]! + w * w;
+      if (length === blockLength) ++effectiveBlockWeightSum;
+      else {
+        let energy: number = 0;
+        for (let n = 0; n < length; ++n) energy += weights[n]! * weights[n]!;
+        effectiveBlockWeightSum += energy / windowSqSum;
       }
-    }
-    // Regular 50%-overlap midpoint Hann has w[n]^2 + w[n + H]^2 <= 1 (reaching 1.0 at block centers).
-    // Clamp excess tail-overlap squared coverage to 1.0 so overlapping tail samples match single-center
-    // energy without double-counting or deflating tail bursts.
-    const windowed: Float64Array = new Float64Array(blockLength);
-    const plainWindowed: Float64Array = new Float64Array(blockLength);
-    for (let b: number = regularBlocks; b < blockCount; ++b) {
-      const offset: number = starts[b]!;
-      let effSqSum: number = 0;
-      let needsNorm: boolean = false;
-      for (let n: number = 0; n < blockLength; ++n) {
-        const w: number = weights[n]!;
-        const cov: number = coverage[offset + n - tailPairStart]!;
-        const scale: number = cov > 1 ? Math.sqrt(1 / cov) : 1;
-        if (scale < 1) needsNorm = true;
-        const effW: number = w * scale;
-        effSqSum += effW * effW;
-        const jVal: number = jerk[offset + n]!;
-        windowed[n] = jVal * effW;
-        plainWindowed[n] = jVal * w;
-      }
-      for (let i: number = 0; i < binCount; ++i) {
-        const bin: IBin = bins[i]!;
-        const { magSq, steps } = runGoertzel(windowed, blockLength, bin.coeff, bin.cosW, bin.sinW);
-        goertzelOperations += steps;
-        let peakMagSq: number = magSq;
-        if (needsNorm) {
-          const plain = runGoertzel(plainWindowed, blockLength, bin.coeff, bin.cosW, bin.sinW);
-          goertzelOperations += plain.steps;
-          peakMagSq = plain.magSq;
-        }
-        updatePeak(bin, peakMagSq);
-        const rawBinPower: number = magSq * powerScale;
-        uncorrectedBandPowerSum += rawBinPower;
-        correctedBandPowerSum += rawBinPower * bin.gainCorrection * bin.gainCorrection;
-      }
-      effectiveBlockWeightSum += effSqSum / windowSqSum;
     }
   }
 
