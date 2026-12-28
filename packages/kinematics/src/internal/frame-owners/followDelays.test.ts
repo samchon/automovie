@@ -22,6 +22,7 @@ import { atMoment } from "../test/trial/atMoment";
 import { createDrive } from "../test/trial/createDrive";
 import { goalOnPlace } from "../test/trial/goalOnPlace";
 import { near } from "../test/trial/near";
+import { offsetFrom } from "../test/trial/offsetFrom";
 import { onBody } from "../test/trial/onBody";
 import { spanOf } from "../test/trial/spanOf";
 import { withTimed } from "../test/trial/withTimed";
@@ -52,6 +53,40 @@ const drive = <Value>(added: readonly IAutoMovieStagingStatement[], work: (timed
   withTimed(createDrive(added), (timed) => work(timed, valueOf(layBase(timed)).pieces));
 
 describe("A frame as it was some seconds ago", (): void => {
+  test.each([16, 32])("a whole delayed hold reads its cart once per sample at %i shuffled times", (count) => {
+    const delay = 0.4;
+    const drive = createDrive([{
+      type: "relation", id: "follow", meet: "frames",
+      during: spanOf(atMoment("begin"), atMoment("end")),
+      a: offsetFrom(late("cart", delay), { x: 1, y: 0, z: 0 }),
+      b: onBody("box"),
+    }]);
+    // Declare the follower first so declaration order cannot supply the dependency.
+    const bodies = [...drive.bodies].reverse().map((body) =>
+      body.id === "box" ? { ...body, fixed: false } : body);
+    withTimed({ ...drive, bodies }, (timed) => {
+      const pieces = valueOf(layBase(timed)).pieces;
+      const follower = pieces.filter(({ body }) => body === 0);
+      assert.ok(follower.length > 0 && follower.every(({ holder }) => holder === -1));
+      const frames = timed.staging.statements[FIRST]!.frames.slice(0, 2);
+      let reads = 0;
+      const cart = bodies.findIndex(({ id }) => id === "cart");
+      const counted = pieces.map((piece) => piece.body !== cart ? piece : {
+        ...piece,
+        get place() { ++reads; return piece.place; },
+      });
+      for (let step = 0; step < count; ++step) {
+        const second = 4 * ((step * 7) % count) / count;
+        const [leader, follows] = valueOf(frameMotion(timed, counted, frames, second, "right"));
+        near(follows!.at.position.x, 1, distance, "lateral offset");
+        near(follows!.at.position.z, leader!.at.position.z, distance, "delayed advance");
+        near(follows!.velocity.linear.z, leader!.velocity.linear.z, distance, "delayed velocity");
+        if (second <= delay) near(follows!.velocity.linear.z, 0, distance, "before the cart starts");
+      }
+      assert.ok(reads >= count && reads <= 3 * count, `${reads} cart curve reads`);
+    });
+  });
+
   test("it is where its body was then, as fast as that was, and waits where the body began", (): void => {
     drive([goes("follows", "box", late("cart", 1))], (timed, pieces) => {
       const frame = timed.staging.statements[FIRST]!.frames[0]!;

@@ -136,13 +136,13 @@ export function readPose(props: {
       props.second,
       props.side,
     );
-    if (pieces === null || pieces.place === null || pieces.attitude === null)
-      return null;
-    const holder: IEntry["holder"] | null = pieces.holder === -1
+    if (pieces === null) return null;
+    const { place, attitude, holder: relation } = pieces;
+    if (place === null || attitude === null) return null;
+    const holder: IEntry["holder"] | null = relation === -1
       ? { body: -1, link: -1 }
-      : holderLink(props.staging, body, pieces.holder);
-    return holder &&
-      { pieces, place: pieces.place, attitude: pieces.attitude, holder };
+      : holderLink(props.staging, body, relation);
+    return holder && { pieces, place, attitude, holder };
   }
 }
 

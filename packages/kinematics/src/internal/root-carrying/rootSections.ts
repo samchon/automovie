@@ -14,6 +14,7 @@ import { statementInterval } from "../schedule-setting/statementInterval";
 import type { IPlayedWay } from "../way-playing/IPlayedWay";
 import { waysOfRoot } from "../way-playing/waysOfRoot";
 import type { IRootSection } from "./IRootSection";
+import { derivedBearer } from "./derivedBearer";
 
 /**
  * Tell for each second of each body what gives its root a place.
@@ -150,7 +151,8 @@ function giverOf(
     const anchors: Int32Array = relations.filter(whole);
     if (
       anchors.length === 1 &&
-      holderLink(staging, body, anchors[0]!)?.body === -1
+      (holderLink(staging, body, anchors[0]!)?.body === -1 ||
+        derivedBearer(staging, body, anchors[0]!) !== null)
     )
       return anchors[0]!;
   }
@@ -169,7 +171,8 @@ function holdsRoot(
   const own: IAutoMovieResolvedFrame | undefined = frames
     .slice(0, 2)
     .find((frame) => frame.type === "fixed" && frame.body === body);
-  if (own?.type !== "fixed" || holderLink(staging, body, relation) === null)
+  if (own?.type !== "fixed" ||
+      (holderLink(staging, body, relation) === null && derivedBearer(staging, body, relation) === null))
     return false;
   const { links } = staging.bodies[body]!.rig;
   for (let link: number = own.link; link > 0; link = links[link]!.parent)
@@ -201,8 +204,8 @@ function depthOf(
 ): number {
   const { staging, schedule } = timed;
   const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
-  const holder: number = holders[body]!.find((one) => one.phase === phase)?.holder ??
-    -1;
+  const held = holders[body]!.find((one) => one.phase === phase);
+  const holder = held?.holder ?? -1;
   const bearer: number = holder === -1
     ? -1
     : (holderLink(staging, body, holder)?.body ?? -1);
@@ -216,7 +219,13 @@ function depthOf(
           )
         : [],
   );
-  const sources: readonly number[] = [bearer, ...beside].filter(
+  const derived = holder === -1 && held ? Array.from(held.relations).flatMap((relation) => {
+    const frame = derivedBearer(staging, body, relation);
+    return frame && holdsRoot(staging, body, relation)
+      ? liveBodiesOfFrame(frame, schedule.seconds, start)
+      : [];
+  }) : [];
+  const sources: readonly number[] = [bearer, ...beside, ...derived].filter(
     (one) => one !== -1 && one !== body && !open.includes(one),
   );
   return sources.reduce(

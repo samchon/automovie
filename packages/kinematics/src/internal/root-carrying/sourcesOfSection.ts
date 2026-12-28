@@ -4,6 +4,7 @@ import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
 import { holderLink } from "../frame-owners/holderLink";
 import { liveBodiesOfFrame } from "../frame-owners/liveBodiesOfFrame";
 import type { IRootSection } from "./IRootSection";
+import { derivedBearer } from "./derivedBearer";
 
 /**
  * Bodies whose whole movement a section reads: what bears its body, and those in whose frame its way
@@ -19,6 +20,9 @@ export function sourcesOfSection(
   seconds?: Float64Array,
 ): readonly number[] {
   if (typeof by === "number" && holder === -1) {
+    const frame = derivedBearer(staging, body, by);
+    if (frame)
+      return seconds === undefined ? bodiesOfFrame(frame) : liveBodiesOfFrame(frame, seconds, interval.start);
     const source: number = holderLink(staging, body, by)?.body ?? -1;
     return source === -1 ? [] : [source];
   }

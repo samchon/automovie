@@ -56,6 +56,7 @@ import { linkFrame } from "../staging-reporting/linkFrame";
 import type { ILaidRoot } from "./ILaidRoot";
 import type { IRootSection } from "./IRootSection";
 import { basesAt } from "./basesAt";
+import { derivedBearer } from "./derivedBearer";
 import { fitRoot } from "./fitRoot";
 import { isSameSection } from "./isSameSection";
 import { ledSections } from "./ledSections";
@@ -283,6 +284,8 @@ function listReads(
     end: interval.start,
   };
   if (typeof by === "number") {
+    const frame = derivedBearer(staging, body, by);
+    const wait = frame ? Math.max(...delaysOfFrame(frame)) : 0;
     const kept = reads.statements[by]!.values.flatMap(({ moment }) => {
       const second: number = schedule.seconds[moment]!;
       return staging.statements[by]!.frames.flatMap(bodiesOfFrame).map(
@@ -295,11 +298,14 @@ function listReads(
     });
     return [
       ...kept,
-      ...sourcesOfSection(staging, section).map((source) => ({
+      ...(frame ? heldReadsOfFrame(frame, schedule.seconds, interval.start).map(({ body, second }) => ({
+        body, interval: { start: second, end: second }, root: false,
+      })) : []),
+      ...sourcesOfSection(staging, section, schedule.seconds).map((source) => ({
         body: source,
-        interval,
+        interval: { start: interval.start - wait, end: interval.end },
         root: false,
-        wait: 0,
+        wait,
       })),
     ];
   }
@@ -452,18 +458,19 @@ function layRoot(
       had.value,
     ) : { bends: [], at: () => restMotion(initial) };
     const [a, b] = relation.frames;
-    if (hold === null || a?.type !== "fixed" || b?.type !== "fixed")
+    const isFirst = a?.type === "fixed" && a.body === body &&
+      (b?.type !== "fixed" || b.body !== body || a.link >= b.link);
+    const ownFrame = isFirst ? a : b;
+    const source = isFirst ? b : a;
+    if (hold === null || ownFrame?.type !== "fixed" ||
+        (source?.type !== "fixed" && source?.type !== "derived"))
       return refuse(
         `The numbers at which ${id} is held are known at no second.`,
         "Hold it at numbers, or at keys whose moments come.",
       );
     const { prepareCompose, inverse } = AutoMovieGeometryRigidTransform;
-    const isFirst: boolean = a.body === body &&
-      (b.body !== body ||
-      a.link >= b.link);
-    const [bearer, { transform: own, link }] = isFirst
-      ? [b.transform, a]
-      : [a.transform, b];
+    const { transform: own, link } = ownFrame;
+    const bearer = source.type === "fixed" ? source.transform : WORLD_FRAME.transform;
     // No joint lies between the held link and the root, so this place never changes.
     const within: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeLink(
       {
@@ -496,14 +503,13 @@ function layRoot(
         carryMotion(restMotion(bearer), isFirst ? invertMotion(held) : held),
         restMotion(beside),
       );
-    const source: IAutoMovieResolvedFrameFixed = isFirst ? b : a;
-    if (holder === -1 && source.body !== -1)
+    if (holder === -1 && (source.type === "derived" || source.body !== -1))
       return fitRoot({
         timed,
         body,
         interval,
         holder: WORLD_FRAME,
-        within: linkFrame(source.body, source.link),
+        within: source.type === "derived" ? source : linkFrame(source.body, source.link),
         own: (second, side, _, frame) => carryMotion(frame, local(hold.at(second, side))),
         bends: hold.bends,
         done,
