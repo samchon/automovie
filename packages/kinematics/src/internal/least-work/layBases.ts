@@ -30,9 +30,11 @@ export function layBases(
   );
   for (const way of carried) ways[way.body]!.push(way);
 
-  // Every body reads what was laid before it, so the list grows while they go on.
+  // One piece per body. Each root reads only the pieces it waits for,
+  // including the holders of those bodies.
   const count: number = staging.bodies.length;
   const pieces: IAutoMovieResolvedPieces[] = [];
+  const dependencies: ReadonlySet<number>[] = [];
   const inDegree: Int32Array = new Int32Array(count);
   const dependents: number[][] = Array.from({ length: count }, (): number[] => []);
   const remaining: Uint8Array = new Uint8Array(count);
@@ -74,6 +76,7 @@ export function layBases(
   for (let body: number = 0; body < count; ++body) {
     remaining[body] = 1;
     const waits: ReadonlySet<number> = rootBodies(staging, bases[body]!, ways, body);
+    dependencies.push(waits);
     let deg: number = 0;
     for (const dep of waits) {
       if (dep < 0 || dep >= count) continue;
@@ -117,19 +120,20 @@ export function layBases(
       inDegree[next] = updated;
       if (updated === 0) pushHeap(next);
     }
-    pieces.push(
-      layBody(
-        { staging, schedule, pieces, tracks },
-        body,
-        bases[body]!,
-        ways[body]![0] ?? null,
-        findings,
-        curves,
-      ),
+    const before: IAutoMovieResolvedPieces[] = [];
+    for (const parent of dependencies[body]!) {
+      const piece = pieces[parent];
+      // A cycle leaves one root without the frame it named.
+      if (piece !== undefined) before.push(piece);
+    }
+    pieces[body] = layBody(
+      { staging, schedule, pieces: before, tracks },
+      body,
+      bases[body]!,
+      ways[body]![0] ?? null,
+      findings,
+      curves,
     );
   }
-  return answerWith(
-    pieces.sort((a, b): number => a.body - b.body),
-    findings,
-  );
+  return answerWith(pieces, findings);
 }

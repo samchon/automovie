@@ -99,10 +99,10 @@ export function movingFrame(
         before.push({ frame: one, at: there.at, ...(then.stands ? {} : { velocity: there.velocity }) });
       }
       const relations = mass ? holdingRelations(staging, schedule.seconds, second, side) : [];
-      const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
+      const links: AutoMovieKinematicsTreeSweep.ISweep[] = [];
       const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
       for (const body of mass ? leafBodies(relations, frame) : bodies) {
-        if (body < 0 || links[body] !== null) continue;
+        if (body < 0 || links[body] !== undefined) continue;
         const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen, asked);
         if (typeof pose === "string") return pose;
         const swept = AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: { velocities: true, mass } });

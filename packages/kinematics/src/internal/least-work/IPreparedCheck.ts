@@ -46,6 +46,9 @@ export namespace IPreparedCheck {
 
     /** What it asks. */
     readonly requirement: IRigRequirement;
+
+    /** Its test has no schedule of its own and can follow a changed interval. */
+    readonly independentOfSchedule?: true;
   }
 
   /** What a statement brings along, whatever the movement is. */

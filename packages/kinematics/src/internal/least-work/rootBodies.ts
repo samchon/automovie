@@ -66,7 +66,9 @@ function frameBodies(
   if (frame.rule.type === "mass")
     return massGroup(joinedRelations(staging), frame.bodies);
   if (frame.rule.type === "base" && frame.rule.without !== undefined) return [];
-  return frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly number[] =>
+  const inner = frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly number[] =>
     frameBodies(staging, one),
   );
+  // A projection follows the surface as well as the source of the ray.
+  return frame.rule.type === "projected" ? [...inner, ...frame.bodies] : inner;
 }

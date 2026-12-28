@@ -88,18 +88,7 @@ export function prepareCheck(
         : undefined;
       const staticReqs: readonly IRigRequirement[] = priorRig !== undefined
         ? priorRig
-            .filter(({ requirement }) => {
-              const { of } = requirement;
-              return (
-                of.type === "limit" &&
-                of.field !== "range" &&
-                of.field !== "speed" &&
-                of.field !== "acceleration" &&
-                of.field !== "rangeBy.least" &&
-                of.field !== "rangeBy.most" &&
-                of.field !== "jump"
-              );
-            })
+            .filter(({ independentOfSchedule }) => independentOfSchedule)
             .map(({ requirement }): IRigRequirement => ({
               ...requirement,
               interval: time,
@@ -108,11 +97,17 @@ export function prepareCheck(
             ...ballRequirements({ staging }, body, time),
             ...couplingRequirements({ staging, reads }, body, time),
           ];
+      // Coupled sums and individual coordinates both report a range.
+      // Keep the origin of the test instead of inferring it from that field.
+      const named = (requirement: IRigRequirement): IPreparedCheck.IRig =>
+        ({ name: nameOf(requirement), requirement });
       return [
-        ...limitRequirements({ staging, schedule }, body, time, sharedLimits),
-        ...staticReqs,
-        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons),
-      ].map((requirement: IRigRequirement): IPreparedCheck.IRig => ({ name: nameOf(requirement), requirement }));
+        ...limitRequirements({ staging, schedule }, body, time, sharedLimits).map(named),
+        ...staticReqs.map((requirement): IPreparedCheck.IRig => ({
+          name: nameOf(requirement), requirement, independentOfSchedule: true,
+        })),
+        ...jumpRequirements({ staging, schedule }, body, time, joined[body]!, reasons).map(named),
+      ];
     }),
     statements: staging.statements.map((
       one: IAutoMovieResolvedStatement,
