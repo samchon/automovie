@@ -76,9 +76,6 @@ export function subjects(props?: unknown): Readonly<
     if (!admission.success)
       throw new Error("Invalid capture parameters.", { cause: admission.errors });
     const { parameters } = admission.value;
-    const { ageYears } = parameters.body;
-    if (ageYears === undefined || !(ageYears >= HUMAN_CAPTURE_ADULT_AGE))
-      throw new RangeError("Capture requires an explicit person to state an adult age.");
     return commission({
       human: { shape: "human.shape", parameters },
       "human.shape": { shape: "human.shape", parameters: bareHumanParameters(parameters) },

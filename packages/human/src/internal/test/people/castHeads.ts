@@ -15,7 +15,6 @@ import { createHumanCommissionedSubject } from "../../../executable/createHumanC
 export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>> {
   const heads: Record<string, IAutoMovieRenderDrawSubject> = {};
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST))
-    if ((parameters.body.ageYears ?? 0) >= HUMAN_CAPTURE_ADULT_AGE)
-      heads[`${name}@head`] = createHumanCommissionedSubject(name, "head", { shape: name, parameters });
+    heads[`${name}@head`] = createHumanCommissionedSubject(name, "head", { shape: name, parameters });
   return heads;
 }

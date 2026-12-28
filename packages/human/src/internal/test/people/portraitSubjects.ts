@@ -63,8 +63,7 @@ export function subjects(): Readonly<Record<string, IAutoMovieRenderDrawSubject>
     });
   }
   for (const [name, { parameters }] of Object.entries(HUMAN_CAST)) {
-    const age: number | undefined = parameters.body.ageYears;
-    if (age !== undefined && age >= HUMAN_CAPTURE_ADULT_AGE) offer(name, { parameters });
+    offer(name, { parameters });
   }
   return offered;
 }
