@@ -1343,7 +1343,7 @@ test("unstated site materials contribute no friction and require no search", ():
   }
 });
 
-test.each([0, 0.025, -0.2])("a rigid link attachment transmits a couple at offset %d while a hinge does not", (z) => {
+test.each([0, 0.025, -0.2, 0.0138585, -0.0038014, 0.0059171])("a rigid link attachment transmits a couple at offset %d while a hinge does not", (z) => {
   const link = (body: number): IAutoMovieResolvedFrame => ({
     type: "fixed", body, link: 0, site: -1, transform: { ...ORIGIN, position: { x: 0, y: 0, z } },
   });
@@ -1370,15 +1370,24 @@ test.each([0, 0.025, -0.2])("a rigid link attachment transmits a couple at offse
       const read = reader.readInstant(t);
       assert.ok(read.success);
       assert.equal(read.value.length, 1);
-      for (const arm of [0, 0.025]) {
+      for (const arm of new Set([0, 0.025, z])) {
         const question = AutoMovieKinematicsMassSupport.measure({
           contacts: read.value, mass: 2, gravity: { x: 0, y: -9.81, z: 0 },
           centre: { x: 14 + 2 * t, y: 1, z: 2 + (joint === "point" ? 0 : z) + arm },
           acceleration: zero, turning: zero, force: zero, moment: zero, tolerance: 1e-5, loads: true,
         });
         assert.ok(question.success);
-        if (joint !== "rigid" && arm > 0) assert.ok(question.value.reserve < -0.024, String(question.value.reserve));
-        else assert.ok(question.value.reserve >= 0 && question.value.loads !== null, JSON.stringify(question.value));
+        if (joint !== "rigid" && arm === 0.025) assert.ok(question.value.reserve < -0.024, String(question.value.reserve));
+        else if (joint !== "rigid" && arm !== 0)
+          assert.ok(question.value.reserve < -Math.abs(arm) + 1e-5, String(question.value.reserve));
+        else {
+          assert.ok(question.value.reserve >= 0 && question.value.loads !== null, JSON.stringify(question.value));
+          const [load] = question.value.loads;
+          assert.ok(load);
+          assert.ok(Math.abs(load.force.y - 19.62) < 1e-5);
+          const dz = load.point.z - (2 + (joint === "point" ? 0 : z) + arm);
+          assert.ok(Math.abs(load.moment.x - dz * load.force.y + (load.point.y - 1) * load.force.z) < 1e-5);
+        }
       }
     }
   }
