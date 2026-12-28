@@ -169,6 +169,44 @@ test("a vertex close to its neighbour goes to the middle, and one that has turne
   }
 });
 
+test("only the faces beside a vertex that moved are rated again", () => {
+  const side: number = 60;
+  const wide: number = side + 1;
+  const flat: number[] = Array.from({ length: wide * wide }, (_, id) => [id % wide, Math.floor(id / wide), 0]).flat();
+  const plain: Uint32Array = Uint32Array.from(Array.from({ length: side * side }, (_, k) => {
+    const id: number = Math.floor(k / side) * wide + k % side;
+    return [id, id + 1, id + wide + 1, id, id + wide + 1, id + wide];
+  }).flat());
+  const normals: Float64Array = Float64Array.from(flat, (_, i) => Number(i % 3 === 2));
+  const run = (pushed: readonly number[]): { reads: number; turned: number; pressed: readonly number[] } => {
+    const positions: Float64Array = Float64Array.from(flat);
+    for (const id of pushed) positions[3 * id]! += 1.5;
+    let reads: number = 0;
+    const indices: Uint32Array = new Proxy(plain, {
+      get: (target, key) => {
+        if (typeof key === "string" && key !== "length") ++reads;
+        return Reflect.get(target, key, target) as unknown;
+      },
+    });
+    const graph = prepareLoftGraph(plain, new Int32Array(wide * wide), wide * wide);
+    const pressed = openLoftFaces({
+      graph, indices, positions, normals: normals.slice(), count: wide * wide, thin: NONE,
+      land: (_, [x, y]) => ({ landed: true, point: [x, y, 0], normal: [0, 0, 1] }),
+    });
+    const turned: number = Array.from({ length: plain.length / 3 }, (_, f) => rateLoftFace(plain, positions, normals, 3 * f)).filter((form) => form <= 0).length;
+    return { reads, turned, pressed };
+  };
+  const [none, one, two] = [run([]), run([20 * wide + 20]), run([20 * wide + 20, 40 * wide + 40])];
+  for (const { turned, pressed } of [none, one, two]) {
+    assert.equal(turned, 0);
+    assert.deepEqual(pressed, []);
+  }
+  // Each face is rated once at first, and each fold takes what lies beside it.
+  assert.equal(none.reads, plain.length);
+  assert.ok(one.reads > none.reads && one.reads < 1.2 * none.reads, `${one.reads} beside ${none.reads}`);
+  assert.ok(Math.abs(two.reads - none.reads - 2 * (one.reads - none.reads)) <= 0.1 * (one.reads - none.reads), `${two.reads}`);
+});
+
 test("a move that does not reach the skin is refused, however far it opens the faces", (): void => {
   for (const share of [0.9, 1.5]) assert.equal(open(share, NONE, false).moved, false);
 });

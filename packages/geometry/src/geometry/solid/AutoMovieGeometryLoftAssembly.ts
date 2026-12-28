@@ -87,7 +87,7 @@ export namespace AutoMovieGeometryLoftAssembly {
     readonly turned: IMesh["turned"];
     /** Largest absolute local distance, in sketch units, and its vertex. */
     readonly residual: { readonly distance: number; readonly vertex: number };
-    /** Faces that the net could not keep open between places that its crossings ask for, and a vertex of the first. Contour the tree again for them. */
+    /** Faces that stay thin or turned over where the net has open ones, and a vertex of the first. Contour the tree again for them. */
     readonly pressed: { readonly count: number; readonly at: readonly [number, number, number] | null };
     /** Pairs with a possible new join outside the saved neighbourhood. */
     readonly added: readonly (readonly string[])[];

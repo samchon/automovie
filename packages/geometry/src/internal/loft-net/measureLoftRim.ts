@@ -1,4 +1,5 @@
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import type { ILoftPlace } from "./ILoftPlace";
 import type { ILoftRimLine } from "./ILoftRimLine";
 import type { ILoftRimMeeting } from "./ILoftRimMeeting";
 import { shareLoftHolds } from "./shareLoftHolds";
@@ -11,7 +12,7 @@ import { shareLoftHolds } from "./shareLoftHolds";
  * measured by its chord on one of them only would shift the crossings of a rim that never moved.
  *
  * @param lines Line of each crossing, and where the skins meet there if that is known already.
- * @param leave Find where the skins meet on a line, or null where they do not, from a cell of the other part near it.
+ * @param leave Find where the skins meet on a line, or null where they do not, from a cell of the other part near it. A line between two others is told where these leave the part.
  * @param far Longest way between two lines that are looked at.
  * @param same Whether a crossing meets where it did before. Where all do, no line between them is looked at.
  * @returns Null where a line does not come out, for then the rim does not go round.
@@ -24,6 +25,7 @@ export function measureLoftRim({ lines, closed, leave, far, same }: {
     turn: number,
     cell: number,
     holds?: readonly [number, number],
+    beside?: readonly [ILoftPlace, ILoftPlace],
   ) => ILoftRimMeeting | null;
   readonly far: number;
   readonly same?: ((met: ILoftRimMeeting, i: number) => boolean) | undefined;
@@ -68,7 +70,9 @@ export function measureLoftRim({ lines, closed, leave, far, same }: {
     if (way > far && depth < DEPTH && !still) {
       const turn: number = (from.turn + to.turn) / 2;
       const holds = shareLoftHolds(from, to, 0.5);
-      const met: ILoftRimMeeting | null = leave(to.along, turn, to.met.places[1].cell, holds);
+      const met: ILoftRimMeeting | null = leave(
+        to.along, turn, to.met.places[1].cell, holds, [from.met.places[0], to.met.places[0]],
+      );
       if (met) {
         visit({ along: to.along, turn, met, holds }, depth + 1);
         visit(to, depth + 1);

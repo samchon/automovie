@@ -36,11 +36,13 @@ const FORM: number = 1 / 3;
  * @param ways Directions along and round, packed by vertex or evaluated on the moving components only.
  * @param count Vertices that are solved. Any others are their reflections across x = 0, in the same order.
  */
-export function prepareLoftSpread({ indices, owners, positions, girths, ways, count, graph = prepareLoftGraph(
+export function prepareLoftSpread({ indices, owners, positions, girths, ways, count, observe, graph = prepareLoftGraph(
   indices,
   owners,
   count,
 ) }: {
+  /** Called with the vertices whose row of the matrix is summed, and with those whose row is applied to shifts. */
+  readonly observe?: (work: "sum" | "apply", vertices: number) => void;
   readonly indices: Uint32Array;
   readonly owners: Int32Array;
   readonly positions: Float64Array;
@@ -97,10 +99,34 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     const share: number = area / (Math.max(...face) >= count ? 6 : 3);
     for (const id of face) areas[id % count]! += share;
   }
+  /** Pull of the edges of each face, kept from one spreading to the next. */
+  const stiffs: Float64Array = new Float64Array(faces).fill(EDGE);
+  /** Pull of each entry of the matrix, and the faces that add to it, in their order. */
+  const pulls: Float64Array = new Float64Array(columns.length);
+  const feeds: Uint32Array = new Uint32Array(entries.length);
+  const fed: Uint32Array = new Uint32Array(columns.length + 1);
+  for (const entry of entries) ++fed[entry + 1]!;
+  for (let entry: number = 0; entry < columns.length; ++entry) fed[entry + 1]! += fed[entry]!;
+  const ends: Uint32Array = fed.slice();
+  for (let f: number = 0; f < faces; ++f)
+    for (let k: number = firsts[f]!; k < firsts[f + 1]!; ++k) feeds[ends[entries[k]!]!++] = f;
+  const pull = (entry: number): void => {
+    let sum: number = 0;
+    for (let k: number = fed[entry]!; k < fed[entry + 1]!; ++k) sum += scales[feeds[k]!]! * stiffs[feeds[k]!]!;
+    pulls[entry] = sum;
+  };
+  /** Change the pull of the edges of a face, and note the vertices whose rows change with it. */
+  const stiffen = (f: number, stiff: number, changed: Set<number>): void => {
+    if (stiffs[f] === stiff) return;
+    stiffs[f] = stiff;
+    for (let k: number = firsts[f]!; k < firsts[f + 1]!; ++k) pull(entries[k]!);
+    for (let j: number = 3 * f; j < 3 * f + 3; ++j) if (corners[j]! >= 0) changed.add(corners[j]! % count);
+  };
   const prepare = (block: number): void => {
     if (ready[block]) return;
     ready[block] = 1;
     const { ids, parts } = blocks[block]!;
+    for (const id of ids) for (let entry: number = rows[id]!; entry < rows[id + 1]!; ++entry) pull(entry);
     if (typeof ways === "function") for (const id of ids) {
       const [along, round] = ways(id);
       directions.set(along, 6 * id);
@@ -133,9 +159,6 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     }
   };
 
-  /** Pull of the edges of each face, kept from one spreading to the next. */
-  const stiffs: Float64Array = new Float64Array(faces).fill(EDGE);
-
   return ({ wishes, holds, weights, least, start }) => {
     const isFirm = (id: number): boolean => weights[id] === Infinity;
     const greatest: Map<number, number> = new Map();
@@ -156,7 +179,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
     const pressed: number[] = [];
     if (!blocks.some(({ ids }) => ids.some(moves))) return { shifts, pressed };
     const given = new Float64Array(2 * count);
-    const pulls: Float64Array = new Float64Array(columns.length);
+    /** For each vertex what the firm shifts alone leave of its wish, in the measure of the pulls. */
+    const parted: Float64Array = new Float64Array(count);
     /** For each vertex its own pull along, the one shared by both ways, and that round, and the inverse of the three. */
     const own: Float64Array = new Float64Array(3 * count);
     const inverse: Float64Array = new Float64Array(3 * count);
@@ -276,19 +300,11 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       // What was stiffened for wishes that are gone eases again.
       for (const f of parts) if (stiffs[f]! > EDGE) {
         const over: number = start ? changeOf(f) / EASED : 0;
-        if (over < 1) stiffs[f] = Math.max(EDGE, stiffs[f]! * over * over);
+        if (over < 1) stiffen(f, Math.max(EDGE, stiffs[f]! * over * over), new Set());
       }
 
-      const settle = (): void => {
-        for (const id of moved) pulls.fill(0, rows[id]!, rows[id + 1]!);
-        for (const f of parts)
-          for (
-          let k: number = firsts[f]!;
-          k < firsts[f +
-          1]!;
-          ++k
-        )
-          pulls[entries[k]!]! += scales[f]! * stiffs[f]!;
+      const settle = (ids: Uint32Array): void => {
+        observe?.("sum", ids.length);
         for (const id of ids) {
           const length: number = LENGTHS * (greatest.get(owners[id]!) || reach);
           let [along, round]: [number, number] = [
@@ -318,7 +334,8 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
           );
         }
       };
-      const apply = (value: Float64Array, out: Float64Array): void => {
+      const apply = (value: Float64Array, out: Float64Array, ids: Uint32Array): void => {
+        observe?.("apply", ids.length);
         for (const id of ids) {
           const u: number = value[2 * id]!;
           const v: number = value[2 * id + 1]!;
@@ -335,7 +352,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         }
       };
       /** Block Jacobi. A vertex that no wish reaches stays at zero. */
-      const ease = (value: Float64Array, out: Float64Array): number => {
+      const ease = (value: Float64Array, out: Float64Array, ids: Uint32Array): number => {
         let sum: number = 0;
         for (const id of ids) {
           const u: number = value[2 * id]!;
@@ -351,10 +368,11 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
         }
         return sum;
       };
-      const solve = (): void => {
-        settle();
-        const tell = (from: Float64Array): number => {
-          apply(from, met);
+      /** Solve again after the rows of some vertices have changed. The first time that is all of them. */
+      const solve = (changed: Uint32Array, first: boolean): void => {
+        settle(changed);
+        const tell = (from: Float64Array, ids: Uint32Array): number => {
+          apply(from, met, ids);
           for (const id of ids)
             for (
             let i: number = 2 *
@@ -363,16 +381,29 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             ++i
           )
             residual[i] = asked[i]! - met[i]!;
-          return ease(residual, eased);
+          return ease(residual, eased, ids);
         };
-        const enough: number = tell(given) * LEFT * LEFT;
-        let size: number = tell(shifts);
+        const part = (ids: Uint32Array): void => {
+          for (const id of ids)
+            parted[id] = residual[2 * id]! * eased[2 * id]! + residual[2 * id + 1]! * eased[2 * id + 1]!;
+        };
+        // Without a start the shifts are the firm ones alone, and one reading tells both.
+        const bare: boolean = first && !start;
+        if (!bare) {
+          tell(given, changed);
+          part(changed);
+        }
+        let size: number = tell(shifts, ids);
+        if (bare) part(ids);
+        let enough: number = 0;
+        for (const id of ids) enough += parted[id]!;
+        enough *= LEFT * LEFT;
         for (const id of ids) {
           way[2 * id] = eased[2 * id]!;
           way[2 * id + 1] = eased[2 * id + 1]!;
         }
         for (let step: number = 0; step < STEPS && size > enough; ++step) {
-          apply(way, met);
+          apply(way, met, ids);
           let inner: number = 0;
           for (const id of ids)
             inner +=
@@ -392,7 +423,7 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
             shifts[i]! += share * way[i]!;
             residual[i]! -= share * met[i]!;
           }
-          const next: number = ease(residual, eased);
+          const next: number = ease(residual, eased, ids);
           const turn: number = next / size;
           size = next;
           for (const id of ids)
@@ -407,8 +438,10 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
       };
       const fixed = (f: number): boolean => isFirm(corners[3 * f]!) && isFirm(corners[3 * f + 1]! % count)
         && (corners[3 * f + 2]! < 0 || isFirm(corners[3 * f + 2]! % count));
+      let changed: Uint32Array = ids;
       for (let round: number = 0;; ++round) {
-        solve();
+        solve(changed, round === 0);
+        const next: Set<number> = new Set();
         let steep: boolean = false;
         const left: number[] = [];
         for (const f of parts) {
@@ -420,8 +453,9 @@ export function prepareLoftSpread({ indices, owners, positions, girths, ways, co
           if (stiffs[f]! >= most) continue;
           steep = true;
           const over: number = change / EASED;
-          stiffs[f] = Math.min(most, stiffs[f]! * over * over);
+          stiffen(f, Math.min(most, stiffs[f]! * over * over), next);
         }
+        changed = Uint32Array.from(next).filter((id) => !isFirm(id));
         if (steep && round < ROUNDS) continue;
         pressed.push(...left);
         break;

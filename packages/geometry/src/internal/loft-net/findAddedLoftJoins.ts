@@ -14,9 +14,6 @@ import { loftNeighbourReach } from "./loftNeighbourReach";
 import { measureLoftJoins } from "./measureLoftJoins";
 import { reachLoftFace } from "./reachLoftFace";
 
-/** Share of the gap that a face may come closer unseen. ESTIMATE: the gap allows for two cells, and what is left of it still parts two skins. */
-const FINE: number = 0.1;
-
 /**
  * Report pairs for which a moved patch reaches a skin outside its saved neighbourhood.
  * The longest edge bounds all three corners for the broad search. At a hit
@@ -138,9 +135,7 @@ export function findAddedLoftJoins(
             const i = 3 * indices[offset + j]!;
             return enterLoftFrame(part.frame, positions[i]!, positions[i + 1]!, positions[i + 2]!);
           };
-          const near = reachLoftFace(
-            part, [cornerOf(0), cornerOf(1), cornerOf(2)], allowance + rise, FINE * gap,
-          );
+          const near = reachLoftFace(part, [cornerOf(0), cornerOf(1), cornerOf(2)], allowance + rise);
           if (near) return { ...near, offset, at: leaveLoftFrame(part.frame, ...near.at) };
         }
         return null;

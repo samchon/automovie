@@ -4,6 +4,7 @@ import type { ILoftSkinNet } from "./ILoftSkinNet";
 import { findLoftInterval } from "./findLoftInterval";
 import { measureLoftRim } from "./measureLoftRim";
 import { shareLoftHolds } from "./shareLoftHolds";
+import { turnLoftRimStart } from "./turnLoftRimStart";
 
 /**
  * Place the crossings of a rim on the rim that the parts have now.
@@ -65,18 +66,12 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
   };
   const stretch: number = whole / (ways[ways.length - 1]! || 1);
   let start: number = 0;
-  if (closed && !still) {
-    const turned = (from: number): number => Math.sign(round) *
-      lines.reduce((sum, _, i) => sum + lineAt(from + stretch * ways[i]!).turn - known[i]!.turn, 0);
-    let [low, high]: [number, number] = [-whole / 2, whole / 2];
-    if (turned(0) === 0) [low, high] = [0, 0];
-    for (let halving: number = 0; halving < HALVINGS && low < high; ++halving) {
-      const middle: number = (low + high) / 2;
-      if (turned(middle) < 0) low = middle;
-      else high = middle;
-    }
-    start = (low + high) / 2;
-  }
+  if (closed && !still && whole > 0) start = turnLoftRimStart({
+    reached,
+    turns: looked.map(({ turn }) => turn),
+    ways: lines.map((_, i) => stretch * ways[i]!),
+    wishes: lines.map((_, i) => known[i]!.turn),
+  });
   /** The two lines that are looked at beside a way along the rim before. */
   const beside = (
     way: number,
@@ -94,7 +89,10 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
       const { low, high, share, turn } = beside(way);
       const closer: ILoftRimLine = share < 0.5 ? low : high;
       return share < SAME || share > 1 - SAME ? closer.met
-        : (leave(closer.along, turn, closer.met.places[1].cell, shareLoftHolds(low, high, share)) ?? closer.met);
+        : (leave(
+            closer.along, turn, closer.met.places[1].cell, shareLoftHolds(low, high, share),
+            [low.met.places[0], high.met.places[0]],
+          ) ?? closer.met);
     },
   );
   // The line through a crossing meets the actual curved rim. Its chord only
@@ -127,9 +125,6 @@ export function stretchLoftRim({ rim: { ways, closed }, lines, leave, far, same 
     },
   };
 }
-
-/** Halvings that find the start of a closed rim. ESTIMATE: far finer than a place is told. */
-const HALVINGS: number = 40;
 
 /** Share between two lines below which a place is on one of them. It is far above rounding. */
 const SAME: number = 1e-6;

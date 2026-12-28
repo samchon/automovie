@@ -22,6 +22,7 @@ const spread = (...request: Parameters<typeof answer>): number[] => answer(...re
 /** Those shifts, and a vertex of every face that stays pressed. */
 function answer(
   wished: Readonly<Record<number, readonly [shift: number, weight: number]>>, owners: Int32Array = new Int32Array(COUNT), free: readonly number[] = [],
+  observe?: Parameters<typeof prepareLoftSpread>[0]["observe"], start: Float64Array | null = null,
 ): { shifts: number[]; pressed: readonly number[] } {
   const wishes: Float64Array = new Float64Array(2 * COUNT);
   const weights: Float64Array = new Float64Array(COUNT);
@@ -30,11 +31,11 @@ function answer(
     weights[Number(id)] = weight;
   }
   const { shifts, pressed } = prepareLoftSpread({
-    indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
+    ...(observe && { observe }), indices: INDICES, owners, count: COUNT, girths: new Float64Array(COUNT).fill(1),
     ways: Float64Array.from({ length: 6 * COUNT }, (_, i) => [1, 0, 0, 0, 0, 1][i % 6]!),
     positions: Float64Array.from({ length: 3 * COUNT }, (_, i) => [Math.floor(i / 3 / SIDE), 0, Math.floor(i / 3) % SIDE][i % 3]!),
   })({
-    wishes, weights, least: 1e-3, start: null,
+    wishes, weights, least: 1e-3, start,
     holds: Float64Array.from({ length: 3 * COUNT }, (_, i) => [free.includes(Math.floor(i / 3)) ? 0 : 1, 0, 1][i % 3]!),
   });
   for (let i: number = 0; i < shifts.length; ++i) if (i % 2) assert.equal(shifts[i], 0);
@@ -114,6 +115,42 @@ test("a weak wish gives way to the firm ones beside it, and a part without a wis
   const shifts: number[] = spread(wished, owners);
   assert.ok(shifts[at(MIDDLE, MIDDLE)]! > 0.5 && shifts[at(MIDDLE, MIDDLE)]! < 1, `${shifts[at(MIDDLE, MIDDLE)]}`);
   for (let z: number = 0; z < SIDE; ++z) assert.equal(shifts[z], 0);
+});
+
+/** Two pairs far from each other whose faces are both pressed beyond the most, in one net. */
+const APART: Readonly<Record<number, readonly [number, number]>> = {
+  [at(4, 4)]: [2, 1], [at(5, 4)]: [0, 1], [at(14, 15)]: [3, 1], [at(15, 15)]: [0, 1],
+};
+
+test("faces that stiffen in two places leave the shifts that a sum over all faces gives", () => {
+  const work: { sum: number[]; apply: number[] } = { sum: [], apply: [] };
+  const { shifts, pressed } = answer(APART, undefined, [], (kind, vertices) => work[kind].push(vertices));
+  assert.deepEqual(pressed, []);
+  // As read on 2026-12-28 from the solver that summed the whole matrix again each time.
+  assert.deepEqual([at(4, 4), at(5, 4), at(9, 9), at(14, 15), at(15, 15), at(13, 14)].map((id) => shifts[id]), [
+    1.1987885179253748, 0.7641940250088267, 0.5506458493791673, 1.6592756787119651, 1.2674338755507764, 1.2490543733509503,
+  ]);
+  // Only the corners of the faces that stiffened are summed again, for both places together.
+  const [first, ...again] = work.sum;
+  assert.equal(first, COUNT);
+  assert.ok(again.length > 1, `${again.length}`);
+  for (const vertices of again) assert.ok(vertices > 4 && 10 * vertices < COUNT, `${vertices} of ${COUNT}`);
+  // So are what the firm shifts leave there, while each step takes the whole matrix.
+  assert.deepEqual(work.apply.filter((vertices) => vertices < COUNT), again);
+});
+
+test("a spreading without a start reads the first shifts once, and one with a start reads them beside the firm ones", () => {
+  const read = (start: Float64Array | null) => {
+    let applied: number = 0;
+    const answered = answer({ [at(MIDDLE, MIDDLE)]: [0.2, 1] }, undefined, [], (kind) => { if (kind === "apply") ++applied; }, start);
+    return { ...answered, applied };
+  };
+  const [bare, zero, far] = [null, new Float64Array(2 * COUNT), new Float64Array(2 * COUNT).fill(0.1, 0, 2)].map(read) as [
+    ReturnType<typeof read>, ReturnType<typeof read>, ReturnType<typeof read>,
+  ];
+  assert.deepEqual(zero.shifts, bare.shifts);
+  assert.equal(zero.applied, bare.applied + 1);
+  far.shifts.forEach((shift, id) => assert.ok(Math.abs(shift - bare.shifts[id]!) < 1e-3));
 });
 
 test("an unmatched diagonal across the mirror pulls both ends with equal energy", () => {

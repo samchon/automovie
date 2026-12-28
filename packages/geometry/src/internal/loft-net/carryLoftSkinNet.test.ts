@@ -408,6 +408,25 @@ test("the web between two rods that stand closer than the cells follows them to 
   carry(tree(1.2), tree(1.5));
 });
 
+/** Half of a trunk with a round floor, out of which two limbs hang side by side. */
+const forked = (wide: number, thick: number, aside: number, lean: number, ahead: number): ILoftComposition => {
+  const limb = rod("left", thick, [aside, 6, ahead], [aside + lean, -34, ahead]).solid;
+  return union(1, rod("trunk", wide, [0, 2, 0], [0, 30, 0]), part("left", limb), part("right", limb, reflectLoftFrame(null)));
+};
+
+// The strip of the trunk between them is three cells wide and holds its lower tip. Vertices beside a tip have nowhere to
+// go along the trunk, so both rims pull the rows between them past each other where the limbs move ahead.
+for (const [name, to] of [
+  ["ahead", forked(12, 4.5, 6, 2, 3)],
+  ["back on a wider trunk", forked(14, 5.5, 7, 2, -4)],
+  ["back and thicker", forked(14, 6, 7, 1, -4)],
+  ["twice as far ahead", forked(12, 4.5, 6, 2, 6)],
+] as const)
+  test(`the strip between two limbs unfolds where they move ${name}`, () => {
+    const { carried } = carry(forked(12, 4.5, 6, 2, 0), to, true);
+    assert.deepEqual(carried.pressed, []);
+  });
+
 test("a tip that leans aside crowds its faces, and they are opened", () => {
   const leaning = (aside: number): ILoftComposition => part("body", prepareLoftSolid({
     detail: DETAIL, start: [aside, -9, 0], end: [0, 8, 0],
@@ -432,6 +451,35 @@ test("three balls that meet in points keep their triangles at other sizes and pl
   const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
     part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
   carry(tree(7, 7, 6), tree(8, 8.5, 7));
+});
+
+test("a crossing on a rim asks its vertices once for all passes, and a vertex that lands again keeps its places beside", () => {
+  const tree = (radius: number, high: number, third: number): ILoftComposition => union(1,
+    part("one", ball(8, [-4, 0, 0])), part("two", ball(radius, [5, 0, 0])), part("three", ball(third, [0, high, 0])));
+  const [from, to] = [tree(7, 7, 6), tree(8, 8.5, 7)];
+  const net = prepareLoftSkinNet(contourLoftComposition(from), from);
+  const asked = new Map<ILoftSkinNet.ICrossing, number>();
+  const [placed, landed] = [new Map<number, number>(), new Map<number, number>()];
+  const add = <Key>(counts: Map<Key, number>, key: Key): void => { counts.set(key, (counts.get(key) ?? 0) + 1); };
+  // A crossing on a rim is told without a place from which it was looked for.
+  const fixed = new Set<ILoftSkinNet.ICrossing>();
+  const told = carryLoftSkinNet(net, bare(to), {
+    ask: (crossing) => add(asked, crossing),
+    meeting: (crossing, start) => { if (!start) fixed.add(crossing); },
+    beside: (id) => add(placed, id),
+    land: (id) => add(landed, id),
+    open: (_, id, trial) => { if (trial >= 0) add(landed, id); },
+  });
+  // Where three parts meet the crossing moves with its vertices, so every pass looks for it again.
+  const free = net.crossings.filter(({ on, meets }) => meets && on.length === 3);
+  assert.ok(free.length > 0 && fixed.size > 0);
+  for (const crossing of free) assert.ok(asked.get(crossing)! > 2, `${asked.get(crossing)}`);
+  for (const crossing of fixed) assert.equal(asked.get(crossing), 1);
+  assert.ok([...landed.values()].some((times) => times > 1));
+  assert.equal(placed.size, net.count);
+  for (const times of placed.values()) assert.equal(times, 1);
+  const { positions, normals, pressed, lost } = carryLoftSkinNet(net, bare(to));
+  assert.deepEqual([told.positions, told.normals, told.pressed, told.lost], [positions, normals, pressed, lost]);
 });
 
 test("a hollow follows the body from which it is taken", () => {

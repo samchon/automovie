@@ -228,8 +228,8 @@ export function prepareLoftSkinNet(
             holds: crossing.holds && [crossing.holds[here]!, crossing.holds[there]!] as const,
           };
         }),
-        leave: (station, turn, cell, holds) => leaveLoftStand({
-          slide: slides[part]!, own: stands[part]!, other: stands[other]!,
+        leave: (station, turn, cell, holds, beside) => leaveLoftStand({
+          beside, slide: slides[part]!, own: stands[part]!, other: stands[other]!,
           from: { along: station, turn, length: 0, share: 0 },
           cell, holds, coming: { ahead, side }, near: LANDED * unit,
         }),
