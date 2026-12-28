@@ -5,6 +5,7 @@ import type { IAutoMovieCliWorkspaceRequest } from "../../scaffold/IAutoMovieCli
 import type { ICliManifest } from "../ICliManifest";
 import { PACKAGE_ROOT } from "../PACKAGE_ROOT";
 import { readCliManifest } from "../readCliManifest";
+import type { IWorkspaceSource } from "./IWorkspaceSource";
 import { completeScaffoldWorkspace } from "./completeScaffoldWorkspace";
 import { findLinkedSiblings } from "./findLinkedSiblings";
 
@@ -17,6 +18,7 @@ import { findLinkedSiblings } from "./findLinkedSiblings";
 export function renderScaffoldWorkspace(
   workspace: IAutoMovieCliWorkspaceRequest.Input,
   packageRoot: string = PACKAGE_ROOT,
+  prepared?: IWorkspaceSource,
 ): string {
   const settings: IScaffoldSettings = JSON.parse(
     fs.readFileSync(
@@ -47,6 +49,7 @@ export function renderScaffoldWorkspace(
     (specifiers: readonly string[]): ReadonlyMap<string, string> =>
       findLinkedSiblings(workspace.directory, specifiers),
     workspace.member,
+    prepared,
   );
 }
 

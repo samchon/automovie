@@ -35,8 +35,7 @@ export function installInstructions(
     removed: [],
   };
   if (Object.keys(files).length === 0) return result;
-  const recorded: ReadonlyMap<string, string> =
-    readInstructionRecord(directory);
+  const { source, digests: recorded } = readInstructionRecord(directory);
   function digestOf(file: string): string {
     return digestInstruction(fs.readFileSync(file, "utf8"));
   }
@@ -64,20 +63,27 @@ export function installInstructions(
   for (const [relative, text] of Object.entries(files)) {
     const file: string = path.join(directory, relative);
     record[relative] = digestInstruction(text);
-    if (
-      fs.existsSync(file) &&
-      ![recorded.get(relative), record[relative]].includes(digestOf(file))
-    ) {
-      result.changed.push(relative);
-      continue;
+    if (fs.existsSync(file)) {
+      const current = fs.readFileSync(file);
+      if (current.equals(Buffer.from(text))) {
+        result.written.push(relative);
+        continue;
+      }
+      const digest = digestInstruction(current.toString("utf8"));
+      if (digest !== recorded.get(relative) && digest !== record[relative]) {
+        result.changed.push(relative);
+        continue;
+      }
     }
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, text, "utf8");
     result.written.push(relative);
   }
+  const next = `${JSON.stringify(record, null, 2)}\n`;
+  if (source === next) return result;
   const target: string = path.join(directory, INSTRUCTION_RECORD);
   fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, `${JSON.stringify(record, null, 2)}\n`, "utf8");
+  fs.writeFileSync(target, next, "utf8");
   return result;
 }
 

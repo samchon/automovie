@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
+import type { Document } from "yaml";
 
 import type { IAutoMovieAddCommand } from "../../command/IAutoMovieAddCommand";
 import { choosePackageName } from "./choosePackageName";
@@ -22,30 +23,33 @@ export function runAdd(command: IAutoMovieAddCommand, root: string): string {
     throw new Error(
       `add runs at an AutoMovie workspace root, and ${root} has no pnpm-workspace.yaml; create one with automovie create <directory> --workspace.`,
     );
-  const { parse }: typeof import("yaml") = require("yaml");
+  const { parseDocument }: typeof import("yaml") = require("yaml");
+  let document: Document;
+  let source: string;
+  let target: string;
   let parsed: unknown;
   try {
-    parsed = parse(fs.readFileSync(file, "utf8"));
+    target = fs.realpathSync(file);
+    source = fs.readFileSync(target, "utf8");
+    document = parseDocument(source, { merge: true });
+    if (document.errors.length) throw document.errors[0];
+    parsed = document.toJS({ mapAsMap: true });
   } catch (error: unknown) {
     throw new Error(
       `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
       { cause: error },
     );
   }
-  if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed))
+  if (!(parsed instanceof Map))
     throw new Error(`Invalid ${file}: expected a YAML mapping.`);
-  const settings: Record<string, unknown> = parsed as Record<string, unknown>;
-  if (
-    !Object.hasOwn(settings, "packages") ||
-    settings.packages === undefined ||
-    settings.packages === null
-  )
+  const packages: unknown = parsed.get("packages");
+  if (!document.has("packages") || packages === undefined || packages === null)
     throw new Error(
       `add runs at an AutoMovie workspace root, and ${file} declares no packages list; create a workspace with automovie create <directory> --workspace.`,
     );
   let patterns: readonly string[];
   try {
-    patterns = readWorkspacePatterns(settings.packages);
+    patterns = readWorkspacePatterns(packages);
   } catch (error: unknown) {
     throw new Error(
       `Invalid ${file}: ${error instanceof Error ? error.message : String(error)}`,
@@ -67,6 +71,6 @@ export function runAdd(command: IAutoMovieAddCommand, root: string): string {
       member,
     },
     command.force,
-    file,
+    { file, target, source, document, root: parsed, patterns },
   );
 }

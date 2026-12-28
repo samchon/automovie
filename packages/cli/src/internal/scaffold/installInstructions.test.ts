@@ -31,6 +31,28 @@ const LATER: Readonly<Record<string, string>> = {
 };
 
 describe("installInstructions", () => {
+  test("reinstalling identical pages writes neither the pages nor their record", () => {
+    for (const size of [8, 16]) {
+      withRoot((root) => {
+        const files = Object.fromEntries(Array.from({ length: size }, (_, i) =>
+          [`.agents/skills/${i}/SKILL.md`, `# Page ${i}\n`]));
+        const first = installInstructions(root, files);
+        const write = vi.spyOn(fs, "writeFileSync");
+        syncBuiltinESMExports();
+        try {
+          assert.deepEqual(installInstructions(root, files), first);
+          assert.equal(write.mock.calls.length, 0);
+          files[PAGE] = "Added\n";
+          installInstructions(root, files);
+          assert.deepEqual(write.mock.calls.map(([target]) => target),
+            [path.join(root, PAGE), path.join(root, INSTRUCTION_RECORD)]);
+        } finally {
+          write.mockRestore();
+          syncBuiltinESMExports();
+        }
+      });
+    }
+  });
   test("brings unchanged pages to the new version and removes those it drops", () => {
     withRoot((root: string): void => {
       assert.deepEqual(installInstructions(root, EARLIER), {

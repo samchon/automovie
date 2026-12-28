@@ -1,14 +1,37 @@
 import assert from "node:assert/strict";
 import * as fs from "node:fs";
+import filesystem from "node:fs";
+import { syncBuiltinESMExports } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 import { parse } from "yaml";
 
 import { runAdd } from "./runAdd";
 import { writeScaffold } from "./writeScaffold";
 
 describe("runAdd", (): void => {
+  test("reads an unchanged workspace once per add and keeps its member patterns", () => {
+    withWorkspace((root) => {
+      runAdd({ command: "add", directory: "films/rain", force: false }, root);
+      const file = path.join(root, "pnpm-workspace.yaml");
+      for (const size of [8, 16]) {
+        const read = vi.spyOn(filesystem, "readFileSync");
+        syncBuiltinESMExports();
+        try {
+          for (let i = 0; i < size; ++i)
+            runAdd({ command: "add", directory: "films/rain", force: true }, root);
+          assert.equal(read.mock.calls.filter(([name]) => name === file).length, size);
+        } finally {
+          read.mockRestore();
+          syncBuiltinESMExports();
+        }
+        assert.deepEqual(readPatterns(root), ["films/*"]);
+        assert.equal(readManifestName(path.join(root, "films/rain")), "rain");
+      }
+    });
+  });
+
   test("places members anywhere, lists each once and names them apart", (): void => {
     withWorkspace((root: string): void => {
       for (const directory of ["장면", "ads/spring/장면", "films/rain"])

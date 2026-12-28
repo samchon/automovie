@@ -4,6 +4,7 @@ import * as path from "node:path";
 import type { IAutoMovieCliScaffoldProps } from "../../scaffold/IAutoMovieCliScaffoldProps";
 import type { IInstructionInstallation } from "./IInstructionInstallation";
 import type { IWorkspaceCompletion } from "./IWorkspaceCompletion";
+import type { IWorkspaceSource } from "./IWorkspaceSource";
 import { completeWorkspaceFile } from "./completeWorkspaceFile";
 import { createScaffold } from "./createScaffold";
 import { installInstructions } from "./installInstructions";
@@ -29,7 +30,7 @@ export function writeScaffold(
   directory: string,
   props: IAutoMovieCliScaffoldProps,
   force: boolean,
-  workspaceFile?: string,
+  workspaceFile?: string | IWorkspaceSource,
 ): string {
   const existing: fs.Stats | null = readStat(directory);
   if (existing !== null) {
