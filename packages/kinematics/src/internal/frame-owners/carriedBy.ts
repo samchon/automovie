@@ -15,18 +15,21 @@ export function carriedBy(
 ): readonly number[] {
   const own: ReadonlySet<number> = new Set(bodies);
   const group: Set<number> = new Set(own);
-  for (let size: number = -1; size !== group.size; ) {
-    size = group.size;
-    for (const { body, phase: held, relations } of holders) {
-      if (held !== phase || group.has(body) || staging.bodies[body]!.fixed)
-        continue;
-      const isCarried: boolean = relations.some((relation) =>
-        staging.statements[relation]!.frames.slice(0, 2).some((frame) =>
-          ownersOfFrame(frame).some((one) => group.has(one)),
-        ),
-      );
-      if (isCarried) group.add(body);
-    }
+  const riders: Map<number, number[]> = new Map();
+  for (const { body, phase: held, relations } of holders) {
+    if (held !== phase || own.has(body) || staging.bodies[body]!.fixed)
+      continue;
+    for (const relation of relations)
+      for (const frame of staging.statements[relation]!.frames.slice(0, 2))
+        for (const owner of ownersOfFrame(frame)) {
+          if (owner === body) continue;
+          const list: number[] | undefined = riders.get(owner);
+          if (list === undefined) riders.set(owner, [body]);
+          else list.push(body);
+        }
   }
+  // A Set visits additions in order, including each newly reached bearer once.
+  for (const owner of group)
+    for (const body of riders.get(owner) ?? []) group.add(body);
   return [...group].filter((body) => !own.has(body)).sort((a, b) => a - b);
 }
