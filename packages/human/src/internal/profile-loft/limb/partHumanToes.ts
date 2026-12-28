@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryMath,
   AutoMovieGeometrySolidVector as V,
+  AutoMovieGeometryUnitStepOperations as U,
 } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
@@ -19,8 +20,8 @@ const SOFT: number = 0.5;
 /**
  * Places between which the web ends, half way between the places that a point has
  * on both toes. So both skins give way at once, though one toe starts farther
- * forward than the other. The gap opens ever faster up to its whole width, and the
- * floor of the web is steep. ESTIMATE: the floor lies short of the middle joint of
+ * forward than the other. The gap opens most quickly in the middle
+ * and meets both the web and the free skin with zero slope. ESTIMATE: the floor lies short of the middle joint of
  * the toes, read on one woman.
  */
 const WEB = { from: 1.55, to: 2.2 } as const;
@@ -67,8 +68,7 @@ export function partHumanToes(
         const [own, its]: [number, number] = [apart - toe.over(next, place), apart - other.over(bone, level)];
         ray ??= V.sub(point, bone);
         const out: number = V.dot(across, ray);
-        const along: number = Math.min(1, Math.max(0, ((place + level) / 2 - WEB.from) / (WEB.to - WEB.from)));
-        const share: number = along * along;
+        const share = U.smoothstepBetween(WEB.from, WEB.to, (place + level) / 2);
         const back: number = share === 0 ? 0 : share * soften(out - (own - its + apart - gap) / 2, soft);
         let web: number = 0;
         if (share < 1) {

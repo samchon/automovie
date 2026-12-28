@@ -130,3 +130,39 @@ test("a toe alone keeps its skin", (): void => {
   assert.equal(single, plain);
   assert.deepEqual(single!.at(WEB, 30), point);
 });
+
+test.each([8, 16])("both skins leave the web tangentially over %d sections", (count): void => {
+  for (const stagger of [0, 4]) {
+    const toes = partHumanToes([toeAt(0, 0), toeAt(15, stagger)]);
+    // For straight bones the mean place is measured from the midpoint
+    // of their roots. The transition runs from 31 to 44 mm beyond it.
+    const start = 31 + stagger / 2;
+    const end = 44 + stagger / 2;
+    const step = 0.008 / count;
+    const first = facing(toes, start);
+    const last = facing(toes, end);
+    assert.ok(first[0] - first[1] >= GAP - 1e-9);
+    assert.ok(last[1] - last[0] >= GAP - 1e-9);
+    for (const level of [end, start]) {
+      const before = facing(toes, level - step);
+      const at = facing(toes, level);
+      const after = facing(toes, level + step);
+      for (const side of [0, 1] as const) {
+        const incoming = (at[side] - before[side]) / step;
+        const outgoing = (after[side] - at[side]) / step;
+        // A cubic with zero endpoint slopes moves by at most three
+        // times the full change times the squared fraction of the run.
+        const run = end - start;
+        const bound = 3 * Math.abs(last[side] - first[side]) * step / (run * run);
+        assert.ok(Math.abs(incoming - outgoing) <= bound + 1e-9, `${incoming} to ${outgoing} at ${level} mm`);
+      }
+    }
+    for (let i = 1; i < count; ++i) {
+      const offset = (end - start) * i / count;
+      const low = facing(toes, start + offset);
+      const high = facing(toes, end - offset);
+      for (const side of [0, 1] as const)
+        assert.ok(Math.abs(low[side] + high[side] - first[side] - last[side]) < 1e-9);
+    }
+  }
+});

@@ -136,14 +136,19 @@ export function layHumanThigh(
     const known = slopes.get(turn);
     if (known) return known;
     const seam = meet(turn);
-    // Where the fold begins to hold the back, its foot rises over the tape and
-    // meets this curve inside the interval. The outer tangent has gone there.
+    // Where the fold begins to hold the back, the front tangent fades out.
     const loose = 1 - U.smoothstepBetween(
       0,
       runHumanFold.BACK[0],
       (ahead - seam[2]) / (ahead - fold.seat.back),
     );
-    if (loose === 0) {
+    // A forward lean can put the whole lateral column behind the hip
+    // bone. Where the fold runs out towards the side, the width still
+    // follows all three sections even though the front no longer does.
+    const front = atTape(90);
+    const lateral = loose === 1 || seam[0] <= front[0] ? loose
+      : loose + (1 - loose) * U.smoothstepBetween(...runHumanFold.RUN, seam[0] / fold.seat.outside);
+    if (lateral === 0) {
       const zero = [0, 0] as const;
       slopes.set(turn, zero);
       return zero;
@@ -161,11 +166,11 @@ export function layHumanThigh(
       const share = size > 0 ? Math.min(1, Math.max(0, distance / size)) : 0;
       return share * share;
     };
-    const x = atTape(90)[0];
+    const x = front[0];
     const z = atTape(0)[2];
     const change = [
-      delta(0) * weight(own[0] - x, atTape(180)[0] - x) * loose,
-      delta(2) * weight(own[2] - z, atTape(90)[2] - z) * loose,
+      delta(0) * weight(own[0] - x, atTape(180)[0] - x) * lateral,
+      loose === 0 ? 0 : delta(2) * weight(own[2] - z, front[2] - z) * loose,
     ] as const;
     slopes.set(turn, change);
     return change;
@@ -178,11 +183,15 @@ export function layHumanThigh(
     const clear = Math.max(apart, plane(origin[1]));
     const t = (place - tape) / span;
     const weight = 1 - U.smoothstepBetween(0, 1, t);
-    const way = place > tape && run > 0 ? (place - tape) * (1 - t) * (1 - t) : 0;
+    // At the sides the rising fold reaches this column above the tape.
+    // Continue its tangent up to that meeting. Clamping there would
+    // leave the position continuous but turn the normal at the tape.
+    const remaining = 1 - Math.max(0, t);
+    const way = (place - tape) * remaining * remaining;
     const between = (turn: number): AutoMovieVector3Tuple => {
       const skin = place === tape ? atTape(turn) : place === tape + NEAR ? besideTape(turn) : thigh.at(place, turn);
       const point = V.add(skin, V.scale(moreAt(turn), weight));
-      if (place <= tape || run <= 0) return point;
+      if (place === tape || run <= 0) return point;
       const [side, front] = slopeAt(turn);
       return [point[0] + side * way, point[1], point[2] + front * way];
     };

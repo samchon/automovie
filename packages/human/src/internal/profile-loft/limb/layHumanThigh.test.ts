@@ -48,6 +48,39 @@ function foldTowards(turn: number): readonly [number, number] {
   }
   return fold.at(low);
 }
+
+test.each([8, 16])("the rising fold shares one tangent and outward normal with the tape on %d rear rays", (count): void => {
+  // The fold reaches the skin above the measured ring on these rays.
+  // Use different tape lengths and sample between the drawing columns.
+  for (const [girth, drop] of [[552, 68], [608, 54], [671, 85]] as const) {
+    const tape = drop / 400;
+    const skin = layHumanThigh(own, trunk, foldOf(girth, drop), [SEAT, tape, FREE], () => CLEAR);
+    const step = 1e-5;
+    const distance = 400 * step;
+    for (let i = 0; i < count; ++i) {
+      const turn = 206 + 50 * (i + 0.5) / count;
+      const at = skin.at(tape, turn);
+      const along = V.sub(skin.at(tape, turn + 0.1), skin.at(tape, turn - 0.1));
+      const radial = V.sub(at, own.frame(tape).origin);
+      const normals = ([-1, 1] as const).map((sign) => {
+        const near = skin.at(tape + sign * step, turn);
+        const far = skin.at(tape + 2 * sign * step, turn);
+        const tangent = V.scale(V.sub(far, near), sign);
+        const normal = V.unit(V.cross(tangent, along));
+        const gap = apart(V.sub(near, V.scale(tangent, sign)), at);
+        assert.ok(gap < distance / 100, `gap ${gap} mm at ${turn}`);
+        assert.ok(normal && V.dot(normal, radial) > 0, `reversal at ${turn}`);
+        return { tangent, normal };
+      });
+      const [above, below] = normals;
+      assert.ok(above && below);
+      const difference = apart(above.tangent, below.tangent) / distance;
+      assert.ok(difference < 0.01, `${girth} mm at ${turn} degrees changes slope by ${difference}`);
+      assert.ok(apart(above.normal, below.normal) < 0.01, `normal at ${turn}`);
+    }
+  }
+});
+
 /** Tape round a fold, on the points that size it. */
 const tapeOf = (section: IHumanFold): number => tapeHumanPoints(Array.from({ length: 42 }, (_, i) => section.at(360 * i / 42)));
 
@@ -127,6 +160,49 @@ test("the thigh is the half of the trunk at the seat", (): void => {
     assert.equal(y, 850);
     assert.ok(Math.abs(AutoMovieGeometryMath.hypot(x, z) - AutoMovieGeometryMath.hypot(right, ahead)) < 1e-3, `${turn}: ${x}, ${z}`);
   }
+});
+
+test.each([8, 16])("the outer thigh keeps the tangent of its three widths over %d cuts when the hip leans forward", (count): void => {
+  // The bone at the seat is forward of the thigh. Its outside column
+  // then lies behind that origin at the tape, clear of the held fold.
+  const tape = 50 / 400;
+  const low = 0.6;
+  let ends = 0;
+  const leaning: IHumanLimbTube = {
+    ...own,
+    at(place, turn) {
+      if (place === low && turn === 180) ++ends;
+      const [x, y, z] = own.at(place, turn);
+      return [x, y, z + 40 * Math.max(0, 1 - place / tape)];
+    },
+  };
+  const fitted = foldOf(640, 50);
+  const skin = layHumanThigh(leaning, trunk, fitted, [SEAT, tape, low], () => CLEAR);
+  const width = (place: number): number => skin.at(place, 180)[0];
+  const top = width(SEAT);
+  const at = width(tape);
+  assert.equal(ends, 0);
+  const end = own.at(low, 180)[0];
+  const before = (at - top) / tape;
+  const after = (end - at) / (low - tape);
+  const tangent = (before * (low - tape) + after * tape) / low;
+  const step = 1e-5;
+  const slope = (width(tape + step) - at) / step;
+  const cuts = Array.from({ length: count }, (_, i) => (i + 1) * low / (count + 1));
+  const sampled = cuts.map(width);
+  assert.deepEqual(cuts.slice().reverse().map(width).reverse(), sampled);
+  assert.ok(Math.abs(slope - tangent) < 1, `${slope} for ${tangent} mm per bone`);
+  // Below the tape the straight free tube has constant width. Its
+  // displacement is the unique cubic matching both widths and slopes.
+  const span = low - tape;
+  for (const place of cuts) {
+    if (place <= tape) continue;
+    const t = (place - tape) / span;
+    const rest = 1 - t;
+    const expected = at + t * (t * (3 - 2 * t) * (end - at) + span * (rest * rest) * tangent);
+    assert.ok(Math.abs(width(place) - expected) < 1e-8, `${place} for ${expected} mm`);
+  }
+  assert.equal(ends, 1);
 });
 
 test("the thigh never crosses the plane between the two", (): void => {
