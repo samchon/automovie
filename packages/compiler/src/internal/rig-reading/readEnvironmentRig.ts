@@ -28,6 +28,7 @@ export function readEnvironmentRig(
       key.id,
       world?.value ?? { key: "", anchored: [], movable: [] },
       anchors?.value ?? [],
+      compiled.value?.placements ?? [],
     ),
     errors,
     warnings,
