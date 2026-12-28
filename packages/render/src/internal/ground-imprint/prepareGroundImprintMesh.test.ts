@@ -447,3 +447,146 @@ test("skips full-grid bounding recomputation on interior ground prints and falls
     material.dispose();
   }
 });
+
+test("retires tied corner radius witnesses in Three operation order across simultaneous, successive, transfer, expansion and undo updates", () => {
+  const material = new THREE.MeshBasicMaterial();
+  const bounds = { minX: -0.2, maxX: 0.2, minZ: -0.3, maxZ: 0.3 };
+
+  function assertExactSphere(geo: THREE.BufferGeometry, label: string): void {
+    const ref = geo.clone();
+    ref.computeBoundingBox();
+    ref.computeBoundingSphere();
+    assert.deepEqual(geo.boundingBox, ref.boundingBox, `${label} box`);
+    assert.ok(
+      Object.is(geo.boundingSphere!.radius, ref.boundingSphere!.radius),
+      `${label} radius=${geo.boundingSphere!.radius} vs ref=${ref.boundingSphere!.radius}`,
+    );
+    assert.deepEqual(geo.boundingSphere!.center.toArray(), ref.boundingSphere!.center.toArray(), `${label} center`);
+    ref.dispose();
+  }
+
+  // 1. Exact binary32 witness-retirement counterexample: spacing 0.1 over x=+-0.2, z=+-0.3,
+  // central depth -0.007 at t=1, then all four corners drop simultaneously to -0.0035 at t=2.
+  const simultaneous = AutoMovieRenderGroundImprint.prepare({
+    spacing: 0.1,
+    material,
+    bounds,
+    imprint: {
+      prints: [
+        { contact: 0, time: 1, depth: 0.007 },
+        { contact: 1, time: 2, depth: 0.0035 },
+        { contact: 2, time: 2, depth: 0.0035 },
+        { contact: 3, time: 2, depth: 0.0035 },
+        { contact: 4, time: 2, depth: 0.0035 },
+      ],
+      affected: {
+        spacing: 0.1,
+        bounds: [
+          { minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+          { minX: -2, maxX: -2, minZ: -3, maxZ: -3 },
+          { minX: 2, maxX: 2, minZ: -3, maxZ: -3 },
+          { minX: -2, maxX: -2, minZ: 3, maxZ: 3 },
+          { minX: 2, maxX: 2, minZ: 3, maxZ: 3 },
+        ],
+      },
+      sunk: () => () => 0,
+      at: (t) => ({
+        height: (px, pz) => {
+          if (Math.abs(px) < 1e-6 && Math.abs(pz) < 1e-6) return t >= 1 ? -0.007 : 0;
+          if (t >= 2 && Math.abs(Math.abs(px) - 0.2) < 1e-6 && Math.abs(Math.abs(pz) - 0.3) < 1e-6)
+            return -0.0035;
+          return 0;
+        },
+      }),
+    },
+  });
+  try {
+    simultaneous.apply(1);
+    assertExactSphere(simultaneous.mesh.geometry, "simultaneous t=1");
+    simultaneous.apply(2);
+    assertExactSphere(simultaneous.mesh.geometry, "simultaneous t=2");
+    // Undo back to t=1 restores exact original corner radius.
+    simultaneous.apply(1);
+    assertExactSphere(simultaneous.mesh.geometry, "simultaneous undo t=1");
+  } finally {
+    simultaneous.dispose();
+  }
+
+  // 2. Successive removal of 3 corners (0 rescans) then 4th corner (triggers rescan),
+  // plus witness transfer (lowering corner (-2,-3) while lifting corner (2,3) back to 0 in same step) and expansion.
+  const successive = AutoMovieRenderGroundImprint.prepare({
+    spacing: 0.1,
+    material,
+    bounds,
+    imprint: {
+      prints: [
+        { contact: 0, time: 1, depth: 0.007 },
+        { contact: 1, time: 2, depth: 0.0035 },
+        { contact: 2, time: 2, depth: 0.0035 },
+        { contact: 3, time: 2, depth: 0.0035 },
+        { contact: 4, time: 3, depth: 0.0035 },
+        { contact: 5, time: 4, depth: 0.007 },
+        { contact: 6, time: 5, depth: 0.02 },
+      ],
+      affected: {
+        spacing: 0.1,
+        bounds: [
+          { minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+          { minX: -2, maxX: -2, minZ: -3, maxZ: -3 },
+          { minX: 2, maxX: 2, minZ: -3, maxZ: -3 },
+          { minX: -2, maxX: -2, minZ: 3, maxZ: 3 },
+          { minX: 2, maxX: 2, minZ: 3, maxZ: 3 },
+          { minX: -2, maxX: -2, minZ: -3, maxZ: -3 },
+          { minX: 0, maxX: 0, minZ: 0, maxZ: 0 },
+        ],
+      },
+      sunk: () => () => 0,
+      at: (t) => ({
+        height: (px, pz) => {
+          if (Math.abs(px) < 1e-6 && Math.abs(pz) < 1e-6)
+            return t >= 5 ? -0.02 : t >= 1 ? -0.007 : 0;
+          if (Math.abs(px + 0.2) < 1e-6 && Math.abs(pz + 0.3) < 1e-6)
+            return t >= 4 ? -0.007 : t >= 2 ? -0.0035 : 0;
+          if (Math.abs(px - 0.2) < 1e-6 && Math.abs(pz + 0.3) < 1e-6)
+            return t >= 2 ? -0.0035 : 0;
+          if (Math.abs(px + 0.2) < 1e-6 && Math.abs(pz - 0.3) < 1e-6)
+            return t >= 2 ? -0.0035 : 0;
+          if (Math.abs(px - 0.2) < 1e-6 && Math.abs(pz - 0.3) < 1e-6)
+            return t >= 3 ? -0.0035 : 0;
+          return 0;
+        },
+      }),
+    },
+  });
+  try {
+    let sphereCalls: number = 0;
+    const origSphere = successive.mesh.geometry.computeBoundingSphere.bind(successive.mesh.geometry);
+    successive.mesh.geometry.computeBoundingSphere = (): void => {
+      ++sphereCalls;
+      origSphere();
+    };
+    successive.apply(1);
+    assert.equal(sphereCalls, 1);
+    // Lowering 3 of 4 corners keeps 1 corner witness alive -> 0 rescans.
+    successive.apply(2);
+    assert.equal(sphereCalls, 1);
+    assertExactSphere(successive.mesh.geometry, "successive t=2");
+    // Lowering 4th corner retires the last witness -> triggers rescan.
+    successive.apply(3);
+    assert.equal(sphereCalls, 2);
+    assertExactSphere(successive.mesh.geometry, "successive t=3");
+    // Transfer / radius increase within [minY, maxY] at t=4: (-0.2,-0.3) drops to -0.007 (new maxRadiusSq) -> 0 rescans!
+    successive.apply(4);
+    assert.equal(sphereCalls, 2);
+    assertExactSphere(successive.mesh.geometry, "successive t=4 transfer");
+    // Expansion at t=5 (minY drops to -0.02) -> triggers rescan; undo back to t=2 restores exact sphere.
+    successive.apply(5);
+    assert.equal(sphereCalls, 3);
+    assertExactSphere(successive.mesh.geometry, "successive t=5 expand");
+    successive.apply(2);
+    assertExactSphere(successive.mesh.geometry, "successive undo t=2");
+  } finally {
+    successive.dispose();
+    material.dispose();
+  }
+});

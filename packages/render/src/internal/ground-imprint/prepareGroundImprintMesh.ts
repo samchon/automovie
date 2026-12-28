@@ -279,11 +279,13 @@ export function prepareGroundImprintMesh(
                 const o: number = at * 3;
                 const dx: number = positions[o]! - centerX;
                 const dz: number = positions[o + 2]! - centerZ;
-                const xzSq: number = dx * dx + dz * dz;
                 const ody: number = movedOldY[i]! - centerY;
                 const ndy: number = positions[o + 1]! - centerY;
-                const oldSq: number = xzSq + ody * ody;
-                const newSq: number = xzSq + ndy * ndy;
+                // Match Three's Vector3.distanceToSquared order ((dx^2 + dy^2) + dz^2) bit-for-bit.
+                const dxSq: number = dx * dx;
+                const dzSq: number = dz * dz;
+                const oldSq: number = dxSq + ody * ody + dzSq;
+                const newSq: number = dxSq + ndy * ndy + dzSq;
                 if (newSq > nextRadSq) {
                   nextRadSq = newSq;
                   nextRadCount = 1;

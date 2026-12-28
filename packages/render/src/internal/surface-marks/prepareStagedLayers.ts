@@ -372,7 +372,7 @@ export function prepareStagedLayers(
       object.add(mesh);
       const shown: Float32Array = new Float32Array(count);
       let hasShown: boolean = false;
-      let lastRow: number = -2;
+      let lastSecond: number = NaN;
       let visibleCount: number = 0;
       const places: Float32Array = position.array as Float32Array;
       const beforeBuf: Float32Array = new Float32Array(count * 3);
@@ -389,9 +389,8 @@ export function prepareStagedLayers(
         mesh,
         rigid: false,
         draw: (second): void => {
-          const row: number = layerRowAt(seconds, second);
-          if (hasShown && row === lastRow) return;
-          lastRow = row;
+          if (hasShown && sameLayerSample(seconds, lastSecond, second)) return;
+          lastSecond = second;
           const full: Float32Array = read(second);
           const changed: number[] = [];
           for (let v: number = 0; v < count; ++v) {
@@ -458,7 +457,7 @@ export function prepareStagedLayers(
     const vertexCount: number = positions.length / 3;
     const shown: Float32Array = new Float32Array(vertexCount);
     let hasShown: boolean = false;
-    let lastRow: number = -2;
+    let lastSecond: number = NaN;
     let visibleCount: number = 0;
     const places: Float32Array = position.array as Float32Array;
     const beforeBuf: Float32Array = new Float32Array(vertexCount * 3);
@@ -474,9 +473,8 @@ export function prepareStagedLayers(
       mesh,
       rigid: true,
       draw: (second): void => {
-        const row: number = layerRowAt(seconds, second);
-        if (hasShown && row === lastRow) return;
-        lastRow = row;
+        if (hasShown && sameLayerSample(seconds, lastSecond, second)) return;
+        lastSecond = second;
         const depths: Float32Array = read(second);
         const changed: number[] = [];
         for (let v: number = 0; v < vertexCount; ++v) {
@@ -532,16 +530,23 @@ export function prepareStagedLayers(
 /** How far a corner without matter lies below its surface, so that the surface hides it, metres. */
 const SUNK: number = 1e-3;
 
-/** Step-function row index matching `AutoMovieGeometrySurfaceLayer.prepare`'s `upperBound(seconds, second)`. */
-function layerRowAt(seconds: readonly number[], second: number): number {
-  let lo: number = 0;
-  let hi: number = seconds.length;
-  while (lo < hi) {
-    const mid: number = (lo + hi) >>> 1;
-    if (seconds[mid]! <= second) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo;
+/**
+ * Whether `AutoMovieGeometrySurfaceLayer.prepare`'s linear-interpolating `read`
+ * is guaranteed to return the exact same depths at `current` as at `previous`.
+ */
+function sameLayerSample(
+  seconds: readonly number[],
+  previous: number,
+  current: number,
+): boolean {
+  if (Object.is(previous, current)) return true;
+  const count: number = seconds.length;
+  if (count <= 1) return true;
+  const first: number = seconds[0]!;
+  if (previous < first && current < first) return true;
+  const last: number = seconds[count - 1]!;
+  if (previous >= last && current >= last) return true;
+  return false;
 }
 
 /** Share by which what is taken off a layer may differ from what is stated as taken from it. */

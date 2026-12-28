@@ -7,7 +7,7 @@ import type {
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 import assert from "node:assert/strict";
 import * as THREE from "three";
-import { describe, test, vi } from "vitest";
+import { describe, test } from "vitest";
 
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { DUAL_QUATERNION_DEFORMATION } from "../skeletal-pose/DUAL_QUATERNION_DEFORMATION";
@@ -585,12 +585,17 @@ describe("the drawn matter over a link", (): void => {
     const beforePos: Float32Array = Float32Array.from(position.array);
     const beforeNorm: Float32Array = Float32Array.from(normal.array);
 
-    const fullNormalsSpy = vi.spyOn(THREE.BufferGeometry.prototype, "computeVertexNormals");
+    let fullNormalsCalls: number = 0;
+    const origComputeNormals = layer.geometry.computeVertexNormals.bind(layer.geometry);
+    layer.geometry.computeVertexNormals = (): void => {
+      ++fullNormalsCalls;
+      origComputeNormals();
+    };
     try {
       update(1, still);
-      assert.equal(fullNormalsSpy.mock.calls.length, 0);
+      assert.equal(fullNormalsCalls, 0);
     } finally {
-      fullNormalsSpy.mockRestore();
+      layer.geometry.computeVertexNormals = origComputeNormals;
     }
     assert.ok(position.updateRanges.length > 0);
     assert.ok(normal.updateRanges.length > 0);
@@ -806,25 +811,151 @@ describe("the drawn matter over a link", (): void => {
     geometry.dispose();
   });
 
-  test("skips redundant layer updates on repeated draws within the same history interval", (): void => {
-    const { current, before, target, rig, still } = floor();
-    const bind = prepareStagedLayers(target, rig, still, new Map());
-    const draw = bind({
-      motion: { ...current, history: { motion: before, bodies: [1], second: 0.75 } },
-      body: 0,
-      interval: current.interval,
-      read: () => ({ type: "absent" }),
-    });
-    assert.ok(draw !== null);
-    const shown = target.object.children.find(
-      (one): one is THREE.Mesh => one.userData[SURFACE_LAYER] === true,
+  test("draws identical interpolated layer geometry, visibility, normals and bounds across direct, sequential and reverse seeks on rigid and skinned carriers", (): void => {
+    const baseMotion = stageOne(
+      {
+        links: ["upper", "lower"],
+        joints: [
+          {
+            id: "elbow",
+            parent: "upper",
+            child: "lower",
+            frame: { position: { x: 1, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+            motion: {
+              type: "axes",
+              axes: [
+                { id: "flexion", motion: "turn", direction: { x: 0, y: 0, z: 1 }, range: null, rest: 0 },
+              ],
+            },
+          },
+        ],
+      },
+      [{ times: [0, 1], coefficients: [0, 0, 0, 0] }],
     );
-    assert.ok(shown !== undefined);
-    const position = shown.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const rig: IAutoMovieResolvedRig = baseMotion.bodies[0]!.rig;
+    const still: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 1);
 
-    draw(0, still);
-    const versionAfterFirst: number = position.version;
-    for (const repeat of [0, 0.1, 0.25, 0.4]) draw(repeat, still);
-    assert.equal(position.version, versionAfterFirst);
+    function createCarrier(skinned: boolean): {
+      readonly draw: (second: number, poses: Float64Array) => void;
+      readonly mesh: THREE.Mesh;
+      readonly invalidations: () => number;
+    } {
+      const geo: THREE.PlaneGeometry = new THREE.PlaneGeometry(2, 2, 4, 4);
+      geo.rotateX(-Math.PI / 2);
+      const object: THREE.Group = new THREE.Group();
+      const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
+      if (skinned) {
+        const count: number = geo.getAttribute("position").count;
+        const idx = new Uint16Array(count * 4);
+        const w = new Float32Array(count * 4);
+        for (let v: number = 0; v < count; ++v) {
+          idx[4 * v] = 0;
+          w[4 * v] = 1;
+        }
+        geo.setAttribute("skinIndex", new THREE.BufferAttribute(idx, 4));
+        geo.setAttribute("skinWeight", new THREE.BufferAttribute(w, 4));
+        const upperBone = new THREE.Bone();
+        const lowerBone = new THREE.Bone();
+        lowerBone.position.set(1, 0, 0);
+        upperBone.add(lowerBone);
+        const skin = new PosedSkinnedMesh(geo, new THREE.MeshBasicMaterial(), "linear");
+        skin.add(upperBone);
+        skin.bind(new THREE.Skeleton([upperBone, lowerBone]));
+        object.add(skin);
+        nodes.set("upper", [upperBone]);
+        nodes.set("lower", [lowerBone]);
+      } else {
+        object.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial()));
+      }
+      const bind = prepareStagedLayers({ object, parts: new Map() }, rig, still, nodes);
+      // Two history rows only (0 and 1): depth interpolates linearly across (0, 1).
+      const motion = {
+        ...baseMotion,
+        layers: [
+          {
+            id: "snow",
+            body: 0,
+            link: 0,
+            material: FOAM,
+            repose: 180,
+            patches: [],
+            lays: [
+              {
+                interval: { start: 0, end: 1 },
+                volume: 0.04,
+                from: { body: -1, link: 0 },
+                place: { x: 0, y: 0, z: 0 },
+                radius: 1.5,
+              },
+            ],
+            by: null,
+            given: [],
+          },
+        ],
+      };
+      const draw = bind({ motion, body: 0, interval: { start: 0, end: 1 } } as unknown as Parameters<typeof bind>[0]);
+      assert.ok(draw !== null);
+      const mesh = object.children.find(
+        (child): child is THREE.Mesh => child.userData[SURFACE_LAYER] === true,
+      )!;
+      let poseInvalidations: number = 0;
+      if (mesh instanceof PosedSkinnedMesh) {
+        const origInvalidate = mesh.invalidatePose.bind(mesh);
+        mesh.invalidatePose = (): void => {
+          ++poseInvalidations;
+          origInvalidate();
+        };
+      }
+      return { draw, mesh, invalidations: (): number => poseInvalidations };
+    }
+
+    for (const skinned of [false, true]) {
+      // Fresh direct draw at t = 0.75 vs sequential 0 -> 0.005 -> 0.25 -> 0.75 vs reverse 1 -> 0.75.
+      const direct = createCarrier(skinned);
+      const forward = createCarrier(skinned);
+      const reverse = createCarrier(skinned);
+
+      direct.draw(0.75, still);
+      // Drawing at 0 starts hidden (depth = 0), then 0.005 inside the same first interval must show it!
+      forward.draw(0, still);
+      assert.equal(forward.mesh.visible, false);
+      forward.draw(0.005, still);
+      assert.equal(forward.mesh.visible, true);
+      forward.draw(0.25, still);
+      const posAtQuarter = Float32Array.from(forward.mesh.geometry.getAttribute("position").array);
+      forward.draw(0.75, still);
+      assert.ok(
+        Array.from(forward.mesh.geometry.getAttribute("position").array).some(
+          (v, i) => Math.abs(v - posAtQuarter[i]!) > 1e-4,
+        ),
+      );
+      reverse.draw(1, still);
+      reverse.draw(0.75, still);
+
+      for (const candidate of [forward, reverse]) {
+        assert.equal(candidate.mesh.visible, direct.mesh.visible);
+        assert.deepEqual(
+          candidate.mesh.geometry.getAttribute("position").array,
+          direct.mesh.geometry.getAttribute("position").array,
+        );
+        assert.deepEqual(
+          candidate.mesh.geometry.getAttribute("normal").array,
+          direct.mesh.geometry.getAttribute("normal").array,
+        );
+        assert.ok(
+          Object.is(
+            candidate.mesh.geometry.boundingSphere!.radius,
+            direct.mesh.geometry.boundingSphere!.radius,
+          ),
+        );
+      }
+      if (skinned) assert.ok(forward.invalidations() >= 4);
+
+      // Identical repeated second skips geometry updates.
+      const posAttr = forward.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+      const versionBeforeRepeat: number = posAttr.version;
+      forward.draw(0.75, still);
+      assert.equal(posAttr.version, versionBeforeRepeat);
+    }
   });
 });
