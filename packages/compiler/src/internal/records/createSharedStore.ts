@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieCompilerSharedStore } from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
@@ -10,7 +9,7 @@ import { SHARED_STORE } from "./SHARED_STORE";
  * one quarter of the `2^30`-byte default single-session capacity in `createStore`,
  * leaving room for active session heaps when multiple sessions share one store.
  */
-const DEFAULT_CAPACITY: number = AutoMovieGeometryMath.pow(2, 28);
+const DEFAULT_CAPACITY: number = 268_435_456;
 
 /**
  * Create a caller-owned bounded shared store for pure invariant compiler queries

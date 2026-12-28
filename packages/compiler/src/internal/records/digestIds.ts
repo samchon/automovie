@@ -2,11 +2,12 @@ import { AutoMovieGeometryPlainContentOperations as Plain } from "@automovie/geo
 
 import type { ICollection } from "./inputs/ICollection";
 
-const NONE: string = Plain.digestPlainContent([]);
+// One digest for all sessions, and none until a missing list is read.
+let none: string | undefined;
 
 /** Digest of the ids of a collection in their order. */
 export function digestIds(collection: ICollection | undefined): string {
-  if (!collection) return NONE;
+  if (!collection) return none ??= Plain.digestPlainContent([]);
   collection.ids ??= Plain.digestPlainContent([...collection.members.keys()]);
   return collection.ids;
 }

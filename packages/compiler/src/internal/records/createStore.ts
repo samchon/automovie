@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMath } from "@automovie/geometry";
-
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { ISharedStore } from "./ISharedStore";
 import type { IStore } from "./IStore";
@@ -11,7 +9,7 @@ import { SHARED_STORE } from "./SHARED_STORE";
  * 2 GiB or more. Half of that is left for the request that runs, during which nothing is dropped, and for what
  * the caller holds. It decides how often an answer is made again, and never what it is.
  */
-const CAPACITY: number = AutoMovieGeometryMath.pow(2, 30);
+const CAPACITY: number = 1_073_741_824;
 
 /** Make the empty store of a session. */
 export function createStore(props: AutoMovieCompiler.IProps): IStore {
