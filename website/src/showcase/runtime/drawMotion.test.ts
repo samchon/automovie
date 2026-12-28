@@ -1,8 +1,9 @@
+import { AutoMovieArchetypeHurdle, AutoMovieArchetypePart } from "@automovie/archetypes";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 import { test } from "vitest";
 
-import { type ISceneRecipe, mark, stand } from "../catalog/stage";
+import { type ISceneRecipe, mark, place, stand } from "../catalog/stage";
 import { drawMotion } from "./drawMotion";
 import { prepareMotion } from "./prepareMotion";
 
@@ -34,6 +35,51 @@ test("a person stands on the stage as the polygon model of their own body", (): 
     // The body stands where the recipe puts it and faces +X, so its width runs along Z.
     assert.ok(min.x < 0.5 && max.x > 0.5 && min.z < -1 && max.z > -1);
     assert.ok(max.z - min.z > max.x - min.x);
+  } finally {
+    drawn.dispose();
+  }
+});
+
+test("a part-model prop compiles and draws beside the performer", (): void => {
+  const recipe: ISceneRecipe = {
+    actors: [{ id: "performer", x: 0, z: -0.6, facing: 0 }],
+    props: [{
+      model: AutoMovieArchetypePart.model(
+        "bar",
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeHurdle.part({
+            height: 0.2,
+            width: 1.15,
+            railHeight: 0.06,
+            barHeight: 0.04,
+            barKg: 0.3,
+            massKg: 10,
+            footLength: 0.6,
+            postThickness: 0.03,
+            barDepth: 0.02,
+          }),
+        ),
+      ),
+      fixed: true,
+      start: place(0, 0, 0),
+    }],
+    statements: [stand("performer")],
+    end: mark("start", 0.1),
+    camera: { eye: { x: 2, y: 1, z: 2 }, target: { x: 0, y: 0.5, z: 0 } },
+  };
+  const { value, errors } = prepareMotion("hurdle-prop", recipe);
+  assert.equal(errors, 0);
+  assert.ok(value !== null);
+  const drawing = value.drawings.get("bar");
+  assert.ok(drawing !== undefined && drawing.model.parts.length > 0);
+  const drawn = drawMotion(value);
+  try {
+    const bar = drawn.scene.getObjectByName("bar");
+    assert.ok(bar !== undefined);
+    drawn.scene.updateMatrixWorld(true);
+    const { min, max } = new THREE.Box3().setFromObject(bar, true);
+    assert.ok(Math.abs(max.y - 0.2) < 0.02, `bar top at ${max.y} m`);
+    assert.ok(Math.abs(max.x - min.x - 1.15) < 0.02, `bar width ${max.x - min.x} m`);
   } finally {
     drawn.dispose();
   }

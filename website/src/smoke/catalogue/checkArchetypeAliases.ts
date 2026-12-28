@@ -98,7 +98,9 @@ function checkForm(
     for (const [index, axis] of axes.entries()) {
       if (axis.minimum === axis.maximum) continue;
       const moved = ArchetypeRegistry.pose(archetype, {
-        [id]: axes.map((each: IGalleryView.IAxis, k: number): number => (k === index ? end(each) : 0)),
+        [id]: axes.map((each: IGalleryView.IAxis, k: number): number =>
+          k === index ? end(each) : (each.home ?? 0),
+        ),
       });
       if (moved.success)
         assert(
@@ -170,7 +172,8 @@ function sameValue(left: unknown, right: unknown): boolean {
 
 /** The end of an axis's travel away from rest. */
 function end(axis: IGalleryView.IAxis): number {
-  return axis.maximum !== 0 ? axis.maximum : axis.minimum;
+  const rest: number = axis.home ?? 0;
+  return axis.maximum !== rest ? axis.maximum : axis.minimum;
 }
 
 /**

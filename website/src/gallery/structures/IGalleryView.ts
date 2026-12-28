@@ -88,6 +88,9 @@ export namespace IGalleryView {
     /** The greatest travel; half a turn for an axis that turns freely. */
     maximum: number;
 
+    /** The rest coordinate where both ports meet; `0` when absent. */
+    home?: number;
+
     /** `degrees` for a turn, `m` for a slide. */
     unit: string;
   }

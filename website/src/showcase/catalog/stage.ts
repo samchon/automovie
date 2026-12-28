@@ -4,6 +4,7 @@ import type {
   IAutoMovieInstantNamed,
   IAutoMovieInstantReference,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartModel,
   IAutoMovieQuaternion,
   IAutoMovieStagingBodyStart,
   IAutoMovieStagingGroup,
@@ -22,7 +23,7 @@ export interface IActor {
 
 /** A model and the state in which the audience first sees it. */
 export interface IProp {
-  readonly model: IAutoMovieModelDeclaration;
+  readonly model: IAutoMovieModelDeclaration | IAutoMoviePartModel;
   readonly start?: IAutoMovieStagingBodyStart;
   readonly fixed?: boolean;
 }

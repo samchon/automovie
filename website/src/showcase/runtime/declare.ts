@@ -79,7 +79,7 @@ export function declare(id: string, recipe: ISceneRecipe): {
       bodies: [
         floor(), ...actors.map(standing),
         ...props.map(({ model, ...body }): IAutoMovieStagingBody => ({
-          ...body, id: model.id, rig: { type: "reference", id: model.id, target: "model" },
+          ...body, id: model.id, rig: { type: "reference", id: model.id, target: model.type },
         })),
       ],
       statements: [{ ...START, at: { type: "second", second: 0 } }, ...statements],

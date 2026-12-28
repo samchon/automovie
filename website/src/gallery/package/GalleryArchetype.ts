@@ -97,7 +97,7 @@ export namespace GalleryArchetype {
         )
         .map(({ id, axes }: IGalleryView.IJoint): [string, readonly number[]] => [
           id,
-          axes.map(({ key }: IGalleryView.IAxis): number => request.state[key] ?? 0),
+          axes.map(({ key, home }: IGalleryView.IAxis): number => request.state[key] ?? home ?? 0),
         ]),
     );
     const posed = Object.keys(state).length === 0 ? null : ArchetypeRegistry.pose(rest, state);
@@ -191,7 +191,7 @@ export namespace GalleryArchetype {
         const follows: string | null = leaders.get(id) ?? null;
         if (follows !== null) return [{ id, kind, follows, axes: [] }];
         const free: IGalleryView.IAxis[] = axes.map(
-          ({ channel, range, unit }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => {
+          ({ channel, range, unit, home }: IAutoMovieModelProducts.IAxis, k: number): IGalleryView.IAxis => {
             const [minimum, maximum]: readonly [number, number] =
               range ?? (unit === "deg" ? [-180, 180] : [0, 0]);
             return {
@@ -199,6 +199,7 @@ export namespace GalleryArchetype {
               name: axes.length === 1 ? null : channel,
               minimum,
               maximum,
+              ...(home !== undefined && home !== 0 ? { home } : {}),
               unit: unit === "deg" ? "degrees" : "m",
             };
           },

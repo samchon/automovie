@@ -1,3 +1,4 @@
+import { AutoMovieArchetypeBook, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
 import assert from "node:assert/strict";
 import { describe, test, vi } from "vitest";
@@ -79,5 +80,19 @@ describe("prepareArchetypeModel.pose", (): void => {
       closeSpy.mockRestore();
       session.close();
     }
+  });
+
+  test("compiles and poses a part-model declaration", (): void => {
+    const declaration = AutoMovieArchetypePart.model(
+      "book",
+      AutoMovieArchetypePart.use(AutoMovieArchetypeBook.part()),
+    );
+    const prepared = prepareArchetypeModel(declaration);
+    assert.ok(prepared.success, JSON.stringify(prepared.success ? null : prepared.errors));
+    const hinge = prepared.value.reader.joints.find(({ id }): boolean => id === "hinge");
+    assert.ok(hinge !== undefined);
+    const posed = prepareArchetypeModel.pose(prepared.value, { hinge: [90] });
+    assert.ok(posed.success);
+    assert.notDeepEqual(posed.value.parts, prepared.value.parts);
   });
 });

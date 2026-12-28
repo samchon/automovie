@@ -26,9 +26,10 @@ export function prepareMotion(id: string, recipe: ISceneRecipe): ReturnType<type
         const model = take(compiler.model.product({ target: "human", id }, { type: "polygon" }));
         if (model !== null) drawings.set(id, { model });
       }
-      for (const { model: { id } } of recipe.props ?? []) {
-        const model = take(compiler.model.product(id, { type: "scene" }));
-        const joints = take(compiler.model.product(id, { type: "joints" }));
+      for (const { model: { id, type } } of recipe.props ?? []) {
+        const source = type === "part-model" ? { target: "part-model" as const, id } : id;
+        const model = take(compiler.model.product(source, { type: "scene" }));
+        const joints = take(compiler.model.product(source, { type: "joints" }));
         if (model !== null && joints !== null) drawings.set(id, { model, joints });
       }
       const motion = AutoMovieKinematicsMotionPlaying.whole(compiled);

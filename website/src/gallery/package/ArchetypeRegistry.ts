@@ -4,6 +4,8 @@ import type {
   IAutoMovieArchetypeError,
   IAutoMovieError,
   IAutoMovieModelDeclaration,
+  IAutoMoviePartAssembly,
+  IAutoMoviePartModel,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -64,7 +66,10 @@ export namespace ArchetypeRegistry {
   type InstalledFactory = (
     params: Record<string, unknown>,
     seed?: number,
-  ) => IAutoMovieModelDeclaration;
+  ) => IAutoMovieModelDeclaration | IAutoMoviePartModel;
+
+  /** A part producer's declaration contract. */
+  type PartFactory = (params?: Record<string, unknown>) => IAutoMoviePartAssembly;
 
   /** A package export associated with a stable authored root ID. */
   interface IRoot extends Pick<IFactory, "id"> {
@@ -102,8 +107,14 @@ export namespace ArchetypeRegistry {
         if (!isRecord(owner)) continue;
         // The public name states the ID, so publishing an owner registers it.
         const id: string = `create${name.slice(OWNER_PREFIX.length)}`;
-        const factory: unknown = owner["create"];
-        if (!isFactory(factory)) continue;
+        const create: unknown = owner["create"];
+        const part: unknown = owner["part"];
+        const factory: InstalledFactory | undefined = isFactory(create)
+          ? create
+          : isPartFactory(part)
+            ? wrapPart(name.slice(OWNER_PREFIX.length).toLowerCase(), part)
+            : undefined;
+        if (factory === undefined) continue;
         const root: IRoot = {
           id,
           call: factory,
@@ -186,7 +197,7 @@ export namespace ArchetypeRegistry {
     producer: IFactory,
     params: Record<string, unknown>,
     seed?: number,
-  ): IAutoMovieResult<IAutoMovieModelDeclaration, IAutoMovieError, null> {
+  ): IAutoMovieResult<IAutoMovieModelDeclaration | IAutoMoviePartModel, IAutoMovieError, null> {
     const { key, values } = producer.variant;
     const variant: unknown = params[key];
     if (key !== "" && variant !== undefined) {
@@ -206,15 +217,18 @@ export namespace ArchetypeRegistry {
         }] };
     }
     try {
-      const declaration: IAutoMovieModelDeclaration = producer.call({
-        ...params,
-      }, seed);
+      const declaration: IAutoMovieModelDeclaration | IAutoMoviePartModel =
+        producer.call({
+          ...params,
+        }, seed);
       return {
         success: true,
-        value: {
-          ...declaration,
-          draw: { ...declaration.draw, unseeded: "midpoint" },
-        },
+        value: declaration.type === "model"
+          ? {
+              ...declaration,
+              draw: { ...declaration.draw, unseeded: "midpoint" },
+            }
+          : declaration,
       };
     } catch (error) {
       if (!isArchetypeError(error)) throw error;
@@ -253,6 +267,25 @@ export namespace ArchetypeRegistry {
   /** A producer the registry can call. */
   function isFactory(value: unknown): value is InstalledFactory {
     return typeof value === "function";
+  }
+
+  /** A part producer the registry can wrap as a part-model declaration. */
+  function isPartFactory(value: unknown): value is PartFactory {
+    return typeof value === "function";
+  }
+
+  /** Wrap a part producer as a root part-model declaration factory. */
+  function wrapPart(defaultId: string, part: PartFactory): InstalledFactory {
+    return (params: Record<string, unknown>): IAutoMoviePartModel => {
+      const id: string =
+        typeof params["id"] === "string" && params["id"].length > 0
+          ? params["id"]
+          : defaultId;
+      return archetypes.AutoMovieArchetypePart.model(
+        id,
+        archetypes.AutoMovieArchetypePart.use(part(params)),
+      );
+    };
   }
 
   /** Reads recognized metadata safely from a producer or producer namespace. */

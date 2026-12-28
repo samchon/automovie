@@ -1,4 +1,4 @@
-import { AutoMovieArchetypeHurdle } from "@automovie/archetypes";
+import { AutoMovieArchetypeHurdle, AutoMovieArchetypePart } from "@automovie/archetypes";
 import { AutoMovieMotionJump } from "@automovie/motions";
 
 import { type ISceneRecipe, START, mark, place } from "../catalog/stage";
@@ -7,10 +7,22 @@ export function jump(): ISceneRecipe {
   return {
     actors: [{ id: "jumper", x: 0, z: -0.54, facing: 0 }],
     props: [{
-      model: AutoMovieArchetypeHurdle.create({
-        ...AutoMovieArchetypeHurdle.REFERENCE, id: "bar",
-        height: 0.2, width: 1.15, railHeight: 0.06, barHeight: 0.04,
-      }),
+      model: AutoMovieArchetypePart.model(
+        "bar",
+        AutoMovieArchetypePart.use(
+          AutoMovieArchetypeHurdle.part({
+            height: 0.2,
+            width: 1.15,
+            railHeight: 0.06,
+            barHeight: 0.04,
+            barKg: 0.3,
+            massKg: 10,
+            footLength: 0.6,
+            postThickness: 0.03,
+            barDepth: 0.02,
+          }),
+        ),
+      ),
       fixed: true, start: place(0, 0, 0),
     }],
     statements: [
