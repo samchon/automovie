@@ -7,6 +7,7 @@ import type {
 } from "@automovie/interface";
 
 import { createFindingReport } from "../findings/createFindingReport";
+import { readGarmentStack } from "../garment-wear/readGarmentStack";
 import type { ISheetRelaxing } from "../loose-simulation/ISheetRelaxing";
 import { createMesh } from "../loose-simulation/createMesh";
 import { labelPieces } from "../loose-simulation/labelPieces";
@@ -26,9 +27,9 @@ import { measureGarmentStretch } from "./measureGarmentStretch";
  * same membrane, curvature and Coulomb equations as a sheet at rest.
  */
 export function prepareCarriedSheet(
-  { fabric, panels, flat, thread, indices, held, ties }: Pick<
+  { fabric, panels, thickness, flat, thread, indices, held, ties }: Pick<
     IAutoMovieGarmentSolver.ICarried,
-    "fabric" | "panels" | "flat" | "thread" | "indices" | "held" | "ties"
+    "fabric" | "panels" | "thickness" | "flat" | "thread" | "indices" | "held" | "ties"
   >,
   rest: Float64Array,
   sides: Uint32Array,
@@ -45,9 +46,7 @@ export function prepareCarriedSheet(
     flat: Float64Array.from(flat.flatMap(({ x, y }) => [x, y])),
     thread: thread?.slice(),
     ...matter(fabric),
-    panels: panels?.map(({ from, count, fabric }) => ({
-      from, count, ...matter(fabric), friction: fabric.friction,
-    })),
+    panels: materialRuns(fabric, panels, thickness),
   };
   const mesh = createMesh(declared);
   const { count } = mesh;
@@ -229,15 +228,39 @@ export function prepareCarriedSheet(
   }
 }
 
-function matter(fabric: IAutoMovieGarmentFabric) {
+/** Split runs where the mean ply count changes, keeping the original face order. */
+function materialRuns(
+  base: IAutoMovieGarmentFabric,
+  panels: IAutoMovieGarmentSolver.ICarried["panels"],
+  thickness: IAutoMovieGarmentSolver.IThickness | undefined,
+): readonly IAutoMovieRigLooseSheet.IPanel[] | undefined {
+  if (!thickness?.stacks)
+    return panels?.map(({ from, count, fabric }) => ({
+      from, count, ...matter(fabric), friction: fabric.friction,
+    }));
+  const { stacks } = thickness;
+  const fabrics = new Array<IAutoMovieGarmentFabric>(stacks.length).fill(base);
+  for (const { from, count, fabric } of panels ?? []) fabrics.fill(fabric, from, from + count);
+  const runs: IAutoMovieRigLooseSheet.IPanel[] = [];
+  for (let from = 0; from < stacks.length;) {
+    const fabric = fabrics[from]!;
+    const stack = stacks[from]!;
+    let end = from + 1;
+    while (end < stacks.length && fabrics[end] === fabric && stacks[end] === stack) ++end;
+    if (fabric !== base || stack !== 1)
+      runs.push({
+        from, count: end - from, friction: fabric.friction,
+        ...matter(fabric, stack, thickness.faces?.[from] ?? thickness.base),
+      });
+    from = end;
+  }
+  return runs;
+}
+
+function matter(fabric: IAutoMovieGarmentFabric, stack = 1, thickness = fabric.thickness) {
   return {
     material: fabric.id,
-    density: fabric.density,
-    thickness: fabric.thickness,
-    stretch: fabric.warp,
-    across: fabric.weft,
-    shear: fabric.shear,
-    bend: fabric.bending,
+    ...readGarmentStack(fabric, fabric.density, thickness, stack),
     retardation: fabric.damping,
   };
 }

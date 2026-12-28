@@ -219,6 +219,35 @@ describe("garment carrying", () => {
       assert.ok(Math.abs(x - (i < 3 ? -0.0006 : 0.0006)) <= 1e-6, JSON.stringify(observations));
   });
 
+  it("counts sewn plies against their own panel thickness when sharing tension", () => {
+    const carrier = prepareGarmentCarrying(skin);
+    assert.ok(carrier.success);
+    const posed = skin.positions.map((v, k) => k % 3 === 0 ? 1.05 * v : v);
+    const sheet = wear(grid(2, 0.02, 0.01));
+    const fabric = { ...sheet.fabric, thickness: 0.0005 };
+    const panel = { ...fabric, thickness: 0.001 };
+    const results: number[] = [];
+    for (const plies of [1, 3]) {
+      const bound = carrier.value.bind({
+        ...sheet, fabric, held: [0, 2, 3, 5, 6, 8],
+        thread: Float64Array.from(sheet.indices, (_, i) => i % 3 === 0 ? 1 : 0),
+        panels: [6, 2].map((from) => ({ from, count: 2, fabric: panel })),
+        thickness: {
+          base: fabric.thickness,
+          stacks: Float64Array.from({ length: 8 }, (_, i) => i % 4 < 2 ? 1 : plies),
+          faces: Array.from({ length: 8 }, (_, i) => i % 4 < 2 ? fabric.thickness : plies * panel.thickness),
+        },
+      });
+      assert.ok(bound.success);
+      const pose = bound.value(posed, []);
+      for (const p of [1, 4, 7]) results.push(pose[3 * p]!);
+    }
+    // One ply on each side shares the load equally. Three on the right
+    // leave the left side taking 1.5 mm of the 2 mm extension.
+    for (const [i, x] of results.entries())
+      assert.ok(Math.abs(x - (i < 3 ? 0 : 0.0005)) <= 1e-6, JSON.stringify(results));
+  });
+
   it("a compressed piece cannot slow the recovery of a separate stretched piece", () => {
     const carrier = prepareGarmentCarrying(skin);
     assert.ok(carrier.success);

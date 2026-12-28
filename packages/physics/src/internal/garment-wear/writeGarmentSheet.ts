@@ -8,6 +8,7 @@ import type {
 
 import type { IGarmentCloth } from "./IGarmentCloth";
 import { prepareGarmentPanels } from "./prepareGarmentPanels";
+import { readGarmentStack } from "./readGarmentStack";
 
 /**
  * Make a sheet of a sewn cloth.
@@ -104,12 +105,7 @@ export function writeGarmentSheet(
           retardation: own.damping,
           friction: own.friction,
         }),
-        thickness: measured.faces?.[from] ?? measured.base,
-        density: stack * (own?.density ?? density),
-        stretch: cloth.warp && stack * cloth.warp,
-        across: cloth.weft && stack * cloth.weft,
-        shear: cloth.shear && stack * cloth.shear,
-        bend: stack * stack * cloth.bending,
+        ...readGarmentStack(cloth, own?.density ?? density, measured.faces?.[from] ?? measured.base, stack),
       };
     },
   );
