@@ -2,6 +2,7 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IHumanGlobeRadius } from "./IHumanGlobeRadius";
 import type { IHumanGlobeRadiusBound } from "./IHumanGlobeRadiusBound";
+import { prepareHumanGlobeSegment } from "./prepareHumanGlobeSegment";
 
 /**
  * Prepare the radius of a globe along a direction from its centre.
@@ -43,6 +44,7 @@ export function prepareHumanGlobeRadius(
     meridian,
     (p: [number, number, number]): number => p[0],
   );
+  const axes: Float64Array = new Float64Array(2 * (segCount - 1));
   const segNegDr: Float64Array = new Float64Array(segCount);
   const segNegDx: Float64Array = new Float64Array(segCount);
   const segNum: Float64Array = new Float64Array(segCount);
@@ -59,6 +61,10 @@ export function prepareHumanGlobeRadius(
     segNum[i] = x0 * negDr - r0 * negDx;
     const rad0: number = AutoMovieGeometryMath.hypot(x0, r0);
     const rad1: number = AutoMovieGeometryMath.hypot(x1, r1);
+    if (i > 0) {
+      axes[2 * i - 2] = x0 / rad0;
+      axes[2 * i - 1] = r0 / rad0;
+    }
     segFallback[i] = rad0;
     const sm: number = rad0 > rad1 ? rad0 : rad1;
     segMaxR[i] = sm;
@@ -69,32 +75,14 @@ export function prepareHumanGlobeRadius(
   const lastAngle: number = angles[lastAngleIndex]!;
   const closedMeridian: boolean =
     firstAngle === 0 && lastAngle === Math.PI;
-  let lastLo: number = 0;
+  const segmentOf = prepareHumanGlobeSegment(angles, axes);
   function radius(x: number, y: number, z: number): number {
     const rho: number = AutoMovieGeometryMath.hypot(y, z);
     const length: number = AutoMovieGeometryMath.hypot(x, rho);
-    const a: number = AutoMovieGeometryMath.atan2(rho, x);
-    // The segment whose end angles bracket `a`, clamped to the meridian.
-    let lo: number;
-    if (a <= firstAngle) {
-      lo = 0;
-    } else if (a >= lastAngle) {
-      lo = lastAngleIndex - 1;
-    } else if (a >= angles[lastLo]! && a < angles[lastLo + 1]!) {
-      lo = lastLo;
-    } else {
-      lo = 0;
-      let hi: number = lastAngleIndex;
-      while (hi - lo > 1) {
-        const mid: number = (lo + hi) >> 1;
-        if (angles[mid]! <= a) lo = mid;
-        else hi = mid;
-      }
-      lastLo = lo;
-    }
     // The ray t (ux, ur) meets p0 + s (p1 - p0): solve the 2x2 system.
     const ux: number = x / length;
     const ur: number = rho / length;
+    const lo: number = segmentOf(x, rho, ux, ur);
     const det: number = ux * segNegDr[lo]! - ur * segNegDx[lo]!;
     return Math.abs(det) < 1e-18 ? segFallback[lo]! : segNum[lo]! / det;
   }

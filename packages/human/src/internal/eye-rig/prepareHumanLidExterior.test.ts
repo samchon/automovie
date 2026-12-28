@@ -1,4 +1,4 @@
-import type { AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
+import { AutoMovieGeometryMath, type AutoMovieGeometryHarmonicFieldOperations } from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
@@ -7,9 +7,106 @@ import type { IHumanLidPoint } from "./IHumanLidPoint";
 import type { IHumanLidRig } from "./IHumanLidRig";
 import type { IHumanLidSample } from "./IHumanLidSample";
 import type { IHumanLidShift } from "./IHumanLidShift";
+import { prepareHumanGlobeRadius } from "./prepareHumanGlobeRadius";
+import { prepareHumanGlobeSegment } from "./prepareHumanGlobeSegment";
 import { prepareHumanLidExterior } from "./prepareHumanLidExterior";
 
 type Exterior = ReturnType<typeof prepareHumanLidExterior>;
+
+type Ring = readonly [x: number, rho: number];
+
+function section(rings: readonly Ring[], x: number, rho: number): number {
+  const a = AutoMovieGeometryMath.atan2(rho, x);
+  const above = rings.findIndex(([u, v]) => AutoMovieGeometryMath.atan2(v, u) > a);
+  if (a <= AutoMovieGeometryMath.atan2(rings[0]![1], rings[0]![0])) return 0;
+  return above < 0 ? rings.length - 2 : above - 1;
+}
+
+function rayRadius(rings: readonly Ring[], x: number, rho: number): number {
+  const i = section(rings, x, rho);
+  const [ax, ar] = rings[i]!;
+  const [bx, br] = rings[i + 1]!;
+  const length = AutoMovieGeometryMath.hypot(x, rho);
+  // Keep the signed zero of the oriented line at equal ring coordinates.
+  const dr = -(br - ar);
+  const dx = -(bx - ax);
+  const det = x / length * dr - rho / length * dx;
+  return Math.abs(det) < 1e-18
+    ? AutoMovieGeometryMath.hypot(ax, ar)
+    : (ax * dr - ar * dx) / det;
+}
+
+test.each([8, 16])("Bound lid matching and reuse rest lengths without changing globe segments for %i rays", (count) => {
+  const rings: Ring[] = [[1, 0], [1, 1], [0, 2], [-1, 1], [-1, 0]];
+  const rays: Ring[] = [[1, 0.2], [1, 0.3], [-1, 2], [-1, 0.3], [1, 2], [2, 1]];
+  let angularReads = 0;
+  const angles = new Proxy(Float64Array.from(rings, ([x, r]) => AutoMovieGeometryMath.atan2(r, x)), {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++angularReads;
+      return Reflect.get(target, key, target);
+    },
+  });
+  const knots = Float64Array.from(rings.slice(1, -1).flatMap(([x, r]) => {
+    const length = AutoMovieGeometryMath.hypot(x, r);
+    return [x / length, r / length];
+  }));
+  let axisReads = 0;
+  const locate = prepareHumanGlobeSegment(angles, new Proxy(knots, {
+    get(target, key) {
+      if (typeof key === "string" && /^\d+$/u.test(key)) ++axisReads;
+      return Reflect.get(target, key, target);
+    },
+  }));
+  const globe = prepareHumanGlobeRadius(rings.flatMap(([x, r]) => [x, r, 0]));
+  assert.ok(angularReads <= 2);
+  let requests = 0;
+  for (let i = 0; i < count; ++i) {
+    const [x, r] = rays[i % rays.length]!;
+    angularReads = 0;
+    const length = AutoMovieGeometryMath.hypot(x, r);
+    assert.equal(locate(x, r, x / length, r / length), section(rings, x, r));
+    if (angularReads > 0) ++requests;
+    assert.equal(globe(x, r, 0), rayRadius(rings, x, r));
+  }
+  assert.equal(requests, 0);
+  assert.ok(axisReads <= 8 * count);
+  // The ordinary rays skip the angle table. An exact knot must recover
+  // the original tie rule, then an ordinary ray can skip it again.
+  const diagonal = AutoMovieGeometryMath.hypot(1, 1);
+  assert.equal(locate(1, 1, 1 / diagonal, 1 / diagonal), 1);
+  assert.ok(angularReads > 0);
+  angularReads = 0;
+  const first = AutoMovieGeometryMath.hypot(1, 0.2);
+  assert.equal(locate(1, 0.2, 1 / first, 0.2 / first), 0);
+  assert.equal(angularReads, 0);
+});
+
+test("the globe keeps its angular tie order at poles, open ends and adjacent knots", () => {
+  const meridians: Ring[][] = [
+    [[2, 0], [1, 1], [2, 2], [0, 1], [-1, 1], [-1, 0]],
+    [[2, 1], [4, 2], [0, 1], [-2, 1], [-4, 2]],
+    [[2, 0], [-2, 0]],
+    [[1, 0], [2, 0], [0, 1], [-2, 0], [-1, 0]],
+    [[2, 1e-16], [1, 1e-15], [0, 0.5], [-1, 1e-15], [-2, 1e-16]],
+  ];
+  const rays: Ring[] = [
+    [1, 0], [-1, 0], [0, 1], [1, 1], [1, 1 + Number.EPSILON], [1, 1 - Number.EPSILON],
+    [2, 1], [-2, 1], [-1, 0.25], [1, 0.25], [2, 3], [-2, 3], [1, 0],
+    [1, 1e-18], [-1, 1e-18], [Number.MIN_VALUE, Number.MIN_VALUE], [1e280, 1e279], [0, 0],
+    ...Array.from({ length: 65 }, (_, i): Ring => [32 - i, 7]),
+  ];
+  for (const rings of meridians) {
+    const input = rings.flatMap(([x, r]) => [x, r, 0]);
+    const read = prepareHumanGlobeRadius(input);
+    input.fill(0);
+    for (const [x, r] of [...rays, ...rings, ...rays.slice().reverse()])
+      assert.equal(read(x, r, 0), rayRadius(rings, x, AutoMovieGeometryMath.hypot(r, 0)));
+    const closed = rings[0]![1] === 0;
+    assert.equal(Number.isFinite(read.bound!.maxRadius), closed);
+    assert.equal(Number.isFinite(read.bound!.maxAlongSegment(1, 0, 0, 1, 0, 0)), closed);
+  }
+  assert.throws(() => prepareHumanGlobeRadius([1, 0, 0]), /fewer than two rings/u);
+});
 
 // Vertex 0 lies on the lid, vertex 1 on the free skin and vertex 2 on the skin that stays.
 const [INNER, FREE, OUTER]: AutoMovieVector3Tuple[] = [[0.012, 0.002, 0], [0.013, 0.004, 0], [0.014, 0.006, 0]];
