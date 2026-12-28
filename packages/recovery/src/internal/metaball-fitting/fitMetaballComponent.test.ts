@@ -9,6 +9,7 @@ import type { IAutoMovieRecoveryMetaball as Artifact } from "../contracts";
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { createMetaballBox } from "../test/createMetaballBox";
 import { createMetaballSource } from "../test/createMetaballSource";
 import type { IMetaballSurface } from "./IMetaballSurface";
 import { createMetaball } from "./createMetaball";
@@ -27,6 +28,26 @@ describe("fitMetaballComponent", (): void => {
     return prepareMetaballSurface(vertices, triangles, false, 1, scale);
   }
   function never(): boolean { return false; }
+
+  test("reports an unresolved seed even when fitting stops on cancellation", (): void => {
+    const box: IMetaballSurface = createMetaballBox([2, 2, 2]);
+    const { centroid, normal } = box.faces[0]!;
+    let queries: number = 0;
+    const part: Artifact.IPart = fitMetaballComponent("body", {
+      ...box,
+      nearest(center: Point): Point {
+        if (++queries > 64) return box.nearest(center);
+        // A wall that recedes by 0.2 mm each query still cuts the ball.
+        const radius: number = V.distance(center, centroid);
+        return V.sub(centroid, V.scale(normal, 2 * radius - 0.0002));
+      },
+    }, { ...policy, toleranceMm: 0.01 }, (): boolean => true);
+    assert.equal(part.termination, "cancelled");
+    assert.equal(part.field!.balls.length, 1);
+    assert.equal(part.diagnostics.length, 2);
+    assert.match(part.diagnostics[0]!, /inscription.*mm/u);
+    assert.equal(part.diagnostics[1], "cancelled");
+  });
 
   test("recovers the size and the hardness of three blended balls", (): void => {
     const truth: IAutoMovieMetaball.IBall[] = [

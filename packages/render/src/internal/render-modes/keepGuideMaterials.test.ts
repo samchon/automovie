@@ -73,6 +73,7 @@ test("reuses one material per value pass until its settings change", (): void =>
   scene.add(mesh);
   try {
     for (const pass of [DEPTH_PASS, POSITION_PASS]) {
+      const live: Set<THREE.Material> = new Set();
       for (const period of [1, 2, 1]) {
         let previous: THREE.Material | undefined;
         for (let frame: number = 0; frame < 3; ++frame) {
@@ -86,10 +87,18 @@ test("reuses one material per value pass until its settings change", (): void =>
               assert.equal(made.uniforms.period!.value, period);
             else assert.equal(made.uniforms.depthInverse!.value, period === 2);
             if (previous !== undefined) assert.equal(made, previous);
+            else {
+              live.add(made);
+              made.addEventListener("dispose", (): void => {
+                assert.ok(live.delete(made));
+              });
+            }
             previous = made;
           } finally {
             handle.restore();
           }
+          assert.equal(live.size, 1);
+          assert.ok(live.has(previous));
         }
       }
     }

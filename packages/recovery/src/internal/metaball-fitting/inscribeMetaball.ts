@@ -24,20 +24,21 @@ export function inscribeMetaball(
 ): IMetaballSphere {
   const { centroid, normal, thickness } = probe;
   let size: number = thickness / 2;
-  let center: Point = V.sub(centroid, V.scale(normal, size));
-  for (let step: number = 0; step < MAX_STEPS; ++step) {
-    center = V.sub(centroid, V.scale(normal, size));
+  for (let step: number = 1; ; ++step) {
+    const center: Point = V.sub(centroid, V.scale(normal, size));
     const deepest: Point = surface.nearest(center);
-    if (size - V.distance(center, deepest) <= tolerance)
-      return { center, size };
+    const intrusion: number = size - V.distance(center, deepest);
+    if (intrusion <= tolerance) return { center, size };
+    // Report the last measured sphere, never an untested radius at its old center.
+    if (step >= MAX_STEPS) return { center, size, unresolved: intrusion };
     const chord: Point = V.sub(deepest, centroid);
     const denom: number = -2 * V.dot(normal, chord);
-    if (denom <= 0) return { center, size };
+    if (denom <= 0) return { center, size, unresolved: intrusion };
     const nextSize: number = V.dot(chord, chord) / denom;
-    if (nextSize <= 0 || nextSize >= size) return { center, size };
+    if (!(nextSize > 0 && nextSize < size))
+      return { center, size, unresolved: intrusion };
     size = nextSize;
   }
-  return { center, size };
 }
 
 /** Bound shrinking-ball steps against degenerate or non-converging nearest queries. */

@@ -10,4 +10,7 @@ export interface IMetaballSphere {
    * @exclusiveMinimum 0
    */
   size: number;
+
+  /** Surface intrusion in metres when inscription stopped outside tolerance. */
+  unresolved?: number;
 }

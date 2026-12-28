@@ -19,9 +19,6 @@ import { roomToneRunIn } from "./roomToneRunIn";
  * start, so the repeat has no edge.
  */
 export function createRoomToneLoop(props: {
-  /** Octave energy slope in dB per octave. */
-  tilt: number;
-
   /** Seed of the noise. */
   seed: number;
 
@@ -30,10 +27,12 @@ export function createRoomToneLoop(props: {
 
   /** Samples that the bed needs. */
   length: number;
-
-  /** Precomputed filter slope for `(tilt, rate)` when already prepared by the caller. */
-  slope?: readonly IRoomToneSlope[];
-}): Float64Array {
+} & (
+  /** Octave energy slope in dB per octave. */
+  | { tilt: number }
+  /** The prepared filter takes precedence over the declared tilt. */
+  | { slope: readonly IRoomToneSlope[]; tilt?: number }
+)): Float64Array {
   const { rate } = props;
   const size: number = Math.min(
     props.length,
@@ -42,9 +41,9 @@ export function createRoomToneLoop(props: {
   const fade: number = size < props.length
     ? Math.round(AUTOMOVIE_ROOM_TONE.crossfadeSeconds * rate)
     : 0;
-  const slope: readonly IRoomToneSlope[] =
-    props.slope ??
-    prepareRoomToneSlope(props.tilt, rate, AUTOMOVIE_ROOM_TONE.bandsHz);
+  const slope: readonly IRoomToneSlope[] = "slope" in props
+    ? props.slope
+    : prepareRoomToneSlope(props.tilt, rate, AUTOMOVIE_ROOM_TONE.bandsHz);
   const runIn: number = roomToneRunIn(slope);
   const noise: IAutoMovieRandom = AutoMovieGeometryRandom.createRandom(
     AutoMovieGeometryRandom.deriveSeed(String(props.seed), "room-tone"),

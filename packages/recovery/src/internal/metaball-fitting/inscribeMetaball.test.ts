@@ -58,5 +58,7 @@ describe("inscribeMetaball", (): void => {
     );
     assert.ok(calls <= 65, `expected <= 65 calls, got ${calls}`);
     assert.ok(result.size > 0 && result.size <= 1);
+    assert.ok(nclose(result.center[0] + result.size, 1, 1e-12));
+    assert.ok(result.unresolved !== undefined && result.unresolved > 1e-9);
   });
 });

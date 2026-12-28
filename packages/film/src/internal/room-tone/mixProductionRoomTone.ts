@@ -73,7 +73,12 @@ export function mixProductionRoomTone(
   const bandsHz: readonly number[] = AUTOMOVIE_ROOM_TONE.bandsHz.filter(
     (hz: number): boolean => hz < rate / 2,
   );
-  const slopesByIndex: (readonly IRoomToneSlope[])[] = [];
+  const beds: {
+    readonly bed: IAutoMovieProductionRoomTone;
+    readonly startFrame: number;
+    readonly endFrame: number;
+    readonly slope: readonly IRoomToneSlope[];
+  }[] = [];
   declared.forEach((bed: IAutoMovieProductionRoomTone, index: number): void => {
     if (
       declared.some((
@@ -95,35 +100,24 @@ export function mixProductionRoomTone(
         "Correct the interval, the id or the crossfade.",
       );
     // The slope of any audible bed loses its last octave near half the rate.
+    const tilt: number = bed.tiltDbPerOctave;
     const slope: readonly IRoomToneSlope[] = prepareRoomToneSlope(
-      bed.tiltDbPerOctave,
+      tilt,
       rate,
       bandsHz,
     );
-    slopesByIndex.push(slope);
     const held: number = slope.length;
     if (held < bandsHz.length - 1)
       warn(
-        index, ".tiltDbPerOctave", bed.tiltDbPerOctave,
+        index, ".tiltDbPerOctave", tilt,
         "A tilt that a slope can hold up to the octave below half the sample rate.",
-        `Room tone "${bed.id}" asks for ${bed.tiltDbPerOctave} dB per octave, but the slope flattens above ${bandsHz[held - 1] ?? 0} Hz.`,
+        `Room tone "${bed.id}" asks for ${tilt} dB per octave, but the slope flattens above ${bandsHz[held - 1] ?? 0} Hz.`,
         "Give the bed a flatter tilt.",
       );
+    const startFrame: number = Math.max(0, bed.startFrame);
+    const endFrame: number = Math.min(plan.totalFrames, bed.endFrame);
+    if (startFrame < endFrame) beds.push({ bed, startFrame, endFrame, slope });
   });
-  const beds: {
-    readonly bed: IAutoMovieProductionRoomTone;
-    readonly slope: readonly IRoomToneSlope[];
-  }[] = [];
-  for (let index: number = 0; index < declared.length; ++index) {
-    const raw: IAutoMovieProductionRoomTone = declared[index]!;
-    const startFrame: number = Math.max(0, raw.startFrame);
-    const endFrame: number = Math.min(plan.totalFrames, raw.endFrame);
-    if (startFrame < endFrame)
-      beds.push({
-        bed: { ...raw, startFrame, endFrame },
-        slope: slopesByIndex[index]!,
-      });
-  }
 
   const clock = prepareSoundSampleClock(plan);
   function tick(frame: number): number {
@@ -148,15 +142,15 @@ export function mixProductionRoomTone(
     );
   }
 
-  for (const { bed, slope } of beds) {
+  for (const { bed, startFrame, endFrame, slope } of beds) {
     const before: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other): boolean => other.bed.endFrame === bed.startFrame,
+      (other): boolean => other.endFrame === startFrame,
     )?.bed;
     const after: IAutoMovieProductionRoomTone | undefined = beds.find(
-      (other): boolean => other.bed.startFrame === bed.endFrame,
+      (other): boolean => other.startFrame === endFrame,
     )?.bed;
-    const start: number = tick(bed.startFrame);
-    const end: number = tick(bed.endFrame);
+    const start: number = tick(startFrame);
+    const end: number = tick(endFrame);
     const rise: number = fadeTicks(bed, before);
     const fall: number = fadeTicks(bed, after);
     const fadeIn: number = before ? start - Math.floor(rise / 2) : start;
@@ -165,7 +159,6 @@ export function mixProductionRoomTone(
     const last: number = Math.min(frames, after ? fadeOut + fall : end);
     if (last <= first) continue;
     const loop: Float64Array = createRoomToneLoop({
-      tilt: bed.tiltDbPerOctave,
       seed: bed.seed,
       rate,
       length: last - first,

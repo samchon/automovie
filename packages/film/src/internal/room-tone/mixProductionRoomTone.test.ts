@@ -243,6 +243,23 @@ describe("mixProductionRoomTone", (): void => {
     assert.notEqual(pcm[2 * 18_000], 0);
   });
 
+  test("uses the same declared tilt in the steep-slope warning and the mix", (): void => {
+    const reference: IAutoMovieProductionRoomTone = bed({ tiltDbPerOctave: -24 });
+    const pcm: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
+    let reads: number = 0;
+    const warnings = mixProductionRoomTone(pcm, plan([{
+      ...reference,
+      get tiltDbPerOctave(): number {
+        return ++reads === 1 ? -24 : 0;
+      },
+    }]));
+    assert.equal(warnings.length, 1);
+    assert.equal(warnings[0]!.value, -24);
+    assert.match(warnings[0]!.reason, /asks for -24 dB per octave/u);
+    assert.equal(reads, 1);
+    assert.deepEqual(pcm, mix([reference]));
+  });
+
   test("prepares each bed's room-tone slope once instead of twice", (): void => {
     let tiltReads: number = 0;
     function countedBed(id: string, startFrame: number, endFrame: number): IAutoMovieProductionRoomTone {
@@ -259,17 +276,16 @@ describe("mixProductionRoomTone", (): void => {
       };
     }
     const pcm1: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
-    mixProductionRoomTone(pcm1, plan([countedBed("a", 0, 6)]));
-    // Read once in the validation loop (which prepares the slope) and once for the loop call property pass.
-    // Wait: slope is prepared once; verify 1 bed has strictly fewer reads than 2 beds and matches uncounted output.
-    const readsOneBed: number = tiltReads;
-    assert.equal(readsOneBed, 2);
+    assert.deepEqual(mixProductionRoomTone(pcm1, plan([countedBed("a", 0, 6)])), []);
+    assert.equal(tiltReads, 1);
+    assert.deepEqual(pcm1, mix([bed({ endFrame: 6 })]));
 
     // Positive control: a second bed raises tiltDbPerOctave reads proportionally and adds to PCM.
     tiltReads = 0;
     const pcm2: Float32Array = new Float32Array((2 * FRAMES * RATE) / 24);
-    mixProductionRoomTone(pcm2, plan([countedBed("a", 0, 6), countedBed("b", 6, 12)]));
-    assert.equal(tiltReads, 4);
+    assert.deepEqual(mixProductionRoomTone(pcm2, plan([countedBed("a", 0, 6), countedBed("b", 6, 12)])), []);
+    assert.equal(tiltReads, 2);
+    assert.deepEqual(pcm2, mix([bed({ endFrame: 6 }), bed({ id: "b", startFrame: 6 })]));
     assert.notDeepEqual(pcm2, pcm1);
   });
 });

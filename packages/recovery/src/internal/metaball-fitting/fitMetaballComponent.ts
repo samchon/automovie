@@ -74,6 +74,13 @@ export function fitMetaballComponent(
     AutoMovieGeometryMath.log(probes.length);
   const worthless: number = 0.5;
   let iterations: number = 0;
+  let worstIntrusion: number = 0;
+  function inscribe(probe: IMetaballSampling["probes"][number]): IMetaballSphere {
+    const sphere: IMetaballSphere = inscribeMetaball(surface, probe, tolerance);
+    if (sphere.unresolved !== undefined)
+      worstIntrusion = Math.max(worstIntrusion, sphere.unresolved);
+    return sphere;
+  }
   function create(
     index: number,
     { center, size }: IMetaballSphere,
@@ -120,10 +127,7 @@ export function fitMetaballComponent(
     }
     if (place < 0) return null;
     const added: IAutoMovieMetaball.IBall =
-      create(
-        balls.length,
-        inscribeMetaball(surface, probes[place]!, tolerance),
-      );
+      create(balls.length, inscribe(probes[place]!));
     const next: Balls = [...balls, added];
     const evaluation: IMetaballEvaluation | null = measureMetaballField(
       next,
@@ -144,7 +148,7 @@ export function fitMetaballComponent(
   for (const probe of probes) {
     // Half the depth bounds the size, so a thin place needs no search.
     if (largest !== null && probe.thickness / 2 <= largest.size) continue;
-    const sphere: IMetaballSphere = inscribeMetaball(surface, probe, tolerance);
+    const sphere: IMetaballSphere = inscribe(probe);
     if (largest === null || sphere.size > largest.size) largest = sphere;
   }
   if (largest === null) throw new RangeError("No face has a wall behind it.");
@@ -168,6 +172,9 @@ export function fitMetaballComponent(
       diagnostics: [
         ...(skipped > 0
           ? [`${(100 * skipped).toFixed(1)} % of the area has no wall behind it and was not fitted.`]
+          : []),
+        ...(worstIntrusion > 0
+          ? [`Seed inscription stopped with a surface intrusion of up to ${worstIntrusion / METRES_PER_MILLIMETRE} mm.`]
           : []),
         ...(termination === "tolerance" ? [] : [termination]),
       ],
