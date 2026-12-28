@@ -22,8 +22,8 @@ function pushInterval(
 }
 
 /**
- * Build request-scoped O(1) lookup tables for rolling lead and written intervals once when the
- * rolling plan is prepared.
+ * Order the windows of each coordinate once. A lead includes both endpoints,
+ * but adjacent written windows must leave their common instant free.
  */
 export function buildRollingIndex(
   layers: readonly IRollingPlan.ILayer[],
@@ -39,5 +39,30 @@ export function buildRollingIndex(
   const writtenMap: Map<number, Map<number, IAutoMovieMotionInterval[]>> = new Map();
   for (const { body, coordinate, interval } of written)
     pushInterval(writtenMap, body, coordinate, interval);
+  for (const table of [leads, writtenMap])
+    for (const coordinates of table.values())
+      for (const windows of coordinates.values())
+        if (windows.length > 1) unite(windows, table === leads);
   return { leads, written: writtenMap };
+}
+
+/** Keep the union in place. Isolated instants can lead, but cannot be written. */
+function unite(windows: IAutoMovieMotionInterval[], closed: boolean): void {
+  let ordered = true;
+  for (let index = 0; index < windows.length; ++index) {
+    const { start, end } = windows[index]!;
+    if (index && windows[index - 1]!.start > start) ordered = false;
+    windows[index] = { start, end };
+  }
+  if (!ordered) windows.sort((a, b) => a.start - b.start);
+  let length = 0;
+  for (const current of windows) {
+    if (current.start > current.end || (!closed && current.start === current.end)) continue;
+    const last = windows[length - 1];
+    if (!last || last.end < current.start || (!closed && last.end === current.start))
+      windows[length++] = current;
+    else if (last.end < current.end)
+      windows[length - 1] = { start: last.start, end: current.end };
+  }
+  windows.length = length;
 }

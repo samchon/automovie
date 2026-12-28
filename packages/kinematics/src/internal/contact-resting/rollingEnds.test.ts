@@ -31,6 +31,51 @@ const roll = (written: readonly IAutoMovieMotionInterval[]): ITimed => {
 };
 
 describe("The end of what rolls", (): void => {
+  test.each([16, 32])("one wheel has %i independent rolling windows", (count) => {
+    let bounds = 0;
+    const intervals = Array.from({ length: count }, (_, i) => ({
+      get start() { ++bounds; return 4 * i / count; },
+      get end() { ++bounds; return (4 * i + 2) / count; },
+    }));
+    const base = roll(intervals);
+    const { layers, written } = base.rolling;
+    const index = buildRollingIndex(layers, written);
+    // One start and one end for each lead and written interval suffice.
+    const preparation = bounds;
+    let visits = 0;
+    const watch = (table: IRollingPlan.IIndex["leads"]) => new Map([[CART, new Map([[0,
+      new Proxy(table.get(CART)!.get(0)!, {
+        get(target, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++visits;
+          return Reflect.get(target, key, receiver);
+        },
+      }),
+    ]])]]);
+    const indexed = { ...base, rolling: { ...base.rolling, index: {
+      leads: watch(index.leads), written: watch(index.written),
+    } } };
+    for (let i = 0; i < count; ++i)
+      assert.ok(isRolled(indexed, CART, 0, (4 * i + 1) / count));
+    // Two ordered lookups per window, each with at most one final candidate.
+    assert.ok(visits <= 2 * count * (Math.ceil(Math.log2(count + 1)) + 1),
+      JSON.stringify({ preparation, visits }));
+    assert.ok(preparation <= 4 * count, String(preparation));
+  });
+
+  test("a shuffled wheel keeps the holes between adjacent writes and the final closed end", () => {
+    for (const windows of [
+      [times(2, 4), times(0, 1), times(1, 2)],
+      [times(2, 4), times(0, 2), times(1, 3), times(1, 1)],
+      [times(0, 1), times(1.5, 2), times(2, 4)],
+    ]) {
+      const plain = roll(windows);
+      const { layers, written } = plain.rolling;
+      const indexed = { ...plain, rolling: { ...plain.rolling, index: buildRollingIndex(layers, written) } };
+      for (const second of [0, 0.5, 1, 1.25, 1.5, 2, 2.5, 3, 4])
+        assert.equal(isRolled(indexed, CART, 0, second), isRolled(plain, CART, 0, second));
+    }
+  });
+
   test("one touch goes over into the next one, and a gap ends it", (): void => {
     assert.deepEqual(rollingEnds(roll([times(0, 1), times(1, 2), times(3, 4)]), CART, 0), [2, 4]);
   });

@@ -1,3 +1,5 @@
+import type { IAutoMovieMotionInterval } from "@automovie/interface";
+
 import type { ITimed } from "../leg-solving/ITimed";
 
 /**
@@ -18,23 +20,11 @@ export function isRolled(
     if (writtenIntervals === undefined) return false;
     const leadIntervals = rolling.index.leads.get(body)?.get(coordinate);
     if (leadIntervals === undefined) return false;
-    let inLead = false;
-    for (let i = 0; i < leadIntervals.length; ++i) {
-      const { start, end } = leadIntervals[i]!;
-      if (start <= second && second <= end) {
-        inLead = true;
-        break;
-      }
-    }
-    if (!inLead) return false;
-    const last: number = schedule.seconds[staging.bodies[body]!.to]!;
-    // A free turn coasts after release, but a target may take it over there.
-    for (let i = 0; i < writtenIntervals.length; ++i) {
-      const { start, end } = writtenIntervals[i]!;
-      if (start < second && (second < end || (second === end && end === last)))
-        return true;
-    }
-    return false;
+    const lead = windowAt(leadIntervals, second, true);
+    if (!lead || second > lead.end) return false;
+    const written = windowAt(writtenIntervals, second, false);
+    return written !== undefined && (second < written.end ||
+      (second === written.end && second === schedule.seconds[staging.bodies[body]!.to]!));
   }
   let inLead = false;
   for (const layer of rolling.layers) {
@@ -57,4 +47,21 @@ export function isRolled(
       return true;
   }
   return false;
+}
+
+/** Last window that has begun, using the open start for written turns. */
+function windowAt(
+  windows: readonly IAutoMovieMotionInterval[],
+  second: number,
+  closed: boolean,
+): IAutoMovieMotionInterval | undefined {
+  let first = 0;
+  let last = windows.length;
+  while (first < last) {
+    const middle = Math.floor((first + last) / 2);
+    const start = windows[middle]!.start;
+    if (start < second || (closed && start === second)) first = middle + 1;
+    else last = middle;
+  }
+  return first ? windows[first - 1] : undefined;
 }

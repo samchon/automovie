@@ -14,7 +14,7 @@ export interface IRollingPlan {
   /** Times in which a driven round side leads a root, so that no mass does. */
   readonly led: readonly IMovement.ILed[];
 
-  /** Request-scoped O(1) lookup tables built once with the plan, keyed by body -> coordinate -> intervals. */
+  /** Ordered, disjoint intervals by body and coordinate for this plan. */
   readonly index?: IRollingPlan.IIndex;
 }
 export namespace IRollingPlan {
