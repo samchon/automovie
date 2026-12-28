@@ -2,6 +2,7 @@ import type { IAutoMovieNumberTable, IAutoMovieStagingBody, IAutoMovieStagingGro
 import assert from "node:assert/strict";
 
 import { AutoMovieMotionVariation } from "../../../primitives/variation/AutoMovieMotionVariation";
+import { after } from "../../statement/after";
 import { during } from "../../statement/during";
 import type { IPlayedActs } from "./IPlayedActs";
 import { STAGE_START } from "./STAGE_START";
@@ -14,7 +15,8 @@ import { playActs } from "./playActs";
  *
  * First its numbers are drawn, as {@link checkManner} says. Then a table reads each of them by a
  * value of the manner: 0 gives the least, 1 the greatest, and the act that the manner does not name
- * has the mean. What the act must do holds every time.
+ * has the mean. The second body's own manner changes a separate cue alone. What the act must
+ * do holds every time.
  */
 export function checkVaried<Name extends string>({ seconds, gravity, props = [], body, act, numbers, holds }: checkVaried.IProps<Name>): void {
   const names: Name[] = [];
@@ -30,15 +32,23 @@ export function checkVaried<Name extends string>({ seconds, gravity, props = [],
     const { mean, spread } = numbers[name];
     return [name, { type: "table", by: "skill", rows: [{ at: 0, value: mean - spread }, { at: 1, value: mean + spread }], otherwise: mean }];
   })) as Readonly<Record<Name, IAutoMovieNumberTable>>;
+  const named = act("named", tables);
+  const beside = act("beside", tables);
+  const bodies = [...props, pair.named, pair.beside];
+  const cue = after("beside cue", STAGE_START, {
+    type: "table", by: "skill", rows: [{ at: 0, value: 0 }, { at: 1, value: seconds / 2 }], otherwise: 0,
+  });
+  const scope = during(STAGE_START, null);
   for (const [value, side] of [[0, -1], [1, 1]] as const) {
-    const named = act("named", tables);
     const played = playActs({
-      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, pair.named, pair.beside],
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies,
       statements: [
-        ...named, ...act(PAIR[1], tables),
-        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], values: [{ name: "skill", value }] }),
+        ...named, ...beside, cue,
+        AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: scope, of: [named[0].id], values: [{ name: "skill", value }] }),
+        AutoMovieMotionVariation.manner({ id: "beside mood", body: "beside", during: scope, of: [cue.id], values: [{ name: "skill", value: 1 - value }] }),
       ],
     });
+    assertNear(played.second(cue.id), value === 0 ? seconds / 2 : 0, "only the cue takes the second body's skill", 0.001);
     for (const who of PAIR) {
       holds(played, who);
       const found = read(played, who);

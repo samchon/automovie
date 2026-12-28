@@ -23,12 +23,14 @@ export function checkManner<Name extends string>({ seconds, gravity, props = [],
     return { type: "drawn", law: "even", mean, deviation: spread, per, key: name };
   };
   const numbers = Object.fromEntries(names.map((name) => [name, drawnNumber(name)])) as Readonly<Record<Name, IAutoMovieNumberDrawn>>;
+  const bodies = [...props, ...PAIR.map(body)];
+  const named = act("named", numbers);
+  const beside = act("beside", numbers);
   const measure = (seed: number) => {
-    const named = act("named", numbers);
     const played = playActs({
-      seconds, ...(gravity === undefined ? {} : { gravity }), bodies: [...props, ...PAIR.map(body)],
+      seconds, ...(gravity === undefined ? {} : { gravity }), bodies,
       statements: [
-        ...named, ...act(PAIR[1], numbers),
+        ...named, ...beside,
         AutoMovieMotionVariation.manner({ id: "mood", body: "named", during: during(STAGE_START, null), of: [named[0].id], seed }),
       ],
     });

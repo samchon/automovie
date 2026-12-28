@@ -15,6 +15,7 @@ import { onPart } from "../../internal/statement/onPart";
 import { shifted } from "../../internal/statement/shifted";
 import { STAGE_START } from "../../internal/test/staging/STAGE_START";
 import { assertNear } from "../../internal/test/staging/assertNear";
+import { checkVaried } from "../../internal/test/staging/checkVaried";
 import { compileActs } from "../../internal/test/staging/compileActs";
 import { drawActs } from "../../internal/test/staging/drawActs";
 import { findStatement } from "../../internal/test/staging/findStatement";
@@ -29,6 +30,7 @@ import { floorWays } from "../../internal/whole-body/floorWays";
 import { AutoMovieMotionExpression } from "../../templates/expression/expressive/AutoMovieMotionExpression";
 import { AutoMovieMotionReaction } from "../../templates/expression/reaction/AutoMovieMotionReaction";
 import { AutoMovieMotionPassage } from "../passage/AutoMovieMotionPassage";
+import { AutoMovieMotionPosture } from "../pose/AutoMovieMotionPosture";
 import { AutoMovieMotionReach } from "../target/AutoMovieMotionReach";
 import { AutoMovieMotionVariation } from "./AutoMovieMotionVariation";
 
@@ -37,6 +39,43 @@ useStageCompiler();
 describe("Deviations of a body and of an occasion", (): void => {
   const NARROW = { deviation: 0.01, most: 0.02 } as const;
   const WIDE = { deviation: 0.02, most: 0.06 } as const;
+
+  test.each([8, 16])("Prove each motion feature with a matching omitted act and attributed failure, %i keys", (count) => {
+    const built: string[] = [];
+    const observed: number[] = [];
+    let keys = 0;
+    checkVaried({
+      seconds: count + 1,
+      body: (id) => placeReacher({ id, length: 0.4, at: checkVaried.placed(id, ORIGIN) }),
+      numbers: { beat: checkVaried.span(0.5, "begin", "key0") },
+      act: (who, { beat }) => {
+        built.push(who);
+        const key = (index: number): AutoMovieMotionPosture.IPlay.IKey => {
+          ++keys;
+          return { when: index === 0 ? beat : 0.5, values: [{ of: "turn", value: index % 2 === 0 ? 10 : -10 }] };
+        };
+        return [AutoMovieMotionPosture.play({
+          id: checkVaried.actOf(who), from: STAGE_START, body: who, pace: { type: "keyed" },
+          keys: [key(0), ...Array.from({ length: count - 1 }, (_, i) => key(i + 1))],
+        })];
+      },
+      holds: (played, who) => {
+        for (let i = 0; i < count; ++i) {
+          const atKey = checkVaried.secondOf(played, who, "key" + i);
+          assertNear(played.value(who, "turn", atKey), i % 2 === 0 ? 10 : -10, who + " turn " + i, 0.5);
+        }
+        if (who === "beside") {
+          observed.push(checkVaried.secondOf(played, who, "key0"));
+          if (observed.length > 3)
+            assertNear(played.second("beside cue"), observed.length === 4 ? (count + 1) / 2 : 0, "scoped cue", 0.001);
+        }
+      },
+    });
+    assert.equal(observed.length, 5);
+    for (const beat of observed) assertNear(beat, 0.5, "unlisted beat", 0.001);
+    assert.deepEqual(built, ["named", "beside", "named", "beside"]);
+    assert.equal(keys, 4 * count);
+  });
 
   test.each([8, 16])("Avoid empty variation frames and repeated pose and location copies, %i calls", (count) => {
     const draft = after("when", STAGE_START, 0.25);
