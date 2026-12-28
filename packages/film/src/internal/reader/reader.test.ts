@@ -1,11 +1,18 @@
 import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
+  IAutoMovieEnvironment,
   IAutoMovieSequence,
   IAutoMovieStagedMotion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { AutoMovieFilmOperations } from "../../index";
 
 import type { IBinding } from "../binding/IBinding";
 import type { filmQueries } from "../binding/filmQueries";
@@ -496,4 +503,246 @@ test("retained ProductionReader preserves preparation findings across reused pre
   assert.equal(instanceReads, 1);
   stages.instances(envB);
   assert.equal(instanceReads, 2);
+});
+
+test("reports full shot duration for a fixed camera inside a backdrop and uses pushed positions", (): void => {
+  const origin: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
+  const identity = { x: 0, y: 0, z: 0, w: 1 } as const;
+  const makeFilm = (props: {
+    readonly position: IAutoMovieVector3;
+    readonly push?: boolean;
+  }): IAutoMovieCompilerFilm => {
+    const motion = postMotion({ x: 0, y: 0.5, z: -4 }, origin);
+    const compiledEnvironment: IAutoMovieEnvironment = {
+      id: "stage-env",
+      spaces: [],
+      placements: [
+        {
+          id: "painted-pillar",
+          entryId: "painted-pillar",
+          path: ["painted-pillar"],
+          iterations: [],
+          frame: { position: origin, rotation: identity },
+          model: null,
+          bounds: {
+            min: { x: -1, y: -1, z: -1 },
+            max: { x: 1, y: 1, z: 1 },
+          },
+          anchored: true,
+          anchoredParts: [],
+        },
+      ],
+    };
+    const members: readonly object[] = [
+      {
+        type: "environment",
+        id: "stage-env",
+        entries: [
+          {
+            id: "painted-pillar",
+            content: {
+              type: "object",
+              model: { type: "reference", target: "model", id: "pillar-model" },
+              minimumViewingDistance: 1,
+            },
+          },
+        ],
+      },
+      {
+        type: "staging",
+        id: "stage",
+        tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+        bodies: [{ id: "post", rig: { type: "rig", id: "post" } }],
+      },
+      {
+        type: "scene",
+        id: "yard",
+        name: null,
+        environment: { type: "reference", target: "environment", id: "stage-env" },
+        staging: { type: "reference", target: "staging", id: "stage" },
+      },
+      {
+        type: "shot",
+        id: "shot-1",
+        name: null,
+        scene: { type: "reference", target: "scene", id: "yard" },
+        source: {
+          start: { type: "second", seconds: 0 },
+          end: { type: "second", seconds: 1 },
+        },
+        lens: {
+          focalLength: 50,
+          sensorWidth: 36,
+          sensorHeight: 24,
+          shiftX: 0,
+          shiftY: 0,
+          near: 0.1,
+          far: 100,
+        },
+        focus: { type: "distance", metres: 4 },
+        exposure: { aperture: 4, shutter: 1 / 48, iso: 100, circleOfConfusion: 0.03 },
+        clearance: props.push
+          ? { type: "push", radius: 0.1, safe: { type: "anchor", anchor: ["safe"] } }
+          : { type: "refuse", radius: 0.1 },
+        solve: { type: "track" },
+        lightSet: null,
+        subjects: [
+          {
+            id: "hero",
+            frames: [{ type: "body", body: "post", frame: "base" }],
+            hard: null,
+            dead: null,
+          },
+        ],
+        placement: {
+          type: "fixed",
+          frame: { position: props.position, rotation: identity },
+        },
+      },
+      {
+        type: "sequence",
+        id: "edit",
+        name: null,
+        rate: { numerator: 2, denominator: 1 },
+        entries: [
+          {
+            type: "play",
+            id: "play-1",
+            shot: { type: "reference", target: "shot", id: "shot-1" },
+            trim: { type: "seconds", start: 0, duration: 1 },
+            playbackRate: 1,
+            transition: null,
+            continuity: [],
+          },
+        ],
+      },
+    ];
+    const registry: IAutoMovieCompilerRegistry = {
+      register(definition) {
+        return (context, key) => definition.execute(context, key);
+      },
+    };
+    const bind = AutoMovieFilmOperations.install(registry);
+    const context: IAutoMovieCompilerQueryContext = {
+      digest: (): string => "sha256:fixed-backdrop",
+      size: (): number => 0,
+      index: (): readonly never[] => [],
+      member(target: string, id: string, scope: readonly IAutoMovieCompilerOwner[] = []) {
+        const found = scope.length
+          ? undefined
+          : members.find((item) => {
+              const record = item as Record<string, unknown>;
+              return record.type === target && record.id === id;
+            });
+        return found
+          ? ({
+              id,
+              field: (name: string) => ({ value: (found as Record<string, unknown>)[name] }),
+            } as unknown as ReturnType<IAutoMovieCompilerQueryContext["member"]>)
+          : undefined;
+      },
+      service<Input, Output>(
+        _name: string,
+        fn: (input: Input) => Output,
+        input: Input,
+      ): Output {
+        return fn(input);
+      },
+    };
+    const request: IAutoMovieCompilerRequest = {
+      run: (_site: unknown, ask: (ctx: IAutoMovieCompilerQueryContext) => unknown) => ask(context),
+      with: (): IAutoMovieCompilerRequest => request,
+      environment: {
+        compile: () => ({ success: true, value: compiledEnvironment }),
+        display: () => ({ success: true, value: [] }),
+        instances: () => ({ success: true, value: [] }),
+        lights: () => ({ success: true, value: null }),
+        lightSets: () => ({ success: true, value: [] }),
+        anchor: ({ path }: { readonly path: readonly string[] }) =>
+          path[0] === "safe"
+            ? {
+                success: true,
+                value: {
+                  path,
+                  frame: { position: { x: 0, y: 4, z: 0 }, rotation: identity },
+                },
+              }
+            : { success: false, value: null, errors: [] },
+        collisionWorld: () => ({
+          success: true,
+          value: {
+            key: "world-1",
+            anchored: props.push
+              ? [
+                  {
+                    id: "shield",
+                    entryId: "shield",
+                    partId: "shield",
+                    anchored: true,
+                    material: "stone",
+                    frame: { position: { x: 0, y: 2.2, z: 0 }, rotation: identity },
+                    geometry: { kind: "box", halfExtents: { x: 2, y: 0.1, z: 2 } },
+                    bounds: {
+                      min: { x: -2, y: 2.1, z: -2 },
+                      max: { x: 2, y: 2.3, z: 2 },
+                    },
+                  },
+                ]
+              : [],
+            movable: [],
+          },
+        }),
+      },
+      staging: {
+        compile: () => ({
+          success: true,
+          value: {
+            motion,
+            report: {
+              id: "stage",
+              interval: motion.interval,
+              tolerance: { distance: 0.001, angle: 0.1, time: 0.001 },
+              findings: [],
+            },
+          },
+        }),
+      },
+    } as unknown as IAutoMovieCompilerRequest;
+    return bind(request);
+  };
+
+  // 1. Fixed camera inside [-1, 1]^3 over [0, 1] reports full duration [0, 1] (not [0, 0]) and stays drawable.
+  const insideFilm = makeFilm({ position: origin });
+  const prepared = insideFilm.prepare("edit");
+  assert.ok(prepared.success, "Drawable production must be preserved alongside backdrop breach");
+  const breach = (prepared.warnings ?? []).find(
+    (w) => w.segments.includes("minimumViewingDistance"),
+  );
+  assert.ok(breach !== undefined, "Expected backdrop minimumViewingDistance finding on fixed camera");
+  assert.equal(breach.severity, "error");
+  assert.deepEqual(breach.value, { start: 0, end: 1, minimumDistance: 0 });
+  const frame = prepared.value.read(0.5);
+  assert.ok(frame.success && frame.value.picture.type === "play");
+
+  // 2. Clear control: fixed camera at (0, 3, 0) stays 2 m from [-1, 1]^3 (>= 1 m limit).
+  const clearFilm = makeFilm({ position: { x: 0, y: 3, z: 0 } });
+  const clearPrep = clearFilm.prepare("edit");
+  assert.ok(clearPrep.success);
+  assert.equal(
+    (clearPrep.warnings ?? []).filter((w) => w.segments.includes("minimumViewingDistance")).length,
+    0,
+  );
+
+  // 3. Fixed camera with clearance.push: barrier at y = 2.1..2.3 stops push from safe (0,4,0) above y = 2.3
+  //    (>= 1.3 m from [-1,1]^3), so the resolved pushed camera clears the 1 m backdrop limit.
+  const pushedFilm = makeFilm({ position: origin, push: true });
+  const pushedPrep = pushedFilm.prepare("edit");
+  assert.ok(pushedPrep.success);
+  assert.equal(
+    (pushedPrep.warnings ?? []).filter((w) => w.segments.includes("minimumViewingDistance")).length,
+    0,
+  );
+  const pushedFrame = pushedPrep.value.read(0.5);
+  assert.ok(pushedFrame.success && pushedFrame.value.picture.type === "play");
+  assert.ok(pushedFrame.value.picture.view.camera.position.y > 2.2);
 });

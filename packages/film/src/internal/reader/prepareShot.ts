@@ -624,10 +624,9 @@ export function prepareShot(
       });
     }
     if (backdrops.length > 0) {
-      const cameraSamples: checkShotBackdropDistance.ICameraPathSample[] = [];
-      if (rests && fixed !== null) {
-        cameraSamples.push({ time: interval[0], position: fixed.position });
-      } else {
+      const clipStart: number = Math.max(start, interval[0]);
+      const clipEnd: number = Math.min(end, interval[1]);
+      if (clipStart <= clipEnd) {
         const keyTimes: readonly number[] =
           placement.type === "move"
             ? [start + placement.start, start + placement.end]
@@ -635,22 +634,30 @@ export function prepareShot(
               ? placement.keys.map((key) => start + key.seconds)
               : [];
         const uniqueTimes: number[] = [
-          ...new Set([interval[0], ...samples, ...keyTimes, interval[1]]),
+          ...new Set([clipStart, ...samples, ...keyTimes, clipEnd]),
         ]
           .filter((time) => covers(time))
           .sort((a, b) => a - b);
+        // Split on failed camera reads so an unavailable gap is never bridged as an invented segment.
+        const runs: checkShotBackdropDistance.ICameraPathSample[][] = [];
+        let current: checkShotBackdropDistance.ICameraPathSample[] = [];
         for (const time of uniqueTimes) {
           const posed = camera(time);
-          if (posed.success)
-            cameraSamples.push({ time, position: posed.value.camera.position });
+          if (posed.success) {
+            current.push({ time, position: posed.value.camera.position });
+          } else if (current.length > 0) {
+            runs.push(current);
+            current = [];
+          }
         }
-      }
-      if (cameraSamples.length > 0) {
-        const checked = checkShotBackdropDistance({
-          backdrops,
-          samples: cameraSamples,
-        });
-        for (const item of checked.findings) found.errors.push(item);
+        if (current.length > 0) runs.push(current);
+        for (const run of runs) {
+          const checked = checkShotBackdropDistance({
+            backdrops,
+            samples: run,
+          });
+          for (const item of checked.findings) found.errors.push(item);
+        }
       }
     }
   }
