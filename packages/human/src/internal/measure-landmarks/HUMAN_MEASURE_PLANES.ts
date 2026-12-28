@@ -6,6 +6,7 @@ import type {
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";
 import { readHumanJoint } from "../profile-loft/readHumanJoint";
+import { HUMAN_KNUCKLE_PLACE } from "./HUMAN_KNUCKLE_PLACE";
 import type { IHumanMeasurePlane } from "./IHumanMeasurePlane";
 import type { IHumanMeasureStance } from "./IHumanMeasureStance";
 
@@ -17,8 +18,6 @@ const FOREARM: Bone = ["LowerArm", "Hand"];
 const THIGH: Bone = ["UpperLeg", "LowerLeg"];
 const SHANK: Bone = ["LowerLeg", "Foot"];
 const UP: AutoMovieVector3Tuple = [0, 1, 0];
-/** Share of the third long bone of the palm at which its head begins. */
-const KNUCKLES: number = 0.874;
 
 const jointOf = (
   { joints, side = "left" }: IHumanMeasureStance,
@@ -96,7 +95,7 @@ export const HUMAN_MEASURE_PLANES = {
     ) => jointOf(stance, name));
     const line: AutoMovieVector3Tuple = V.sub(first!, last!);
     const bone: AutoMovieVector3Tuple = V.sub(middle!, wrist!);
-    return { point: V.add(wrist!, V.scale(bone, KNUCKLES)), normal: V.unit(V.cross(V.cross(line, bone), line))! };
+    return { point: V.add(wrist!, V.scale(bone, HUMAN_KNUCKLE_PLACE)), normal: V.unit(V.cross(V.cross(line, bone), line))! };
   },
   /** Upright through the heads of the first and the fifth long bone of the foot (ANSUR II #7). */
   ballOfFootCircumference: (

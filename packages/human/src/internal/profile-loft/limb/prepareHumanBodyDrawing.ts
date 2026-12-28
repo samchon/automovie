@@ -1,4 +1,5 @@
 import {
+  AutoMovieGeometryMath as M,
   AutoMovieGeometrySolidVector as V,
   AutoMovieGeometryUnitStepOperations as U,
   type AutoMovieGeometryLoftAssembly,
@@ -11,6 +12,7 @@ import type {
 } from "@automovie/interface";
 
 import { humanAcromionForward } from "../../arm/shoulder-datum/humanAcromionForward";
+import { HUMAN_KNUCKLE_PLACE } from "../../measure-landmarks/HUMAN_KNUCKLE_PLACE";
 import type { IHumanSkinForms } from "../IHumanSkinForms";
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
@@ -403,7 +405,7 @@ export namespace prepareHumanBodyDrawing {
         told,
         digits,
         arm: {
-          ...drawArm(arm, palm, detail, step, palmStep, told),
+          ...drawArm(arm, palm, detail, step, palmStep, told, drawing?.palm === undefined),
           half: arm.girdle,
         },
       };
@@ -546,6 +548,16 @@ function drawTrunk(
   };
 }
 
+// ESTIMATE across builds and ages. Space the knuckle columns as on an
+// ellipse three quarters as deep as wide. The actual palm is flatter,
+// but a full redistribution leaves large gaps over the back of the hand.
+const PALM_COLUMNS = ROUND.map((_, i) => i);
+const PALM_OFFSETS = ROUND.map((turn) => {
+  const angle = turn * Math.PI / 180;
+  const aim = M.atan2(0.75 * M.sin(angle), M.cos(angle)) * 180 / Math.PI;
+  return (aim - turn + 540) % 360 - 180;
+});
+
 /** Draw the arm, whose sketches go on into those of the palm. */
 function drawArm(
   arm: IHumanLimbTube,
@@ -554,14 +566,28 @@ function drawArm(
   step: number,
   palmStep: number,
   notes: Notes,
+  fitted: boolean,
 ): ISketch {
   const { from, to } = palm.reach;
   const rest: AutoMovieVector3Tuple[][] = [];
-  const after = placeHumanSketches(
-    palm,
-    ROUND,
+  const wristEnd = palm.reach.band?.to ?? from;
+  let previous: number | undefined;
+  let share = 0;
+  // The wrist sets the arm bearings. Turn only beyond the wrist band
+  // and finish on the survey plane, before the web narrows the palm.
+  const at = (place: number, i: number): AutoMovieVector3Tuple => {
+    if (place !== previous) {
+      previous = place;
+      share = U.smoothstepBetween(0, 1, (place - wristEnd) / (HUMAN_KNUCKLE_PLACE - wristEnd));
+    }
+    return palm.at(place, ROUND[i]! + share * PALM_OFFSETS[i]!);
+  };
+  const after = placeHumanSketches.across(
+    fitted ? { reach: palm.reach, at } : palm,
+    fitted ? PALM_COLUMNS : ROUND,
     palmStep,
     [from, to - CLOSE],
+    fitted ? [HUMAN_KNUCKLE_PLACE] : [],
     (_, row) => rest.push(row),
   );
   const { turns, end } = projectHumanWrist(arm, rest[0]!, BEFORE_PALM, notes);

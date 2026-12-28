@@ -3,8 +3,10 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { HUMAN_MEASURE_PLANES } from "../../measure-landmarks/HUMAN_MEASURE_PLANES";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { drawHumanTestBody } from "../../test/skin-rig/drawHumanTestBody";
+import { humanApproximation as within } from "../../test/skin-rig/humanApproximation";
 import { tapeHumanPoints } from "./tapeHumanPoints";
 
 /** Way between two tapes, in millimetres. */
@@ -17,6 +19,14 @@ const EDGE: number = 2;
 test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as const)(
   "the arm of %s narrows to its wrist once and widens into the hand without an edge", (name): void => {
     const { joints, body, sketches } = drawHumanTestBody(HUMAN_TEST_PEOPLE[name].params, undefined, "arm");
+    const { point, normal } = HUMAN_MEASURE_PLANES.handCircumference({ joints });
+    const knuckles = sketches.arm!.rows.find((row) => row.every((p) => Math.abs(V.dot(V.sub(p, point), normal)) < 1e-8));
+    assert.ok(knuckles, "missing row on the hand tape");
+    assert.equal(knuckles.length, 42);
+    const axis = V.unit(V.sub(joints.leftIndexProximal!, joints.leftLittleProximal!))!;
+    const back = V.cross(axis, normal);
+    const tape = tapeHumanPoints(knuckles.map((p) => [V.dot(p, axis), V.dot(p, back)]));
+    assert.ok(within.size(tape, body.handCircumference), `${tape} for ${body.handCircumference}`);
     const wrist: AutoMovieVector3Tuple = joints.leftHand!;
     const along: AutoMovieVector3Tuple = V.unit(V.sub(wrist, joints.leftLowerArm!))!;
     const side: AutoMovieVector3Tuple = V.unit(V.cross(along, [0, 0, 1]))!;
@@ -34,7 +44,7 @@ test.each(["averageWoman", "averageMan", "heavyMan", "smallWoman", "child"] as c
     });
     const told: string = girths.map((girth, i) => `${STEP * (i - 22)}: ${girth.toFixed(1)}`).join(", ");
     const least: number = girths.indexOf(Math.min(...girths));
-    assert.ok(Math.abs(girths[least]! - body.wristCircumference) <= Math.max(2, 0.005 * body.wristCircumference), `${body.wristCircumference} for ${told}`);
+    assert.ok(within.size(girths[least]!, body.wristCircumference), `${body.wristCircumference} for ${told}`);
     girths.slice(1).forEach((girth, i) => assert.ok((i < least ? girths[i]! - girth : girth - girths[i]!) > -ROWS, told));
     girths.slice(2).forEach((girth, i) => assert.ok(Math.abs(girth - 2 * girths[i + 1]! + girths[i]!) < EDGE, told));
   },
