@@ -4,11 +4,11 @@ import type { IRatio } from "./IRatio";
 
 /** List the clips above the entries at one time or left limit, from the bottom to the top. */
 export function activeLayers(
-  edit: Pick<IEdit, "layers" | "layerRuns">,
+  edit: Pick<IEdit, "layers" | "layerRuns" | "layerMinStart" | "layerMaxEnd">,
   time: IRatio,
   left: boolean,
 ): ILayerSpan[] {
-  const { layers, layerRuns } = edit;
+  const { layers, layerRuns, layerMinStart, layerMaxEnd } = edit;
   if (layers.length === 0) return [];
   function past(edge: IRatio): boolean {
     const difference: bigint = time.n * edge.d - edge.n * time.d;
@@ -19,6 +19,9 @@ export function activeLayers(
       ({ start, end }: ILayerSpan): boolean => past(start) && !past(end),
     );
   }
+  if (layerRuns.length === 0) return [];
+  if (layerMaxEnd !== undefined && past(layerMaxEnd)) return [];
+  if (layerMinStart !== undefined && !past(layerMinStart)) return [];
   const active: ILayerSpan[] = [];
   for (let r: number = 0; r < layerRuns.length; ++r) {
     const run: readonly ILayerSpan[] = layerRuns[r]!;

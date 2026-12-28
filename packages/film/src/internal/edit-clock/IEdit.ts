@@ -14,6 +14,9 @@ export interface IEdit {
    * index order, computed once in `layoutEdit` for O(L log(C / L)) lookup.
    */
   readonly layerRuns?: readonly (readonly ILayerSpan[])[];
+  /** Earliest clip start and latest clip end across all valid `layerRuns`. */
+  readonly layerMinStart?: IRatio;
+  readonly layerMaxEnd?: IRatio;
   readonly count: number;
   readonly boundaries: ReadonlyMap<number, IRatio>;
 }

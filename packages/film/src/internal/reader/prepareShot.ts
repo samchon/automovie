@@ -255,7 +255,7 @@ export function prepareShot(
   let draws: IAutoMovieFilmView["draws"] = [];
   if (stage && display) {
     draws =
-      take("scene", "The environment is drawn without its surfaces.", request.environment.display(stage)) ?? [];
+      take("scene", "The environment is drawn without its surfaces.", stages.display(stage)) ?? [];
     const set: string | null = shot.lightSet;
     if (set !== null) {
       const sets: readonly IAutoMovieEnvironmentLightSet[] | null =

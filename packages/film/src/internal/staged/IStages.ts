@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerSelection,
   IAutoMovieStagedMotion,
@@ -19,6 +20,11 @@ export interface IStages {
   environment(
     selection: IAutoMovieCompilerSelection<"environment">,
   ): ReturnType<IAutoMovieCompilerEnvironment["compile"]>;
+
+  /** Drawn placements of a compiled environment, shared across plays of one production. */
+  display(
+    environment: IAutoMovieCompiledEnvironment,
+  ): ReturnType<IAutoMovieCompilerEnvironment["display"]>;
 }
 
 export namespace IStages {

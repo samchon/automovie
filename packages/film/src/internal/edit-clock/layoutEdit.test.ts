@@ -347,3 +347,57 @@ test("activeLayers with precomputed layerRuns matches linear scan across multi-l
     }
   }
 });
+
+test("skips inactive layer runs past the global layer bounds in constant edge checks", (): void => {
+  for (const count of [8, 16]) {
+    const basePlay: typeof play = {
+      ...play,
+      playbackRate: 1,
+      trim: { type: "seconds", start: 0, duration: 4 },
+    };
+    const layerInputs = Array.from({ length: count }, (_, i) => ({
+      id: `layer-${i}`,
+      clips: [{
+        id: `clip-${i}`,
+        shot: { type: "reference" as const, target: "shot" as const, id: "s" },
+        trim: { type: "seconds" as const, start: 0, duration: 1 },
+        playbackRate: 1,
+        start: 1,
+      }],
+    }));
+    const clipSources = new Map([
+      ...sources,
+      ...Array.from({ length: count }, (_, i): [string, typeof range] => [`clip-${i}`, range]),
+    ]);
+    const laid = layoutEdit({ ...edit, entries: [basePlay], layers: layerInputs }, clipSources);
+    assert.ok(laid.success);
+    assert.equal(laid.value.layerRuns?.length, count);
+
+    let runAccesses: number = 0;
+    const trackedRuns = new Proxy(laid.value.layerRuns!, {
+      get(target, prop, receiver): unknown {
+        if (typeof prop === "string" && /^\d+$/u.test(prop)) ++runAccesses;
+        return Reflect.get(target, prop, receiver);
+      },
+    });
+    const trackedEdit = { ...laid.value, layerRuns: trackedRuns };
+
+    // Before earliest start and at/after latest end: zero run probes.
+    for (const [sec, left] of [[0.5, false], [1, true], [2, false], [3, false], [3.5, true]] as const) {
+      assert.deepEqual(activeLayers(trackedEdit, exactSeconds(sec), left), []);
+    }
+    assert.equal(runAccesses, 0);
+
+    // Positive control: inside [1, 2) and at exact left limit of 2, all N layers activate in declared order.
+    const expectedIds: string[] = Array.from({ length: count }, (_, i) => `clip-${i}`);
+    assert.deepEqual(
+      activeLayers(trackedEdit, exactSeconds(1.5), false).map((s) => s.entry.entryId),
+      expectedIds,
+    );
+    assert.deepEqual(
+      activeLayers(trackedEdit, exactSeconds(2), true).map((s) => s.entry.entryId),
+      expectedIds,
+    );
+    assert.equal(runAccesses, 2 * count);
+  }
+});

@@ -271,10 +271,18 @@ export function layoutEdit(
   const layerRuns: ILayerSpan[][] = [];
   let currentRun: ILayerSpan[] | null = null;
   let prevEnd: IRatio | null = null;
+  let layerMinStart: IRatio | undefined;
+  let layerMaxEnd: IRatio | undefined;
   for (let i: number = 0; i < layers.length; ++i) {
     const span: ILayerSpan = layers[i]!;
     const valid: boolean =
       span.start.n * span.end.d < span.end.n * span.start.d;
+    if (valid) {
+      if (layerMinStart === undefined || orderTime(span.start, layerMinStart) < 0n)
+        layerMinStart = span.start;
+      if (layerMaxEnd === undefined || orderTime(span.end, layerMaxEnd) > 0n)
+        layerMaxEnd = span.end;
+    }
     if (
       valid &&
       currentRun !== null &&
@@ -304,6 +312,8 @@ export function layoutEdit(
       ...edit,
       layers,
       layerRuns,
+      ...(layerMinStart === undefined ? {} : { layerMinStart }),
+      ...(layerMaxEnd === undefined ? {} : { layerMaxEnd }),
       display: {
         ...display,
         layers: sequence.layers.map(

@@ -12,11 +12,21 @@ import { prepareStages } from "./prepareStages";
 
 test("a motion and an environment are prepared once for all shots that share them", (): void => {
   const compiled: string[] = [];
+  const displayed: string[] = [];
+  const envOne = { id: "one" };
+  const envTwo = { id: "two" };
   const stages: IStages = prepareStages({
-    environment: { compile: (selection: IAutoMovieCompilerSelection<"environment">) => {
-      compiled.push(selection.id);
-      return { success: false, value: null, errors: [] };
-    } },
+    environment: {
+      compile: (selection: IAutoMovieCompilerSelection<"environment">) => {
+        compiled.push(selection.id);
+        const value = selection.scope?.[0]?.id === "one" ? envOne : envTwo;
+        return { success: true, value, errors: [] };
+      },
+      display: (environment: { readonly id: string }) => {
+        displayed.push(environment.id);
+        return { success: true, value: [], errors: [] };
+      },
+    },
   } as unknown as IAutoMovieCompilerRequest);
   const origin = { x: 0, y: 0, z: 0 };
   const motion: IAutoMovieStagedMotion = postMotion(origin, origin);
@@ -31,7 +41,17 @@ test("a motion and an environment are prepared once for all shots that share the
   const first: ReturnType<IStages["environment"]> = stages.environment(court("one"));
   assert.equal(stages.environment(court("one")), first);
   assert.deepEqual(compiled, ["court"]);
-  // The same name in another part of the film is another environment.
-  stages.environment(court("two"));
+  // Display projection is shared across N plays of the same compiled environment.
+  for (const count of [8, 16]) {
+    const firstDisplay = stages.display(first.value!);
+    for (let i: number = 0; i < count; ++i)
+      assert.equal(stages.display(first.value!), firstDisplay);
+  }
+  assert.deepEqual(displayed, ["one"]);
+  // Positive control: a second compiled environment projects once of its own.
+  const second: ReturnType<IStages["environment"]> = stages.environment(court("two"));
   assert.deepEqual(compiled, ["court", "court"]);
+  stages.display(second.value!);
+  stages.display(second.value!);
+  assert.deepEqual(displayed, ["one", "two"]);
 });

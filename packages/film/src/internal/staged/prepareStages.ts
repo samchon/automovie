@@ -1,4 +1,5 @@
 import type {
+  IAutoMovieCompiledEnvironment,
   IAutoMovieCompilerRequest,
   IAutoMovieStagedMotion,
 } from "@automovie/interface";
@@ -23,6 +24,8 @@ export function prepareStages(
 ): IStages {
   const motions: Map<IAutoMovieStagedMotion, IStages.IMotion> = new Map();
   const environments: Map<string, ReturnType<IStages["environment"]>> = new Map();
+  const displays: Map<IAutoMovieCompiledEnvironment, ReturnType<IStages["display"]>> =
+    new Map();
   return {
     motion: (compiled): IStages.IMotion => {
       let known: IStages.IMotion | undefined = motions.get(compiled);
@@ -46,6 +49,14 @@ export function prepareStages(
       if (!known) {
         known = request.environment.compile(selection);
         environments.set(key, known);
+      }
+      return known;
+    },
+    display: (environment): ReturnType<IStages["display"]> => {
+      let known: ReturnType<IStages["display"]> | undefined = displays.get(environment);
+      if (!known) {
+        known = request.environment.display(environment);
+        displays.set(environment, known);
       }
       return known;
     },
