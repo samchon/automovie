@@ -356,16 +356,16 @@ function readConstantVelocity(
   const vy: number = coefficients[4 * (3 * piece + 1) + 1]!;
   const vz: number = coefficients[4 * (3 * piece + 2) + 1]!;
   if (end === pieceEnd) {
-    // Reject a discontinuous terminal or knot jump right at `end`.
-    const atStart: Float64Array = new Float64Array(3);
-    const atEnd: Float64Array = new Float64Array(3);
-    Cubic.readStagedCurve(curve, start, "right", atStart);
-    Cubic.readStagedCurve(curve, end, "right", atEnd);
-    const dt: number = end - start;
+    // Reject a discontinuous terminal, knot, or repeat-seam jump right at `end` by comparing
+    // the left and right limits directly (exact at any nonzero `start`).
+    const leftEnd: Float64Array = new Float64Array(3);
+    const rightEnd: Float64Array = new Float64Array(3);
+    Cubic.readStagedCurve(curve, end, "left", leftEnd);
+    Cubic.readStagedCurve(curve, end, "right", rightEnd);
     if (
-      atEnd[0]! !== atStart[0]! + vx * dt ||
-      atEnd[1]! !== atStart[1]! + vy * dt ||
-      atEnd[2]! !== atStart[2]! + vz * dt
+      leftEnd[0]! !== rightEnd[0]! ||
+      leftEnd[1]! !== rightEnd[1]! ||
+      leftEnd[2]! !== rightEnd[2]!
     )
       return null;
   }

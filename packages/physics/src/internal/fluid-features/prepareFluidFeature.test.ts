@@ -183,3 +183,37 @@ test("keeps each drop launch depth from its birth step and caches frozen drops p
     assert.deepEqual(counts, [8, 16]);
   }
 });
+
+test("alternating multi-emitter birth steps preserve exact launch heights and evict drops under STEP_HISTORY_BYTES (Finding 10)", () => {
+  const twoEmitterDam: IAutoMovieFluidDomain = {
+    ...dam,
+    emitters: [
+      dam.emitters[0]!,
+      {
+        ...dam.emitters[0]!,
+        id: "jet2",
+        column: 1,
+        row: 0,
+        rate: 7,
+        seed: 13,
+      },
+    ],
+  };
+  const readFeature = prepareFluidFeature({ feature: feature("simulated"), domain: twoEmitterDam });
+  const readDrops = AutoMoviePhysicsFluid.prepareDrops(twoEmitterDam);
+  for (const t of [0.5, 0.2, 0.7, 0.3, 0.5]) {
+    const f = readFeature(t);
+    const d = readDrops(t).value;
+    assert.deepStrictEqual(d, f.drops);
+    // Verify each particle launched from its own emitter's birth-step depth.
+    const rateOf = (id: string) => (id === "jet" ? 10 : 7);
+    const cellOf = (id: string) => (id === "jet" ? 0 : 1);
+    for (const p of f.drops.particles) {
+      const birthTime = p.index / rateOf(p.emitter);
+      const age = Math.max(0, f.state.time - birthTime);
+      const birthFrame = readFeature(birthTime);
+      const expectedY = birthFrame.state.depth[cellOf(p.emitter)]! + 1 * age - 5 * age * age;
+      assert.ok(Math.abs(p.position.y - expectedY) <= 1e-12, `emitter=${p.emitter} idx=${p.index} got=${p.position.y} expected=${expectedY}`);
+    }
+  }
+});

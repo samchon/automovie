@@ -10,6 +10,7 @@ import { createFinding } from "../findings/createFinding";
 import { prepareFluidDrops } from "../fluid-drops/prepareFluidDrops";
 import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
+import { STEP_HISTORY_BYTES } from "../step-history/STEP_HISTORY_BYTES";
 
 /** Bind the drops of a domain to seconds of its clock, and tell a second at which they are not solved. */
 export function prepareDropsAt(
@@ -20,15 +21,39 @@ export function prepareDropsAt(
   const replay: (step: number) => IAutoMovieFluidState = prepareFluidDomainReplay(
     domain,
   );
-  let lastStep: number = -1;
-  let lastDepths: readonly number[] | null = null;
+  const { columns } = domain.grid;
+  const uniqueEmitterCells: number[] = [];
+  const emitterCellSlot: Map<number, number> = new Map();
+  for (let i: number = 0; i < domain.emitters.length; ++i) {
+    const em = domain.emitters[i]!;
+    const cell: number = em.row * columns + em.column;
+    if (!emitterCellSlot.has(cell)) {
+      emitterCellSlot.set(cell, uniqueEmitterCells.length);
+      uniqueEmitterCells.push(cell);
+    }
+  }
+  const emitterCount: number = uniqueEmitterCells.length;
+  const maxBirthEntries: number = emitterCount > 0
+    ? Math.max(16, Math.floor(STEP_HISTORY_BYTES / (16 * (emitterCount * 8 + 64))))
+    : 0;
+  const birthDepths: Map<number, Float64Array> = new Map();
   const depthAt = (cell: number, birthTime: number): number => {
     const birthStep: number = fluidDomainStep(domain, birthTime);
-    if (birthStep !== lastStep || lastDepths === null) {
-      lastDepths = replay(birthStep).depth;
-      lastStep = birthStep;
+    const slot: number | undefined = emitterCellSlot.get(cell);
+    if (slot === undefined) return replay(birthStep).depth[cell]!;
+    let entry: Float64Array | undefined = birthDepths.get(birthStep);
+    if (entry === undefined) {
+      const depth: readonly number[] = replay(birthStep).depth;
+      entry = new Float64Array(emitterCount);
+      for (let k: number = 0; k < emitterCount; ++k)
+        entry[k] = depth[uniqueEmitterCells[k]!]!;
+      if (birthDepths.size >= maxBirthEntries) {
+        const oldest: number | undefined = birthDepths.keys().next().value;
+        if (oldest !== undefined) birthDepths.delete(oldest);
+      }
+      birthDepths.set(birthStep, entry);
     }
-    return lastDepths[cell]!;
+    return entry[slot]!;
   };
   const sample: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops = prepareFluidDrops(
     domain,

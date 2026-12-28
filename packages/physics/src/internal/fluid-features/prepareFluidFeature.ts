@@ -71,37 +71,78 @@ export function prepareFluidFeature(
   // Conservative per-frame bytes: state arrays plus triangulated surface mesh
   // (up to 4 vertices/cell * 8 floats + 6 indices/cell * 4 bytes + 3 flow values).
   const frameBytes: number = size * 368 + 1024;
-  const keepsAll: boolean = !customHistory &&
-    (domain.solver.maxSteps +
-    1) * frameBytes <= STEP_HISTORY_BYTES;
+  // Compact emitter-cell-only birth depth cache so alternating birth steps never
+  // re-copy full grids or re-replay steps while staying tightly bounded in memory.
+  const uniqueEmitterCells: number[] = [];
+  const emitterCellSlot: Map<number, number> = new Map();
+  for (let i: number = 0; i < domain.emitters.length; ++i) {
+    const em = domain.emitters[i]!;
+    const cell: number = em.row * columns + em.column;
+    if (!emitterCellSlot.has(cell)) {
+      emitterCellSlot.set(cell, uniqueEmitterCells.length);
+      uniqueEmitterCells.push(cell);
+    }
+  }
+  const emitterCount: number = uniqueEmitterCells.length;
+  const maxBirthEntries: number = emitterCount > 0
+    ? Math.max(16, Math.floor(STEP_HISTORY_BYTES / (16 * (emitterCount * 8 + 64))))
+    : 0;
+  const birthDepths: Map<number, Float64Array> = new Map();
   type IKept = Pick<IAutoMovieFluidFeatureFrame, "state" | "surface" | "drops">;
-  /** The frames that were read, by their step. Alone the last one where not all fit. */
-  const kept: Map<number, IKept> = new Map();
-  let lastBirthStep: number = -1;
-  let lastBirthDepths: readonly number[] | null = null;
+  /** The frames that were read, by their step, together with their retained byte estimate. */
+  const kept: Map<number, { readonly frame: IKept; readonly bytes: number }> = new Map();
+  let retainedBytes: number = 0;
   const drops: (state: IAutoMovieFluidState) => IAutoMovieFluidDrops =
     prepareFluidDrops(domain, (cell, birthTime) => {
       const birthStep: number = fluidDomainStep(domain, birthTime);
-      const cached: IKept | undefined = kept.get(birthStep);
-      if (cached !== undefined) return cached.state.depth[cell]!;
-      if (birthStep !== lastBirthStep || lastBirthDepths === null) {
-        lastBirthDepths = replay(birthStep).depth;
-        lastBirthStep = birthStep;
+      const cached = kept.get(birthStep);
+      if (cached !== undefined) return cached.frame.state.depth[cell]!;
+      const slot: number | undefined = emitterCellSlot.get(cell);
+      if (slot === undefined) return replay(birthStep).depth[cell]!;
+      let entry: Float64Array | undefined = birthDepths.get(birthStep);
+      if (entry === undefined) {
+        const depth: readonly number[] = replay(birthStep).depth;
+        entry = new Float64Array(emitterCount);
+        for (let k: number = 0; k < emitterCount; ++k)
+          entry[k] = depth[uniqueEmitterCells[k]!]!;
+        if (birthDepths.size >= maxBirthEntries) {
+          const oldest: number | undefined = birthDepths.keys().next().value;
+          if (oldest !== undefined) birthDepths.delete(oldest);
+        }
+        birthDepths.set(birthStep, entry);
       }
-      return lastBirthDepths[cell]!;
+      return entry[slot]!;
     });
   /** The step that was asked last, and its frame. */
   let asked: number | undefined;
   let held: IKept | undefined;
   return (time: number) => {
     const step: number = fluidDomainStep(domain, time);
-    let frame: IKept | undefined = step === asked ? held : kept.get(step);
+    let frame: IKept | undefined = step === asked ? held : kept.get(step)?.frame;
     if (!frame) {
       const state: IAutoMovieFluidState = replay(step);
       // Every step behind the last one that can be reached has the same state.
-      frame = kept.get(state.step) ?? freezeFrame(state, surface(state), drops(state));
-      if (!keepsAll) kept.clear();
-      kept.set(state.step, frame);
+      const existing = kept.get(state.step);
+      if (existing !== undefined) {
+        frame = existing.frame;
+      } else {
+        frame = freezeFrame(state, surface(state), drops(state));
+        const bytes: number = frameBytes + frame.drops.particles.length * 128;
+        if (customHistory || bytes > STEP_HISTORY_BYTES) {
+          kept.clear();
+          retainedBytes = 0;
+        } else {
+          while (retainedBytes + bytes > STEP_HISTORY_BYTES && kept.size > 0) {
+            const oldestKey: number | undefined = kept.keys().next().value;
+            if (oldestKey === undefined) break;
+            const oldestEntry = kept.get(oldestKey)!;
+            kept.delete(oldestKey);
+            retainedBytes -= oldestEntry.bytes;
+          }
+        }
+        kept.set(state.step, { frame, bytes });
+        retainedBytes += bytes;
+      }
     }
     asked = step;
     held = frame;
