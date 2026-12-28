@@ -6,8 +6,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 import {
+  AutoMoviePhysicsClearance,
   AutoMoviePhysicsClearancePreparing,
-  AutoMoviePhysicsClearanceReading,
   type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
@@ -56,17 +56,14 @@ export function nearestSolid(
   });
   const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] =
     solids.map((_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 }));
+  const read = AutoMoviePhysicsClearance.prepare({ bodies, pairs });
   return (sample, point): ReturnType<ReturnType<typeof nearestSolid>> => {
     const places: Float64Array = new Float64Array(7 * (solids.length + 1));
     places.set([point.x, point.y, point.z, 0, 0, 0, 1]);
     for (const [i, { link }] of solids.entries())
       places.set(sample.frames.subarray(7 * link, 7 * link + 7), 7 * (i + 1));
     let nearest: ReturnType<ReturnType<typeof nearestSolid>> = null;
-    for (const [i, reading] of AutoMoviePhysicsClearanceReading.read({
-      bodies,
-      places,
-      pairs,
-    }).value.entries()) {
+    for (const [i, reading] of read(places).value.entries()) {
       if (
         reading === null ||
         reading.distance >= (nearest?.distance ?? Infinity)

@@ -63,6 +63,27 @@ function chain(size: number): IAutoMovieRig {
 }
 
 describe("Queries on the sample of a staged motion", (): void => {
+  test("a nearest query packs a closed surface once across moving poses", () => {
+    let reads = 0;
+    const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: {
+      type: "rig", id: "tetra", materials: [{ id: "rock" }],
+      links: [{ id: "corner", mass: null, solids: [{
+        kind: "mesh", id: "shell", material: "rock", transform: frame(0, 0, 0),
+        positions: Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0, 1),
+        indices: Uint32Array.of(0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3),
+        get closed() { ++reads; return true; },
+      }] }],
+    } }));
+    reads = 0;
+    const nearest = Sampling.prepareNearestSolid(rig);
+    const here = (x: number) => nearest(present([x, 0, 0, 0, 0, 0, 1], null), ORIGIN);
+    near(here(1)!.distance, 1, 1e-12, "first corner");
+    assert.ok(reads > 0);
+    reads = 0;
+    for (const x of [4, 2, 1]) near(here(x)!.distance, x, 1e-12, "moving corner");
+    assert.equal(reads, 0);
+  });
+
   test("a point of a rolling or turning link has the velocity of its circle at every size", (): void => {
     for (const size of [0.001, 1, 1000]) {
       // A wheel that rolls without slip has a still lowest point and a top at twice its speed.
