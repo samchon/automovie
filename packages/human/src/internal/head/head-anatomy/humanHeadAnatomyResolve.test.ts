@@ -4,7 +4,10 @@ import type { IAutoMovieHumanHeadIdentity, IAutoMovieHumanParameters } from "@au
 import { test } from "vitest";
 
 import { HUMAN_CAST } from "../../../executable/capture/people/HUMAN_CAST";
+import { humanBodyAnatomyResolve } from "../../body-anatomy/body-anatomy/humanBodyAnatomyResolve";
 import { HUMAN_MEASURE_TABLE } from "../../measure-estimate/HUMAN_MEASURE_TABLE";
+import { estimateHumanMeasures } from "../../measure-estimate/estimateHumanMeasures";
+import { readHumanMeasures } from "../../measure-estimate/readHumanMeasures";
 import { HUMAN_TEST_PEOPLE } from "../../test/people/HUMAN_TEST_PEOPLE";
 import { HUMAN_HEAD_ANATOMY_FACE } from "./HUMAN_HEAD_ANATOMY_FACE";
 import { estimateHumanHeadProfile } from "./estimateHumanHeadProfile";
@@ -111,4 +114,80 @@ test("the jaw keeps its share of the face from a child to an adult", (): void =>
   const read = Object.entries(people).map(([name, params]) => ({ name, of: share(params) / (params.body.anatomy.sex === "male" ? man! : woman!) }));
   // In the survey of growth the share lies between that of the adults and 3.5 % over it. Among adults it spreads by 5.2 %.
   assert.ok(read.every(({ of }) => of > 1 - 0.052 && of < 1.035 + 0.052), read.map(({ name, of }) => `${name} ${of.toFixed(3)}`).join(", "));
+});
+
+test.each(["averageWoman", "averageMan"] as const)("Skip unrelated body estimation on fully supplied heads — %s after restoring a missing observation", (name) => {
+  const { params } = HUMAN_TEST_PEOPLE[name];
+  const body = humanBodyAnatomyResolve(params);
+  const measured = { length: 184, cephalicIndex: 78, circumference: 540, faceWidth: 134 };
+  const read = (head: Partial<typeof measured>) => {
+    const input = { ...params, head } as IAutoMovieHumanParameters;
+    const survey = estimateHumanMeasures(
+      { ...readHumanMeasures(input), stature: body.stature },
+      body.sex,
+      params.body.ageYears,
+    );
+    const result = humanHeadAnatomyResolve(input, body);
+    assert.equal(result.length, survey.headLength.value);
+    assert.equal(result.circumference, survey.headCircumference.value);
+    assert.equal(result.cephalicIndex, head.cephalicIndex ?? 100 * survey.headBreadth.value / survey.headLength.value);
+    assert.equal(result.faceWidth, measured.faceWidth);
+    return result;
+  };
+  const initial = read(measured);
+  read({ faceWidth: measured.faceWidth });
+  read({ ...measured, circumference: 0 });
+  read({ ...measured, length: Infinity });
+  assert.deepEqual(read(measured), initial);
+});
+
+test.each([4, 8])("Skip unrelated body estimation on fully supplied heads — a fully measured head needs no further body survey across %i edits", (count) => {
+  const { params } = HUMAN_TEST_PEOPLE.averageWoman;
+  const body = humanBodyAnatomyResolve(params);
+  let surveys = 0;
+  const observed = {
+    ...params.body,
+    get anatomy() {
+      ++surveys;
+      return params.body.anatomy;
+    },
+  };
+  for (let i = 0; i < count; ++i) {
+    const head = { ...params.head, length: 180 + i, cephalicIndex: 76, circumference: 540 + i, faceWidth: 130 + i };
+    const measured = humanHeadAnatomyResolve({ ...params, body: observed, head }, body);
+    assert.deepEqual(measured, humanHeadAnatomyResolve({ ...params, head }, body));
+    assert.equal(measured.circumference, 540 + i);
+  }
+  const spent = surveys;
+  // The completion path supplies the measurements available before admission.
+  const partial = { ...params, head: { length: 185 } } as IAutoMovieHumanParameters;
+  const inferred = humanHeadAnatomyResolve({ ...partial, body: observed }, body);
+  assert.deepEqual(inferred, humanHeadAnatomyResolve(partial, body));
+  assert.ok(surveys > spent && inferred.circumference > 0);
+  assert.equal(spent, 0);
+});
+
+test.each([4, 8])("Skip unrelated body estimation on fully supplied heads — a complete profile reads predictors only to report discrepancies over %i changes", (count) => {
+  let lengths = 0;
+  let unused = 0;
+  for (let i = 0; i < count; ++i) {
+    const observed = {
+      get length() {
+        ++lengths;
+        return 186 + i;
+      },
+      cephalicIndex: 78, faceWidth: 126, faceHeight: 113, mandibularWidth: 64, minimumFrontalWidth: 102,
+    };
+    const start = lengths;
+    assert.deepEqual(estimateHumanHeadProfile(observed, 35, 0), {});
+    unused += lengths - start;
+    const before = lengths;
+    const notes: NonNullable<Parameters<typeof estimateHumanHeadProfile>[3]> = [];
+    assert.deepEqual(estimateHumanHeadProfile(observed, 35, 0, notes), {});
+    assert.ok(lengths > before && notes.length > 0);
+    const cold: typeof notes = [];
+    estimateHumanHeadProfile({ ...observed }, 35, 0, cold);
+    assert.deepEqual(notes, cold);
+  }
+  assert.equal(unused, 0);
 });
