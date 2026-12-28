@@ -79,6 +79,34 @@ test("turns a wagon's front axle and pitches its pole, and opens a limber chest 
     wagon.refuses({ frontAxle: 15 });
     const pitched = wagon.port("coupling", { drawbarPitch: 10 }).at;
     assert.ok(Math.abs(pitched[1] - start[1]) > 0.05, "pitching moves the pole tip vertically");
+
+    const wheelCenter = (spin: string, steer: number): readonly [number, number, number] => {
+      const a = wagon.port(`${spin}Mark`, { frontAxle: steer }).at;
+      const b = wagon.port(`${spin}Mark`, { frontAxle: steer, [spin]: 180 }).at;
+      return [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2];
+    };
+    const rearL0 = wheelCenter("rearLeftSpin", 0);
+    const rearR0 = wheelCenter("rearRightSpin", 0);
+    const rearL10 = wheelCenter("rearLeftSpin", 10);
+    const rearR10 = wheelCenter("rearRightSpin", 10);
+    for (let axis = 0; axis < 3; axis += 1) {
+      assert.ok(Math.abs(rearL10[axis]! - rearL0[axis]!) <= 1e-6, `rear left axis ${axis} stays fixed`);
+      assert.ok(Math.abs(rearR10[axis]! - rearR0[axis]!) <= 1e-6, `rear right axis ${axis} stays fixed`);
+    }
+    const frontL0 = wheelCenter("frontLeftSpin", 0);
+    const frontR0 = wheelCenter("frontRightSpin", 0);
+    const frontL10 = wheelCenter("frontLeftSpin", 10);
+    const frontR10 = wheelCenter("frontRightSpin", 10);
+    assert.ok(frontL0[2] > 0 && Math.abs(frontL0[2] - frontR0[2]) <= 1e-6, "front axle sits ahead of rear");
+    const pivotZ = (frontL0[2] + frontR0[2]) / 2;
+    assert.ok(Math.abs((frontL10[0] + frontR10[0]) / 2) <= 1e-6, "steered front midpoint X stays centered");
+    assert.ok(Math.abs((frontL10[2] + frontR10[2]) / 2 - pivotZ) <= 1e-6, "steered front midpoint Z stays on wheelbase");
+    const rad = (10 * Math.PI) / 180;
+    const halfTrack = frontL0[0];
+    assert.ok(Math.abs(frontL10[0] - halfTrack * Math.cos(rad)) <= 1e-5, "front left X rotates by steer");
+    assert.ok(Math.abs(frontL10[2] - (pivotZ - halfTrack * Math.sin(rad))) <= 1e-5, "front left Z rotates by steer");
+    assert.ok(Math.abs(frontR10[0] + halfTrack * Math.cos(rad)) <= 1e-5, "front right X rotates by steer");
+    assert.ok(Math.abs(frontR10[2] - (pivotZ + halfTrack * Math.sin(rad))) <= 1e-5, "front right Z rotates by steer");
   });
   readPart(Cart.part({ kind: "limber" }), (limber) => {
     limber.port("base", { chest: 45, leftSpin: 90, rightSpin: 90 });
