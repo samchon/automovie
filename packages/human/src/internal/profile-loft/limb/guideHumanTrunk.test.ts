@@ -1,6 +1,6 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
 import assert from "node:assert/strict";
-import { test } from "vitest";
+import { test, vi } from "vitest";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
@@ -63,6 +63,27 @@ test("the trunk meets both sides of the waist tangentially and reads each slope 
       assert.ok(Math.abs(drawn.radius(-1 + delta, turn) - 120) < 1e-6);
       assert.equal(drawn.radius(-0.5, 0), 120);
     }
+  }
+});
+
+test("a deep chest keeps the caliper on both sides of the sternum without searching for a new curve", () => {
+  const mark: IHumanLimbForm.ISwelling = { place: 2, direction: 90, tissue: "fold", width: 20, height: 0.3, above: 0.28, below: 0.5 };
+  const exp = vi.spyOn(M, "exp");
+  try {
+    for (const count of [8, 16]) {
+      exp.mockClear();
+      for (let i = 0; i < count; ++i)
+        assert.equal(guideHumanTrunk.sternum(mark, [0, 0, 165], [0, 150, 154 + i], [0, 300, 86], 160, 400), mark);
+      assert.equal(exp.mock.calls.length, 0);
+      for (let i = 0; i < count; ++i) {
+        const fitted = guideHumanTrunk.sternum(mark, [0, 0, 400], [0, 150, 410 + i], [0, 300, 90], 280, 420);
+        assert.equal(fitted.height, 1);
+        assert.ok(Math.abs(fitted.width * Math.PI / 180 * 280 - 42) < 1e-10);
+      }
+      assert.equal(exp.mock.calls.length, count);
+    }
+  } finally {
+    exp.mockRestore();
   }
 });
 

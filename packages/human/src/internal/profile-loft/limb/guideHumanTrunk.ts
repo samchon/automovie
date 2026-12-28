@@ -160,6 +160,38 @@ type Frame = ReturnType<typeof frameHumanLimb>;
 
 type Point = AutoMovieVector3Tuple;
 
+export namespace guideHumanTrunk {
+  /**
+   * Fit the hollow between the two pectorals before the chest is taped. The depth caliper
+   * rests on the muscles. Where putting the breastbone there too would require a sharper
+   * bend than the standing guide can make, let the muscles carry more of the depth.
+   */
+  export function sternum(
+    mark: IHumanLimbForm.ISwelling, waist: Point, chest: Point, notch: Point, radius: number, breadth: number,
+  ): IHumanLimbForm.ISwelling {
+    const span = notch[1] - waist[1];
+    const rise = chest[1] - waist[1];
+    if (!(rise > 0 && rise < span && span * TURN < Math.PI && radius > 0 && breadth > 0)) return mark;
+    const first = (chest[2] - waist[2]) / rise;
+    const next = (notch[2] - chest[2]) / (span - rise);
+    // A parabola through all three points already has room for the turn.
+    if (2 * (first - next) <= span * TURN) return mark;
+    // Integrate tan(a - TURN * y) from the waist. Both endpoints determine tan(a).
+    const angle = TURN * span;
+    const tangent = (M.exp(TURN * (notch[2] - waist[2])) - M.cos(angle)) / M.sin(angle);
+    const along = TURN * rise;
+    const room = M.cos(along) + tangent * M.sin(along);
+    if (room <= 0) return mark;
+    const excess = chest[2] - waist[2] - M.log(room) / TURN;
+    if (excess <= 0) return mark;
+    // ESTIMATE: the sternum occupies a fifth of the distance between the acromia.
+    // A tenth of the mean rib radius uses the whole layer available to the fold.
+    const share = Math.min(1, 10 * excess / radius);
+    const width = Math.min(mark.width, breadth / (10 * radius) * 180 / Math.PI);
+    return { ...mark, width: mark.width + share * (width - mark.width), height: mark.height + share * (1 - mark.height) };
+  }
+}
+
 /**
  * The seat is the most posterior support, not the centre of its section.
  * Mirroring the fitted radii alone leaves a slope from the cleft, flank
@@ -264,8 +296,8 @@ function breastbone(points: readonly Point[], onStep?: () => void): (height: num
   };
 }
 
-/** The standing outline allows ten degrees of turn over 35 mm. */
-const TURN: number = (10 * Math.PI / 180) / 35;
+/** As on the back, reserve one degree of the ten over 35 mm for the chords of the drawing. */
+const TURN: number = (9 * Math.PI / 180) / 35;
 /** Derived from 0.1 mm skin accuracy: a tenth of it bounds inclined section plane intersections. */
 const SECTION_PLANE_MARGIN: number = 0.01;
 /** Derived from 0.1 mm skin accuracy: a hundredth of it over the chest span bounds the breastbone tangent match and preserves smooth transition across the parabolic limit. */

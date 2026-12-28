@@ -21,6 +21,7 @@ import type { IHumanLimbRest } from "./IHumanLimbRest";
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { fitHumanNeckTapes } from "./fitHumanNeckTapes";
 import { frameHumanLimb } from "./frameHumanLimb";
+import { guideHumanTrunk } from "./guideHumanTrunk";
 import { layHumanBack } from "./layHumanBack";
 import { levelHumanSections } from "./levelHumanSections";
 import { measureHumanLimb } from "./measureHumanLimb";
@@ -227,7 +228,7 @@ export function layHumanNeckBase(
     if (place <= to) return rise(place);
     return sideNeck + (place - to) * (stem.place - sideNeck) / (high - to);
   };
-  const swellings: IHumanLimbForm["swellings"] = Object.fromEntries(Object.entries(form.swellings).map((
+  const swellings: Record<string, IHumanLimbForm.ISwelling> = Object.fromEntries(Object.entries(form.swellings).map((
     [name, swelling],
   ) =>
     [name, { ...swelling, place: swelling.level ? levels[swelling.level] : carry(swelling.place) }]));
@@ -290,6 +291,22 @@ export function layHumanNeckBase(
     // No person measures the trunk between the chest and the shoulders, so there the front and the sides run straight on.
     return { ...station, ...(station.place > measured && { alone: "behind" as const }), median: { ...station.median, behind: back } };
   });
+  // A fitted bust supplies its own pair of supports. Otherwise estimate the front
+  // caliper positions from the back points already found for the horizontal tapes.
+  const furrow = swellings.sternalFurrow;
+  if (furrow?.tissue === "fold" && body.sex === "male" && waist !== undefined && body.waistDepth && body.chestDepth && body.chestCircumference) {
+    const project = (place: number, depth: number): AutoMovieVector3Tuple | undefined => {
+      const behind = lower.find((s) => s.place === place)?.median?.behind;
+      if (typeof behind !== "number") return undefined;
+      const { origin, front } = frame(place);
+      return [0, origin[1], origin[2] + front[2] * behind + depth];
+    };
+    const belly = project(waist, body.waistDepth);
+    const ribs = project(measured, body.chestDepth);
+    if (belly && ribs) swellings.sternalFurrow = guideHumanTrunk.sternum(
+      furrow, belly, ribs, notch, body.chestCircumference / (2 * Math.PI), body.biacromialBreadth,
+    );
+  }
   const rear: number = behind(stem.place);
   const { girths }: IHumanLimbMeasures = measureHumanLimb(form, body);
   // The neck's own section has its tape, so it stands before its base does.
