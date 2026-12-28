@@ -1,4 +1,5 @@
 import { multiplyTurns } from "./multiplyTurns";
+import { readPrincipal } from "./readPrincipal";
 import { turnAbout } from "./turnAbout";
 
 /** Most rounds until the turn is found. */
@@ -8,23 +9,30 @@ const ROUNDS: number = 64;
  * Local `SO(3)` Newton step magnitude (radians, ~3.4 deg) below which applying
  * the quadratic Newton update leaves final shortest orientation error well
  * within the `<= 0.5 deg` (`8.727e-3 rad`) visual rotation policy even on
- * highly anisotropic or sheared point clouds (verified worst-case `<= 0.004 deg`).
+ * highly anisotropic or sheared point clouds.
  */
 const NEWTON_STOP: number = 0.06;
 
 /** Maximum accepted `SO(3)` Newton step magnitude (radians) before falling back to scalar damping. */
 const NEWTON_TRUST: number = 0.75;
 
-/** Fallback scalar-damped stopping threshold when the Hessian is indefinite. */
+/** Fallback scalar-damped stopping threshold when the Hessian is singular/semidefinite. */
 const FITS: number = 1 / 1_073_741_824;
+
+/**
+ * Relative negative-eigenvalue threshold for `H = tr(M) I - sym(M)`.
+ * A `180 deg` flip around the unit eigenvector `u` of `λ_min(H) < 0` strictly increases
+ * `tr(R S^T)` by `-2 λ_min(H) > 0`, escaping all saddle points, local minima, and near-half-turns.
+ */
+const NEGATIVE_HESSIAN: number = 1e-12;
 
 /**
  * Find the turn that brings some points of a shape nearest to their places.
  *
- * Uses exact `3x3` symmetric `SO(3)` Lie-algebra Newton steps (`H = tr(M) I - sym(M)`)
- * with Müller's scalar-damped step as trust-region fallback when the Hessian is not
- * positive definite, stopping once the quadratic Newton step certifies final shortest
- * orientation error within `<= 0.5 deg`.
+ * Uses exact `3x3` symmetric `SO(3)` Lie-algebra Newton steps (`H = tr(M) I - sym(M)`),
+ * escapes non-PSD Hessians (half-turns, near-half-turns, and saddle stationary points)
+ * via exact `180 deg` flips about the minimum eigenvector of `H`, and stops once the
+ * quadratic Newton step certifies final shortest orientation error within `<= 0.5 deg`.
  *
  * @param from Places on the shape, three numbers for each point.
  * @param to Places in the world.
@@ -135,9 +143,8 @@ export function fitTurn(
     const mx: number = m12 - m21;
     const my: number = m20 - m02;
     const mz: number = m01 - m10;
-    if (mx === 0 && my === 0 && mz === 0) break;
 
-    // Exact SO(3) Hessian H = tr(M) I - (M + M^T) / 2; solve via 3x3 Cholesky when SPD.
+    // Exact SO(3) Hessian H = tr(M) I - (M + M^T) / 2; solve via 3x3 Cholesky when strictly SPD.
     const h00: number = m11 + m22;
     const h11: number = m00 + m22;
     const h22: number = m00 + m11;
@@ -148,6 +155,7 @@ export function fitTurn(
     let sx: number = 0;
     let sy: number = 0;
     let sz: number = 0;
+    let spd: boolean = false;
     let usedNewton: boolean = false;
     if (h00 > 0) {
       const l00: number = Math.sqrt(h00);
@@ -159,6 +167,8 @@ export function fitTurn(
         const l21: number = (h12 - l20 * l10) / l11;
         const d2: number = h22 - l20 * l20 - l21 * l21;
         if (d2 > 0) {
+          spd = true;
+          if (mx === 0 && my === 0 && mz === 0) break;
           const l22: number = Math.sqrt(d2);
           const y0: number = mx / l00;
           const y1: number = (my - l10 * y0) / l11;
@@ -166,16 +176,46 @@ export function fitTurn(
           const x2: number = y2 / l22;
           const x1: number = (y1 - l21 * x2) / l11;
           const x0: number = (y0 - l10 * x1 - l20 * x2) / l00;
-          if (x0 * x0 + x1 * x1 + x2 * x2 < NEWTON_TRUST * NEWTON_TRUST) {
+          const xSq: number = x0 * x0 + x1 * x1 + x2 * x2;
+          if (xSq < NEWTON_TRUST * NEWTON_TRUST) {
             sx = x0;
             sy = x1;
             sz = x2;
             usedNewton = true;
+          } else {
+            // Clamp the strictly SPD Newton ascent direction to the trust-region radius
+            // so anisotropic twist modes advance rapidly without falling back to 1/aspect^2 scalar steps.
+            const clamp: number = NEWTON_TRUST / Math.sqrt(xSq);
+            sx = x0 * clamp;
+            sy = x1 * clamp;
+            sz = x2 * clamp;
           }
         }
       }
     }
-    if (!usedNewton) {
+    if (!spd) {
+      // Non-SPD Hessian: check if H has a strictly negative eigenvalue (saddle, local minimum, or >90 deg).
+      const mScale: number =
+        Math.abs(m00) + Math.abs(m11) + Math.abs(m22) +
+        Math.abs(m01) + Math.abs(m10) + Math.abs(m02) +
+        Math.abs(m20) + Math.abs(m12) + Math.abs(m21);
+      if (mScale === 0) break;
+      const { values, axes } = readPrincipal(
+        Float64Array.of(h00, h01, h02, 0, h11, h12, 0, 0, h22),
+      );
+      let minIdx: number = 0;
+      if (values[1] < values[minIdx]!) minIdx = 1;
+      if (values[2] < values[minIdx]!) minIdx = 2;
+      if (values[minIdx]! < -NEGATIVE_HESSIAN * mScale) {
+        // Exact 180 deg flip around the minimum eigenvector strictly increases tr(R S^T) by -2 * λ_min.
+        found = multiplyTurns(
+          [axes[minIdx]!, axes[3 + minIdx]!, axes[6 + minIdx]!, 0],
+          found,
+        );
+        continue;
+      }
+      // Positive semidefinite degenerate Hessian (e.g. collinear/planar shape) with zero skew is globally optimal.
+      if (mx === 0 && my === 0 && mz === 0) break;
       const size: number = Math.abs(m00 + m11 + m22);
       if (size === 0) break;
       sx = mx / size;

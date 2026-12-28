@@ -7,10 +7,10 @@ const { writeSineCosine } = AutoMovieGeometryBinary64Operations;
  *
  * Solves `sin(x) / x = apart / whole` for the half-angle `x ∈ [0, π]` using an
  * anchored two-branch Chebyshev closed form (`O(1)`, zero root-finding trig calls,
- * single setup `writeSineCosine`), guaranteeing 2D position error `<= 0.12%` of
- * arc length `whole` across all aspect ratios (within the `<= 0.5%` visual
- * position policy relative to local arc extent `whole`) while keeping exact taut
- * (`apart >= whole`), closed-loop (`apart <= 0`), and mirror-symmetric shapes.
+ * single setup `writeSineCosine`), with sampled worst-case 2D position error `0.119%`
+ * of arc length `whole` across 9,999 interior ratios (`r = i / 10000`), within the
+ * `<= 0.5%` visual position policy relative to local arc extent `whole`, while keeping
+ * exact taut (`apart >= whole`), closed-loop (`apart <= 0`), and mirror-symmetric shapes.
  *
  * @param whole Length of the arc (nonzero local reference extent).
  * @param apart Distance of both ends, at most `whole`.
@@ -73,7 +73,7 @@ export function layArc(
 /**
  * Anchored degree-3 Chebyshev polynomial coefficients for `x^2 / (6 d) = 1 + d (c1 + d (c2 + d c3))`
  * on `d = 1 - apart / whole ∈ (0, 0.5]`, derived for the `<= 0.5%` relative position policy
- * (worst-case 2D arc position error `0.119%` of `whole`, zero setup Newton iterations).
+ * (sampled max 2D arc position error `0.119%` of `whole` over 9,999 interior ratios; zero setup Newton iterations).
  */
 const SHALLOW_C1: number = 0.30029971305639935;
 const SHALLOW_C2: number = 0.12654910625533836;
@@ -81,7 +81,7 @@ const SHALLOW_C3: number = 0.1249829063509385;
 
 /**
  * Anchored degree-3 Chebyshev polynomial coefficients for `(π - x) / (π r / (1 + r))`
- * on `r = apart / whole ∈ (0, 0.5)` (worst-case 2D arc position error `0.119%` of `whole`).
+ * on `r = apart / whole ∈ (0, 0.5)` (sampled max 2D arc position error `0.119%` of `whole` over 9,999 ratios).
  */
 const DEEP_C1: number = 0.012724049722214192;
 const DEEP_C2: number = 1.1452943884676596;
