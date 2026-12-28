@@ -1,6 +1,9 @@
 import { nclose } from "@automovie/config";
 import assert from "node:assert/strict";
 import { test } from "vitest";
+
+import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
+import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 import { resampleProductionAudio } from "./resampleProductionAudio";
 import { resampleProductionChannels } from "./resampleProductionChannels";
 
@@ -199,7 +202,7 @@ test("resampleProductionChannels matches single-channel output bit-identically a
     [1, 48_000, 16_000],
   ] as const) {
     const inputs: Float32Array[] = makeChannels(len);
-    const shared: Float32Array[] = resampleProductionChannels(inputs, from, to);
+    const shared: Float32Array[] = resampleProductionChannels(inputs, from, to, RESAMPLE_KERNEL);
     assert.equal(shared.length, channelCount);
     for (let ch: number = 0; ch < channelCount; ++ch) {
       const single: Float32Array = resampleProductionAudio(inputs[ch]!, from, to);
@@ -212,41 +215,25 @@ test("resampleProductionChannels matches single-channel output bit-identically a
     }
   }
 
-  // Work-count guard: observing channel selection order via Proxy proves all 6 channels
-  // are convolved per shared phase (channel switches >= 6 * distinctPhases - 1), rather
-  // than resampling channel-by-channel (which switches only channelCount - 1 = 5 times).
-  const sourceChannels: Float32Array[] = makeChannels(256);
-  let lastChannel: number = -1;
-  let channelSwitches: number = 0;
-  const watched = new Proxy(sourceChannels, {
-    get(target: Float32Array[], prop: string | symbol, receiver: unknown): unknown {
-      if (typeof prop === "string" && /^\d+$/u.test(prop)) {
-        const ch: number = Number(prop);
-        if (lastChannel !== -1 && ch !== lastChannel) ++channelSwitches;
-        lastChannel = ch;
-      }
-      return Reflect.get(target, prop, receiver);
-    },
-  });
-  // 44_100 -> 48_000 has 160 distinct polyphase rows; sharing each row across 6 channels
-  // visits all 6 channels per phase (~960 channel visits).
-  const out = resampleProductionChannels(watched, 44_100, 48_000);
-  assert.equal(out.length, channelCount);
-  assert.ok(channelSwitches >= 160 * (channelCount - 1), `switches=${channelSwitches}`);
-
-  // Positive control: a 1-channel input has zero cross-channel switches.
-  lastChannel = -1;
-  channelSwitches = 0;
-  const watchedOne = new Proxy([sourceChannels[0]!], {
-    get(target: Float32Array[], prop: string | symbol, receiver: unknown): unknown {
-      if (typeof prop === "string" && /^\d+$/u.test(prop)) {
-        const ch: number = Number(prop);
-        if (lastChannel !== -1 && ch !== lastChannel) ++channelSwitches;
-        lastChannel = ch;
-      }
-      return Reflect.get(target, prop, receiver);
-    },
-  });
-  resampleProductionChannels(watchedOne, 44_100, 48_000);
-  assert.equal(channelSwitches, 0);
+  // Each polyphase tap interpolates between two neighbouring table entries.
+  // A channel-by-channel convolution reads the table again for each channel.
+  for (const length of [256, 512]) {
+    const channels = makeChannels(length);
+    let reads: number = 0;
+    const table = new Proxy(RESAMPLE_KERNEL, {
+      get(target, key) {
+        if (typeof key === "string" && /^\d+$/u.test(key)) ++reads;
+        return Reflect.get(target, key);
+      },
+    });
+    const limit: number = 2 * 160 * (2 * Math.ceil(RESAMPLE_ZERO_CROSSINGS / 0.9) + 1);
+    const shared = resampleProductionChannels(channels, 44_100, 48_000, table);
+    assert.ok(reads <= limit, `${length} frames used ${reads} kernel entries`);
+    reads = 0;
+    const separate = channels.map((channel) =>
+      resampleProductionChannels([channel], 44_100, 48_000, table)[0]!,
+    );
+    assert.ok(reads > limit, "independent channels must exceed the shared tap budget");
+    assert.deepEqual(shared, separate);
+  }
 });

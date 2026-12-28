@@ -1,6 +1,7 @@
 import type { AutoMovieIngestAudio } from "../../audio/AutoMovieIngestAudio";
 import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspection";
 import type { IWaveSource } from "./IWaveSource";
+import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { fail } from "./fail";
 import { fitWaveMatrix } from "./fitWaveMatrix";
 import { mixChannels } from "./mixChannels";
@@ -73,7 +74,7 @@ export function decodeWaveSound(
     channels:
       sampleRate === from
         ? mixed
-        : resampleProductionChannels(mixed, from, sampleRate),
+        : resampleProductionChannels(mixed, from, sampleRate, RESAMPLE_KERNEL),
     ...(findings.length === 0 ? {} : { findings }),
   };
 }

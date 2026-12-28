@@ -1,3 +1,4 @@
+import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { resampleProductionChannels } from "./resampleProductionChannels";
 
 /**
@@ -18,5 +19,5 @@ export function resampleProductionAudio(
   from: number,
   to: number,
 ): Float32Array {
-  return resampleProductionChannels([source], from, to)[0]!;
+  return resampleProductionChannels([source], from, to, RESAMPLE_KERNEL)[0]!;
 }

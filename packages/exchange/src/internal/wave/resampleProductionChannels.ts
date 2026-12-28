@@ -1,4 +1,3 @@
-import { RESAMPLE_KERNEL } from "./RESAMPLE_KERNEL";
 import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
 
 /**
@@ -12,6 +11,7 @@ import { RESAMPLE_ZERO_CROSSINGS } from "./RESAMPLE_ZERO_CROSSINGS";
  * 1983, §3.3). Convolve one phase at a time across every channel while keeping
  * exact left-to-right accumulation and `sum * scale` rounding order.
  *
+ * @param kernel Samples from zero through the final zero crossing, uniformly spaced.
  * @reference [torchaudio](https://github.com/pytorch/audio): the convolution phase by
  * phase
  */
@@ -19,6 +19,7 @@ export function resampleProductionChannels(
   channels: readonly Float32Array[],
   from: number,
   to: number,
+  kernel: Float64Array,
 ): Float32Array[] {
   const channelCount: number = channels.length;
   if (channelCount === 0) return [];
@@ -27,7 +28,7 @@ export function resampleProductionChannels(
     if (channels[ch]!.length !== sourceLength)
       return channels.map(
         (channel: Float32Array): Float32Array =>
-          resampleProductionChannels([channel], from, to)[0]!,
+          resampleProductionChannels([channel], from, to, kernel)[0]!,
       );
   }
 
@@ -47,14 +48,14 @@ export function resampleProductionChannels(
   const scale: number = Math.min(1, to / from) * 0.9;
   const reach: number = Math.ceil(RESAMPLE_ZERO_CROSSINGS / scale);
   const density: number =
-    (RESAMPLE_KERNEL.length - 1) / RESAMPLE_ZERO_CROSSINGS;
+    (kernel.length - 1) / RESAMPLE_ZERO_CROSSINGS;
 
   /** Linearly interpolate within the windowed sinc's open support. */
   function kernelWeight(distance: number): number {
     const at: number = distance * density;
     const entry: number = Math.floor(at);
-    const left: number = RESAMPLE_KERNEL[entry]!;
-    return left + (at - entry) * (RESAMPLE_KERNEL[entry + 1]! - left);
+    const left: number = kernel[entry]!;
+    return left + (at - entry) * (kernel[entry + 1]! - left);
   }
 
   // Reduce the rate pair by Euclid's algorithm.
