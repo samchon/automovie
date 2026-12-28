@@ -4,6 +4,40 @@ import { describe, test } from "vitest";
 import { searchShortestPaths } from "./searchShortestPaths";
 
 describe("searchShortestPaths", (): void => {
+  test("a shorter offer replaces a live entry without stale distance probes", () => {
+    const reads = [4, 8].map((count) => {
+      let probes = 0;
+      const values = new Float64Array(2);
+      const distances: Float64Array<ArrayBuffer> = new Proxy(values, {
+        get(target, key) {
+          if (key === "fill") return (value: number) => {
+            target.fill(value);
+            return distances;
+          };
+          if (key === "0" || key === "1") ++probes;
+          return Reflect.get(target, key, target);
+        },
+      });
+      const settled: number[] = [];
+      const improvements: number[] = [];
+      searchShortestPaths({
+        count: 2, distances,
+        sources: Array.from({ length: count }, (_, i) => ({ node: 0, distance: count - i })),
+        edges: (node, offer) => {
+          if (node === 0)
+            for (let i = count; i >= 1; --i) offer(1, i);
+        },
+        settled: (node) => settled.push(node),
+        reached: (node) => improvements.push(values[node]!),
+      });
+      assert.deepEqual([...values], [1, 2]);
+      assert.deepEqual(settled, [0, 1]);
+      assert.deepEqual(improvements, Array.from({ length: count }, (_, i) => count + 1 - i));
+      return probes;
+    });
+    assert.deepEqual(reads, [8, 16]);
+  });
+
   // A cycle 0-1-2-3-4-0 whose edge 4-0 is as long as the way round through 1.
   const links: readonly (readonly [number, number, number])[] = [
     [0, 1, 1],

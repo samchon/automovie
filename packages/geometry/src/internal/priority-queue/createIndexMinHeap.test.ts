@@ -4,6 +4,26 @@ import type { IIndexMinHeap } from "./IIndexMinHeap";
 import { createIndexMinHeap } from "./createIndexMinHeap";
 
 describe("createIndexMinHeap", () => {
+  test("indexed decreases leave exactly one key per node across ties and reuse", () => {
+    for (const n of [16, 32]) {
+      const slots = new Uint32Array(n);
+      const heap = createIndexMinHeap(slots);
+      for (let i = n - 1; i >= 0; --i) heap.push(i + n, i);
+      for (let i = n - 1; i >= 0; --i) {
+        heap.push(i % 2, i);
+        heap.push(n, i);
+        assert.equal(heap.size(), n);
+      }
+      for (let i = 0; i < n; ++i) {
+        const expected = (2 * i) % n + Math.floor(2 * i / n);
+        assert.equal(heap.pop(), expected);
+        assert.equal(slots[expected], 0);
+      }
+      heap.push(5, 1);
+      assert.equal(heap.pop(), 1);
+    }
+  });
+
   test("returns entries by key and then by index, whatever order they came in", () => {
     // 37 generates the residues modulo 101, so every index comes once and the
     // keys repeat seven at a time.

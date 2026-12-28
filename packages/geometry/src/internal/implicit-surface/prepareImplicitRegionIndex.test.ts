@@ -215,6 +215,84 @@ function assertSameProjection(
 }
 
 describe("prepareImplicitRegionIndex", (): void => {
+  test("sparse fields clear no rectangle of partner and cluster flags on a new pose", () => {
+    const rest = bone([0, 0, 0], turn([1, 0, 0], 0));
+    const cleared = [4, 8].map((n) => {
+      const size = n * 32;
+      const positions = new Float64Array(3 * size);
+      for (let v = 0; v < size; ++v) positions[3 * v] = v;
+      const field: IAutoMovieImplicitRegion = {
+        alphas: [], betas: [], centres: [], radius: 1, bounds: [-1, -1, -1, size, 1, 1],
+      };
+      const projector = prepareImplicitRegions({
+        regions: [field, ...Array.from({ length: n }, (_, i) => ({
+          ...field, bounds: [32 * i, -1, -1, 32 * i + 31, 1, 1],
+        }))],
+        carriers: new Int32Array(n + 1),
+        pairs: Array.from({ length: n }, (_, i) => [0, i + 1] as const),
+        restBones: [rest], restPositions: positions, vertexRegions: new Int32Array(size), clearance: 0,
+      }, {
+        gridOf: () => () => 0,
+        geodesicToPartner: () => null, regionTrisOf: () => null,
+        surfaceFactoryOf: () => null, restSurfaceOf: () => null,
+      }).instantiate();
+      assert.ok(projector.place([rest]));
+      let bytes = 0;
+      const fill = Uint8Array.prototype.fill;
+      try {
+        Uint8Array.prototype.fill = function (value, start, end) {
+          if (value === 0) bytes += this.length;
+          fill.call(this, value, start, end);
+          return this;
+        };
+        projector.forEachShift(positions, () => assert.fail("a zero field cannot move a vertex"));
+      } finally {
+        Uint8Array.prototype.fill = fill;
+      }
+      return bytes;
+    });
+    assert.deepEqual(cleared, [0, 0]);
+  });
+
+  test("field-only contacts survive 256 and 512 simultaneous partners in one or more leaves", () => {
+    const rotation = turn([1, 0, 0], 0);
+    const fixed = bone([0, 0, 0], rotation);
+    const field: IAutoMovieImplicitRegion = {
+      alphas: [], betas: [], centres: [], radius: 1, bounds: [-1, -1, -1, 1, 1, 1],
+    };
+    for (const size of [1, 64]) {
+      const positions = new Float64Array(3 * size);
+      for (let v = 0; v < size; ++v) positions[3 * v + 1] = v / size;
+      const counts = [1, 255, 256, 257, 512].map((n) => {
+        const projector = prepareImplicitRegions({
+          regions: Array.from({ length: n + 1 }, () => field),
+          carriers: Array.from({ length: n + 1 }, (_, i) => i === 1 ? 1 : 0),
+          pairs: Array.from({ length: n }, (_, i) => [0, i + 1] as const),
+          restBones: [fixed, fixed], restPositions: positions,
+          vertexRegions: new Int32Array(size), clearance: 0,
+        }, {
+          gridOf: (r) => (x, _y, _z, gradient) => {
+            if (gradient) gradient.set([r === 1 ? 1 : 0, 0, 0]);
+            return r === 1 ? 0.5 + x : r === 0 ? 0.5 : 0;
+          },
+          geodesicToPartner: () => null, regionTrisOf: () => null,
+          surfaceFactoryOf: () => null, restSurfaceOf: () => null,
+        }).instantiate();
+        let count = 0;
+        for (const offset of [1 / 16, 0, 1 / 32]) {
+          assert.ok(projector.place([fixed, bone([-offset, 0, 0], rotation)]));
+          projector.forEachShift(positions, (v, dx, dy, dz) => {
+            assert.equal(v, count % size);
+            assert.deepEqual([dx, dy, dz], [-offset, 0, 0]);
+            ++count;
+          });
+        }
+        return count;
+      });
+      assert.deepEqual(counts, Array(5).fill(2 * size));
+    }
+  });
+
   test("sharing the mesh index across preparations is bit-identical", (): void => {
     const world = fixture(0.07);
     const independentA = prepareImplicitRegions(world.input).instantiate();
