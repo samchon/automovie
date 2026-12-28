@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeHospitalBed as HospitalBed } from "./AutoMovieArchetypeHospitalBed";
@@ -57,8 +58,8 @@ test("drops either rail of a hospital bed level with its mattress", (): void =>
     bed.locks({ brake: 1 }, { brake: 1, caster1Roll: 10 });
   }));
 
-// Open until a staging tells that its keys pull a joint out of a catch that has not let go.
-test.todo("holds a raised rail of a hospital bed until its release lets go");
+test("holds a raised rail of a hospital bed until its release lets go", () =>
+  assertPartPlay.catchAtRest(HospitalBed.part(), "leftRailDrop", 0.15, "leftRailRelease"));
 
 test("refuses a hospital bed whose rails have no thickness", (): void =>
   refusePart(HospitalBed.part({ overallWidth: 0.91 }), /positive/));

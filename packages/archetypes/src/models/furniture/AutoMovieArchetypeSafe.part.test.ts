@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartPlay } from "../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../internal/test/archetypes/readPart";
 import { refusePart } from "../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeSafe as Safe } from "./AutoMovieArchetypeSafe";
@@ -65,5 +66,5 @@ test("stands a hollow safe with its shelves", (): void => {
   refusePart(Safe.part({ wall: 22 * INCH }), /positive/);
 });
 
-// Open until a staging tells that its keys pull a joint out of a catch that has not let go.
-test.todo("holds the shut door of a safe until its lever has drawn the bolts");
+test("holds the shut door of a safe until its lever has drawn the bolts", () =>
+  assertPartPlay.catchAtRest(Safe.part(), "door", 30, "handle", 90, { combination: 1 }));

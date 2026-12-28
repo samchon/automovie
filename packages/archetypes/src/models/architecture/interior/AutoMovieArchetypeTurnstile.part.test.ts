@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { refusePart } from "../../../internal/test/archetypes/refusePart";
 import { AutoMovieArchetypeTurnstile as Turnstile } from "./AutoMovieArchetypeTurnstile";
@@ -38,8 +39,8 @@ test("opens both leaves of a flap gate away from the person who enters", (): voi
     gate.refuses({ ...open, leftPaddleLeaf: 90.1 }, { ...open, rightPaddleLeaf: -0.1 });
   }));
 
-// Open until a staging tells that its keys pull a joint out of a catch that has not let go.
-test.todo("holds the arm of a tripod until a card lets it go");
+test("holds the arm of a tripod until a card lets it go", () =>
+  assertPartPlay.catchAtRest(Turnstile.part({ kind: "tripod" }), "barrierArm", 120, "release"));
 
 test("refuses a gate whose rounded ends are longer than its cabinet", (): void =>
   refusePart(Turnstile.part({ kind: "tripod", endRadius: 0.5 }), /positive/));

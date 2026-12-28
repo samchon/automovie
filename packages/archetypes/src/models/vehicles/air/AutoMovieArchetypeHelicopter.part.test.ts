@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { shiftPartPort } from "../../../internal/test/archetypes/shiftPartPort";
@@ -167,5 +168,5 @@ test("builds a helicopter to the rotor that its author states", (): void =>
     Helicopter.part({ rotor: 8, mass: 700, build: { mainRotor: { blades: 4, pitch: 12.5 } } }),
   ));
 
-// Open until the part-model compile keeps a coupling that holds a range by another control.
-test.todo("holds a shut helicopter door until its handle is pulled");
+test("holds a shut helicopter door until its handle is pulled", () =>
+  assertPartPlay.catchAtRest(Helicopter.part(), "leftRearDoor", 40, "leftRearDoorRelease"));

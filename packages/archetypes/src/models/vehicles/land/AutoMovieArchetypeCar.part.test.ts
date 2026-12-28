@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { readPart } from "../../../internal/test/archetypes/readPart";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
@@ -58,8 +59,8 @@ test("steers front wheels from the wheel, opens closures and supports cockpit co
     car.refuses({ driverDoor: -1 }, { bonnet: -1 });
   }));
 
-// Open until the part-model compile enforces catch couplings when pulling a shut door.
-test.todo("holds a shut car door until its handle is released");
+test("holds a shut car door until its handle is released", () =>
+  assertPartPlay.catchAtRest(Car.part({ kind: "sedan" }), "driverDoor", 40, "driverDoorRelease"));
 
 test("omits reclining seat-back hinges when recline is zero and preserves low/high detail", (): void => {
   readPart(Car.part({ kind: "sedan", recline: 0 }), (car) => {

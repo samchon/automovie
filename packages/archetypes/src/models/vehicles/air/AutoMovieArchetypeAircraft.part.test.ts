@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IPartFixture } from "../../../internal/test/archetypes/IPartFixture";
+import { assertPartPlay } from "../../../internal/test/archetypes/assertPartPlay";
 import { assertTriple } from "../../../internal/test/archetypes/assertTriple";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { shiftPartPort } from "../../../internal/test/archetypes/shiftPartPort";
@@ -196,5 +197,5 @@ test("poses a detailed aircraft as the plain one", (): void => {
   }
 });
 
-// Open until the part-model compile keeps a coupling that holds a range by another control.
-test.todo("holds a shut aircraft door until its handle is pulled");
+test("holds a shut aircraft door until its handle is pulled", () =>
+  assertPartPlay.catchAtRest(Aircraft.part(), "leftDoor", 40, "leftDoorRelease"));
