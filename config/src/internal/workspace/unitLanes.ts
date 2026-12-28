@@ -19,6 +19,10 @@ export function unitLanes(
       return { folder, name: "@automovie/" + id };
     });
   }
-  lanes.rest = members.filter(({ folder }) => folder !== "website" && !assigned.has(folder));
+  lanes.rest = members.filter(({ folder }) => folder !== "website" && !assigned.has(folder))
+    .map(({ folder }) => ({
+      folder,
+      name: folder === "packages/cli" ? "automovie" : "@automovie/" + folder.split("/").at(-1),
+    }));
   return lanes;
 }

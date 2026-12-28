@@ -4,6 +4,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { test } from "vitest";
 
+import { judgeUnitLane } from "../ledger/judgeUnitLane.ts";
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { readWorkspaceMembers } from "./readWorkspaceMembers.ts";
 import { unitLanes } from "./unitLanes.ts";
@@ -12,6 +13,10 @@ test("every member with tests runs in exactly one lane", (): void => {
   const root = findWorkspaceRoot(process.cwd());
   const members = readWorkspaceMembers(root).filter(({ folder }) => folder !== "website");
   const lanes = unitLanes(members);
+  const renamed = { folder: "packages/host", name: "@automovie/renamed" };
+  const rest = unitLanes([renamed]).rest!;
+  assert.match(judgeUnitLane("rest", [{ ...rest[0]!, actual: renamed.name }], [], new Map()).join(),
+    /Expected @automovie\/host, found @automovie\/renamed/u);
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/test-run.yml"), "utf8");
   const matrix = workflow.match(/suite: \[([^\]]+)\]/u)![1]!.split(", ");
   assert.deepEqual(matrix, Object.keys(lanes));
