@@ -9,6 +9,7 @@ import { describe, test } from "vitest";
 
 import { AutoMovieGeometryModel } from "../../model/AutoMovieGeometryModel";
 import type { IAutoMovieGeometryPartCompiled } from "../../model/IAutoMovieGeometryPartCompiled";
+import type { IAutoMovieGeometryPartPoseReader } from "../../model/IAutoMovieGeometryPartPoseReader";
 
 const port = (x: number, y: number, z: number): IAutoMoviePartPort => ({
   frame: { xyz: [x, y, z], xyzw: [0, 0, 0, 1] },
@@ -136,22 +137,28 @@ describe("preparePartReader", () => {
 
     for (let i: number = 0; i < 8; ++i) {
       const angle: number = i * 10;
-      const expectedPose = baselineReader.value.pose({ hinge: angle, c0: 0.5 });
-      const actualPose = trackedReader.value.pose({ hinge: angle, c0: 0.5 });
+      const expectedPose: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+        baselineReader.value.pose({ hinge: angle, c0: 0.5 });
+      const actualPose: ReturnType<IAutoMovieGeometryPartPoseReader["pose"]> =
+        trackedReader.value.pose({ hinge: angle, c0: 0.5 });
       if (!expectedPose.success || !actualPose.success) {
         assert.fail("Expected poses to succeed.");
       }
       assert.deepEqual(actualPose.value, expectedPose.value);
 
-      const expectedSolids = baselineReader.value.solids({ hinge: angle });
-      const actualSolids = trackedReader.value.solids({ hinge: angle });
+      const expectedSolids: ReturnType<IAutoMovieGeometryPartPoseReader["solids"]> =
+        baselineReader.value.solids({ hinge: angle });
+      const actualSolids: ReturnType<IAutoMovieGeometryPartPoseReader["solids"]> =
+        trackedReader.value.solids({ hinge: angle });
       if (!expectedSolids.success || !actualSolids.success) {
         assert.fail("Expected solids to succeed.");
       }
       assert.deepEqual(actualSolids.value, expectedSolids.value);
 
-      const expectedLoad = baselineReader.value.driveInertia("hinge");
-      const actualLoad = trackedReader.value.driveInertia("hinge");
+      const expectedLoad: ReturnType<IAutoMovieGeometryPartPoseReader["driveInertia"]> =
+        baselineReader.value.driveInertia("hinge");
+      const actualLoad: ReturnType<IAutoMovieGeometryPartPoseReader["driveInertia"]> =
+        trackedReader.value.driveInertia("hinge");
       if (!expectedLoad.success || !actualLoad.success) {
         assert.fail("Expected driveInertia to succeed.");
       }

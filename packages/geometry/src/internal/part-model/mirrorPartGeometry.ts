@@ -87,21 +87,10 @@ export function mirrorPartGeometry(
         plane,
         across,
       );
-      const transform =
-        across === "y" && solid.kind === "cone"
-          ? {
-              position: mirroredFrame.translation,
-              rotation: {
-                x: -mirroredFrame.rotation.y,
-                y: mirroredFrame.rotation.x,
-                z: mirroredFrame.rotation.w,
-                w: -mirroredFrame.rotation.z,
-              },
-            }
-          : {
-              position: mirroredFrame.translation,
-              rotation: mirroredFrame.rotation,
-            };
+      const transform = {
+        position: mirroredFrame.translation,
+        rotation: mirroredFrame.rotation,
+      };
       if (solid.kind !== "hull") {
         return { ...solid, transform };
       }
