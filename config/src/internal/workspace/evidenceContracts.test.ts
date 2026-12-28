@@ -11,7 +11,8 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { pathToFileURL } from "node:url";
-import { test } from "vitest";
+import { API } from "typescript/sync";
+import { onTestFinished, test } from "vitest";
 
 import { findWorkspaceRoot } from "./findWorkspaceRoot.ts";
 import { statementCitationErrors } from "./statementCitationErrors.ts";
@@ -219,17 +220,28 @@ test("gives the core models one claim in either order", () => {
 });
 
 test("refuses a true statement that cites a missing case", () => {
+  const api = new API({ cwd: process.cwd() });
+  onTestFinished(() => api.close());
   const tests = (file: string): string | undefined => file === "src/Block.test.ts" ? 'test("fits", () => {});' : undefined;
   const statement = "## @evidence page.md#ports\n\n`src/Block.test.ts#fits`\n\n- satisfied: true\n";
-  assert.deepEqual(statementCitationErrors(statement, tests), []);
-  assert.deepEqual(statementCitationErrors(statement.replace("fits", "lost"), tests),
+  assert.deepEqual(statementCitationErrors(api, statement, tests), []);
+  assert.deepEqual(statementCitationErrors(api, statement.replace("fits", "lost"), tests),
     ["Missing case src/Block.test.ts#lost"]);
-  assert.deepEqual(statementCitationErrors(statement, () => undefined), ["Missing test file src/Block.test.ts"]);
+  assert.deepEqual(statementCitationErrors(api, statement, () => undefined), ["Missing test file src/Block.test.ts"]);
+  for (const source of [
+    '// test("fits", () => {});',
+    'test.skip("fits", () => {});',
+    'describe.skip("shape", () => { it("fits", () => {}); });',
+    'const sample = `test("fits", () => {});`;',
+  ])
+    assert.deepEqual(statementCitationErrors(api, statement, () => source), ["Missing case src/Block.test.ts#fits"]);
 });
 
 test("accepts a false statement that names a case as missing", () => {
+  const api = new API({ cwd: process.cwd() });
+  onTestFinished(() => api.close());
   const statement = "## @evidence page.md#ports\n\nMissing `src/Block.test.ts#fits`.\n\n- satisfied: false\n";
-  assert.deepEqual(statementCitationErrors(statement, () => undefined), []);
+  assert.deepEqual(statementCitationErrors(api, statement, () => undefined), []);
 });
 
 test("the checker requires both answers once on each public function and method", async (): Promise<void> => {

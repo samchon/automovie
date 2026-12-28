@@ -1,5 +1,9 @@
+import * as ts from "typescript/ast";
+import type { API } from "typescript/sync";
+
 /** Check file and file#case citations in satisfied declaration clauses. Missing work can be named in a false clause. */
 export function statementCitationErrors(
+  api: API,
   statement: string,
   readTest: (file: string) => string | undefined,
 ): string[] {
@@ -12,11 +16,31 @@ export function statementCitationErrors(
       const source = file.split("/").includes("..") ? undefined : readTest(file);
       if (source === undefined) errors.push("Missing test file " + file);
       else if (title !== undefined) {
-        const cases = source.matchAll(/\b(?:test|it)(?:\.\w+)*\(\s*["'\x60]([^\r\n]+?)["'\x60]\s*,/gu);
-        if (!Array.from(cases).some((entry) => entry[1] === title))
-          errors.push("Missing case " + file + "#" + title);
+        const parsed = api.createSourceFile(file, source);
+        try {
+          if (!hasCase(parsed.sourceFile, title)) errors.push("Missing case " + file + "#" + title);
+        } finally {
+          parsed.dispose();
+        }
       }
     }
   }
   return errors;
+}
+
+/** A title in a comment, string, skipped suite or skipped case is not a registration. */
+function hasCase(node: ts.Node, title: string): boolean {
+  if (ts.isCallExpression(node)) {
+    let target = node.expression;
+    while (ts.isPropertyAccessExpression(target)) {
+      if (!ts.isIdentifier(target.name) || !["concurrent", "sequential", "only"].includes(target.name.text))
+        return false;
+      target = target.expression;
+    }
+    if (ts.isIdentifier(target) && (target.text === "test" || target.text === "it")) {
+      const name = node.arguments[0];
+      return node.arguments.length > 1 && !!name && ts.isStringLiteralLikeNode(name) && name.text === title;
+    }
+  }
+  return node.forEachChild((child) => hasCase(child, title) || undefined) === true;
 }

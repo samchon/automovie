@@ -37,22 +37,28 @@ jobs:
           import fs from "node:fs";
           import path from "node:path";
           import { statementCitationErrors } from "./config/src/internal/workspace/statementCitationErrors.ts";
-          const names = ["archetypes", "environments"];
-          for (const name of names) {
-            const root = "packages/" + name + "/";
-            const directory = root + "predicate";
-            if (!fs.existsSync(directory)) continue;
-            const local = (file) => {
-              const target = file.startsWith("packages/") ? file : root + file;
-              return fs.existsSync(target) ? fs.readFileSync(target, "utf8") : undefined;
-            };
-            for (const file of fs.readdirSync(directory, { recursive: true })) {
-              if (!file.endsWith(".md")) continue;
-              const statement = path.join(directory, file);
-              for (const error of statementCitationErrors(fs.readFileSync(statement, "utf8"), local)) {
-                console.error(statement, error);
-                process.exitCode = 1;
+          import { API } from "typescript/sync";
+          const api = new API({ cwd: process.cwd() });
+          try {
+            const names = ["archetypes", "environments"];
+            for (const name of names) {
+              const root = "packages/" + name + "/";
+              const directory = root + "predicate";
+              if (!fs.existsSync(directory)) continue;
+              const local = (file) => {
+                const target = file.startsWith("packages/") ? file : root + file;
+                return fs.existsSync(target) ? fs.readFileSync(target, "utf8") : undefined;
+              };
+              for (const file of fs.readdirSync(directory, { recursive: true })) {
+                if (!file.endsWith(".md")) continue;
+                const statement = path.join(directory, file);
+                for (const error of statementCitationErrors(api, fs.readFileSync(statement, "utf8"), local)) {
+                  console.error(statement, error);
+                  process.exitCode = 1;
+                }
               }
             }
+          } finally {
+            api.close();
           }
           '@ | node --input-type=module
