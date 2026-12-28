@@ -31,8 +31,9 @@ import { relativeFile } from "./relativeFile.ts";
  * with the diagnostic reports that dead workers left in the folder.
  *
  * @param folder The run's own output folder.
+ * @param output The Actions step output file shared by the packages in this job.
  */
-export function createUnitLedger(folder: string): Reporter {
+export function createUnitLedger(folder: string, output?: string): Reporter {
   const ledger: string = path.join(folder, "units.jsonl");
   let log: (line: string) => void = () => {};
   function record(row: IUnitRow): void {
@@ -50,7 +51,7 @@ export function createUnitLedger(folder: string): Reporter {
     },
     onTestCaseResult: (test: TestCase): void => record(createTestRow(test)),
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
-    onTestRunEnd(modules: readonly TestModule[]): void {
+    onTestRunEnd(modules, unhandled, reason): void {
       const rows: IUnitRow[] = readJsonLines<IUnitRow>(ledger);
       // A stopped worker can leave Vitest a result without its finish event.
       // Keep every streamed verdict even if the final module still says pending.
@@ -71,9 +72,15 @@ export function createUnitLedger(folder: string): Reporter {
           rows.push(row);
         }
       }
-      for (const line of describeUnits(rows)) log(line);
+      const { lines, recap } = describeUnits(rows);
+      for (const line of lines) log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
+      if (output) {
+        const member = path.basename(folder);
+        if (!/^[a-z0-9_-]+$/iu.test(member)) throw new Error("Invalid unit ledger package name.");
+        fs.appendFileSync(output, `unit_${member}=${reason} | ${recap} | ${unhandled.length} unhandled errors\n`);
+      }
     },
   };
 }

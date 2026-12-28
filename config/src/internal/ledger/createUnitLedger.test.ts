@@ -121,7 +121,7 @@ test("the ledger keeps setup and teardown errors with the file, apart from case 
     ],
   });
   const row: IUnitRow = createModuleRow(module);
-  const lines: string[] = describeUnits([row, ...Array.from(module.children.allTests(), createTestRow)]);
+  const { lines } = describeUnits([row, ...Array.from(module.children.allTests(), createTestRow)]);
   const causes: string[] = [
     "walk > steps: HookTimeoutError: Hook timed out in 10000ms. at src/walk.test.ts:28:3",
     "walk > steps: Error: cleanup failed at src/release.ts:6:5",
@@ -142,7 +142,7 @@ test("the ledger preserves file errors without tests and drops superseded diagno
   Object.assign(module, { errors: () => [{ name: "SyntaxError", message: "invalid expression" }] });
   const row: IUnitRow = createModuleRow(module);
   assert.equal(row.reason, "SyntaxError: invalid expression");
-  assert.equal(describeUnits([row]).at(-1), "Suite failure: src/load.test.ts > SyntaxError: invalid expression");
+  assert.equal(describeUnits([row]).lines.at(-1), "Suite failure: src/load.test.ts > SyntaxError: invalid expression");
   const retried: IUnitRow = createModuleRow(reported("load.test.ts", "passed", { loads: "passed" }));
   assert.deepEqual(describeUnits([row, retried]), describeUnits([retried]));
   const failed: TestModule = reported("own.test.ts", "failed", { own: "failed" });

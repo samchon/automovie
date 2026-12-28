@@ -4,6 +4,33 @@ import { test } from "vitest";
 import type { IUnitRow } from "./IUnitRow";
 import { describeUnits } from "./describeUnits.ts";
 
+test("the job recap keeps the final file and case totals when the log loses its opening lines", () => {
+  const file = "suite.test.ts";
+  const rows: IUnitRow[] = [
+    { file, state: "not run" },
+    { file, state: "failed", reason: "setup timeout\ncleanup failure" },
+    { file: "load.test.ts", state: "failed", reason: "collection failure" },
+    { file: "pending.test.ts", state: "not run" },
+    { file: "stopped.test.ts", state: "not finished", reason: "worker stopped" },
+    { file, id: "1", test: "same", state: "failed" },
+    { file, id: "1", test: "same", state: "passed" },
+    { file, id: "2", test: "same", state: "skipped" },
+    { file, id: "3", test: "unfinished", state: "not finished" },
+    { file, id: "4", test: "pending", state: "not run" },
+    { file, id: "5", test: "long".repeat(9000), state: "failed" },
+  ];
+  const { lines, recap } = describeUnits(rows);
+  assert.equal(recap,
+    "4 files (0 passed, 2 failed, 1 not finished, 0 skipped, 1 not run) | " +
+    "5 tests (1 passed, 1 failed, 1 not finished, 1 skipped, 1 not run) | 3 suite errors");
+  assert.ok(lines.includes(`failed: ${file} > ${"long".repeat(9000)}`));
+  assert.deepEqual(lines.slice(-3), [
+    "Suite failure: suite.test.ts > setup timeout",
+    "Suite failure: suite.test.ts > cleanup failure",
+    "Suite failure: load.test.ts > collection failure",
+  ]);
+});
+
 test("the ledger counts each verdict once, including unfinished tests and retries", () => {
   const states: IUnitRow["state"][] = ["failed", "not finished", "not run", "failed", "passed", "skipped"];
   for (const times of [1, 2]) {
@@ -18,7 +45,7 @@ test("the ledger counts each verdict once, including unfinished tests and retrie
         return states[i % states.length]!;
       },
     }));
-    const lines = describeUnits([
+    const { lines } = describeUnits([
       { file: "0", state: "not run" }, ...rows,
       { file: "1", id: "same", test: "first", state: "not finished" },
       { file: "1", id: "same", test: "first", state: "failed" },

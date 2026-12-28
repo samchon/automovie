@@ -63,6 +63,7 @@ jobs:
           key: unit-times-${{ matrix.suite }}-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: unit-times-${{ matrix.suite }}-
       - name: Run the unit suites of each package
+        id: suites
         # A suite that hangs fails here, and the steps below still save its ledger.
         timeout-minutes: 60
         env:
@@ -107,3 +108,25 @@ jobs:
           name: motion-test-profile
           path: ${{ runner.temp }}/motion-tests.json
           if-no-files-found: error
+      - name: Recap unit verdicts by package
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        env:
+          UNIT_RECAPS: ${{ toJSON(steps.suites.outputs) }}
+          UNIT_LEDGER: ${{ runner.temp }}/unit-ledger
+        run: |
+          $recaps = ConvertFrom-Json -InputObject $env:UNIT_RECAPS
+          $members = @()
+          if (Test-Path -LiteralPath $env:UNIT_LEDGER) {
+            $members = @(Get-ChildItem -LiteralPath $env:UNIT_LEDGER -Directory -Name)
+          }
+          # Show an interrupted member even if its reporter never started.
+          if ('${{ matrix.suite }}' -eq 'engine') {
+            $members += 'geometry', 'kinematics', 'physics', 'compiler'
+          } elseif ('${{ matrix.suite }}' -ne 'rest') {
+            $members += '${{ matrix.suite }}'
+          }
+          foreach ($member in ($members | Sort-Object -Unique)) {
+            $recap = $recaps."unit_$member"
+            if (!$recap) { $recap = 'incomplete (no final ledger summary)' }
+            Write-Output "Unit $member | $recap"
+          }

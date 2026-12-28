@@ -7,7 +7,7 @@ import { mebibytes } from "./mebibytes.ts";
  * Summarize a ledger: the count of each verdict, every file with its heap
  * use, and the name of every test that did not pass.
  */
-export function describeUnits(rows: readonly IUnitRow[]): string[] {
+export function describeUnits(rows: readonly IUnitRow[]): { lines: string[]; recap: string } {
   const files: Map<string, IFileVerdicts> = new Map();
   for (const row of rows) {
     let entry: IFileVerdicts | undefined = files.get(row.file);
@@ -22,9 +22,16 @@ export function describeUnits(rows: readonly IUnitRow[]): string[] {
   const tests: IUnitRow[] = all.flatMap((entry: IFileVerdicts): IUnitRow[] => [
     ...entry.tests.values(),
   ]);
-  return [
-    `Test files: ${countVerdicts(all.map((entry: IFileVerdicts): IUnitRow => entry.row))}.`,
-    `Tests: ${countVerdicts(tests)}. A file that never loaded has no test names.`,
+  const fileCounts = countVerdicts(all.map((entry: IFileVerdicts): IUnitRow => entry.row));
+  const testCounts = countVerdicts(tests);
+  const suiteErrors = all.flatMap(({ row }: IFileVerdicts): string[] =>
+    row.reason && row.state === "failed"
+      ? row.reason.split("\n").map((cause) => `Suite failure: ${row.file} > ${cause}`)
+      : [],
+  );
+  const lines = [
+    `Test files: ${fileCounts}.`,
+    `Tests: ${testCounts}. A file that never loaded has no test names.`,
     ...all.map(({ row, tests: own }: IFileVerdicts): string => {
       const passed: number = [...own.values()].filter((
         { state }: IUnitRow,
@@ -37,10 +44,10 @@ export function describeUnits(rows: readonly IUnitRow[]): string[] {
     ...tests
       .filter(({ state }: IUnitRow): boolean => state !== "passed")
       .map(({ state, file, test }: IUnitRow): string => `${state}: ${file} > ${test}`),
-    ...all.flatMap(({ row }: IFileVerdicts): string[] =>
-      row.reason && row.state === "failed"
-        ? row.reason.split("\n").map((cause) => `Suite failure: ${row.file} > ${cause}`)
-        : [],
-    ),
+    ...suiteErrors,
   ];
+  return {
+    lines,
+    recap: `${all.length} files (${fileCounts}) | ${tests.length} tests (${testCounts}) | ${suiteErrors.length} suite errors`,
+  };
 }

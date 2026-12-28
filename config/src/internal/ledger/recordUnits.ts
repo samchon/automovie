@@ -63,7 +63,7 @@ export function recordUnits(
         }),
     },
     runner: path.join(__dirname, "StepRunner.ts"),
-    reporters: ["default", "github-actions", createUnitLedger(folder)],
+    reporters: ["default", "github-actions", createUnitLedger(folder, process.env.GITHUB_OUTPUT)],
     execArgv: fatalReportFlags(folder),
   };
 }
