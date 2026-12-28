@@ -68,7 +68,7 @@ export function tracePistol(played: Required<IPlayedActs>): string {
   const arm = motion.bodies[person]?.rig.coordinates.flatMap(({ of, axis }, index) =>
     /UpperArm|LowerArm|Hand$|waist|chest|neck|head|Eye$/.test(of) ? [{ of, axis, index }] : []) ?? [];
   const times = new Set<number>();
-  if (shown != null) times.add(shown);
+  if (typeof shown === "number") times.add(shown);
   times.add(motion.interval.end);
   for (const { statement, answers } of report.statements) {
     if (statement.path.at(-1) !== "holds") continue;

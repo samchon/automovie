@@ -67,9 +67,27 @@ export function traceBearings(
   const changesOfPose = !support || !subject || !axes.length ? [] : [
     ...subject.placements.flatMap((part) => part.type === "free" &&
       part.interval.start <= support.end && part.interval.end >= support.start
-      ? [{ name: "root", times: knots(part.place) }] : []),
+      ? [{ name: "root", times: knots(part.place) }, { name: "attitude", times: knots(part.attitude) }] : []),
     ...axes.map(({ of, axis, i }) => ({ name: of, axis, times: knots(subject.coordinates[i]!) })),
   ];
+  // Check both sides of the actual knots from just before a slip until
+  // the next return, including every site on the same rigid support.
+  const boundaries = [...new Set(changesOfPose.flatMap((part) => part.times))].sort((a, b) => a - b);
+  const start = first?.interval.start ?? 0;
+  const after = boundaries.findIndex((second) => second >= start);
+  const before = (after < 0 ? boundaries.length : after) - 1;
+  const adjacent = boundaries.slice(Math.max(0, before - 1), before + 7);
+  const sides = adjacent.flatMap((second) => (["left", "right"] as const).map((side) => {
+    const sample = reader.read({ second, side, rates: true });
+    const state = sample.bodies[index];
+    if (state?.type !== "present") return { second, side, absent: true };
+    const at = pose(body, sample);
+    return {
+      second, side, root: at(null), velocity: state.velocities && Array.from(state.velocities.subarray(0, 6)),
+      axes: axes.map(({ i }) => [state.values[i], state.rates?.[i]]),
+      sites: sites.map((name) => [name, at(name)]),
+    };
+  }));
   const sweep = new Set<number>();
   if (support && axes.length && first) {
     const { start, end } = support;
@@ -89,7 +107,7 @@ export function traceBearings(
   const changes = report.corrections?.filter((one) => one.body === body && first &&
     one.interval.start <= first.interval.end && first.interval.start <= one.interval.end);
   return JSON.stringify({
-    earliest: missed[0], first, containing, changesOfPose, axes, travel,
+    earliest: missed[0], first, containing, changesOfPose, axes, sides, travel,
     coordinates: motion.bodies[index]?.rig.coordinates.map(({ of, axis }) => [of, axis]),
     samples,
     clock: motion.instants.map(({ statement, second }) => [statement.path.join("/"), second]),
