@@ -20,6 +20,7 @@ import { companyCase } from "./companyCase";
 import { handShown } from "./handShown";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
 import { seated } from "./seated";
@@ -72,8 +73,8 @@ function violin(name: string, direction: "down" | "up", hair: readonly [number, 
   return companyCase(name, {
     seconds: 0.2 + 0.65 + 0.8 + 0.6,
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypeViolin.create({ location: here(), id: "instrument", scroll: 0.09, mass: 0.45 }, 1), at: { x: 0.15, y: 1.42, z: 0.15 }, facing: -45, fixed: true }),
-      bow(() => AutoMovieArchetypeViolinBow.create({ location: here(), id: "bow", radius: 0.004, grip: 0.042, frogWidth: 0.038, frogDepth: 0.013, tipWidth: 0.01, ribbonThickness: 0.001, ribbonWidth: 0.008 })),
+      placeModel({ declaration: partModel("instrument", AutoMovieArchetypeViolin.part({ scroll: 0.09, kg: 0.45 })), at: { x: 0.15, y: 1.42, z: 0.15 }, facing: -45, fixed: true }),
+      bow(() => partModel("bow", AutoMovieArchetypeViolinBow.part({ radius: 0.004, grip: 0.042, frogWidth: 0.038, frogDepth: 0.013, tipWidth: 0.01, ribbonThickness: 0.001, ribbonWidth: 0.008 }))),
     ],
     does: () => [
       inHand.round("right", "bow", "grip", 0.004), handShown({ shape: "pinched", from: STAGE_START, lasts: null }),
@@ -97,8 +98,8 @@ function cello(name: string, first: number): IStagedCase {
   return seated(companyCase(name, {
     seconds: LEAD + 6 * second + 0.8,
     things: () => [
-      inHand.loose(AutoMovieArchetypeCello.create({ location: here(), id: "instrument", kind: "cello", ...AutoMovieArchetypeCello.REFERENCE.cello })),
-      bow(() => AutoMovieArchetypeCello.create({ location: here(), id: "bow", kind: "bow", ...AutoMovieArchetypeCello.REFERENCE.bow })),
+      inHand.loose(partModel("instrument", AutoMovieArchetypeCello.part({ kind: "cello" }))),
+      bow(() => partModel("bow", AutoMovieArchetypeCello.part({ kind: "bow" }))),
     ],
     does: () => [
       inHand.holds("instrument", { a: onPart("instrument"), b: shifted(worldAt({ x: 0.02, y: 0.05, z: 0.5 }), undefined, turnedBy("x", -20)) }),

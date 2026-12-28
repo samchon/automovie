@@ -31,6 +31,7 @@ import { companyCase } from "./companyCase";
 import { floorWay } from "./floorWay";
 import { inHand } from "./inHand";
 import { limbs } from "./limbs";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -65,7 +66,7 @@ function shows(person: string, from: number, place: IAutoMovieFrameReference): r
   ];
 }
 
-const vessel = (): IPlacedModel => inHand.loose(AutoMovieArchetypePourVessel.create({ location: here(), kind: "cup", id: "cup" }, 1));
+const vessel = (): IPlacedModel => inHand.loose(partModel("cup", AutoMovieArchetypePourVessel.part({ kind: "cup" })));
 
 /** The one who shows the cup, `b`, stands two metres before the one who answers, `a`, who has not moved until then. */
 function shown(name: string, seconds: number, does: () => readonly IAutoMovieStagingStatement[]): IStagedCase {
@@ -139,7 +140,7 @@ function astride(name: string, from: number): IStagedCase {
   return companyCase(name, {
     seconds: from + RAISES + STAYS + BACK + 0.4, persons: [],
     things: (person) => [
-      placeModel({ declaration: AutoMovieArchetypeMotorcycle.create({ location: here(), id: "bike", kind: "motorcycle", model: "cb500Hornet", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: diameter, forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34 }, 1), at: ORIGIN, fixed: true }),
+      placeModel({ declaration: partModel("bike", AutoMovieArchetypeMotorcycle.part({ kind: "motorcycle", model: "cb500Hornet", seatWidth: 0.3, seatDepth: 0.35, gripDiameter: diameter, forkRise: 0.2, forkBack: 0.3, pegRadius: 0.012, footrestHeight: 0.34 })), at: ORIGIN, fixed: true }),
       placeOnSeat({ person, seat, back: 0.18, sole: 0.445, values: legs }), vessel(),
     ],
     does: () => [
@@ -166,7 +167,7 @@ function inWheelchair(): IStagedCase {
 
 /** The tip of a pole is planted ahead, and the hand at its top grip comes nearer than the pole is long. */
 function bentPole(): IStagedCase {
-  const POLE = { series: "305", hold: 0.25, spacing: 0.5, diameter: 0.035, mass: 2.2, handLength: 0.19 } as const;
+  const POLE = { series: "305", hold: 0.25, spacing: 0.5, diameter: 0.035, massKg: 2.2, handLength: 0.19 } as const;
   const [length, hand] = [3.05 - POLE.hold - POLE.handLength / 2, { x: -0.25, y: 1.35, z: 0.35 }] as const;
   /** Metres along the ground from under the hand to the tip when a share of that length is between both. */
   const ahead = (share: number): number => Math.sqrt((share * length + hand.y) * (share * length - hand.y));
@@ -174,7 +175,7 @@ function bentPole(): IStagedCase {
   const [palm, grip, tip] = [onPart("a", "rightPalm"), onPart("pole", "topGrip"), onPart("pole", "tip")] as const;
   const bent: number = 0.96;
   return companyCase("custody-bend-pole", {
-    seconds: 0.3 + 0.9 + 0.8 + 0.8, things: () => [inHand.loose(AutoMovieArchetypeVaultingPole.create({ ...POLE, location: here(), id: "pole" }, 1))],
+    seconds: 0.3 + 0.9 + 0.8 + 0.8, things: () => [inHand.loose(partModel("pole", AutoMovieArchetypeVaultingPole.part(POLE)))],
     does: () => [
       inHand.holds("pole", barGrip.join("right", { on: grip, radius: POLE.diameter / 2 })), propAct.shapes("closes", STAGE_START, "right", barGrip.closed(POLE.diameter / 2), 0.2, null),
       propAct.brings("plants", at(STAGE_START.id, 0.3), [propAct.comes(palm, worldAt(hand), 0.9, propAct.ANYHOW), propAct.comes(tip, planted, 0.9, propAct.ANYHOW)], 0),

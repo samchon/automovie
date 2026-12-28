@@ -38,6 +38,7 @@ import { jointKept } from "./jointKept";
 import { leaning } from "../../../internal/statement/leaning";
 import { limbs } from "./limbs";
 import { outAt } from "./outAt";
+import { partModel } from "./partModel";
 import { propAct } from "./propAct";
 import { workBench } from "./workBench";
 
@@ -64,7 +65,7 @@ function looks(toward: IAutoMovieFrameReference, lasts: IAutoMovieInstantReferen
 function captured(): IStagedCase {
   const [lift, reference] = [0.08, Tabletop.REFERENCE.chessClock] as const;
   const square = (name: "d3" | "e2" | "e3") => onPart("board", name);
-  const pawn = (id: string, side: "white" | "black") => inHand.loose(AutoMovieArchetypeChessPiece.create({ location: here(), id, kind: "pawn", side, mass: 0.025 }));
+  const pawn = (id: string, side: "white" | "black") => inHand.loose(partModel(id, AutoMovieArchetypeChessPiece.part({ kind: "pawn", side, kg: 0.025 })));
   /** Straight up off its place, over the other one and straight down on it. */
   const goes = (id: string, from: IAutoMovieInstantReference, lies: IAutoMovieFrameReference, onto: IAutoMovieFrameReference): readonly IAutoMovieStagingGroup[] => [
     propAct.takes({ id: `takes ${id}`, from, thing: id, grip: gripOf({ on: onPart(id, "grip") }), lies, arrives: 0.6, clear: lift, holds: at(`puts ${id}/leaves`), carry: propAct.comes(onPart(id), shifted(onto, { y: lift }), 0.7, propAct.nearly(5)) }),
@@ -75,9 +76,9 @@ function captured(): IStagedCase {
   return companyCase("game-chess-capture", {
     seconds: 6, tables: [workBench()],
     things: () => [
-      placeModel({ declaration: AutoMovieArchetypeChessBoard.create({ location: here(), id: "board", square: 0.055, border: 0.02, thickness: 0.015, mass: 1.2 }), at: { x: 0, y: TOP, z: 0.645 }, fixed: true }),
+      placeModel({ declaration: partModel("board", AutoMovieArchetypeChessBoard.part({ square: 0.055, border: 0.02, thickness: 0.015, kg: 1.2 })), at: { x: 0, y: TOP, z: 0.645 }, fixed: true }),
       // Its left button is next to the player.
-      placeModel({ declaration: Tabletop.create({ location: here(), id: "clock", kind: "chessClock", ...reference }), at: { x: -0.33, y: TOP, z: 0.66 }, facing: 90, fixed: true }), pawn("white", "white"), pawn("black", "black"), pawn("between", "white"),
+      placeModel({ declaration: partModel("clock", Tabletop.part({ kind: "chessClock" })), at: { x: -0.33, y: TOP, z: 0.66 }, facing: 90, fixed: true }), pawn("white", "white"), pawn("black", "black"), pawn("between", "white"),
     ],
     does: () => [
       waits("between", square("e3"), null), waits("black", square("d3"), at("takes black/begin")), waits("white", square("e2"), at("takes white/begin")),
@@ -140,7 +141,7 @@ function rolled(): IStagedCase {
   /** One die beside the other between the palm and the fingers. */
   const lies = (id: string, along: number) => inHand.holds(id, { a: onPart(id), b: shifted(palm, { y: 0.002, z: along }) }, at("rolls/release"));
   return companyCase("game-roll-dice", {
-    seconds, tables: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(AutoMovieArchetypeDie.create({ location: here(), id, mass: 0.005, fixed: { side: DIE } }))),
+    seconds, tables: [workBench()], things: () => ["die", "other"].map((id) => inHand.loose(partModel(id, AutoMovieArchetypeDie.part({ kg: 0.005, side: DIE })))),
     does: () => [
       lies("die", 0.015), lies("other", 0.035), propAct.shapes("closes", STAGE_START, "right", FINGERS.gripped, 0.2, at("rolls/release")),
       propAct.leads("raises", BEGIN, palm, [[high, 0.6]], STEADY), propAct.rounds({ id: "shakes", from: at("raises/end"), end: palm, places: [[low, 0.5], [high, 1]], count, seconds: cycle, hold: STEADY }),
@@ -160,7 +161,7 @@ function rolled(): IStagedCase {
 }
 
 const DECK = Tabletop.REFERENCE.cardDeck;
-const deck = (): IPlacedModel => inHand.loose(Tabletop.create({ location: here(), id: "deck", kind: "cardDeck", ...DECK }));
+const deck = (): IPlacedModel => inHand.loose(partModel("deck", Tabletop.part({ kind: "cardDeck" })));
 
 /** The upper half goes to the right, both thumbs let the near inner corners down, and the halves close, two times. */
 function riffled(): IStagedCase {
@@ -233,7 +234,7 @@ function played(): IStagedCase {
   return companyCase("game-play-from-fan", {
     seconds: 7.6, tables: [workBench()],
     things: () => [
-      inHand.loose(Tabletop.create({ location: here(), id: "cards", kind: "cardHand", ...Tabletop.REFERENCE.cardHand })), inHand.loose(AutoMovieArchetypePlayingCard.create({ location: here(), id: "card", thickness: 0.0003, mass: 0.0018 })),
+      inHand.loose(partModel("cards", Tabletop.part({ kind: "cardHand" }))), inHand.loose(partModel("card", AutoMovieArchetypePlayingCard.part({ thickness: 0.0003, kg: 0.0018 }))),
     ],
     does: () => [
       inHand.pinched("cards", { side: "left", site: "pinch", out: AXES.ahead, fingers: AXES.down }),

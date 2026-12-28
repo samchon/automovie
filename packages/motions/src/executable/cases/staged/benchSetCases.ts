@@ -28,6 +28,7 @@ import { footing } from "./footing";
 import { handAt } from "./handAt";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
+import { partModel } from "./partModel";
 import { setCase } from "./setCase";
 import { tilted } from "../../../internal/whole-body/tilted";
 import { weightHeld as weight } from "./weightHeld";
@@ -140,7 +141,7 @@ function supportedRow(side: AutoMovieBodySide): IStagedCase {
     ],
     balanced: [{ bodies: ["a", side], from: "begin", to: "props" }], fingers: FINGERS.eased,
     beside: () => [
-      placeModel({ declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: 0.43, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: -0.28 * o, y: 0, z: 0.45 }, fixed: true }),
+      placeModel({ declaration: partModel("bench", AutoMovieArchetypeBench.part({ length: 1.25, width: 0.3, height: 0.43, massKg: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 })), at: { x: -0.28 * o, y: 0, z: 0.45 }, fixed: true }),
       weight.dumbbell(side, 8),
     ],
     also: [
@@ -163,7 +164,7 @@ function hipThrust(): IStagedCase {
   return setCase("bench-hip-thrust", {
     positions: [...down.positions, { ...low, name: "leans", arrives: 0.6 }, ...setCase.TWICE.flatMap((n) => [{ ...high, name: `thrust${n}`, arrives: 1 }, { ...high, name: `held${n}`, arrives: 0.3 }, { ...low, name: `lower${n}`, arrives: 1 }])],
     contacts: [...down.contacts, down.on("seat", "leans"), ...FEET.map((part) => down.on(part, null)), back({ from: "leans", to: null, sets: "seated" })], balanced: down.balanced,
-    beside: () => [placeModel({ declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: 0.42, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: -0.96 }, facing: -90, fixed: true })],
+    beside: () => [placeModel({ declaration: partModel("bench", AutoMovieArchetypeBench.part({ length: 1.25, width: 0.3, height: 0.42, massKg: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 })), at: { x: 0, y: 0, z: -0.96 }, facing: -90, fixed: true })],
     also: setCase.TWICE.flatMap((n) => [
       seen.moved("hips", `set/lower${n}`, `set/thrust${n}`, { least: limbs.metre(0.2) }, AXES.up), seen.past("hips", "neck", AXES.up, `set/thrust${n}`, { least: limbs.metre(-0.12), most: limbs.metre(0.06) }), ...SIDES.map((side) => seen.bent(`${side}LowerLeg`, `set/thrust${n}`, 70, 120)),
     ]),
@@ -267,15 +268,15 @@ function lies(incline: number): setCase.ISeen {
 
 function adjustable(incline: number): IPlacedModel {
   return withJoints(placeModel({
-    declaration: AutoMovieArchetypeBench.create({
-      location: here(), id: "bench", back: 0.9, seat: 0.3, gap: 0.03, width: 0.3, height: PAD, incline: 85, decline: 0, tilt: 30, pad: 0.05, axle: 0.02, tube: 0.07, backInset: 0.08, seatInset: 0.15,
-      front: 0.33, rear: 0.9, frontFoot: 0.19, rearFoot: 0.6, prop: 0.42, propFoot: 0.5, mass: 45, padMass: 9,
-    }), at: { x: 0, y: 0, z: SEAT - 0.165 }, fixed: true,
+    declaration: partModel("bench", AutoMovieArchetypeBench.part({
+      back: 0.9, seat: 0.3, gap: 0.03, width: 0.3, height: PAD, incline: 85, decline: 0, tilt: 30, pad: 0.05, axle: 0.02, tube: 0.07, backInset: 0.08, seatInset: 0.15,
+      front: 0.33, rear: 0.9, frontFoot: 0.19, rearFoot: 0.6, massKg: 45, padKg: 9,
+    })), at: { x: 0, y: 0, z: SEAT - 0.165 }, fixed: true,
   }), [{ of: "backAngle", value: incline }]);
 }
 
 function flat(): IPlacedModel {
-  return placeModel({ declaration: AutoMovieArchetypeBench.create({ location: here(), id: "bench", length: 1.25, width: 0.3, height: PAD, mass: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 }, 1), at: { x: 0, y: 0, z: SEAT - 0.45 }, fixed: true });
+  return placeModel({ declaration: partModel("bench", AutoMovieArchetypeBench.part({ length: 1.25, width: 0.3, height: PAD, massKg: 30, pad: 0.05, leg: 0.03, inset: 0.15, seat: 0.3 })), at: { x: 0, y: 0, z: SEAT - 0.45 }, fixed: true });
 }
 
 const TEMPO = { down: 1.4, stop: 0.3, up: 1.1, pause: 0.4 } as const;

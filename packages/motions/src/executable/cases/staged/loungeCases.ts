@@ -38,6 +38,7 @@ import { liesOnBack } from "./liesOnBack";
 import { limbs } from "./limbs";
 import { onSides } from "./onSides";
 import { pair } from "../../../internal/expression/pair";
+import { partModel } from "./partModel";
 import { placeOnSeat } from "./placeOnSeat";
 import type { playRows } from "./playRows";
 import { propAct } from "./propAct";
@@ -84,8 +85,9 @@ const BESIDE: number = sofa.seatWidth! / 2;
 function chairOf({ kind, ahead }: IPlace): IPlacedModel {
   const named = { location: here(), id: SEAT } as const;
   return placeModel({
-    declaration: kind === "sofa" ? AutoMovieArchetypeSeat.create({ ...named, kind, places: 2, mass: 20, squeeze: GIVES.seat }, 1)
-      : AutoMovieArchetypeSeat.create({ ...named, kind, mass: 15, ...(kind === "dining" ? {} : { squeeze: GIVES.seat }) }, 1),
+    declaration: kind === "dining" ? partModel(SEAT, AutoMovieArchetypeSeat.part({ kind, mass: 15 }))
+      : kind === "sofa" ? AutoMovieArchetypeSeat.create({ ...named, kind, places: 2, mass: 20, squeeze: GIVES.seat }, 1)
+      : AutoMovieArchetypeSeat.create({ ...named, kind, mass: 15, squeeze: GIVES.seat }, 1),
     at: { x: kind === "sofa" ? BESIDE : 0, y: 0, z: -ahead }, fixed: true,
   });
 }
@@ -184,7 +186,7 @@ function curls(): IStagedCase {
   const corner = { out: AXES.ahead, fingers: AXES.down } as const;
   const shown = sits("idle-curl-up-with-pillow", SOFA, {
     settles, leaves: 0.8, lasts, pose: { chest: limbs.legs({ z: -0.05 }), hands: { left: { fingers: FINGERS.pinched }, right: { fingers: FINGERS.pinched } } },
-    beside: () => [inHand.loose(AutoMovieArchetypePillow.create({ location: here(), id: "cushion", kind: "throwCushion", ...AutoMovieArchetypePillow.REFERENCE.throwCushion, squeeze: GIVES.pillow }, 1))],
+    beside: () => [inHand.loose(partModel("cushion", AutoMovieArchetypePillow.part({ kind: "throwCushion", squeeze: GIVES.pillow })))],
     legs: { sides: SIDES, through: [footRaised("left", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 })), footRaised("right", limbs.legs({ x: 0.22, y: 0.55, z: -0.02 }))], on: [onSofa("left", 0.45), onSofa("right", 0.32)] },
     also: SIDES.map((side) => seen.moved(`${side}Sole`, "set/begin", "set/settled", { least: limbs.leg(0.22) }, AXES.up)),
   });
