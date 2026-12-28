@@ -6,16 +6,40 @@ import { listFullTurns } from "./listFullTurns";
 
 test("an open axis keeps both windings until the following sample decides", () => {
   const ranges = [{ least: 0, most: 360 }];
-  const chosen = chooseAngleBranches({
+  const chosen = Array.from(chooseAngleBranches({
     count: 3, start: [0], ranges, winds: [true],
     solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? -10 : 0], open: [i === 1] }],
-  });
+  }));
   assert.deepEqual(chosen, [[360], [360], [350]]);
-  const reverse = chooseAngleBranches({
+  const reverse = Array.from(chooseAngleBranches({
     count: 3, start: [360], ranges, winds: [true],
     solve: (i, before) => [{ angles: [i === 1 ? before[0]! : i === 2 ? 10 : 0], open: [i === 1] }],
-  });
+  }));
   assert.deepEqual(reverse, [[0], [0], [10]]);
+});
+
+test.each([16, 32])("angle branch history follows the unresolved suffix at %i frames", (count) => {
+  const peaks: number[] = [];
+  for (const period of [1, 4, Infinity]) {
+    let peak = 0;
+    let solves = 0;
+    const result: number[] = [];
+    const fixed = (i: number) => (i + 1) % period === 0;
+    const choices = chooseAngleBranches({
+      count, start: [0], ranges: [{ least: -180, most: 180 }], winds: [false],
+      solve: (i) => {
+        ++solves;
+        peak = Math.max(peak, i - result.length);
+        return (fixed(i) ? [0] : [90, -90]).map((a) => ({ angles: [a], open: [false] }));
+      },
+    });
+    for (const angles of choices) result.push(angles[0]!);
+    // The two equally good routes keep their first sign until forced to zero.
+    assert.deepEqual(result, Array.from({ length: count }, (_, i) => fixed(i) ? 0 : 90));
+    assert.equal(solves, count);
+    peaks.push(peak);
+  }
+  assert.deepEqual(peaks, [0, 3, count - 1]);
 });
 
 test("a short sequence visits only nearby windings in a wide range", () => {
@@ -54,10 +78,10 @@ describe("The choice among the solutions of a joint", (): void => {
       while (first.length < 13) first.push(first.at(-1)!.map((angle) => angle + draw(-45, 45)));
       const rows: readonly (readonly [readonly number[], readonly number[]])[] = first.slice(1).map((angles) =>
         [angles, angles.map((angle, axis) => (axis === 1 ? draw(20, 60) - angle : angle + (angle > 0 ? -1 : 1) * draw(60, 180)))]);
-      const chosen = chooseAngleBranches({
+      const chosen = Array.from(chooseAngleBranches({
         count: 12, start: START, ranges: RANGES, winds: [false, false, false],
         solve: (second) => rows[second]!.map((angles) => ({ angles, open: [false, false, false] })),
-      });
+      }));
       assert.equal(chosen.length, rows.length);
       for (const [i, angles] of chosen.entries())
         assert.ok(rows[i]!.some((candidate) => angles.length === candidate.length &&
@@ -69,10 +93,10 @@ describe("The choice among the solutions of a joint", (): void => {
   });
 
   test("an angle goes on over half a turn where its joint winds, and an open one stays", (): void => {
-    const chosen = chooseAngleBranches({
+    const chosen = Array.from(chooseAngleBranches({
       count: 40, start: [0, 7], ranges: [{ least: -Infinity, most: Infinity }, { least: -90, most: 90 }], winds: [true, true],
       solve: (second, before) => [{ angles: [((10 * second + 180) % 360) - 180, before[1]!], open: [false, true] }],
-    });
+    }));
     assert.equal(chosen.length, 40);
     chosen.forEach(([wound, open], second) => {
       assert.ok(Math.abs(wound! - 10 * second) < 1e-9);
@@ -83,10 +107,10 @@ describe("The choice among the solutions of a joint", (): void => {
   test("a way inside the ranges is no reason to jump", (): void => {
     // The one solution leaves its range by 5 degrees, the other one is inside and half a turn away.
     const rows: readonly (readonly number[])[] = [60, 80, 95, 80].map((angle) => [angle]);
-    const chosen = chooseAngleBranches({
+    const chosen = Array.from(chooseAngleBranches({
       count: 4, start: [50], ranges: [{ least: -170, most: 90 }], winds: [false],
       solve: (second) => [...(second === 2 ? [[-85]] : []), rows[second]!].map((angles) => ({ angles, open: [false] })),
-    });
+    }));
     assert.deepEqual(chosen, rows);
   });
 });

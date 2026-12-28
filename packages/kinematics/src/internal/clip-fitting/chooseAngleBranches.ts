@@ -14,11 +14,11 @@ import { listFullTurns } from "./listFullTurns";
  * the middle one, both solutions differ by 180 degrees in the outer angles, so 90 parts
  * staying from changing over.
  *
- * @returns Degrees for each second.
+ * @yields Degrees in order, as soon as a single survivor fixes the prefix.
  */
-export function chooseAngleBranches(
+export function* chooseAngleBranches(
   { count, start, ranges, winds, solve }: IClipBranchRequest,
-): readonly (readonly number[])[] {
+): Generator<readonly number[]> {
   let states: readonly IState[] = [
     { angles: start, jumps: 0, outside: 0, change: 0, before: null },
   ];
@@ -54,16 +54,24 @@ export function chooseAngleBranches(
       });
     }
     states = [...next.values()];
+    if (states.length !== 1 && second + 1 < count) continue;
+    const winner: IState = states.length === 1 ? states[0]! :
+      states.reduce((best, one) => isBetter(one, best) ? one : best);
+    // No alternative can depend on these back pointers now. Reverse only
+    // the decided suffix, retaining the last angles and cumulative score.
+    let row: IState | null = winner;
+    let first: IState | null = null;
+    while (row?.before) {
+      const prior: IState = row.before;
+      row.before = first;
+      first = row;
+      row = prior;
+    }
+    while (first) {
+      yield first.angles;
+      first = first.before;
+    }
   }
-  let state: IState | null = states.reduce((best, one) => (isBetter(one, best)
-    ? one
-    : best));
-  const chosen: (readonly number[])[] = [];
-  while (state?.before) {
-    chosen.push(state.angles);
-    state = state.before;
-  }
-  return chosen.reverse();
 }
 
 /** One solution of one second with the best way to it. */
@@ -72,7 +80,7 @@ interface IState {
   readonly jumps: number;
   readonly outside: number;
   readonly change: number;
-  readonly before: IState | null;
+  before: IState | null;
 }
 
 function step(

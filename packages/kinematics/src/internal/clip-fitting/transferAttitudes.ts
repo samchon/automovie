@@ -140,7 +140,7 @@ export function transferAttitudes(
       const asked: readonly IAutoMovieQuaternion[] = attitudes.map(
         (attitude, second) => Q.multiply(Q.inverse(bases[second]!), attitude),
       );
-      const chosen: readonly (readonly number[])[] = chooseAngleBranches({
+      const chosen = chooseAngleBranches({
         count: frames.length,
         start: motion.turns.map(({ coordinate }) => values[coordinate]!),
         ranges: motion.turns.map(({ coordinate }) =>
@@ -157,7 +157,9 @@ export function transferAttitudes(
           );
         },
       });
-      chosen.forEach((angles, second) => {
+      let next = 0;
+      for (const angles of chosen) {
+        const second = next++;
         const at: Float64Array = poses[second]!.values;
         const range = (
           index: number,
@@ -182,7 +184,7 @@ export function transferAttitudes(
           at[coordinate] = inside.angles[index]!;
           note(coordinate, inside.cut[index]!, frames[second]!.time);
         });
-      });
+      }
       moved.push(
         ...motion.turns.filter(({ spare }) => !spare).map(({ coordinate }) => coordinate),
       );

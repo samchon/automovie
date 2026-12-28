@@ -39,7 +39,7 @@ export function prepareHoldSamples(
   uncertain?: (contact: number) => void,
   carrier?: ReturnType<typeof readCarrierTravel>,
   leaders?: Parameters<typeof prepareStandingHold>[3],
-): (contact: number, index: number, a: Pose, b: Pose, emit: Emit) => void {
+): (contact: number, index: number, a: Pose, b: Pose, emit: Emit, axes?: number) => void {
   let moving: ReturnType<typeof prepareMovingHold> | undefined;
   // Endpoint agreement cannot exclude a whole turn between the keys.
   // Only take the rigid shortcut when the source supplies no such motion.
@@ -47,7 +47,7 @@ export function prepareHoldSamples(
     used && [rotation, size].some((track) =>
       track && track.interpolation !== "step" && !constantClipTrack(track)));
   let standing: ReturnType<typeof prepareStandingHold> | undefined;
-  return (contact, index, a, b, emit) => {
+  return (contact, index, a, b, emit, axes = 3) => {
     const touch = touches[contact]!;
     const { stands } = touch.entry;
     const start = frames[index]!.time;
@@ -65,7 +65,7 @@ export function prepareHoldSamples(
       const back = Q.inverse(stands.rotation);
       const velocity = (v: Float64Array) => V.scale(Q.rotateVector(back, vectorAt(v, 0)), duration);
       translated(a, b, velocity(carrier.read(start, 1)), velocity(carrier.read(end, -1)),
-        duration, emit, tolerance.distance, () => uncertain?.(contact));
+        duration, emit, axes, tolerance.distance, () => uncertain?.(contact));
       return;
     }
     if (!stands) moving ??= prepareMovingHold(clip, links, scale);
@@ -132,15 +132,16 @@ export function prepareHoldSamples(
   };
 }
 
-/** Integrate the normalized cubic and include all its coordinate extrema in the residual. */
+/** Integrate all three coordinates. Only constrained axes need additional residual witnesses. */
 function translated(
   a: Pose, b: Pose, left: IAutoMovieVector3, right: IAutoMovieVector3, duration: number, emit: Emit,
-  distance: number, uncertain: () => void,
+  axes: number, distance: number, uncertain: () => void,
 ): void {
   const rows = new Float64Array(12);
   const extrema = new Set<number>();
   for (const [i, axis] of (["x", "y", "z"] as const).entries()) {
     Cubic.writeCubicPiece(rows, 4 * i, 1, a.position[axis], left[axis], b.position[axis], right[axis]);
+    if ((axis === "x" && !(axes & 1)) || (axis === "z" && !(axes & 2))) continue;
     const { leastAt, greatestAt } = Cubic.cubicRange(rows, 4 * i, 0, 1);
     for (const t of [leastAt, greatestAt]) if (t > 0 && t < 1) extrema.add(t);
   }
@@ -151,7 +152,7 @@ function translated(
   // In one dimension the coordinate extrema suffice. Otherwise the
   // center is only known after fitting all sites in the group.
   const fixed = (axis: "x" | "z") => a.position[axis] === b.position[axis] && !left[axis] && !right[axis];
-  const radius: Radius | undefined = fixed("x") || fixed("z") ? undefined : (place, known) =>
+  const radius: Radius | undefined = axes !== 3 || fixed("x") || fixed("z") ? undefined : (place, known) =>
     radialMaximum(a.position, b.position, left, right, place, known, distance, uncertain);
   emit(a, duration / 6, radius);
   emit(site(0.5), duration * (2 / 3));

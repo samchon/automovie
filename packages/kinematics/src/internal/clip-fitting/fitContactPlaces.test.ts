@@ -70,6 +70,65 @@ test.each([16, 32])("standing hold readers integrate a %i metre cubic without a 
   const peak = Math.sqrt(y / 4 + 9 * y * (1 - y) * (1 - y));
   assert.ok(Math.abs(curve!.slide - peak) <= 0.001, String(curve!.slide));
   assert.equal(unresolved, 0);
+
+  const free: IAutoMovieDirections = { z: { type: "open" } };
+  const both: IAutoMovieDirections = { ...free, x: { type: "open" } };
+  const other: IAutoMovieDirections = { x: { type: "open" } };
+  let extra = 0;
+  let radial = 0;
+  const counted: typeof sample = (...args) => {
+    const emit = args[4];
+    args[4] = (pose, seconds, radius) => {
+      if (seconds === 0) ++extra;
+      if (radius) ++radial;
+      emit(pose, seconds, radius);
+    };
+    sample(...args);
+  };
+  const fitEvery = (holds: IAutoMovieDirections[]) => fitContactPlaces(
+    holds.map(() => touch), holds.map((_, contact) => ({ contact, during })), frames,
+    (_, i) => ({ ...TRIAL_ORIGIN, position: { x: i, y: 0, z: 0 } }), holds, counted,
+  );
+  for (let i = 0; i < height; ++i) {
+    const [onlyX, neither] = fitEvery([free, both]);
+    assert.ok(Math.abs(onlyX!.slide - 0.5) < 1e-12);
+    assert.equal(neither!.slide, 0);
+    assert.deepEqual(onlyX!.place, curve!.place);
+  }
+  const ignored = [extra, radial];
+  extra = radial = 0;
+  const [along, across, joint] = fitEvery([free, other, {}]);
+  assert.ok(Math.abs(along!.slide - 0.5) < 1e-12);
+  assert.ok(Math.abs(across!.slide - 2 / Math.sqrt(3)) < 1e-12);
+  assert.ok(Math.abs(joint!.slide - peak) <= 0.001);
+  assert.deepEqual([extra, radial], [2, 1]);
+  // About the origin x=t, z=1-t^2 has a minimum inside the piece.
+  const radiusAt = (z0: number, z1: number, x: number, z: number, known: number) => {
+    let measured = known;
+    sample(0, 0, { ...TRIAL_ORIGIN, position: { x: 0, y: 0, z: z0 } },
+      { ...TRIAL_ORIGIN, position: { x: 1, y: 0, z: z1 } }, (_, __, radius) => {
+        if (radius) measured = radius({ x, y: 0, z }, known);
+      });
+    return measured;
+  };
+  rates[0]!.travel.set([1, 0, 0]);
+  rates[1]!.travel.set([1, 0, -2]);
+  assert.equal(radiusAt(1, 0, 0, 0, 1), 1);
+  // At (1/2, -1), x=t, z=t-t^3 peaks after z reaches its maximum.
+  // Bisect the derivative of the squared distance on that last interval.
+  rates[0]!.travel.set([1, 0, 1]);
+  let lo = 1 / Math.sqrt(3);
+  let hi = 1;
+  for (let step = 0; step < 50; ++step) {
+    const t = (lo + hi) / 2;
+    if (t - 0.5 + (1 + t - t ** 3) * (1 - 3 * t * t) > 0) lo = t;
+    else hi = t;
+  }
+  const farthest = Math.hypot(lo - 0.5, 1 + lo - lo ** 3);
+  const actual = radiusAt(0, 0, 0.5, -1, Math.sqrt(1.25));
+  assert.ok(Math.abs(actual - farthest) <= 0.001);
+  assert.equal(unresolved, 0);
+  assert.deepEqual(ignored, [0, 0]);
 });
 
 test("standing hold readers sweep the contacted chain once per fraction across sites", () => {
@@ -148,6 +207,35 @@ test("standing hold readers match a full sweep at distinct fractions and through
     const complete = sweepClipPose(rig, pose);
     assert.deepEqual(read(link, 0, 1, u), complete.slice(link * 7, link * 7 + 7));
   }
+});
+
+test.each([16, 32])("standing hold readers reuse three complete frames over %i sites", (count) => {
+  const rig = acceptStaged(AutoMovieKinematicsRigAdmission.admit({ rig: createChain([1]) }));
+  let visits = 0;
+  const watch = <T>(rows: T[]) => new Proxy(rows, {
+    get(target, key, receiver) {
+      if (key === "0" || key === "1") ++visits;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const poses = watch([0, 1].map((x) => ({
+    root: Float64Array.of(x, 0, 0, 0, 0, 0, 1), values: new Float64Array(rig.coordinates.length),
+  })));
+  const rates = watch([0, 1].map(() => ({
+    travel: Float64Array.of(1, 0, 0), turning: new Float64Array(3), values: new Float64Array(rig.coordinates.length),
+  })));
+  const read = prepareStandingHold(rig, Array.from({ length: count }, () => touch), { poses, rates });
+  const retained = new Set<Float64Array>();
+  for (let i = 0; i < count; ++i) {
+    for (const u of [0.75, 0.25, 0.5]) {
+      const root = read(0, 0, 1, u);
+      assert.deepEqual(root, Float64Array.of(u, 0, 0, 0, 0, 0, 1));
+      assert.equal(root.buffer.byteLength, 56);
+      retained.add(root);
+    }
+  }
+  assert.equal(retained.size, 3);
+  assert.equal(visits, 12);
 });
 
 test.each([16, 32])("moving hold readers share a packed track across %i contacts", (count) => {

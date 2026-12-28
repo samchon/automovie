@@ -79,9 +79,11 @@ export function prepareStandingHold(
   };
   const plans = new Map([...ends].map((link) => [link, segment(link)]));
   return (link, index, duration, u) => {
-    const pending: ReturnType<typeof segment>[] = [];
-    let root: Float64Array | undefined;
-    for (let i = link; i >= 0;) {
+    const first = plans.get(link)!;
+    let root = first.shared?.get(index)?.get(u);
+    if (root) return root;
+    const pending = [first];
+    for (let i = first.parent; i >= 0;) {
       const plan = plans.get(i)!;
       root = plan.shared?.get(index)?.get(u);
       if (root) break;

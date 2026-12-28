@@ -39,6 +39,16 @@ export function fitContactPlaces(
   const found: IClipHold[] = [];
   const frameCount: number = frames.length;
   for (const group of groupClipSpans(touches, spans)) {
+    // One translated trajectory may serve several different directions.
+    // Keep every axis needed by any of those consumers (x = 1, z = 2).
+    let axes = 0;
+    if (interior)
+      for (const span of group) {
+        const hold = holds[spans[span]!.contact]!;
+        if (!free(hold.x)) axes |= 1;
+        if (!free(hold.z)) axes |= 2;
+        if (axes === 3) break;
+      }
     const samplesBySpan: Map<number, ISample[]> = new Map();
     const paths = new Map<string, number>();
     for (const span of group) {
@@ -91,7 +101,7 @@ export function fitContactPlaces(
           interior!(contact, prevFrame, previous, sample, (pose, weight, radius) => {
             const item: ISample = { position: pose.position, rotation: pose.rotation, weight: weight * ratio, radius };
             ownList.push(item);
-          });
+          }, axes);
         }
         if (cut && integrate && frame + 1 === last) continue;
         ownList.push(sample);
@@ -144,7 +154,6 @@ export function fitContactPlaces(
       const gz: number = layout.places[order]!.z - ownZ;
       const own: readonly ISample[] = samplesBySpan.get(span)!;
       const hold: IAutoMovieDirections = holds[spans[span]!.contact]!;
-      const free = (direction: IAutoMovieDirection | undefined): boolean => direction?.type === "open" || direction?.type === "bounded";
       const openX = free(hold.x);
       const openZ = free(hold.z);
       const mask = Number(openX) + 2 * Number(openZ) + 4 * Number(hold.y?.type === "rested");
@@ -182,6 +191,10 @@ export function fitContactPlaces(
     });
   }
   return found;
+}
+
+function free(direction: IAutoMovieDirection | undefined): boolean {
+  return direction?.type === "open" || direction?.type === "bounded";
 }
 
 /** One sample of one touch with its part of the time. */
