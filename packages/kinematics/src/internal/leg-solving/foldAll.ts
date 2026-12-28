@@ -4,6 +4,7 @@ import type {
 } from "@automovie/interface";
 
 import { meetsCorrection } from "../least-work/meetsCorrection";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ITimed } from "./ITimed";
 
 /**
@@ -39,17 +40,21 @@ export function foldAll(
     if (list.length > 1) orderFolds(corrections, list, order);
   for (const [index, piece] of corrections.entries())
     (folds[order[index]!] ??= []).push(piece);
+  let warnings: StagedFinding[] | undefined;
   for (const now of folds) {
-    if (!sum.success) return sum;
+    if (!sum.success) break;
     sum =
       passes.foldMotion({ pieces: sum.value, corrections: now, demand: demand ?? null, tolerance, ...(replay && { replay }) });
+    if (sum.warnings?.length) (warnings ??= []).push(...sum.warnings);
   }
+  if (warnings) sum = { ...sum, warnings };
   if (!skip || !sum.success) return sum;
   const folded = sum.value;
   let index = 0;
   return {
     success: true,
     value: pieces.map((piece) => finished.has(piece) ? piece : folded[index++]!),
+    ...(warnings && { warnings }),
   };
 }
 

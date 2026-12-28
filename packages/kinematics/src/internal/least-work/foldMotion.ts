@@ -10,9 +10,11 @@ import type { AutoMovieKinematicsMotionFolding } from "../../services/AutoMovieK
 import { standCurve } from "../curve-writing/standCurve";
 import { groupPieces } from "../piece-joining/groupPieces";
 import { indexOverlays } from "../piece-joining/indexOverlays";
+import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { correctCurves } from "./correctCurves";
 import { foldCurve } from "./foldCurve";
 import { meetsCorrection } from "./meetsCorrection";
+import { projectionWarning } from "./projectionWarning";
 import { refuseLeastWork } from "./refuseLeastWork";
 import { repeatCurve } from "./repeatCurve";
 import { shareKnots } from "./shareKnots";
@@ -22,8 +24,8 @@ import { unitAttitude } from "./unitAttitude";
  * Fold the corrections into the movement of every body and write each curve with the
  * knots that it needs.
  *
- * Only equal numbers are joined, so the movement does not change and no tolerance is
- * spent. What the demand names at no time takes no correction: a root keeps its curves,
+ * Joining equal numbers is exact. Re-projecting a damaged root rotation uses
+ * the angular tolerance. What the demand names at no time takes no correction: a root keeps its curves,
  * because a body is somewhere at every second, and a coordinate has none and keeps the
  * value with which its body begins.
  *
@@ -33,6 +35,7 @@ export function foldMotion({
   pieces,
   corrections,
   demand,
+  tolerance,
   last = false,
   replay,
 }: AutoMovieKinematicsMotionFolding.IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
@@ -47,9 +50,10 @@ export function foldMotion({
       fix: "Join the corrections that change one number at one time, and state each in the frame of its movement.",
     });
   const read = readOf(demand);
+  const warnings: StagedFinding[] = [];
   return {
     success: true,
-    value: pieces.map((one: IAutoMovieResolvedPieces) =>
+    value: pieces.map((one: IAutoMovieResolvedPieces, index) =>
       foldBody(
         one,
         byBody.get(one.body)?.(one.interval).sort(indexOverlays.byPriority).map((
@@ -58,8 +62,12 @@ export function foldMotion({
         read(one.body),
         last,
         replay,
+        tolerance.angle,
+        index,
+        warnings,
       ),
     ),
+    ...(warnings.length ? { warnings } : {}),
   };
 }
 
@@ -97,6 +105,9 @@ function foldBody(
   read: IRead,
   last: boolean,
   replay: AutoMovieKinematicsMotionFolding.IProps["replay"],
+  angle: number,
+  index: number,
+  warnings: StagedFinding[],
 ): IAutoMovieResolvedPieces {
   const { interval } = piece;
   const once = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve => (last
@@ -144,6 +155,9 @@ function foldBody(
   const root = (name: "place" | "attitude"): IAutoMovieStagedCurve | null => {
     const curve: IAutoMovieStagedCurve | null = piece[name];
     if (curve === null || !read.root) return curve;
+    const warn = (start: number, end: number): void => {
+      warnings.push(projectionWarning("AutoMovieKinematicsMotionFolding.fold", index, angle, start, end));
+    };
     const hasCorrection: boolean = own.some(
       ({ correction }) => correction[name] !== null,
     );
@@ -161,6 +175,7 @@ function foldBody(
         );
         // Dimensionless unit-quaternion drift threshold (1e-6) above which summed constant attitudes are re-normalized; 1e-12 (~4,000 binary64 ULPs) guards division by a degenerate near-zero quaternion.
         if (Math.abs(norm - 1) > 1e-6) {
+          if (!(norm > 1e-12)) warn(interval.start, interval.end);
           const unit: Float64Array = norm > 1e-12
             ? Float64Array.of(
                 folded[0]! / norm,
@@ -175,7 +190,7 @@ function foldBody(
       return standCurve(name, folded, interval);
     }
     return once(
-      name === "attitude" && hasCorrection ? unitAttitude(folded) : folded,
+      name === "attitude" && hasCorrection ? unitAttitude(folded, angle, warn) : folded,
     );
   };
   const [place, attitude, ...shared]: (IAutoMovieStagedCurve | null)[] = shareKnots(

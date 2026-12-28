@@ -3,6 +3,7 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { boundAttitude } from "../staged-motion/boundAttitude";
 import { checkAttitude } from "../staged-motion/checkAttitude";
+import { boundsProjection } from "./boundsProjection";
 
 /**
  * Re-project a composed attitude curve onto S^3 only when it violates unit-sphere validity.
@@ -12,27 +13,38 @@ import { checkAttitude } from "../staged-motion/checkAttitude";
  * or cutting pushes knots off S^3 or produces an interior dip below `0.5`, each piece is refit
  * from its exact normalized samples `u = q / ||q||`, `u' = (q' - u (u . q')) / ||q||` with
  * hemisphere alignment and bounded midpoint subdivision so every knot has length 1 and every
- * piece stays at least `0.5` in length. An unresolved bound leaves the curve unchanged.
+ * piece stays at least `0.5` in length. Check the normalized direction over the
+ * whole span. Report the first interval without a proof, including a zero source.
+ *
+ * @param degrees Angular tolerance of the staging. Standalone repairs use a tenth of a degree.
  */
 export function unitAttitude(
   curve: IAutoMovieStagedCurve,
+  degrees: number = 0.1,
+  undecided?: (start: number, end: number) => void,
 ): IAutoMovieStagedCurve {
   if (curve.kind !== "attitude") return curve;
   const fault = checkAttitude(curve);
-  if (fault === null || fault.found === null) return curve;
+  if (fault === null) return curve;
+  if (fault.found === null) {
+    undecided?.(curve.times[fault.piece]!, curve.times[fault.piece + 1]!);
+    return curve;
+  }
 
   const { times, coefficients } = curve;
   const pieces: number = times.length - 1;
   const outTimes: number[] = [times[0]!];
   const outCoeffs: number[] = [];
   const buf: Float64Array = new Float64Array(16);
+  const source = new Float64Array(16);
   let prevEnd: readonly [number, number, number, number] | null = null;
 
   for (let i: number = 0; i < pieces; ++i) {
     const t0: number = times[i]!;
     const t1: number = times[i + 1]!;
     const base: number = 16 * i;
-    const startSample: ISample = evalProjected(coefficients, base, 0);
+    const startSample: ISample = evalProjected(coefficients, base, 0, source);
+    const empty = source.every((value) => value === 0);
     const endSample: ISample = evalProjected(coefficients, base, t1 - t0);
     const stack: ISpanTask[] = [
       { a: t0, b: t1, depth: 0, start: startSample, end: endSample },
@@ -72,18 +84,21 @@ export function unitAttitude(
           end.dq[c]!,
         );
       }
-      if (
-        boundAttitude(buf, 0, span, SUBDIVIDE_MID) === "safe" ||
-        (depth >= MAX_SPLITS &&
-          boundAttitude(buf, 0, span, checkAttitude.MIDDLE) === "safe")
-      ) {
+      const mid: number = a + span / 2;
+      const divide = !empty && depth < MAX_SPLITS && mid > a && mid < b;
+      const safe = boundAttitude(buf, 0, span, divide ? SUBDIVIDE_MID : checkAttitude.MIDDLE) === "safe";
+      const proved = safe && !empty && boundsProjection(source, buf, t0, a, b, degrees);
+      if (!proved && !divide && undecided) {
+        undecided(a, b);
+        undecided = undefined;
+      }
+      if (proved || (safe && !divide)) {
         outTimes.push(b);
         for (let k: number = 0; k < 16; ++k) outCoeffs.push(buf[k]!);
         prevEnd = [end.q[0], end.q[1], end.q[2], end.q[3]];
         continue;
       }
-      const mid: number = a + span / 2;
-      if (depth < MAX_SPLITS && mid > a && mid < b) {
+      if (divide) {
         const midSample: ISample = evalProjected(
           coefficients,
           base,
@@ -120,6 +135,7 @@ export function unitAttitude(
     width: 4,
     times: Float64Array.from(outTimes),
     coefficients: Float64Array.from(outCoeffs),
+    ...(curve.terminal === undefined ? {} : { terminal: curve.terminal }),
     ...(curve.repeats === undefined ? {} : { repeats: curve.repeats }),
   };
 }
@@ -151,6 +167,7 @@ function evalProjected(
   coefficients: Float64Array,
   base: number,
   u: number,
+  source?: Float64Array,
 ): ISample {
   let q0: number = 0;
   let q1: number = 0;
@@ -166,6 +183,12 @@ function evalProjected(
     const c1: number = coefficients[at + 1]!;
     const c2: number = coefficients[at + 2]!;
     const c3: number = coefficients[at + 3]!;
+    if (source) {
+      source[4 * c] = c0;
+      source[4 * c + 1] = c1;
+      source[4 * c + 2] = c2;
+      source[4 * c + 3] = c3;
+    }
     const val: number = c0 + u * (c1 + u * (c2 + u * c3));
     const rate: number = c1 + u * (2 * c2 + 3 * c3 * u);
     if (c === 0) {

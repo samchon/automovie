@@ -7,6 +7,7 @@ import type {
 
 import { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieKinematicsMotionWriting";
 import { locateFindings } from "../finding-placing/locateFindings";
+import { projectionWarning } from "../least-work/projectionWarning";
 import { unitAttitude } from "../least-work/unitAttitude";
 import type { IMovement } from "../leg-solving/IMovement";
 import type { ITimed } from "../leg-solving/ITimed";
@@ -74,9 +75,12 @@ export function assembleMovement(
   // An impact inserts a knot inside the original cubic. Only the original
   // ends have to be unit quaternions. Projecting the two new ends separately
   // would change the orientation and angular velocity away from the cut.
-  const whole = pieces.map((entry) => {
+  const whole = pieces.map((entry, index) => {
     if (entry.attitude === null) return entry;
-    const attitude = unitAttitude(entry.attitude);
+    const { angle } = staging.staging.tolerance;
+    const attitude = unitAttitude(entry.attitude, angle, (start, end) => {
+      passes.tell(projectionWarning("AutoMovieKinematicsMotionWriting.write", index, angle, start, end));
+    });
     return attitude === entry.attitude ? entry : { ...entry, attitude };
   });
   const events = [
