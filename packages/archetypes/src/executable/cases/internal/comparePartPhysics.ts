@@ -10,10 +10,11 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { isDeepStrictEqual } from "node:util";
 
 import type { IPartDetailCheck } from "./IPartDetailCheck";
 
-/** Tolerance for comparing mass (kg), inertia (kg m^2), and coordinates (m). */
+/** Absolute ceiling for mass (kg), inertia (kg m^2), and coordinates (m). */
 const EPS: number = 1e-6;
 
 /**
@@ -108,8 +109,11 @@ function compareProperties(
     return `centerOfMass differs: low=(${low.centerOfMass.x},${low.centerOfMass.y},${low.centerOfMass.z}) vs high=(${high.centerOfMass.x},${high.centerOfMass.y},${high.centerOfMass.z})`;
   const li = low.inertia;
   const hi = high.inertia;
+  // A small part's entire moment can fit under the absolute ceiling. Scale
+  // products of inertia by the same moment, since they can vanish on an axis.
+  const tolerance = EPS * Math.min(1, Math.max(li.xx, li.yy, li.zz));
   for (const field of ["xx", "yy", "zz", "xy", "xz", "yz"] as const) {
-    if (!nclose(li[field], hi[field], EPS))
+    if (!nclose(li[field], hi[field], tolerance))
       return `inertia.${field} differs: low=${li[field]} vs high=${hi[field]}`;
   }
   return null;
@@ -128,6 +132,10 @@ function compareJoints(
       return `joint[${i}] differs: low=${a.id}:${a.kind}:${a.parent} vs high=${b.id}:${b.kind}:${b.parent}`;
     if (!sameTransform(a.rest, b.rest))
       return `joint ${a.id} rest transform differs`;
+    if (a.parts.length !== b.parts.length || a.parts.some((part, index) => part !== b.parts[index]))
+      return `joint ${a.id} attached parts differ`;
+    if (a.motion !== b.motion && !isDeepStrictEqual(a.motion, b.motion))
+      return `joint ${a.id} motion differs`;
     if (a.axes.length !== b.axes.length)
       return `joint ${a.id} axis count differs: low=${a.axes.length} vs high=${b.axes.length}`;
     for (let j: number = 0; j < a.axes.length; j++) {
@@ -187,23 +195,65 @@ function compareSites(
 ): string | null {
   if (low.length !== high.length)
     return `site count differs: low=${low.length} vs high=${high.length}`;
-  const lowSorted = [...low].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  const highSorted = [...high].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  for (let i: number = 0; i < lowSorted.length; i++) {
-    const a: IAutoMovieModelPlace = lowSorted[i]!;
-    const b: IAutoMovieModelPlace = highSorted[i]!;
-    if (a.id !== b.id) return `site[${i}] id differs: low=${a.id} vs high=${b.id}`;
-    if (!sameVec3(a.frame.translation, b.frame.translation))
-      return `site ${a.id} translation differs: low=(${a.frame.translation.x},${a.frame.translation.y},${a.frame.translation.z}) vs high=(${b.frame.translation.x},${b.frame.translation.y},${b.frame.translation.z})`;
-    if (!sameQuat(a.frame.rotation, b.frame.rotation))
-      return `site ${a.id} rotation differs`;
-    if (!sameSurface(a.surface, b.surface))
-      return `site ${a.id} surface differs`;
-    const aHolds = "holds" in a ? a.holds : undefined;
-    const bHolds = "holds" in b ? b.holds : undefined;
-    if (JSON.stringify(aHolds ?? null) !== JSON.stringify(bHolds ?? null))
-      return `site ${a.id} holds differs`;
+  let first: string | undefined;
+  let detail: string | null = null;
+  let remaining: Map<string, IAutoMovieModelPlace> | undefined;
+  for (let i = 0; i < low.length; ++i) {
+    const a = low[i]!;
+    const id = a.id;
+    if (remaining === undefined && id !== high[i]!.id) {
+      remaining = new Map();
+      for (let j = i; j < high.length; ++j) {
+        const site = high[j]!;
+        remaining.set(site.id, site);
+      }
+      if (remaining.size !== high.length - i) return compareSortedSites(low, high);
+    }
+    const b = remaining === undefined ? high[i]! : remaining.get(id);
+    if (b === undefined) return compareSortedSites(low, high);
+    remaining?.delete(id);
+    if (first !== undefined && id >= first) continue;
+    const difference = compareSite(a, b);
+    if (difference !== null) {
+      first = id;
+      detail = difference;
+    }
   }
+  return detail;
+}
+
+/** Keep the original lexical diagnostic for different names or duplicate keys. */
+function compareSortedSites(
+  low: readonly IAutoMovieModelPlace[],
+  high: readonly IAutoMovieModelPlace[],
+): string | null {
+  const order = (a: IAutoMovieModelPlace, b: IAutoMovieModelPlace) =>
+    a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  const left = [...low].sort(order);
+  const right = [...high].sort(order);
+  for (let i = 0; i < left.length; ++i) {
+    const a = left[i]!;
+    const b = right[i]!;
+    if (a.id !== b.id) return `site[${i}] id differs: low=${a.id} vs high=${b.id}`;
+    const difference = compareSite(a, b);
+    if (difference !== null) return difference;
+  }
+  return null;
+}
+
+function compareSite(a: IAutoMovieModelPlace, b: IAutoMovieModelPlace): string | null {
+  if (!sameVec3(a.frame.translation, b.frame.translation))
+    return `site ${a.id} translation differs: low=(${a.frame.translation.x},${a.frame.translation.y},${a.frame.translation.z}) vs high=(${b.frame.translation.x},${b.frame.translation.y},${b.frame.translation.z})`;
+  if (!sameQuat(a.frame.rotation, b.frame.rotation))
+    return `site ${a.id} rotation differs`;
+  if (!sameSurface(a.surface, b.surface))
+    return `site ${a.id} surface differs`;
+  if (a.holds !== b.holds && JSON.stringify(a.holds ?? null) !== JSON.stringify(b.holds ?? null))
+    return `site ${a.id} holds differs`;
+  if (a.rides !== b.rides || a.materialPart !== b.materialPart)
+    return `site ${a.id} carrier differs`;
+  if (a.load !== b.load || a.gate !== b.gate || a.retention !== b.retention || a.symmetry !== b.symmetry)
+    return `site ${a.id} contact differs`;
   return null;
 }
 
