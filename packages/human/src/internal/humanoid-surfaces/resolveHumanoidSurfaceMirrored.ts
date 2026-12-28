@@ -8,7 +8,9 @@ export function resolveHumanoidSurfaceMirrored(
 ): IHumanoidSurfaceFrame {
   function flip(v: IAutoMovieVector3): IAutoMovieVector3 {
     return {
-      x: -v.x,
+      // A direct ray gives positive zero on the plane, even if the other
+      // carrier is missing and its reflected frame cannot be used.
+      x: v.x === 0 ? 0 : -v.x,
       y: v.y,
       z: v.z,
     };
