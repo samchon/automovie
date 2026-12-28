@@ -9,8 +9,7 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { lifeOfFrames } from "../frame-moving/lifeOfFrames";
 import { relativeMotion } from "../frame-moving/relativeMotion";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesOfFrame } from "../frame-owners/bodiesOfFrame";
+import { frameBends } from "../frame-owners/frameBends";
 import { lateBends } from "../frame-owners/lateBends";
 import type { IWorld } from "../leg-solving/IWorld";
 import { secondsWithin } from "../schedule-setting/secondsWithin";
@@ -40,12 +39,13 @@ export function coverWay(
   if (life === null) return { success: true, value: [] };
   const knots: readonly number[] = secondsWithin(
     life,
-    lateBends(
-      [
-        ...seconds,
-        ...bendsOf(staging, pieces, [frame, within].flatMap(bodiesOfFrame)),
-      ],
+    frameBends(
+      staging,
+      seconds,
+      pieces,
       [frame, within],
+      life,
+      lateBends([...seconds], [frame, within]),
     ),
   );
   const covered: ICoveredWay.IStep[] = [];

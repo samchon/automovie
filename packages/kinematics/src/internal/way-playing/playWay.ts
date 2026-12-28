@@ -1,6 +1,5 @@
 import {
   AutoMovieGeometryCubicPieceOperations,
-  AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
@@ -165,7 +164,7 @@ export function playWay(props: {
       place: played.place,
       attitude: played.attitude,
       bends: bendsOf(interval, progress, origin),
-      passes: corners ?? passesOf(interval, laid, progress),
+      passes: corners ?? passesOf(interval, laid, progress, staging.staging.tolerance.time),
       slower,
     },
   };
@@ -375,6 +374,7 @@ function passesOf(
   interval: IAutoMovieMotionInterval,
   laid: AutoMovieKinematicsPathLaying.ILaid,
   progress: IAutoMovieStagedCurve,
+  timeTolerance: number,
 ): Float64Array {
   const { times, coefficients } = progress;
   const found: number[] = [];
@@ -406,20 +406,24 @@ function passesOf(
       if (params.length === 0 || u - params.at(-1)! > PARAM_TOLERANCE)
         params.push(u);
     const span: number = Math.max(1, times.at(-1)! - times[0]!);
+    const rootWidth: number = Math.max(
+      4 * Number.EPSILON * span,
+      Math.min(PASS_ROUNDING, timeTolerance * 0.01),
+    );
     for (let pace: number = 0; pace < times.length - 1; ++pace) {
       const length: number = times[pace + 1]! - times[pace]!;
       if (length <= 0) continue;
-      const at = (u: number): number =>
-        AutoMovieGeometryCubicPieceOperations.cubicValue(
-          coefficients,
-          4 * pace,
-          u,
-        );
+      const base: number = 4 * pace;
+      const c0: number = coefficients[base]!;
+      const c1: number = coefficients[base + 1]!;
+      const c2: number = coefficients[base + 2]!;
+      const c3: number = coefficients[base + 3]!;
+      const at = (u: number): number => c0 + u * (c1 + u * (c2 + u * c3));
       const turns: readonly number[] = [
         0,
         ...AutoMovieGeometryCubicPieceOperations.cubicTurns(
           coefficients,
-          4 * pace,
+          base,
           0,
           length,
         ),
@@ -436,18 +440,18 @@ function passesOf(
           else if (Math.abs(last - knot) <= PARAM_TOLERANCE)
             found.push(interval.start + times[pace]! + high);
           else if (first < knot !== last < knot) {
-            const linear: boolean = coefficients[4 * pace +
-              2] === 0 &&
-              coefficients[4 * pace +
-              3] === 0;
-            const crossing: number = linear
-              ? (knot - first) / coefficients[4 * pace + 1]!
-              : AutoMovieGeometryMath.bracketedBisection(
-                  (u: number): boolean => at(u) < knot === first < knot,
-                  low,
-                  high,
-                  1e-15 * span,
-                );
+            const crossing: number = solveMonotoneCubic(
+              c0,
+              c1,
+              c2,
+              c3,
+              knot,
+              low,
+              high,
+              first,
+              last,
+              rootWidth,
+            );
             found.push(interval.start + (times[pace]! + crossing));
           }
         }
@@ -468,5 +472,66 @@ function passesOf(
   return Float64Array.from(out);
 }
 
+/** Solve monotone `c0 + c1*u + c2*u^2 + c3*u^3 = target` on `[low, high]` within `width`. */
+function solveMonotoneCubic(
+  c0: number,
+  c1: number,
+  c2: number,
+  c3: number,
+  target: number,
+  low: number,
+  high: number,
+  first: number,
+  last: number,
+  width: number,
+): number {
+  if (c3 === 0 && c2 === 0)
+    return Math.min(high, Math.max(low, (target - c0) / c1));
+  const rising: boolean = last > first;
+  if (c3 === 0) {
+    // Quadratic: c2*u^2 + c1*u + (c0 - target) = 0 on monotone [low, high].
+    const a: number = c2;
+    const b: number = c1;
+    const d: number = c0 - target;
+    const disc: number = b * b - 4 * a * d;
+    if (disc >= 0) {
+      const root: number = Math.sqrt(disc);
+      const u1: number = (-b - root) / (2 * a);
+      const u2: number = (-b + root) / (2 * a);
+      if (u1 >= low && u1 <= high) return u1;
+      if (u2 >= low && u2 <= high) return u2;
+    }
+  }
+  let lo: number = low;
+  let hi: number = high;
+  let u: number = low + ((high - low) * (target - first)) / (last - first);
+  if (!(u > lo && u < hi)) u = (lo + hi) / 2;
+  for (let iter: number = 0; iter < PASS_NEWTON_STEPS; ++iter) {
+    const val: number = c0 + u * (c1 + u * (c2 + u * c3)) - target;
+    if (val === 0) return u;
+    if ((val < 0) === rising) lo = u;
+    else hi = u;
+    if (hi - lo <= width) return (lo + hi) / 2;
+    const slope: number = c1 + u * (2 * c2 + 3 * c3 * u);
+    if ((rising && slope > 0) || (!rising && slope < 0)) {
+      const step: number = val / slope;
+      const next: number = u - step;
+      if (Math.abs(step) <= width) {
+        if (next >= lo && next <= hi) return next;
+        return (lo + hi) / 2;
+      }
+      if (next > lo && next < hi) {
+        u = next;
+        continue;
+      }
+    }
+    const mid: number = (lo + hi) / 2;
+    if (mid === lo || mid === hi) return mid;
+    u = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+const PASS_NEWTON_STEPS = 24;
 const PASS_ROUNDING = 1e-9;
 const PARAM_TOLERANCE = 1e-12;

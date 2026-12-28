@@ -22,9 +22,7 @@ import { carryMotion } from "../frame-moving/carryMotion";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { invertMotion } from "../frame-moving/invertMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
-import { bendsOf } from "../frame-owners/bendsOf";
-import { bodiesRead } from "../frame-owners/bodiesRead";
-import { lateBends } from "../frame-owners/lateBends";
+import { frameBends } from "../frame-owners/frameBends";
 import type { IPasses } from "../leg-solving/IPasses";
 import type { ITimed } from "../leg-solving/ITimed";
 
@@ -77,12 +75,9 @@ export function trackEdge(
   );
 
   let apart: number = 0;
-  const bodies: readonly number[] = ends.flatMap((end) =>
-    bodiesRead(staging, end),
-  );
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
-    bends: lateBends(bendsOf(staging, pieces, bodies), ends),
+    bends: frameBends(staging, timed.schedule.seconds, pieces, ends, interval, []),
     read: (second, side) => {
       const now: ReturnType<typeof read> = read(second, side);
       if (!now.success) return now;

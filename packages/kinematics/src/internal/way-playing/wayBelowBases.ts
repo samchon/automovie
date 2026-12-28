@@ -13,7 +13,7 @@ import type { IMoving } from "../frame-moving/IMoving";
 import { WORLD } from "../frame-moving/WORLD";
 import { frameMotion } from "../frame-moving/frameMotion";
 import { relativeMotion } from "../frame-moving/relativeMotion";
-import { bendsOf } from "../frame-owners/bendsOf";
+import { frameBends } from "../frame-owners/frameBends";
 import type { ITimed } from "../leg-solving/ITimed";
 import { carryRoots } from "../root-carrying/carryRoots";
 import { linkFrame } from "../staging-reporting/linkFrame";
@@ -65,14 +65,15 @@ export function wayBelowBases(
   const [first] = entries;
   if (entries.length === 1 && first!.holder === -1)
     return { success: true, value: { ...whole, place: first!.place, attitude: first!.attitude } };
+  const root: ReturnType<typeof linkFrame> = linkFrame(body, 0);
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: whole.interval,
-    bends: bendsOf(own.staging, pieces, [body]),
+    bends: frameBends(own.staging, own.schedule.seconds, pieces, [root], whole.interval, []),
     read: (second: number, side: AutoMovieCompilerSide) => {
       const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
         own,
         pieces,
-        [linkFrame(body, 0)],
+        [root],
         second,
         side,
       );
