@@ -69,7 +69,7 @@ for (const [name, build] of Object.entries({ ...objects, ...drawn }))
         const findings = result.errors.map((error) => ({
           path: error.path,
           reason: error.reason,
-          producer: "producer" in error ? error.producer : error.domain,
+          producer: error.producer,
         }));
         if (Object.hasOwn(drawn, name))
           assert.ok(findings.some(({ path, reason }) =>
