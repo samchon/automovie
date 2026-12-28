@@ -273,6 +273,22 @@ describe("part low-vs-high detail inventory coverage", (): void => {
     );
   });
 
+  test("verifies create-named composable assembly builders and extra part exports", (): void => {
+    const keys: ReadonlySet<string> = new Set([
+      "models/gym/AutoMovieArchetypeSleeve.ts#AutoMovieArchetypeSleeve.create",
+      "models/music/AutoMovieArchetypeKeyBank.ts#AutoMovieArchetypeKeyBank.create",
+      "models/props/tool/AutoMovieArchetypeShear.ts#AutoMovieArchetypeShear.create",
+      "models/weapons/AutoMovieArchetypeStageCarriage.ts#AutoMovieArchetypeStageCarriage.create",
+      "models/vehicles/land/AutoMovieArchetypeWheelService.ts#AutoMovieArchetypeWheelService.partHub",
+      "models/vehicles/rail/AutoMovieArchetypeRailCarriage.ts#AutoMovieArchetypeRailCarriage.partPlatform",
+    ]);
+    const subjects: readonly IPartDetailCheck.ISubject[] =
+      collectCommittedPartFamilies().filter((s) => keys.has(s.key));
+    assert.equal(subjects.length, keys.size);
+    const report: IPartDetailCheck.IReport = checkPartDetailCoverage(subjects);
+    assert.deepEqual(report.findings, []);
+  });
+
   test.each([
     "AC31",
     "AC32",
