@@ -9,15 +9,12 @@ import type { ITimingTrack } from "./ITimingTrack";
  * For a curved track the squared slope `S(u)` is a non-negative quartic whose minimum on
  * `[from, to]` lies at an endpoint or at a real root of the cubic `S'(u) / 2 = 0` inside
  * `(from, to)`, found directly without recursive subdivision.
- *
- * @param _depth Retained for caller compatibility; no recursion is performed.
  */
 export function standsWithin(
   track: ITimingTrack,
   piece: number,
   from: number,
   to: number,
-  _depth: number = 0,
 ): boolean {
   const at: number = 4 * piece;
   if (!track.along)
