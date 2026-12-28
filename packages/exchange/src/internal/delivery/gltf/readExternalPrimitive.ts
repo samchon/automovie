@@ -141,6 +141,7 @@ function decode(
     structure,
     record.targets,
     readGltfTargetNames(mesh),
+    vertexCount,
     meshIndex,
     primitiveIndex,
     findings,

@@ -116,6 +116,27 @@ describe("admitDialogueReceipt", (): void => {
       findings: [[], []],
       digits: [[true, true], [true, true]],
     });
+
+    // Reject a malformed WAVE header before reading any payload bytes, and verify mismatched rate resamples.
+    const bad = new Uint8Array(64);
+    let payloadReads: number = 0;
+    const trackedBad = new Proxy(bad, {
+      get(target, key) {
+        if (typeof key === "string" && Number(key) >= 44) ++payloadReads;
+        return Reflect.get(target, key, target);
+      },
+    });
+    assert.throws(() =>
+      admitDialogueReceipt({
+        line: { id: "hello", text: "Hello world." },
+        pcmPath: "bad.wav",
+        pcm: trackedBad,
+        receiptPath: "bad.json",
+        receipt: new Uint8Array(),
+        sampleRate: 24_000,
+      }),
+    );
+    assert.equal(payloadReads, 0);
   });
 
   test("returns the sound beside a receipt that it cannot parse", (): void => {
