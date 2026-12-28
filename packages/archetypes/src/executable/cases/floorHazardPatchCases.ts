@@ -3,6 +3,7 @@ import type { IArchetypeCase } from "./IArchetypeCase";
 import type { IArchetypePromise } from "./IArchetypePromise";
 import { MASS_PROMISE } from "./internal/MASS_PROMISE";
 import { RESTING_PROMISE } from "./internal/RESTING_PROMISE";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { partReaches } from "./internal/partReaches";
 import { travelEndState } from "./internal/travelEndState";
 
@@ -63,6 +64,18 @@ const WATER: readonly IArchetypePromise[] = [
 
 /** A puddle, a wet patch and the sign set up beside it. */
 export const floorHazardPatchCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...pairedPartCases("floor-hazard-part-warning", () =>
+    AutoMovieArchetypeFloorHazardPatch.part({ kind: "wetFloorSign" }), {
+    promises: [
+      RESTING_PROMISE,
+      { name: "the sign weighs 1.2 kg", read: { type: "mass" }, equals: 1.2 },
+      {
+        name: "the carrying bar stands a radius below the top",
+        read: { type: "distance", from: { at: {} }, to: { site: "signGrip" }, along: "y" },
+        equals: 0.641,
+      },
+    ],
+  }),
   "floorHazardPatch-puddle": { create: () => water("puddle"), promises: WATER },
   "floorHazardPatch-wet-patch": {
     create: () => water("wetFloorPatch"),

@@ -162,6 +162,7 @@ export * from "./tabletopCases";
 export * from "./tabletopSocialPropsCases";
 export * from "./tablewareCases";
 export * from "./tackCases";
+export * from "./targetCases";
 export * from "./textileCases";
 export * from "./throwingCases";
 export * from "./tissueBoxCases";

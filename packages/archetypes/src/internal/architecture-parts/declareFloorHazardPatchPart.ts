@@ -6,6 +6,7 @@ import { MEASURE as M } from "../authored-measures/MEASURE";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
 import { JOINERY_DRESSES } from "../detail-forms/JOINERY_DRESSES";
+import { edgedForm } from "../detail-forms/edgedForm";
 import { FIXTURE_DRESSES } from "../fixture-detail/FIXTURE_DRESSES";
 import { FLOOR_HAZARD_REFERENCE } from "../floor-hazard-patch/FLOOR_HAZARD_REFERENCE";
 import { FLOOR_WATER_LOOKS } from "../floor-hazard-patch/FLOOR_WATER_LOOKS";
@@ -223,6 +224,8 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
         holes: [warning.hole.map(scale)],
         depth: ink,
       } as const;
+      // Mould the upright edges and the top. The full lower edge bears on the floor.
+      const panelFinish = edgedForm("y", "z", 0.15, [[0, 0], [1, 0, -0.15], [1, 0.15]]);
       const makePanel = (side: 1 | -1): IStandingBodies.IBody => ({
         solids: {
           panel: {
@@ -232,7 +235,7 @@ function declareSignPart(params: FloorHazard.ISignPartParams): IAutoMoviePartAss
             material: "plastic",
             color: colors.sign,
             weight: { type: "allocated" },
-            drawing: FIXTURE_DRESSES.sheet,
+            drawing: panelFinish,
           },
           warning: {
             shape: mark,

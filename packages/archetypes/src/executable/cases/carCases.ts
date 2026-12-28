@@ -1,6 +1,7 @@
 import { CAR_INPUTS } from "./internal/CAR_INPUTS";
 import { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 import type { IArchetypeCase } from "./IArchetypeCase";
+import { pairedPartCases } from "./internal/pairedPartCases";
 import { travelEndState } from "./internal/travelEndState";
 
 /** A sedan's driver seat at both Class A seat heights of its package. */
@@ -77,6 +78,23 @@ function slidingDoor(
  * behind it at full recline.
  */
 export const carCases: Readonly<Record<string, IArchetypeCase>> = {
+  ...pairedPartCases("car-part-cockpit", () => AutoMovieArchetypeCar.part({
+    kind: "sedan",
+    cockpit: { transmission: "manual", start: "button", parkingBrake: "lever" },
+  }), {
+    promises: [
+      {
+        name: "the release stands 2 mm above its buckle until pressed",
+        read: {
+          type: "distance",
+          from: { site: "driverSeatbeltBuckle" },
+          to: { site: "driverSeatbeltRelease" },
+          along: "y",
+        },
+        equals: 0.002,
+      },
+    ],
+  }),
   ...sedan("corolla", 0.127),
   ...sedan("camry", 0.405),
   "car-van-transit-l1": {

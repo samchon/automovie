@@ -4,12 +4,41 @@ import { test } from "vitest";
 import { listLoftStrays } from "../../internal/test/archetypes/listLoftStrays";
 import { archetypeFamilyCompiler } from "../cases/internal/archetypeFamilyCompiler";
 import { listArchetypeFamilies } from "../cases/internal/listArchetypeFamilies";
+import { listArchetypeCases } from "../cases/listArchetypeCases";
 import { archetypeCaptureBreakage } from "./archetypeCaptureBreakage";
 import { archetypeCaptureCatalog } from "./archetypeCaptureCatalog";
 import { archetypeCaptureDetails } from "./archetypeCaptureDetails";
+import { prepareCaptureLines } from "./capture-subjects/prepareCaptureLines";
 import { fittingCaptureDetails } from "./fittingCaptureDetails";
 
 const catalog = archetypeCaptureCatalog();
+
+test.each([
+  ["floor-hazard-part-warning", "warning"],
+  ["target-part-dartboard", "digit2"],
+  ["car-part-cockpit", "driverSeatbeltRelease"],
+  ["click-pen-part-pressed", "clip"],
+] as const)("%s reaches inspection and capture at both detail levels", (name, piece) => {
+  const cases = listArchetypeCases();
+  const scenes = [name, name + "-detail-high"].map((key) => {
+    const one = cases[key];
+    assert.ok(one, key);
+    assert.equal(one.create().type, "part-model", key);
+    const { members, faults } = catalog[key]!(archetypeFamilyCompiler.model);
+    assert.deepEqual(faults, [], key);
+    assert.equal(members.length, 1, key);
+    const member = members[0]!;
+    const { parts, materials } = prepareCaptureLines(member);
+    const hidden = new Set(materials.filter((m) => m.opacity === 0).map((m) => m.id));
+    assert.ok(parts.some((p) => p.id.includes(piece) && p.material !== null && !hidden.has(p.material)), key);
+    if (name === "click-pen-part-pressed") {
+      const pad = member.pose?.affordances.find((site) => site.id === "clickButtonPad");
+      assert.ok(pad && Math.abs(pad.frame.translation.z + 0.003) < 1e-9, key);
+    }
+    return parts.map(({ geometry }) => geometry);
+  });
+  assert.notDeepEqual(scenes[1], scenes[0], name);
+});
 
 test("pairs the unbanded fittings with their own public high declarations", () => {
   for (const [name, { create }] of Object.entries(fittingCaptureDetails())) {
