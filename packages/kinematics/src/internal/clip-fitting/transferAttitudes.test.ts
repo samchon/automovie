@@ -23,8 +23,10 @@ import { readClipRange } from "./readClipRange";
 import { readRigNumber } from "./readRigNumber";
 import { sampleClip } from "./sampleClip";
 import { settleClipLinks } from "./settleClipLinks";
+import { solveJointAngles } from "./solveJointAngles";
 import { sweepClipPose } from "./sweepClipPose";
 import { turnAbout } from "./turnAbout";
+import { turnClipJoint } from "./turnClipJoint";
 import { writeClipStatements } from "./writeClipStatements";
 
 const x = { x: 1, y: 0, z: 0 };
@@ -519,6 +521,44 @@ test("a measured border can admit a diagonal swing outside the original ellipse"
   const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
   assert.deepEqual(fit.report.residual, []);
   assert.ok(M.degrees(Q.angle(playClipFit(fit, props.rig)(0.5)("part-0").rotation, q)) < 0.001);
+});
+
+test("a spherical linear turn preserves axial roll at an unmoving tip and a small swing", () => {
+  for (const [around, degrees] of [[axis, 112], [x, 0.01]] as const) {
+    const q = turnAbout(around, M.radians(degrees));
+    const props = request(ball(90), {
+      channel: { kind: "node", node: "root", path: "rotation" },
+      interpolation: "linear", times: [0, 1], values: [0, 0, 0, 1, q.x, q.y, q.z, q.w],
+    });
+    const fit = acceptStaged(AutoMovieKinematicsClipFitting.fit(props));
+    const read = playClipFit(fit, props.rig);
+    for (const t of [1, 0, 0.75, 0.125, 0.5, 0.125]) {
+      const turn = M.radians(degrees * t);
+      const pose = read(t);
+      const tip = pose("tip").position;
+      const link = pose("part-0").rotation;
+      const expected = turnAbout(around, turn);
+      assert.ok(M.degrees(Q.angle(link, expected)) <= props.tolerance.angle);
+      const swing = around === x ? turn : 0;
+      assert.ok(Math.hypot(tip.x, tip.y + Math.cos(swing), tip.z + Math.sin(swing)) <= M.radians(props.tolerance.angle));
+    }
+  }
+});
+
+test("a measured border leaves the antiparallel twist to the previous branch", () => {
+  const motion = {
+    link: 1, frame: TRIAL_ORIGIN, ball: true, slides: [],
+    turns: [x, { x: 0, y: 0, z: 1 }, axis].map((direction, coordinate) => ({
+      axis: direction, coordinate, spare: false,
+    })),
+  };
+  const reversed = { x: 1, y: 0, z: 0, w: 0 };
+  for (const twist of [-150, 25, 210]) {
+    const [solution] = solveJointAngles(motion, reversed, [false, false, false], [0, 0, twist]);
+    assert.deepEqual(solution!.open, [false, false, true]);
+    assert.equal(solution!.angles[2], twist);
+    assert.ok(Q.angle(turnClipJoint(motion, solution!.angles), reversed) < 1e-7);
+  }
 });
 
 test("a spherical linear turn agrees at quarters even if its midpoint was exact", () => {

@@ -19,39 +19,42 @@ import { listFullTurns } from "./listFullTurns";
 export function* chooseAngleBranches(
   { count, start, ranges, winds, solve }: IClipBranchRequest,
 ): Generator<readonly number[]> {
+  if (count === 0) return;
   let states: readonly IState[] = [
     { angles: start, jumps: 0, outside: 0, change: 0, before: null },
   ];
+  // Each level stores the score and key of one partial assignment.
+  // The cursor and its working row are private to this recording.
+  const levels: ILevel[] = ranges.map(({ least, most }, axis) => ({
+    least, most, wind: winds[axis]!, choices: undefined, index: 0, suffix: "", key: "",
+    jumps: 0, outside: 0, change: 0,
+  }));
+  const values: number[] = [];
   for (let second: number = 0; second < count; ++second) {
-    const next: Map<string, IState> = new Map();
-    let shared: readonly IClipAngles[] | null = null;
+    const next = new Map<string, IChoice>();
+    let shared: readonly IClipAngles[] | undefined;
     for (const before of states) {
-      const solutions: readonly IClipAngles[] = shared ??
-        solve(second, before.angles);
-      // Only an open coordinate makes a solution depend on the state before it.
-      if (solutions.every(({ open }) => !open.some((one) => one)))
-        shared = solutions;
-      solutions.forEach(({ angles, open }, index) => {
-        let wound: readonly { readonly angles: readonly number[]; readonly key: string }[] = [
-          { angles: [], key: `${index}` },
-        ];
-        angles.forEach((angle, axis) => {
-          const turns: readonly { readonly angle: number; readonly key: string }[] = open[axis] || !winds[axis]
-            ? [{ angle, key: open[axis] ? String(angle) : "" }]
-            : listFullTurns(
-                angle,
-                ranges[axis]!,
-                before.angles[axis]!,
-                count - second,
-              );
-          wound = wound.flatMap((one) => turns.map((turn) => ({ angles: [...one.angles, turn.angle], key: `${one.key}|${turn.key}` })));
-        });
-        for (const one of wound) {
-          const state: IState = step(before, one.angles, ranges, second === 0);
-          const known: IState | undefined = next.get(one.key);
-          if (!known || isBetter(state, known)) next.set(one.key, state);
+      const solutions: readonly IClipAngles[] = shared ?? solve(second, before.angles);
+      // A closed solve is independent of the preceding angles. Its winding
+      // windows still depend on them, even when its base angles are shared.
+      if (!shared && solutions.every(({ open }) => !open.some((one) => one))) shared = solutions;
+      for (let i = 0; i < solutions.length; ++i) {
+        const { angles, open } = solutions[i]!;
+        for (let j = 0; j < levels.length; ++j) {
+          const level = levels[j]!;
+          const angle = angles[j]!;
+          const free = !shared && open[j];
+          level.index = 0;
+          if (level.wind && !free) {
+            level.choices = listFullTurns(angle, level, before.angles[j]!, count - second);
+          } else {
+            level.choices = undefined;
+            level.suffix = free ? String(angle) : "";
+            values[j] = angle;
+          }
         }
-      });
+        enumerate(next, before, levels, values, String(i), second === 0);
+      }
     }
     states = [...next.values()];
     if (states.length !== 1 && second + 1 < count) continue;
@@ -74,34 +77,84 @@ export function* chooseAngleBranches(
   }
 }
 
-/** One solution of one second with the best way to it. */
-interface IState {
+/** The priorities, in decreasing order. */
+interface IScore {
+  jumps: number;
+  outside: number;
+  change: number;
+}
+
+/** A retained solution, or the initial pose. */
+interface IState extends IScore {
   readonly angles: readonly number[];
-  readonly jumps: number;
-  readonly outside: number;
-  readonly change: number;
   before: IState | null;
 }
 
-function step(
-  before: IState,
-  angles: readonly number[],
-  ranges: IClipBranchRequest["ranges"],
-  first: boolean,
-): IState {
-  let { jumps, outside, change } = before;
-  angles.forEach((angle, axis) => {
-    const moved: number = Math.abs(angle - before.angles[axis]!);
-    const { least, most } = ranges[axis]!;
-    const excess: number = Math.max(angle - most, least - angle);
-    if (!first && moved > 90) ++jumps;
-    if (excess > CLIP_DEGENERATE) outside += excess;
-    change += moved;
-  });
-  return { angles, jumps, outside, change, before };
+/** Only a choice in the next, unpublished frame may be improved in place. */
+interface IChoice extends IState {
+  readonly angles: number[];
 }
 
-function isBetter(one: IState, other: IState): boolean {
+/** The winding choices and current prefix at one joint coordinate. */
+interface ILevel extends IScore {
+  readonly least: number;
+  readonly most: number;
+  readonly wind: boolean;
+  choices: ReturnType<typeof listFullTurns> | undefined;
+  index: number;
+  suffix: string;
+  key: string;
+}
+
+/** Visit the Cartesian product in declaration order, last axis changing first. */
+function enumerate(
+  next: Map<string, IChoice>, before: IState, levels: readonly ILevel[],
+  values: number[], solution: string, first: boolean,
+): void {
+  let axis = 0;
+  for (;;) {
+    // A carry invalidates only this suffix. Each score adds the terms
+    // in axis order, starting with the predecessor totals.
+    for (; axis < levels.length; ++axis) {
+      const level = levels[axis]!;
+      const prefix = axis ? levels[axis - 1] : undefined;
+      const prior = prefix ?? before;
+      const turn = level.choices?.[level.index];
+      if (turn) values[axis] = turn.angle;
+      const angle = values[axis]!;
+      const moved = Math.abs(angle - before.angles[axis]!);
+      const excess = Math.max(angle - level.most, level.least - angle);
+      level.key = `${prefix?.key ?? solution}|${turn?.key ?? level.suffix}`;
+      level.jumps = prior.jumps + Number(!first && moved > 90);
+      level.outside = excess > CLIP_DEGENERATE ? prior.outside + excess : prior.outside;
+      level.change = prior.change + moved;
+    }
+    const end = axis ? levels[axis - 1] : undefined;
+    const key = end?.key ?? solution;
+    const score = end ?? before;
+    const known = next.get(key);
+    if (!known) {
+      next.set(key, {
+        angles: values.slice(), before,
+        jumps: score.jumps, outside: score.outside, change: score.change,
+      });
+    } else if (isBetter(score, known)) {
+      known.before = before;
+      known.jumps = score.jumps;
+      known.outside = score.outside;
+      known.change = score.change;
+      for (let i = 0; i < values.length; ++i) known.angles[i] = values[i]!;
+    }
+    while (--axis >= 0) {
+      const level = levels[axis]!;
+      if (level.choices && ++level.index < level.choices.length) break;
+      level.index = 0;
+    }
+    if (axis < 0) return;
+  }
+}
+
+function isBetter(one: IScore, other: IScore): boolean {
   if (one.jumps !== other.jumps) return one.jumps < other.jumps;
   if (one.outside !== other.outside) return one.outside < other.outside;
   return one.change < other.change;

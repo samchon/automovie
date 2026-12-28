@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
+import { watchHost } from "../test/watchHost";
 import { chooseAngleBranches } from "./chooseAngleBranches";
 import { listFullTurns } from "./listFullTurns";
 
@@ -40,6 +41,57 @@ test.each([16, 32])("angle branch history follows the unresolved suffix at %i fr
     peaks.push(peak);
   }
   assert.deepEqual(peaks, [0, 3, count - 1]);
+});
+
+test.each([16, 32])("angle branch history classifies %i closed solves once and retains only complete choices", (count) => {
+  let solves = 0;
+  let classes = 0;
+  let limits = 0;
+  const open = new Proxy([false, false, false], {
+    get(target, key, receiver) {
+      if (key === "some") ++classes;
+      return Reflect.get(target, key, receiver);
+    },
+  });
+  const bound = { get least() { ++limits; return 0; }, most: 360 };
+  const work = watchHost(Array.prototype, "flatMap", () =>
+    watchHost(Map.prototype, "set", () => Array.from(chooseAngleBranches({
+      count, start: [0, 360, 20], ranges: [bound, bound, { least: -30, most: 30 }],
+      winds: [true, true, false],
+      solve: () => {
+        ++solves;
+        return [{ angles: [0, 0, 20], open }];
+      },
+    }))));
+  assert.deepEqual(work.value.value, Array.from({ length: count }, () => [0, 360, 20]));
+  const rows = new Set<readonly number[]>();
+  for (const [, state] of work.value.calls) {
+    if (state && typeof state === "object" && "angles" in state && Array.isArray(state.angles))
+      rows.add(state.angles);
+  }
+  const copies = [...rows].reduce((total, row) => total + row.length, 0);
+  const cost = { solves, classes, limits, prefixes: work.calls.length, rows: rows.size, copies };
+  // Four reachable states per frame, not one row per transition.
+  assert.ok(solves === count && classes <= count && limits <= 2 * (1 + 4 * (count - 1)) &&
+    !work.calls.length && rows.size <= 4 * count && copies <= 12 * count, JSON.stringify(cost));
+  assert.equal(new Set(work.value.value).size, count);
+});
+
+test.each([16, 32])("angle branch history keeps a late full-turn limit through %i open coordinates", (count) => {
+  const predecessors = new Set<number>();
+  const chosen = Array.from(chooseAngleBranches({
+    count: count + 2, start: [0, 360],
+    ranges: [{ least: 0, most: 360 }, { least: 0, most: 360 }], winds: [true, true],
+    solve: (i, before) => {
+      if (i === 0) return [{ angles: [0, 0], open: [false, false] }];
+      if (i > count) return [{ angles: [-5, 5], open: [false, false] }];
+      predecessors.add(before[0]! + 2 * before[1]!);
+      return [{ angles: before, open: [true, true] }];
+    },
+  }));
+  assert.deepEqual([...predecessors], [0, 720, 360, 1080]);
+  assert.deepEqual(chosen.slice(0, -1), Array.from({ length: count + 1 }, () => [360, 0]));
+  assert.deepEqual(chosen.at(-1), [355, 5]);
 });
 
 test("a short sequence visits only nearby windings in a wide range", () => {
@@ -113,4 +165,34 @@ describe("The choice among the solutions of a joint", (): void => {
     }));
     assert.deepEqual(chosen, rows);
   });
+});
+
+test("angle branch history distinguishes nearest turns above or below a single limit", () => {
+  for (const sign of [1, -1]) {
+    const ranges = [sign > 0 ? { least: 0, most: Infinity } : { least: -Infinity, most: 0 }];
+    const choices = chooseAngleBranches({
+      count: 3, start: [0], ranges, winds: [true],
+      solve: (i) => (i ? [i === 1 ? 10 : -10] : [0, 350]).map((v) => ({
+        angles: [sign * v], open: [false],
+      })),
+    });
+    assert.deepEqual(Array.from(choices), [[sign * 350], [sign * 370], [sign * 350]]);
+  }
+});
+
+test.each([16, 32])("angle branch history skips nearest winding searches on %i uniquely bounded turns", (count) => {
+  const work = watchHost(Math, "round", () => Array.from(chooseAngleBranches({
+    count, start: [0], ranges: [{ least: -20, most: 20 }], winds: [true],
+    solve: (i) => [{ angles: [i % 2 ? 350 : -350], open: [false] }],
+  })));
+  assert.deepEqual(work.value, Array.from({ length: count }, (_, i) => [i % 2 ? -10 : 10]));
+  assert.equal(work.calls.length, 0);
+});
+
+test("angle branch history skips preparation on an empty recording", () => {
+  const range = { get least(): number { return assert.fail("unexpected bound"); }, most: 90 };
+  const empty = chooseAngleBranches({
+    count: 0, start: [0], ranges: [range], winds: [true], solve: () => assert.fail("unexpected solve"),
+  });
+  assert.deepEqual(Array.from(empty), []);
 });
