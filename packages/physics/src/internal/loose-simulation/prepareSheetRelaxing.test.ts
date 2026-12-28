@@ -116,6 +116,37 @@ describe("prepareSheetRelaxing", (): void => {
     assert.ok(Math.abs(mutated[2]! - first[2]!) > 1e-4);
   });
 
+  test("a shared pose needs no separate fold copy and can split again without losing a mutation", () => {
+    let copies = 0;
+    let reads = 0;
+    class Points extends Float64Array {
+      public override slice(start?: number, end?: number) {
+        ++copies;
+        return super.slice(start, end);
+      }
+    }
+    const solver = strip(new Float64Array(2 * (ROWS + 1)).fill(1), 1, {
+      points: [1, 2, 0, 3],
+      get angle() {
+        ++reads;
+        return 0;
+      },
+    }, 1);
+    const points = new Points(lay(1));
+    const places = lay(1);
+    for (const n of [8, 16]) {
+      for (let i = 0; i < n; ++i) solver.look(points, points);
+      assert.equal(copies, n === 8 ? 0 : 1);
+      places[2] = points[2]! + 1;
+      const before = reads;
+      solver.look(points, places);
+      assert.equal(reads, before);
+      points[2] = places[2]!;
+      solver.look(points, places);
+      assert.equal(reads, before + 1);
+    }
+  });
+
   test("a balanced strip skips the solve and still falls when its initial speed changes", (): void => {
     // The two-column strip has no fill. Each pivot has two successors at
     // most, so the factorization and one substitution each fit one sweep.

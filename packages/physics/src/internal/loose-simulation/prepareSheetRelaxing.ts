@@ -230,8 +230,10 @@ export function prepareSheetRelaxing(
 
   /** Read what bends where the sheet stands now. */
   function look(points: Float64Array, places: Float64Array): void {
-    stood.set(places);
-    if (bends.length === 0) return;
+    if (bends.length === 0) {
+      stood.set(places);
+      return;
+    }
     if (lookedPoints !== undefined && lookedPoints.length === points.length) {
       let same: boolean = true;
       for (let k: number = 0; k < points.length; ++k) {
@@ -240,9 +242,18 @@ export function prepareSheetRelaxing(
           break;
         }
       }
-      if (same) return;
+      if (same) {
+        stood.set(places);
+        // The old snapshot used the places when the two arrays agreed.
+        if (lookedPoints === stood && points !== places) lookedPoints = points.slice();
+        return;
+      }
     }
-    if (lookedPoints === undefined || lookedPoints.length !== points.length)
+    // Unwelded sheets supply one coordinate array. Keep just the copy
+    // already needed for inertia, also when a later look separates them.
+    stood.set(places);
+    if (points === places) lookedPoints = stood;
+    else if (!lookedPoints || lookedPoints === stood || lookedPoints.length !== points.length)
       lookedPoints = points.slice();
     else lookedPoints.set(points);
     for (let fold: number = 0; fold < folds.length; ++fold) {
