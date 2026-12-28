@@ -15,6 +15,7 @@ import { turnedFrame } from "../part-templates/turnedFrame";
 import { ESCALATOR_BANDS } from "../passenger-conveyance/ESCALATOR_BANDS";
 import { ESCALATOR_BUILD } from "../passenger-conveyance/ESCALATOR_BUILD";
 import { ESCALATOR_COLORS } from "../passenger-conveyance/ESCALATOR_COLORS";
+import { ESCALATOR_TRANSITIONS as runs } from "../passenger-conveyance/ESCALATOR_TRANSITIONS";
 import { ESCALATOR_UNITS } from "../passenger-conveyance/ESCALATOR_UNITS";
 import { dressOf } from "../sport-parts/dressOf";
 import type { IDeclareEscalatorPartParams } from "./IDeclareEscalatorPartParams";
@@ -24,17 +25,6 @@ import { padSite } from "./padSite";
 import { pointSite } from "./pointSite";
 
 type Dimension = AutoMovieArchetypeEscalator.Dimension;
-
-function defaultTransition(
-  riseNum: number,
-  speed: AutoMovieArchetypeEscalator.Speed,
-): AutoMovieArchetypeEscalator.ITransition {
-  if (speed === 0.75) return { level: 4, upperRadius: 2.6, lowerRadius: 2 };
-  if (speed === 0.65) return { level: 3, upperRadius: 1.5, lowerRadius: 1 };
-  return riseNum > 6
-    ? { level: 3, upperRadius: 1, lowerRadius: 1 }
-    : { level: 2, upperRadius: 1, lowerRadius: 1 };
-}
 
 /**
  * Declare an escalator between two floors with lower/upper landings, stepped
@@ -56,8 +46,12 @@ export function declareEscalatorPart(
   };
   const colors = { ...ESCALATOR_COLORS, ...params.colors };
   const { pitch, turn, skirt, balustrade } = build;
-  const riseNum: number = typeof params.rise === "number" ? params.rise : 4;
-  const trans = params.transition ?? defaultTransition(riseNum, params.speed ?? 0.5);
+  const rise = params.rise ?? 4;
+  const speed = params.speed ?? 0.5;
+  const trans = params.transition ?? (speed !== 0.5
+    ? runs[speed]
+    : typeof rise === "number" && rise > runs.threshold ? runs.high : runs.low);
+  const bound = params.transition === undefined && speed === 0.5 && typeof rise !== "number";
   const drop: number = 2 * turn + pitch;
   const sinInc = M.sine(incline);
   const cosInc = M.cosine(incline);
@@ -68,6 +62,26 @@ export function declareEscalatorPart(
     {
       family: "escalator",
       units: ESCALATOR_UNITS,
+      ...(bound ? {
+        laws: {
+          level: {
+            source: "KONE planning guide 5.7, horizontal steps at 0.5 m/s",
+            inputs: [{ dimension: "rise", unit: "m" }],
+            value: {
+              operator: "+",
+              left: runs.low.level,
+              right: { operator: ">", left: { dimension: "rise" }, right: runs.threshold },
+            },
+            unit: "",
+          },
+          flat: {
+            source: "Horizontal run of the level treads at the declared pitch",
+            inputs: [{ dimension: "level", unit: "" }],
+            value: { operator: "*", left: { dimension: "level" }, right: pitch },
+            unit: "m",
+          },
+        },
+      } : {}),
       bands: {
         width: ESCALATOR_BANDS.width,
         handrail: ESCALATOR_BANDS.handrail,
@@ -106,13 +120,13 @@ export function declareEscalatorPart(
       ],
     },
     {
-      rise: params.rise ?? 4,
+      rise,
       width: params.width,
       handrail: params.handrail,
       mass: params.mass ?? 7500,
       incline,
-      level: trans.level,
-      flat: trans.level * pitch,
+      level: bound ? undefined : trans.level,
+      flat: bound ? undefined : trans.level * pitch,
       upperRadius: trans.upperRadius,
       lowerRadius: trans.lowerRadius,
     },

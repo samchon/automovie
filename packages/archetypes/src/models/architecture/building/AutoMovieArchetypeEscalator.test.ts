@@ -4,12 +4,56 @@ import { describe, test } from "vitest";
 import { assertPartDetail } from "../../../internal/test/archetypes/assertPartDetail";
 import { openPartFixture } from "../../../internal/test/archetypes/openPartFixture";
 import { requireArchetypeFixture } from "../../../internal/test/archetypes/requireArchetypeFixture";
+import { AutoMovieArchetypePart as A } from "../../core/AutoMovieArchetypePart";
 import { AutoMovieArchetypeEscalator } from "./AutoMovieArchetypeEscalator";
 
 /** What rounding leaves of a placed part, metres. */
 const PLACED: number = 1e-6;
 
 describe("AutoMovieArchetypeEscalator band", (): void => {
+  test("keeps speed and explicit transition choices independent of the bound rise", () => {
+    for (const [speed, level, transition] of [
+      [0.65, 3, undefined], [0.75, 4, undefined],
+      [0.5, 5, { level: 5, lowerRadius: 1.1, upperRadius: 1.3 }],
+    ] as const) {
+      const part = AutoMovieArchetypeEscalator.part({
+        rise: { dimension: "storey" }, speed, transition, build: { pitch: 0.35 },
+      });
+      const fixture = openPartFixture({
+        escalator: A.use(part, {
+          draw: { family: "tower", units: { storey: "m" }, fixed: { storey: 7 } },
+        }),
+      });
+      try {
+        const curve = fixture.port("escalator", "lowerCurve");
+        assert.ok(Math.abs(curve.at[2] - level * 0.35) < PLACED, `${speed}: ${curve.at}`);
+      } finally {
+        fixture.close();
+      }
+    }
+  });
+
+  test("selects the level run from the bound rise on either side of six metres", () => {
+    const part = AutoMovieArchetypeEscalator.part({
+      rise: { dimension: "storey" }, speed: 0.5, build: { pitch: 0.4 },
+    });
+    for (const [storey, count] of [[6, 2], [6.000000000000001, 3], [7, 3], [5, 2], [6, 2]] as const) {
+      const fixture = openPartFixture({
+        escalator: A.use(part, {
+          draw: { family: "tower", units: { storey: "m" }, fixed: { storey } },
+        }),
+      });
+      try {
+        const curve = fixture.port("escalator", "lowerCurve");
+        assert.ok(Math.abs(curve.at[2] - count * 0.4) < PLACED, `rise ${storey}: ${curve.at}`);
+        const landing = fixture.port("escalator", "upperLanding");
+        assert.ok(Math.abs(landing.at[1] - storey) < PLACED, `rise ${storey}: ${landing.at}`);
+      } finally {
+        fixture.close();
+      }
+    }
+  });
+
   test("carries a level step and both grips through the bends and back under the landings", () => {
     const part = AutoMovieArchetypeEscalator.part({
       width: 1, rise: 4, handrail: 1, incline: 30, railOffset: 0.1,
