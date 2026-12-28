@@ -1,3 +1,4 @@
+import type { IKept } from "./IKept";
 import type { IStore } from "./IStore";
 import { LONG_LIST } from "./LONG_LIST";
 import { equalBinaries } from "./equalBinaries";
@@ -67,6 +68,16 @@ export function shareLists(
     if (next === null || typeof next !== "object") return true;
     if (visited.has(next)) return true;
     visited.add(next);
+    const known: IKept | undefined = store.kept.get(next);
+    if (known) {
+      // Whatever it holds of storage is among its owners, and none of that is fresh.
+      for (const owner of known.owners.keys()) {
+        visited.add(owner);
+        if (isBinary(owner)) shown.set(owner, null);
+        if (candidates!.delete(owner) && candidates!.size === 0) return false;
+      }
+      return true;
+    }
     if (isBinary(next)) return visitBinary(old, next);
     if (candidates!.delete(next) && candidates!.size === 0) return false;
     if (next instanceof Map) {
@@ -87,6 +98,8 @@ export function shareLists(
       // walk the changed list. There are no other aliases to protect.
       if (candidates!.size === 1 && matches.size === 0) return false;
     }
+    // The store measured this part before, with no list or buffer of a charge of its own inside.
+    if (store.verifiedPlain.get(next)) return true;
     const parent: object | undefined = old !== null && typeof old === "object" &&
       !(old instanceof Map) && !ArrayBuffer.isView(old) &&
       Array.isArray(old) === Array.isArray(next) ? old : undefined;

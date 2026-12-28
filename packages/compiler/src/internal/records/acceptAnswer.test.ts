@@ -1260,6 +1260,49 @@ test("partial answer that is a view keeps its charge and its content key when on
   }
 });
 
+test("partial answer looks for its earlier lists around a kept answer, and never inside it", () => {
+  for (const count of [8, 16]) {
+    type Child = { readonly rows: readonly object[]; readonly points: readonly number[] };
+    type Parent = { readonly id: number; readonly own: readonly number[]; readonly child: Child; readonly again: readonly number[] };
+    const db = createDatabase();
+    let listed = 0;
+    const rows: readonly object[] = Array.from({ length: count }, (_, at) =>
+      new Proxy(Object.freeze({ at }), {
+        ownKeys(target) {
+          ++listed;
+          return Reflect.ownKeys(target);
+        },
+      }));
+    const list = (): number[] => Array.from({ length: 1024 }, (_, i) => i);
+    const child = db.register<number, Child, never>({
+      name: "child", frozen: true, execute: () => ({ success: true, value: { rows, points: list() } }),
+    });
+    const parent = db.register<number, Parent, never>({
+      name: "parent", frozen: true, identity: () => "unit",
+      execute: (context, { input: id }) => {
+        const made = child(context, { input: 0 });
+        assert.ok(made.success);
+        // The list of the child stands beside it once more, so it may not stand for the fresh one.
+        return { success: true, value: { id, own: list(), child: made.value, again: made.value.points } };
+      },
+    });
+    const at = (input: number): Parent => {
+      const answer = read(db, (context) => parent(context, { input }));
+      assert.ok(answer.success);
+      return answer.value;
+    };
+    const first = at(1);
+    listed = 0;
+    const next = at(2);
+    assert.equal(listed, 0);
+    assert.equal(next.own, first.own);
+    assert.equal(next.child, first.child);
+    assert.equal(next.again, next.child.points);
+    assert.notEqual(next.own, next.again);
+    db.close();
+  }
+});
+
 test("partial immutable answer describes no slot of the list that the store froze", () => {
   for (const size of [1024, 2048]) {
     type Value = { readonly edit: number; readonly points: readonly number[] };
