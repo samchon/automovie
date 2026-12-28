@@ -232,6 +232,7 @@ export function assemblePartModel(
             direction: { x: 0, y: 1, z: 0 },
             unit: node.joint.unit,
             range: node.joint.range,
+            ...(node.joint.home !== 0 && { home: node.joint.home }),
           },
         ],
       };

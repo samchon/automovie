@@ -1,6 +1,7 @@
 import type {
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
+  IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -68,9 +69,6 @@ export function advanceSweep(
     chains.set(joint.id, moves ? [...above, joint] : above);
     if (moves) moving.add(joint.id);
   }
-  const sites: Map<string, number> = new Map(
-    record.model.affordances.map(({ id }, i) => [id, i]),
-  );
   const waiting = pairs.map((pair) => ({ pair, phase: 0, over: false }));
   let last: IScene | null = null;
   let best = null as ISweepMeeting | null;
@@ -189,10 +187,7 @@ export function advanceSweep(
     let drift: number = 0;
     for (let j: number = chain.length - 1; j >= 0; --j) {
       const { id, axes } = chain[j]!;
-      const at: number | undefined = sites.get(id);
-      if (at === undefined)
-        throw new RangeError(`Missing posed joint frame of ${id}`);
-      const { frame } = posed.site ? posed.site(at) : posed.affordances[at]!;
+      const frame: IAutoMovieTransform = posed.joint(id);
       let slide: number = 0;
       let turn: number = 0;
       let way: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };

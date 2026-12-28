@@ -50,7 +50,7 @@ export function modelCavity(
   // Nothing closes a cavity whose gate is not there.
   if ((gate !== undefined || site.retention === "lid-closed") && !joint)
     issues.tell("model.cavity", "reference", ["id"], `Missing gate of ${id}`, gate ?? null);
-  const closed = joint && state[joint.id]!.every((value) => value === 0);
+  const closed = joint && state[joint.id]!.every((value, i) => value === (joint.axes[i]!.home ?? 0));
   const parent: IAutoMovieTransform = frame(load.pose);
   const pose = { position: parent.translation, rotation: parent.rotation };
   const shapes: IAutoMoviePhysicalShape[] = load.shapes.flatMap((shape, i) =>

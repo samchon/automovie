@@ -42,8 +42,10 @@ import type { IModelInput } from "./IModelInput";
 import type { IModelMount } from "./IModelMount";
 import type { IModelRecord } from "./IModelRecord";
 import type { IModelSlot } from "./IModelSlot";
+import type { IModelTables } from "./IModelTables";
 import { LENT_PRODUCT } from "./LENT_PRODUCT";
 import { MODEL_CONTENTS } from "./MODEL_CONTENTS";
+import { MODEL_TABLES } from "./MODEL_TABLES";
 import { admitModelAsset } from "./admitModelAsset";
 import { assembleModel } from "./assembleModel";
 import { bindModel } from "./bindModel";
@@ -53,6 +55,8 @@ import { detachParts } from "./detachParts";
 import { freezeDrawings } from "./freezeDrawings";
 import { indexProviders } from "./indexProviders";
 import { isContentDemand } from "./isContentDemand";
+import { joinFindings } from "./joinFindings";
+import { layModelTables } from "./layModelTables";
 import { modelAttempt } from "./modelAttempt";
 import { modelKey } from "./modelKey";
 import { modelProduct } from "./modelProduct";
@@ -79,7 +83,7 @@ export function installModel(
   type Told = IAutoMovieCompilerFinding<Finding | "stale">;
   type Result<Value> = IAutoMovieResult<Value, Told, Value | null>;
   type Relative<Value> = IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Finding>, Value | null>;
-  type Asset = { scene: IAutoMovieModel; asset?: boolean };
+  type Asset = { scene: IAutoMovieModel; asset?: boolean; tables?: IModelTables };
   type Bound = IModelInput | Asset;
   // Only the request can ask another family to place a model. The tracked
   // query returns that plan instead of building a model without its wearer.
@@ -225,7 +229,8 @@ export function installModel(
       execute: (_context, { input }) =>
         modelResult("model.supplied", (issues) => {
           if (input.asset) admitModelAsset(input.scene, issues);
-          return suppliedModel(input.scene, !input.asset, issues);
+          const record: IModelRecord = suppliedModel(input.scene, !input.asset, issues);
+          return input.tables ? layModelTables(record, input.tables) : record;
         }),
     },
   );
@@ -700,13 +705,24 @@ export function installModel(
           familyFinding("model.source", "unsupported", [], id, `A ${tag} has no drawing of its own.`,
             `Ask it for ${slot.products.join(" or ")}.`),
         ] }));
-        const scene = slot.view(request).product(source as Source, {
+        const provider = slot.view(request);
+        const scene = provider.product(source as Source, {
           type: "scene",
         });
         if (scene.value === null) return unanswered(scene);
-        const supplied: Asset = { scene: scene.value };
+        // A scene names no joint of its own, so what the provider calculates beside it is laid over its record.
+        const tables: { -readonly [Name in keyof IModelTables]: IModelTables[Name] } = {};
+        let drawing: Result<unknown> = scene;
+        const lay = <Name extends keyof IModelTables>(type: Name): void => {
+          const asked = [source, { type }] as unknown as Product;
+          const table = provider.product(...asked) as unknown as Result<IModelTables[Name]>;
+          if (table.value !== null) tables[type] = table.value;
+          drawing = joinFindings(drawing, table);
+        };
+        for (const type of MODEL_TABLES) if (slot.products.includes(type)) lay(type);
+        const supplied: Asset = { scene: scene.value, ...(Object.keys(tables).length > 0 && { tables }) };
         return beside<Value, Told>(
-          scene,
+          drawing,
           request.run<Value, Finding, Value | null>(site, (context) =>
             complete(context, { supplied }),
           ),

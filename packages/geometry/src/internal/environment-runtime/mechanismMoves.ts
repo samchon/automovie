@@ -16,7 +16,7 @@ import { carrierCourse } from "./carrierCourse";
  * Whatever follows none of those stays as declared.
  *
  * @param asked The state of each thing that is asked, by its path. Unnamed joints of a thing
- *   are at 0, and a car that is not named stays where it rests.
+ *   are at their home, and a car that is not named stays where it rests.
  */
 export function mechanismMoves(
   { joints, laws, slides, ways }: IEnvironmentState.IMechanism, asked: readonly IMove[], tell: (

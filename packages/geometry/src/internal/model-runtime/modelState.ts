@@ -37,7 +37,7 @@ export function modelState(
     record.joints.map((j) => [j.id, j]),
   );
   const rests: Map<string, readonly number[]> = new Map();
-  for (const j of record.joints) rests.set(j.id, j.axes.map(() => 0));
+  for (const j of record.joints) rests.set(j.id, j.axes.map(({ home }) => home ?? 0));
   for (const channel of record.statedRig?.channels ?? []) {
     if (joints.has(channel.id)) continue;
     joints.set(channel.id, {

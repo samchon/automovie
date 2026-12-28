@@ -122,7 +122,9 @@ export function openingFill(
       : value - 360 * Math.round(value / 360);
     const asked: number | undefined = state?.[joint.id]?.[0] ??
       fill.values?.[joint.id];
-    values.set(joint.id, stop(asked ?? 0));
+    // A leaf is drawn at rest, so how far it has moved counts from its home.
+    const home: number = channel.home ?? 0;
+    values.set(joint.id, stop(asked ?? home) - home);
     const own = model.scene.parts.filter(
       (part) => members.get(part.id) === joint.id,
     );
@@ -141,7 +143,7 @@ export function openingFill(
       origin,
       width: leaf.max.x - leaf.min.x,
       height: leaf.max.y - leaf.min.y,
-      range: [low, high],
+      range: [low - home, high - home],
       axis,
       pivot: channel.unit === "deg" ? subtract(translation, origin) : null,
     });
