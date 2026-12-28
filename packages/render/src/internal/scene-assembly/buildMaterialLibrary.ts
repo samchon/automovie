@@ -1,8 +1,10 @@
-import { AutoMovieGeometryRenderMaterial } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRenderMaterial,
+  AutoMovieGeometryRenderMaterialOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieImage,
   IAutoMovieMaterial,
-  IAutoMovieModel,
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderBuildMaterialLibraryProps } from "../../scene/material/IAutoMovieRenderBuildMaterialLibraryProps";
@@ -43,26 +45,39 @@ export async function buildMaterialLibrary(
   const requested: Set<string> = new Set<string>();
   for (const id of props.materialIds) if (id !== null) requested.add(id);
 
+  const declarations: Map<
+    string,
+    AutoMovieGeometryRenderMaterialOperations.IRenderMaterialCandidate[]
+  > = new Map();
+  const images: IAutoMovieImage[] = [];
+  if (requested.size > 0)
+    for (const model of props.models) {
+      let used: boolean = false;
+      for (const material of model.materials) {
+        const id: string = material.id;
+        if (!requested.has(id)) continue;
+        const candidate = { model: model.id, material };
+        const group = declarations.get(id);
+        if (group === undefined) declarations.set(id, [candidate]);
+        else group.push(candidate);
+        used = true;
+      }
+      if (used && props.textures !== undefined)
+        for (const image of model.images ?? []) images.push(image);
+    }
+
   const definitions: Map<string, IAutoMovieMaterial> = new Map();
   const faults: Map<string, IDrawFault> = new Map();
-  for (const id of requested)
-    try {
-      definitions.set(
-        id,
-        AutoMovieGeometryRenderMaterial.resolveMaterial({
-          models: props.models,
-          material: id,
-        }),
-      );
-    } catch (error) {
-      const [first]: { readonly model: string; readonly material: IAutoMovieMaterial }[] = props.models
-        .flatMap((model: IAutoMovieModel) => model.materials
-          .filter((material: IAutoMovieMaterial): boolean => material.id === id)
-          .map((material: IAutoMovieMaterial) => ({ model: model.id, material })))
-        .sort((a, b): number => (a.model < b.model ? -1 : a.model > b.model ? 1 : 0));
-      const reason: string = error instanceof Error
-        ? error.message
-        : String(error);
+  for (const id of requested) {
+    const group = declarations.get(id) ?? [];
+    const resolved: AutoMovieGeometryRenderMaterialOperations.IRenderMaterialResolution =
+      AutoMovieGeometryRenderMaterialOperations.resolveRenderMaterialCandidates(id, group);
+    if (resolved.success) definitions.set(id, resolved.material);
+    else {
+      let first = group[0];
+      for (const candidate of group)
+        if (first === undefined || candidate.model < first.model) first = candidate;
+      const reason: string = resolved.message;
       definitions.set(id, first?.material ?? {
         id, name: null, emissive: null, opacity: 1, baseColorTexture: null,
         ...AutoMovieGeometryRenderMaterial.defaultMaterial(),
@@ -82,23 +97,13 @@ export async function buildMaterialLibrary(
             },
       );
     }
+  }
 
   const bindings: ReturnType<typeof materialTextureBindings> = [
     ...definitions.values(),
   ].flatMap(materialTextureBindings);
   // A binding resolves against the images of the models that declare it.
-  await props.textures?.prime(
-    bindings,
-    props.models
-      .filter((model: IAutoMovieModel): boolean =>
-        model.materials.some((material: IAutoMovieMaterial): boolean =>
-          definitions.has(material.id),
-        ),
-      )
-      .flatMap(
-        (model: IAutoMovieModel): IAutoMovieImage[] => model.images ?? [],
-      ),
-  );
+  await props.textures?.prime(bindings, images);
 
   const materials: Map<
     string,
