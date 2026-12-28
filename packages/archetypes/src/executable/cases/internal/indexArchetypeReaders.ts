@@ -186,7 +186,7 @@ function indexModule(
   // Declare all names before reading a scope. Visit expression children of
   // patterns only at their declaration site, never during this first pass.
   const bind = (value: unknown, chain: Chain, read: boolean): void => {
-    if (value == null) return;
+    if (value === null || value === undefined) return;
     const node = value as ISourceNode;
     if (read) walk(node["typeAnnotation"], node, "typeAnnotation");
     switch (node.type) {
@@ -232,8 +232,8 @@ function indexModule(
     } else if (statement.type === "FunctionDeclaration" || statement.type === "ClassDeclaration")
       bind(statement["id"], null, false);
     else if (statement.type === "ExportNamedDeclaration" || statement.type === "ExportDefaultDeclaration") {
-      const declaration = statement["declaration"] as ISourceNode | null;
-      if (declaration != null) declare(declaration);
+      const declaration = statement["declaration"] as ISourceNode | null | undefined;
+      if (declaration !== null && declaration !== undefined) declare(declaration);
     }
   };
 

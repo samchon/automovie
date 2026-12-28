@@ -68,7 +68,8 @@ test("moves each default contact with its rib through the return and closing sea
     const pitch = lap / count;
     const slat = (i: number, run: number) => fixture.port("counter", `slat${i}`, { run });
     const ids = fixture.sites("counter").filter((id) => id.startsWith("slat"));
-    assert.deepEqual(ids.sort(), Array.from({ length: count }, (_, i) => `slat${i}`).sort());
+    assert.equal(ids.length, count);
+    assert.deepEqual(new Set(ids), new Set(Array.from({ length: count }, (_, i) => `slat${i}`)));
     const belt = fixture.port("counter", "belt");
     // The upper tangent starts half a straight run before the belt centre.
     const tail = -0.4 - 1.09 / 2;

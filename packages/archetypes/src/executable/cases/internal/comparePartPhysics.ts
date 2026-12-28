@@ -241,22 +241,29 @@ function compareSolids(
   low: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>,
   high: Readonly<Record<string, readonly IAutoMoviePhysicalShape[]>>,
 ): string | null {
-  const lowKeys: string[] = Object.keys(low).sort();
-  const highKeys: string[] = Object.keys(high).sort();
-  if (
-    lowKeys.length !== highKeys.length ||
-    lowKeys.some((k, idx) => k !== highKeys[idx])
-  )
+  const lowKeys: string[] = Object.keys(low);
+  const highKeys: string[] = Object.keys(high);
+  if (lowKeys.length !== highKeys.length || lowKeys.some((key) => !Object.hasOwn(high, key)))
     return `solid link keys differ: low=${lowKeys.length} vs high=${highKeys.length}`;
+  // Preserve the first finding in lexical order without sorting both sets of keys.
+  let first: string | undefined;
+  let detail: string | null = null;
   for (const key of lowKeys) {
+    if (first !== undefined && key >= first) continue;
     const aList = low[key]!;
     const bList = high[key]!;
-    if (aList.length !== bList.length)
-      return `solids[${key}] count differs: low=${aList.length} vs high=${bList.length}`;
+    if (aList.length !== bList.length) {
+      first = key;
+      detail = `solids[${key}] count differs: low=${aList.length} vs high=${bList.length}`;
+      continue;
+    }
     for (let i: number = 0; i < aList.length; i++) {
-      if (!samePhysicalShape(aList[i]!, bList[i]!))
-        return `solids[${key}][${i}] (${aList[i]!.kind}) differs between low and high`;
+      if (!samePhysicalShape(aList[i]!, bList[i]!)) {
+        first = key;
+        detail = `solids[${key}][${i}] (${aList[i]!.kind}) differs between low and high`;
+        break;
+      }
     }
   }
-  return null;
+  return detail;
 }
