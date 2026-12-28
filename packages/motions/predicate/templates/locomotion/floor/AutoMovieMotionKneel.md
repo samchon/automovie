@@ -16,7 +16,7 @@ The depths are authored data of the action chosen by `low`; nothing is solved fr
 
 ## @evidence .agents/skills/contracts/templates.md#feature-promise-test
 
-`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. Every case states `ground`, and none reads what it changes, so the effect of `ground` is unobserved.
+`AutoMovieMotionKneel.test.ts` reads from the declaration the beats, the seconds and the parts that bear of `half` and `seat` with and without a rest and a rise, and the palms of `braced`. `AutoMovieMotionKneel.bodies.test.ts` and `AutoMovieMotionKneel.manner.test.ts` play `crouch`, and both passed for it in CI job 161700063547 on `b21a7ccde6f`. The cases that read the effect of `ground`, on the declared supports and on a lifting deck, were committed after that run (`70a94fab727`), and no run of them is established.
 
 - satisfied: false
 
