@@ -3,8 +3,6 @@ import type {
   IAutoMovieCurveHierarchyFrame64,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-
 /**
  * Rotate a bone-frame direction into the world.
  *
@@ -18,10 +16,13 @@ export function readCurveParentDirection(
   const frame: IAutoMovieCurveHierarchyFrame64 | undefined =
     frames.get(bone);
   if (frame === undefined) throw new Error("Unknown bone");
-  const direction: AutoMovieVector3Tuple = [
-    AutoMovieGeometrySolidVector.dot(frame.rotation[0], vector),
-    AutoMovieGeometrySolidVector.dot(frame.rotation[1], vector),
-    AutoMovieGeometrySolidVector.dot(frame.rotation[2], vector),
+  const r = frame.rotation;
+  const x = vector[0];
+  const y = vector[1];
+  const z = vector[2];
+  return [
+    r[0][0] * x + r[0][1] * y + r[0][2] * z,
+    r[1][0] * x + r[1][1] * y + r[1][2] * z,
+    r[2][0] * x + r[2][1] * y + r[2][2] * z,
   ];
-  return direction;
 }

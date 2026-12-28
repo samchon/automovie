@@ -4,6 +4,42 @@ import { describe, test } from "vitest";
 import { AutoMovieGeometryPchip64 } from "./AutoMovieGeometryPchip64";
 
 describe("AutoMovieGeometryPchip64", (): void => {
+  test("Scale extreme PCHIP widths and avoid overwriting a zero filled slope array", () => {
+    const slopes = AutoMovieGeometryPchip64.fromSecants;
+    const costs = [8, 16].map((n) => {
+      let reads = 0;
+      let writes = 0;
+      const sample = (value: number) => new Proxy(Array.from({ length: n }, () => value), {
+        get(row, key, receiver) {
+          if (typeof key === "string" && /^\d+$/.test(key)) ++reads;
+          return Reflect.get(row, key, receiver);
+        },
+      });
+      const fill = Array.prototype.fill;
+      let result: number[];
+      try {
+        Array.prototype.fill = new Proxy(fill, {
+          apply(target, receiver, args) {
+            if (receiver.length === n + 1) writes += receiver.length;
+            return Reflect.apply(target, receiver, args);
+          },
+        });
+        result = slopes(sample(1), sample(2));
+      } finally {
+        Array.prototype.fill = fill;
+      }
+      assert.deepEqual(result, Array.from({ length: n + 1 }, () => 2));
+      return [reads, writes];
+    });
+    const large = [[1, 1], [1, 2], [1, -5], [0, 2]].map((m) => slopes([1e308, 1e308], m));
+    assert.deepEqual({ costs, large }, {
+      costs: [[16, 0], [32, 0]],
+      large: [[1, 1, 1], [0.5, 4 / 3, 2.5], [3, 0, -8], [0, 0, 3]],
+    });
+    for (const width of [0, -1, -Number.MIN_VALUE])
+      assert.throws(() => slopes([1, width], [1, 1]), /widths/);
+  });
+
   test("evaluates monotone and non-monotone splines across scales and chooses the right knot interval", (): void => {
     for (const scale of [1e-3, 1, 1e3]) {
       const xs: readonly number[] = [0, 1 * scale, 3 * scale, 6 * scale];

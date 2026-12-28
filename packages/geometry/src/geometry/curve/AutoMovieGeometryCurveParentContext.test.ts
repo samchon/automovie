@@ -10,6 +10,71 @@ import { AutoMovieGeometryCurveAssembly64 } from "./AutoMovieGeometryCurveAssemb
 import { AutoMovieGeometryCurveParentContext } from "./AutoMovieGeometryCurveParentContext";
 
 describe("AutoMovieGeometryCurveParentContext and AutoMovieGeometryCurveAssembly64", (): void => {
+  test("Share curve parent lookups and avoid redundant axis checks", () => {
+    const costs = [1, 8, 16].map((n) => {
+      let rows = 0;
+      let reads = 0;
+      let lookups = 0;
+      const frame: IAutoMovieCurveHierarchyFrame64 = {
+        bone: "measured", parent: null, translationMm: [1, 2, 3],
+        get rotation() {
+          ++rows;
+          return [[0, -1, 0], [1, 0, 0], [0, 0, 1]] as const;
+        },
+      };
+      const ctx = new AutoMovieGeometryCurveParentContext([frame], []);
+      const vector = new Proxy([3, 4, 5] as const, {
+        get(row, key, receiver) {
+          if (key === "0" || key === "1" || key === "2") ++reads;
+          return Reflect.get(row, key, receiver);
+        },
+      });
+      const get = Map.prototype.get;
+      try {
+        Map.prototype.get = new Proxy(get, {
+          apply(target, receiver, args) {
+            if (args[0] === frame.bone) ++lookups;
+            return Reflect.apply(target, receiver, args);
+          },
+        });
+        for (let i = 0; i < n; ++i) {
+          assert.deepEqual(ctx.inversePoint(frame.bone, vector), [2, -2, 2]);
+          assert.deepEqual(ctx.inverseDirection(frame.bone, vector), [4, -3, 5]);
+          assert.deepEqual(ctx.direction(frame.bone, vector), [-4, 3, 5]);
+          assert.deepEqual(ctx.point(frame.bone, vector), [-3, 5, 8]);
+        }
+      } finally {
+        Map.prototype.get = get;
+      }
+      assert.throws(() => ctx.inversePoint("missing", vector), /Unknown bone/);
+      return [rows, reads, lookups];
+    });
+    assert.deepEqual(costs, [[1, 12, 4], [1, 96, 32], [1, 192, 64]]);
+    let products = 0;
+    const row = (values: [number, number, number]) => new Proxy(values, {
+      get(target, key, receiver) {
+        if (key === "0" || key === "1" || key === "2") ++products;
+        return Reflect.get(target, key, receiver);
+      },
+    });
+    const axis: IAutoMovieCurveHierarchyFrame64 = {
+      bone: "root", parent: null, translationMm: [0, 0, 0],
+      rotation: [row([1, 0, 0]), row([0, 1, 0]), row([0, 0, 1])],
+    };
+    const context = new AutoMovieGeometryCurveParentContext([axis], []);
+    // Six dots read six components, the determinant fifteen, and the matrix nine.
+    assert.ok(products <= 60);
+    assert.deepEqual(context.inverseDirection("root", [-0, -0, -0]), [-0, -0, -0]);
+    assert.deepEqual(context.inversePoint("root", [-0, -0, -0]), [-0, -0, -0]);
+    class CustomContext extends AutoMovieGeometryCurveParentContext {
+      public override inverseDirection(_bone: string, [x, y, z]: readonly [number, number, number]) {
+        return [y, z, x] as const;
+      }
+    }
+    const custom = new CustomContext([{ ...axis, translationMm: [1, 2, 3] }], []);
+    assert.deepEqual(custom.inversePoint("root", [3, 5, 7]), [3, 4, 2]);
+  });
+
   test("resolves hierarchical rigid frames, transforms points/directions, authenticates boundaries and assembles DAGs across scales", (): void => {
     for (const scale of [1e-2, 1, 1e2]) {
       const frames: readonly IAutoMovieCurveHierarchyFrame64[] = [

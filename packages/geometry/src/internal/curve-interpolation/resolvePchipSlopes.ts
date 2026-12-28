@@ -13,31 +13,47 @@ export function resolvePchipSlopes(
   h: readonly number[],
   m: readonly number[],
 ): number[] {
-  if (
-    h.length === 0 ||
-    h.length !== m.length ||
-    h.some((width: number): boolean => width <= 0)
-  )
+  const count = h.length;
+  if (!count || count !== m.length)
     throw new Error("Positive widths and matching secants required");
-  if (h.length === 1) return [m[0]!, m[0]!];
-  const d: number[] = new Array<number>(h.length + 1).fill(0);
-  for (let i: number = 1; i < h.length; i++) {
-    if (
-      m[i - 1] === 0 ||
-      m[i] === 0 ||
-      Math.sign(m[i - 1]!) !== Math.sign(m[i]!)
-    )
-      continue;
-    const w1: number = 2 * h[i]! + h[i - 1]!;
-    const w2: number = h[i]! + 2 * h[i - 1]!;
-    d[i] = (w1 + w2) / (w1 / m[i - 1]! + w2 / m[i]!);
+  let previous = h[0]!;
+  if (previous <= 0) throw new Error("Positive widths and matching secants required");
+  let left = m[0]!;
+  if (count === 1) return [left, left];
+  const d = new Array<number>(count + 1);
+  for (let i = 1; i < count; ++i) {
+    const width = h[i]!;
+    if (width <= 0) throw new Error("Positive widths and matching secants required");
+    const right = m[i]!;
+    if (i === 1) d[0] = resolvePchipEndSlope(previous, width, left, right);
+    if (left === 0 || right === 0 || Math.sign(left) !== Math.sign(right))
+      d[i] = 0;
+    else {
+      // The sum of both weights is at most six times the larger width.
+      // Their common scale cancels in the harmonic mean.
+      const largest = Math.max(width, previous);
+      let a = previous;
+      let b = width;
+      if (largest > Number.MAX_VALUE / 6) {
+        a /= largest;
+        b /= largest;
+      }
+      const w1 = 2 * b + a;
+      const w2 = b + 2 * a;
+      const denominator = w1 / left + w2 / right;
+      // Very small secants can overflow the reciprocal sum. Divide by
+      // the smaller magnitude first to bound both secant ratios by one.
+      if (Math.abs(denominator) === Infinity || denominator === 0) {
+        const least = Math.min(Math.abs(left), Math.abs(right));
+        const weight = Math.max(w1, w2);
+        const x = w1 / weight;
+        const y = w2 / weight;
+        d[i] = least * ((x + y) / (x * (least / left) + y * (least / right)));
+      } else d[i] = (w1 + w2) / denominator;
+    }
+    if (i === count - 1) d[count] = resolvePchipEndSlope(width, previous, right, left);
+    previous = width;
+    left = right;
   }
-  d[0] = resolvePchipEndSlope(h[0]!, h[1]!, m[0]!, m[1]!);
-  d[d.length - 1] = resolvePchipEndSlope(
-    h.at(-1)!,
-    h.at(-2)!,
-    m.at(-1)!,
-    m.at(-2)!,
-  );
   return d;
 }

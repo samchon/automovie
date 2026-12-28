@@ -65,7 +65,7 @@ export class AutoMovieGeometryCurveParentContext {
     bone: string,
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
-    return transformCurveParentPoint(this.frames, this.matrices, bone, point);
+    return transformCurveParentPoint(this.matrices, bone, point);
   }
 
   /**
@@ -87,7 +87,10 @@ export class AutoMovieGeometryCurveParentContext {
     bone: string,
     point: Readonly<AutoMovieVector3Tuple>,
   ): Readonly<AutoMovieVector3Tuple> {
-    return transformInverseCurveParentPoint(this.frames, this, bone, point);
+    // Custom contexts may override the inverse direction operation.
+    return this.inverseDirection === AutoMovieGeometryCurveParentContext.prototype.inverseDirection
+      ? readInverseCurveParentDirection(this.frames, bone, point, true)
+      : transformInverseCurveParentPoint(this.frames, this, bone, point);
   }
 
   /**

@@ -16,8 +16,21 @@ export function resolvePchipEndSlope(
   m0: number,
   m1: number,
 ): number {
-  const width: number = h0 + h1;
-  const d: number = ((2 * h0 + h1) * m0 - h0 * m1) / width;
+  // Endpoint weights sum to at most four widths in magnitude. Their
+  // common factor cancels, including when the unscaled sum would overflow.
+  const largest = Math.max(h0, h1);
+  if (largest > Number.MAX_VALUE / 4) {
+    h0 /= largest;
+    h1 /= largest;
+  }
+  const width = h0 + h1;
+  const weight = 2 * h0 + h1;
+  let d: number;
+  const magnitude = Math.max(Math.abs(m0), Math.abs(m1));
+  if (magnitude > Number.MAX_VALUE / 4 / Math.max(h0, h1)) {
+    // Keep products bounded before subtracting two large, like-signed terms.
+    d = ((weight / width) * (m0 / magnitude) - (h0 / width) * (m1 / magnitude)) * magnitude;
+  } else d = (weight * m0 - h0 * m1) / width;
   if (Math.sign(d) !== Math.sign(m0)) return 0;
   return Math.sign(m0) !== Math.sign(m1) && Math.abs(d) > 3 * Math.abs(m0)
     ? 3 * m0

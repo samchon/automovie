@@ -1,6 +1,5 @@
 import type {
   AutoMovieVector3Tuple,
-  IAutoMovieCurveHierarchyFrame64,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -12,14 +11,14 @@ import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMa
  * Throws for an unknown bone.
  */
 export function transformCurveParentPoint(
-  frames: Map<string, IAutoMovieCurveHierarchyFrame64>,
   matrices: Map<string, number[]>,
   bone: string,
   point: Readonly<AutoMovieVector3Tuple>,
 ): Readonly<AutoMovieVector3Tuple> {
-  if (!frames.has(bone)) throw new Error("Unknown bone");
+  const matrix = matrices.get(bone);
+  if (!matrix) throw new Error("Unknown bone");
   const pointWorld: IAutoMovieVector3 = AutoMovieGeometryMatrix4.transformPoint(
-    matrices.get(bone)!,
+    matrix,
     {
       x: point[0],
       y: point[1],

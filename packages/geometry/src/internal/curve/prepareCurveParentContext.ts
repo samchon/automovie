@@ -27,17 +27,16 @@ export function prepareCurveParentContext(
       (frame.parent !== null && !frames.has(frame.parent))
     )
       throw new Error("Parents must precede unique bones");
+    const r: AutoMovieMatrix3Tuple.ReadonlyRows = frame.rotation;
+    // Each unordered pair has the same products in the same order.
     for (let i: number = 0; i < 3; i++)
-      for (let j: number = 0; j < 3; j++) {
-        const dot: number = frame.rotation[i]!.reduce(
-          (s: number, x: number, k: number): number =>
-            s + x * frame.rotation[j]![k]!,
-          0,
-        );
+      for (let j: number = i; j < 3; j++) {
+        const a = r[i]!;
+        const b = r[j]!;
+        const dot = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
         if (Math.abs(dot - (i === j ? 1 : 0)) <= 64 * Number.EPSILON) continue;
         throw new Error("Proper orthonormal frame required");
       }
-    const r: AutoMovieMatrix3Tuple.ReadonlyRows = frame.rotation;
     const determinant: number =
       r[0][0] * (r[1][1] * r[2][2] - r[1][2] * r[2][1]) -
       r[0][1] * (r[1][0] * r[2][2] - r[1][2] * r[2][0]) +
