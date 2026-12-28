@@ -68,14 +68,15 @@ export function selectCaptureCells(
   const framelessBySecond: Map<number, boolean> = new Map();
   const allBySecond: Map<number, boolean> = new Map();
   for (const range of capture.coverage) {
+    if (range.scope !== check.occurrence) continue;
+    const { coverage } = range;
     if (
-      range.scope !== check.occurrence ||
-      range.coverage.check !== check.diagnostic.check ||
-      range.coverage.key !== check.diagnostic.key
+      coverage.check !== check.diagnostic.check ||
+      coverage.key !== check.diagnostic.key
     )
       continue;
     const { first, last, samples } = range;
-    const { success } = range.coverage;
+    const { success } = coverage;
     const hasFrames: boolean =
       first.outputFrame !== undefined && last.outputFrame !== undefined;
     if (hasFrames) {

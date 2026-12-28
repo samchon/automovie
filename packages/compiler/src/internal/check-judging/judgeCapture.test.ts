@@ -295,14 +295,25 @@ describe("a capture check", () => {
         rows,
         diagnostics: { episodes: [] as unknown[], coverage: rawCoverage },
       };
-      // Wrap the observed capture's `coverage` and `episodes` arrays directly so counters measure
-      // selectCaptureCells's indexing pass and judgeCapture's streaming loop (not observe's parse).
+      // Instrument both array index reads AND surviving range field reads (`first`, `last`, `samples`,
+      // `coverage`) on every coverage entry, so an old O(D*C) scan over filtered ranges would blow up
+      // quadratically (O(n^2)) at n=64 and 2n=128 while the indexed lookup stays strictly O(n).
       let coverageReads: number = 0;
+      let coverageFieldReads: number = 0;
       let episodeReads: number = 0;
       const realObserve = AutoMovieGeometryCaptureRecord.observe;
       using _observe = vi.spyOn(AutoMovieGeometryCaptureRecord, "observe").mockImplementation((rec) => {
         const res = realObserve(rec);
         if (!res.success) return res;
+        const wrapCoverage = (item: typeof res.value.coverage[number]) =>
+          new Proxy(item, {
+            get(target, prop, receiver) {
+              if (prop === "first" || prop === "last" || prop === "samples" || prop === "coverage")
+                ++coverageFieldReads;
+              return Reflect.get(target, prop, receiver);
+            },
+          });
+        const wrappedCoverage = res.value.coverage.map(wrapCoverage);
         const countIndex = <T,>(arr: readonly T[], bump: () => void): readonly T[] =>
           new Proxy(arr, {
             get(target, prop, receiver) {
@@ -314,7 +325,7 @@ describe("a capture check", () => {
           ...res,
           value: {
             ...res.value,
-            coverage: countIndex(res.value.coverage, () => {
+            coverage: countIndex(wrappedCoverage, () => {
               ++coverageReads;
             }),
             episodes: countIndex(res.value.episodes, () => {
@@ -324,10 +335,119 @@ describe("a capture check", () => {
         };
       });
       assert.deepEqual(judge(check, baseRecord, map), ["passed", `${n} requested samples checked.`]);
-      // Single linear pass over coverage in selectCaptureCells (old O(D*C) nested scan would read n*n).
+      // Single linear pass over coverage AND surviving range fields (old O(D*C) nested scan reads > n*n).
       assert.equal(coverageReads, n, `expected exact single pass ${n}, got ${coverageReads}`);
+      assert.equal(
+        coverageFieldReads,
+        4 * n,
+        `expected exact linear surviving-field reads ${4 * n}, got ${coverageFieldReads}`,
+      );
 
-      // Streaming episodes: stops immediately at the first confirmed chosen error (index 1).
+      // Edge cases: reversed and noncontiguous ranges do not cover; shuffled overlapping pass/fail
+      // spans (failure dominates), equal-time mixed framed/frameless endpoints, wrong scope ignored,
+      // and digest mismatch.
+      const half: number = n >> 1;
+      const failCov = {
+        check: "support",
+        key: "foot",
+        success: false,
+        required: true,
+        type: "deferred",
+        reason: "deferred",
+      };
+      const reversedRange = {
+        scope: "shot/0",
+        first: { filmTime: 10 / 24, outputFrame: 10 },
+        last: { filmTime: 2 / 24, outputFrame: 2 },
+        samples: 9,
+        coverage: { check: "support", key: "foot", success: true, required: true },
+      };
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: [reversedRange] } }, map)[1]!,
+        new RegExp(`^Only 0/${n} `, "u"),
+      );
+      const noncontiguousRange = {
+        scope: "shot/0",
+        first: { filmTime: 0, outputFrame: 0 },
+        last: { filmTime: 5 / 24, outputFrame: 5 },
+        samples: 3,
+        coverage: { check: "support", key: "foot", success: true, required: true },
+      };
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: [noncontiguousRange] } }, map)[1]!,
+        new RegExp(`^Only 0/${n} `, "u"),
+      );
+      const shuffledMixed = [
+        // Wrong scope failure must be ignored.
+        {
+          scope: "shot/other",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: (n - 1) / 24, outputFrame: n - 1 },
+          samples: n,
+          coverage: failCov,
+        },
+        reversedRange,
+        noncontiguousRange,
+        // Shuffled upper and lower contiguous pass spans covering 0..n-1.
+        {
+          scope: "shot/0",
+          first: { filmTime: half / 24, outputFrame: half },
+          last: { filmTime: (n - 1) / 24, outputFrame: n - 1 },
+          samples: n - half,
+          coverage: { check: "support", key: "foot", success: true, required: true },
+        },
+        {
+          scope: "shot/0",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: half / 24, outputFrame: half },
+          samples: half + 1,
+          coverage: { check: "support", key: "foot", success: true, required: true },
+        },
+      ];
+      assert.deepEqual(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: shuffledMixed } }, map),
+        ["passed", `${n} requested samples checked.`],
+      );
+      // Adding a single overlapping failure span at the midpoint dominates the passing spans.
+      const withOverlapFail = [
+        ...shuffledMixed,
+        {
+          scope: "shot/0",
+          first: { filmTime: half / 24, outputFrame: half },
+          last: { filmTime: half / 24, outputFrame: half },
+          samples: 1,
+          coverage: failCov,
+        },
+      ];
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: withOverlapFail } }, map)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+      // Equal-time mixed framed/frameless endpoint: frameless failure at frame 0 dominates framed pass.
+      const withMixedFramelessFail = [
+        ...shuffledMixed,
+        {
+          scope: "shot/0",
+          first: { filmTime: 0, outputFrame: 0 },
+          last: { filmTime: 0 },
+          samples: 1,
+          coverage: failCov,
+        },
+      ];
+      assert.match(
+        judge(check, { ...baseRecord, diagnostics: { episodes: [], coverage: withMixedFramelessFail } }, map)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+      // Digest mismatch drops the tampered cell.
+      const tampered = new Map(map);
+      tampered.set("f0.png", "f".repeat(64));
+      assert.match(
+        judge(check, baseRecord, tampered)[1]!,
+        new RegExp(`^Only ${n - 1}/${n} `, "u"),
+      );
+
+      // Streaming episodes: stops immediately at the first confirmed chosen error (index 1)
+      // even after a candidate overlap at index 0, leaving the remaining n-element suffix untouched.
       const confirmedError = {
         scope: "shot/0",
         first: {

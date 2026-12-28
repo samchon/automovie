@@ -5,11 +5,13 @@ import type {
   IAutoMovieHumanInput,
   IAutoMovieProductionReader,
   IAutoMovieSequence,
+  IAutoMovieShot,
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 import { test } from "vitest";
 
 import type { IAutoMovieCompilerExecution, IAutoMovieCompilerGenerator, IAutoMovieCompilerPin } from "../../session";
+import { collectionKey } from "../records/inputs/collectionKey";
 import { stillBall } from "../test/stillBall";
 import { stillFilm } from "../test/stillFilm";
 import type { ISession } from "./ISession";
@@ -136,6 +138,7 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       readonly firstEnd?: number;
       readonly lateMoment?: boolean;
       readonly duplicateSecond?: boolean;
+      readonly namedMoment?: boolean;
     }) => {
       const staging = {
         ...templateStaging,
@@ -153,33 +156,36 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
         staging: { type: "reference" as const, target: "staging" as const, id: staging.id },
         environment: null,
       };
+      const shots: IAutoMovieShot[] = Array.from({ length: count }, (_, i) => ({
+        ...templateShot,
+        id: `shot-${i}`,
+        // First play owns an identically named local scene (qualified same-name scene); all others reference the shared top-level scene.
+        scene: i === 0
+          ? {
+              type: "scene" as const,
+              id: "shared-scene",
+              name: "LocalSameName",
+              staging: { type: "reference" as const, target: "staging" as const, id: staging.id },
+              environment: null,
+            }
+          : { type: "reference" as const, target: "scene" as const, id: sharedScene.id },
+        source: {
+          start: { type: "second", seconds: 0 },
+          end: options?.lateMoment && i === count - 1
+            ? { type: "moment", path: ["missing-moment"], passes: [], side: "at", offset: 0 }
+            : options?.namedMoment && i === 0
+              ? { type: "moment", path: ["end"], passes: [], side: "at", offset: 0 }
+              : { type: "second", seconds: i === 0 && options?.firstEnd !== undefined ? options.firstEnd : 2 },
+        },
+        lens: {
+          ...templateShot.lens,
+          focalLength: options?.focalLength ?? templateShot.lens.focalLength,
+        },
+      }));
       const entries: IAutoMovieSequence["entries"] = Array.from({ length: count }, (_, i) => ({
         type: "play",
         id: options?.duplicateSecond && i === 1 ? "play-0" : `play-${i}`,
-        shot: {
-          ...templateShot,
-          id: `shot-${i}`,
-          // First play owns an identically named local scene (qualified same-name scene); all others reference the shared top-level scene.
-          scene: i === 0
-            ? {
-                type: "scene" as const,
-                id: "shared-scene",
-                name: "LocalSameName",
-                staging: { type: "reference" as const, target: "staging" as const, id: staging.id },
-                environment: null,
-              }
-            : { type: "reference" as const, target: "scene" as const, id: sharedScene.id },
-          source: {
-            start: { type: "second", seconds: 0 },
-            end: options?.lateMoment && i === count - 1
-              ? { type: "moment", path: ["missing-moment"], passes: [], side: "at", offset: 0 }
-              : { type: "second", seconds: i === 0 && options?.firstEnd !== undefined ? options.firstEnd : 2 },
-          },
-          lens: {
-            ...templateShot.lens,
-            focalLength: options?.focalLength ?? templateShot.lens.focalLength,
-          },
-        },
+        shot: { type: "reference", target: "shot", id: `shot-${i}` },
         playbackRate: 1,
         trim: null,
         transition: null,
@@ -191,7 +197,46 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
         rate: { numerator: 24, denominator: 1 },
         entries,
       };
-      return [staging, sharedScene, sequence] as const;
+      return [staging, sharedScene, ...shots, sequence] as const;
+    };
+
+    const PICTURE_FIELDS: ReadonlySet<string> = new Set([
+      "lens",
+      "placement",
+      "focus",
+      "exposure",
+      "lightSet",
+      "practicalSurfaces",
+      "surfaceGraphics",
+      "fonts",
+      "flames",
+      "adjustments",
+    ]);
+    const pictureReadsByShot: Map<string, number> = new Map();
+    const totalPictureReads = (): number =>
+      [...pictureReadsByShot.values()].reduce((a, b) => a + b, 0);
+    const watchShots = (): void => {
+      // Clear any reads caused by `database.submit` diffing the prior snapshot.
+      pictureReadsByShot.clear();
+      const members = session.database.snapshot("")?.collections.get(collectionKey("shot"))?.members;
+      if (!members) return;
+      for (const [shotId, member] of members) {
+        const original = member.fields;
+        const proxied = new Proxy(original, {
+          get(target, prop) {
+            if (prop === "get") {
+              return (key: string) => {
+                if (PICTURE_FIELDS.has(key))
+                  pictureReadsByShot.set(shotId, (pictureReadsByShot.get(shotId) ?? 0) + 1);
+                return target.get(key);
+              };
+            }
+            const val: unknown = Reflect.get(target, prop, target);
+            return typeof val === "function" ? val.bind(target) : val;
+          },
+        });
+        Object.defineProperty(member, "fields", { value: proxied, configurable: true });
+      }
     };
 
     const calls: string[] = [];
@@ -204,6 +249,7 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       const film: IAutoMovieCompilerFilm = session.open("").film;
       const baseDocs = buildDocs();
       assert.ok(session.database.submit("", [...baseDocs]).success);
+      watchShots();
 
       const layout = film.layout("cap03-film");
       assert.ok(layout.success, JSON.stringify(layout.success ? [] : layout.errors));
@@ -227,11 +273,13 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       const events = film.events("cap03-film");
       assert.ok(events.success);
 
-      // Clock operations trigger zero picture/projection services.
+      // Clock operations trigger zero picture/projection services and zero shot picture-field reads.
       assert.deepEqual(calls, []);
+      assert.equal(totalPictureReads(), 0);
 
-      // Lens-only edit leaves clock answers identical with zero picture services.
+      // Lens-only edit leaves clock answers identical with zero picture services or picture reads.
       assert.ok(session.database.submit("", [...buildDocs({ focalLength: 85 })]).success);
+      watchShots();
       assert.deepEqual(film.layout("cap03-film"), layout);
       assert.deepEqual(film.schedule("cap03-film"), schedule);
       assert.deepEqual(
@@ -239,9 +287,18 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
         afterCut,
       );
       assert.deepEqual(calls, []);
+      assert.equal(totalPictureReads(), 0);
 
-      // Changing first play's source end shifts the edit clock and moves play-1 start from 2 s to 1 s.
+      // Named moment end resolves edit clock with zero shot picture-field reads.
+      assert.ok(session.database.submit("", [...buildDocs({ namedMoment: true })]).success);
+      watchShots();
+      const namedLayout = film.layout("cap03-film");
+      assert.ok(namedLayout.success);
+      assert.equal(totalPictureReads(), 0);
+
+      // Changing first play's source end shifts the edit clock and moves play-1 start from 2 s to 1 s with zero picture reads.
       assert.ok(session.database.submit("", [...buildDocs({ firstEnd: 1 })]).success);
+      watchShots();
       const shortened = film.layout("cap03-film");
       assert.ok(shortened.success);
       assert.equal(shortened.value.duration, 2 * count - 1);
@@ -249,8 +306,9 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       assert.ok(shiftedAfter.success);
       assert.equal(shiftedAfter.value.entryId, "play-1");
       assert.equal(shiftedAfter.value.shotSecond, 0);
+      assert.equal(totalPictureReads(), 0);
 
-      // Current-entry inspect observes the shifted clock on play-1 without breaking on repeated plays.
+      // Current-entry inspect projects picture fields ONLY for the selected entry (`shot-1`), leaving unrelated entries at 0.
       const inspected = film.inspect({
         check: "clearance",
         target: "camera",
@@ -260,11 +318,19 @@ test("CAP03 edit clock operations preserve 2N timing, cuts, repeated ids, qualif
       });
       assert.ok(inspected.success);
       assert.equal(inspected.value.samples.length, 2);
+      assert.ok((pictureReadsByShot.get("shot-1") ?? 0) > 0, "selected camera inspect must read picture fields");
+      for (let i: number = 0; i < count; ++i)
+        if (i !== 1)
+          assert.equal(pictureReadsByShot.get(`shot-${i}`) ?? 0, 0, `unrelated shot-${i} picture read during inspect`);
 
-      // Positive control: full prepare resolves the production and retained anchor agrees with current anchor.
+      // Positive control: full prepare reads picture fields across all shots and retained anchor agrees with current anchor.
+      pictureReadsByShot.clear();
       assert.ok(session.database.submit("", [...baseDocs]).success);
+      watchShots();
       const prepared = film.prepare("cap03-film");
       assert.ok(prepared.success);
+      for (let i: number = 0; i < count; ++i)
+        assert.ok((pictureReadsByShot.get(`shot-${i}`) ?? 0) > 0, `prepare must read shot-${i} picture fields`);
       const retainedAfter = film.anchor(
         { type: "retained", production: prepared.value, entryId: "play-1" },
         2,

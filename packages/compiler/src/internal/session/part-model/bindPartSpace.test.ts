@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
-import { cubeModel, saloonRooms } from "../../test/saloonRooms";
+import { SALOON, cubeModel, saloonModel, saloonRooms } from "../../test/saloonRooms";
 import type { IPartModelSource } from "./IPartModelSource";
 import { bindPartSpace } from "./bindPartSpace";
 
@@ -248,5 +248,24 @@ describe("bindPartSpace AC26", () => {
     assert.deepEqual(bound.errors, []);
     assert.deepEqual(bound.referenceAt([JSON.stringify(["wing/ground/saloon"])])?.given?.values, { size: 0.4 });
     assert.deepEqual(bound.referenceAt([JSON.stringify(["wing", "ground", "saloon"])])?.given?.values, { size: 0.9 });
+
+    // Shared compiler consumer proof: a slash-named placement beside a multi-segment opening
+    // path compiles and computes passage cleanly without colliding on internal path keys.
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([saloonModel(), cubeModel("cube", 0.2)]).success);
+    const baseRooms = saloonRooms();
+    const withSlashPlace: IAutoMoviePartSpace = {
+      ...baseRooms,
+      places: [
+        {
+          name: `r1/${SALOON.join("/")}`,
+          frame: { xyz: [10, 1, 2], xyzw: [0, 0, 0, 1] },
+          use: { part: { type: "reference", target: "part-model", id: "cube" } },
+        },
+      ],
+    };
+    const passage = compiler.parts.passage(withSlashPlace, ["r1", ...SALOON], { left: 90, right: -90 });
+    assert.ok(passage.success, JSON.stringify(passage.success ? [] : passage.errors));
+    assert.ok(passage.value.length > 0);
   });
 });

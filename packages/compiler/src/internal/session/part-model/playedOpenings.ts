@@ -28,7 +28,7 @@ import { wallSolids } from "./wallSolids";
  */
 export function playedOpenings(
   space: Pick<IAutoMovieGeometryPartSpaceCompiled, "occurrences" | "openings" | "ways">,
-  bodies: readonly IAutoMovieStagingBody[],
+  bodies: readonly IAutoMovieStagingBody[] | ReadonlyMap<string, string>,
   fixed: ReadonlyMap<string, readonly IAutoMovieEnvironmentCollisionShape[]>,
 ): IPlayedOpenings {
   const { openings } = space;
@@ -36,9 +36,14 @@ export function playedOpenings(
   if (openings.length === 0) return { paths, get: () => undefined };
   const openingByKey: Map<string, IAutoMovieGeometryPartSpaceCompiled.IOpening> = new Map();
   for (const opening of openings) openingByKey.set(JSON.stringify(opening.path), opening);
-  const standsFor: Map<string, string> = new Map();
-  for (const { id, replaces } of bodies)
-    if (replaces !== undefined) standsFor.set(JSON.stringify(replaces.path), id);
+  const standsFor: ReadonlyMap<string, string> =
+    bodies instanceof Map
+      ? bodies
+      : new Map(
+          bodies.flatMap(({ id, replaces }) =>
+            replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
+          ),
+        );
 
   const preparedFixed: Map<string, readonly IBoundedSolid<IAutoMovieRigSolid>[]> = new Map();
   const fixedForSpace = (spaceKey: string): readonly IBoundedSolid<IAutoMovieRigSolid>[] => {

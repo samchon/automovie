@@ -3,10 +3,15 @@ import type {
   IAutoMovieEnvironmentCollisionShape,
   IAutoMoviePartSpace,
   IAutoMoviePhysicalShape,
+  IAutoMovieStagingBody,
   IAutoMovieTransform,
 } from "@automovie/interface";
+import {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 import assert from "node:assert/strict";
-import { describe, test } from "vitest";
+import { describe, test, vi } from "vitest";
 
 import { AutoMovieCompiler } from "../../../AutoMovieCompiler";
 import { SLIDING_COMPILATION } from "../../test/SLIDING_COMPILATION";
@@ -100,15 +105,18 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
 
       extentReads = 0;
       const once = playedOpenings({ occurrences, openings: oneOpening }, [], new Map());
-      const readsForOne: number = extentReads;
+      assert.equal(extentReads, 0);
       assert.equal(once.get(JSON.stringify(["r0", ...SALOON]))?.rests.length, 1);
+      const readsForOne: number = extentReads;
+      assert.ok(readsForOne > 0);
 
       extentReads = 0;
       const three = playedOpenings({ occurrences, openings: threeOpenings }, [], new Map());
-      assert.equal(extentReads, readsForOne);
+      assert.equal(extentReads, 0);
       assert.equal(three.get(JSON.stringify(["r0", ...SALOON]))?.rests.length, 1);
       assert.equal(three.get(JSON.stringify(["r1", ...SALOON]))?.rests.length, 1);
       assert.equal(three.get(JSON.stringify(["r2", ...SALOON]))?.rests.length, 1);
+      assert.equal(extentReads, readsForOne);
 
       // Positive control: staging a scene with a broken wall environment reports the layout error without calling clearance().
       const space: IAutoMoviePartSpace = saloonRooms();
@@ -270,7 +278,9 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
       assert.equal(restingReads, 0);
       assert.equal(wallReadsBySpace.reduce((a, b) => a + b, 0), 0);
 
-      // 2. Missing path via measurePartClearance does zero wall/resting preparation and reports alternatives.
+      // 2. Missing path via measurePartClearance does zero wall/resting preparation and zero physics proof setup.
+      using prepSelections = vi.spyOn(AutoMoviePhysicsClearancePreparing, "prepareSelections");
+      using prepProof = vi.spyOn(AutoMoviePhysicsClearanceProof, "prepare");
       const rig = createBlockRig({
         id: "block", mass: 1, half: { x: 0.1, y: 0.1, z: 0.1 }, sites: [],
       });
@@ -285,6 +295,8 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
       assert.equal(missing.errors[0]?.kind, "reference");
       assert.equal(restingReads, 0);
       assert.equal(wallReadsBySpace.reduce((a, b) => a + b, 0), 0);
+      assert.equal(prepSelections.mock.calls.length, 0);
+      assert.equal(prepProof.mock.calls.length, 0);
 
       // 3. Query opening A (r0): touches space r0 wall ONLY; all other (N-1) spaces stay untouched.
       const keyA = JSON.stringify(["r0", ...SALOON]);
@@ -320,4 +332,88 @@ describe("playedOpenings and lazy clearance setup (C-G)", (): void => {
       assert.equal(bareResult.errors[0]?.kind, "missing");
     },
   );
+
+  test("#8711 stagePartScene snapshots replacement path bindings before first clearance so caller mutation cannot corrupt play", (): void => {
+    using compiler = new AutoMovieCompiler();
+    assert.ok(compiler.parts.replace([saloonModel(), cubeModel("crate", 0.2)]).success);
+    const space = saloonRooms();
+    const makeBodies = (): IAutoMovieStagingBody[] => [
+      {
+        id: "door",
+        rig: { type: "reference", target: "part-model", id: "saloon" },
+        replaces: { path: ["r1", ...SALOON], iterations: [] },
+        fixed: true,
+      },
+      {
+        id: "crate",
+        rig: { type: "reference", target: "part-model", id: "crate" },
+        fixed: true,
+        start: { in: { type: "world" }, place: { position: { x: 16, y: 1, z: 2 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
+      },
+    ];
+    const openDoorStatements = [
+      { type: "instant" as const, id: "begin", at: { type: "second" as const, second: 0 } },
+      { type: "instant" as const, id: "open", at: { type: "second" as const, second: 0.2 } },
+      { type: "instant" as const, id: "done", at: { type: "second" as const, second: 1 } },
+      {
+        type: "keys" as const,
+        id: "open-left",
+        body: "door",
+        pace: { type: "keyed" as const },
+        keys: [
+          { at: { type: "instant" as const, id: "begin" }, values: [{ of: "left", value: 90 }] },
+          { at: { type: "instant" as const, id: "done" }, values: [{ of: "left", value: 90 }] },
+        ],
+      },
+      {
+        type: "keys" as const,
+        id: "open-right",
+        body: "door",
+        pace: { type: "keyed" as const },
+        keys: [
+          { at: { type: "instant" as const, id: "begin" }, values: [{ of: "right", value: -90 }] },
+          { at: { type: "instant" as const, id: "done" }, values: [{ of: "right", value: -90 }] },
+        ],
+      },
+    ];
+    const query = { path: ["r1", ...SALOON] as const, bodies: ["crate"] as const, from: 0.2, to: 1, gap: 0.05 };
+
+    // Control play queried before any mutation.
+    const cleanPlay = compiler.parts.scene({
+      space,
+      bodies: makeBodies(),
+      body: "crate",
+      seconds: 1,
+      request: { ports: ["middle"], controls: [] },
+      statements: openDoorStatements,
+      bindings: [],
+      attachments: [],
+    });
+    assert.ok(cleanPlay.success);
+    const baseline = cleanPlay.value.clearance(query);
+    assert.ok(baseline.success && baseline.value.type === "clear");
+    cleanPlay.value.close();
+
+    // Mutate caller's `bodies` array AND `replaces.path` AFTER staging but BEFORE first `clearance()`.
+    const mutableBodies = makeBodies();
+    const mutatedPlay = compiler.parts.scene({
+      space,
+      bodies: mutableBodies,
+      body: "crate",
+      seconds: 1,
+      request: { ports: ["middle"], controls: [] },
+      statements: openDoorStatements,
+      bindings: [],
+      attachments: [],
+    });
+    assert.ok(mutatedPlay.success);
+    (mutableBodies[0]!.replaces!.path as string[]).splice(0, 1, "r0");
+    mutableBodies.length = 0;
+    try {
+      const afterMutation = mutatedPlay.value.clearance(query);
+      assert.deepEqual(afterMutation, baseline);
+    } finally {
+      mutatedPlay.value.close();
+    }
+  });
 });

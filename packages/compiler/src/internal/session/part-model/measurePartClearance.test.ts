@@ -196,11 +196,18 @@ describe("parts.scene AC26 openings and clearance", () => {
     try {
       const free = baseline.clearance({ ...ALL, gap: 0.05 });
       assert.ok(free.success && free.value.type === "clear");
+      assert.equal(hulls() - initial, 10);
+      // Querying the other room (`r0`) lazily prepares its 10 wall hulls (+10 = 20 total).
+      const other = baseline.clearance({ ...ALL, path: FIRST, gap: 0.05 });
+      assert.ok(other.success);
+      assert.equal(hulls() - initial, 20);
+      // Repeating `r1` reuses its cached opening with zero additional hull bounds.
+      assert.deepEqual(baseline.clearance({ ...ALL, gap: 0.05 }), free);
+      assert.equal(hulls() - initial, 20);
     } finally {
       baseline.close();
     }
-    const walls = hulls() - initial;
-    assert.equal(walls, 10);
+    const walls = 10;
     for (const x of [16, 22, 16]) {
       const space: IAutoMoviePartSpace = {
         ...street,

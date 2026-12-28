@@ -794,7 +794,6 @@ describe("partModelProvider fills, lines and beams", () => {
       assert.ok(first.success, JSON.stringify(first.success ? [] : first.errors));
       assert.equal(runs.filter((n) => n === "partModel.bodyMass").length, 0, label);
       assert.equal(runs.filter((n) => n === "partModel.mass").length, 0, label);
-      assert.equal(runs.filter((n) => n === "partModel.rigMass").length, 0, label);
       assert.equal(runs.filter((n) => n === "partModel.compile").length, 1, label);
 
       const before = runs.length;
@@ -835,7 +834,7 @@ describe("partModelProvider fills, lines and beams", () => {
 
     const runPhysical = <T,>(
       label: string,
-      expectedMassQuery: "partModel.bodyMass" | "partModel.mass" | "partModel.rigMass",
+      expectedMassQuery: "partModel.bodyMass" | "partModel.mass",
       readProduct: (compiler: AutoMovieCompiler) => T,
     ): T => {
       const runs: string[] = [];
@@ -846,7 +845,7 @@ describe("partModelProvider fills, lines and beams", () => {
       });
       assert.ok(compiler.parts.replace([makeAsymmetric(6)]).success);
       const answer = readProduct(compiler);
-      for (const queryName of ["partModel.bodyMass", "partModel.mass", "partModel.rigMass"] as const) {
+      for (const queryName of ["partModel.bodyMass", "partModel.mass"] as const) {
         assert.equal(
           runs.filter((n) => n === queryName).length,
           queryName === expectedMassQuery ? 1 : 0,
@@ -877,7 +876,7 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.equal(Object.keys(momentsAnswer.value).length, 2);
 
     // Body-only products (`scene`, `dimensions`, `parts.appearance`) run `partModel.bodyMass` ("body")
-    // without computing 3x3 inertia tensors (`partModel.mass`) or per-link inertia (`partModel.rigMass`).
+    // without computing 3x3 inertia tensors (`partModel.mass`).
     const sceneAnswer = runPhysical("scene", "partModel.bodyMass", (c) => c.model.product(ref, { type: "scene" }));
     assert.ok(sceneAnswer.success && sceneAnswer.value.body !== null);
     assert.ok(nclose(sceneAnswer.value.body.mass, expectedMass, 1e-12));
@@ -892,20 +891,30 @@ describe("partModelProvider fills, lines and beams", () => {
     assert.ok(appearanceAnswer.success && appearanceAnswer.value.body !== null);
     assert.deepEqual(appearanceAnswer.value.body, sceneAnswer.value.body);
 
-    // Rig reading needs per-link inertia and runs `partModel.rigMass` ("full") without redundant body/model passes.
-    const rigSession = openRig();
-    try {
-      assert.ok(rigSession.session.database.submit("", [makeAsymmetric(6)]).success);
-      const rigAnswer = rigSession.reader(rigSession.view, ref);
-      assert.ok(rigAnswer.success);
-      assert.equal(rigSession.count("partModel.rigMass"), 1);
-      assert.equal(rigSession.count("partModel.mass"), 0);
-      assert.equal(rigSession.count("partModel.bodyMass"), 0);
-      assert.ok(rigAnswer.value.links.every((link) => link.mass !== null));
-      const totalLinkMass = rigAnswer.value.links.reduce((sum, link) => sum + (link.mass?.mass ?? 0), 0);
-      assert.ok(nclose(totalLinkMass, expectedMass, 1e-12));
-    } finally {
-      rigSession.session.database.close();
+    // #8708: Rig reading shares `partModel.mass` ("model") without building a redundant per-link table,
+    // and mixed reads (`properties` + `rig` in both orders) execute `partModel.mass` once.
+    for (const order of ["rig-first", "properties-first"] as const) {
+      const rigSession = openRig();
+      try {
+        assert.ok(rigSession.session.database.submit("", [makeAsymmetric(6)]).success);
+        if (order === "properties-first") {
+          const p = rigSession.view.model.product(ref, { type: "properties" });
+          assert.ok(p.success && p.value !== null && nclose(p.value.mass, expectedMass, 1e-12));
+        }
+        const rigAnswer = rigSession.reader(rigSession.view, ref);
+        assert.ok(rigAnswer.success);
+        if (order === "rig-first") {
+          const p = rigSession.view.model.product(ref, { type: "properties" });
+          assert.ok(p.success && p.value !== null && nclose(p.value.mass, expectedMass, 1e-12));
+        }
+        assert.equal(rigSession.count("partModel.mass"), 1, order);
+        assert.equal(rigSession.count("partModel.bodyMass"), 0, order);
+        assert.ok(rigAnswer.value.links.every((link) => link.mass !== null));
+        const totalLinkMass = rigAnswer.value.links.reduce((sum, link) => sum + (link.mass?.mass ?? 0), 0);
+        assert.ok(nclose(totalLinkMass, expectedMass, 1e-12));
+      } finally {
+        rigSession.session.database.close();
+      }
     }
 
     // 3. Edit + undo parity and invalid density finding preserved on both dry and physical reads.

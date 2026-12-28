@@ -38,9 +38,17 @@ export function measurePartClearance(
 ): IAutoMoviePartPlay["clearance"] {
   const numbers: ReadonlyMap<string, number> =
     bodyIndexById ?? new Map(motion.bodies.map(({ id }, i) => [id, i]));
-  const prepareSolids = AutoMoviePhysicsClearancePreparing.prepareSelections();
-  const prepareProof = AutoMoviePhysicsClearanceProof.prepare();
-  return (input) => measure(motion, openings, numbers, prepareSolids, prepareProof, input);
+  let prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections> | undefined;
+  let prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare> | undefined;
+  return (input) =>
+    measure(
+      motion,
+      openings,
+      numbers,
+      () => (prepareSolids ??= AutoMoviePhysicsClearancePreparing.prepareSelections()),
+      () => (prepareProof ??= AutoMoviePhysicsClearanceProof.prepare()),
+      input,
+    );
 }
 
 /** Motion bounds and witnesses belong to one question. Solids stay with the playback. */
@@ -48,8 +56,8 @@ function measure(
   motion: IAutoMovieStagedMotion,
   openings: ReadonlyMap<string, IPlayedOpening> | IPlayedOpenings,
   numbers: ReadonlyMap<string, number>,
-  prepareSolids: ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
-  prepareProof: ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>,
+  getPrepareSolids: () => ReturnType<typeof AutoMoviePhysicsClearancePreparing.prepareSelections>,
+  getPrepareProof: () => ReturnType<typeof AutoMoviePhysicsClearanceProof.prepare>,
   input: IAutoMoviePartPlay.IClearanceInput,
 ): IAutoMovieResult<
   IAutoMoviePartClearance,
@@ -61,6 +69,8 @@ function measure(
   const refused: readonly IAutoMovieError[] = admit();
   if (opening === undefined || refused.length > 0)
     return { success: false, value: null, errors: refused };
+  const prepareSolids = getPrepareSolids();
+  const prepareProof = getPrepareProof();
 
   const { body: door, rests } = opening;
   const travelers: readonly number[] = bodies.map((id) => numbers.get(id)!);

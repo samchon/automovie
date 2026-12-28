@@ -1278,7 +1278,7 @@ describe("compiler.model incremental compilation and cache guards", (): void => 
         assert.ok(made.success, JSON.stringify(request));
         assert.deepEqual(made, fresh.model.product(...request));
       }
-      // Exercise settled `partModel.rigMass` through a staged part-model rig read.
+      // Exercise settled `partModel.mass` through a staged part-model rig read.
       const stagedRigInput = {
         space: { type: "space" as const, id: "empty", places: [] },
         bodies: [{

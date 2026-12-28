@@ -240,8 +240,8 @@ export function registerPartModelQueries(
 
   // Keep geometry once. Narrow deferred mass work to what each consumer reads:
   // "body" computes only total mass and center of mass (`scene.body`, `dimensions.mass`),
-  // "model" computes model-level moments and properties without per-link inertia tables,
-  // and "full" computes per-link inertia tables for staging rig readers.
+  // and "model" computes per-part masses, moments and model properties without redundant
+  // per-link inertia tables (rig making aggregates link inertia directly from parts).
   const bodyMassQuery = registry.register<
     IPartModelKey,
     IAutoMovieGeometryPartCompiled,
@@ -271,22 +271,6 @@ export function registerPartModelQueries(
       const compiled = compileQuery(context, { input });
       if (!compiled.value?.deferredMass) return compiled;
       return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value, "model") };
-    },
-  });
-
-  const fullMassQuery = registry.register<
-    IPartModelKey,
-    IAutoMovieGeometryPartCompiled,
-    Finding,
-    IAutoMovieGeometryPartCompiled | null
-  >({
-    name: "partModel.rigMass",
-    frozen: true,
-    settled: true,
-    execute(context, { input }) {
-      const compiled = compileQuery(context, { input });
-      if (!compiled.value?.deferredMass) return compiled;
-      return { ...compiled, value: AutoMovieGeometryModel.finishPartMass(compiled.value, "full") };
     },
   });
 
@@ -828,10 +812,8 @@ export function registerPartModelQueries(
         case "body":
           return bodyMassQuery(context, { input: key });
         case "model":
-          return modelMassQuery(context, { input: key });
-        case "full":
         case undefined:
-          return fullMassQuery(context, { input: key });
+          return modelMassQuery(context, { input: key });
       }
     },
     appearance: (context, key) => appearanceQuery(context, { input: key }),

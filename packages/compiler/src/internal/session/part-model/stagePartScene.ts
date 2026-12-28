@@ -263,6 +263,13 @@ export function stagePartScene(
   const motion = "motion" in moved.value ? moved.value.motion : moved.value;
   // A missed demand still has a motion, but its relations cannot certify a live play.
   if (!moved.success || errors.length > 0) return failed(errors, motion);
+  // Snapshot `path -> bodyId` replacement bindings now so mutating caller-owned
+  // `bodies` before the first `clearance()` call cannot alter the retained play.
+  const standsFor: ReadonlyMap<string, string> = new Map(
+    bodies.flatMap(({ id, replaces }) =>
+      replaces === undefined ? [] : [[JSON.stringify(replaces.path), id] as const],
+    ),
+  );
   let clearance: IAutoMoviePartPlay["clearance"] | undefined;
   return {
     success: true,
@@ -275,7 +282,7 @@ export function stagePartScene(
       request: input.request,
       attachmentMetadata: kept.attached.metadataById,
       checkClearance: (asked, bodyIndexById) =>
-        (clearance ??= measurePartClearance(motion, playedOpenings(placed, bodies, walls.fixed), bodyIndexById))(asked),
+        (clearance ??= measurePartClearance(motion, playedOpenings(placed, standsFor, walls.fixed), bodyIndexById))(asked),
     }),
     ...(warnings.length > 0 ? { warnings } : {}),
   };

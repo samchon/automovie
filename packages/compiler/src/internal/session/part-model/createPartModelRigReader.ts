@@ -35,7 +35,9 @@ export function createPartModelRigReader(
     const site: IAutoMovieCompilerRequest.ISite = { selection: key };
     // Keep both reads in one request. Even a zero-capacity session keeps the assembly until it returns.
     const result = request.run<IRigInputs, IAutoMovieModelReader.Finding, IRigInputs | null>(site, (context) => {
-      const compiled = queries.compile(context, input, "full");
+      // `AutoMovieKinematicsRigMaking.partModel` consumes per-part masses and moments (`"model"`)
+      // and aggregates link inertia itself, so per-link inertia tables (`"full"`) are unnecessary.
+      const compiled = queries.compile(context, input, "model");
       if (compiled.value === null)
         return { ...compiled, success: false, value: null, errors: compiled.success ? [] : compiled.errors };
       const fills = compiled.value.scene.outputs?.some(({ to }) =>

@@ -239,9 +239,9 @@ export interface IAutoMovieCompilerFilm {
   /**
    * Grade a shot or a particular play at sampled frames.
    *
-   * For a current sequence entry (`subject.type === "current"`), resolves only
-   * the selected entry and the edit-clock timing dependencies that determine its
-   * placement, without projecting picture data or compiling unrelated scenes.
+   * For a current sequence entry (`subject.type === "current"`), resolves the
+   * edit clock and unrelated sequence entries without projecting picture data,
+   * and prepares only the selected entry itself for inspection.
    */
   inspect(
     request: IAutoMovieCompilerFilm.ICheck,
