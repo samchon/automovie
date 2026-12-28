@@ -28,7 +28,8 @@ test("another model under a taken id stays as it is, and the first one keeps the
   const wider = car(undefined, 1.3);
   assert.equal(share(wider), wider);
   assert.equal(share(wider), wider);
-  assert.equal(share(car()).type, "reference");
+  const again = share(car());
+  assert.ok("type" in again && again.type === "reference");
 });
 
 test("a reference passes as it is and takes no id", (): void => {
