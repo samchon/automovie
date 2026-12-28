@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import { isOneSecond } from "../curve-writing/isOneSecond";
@@ -52,6 +55,7 @@ export function addCurves(
   const coefficients: Float64Array = new Float64Array(stride * pieces);
   const bufA: Float64Array = new Float64Array(stride);
   const bufB: Float64Array = new Float64Array(stride);
+  const ends = pieces > 1 ? new Float64Array(2 * width) : undefined;
   const cursorA = createCursor(first);
   const cursorB = createCursor(second);
 
@@ -66,11 +70,28 @@ export function addCurves(
       coefficients[dstBase + k] = bufA[k]! + bufB[k]!;
     for (let axis: number = 0; axis < width; ++axis) {
       const localAt: number = 4 * axis;
+      const at: number = dstBase + localAt;
+      if (ends) {
+        // Adding the coefficients and then evaluating can round one bit away
+        // from adding the two values. Keep a continuous moving seam continuous
+        // only when each input agrees exactly across it. A step, even of one
+        // bit, keeps its stated right side. Stops also keep their exact value.
+        if (piece && ends[axis] === bufA[localAt] && ends[width + axis] === bufB[localAt] &&
+          coefficients[at + 1] !== 0) {
+          const prior = Cubic.cubicValue(coefficients, at - stride, a - times[piece - 1]!);
+          const value = coefficients[at]!;
+          if (prior !== value && AutoMovieGeometryMath.adjacentFloat64(value, prior > value) === prior)
+            coefficients[at] = prior;
+        }
+        if (piece + 1 < pieces) {
+          ends[axis] = Cubic.cubicValue(bufA, localAt, duration);
+          ends[width + axis] = Cubic.cubicValue(bufB, localAt, duration);
+        }
+      }
       if (
         Cubic.cubicRate(bufA, localAt, duration) !== 0 ||
         Cubic.cubicRate(bufB, localAt, duration) !== 0
       ) continue;
-      const at: number = dstBase + localAt;
       const residual: number = Cubic.cubicRate(coefficients, at, duration);
       if (residual === 0) continue;
       // The quadratic term contributes twice its coefficient times the duration

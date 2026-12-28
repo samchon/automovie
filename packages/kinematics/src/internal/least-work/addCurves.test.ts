@@ -7,7 +7,33 @@ import { test } from "vitest";
 import { TRIAL_SETTING } from "../test/trial/TRIAL_SETTING";
 import { addCurves } from "./addCurves";
 import { curveStretch } from "./curveStretch";
+import { foldCurve } from "./foldCurve";
 import { jumpFaults } from "./jumpFaults";
+
+test.each([8, 16])("%i independent corrections cancel without adding a moving seam", (count) => {
+  const curve = (times: number[], values: number[]): IAutoMovieStagedCurve => ({
+    kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(values),
+  });
+  // A continuous cubic and a unit excursion, each on independent two-second
+  // intervals. The second half of the excursion can also carry a true step.
+  let retained = 0;
+  for (let i = 0; i < count; ++i) {
+    const t = 2 * i;
+    const base = curve([t, t + 2], [1, 25 / 19, -0.3684210526315791, 0.10526315789473695]);
+    const excursion = (middle: number) => curve([t, t + 1, t + 2], [0, 0, 3, -2, middle, 0, -3, 2]);
+    const added = addCurves(base, excursion(1));
+    const inverse = curve([t, t + 1, t + 2], [0, 0, -3, 2, -1, 0, 3, -2]);
+    const restored = foldCurve(addCurves(added, inverse));
+    assert.ok(!(restored instanceof Float64Array));
+    retained += restored.times.length - 2;
+    const step = 1 + 2 * Number.EPSILON;
+    const jumped = addCurves(base, excursion(step));
+    const expected = Cubic.cubicValue(base.coefficients, 0, 1) + step;
+    assert.equal(jumped.coefficients[4], expected);
+    assert.notEqual(jumped.coefficients[4], added.coefficients[4]);
+  }
+  assert.equal(retained, 0);
+});
 
 test("a sum of two stopping cubics has their incoming rate even when one starts later", (): void => {
   // Two independent slides on [2, 3] and [2.75, 3]. Both have zero terminal

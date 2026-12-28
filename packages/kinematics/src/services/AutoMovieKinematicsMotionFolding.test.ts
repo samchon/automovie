@@ -277,7 +277,11 @@ describe("A correction on a laid base", (): void => {
     const fold = (pieces: readonly IAutoMovieResolvedPieces[], corrections: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
       acceptStaged(AutoMovieKinematicsMotionFolding.fold({ pieces, corrections, demand: null, tolerance }));
     const count = ([one]: readonly IAutoMovieResolvedPieces[]): readonly number[] => [one?.place, ...(one?.coordinates ?? [])].map((own) => own?.times.length ?? 0);
-    assert.deepEqual(count(fold(fold([base], [there]), [back])), count(fold([base], [])));
+    const restored = fold(fold([base], [there]), [back]);
+    const place = restored[0]!.place!;
+    assert.deepEqual(count(restored), count(fold([base], [])), JSON.stringify({
+      times: [...place.times], coefficients: [...place.coefficients], original: [...base.place!.coefficients],
+    }));
   });
 
   test("what nobody reads takes no correction, and what is read keeps every bit", (): void => {
