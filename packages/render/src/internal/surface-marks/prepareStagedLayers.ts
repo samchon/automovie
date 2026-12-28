@@ -161,7 +161,7 @@ export function prepareStagedLayers(
       for (const amount of layer.given) {
         asked += volumeAt(amount, end);
         if (layer.by?.length !== 0) continue;
-        leaves ??= Array<number>(seconds.length).fill(0);
+        leaves ??= new Array<number>(seconds.length).fill(0);
         const volumes = volumesOf(amount, times);
         for (let i: number = 0; i < volumes.length; ++i)
           leaves[offset + i]! += volumes[i]!;

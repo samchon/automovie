@@ -18,7 +18,8 @@ export function prepareMotionRows(
   motion: IAutoMovieStagedMotion,
 ): (source?: IAutoMovieStagedMotion, cut?: number) => IMotionRow | null {
   const readers = new Map<IAutoMovieStagedMotion, IMotionRow | null>();
-  return (source = motion, cut): IMotionRow | null => {
+  return (requested, cut): IMotionRow | null => {
+    const source: IAutoMovieStagedMotion = requested ?? motion;
     const found = readers.get(source);
     if (found !== undefined) return found;
     const { value: reader }: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> =

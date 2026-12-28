@@ -118,7 +118,7 @@ describe("the drawn matter over a link", (): void => {
   test("reads each predecessor at most once for any order of frames", (): void => {
     for (const count of [4, 8]) {
       const { current, before, mesh, rig, target } = floor();
-      const visits = Array<number>(count).fill(0);
+      const visits = new Array<number>(count).fill(0);
       let motion = before;
       for (let i: number = 0; i < count; ++i) {
         const previous = motion;

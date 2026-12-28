@@ -9,7 +9,7 @@ import { evaluateRecoveryEventCurve } from "./evaluateRecoveryEventCurve";
 describe("evaluateRecoveryEventCurve", (): void => {
   test("partitions once and retains the earlier endpoint at every interior knot", (): void => {
     for (const count of [8, 16]) {
-      const widths = Array<number>(count).fill(0);
+      const widths = new Array<number>(count).fill(0);
       const arc: IAutoMovieRecoveryEventCurveArc = {
         id: "segments", closed: false,
         pieces: Array.from({ length: count }, (_, i) => ({

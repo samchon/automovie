@@ -51,7 +51,7 @@ describe("readShadowExtents", (): void => {
       const expected: number[] = Array.from({ length: count }, (_, i) => i);
       root.add(...expected.map((x) => box(x, true, true)));
       root.updateMatrixWorld(true);
-      const reads = Array<number>(count).fill(0);
+      const reads = new Array<number>(count).fill(0);
       root.children = new Proxy(root.children, {
         get(target, key, receiver) {
           if (typeof key === "string" && /^\d+$/u.test(key)) ++reads[Number(key)]!;
